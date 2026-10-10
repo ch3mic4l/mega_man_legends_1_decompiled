@@ -92,9 +92,9 @@ void func_800D947C(ShlSrc *arg0) {
 
     src.raw = D_800B5558;
     func_800D9608(out, 0x64);
-    acc.w[0] = (src.h[0] << 0x10) + (out[0] << 8);
-    acc.w[1] = (src.h[1] << 0x10) + (out[1] << 8);
-    acc.w[2] = (src.h[2] << 0x10) + (out[2] << 8);
+    acc.w[0] = (s32)(((u32)src.h[0] << 0x10) + ((u32)out[0] << 8));
+    acc.w[1] = (s32)(((u32)src.h[1] << 0x10) + ((u32)out[1] << 8));
+    acc.w[2] = (s32)(((u32)src.h[2] << 0x10) + ((u32)out[2] << 8));
     temp_v0 = (StgFx *)func_80031598();
     if (temp_v0 != NULL) {
         temp_v0->kind = 1;

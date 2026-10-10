@@ -1692,11 +1692,11 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010E99C);
 extern u32 D_801182F8[];
 extern u32 D_80118300[];
 
-void func_8010EAA4(StgRec *arg0) {
-    if (arg0->f0D == 0) {
-        PS1_FN(StgFn, D_80118300[arg0->f03])(arg0);
+void func_8010EAA4(ObjHdr *h) {
+    if (((StgRec *)h)->f0D == 0) {
+        PS1_FN(StgFn, D_80118300[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgFn, D_801182F8[arg0->f08])(arg0);
+        PS1_FN(StgFn, D_801182F8[((StgRec *)h)->f08])((StgRec *)h);
     }
 }
 
@@ -1736,11 +1736,11 @@ void func_8010ED08(u8 *arg0) {
 extern u32 D_80118328[];
 extern u32 D_80118338[];
 
-void func_8010ED28(StgRec *arg0) {
-    if (arg0->f0D == 0) {
-        PS1_FN(StgFn, D_80118328[arg0->f03])(arg0);
+void func_8010ED28(ObjHdr *h) {
+    if (((StgRec *)h)->f0D == 0) {
+        PS1_FN(StgFn, D_80118328[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgFn, D_80118338[arg0->f03])(arg0);
+        PS1_FN(StgFn, D_80118338[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
@@ -1832,11 +1832,11 @@ void func_8010FFF8(StgRec *arg0) {
 extern u32 D_801184A0[];
 extern u32 D_801184A8[];
 
-void func_80110040(StgRec *arg0) {
-    if (arg0->f0D == 0) {
-        PS1_FN(StgFn, D_801184A0[arg0->f08])(arg0);
+void func_80110040(ObjHdr *h) {
+    if (((StgRec *)h)->f0D == 0) {
+        PS1_FN(StgFn, D_801184A0[((StgRec *)h)->f08])((StgRec *)h);
     } else {
-        PS1_FN(StgFn, D_801184A8[arg0->f08])(arg0);
+        PS1_FN(StgFn, D_801184A8[((StgRec *)h)->f08])((StgRec *)h);
     }
 }
 
@@ -1903,7 +1903,8 @@ void func_80111C6C(u8 *);
 extern u8 D_800B55F8;
 extern u8 D_800B51B0[];
 
-void func_80110CCC(StgRec *arg0) {
+void func_80110CCC(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
         D_800B55F8 = 0x83;
         func_80111C08(0xA);
@@ -1937,7 +1938,8 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110DAC);
 extern s32 D_800B55D8;
 extern s16 D_800B55E8;
 
-void func_80110DF0(StgRec *arg0) {
+void func_80110DF0(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
         D_800B55E8 = -0xB4;
         D_800B55D8 = 0xFF4C0000;
@@ -2202,12 +2204,12 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80112048);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80112328);
 
-void func_801123F8(StgRec *arg0) {
-    if (arg0->f10 == 0) {
+void func_801123F8(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0) {
         func_80111E84(0);
         func_80111EC0(0);
     }
-    if (arg0->f10 == 0x1E) {
+    if (((StgRec *)h)->f10 == 0x1E) {
         func_80111E84(0);
         func_80111EC0(0);
     }
@@ -2228,7 +2230,8 @@ void func_8011251C(StgRec *arg0) {
 
 void func_80111EFC();
 
-void func_80112544(StgRec *arg0) {
+void func_80112544(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0xA) {
         func_80111E84(2);
     }
@@ -2241,22 +2244,22 @@ void func_80112544(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801125AC);
 
-void func_801126CC(StgRec *arg0) {
+void func_801126CC(StgHdlRec *h) {
     StgRec *temp_a1;
 
-    if (arg0->f10 == 0) {
-        temp_a1 = PS1_P(StgRec, arg0->f2C);
+    if (((StgRec *)h)->f10 == 0) {
+        temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
         temp_a1->f09 = 2;
         temp_a1->state = 0;
         temp_a1->f00 = (u8) (temp_a1->f00 | 2);
-        temp_a1 = PS1_P(StgRec, arg0->f28);
+        temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f28);
         temp_a1->f09 = 0xA;
         temp_a1->state = 0;
     }
-    if (arg0->f10 == 5) {
-        temp_a1 = PS1_P(StgRec, arg0->f28);
+    if (((StgRec *)h)->f10 == 5) {
+        temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f28);
         temp_a1->state = 2;
-        temp_a1 = PS1_P(StgRec, arg0->f2C);
+        temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
         temp_a1->state = 2;
     }
 }
@@ -2349,7 +2352,8 @@ void func_80112A38(StgRec *arg0) {
     }
 }
 
-void func_80112A60(StgRec *arg0) {
+void func_80112A60(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
 
     if (arg0->f10 == 0) {

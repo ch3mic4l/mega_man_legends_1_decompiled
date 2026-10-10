@@ -6,6 +6,7 @@
 #include "psyq/libc.h"
 #include "scene.h"
 #include "memmap.h"
+#include "objhdr.h"
 
 extern u16 Game_stage;
 
@@ -67,9 +68,12 @@ extern s8 D_800C1B61;
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 
+/* The handlers of D_80113110 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
+typedef s32 StgFnR(StgRec *);
+
 void func_801005F0(void) {
     if (func_8001DA58(0x1FFU) == 0) {
-        PS1_FN(StgFn, D_80113110[D_800C1B61])((StgRec *)D_800989F8);
+        PS1_FN(StgFnR, D_80113110[D_800C1B61])((StgRec *)D_800989F8);
     }
     if (func_8001DA58(0x1FFU) != 0) {
         PS1_FN(StgFn, PS1_P(u32, D_801130D0[D_800C1B62])[D_800C1B61])((StgRec *)D_800989F8);
@@ -1144,12 +1148,12 @@ void func_801066D8(StgRec *arg0) {
 extern u8 D_800C4C4C;
 extern u32 D_80113ACC[];
 
-void func_80106714(StgRec *arg0) {
+void func_80106714(ObjHdr *h) {
     if (D_800C4C4C == 0xB) {
-        func_80031824((u8 *)arg0);
+        func_80031824((u8 *)(StgRec *)h);
         return;
     }
-    PS1_FN(StgFn, D_80113ACC[arg0->f08])(arg0);
+    PS1_FN(StgFn, D_80113ACC[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80106770);
@@ -1324,14 +1328,16 @@ void func_80108540(StgRec *arg0) {
     PS1_FN(StgFn, D_80113B30[arg0->f09])(arg0);
 }
 
-void func_8010857C(u8 *arg0) {
+void func_8010857C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u32 D_80113B3C[];
 
-void func_8010859C(StgRec *arg0) {
+void func_8010859C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80113B3C[arg0->f08])(arg0);
     if (arg0->f00 & 2) {
         func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
@@ -1487,8 +1493,9 @@ extern u32 D_801140F4[];
 /* A handler of the table D_801140F4: the record and the object of its near-object id (func_80036294). */
 typedef void StgObjFn(StgRec *, u8 *);
 
-void func_8010CB24(StgRec *arg0) {
-    PS1_FN(StgObjFn, D_801140F4[arg0->f08])(arg0, func_80036294(arg0->f0F));
+/* ObjCallR handler: the result is not set (main drops it). */
+s32 func_8010CB24(ObjHdr *h) {
+    PS1_FN(StgObjFn, D_801140F4[((StgRec *)h)->f08])((StgRec *)h, func_80036294(((StgRec *)h)->f0F));
 }
 
 extern u32 D_801140FC[];
@@ -1755,7 +1762,8 @@ void func_80110BA0(StgRec *arg0) {
 
 extern u32 D_801143A0[];
 
-void func_80110BDC(StgRec *arg0) {
+void func_80110BDC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801143A0[arg0->f08])(arg0);
     *(u32 *)&arg0->f48 = 0; /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
@@ -1767,7 +1775,8 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80110CC0);
 extern u32 D_80118054[];
 extern u32 D_80118064[];
 
-void func_80110D44(StgRec *arg0) {
+void func_80110D44(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     u32 fn;
 
     if (arg0->f0D == 0) {

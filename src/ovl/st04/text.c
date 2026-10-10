@@ -5,6 +5,7 @@
 #include "scene.h"
 #include "psyq/libc.h"
 #include "memmap.h"
+#include "objhdr.h"
 
 void func_80101E68(s32);
 
@@ -69,9 +70,12 @@ extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
 extern u8 D_800989F8[];
 
+/* The handlers of D_8010AF2C return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
+typedef s32 StgFnR(StgRec *);
+
 void func_801004F4(void) {
     if (func_8001DA58(0x1FFU) == 0) {
-        PS1_FN(StgFn, D_8010AF2C[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+        PS1_FN(StgFnR, D_8010AF2C[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
     }
     if (func_8001DA58(0x1FFU) != 0) {
         PS1_FN(StgFn, PS1_P(u32, D_8010AEEC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
@@ -564,7 +568,7 @@ void func_80101A80(StgRec *arg0) {
     }
 }
 
-s32 func_80101AC4(void) {
+s32 func_80101AC4(StgRec *h) {
     if (func_8001DA58(0x235U) != 0) {
         func_8001DA8C(0x7E2U);
         func_8001DA8C(0x7E3U);
@@ -577,7 +581,7 @@ s32 func_80101AC4(void) {
     return 0;
 }
 
-s32 func_80101B24(void) {
+s32 func_80101B24(StgRec *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
@@ -1652,7 +1656,8 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80109A60);
 
 extern u32 D_80111CC4[];
 
-void func_80109B28(StgRec *arg0) {
+void func_80109B28(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgPos tmp;
 
     func_80051B68(arg0, 7, 0, 0);

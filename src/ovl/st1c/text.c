@@ -3,6 +3,7 @@
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
+#include "objhdr.h"
 
 s16 func_80102D00(StgRec *, s32);
 s32 func_8001DA58(u32);
@@ -886,14 +887,16 @@ void func_80103400(StgRec *arg0) {
     PS1_FN(StgFn, D_8010446C[arg0->f09])(arg0);
 }
 
-void func_8010343C(u8 *arg0) {
+void func_8010343C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
 extern u32 D_80104478[];
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
-void func_8010345C(StgRec *arg0) {
+void func_8010345C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80104478[arg0->f08])(arg0);
     if (arg0->f00 & 2) {
         func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);

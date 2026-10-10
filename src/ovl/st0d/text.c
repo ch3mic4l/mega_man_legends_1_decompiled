@@ -92,7 +92,7 @@ void func_801005B8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80100668);
 
-void func_801006EC(void) {
+void func_801006EC(StgRec *arg0) {
     if (func_8001DA58(0x11) == 0) {
         func_8001DA8C(0x11);
         func_8001DDE4(0x20);
@@ -1375,7 +1375,8 @@ typedef void StgFnPosS32(StgPos *, s32);
 void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2) {
     StgPos *pos;
 
-    pos = (StgPos *)((u8 *)&arg0->pos + ((arg1 & 0xFF) << 7) + ((arg2 & 0xFF) << 4));
+    /* PS1-layout: the position array of the record (rows of 0x80 bytes, entries of 0x10), indexed from the record's pos */
+    pos = PS1_P(StgPos, PS1_A(&arg0->pos) + ((arg1 & 0xFF) << 7) + ((arg2 & 0xFF) << 4));
     PS1_FN(StgFnRecPos, D_8010E4A0[(s8)arg0->f00])(arg0, pos);
     if (((s32)arg0->pad1[0] >> (arg1 & 0xFF)) & 1) {
         PS1_FN(StgFnPosS32, D_8010E4B4[(s8)arg0->f0B])(pos, arg0->f10);

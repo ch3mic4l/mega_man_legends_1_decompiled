@@ -1,0 +1,1074 @@
+#!/usr/bin/env python3
+"""tablecheck: does every C function that a dispatch table reaches have the function type the table is called through?
+
+    .venv/bin/python tools/tablecheck.py [--unit ID ...] [--funcs F ...] [--json] [--verbose] [--root DIR] [--elf PATH]
+
+A function stored in a table (or in a record's handler word) and called through `PS1_FN(T, ...)` is, on the PS1, just an
+address: a handler that takes other arguments, returns another type or takes none still works there, because the
+MIPS registers keep whatever the caller left. On the 64-bit host a call through an incompatible function type is
+undefined, so the C definition of such a handler must have exactly the type the table is called as (conventions C1-C8,
+`.team/matching-lane.md` rule 5: "a C handler stored in a dispatch table must have exactly the function type the table
+is called through").
+
+For one overlay unit (`src/ovl/<ID>/*.c`, `build/us/ovl/<ID>.elf`) the tool
+
+1. reads the ELF: the unit's function symbols, every aligned data word that is the address of one of them (a table
+   entry, a record's handler word), the symbol that holds the word (the table), and, by a linear scan of the code
+   (`lui`/`ori`/`addiu`/`addu` constants, `sw` stores; asm and compiled C alike), every store of a function or data
+   address to a record field (`sw rt, OFF(reg)`, base unknown) or to an absolute address (the scratchpad slots);
+2. parses the unit's preprocessed C (m2c's pycparser, the unit's own cpp flags, `-DM2CTX -DNON_MATCHING`) and finds
+   every call through a function pointer: `PS1_FN(T, e)(...)`, a cast to `T *`, a table of declared function-pointer
+   type, resolving typedefs; the call's address expression is followed through `D_x[i]`, `PS1_P(u32, rec->fA4)[k]`
+   (the field's offset from the record type's PS1 layout, matched to the stores of step 1), the scratchpad slots
+   (`*(u32 *)SCRATCHPAD(N)`, called from main's C: the calls of `src/main/*.c` that read a slot are followed into
+   the unit's tables), locals assigned from such expressions, and tables of tables;
+3. compares, for every function that is **C** in the source (not `INCLUDE_ASM`), its definition's type with the call
+   type and prints one line per mismatch:
+
+       file:line: FUNC (definition TYPE) is called through TABLE as CALLTYPE
+
+A table whose dispatch is still asm, or is reached only from asm and scene scripts, is *unresolved* (`--verbose`
+lists it; not a failure). Only the unit's own C and main's slot calls are call sites: a table called from another
+overlay's C is not seen.
+
+Options: `--unit ID` (repeatable; default every unit that has a built ELF), `--funcs F ...` (report only these
+functions: the swarm gate's mode), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
+(another tree: its `src/ovl/<ID>/`, `include/`; the cpp flags are then the bare `-Iinclude` set), `--elf PATH` (the ELF
+of the single `--unit`; default `build/us/ovl/<ID>.elf` under the root, or under the repo for a foreign root).
+Exit 0 clean, 1 mismatches, 2 setup error (missing ELF, cpp or parse failure).
+"""
+import argparse
+import bisect
+import copy
+import json
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))            # configure.py
+sys.path.insert(0, str(ROOT / "tools"))  # m2ctx.py
+
+CPP_EXTRA = ["-DM2CTX", "-DNON_MATCHING"]
+SLOT_ADDR = re.compile(r"0[xX]1[fF]80[0-9a-fA-F]{4}")
+
+
+class SetupError(Exception):
+    """Environment or usage error (exit status 2)."""
+
+
+class Unsupported(Exception):
+    """An expression or type this tool does not model: the site stays unresolved."""
+
+
+# --- the ELF -----------------------------------------------------------------------------------------------
+
+class Elf:
+    """The parts of a little-endian ELF32 that the check needs: sections with their bytes, the symbol table."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        try:
+            data = self.path.read_bytes()
+        except OSError as e:
+            raise SetupError(f"{path}: {e.strerror or e}") from None
+        if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
+            raise SetupError(f"{path}: not a little-endian ELF32 file")
+        (_, _, _, _, _, shoff, _, _, _, _, shentsize, shnum, shstrndx) = struct.unpack_from("<HHIIIIIHHHHHH", data, 16)
+        raw = []
+        for i in range(shnum):
+            name, typ, flags, addr, off, size, link, info, align, entsize = struct.unpack_from(
+                "<IIIIIIIIII", data, shoff + i * shentsize)
+            raw.append((name, typ, flags, addr, off, size, link, entsize))
+        strtab = data[raw[shstrndx][4]: raw[shstrndx][4] + raw[shstrndx][5]]
+        self.sections = []                       # (name, addr, size, flags, bytes or None)
+        symtab = None
+        for i, (name, typ, flags, addr, off, size, link, entsize) in enumerate(raw):
+            nm = strtab[name: strtab.index(b"\0", name)].decode()
+            body = data[off: off + size] if typ != 8 else None     # SHT_NOBITS
+            self.sections.append((nm, addr, size, flags, body))
+            if typ == 2:
+                symtab = (off, size, link)
+        self.symbols = []                        # (name, value, size, type, bind, shndx)
+        if symtab:
+            off, size, link = symtab
+            sstr = data[raw[link][4]: raw[link][4] + raw[link][5]]
+            for o in range(off + 16, off + size, 16):
+                n, value, sz, info, _, shndx = struct.unpack_from("<IIIBBH", data, o)
+                self.symbols.append((sstr[n: sstr.index(b"\0", n)].decode(), value, sz, info & 15, info >> 4, shndx))
+
+
+STT_OBJECT, STT_FUNC = 1, 2
+
+
+class Facts:
+    """What the ELF says about one unit: functions, data containers, data words, and stores of addresses."""
+
+    def __init__(self, elf):
+        self.funcs = {}                          # name -> (addr, size)
+        self.func_at = {}                        # addr -> name
+        self.sym_value = {name: value for name, value, _, _, _, _ in elf.symbols if "." not in name}
+        for name, value, size, typ, _, shndx in elf.symbols:
+            if typ == STT_FUNC and "." not in name and shndx:
+                self.funcs[name] = (value, size)
+                self.func_at[value] = name
+        alloc = [(n, a, s, f, b) for n, a, s, f, b in elf.sections if (f & 2) and b is not None and a]
+        self.alloc = alloc
+        self.lo = min((a for _, a, _, _, _ in alloc), default=0)
+        self.hi = max((a + s for _, a, s, _, _ in alloc), default=0)
+        code = sorted((v, v + max(sz, 4)) for v, sz in self.funcs.values())
+        self._code_starts = [c[0] for c in code]
+        self._code = code
+        # data containers: object symbols and the D_ names, sorted by address
+        cont = {}
+        for name, value, size, typ, bind, shndx in elf.symbols:
+            if "." in name or not shndx or not (self.lo <= value < self.hi):
+                continue
+            if typ == STT_FUNC or self.in_code(value):
+                continue
+            if typ == STT_OBJECT or name.startswith(("D_", "jtbl_")):
+                if value not in cont or (typ == STT_OBJECT and cont[value][2] == 0):
+                    cont[value] = (name, value, size if typ == STT_OBJECT else 0)
+        self.containers = sorted(cont.values(), key=lambda c: c[1])
+        self._cont_addrs = [c[1] for c in self.containers]
+        self.name_addr = {c[0]: c[1] for c in self.containers}
+        # words in data (not in a function body)
+        self.words = {}
+        for _, addr, size, _, body in alloc:
+            for o in range(0, len(body) - 3, 4):
+                a = addr + o
+                if self.in_code(a):
+                    continue
+                self.words[a] = struct.unpack_from("<I", body, o)[0]
+        self.labels = {v for v in self.words.values() if self.in_code(v) and v not in self.func_at}
+        self.field_stores = {}                   # signed offset -> [(value, function name)]
+        self.abs_stores = {}                     # absolute address -> [(value, function name)]
+        self._scan_code(elf)
+
+    def in_code(self, addr):
+        i = bisect.bisect_right(self._code_starts, addr) - 1
+        return i >= 0 and self._code[i][0] <= addr < self._code[i][1]
+
+    def container_of(self, addr):
+        """(name, byte offset in it, end address) of the container holding `addr`, or None."""
+        i = bisect.bisect_right(self._cont_addrs, addr) - 1
+        if i < 0:
+            return None
+        name, base, size = self.containers[i]
+        end = base + size if size else (self._cont_addrs[i + 1] if i + 1 < len(self._cont_addrs) else self.hi)
+        if size and addr >= end:
+            # between two sized objects: not in a container
+            return None
+        return name, addr - base, end
+
+    def is_ours(self, value):
+        return self.lo <= value < self.hi
+
+    def words_from(self, name, off=0):
+        """[(address, value)] of the container `name` from byte offset `off` to its end."""
+        base = self.name_addr[name]
+        c = self.container_of(base)
+        end = c[2]
+        return [(a, self.words[a]) for a in range(base + off, end, 4) if a in self.words]
+
+    # -- the code scan ----------------------------------------------------------------------------------
+
+    def _scan_code(self, elf):
+        text = {}
+        for _, addr, size, _, body in self.alloc:
+            text[addr] = body
+        starts = sorted(text)
+        def word_at(a):
+            i = bisect.bisect_right(starts, a) - 1
+            if i < 0:
+                return None
+            base = starts[i]
+            o = a - base
+            if o < 0 or o + 4 > len(text[base]):
+                return None
+            return struct.unpack_from("<I", text[base], o)[0]
+        for fname, (faddr, fsize) in self.funcs.items():
+            if fsize < 4:
+                continue
+            ws = [word_at(faddr + o) for o in range(0, fsize & ~3, 4)]
+            if None in ws:
+                continue
+            targets = set(self.labels)
+            for i, w in enumerate(ws):
+                op = w >> 26
+                if op in (4, 5, 6, 7) or (op == 1):
+                    simm = w & 0xFFFF
+                    simm -= 0x10000 if simm & 0x8000 else 0
+                    targets.add(faddr + i * 4 + 4 + simm * 4)
+                elif op in (2, 3):
+                    targets.add((w & 0x03FFFFFF) << 2 | 0x80000000)
+            self._scan_function(fname, faddr, ws, targets)
+
+    def _scan_function(self, fname, faddr, ws, targets):
+        regs = {0: 0}
+        clear_after = False
+        for i, w in enumerate(ws):
+            a = faddr + i * 4
+            if a in targets:
+                regs = {0: 0}
+            op, rs, rt, rd = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
+            imm = w & 0xFFFF
+            simm = imm - 0x10000 if imm & 0x8000 else imm
+            M = 0xFFFFFFFF
+
+            def kill(r):
+                if r:
+                    regs.pop(r, None)
+            if op == 0x0F:
+                regs[rt] = (imm << 16) & M if rt else 0
+            elif op in (0x09, 0x08):
+                if rs in regs:
+                    regs[rt] = (regs[rs] + simm) & M
+                else:
+                    kill(rt)
+            elif op == 0x0D:
+                if rs in regs:
+                    regs[rt] = regs[rs] | imm
+                else:
+                    kill(rt)
+            elif op == 0x00:
+                funct = w & 63
+                if funct in (0x21, 0x20, 0x25) and rs in regs and rt in regs:      # addu / add / or
+                    regs[rd] = ((regs[rs] + regs[rt]) if funct != 0x25 else (regs[rs] | regs[rt])) & M
+                elif funct in (0x08, 0x0C, 0x0D, 0x18, 0x19, 0x1A, 0x1B, 0x11, 0x13):
+                    pass
+                elif funct == 0x09:
+                    kill(rd)
+                    clear_after = True
+                else:
+                    kill(rd)
+            elif op == 0x2B:
+                if rt in regs and rt != 0 and (regs[rt] in self.func_at or (self.is_ours(regs[rt]) and self.container_of(regs[rt]))):
+                    val = regs[rt]
+                    if rs in regs:
+                        self.abs_stores.setdefault((regs[rs] + simm) & M, []).append((val, fname))
+                    elif rs not in (29, 28):
+                        self.field_stores.setdefault(simm, []).append((val, fname))
+            elif op == 0x03:
+                clear_after = True
+            elif op in (0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x0A, 0x0B, 0x0C, 0x0E):
+                kill(rt)
+            elif op == 0x12 and (w >> 21) & 31 in (0, 2):            # mfc2 / cfc2
+                kill(rt)
+            if clear_after and op not in (0x03,) and not (op == 0 and (w & 63) == 0x09):
+                regs = {0: 0}
+                clear_after = False
+
+
+# --- the C source ------------------------------------------------------------------------------------------
+
+def preprocess(root, rel, flags):
+    """cpp output of `rel` (linemarkers kept, so every node has its file and line), with the unit's flags."""
+    import configure
+    cmd = [f"{configure.TOOLS}cpp", *flags, *CPP_EXTRA, str(rel)]
+    try:
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+    except FileNotFoundError:
+        raise SetupError(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu)") from None
+    if r.returncode:
+        raise SetupError(f"{rel}: the preprocessor failed:\n{r.stderr.strip()}")
+    return r.stdout
+
+
+_CFG = {}
+
+
+def cpp_flags(root, rel):
+    if Path(root).resolve() == ROOT:
+        import configure
+        import m2ctx
+        if not _CFG:                                   # the yaml files are slow to load: once
+            _CFG["compilers"] = configure.load_yaml("config/compilers.yaml")
+            _CFG["units"] = configure.load_units("us")
+        name = m2ctx.unit_name_for(root, Path(root) / rel)
+        link = name.split("/")[0]
+        comp = configure.unit_compiler(_CFG["compilers"], _CFG["units"][link]["compiler"], rel, "us")
+        return configure.cpp_flags(comp, comp["g"])
+    return ["-undef", "-nostdinc", "-Iinclude", "-DVERSION_US"]
+
+
+def strip_bodies(text, keep):
+    """`text` (cpp output without linemarkers needed) with every top-level function body replaced by `;`, except
+    those for which `keep(body_text)` is true (the structure walk of tools/m2ctx.py's strip_function_bodies)."""
+    import m2ctx
+    out, copied, i, n = [], 0, 0, len(text)
+    stmt_start, depth = 0, 0
+    while i < n:
+        ch = text[i]
+        if ch in "\"'":
+            i = m2ctx._skip_literal(text, i)
+            continue
+        if ch == "{":
+            if depth == 0 and m2ctx._is_function_header(text[stmt_start:i]):
+                j, d = i + 1, 1
+                while j < n and d:
+                    if text[j] in "\"'":
+                        j = m2ctx._skip_literal(text, j)
+                        continue
+                    d += (text[j] == "{") - (text[j] == "}")
+                    j += 1
+                if keep(text[i:j]):
+                    copied_to = j
+                    out.append(text[copied:copied_to])
+                else:
+                    out.append(text[copied:i].rstrip() + ";" + "\n" * text.count("\n", i, j))
+                copied = stmt_start = i = j
+                continue
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif ch == ";" and depth == 0:
+            stmt_start = i + 1
+        i += 1
+    out.append(text[copied:])
+    return "".join(out)
+
+
+def parse(text, name):
+    from m2c_pycparser.c_parser import CParser
+    from m2c_pycparser.plyparser import ParseError
+    try:
+        return CParser().parse(text, filename=name)
+    except ParseError as e:
+        raise SetupError(f"{name}: the C parser rejected the preprocessed unit: {e}") from None
+
+
+BUILTIN_SIZES = {"char": 1, "short": 2, "int": 4, "long": 4, "float": 4, "double": 8}
+
+
+class Env:
+    """One translation unit: its typedefs, tags, global declarations and function definitions."""
+
+    def __init__(self, ast):
+        from m2c_pycparser import c_ast
+        self.ca = ca = c_ast
+        self.typedefs = {}
+        self.tags = {}
+        self.globals = {}               # name -> declared type node
+        self.funcdefs = {}              # name -> FuncDef
+        self.ast = ast
+        for node in ast.ext:
+            if isinstance(node, ca.Typedef):
+                self.typedefs[node.name] = node.type
+                self._tags(node.type)
+            elif isinstance(node, ca.Decl):
+                self._tags(node.type)
+                if node.name:
+                    self.globals.setdefault(node.name, node.type)
+                    if isinstance(node.type, ca.ArrayDecl) or node.name not in self.globals:
+                        self.globals[node.name] = node.type
+            elif isinstance(node, ca.FuncDef):
+                self.funcdefs[node.decl.name] = node
+                self.globals[node.decl.name] = node.decl.type
+        self._layouts = {}
+
+    def _tags(self, t):
+        ca = self.ca
+        while t is not None:
+            if isinstance(t, (ca.Struct, ca.Union)):
+                if t.name and t.decls is not None:
+                    self.tags[(type(t).__name__, t.name)] = t
+                for d in t.decls or []:
+                    self._tags(d.type)
+                return
+            t = getattr(t, "type", None) if isinstance(t, (ca.TypeDecl, ca.PtrDecl, ca.ArrayDecl, ca.FuncDecl, ca.Decl, ca.Typename)) else None
+
+    # -- types ------------------------------------------------------------------------------------------
+
+    def resolve(self, t):
+        """The structural node of type node `t`: typedefs and declarator wrappers peeled."""
+        ca = self.ca
+        seen = 0
+        while True:
+            seen += 1
+            if seen > 64:
+                raise Unsupported("type loop")
+            if isinstance(t, (ca.TypeDecl, ca.Typename, ca.Decl)):
+                t = t.type
+            elif isinstance(t, ca.IdentifierType):
+                if len(t.names) == 1 and t.names[0] in self.typedefs:
+                    t = self.typedefs[t.names[0]]
+                else:
+                    return t
+            elif isinstance(t, (ca.Struct, ca.Union)):
+                if t.decls is None and t.name:
+                    full = self.tags.get((type(t).__name__, t.name))
+                    if full is not None:
+                        return full
+                return t
+            else:
+                return t
+
+    def canon(self, t, param=False):
+        ca = self.ca
+        n = self.resolve(t)
+        if isinstance(n, ca.PtrDecl):
+            return ("p", self.canon(n.type))
+        if isinstance(n, ca.ArrayDecl):
+            return ("p", self.canon(n.type)) if param else ("a", self.canon(n.type))
+        if isinstance(n, ca.FuncDecl):
+            ret = self.canon(n.type)
+            params, var = self.func_params(n)
+            if param:
+                return ("p", ("f", ret, params, var))
+            return ("f", ret, params, var)
+        if isinstance(n, (ca.Struct, ca.Union)):
+            kind = "S" if isinstance(n, ca.Struct) else "U"
+            if n.name:
+                return (kind, n.name)
+            # anonymous (typedef'd) record: the same declaration seen from another translation unit is the same type
+            return (kind, tuple((d.name, self.canon(d.type)) for d in (n.decls or ())))
+        if isinstance(n, ca.Enum):
+            return ("i", 4, True)
+        if isinstance(n, ca.IdentifierType):
+            names = set(n.names)
+            if "void" in names:
+                return ("v",)
+            if "float" in names:
+                return ("fl", 4)
+            if "double" in names:
+                return ("fl", 8)
+            signed = "unsigned" not in names
+            if "char" in names:
+                return ("i", 1, "signed" in names)         # plain char is unsigned (-funsigned-char)
+            if "short" in names:
+                return ("i", 2, signed)
+            return ("i", 4, signed)
+        raise Unsupported(f"type {type(n).__name__}")
+
+    def func_params(self, fd):
+        """(tuple of canonical parameter types or None when unprototyped, variadic)."""
+        ca = self.ca
+        if fd.args is None:
+            return None, False
+        out, var = [], False
+        for p in fd.args.params:
+            if isinstance(p, ca.EllipsisParam):
+                var = True
+                continue
+            ty = p.type
+            r = self.resolve(ty)
+            if isinstance(r, ca.IdentifierType) and r.names == ["void"] and not isinstance(ty, ca.PtrDecl) \
+                    and len(fd.args.params) == 1:
+                return (), False
+            out.append(self.canon(ty, param=True))
+        return tuple(out), var
+
+    def render(self, t):
+        """Source-like text of type node `t` (typedef names as written, parameter names dropped)."""
+        from m2c_pycparser import c_generator
+        t = copy.deepcopy(t)
+        stack = [t]
+        while stack:
+            x = stack.pop()
+            if isinstance(x, self.ca.TypeDecl):
+                x.declname = None
+            stack.extend(c for _, c in x.children())
+        return c_generator.CGenerator().visit(self.ca.Typename(None, [], None, None, t))
+
+    def funcptr_type(self, t):
+        """The FuncDecl node if type node `t` is a pointer to function (through typedefs), else None."""
+        ca = self.ca
+        try:
+            n = self.resolve(t)
+            if isinstance(n, ca.PtrDecl):
+                m = self.resolve(n.type)
+                return m if isinstance(m, ca.FuncDecl) else None
+        except Unsupported:
+            pass
+        return None
+
+    def pointee(self, t):
+        ca = self.ca
+        n = self.resolve(t)
+        if isinstance(n, (ca.PtrDecl, ca.ArrayDecl)):
+            return n.type
+        raise Unsupported("not a pointer")
+
+    # -- layout (PS1: pointers are 4 bytes) -----------------------------------------------------------------
+
+    def size_align(self, t):
+        ca = self.ca
+        n = self.resolve(t)
+        if isinstance(n, ca.PtrDecl):
+            return 4, 4
+        if isinstance(n, ca.ArrayDecl):
+            es, ea = self.size_align(n.type)
+            return es * self.const(n.dim), ea
+        if isinstance(n, (ca.Struct, ca.Union)):
+            lay = self.layout(n)
+            return lay["size"], lay["align"]
+        if isinstance(n, ca.Enum):
+            return 4, 4
+        if isinstance(n, ca.IdentifierType):
+            names = n.names
+            for k in ("char", "short", "double", "float"):
+                if k in names:
+                    return BUILTIN_SIZES[k], min(BUILTIN_SIZES[k], 4)
+            if names.count("long") == 2:
+                return 8, 4
+            return 4, 4
+        raise Unsupported("size")
+
+    def layout(self, n):
+        key = id(n)
+        if key in self._layouts:
+            return self._layouts[key]
+        ca = self.ca
+        if n.decls is None:
+            raise Unsupported("incomplete struct")
+        fields, off, align = {}, 0, 1
+        is_union = isinstance(n, ca.Union)
+        size = 0
+        for d in n.decls:
+            if getattr(d, "bitsize", None) is not None:
+                raise Unsupported("bit field")
+            sz, al = self.size_align(d.type)
+            align = max(align, al)
+            if is_union:
+                o = 0
+                size = max(size, sz)
+            else:
+                off = (off + al - 1) // al * al
+                o = off
+                off += sz
+                size = off
+            if d.name:
+                fields[d.name] = (o, d.type)
+            else:                                    # an anonymous struct/union member: its fields join this one
+                inner = self.layout(self.resolve(d.type))
+                for k, (io, it) in inner["fields"].items():
+                    fields[k] = (o + io, it)
+        size = (size + align - 1) // align * align
+        lay = {"fields": fields, "size": size, "align": align}
+        self._layouts[key] = lay
+        return lay
+
+    def const(self, e):
+        ca = self.ca
+        if isinstance(e, ca.Constant):
+            return int(e.value.rstrip("uUlL"), 0)
+        if isinstance(e, ca.UnaryOp) and e.op == "-":
+            return -self.const(e.expr)
+        if isinstance(e, ca.UnaryOp) and e.op == "sizeof":
+            return self.size_align(e.expr.type if isinstance(e.expr, ca.Typename) else e.expr)[0]
+        if isinstance(e, ca.Cast):
+            return self.const(e.expr)
+        if isinstance(e, ca.BinaryOp):
+            a, b = self.const(e.left), self.const(e.right)
+            ops = {"+": a + b if e.op == "+" else 0, "-": a - b, "*": a * b, "<<": a << b if 0 <= b < 64 else 0,
+                   ">>": a >> b if 0 <= b < 64 else 0, "|": a | b, "&": a & b}
+            if e.op in ops:
+                return ops[e.op]
+        raise Unsupported("not a constant")
+
+
+# --- dispatch call sites ---------------------------------------------------------------------------------
+
+class Site:
+    """A call through a function pointer: its call type, the address expression, the function it is in."""
+    __slots__ = ("env", "fdef", "call", "ctype", "expr", "coord", "scope", "assigns", "label")
+
+    def __init__(self, env, fdef, call, ctype, expr, scope, assigns):
+        self.env, self.fdef, self.call, self.ctype, self.expr = env, fdef, call, ctype, expr
+        self.coord = call.coord
+        self.scope, self.assigns = scope, assigns
+
+
+class Walker:
+    def __init__(self, env):
+        self.env = env
+        self.ca = env.ca
+
+    def sites(self):
+        ca, env = self.ca, self.env
+        out = []
+        for name, fdef in env.funcdefs.items():
+            scope, assigns = {}, {}
+            args = fdef.decl.type.args
+            for p in (args.params if args else []):
+                if getattr(p, "name", None):
+                    scope[p.name] = p.type
+            calls = []
+            self._collect(fdef.body, scope, assigns, calls)
+            for fc in calls:
+                s = self._site(fdef, fc, scope, assigns)
+                if s:
+                    out.append(s)
+        return out
+
+    def _collect(self, node, scope, assigns, calls):
+        ca = self.ca
+        stack = [node]
+        while stack:
+            n = stack.pop()
+            if n is None:
+                continue
+            if isinstance(n, ca.Decl):
+                if n.name:
+                    scope[n.name] = n.type
+                    if n.init is not None:
+                        assigns.setdefault(n.name, []).append(n.init)
+            elif isinstance(n, ca.Assignment) and n.op == "=" and isinstance(n.lvalue, ca.ID):
+                assigns.setdefault(n.lvalue.name, []).append(n.rvalue)
+            elif isinstance(n, ca.FuncCall):
+                calls.append(n)
+            stack.extend(c for _, c in n.children())
+
+    def _site(self, fdef, fc, scope, assigns):
+        ca, env = self.ca, self.env
+        fn = fc.name
+        while isinstance(fn, ca.Cast) and not env.funcptr_type(fn.to_type):
+            fn = fn.expr
+        if isinstance(fn, ca.ID) and fn.name in env.funcdefs:
+            return None
+        if isinstance(fn, ca.ID) and isinstance(env.globals.get(fn.name), ca.FuncDecl):
+            return None                                        # a direct call
+        try:
+            t = self.static_type(fn, scope)
+        except Unsupported:
+            return None
+        if t is None:
+            return None
+        ft = env.funcptr_type(t)
+        if ft is None:
+            return None
+        return Site(env, fdef, fc, ft, fn, scope, assigns)
+
+    def static_type(self, e, scope):
+        ca, env = self.ca, self.env
+        if isinstance(e, ca.Cast):
+            return e.to_type
+        if isinstance(e, ca.ID):
+            return scope.get(e.name) or env.globals.get(e.name)
+        if isinstance(e, ca.ArrayRef):
+            b = self.static_type(e.name, scope)
+            return env.pointee(b) if b is not None else None
+        if isinstance(e, ca.StructRef):
+            b = self.static_type(e.name, scope)
+            if b is None:
+                return None
+            n = env.resolve(env.pointee(b) if e.type == "->" else b)
+            lay = env.layout(n)
+            return lay["fields"][e.field.name][1] if e.field.name in lay["fields"] else None
+        if isinstance(e, ca.UnaryOp) and e.op == "*":
+            b = self.static_type(e.expr, scope)
+            return env.pointee(b) if b is not None else None
+        return None
+
+
+# --- resolving an address expression to the words it reads --------------------------------------------------
+
+class Ref:
+    """One word the expression may read: the function it holds, where (container name, word address)."""
+    __slots__ = ("func", "table", "word")
+
+    def __init__(self, func, table, word):
+        self.func, self.table, self.word = func, table, word
+
+
+class Resolver:
+    def __init__(self, facts, walker):
+        self.f, self.w, self.env, self.ca = facts, walker, walker.env, walker.ca
+
+    # the table (container, byte offset) a pointer expression may point to
+    def tables(self, e, site, depth=0, seen=None):
+        ca, f, env = self.ca, self.f, self.env
+        seen = seen if seen is not None else set()
+        if depth > 12:
+            raise Unsupported("deep")
+        if isinstance(e, ca.Cast):
+            return self.tables(e.expr, site, depth + 1, seen)
+        if isinstance(e, ca.UnaryOp) and e.op == "&" and isinstance(e.expr, ca.ID):
+            return self._global_tables(e.expr.name, site)
+        if isinstance(e, ca.ID):
+            if e.name in site.scope:
+                return self._local(e.name, site, depth, seen, self.tables)
+            g = env.globals.get(e.name)
+            if g is None:
+                raise Unsupported(f"unknown {e.name}")
+            if isinstance(env.resolve(g), ca.ArrayDecl):
+                return self._global_tables(e.name, site)
+            return [(c, o) for c, o in self._content_tables_of_global(e.name)]
+        if isinstance(e, ca.ArrayRef):
+            out = []
+            for name, off in self.tables(e.name, site, depth + 1, seen):
+                for a, v in self._pick(name, off, e.subscript):
+                    c = f.container_of(v) if f.is_ours(v) and not f.in_code(v) else None
+                    if c:
+                        out.append((c[0], c[1]))
+            return out
+        if isinstance(e, ca.StructRef):
+            off = self.field_off(e, site)
+            return [(c[0], c[1]) for v, _ in self.stores_for(e, site, off) if not f.in_code(v) and (c := f.container_of(v))]
+        if isinstance(e, ca.UnaryOp) and e.op == "*":
+            return self._deref_tables(e.expr, site, depth, seen)
+        raise Unsupported(f"pointer expression {type(e).__name__}")
+
+    def _deref_tables(self, p, site, depth, seen):
+        ca, f = self.ca, self.f
+        try:
+            a = self.env.const(p)
+        except Unsupported:
+            raise
+        out = [(c[0], c[1]) for v, _ in f.abs_stores.get(a, []) if not f.in_code(v) and (c := f.container_of(v))]
+        if a in f.words:
+            c = f.container_of(f.words[a])
+            if c and not f.in_code(f.words[a]):
+                out.append((c[0], c[1]))
+        return out
+
+    def _global_tables(self, name, site):
+        f = self.f
+        if name not in f.name_addr:
+            return []
+        return [(name, 0)]
+
+    def _content_tables_of_global(self, name):
+        f = self.f
+        if name not in f.name_addr:
+            return []
+        a = f.name_addr[name]
+        out = [(c[0], c[1]) for v, _ in f.abs_stores.get(a, []) if not f.in_code(v) and (c := f.container_of(v))]
+        v = f.words.get(a)
+        if v is not None and f.is_ours(v) and not f.in_code(v) and (c := f.container_of(v)):
+            out.append((c[0], c[1]))
+        return out
+
+    def _local(self, name, site, depth, seen, fn):
+        key = (id(site.fdef), name)
+        if key in seen:
+            return []
+        seen.add(key)
+        exprs = site.assigns.get(name)
+        if not exprs:
+            raise Unsupported(f"unassigned {name}")
+        out = []
+        for x in exprs:
+            out += fn(x, site, depth + 1, seen)
+        return out
+
+    def _pick(self, name, off, subscript):
+        """The (address, value) words of table `name` at byte `off`: the one at a constant index, else all."""
+        words = self.f.words_from(name, off)
+        try:
+            k = self.env.const(subscript)
+        except Unsupported:
+            return words
+        base = self.f.name_addr[name] + off
+        return [(a, v) for a, v in words if a == base + 4 * k]
+
+    def stores_for(self, e, site, off):
+        """[(value, function)] stored to field `off` of the record `e` (a StructRef) names. A record type that has a
+        global instance declared in the unit (`extern TitleCtl D_800989F8;`) is stored to at that object's address;
+        any other record type at that offset of an unknown base (so two record types that share an offset share the
+        stores: the best the symbols allow)."""
+        ca, env, w, f = self.ca, self.env, self.w, self.f
+        try:
+            bt = w.static_type(e.name, site.scope)
+            rec = env.canon(env.pointee(bt) if e.type == "->" else bt) if bt is not None else None
+        except Unsupported:
+            rec = None
+        if rec and rec[0] in ("S", "U"):
+            inst = []
+            for g, gt in env.globals.items():
+                try:
+                    if g in f.sym_value and env.canon(gt) == rec:
+                        inst.append(f.sym_value[g])
+                except Unsupported:
+                    pass
+            if inst:
+                return [x for a in inst for x in f.abs_stores.get(a + off, [])]
+        return f.field_stores.get(off, [])
+
+    def field_off(self, e, site):
+        """Offset of the field of `e` (a StructRef) from the last pointer dereference."""
+        ca, env, w = self.ca, self.env, self.w
+        chain = []
+        x = e
+        while isinstance(x, ca.StructRef):
+            chain.append(x)
+            if x.type == "->":
+                break
+            x = x.name
+        total = 0
+        for node in reversed(chain):
+            base = node.name
+            bt = w.static_type(base, site.scope)
+            if bt is None:
+                raise Unsupported("unknown record type")
+            n = env.resolve(env.pointee(bt) if node.type == "->" else bt)
+            lay = env.layout(n)
+            if node.field.name not in lay["fields"]:
+                raise Unsupported("unknown field")
+            total += lay["fields"][node.field.name][0]
+        return total
+
+    # the functions an expression holding a function address may name, and where they are stored
+    def handlers(self, e, site, depth=0, seen=None):
+        ca, f, env = self.ca, self.f, self.env
+        seen = seen if seen is not None else set()
+        if depth > 12:
+            raise Unsupported("deep")
+        if isinstance(e, ca.Cast):
+            return self.handlers(e.expr, site, depth + 1, seen)
+        if isinstance(e, ca.ArrayRef):
+            out = []
+            for name, off in self.tables(e.name, site, depth + 1, seen):
+                # a table is one dispatch domain: a call at one index types every handler word in it
+                for a, v in f.words_from(name, off):
+                    if v in f.func_at:
+                        out.append(Ref(f.func_at[v], name, a))
+            return out
+        if isinstance(e, ca.ID):
+            if e.name in site.scope:
+                return self._local(e.name, site, depth, seen, self.handlers)
+            if e.name in f.name_addr:
+                a = f.name_addr[e.name]
+                out = [Ref(f.func_at[v], e.name, a) for v in [f.words.get(a)] if v in f.func_at]
+                out += [Ref(f.func_at[v], e.name, a) for v, _ in f.abs_stores.get(a, []) if v in f.func_at]
+                return out
+            raise Unsupported(f"unknown {e.name}")
+        if isinstance(e, ca.StructRef):
+            off = self.field_off(e, site)
+            return [Ref(f.func_at[v], f"field +0x{off & 0xFFFF:X}", 0) for v, _ in self.stores_for(e, site, off) if v in f.func_at]
+        if isinstance(e, ca.UnaryOp) and e.op == "*":
+            a = env.const(e.expr)
+            return [Ref(f.func_at[v], f"0x{a:08X}", a) for v, _ in f.abs_stores.get(a, []) if v in f.func_at]
+        raise Unsupported(f"function expression {type(e).__name__}")
+
+
+# --- the check ---------------------------------------------------------------------------------------------
+
+class UnitCheck:
+    def __init__(self, root, unit, elf_path, main_sites):
+        self.root, self.unit = Path(root), unit
+        self.elf = Elf(elf_path)
+        self.facts = Facts(self.elf)
+        self.envs = []
+        srcdir = self.root / "src" / "ovl" / unit
+        files = sorted(srcdir.glob("*.c"))
+        if not files:
+            raise SetupError(f"{unit}: no C files in {srcdir}")
+        for p in files:
+            rel = p.relative_to(self.root)
+            text = preprocess(self.root, rel, cpp_flags(self.root, rel))
+            self.envs.append(Env(parse(text, str(rel))))
+        self.main_sites = main_sites
+
+    def run(self, only_funcs=None):
+        f = self.facts
+        findings, seen_find, reached = [], set(), set()
+        c_funcs = {}
+        for env in self.envs:
+            for name, fd in env.funcdefs.items():
+                if name in f.funcs:
+                    c_funcs[name] = (env, fd)
+        sites = []
+        for env in self.envs:
+            sites += Walker(env).sites()
+        for ms in self.main_sites():
+            sites.append(ms)
+        resolver_of = {}
+        for site in sites:
+            key = id(site.env)
+            if key not in resolver_of:
+                resolver_of[key] = Resolver(f, Walker(site.env))
+            rs = resolver_of[key]
+            try:
+                refs = rs.handlers(site.expr, site)
+            except Unsupported:
+                continue
+            try:
+                if isinstance(site, MainSite):
+                    ctype, ctext = site.ctype, site.ctext
+                else:
+                    ctype, ctext = site.env.canon(site.ctype), site.env.render(site.ctype)
+            except Unsupported:
+                continue
+            for r in refs:
+                reached.add((r.func, r.table, r.word))
+                if r.func not in c_funcs:
+                    continue
+                env, fd = c_funcs[r.func]
+                try:
+                    dtype = env.canon(fd.decl.type)
+                except Unsupported:
+                    continue
+                if dtype == ctype:
+                    continue
+                if only_funcs is not None and r.func not in only_funcs:
+                    continue
+                k = (r.func, r.table, ctext)
+                if k in seen_find:
+                    continue
+                seen_find.add(k)
+                findings.append({
+                    "file": fd.decl.coord.file, "line": fd.decl.coord.line, "func": r.func,
+                    "definition": env.render(fd.decl.type), "table": r.table, "calltype": ctext,
+                    "site": f"{site.coord.file}:{site.coord.line}",
+                })
+        unresolved = {}
+        for a, v in f.words.items():
+            if v in f.func_at and f.func_at[v] in c_funcs:
+                c = f.container_of(a)
+                if c is None:
+                    continue
+                if (f.func_at[v], c[0], a) not in reached:
+                    if only_funcs is not None and f.func_at[v] not in only_funcs:
+                        continue
+                    unresolved.setdefault(c[0], set()).add(f.func_at[v])
+        findings.sort(key=lambda d: (d["file"], d["line"], d["table"]))
+        return findings, {k: sorted(v) for k, v in sorted(unresolved.items())}, len(c_funcs)
+
+
+class MainSite:
+    """A slot call site of main's C, reduced to what a resolution needs (so it pickles small): the call type (canonical
+    form and text), the address expression, the place. Its `env` is an empty environment: a slot expression is a
+    constant address dereferenced and indexed, nothing that needs main's declarations."""
+
+    def __init__(self, env, site):
+        self.ctype, self.ctext = env.canon(site.ctype), env.render(site.ctype)
+        self.expr, self.coord, self.scope, self.assigns, self.fdef = site.expr, site.coord, {}, {}, None
+        self.env = StubEnv(env.ca)
+
+
+class StubEnv(Env):
+    def __init__(self, ca):
+        self.ca = ca
+        self.globals, self.funcdefs, self.typedefs, self.tags, self._layouts = {}, {}, {}, {}, {}
+
+    def __reduce__(self):
+        return (_stub_env, ())
+
+
+def _stub_env():
+    from m2c_pycparser import c_ast
+    return StubEnv(c_ast)
+
+
+def _main_cache_key(root):
+    root = Path(root)
+    parts = [str(Path(__file__).stat().st_mtime_ns)]
+    for pat in ("src/main/*.c", "include/**/*.h", "config/*.yaml"):
+        for p in sorted(root.glob(pat)):
+            st = p.stat()
+            parts.append(f"{p}:{st.st_mtime_ns}:{st.st_size}")
+    return "\n".join(parts)
+
+
+def main_slot_sites(root):
+    """The dispatch call sites of main's C whose address expression reads a scratchpad slot (the object tables), as a
+    lazily built list (parsed once per run; cached in build/us/tablecheck-main.pickle while main's sources, the headers
+    and the config are unchanged)."""
+    import hashlib
+    import pickle
+    cache = []
+    root = Path(root)
+
+    def get():
+        if cache:
+            return cache[0]
+        key = hashlib.sha1(_main_cache_key(root).encode()).hexdigest()
+        path = ROOT / "build" / "us" / "tablecheck-main.pickle"
+        use_cache = root.resolve() == ROOT
+        try:
+            if not use_cache:
+                raise OSError
+            with open(path, "rb") as fh:
+                k, sites = pickle.load(fh)
+            if k == key:
+                cache.append(sites)
+                return sites
+        except Exception:                     # no cache, an old one, a pickle error: rebuild
+            pass
+        sites = []
+        main = root / "src" / "main"
+        if main.is_dir():
+            for p in sorted(main.glob("*.c")):
+                txt = p.read_text(errors="replace")
+                if "PS1_FN(" not in txt or "SCRATCHPAD(" not in txt:
+                    continue
+                rel = p.relative_to(root)
+                text = strip_bodies(preprocess(root, rel, cpp_flags(root, rel)),
+                                    lambda body: SLOT_ADDR.search(body) is not None)
+                env = Env(parse(text, str(rel)))
+                sites += [MainSite(env, s) for s in Walker(env).sites() if SLOT_ADDR.search(_expr_text(env, s.expr))]
+        cache.append(sites)
+        try:
+            if not use_cache:
+                return sites
+            path.parent.mkdir(parents=True, exist_ok=True)
+            old = sys.getrecursionlimit()
+            sys.setrecursionlimit(20000)
+            with open(path, "wb") as fh:
+                pickle.dump((key, sites), fh)
+            sys.setrecursionlimit(old)
+        except Exception:
+            pass
+        return sites
+    return get
+
+
+def _expr_text(env, e):
+    from m2c_pycparser import c_generator
+    return c_generator.CGenerator().visit(e)
+
+
+def units_with_elf(root, elf_root):
+    return sorted(p.stem for p in Path(elf_root).glob("*.elf") if (Path(root) / "src" / "ovl" / p.stem).is_dir())
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Check that C dispatch-table handlers have the type the table is called through.")
+    ap.add_argument("--unit", action="append", default=[])
+    ap.add_argument("--funcs", nargs="+")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--root", default=str(ROOT))
+    ap.add_argument("--elf")
+    args = ap.parse_args(argv)
+    root = Path(args.root).resolve()
+    elf_root = (root if (root / "build").is_dir() else ROOT) / "build" / "us" / "ovl"
+    try:
+        units = args.unit or units_with_elf(root, elf_root)
+        if args.elf and len(units) != 1:
+            raise SetupError("--elf needs exactly one --unit")
+        slot = main_slot_sites(root)
+        allf, allu, total = [], {}, 0
+        only = set(args.funcs) if args.funcs else None
+        for u in units:
+            elf = args.elf or elf_root / f"{u}.elf"
+            uc = UnitCheck(root, u, elf, slot)
+            fs, un, n = uc.run(only)
+            for x in fs:
+                x["unit"] = u
+            allf += fs
+            allu[u] = un
+            total += n
+    except SetupError as e:
+        print(f"tablecheck: error: {e}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps({"findings": allf, "unresolved": allu, "c_functions": total}, indent=1))
+    else:
+        for x in allf:
+            print(f"{x['file']}:{x['line']}: {x['func']} (definition {x['definition']}) is called through {x['table']} as {x['calltype']}")
+        if args.verbose:
+            for u, un in allu.items():
+                for t, fl in un.items():
+                    print(f"unresolved: {u}: {t}: {len(fl)} C function(s): {' '.join(fl)}")
+        print(f"tablecheck: {len(units)} unit(s), {total} C functions in tables or records, {len(allf)} mismatch(es)"
+              if args.verbose or allf else f"tablecheck: {len(units)} unit(s) clean")
+    return 1 if allf else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

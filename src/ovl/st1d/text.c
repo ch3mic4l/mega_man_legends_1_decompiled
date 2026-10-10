@@ -3,6 +3,8 @@
 #include "memmap.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "objhdr.h"
+#include "psyq/libc.h"
 
 void func_800322A8(u8 *, s32, s32);
 s32 func_8001DA58(u32);
@@ -60,7 +62,8 @@ void func_80100470(void) {
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
-void func_801004C4(u8 *arg0) {
+void func_801004C4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     switch (arg0[0x4]) {
     case 0:
         if (func_8001DA58(0x66U) == 0) {
@@ -82,7 +85,8 @@ void func_801004C4(u8 *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100554);
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
-void func_801005E4(u8 *arg0) {
+void func_801005E4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     switch (arg0[0x4]) {
     case 0:
         if (func_8001DA58(0x68U) == 0) {
@@ -107,11 +111,11 @@ void func_8010067C(StgRec *arg0) {}
 
 void func_80100684(StgRec *arg0) {}
 
-int rand(void);
 extern u32 D_80114A68[];
 
 /* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
-void func_8010068C(StgRec *arg0) {
+void func_8010068C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     arg0->f15E = 0x4210;
@@ -123,7 +127,8 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100720);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100920);
 
-void func_80100E38(u8 *arg0) {
+void func_80100E38(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8003187C(arg0);
 }
 
@@ -151,7 +156,8 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102614);
 
 u8 *func_80036294(u8 id);
 
-void func_801027AC(u8 *arg0) {
+void func_801027AC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     u8 temp;
 
     if (arg0[0x43A] == 0xFF) {
@@ -176,18 +182,19 @@ extern u32 D_80114AA8[];
 
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
-void func_801029F4(u8 *arg0) {
-    if (*(s16 *)&arg0[0x430] >= 0x5A) {
-        arg0[0xAC] = 4;
-        func_800322A8(arg0, 4, 0);
-        arg0[0x0B] = arg0[0x0B] + 1;
+void func_801029F4(StgRec *h) {
+    if (*(s16 *)&((u8 *)h)[0x430] >= 0x5A) {
+        ((u8 *)h)[0xAC] = 4;
+        func_800322A8((u8 *)h, 4, 0);
+        ((u8 *)h)[0x0B] = ((u8 *)h)[0x0B] + 1;
         return;
     }
-    PS1_FN(StgFn, D_80114AA8[arg0[0x09]])((StgRec *)arg0);
-    *(s16 *)&arg0[0x430] = (s16)(*(u16 *)&arg0[0x430] + 1);
+    PS1_FN(StgFn, D_80114AA8[((u8 *)h)[0x09]])((StgRec *)(u8 *)h);
+    *(s16 *)&((u8 *)h)[0x430] = (s16)(*(u16 *)&((u8 *)h)[0x430] + 1);
 }
 
-void func_80102A84(u8 *arg0) {
+void func_80102A84(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     u16 temp_v1;
     u32 t16;
 
@@ -521,7 +528,8 @@ typedef struct {
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
-void func_8010B8D0(u8 *arg0) {
+void func_8010B8D0(ObjHdr *h) {
+    u8 *arg0 = (u8 *)h;
     *(Bytes8U *)&arg0[0x2C] = *(Bytes8U *)&arg0[0x14];
     *(u32 *)&arg0[0x34] = *(u32 *)&arg0[0x1C];
     *(u32 *)&arg0[0x38] = *(u32 *)&arg0[0x20];
@@ -595,7 +603,7 @@ void func_8010E0F0(StgRec *arg0) {
 
     temp_v0 = (u8) (arg0->f385 - 1);
     arg0->f385 = (s8) temp_v0;
-    if ((temp_v0 << 0x18) == 0) {
+    if (((u32)temp_v0 << 0x18) == 0) {
         arg0->f44 = 0x80;
         arg0->f385 = 0x78;
         arg0->state = 0;
@@ -926,14 +934,14 @@ void func_8001D854(u8 arg0);
 extern u8 D_80098788;
 extern u32 D_801155B8[];
 
-void func_80112ED0(StgRec *arg0) {
-    if (arg0->f09 == 0) {
+void func_80112ED0(StgFx *h) {
+    if (((StgRec *)h)->f09 == 0) {
         if (func_8001DA58(D_801155B8[*(s8 *)&D_800C1B61]) != 0) {
             func_8001D854(0x10);
-            arg0->f09 = (u8)(arg0->f09 + 1);
+            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
         }
     } else if (D_80098788 == 0) {
-        arg0->f08 = 1;
+        ((StgRec *)h)->f08 = 1;
     }
 }
 

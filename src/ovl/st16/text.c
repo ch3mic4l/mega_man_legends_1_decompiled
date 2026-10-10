@@ -29,13 +29,40 @@ void func_80100280(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801036BC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801002D4);
+void func_8001DDE4(s8 arg0);
+
+void func_801002D4(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DDE4(0x31);
+        arg0->f04 = (u8) (arg0->f04 + 1);
+    }
+}
 
 void func_80100320(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100328);
+void func_80100328(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DDE4(0x32);
+        arg0->f04 = (u8) (arg0->f04 + 1);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100374);
+extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
+extern s8 D_800C356C, D_800C356D, D_800C356E, D_800C356F;
+extern u8 D_800C3570, D_800C3571;
+
+void func_80100374(s8 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 0x10;
+    D_800C356F = arg0;
+    D_800C3564 = 0;
+    D_800C3562 = 0;
+    D_800C3560 = 0;
+    D_800C356A = 0;
+    D_800C356D = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801003D8);
 
@@ -57,7 +84,18 @@ void func_80100668(StgHdlRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100970);
+void func_80100970(s8 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 0xA;
+    D_800C356F = arg0;
+    D_800C3564 = 0;
+    D_800C3562 = 0;
+    D_800C3560 = 0;
+    D_800C356A = 0;
+    D_800C356D = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801009D4);
 
@@ -87,7 +125,18 @@ void func_801010CC(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801010D4);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801011B4);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void func_8003346C(u8 *arg0);
+void func_80033A28(u8 *arg0);
+
+void func_801011B4(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    func_80033A28((u8 *)arg0);
+    func_8003346C((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80101210);
 

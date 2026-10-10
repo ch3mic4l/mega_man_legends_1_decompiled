@@ -7,6 +7,7 @@
 #include "scene.h"
 #include "psyq/libc.h"
 #include "memmap.h"
+#include "objhdr.h"
 
 extern u8 D_80130610[];
 
@@ -1993,7 +1994,8 @@ extern u32 D_801321F8[];
 
 typedef void StgFnRecArg(StgRec *, void *);
 
-void func_8011259C(StgRec *arg0) {
+void func_8011259C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     void *temp_s1;
 
     temp_s1 = (u8 *)arg0 + 0x348;
@@ -2043,7 +2045,8 @@ extern u8 D_800C4C48;
 
 typedef void StgFnArgs(StgRec *, void *, void *);
 
-void func_8011318C(StgRec *arg0) {
+void func_8011318C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFnArgs, PS1_P(u32, D_80132370[arg0->f03])[arg0->f08])(arg0, &D_800C4C48, (u8 *)arg0 + 0x4E0);
 }
 
@@ -2424,7 +2427,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8011C260);
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_80132EE4[];
 
-void func_8011C5C4(StgRec *arg0) {
+void func_8011C5C4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80132EE4[arg0->f08])(arg0);
     func_8002C8CC((u8 *)arg0, 0x100, 0x200, 0);
 }
@@ -2944,7 +2948,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8012751C);
 void func_80127F3C(void *);
 extern u32 D_8013366C[];
 
-void func_801277C4(StgRec *arg0) {
+void func_801277C4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8013366C[arg0->f08])(arg0);
     func_80127F3C(arg0);
 }
@@ -3003,7 +3008,8 @@ void func_80127AA8(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80127AE4);
 
-void func_80127EA4(StgRec *arg0) {
+void func_80127EA4(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 temp_v0;
     u8 var_v0;
 
@@ -3018,11 +3024,13 @@ void func_80127EA4(StgRec *arg0) {
     arg0->f00 = var_v0;
 }
 
-void func_80127EE8(StgRec *arg0) {
+void func_80127EE8(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     *(u32 *)&arg0->f48 = (*(u32 *)&arg0->f48 + 8) & 0xFFF; /* PS1-layout: a word over f48 and pad4A */
 }
 
-void func_80127F00(StgRec *arg0) {
+void func_80127F00(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *p = PS1_P(StgRec, *(u32 *)&arg0->f44);
     *(u32 *)&arg0->f48 = *(u32 *)&p->f48; /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
@@ -3054,7 +3062,7 @@ void func_8012838C(StgRec *arg0) {
     PS1_FN(StgFn2, D_801336C0[arg0->f09])(arg0, (s32 *)&D_800C4C48);
 }
 
-void func_801283CC(StgRec *arg0) {
+void func_801283CC(StgRec *arg0, s32 *arg1) {
     s8 temp_v1;
 
     temp_v1 = arg0->f0F;
@@ -3162,7 +3170,7 @@ void func_80129648(StgRec *arg0) {
 
     temp_v0 = *(u16 *)&arg0->f28 - 1;
     *(u16 *)&arg0->f28 = temp_v0;
-    if ((temp_v0 << 0x10) == 0) {
+    if (((u32)temp_v0 << 0x10) == 0) {
         arg0->f08 = 2;
     }
 }

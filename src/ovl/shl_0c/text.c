@@ -46,9 +46,9 @@ void func_800D8D74(StgRec *arg0) {
     StgMove *mv = (StgMove *)arg0;
     StgSubWords *w = (StgSubWords *)arg0;
 
-    pos.x = (s16) ((mv->fix.x + ((s32) arg0->f44 << 10)) >> 16);
-    pos.y = (s16) ((mv->fix.y + ((s32) arg0->f46 << 10)) >> 16);
-    pos.z = (s16) ((mv->fix.z + ((s32) arg0->f48 << 10)) >> 16);
+    pos.x = (s16) ((s32)((u32)mv->fix.x + ((u32)(s32)arg0->f44 << 10)) >> 16);
+    pos.y = (s16) ((s32)((u32)mv->fix.y + ((u32)(s32)arg0->f46 << 10)) >> 16);
+    pos.z = (s16) ((s32)((u32)mv->fix.z + ((u32)(s32)arg0->f48 << 10)) >> 16);
     func_800341BC((u8 *)&pos, D_800D90AC[(s8)arg0->f0F], 0, 0, arg0->pad1[0], (u8 *)&w->fC4, 0x02000001, 0, 0x80);
     func_800341BC((u8 *)&pos, D_800D90AC[(s8)arg0->f0F], 0, 0x4000, arg0->pad1[0], (u8 *)&w->fBC, 0x28000001, 0, 0x80);
     w->fBC = 0;
