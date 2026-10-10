@@ -7,6 +7,7 @@
 #include "seekrec.h"
 #include "scene.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
@@ -990,7 +991,6 @@ void func_8003E6B0(u8 *rec) {
 extern u8 D_80097D9C[];
 void func_80039A38(s32 arg0);
 s32 func_8005D8C4(s32 arg0);
-void func_8005D528(void);
 void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
 
 /* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x22 and the record's fall, 2 and 4 play the animation and ramp the halfword +0x46 by 0x30,
