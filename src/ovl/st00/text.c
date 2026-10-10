@@ -1252,7 +1252,6 @@ void func_80103DFC(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103FAC);
 
 u8 *func_80031518(void);
-void func_8002FFC4(u8 *, u8 *, s32, s32, s32, s32);
 
 /* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
@@ -1280,7 +1279,7 @@ void func_80104078(StgRec *arg0) {
         *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)arg0 + 0x24);
         *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = arg0->f56;
         func_80030150((s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), (s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14)); /* PS1-layout */
-        func_8002FFC4(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14, PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C,
+        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), /* PS1-layout */
                       *(s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64), 0x6E0, 0, 0);
     }
 }

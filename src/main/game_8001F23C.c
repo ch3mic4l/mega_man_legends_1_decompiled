@@ -5247,7 +5247,17 @@ void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FF34);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FFC4);
+/* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (func_80030058) and refreshes the
+ * 16-bit position at pos. */
+void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c) {
+    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+
+    func_80030058(off, ang, a, b, c);
+    fix[0] += off[0];
+    fix[1] += off[1];
+    fix[2] += off[2];
+    func_80030150(fix, pos);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.

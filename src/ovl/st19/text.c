@@ -1219,7 +1219,6 @@ void func_8010714C(StgRec *arg0) {
     }
 }
 
-void func_8002FFC4(u8 *, u8 *, s32, s16, s32, s32);
 void func_8005D6E8(u8 *);
 
 void func_80107178(StgRec *arg0) {
@@ -1227,7 +1226,7 @@ void func_80107178(StgRec *arg0) {
         if ((u8) arg0->fA6 & 2) {
             arg0->f44 = 0x6C;
         }
-        func_8002FFC4((u8 *)arg0 + 0x14, (u8 *)arg0 + 0x1C, (arg0->f56 + 0x800) & 0xFFF, arg0->f44, 0, 0);
+        func_8002FFC4((s16 *)((u8 *)arg0 + 0x14), (s32 *)((u8 *)arg0 + 0x1C), (arg0->f56 + 0x800) & 0xFFF, arg0->f44, 0, 0);
         return;
     }
     arg0->f09 = (u8) (arg0->f09 + 1);
