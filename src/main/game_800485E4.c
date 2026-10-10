@@ -100,8 +100,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
 #endif
 
 void func_8004A060(s16 *box, u16 arg1);
-typedef s32 BoxTestFn(s16 *box, s32 type);
-extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
