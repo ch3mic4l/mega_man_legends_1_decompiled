@@ -16,6 +16,7 @@
 
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
+#include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
 #include "objhdr.h"
@@ -574,7 +575,26 @@ void func_801028D0(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102944);
+void func_800176DC(void *src, void *dst, s32 blocks);
+extern u32 D_80098934[];
+extern u8 D_80137DC0[];
+extern u8 D_80137DE0[];
+
+void func_80102944(void) {
+    u8 *s0;
+    u8 *s1;
+    P_TAG *ot;
+
+    s0 = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(s0 + 0x50);
+    func_800176DC(D_80137DC0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0x10, s0, 4);
+    s1 = s0 + 0x28;
+    func_800176DC(D_80137DE0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0xC, s1, 3);
+    SetDrawMode(s1, 0, 0, GetTPage(2, 2, 0, 0) & 0xFFFF, 0);
+    ot = (P_TAG *)(PS1_P(u8, D_80098934[0]) + 0x74); /* PS1-layout */
+    addPrim(ot, s0);
+    addPrim(ot, s1);
+}
 
 extern u32 D_8012EF08[];
 
