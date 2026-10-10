@@ -3912,7 +3912,82 @@ void func_8011B8F0(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011B8F8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011BCF4);
+void func_8011C9B0(StgRec *);
+void func_8011D0E8(StgRec *, s32, s32);
+
+void func_8011BCF4(StgRec *arg0) {
+    u8 *s1;
+    u8 st;
+    u8 post;
+    s32 mode;
+    s32 var_a2;
+
+    s1 = (u8 *)arg0 + 0x440; /* PS1-layout */
+    if (arg0->f0B == 0) {
+        mode = arg0->state;
+        arg0->f0B = 1;
+        switch (mode) {
+        case 0x0:
+            arg0->fAC = 0x40;
+            break;
+        case 0xFF:
+            arg0->fAC = 0x42;
+            break;
+        default:
+            arg0->fAC = 0x41;
+            break;
+        }
+    } else {
+        st = arg0->state;
+        switch (st) {
+        case 0x0:
+            if (arg0->fA7 == -1) {
+                arg0->state = st + 1;
+                arg0->f0B = 0;
+                if (*(u16 *)(s1 + 2) & 1) { /* PS1-layout */
+                    if ((arg0->pad4F4[0x36] != 3) && !(*(u16 *)s1 & 0x400)) {
+                        arg0->pad4F4[0x34] = 0;
+                        arg0->pad4F4[0x35] = 8;
+                    } else {
+                        s1[0xE8] = 2;
+                        s1[0xE9] = 0x20;
+                    }
+                    s1[0xEA] = (s1[0xEA] + 1) & 3;
+                } else {
+                    if ((arg0->pad4F4[0x37] != 3) && !(*(u16 *)s1 & 0x400)) {
+                        arg0->pad4F4[0x34] = 1;
+                        arg0->pad4F4[0x35] = 4;
+                    } else {
+                        s1[0xE8] = 3;
+                        s1[0xE9] = 8;
+                    }
+                    s1[0xEB] = (s1[0xEB] + 1) & 3;
+                }
+            }
+            break;
+        case 0xFF:
+            if (arg0->fA7 == -1) {
+                arg0->f440 |= 1;
+            }
+            break;
+        default:
+            if ((s1[0xE8] == 2) || (arg0->fA7 == -1)) {
+                *(u16 *)(s1 + 0xE6) = 0; /* PS1-layout */
+                func_8011C9B0(arg0);
+                post = arg0->state;
+                arg0->state = (post < s1[0xE9]) ? post + 1 : 0xFF;
+                arg0->f0B = 0;
+                arg0->fAD = 0xFF;
+            }
+            break;
+        }
+    }
+    var_a2 = 0x18;
+    if (!(*(u16 *)s1 & 0x400)) {
+        var_a2 = 8;
+    }
+    func_8011D0E8(arg0, 2, var_a2);
+}
 
 void func_8011CC64(StgRec *);
 void func_8011D0E8(StgRec *, s32, s32);
