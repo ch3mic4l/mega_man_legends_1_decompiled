@@ -3885,7 +3885,33 @@ void func_8012814C(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801281F8);
+extern VECTOR D_8010069C;
+extern u32 D_801336B8[];
+
+void func_801281F8(ObjHdr *obj) {
+    StgRec *arg0 = (StgRec *)obj;
+    VECTOR sp10;
+
+    sp10 = D_8010069C;
+    PS1_FN(StgFn, D_801336B8[arg0->f08])(arg0);
+    if ((s8)arg0->f0C == -1) {
+        if ((arg0->f0E & 3) == 0) {
+            arg0->f0D = (u8)(arg0->f0D + (s8)arg0->f0C);
+        }
+        arg0->f0E = (u8)(arg0->f0E + 1);
+    }
+    *(u32 *)&arg0->pos.z = 0x1000; /* PS1-layout */
+    arg0->f20 = 0x1000;
+    arg0->f28 = 0x1000;
+    arg0->f1C = 0;
+    arg0->f24 = 0;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    arg0->f38.y = (s16)((u16)arg0->f38.y + (s8)arg0->f0D);
+    ScaleMatrix((MATRIX *)&arg0->pos.z, &sp10);
+    RotMatrixY(0x800, (MATRIX *)&arg0->pos.z);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80128310);
 
@@ -3961,7 +3987,36 @@ void func_80128DE0(StgRec *arg0) {
     PS1_FN(StgFn, D_80138D18[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80128E1C);
+typedef struct {
+    u8 b0, b1, b2, b3, b4, b5;
+    u16 h6;
+} Ent8; /* PS1-layout: an 8-byte entry of the table at record offset 0x28 */
+
+extern u8 D_80138D08[];
+extern u8 D_80138D0A[];
+extern u8 D_80138D0C[];
+
+void func_80128E1C(StgRec *arg0) {
+    u8 i;
+    Ent8 *tab;
+
+    tab = (Ent8 *)&arg0->f28;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    for (i = 0; i < 4; i++) {
+        tab[i].b0 = (u8)(rand() & 0x1F);
+        tab[i].b1 = (u8)(rand() & 0xF);
+        tab[i].b2 = (u8)((rand() & 0x3F) + 1);
+        tab[i].b3 = (u8)(D_80138D08[arg0->f03 << 3] + (rand() & 0x1F));
+        tab[i].b4 = (u8)*(u16 *)(D_80138D0A + (arg0->f03 << 3));
+        tab[i].h6 = (u16)(*(u16 *)(D_80138D0C + (arg0->f03 << 3)) + (rand() & 0x3F));
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80128F2C);
 
