@@ -30,7 +30,7 @@ it for the first time or change it. Index:
 | `make shift[-check]` / `make nonmatching[-check]` | shifted-layout tree / `-DNON_MATCHING` tree and their smoke checks (`docs/shift.md`) |
 | `make hygiene` | hygiene check over every tracked file |
 | `make pc-check` | 64-bit host syntax check (`-fsyntax-only`) of the 58 main and overlay C files + the PC lint (addr, otmask, extern-ptr) |
-| `make pc` / `make pc-test` | the native PC build (`build/pc/`, `nice -j3`) / it plus the 16 PC test programs |
+| `make pc` / `make pc-test` | the native PC build (`build/pc/`, `nice -j12`) / it plus the 16 PC test programs |
 | `make pc-game` | run `pc_game` on the disc image (headless; `--window`, `--press`, `--dump`, `--frames`, card options) |
 | `make pc-san` / `make pc-san-test` | ASan+UBSan build / its tests, controls and the sanitized game run |
 | `make pc-ramhash` / `make pc-frame` | RAM hashes / display pictures of the PC against Redux at the same game moments |
@@ -42,7 +42,7 @@ it for the first time or change it. Index:
 | `.venv/bin/python tools/next.py` | the best still-asm functions to decompile next (`--segment`, `--rung`) |
 | `.venv/bin/python tools/wrappers.py` | one-call wrapper functions in bulk |
 | `.venv/bin/python tools/tablecheck.py` | C handlers in dispatch tables vs the type the table is called through (`--unit`, `--funcs`, `--json`) |
-| `.venv/bin/python tools/m2ctx.py FILE` / `tools/permute.sh FUNC` | m2c/permuter context / decomp-permuter (`-j3`, nice, `--time`) |
+| `.venv/bin/python tools/m2ctx.py FILE` / `tools/permute.sh FUNC` | m2c/permuter context / decomp-permuter (`-j12`, nice, `--time`) |
 | `.venv/bin/python tools/gprobe.py` / `tools/absrefs.py` / `tools/shift.py` | -G tripwire / shift census / shift steps (run by `make check` and `make shift`) |
 | `.venv/bin/python tools/pc/closure.py` | `pc_game`'s closure: stubs, R4 tables, `--report` |
 | `.venv/bin/python tools/pc/redux_*.py`, `gte_vectors.py`, `datawalk.py`, `ramhash_*.py`, `libcard_compare.py`, `jev_play.py` | Redux probes and survey tools (`docs/commands.md` has each one; `jev_play.py` spends paid API credit, capped) |
@@ -155,33 +155,37 @@ delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mm
 flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by the orchestrator; if that
 worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out),
 **mml-coder3** (same again, works in the git worktree `~/MML1-lane3` on branch `lane3` on the PC port; the same
-rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-coder4** (same again, works in the git worktree `~/MML1-lane4` on branch
-`lane4`, converting main's functions to byte-matching C; `MML_CODER4=0`/`MML_CODER4_DIR`), **mml-reviewer** (Codex
-`gpt-6.1-sol`, high effort — reviews for all the coders, never edits or commits) and **mml-reviewer2** (a second Codex reviewer
-started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team).
+rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-reviewer** (Codex
+`gpt-6.1-sol`, high effort — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
+started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team) and **mml-reviewer3**
+(a third, `/rename MML Reviewer 3`, made by hand: `tools/team.sh` does not create it yet). The three reviewers share the
+reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`) is retired (user decision 2026-10-09:
+the Haiku swarm replaced the conversion lanes; the user's `.claude/settings.local.json` sets `MML_CODER4=0`, and the worktree
+is gone); `team.sh` still knows it, so never dispatch to a coder4 pane.
 A `SessionStart` hook runs
-`tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/coder4/reviewer/reviewer2 panes
+`tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/reviewer/reviewer2 panes
 automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
 logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator with
 `claude -n "MML Orchestrator"`; `/rc` comes for free from the user-level `remoteControlAtStartup`
 setting (project settings only honor `false`, so this is set in `~/.claude/settings.json`, not here).
 The user may also run a hand-launched `mml-automater`; the script never closes it (it
-refuses to even from the orphan and cleanup paths). The layout is a grid of equal panes: the orchestrator's column
-on the left, then the workers filling columns of two, top to bottom and left to right (coder, coder2, coder3,
-coder4, reviewer, reviewer2), every column the same width. When the automater sits alone below the orchestrator in our tab, the script
-parks it in a temporary tab while it splits the worker columns off, then moves it back below the orchestrator (the
-left column; it is also put back from the `EXIT` trap on any failure):
+refuses to even from the orphan and cleanup paths). The layout (user decision 2026-10-09) is a grid of equal panes, all in
+one tab: the orchestrator's column on the left with the automater below it, then one column per lane numbered left to right,
+each coder with its reviewer directly below:
 ```
-orchestrator | coder  | coder3 | reviewer
-automater    | coder2 | coder4 | reviewer2
+orchestrator | coder    | coder2    | coder3
+automater    | reviewer | reviewer2 | reviewer3
 ```
-Without an automater the orchestrator has its column to itself; without coder2, coder3, coder4 or reviewer2 the workers present fill the
-same columns in the same order (an odd count leaves the last column with one pane, full height); `docs/team.md` has the details.
+`tools/team.sh` does not build this yet: it fills columns of two top to bottom in the order coder, coder2, coder3, reviewer,
+reviewer2 (the old layout, `docs/team.md`), leaves reviewer3 alone, and skips an automater that has lost its `mml-automater`
+agent name (rename it with `herdr agent rename <pane> mml-automater`). After a restart, check the layout and fix it by hand:
+move a pane from another tab with `herdr pane move <pane> --tab <tab> --split down --target-pane <pane above>` (a move within the
+same tab is refused; park the pane in a new tab first), then `herdr pane swap --source-pane A --target-pane B` into place.
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
-hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, `mml-coder4` for matching work in `lane4`, naming
-absolute report paths under this checkout's `.team/`) and every diff to `mml-reviewer` before
+hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, naming
+absolute report paths under this checkout's `.team/`) and every diff to a reviewer (`mml-reviewer`, `mml-reviewer2` or `mml-reviewer3`) before
 committing — see `docs/team.md` for the roles and the review loop. If your own pane is named
-`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2` or `mml-automater` (the authoritative check — a Herdr restart restores pane
+`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3` or `mml-automater` (the authoritative check — a Herdr restart restores pane
 names but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
 
@@ -190,5 +194,5 @@ orchestrator: read `docs/team.md` and don't start the team.
 It does no coding, committing or pushing. When the orchestrator reports "done" (a task or batch), it:
 1. prompts the orchestrator to do the end-of-session handoff (`HANDOFF.md`, archive the old one) and waits
    for "handoff done";
-2. sends `/clear` to the orchestrator's pane (the `SessionStart` hook recreates the coder/coder2/coder3/coder4/reviewer/reviewer2 panes);
+2. sends `/clear` to the orchestrator's pane (the `SessionStart` hook recreates the coder/coder2/coder3/reviewer/reviewer2 panes);
 3. runs `/pickup` there with the instruction to start the next task from `HANDOFF.md`.

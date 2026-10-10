@@ -240,8 +240,9 @@ pc-check:
 	$(PYTHON) tools/pc/pc_check.py
 
 # the native build (docs/pc-port.md): never part of make, make check, make tools or tools/ci_local.sh. SDL3 is built by it,
-# niced and with at most 3 jobs (a big parallel build once froze this machine: not a variable on purpose)
-PC_JOBS := 3
+# niced and with at most 12 jobs (62 GiB of RAM since 2026-10-09; a big parallel build froze the old 31 GiB machine; the value is
+# fixed on purpose, and tools/pc/jobs.py, which the Python tools read, must agree: tests/test_configure_pc.py checks it)
+PC_JOBS := 12
 pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
@@ -307,7 +308,7 @@ pc-vram:
 	$(PYTHON) tools/pc/redux_vram.py
 
 # the PC GTE against PCSX-Redux's, vector by vector (docs/pc-port.md, "GTE", "Measured against PCSX-Redux"): needs make redux; the runner
-# itself rebuilds pc_gtetest (no SDL3; nice, -j3) before judging; never part of make, make check, make pc-test or tools/ci_local.sh
+# itself rebuilds pc_gtetest (no SDL3; nice, -j12) before judging; never part of make, make check, make pc-test or tools/ci_local.sh
 pc-gte:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/redux_gte.py

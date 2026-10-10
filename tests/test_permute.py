@@ -33,11 +33,11 @@ def comp(name):
 # --- arguments and refusals -----------------------------------------------------------------------------
 
 def test_default_jobs_is_low_and_an_explicit_j_wins():
-    assert permute.permuter_args([]) == ["-j", "3"]
-    assert permute.permuter_args(["--stop-on-zero"]) == ["-j", "3", "--stop-on-zero"]
+    assert permute.permuter_args([]) == ["-j", "12"]
+    assert permute.permuter_args(["--stop-on-zero"]) == ["-j", "12", "--stop-on-zero"]
     assert permute.permuter_args(["-j", "6"]) == ["-j", "6"]
     assert permute.permuter_args(["--stop-on-zero", "-j12"]) == ["--stop-on-zero", "-j12"]
-    assert permute.DEFAULT_JOBS == 3
+    assert permute.DEFAULT_JOBS == 12
 
 
 NETWORK_FORMS = [["-J"], ["-JJ"], ["-Jj3"], ["-j2", "-J"], ["--pah-debug"], ["--pah"], ["--pah-d"], ["--prio=2"],

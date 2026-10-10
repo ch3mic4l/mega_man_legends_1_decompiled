@@ -154,7 +154,20 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2) {
     func_8003346C(arg0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032304);
+/* The twin of func_800322A8 without the second reload (func_8003346C): selects animation arg1 of the record and its entry arg2 (8-byte steps), caches their addresses and reloads the pose. */
+void func_80032304(u8 *arg0, s32 arg1, s32 arg2) {
+    u32 anim;
+    u32 entry;
+
+    anim = PS1_P(u32, *(u32 *)(arg0 + 0x90))[arg1]; /* PS1-layout */
+    arg2 = arg2 * 8;
+    arg0[0xAC] = arg1;
+    *(u32 *)(arg0 + 0x94) = anim;
+    entry = anim + arg2;
+    *(u32 *)(arg0 + 0x98) = entry;
+    *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, entry);
+    func_80033A28(arg0);
+}
 
 /* Animation tick of an actor record (PS1-layout; the twin of func_80032488): counts the delay byte +0xA5 down; at 0 reads the control byte (+3) of the entry at +0x98:
  * -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the entry 8 bytes on; the

@@ -14,7 +14,7 @@ typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
 /* st05_func_801008F4_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
-typedef s32 FtFlagQuery(s32 n);                  /* func_8001DA58 */
+typedef s32 FtFlagQuery(u32 n);                  /* func_8001DA58 */
 typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* func_80048C60 */
 typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
@@ -55,5 +55,23 @@ extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_func_80030628;
 extern FtSteer *ft_hook_func_80033F04;
 extern FtFx47228 *ft_hook_func_80047228;
+
+/* st05_func_80103B10.c: the callees of the title controller's state handler func_80103B10, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
+ * up to three arguments (a pointer as the host pointer cast to intptr_t, a value sign-extended) and returns the value the callee is to return (void callees: ignored). NULL (every other
+ * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
+typedef long long FtGenHook(int kind, long long a, long long b, long long c);
+extern FtGenHook *ft_gen_hook;
+enum {
+    FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
+    FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
+    /* st05_func_80118DE0.c (the stage object's step driver) */
+    FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
+    /* st05_func_80118FF8.c (the kind-0 set-up handler) */
+    FTG_6478, FTG_F9C4, FTG_N
+};
+
+/* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_func_80118DE0.c; NULL = the production function) */
+typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+extern FtEffect41BC *ft_hook_func_800341BC;
 
 #endif

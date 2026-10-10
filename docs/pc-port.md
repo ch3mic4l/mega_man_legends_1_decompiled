@@ -11,7 +11,7 @@ task 5 (round 1 of 3) the software GPU's untextured core.
 ```
 make            # first: the PC build reads the matching build's unit settings and symbol table
 make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-src (tools/tools.lock, `sdl3-src`)
-make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j3` (SDL3 first time: minutes)
+make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j12` (SDL3 first time: minutes)
 make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
                 # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
                 # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video") and `pc_functest` (`pc-functest: PASS (N checks, M function(s))`; "FUNCTIONAL equivalence tests")
@@ -31,8 +31,8 @@ None of `pc`, `pc-test`, `pc-san`, `pc-san-test` or the SDL3 build runs from `ma
 step: `make pc-check`, `make pc-test`, `make pc-san-test`, `make pc-cd`, `make pc-xa`, `make pc-data`, `make pc-gtelib`. They need nothing the
 worktree does not have: SDL3's source comes from `make tools`, the four disc-image checks use the worktree's own `make extract` and the
 image `make check` rebuilt, and no PC step writes outside `build/` (the clean-tree step proves it). `make pc-gte`, `make pc-vram` and the
-libgpu/libcd/otmap probes are left out: they need `make redux` (30-60 min of build). The cost is the first SDL3 build (minutes, 3 jobs). Parallelism is capped at 3 jobs under `nice -n 19` on
-purpose: a big parallel build once froze this machine. `ninja -f build/pc/build.ninja libs` builds the archives and the
+libgpu/libcd/otmap probes are left out: they need `make redux` (30-60 min of build). The cost is the first SDL3 build (minutes, 12 jobs). Parallelism is capped at 12 jobs (`tools/pc/jobs.py`) under `nice -n 19` on
+purpose: a big parallel build once froze this machine (31 GiB of RAM then, so the cap was 3; 12 since the machine has 62 GiB, 2026-10-09). `ninja -f build/pc/build.ninja libs` builds the archives and the
 symbol file without SDL3 (and without a self-test program). `rm -rf build/pc` starts over (SDL3 included: rebuilding it
 is slow, so remove `build/pc/obj` and the archives instead to keep it).
 
@@ -1392,7 +1392,7 @@ cue of every RTPT vertex (82), FLAG reset by an unnamed command (1365 unexpected
 GPL without the 44-bit wrap and SZ3 as a 32-bit cast of the already shifted total; both are equivalent (the result differs in no observable bit).
 
 **Re-judging after a change of `src/pc/gte/`:** `make pc-gte` once, then `.venv/bin/python tools/pc/redux_gte.py --reuse-redux`. The runner
-rebuilds the replay program itself before it judges (`nice -n 19 ninja -j3 build/pc/pc_gtetest` through `build/pc/build.ninja`, which
+rebuilds the replay program itself before it judges (`nice -n 19 ninja -j12 build/pc/pc_gtetest` through `build/pc/build.ninja`, which
 `make pc-gte`'s `configure_pc.py` step writes; a `--replay FILE` of your own is used as it is), so the edit is always the code under test. The Redux
 results are kept in `build/pc/gte/redux.out` with `redux.meta.json`, which records the **identity of the reference that produced them**:
 the Redux binary (resolved path, SHA-256, commit), the guest (SHA-256 of the built EXE and its symbols), the Lua driver (SHA-256, batch

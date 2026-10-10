@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import buildpath  # noqa: E402
 import cd_check  # noqa: E402
 import group_run  # noqa: E402
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import mcd_inspect  # noqa: E402
 import mcd_ref  # noqa: E402
 import redux_libcard as rc  # noqa: E402
@@ -506,7 +507,7 @@ def check(args):
     cd_check.preflight(out, list(OUT_FILES) + [f"{n}.{k}.mcd" for n in ("a-good", "a-badsum", "a-badsize") for k in (1, 2)], [("", ("*.mcd",))])
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
-        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j3",
+        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j", str(jobs.PC_JOBS),
                             str(program.relative_to(ROOT))], cwd=ROOT)
         if r.returncode != 0:
             raise SetupError("building the program failed")

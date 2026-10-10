@@ -33,6 +33,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import cd_check  # noqa: E402
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import xa_ref  # noqa: E402
 
 SetupError = cd_check.SetupError
@@ -284,7 +285,7 @@ def check(args):
     cd_check.preflight(out, [], [(f"{image_label(c)}{sub}", f"{stream}.{ext}") for c in cues for sub, ext in (("", "pcm"), ("/wav", "wav"))])
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
-        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", "build/pc/build.ninja", "-j3", str(program.relative_to(ROOT))], cwd=ROOT)
+        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", "build/pc/build.ninja", "-j", str(jobs.PC_JOBS), str(program.relative_to(ROOT))], cwd=ROOT)
         if r.returncode != 0:
             raise SetupError("building the program failed")
     if not program.is_file():

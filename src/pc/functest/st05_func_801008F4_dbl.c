@@ -191,7 +191,7 @@ static s32 call(u32 kind, u32 a, u32 b) {
     return 0;
 }
 
-static s32 h_q(s32 n) { return call(K_Q, (u32)n, 0); }
+static s32 h_q(u32 n) { return call(K_Q, n, 0); }
 static void h_22(u32 *t) { call(K_22, hoff(t), 0); }
 static s32 h_48(s16 *p) { return call(K_48, hoff(p), 0); }
 static s32 h_ac(s32 a, s32 b) { return call(K_AC, (u32)a, (u32)b); }

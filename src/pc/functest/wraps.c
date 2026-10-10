@@ -6,6 +6,8 @@
 #include "movecheck.h"
 #include "scene.h"
 
+#include <stdint.h>
+
 FtMoveProbe *ft_hook_func_80049C54;
 FtObjProbe *ft_hook_func_80030628;
 FtSteer *ft_hook_func_80033F04;
@@ -65,7 +67,7 @@ void __real_func_8001E4C4(u8 *a, u8 *b);
 void __real_st05__func_80107DB4(void);
 
 s32 __wrap_func_8001DA58(u32 n) {
-    return ft_hook_func_8001DA58 != NULL ? ft_hook_func_8001DA58((s32)n) : __real_func_8001DA58(n);
+    return ft_hook_func_8001DA58 != NULL ? ft_hook_func_8001DA58(n) : __real_func_8001DA58(n);
 }
 
 void __wrap_func_80022FD4(u32 *tab) {
@@ -131,6 +133,11 @@ s32 func_8003AC24(s32 key) {
     return ft_hook_func_8003AC24 != NULL ? ft_hook_func_8003AC24(key) : ft_real_func_8003AC24(key);
 }
 
+/* the callees of func_80103B10 (st05_func_80103B10.c): one generic hook, a NULL hook calls the production function */
+FtGenHook *ft_gen_hook;
+
+#define FTG_ARG(x) ((long long)(intptr_t)(x))
+
 /* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real func_80104078) */
 FtMove *ft_hook_func_8002FEA4;
 FtProbeRec *ft_hook_func_8004B414;
@@ -152,12 +159,20 @@ void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
     }
 }
 
+/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_func_80102FC0.c) and the generic one (st05_func_80118DE0.c); one wrapper each,
+ * the own hook first, then the generic hook, else the production function */
 s32 __wrap_func_8004B414(u8 *rec) {
-    return ft_hook_func_8004B414 != NULL ? ft_hook_func_8004B414(rec) : __real_func_8004B414(rec);
+    if (ft_hook_func_8004B414 != NULL) {
+        return ft_hook_func_8004B414(rec);
+    }
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_B414, FTG_ARG(rec), 0, 0) : __real_func_8004B414(rec);
 }
 
 s32 __wrap_func_80048E6C(u8 *rec) {
-    return ft_hook_func_80048E6C != NULL ? ft_hook_func_80048E6C(rec) : __real_func_80048E6C(rec);
+    if (ft_hook_func_80048E6C != NULL) {
+        return ft_hook_func_80048E6C(rec);
+    }
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_8E6C, FTG_ARG(rec), 0, 0) : __real_func_80048E6C(rec);
 }
 
 void __wrap_func_8001A050(s16 id, StgPos *pos) {
@@ -168,9 +183,75 @@ void __wrap_func_8001A050(s16 id, StgPos *pos) {
     }
 }
 
-
 u8 *__wrap_func_80031518(void) {
     return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();
+}
+
+#define FTG_V(K, NAME, PARAMS, CALL, A, B, C)                                \
+    void __real_##NAME PARAMS;                                               \
+    void __wrap_##NAME PARAMS {                                              \
+        if (ft_gen_hook != NULL) {                                           \
+            ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C));              \
+        } else {                                                             \
+            __real_##NAME CALL;                                              \
+        }                                                                    \
+    }
+#define FTG_D(K, NAME, PARAMS, CALL, A, B, C)                                \
+    void __real_##NAME PARAMS;                                               \
+    void NAME PARAMS {                                                       \
+        if (ft_gen_hook != NULL) {                                           \
+            ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C));              \
+        } else {                                                             \
+            __real_##NAME CALL;                                              \
+        }                                                                    \
+    }
+#define FTG_R(K, NAME, PARAMS, CALL, A, B, C)                                \
+    s32 __real_##NAME PARAMS;                                                \
+    s32 __wrap_##NAME PARAMS {                                               \
+        return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
+    }
+
+FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
+FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
+FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
+FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_A008, func_8001A008, (s16 a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_30150, func_80030150, (s32 *a, s16 *b), (a, b), a, b, 0)
+FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
+FTG_V(FTG_63BA8, func_80063BA8, (void), (), 0, 0, 0)
+FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
+FTG_R(FTG_53A08, func_80053A08, (s32 a, u8 b), (a, b), a, b, 0)
+FTG_V(FTG_53A30, func_80053A30, (void), (), 0, 0, 0)
+FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
+FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
+FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
+FTG_V(FTG_5C18, st05__func_80105C18, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
+/* C functions called from func_80103B10's own translation unit: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
+ * original is `__real_<name>`, this definition replaces the symbol */
+FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
+FTG_V(FTG_5F2C, st05__func_80105F2C, (s32 a), (a), a, 0, 0)
+
+/* the callees of func_80118DE0 (st05_func_80118DE0.c): the generic hook again, and func_800341BC's own */
+FTG_R(FTG_RAND, psyq_rand, (void), (), 0, 0, 0)
+FTG_V(FTG_22A8, func_800322A8, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_2304, func_80032304, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_2488, func_80032488, (void *a), (a), a, 0, 0)
+FTG_V(FTG_2538, func_80032538, (u8 * a), (a), a, 0, 0)
+FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
+/* func_8004B414 and func_80048E6C: hand-written wrappers above (they also have their own hooks) */
+
+/* the callees of func_80118FF8 (st05_func_80118FF8.c) */
+FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
+FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
+
+FtEffect41BC *ft_hook_func_800341BC;
+s32 __real_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
+    return ft_hook_func_800341BC != NULL ? ft_hook_func_800341BC(a, b, c, d, e, f, g, h, i) : __real_func_800341BC(a, b, c, d, e, f, g, h, i);
 }
 
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,

@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import cd_check  # noqa: E402
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import redux_gtemat as rg  # noqa: E402
 import smoke  # noqa: E402
 from cd_check import SetupError  # noqa: E402
@@ -288,7 +289,7 @@ def check(args, guard):
     replay_in, redux_out, pc_out, meta = out / "replay.in", out / "redux.out", out / "pc.out", out / "redux.meta.json"
 
     if not args.no_build:
-        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j3",
+        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j", str(jobs.PC_JOBS),
                             str(program.relative_to(ROOT))], cwd=ROOT)
         if r.returncode != 0:
             raise SetupError("building the program failed")

@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import cd_check  # noqa: E402
+import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 from cd_check import SetupError  # noqa: E402
 
 TABLE_SYMBOL = "D_80092348"       # splat's name for the library's quarter-wave table (main data)
@@ -144,7 +145,7 @@ def check(args):
     quarter = table_from_exe(exe, addr)
     out.mkdir(parents=True, exist_ok=True)
     if not args.no_build:
-        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j3",
+        r = subprocess.run(["nice", "-n", "19", "ninja", "-f", str((program.parent / "build.ninja").relative_to(ROOT)), "-j", str(jobs.PC_JOBS),
                             str(program.relative_to(ROOT))], cwd=ROOT)
         if r.returncode != 0:
             raise SetupError("building the program failed")

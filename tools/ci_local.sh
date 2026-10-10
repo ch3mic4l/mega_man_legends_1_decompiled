@@ -231,7 +231,8 @@ run_step check check make check
 run_step hygiene hygiene make hygiene
 PASSED="setup, tools, extract, build, check, hygiene"
 if [[ $PC -eq 1 ]]; then
-  # nice 19 and at most 3 jobs come from the Makefile's PC_JOBS (the machine froze on big parallel builds)
+  # nice 19 and at most 12 jobs come from the Makefile's PC_JOBS (the cap was 3 on 31 GiB of RAM, where big parallel builds froze
+  # the machine; it is 12 since the machine has 62 GiB, 2026-10-09)
   run_step pc-check "pc-check" make pc-check
   run_step pc-test "pc-test" make pc-test
   run_step pc-san-test "pc-san-test" make pc-san-test
