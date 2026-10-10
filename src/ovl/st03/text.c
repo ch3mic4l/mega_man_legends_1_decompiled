@@ -1423,7 +1423,7 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010D020);
 void func_8001A050(s16, StgPos *);
 
 void func_8010D0B4(StgRec *arg0) {
-    u8 temp_v1 = arg0->pad9C[8];
+    u8 temp_v1 = arg0->padA4[0];
     if (temp_v1 == 7 || temp_v1 == 0x17) {
         func_8001A050(0x10C, &arg0->pos);
     }

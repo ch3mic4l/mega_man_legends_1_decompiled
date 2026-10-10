@@ -399,7 +399,7 @@ void func_801017B0(StgRec *arg0) {
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, arg0->f2C);
         temp_v1->f09 = 1;
-        *(u32 *)temp_v1->pad1C = 0xF0420000;
+        temp_v1->f1C = 0xF0420000;
         temp_v1->state = 0;
         temp_v1->f24 = 0xFF380000;
     }
@@ -411,7 +411,7 @@ void func_801017E8(StgRec *arg0) {
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, arg0->f2C);
         temp_v1->f09 = 2;
-        *(u32 *)&temp_v1->pad1C = 0xF0920000;
+        temp_v1->f1C = 0xF0920000;
         temp_v1->state = 0;
         temp_v1->f24 = 0xFD120000;
     }
@@ -443,7 +443,7 @@ void func_801018AC(StgRec *arg0) {
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, arg0->f34);
         temp_v1->f56 = 0xA8C;
-        *(u32 *)temp_v1->pad1C = 0xEF980000;
+        temp_v1->f1C = 0xEF980000;
         temp_v1->f09 = 0;
         temp_v1->state = 0;
         temp_v1->f24 = 0xFCAE0000;
@@ -468,14 +468,14 @@ void func_80101920(StgRec *arg0) {
 
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, arg0->f28);
-        *(u32 *)temp_v1->pad1C = 0xF0920000;
+        temp_v1->f1C = 0xF0920000;
         temp_v1->f24 = 0xFD120000;
         temp_v1->f09 = 0;
         temp_v1->state = 0;
         temp_v1->f56 = 0x320;
         temp_v1 = PS1_P(StgRec, arg0->f2C);
         temp_v1->f09 = 2;
-        *(u32 *)temp_v1->pad1C = 0xF0600000;
+        temp_v1->f1C = 0xF0600000;
         temp_v1->f24 = 0xFD440000;
         temp_v1->state = 0;
         temp_v1->f56 = 0x258;
@@ -536,7 +536,7 @@ void func_80101A9C(StgRec *arg0) {
         temp_v1 = PS1_P(StgRec, arg0->f30);
         temp_v1->f09 = 3;
         temp_v1->state = 0;
-        temp_v1->padCB[0x31] = 0xC;
+        temp_v1->fFC = 0xC;
         temp_v1 = PS1_P(StgRec, arg0->f30);
         temp_v1->f0C = 1;
         temp_v1->f0E = 1;
@@ -571,12 +571,12 @@ void func_80101B30(StgRec *arg0) {
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, arg0->f28);
         temp_v1->f09 = 2;
-        *(u32 *)&temp_v1->pad1C = 0xF0920000;
+        temp_v1->f1C = 0xF0920000;
         temp_v1->f24 = 0xFCE00000;
         temp_v1->state = 0;
         temp_v1->f56 = 0x514;
         temp_v1_2 = PS1_P(StgRec, arg0->f2C);
-        *(u32 *)&temp_v1_2->pad1C = 0xF0C40000;
+        temp_v1_2->f1C = 0xF0C40000;
         temp_v1_2->f24 = 0xFD440000;
         temp_v1_2->f56 = 0x258;
         temp_v1_3 = PS1_P(StgRec, arg0->f34);

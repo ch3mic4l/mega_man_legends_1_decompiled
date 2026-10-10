@@ -283,7 +283,7 @@ extern s8 D_800B55F8;
 
 void func_8010198C(StgRec *arg0) {
     if (arg0->f10 == 0) {
-        arg0->pad5[1] = 0;
+        arg0->f06 = 0;
         D_800B55F8 = 0x30;
     }
 }
@@ -295,23 +295,23 @@ void func_801019B0(StgRec *arg0) {
 
     if (arg0->f10 == 0) {
         func_80031824(PS1_P(u8, arg0->f30));
-        arg0->pad5[1] = 0;
+        arg0->f06 = 0;
     } else if (arg0->f10 == 0x1E) {
         func_80053A08(0, 0x28);
     }
-    switch (arg0->pad5[1]) {
+    switch (arg0->f06) {
     case 0:
         if (arg0->f10 == 0x32) {
             pl[0x448] = 0x81;
             pl[0x168] = 0;
             pl[0x169] = 0;
-            arg0->pad5[1] = (u8)(arg0->pad5[1] + 1);
+            arg0->f06 = (u8)(arg0->f06 + 1);
         }
         return;
     case 1:
         if ((s8)pl[0xA7] == -1) {
             pl[0x448] = 0;
-            arg0->pad5[1] = (u8)(arg0->pad5[1] + 1);
+            arg0->f06 = (u8)(arg0->f06 + 1);
         }
         break;
     }

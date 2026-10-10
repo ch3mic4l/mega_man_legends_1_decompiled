@@ -95,7 +95,7 @@ void func_80100450(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0xBF) {
         temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f30);
         temp_a1->f24 = 0x06500000;
-        *(s32 *)temp_a1->pad1C = 0;
+        temp_a1->f1C = 0;
         temp_a1->f20 = 0;
         temp_a1->f09 = 2;
         temp_a1->state = 0;
@@ -140,7 +140,7 @@ void func_80100874(StgHdlRec *h) {
 
     var_a1 = PS1_P(StgRec, ((StgRec *)h)->f24);
     if (((StgRec *)h)->f10 == 0) {
-        *(u32 *)var_a1->pad1C = 0xF6C10000;
+        var_a1->f1C = 0xF6C10000;
         var_a1->f20 = 0xFF9F0000;
         var_a1->f24 = 0xFEA00000;
         var_a1->f09 = 1;
@@ -327,7 +327,7 @@ void func_801014BC(StgHdlRec *h) {
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, arg0->f24);
         temp_v1->f09 = 7;
-        *(u32 *)temp_v1->pad1C = 0xF6C00000;
+        temp_v1->f1C = 0xF6C00000;
         temp_v1->f20 = 0xFF9F0000;
         temp_v1->state = 0;
         temp_v1->f24 = 0xFE620000;
@@ -394,7 +394,7 @@ void func_801019DC(StgHdlRec *h) {
         func_801002C8(1);
         temp_v0 = PS1_P(StgRec, arg0->f2C);
         temp_v0->f09 = 2;
-        *(u32 *)temp_v0->pad1C = 0xF8680000;
+        temp_v0->f1C = 0xF8680000;
         temp_v0->f24 = 0x08000000;
         temp_v0->state = 0;
         temp_v0->f20 = 0;

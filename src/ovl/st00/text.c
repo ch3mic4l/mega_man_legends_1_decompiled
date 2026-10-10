@@ -750,7 +750,7 @@ extern u32 D_8011BE9C[];
 void func_8010226C(StgRec *arg0) {
     u8 *s;
 
-    arg0->padAD[0] = arg0->fAC;
+    arg0->fAD = arg0->fAC;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -758,7 +758,7 @@ void func_8010226C(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x32A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011BE9C[arg0->f08])(arg0);
     s = (u8 *)arg0 + 0x328; /* PS1-layout */
-    if (arg0->padAD[0] != *(u8 *)&arg0->fAC) {
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
         func_800322A8(arg0, *(u8 *)&arg0->fAC, 0);
     } else {
         func_80032488(arg0);
@@ -1153,7 +1153,7 @@ extern u32 D_8011BF2C[];
 void func_80104864(StgRec *arg0) {
     StgSub *s;
 
-    arg0->padAD[0] = arg0->fAC;
+    arg0->fAD = arg0->fAC;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -1161,7 +1161,7 @@ void func_80104864(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011BF2C[arg0->f08])(arg0);
     s = &arg0->sub;
-    if (arg0->padAD[0] != *(u8 *)&arg0->fAC) {
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
         func_800322A8(arg0, *(u8 *)&arg0->fAC, 0);
     } else {
         func_80032488(arg0);
@@ -1429,7 +1429,7 @@ extern u32 D_8011C000[];
 void func_801062EC(StgRec *arg0) {
     StgSub *s;
 
-    arg0->padAD[0] = arg0->fAC;
+    arg0->fAD = arg0->fAC;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -1437,7 +1437,7 @@ void func_801062EC(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011C000[arg0->f08])(arg0);
     s = &arg0->sub;
-    if (arg0->padAD[0] != *(u8 *)&arg0->fAC) {
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
         func_800322A8(arg0, *(u8 *)&arg0->fAC, 0);
     } else {
         func_80032488(arg0);

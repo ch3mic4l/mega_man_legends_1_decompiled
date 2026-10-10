@@ -90,7 +90,7 @@ void func_80100D14(s8 arg0) {
 
     if (D_8011DD60 & ((1U << 31) >> arg0)) {
         temp_s0 = PS1_P(StgRec, D_8011EA60[arg0]);
-        temp_v0 = func_8002FE74(temp_s0->pad1[0]);
+        temp_v0 = func_8002FE74(temp_s0->f01);
         if ((temp_v0 == 0x20) || (temp_v0 == 0x60)) {
             temp_s0->f08 = 2;
             disp = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)));

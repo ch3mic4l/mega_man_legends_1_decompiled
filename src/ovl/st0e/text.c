@@ -859,7 +859,7 @@ extern s16 D_800B5206[];
 void func_80108448(StgRec *arg0) {
     s16 sp18[3];
 
-    if ((func_80030254(D_800B51B0, arg0) < 0x384) && (func_80031DCC(arg0->pad1C, arg0->f56 + 0x400, 0x100, D_800B51B0 + 0x1C, (s32) D_800B5206[0], 0x800) != 0)) {
+    if ((func_80030254(D_800B51B0, arg0) < 0x384) && (func_80031DCC((u8 *)&arg0->f1C, arg0->f56 + 0x400, 0x100, D_800B51B0 + 0x1C, (s32) D_800B5206[0], 0x800) != 0)) {
         arg0->f09 = 1;
         if (arg0->f0C == 0) {
             sp18[0] = -0x900;

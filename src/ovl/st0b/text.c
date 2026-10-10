@@ -2086,7 +2086,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
 extern u32 D_80098928;
 
 void func_801131F0(StgRec *arg0) {
-    func_800341BC((u8 *)&arg0->pos, 0x64, 0, 0x8000, arg0->pad1[0], (u8 *)&arg0->padAD[0x17],
+    func_800341BC((u8 *)&arg0->pos, 0x64, 0, 0x8000, arg0->f01, (u8 *)&arg0->fC4,
                   PS1_P(StgRec, PS1_P(u32, D_80098928)[arg0->f02])->f09 | 0x04000000, 0, 0);
 }
 

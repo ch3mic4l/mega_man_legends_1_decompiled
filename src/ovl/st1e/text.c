@@ -168,7 +168,7 @@ void func_801006E0(StgRec *arg0) {
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, arg0->f28);
         temp_v1->f09 = 2;
-        *(u32 *)temp_v1->pad1C = 0xFF8D0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
+        temp_v1->f1C = 0xFF8D0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
         temp_v1->f24 = 0xFEE50000;
         temp_v1->state = 0;
         temp_v1->f56 = 0xCE4;
@@ -213,10 +213,10 @@ void func_80100A14(StgRec *arg0) {
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, *(u32 *)&arg0->f44);
         temp_v1->f56 = 0x4B0;
-        *(u32 *)temp_v1->pad1C = 0xF1DC0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
+        temp_v1->f1C = 0xF1DC0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
         temp_v1_2 = PS1_P(StgRec, arg0->f24);
         temp_v1_2->f09 = 2;
-        *(u32 *)temp_v1_2->pad1C = 0xFC180000; /* PS1-layout: the word at 0x1C, not named in StgRec */
+        temp_v1_2->f1C = 0xFC180000; /* PS1-layout: the word at 0x1C, not named in StgRec */
         temp_v1_2->f20 = 0xE8900000;
         temp_v1_2->f24 = 0xD5080000;
         temp_v1_2->state = 0;
@@ -251,7 +251,7 @@ void func_80100C64(StgRec *arg0) {
     if (arg0->f10 == 0) {
         temp_v1 = PS1_P(StgRec, arg0->f28);
         temp_v1->f09 = 4;
-        *(u32 *)temp_v1->pad1C = 0xFFB90000; /* PS1-layout: the word at 0x1C, not named in StgRec */
+        temp_v1->f1C = 0xFFB90000; /* PS1-layout: the word at 0x1C, not named in StgRec */
         temp_v1->state = 0;
         temp_v1->f20 = 0xFF9F0000;
     }
@@ -313,7 +313,7 @@ void func_80100E60(StgRec *arg0) {
         ((u16 *)&temp_v1->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
         temp_v1->f20 = 0xFEA20000;
         temp_v1->state = 0;
-        *(u32 *)temp_v1->pad1C = 0;
+        temp_v1->f1C = 0;
         temp_v1->f24 = 0x0FA00000;
         temp_v1->f56 = 0;
     }
@@ -625,7 +625,7 @@ void func_80102ED8(ObjHdr *h) {
     *(s32 *)m->m = 0x1000;
     ((StgRec *)h)->f20 = 0x1000;
     ((StgRec *)h)->f28 = 0x1000;
-    *(s32 *)((StgRec *)h)->pad1C = 0;
+    ((StgRec *)h)->f1C = 0;
     ((StgRec *)h)->f24 = 0;
     ((StgRec *)h)->f2C = 0;
     ((StgRec *)h)->f30 = 0;

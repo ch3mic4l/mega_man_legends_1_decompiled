@@ -912,8 +912,8 @@ void func_801027AC(StgRec *arg0) {
 
 void func_801027F8(StgRec *arg0) {
     if (arg0->state == 0) {
-        arg0->pad109[7] = 9;
-        arg0->padCB[0x35] = 0xC;
+        arg0->f110 = 9;
+        arg0->f100 = 0xC;
         func_800322A8((u8 *)arg0, 2, 0);
         arg0->state += 1;
     }
@@ -921,7 +921,7 @@ void func_801027F8(StgRec *arg0) {
 
 void func_80102854(StgRec *arg0) {
     if (arg0->state == 0) {
-        arg0->pad109[7] = 9;
+        arg0->f110 = 9;
         func_800322A8((u8 *)arg0, 3, 0);
         arg0->state += 1;
     }

@@ -2114,10 +2114,10 @@ void func_80111A78(StgHdlRec *h) {
         func_80111DE4(2);
     }
     if (((StgRec *)h)->f10 == 0x46) {
-        ((StgRec *)h)->pad5[1] = 0;
+        ((StgRec *)h)->f06 = 0;
         D_800BC7D4 = 0;
     }
-    if (((StgRec *)h)->pad5[1] != 0) {
+    if (((StgRec *)h)->f06 != 0) {
         D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 15);
     }
 }

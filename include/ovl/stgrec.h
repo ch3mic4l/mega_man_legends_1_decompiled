@@ -7,6 +7,9 @@
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
 #include "stgpos.h"
 
+/* The offset of a field in a record, for the layout checks below (PS1-layout, and the same on the 64-bit PC build). */
+#define STG_OFF(T, f) ((long)&((T *)0)->f)
+
 /* An 8-byte entry of the per-stage tables at the start of an overlay's data (indexed by D_800C1B62, handed to
  * func_8001E4C4); the words are not understood yet, stored addresses would be u32 (PS1-layout, 8 bytes). */
 typedef struct { u32 f0, f4; } StgEnt8;
@@ -24,11 +27,13 @@ STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
 
 typedef struct {
     u8 f00;         /* 0x00 */
-    u8 pad1[0x1];
+    u8 f01;         /* 0x01 */
     u8 f02;         /* 0x02 */
     u8 f03;         /* 0x03 */
     u8 f04;         /* 0x04 */
-    u8 pad5[0x3];
+    u8 f05;         /* 0x05 */
+    u8 f06;         /* 0x06 */
+    u8 f07;         /* 0x07 */
     u8 f08;         /* 0x08 */
     u8 f09;         /* 0x09 */
     u8 state;       /* 0x0A */
@@ -39,7 +44,7 @@ typedef struct {
     u8 f0F;         /* 0x0F */
     s32 f10;        /* 0x10 */
     StgPos pos;     /* 0x14 */
-    u8 pad1C[0x4];
+    s32 f1C;        /* 0x1C */
     u32 f20;        /* 0x20 */
     u32 f24;        /* 0x24, address of an object (a StgRec) */
     u32 f28;        /* 0x28, address of an object (a StgRec) */
@@ -51,39 +56,87 @@ typedef struct {
     s16 f44;        /* 0x44 */
     s16 f46;        /* 0x46 */
     s16 f48;        /* 0x48 */
-    u8 pad4A[0x2];
+    s16 f4A;        /* 0x4A */
     s16 f4C;        /* 0x4C */
     s16 f4E;        /* 0x4E */
     s16 f50;        /* 0x50 */
-    u8 pad52[0x4];
+    u8 pad52[0x2];
+    s16 f54;        /* 0x54 */
     s16 f56;        /* 0x56 */
-    u8 pad58[0xC];
+    s16 f58;        /* 0x58 */
+    s16 f5A;        /* 0x5A */
+    s16 f5C;        /* 0x5C */
+    s16 f5E;        /* 0x5E */
+    s16 f60;        /* 0x60 */
+    s16 f62;        /* 0x62 */
     s16 f64;        /* 0x64 */
     s16 f66;        /* 0x66 */
-    u8 pad68[0xC];
+    u8 pad68[0x6];
+    s16 f6E;        /* 0x6E */
+    s32 f70;        /* 0x70 */
     u8 f74;         /* 0x74 */
     u8 pad75[0x3];
     s32 f78;        /* 0x78 */
-    u8 pad7C[0xC];
+    s16 f7C;        /* 0x7C */
+    u8 pad7E[0x2];
+    s32 f80;        /* 0x80 */
+    u8 pad84[0x4];
     s32 f88;        /* 0x88 */
-    u8 pad8C[0xC];
+    s32 f8C;        /* 0x8C */
+    s32 f90;        /* 0x90 */
+    s32 f94;        /* 0x94 */
     u32 f98;        /* 0x98, address of another object record (PS1_P) */
-    u8 pad9C[0xA];
+    u32 f9C;        /* 0x9C */
+    u32 fA0;        /* 0xA0 */
+    u8 padA4[0x2];
     s8 fA6;         /* 0xA6 */
     s8 fA7;         /* 0xA7 */
-    u8 padA8[0x4];
+    u32 fA8;        /* 0xA8 */
     s8 fAC;         /* 0xAC */
-    u8 padAD[0x1D];
+    u8 fAD;         /* 0xAD */
+    s16 fAE;        /* 0xAE */
+    s16 fB0;        /* 0xB0 */
+    s16 fB2;        /* 0xB2 */
+    s32 fB4;        /* 0xB4 */
+    u32 fB8;        /* 0xB8 */
+    s16 fBC;        /* 0xBC */
+    s16 fBE;        /* 0xBE */
+    s32 fC0;        /* 0xC0 */
+    s32 fC4;        /* 0xC4 */
+    u8 padC8[0x2];
     u8 fCA;         /* 0xCA */
-    u8 padCB[0x3D];
+    u8 padCB[0x1];
+    s32 fCC;        /* 0xCC */
+    s32 fD0;        /* 0xD0 */
+    s32 fD4;        /* 0xD4 */
+    u8 padD8[0x10];
+    u32 fE8;        /* 0xE8 */
+    u8 padEC[0x4];
+    u32 fF0;        /* 0xF0 */
+    s32 fF4;        /* 0xF4 */
+    s32 fF8;        /* 0xF8 */
+    u8 fFC;         /* 0xFC */
+    u8 padFD[0x3];
+    u8 f100;        /* 0x100 */
+    u8 pad101[0x7];
     u8 f108;        /* 0x108 */
-    u8 pad109[0xB];
+    u8 pad109[0x3];
+    u8 f10C;        /* 0x10C */
+    u8 pad10D[0x3];
+    u8 f110;        /* 0x110 */
+    u8 pad111[0x3];
     u8 f114;        /* 0x114 */
     u8 pad115[0x43];
     u32 f158;       /* 0x158 */
     u16 f15C;       /* 0x15C */
     u16 f15E;       /* 0x15E */
-    u8 pad160[0x1E8];
+    u8 pad160[0x1A8];
+    u16 f308;       /* 0x308 */
+    u8 pad30A[0x22];
+    u16 f32C;       /* 0x32C */
+    u8 pad32E[0x2];
+    s16 f330;       /* 0x330 */
+    u8 pad332[0x16];
     StgSub sub;     /* 0x348 */
     s16 f350;       /* 0x350 */
     u16 f352;       /* 0x352 */
@@ -94,19 +147,134 @@ typedef struct {
     s16 f362;       /* 0x362 */
     s16 f364;       /* 0x364 */
     s16 f366;       /* 0x366 */
-    u8 pad368[0x1D];
+    u16 f368;       /* 0x368 */
+    u16 f36A;       /* 0x36A */
+    u16 f36C;       /* 0x36C */
+    u8 pad36E[0x17];
     s8 f385;        /* 0x385 */
     u8 pad386[0x1];
     u8 f387;        /* 0x387 */
     u8 pad388[0xD];
     u8 f395;        /* 0x395 */
-    u8 pad396[0x1D2];
+    u8 pad396[0xAA];
+    u16 f440;       /* 0x440 */
+    u8 pad442[0x126];
     s16 f568;       /* 0x568 */
     s16 f56A;       /* 0x56A */
     u8 pad56C[0x4];
     s16 f570;       /* 0x570 */
 } StgRec;
 STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
+#ifndef VERSION_PC /* checked on the PS1 build: the fields are the same types on the PC build, which cannot take this form of offsetof as a constant */
+/* The offsets of the fields named for the swarm leftovers (m7-headers1) and the ones after them; sizeof above checks the total. */
+STATIC_ASSERT(STG_OFF(StgRec, f01) == 0x01, stgrec_off_f01);
+STATIC_ASSERT(STG_OFF(StgRec, f02) == 0x02, stgrec_off_f02);
+STATIC_ASSERT(STG_OFF(StgRec, f03) == 0x03, stgrec_off_f03);
+STATIC_ASSERT(STG_OFF(StgRec, f04) == 0x04, stgrec_off_f04);
+STATIC_ASSERT(STG_OFF(StgRec, f05) == 0x05, stgrec_off_f05);
+STATIC_ASSERT(STG_OFF(StgRec, f06) == 0x06, stgrec_off_f06);
+STATIC_ASSERT(STG_OFF(StgRec, f07) == 0x07, stgrec_off_f07);
+STATIC_ASSERT(STG_OFF(StgRec, f08) == 0x08, stgrec_off_f08);
+STATIC_ASSERT(STG_OFF(StgRec, f09) == 0x09, stgrec_off_f09);
+STATIC_ASSERT(STG_OFF(StgRec, f0B) == 0x0B, stgrec_off_f0B);
+STATIC_ASSERT(STG_OFF(StgRec, f0C) == 0x0C, stgrec_off_f0C);
+STATIC_ASSERT(STG_OFF(StgRec, f0D) == 0x0D, stgrec_off_f0D);
+STATIC_ASSERT(STG_OFF(StgRec, f0E) == 0x0E, stgrec_off_f0E);
+STATIC_ASSERT(STG_OFF(StgRec, f0F) == 0x0F, stgrec_off_f0F);
+STATIC_ASSERT(STG_OFF(StgRec, f10) == 0x10, stgrec_off_f10);
+STATIC_ASSERT(STG_OFF(StgRec, f1C) == 0x1C, stgrec_off_f1C);
+STATIC_ASSERT(STG_OFF(StgRec, f20) == 0x20, stgrec_off_f20);
+STATIC_ASSERT(STG_OFF(StgRec, f24) == 0x24, stgrec_off_f24);
+STATIC_ASSERT(STG_OFF(StgRec, f28) == 0x28, stgrec_off_f28);
+STATIC_ASSERT(STG_OFF(StgRec, f2C) == 0x2C, stgrec_off_f2C);
+STATIC_ASSERT(STG_OFF(StgRec, f30) == 0x30, stgrec_off_f30);
+STATIC_ASSERT(STG_OFF(StgRec, f34) == 0x34, stgrec_off_f34);
+STATIC_ASSERT(STG_OFF(StgRec, f38) == 0x38, stgrec_off_f38);
+STATIC_ASSERT(STG_OFF(StgRec, f40) == 0x40, stgrec_off_f40);
+STATIC_ASSERT(STG_OFF(StgRec, f44) == 0x44, stgrec_off_f44);
+STATIC_ASSERT(STG_OFF(StgRec, f46) == 0x46, stgrec_off_f46);
+STATIC_ASSERT(STG_OFF(StgRec, f48) == 0x48, stgrec_off_f48);
+STATIC_ASSERT(STG_OFF(StgRec, f4A) == 0x4A, stgrec_off_f4A);
+STATIC_ASSERT(STG_OFF(StgRec, f4C) == 0x4C, stgrec_off_f4C);
+STATIC_ASSERT(STG_OFF(StgRec, f4E) == 0x4E, stgrec_off_f4E);
+STATIC_ASSERT(STG_OFF(StgRec, f50) == 0x50, stgrec_off_f50);
+STATIC_ASSERT(STG_OFF(StgRec, f54) == 0x54, stgrec_off_f54);
+STATIC_ASSERT(STG_OFF(StgRec, f56) == 0x56, stgrec_off_f56);
+STATIC_ASSERT(STG_OFF(StgRec, f58) == 0x58, stgrec_off_f58);
+STATIC_ASSERT(STG_OFF(StgRec, f5A) == 0x5A, stgrec_off_f5A);
+STATIC_ASSERT(STG_OFF(StgRec, f5C) == 0x5C, stgrec_off_f5C);
+STATIC_ASSERT(STG_OFF(StgRec, f5E) == 0x5E, stgrec_off_f5E);
+STATIC_ASSERT(STG_OFF(StgRec, f60) == 0x60, stgrec_off_f60);
+STATIC_ASSERT(STG_OFF(StgRec, f62) == 0x62, stgrec_off_f62);
+STATIC_ASSERT(STG_OFF(StgRec, f64) == 0x64, stgrec_off_f64);
+STATIC_ASSERT(STG_OFF(StgRec, f66) == 0x66, stgrec_off_f66);
+STATIC_ASSERT(STG_OFF(StgRec, f6E) == 0x6E, stgrec_off_f6E);
+STATIC_ASSERT(STG_OFF(StgRec, f70) == 0x70, stgrec_off_f70);
+STATIC_ASSERT(STG_OFF(StgRec, f74) == 0x74, stgrec_off_f74);
+STATIC_ASSERT(STG_OFF(StgRec, f78) == 0x78, stgrec_off_f78);
+STATIC_ASSERT(STG_OFF(StgRec, f7C) == 0x7C, stgrec_off_f7C);
+STATIC_ASSERT(STG_OFF(StgRec, f80) == 0x80, stgrec_off_f80);
+STATIC_ASSERT(STG_OFF(StgRec, f88) == 0x88, stgrec_off_f88);
+STATIC_ASSERT(STG_OFF(StgRec, f8C) == 0x8C, stgrec_off_f8C);
+STATIC_ASSERT(STG_OFF(StgRec, f90) == 0x90, stgrec_off_f90);
+STATIC_ASSERT(STG_OFF(StgRec, f94) == 0x94, stgrec_off_f94);
+STATIC_ASSERT(STG_OFF(StgRec, f98) == 0x98, stgrec_off_f98);
+STATIC_ASSERT(STG_OFF(StgRec, f9C) == 0x9C, stgrec_off_f9C);
+STATIC_ASSERT(STG_OFF(StgRec, fA0) == 0xA0, stgrec_off_fA0);
+STATIC_ASSERT(STG_OFF(StgRec, fA6) == 0xA6, stgrec_off_fA6);
+STATIC_ASSERT(STG_OFF(StgRec, fA7) == 0xA7, stgrec_off_fA7);
+STATIC_ASSERT(STG_OFF(StgRec, fA8) == 0xA8, stgrec_off_fA8);
+STATIC_ASSERT(STG_OFF(StgRec, fAC) == 0xAC, stgrec_off_fAC);
+STATIC_ASSERT(STG_OFF(StgRec, fAD) == 0xAD, stgrec_off_fAD);
+STATIC_ASSERT(STG_OFF(StgRec, fAE) == 0xAE, stgrec_off_fAE);
+STATIC_ASSERT(STG_OFF(StgRec, fB0) == 0xB0, stgrec_off_fB0);
+STATIC_ASSERT(STG_OFF(StgRec, fB2) == 0xB2, stgrec_off_fB2);
+STATIC_ASSERT(STG_OFF(StgRec, fB4) == 0xB4, stgrec_off_fB4);
+STATIC_ASSERT(STG_OFF(StgRec, fB8) == 0xB8, stgrec_off_fB8);
+STATIC_ASSERT(STG_OFF(StgRec, fBC) == 0xBC, stgrec_off_fBC);
+STATIC_ASSERT(STG_OFF(StgRec, fBE) == 0xBE, stgrec_off_fBE);
+STATIC_ASSERT(STG_OFF(StgRec, fC0) == 0xC0, stgrec_off_fC0);
+STATIC_ASSERT(STG_OFF(StgRec, fC4) == 0xC4, stgrec_off_fC4);
+STATIC_ASSERT(STG_OFF(StgRec, fCA) == 0xCA, stgrec_off_fCA);
+STATIC_ASSERT(STG_OFF(StgRec, fCC) == 0xCC, stgrec_off_fCC);
+STATIC_ASSERT(STG_OFF(StgRec, fD0) == 0xD0, stgrec_off_fD0);
+STATIC_ASSERT(STG_OFF(StgRec, fD4) == 0xD4, stgrec_off_fD4);
+STATIC_ASSERT(STG_OFF(StgRec, fE8) == 0xE8, stgrec_off_fE8);
+STATIC_ASSERT(STG_OFF(StgRec, fF0) == 0xF0, stgrec_off_fF0);
+STATIC_ASSERT(STG_OFF(StgRec, fF4) == 0xF4, stgrec_off_fF4);
+STATIC_ASSERT(STG_OFF(StgRec, fF8) == 0xF8, stgrec_off_fF8);
+STATIC_ASSERT(STG_OFF(StgRec, fFC) == 0xFC, stgrec_off_fFC);
+STATIC_ASSERT(STG_OFF(StgRec, f100) == 0x100, stgrec_off_f100);
+STATIC_ASSERT(STG_OFF(StgRec, f108) == 0x108, stgrec_off_f108);
+STATIC_ASSERT(STG_OFF(StgRec, f10C) == 0x10C, stgrec_off_f10C);
+STATIC_ASSERT(STG_OFF(StgRec, f110) == 0x110, stgrec_off_f110);
+STATIC_ASSERT(STG_OFF(StgRec, f114) == 0x114, stgrec_off_f114);
+STATIC_ASSERT(STG_OFF(StgRec, f158) == 0x158, stgrec_off_f158);
+STATIC_ASSERT(STG_OFF(StgRec, f15C) == 0x15C, stgrec_off_f15C);
+STATIC_ASSERT(STG_OFF(StgRec, f15E) == 0x15E, stgrec_off_f15E);
+STATIC_ASSERT(STG_OFF(StgRec, f308) == 0x308, stgrec_off_f308);
+STATIC_ASSERT(STG_OFF(StgRec, f32C) == 0x32C, stgrec_off_f32C);
+STATIC_ASSERT(STG_OFF(StgRec, f330) == 0x330, stgrec_off_f330);
+STATIC_ASSERT(STG_OFF(StgRec, f350) == 0x350, stgrec_off_f350);
+STATIC_ASSERT(STG_OFF(StgRec, f352) == 0x352, stgrec_off_f352);
+STATIC_ASSERT(STG_OFF(StgRec, f354) == 0x354, stgrec_off_f354);
+STATIC_ASSERT(STG_OFF(StgRec, f35C) == 0x35C, stgrec_off_f35C);
+STATIC_ASSERT(STG_OFF(StgRec, f35E) == 0x35E, stgrec_off_f35E);
+STATIC_ASSERT(STG_OFF(StgRec, f360) == 0x360, stgrec_off_f360);
+STATIC_ASSERT(STG_OFF(StgRec, f362) == 0x362, stgrec_off_f362);
+STATIC_ASSERT(STG_OFF(StgRec, f364) == 0x364, stgrec_off_f364);
+STATIC_ASSERT(STG_OFF(StgRec, f366) == 0x366, stgrec_off_f366);
+STATIC_ASSERT(STG_OFF(StgRec, f368) == 0x368, stgrec_off_f368);
+STATIC_ASSERT(STG_OFF(StgRec, f36A) == 0x36A, stgrec_off_f36A);
+STATIC_ASSERT(STG_OFF(StgRec, f36C) == 0x36C, stgrec_off_f36C);
+STATIC_ASSERT(STG_OFF(StgRec, f385) == 0x385, stgrec_off_f385);
+STATIC_ASSERT(STG_OFF(StgRec, f387) == 0x387, stgrec_off_f387);
+STATIC_ASSERT(STG_OFF(StgRec, f395) == 0x395, stgrec_off_f395);
+STATIC_ASSERT(STG_OFF(StgRec, f440) == 0x440, stgrec_off_f440);
+STATIC_ASSERT(STG_OFF(StgRec, f568) == 0x568, stgrec_off_f568);
+STATIC_ASSERT(STG_OFF(StgRec, f56A) == 0x56A, stgrec_off_f56A);
+STATIC_ASSERT(STG_OFF(StgRec, f570) == 0x570, stgrec_off_f570);
+#endif
 
 /* The tail of the record as the handlers that address it from +0x348 see it (PS1-layout: offsets from 0x348 in the comments; the same bytes as
  * StgRec's f350, f352, f35C, f35E and f366, which the compiler reaches through the sub pointer already in a register). */

@@ -558,7 +558,7 @@ void func_801048F8(StgRec *arg0) {
 
     switch (sel) {
     case 0x0:
-        arg0->pad5[1] = 0;
+        arg0->f06 = 0;
         return;
     case 0x96:
         obj->f44 = 0x50;
@@ -665,10 +665,10 @@ extern s8 D_80139734;
 void func_80105F18(StgRec *arg0) {
     if (arg0->f10 == 0) {
         D_80139734 = 0;
-        arg0->pad5[1] = 0U;
+        arg0->f06 = 0U;
     }
-    if ((arg0->pad5[1] == 0) && (func_80107110(2) != 0)) {
-        arg0->pad5[1] = (u8) (arg0->pad5[1] + 1);
+    if ((arg0->f06 == 0) && (func_80107110(2) != 0)) {
+        arg0->f06 = (u8) (arg0->f06 + 1);
     }
 }
 

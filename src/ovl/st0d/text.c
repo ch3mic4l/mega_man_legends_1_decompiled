@@ -439,7 +439,7 @@ void func_80102168(StgRec *arg0, s32 arg1, StgInitA *arg2) {
     arg0->f15E = 0x4210;
     arg0->fAC = 0x10;
     arg0->f78 = 0;
-    arg0->padAD[0] = 0xFF;
+    arg0->fAD = 0xFF;
     *(u16 *)&arg2->pad0[2] = 0; /* PS1-layout: a halfword of the entry at +2 */
     func_8010283C(arg0, arg2, 0);
     func_80102864(arg0, (StgInitB *)arg2, 0);
@@ -1378,7 +1378,7 @@ void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2) {
     /* PS1-layout: the position array of the record (rows of 0x80 bytes, entries of 0x10), indexed from the record's pos */
     pos = PS1_P(StgPos, PS1_A(&arg0->pos) + ((arg1 & 0xFF) << 7) + ((arg2 & 0xFF) << 4));
     PS1_FN(StgFnRecPos, D_8010E4A0[(s8)arg0->f00])(arg0, pos);
-    if (((s32)arg0->pad1[0] >> (arg1 & 0xFF)) & 1) {
+    if (((s32)arg0->f01 >> (arg1 & 0xFF)) & 1) {
         PS1_FN(StgFnPosS32, D_8010E4B4[(s8)arg0->f0B])(pos, arg0->f10);
     }
 }

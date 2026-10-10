@@ -334,12 +334,12 @@ void func_8010263C(StgRec *arg0) {
     if (arg0->f08 != 0xFF) {
         if (func_8001DE84() != 0) {
             arg0->state = 1;
-            arg0->pad5[0] = 0;
+            arg0->f05 = 0;
             arg0->f04 += 1;
         }
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])((StgHdlRec *)arg0);
     } else {
-        arg0->pad5[0] = 1;
+        arg0->f05 = 1;
         arg0->f04 += 1;
     }
     func_8001F070();
@@ -374,7 +374,7 @@ void func_80102C5C(StgRec *arg0) {
         arg0->state |= 1;
     }
     if ((arg0->f08 == 0xFF) || (((arg0->state & 1) != 0) && !(arg0->state & 0x80))) {
-        arg0->pad5[0] = 0;
+        arg0->f05 = 0;
         arg0->f04 += 1;
     }
     func_8001EC0C();
@@ -406,12 +406,12 @@ void func_80102EB8(StgRec *arg0) {
         arg0->state |= 1;
     }
     if (arg0->f08 == 0xFF) {
-        arg0->pad5[0] = 0;
+        arg0->f05 = 0;
         arg0->f04 += 1;
     } else {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])((StgHdlRec *)arg0);
         if ((arg0->state & 1) != 0 && (arg0->state & 0x80) == 0) {
-            arg0->pad5[0] = 0;
+            arg0->f05 = 0;
             arg0->f04 += 1;
         }
     }
@@ -527,7 +527,7 @@ void func_80103B0C(StgHdlRec *h) {
     StgRec *temp_v1;
 
     if (((StgRec *)h)->f10 == 0) {
-        ((StgRec *)h)->pad5[0] = 0;
+        ((StgRec *)h)->f05 = 0;
         temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
         temp_v1->f09 = 2;
         temp_v1->state = 0;
@@ -1102,13 +1102,13 @@ s32 func_80107DB0(void) {
 
 void func_80107E08(StgRec *arg0) {
     if (func_8001DA58(0x243U) != 0) {
-        arg0->pad5[0] = (u8) (arg0->pad5[0] | 1);
+        arg0->f05 = (u8) (arg0->f05 | 1);
     }
     if (func_8001DA58(0x244U) != 0) {
-        arg0->pad5[0] = (u8) (arg0->pad5[0] | 2);
+        arg0->f05 = (u8) (arg0->f05 | 2);
     }
     if (func_8001DA58(0x245U) != 0) {
-        arg0->pad5[0] = (u8) (arg0->pad5[0] | 4);
+        arg0->f05 = (u8) (arg0->f05 | 4);
     }
 }
 
@@ -1118,13 +1118,13 @@ extern s16 D_8012462E;
 extern s16 D_80124630;
 
 void func_80107E8C(StgRec *arg0) {
-    if (arg0->pad5[0] & 1) {
+    if (arg0->f05 & 1) {
         func_8001E3F0(D_8012462C);
     }
-    if (arg0->pad5[0] & 2) {
+    if (arg0->f05 & 2) {
         func_8001E3F0(D_8012462E);
     }
-    if (arg0->pad5[0] & 4) {
+    if (arg0->f05 & 4) {
         func_8001E3F0(D_80124630);
     }
 }

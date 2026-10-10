@@ -1048,8 +1048,8 @@ void func_80103C28(StgRec *arg0) {
     s32 temp_v0;
 
     arg0->f64 = 0x80;
-    *(s16 *)&arg0->pad58[0] = 0;
-    *(s16 *)&arg0->pad52[2] = 0;
+    arg0->f58 = 0;
+    arg0->f54 = 0;
     arg0->f00 |= 2;
     arg0->sub.flags = (u16)arg0->f56;
     func_8002F9C4((u8 *)arg0, 0);
@@ -1060,9 +1060,9 @@ void func_80103C28(StgRec *arg0) {
     temp_v0 = func_80048E6C((u8 *)arg0);
     arg0->pos.y = (s16)temp_v0;
     arg0->f20 = (u32)temp_v0 << 16;
-    *(s16 *)&arg0->pad68[6] = 0;
-    *(s16 *)&arg0->padAD[3] = 0;
-    *(s16 *)&arg0->padAD[5] = 0;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
     arg0->f10 = (s32)PS1_A(&D_801060F8);
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->state = 0;
@@ -1102,8 +1102,8 @@ void func_801043CC(StgRec *arg0) {
     s32 temp_v0;
 
     arg0->f56 = 0xC00;
-    *(s16 *)&arg0->pad52[2] = 0;
-    *(s16 *)&arg0->pad58[0] = 0;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
     arg0->f64 = 0x80;
     arg0->f48 = 0;
     arg0->f46 = 0;
@@ -1117,9 +1117,9 @@ void func_801043CC(StgRec *arg0) {
     temp_v0 = func_80048E6C((u8 *)arg0);
     arg0->pos.y = (s16)temp_v0;
     arg0->f20 = (u32)temp_v0 << 16;
-    *(s16 *)&arg0->pad68[6] = 0;
-    *(s16 *)&arg0->padAD[3] = 0;
-    *(s16 *)&arg0->padAD[5] = 0;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
     arg0->f10 = (s32)PS1_A(&D_80106138);
     func_8001DCD0(0x223);
     func_800322A8((u8 *)arg0, 0, 0);
