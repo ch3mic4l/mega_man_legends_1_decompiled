@@ -571,10 +571,10 @@ void func_80103BE4(StgHdlRec *h) {
     }
 }
 
-extern s32 D_800BBAB0;
-extern s32 D_800BBAB2;
+extern u8 D_800BBAB0[0x38 * 5]; /* the title records at D_800BBA90 + 0x20 (0x38-byte stride, PS1-layout): the walk writes halfwords at +0 and +2 of records 1..4 */
+extern u8 D_800BBAB2[0x38 * 5]; /* the same records at +0x22 */
 extern u8 D_80123A1C;
-extern s32 D_80123EF6;
+extern u8 D_80123EF6[6]; /* byte, halfword at +2, halfword at +4 */
 
 void func_80103C34(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -586,16 +586,16 @@ void func_80103C34(StgHdlRec *h) {
     if (arg0->f10 == 0) {
         func_8001EAE8(&D_80123A1C);
         n = 1;
-        src = (u8 *)&D_80123EF6;
+        src = D_80123EF6;
         idx = 0x38;
         obj = PS1_P(StgRec, arg0->f28);
         obj->f09 = 8;
         obj->state = 0;
         do {
             D_800BBA90[idx] = src[0];
-            *(u16 *)((u8 *)&D_800BBAB0 + idx) = *(u16 *)(src + 2);
+            *(u16 *)(D_800BBAB0 + idx) = *(u16 *)(src + 2);
             n += 1;
-            *(u16 *)((u8 *)&D_800BBAB2 + idx) = *(u16 *)(src + 4);
+            *(u16 *)(D_800BBAB2 + idx) = *(u16 *)(src + 4);
             idx += 0x38;
         } while (n < 5);
     }
