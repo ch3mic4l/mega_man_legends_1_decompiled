@@ -939,7 +939,7 @@ void func_80103850(StgRec *arg0) {
 
     temp_v0 = *(u8 *)&arg0->f0C - 1; /* PS1-layout */
     *(u8 *)&arg0->f0C = temp_v0; /* PS1-layout */
-    if ((temp_v0 << 0x18) == 0) {
+    if (((u32)temp_v0 << 0x18) == 0) {
         temp_v1 = PS1_P(StgRec, *(u32 *)&arg0->f44); /* PS1-layout */
         temp_v1->f08 = temp_v1->f08 + 1;
     }

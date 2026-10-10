@@ -3749,7 +3749,7 @@ void func_80126914(StgFx *arg0) {
         }
         temp_v0 = (u8)((StgRec *)arg0)->f0E - 1;
         ((StgRec *)arg0)->f0E = temp_v0;
-        if ((temp_v0 << 0x18) == 0) {
+        if (((u32)temp_v0 << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(func_80048C60((s16 *)D_8013361C), 0x10060200);
             func_8003AC9C(func_80048C60((s16 *)(D_8013361C + 0x28)), 0x10060300);
@@ -3800,7 +3800,7 @@ void func_80126AF0(StgFx *arg0) {
         }
         temp_v0 = (u8)((StgRec *)arg0)->f0E - 1;
         ((StgRec *)arg0)->f0E = temp_v0;
-        if ((temp_v0 << 0x18) == 0) {
+        if (((u32)temp_v0 << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(func_80048C60((s16 *)D_80133624), 0x10060200);
             func_8003AC9C(func_80048C60((s16 *)(D_80133624 + 0x28)), 0x10060300);
@@ -3851,7 +3851,7 @@ void func_80126CCC(StgFx *arg0) {
         }
         temp_v0 = (u8)((StgRec *)arg0)->f0E - 1;
         ((StgRec *)arg0)->f0E = temp_v0;
-        if ((temp_v0 << 0x18) == 0) {
+        if (((u32)temp_v0 << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(func_80048C60((s16 *)D_8013362C), 0x10060200);
             func_8003AC9C(func_80048C60((s16 *)(D_8013362C + 0x28)), 0x10060300);
@@ -3908,7 +3908,7 @@ void func_801270D4(StgFx *arg0) {
         }
         temp_v0 = (u8)((StgRec *)arg0)->f0E - 1;
         ((StgRec *)arg0)->f0E = temp_v0;
-        if ((temp_v0 << 0x18) == 0) {
+        if (((u32)temp_v0 << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(func_80048C60((s16 *)D_8013363C), 0x10060100);
             func_8003AC9C(func_80048C60((s16 *)(D_8013363C + 0x28)), 0x10060102);

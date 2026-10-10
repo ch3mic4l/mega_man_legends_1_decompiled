@@ -254,8 +254,8 @@ void func_80106424(StgRec *arg0) {
         temp_v0 = (u16)temp_s1->f4 - 1;
         temp_a2 = 5 - temp_v0;
         temp_s1->f4 = temp_v0;
-        *(s16 *)((u8 *)arg0 + 0x46) = (s16)(temp_a2 << 6); /* PS1-layout */
-        func_8002FEA4((u8 *)arg0, *(s16 *)((u8 *)arg0 + 0x44), (s16)(temp_a2 << 6), 0);
+        *(s16 *)((u8 *)arg0 + 0x46) = (s16)((u32)temp_a2 << 6); /* PS1-layout */
+        func_8002FEA4((u8 *)arg0, *(s16 *)((u8 *)arg0 + 0x44), (s16)((u32)temp_a2 << 6), 0);
         if (func_8004B414((u8 *)arg0) != 0) {
             temp_v0_2 = func_80031618();
             if (temp_v0_2 != NULL) {
