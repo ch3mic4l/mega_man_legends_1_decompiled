@@ -7,4 +7,7 @@
  * a bare byte pointer, so the parameter is `void *`). */
 void func_80032488(void *rec);
 
+/* The same tick without the second pose reload (func_8003346C). */
+void func_80032538(void *rec);
+
 #endif

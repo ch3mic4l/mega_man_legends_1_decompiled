@@ -13,7 +13,6 @@ extern u8 D_80122074[];
 extern u8 D_80121AA8[];
 
 void func_800334C4(u8 *arg0);
-void func_80032538(u8 *arg0);
 
 void func_8010B7A4(u8 *arg0);
 

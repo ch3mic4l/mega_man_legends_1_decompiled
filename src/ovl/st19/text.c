@@ -9,6 +9,7 @@
 #include "stgqueue.h"
 #include "scene.h"
 #include "psyq/libc.h"
+#include "actoranim.h"
 
 extern u16 Game_stage;
 
@@ -1108,7 +1109,6 @@ void func_80105154(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010522C);
 
-void func_80032538(StgRec *);
 void func_800334C4(StgRec *);
 
 void func_801052E8(StgRec *arg0) {

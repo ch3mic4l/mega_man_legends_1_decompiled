@@ -2496,7 +2496,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118D74);
 extern u32 D_801318F4[];
 void func_800322A8(u8 *, s32, s32);
 void func_80032304(u8 *, s32, s32);
-void func_80032538(u8 *);
 void func_8003346C(u8 *);
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);

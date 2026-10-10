@@ -2,6 +2,7 @@
 #include "memmap.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
+#include "actoranim.h"
 
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -481,7 +482,6 @@ void func_80101EA4(StgRec *h) {
     func_80031824(arg0);
 }
 
-void func_80032538(StgRec *);
 void func_800334C4(StgRec *);
 extern u32 D_80104A4C[];
 
