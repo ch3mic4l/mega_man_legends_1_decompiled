@@ -1,0 +1,590 @@
+/* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
+/* Equivalence test of the FUNCTIONAL `func_8004920C` (src/main/game_800485E4.c): the ground height under a point (the callee of func_80043F70, the play path's
+ * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: func_80048C60, the box tests through the table D_8008AA24 as the game
+ * has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, all C; 4..7 the asm functions, not registered: the scenes use only the types
+ * 0x00..0x3F, so a call to one would abort) and func_8004A060 (C). The asm is read from func_8004920C.s of the matching build's split. S is the scratchpad,
+ * R the record table at S+0x4C:
+ *
+ *   - tile = func_80048C60(arg0) (the arg's x and z halfwords; the signed tile of the point's map cell, 0 outside the map); tile <= 0 returns
+ *     ~((tile & 0x1F00) >> 1) at once and touches nothing else (no copy, no clearing);
+ *   - else the 8 bytes at the argument are copied to S+0xC0 (both words loaded before either store); R + tile * 12 is the record (position halfwords +0, +2,
+ *     +4, flags +6, the word at +8): its low 24 bits address a chain block whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box
+ *     list; the record's three halfwords are kept; then the words S+0x124, 0x128, 0x12C are cleared; a list whose first +8 word is 0 returns 0x7FFF;
+ *   - boxes are 0x10 bytes (halfwords x0 x1 z0 z1, the part list address at +8, the count at +0xC); the list ends at a box whose +8 is zero. Per box: box[0..1] =
+ *     record +0 plus x0, x1, box[2..3] = record +4 plus z0, z1, the type a1 = the first part's halfword +4; the test word D_8008AA24 + ((a1 & 0xF0) >> 2) is
+ *     called with (box, a1); a zero answer goes on to the next box; else per part (8 bytes: halfwords y0 y1 type param, a do-while over the box's count):
+ *     box[4] = record +2 plus y0, box[5] = record +2 plus y1 (halfword sums), func_8004A060(box, the part's type), and when box[4] < best (signed, best starts
+ *     at 0x7FFF) and the halfword S+0xC2 < box[5] best = box[4];
+ *   - the result is best.
+ *
+ * Two independent expectations: (1) the truth table `fixtures` (literal scenes, the expected result, the marker byte S+0xFE (what func_8004A060 leaves) and the
+ * complete expected scratchpad window 0x30..0x13F: `build_want` takes the initial window (the 0xA6 fill, the scene's bytes) and applies only the changes the
+ * description above lists: the point copy S+0xC0..0xC7, the three words S+0x124/0x128/0x12C cleared, the trimmed box S+0xF0/0xF4 = -5, S+0xF8/0xFC = 5 when a
+ * box test accepted a box, the marker; every other byte stays as it was, so a collateral store of the C is a difference; a flat floor (tile <= 0) leaves the whole
+ * window as it was); (2) `model()`, the asm's code above with its own registers (the box pointer pair s1/s4, the best s5, the parts s0/s2/s3) over the bytes of
+ * ps1ram and the scratchpad, run on the same input before the C: the result and the whole window; for every fixture row the model must equal the literal row
+ * and image, and the C too. The collateral-store control (`fi_control`, fullimg.h) applies one stray store to both results of every fixture row: they stay equal,
+ * the literal image must reject them. The argument's 8 bytes lie at ARGS (aligned), at ARGS + 1 (odd) and on S+0xBC (overlapping the copy's destination
+ * S+0xC0): both words are loaded before either store, so the copy is the whole argument; fixtures with literal images pin all three and the random cases use
+ * them too. Random scenes (seeded): positions, grids of tiles (empty, positive, negative; the point's own cell mostly a record), records with a list in either
+ * slot, boxes around the point or away from it, parts of the shapes 0x00..0x3F, the record height and the parts' y0 / y1 half the time at the ends of the signed
+ * halfword (the sum wraps; the fixtures give the exact crossings). Named paths are counted and asserted. The scene is only read (checked). */
+#include "functest.h"
+#include "fullimg.h"
+#include "trigscene.h"
+
+#include "psyq/libgpu.h"
+#include "psyq/libgte.h"
+#include "r4.h"
+
+#include <stdio.h>
+#include <string.h>
+
+s32 func_8004920C(s16 *arg0);
+s32 func_80048C60(s16 *arg0);
+void func_8004A060(s16 *box, u16 arg1);
+s32 func_8004E304(s16 *box, s32 arg1);
+s32 func_8004E490(s16 *box, s32 arg1);
+s32 func_8004E750(s16 *box, s32 arg1);
+typedef s32 BoxFn(s16 *box, s32 type);
+
+#define SP_LO 0x30u
+#define SP_LEN 0x110u
+#define ARGS 0x00123000u
+#define ORG 62
+
+static const Ps1FnEntry r4_e[] = {
+    {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
+    {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
+    {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))func_8004E750},
+};
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750"};
+static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
+
+/* D_8008AA24 as the game has it: the asm box tests of the indices 4..7 are not registered, a scene that reached one would abort */
+static void set_table(TsScene *s) {
+    s->table[0] = PS1_FN_ADDR(func_8004E304);
+    s->table[1] = PS1_FN_ADDR(func_8004E304);
+    s->table[2] = PS1_FN_ADDR(func_8004E490);
+    s->table[3] = PS1_FN_ADDR(func_8004E750);
+    s->table[4] = PS1_KSEG0_BASE + 0x4EA10u;
+    s->table[5] = PS1_KSEG0_BASE + 0x4ECD0u;
+    s->table[6] = PS1_KSEG0_BASE + 0x4EF90u;
+    s->table[7] = PS1_KSEG0_BASE + 0x4F150u;
+}
+
+static u32 rng_state = 0x4920Cu;
+static u32 rng(void) {
+    rng_state ^= rng_state << 13;
+    rng_state ^= rng_state >> 17;
+    rng_state ^= rng_state << 5;
+    return rng_state;
+}
+static s32 rnd(s32 lo, s32 hi) {
+    return lo + (s32)(rng() % (u32)(hi - lo + 1));
+}
+
+static u32 rd32(const u8 *p) {
+    u32 v;
+
+    memcpy(&v, p, 4);
+    return v;
+}
+static u32 rd16u(const u8 *p) {
+    u16 v;
+
+    memcpy(&v, p, 2);
+    return v;
+}
+static s32 rd16s(const u8 *p) {
+    s16 v;
+
+    memcpy(&v, p, 2);
+    return v;
+}
+static void wr32(u8 *p, u32 off, u32 v) {
+    memcpy(p + off, &v, 4);
+}
+/* a PS1 address (KSEG0, KUSEG or a bare 24-bit one) into ps1ram */
+static u8 *at(u32 a) {
+    return ps1ram + (a & 0x1FFFFFu);
+}
+
+
+typedef struct {
+    int flat, boxes_tested, boxes_taken, parts_run, l4, l8, lowered;
+} Stat;
+
+/* the asm, with its registers: a2 the tile, s5 the best, then s4 / s1 the box and its part-list word, s2 / s0 / s3 the part walk */
+static s32 model(const u8 *src, Stat *st) {
+    u8 *sc = g_scratch;
+    u16 sp20[3];
+    s16 sp10[6];
+    s32 a2, s5, v0;
+    u32 p0, p4;
+    u32 a1, v1, s4, s1;
+
+    a2 = func_80048C60((s16 *)src);
+    s5 = 0x7FFF;
+    if (a2 <= 0) {
+        st->flat++;
+        return ~(((u32)a2 & 0x1F00u) >> 1);
+    }
+    memcpy(&p0, src, 4); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xC3) */
+    memcpy(&p4, src + 4, 4);
+    wr32(sc, 0xC0, p0);
+    wr32(sc, 0xC4, p4);
+    a1 = rd32(sc + 0x4C) + (u32)(a2 * 2 + a2) * 4u;
+    v1 = rd32(at(a1) + 8) & PSX_TAG_ADDR_MASK;
+    if ((rd16u(at(a1) + 6) & 0xFFF) != 0) {
+        s4 = rd32(at(v1) + 4);
+        st->l4++;
+    } else {
+        s4 = rd32(at(v1) + 8);
+        st->l8++;
+    }
+    sp20[0] = (u16)rd16u(at(a1) + 0);
+    sp20[1] = (u16)rd16u(at(a1) + 2);
+    sp20[2] = (u16)rd16u(at(a1) + 4);
+    v0 = (s32)rd32(at(s4) + 8);
+    wr32(sc, 0x124, 0);
+    wr32(sc, 0x128, 0);
+    wr32(sc, 0x12C, 0);
+    if (v0 == 0)
+        return s5;
+    s1 = s4 + 8;
+    for (;;) {
+        u32 s3 = rd32(at(s1));
+        u32 a1t = rd16u(at(s3) + 4);
+        u32 fn = D_8008AA24[(a1t & 0xF0u) >> 4];
+        u32 b;
+
+        sp10[0] = (s16)(sp20[0] + rd16u(at(s4) + 0));
+        sp10[1] = (s16)(sp20[0] + rd16u(at(s1 - 6)));
+        sp10[2] = (s16)(sp20[2] + rd16u(at(s1 - 4)));
+        sp10[3] = (s16)(sp20[2] + rd16u(at(s1 - 2)));
+        st->boxes_tested++;
+        v0 = PS1_FN(BoxFn, fn)(sp10, (s32)a1t);
+        if (v0 != 0) {
+            s32 s2 = (s32)rd32(at(s1) + 4);
+            u32 s0 = s3 + 4;
+
+            st->boxes_taken++;
+            do {
+                s32 a0;
+
+                sp10[4] = (s16)(sp20[1] + rd16u(at(s3) + 0));
+                sp10[5] = (s16)(sp20[1] + rd16u(at(s0 - 2)));
+                func_8004A060(sp10, (u16)rd16u(at(s0)));
+                st->parts_run++;
+                a0 = sp10[4];
+                if (a0 < s5 && (s16)rd16s(sc + 0xC2) < sp10[5]) {
+                    s5 = a0;
+                    st->lowered++;
+                }
+                s0 += 8;
+                s2 -= 1;
+                s3 += 8;
+            } while (s2 != 0);
+        }
+        s1 += 0x10;
+        b = rd32(at(s1));
+        s4 += 0x10;
+        if (b == 0)
+            break;
+    }
+    return s5;
+}
+
+typedef struct {
+    s16 y0, y1;
+    u16 type, param;
+} FxPart;
+typedef struct {
+    s16 x0, x1, z0, z1;
+    int cnt;
+    FxPart part[2];
+} FxBox;
+typedef struct {
+    int use_l4; /* the flags' low 12 bits nonzero: the list at the chain's +4; the decoy goes into the other */
+    u8 hi;
+    int nbox;
+    FxBox box[2];
+    s16 oy; /* the record's height, its second position halfword (0 unless the row says) */
+    u16 flags; /* the record's flags halfword when the row sets it (else 1 for use_l4, 0 otherwise) */
+} FxRec;
+typedef struct {
+    const char *name;
+    s16 pos[3];  /* x, y, z of the point: x = z = 0 is the map cell 34 */
+    s16 tile34;  /* the tile of the point's cell */
+    FxRec rec[2]; /* records 1, 2 */
+    s32 ret;
+    u8 fe;        /* the byte S+0xFE afterwards (0xA6 when never written) */
+    u8 box_taken; /* a box test accepted a box (the point strictly inside x and z of [-5, 5]): S+0xF0, 0xF4, 0xF8, 0xFC = -5, -5, 5, 5 */
+    int src;      /* where the 8 bytes of the argument lie: 0 at ARGS, 1 at ARGS + 1 (odd), 2 at S+0xBC (overlapping the copy's destination S+0xC0) */
+} Fx;
+
+/* a box around the point (x = z = 0) holding the given parts */
+#define P(type, param) {-5, 5, (type), (param)}
+#define PY(y0, y1, type, param) {(y0), (y1), (type), (param)}
+#define BOX1(type, param) {-5, 5, -5, 5, 1, {P(type, param)}}
+#define BOXY(y0, y1, type, param) {-5, 5, -5, 5, 1, {PY(y0, y1, type, param)}}
+#define BOXY2(a0, a1, b0, b1) {-5, 5, -5, 5, 2, {PY(a0, a1, 0, 0), PY(b0, b1, 0, 0)}}
+#define BOXFAR(type, param) {0x400, 0x40A, -5, 5, 1, {P(type, param)}}
+#define R1(l4, ...) {.use_l4 = (l4), .hi = 0x80, .nbox = 1, .box = {__VA_ARGS__}}
+#define RH(oy_, ...) {.use_l4 = 0, .hi = 0x80, .nbox = 1, .box = {__VA_ARGS__}, .oy = (oy_)}
+/* a box test accepted a box: the halfwords S+0xF0, 0xF4 = -5 and 0xF8, 0xFC = 5 (func_8004E304's trimmed box [-5, 5] x [-5, 5]) */
+#define BT .box_taken = 1
+
+/* the parts are of the type 0 (the box test 0, func_8004E304; func_8004A060 only subtracts the offsets, which are 0 once the words are cleared, and leaves the
+ * marker 0), the heights y0 .. y1 */
+static const Fx fixtures[] = {
+    {.name = "tile 0: flat floor ~0 = -1", .pos = {0, 0x40, 0}, .tile34 = 0, .ret = -1, .fe = 0xA6},
+    {.name = "tile 0x8300: ~(0x300 >> 1) = -0x181", .pos = {0, 0x40, 0}, .tile34 = (s16)0x8300, .ret = -0x181, .fe = 0xA6},
+    {.name = "tile 0x9F00: ~(0x1F00 >> 1) = -0xF81", .pos = {0, 0x40, 0}, .tile34 = (s16)0x9F00, .ret = -0xF81, .fe = 0xA6},
+    {.name = "tile -1 (0xFFFF): only bits 8..12 count: -0xF81", .pos = {0, 0x40, 0}, .tile34 = -1, .ret = -0xF81, .fe = 0xA6},
+    {.name = "tile 0x8001: bits 8..12 zero: ~0 = -1", .pos = {0, 0x40, 0}, .tile34 = (s16)0x8001, .ret = -1, .fe = 0xA6},
+    {.name = "record 1: one part y 0x10..0x100, point y 0x50: the part's top 0x10", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "point y 0x100 = the part's bottom: not below it, 0x7FFF", .pos = {0, 0x100, 0}, .tile34 = 1, BT, .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x7FFF, .fe = 0},
+    {.name = "point y 0xFF: below the bottom, 0x10", .pos = {0, 0xFF, 0}, .tile34 = 1, BT, .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "an empty list: 0x7FFF, no box tested", .pos = {0, 0x50, 0}, .tile34 = 1, .rec = {{.use_l4 = 0, .hi = 0x80, .nbox = 0}}, .ret = 0x7FFF, .fe = 0xA6},
+    {.name = "the box 0x400 to the right: the test answers 0, no part runs: 0x7FFF", .pos = {0, 0x50, 0}, .tile34 = 1, .rec = {R1(0, BOXFAR(0, 0))}, .ret = 0x7FFF, .fe = 0xA6},
+    {.name = "two parts, the first higher (0x30, 0x20): 0x20", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {R1(0, BOXY2(0x30, 0x100, 0x20, 0x100))}, .ret = 0x20, .fe = 0},
+    {.name = "two parts, the first lower (0x20, 0x30): the second does not lower: 0x20", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {R1(0, BOXY2(0x20, 0x100, 0x30, 0x100))}, .ret = 0x20, .fe = 0},
+    {.name = "two parts, the second's bottom 0x50 = the point's y: skipped: 0x30", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {R1(0, BOXY2(0x30, 0x100, 0x10, 0x50))}, .ret = 0x30, .fe = 0},
+    {.name = "two parts, equal tops 0x30: 0x30 (not lowered twice)", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {R1(0, BOXY2(0x30, 0x100, 0x30, 0x100))}, .ret = 0x30, .fe = 0},
+    {.name = "two boxes: the first far (the test 0), the second taken: 0x10", .pos = {0, 0x50, 0}, .tile34 = 1, BT,
+     .rec = {{.use_l4 = 0, .hi = 0x80, .nbox = 2, .box = {BOXFAR(0, 0), BOXY(0x10, 0x100, 0, 0)}}}, .ret = 0x10, .fe = 0},
+    {.name = "two boxes both taken: tops 0x40 and 0x18: 0x18", .pos = {0, 0x50, 0}, .tile34 = 1, BT,
+     .rec = {{.use_l4 = 0, .hi = 0x80, .nbox = 2, .box = {BOXY(0x40, 0x100, 0, 0), BOXY(0x18, 0x100, 0, 0)}}}, .ret = 0x18, .fe = 0},
+    {.name = "record height 100: the top is 100 + 0x10 = 0x74", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {RH(100, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x74, .fe = 0},
+    {.name = "the flags' low bits nonzero: the list at the chain's +4 (the decoy at +8 holds a decoy)", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {R1(1, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "the flags zero: the list at +8 (the decoy at +4 holds a decoy)", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "tile 2: record 2 is the one used (record 1 has a lower part)", .pos = {0, 0x50, 0}, .tile34 = 2, BT, .rec = {R1(0, BOXY(0x08, 0x100, 0, 0)), R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "the record word's high byte 0 (a bare 24-bit address): the same result", .pos = {0, 0x50, 0}, .tile34 = 1, BT,
+     .rec = {{.use_l4 = 0, .hi = 0, .nbox = 1, .box = {BOXY(0x10, 0x100, 0, 0)}}}, .ret = 0x10, .fe = 0},
+    /* the flags halfword: only the low 12 bits choose the list */
+    {.name = "flags 0x0800 (only bit 11 of the low 12): the list at +4", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {{.use_l4 = 1, .hi = 0x80, .nbox = 1, .flags = 0x0800, .box = {BOXY(0x10, 0x100, 0, 0)}}}, .ret = 0x10, .fe = 0},
+    {.name = "flags 0x0001: the list at +4", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {{.use_l4 = 1, .hi = 0x80, .nbox = 1, .flags = 0x0001, .box = {BOXY(0x10, 0x100, 0, 0)}}}, .ret = 0x10, .fe = 0},
+    {.name = "flags 0xF000 (the low 12 bits zero): the list at +8", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {{.use_l4 = 0, .hi = 0x80, .nbox = 1, .flags = 0xF000, .box = {BOXY(0x10, 0x100, 0, 0)}}}, .ret = 0x10, .fe = 0},
+    /* the argument's 8 bytes at an odd address, and on the scratchpad's 0xBC..0xC3 (overlapping the copy's destination 0xC0..0xC7): both words are loaded
+     * before either is stored (the asm: lwl/lwr x4, then two sw), so the copy at 0xC0 is the whole argument whatever its place. The point is (0, 0x50, 0) and
+     * the pad word 0x1234 */
+    {.name = "odd source (ARGS + 1): the same point: 0x10", .pos = {0, 0x50, 0}, .src = 1, .tile34 = 1, BT, .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "source on S+0xBC (overlapping 0xC0): the copy is whole, the y at 0xC2 is read after it: 0x10", .pos = {0, 0x50, 0}, .src = 2, .tile34 = 1, BT,
+     .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "source on S+0xBC, point y 0x100 = the bottom: 0x7FFF", .pos = {0, 0x100, 0}, .src = 2, .tile34 = 1, BT, .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x7FFF, .fe = 0},
+    /* signed heights: the box heights are the record's height (+2) plus y0 / y1 as halfword sums. Height 32767 with y0 = 0x10: the top wraps to -32753, the bottom
+     * 32767 + 0x100 to -32513: a point at y = -32600 is below that bottom (signed compare) and the top is lower than 0x7FFF: -32753; a point at y = 0x50 is not
+     * below the wrapped bottom: 0x7FFF */
+    {.name = "record height 32767, y 0x10..0x100, point y -32600: the wrapped top -32753", .pos = {0, -32600, 0}, .tile34 = 1, BT, .rec = {RH(32767, BOXY(0x10, 0x100, 0, 0))}, .ret = -32753, .fe = 0},
+    {.name = "the same with the point y 0x50: above the wrapped bottom: 0x7FFF", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {RH(32767, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x7FFF, .fe = 0},
+    {.name = "record height -32768, y -16..32767, point y -100: the top wraps to 32752, the bottom is -1: 32752", .pos = {0, -100, 0}, .tile34 = 1, BT,
+     .rec = {RH(-32768, BOXY(-16, 32767, 0, 0))}, .ret = 32752, .fe = 0},
+};
+
+typedef struct {
+    unsigned n_cases, n_flat, n_pos, n_l4, n_l8, n_boxes_taken, n_boxes_far, n_parts2, n_lowered, n_unchanged, n_hi_edge, n_src[3], n_empty;
+} Counts;
+static Counts ct;
+static unsigned fx_fail;
+
+static void fill_scratch(void) {
+    u32 k;
+
+    for (k = SP_LO; k < SP_LO + SP_LEN; k++)
+        g_scratch[k] = 0xA6;
+}
+
+static const char *diff_bytes(const u8 *a, const u8 *b, u32 lo, u32 len) {
+    static char buf[64];
+    u32 k;
+
+    for (k = lo; k < lo + len; k++)
+        if (a[k] != b[k]) {
+            snprintf(buf, sizeof(buf), "scratchpad 0x%X (0x%02X vs 0x%02X)", k, a[k], b[k]);
+            return buf;
+        }
+    return NULL;
+}
+
+/* the 8 bytes of the argument: x, y, z, 0x1234 as little-endian halfwords */
+static void lit_args(const s16 *pos, u8 *out) {
+    u16 v[4];
+
+    v[0] = (u16)pos[0];
+    v[1] = (u16)pos[1];
+    v[2] = (u16)pos[2];
+    v[3] = 0x1234;
+    memcpy(out, v, 8);
+}
+
+/* the expected scratchpad window of a fixture row, written from the asm's description above: the initial window `init` (the 0xA6 fill, the scene's bytes, the
+ * argument where `src` puts it) with exactly these changes, every other byte as it was: for a tile above 0 the point copy S+0xC0..0xC7 (x, y, z, 0x1234), the
+ * three words S+0x124, 0x128, 0x12C cleared (so the offset halfword S+0x12E too), the trimmed box S+0xF0 / 0xF4 = -5, S+0xF8 / 0xFC = 5 when a box test accepted
+ * a box, and the marker byte S+0xFE when a part ran; a flat floor changes nothing */
+static void build_want(const Fx *fx, const u8 *init, u8 *want) {
+    u8 lit[8];
+    u32 k;
+    int j;
+
+    memcpy(want, init, SP_LEN);
+    if (fx->tile34 <= 0)
+        return;
+    lit_args(fx->pos, lit);
+    for (k = 0; k < 8; k++)
+        want[0xC0 + k - SP_LO] = lit[k];
+    for (k = 0x124; k < 0x130; k++)
+        want[k - SP_LO] = 0;
+    if (fx->box_taken) {
+        static const u8 halves[4][2] = {{0xFB, 0xFF}, {0xFB, 0xFF}, {0x05, 0x00}, {0x05, 0x00}}; /* S+0xF0, 0xF4, 0xF8, 0xFC */
+        static const u32 at4[4] = {0xF0, 0xF4, 0xF8, 0xFC};
+
+        for (j = 0; j < 4; j++) {
+            want[at4[j] - SP_LO] = halves[j][0];
+            want[at4[j] + 1 - SP_LO] = halves[j][1];
+        }
+    }
+    if (fx->fe != 0xA6)
+        want[0xFE - SP_LO] = fx->fe;
+}
+
+/* runs the model and the C on the same input (a fixture row also against its literal result and image); `argp` is where the 8 argument bytes lie */
+static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp) {
+    static u8 area_before[TS_AREA_LEN], sc_in[SP_LEN], sc_model[SP_LEN], sc_c[SP_LEN], want[SP_LEN];
+    static Stat st;
+    u8 args0[16], lit[8];
+    const char *d;
+    s32 ret, mret;
+    int ok;
+
+    lit_args(pos, lit);
+    memcpy(args0, ps1ram + ARGS, 16);
+    memcpy(area_before, ps1ram + TS_AREA, TS_AREA_LEN);
+    memcpy(sc_in, g_scratch + SP_LO, SP_LEN);
+    memset(&st, 0, sizeof(st));
+    mret = model(argp, &st);
+    memcpy(sc_model, g_scratch + SP_LO, SP_LEN);
+    memcpy(g_scratch + SP_LO, sc_in, SP_LEN);
+    ret = func_8004920C((s16 *)argp);
+    memcpy(sc_c, g_scratch + SP_LO, SP_LEN);
+    d = diff_bytes(sc_c, sc_model, 0, SP_LEN);
+    ok = ret == mret && d == NULL;
+    if (!ok)
+        fprintf(stderr, "func_8004920C %s: result %d model %d; %s differs\n", what, (int)ret, (int)mret, d != NULL ? d : "nothing");
+    FT_CHECK(ok);
+    FT_CHECK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0);
+    FT_CHECK(memcmp(ps1ram + ARGS, args0, 16) == 0);
+    if (st.flat == 0) {
+        /* what the function itself leaves when it gets past the flat floor, whatever the scene: the point copy (the whole argument, from the literal bytes)
+         * and the three cleared words */
+        ok = memcmp(g_scratch + 0xC0, lit, 8) == 0 && rd32(g_scratch + 0x124) == 0 && rd32(g_scratch + 0x128) == 0 && rd32(g_scratch + 0x12C) == 0;
+        FT_CHECK(ok);
+    } else {
+        FT_CHECK(memcmp(sc_c, sc_in, SP_LEN) == 0); /* a flat floor leaves the window untouched */
+    }
+    if (fx != NULL) {
+        ok = mret == fx->ret && ret == fx->ret && g_scratch[0xFE] == fx->fe;
+        if (!ok) {
+            fprintf(stderr, "func_8004920C fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret, g_scratch[0xFE],
+                    fx->fe);
+            fx_fail++;
+        }
+        FT_CHECK(ok);
+        /* the whole window against the literal image (initial snapshot + the described changes), for the model and for the C */
+        build_want(fx, sc_in, want);
+        ok = !fi_cmp(what, "the model", want, sc_model, SP_LO, SP_LEN) && !fi_cmp(what, "the C", want, sc_c, SP_LO, SP_LEN);
+        if (!ok)
+            fx_fail++;
+        FT_CHECK(ok);
+        FT_CHECK(fi_control(want, sc_c, sc_model, SP_LEN));
+    } else {
+        ct.n_cases++;
+        ct.n_flat += st.flat > 0;
+        ct.n_pos += mret > 0;
+        ct.n_l4 += st.l4 > 0;
+        ct.n_l8 += st.l8 > 0;
+        ct.n_boxes_taken += st.boxes_taken > 0;
+        ct.n_boxes_far += st.boxes_tested > st.boxes_taken;
+        ct.n_parts2 += st.parts_run > 1;
+        ct.n_lowered += st.lowered > 0;
+        ct.n_unchanged += st.flat == 0 && mret == 0x7FFF;
+        ct.n_src[argp == ps1ram + ARGS ? 0 : argp == ps1ram + ARGS + 1 ? 1 : 2]++;
+    }
+}
+
+static void fx_list(TsList *l, const FxRec *f, int taken) {
+    int b, j;
+
+    l->nbox = taken ? f->nbox : 1;
+    for (b = 0; b < l->nbox; b++) {
+        TsBox *t = &l->box[b];
+        const FxBox *x = taken ? &f->box[b] : &(const FxBox){-5, 5, -5, 5, 1, {P(0x0D, 0x4000)}}; /* the decoy: a part of the shape 0x0D, y 0 .. 0 */
+
+        t->x0 = (u16)x->x0;
+        t->x1 = (u16)x->x1;
+        t->z0 = (u16)x->z0;
+        t->z1 = (u16)x->z1;
+        t->cnt = x->cnt;
+        for (j = 0; j < 2; j++) {
+            t->part[j].y0 = (u16)x->part[j].y0;
+            t->part[j].y1 = (u16)x->part[j].y1;
+            t->part[j].type = x->part[j].type;
+            t->part[j].param = x->part[j].param;
+        }
+    }
+}
+
+/* the argument at the place `src` says (0 ARGS, 1 ARGS + 1, 2 S+0xBC), and the pointer to it */
+static u8 *put_args(const s16 *pos, int src) {
+    u8 lit[8], *p = src == 0 ? ps1ram + ARGS : src == 1 ? ps1ram + ARGS + 1 : g_scratch + 0xBC;
+
+    lit_args(pos, lit);
+    memcpy(p, lit, 8);
+    return p;
+}
+
+static void fx_run(const Fx *x) {
+    static TsScene s;
+    int r;
+
+    memset(&s, 0, sizeof(s));
+    s.orgx = ORG;
+    s.orgz = ORG;
+    s.tile[34] = x->tile34;
+    for (r = 1; r <= 2; r++) {
+        const FxRec *f = &x->rec[r - 1];
+        TsRec *q = &s.rec[r];
+
+        q->hi = f->hi != 0 || f->nbox != 0 || f->use_l4 ? f->hi : 0x80;
+        q->flags = f->flags != 0 ? f->flags : f->use_l4 ? 1 : 0;
+        q->org[1] = (u16)f->oy;
+        fx_list(f->use_l4 ? &q->l4 : &q->l8, f, 1);
+        fx_list(f->use_l4 ? &q->l8 : &q->l4, f, 0);
+        if (f->nbox == 0 && !f->use_l4) {
+            q->l8.nbox = 0; /* the empty list row */
+        }
+    }
+    set_table(&s);
+    fill_scratch();
+    ts_write(&s);
+    run_one(x, x->name, x->pos, put_args(x->pos, x->src));
+}
+
+/* a height: mostly small, often at the ends of the signed halfword (where the record height plus a part's y wraps), so the boundary is crossed in both directions */
+static s32 edge_h(void) {
+    static const s16 e[] = {0, 1, -1, 20, -20, 32767, -32768, 32747, 32748, -32748, 32700, -32700};
+    u32 r = rng() % 6;
+
+    if (r < 3)
+        return rnd(-100, 100);
+    if (r == 3)
+        return e[rng() % (sizeof(e) / sizeof(e[0]))];
+    if (r == 4)
+        return 32767 - rnd(0, 100);
+    return -32768 + rnd(0, 100);
+}
+
+static void gen_case(TsScene *s, s16 *pos) {
+    int i, r, b, j;
+    s32 px, pz, cx, cz;
+
+    memset(s, 0, sizeof(*s));
+    px = rnd(-0x3F0, 0x3F0);
+    pz = rnd(-0x3F0, 0x3F0);
+    s->orgx = (u8)(61 + (int)(rng() % 3));
+    s->orgz = (u8)(61 + (int)(rng() % 3));
+    pos[0] = (s16)px;
+    pos[1] = (s16)rnd(-0x800, 0x200);
+    pos[2] = (s16)pz;
+    for (i = 0; i < TS_W * TS_H; i++) {
+        u32 t = rng() % 20;
+
+        s->tile[i] = t < 8 ? 0 : t < 12 ? (s16)(0x8000 | (rng() & 0x7FFF)) : (s16)(1 + (int)(rng() % TS_MAXREC));
+    }
+    for (r = 1; r <= TS_MAXREC; r++) {
+        TsRec *q = &s->rec[r];
+
+        q->org[0] = (u16)(px + rnd(-20, 20));
+        q->org[1] = (u16)edge_h();
+        ct.n_hi_edge += (s16)q->org[1] >= 32000 || (s16)q->org[1] <= -32000;
+        q->org[2] = (u16)(pz + rnd(-20, 20));
+        q->flags = (u16)((rng() % 2 ? (rng() % 3 == 0 ? 1u << (rng() % 12) : (u32)rnd(1, 0xFFF)) : 0u) | (rng() & 0xF000u));
+        q->hi = (u8)(rng() % 2 ? 0x80 : rng() % 0x80);
+        for (j = 0; j < 2; j++) {
+            TsList *l = j ? &q->l8 : &q->l4;
+
+            l->nbox = (int)(rng() % 3);
+            for (b = 0; b < l->nbox; b++) {
+                TsBox *x = &l->box[b];
+                int far = rng() % 5 == 0, k;
+
+                /* an extent of at least 8 around the point (the box tests and the shapes divide by it); `far` boxes lie 0x400 to the right */
+                x->x0 = (u16)(px - (s16)q->org[0] + rnd(-30, -8) + (far ? 0x400 : 0));
+                x->x1 = (u16)(px - (s16)q->org[0] + rnd(8, 30) + (far ? 0x400 : 0));
+                x->z0 = (u16)(pz - (s16)q->org[2] + rnd(-30, -8));
+                x->z1 = (u16)(pz - (s16)q->org[2] + rnd(8, 30));
+                x->cnt = 1 + (int)(rng() % TS_MAXPART);
+                if (x->cnt > TS_MAXPART)
+                    x->cnt = TS_MAXPART;
+                for (k = 0; k < TS_MAXPART; k++) {
+                    x->part[k].y0 = (u16)edge_h();
+                    x->part[k].y1 = (u16)edge_h();
+                    x->part[k].type = (u16)((rng() % 4) * 16 + rng() % 16); /* the box tests 0..3: the real ones */
+                    if (rng() % 3 == 0)
+                        x->part[k].type = (u16)(0x0C + (rng() % 2));
+                    x->part[k].param = (u16)((rng() & 0xBFFF) | (rng() % 2 ? 0x4000 : 0));
+                }
+            }
+        }
+    }
+    /* the point's own cell: mostly a record (the walk happens), sometimes a flat floor or empty */
+    cx = ((px + 0x8000) >> 9) - s->orgx;
+    cz = ((pz + 0x8000) >> 9) - s->orgz;
+    if (cx >= 0 && cx < TS_W && cz >= 0 && cz < TS_H && rng() % 5 != 0)
+        s->tile[cx + cz * TS_W] = (s16)(1 + (int)(rng() % TS_MAXREC));
+    if (rng() % 2 == 0) { /* the point's height inside a record's own y range */
+        pos[1] = (s16)((s16)s->rec[1 + (int)(rng() % TS_MAXREC)].org[1] + rnd(-100, 100));
+    }
+    set_table(s);
+}
+
+static void run_case(void) {
+    static TsScene s;
+    s16 pos[3];
+    char what[32];
+    int src = (int)(rng() % 8);
+
+    src = src < 6 ? 0 : src - 5; /* mostly the plain place, sometimes the odd one and the overlapping one */
+    gen_case(&s, pos);
+    fill_scratch();
+    ts_write(&s);
+    snprintf(what, sizeof(what), "random case %u", ct.n_cases);
+    run_one(NULL, what, pos, put_args(pos, src));
+}
+
+void functest_func_8004920C(void) {
+    int i;
+    u32 old_table[8];
+    u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_args[16];
+
+    pc_r4_install(&r4_t);
+    memcpy(old_table, D_8008AA24, sizeof(old_table));
+    memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
+    memcpy(old_area, ps1ram + TS_AREA, TS_AREA_LEN);
+    memcpy(old_args, ps1ram + ARGS, 16);
+    for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
+        fx_run(&fixtures[i]);
+    FT_CHECK(fx_fail == 0);
+    for (i = 0; i < 4000; i++)
+        run_case();
+    FT_CHECK(ct.n_flat > 300 && ct.n_pos > 100 && ct.n_unchanged > 100);
+    FT_CHECK(ct.n_l4 > 300 && ct.n_l8 > 300);
+    FT_CHECK(ct.n_boxes_taken > 500 && ct.n_boxes_far > 300 && ct.n_parts2 > 200 && ct.n_lowered > 500);
+    FT_CHECK(ct.n_hi_edge > 1000 && ct.n_src[1] > 200 && ct.n_src[2] > 200);
+    memcpy(D_8008AA24, old_table, sizeof(old_table));
+    memcpy(g_scratch + SP_LO, old_sc, SP_LEN);
+    memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);
+    memcpy(ps1ram + ARGS, old_args, 16);
+    pc_r4_install(NULL);
+}

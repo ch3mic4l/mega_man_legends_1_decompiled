@@ -93,14 +93,15 @@ s32 func_80048E6C(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
 #endif
 
+void func_8004A060(s16 *box, u16 arg1);
+typedef s32 BoxTestFn(s16 *box, s32 type);
+extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 s32 func_8002FE74(u32 arg0);
 void func_8004B3C0(Vec3i *arg0);
 s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
-void func_8004A060(s16 *box, u16 arg1);
-typedef s32 BoxTestFn(s16 *box, s32 type);
-extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
 /* The height probe: finds the highest floor under the point pos (8 bytes, copied to scratchpad 0xC0) that is not above `ceil`: for each cell
  * func_8004B1E0 lists, either the cell's own height (a negative tile: from its bits 8..12, relative to the offset at 0x12E, when the cell is the
@@ -195,7 +196,82 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8004920C.c. */
+/* The ground height under a point (8 bytes at arg0, copied to scratchpad 0xC0): the tile of its map cell (func_80048C60); at or below 0 it is a flat floor
+ * and the result is ~((tile & 0x1F00) >> 1). A tile above 0 selects a record of the table at scratchpad 0x4C (the origin in its first three halfwords, the
+ * box list of the chain block its word at +8 names, at +4 when the halfword at +6 has a bit in 0xFFF, else at +8): the scratchpad words 0x124, 0x128, 0x12C
+ * are cleared, and each box (0x10 bytes: x0 x1 z0 z1, the part list at +8, the count at +0xC) whose test (D_8008AA24 by the high nibble of the first
+ * part's type, called with the box and the type) accepts has its parts cut by func_8004A060; a part whose top (box[4]) is below the candidate and whose
+ * bottom (box[5]) is above the point's height (halfword 0xC2) lowers the candidate to its top. The result is the candidate (0x7FFF at the start). */
+s32 func_8004920C(s16 *arg0) {
+    s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callees read all six) */
+    u16 org[3]; /* the cell record's position */
+    s32 best = 0x7FFF;
+    s32 tile;
+    u8 *rec;
+    u8 *ent;
+    u8 *lst;
+    u32 p0, p4;
+
+    tile = func_80048C60(arg0);
+    if (tile <= 0) {
+        return ~((tile & 0x1F00) >> 1);
+    }
+    memcpy(&p0, arg0, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
+    memcpy(&p4, (u8 *)arg0 + 4, 4); /* both words are loaded before either store, as the asm (arg0 can lie on 0xBC..0xC3) */
+    PS1_ORDER();
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
+    rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
+    ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK);
+    if (*(u16 *)(rec + 6) & 0xFFF) {
+        ent = PS1_P(u8, *(u32 *)(ent + 4));
+    } else {
+        ent = PS1_P(u8, *(u32 *)(ent + 8));
+    }
+    org[0] = *(u16 *)(rec + 0);
+    org[1] = *(u16 *)(rec + 2);
+    org[2] = *(u16 *)(rec + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
+    lst = ent + 8;
+    if (*(u32 *)lst != 0) {
+        do {
+            u8 *part = PS1_P(u8, *(u32 *)lst);
+            u16 type = *(u16 *)(part + 4);
+            s32 cnt;
+
+            box[0] = org[0] + *(u16 *)(ent + 0);
+            box[1] = org[0] + *(u16 *)(lst - 6);
+            box[2] = org[2] + *(u16 *)(lst - 4);
+            box[3] = org[2] + *(u16 *)(lst - 2);
+            if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+                u8 *q = part + 4;
+
+                cnt = *(s32 *)(lst + 4);
+                do {
+                    box[4] = org[1] + *(u16 *)(part + 0);
+                    box[5] = org[1] + *(u16 *)(q - 2);
+                    func_8004A060(box, *(u16 *)q);
+                    if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
+                        best = box[4];
+                    }
+                    q += 8;
+                    cnt--;
+                    part += 8;
+                } while (cnt != 0);
+            }
+            lst += 0x10;
+            ent += 0x10;
+        } while (*(u32 *)lst != 0);
+    }
+    return best;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004920C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049448);
 
