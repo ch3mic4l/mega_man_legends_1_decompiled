@@ -1132,7 +1132,7 @@ void func_80105E70(StgRec *arg0) {
     if (arg0->f10 == 0) {
         var_a1 = 2;
         do {
-            temp_a0 = PS1_P(u8, ((u32 *)&arg0->f24)[var_a1]);
+            temp_a0 = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x24 + 4 * var_a1)); /* PS1-layout */
             temp_v0 = var_a1 + 1;
             var_a1 = temp_v0;
             *temp_a0 |= 2;
@@ -3484,7 +3484,7 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
     VECTOR sp10;
     MATRIX *temp_s0;
 
-    *(s32 *)&arg0->pos.z = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
     arg0->f1C = 0;
     arg0->f20 = 0x1000;
     arg0->f24 = 0;
@@ -3502,7 +3502,7 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
         sp10.vy = arg1[1];
     }
     sp10.pad = 0;
-    temp_s0 = (MATRIX *)&arg0->pos.z;
+    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */;
     ScaleMatrix(temp_s0, &sp10);
     RotMatrixY(arg1[2], temp_s0);
     RotMatrixZ(arg1[3], temp_s0);
@@ -4107,7 +4107,7 @@ void func_8012814C(ObjHdr *h) {
         arg0->f08 = arg0->f08 + 1;
         /* fallthrough */
     case 1:
-        temp_s0 = (MATRIX *)&arg0->pos.z;
+        temp_s0 = (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */;
         sp10.vx = 0;
         sp10.vy = 0;
         sp10.vz = 0;
@@ -4135,7 +4135,7 @@ void func_801281F8(ObjHdr *obj) {
         }
         arg0->f0E = (u8)(arg0->f0E + 1);
     }
-    *(u32 *)&arg0->pos.z = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
     arg0->f20 = 0x1000;
     arg0->f28 = 0x1000;
     arg0->f1C = 0;
@@ -4144,8 +4144,8 @@ void func_801281F8(ObjHdr *obj) {
     arg0->f30 = 0;
     arg0->f34 = 0;
     arg0->f38.y = (s16)((u16)arg0->f38.y + (s8)arg0->f0D);
-    ScaleMatrix((MATRIX *)&arg0->pos.z, &sp10);
-    RotMatrixY(0x800, (MATRIX *)&arg0->pos.z);
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
+    RotMatrixY(0x800, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80128310);
@@ -4235,7 +4235,7 @@ void func_80128E1C(StgRec *arg0) {
     u8 i;
     Ent8 *tab;
 
-    tab = (Ent8 *)&arg0->f28;
+    tab = (Ent8 *)((u8 *)arg0 + 0x28); /* PS1-layout */
     arg0->f08 = 1;
     arg0->f09 = 0;
     arg0->state = 0;

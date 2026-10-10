@@ -763,7 +763,7 @@ void func_80103DB0(StgRec *arg0, s32 *arg1) {
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     PS1_FN(StgFn2, D_8010DBE0[arg0->f08])(arg0, arg1);
-    temp_s1 = (MATRIX *)&arg0->f8C;
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
     ScaleMatrix(temp_s1, &sp10);
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
@@ -789,7 +789,7 @@ void func_80104184(StgRec *arg0, s32 *arg1) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     temp_s2 = (s32 *)((u8 *)arg0 + 0xCC);
     PS1_FN(StgFn2, D_8010DBE8[arg0->f08])(arg0, temp_s2);
-    temp_s1 = (MATRIX *)&arg0->f8C;
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
     ScaleMatrix(temp_s1, &sp10);
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);

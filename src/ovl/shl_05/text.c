@@ -21,10 +21,10 @@ void func_800D8804(StgRec *arg0) {
     sp[1] = p90->y;
     sp[2] = p90->z;
     if (arg0->f0C != 0) {
-        func_800341BC((u8 *)sp, 8, 0, 0x6000, arg0->f01, (u8 *)&arg0->fC4,
+        func_800341BC((u8 *)sp, 8, 0, 0x6000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */
                       *(s16 *)(D_80089C6C + (D_800B56CC * 8)) | 0x08000000, 0, 0x80);
     } else {
-        func_800341BC((u8 *)sp, 8, 0, 0x4000, arg0->f01, (u8 *)&arg0->fC4,
+        func_800341BC((u8 *)sp, 8, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */
                       *(s16 *)(D_80089C6C + (D_800B56CC * 8)) | 0x08000000, 0, 0x80);
     }
     func_8002C8CC((u8 *)arg0, 0x18, 0x200, 0);
@@ -43,12 +43,12 @@ void func_800D8D60(StgRec *arg0) {
     u16 temp_a1;
     u16 temp_v1;
     u8 *temp_v0;
-    StgPos *p90 = (StgPos *)&arg0->f90;
+    StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
 
     arg0->f88 = 0x3D48000E;
-    temp_v1 = ((u16 *)&arg0->f1C)[1]; /* PS1-layout: high halves of fix x, y, z */
-    temp_a0 = ((u16 *)&arg0->f1C)[3];
-    temp_a1 = ((u16 *)&arg0->f1C)[5];
+    temp_v1 = ((u16 *)((u8 *)arg0 + 0x1C))[1]; /* PS1-layout: high halves of fix x, y, z */
+    temp_a0 = ((u16 *)((u8 *)arg0 + 0x1C))[3];
+    temp_a1 = ((u16 *)((u8 *)arg0 + 0x1C))[5];
     arg0->f8C = 0x2C808080;
     ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
     ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */

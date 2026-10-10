@@ -391,7 +391,7 @@ extern u32 D_80116790[];
 void func_80104A74(StgRec *arg0) {
     PS1_FN(StgFn, D_80116790[arg0->f0C])(arg0);
     func_80030150((s32 *)((u8 *)arg0 + 0x428), (s16 *)((u8 *)arg0 + 0x438)); /* PS1-layout */
-    func_80030150((s32 *)&arg0->f1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
 }
 
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
@@ -428,7 +428,7 @@ extern u32 D_80116860[];
 void func_80104EBC(StgRec *arg0) {
     PS1_FN(StgFn, D_80116860[arg0->f0C])(arg0);
     func_80030150((s32 *)((u8 *)arg0 + 0x428), (s16 *)((u8 *)arg0 + 0x438)); /* PS1-layout */
-    func_80030150((s32 *)&arg0->f1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
 }
 
 u8 *func_8001EAE8(u8 *arg0);
@@ -483,7 +483,7 @@ void func_80105178(StgRec *arg0) {
     *(u16 *)&arg0->sub.f2 = rand();
     PS1_FN(StgFn, D_80116864[arg0->f08])(arg0);
     temp_a1 = arg0->fAC;
-    sub = &arg0->sub;
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
     if (arg0->fAD != temp_a1) {
         func_800322A8((u8 *)arg0, temp_a1, 0);
     } else {
@@ -1673,7 +1673,7 @@ void func_8010DC74(StgRec *arg0) {
 
     temp_a0 = arg0->state;
     temp_v1 = temp_a0 & 0xFF;
-    temp_s1 = (u8 *)&arg0->sub; /* PS1-layout */
+    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
     switch (temp_v1) {
     case 0:
         arg0->state = (u8) (temp_a0 + 1);

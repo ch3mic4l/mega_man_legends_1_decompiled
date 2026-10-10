@@ -82,7 +82,7 @@ void func_800D8AAC(u8 *arg0) {
     u16 temp_v0;
     u16 temp_v1;
 
-    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (func_80048C60(&r->f14) == 0)) {
+    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (func_80048C60((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
         func_800D8EF4((u8 *)r);
         func_80031930((u8 *)r);
         return;
@@ -91,7 +91,7 @@ void func_800D8AAC(u8 *arg0) {
     r->f38 = r->f20;
     r->f3C = r->f24;
     r->f40 = r->f28;
-    *(B8 *)r->f2C = *(B8 *)&r->f14;
+    *(B8 *)r->f2C = *(B8 *)((u8 *)r + 0x14); /* PS1-layout */
     r->f46 = (u16)(r->f46 + r->f4E);
     r->f1C = r->f1C + (s32)((u32)(s32)r->f44 << 8);
     r->f24 = r->f24 + (s32)((u32)(s32)r->f48 << 8);

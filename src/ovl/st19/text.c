@@ -1429,7 +1429,7 @@ extern u8 D_80117F19[];
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 void func_80109874(StgRec *arg0) {
-    func_800341BC((u8 *)&arg0->pos, D_80117F17[arg0->f03 * 0x2C], 0, 0x8000, arg0->f01, (u8 *)&arg0->fC4, D_80117F19[arg0->f03 * 0x2C] | 0x040A0000, 0, 0x80);
+    func_800341BC((u8 *)&arg0->pos, D_80117F17[arg0->f03 * 0x2C], 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */ D_80117F19[arg0->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     arg0->fC4 = 0;
 }
 

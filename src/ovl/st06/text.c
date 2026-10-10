@@ -268,7 +268,7 @@ void func_801011D8(s32 *arg0) {
     d = (StgRec *)func_80031418();
     if (d != NULL) {
         m = (StgMove *)d;
-        p = (StgPos *)&src->f0C;
+        p = (StgPos *)((u8 *)src + 0x0C); /* PS1-layout */
         d->f00 = 1;
         d->f02 = src->f01;
         d->f04 = src->f02;
@@ -1204,8 +1204,8 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010772C);
 void func_8010775C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x4A);
-        PS1_P(StgRec, ((u32 *)&((StgRec *)h)->f24)[((StgRec *)h)->f06])->f0E = 8;
-        PS1_P(StgRec, ((u32 *)&((StgRec *)h)->f24)[((StgRec *)h)->f06])->f0D = 1;
+        PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))->f0E = 8; /* PS1-layout */
+        PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))->f0D = 1; /* PS1-layout */
     }
     if (((StgRec *)h)->f10 == 0x3D) {
         func_8001F158();
@@ -2514,7 +2514,7 @@ void func_80110400(StgRec *arg0) {
         arg0->f36A = 0x1400;
         return;
     }
-    temp_v0 = func_80031BEC((SVECTOR *)&((StgMove *)arg0)->pos, (SVECTOR *)&arg0->f366, arg0->f56, 0x10);
+    temp_v0 = func_80031BEC((SVECTOR *)&((StgMove *)arg0)->pos, (SVECTOR *)((u8 *)arg0 + 0x366), /* PS1-layout */ arg0->f56, 0x10);
     arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
     if (((u32)temp_v0 << 16) == 0) {
         arg0->f32C |= 1;
