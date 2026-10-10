@@ -763,7 +763,46 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80103144);
 
 void func_80103238(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80103240);
+void func_80103240(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 3, 0);
+        func_801033C8(arg0, temp_s1, 5);
+        arg0->f0D = 0;
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    switch (D_800C4C58) {
+    case 0x64:
+        func_801033C8(arg0, temp_s1, 6);
+        break;
+    case 0x91:
+    case 0x50:
+        func_801033C8(arg0, temp_s1, 7);
+        break;
+    case 0xD2:
+    case 0x9B:
+        func_801033C8(arg0, temp_s1, 0xC);
+        break;
+    case 0x11D:
+    case 0xB4:
+        func_801033C8(arg0, temp_s1, 5);
+        break;
+    case 0x12C:
+        func_801033C8(arg0, temp_s1, 8);
+        break;
+    case 0x140:
+        func_801033C8(arg0, temp_s1, 0xD);
+        break;
+    case 0x16D:
+        func_801033C8(arg0, temp_s1, 0xE);
+        break;
+    case 0x190:
+        func_801033C8(arg0, temp_s1, 0xA);
+        break;
+    }
+}
 
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
