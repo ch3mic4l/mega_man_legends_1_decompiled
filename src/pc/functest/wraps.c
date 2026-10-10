@@ -2,6 +2,7 @@
 #include "wraps.h"
 #include "bearing.h"
 #include "stgmove.h"
+#include "actorhit.h"
 #include "stgqueue.h"
 #include "actorhelpers.h"
 #include "movecheck.h"
@@ -264,6 +265,61 @@ s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
     return ft_hook_func_800341BC != NULL ? ft_hook_func_800341BC(a, b, c, d, e, f, g, h, i) : __real_func_800341BC(a, b, c, d, e, f, g, h, i);
 }
 
+/* the callees of func_80051F08 (func_80051F08.c): own hooks, a NULL hook calls the production function (the four helpers are asm: their `__real_` is the stub) */
+FtHitBox *ft_hook_func_800536B0;
+FtHitProbe *ft_hook_func_80052674;
+FtHitPre *ft_hook_func_800534E0;
+FtHitMove *ft_hook_func_80052B04;
+FtRotYXZ *ft_hook_RotMatrixYXZ;
+FtApplyRot *ft_hook_func_800301A8;
+
+void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
+void __real_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
+void __real_func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg);
+s32 __real_func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
+void __real_func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);
+s32 __real_func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
+
+void __wrap_func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg) {
+    if (ft_hook_func_800536B0 != NULL) {
+        ft_hook_func_800536B0(obj, a, b, arg);
+    } else {
+        __real_func_800536B0(obj, a, b, arg);
+    }
+}
+
+s32 __wrap_func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
+    return ft_hook_func_80052674 != NULL ? ft_hook_func_80052674(target, obj, vec, flag, mode) : __real_func_80052674(target, obj, vec, flag, mode);
+}
+
+void __wrap_func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
+    if (ft_hook_func_800534E0 != NULL) {
+        ft_hook_func_800534E0(obj, target, v1, v2, cur, sav);
+    } else {
+        __real_func_800534E0(obj, target, v1, v2, cur, sav);
+    }
+}
+
+s32 __wrap_func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
+    return ft_hook_func_80052B04 != NULL ? ft_hook_func_80052B04(obj, v1, cur, sav, flag, mode) : __real_func_80052B04(obj, v1, cur, sav, flag, mode);
+}
+
+void __wrap_RotMatrixYXZ(SVECTOR *r, MATRIX *m) {
+    if (ft_hook_RotMatrixYXZ != NULL) {
+        ft_hook_RotMatrixYXZ(r, m);
+    } else {
+        __real_RotMatrixYXZ(r, m);
+    }
+}
+
+void __wrap_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
+    if (ft_hook_func_800301A8 != NULL) {
+        ft_hook_func_800301A8(m, a, b);
+    } else {
+        __real_func_800301A8(m, a, b);
+    }
+}
+
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
  * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
  * func_80033F04 and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (asm, in an overlay) is `void (void)` like its caller's declaration. */
@@ -304,3 +360,15 @@ _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800536B0, func_800536B0), "__real_func_800536B0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800536B0, func_800536B0), "__wrap_func_800536B0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80052674, func_80052674), "__real_func_80052674 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80052674, func_80052674), "__wrap_func_80052674 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800534E0, func_800534E0), "__wrap_func_800534E0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80052B04, func_80052B04), "__wrap_func_80052B04 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_RotMatrixYXZ, RotMatrixYXZ), "__real_RotMatrixYXZ vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_RotMatrixYXZ, RotMatrixYXZ), "__wrap_RotMatrixYXZ vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800301A8, func_800301A8), "__real_func_800301A8 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800301A8, func_800301A8), "__wrap_func_800301A8 vs its declaration");
