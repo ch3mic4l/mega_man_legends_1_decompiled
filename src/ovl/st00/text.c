@@ -2590,7 +2590,7 @@ void func_80051BAC(u8 *);
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC. */
 void func_8010F354(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    u16 sp28[3];
+    u16 sp28[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
 
     PS1_FN(StgFn, D_8011C84C[arg0->f08])(arg0);
     if (!(arg0->f03 & 1)) {
@@ -2604,9 +2604,9 @@ void func_8010F354(ObjHdr *h) {
     sp28[2] = *(u16 *)((u8 *)arg0 + 0x94);
     if (!(arg0->f03 & 1)) {
         if (arg0->state != 0) {
-            func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)&arg0->f9C, 0x08000000, 0, 0x80);
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         } else {
-            func_800341BC((u8 *)sp28, 0x20, 0, 0x8000, arg0->f01, (u8 *)&arg0->f9C, 0x08000000, 0, 0x80);
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         }
         func_80051BAC((u8 *)arg0);
     }
@@ -2638,10 +2638,10 @@ void func_8010F47C(StgRec *arg0) {
     arg0->f88 = 0x3D48000E;
     arg0->f4E = 0x200;
     arg0->f8C = 0x2C808080;
-    func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
-    *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C - (arg0->f44 << 10); /* PS1-layout */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C - ((u32)arg0->f44 << 10); /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20;
-    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - (arg0->f48 << 10);
+    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - ((u32)arg0->f48 << 10);
     func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
     arg0->f78 = 0;
     if (arg0->f03 & 0x80) {
@@ -2679,9 +2679,9 @@ void func_8010F674(StgRec *arg0) {
     StgFx *fx;
 
     if (f & 0x20000000) {
-        arg0->f44 = (-rsin(D_800B5206[0]) << 5) >> 4;
+        arg0->f44 = (s32)((u32)-rsin(D_800B5206[0]) << 5) >> 4;
         arg0->f46 = -0x1000;
-        arg0->f48 = (-rcos(D_800B5206[0]) << 5) >> 4;
+        arg0->f48 = (s32)((u32)-rcos(D_800B5206[0]) << 5) >> 4;
         arg0->state = 1;
         arg0->f9C = 0;
     } else if (arg0->state != 0) {
@@ -2721,7 +2721,7 @@ hit:
     }
     func_80110070(arg0);
     func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
-    func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos);
     if ((s16)func_8010FDD4(arg0)) {
         arg0->f08 = 3;
         arg0->f0D = 0;
@@ -2811,7 +2811,7 @@ s32 func_8010FDD4(StgRec *arg0) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((u8 *)&arg0->f44, hit);
+        func_8004AC8C((u8 *)arg0 + 0x44, hit); /* PS1-layout */
     }
     return ret;
 }
@@ -2837,9 +2837,9 @@ void func_80110070(StgRec *arg0) {
     } else if (arg0->f48 > 0x6000) {
         arg0->f48 = 0x6000;
     }
-    arg0->f1C += arg0->f44 << 8;
-    arg0->f20 += arg0->f46 << 8;
-    arg0->f24 += arg0->f48 << 8;
+    arg0->f1C += (u32)arg0->f44 << 8;
+    arg0->f20 += (u32)arg0->f46 << 8;
+    arg0->f24 += (u32)arg0->f48 << 8;
     arg0->pos.x = arg0->pos.x;
     arg0->pos.y = arg0->pos.y;
     arg0->pos.z = arg0->pos.z;
