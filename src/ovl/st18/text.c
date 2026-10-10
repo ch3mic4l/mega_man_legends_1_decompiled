@@ -4,7 +4,7 @@
 
 #include "ps1ptr.h"
 
-void func_8001DDE4(s8 arg0);
+void func_8001DDE4(s32 arg0);
 
 extern u32 D_801078BC;
 extern s16 D_801078C0;

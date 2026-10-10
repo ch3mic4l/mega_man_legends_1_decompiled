@@ -1,5 +1,7 @@
 /* The `--wrap` entry points of pc_functest and their hooks (wraps.h). */
 #include "wraps.h"
+#include "stgmove.h"
+#include "stgqueue.h"
 
 FtMoveProbe *ft_hook_func_80049C54;
 FtObjProbe *ft_hook_func_80030628;
@@ -135,7 +137,7 @@ FtAlloc *ft_hook_func_80031518;
 void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
-void __real_func_8001A050(s16 id, void *pos);
+void __real_func_8001A050(s16 id, StgPos *pos);
 u8 *__real_func_80031518(void);
 
 void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
@@ -154,13 +156,19 @@ s32 __wrap_func_80048E6C(u8 *rec) {
     return ft_hook_func_80048E6C != NULL ? ft_hook_func_80048E6C(rec) : __real_func_80048E6C(rec);
 }
 
-void __wrap_func_8001A050(s16 id, void *pos) {
+void __wrap_func_8001A050(s16 id, StgPos *pos) {
     if (ft_hook_func_8001A050 != NULL) {
         ft_hook_func_8001A050(id, pos);
     } else {
         __real_func_8001A050(id, pos);
     }
 }
+
+/* the wrapper and __real_ entry points have the production type: the compiler checks them against the shared headers (the FtMove / FtSound hooks are their own interface) */
+_Static_assert(__builtin_types_compatible_p(__typeof__(__wrap_func_8002FEA4), __typeof__(func_8002FEA4)), "__wrap_func_8002FEA4 vs stgmove.h");
+_Static_assert(__builtin_types_compatible_p(__typeof__(__real_func_8002FEA4), __typeof__(func_8002FEA4)), "__real_func_8002FEA4 vs stgmove.h");
+_Static_assert(__builtin_types_compatible_p(__typeof__(__wrap_func_8001A050), __typeof__(func_8001A050)), "__wrap_func_8001A050 vs stgqueue.h");
+_Static_assert(__builtin_types_compatible_p(__typeof__(__real_func_8001A050), __typeof__(func_8001A050)), "__real_func_8001A050 vs stgqueue.h");
 
 u8 *__wrap_func_80031518(void) {
     return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();

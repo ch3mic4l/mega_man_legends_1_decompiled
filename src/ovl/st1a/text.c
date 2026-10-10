@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
+#include "stgmove.h"
 #include "ovl/stgrec.h"
 #include "stgspawn.h"
 #include "actoranim.h"
@@ -17,7 +18,7 @@ s32 func_8001DA58(u32 arg0);
 s16 func_8010BE58(StgRec *, s32);
 
 void func_80053A30(void);
-void func_80053A08(s32, s32);
+s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
 void func_80117758(void *arg0);
@@ -30,7 +31,6 @@ void func_80017C30(s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002FEA4(u8 *, s16, s16, s16);
 
 
 void func_800319F4(u8 *arg0);
@@ -661,7 +661,6 @@ void func_80109B50(StgRec *arg0) {
     }
 }
 
-void func_8002FEA4(u8 *, s16, s16, s16);
 u8 func_8010BEA8(StgRec *, s32, s32);
 void func_80109CB4(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -911,7 +910,6 @@ void func_8010AC44(u8 *arg0) {
     }
 }
 
-void func_8002FEA4(u8 *, s16, s16, s16);
 void func_8010AC6C(StgRec *arg0) {
     if (func_8010BEA8(arg0, 0x40, 0x64)) {
         arg0->f360 = arg0->state;

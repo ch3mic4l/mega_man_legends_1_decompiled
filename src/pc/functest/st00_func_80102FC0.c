@@ -27,10 +27,11 @@
 #include "functest.h"
 #include "screenfix.h"
 #include "wraps.h"
+#include "ovl/stgrec.h"
 
 #include <stdlib.h>
 
-void st00__func_80102FC0(void *rec);
+void st00__func_80102FC0(StgRec *rec);
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -438,7 +439,7 @@ static void run_case(const Case *c, const char *what) {
     g_log.n = 0;
     g_height = c->height;
     g_hook_rec_ok = 1;
-    st00__func_80102FC0(ps1ram + REC);
+    st00__func_80102FC0((StgRec *)(ps1ram + REC));
     mdl = want;
     d = sf_diff(&mdl);
     if (d != 0) {

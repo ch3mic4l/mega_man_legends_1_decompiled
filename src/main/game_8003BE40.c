@@ -1,4 +1,5 @@
 #include "common.h"
+#include "stgmove.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libc.h"
@@ -2109,7 +2110,6 @@ sel:
     }
 }
 
-void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 
 /* Moves the record by (a1, a2, a3) turned by its angle +0x56 without the offset +0x116 (taken off for the call and put back). */
 /* PS1-layout */

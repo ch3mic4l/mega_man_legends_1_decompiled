@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
+#include "stgmove.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 #include "stgqueue.h"
@@ -30,7 +31,7 @@ void func_8010E6D8(StgRec *);
 s16 func_8010378C(StgRec *, s32);
 
 void func_80053A30(void);
-void func_80053A08(s32, s32);
+s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
 void func_801099CC(void *arg0);
@@ -258,7 +259,6 @@ void func_80101484(StgRec *arg0) {
     }
 }
 
-void func_8002FEA4(u8 *, s16, s16, s16);
 u8 func_801037DC(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -508,7 +508,6 @@ void func_80102578(u8 *arg0) {
     }
 }
 
-void func_8002FEA4(u8 *, s16, s16, s16);
 void func_801025A0(StgRec *arg0) {
     if (func_801037DC(arg0, 0x40, 0x64)) {
         arg0->f360 = arg0->state;

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "stgmove.h"
 #include "memmap.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
@@ -670,7 +671,6 @@ void func_801022B8(StgRec *a) {
     func_8002C8CC(a, 0x28, 0x200, 0);
 }
 
-void func_8002FEA4(u8 *, s16, s16, s16);
 
 /* A handler of D_8010663C (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of func_801022B8 (first call / step,
  * func_8002C8CC with 0x28). */

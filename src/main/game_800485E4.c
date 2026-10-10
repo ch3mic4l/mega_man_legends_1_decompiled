@@ -3615,8 +3615,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005382C);
 #endif
 
 /* The text request of the stage overlays: func_8005382C for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
-s32 func_80053A08(s32 slot, u8 entry) {
-    return func_8005382C(slot, STAGE_MSG_DATA, entry);
+s32 func_80053A08(s32 slot, s32 entry) {
+    return func_8005382C(slot, STAGE_MSG_DATA, (u8)entry);
 }
 
 

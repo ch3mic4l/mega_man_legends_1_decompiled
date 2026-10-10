@@ -8,7 +8,7 @@
 /* Sets scene flag n (and the flags that follow from it). */
 void func_8001DA8C(u32 n);
 
-/* Starts scene arg0 (the record at D_800C4C48). */
-void func_8001DDE4(s8 arg0);
+/* Starts scene arg0 (the record at D_800C4C48; only its low byte is stored, so the callers pass it unnarrowed, as the original does). */
+void func_8001DDE4(s32 arg0);
 
 #endif

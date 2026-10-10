@@ -44,7 +44,7 @@ void func_80017C30(s32);
 void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(void *);
 void func_80042314(void *);
-void func_8001B33C(void);
+void func_8001B33C(); /* unprototyped on purpose: the original callers pass the VAB area or nothing and the routine ignores it (game_80017618.c) */
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
