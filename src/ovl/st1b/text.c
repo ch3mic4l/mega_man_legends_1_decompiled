@@ -1586,7 +1586,24 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80104E4C);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80104EF4);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80104FE4);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+
+void func_80104FE4(StgRec *arg0, u16 *arg1) {
+    arg0->f00 |= 0x42;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    arg0->f78 = 0;
+    arg0->fAC = 0;
+    arg0->fAD = 0xFF;
+    arg0->f0C = 0;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    *arg1 = (u16)arg0->pos.y;
+    arg0->f09 = 0;
+    arg0->f08++;
+}
 
 s32 rsin(s32);
 void func_80030150(s32 *fix, s16 *pos);
