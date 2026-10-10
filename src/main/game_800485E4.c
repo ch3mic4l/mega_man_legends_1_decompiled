@@ -3660,7 +3660,8 @@ extern s32 D_80098AC8[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052674.c (pc_functest: literal rows, an asm-order model on 6,000 cases, 33 flawed models each rejected,
  * capped hand mutants of this body) and by make nonmatching-check. Best match so far 630 of 870 (the permuter's run): the tail wants `D_80098AC4` stored through `lui at` while
- * `&D_80098AC4` is formed separately, which no declaration form of the symbol gives (an unsized array is CSEd, a scalar or sized array goes gp-relative), and the register order of s1..s3 differs. */
+ * `&D_80098AC4` is formed separately, which none of the declaration forms tried gives (probes at this unit's cc1 settings: an unsized array is CSEd with the address; a scalar or a small array goes gp-relative; arrays of 36 and 68 bytes
+ * are materialised absolutely but the store and the address expression are still combined; impossibility for every declaration or source form is not shown), and the register order of s1..s3 differs. */
 s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     u8 *t = PS1_P(u8, target);
     u8 *o = PS1_P(u8, obj);
@@ -3680,7 +3681,7 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
         rot.vz = -*(u16 *)(o + 0x58);
         RotMatrix(&rot, &m);
         func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
-        func_80030150(&D_80098AC0.vx, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
+        func_80030150((s32 *)&D_80098AC0, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))); /* PS1-layout: the three words of the vector */
     } else {
         *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(t + 0x14);
     }
@@ -3725,7 +3726,7 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
         rot.vz = -(u16)rot.vz;
         rot.vy = -(u16)rot.vy;
         RotMatrixYXZ(&rot, &m);
-        func_800301A8(&m, (VECTOR *)(D_80098AC4 - 1), (VECTOR *)vec);
+        func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
     }
     return 1;
 }
