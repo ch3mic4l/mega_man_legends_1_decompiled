@@ -676,9 +676,23 @@ void func_801056B8(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x374) = temp;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010571C);
+void func_8010571C(StgRec *arg0) {
+    arg0->f376 = 0x80;
+    arg0->fAC = 0;
+    arg0->f09 = 1;
+    arg0->state = 0;
+}
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80105738);
+void func_80105738(StgRec *arg0) {
+    u16 t = arg0->f374;
+    arg0->fAC = 1;
+    arg0->f46 = -0xF0;
+    arg0->f378 = 0x3C;
+    arg0->f4E = 0;
+    arg0->f09 = 2;
+    arg0->state = 0;
+    arg0->f44 = t;
+}
 
 void func_8010576C(StgRec *arg0) {
     if (arg0->pos.y < -0x32C) {
