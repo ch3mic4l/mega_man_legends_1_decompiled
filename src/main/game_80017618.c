@@ -10,6 +10,7 @@
 #include "stgscroll.h"
 #include "scene.h"
 #include "sndseq.h"
+#include "plwork.h"
 
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
@@ -988,7 +989,6 @@ extern u8 D_800AD158[], D_800AD159[], D_800AD15A[];
 extern u32 D_800AD160[];
 extern u8 D_80098840, D_80098788; /* gp-relative scalars */
 extern u32 D_80098A50;            /* the address of the player's actor record */
-extern u8 D_800B51B0[];           /* the player's actor record */
 extern s8 D_80098AFA[]; /* as declared below */
 extern u8 D_80098AD0[]; /* with D_80098AFA, two fields of four 8-byte sound slots, 8 bytes apart (indexed by i * 8) */
 

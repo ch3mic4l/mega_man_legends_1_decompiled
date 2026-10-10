@@ -323,6 +323,109 @@ def test_foreign_jtbls_are_the_tables_the_function_does_not_define(tmp_path):
     assert decompile.foreign_jtbls(tmp_path, FOLDER, "func_B") == ["jtbl_200"]
 
 
+# --- raw-word jump tables (overlay `data` files) -------------------------------------------------------------
+
+SWITCH_S = """\
+nonmatching func_80001200, 0x3C
+
+glabel func_80001200
+    /* 0 80001200 00000000 */  sltiu      $v0, $a0, 0x3
+    /* 4 80001204 00000000 */  beqz       $v0, .L80001234
+    /* 8 80001208 00000000 */   sll       $v0, $a0, 2
+    /* C 8000120C 00000000 */  lui        $at, %hi(jtbl_80100030)
+    /* 10 80001210 00000000 */  addu       $at, $at, $v0
+    /* 14 80001214 00000000 */  lw         $v0, %lo(jtbl_80100030)($at)
+    /* 18 80001218 00000000 */  nop
+    /* 1C 8000121C 00000000 */  jr         $v0
+    /* 20 80001220 00000000 */   nop
+    /* 24 80001224 00000000 */  j          .L80001234
+    /* 28 80001228 00000000 */   sw        $zero, 0x0($a1)
+    /* 2C 8000122C 00000000 */  addiu      $v0, $zero, 0x1
+    /* 30 80001230 00000000 */  sw         $v0, 0x4($a1)
+.L80001234:
+    /* 34 80001234 00000000 */  jr         $ra
+    /* 38 80001238 00000000 */   nop
+endlabel func_80001200
+"""
+
+# splat's overlay data file before the table was recognised: raw addresses, no `.L` label at the case targets
+SWITCH_DATA = """\
+.section .data, "wa"
+
+nonmatching D_80100000
+
+dlabel D_80100000
+    /* 0 80100000 00000000 */ .word 0x00000003
+
+nonmatching jtbl_80100030
+
+dlabel jtbl_80100030
+    /* 30 80100030 00000000 */ .word 0x80001224
+    /* 34 80100034 00000000 */ .word 0x8000122C
+    /* 38 80100038 00000000 */ .word 0x80001234
+
+nonmatching D_80100040
+
+dlabel D_80100040
+    /* 40 80100040 00000000 */ .word 0x80001224
+"""
+
+
+def test_relabel_jump_tables_names_the_case_targets_of_raw_word_tables():
+    fn, (data,) = decompile.relabel_jump_tables(SWITCH_S, [SWITCH_DATA])
+    # the table the function uses: every word that is the address of one of its instructions becomes `.L<ADDR>`
+    assert "/* 30 80100030 00000000 */ .word .L80001224\n" in data
+    assert ".word .L8000122C\n" in data and ".word .L80001234\n" in data
+    # another block of the file is not a table of this function: left alone, even with an instruction's address
+    assert "/* 40 80100040 00000000 */ .word 0x80001224" in data
+    assert "/* 0 80100000 00000000 */ .word 0x00000003" in data
+    # a label before each case target that had none; the existing one is not doubled
+    assert fn.count(".L80001224:") == 1 and fn.count(".L8000122C:") == 1 and fn.count(".L80001234:") == 1
+    assert fn.index(".L80001224:") < fn.index("/* 24 80001224") and fn.index(".L8000122C:") < fn.index("/* 2C 8000122C")
+    # an address outside the function stays a raw word
+    outside = SWITCH_DATA.replace("0x80001234", "0x80009999")
+    assert ".word 0x80009999" in decompile.relabel_jump_tables(SWITCH_S, [outside])[1][0]
+    # nothing left to do (a table already in the form): the texts come back unchanged; no table: unchanged too
+    assert decompile.relabel_jump_tables(fn, [data]) == (fn, [data])
+    plain = "glabel f\n    /* 0 80001000 00000000 */  nop\n"
+    assert decompile.relabel_jump_tables(plain, [SWITCH_DATA]) == (plain, [SWITCH_DATA])
+
+
+def test_patched_inputs_only_copies_what_changed(tmp_path):
+    fn, data = tmp_path / "func_80001200.s", tmp_path / "data.data.s"
+    fn.write_text(SWITCH_S)
+    data.write_text(SWITCH_DATA)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    out = decompile.patched_inputs([fn, data], scratch)
+    assert [p.parent for p in out] == [scratch] * 2 and fn.read_text() == SWITCH_S
+    assert ".word .L80001224" in out[1].read_text() and data.read_text() == SWITCH_DATA
+    plain = tmp_path / "plain.s"
+    plain.write_text("glabel f\n")
+    assert decompile.patched_inputs([plain], scratch) == [plain]
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_takes_a_switch_whose_table_is_raw_words(project, capsys):
+    """m2c alone dies on this with "jtbl list must not be empty"."""
+    (project / FOLDER / "func_80001200.s").write_text(SWITCH_S)
+    (project / "asm/us/main/data").mkdir()
+    (project / "asm/us/main/data/data.data.s").write_text(SWITCH_DATA)
+    with (project / "src/main/game.c").open("a") as f:
+        f.write(f"\n{line('func_80001200')}\n")
+    src = project / "expected2.s"
+    src.write_text(".set noreorder\n.text\n"
+                   ".globl func_80001000\n.type func_80001000,@function\nfunc_80001000:\nnop\n.size func_80001000,.-func_80001000\n"
+                   ".globl func_80001200\n.type func_80001200,@function\nfunc_80001200:\nnop\n.size func_80001200,.-func_80001200\n")
+    subprocess.run([AS, "-march=r3000", "-o", str(project / "expected/us/main/game.c.o"), str(src)], check=True)
+    assert decompile.main(["func_80001200"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "switch (" in out and "case 0:" in out and "case 1:" in out
+    assert ".L80001224:" not in (project / FOLDER / "func_80001200.s").read_text()     # the files on disk are untouched
+    assert (project / "asm/us/main/data/data.data.s").read_text() == SWITCH_DATA
+
+
 # --- m2ctx: the context ----------------------------------------------------------------------------------
 
 def test_strip_function_bodies_keeps_types_and_initialisers():

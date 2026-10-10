@@ -1,5 +1,56 @@
 # Agent team (Herdr)
 
+## Current setup (moved from CLAUDE.md, 2026-10-10; it overrides older text below where they differ)
+
+Inside Herdr, these roles share this repo: **mml-orchestrator** (you, talking to the user and
+delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and
+flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by the orchestrator; if that
+worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out),
+**mml-coder3** (same again, works in the git worktree `~/MML1-lane3` on branch `lane3` on the PC port; the same
+rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-reviewer** (Codex
+`gpt-6.1-sol`, high effort — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
+started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team) and **mml-reviewer3**
+(a third, `/rename MML Reviewer 3`, made by hand: `tools/team.sh` does not create it yet). The three reviewers share the
+reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`) is retired (user decision 2026-10-09:
+the Haiku swarm replaced the conversion lanes; the user's `.claude/settings.local.json` sets `MML_CODER4=0`, and the worktree
+is gone); `team.sh` still knows it, so never dispatch to a coder4 pane.
+A `SessionStart` hook runs
+`tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/reviewer/reviewer2 panes
+automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
+logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator with
+`claude -n "MML Orchestrator"`; `/rc` comes for free from the user-level `remoteControlAtStartup`
+setting (project settings only honor `false`, so this is set in `~/.claude/settings.json`, not here).
+The user may also run a hand-launched `mml-automater`; the script never closes it (it
+refuses to even from the orphan and cleanup paths). The layout (user decision 2026-10-09) is a grid of equal panes, all in
+one tab: the orchestrator's column on the left with the automater below it, then one column per lane numbered left to right,
+each coder with its reviewer directly below:
+```
+orchestrator | coder    | coder2    | coder3
+automater    | reviewer | reviewer2 | reviewer3
+```
+`tools/team.sh` does not build this yet: it fills columns of two top to bottom in the order coder, coder2, coder3, reviewer,
+reviewer2 (the old layout, `docs/team.md`), leaves reviewer3 alone, and skips an automater that has lost its `mml-automater`
+agent name (rename it with `herdr agent rename <pane> mml-automater`). After a restart, check the layout and fix it by hand:
+move a pane from another tab with `herdr pane move <pane> --tab <tab> --split down --target-pane <pane above>` (a move within the
+same tab is refused; park the pane in a new tab first), then `herdr pane swap --source-pane A --target-pane B` into place.
+The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
+hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, naming
+absolute report paths under this checkout's `.team/`) and every diff to a reviewer (`mml-reviewer`, `mml-reviewer2` or `mml-reviewer3`) before
+committing — see `docs/team.md` for the roles and the review loop. If your own pane is named
+`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3` or `mml-automater` (the authoritative check — a Herdr restart restores pane
+names but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
+orchestrator: read `docs/team.md` and don't start the team.
+
+**Automater role.** `mml-automater` is a Claude session (Haiku 5.5, medium effort: `--model claude-haiku-5-5 --effort medium`) that drives the orchestrator pane via `herdr`
+(load the `herdr` skill; target by pane ID, since the `mml-orchestrator` agent name vanishes on `/clear`).
+It does no coding, committing or pushing. When the orchestrator reports "done" (a task or batch), it:
+1. prompts the orchestrator to do the end-of-session handoff (`HANDOFF.md`, archive the old one) and waits
+   for "handoff done";
+2. sends `/clear` to the orchestrator's pane (the `SessionStart` hook recreates the coder/coder2/coder3/reviewer/reviewer2 panes);
+3. runs `/pickup` there with the instruction to start the next task from `HANDOFF.md`.
+
+## Older overview
+
 Up to seven Herdr panes (plus the optional automater, below: eight in all) share this repo and this CLAUDE.md:
 
 - **mml-orchestrator** — the user's Claude session. Talks to the user, breaks work into tasks,
@@ -28,7 +79,7 @@ for the reviewer.
   `tools/team.sh` never creates, briefs or closes it.
 
 `tools/team.sh` (run automatically by the `SessionStart` hook, or by hand to restart) creates and
-briefs the coder, coder2, coder3, coder4, reviewer and reviewer2 panes. See `CLAUDE.md`'s "Agent team (Herdr)" section for how it's
+briefs the coder, coder2, coder3, coder4, reviewer and reviewer2 panes. See "Current setup" above for how it's
 wired up.
 
 **Layout.** A grid of equal panes: the orchestrator's column on the left, then the workers filling columns of two,

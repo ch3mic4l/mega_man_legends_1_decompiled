@@ -41,6 +41,7 @@
  * record and part heights at the ends of the signed halfword. Named paths are counted and asserted (`FT_COUNTS=1` prints them).
  * What no scene can show, and why: n == 0 (see above); the do-while over a part count of 0 (it would loop 2^32 times; the generators give counts from 1). */
 #include "functest.h"
+#include "actorhit.h"
 #include "fullimg.h"
 #include "trigscene.h"
 #include "vec3i.h"
@@ -58,7 +59,6 @@ s32 func_80048C60(s16 *arg0);
 s32 func_8004B1E0(SVECTOR *, s32);
 s16 func_80048CEC(s32 arg0);
 s32 func_80048BEC(s16 *arg0);
-void func_8004A060(s16 *box, u16 arg1);
 s32 func_8002FE74(u32 arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);

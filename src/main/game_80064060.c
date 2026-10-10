@@ -5,6 +5,7 @@
 #include "psyq/libc.h"
 #include "psyq/libetc.h"
 #include "scene.h"
+#include "plwork.h"
 
 
 /* Four 12-byte records: an active byte at +0 and a handler index byte at +2 (PS1-layout). */
@@ -374,7 +375,6 @@ extern u8 D_8008FA64[];  /* the title of the save */
 extern u8 D_80097FD4[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
-extern u8 D_800B51B0[];  /* Player_work */
 extern u8 D_800C1B10[]; /* Game_work (func_800664BC views it as a ResetWork) */
 extern u8 D_800BE378[], D_800BD3B8[], D_800BC9B8[];
 typedef struct {

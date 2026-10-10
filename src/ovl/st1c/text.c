@@ -7,6 +7,7 @@
 #include "psyq/libc.h"
 #include "objhdr.h"
 #include "playerpos.h"
+#include "plwork.h"
 
 s16 func_80102D00(StgRec *, s32);
 s32 func_8001DA58(u32);
@@ -51,7 +52,30 @@ void func_80100234(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801002B0);
+u8 *func_80031734(void);
+extern u8 D_80103C5C[];
+
+void func_801002B0(StgRec *arg0) {
+    s32 idx = func_80100360() & 0xFF;
+    s32 i;
+
+    if (arg0->f04 == 0) {
+        func_8001DF10(D_80103C5C + idx * 8);
+        i = 0;
+        do {
+            if (func_8001DA58(i + 0x38) != 0) {
+                u8 *o = func_80031734();
+                if (o != NULL) {
+                    o[2] = 0x22;   /* PS1-layout */
+                    o[0xC] = i;    /* PS1-layout */
+                    o[0] = o[0] | 1;
+                }
+            }
+            i += 1;
+        } while (i < 8);
+        arg0->f04 = 0xFF;
+    }
+}
 
 extern u8 D_80103C8C[];
 
@@ -497,7 +521,6 @@ void func_80101CAC(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80101D98(StgRec *arg0) {
@@ -666,7 +689,6 @@ void func_8010255C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102598);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801026F8(StgRec *arg0) {

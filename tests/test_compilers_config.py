@@ -66,7 +66,7 @@ def test_agrees_with_harness_constants():
 def test_pipeline_docs_pass_unit_g_to_maspsx_and_keep_final_as_at_g0():
     """maspsx defaults its small-data limit to 0 and does not inherit cc1's -G, so every written
     pipeline must hand it the unit's -G explicitly; the final assembler stays at -G0."""
-    for rel in ("CLAUDE.md", "docs/PLAN.md", "docs/compiler.md"):
+    for rel in ("docs/PLAN.md", "docs/compiler.md"):
         lines = (ROOT / rel).read_text().splitlines()
         maspsx = [l for l in lines if "tools/maspsx/maspsx.py" in l]
         assert len(maspsx) == 1, rel
@@ -81,7 +81,7 @@ def test_pipeline_docs_pass_unit_g_to_maspsx_and_keep_final_as_at_g0():
 # --- per-file -G and opt overrides (`files:` of a unit; D1 amendments 2026-09-30) ---------------------------------
 
 LOADER = "src/main/game_80017618.c"
-ZONE = "src/main/game_800155A4.c"          # D1 amendment 2026-10-02 (CLAUDE.md, "Compiler")
+ZONE = "src/main/game_800155A4.c"          # D1 amendment 2026-10-02 (docs/compiler.md, "Current settings")
 
 
 def test_the_loader_and_zone_files_are_the_only_overrides_and_only_set_g():

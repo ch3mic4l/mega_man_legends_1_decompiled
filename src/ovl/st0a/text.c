@@ -10,6 +10,7 @@
 #include "memmap.h"
 #include "scene.h"
 #include "playerpos.h"
+#include "plwork.h"
 
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
@@ -245,7 +246,6 @@ extern s16 D_800B55F4;
 extern u8 D_800B51B9;
 extern s8 D_800B55F8;
 extern u32 D_80098A58;
-extern u8 D_800B51B0[];
 
 void func_80100B98(StgRec *arg0) {
     s32 temp_v1;
@@ -402,7 +402,41 @@ void func_80101394(StgRec *arg0) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801014B0);
+void func_8002EE90(s32 a, s32 b);
+void func_80063F28(s32 arg0);
+void func_80053AA4(s32);
+
+void func_801014B0(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        func_8002EE90(0x156, 0x80);
+        func_8003697C();
+        Cd_enqueue_2(0, 1, 0);
+        if (D_80098A58 & 0x08000000) {
+            func_80053AA4(0);
+            func_80063F28(-1);
+        }
+        goto advance;
+    case 1:
+        func_80042314(D_800B51B0);
+        D_800A395C = 1;
+        if (arg0->state & 1) {
+            func_80039820();
+        } else {
+            func_8003A264();
+        }
+advance:
+        arg0->f05++;
+        return;
+    case 2:
+        if (D_80098788 == 0) {
+            arg0->f00 = 0;
+        }
+        return;
+    default:
+        return;
+    }
+}
 
 extern s16 D_80098A72;
 
@@ -471,7 +505,6 @@ void func_8010198C(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51B0[];
 
 void func_801019B0(StgRec *arg0) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
@@ -504,7 +537,16 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101A78);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101BB4);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101DA8);
+typedef void StgU8Fn(u8 *);
+
+extern u32 D_801158F4[];
+
+void func_80101DA8(ObjHdr *arg0) {
+    StgRec *r = (StgRec *)arg0;
+
+    PS1_FN(StgU8Fn, D_801158F4[r->f08])((u8 *)r);
+    *(u32 *)&r->f35C = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101DF4);
 
@@ -703,7 +745,14 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103C58);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103E24);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80103FE4);
+extern u32 D_80115970[];
+
+void func_80103FE4(ObjHdr *arg0) {
+    StgRec *r = (StgRec *)arg0;
+
+    PS1_FN(StgU8Fn, D_80115970[r->f08])((u8 *)r);
+    r->f33C = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80104030);
 
@@ -1149,7 +1198,6 @@ void func_801062DC(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51B0[];
 extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_801063C8(StgRec *arg0) {
@@ -1318,7 +1366,6 @@ void func_80106B8C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80106BC8);
 
-extern u8 D_800B51B0[];
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80106D28(StgRec *arg0) {
@@ -1768,7 +1815,6 @@ s32 func_80031DCC(s32, s32, s32, s32, s32, s32);
 extern s16 D_800B5206;
 extern s8 D_800B5226;
 extern s32 D_800B5270;
-extern u8 D_800B51B0[];
 
 /* The record's flag word at 0x440, its counter word at 0x482 and the word at 0x484 (PS1-layout; StgRec ends at 0x398). */
 typedef struct {

@@ -6,11 +6,11 @@
 #include "psyq/libgte.h"
 #include "seekrec.h"
 #include "scene.h"
+#include "plwork.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
 
-extern u8 D_800B51B0[]; /* the player's actor record (PS1-layout; the full overlay is in game_800155A4.c) */
 void func_8003BE6C(void *actor, s32 arg1);
 
 void func_8003BE40(s32 arg0) {
@@ -79,7 +79,6 @@ PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied o
 extern u8 Cd_sector_ring[];
 extern u32 D_8009888C;
 extern u8 D_80097D90[];
-extern u8 D_800B51B0[];
 extern s8 D_800C1B64[], D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
 void func_800177CC(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
@@ -161,7 +160,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u8 D_800B51B0[]; /* Player_work: two actor records 0x5F4 apart (PS1-layout) */
 extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
 extern u8 D_800B55D8[], D_800B55E8[], D_800B55F0[]; /* the next-state blocks (PS1-layout) */
 void func_8003C418(void *rec);

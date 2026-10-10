@@ -9,6 +9,7 @@
 #include "scene.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
+#include "plwork.h"
 
 /* st01, the title screen's overlay. Every body below that is under NON_MATCHING is FUNCTIONAL: equivalence checked against the asm by
  * hand; compiled by `make pc-check` (the overlay is not part of `make nonmatching-check`, main only); the title-rung RAM compare (M7)
@@ -33,7 +34,6 @@ extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 extern TitleCtl D_800989F8;
 extern s16 D_80098A72;
 extern u8 D_80098A8C, D_80098AA8, D_80098AA9, D_800A395C;
-extern u8 D_800B51B0[];
 extern u8 D_800BBA90;
 extern s16 D_800BBA9C; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
 extern u16 D_800BBB20, D_800BBAE8;
