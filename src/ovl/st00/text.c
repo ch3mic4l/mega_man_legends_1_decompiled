@@ -2815,7 +2815,34 @@ s32 func_8010FDD4(StgRec *arg0) {
     return ret;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80110070);
+/* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
+ * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
+void func_80110070(StgRec *arg0) {
+    arg0->f44 += arg0->f4C;
+    arg0->f46 += arg0->f4E;
+    arg0->f48 += arg0->f50;
+    if (arg0->f44 < -0x6000) {
+        arg0->f44 = -0x6000;
+    } else if (arg0->f44 > 0x6000) {
+        arg0->f44 = 0x6000;
+    }
+    if (arg0->f46 < -0x6000) {
+        arg0->f46 = -0x6000;
+    } else if (arg0->f46 > 0x6000) {
+        arg0->f46 = 0x6000;
+    }
+    if (arg0->f48 < -0x6000) {
+        arg0->f48 = -0x6000;
+    } else if (arg0->f48 > 0x6000) {
+        arg0->f48 = 0x6000;
+    }
+    arg0->f1C += arg0->f44 << 8;
+    arg0->f20 += arg0->f46 << 8;
+    arg0->f24 += arg0->f48 << 8;
+    arg0->pos.x = arg0->pos.x;
+    arg0->pos.y = arg0->pos.y;
+    arg0->pos.z = arg0->pos.z;
+}
 
 void func_80110164(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 5;
