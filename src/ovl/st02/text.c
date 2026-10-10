@@ -455,9 +455,24 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102080);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801020B0);
 
-void func_801021D0(void) {}
+void func_801021D0(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801021D8);
+extern u32 D_801074C0[];
+
+void func_801021D8(StgRec *arg0) {
+    s32 x;
+    s32 y;
+    s32 z;
+
+    PS1_FN(StgFn, D_801074C0[arg0->state])(arg0);
+    x = arg0->f46;
+    y = arg0->f4A;
+    z = arg0->f4E;
+    arg0->f54 = x;
+    arg0->f56 = y;
+    arg0->f58 = z;
+    func_80030150((s32 *)&arg0->f1C, &arg0->pos.x);
+}
 
 void func_80102244(StgRec *arg0) {
     arg0->state = (u8) (arg0->state + 1);
