@@ -31,7 +31,7 @@ s32 func_800D8A6C(void) {
 
 s32 func_80039B80(void);
 extern u16 D_800B5206;
-extern StgPos D_800B5578;
+extern u8 D_800B5578[];
 
 void func_800D8AB8(StgRec *arg0) {
     MATRIX *temp_s2;
@@ -59,7 +59,7 @@ void func_800D8AB8(StgRec *arg0) {
     arg0->f44 = (s16)((u32)(scl.vx * 0xF) >> 3);
     arg0->f46 = (s16)((u32)(scl.vy * 0xF) >> 3);
     arg0->f48 = (s16)((u32)(scl.vz * 0xF) >> 3);
-    tmp = D_800B5578;
+    tmp = *(StgPos *)D_800B5578;
     ((StgMove *)arg0)->fix.x = (s32)((u32)tmp.x << 16) + (s32)((u32)arg0->f44 << 8);
     ((StgMove *)arg0)->fix.y = (s32)((u32)tmp.y << 16) + (s32)((u32)arg0->f46 << 8);
     ((StgMove *)arg0)->fix.z = (s32)((u32)tmp.z << 16) + (s32)((u32)arg0->f48 << 8);

@@ -125,7 +125,7 @@ void func_80100870(StgRec *arg0) {
         switch (temp_v1) {
         case 0:
             func_8003187C(PS1_P(u8, arg0->f24));
-            goto block_9;
+            goto advance_state;
         case 1:
             Cd_enqueue_2(0, 1, 0);
             func_8003697C();
@@ -133,7 +133,7 @@ void func_80100870(StgRec *arg0) {
             func_80039820();
             func_80042314(D_800B51B0);
             D_800B51B0[0] |= 3;
-block_9:
+advance_state:
             arg0->f05 = (u8)(arg0->f05 + 1);
             break;
         case 2:
@@ -327,9 +327,9 @@ void func_8010254C(ObjHdr *h) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     *(u16 *)((u8 *)arg0 + 0x15E) = 0x4210; /* PS1-layout */
-    temp_s2 = (u8 *)arg0 + 0x348;
+    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
     *(u16 *)((u8 *)arg0 + 0x1DA) = (u16)rand(); /* PS1-layout */
-    temp_s1 = (s8 *)arg0 + 0x64;
+    temp_s1 = (s8 *)arg0 + 0x64; /* PS1-layout: byte view at +0x64 */
     if (arg0->f03 == 2 && arg0->f08 != 0) {
         arg0->f00 |= 2;
     }
@@ -1064,7 +1064,6 @@ s32 func_80030254(u8 *arg0, StgRec *arg1);
 s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 s32 func_8003AC9C(s32 slot, s32 key);
 s32 func_80048D08(s32 arg0, s16 *arg1);
-extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 
 void func_80108448(StgRec *arg0) {

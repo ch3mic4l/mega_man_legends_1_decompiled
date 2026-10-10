@@ -1910,13 +1910,13 @@ void func_8010B2D4(StgRec *arg0) {
     }
 }
 
-extern u32 D_800C4C6C;
+extern u32 D_800C4C6C[];
 
 void func_8010B320(StgRec *arg0) {
     StgMove *src;
 
     arg0->f0D = 0;
-    src = PS1_P(StgMove, D_800C4C6C);
+    src = PS1_P(StgMove, D_800C4C6C[0]);
     ((StgMove *)arg0)->pos = src->pos;
     *(u16 *)((u8 *)arg0 + 0x16) += 0x39A;
     ((StgMove *)arg0)->fix = src->fix;
@@ -2460,12 +2460,12 @@ void func_80111D44(StgRec *arg0, s32 *arg1) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn2, D_8011BBA0[arg0->f08])(arg0, (s32 *)((u8 *)arg0 + 0xCC));
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C));
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)&sp10);
+    PS1_FN(StgFn2, D_8011BBA0[arg0->f08])(arg0, (s32 *)((u8 *)arg0 + 0xCC)); /* PS1-layout: sub-record at +0xCC */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: rotation at +0x54, matrix at +0x8C */
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)&sp10); /* PS1-layout: matrix at +0x8C */
     *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
     func_80051B68((u8 *)arg0, 1, -1, 0);
-    func_8011250C(arg0, (s32 *)((u8 *)arg0 + 0xCC));
+    func_8011250C(arg0, (s32 *)((u8 *)arg0 + 0xCC)); /* PS1-layout: sub-record at +0xCC */
     *(u32 *)&arg0->fBC = 0; /* PS1-layout */
     arg0->fC4 = 0;
 }

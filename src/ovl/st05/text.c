@@ -1506,7 +1506,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010B8B0);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010B9E4);
 
-extern s8 D_800C4C4F;
+extern u8 D_800C4C4F;
 
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -2564,7 +2564,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80110214);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80110344);
 
 extern u32 D_80131344[];
-extern u8 D_800C4C48[];
 typedef void StgFnS(StgRec *, u8 *, u8 *);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801103D8);
@@ -3341,7 +3340,6 @@ void func_80118DE0(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118DE0);
 #endif
 
-extern u32 D_80098844;
 extern u8 D_80131920[];
 void func_80036478(u8 *, u8, u32);
 void func_8002F9C4(u8 *, u8 *);

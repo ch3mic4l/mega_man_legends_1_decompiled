@@ -641,7 +641,7 @@ void func_80102068(ObjHdr *h) {
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
-    temp_s0 = (StgInitA *)((u8 *)h + 0x4E0);
+    temp_s0 = (StgInitA *)((u8 *)h + 0x4E0); /* PS1-layout: sub-record at +0x4E0 */
     PS1_FN(StgFnInit, D_8010D440[((StgRec *)h)->f08])((StgRec *)h, (s32)PS1_A(D_800C4C48), temp_s0);
     func_8010288C((u8 *)h, temp_s0);
     temp_a1 = (u8)((StgRec *)h)->fAC;
@@ -708,7 +708,7 @@ void func_801029D4(ObjHdr *h) {
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
-    temp_s0 = (u8 *)h + 0x4E0;
+    temp_s0 = (u8 *)h + 0x4E0; /* PS1-layout: sub-record at +0x4E0 */
     PS1_FN(StgFn3, D_8010D5D8[((StgRec *)h)->f03])((StgRec *)h, (s32 *)D_800C4C48, temp_s0);
     func_801036E0((u8 *)h, temp_s0);
     temp_a1 = (u8)((StgRec *)h)->fAC;
@@ -719,7 +719,6 @@ void func_801029D4(ObjHdr *h) {
     func_80032488(h);
 }
 
-extern u8 D_800C4C48[];
 extern u32 D_8010D5E0[];
 void func_80102AD4(StgRec *arg0, s32 *arg1, u8 *arg2) {
     PS1_FN(StgFn2, D_8010D5E0[arg0->f08])(arg0, (s32 *)D_800C4C48);
