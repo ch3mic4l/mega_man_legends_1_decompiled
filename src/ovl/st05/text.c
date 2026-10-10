@@ -178,7 +178,23 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80100E08);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010105C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801011A0);
+void func_8003187C(u8 *rec);
+
+void func_801011A0(StgHdlRec *h) {
+    StgRec *temp_a1;
+    u8 *temp_a0;
+
+    temp_a1 = (StgRec *)h;
+    if (temp_a1->f10 == 0) {
+        *(u8 *)((u8 *)PS1_P(u8, D_80137DA0) + 0x448) = 0x81;
+        func_80053A08(0, 5);
+        temp_a0 = PS1_P(u8, temp_a1->f24);
+        if (*temp_a0 & 1) {
+            func_8003187C(temp_a0);
+            temp_a1->state = (u8) (temp_a1->state | 0x10);
+        }
+    }
+}
 
 void func_80101220(void) {}
 
@@ -3008,7 +3024,35 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80115B98);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80115CA4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80115DD8);
+void func_80115DD8(StgRec *r) {
+    u16 temp_v0;
+    u8 temp_v1;
+    u8 *temp_a1;
+
+    temp_v1 = r->state;
+    temp_a1 = (u8 *)r + 0x308; /* PS1-layout: the flags and timer at 0x308 */
+    switch (temp_v1) {
+    case 0:
+        r->state = 1U;
+        r->fAC = 6;
+        r->f44 = 0;
+        r->f30C = 0xA;
+        r->f310 = 0;
+        r->f308 = (u16) (r->f308 & 0xFEFF);
+        /* fallthrough */
+    case 1:
+        temp_v0 = *(u16 *)(temp_a1 + 4) - 1;
+        *(u16 *)(temp_a1 + 4) = temp_v0;
+        if ((s32) ((u32) temp_v0 << 16) < 0) {
+            r->state = 2U;
+        case 2:
+            if ((*(u32 *)(PS1_P(u8, *(u32 *)(temp_a1 + 0x34)) + 0xC) & 0x420000) != 0x20000) {
+                *(u16 *)temp_a1 = (u16) (*(u16 *)temp_a1 | 1);
+            }
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80115E98);
 
