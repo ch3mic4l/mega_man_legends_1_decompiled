@@ -2586,9 +2586,10 @@ extern u32 D_8011C84C[];
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80051BAC(u8 *);
 
-/* Runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
+/* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC. */
-void func_8010F354(StgRec *arg0) {
+void func_8010F354(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     u16 sp28[3];
 
     PS1_FN(StgFn, D_8011C84C[arg0->f08])(arg0);
