@@ -2036,8 +2036,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80111884);
 
 extern u32 D_8011BB84[];
 
-/* ObjCallR handler: the result is not set (main drops it). */
-s32 func_80111934(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h): no result. */
+void func_80111934(ObjHdr *h) {
     /* PS1-layout: the second argument is the record's bytes from +0xCC on */
     PS1_FN(StgFn2, D_8011BB84[((StgRec *)h)->f03])((StgRec *)h, (s32 *)((u8 *)(StgRec *)h + 0xCC));
 }
@@ -2072,8 +2072,8 @@ void func_80113120();
 void func_801131F0(StgRec *);
 extern u32 D_8011BC58[];
 
-/* ObjCallR handler: the result is not set (main drops it). */
-s32 func_80112CA8(ObjHdr *h) {
+/* ObjCallR handler (objhdr.h): no result. */
+void func_80112CA8(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80113120();
     }
