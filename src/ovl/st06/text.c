@@ -2660,7 +2660,28 @@ void func_80111CF8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80111D54);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80111DF0);
+s32 func_80111DF0(StgRec *arg0) {
+    s32 temp_a0;
+    s32 temp_a1;
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x328; /* PS1-layout: the sub-record at 0x328, its halfword at +4 is f32C */
+    temp_a0 = arg0->f340;
+    temp_a1 = temp_a0 & ((1 << 24) - 1);
+    arg0->fB2 = arg0->f6E;
+    if ((temp_a1 != 0) && (temp_a0 & 0x18000000)) {
+        arg0->f15E = 0x7FFF;
+        arg0->f6E = (s16)(arg0->f6E - temp_a1);
+        func_8001A050(0xA0, &((StgMove *)arg0)->pos);
+    }
+    if (arg0->f6E <= 0) {
+        *(u16 *)(temp_s1 + 4) = (u16)((*(u16 *)(temp_s1 + 4) & 0xFFFD) | 4);
+        arg0->f09 = 3;
+        *(u16 *)&arg0->state = 0; /* PS1-layout: state and f0B as one halfword */
+        arg0->f0C = (s8)(arg0->f0C | 4);
+    }
+    return 1;
+}
 
 extern u32 D_80125368[];
 
