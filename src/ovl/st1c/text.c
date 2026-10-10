@@ -3,8 +3,10 @@
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
+#include "objhdr.h"
 
 s16 func_80102D00(StgRec *, s32);
+s32 func_8001DA58(u32);
 
 void func_80053A30(void);
 void func_80053A08(s32, s32);
@@ -29,11 +31,45 @@ void func_801001E0(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80103C84[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80100234);
+void func_8001DF10(void *);
+void func_8001E20C(s32);
+s32 func_80100360(void);
+extern u8 D_80103C3C[];
+
+void func_80100234(StgRec *arg0) {
+    s32 idx = func_80100360() & 0xFF;
+
+    if (arg0->f04 == 0) {
+        func_8001DF10(D_80103C3C + idx * 8);
+        if (D_800C1B62[0] < 8) {
+            func_8001E20C(0);
+        }
+        arg0->f04 = arg0->f04 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801002B0);
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80100360);
+extern u8 D_80103C8C[];
+
+s32 func_80100360(void) {
+    s32 sum = 0;
+    s32 i = 0x38;
+
+    do {
+        if (func_8001DA58(i) != 0) {
+            sum += D_80103C8C[i];
+        }
+        i++;
+    } while (i < 0x40);
+    if (sum >= 0x2E) {
+        return 3;
+    }
+    if (sum < 0x19) {
+        return sum >= 0xA;
+    }
+    return 2;
+}
 
 extern u32 D_80104228[];
 
@@ -806,11 +842,40 @@ s16 func_80102D00(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102D50);
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102DF8);
+
+s32 func_80102DF8(void) {
+    s32 i;
+
+    for (i = 0; i < 8; i++) {
+        if (func_8001DA58(i + 0x54B) != 0) {
+            return i & 0xFF;
+        }
+    }
+    return 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102E3C);
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102F50);
+extern u32 D_800B5334;
+extern u8 D_800B526D;
+void func_80051B68(StgRec *, s32, s32, s32);
+
+void func_80102F50(StgRec *arg0) {
+    StgRec *obj;
+    u8 var_v0;
+
+    obj = PS1_P(StgRec, D_800B5334);
+    if (obj == arg0) {
+        D_800B526D |= 0x40;
+        if (func_8001DA58(0x40) == 0) {
+            var_v0 = arg0->f09 + 1;
+        } else {
+            var_v0 = 2;
+        }
+        arg0->f09 = var_v0;
+    }
+    func_80051B68(arg0, 1, -1, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102FD0);
 
@@ -822,10 +887,20 @@ void func_80103400(StgRec *arg0) {
     PS1_FN(StgFn, D_8010446C[arg0->f09])(arg0);
 }
 
-void func_8010343C(u8 *arg0) {
+void func_8010343C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_8010345C);
+extern u32 D_80104478[];
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+
+void func_8010345C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PS1_FN(StgFn, D_80104478[arg0->f08])(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801034C8);

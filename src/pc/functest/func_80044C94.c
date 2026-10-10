@@ -23,11 +23,12 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 
 #include <stdio.h>
 #include <string.h>
 
-void func_80044C94(u8 *rec);
+void func_80044C94(StgFx *rec);
 
 #define REC_OFF 0x000C0000u /* an arbitrary 0x40-byte record */
 #define SZ 0x40u
@@ -152,7 +153,7 @@ static void run_case(u8 kind, int fill) {
     ps1ram[DATA_E8] = e8;
     ps1ram[DATA_EC] = ec;
 
-    func_80044C94(ps1ram + REC_OFF);
+    func_80044C94((StgFx *)(ps1ram + REC_OFF));
 
     ok = memcmp(a, model, sizeof(img)) == 0;
     if (!ok)

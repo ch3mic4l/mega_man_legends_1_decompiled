@@ -41,6 +41,7 @@ it for the first time or change it. Index:
 | `.venv/bin/python tools/decompile.py FUNC [--write]` | m2c for one function with the unit's context |
 | `.venv/bin/python tools/next.py` | the best still-asm functions to decompile next (`--segment`, `--rung`) |
 | `.venv/bin/python tools/wrappers.py` | one-call wrapper functions in bulk |
+| `.venv/bin/python tools/tablecheck.py` | C handlers in dispatch tables vs the type the table is called through (`--unit`, `--funcs`, `--json`) |
 | `.venv/bin/python tools/m2ctx.py FILE` / `tools/permute.sh FUNC` | m2c/permuter context / decomp-permuter (`-j3`, nice, `--time`) |
 | `.venv/bin/python tools/gprobe.py` / `tools/absrefs.py` / `tools/shift.py` | -G tripwire / shift census / shift steps (run by `make check` and `make shift`) |
 | `.venv/bin/python tools/pc/closure.py` | `pc_game`'s closure: stubs, R4 tables, `--report` |

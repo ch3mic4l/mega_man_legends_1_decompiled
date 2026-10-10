@@ -48,7 +48,7 @@ s32 func_8001DA58(u32);
 /* Not scene.h: its s8 parameter would make the call below load the unsigned byte p->val signed, which the original does not do. */
 void func_8001DDE4(s32);
 void func_8002C8CC(StgRec *, s32, s32, s32);
-void func_80030150(void *, void *);
+void func_80030150(s32 *, s16 *);
 void func_8002F9C4(StgRec *, u8 *);
 
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
@@ -2165,7 +2165,7 @@ void func_8010D768(StgRec *arg0) {
 
 void func_8010D7A4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C4DC[arg0->f09])(arg0);
-    func_80030150(arg0->pad1C, &arg0->pos); /* 0x1C, then 0x14 */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
     if (arg0->f0C == 0) {
         func_80032488(arg0);
     }

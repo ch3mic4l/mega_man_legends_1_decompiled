@@ -1,11 +1,19 @@
 #include "common.h"
+#include "ps1ptr.h"
 #include "ovl/shlrec.h"
 #include "ovl/stgrec.h"
 
 extern s8 D_800B56E4;
 extern u8 D_800D90F0[];
+extern u32 D_800D90E8[];
 
-INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8804);
+void func_80051BAC(u8 *rec);
+
+/* The record's byte +8 picks a handler from the table D_800D90E8; the record then goes to func_80051BAC. */
+void func_800D8804(StgRec *arg0) {
+    PS1_FN(StgFn, D_800D90E8[arg0->f08])(arg0);
+    func_80051BAC((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8854);
 
