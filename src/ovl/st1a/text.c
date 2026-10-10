@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
+#include "psyq/libgpu.h"
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
@@ -798,7 +799,41 @@ void func_80103B34(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C356A = (s16) arg4;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80103B9C);
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot;
+} StgDB;
+PS1_LAYOUT(StgDB, 0x78);
+extern u32 D_80098934[];
+
+/* A tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE, 0xC bytes) after it, both linked into the display buffer's
+ * ordering-table head (0x74) with addPrim. */
+void func_80103B9C(s8 arg0) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    TILE *tile;
+    DR_MODE *dm;
+    StgDB *db;
+
+    tile = PS1_P(TILE, *prim_ptr);
+    setlen(tile, 3);
+    tile->code = 0x60;
+    tile->w = 0x140;
+    tile->y0 = 0;
+    tile->x0 = 0;
+    tile->h = 0xF0;
+    tile->r0 = arg0;
+    tile->g0 = arg0;
+    tile->b0 = arg0;
+    tile->code |= 2;
+    dm = PS1_P(DR_MODE, *prim_ptr + 0x10);
+    *prim_ptr = PS1_A(dm);
+    SetDrawMode(dm, 0, 0, 0x4F, 0);
+    *prim_ptr += 0xC;
+    db = PS1_P(StgDB, D_80098934[0]);
+    addPrim(&db->ot, tile);
+    addPrim(&db->ot, dm);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80103CB8);
 
@@ -2406,7 +2441,21 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010FC90);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010FDE0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010FFD8);
+extern u32 D_80131F14[];
+
+typedef void StgFnU8(u8 *);
+
+void func_8010FFD8(ObjHdr *arg0) {
+    StgRec *r = (StgRec *)arg0;
+
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    r->f15E = 0x4210;
+    *(u16 *)((u8 *)r + 0x3B2) = rand(); /* PS1-layout */
+    PS1_FN(StgFnU8, D_80131F14[r->f08])((u8 *)r);
+    *(u32 *)&r->f350 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80110090);
 

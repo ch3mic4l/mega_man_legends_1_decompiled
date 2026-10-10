@@ -22,9 +22,63 @@ void func_800D8848(StgRec *arg0) {
     PS1_FN(StgFn, D_800D973C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8884);
+void func_800D9570(StgRec *arg0);
+void func_8001A050(s16 arg0, StgPos *arg1);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800354E0(s8);
+void func_800D8F50(StgRec *);
+extern u8 D_800D96F8[];
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D896C);
+void func_800D8884(StgRec *arg0) {
+    arg0->f78 = (s32)PS1_A(D_800D96F8);
+    *(u32 *)&arg0->fBC = 0;
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f06 |= 0x20;
+    func_800354E0(arg0->f0D);
+    func_800D9570(arg0);
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->fB4 = 0x02808080;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 0x3);
+    func_800D8F50(arg0);
+    func_8001A050(0x12E, &((StgMove *)arg0)->pos);
+    arg0->f0F = 0xD;
+    arg0->f0E = 0;
+    arg0->f08 = 1;
+}
+
+void func_80031930(u8 *rec);
+void func_800D922C(ShlSrc *);
+void func_800D942C(ShlSrc *arg0);
+void func_800D947C(ShlSrc *arg0);
+extern s8 D_800B56EE;
+
+void func_800D896C(StgRec *arg0) {
+    s8 temp_v0;
+
+    temp_v0 = arg0->f0F - 1;
+    arg0->f0F = temp_v0;
+    if (temp_v0 == 0) {
+        func_80031930((u8 *)arg0);
+        return;
+    }
+    if (temp_v0 == 9) {
+        if (D_800B56EE != 0) {
+            func_800D942C((ShlSrc *)arg0);
+        }
+        func_800D947C((ShlSrc *)arg0);
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    func_800D9570(arg0);
+    func_800D8F50(arg0);
+    if ((u32)(arg0->f0F - 8) < 3U) {
+        func_800D922C((ShlSrc *)arg0);
+    }
+}
 
 extern u32 D_800D9744[];
 
@@ -112,7 +166,26 @@ void func_800D947C(ShlSrc *arg0) {
 }
 
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D9570);
+extern u8 D_800B5578[];
+
+void func_800D9570(StgRec *arg0) {
+    StgPos p;
+    u16 h;
+
+    p = *(StgPos *)D_800B5578;
+    ((StgMove *)arg0)->fix.x = (s32)((u32)p.x << 0x10);
+    ((StgMove *)arg0)->fix.y = (s32)((u32)p.y << 0x10);
+    ((StgMove *)arg0)->fix.z = (s32)((u32)p.z << 0x10);
+    h = p.x;
+    ((StgMove *)arg0)->pos.x = h;
+    *(u16 *)((u8 *)arg0 + 0xAC) = h; /* PS1-layout */
+    h = p.y;
+    ((StgMove *)arg0)->pos.y = h;
+    *(u16 *)((u8 *)arg0 + 0xAE) = h; /* PS1-layout */
+    h = p.z;
+    ((StgMove *)arg0)->pos.z = h;
+    *(u16 *)((u8 *)arg0 + 0xB0) = h; /* PS1-layout */
+}
 
 extern u16 D_800B5206;
 s32 func_80039B80(void);
