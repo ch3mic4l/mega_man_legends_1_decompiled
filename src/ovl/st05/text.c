@@ -3454,7 +3454,41 @@ void func_801187DC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801188C0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80118BD0);
+void func_80118BD0(StgRec *arg0) {
+    s8 temp_v0;
+    StgFx *temp_v0_2;
+
+    if ((s8)arg0->f0F == 0x46) {
+        *(u16 *)&arg0->fB4 = 0x40;
+    }
+    if (arg0->f56 >= 0x401) {
+        *(u16 *)&arg0->fB4 = 0;
+    }
+    temp_v0 = arg0->f0F;
+    if (temp_v0 == 0) {
+        arg0->f1C = 0x05430000;
+        arg0->f20 = 0xFFFF0000;
+        arg0->f24 = 0x11A00000;
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        arg0->f56 = 0;
+        *(u16 *)&arg0->fB4 = 0;
+        arg0->f0F = (s8)((u8)arg0->f0F + 1);
+    } else if (temp_v0 >= 0xA) {
+        arg0->f56 = (s16)(arg0->f56 + *(u16 *)&arg0->fB4);
+        func_8002FEA4((u8 *)arg0, 0x500, 0, 0);
+        temp_v0_2 = (StgFx *)func_80031618();
+        if (temp_v0_2 != NULL) {
+            temp_v0_2->kind = 1;
+            temp_v0_2->f2 = 0x83;
+            temp_v0_2->f3 = 0;
+            temp_v0_2->f1C = (s16)((*(u16 *)((u8 *)arg0 + 0x14) + (rand() & 0x1F)) - 0xF);
+            temp_v0_2->f1E = (s16)(*(u16 *)((u8 *)arg0 + 0x16) - (rand() & 0xF));
+            temp_v0_2->f20 = (s16)((*(u16 *)((u8 *)arg0 + 0x18) + (rand() & 0x1F)) - 0xF);
+        }
+    }
+    func_80032488(arg0);
+    arg0->f0F = (s8)((u8)arg0->f0F + 1);
+}
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
