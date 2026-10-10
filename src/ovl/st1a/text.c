@@ -10,6 +10,8 @@
 #include "psyq/libc.h"
 #include "memmap.h"
 #include "objhdr.h"
+#include "stagedata.h"
+#include "actorhelpers.h"
 
 extern u8 D_80130610[];
 
@@ -914,7 +916,37 @@ void func_801048F8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010493C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80104A80);
+void func_80104A80(StgRec *arg0) {
+    s16 sp18[3];
+    StgMove *temp_s0;
+    s32 temp_v1;
+    s32 temp_v1_2;
+
+    temp_s0 = PS1_P(StgMove, arg0->f24);
+    if (arg0->f10 == 0) {
+        func_80103B34(0xB, 0, 0, 0, 0U);
+        temp_s0->pos.y = -1;
+        temp_s0->pos.z = -0x15E;
+        ((StgRec *)temp_s0)->f0C = 1;
+        ((StgRec *)temp_s0)->f0D = 0x14;
+        temp_s0->pos.x = 0;
+        ((StgRec *)temp_s0)->f44 = 0;
+        ((StgRec *)temp_s0)->f00 |= 2;
+        temp_s0->fix.x = (s32)((u32)temp_s0->pos.x << 16);
+        temp_s0->fix.y = (s32)((u32)temp_s0->pos.y << 16);
+        temp_s0->fix.z = (s32)((u32)temp_s0->pos.z << 16);
+    }
+    sp18[0] = -0xF9;
+    sp18[1] = -1;
+    sp18[2] = -0x12;
+    temp_v1 = func_80048C60(sp18);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[temp_v1].a += 3;
+    sp18[0] = 0xF9;
+    sp18[1] = -1;
+    sp18[2] = -0x12;
+    temp_v1_2 = func_80048C60(sp18);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[temp_v1_2].a -= 3;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80104BAC);
 
