@@ -387,11 +387,12 @@ void func_80101AF0(StgRec *arg0) {
     arg0->f08 += 1;
 }
 
-void func_80101B54(void) {}
+void func_80101B54(StgRec *arg0) {}
 
 void func_8002FEA4(u8 *arg0, s16 arg1, s16 arg2, s16 arg3);
 
-void func_80101B5C(u8 *arg0) {
+void func_80101B5C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8002FEA4(arg0, 0x80, 0, 0);
 }
 
@@ -482,16 +483,16 @@ void func_80032538(StgRec *);
 void func_800334C4(StgRec *);
 extern u32 D_80104A4C[];
 
-void func_80101EC4(StgRec *arg0) {
-    PS1_FN(StgFn, D_80104A4C[arg0->f08])(arg0);
-    if (arg0->f0D == 0) {
-        func_80030150((s32 *)arg0->pad1C, (s16 *)&arg0->pos);
-        if (arg0->f09 == 4) {
-            func_80032538(arg0);
-            func_800334C4(arg0);
+void func_80101EC4(ObjHdr *h) {
+    PS1_FN(StgFn, D_80104A4C[((StgRec *)h)->f08])((StgRec *)h);
+    if (((StgRec *)h)->f0D == 0) {
+        func_80030150((s32 *)((StgRec *)h)->pad1C, (s16 *)&((StgRec *)h)->pos);
+        if (((StgRec *)h)->f09 == 4) {
+            func_80032538((StgRec *)h);
+            func_800334C4((StgRec *)h);
             return;
         }
-        func_80032488((void *)arg0);
+        func_80032488((void *)(StgRec *)h);
     }
 }
 
@@ -612,25 +613,25 @@ void func_80102E4C(StgRec *arg0) {
 void ScaleMatrix(void *, s32 *);
 void func_8002CA10(void *, s32, s32, s32);
 
-void func_80102ED8(StgRec *arg0) {
+void func_80102ED8(ObjHdr *h) {
     s32 vec[3];
 
-    if (arg0->f08 == 0) {
-        func_80102E4C(arg0);
+    if (((StgRec *)h)->f08 == 0) {
+        func_80102E4C((StgRec *)h);
     }
-    *(s32 *)&arg0->pos.z = 0x1000;
-    arg0->f20 = 0x1000;
-    arg0->f28 = 0x1000;
-    *(s32 *)arg0->pad1C = 0;
-    arg0->f24 = 0;
-    arg0->f2C = 0;
-    arg0->f30 = 0;
-    arg0->f34 = 0;
+    *(s32 *)&((StgRec *)h)->pos.z = 0x1000;
+    ((StgRec *)h)->f20 = 0x1000;
+    ((StgRec *)h)->f28 = 0x1000;
+    *(s32 *)((StgRec *)h)->pad1C = 0;
+    ((StgRec *)h)->f24 = 0;
+    ((StgRec *)h)->f2C = 0;
+    ((StgRec *)h)->f30 = 0;
+    ((StgRec *)h)->f34 = 0;
     vec[2] = 0x200;
     vec[1] = 0x200;
     vec[0] = 0x200;
-    ScaleMatrix(&arg0->pos.z, vec);
-    func_8002CA10(&arg0->f38, 0x32, 0x2AB, 0);
+    ScaleMatrix(&((StgRec *)h)->pos.z, vec);
+    func_8002CA10(&((StgRec *)h)->f38, 0x32, 0x2AB, 0);
 }
 
 extern u32 D_801058DC[];
@@ -646,7 +647,8 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102FD8);
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
 
-void func_801031D8(u8 *arg0) {
+void func_801031D8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     u8 *temp_v1;
 
     temp_v1 = &D_800C4C4D;
