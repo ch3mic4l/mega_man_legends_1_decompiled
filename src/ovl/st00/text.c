@@ -2582,7 +2582,35 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010F2AC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010F314);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010F354);
+extern u32 D_8011C84C[];
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+void func_80051BAC(u8 *);
+
+/* Runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
+ * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC. */
+void func_8010F354(StgRec *arg0) {
+    u16 sp28[3];
+
+    PS1_FN(StgFn, D_8011C84C[arg0->f08])(arg0);
+    if (!(arg0->f03 & 1)) {
+        arg0->f0F++;
+    }
+    if ((s8)arg0->f0F == 6) {
+        arg0->f0F = 0;
+    }
+    sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
+    sp28[1] = *(u16 *)((u8 *)arg0 + 0x92);
+    sp28[2] = *(u16 *)((u8 *)arg0 + 0x94);
+    if (!(arg0->f03 & 1)) {
+        if (arg0->state != 0) {
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)&arg0->f9C, 0x08000000, 0, 0x80);
+        } else {
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x8000, arg0->f01, (u8 *)&arg0->f9C, 0x08000000, 0, 0x80);
+        }
+        func_80051BAC((u8 *)arg0);
+    }
+    func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010F47C);
 
