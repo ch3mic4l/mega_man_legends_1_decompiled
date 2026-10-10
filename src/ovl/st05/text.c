@@ -3716,7 +3716,16 @@ void func_801272EC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801275A4);
+/* When the stage object's sector (func_80048C60 of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08. */
+void func_801275A4(StgRec *arg0) {
+    s32 a = func_80048C60((s16 *)&arg0->f38);
+    s32 b = func_80048C60((s16 *)&D_800B51C4);
+
+    if (a == b && func_8001DA58(0x7B1) != 0) {
+        arg0->f0B = 0x18;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127610);
 
