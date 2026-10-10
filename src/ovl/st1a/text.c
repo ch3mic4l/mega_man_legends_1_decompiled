@@ -3398,7 +3398,51 @@ void func_80122000(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80122064);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801220D0);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+
+void func_801220D0(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    StgPos *ang;
+    StgFx *fx;
+    u16 temp_a0;
+    u16 temp_v0;
+    u16 temp_v1;
+
+    if (func_80048EA4((u8 *)&m->pos, 0, 0, 0xFFFF) < -0x11) {
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    ang = (StgPos *)((u8 *)arg0 + 0x44); /* PS1-layout */
+    m->fix.x = m->fix.x + (s32)((u32)ang->x << 0xC);
+    m->fix.y = m->fix.y + (s32)((u32)ang->y << 0xC);
+    m->fix.z = m->fix.z + (s32)((u32)ang->z << 0xC);
+    temp_v0 = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    temp_v1 = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    temp_a0 = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    m->pos.x = temp_v0;
+    *(s16 *)((u8 *)arg0 + 0xAC) = temp_v0; /* PS1-layout */
+    m->pos.y = temp_v1;
+    *(s16 *)((u8 *)arg0 + 0xAE) = temp_v1; /* PS1-layout */
+    m->pos.z = temp_a0;
+    *(s16 *)((u8 *)arg0 + 0xB0) = temp_a0; /* PS1-layout */
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x1D;
+        fx->f0D = 0;
+        if (arg0->f03 == 2) {
+            fx->f0E = 0;
+        } else {
+            fx->f0E = 1;
+        }
+        fx->f3 = 2;
+        fx->f38.x = (u16)m->pos.x;
+        fx->f38.y = (u16)m->pos.y;
+        fx->f38.z = (u16)m->pos.z;
+    }
+}
 
 extern u32 D_80133134[];
 
