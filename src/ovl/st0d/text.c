@@ -748,7 +748,27 @@ void func_801036B8(void *arg0, StgInitB *arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801036E0);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103828);
+void func_8010390C(StgRec *, s32, StgInitA *);
+void func_80103CB8(StgRec *, StgInitA *);
+
+void func_80103828(ObjHdr *h) {
+    StgInitA *temp_s0;
+    u8 temp_a1;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
+    temp_s0 = (StgInitA *)((u8 *)h + 0x4E0); /* PS1-layout: sub-record at +0x4E0 */
+    func_8010390C((StgRec *)h, (s32)PS1_A(D_800C4C48), temp_s0);
+    func_80103CB8((StgRec *)h, temp_s0);
+    temp_a1 = (u8)((StgRec *)h)->fAC;
+    if (temp_a1 != ((StgRec *)h)->fAD) {
+        func_800322A8((u8 *)h, (s32)temp_a1, 0);
+        return;
+    }
+    func_80032488(h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010390C);
 
