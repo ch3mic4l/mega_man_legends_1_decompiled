@@ -1,6 +1,7 @@
 #include "common.h"
 #include "actoranim.h"
 #include "ps1ptr.h"
+#include "ovl/stgrec.h"
 
 void func_801D9C74(void);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -63,7 +64,39 @@ void func_801D86BC(void) {}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D86C4);
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8704);
+void func_8002F9C4(u8 *, u8 *);
+
+void func_801D8704(u8 *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    s32 temp_v0;
+    s32 temp_v1;
+    s32 temp_v1_2;
+
+    m->pos.x = 0x40;
+    m->pos2.x = 0x40;
+    m->pos.y = 0;
+    m->pos2.z = 0x60;
+    m->pos.z = 0x60;
+    m->pos2.y = 0;
+    m->rot.y = 0;
+    m->rot.z = 0;
+    m->rot.x = 0;
+    temp_v1 = m->pos.x << 0x10;
+    m->fix2.x = temp_v1;
+    m->fix.x = temp_v1;
+    temp_v0 = m->pos.y << 0x10;
+    m->fix2.y = temp_v0;
+    m->fix.y = temp_v0;
+    temp_v1_2 = m->pos.z << 0x10;
+    m->fix2.z = temp_v1_2;
+    m->fix.z = temp_v1_2;
+    func_8002F9C4(arg0, 0);
+    ((StgRec *)arg0)->f158 = 0x02000200;
+    *(u32 *)&((StgRec *)arg0)->f15C = 0x42100200; /* PS1-layout */
+    func_800322A8(arg0, 0, 0);
+    ((StgRec *)arg0)->f08 = (u8)(((StgRec *)arg0)->f08 + 1);
+    D_801DC29C = 0;
+}
 
 /* Once the timer D_801DC29C is set, runs func_800322A8 with it and clears it; otherwise the animation tick. */
 void func_801D87CC(void *arg0) {
