@@ -20,6 +20,8 @@
 #include "stgscroll.h"
 #include "actoranim.h"
 #include "stgqueue.h"
+#include "sndseq.h"
+#include "actorhelpers.h"
 
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
@@ -47,7 +49,6 @@ typedef struct {
 extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
-s32 func_8001DA58(u32);
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 
@@ -1579,7 +1580,6 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801050E8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_801053B8);
 
-s32 func_8001DA58(u32);
 s32 func_8004B414(u8 *);
 
 void func_80105740(StgRec *arg0) {

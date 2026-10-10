@@ -7,6 +7,8 @@
 #include "stgspawn.h"
 #include "ovl/titlectl.h"
 #include "scene.h"
+#include "sndseq.h"
+#include "actorhelpers.h"
 
 /* st01, the title screen's overlay. Every body below that is under NON_MATCHING is FUNCTIONAL: equivalence checked against the asm by
  * hand; compiled by `make pc-check` (the overlay is not part of `make nonmatching-check`, main only); the title-rung RAM compare (M7)
@@ -52,9 +54,6 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002EE90(s32, s32);
-void func_8002EA50(void *, s32);
-void func_80022FD4(void *);
-void func_800371A0(void *, void *);
 void func_8005DC10(s32);
 void func_80039820(void);
 void func_80031824(u8 *);
@@ -101,7 +100,7 @@ void func_80100098(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80100DA4[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
-    func_800371A0(&D_80100E20[D_80100EF8[i] * 2], &D_80100DA8[i * 10]);
+    func_800371A0((u8 *)&D_80100E20[D_80100EF8[i] * 2], (u8 *)&D_80100DA8[i * 10]);
     func_8005DC10(0);
 }
 #else

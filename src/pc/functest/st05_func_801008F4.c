@@ -32,6 +32,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "scene.h"
 
 void st05__func_801008F4(void);
 void st05__func_80106B28(void);

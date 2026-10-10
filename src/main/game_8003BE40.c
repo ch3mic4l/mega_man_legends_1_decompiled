@@ -5,6 +5,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "seekrec.h"
+#include "scene.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
@@ -301,7 +302,6 @@ void func_8003C418(void *rec) {
 void func_80041DDC(void *, u8, s16, u8);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
-s32 func_8001DA58(u32 arg0);
 s32 func_8004B414(u8 *rec);
 u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, s32 arg1);

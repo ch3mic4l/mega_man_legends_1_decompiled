@@ -6,9 +6,9 @@
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
 #include "memmap.h"
+#include "scene.h"
 
 void func_8001DEE4(void);
-void func_8001E4C4(void *, void *);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
 extern s32 D_8010C7D8;
@@ -43,7 +43,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801001EC);
 
 void func_80100358(void) {
     func_8001DEE4();
-    func_8001E4C4(&D_8010C7D8, &D_8010C7E0[D_800C1B62]);
+    func_8001E4C4((u8 *)&D_8010C7D8, (u8 *)&D_8010C7E0[D_800C1B62]);
     D_800989FC = 0;
 }
 

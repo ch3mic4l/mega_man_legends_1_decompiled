@@ -12,6 +12,8 @@
 #include "gte.h"
 #include "playerpos.h"
 #include "meshdraw.h"
+#include "scene.h"
+#include "actorhelpers.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -278,7 +280,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F8DC);
 
 extern s16 D_800981E2;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-extern s32 func_8001DA58(s32 flag);
 void func_8001F9AC(void) {
     s16 v;
 

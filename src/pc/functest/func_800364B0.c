@@ -36,6 +36,7 @@
 #include "psyq/libgte.h"
 
 #include <stdlib.h>
+#include "movecheck.h"
 
 s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 

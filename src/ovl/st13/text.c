@@ -11,7 +11,6 @@
 
 void func_8010D718(u8 *);
 
-s32 func_8001DA58(u32 arg0);
 
 void func_80031988(u8 *arg0);
 

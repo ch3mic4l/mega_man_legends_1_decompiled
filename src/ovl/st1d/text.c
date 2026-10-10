@@ -2,9 +2,9 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "scene.h"
 
 void func_800322A8(u8 *, s32, s32);
-s32 func_8001DA58(u32);
 
 void func_8010E068(u8 *);
 

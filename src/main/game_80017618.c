@@ -9,6 +9,7 @@
 #include "stgspawn.h"
 #include "stgscroll.h"
 #include "scene.h"
+#include "sndseq.h"
 
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
@@ -820,7 +821,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800198C0);
 
 extern s16 D_8008222C;
-s32 func_8001DA58(u32 arg0);
 
 /* Picks the value stored at D_8008222C from four story flags: 0x39 when flag 0x204 is set and 0x206 is not, else 0x39 when flag 0x212 is set and 0x213 is not, else 7. */
 void func_80019918(void) {
@@ -859,7 +859,6 @@ extern s8 Game_stage;
 extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
 extern u32 D_80098958;
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
-void func_8001B33C(u8 *unused); /* the callers pass the VAB area; the routine ignores it */
 extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
 extern s8 D_800C1B61;    /* inside Game_work (+0x51): the entry point index */
 extern s8 D_800C356E[], D_800C356F[]; /* the area (game_envelope.c: set to 0x18 there) and the entry point of the music the stage hook leaves */
@@ -916,7 +915,7 @@ void func_80019D18(void) {
     if (table != 0 && (id = PS1_P(u16, table)[D_800C1B61]) != 0xFFFF) {
         func_8001A008(id, 0, 0);
     } else {
-        func_8001B33C(0);
+        func_8001B33C();
     }
     D_80098958 &= ~0x800;
 }
@@ -1595,7 +1594,7 @@ void func_8001B314(void) {
  * Matching stopped at 13 differing lines (register assignment of the two walking pointers; permuter 6 min found nothing better). */
 /* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
  * otherwise with its sequence number. */
-void func_8001B33C(u8 *unused) {
+void func_8001B33C(void) {
     s32 i;
     s32 mode;
     s16 *voice = D_80098AF8;
@@ -1911,7 +1910,6 @@ extern RECT D_8009BE48; /* the rectangle LoadImage is given */
 extern s32 D_800C5604[];
 extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
-void func_8001B33C(u8 *vab_area);
 void func_8001CF98(s32 file);
 
 /* row of the 16-row texture-page rotation the image records use: y shifted by the page it is in */
@@ -2056,7 +2054,7 @@ void func_8001BB4C(void) {
                             *(u8 *)&w[7] = 0;
                         }
                         if (D_80098958 & 0x800) {
-                            func_8001B33C(MEMMAP_PTR(VAB_AREA));
+                            func_8001B33C();
                             *(u8 *)&w[7] = 1;
                         }
                     }

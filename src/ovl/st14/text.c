@@ -9,7 +9,6 @@ s32 func_8003648C(void *, void *);
 
 void func_80109E1C(u8 *);
 
-s32 func_8001DA58(u32 arg0);
 
 void func_8010F888(StgRec *arg0);
 

@@ -17,7 +17,6 @@ void func_80033A28(u8 *arg0);
 extern s32 D_800C4C58;
 
 void func_8001DEE4(void);
-void func_8001E4C4(void *, void *);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
 extern s32 D_801171D0;
@@ -48,7 +47,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801005CC);
 
 void func_80100780(void) {
     func_8001DEE4();
-    func_8001E4C4(&D_801171D0, &D_801171D8[D_800C1B62]);
+    func_8001E4C4((u8 *)&D_801171D0, (u8 *)&D_801171D8[D_800C1B62]);
     D_800989FC = 0;
 }
 

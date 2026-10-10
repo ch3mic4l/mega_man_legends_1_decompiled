@@ -1,0 +1,23 @@
+#ifndef ACTORHELPERS_H
+#define ACTORHELPERS_H
+
+#include "common.h"
+#include "psyq/libgte.h"
+
+/* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
+ * `__real_` and `__wrap_` entry points with it. func_80047228 is still asm: its type is the one of its caller (st00). */
+s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
+SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+void func_80047228(void *rec, void *pos, s32 arg);
+void func_80022FD4(u32 *tab);
+s32 func_80048C60(s16 *p);
+s32 func_8003AC9C(s32 slot, s32 key);
+void func_8002EA50(u8 *list, s32 place);
+void func_800371A0(u8 *src, u8 *p);
+void func_8005DC10(s32 arg);
+s32 func_8004B414(u8 *rec);
+s32 func_80048E6C(u8 *rec);
+u8 *func_80031518(void);
+s32 func_8003AC24(s32 key);
+
+#endif

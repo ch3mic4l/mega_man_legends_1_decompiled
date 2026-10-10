@@ -9,6 +9,7 @@
 
 #include "psyq/libc.h"
 #include "scene.h"
+#include "actorhelpers.h"
 
 extern u16 Game_stage;
 
@@ -57,13 +58,8 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-s32 func_8001DA58(s32);
-void func_80022FD4(void *);
-void func_8002EA50(void *, s32);
-void func_800371A0(void *, void *);
 void func_8005DC10(s32);
 void func_80106B28(void);
-void func_8003AC9C(s32, s32);
 s32 func_80048C60(s16 *);
 
 #ifdef NON_MATCHING
@@ -119,7 +115,7 @@ void func_801008F4(void) {
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E1F4[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_8012DFB8[D_800C1B61[0]]), D_800C356D[0]);
-    func_800371A0(&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], &D_8012E208[D_800C1B61[0] * 10]);
+    func_800371A0((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
     func_8005DC10(0);
     func_80106B28();
 }
@@ -372,16 +368,15 @@ extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-void func_8001E4C4(void *, void *);
 void func_80107DB4(void);
 
 void func_80106B28(void) {
-    func_8001E4C4(&D_801309B4, &D_801309BC[D_800C1B62[0]]);
+    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
         if (func_8001DA58(1) != 0) {
-            func_8001E4C4(&D_801309B4, &D_801309BC[13]);
+            func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[13]);
         } else if (func_8001DA58(2) != 0) {
-            func_8001E4C4(&D_801309B4, &D_801309BC[12]);
+            func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[12]);
         }
     }
     if ((u32)((u8)D_800C1B62[0] - 9) < 2 && D_800C1B61[0] == 0) {
@@ -452,7 +447,7 @@ s0:
         c->state = 3;
     } else {
         func_8001DDE4(0xE);
-        func_8001E4C4(&D_801309B4, &D_80130A2C);
+        func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         D_800C4C4C = 1;
         func_80107CEC();
         c->state++;
@@ -473,7 +468,7 @@ s2:
     }
     return;
 s3:
-    func_8001E4C4(&D_801309B4, &D_80130A2C);
+    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
     c->state++;
     return;
 s4:
@@ -485,7 +480,7 @@ s4:
     return;
 s5:
     func_80105C18(6);
-    func_8001E4C4(&D_801309B4, &D_80130A34);
+    func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A34);
     c->state = 0xFF;
 }
 

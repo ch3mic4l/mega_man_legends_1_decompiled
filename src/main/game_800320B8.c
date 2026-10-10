@@ -7,6 +7,8 @@
 #include "psyq/libc.h"
 #include "actoranim.h"
 #include "playerpos.h"
+#include "movecheck.h"
+#include "actorhelpers.h"
 
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
@@ -1455,7 +1457,6 @@ extern u8 D_800899AC[]; /* 4-byte rows per record kind: +0 the first timer, +1 t
 extern u8 D_80097D0C[]; /* the three vector words func_80049C54 takes */
 s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
 SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
-s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 s16 func_8005EBD4(void);
 void func_8005D4C0(void);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
@@ -1511,13 +1512,13 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
         BX(0) = (u16)sp20.vx + sp18.vx;
         BX(2) = (u16)sp20.vy + sp18.vy;
         BX(4) = (u16)sp20.vz + sp18.vz;
-        if (func_80049C54((SVECTOR *)blk, (SVECTOR *)blk, D_80097D0C, 0xFFFF) != 0) {
+        if (func_80049C54((u8 *)blk, (u8 *)blk, (s32 *)D_80097D0C, 0xFFFF) != 0) {
             goto clear;
         }
         sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
         sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
         sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
-        if (func_80049C54(&sp20, &sp20, D_80097D0C, 0xFFFF) != 0) {
+        if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, (s32 *)D_80097D0C, 0xFFFF) != 0) {
             goto clear;
         }
         blk[0xE]--;
@@ -1705,7 +1706,6 @@ extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206
 extern u8 D_80097D18[];
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
-s32 func_80049C54(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 
 #define BX(i) (*(s16 *)(blk + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -1794,13 +1794,13 @@ s32 func_80036D40(u8 *blk) {
     BX(0) = (u16)sp20.vx + sp18.vx;
     BX(2) = (u16)sp20.vy + sp18.vy;
     BX(4) = (u16)sp20.vz + sp18.vz;
-    if (func_80049C54((SVECTOR *)blk, (SVECTOR *)blk, D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)blk, (u8 *)blk, (s32 *)D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
     sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
     sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
-    if (func_80049C54(&sp20, &sp20, D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, (s32 *)D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     blk[0xE]--;

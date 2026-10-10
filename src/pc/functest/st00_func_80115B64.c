@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "scene.h"
 
 void st00__func_80115B64(StgRec *a);
 

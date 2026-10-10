@@ -4,6 +4,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
+#include "sndseq.h"
 
 /* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */

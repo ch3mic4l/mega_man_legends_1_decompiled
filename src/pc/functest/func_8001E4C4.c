@@ -28,8 +28,8 @@
 
 #include <stdio.h>
 #include <string.h>
+#include "scene.h"
 
-void func_8001E4C4(u8 *arg0, u8 *arg1);
 
 #define TAB_A_SEP 0x001F4000u /* the default places of the two tables (any RAM place: the function takes pointers) */
 #define TAB_B_SEP 0x001F4100u

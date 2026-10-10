@@ -10,7 +10,6 @@
 #include "memmap.h"
 
 void func_8001DEE4(void);
-void func_8001E4C4(void *, void *);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
 extern s32 D_8010CB98;
@@ -50,7 +49,7 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100C18);
 
 void func_80100DE8(void) {
     func_8001DEE4();
-    func_8001E4C4(&D_8010CB98, &D_8010CBA0[D_800C1B62]);
+    func_8001E4C4((u8 *)&D_8010CB98, (u8 *)&D_8010CBA0[D_800C1B62]);
     D_800989FC = 0;
 }
 

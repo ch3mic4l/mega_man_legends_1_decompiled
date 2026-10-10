@@ -13,7 +13,6 @@ extern u8 D_80130610[];
 
 s32 func_8003648C(void *, void *);
 
-s32 func_8001DA58(u32 arg0);
 
 s16 func_8010BE58(StgRec *, s32);
 

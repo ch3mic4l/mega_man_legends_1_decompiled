@@ -8,6 +8,8 @@
 #include "debugtext.h"
 #include "playerpos.h"
 #include "scene.h"
+#include "movecheck.h"
+#include "actorhelpers.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
  * limit as more of its functions became C. */
@@ -2792,7 +2794,6 @@ extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], 
 extern s8 Game_stage[];
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
-s32 func_8001DA58(u32 arg0);
 s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out);
 s32 func_80051970(u8 *rec);
 s32 func_800519E4(Stg_ent *ent);
@@ -3212,7 +3213,6 @@ s32 func_80051970(u8 *arg0) {
 }
 
 void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3);
-s32 func_8001DA58(u32 arg0);
 
 /* The check of a trigger entry: 1 unless neither flag 0x7E0 nor the one 0x7E0 plus the entry's low five bits is set (then 0); with neither of
  * 0x7C0 and 0x7C0 plus those bits set, it also posts the entry's halfword at +4 through func_80063BC8. */

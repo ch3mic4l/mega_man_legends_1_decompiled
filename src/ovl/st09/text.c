@@ -10,7 +10,6 @@ void func_8010BCC8(u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-s32 func_8001DA58(u32 arg0);
 
 void func_80031988(u8 *arg0);
 

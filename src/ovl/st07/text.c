@@ -9,6 +9,7 @@
 #include "psyq/libc.h"
 #include "actoranim.h"
 #include "scene.h"
+#include "actorhelpers.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
@@ -43,9 +44,6 @@ extern s8 D_800C1B61[], D_800C356D[];
  * word; the original addresses each field as a symbol of its own. */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
-void func_80022FD4(void *);
-void func_8002EA50(void *, s32);
-void func_800371A0(void *, void *);
 void func_8005DC10(s32);
 void func_8010020C(void);
 
@@ -76,7 +74,7 @@ void func_801000B0(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80105760[D_800C1B61[0]];
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
-    func_800371A0(&D_801058C0[D_80105B00[i] * 2], &D_80105780[i * 10]);
+    func_800371A0((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
     func_8005DC10(0);
     func_8010020C();
 }
