@@ -1890,7 +1890,104 @@ void func_801103A0(StgRec *arg0) {
     PS1_FN(StgFn, D_80118510[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801103DC);
+void Cd_enqueue_4_id(u32);
+void func_8001B314(void);
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32, s32, s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8001F1DC(void);
+void func_8002EE90(s32, s32);
+void func_80111C08(s32);
+s32 func_80042238(u8 *);
+u8 *func_8001EAE8(u8 *);
+extern u8 D_800B51B0[];
+extern s8 D_800B51B8;
+extern u8 D_800B51B9;
+extern u8 D_800B55F8;
+extern s8 D_800B5224;
+extern s8 D_800B5226;
+extern s16 D_800B55F0;
+extern s16 D_800B55F2;
+extern s16 D_800B55F4;
+extern s32 D_800B55D8;
+extern s16 D_800B55E8;
+extern s16 D_800B55EA;
+extern s16 D_800B55EC;
+extern s32 D_800B55DC;
+extern s32 D_800B55E0;
+extern u32 D_800BC7F0;
+extern u8 D_80118544[];
+extern s32 D_8011856C;
+extern s32 D_801185BC;
+extern u32 D_80118D98[];
+extern u32 D_80118DA8[];
+
+void func_801103DC(StgRec *arg0) {
+    u8 *player = D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        func_8002EE90(0x7E, 0x80);
+        func_8001B314();
+        func_8001E6C0(0, 0, 0);
+        arg0->state = 0x80;
+        *(u32 *)&arg0->f0C = 0; /* PS1-layout */
+        arg0->f0B = 0;
+        D_800BC7F0 = PS1_A(&D_8011856C);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80118D98);
+        func_8001EAE8(&D_80118544[0]);
+        func_8001EAE8(&D_80118544[0x14]);
+        arg0->f05++;
+        break;
+    case 1:
+        if (func_80042238(player) != 0) {
+            D_800B51B8 = 3;
+            D_800B51B9 = 1;
+            D_800B55F8 = 0x30;
+            D_800B5226 = 0;
+            D_800B5224 = 0;
+            D_800B55E8 = 0;
+            D_800B55EA = 0;
+            D_800B55EC = 0;
+            D_800B55D8 = 0;
+            D_800B55DC = 0;
+            D_800B55E0 = 0;
+            D_800B55F0 = 0;
+            D_800B55F2 = 0;
+            D_800B55F4 = 0;
+            D_800B526D |= 0x10;
+            player[0] &= 0xFD;
+            func_80111C08(0);
+            arg0->f05++;
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            Cd_enqueue_4_id(0x20000019);
+            arg0->f05++;
+        }
+        break;
+    case 3:
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(&D_801185BC);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80118DA8);
+            arg0->f05 = 0;
+            arg0->f06 = 0;
+            arg0->f07 = 0;
+            arg0->state &= 3;
+            arg0->f04++;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->state |= 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80110630);
 
