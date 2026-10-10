@@ -174,7 +174,7 @@ void func_801009A0(StgRec *arg0) {
 
     e = PS1_P(u16, D_801078C4); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
-    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&D_800C4C50 && e[1] == D_800C4C64) {
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
         D_801078B4 = D_80102348[e[2]];
         func_801007C0(arg0);
         D_801078C4 += 6;
@@ -437,7 +437,7 @@ void func_801014FC(StgRec *arg0) {
 
     e = PS1_P(u16, D_801078DC); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
-    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&D_800C4C50 && e[1] == D_800C4C64) {
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == D_800C4C64) { /* PS1-layout */
         D_801078CC = D_80102618[e[2]];
         func_8010131C(arg0);
         D_801078DC += 6;

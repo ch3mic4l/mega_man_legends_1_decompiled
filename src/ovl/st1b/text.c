@@ -2030,7 +2030,7 @@ void func_801089A4(void *arg0) {
 
     scene = D_800C4C48;
     e = PS1_P(SceneEnt, D_80113EA4);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&D_800C4C50) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
         D_80113E94 = D_8010E864[e->f4];
         func_801087C4((StgRec *)arg0);
         D_80113EA4 += 6;
@@ -2294,7 +2294,7 @@ void func_80109600(StgRec *arg0) {
 
     scene = D_800C4C48;
     e = PS1_P(SceneEnt, D_80113EBC);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&D_800C4C50) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
         D_80113EAC = D_8010E990[e->f4];
         func_80109420(arg0);
         D_80113EBC += 6;

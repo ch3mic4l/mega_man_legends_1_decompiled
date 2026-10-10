@@ -1999,7 +1999,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010C6B8);
 void func_8010C820(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_80122470);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)&D_800C4C50 && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
         func_8010C5D0(a, t->f4);
         D_80122470 += 6;
     }
