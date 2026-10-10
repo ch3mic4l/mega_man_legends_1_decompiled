@@ -271,6 +271,11 @@ FtHitPre *ft_hook_func_800534E0;
 FtHitMove *ft_hook_func_80052B04;
 FtRotYXZ *ft_hook_RotMatrixYXZ;
 FtApplyRot *ft_hook_func_800301A8;
+FtCut *ft_hook_func_8004A060;
+FtRot *ft_hook_RotMatrix;
+
+MATRIX *__real_RotMatrix(SVECTOR *r, MATRIX *m);
+void __real_func_8004A060(s16 *box, u16 arg1);
 
 void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 void __real_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
@@ -278,7 +283,9 @@ s32 __real_func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
 void __real_func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);
 s32 __real_func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
 
-s32 __wrap_func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
+/* func_80052674 is C in func_80051F08's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
+ * test sets one, else the production function (kept as __real_func_80052674) */
+s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     return ft_hook_func_80052674 != NULL ? ft_hook_func_80052674(target, obj, vec, flag, mode) : __real_func_80052674(target, obj, vec, flag, mode);
 }
 
@@ -292,6 +299,19 @@ void __wrap_func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *
 
 s32 __wrap_func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     return ft_hook_func_80052B04 != NULL ? ft_hook_func_80052B04(obj, v1, cur, sav, flag, mode) : __real_func_80052B04(obj, v1, cur, sav, flag, mode);
+}
+
+/* func_8004A060 is C in the same translation unit as its callers func_80052674 and the box walks (a FUNCTEST_DOUBLES entry): the strong definition here forwards to the production body */
+void func_8004A060(s16 *box, u16 arg1) {
+    if (ft_hook_func_8004A060 != NULL) {
+        ft_hook_func_8004A060(box, arg1);
+    } else {
+        __real_func_8004A060(box, arg1);
+    }
+}
+
+MATRIX *__wrap_RotMatrix(SVECTOR *r, MATRIX *m) {
+    return ft_hook_RotMatrix != NULL ? ft_hook_RotMatrix(r, m) : __real_RotMatrix(r, m);
 }
 
 void __wrap_RotMatrixYXZ(SVECTOR *r, MATRIX *m) {
@@ -351,11 +371,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052674, func_80052674), "__real_func_80052674 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80052674, func_80052674), "__wrap_func_80052674 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800534E0, func_800534E0), "__wrap_func_800534E0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80052B04, func_80052B04), "__wrap_func_80052B04 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8004A060, func_8004A060), "__real_func_8004A060 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_RotMatrix, RotMatrix), "__real_RotMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_RotMatrix, RotMatrix), "__wrap_RotMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrixYXZ, RotMatrixYXZ), "__real_RotMatrixYXZ vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixYXZ, RotMatrixYXZ), "__wrap_RotMatrixYXZ vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800301A8, func_800301A8), "__real_func_800301A8 vs its declaration");

@@ -87,6 +87,10 @@ typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav)
 typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* func_80052B04 */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
+typedef void FtCut(s16 *box, u16 type);                                               /* func_8004A060 (func_80052674.c's test too) */
+typedef MATRIX *FtRot(SVECTOR *r, MATRIX *m);                                         /* RotMatrix */
+extern FtCut *ft_hook_func_8004A060;
+extern FtRot *ft_hook_RotMatrix;
 extern FtHitProbe *ft_hook_func_80052674;
 extern FtHitPre *ft_hook_func_800534E0;
 extern FtHitMove *ft_hook_func_80052B04;

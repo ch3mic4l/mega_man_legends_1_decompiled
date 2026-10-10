@@ -79,6 +79,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048DAC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
 
+typedef s32 BoxTestFn(s16 *box, s32 type);
+extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not a
  * match candidate: the stored address at +0x78 needs its null test and PS1_P. */
@@ -100,9 +103,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
 s32 func_8002FE74(u32 arg0);
 void func_8004B3C0(Vec3i *arg0);
 s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
-void func_8004A060(s16 *box, u16 arg1);
-typedef s32 BoxTestFn(s16 *box, s32 type);
-extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
 /* The height probe: finds the highest floor under the point pos (8 bytes, copied to scratchpad 0xC0) that is not above `ceil`: for each cell
  * func_8004B1E0 lists, either the cell's own height (a negative tile: from its bits 8..12, relative to the offset at 0x12E, when the cell is the
@@ -859,6 +859,7 @@ void func_8004B3C0(Vec3i *arg0) {
 
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
+extern s32 D_80098AC4[]; /* the probe's height; D_80098AC0 (the vector it belongs to) and D_80098AC8 are declared where func_80052674 uses them */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain func_8004B3C0, func_8002FE74, func_8004B6AC, func_8004BDC8 and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
 /* The position update of an actor record after its collision move: func_8004B6AC moves the working position of the record's (x, y, z) at +0x14
@@ -3456,7 +3457,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
  * byte (+0xF6) of 0 with a hold byte (+0xF7) sets the hold (+0x74 = 0, +0xC0 = obj2, +0x76). A negative result returns 0 with nothing else written. Then the probe runs again: with a
  * contact the height +0x20 is set to D_80098AC4 when it is within -0x40000..+0x200000 of it and the mode byte is 0 (the hold is set), else it takes the probe's height; with none it takes
  * the probe's height and a hold is released (mode byte restored, +0x76 and +0xC0 cleared). func_80030150 rounds the position (+0x1C) to the halfwords (+0x14). Returns the move result. */
-extern s32 D_80098AC4[];
 
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 
@@ -3647,7 +3647,91 @@ void func_80052644(s32 arg0, s8 *arg1) {
     }
 }
 
+/* The ground probe of the contact test (func_80051F08): for the target's position (flag 0: the position +0x1C..0x24 moved into the object's frame, by the matrix of the
+ * negated object angles, and the vector vec; flag 1: the halfword position +0x14..0x1A) the boxes of the object's list (the table whose address is stored at +0x88 of
+ * the object) are cut to the part of the box under the probe, as func_80048EA4 does; returns 1 and, for flag 0, the height moved back to the world frame in D_80098AC4,
+ * when a floor lies at most 0x20 below the probe height, else 0. The fifth argument (the flip) is not used. */
+typedef struct {
+    u8 b[8];
+} Bytes8;
+extern VECTOR D_80098AC0;
+extern s32 D_80098AC8[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052674.c (pc_functest: literal rows, an asm-order model on 6,000 cases, 33 flawed models each rejected,
+ * capped hand mutants of this body) and by make nonmatching-check. Best match so far 630 of 870 (the permuter's run): the tail wants `D_80098AC4` stored through `lui at` while
+ * `&D_80098AC4` is formed separately, which no declaration form of the symbol gives (an unsized array is CSEd, a scalar or sized array goes gp-relative), and the register order of s1..s3 differs. */
+s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
+    u8 *t = PS1_P(u8, target);
+    u8 *o = PS1_P(u8, obj);
+    s16 box[6];
+    MATRIX m;
+    SVECTOR rot;
+    s32 best;
+    u8 *ent;
+
+    best = 0x7FFF;
+    if (flag == 0) {
+        D_80098AC0.vx = *(s32 *)(t + 0x1C);
+        D_80098AC4[0] = *(s32 *)(t + 0x20);
+        D_80098AC8[0] = *(s32 *)(t + 0x24);
+        rot.vx = -*(u16 *)(o + 0x54);
+        rot.vy = -*(u16 *)(o + 0x56);
+        rot.vz = -*(u16 *)(o + 0x58);
+        RotMatrix(&rot, &m);
+        func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
+        func_80030150(&D_80098AC0.vx, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
+    } else {
+        *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(t + 0x14);
+    }
+    func_80030150(vec, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
+    ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(o + 0x88)));
+    if (*(u32 *)(ent + 8) != 0) {
+        do {
+            u8 *part;
+            u16 type;
+            s32 cnt;
+
+            box[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) + *(u16 *)(ent + 0);
+            box[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) + *(u16 *)(ent + 2);
+            box[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) + *(u16 *)(ent + 4);
+            box[3] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) + *(u16 *)(ent + 6);
+            part = PS1_P(u8, *(u32 *)(ent + 8));
+            type = *(u16 *)(part + 4);
+            if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+                u8 *q = part + 4;
+
+                cnt = *(s32 *)(ent + 0xC);
+                do {
+                    box[4] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(part + 0);
+                    box[5] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(q - 2);
+                    func_8004A060(box, *(u16 *)q);
+                    if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) <= box[5]) {
+                        best = box[4];
+                    }
+                    q += 8;
+                    part += 8;
+                } while (--cnt != 0);
+            }
+            ent += 0x10;
+        } while (*(u32 *)(ent + 8) != 0);
+    }
+    if (best == 0x7FFF || *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < best - 0x20) {
+        return 0;
+    }
+    D_80098AC4[0] = (u32)best << 16;
+    if (flag == 0) {
+        rot.vx = -(u16)rot.vx;
+        rot.vz = -(u16)rot.vz;
+        rot.vy = -(u16)rot.vy;
+        RotMatrixYXZ(&rot, &m);
+        func_800301A8(&m, (VECTOR *)(D_80098AC4 - 1), (VECTOR *)vec);
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052674);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
 
