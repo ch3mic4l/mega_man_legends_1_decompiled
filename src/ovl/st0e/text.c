@@ -147,7 +147,19 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100EE8);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100F50);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80101090);
+extern s32 D_8011024C[];
+extern s32 D_80110270[];
+
+void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2) {
+    arg1->f04 = 0;
+    arg1->f00 = 0;
+    arg1->f0A = 0;
+    arg1->f06 = 0;
+    arg1->f08 = -1;
+    arg1->f02 = -1;
+    arg1->f0C = D_8011024C[arg2];
+    arg1->f10 = D_80110270[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801010D8);
 
