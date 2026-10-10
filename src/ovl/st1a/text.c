@@ -1936,7 +1936,28 @@ void func_801120E4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80112134);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801121AC);
+extern s32 D_800C4C58;
+
+void func_801121AC(StgRec *arg0, StgRec *arg1) {
+    func_801120E4(arg0);
+    if (D_800C4C58 == 1) {
+        func_800322A8(&arg0->f00, 0, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    switch (D_800C4C58) {
+    case 0x1:
+        func_80111F60(arg1, 0);
+        func_80111F40(arg1, 0);
+        return;
+    case 0x3C:
+        func_80111F60(arg1, 4);
+        return;
+    case 0xAA:
+        func_80111F60(arg1, 0);
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80112284);
 
