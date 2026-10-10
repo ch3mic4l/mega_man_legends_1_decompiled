@@ -698,6 +698,26 @@ static void apply_st(u8 *ram, u8 *scr, const Case *cs, const St *x) {
         dst[o + k] = (u8)(x->val >> (8 * k));
     }
 }
+/* the fixture is a valid list: +0x88 leads to it, each entry's part table lies inside it and holds cnt parts, every part's type selector (type & 0xF0) >> 4 is inside the eight-entry
+ * D_8008AA24 table (0..7), and the walk ends at the entry with a zero part table within LISTN bytes */
+static void list_valid(const Case *cs) {
+    u32 ent = rd32(rd32(cs->o + 0x88) & 0x1FFFFFFFu) & 0x1FFFFFFFu, k, n = 0;
+
+    FT_CHECK(rd32(cs->o + 0x88) == A_(LIST_OFF));
+    FT_CHECK(ent >= LIST_OFF && ent < LIST_OFF + LISTN);
+    while (rd32(ent + 8) != 0) {
+        u32 part = rd32(ent + 8) & 0x1FFFFFFFu, cnt = rd32(ent + 0xC);
+
+        FT_CHECK(cnt >= 1 && part >= LIST_OFF && part + 8 * cnt <= LIST_OFF + LISTN);
+        for (k = 0; k < cnt; k++) {
+            FT_CHECK(((rd16(part + 8 * k + 4) & 0xF0u) >> 4) < 8);
+        }
+        ent += 0x10;
+        FT_CHECK(ent + 0x10 <= LIST_OFF + LISTN);
+        n++;
+    }
+    FT_CHECK(n == 2);
+}
 /* a valid box list for the object's +0x88 word: +0x88 -> LIST_OFF, whose word leads to the entries (16 bytes: four halfwords, the part table, the count) up to the one with a zero
  * part table; the parts are 8-byte entries (two halfwords, a type halfword and one more). Every byte carries a distinct value, so a callee input that changes is seen. */
 static void seed_list(const Case *cs) {
@@ -712,7 +732,11 @@ static void seed_list(const Case *cs) {
     wr32(LIST_OFF + 0x20 + 8, A_(LIST_OFF + 0x80));
     wr32(LIST_OFF + 0x20 + 0xC, 1);
     wr32(LIST_OFF + 0x30 + 8, 0);
+    wr16(LIST_OFF + 0x64, 0x34); /* the patterned fill gave these part types selectors 15 and 13: set supported ones (selector 3, 5, 7) */
+    wr16(LIST_OFF + 0x6C, 0x56);
+    wr16(LIST_OFF + 0x84, 0x72);
     wr32(cs->o + 0x88, A_(LIST_OFF));
+    list_valid(cs);
 }
 static void setup(const Lit *l) {
     const Case *cs = &l->cs;
