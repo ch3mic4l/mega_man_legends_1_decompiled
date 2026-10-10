@@ -1829,7 +1829,20 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010A9CC);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010AA54);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010AB1C);
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+extern u32 D_8011248C[];
+
+void func_8010AB1C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgPos p;
+
+    func_80051B68((u8 *)arg0, 7, 0, 0U);
+    PS1_FN(StgFn, D_8011248C[arg0->f08])(arg0);
+    p = arg0->f38;
+    p.y -= 0x2D;
+    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);
+    *(u32 *)&arg0->f48 = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010ABDC);
 
