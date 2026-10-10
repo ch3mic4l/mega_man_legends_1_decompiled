@@ -3969,7 +3969,22 @@ void func_80128B0C(StgRec *arg0) {
 }
 #undef ORB
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80128BBC);
+extern u32 D_8013769C[];
+
+/* The twin of func_80127C48 for the stage object whose kind is the byte +3: runs the handler D_8013769C[+3], then, unless the kind is 2, func_80051B68(rec, 7, 0, 0) and starts the effect
+ * func_800341BC at the record's +0x38 position lowered by 0x2D (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */
+void func_80128BBC(StgRec *arg0) {
+    StgPos p;
+
+    PS1_FN(StgFn, D_8013769C[arg0->f03])(arg0);
+    if (arg0->f03 != 2) {
+        func_80051B68((u8 *)arg0, 7, 0, 0);
+        p = arg0->f38;
+        p.y -= 0x2D;
+        func_800341BC((u8 *)&p, 0x28, 0, 0x8000, arg0->f01, (u8 *)&arg0->f48, 0x4000000, 0, 0x80);
+        W48(arg0) = 0;
+    }
+}
 
 void func_80128C8C(StgRec *arg0) {
     StgRec *p = (StgRec *)func_80031618();
