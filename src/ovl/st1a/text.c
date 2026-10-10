@@ -3760,7 +3760,15 @@ void func_80126830(StgFx *arg0) {
     ((StgRec *)arg0)->f0F = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80126890);
+void func_80126890(StgFx *arg0) {
+    StgRec *r = (StgRec *)arg0;
+
+    *(u32 *)&r->f44 = 0; /* PS1-layout */
+    func_8012742C(r);
+    r->f0C = 2;
+    r->f0F = 0;
+    r->f0D = r->f03 != 6;
+}
 
 extern u32 D_801335FC[];
 
