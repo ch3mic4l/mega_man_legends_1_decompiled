@@ -851,7 +851,16 @@ void func_801070B0(void *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801070D0);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80107130);
+void func_80107130(StgRec *arg0) {
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout: f15C and f15E as one word */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f0D = 0;
+    arg0->f09 = 1;
+    arg0->state = 0;
+}
 
 void func_801071A0(StgRec *arg0) {
     if (arg0->state == 0) {

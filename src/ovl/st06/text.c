@@ -2537,7 +2537,20 @@ void func_801155C8(StgRec *h) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801155E8);
+void func_80032488(void *rec);
+
+void func_801155E8(StgRec *arg0) {
+    s32 t;
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    t = (s32)arg0->f20 - (arg0->f46 << 12);
+    arg0->f20 = t;
+    arg0->pos.y = t >> 16;
+    arg0->f44 = arg0->f44 + arg0->f4C;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    arg0->f48 = arg0->f48 + arg0->f50;
+    func_80032488(arg0);
+}
 
 void func_80115670(StgRec *h) {
     u8 *arg0 = (u8 *)h;
