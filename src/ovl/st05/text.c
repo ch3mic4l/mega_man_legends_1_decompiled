@@ -2733,6 +2733,7 @@ typedef struct {
 PS1_LAYOUT(St05HitSub, 0x24);
 void func_801193C8(St05Hit *, St05HitSub *);
 void func_8011948C(u8 *, u16 *);
+s32 func_8011953C(s16, s16, u32);
 void func_80119718(u8 *, u16 *);
 void func_80119A90(u8 *, u16 *);
 void func_80119BE0(u8 *, u16 *);
@@ -2847,7 +2848,29 @@ void func_801193C8(St05Hit *o, St05HitSub *s) {
     s->flags = f;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011948C);
+/* A stage object's timer and turn test (PS1-layout: s the flag halfword of the sub-block, +6 a signed counter; bit 0x10 = counting down, 8 = waiting for the turn): while bit 0x10 is
+ * set the counter runs down by one per frame and the rest waits; at zero the bit is cleared. With bit 8 set, func_8011953C is asked about the position (x +0x14, z +0x18) and the
+ * facing ((angle +0x56 + 0x200) & 0xFFF in quarters), and a non-zero answer clears the bit. */
+void func_8011948C(u8 *rec, u16 *s) {
+    u16 f = s[0];
+    s32 a;
+    s16 c;
+
+    if (f & 0x10) {
+        c = s[3];
+        if (c > 0) {
+            s[3] = c - 1;
+            return;
+        }
+        s[0] = f & 0xFFEF;
+    }
+    if (s[0] & 8) {
+        a = (((StgRec *)rec)->f56 + 0x200) & 0xFFF;
+        if (func_8011953C(((StgRec *)rec)->pos.x, ((StgRec *)rec)->pos.z, a / 0x400)) {
+            s[0] &= 0xFFF7;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011953C);
 
