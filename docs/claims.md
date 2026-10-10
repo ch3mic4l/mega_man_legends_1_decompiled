@@ -51,3 +51,4 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-07 (m7-card-t7 r2): all three are C in
 `src/main/game_80037534.c`, MATCHING (byte-identical by `make check`), so the decomp lane has nothing left there. Nothing in
 `game_80037534.c` is claimed any more.
+| match | headers pass 2 (m7-headers2): `StgRec` 0x160-0x36F fields and record views, a `PL_WORK` type for `D_800B51B0` (`include/plwork.h`, one declaration for main and every overlay), the proof conversions they unblock (`src/ovl/*/text.c`, only the renames the new names force) | in progress 2026-10-10 (m7-headers2 r1) |
