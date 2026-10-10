@@ -8,6 +8,7 @@
 #include "objhdr.h"
 #include "stgmove.h"
 #include "stgturn.h"
+#include "playerpos.h"
 
 s32 func_8003648C(void *, void *);
 
@@ -532,7 +533,6 @@ void func_80105490(StgRec *arg0) {
 }
 
 void func_80105580(u8 *);
-extern s16 D_800B51C4[];
 
 void func_801054F0(StgRec *arg0) {
     arg0->f56 = (s16) (((u16) arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x60)) & 0xFFF);
@@ -1421,8 +1421,6 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_8010E8A0);
 s32 func_80053A08(s32, s32);
 s32 func_8010ECB0(void *, void *);
 extern s32 D_80098A58;
-extern s16 D_800B51C4[];
-extern s16 D_800B51C8[];
 extern u8 D_800B526D;
 extern u8 D_80110C90[];
 extern u8 D_80110CC0[];

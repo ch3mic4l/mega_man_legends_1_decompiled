@@ -12,6 +12,8 @@
 #include "objhdr.h"
 #include "stagedata.h"
 #include "actorhelpers.h"
+#include "playerpos.h"
+extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 extern u8 D_80130610[];
 
@@ -1784,7 +1786,6 @@ void func_8010ADC8(StgRec *arg0) {
     PS1_FN(StgFn, D_80131D74[arg0->sub.cnt])(arg0);
 }
 
-extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010AE04(StgRec *arg0) {
     StgSub *sub;
@@ -1820,7 +1821,6 @@ void func_8010AEF0(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 extern s8 D_800987B0;
 void func_8010AFC4(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
@@ -2045,7 +2045,6 @@ void func_8010BAF8(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 void func_8010BBE0(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     do {

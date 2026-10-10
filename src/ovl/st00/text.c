@@ -1041,7 +1041,6 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80103654);
 
 extern u8 D_8011BEEC[];
 extern u8 D_8011BEF8[];
-extern s16 D_800B51C4[];
 s32 func_8004B414(u8 *);
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase, 0 and 1 fall into 2). Phase 0 sets the animation 0xC and, with

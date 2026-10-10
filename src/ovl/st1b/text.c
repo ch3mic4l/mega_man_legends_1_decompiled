@@ -10,6 +10,8 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "scene.h"
+#include "playerpos.h"
+extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 extern u32 D_80113E9C;
 extern s16 D_80113EA0;
@@ -1217,7 +1219,6 @@ void func_80103D6C(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E698[arg0->sub.cnt])(arg0);
 }
 
-extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 void func_80063BC8(s32, s32, s32, s32);
 void func_80103DA8(StgRec *arg0) {
     StgSub *sub;
@@ -1253,7 +1254,6 @@ void func_80103E94(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 extern s8 D_800987B0;
 void func_80103F68(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
@@ -1478,7 +1478,6 @@ void func_80104A9C(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u8 D_800B51C4[8]; /* Player_work + 0x14: the position halfwords (PS1-layout) */
 void func_80104B84(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     do {

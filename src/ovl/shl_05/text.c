@@ -1,8 +1,8 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "playerpos.h"
 
-extern u8 D_800B51C4[]; /* Player_work + 0x14 (PS1-layout) */
 extern u32 D_800D9600;
 u32 func_800D9508(StgPos *arg0, StgPos *arg1);
 

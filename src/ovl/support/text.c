@@ -2,6 +2,7 @@
 #include "actoranim.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "playerpos.h"
 
 void func_801D9C74(void);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -213,18 +214,12 @@ extern u8 D_801DC0E8[];
 extern u8 D_801DC0EA[];
 extern u8 D_801DC0EC[];
 extern u8 D_801DC0EE[];
-extern u16 D_800B51DC;
-extern u16 D_800B51C4;
 extern s32 D_800B51E4;
 extern s32 D_800B51CC;
-extern u16 D_800B51DE;
-extern u16 D_800B51C6;
 extern s32 D_800B51E8;
 extern s32 D_800B51D0;
 extern u16 D_800B520C;
 extern u16 D_800B5204;
-extern u16 D_800B51E0;
-extern u16 D_800B51C8;
 extern s32 D_800B51EC;
 extern s32 D_800B51D4;
 extern u16 D_800B5210;
@@ -251,20 +246,20 @@ void func_801DBC5C(s32 arg0) {
     }
     var_v1 = var_a0 * 8;
     v = *(u16 *)&D_801DC0E8[var_v1];
-    D_800B51DC = v;
-    D_800B51C4 = v;
+    D_800B51DC[0] = v;
+    D_800B51C4[0] = v;
     D_800B51E4 = (s32)((u32)v << 16);
     D_800B51CC = (s32)((u32)v << 16);
     v = *(u16 *)&D_801DC0EA[var_v1];
-    D_800B51DE = v;
-    D_800B51C6 = v;
+    D_800B51DE[0] = v;
+    D_800B51C6[0] = v;
     D_800B51E8 = (s32)((u32)v << 16);
     D_800B51D0 = (s32)((u32)v << 16);
     v = *(u16 *)&D_801DC0EC[var_v1];
     D_800B520C = 0;
     D_800B5204 = 0;
-    D_800B51E0 = v;
-    D_800B51C8 = v;
+    D_800B51E0[0] = v;
+    D_800B51C8[0] = v;
     D_800B51EC = (s32)((u32)v << 16);
     D_800B51D4 = (s32)((u32)v << 16);
     v = *(u16 *)&D_801DC0EE[var_v1];
