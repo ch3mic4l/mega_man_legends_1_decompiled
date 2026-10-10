@@ -402,7 +402,41 @@ void func_80101394(StgRec *arg0) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801014B0);
+void func_8002EE90(s32 a, s32 b);
+void func_80063F28(s32 arg0);
+void func_80053AA4(s32);
+
+void func_801014B0(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        func_8002EE90(0x156, 0x80);
+        func_8003697C();
+        Cd_enqueue_2(0, 1, 0);
+        if (D_80098A58 & 0x08000000) {
+            func_80053AA4(0);
+            func_80063F28(-1);
+        }
+        goto advance;
+    case 1:
+        func_80042314(D_800B51B0);
+        D_800A395C = 1;
+        if (arg0->state & 1) {
+            func_80039820();
+        } else {
+            func_8003A264();
+        }
+advance:
+        arg0->f05++;
+        return;
+    case 2:
+        if (D_80098788 == 0) {
+            arg0->f00 = 0;
+        }
+        return;
+    default:
+        return;
+    }
+}
 
 extern s16 D_80098A72;
 
