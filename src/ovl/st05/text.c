@@ -2675,7 +2675,29 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801144D4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801145D0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011466C);
+void func_8011466C(StgRec *arg0) {
+    s16 temp_v0;
+    StgTabRec *temp_a1;
+
+    temp_a1 = (StgTabRec *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        arg0->f44 = 0;
+        arg0->f30C = 0x3C;
+        arg0->f310 = 0;
+        arg0->f308 = (u16)(arg0->f308 & 0xFEFF);
+        /* fallthrough */
+    case 1:
+        temp_v0 = temp_a1->f04 - 1;
+        temp_a1->f04 = temp_v0;
+        if (temp_v0 < 0) {
+            *(u16 *)temp_a1 |= 1;
+        }
+        return;
+    }
+}
 
 extern u32 D_80131424[];
 
