@@ -1508,7 +1508,39 @@ void func_80106BEC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80106C5C);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80106E84);
+void func_80106E84(StgRec *arg0) {
+    StgSub *temp_a1;
+
+    temp_a1 = &arg0->sub;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x10;
+        temp_a1->f4 = 0x14;
+        arg0->f350 = 0;
+        /* fallthrough */
+    case 1:
+        temp_a1->f4 = (s16)(temp_a1->f4 - 1);
+        if (temp_a1->f4 < 0) {
+            arg0->state = 2;
+            arg0->fAC = 0x11;
+            temp_a1->f4 = (s16)((*(u16 *)&temp_a1->f2 & 3) * 0x17); /* PS1-layout */
+    case 2:
+            temp_a1->f4 = (s16)(temp_a1->f4 - 1);
+            if (temp_a1->f4 < 0) {
+                arg0->state = 3;
+                arg0->fAC = 0x17;
+                temp_a1->f4 = 0x14;
+    case 3:
+                temp_a1->f4 = (s16)(temp_a1->f4 - 1);
+                if (temp_a1->f4 < 0) {
+                    temp_a1->flags = (u16)(temp_a1->flags | 1);
+                }
+            }
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80106F90);
 
@@ -1726,9 +1758,29 @@ void func_8010A248(StgRec *arg0) {
     PS1_FN(StgFn, D_80111D20[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010A284);
+u8 *func_8001EAE8(u8 *arg0);
+extern s32 D_80111D2C;
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010A2D4);
+void func_8010A284(StgRec *arg0) {
+    StgRec *temp_v0;
+
+    temp_v0 = (StgRec *)func_8001EAE8((u8 *)&D_80111D2C);
+    temp_v0->f06 &= 0xDF;
+    arg0->f1C = (s32)PS1_A(temp_v0);
+    arg0->f08 = 1;
+}
+
+s32 func_8010A484(StgRec *arg0);
+
+void func_8010A2D4(StgRec *arg0) {
+    StgRec *temp_a0;
+
+    temp_a0 = PS1_P(StgRec, arg0->f1C);
+    if ((temp_a0->state == 0) && (func_8010A484(temp_a0) & 0xFF)) {
+        arg0->f08 = 2;
+        arg0->f09 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010A32C);
 
