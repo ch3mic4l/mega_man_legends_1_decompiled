@@ -2999,7 +2999,43 @@ void func_80119718(u8 *rec, u16 *s) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011986C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119A90);
+extern s16 D_8013192C[36];
+
+/* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
+ * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
+ * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
+void func_80119A90(u8 *rec, u16 *s) {
+    u16 f = s[0];
+
+    if (f & 0x40) {
+        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + 0x20) & 0xFFF;
+        if (((StgRec *)rec)->f58 >= -0x7F) {
+            ((StgRec *)rec)->f58 -= 8;
+        }
+        *(s16 *)&s[6] = -1;
+    } else if (f & 0x20) {
+        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 - 0x20) & 0xFFF;
+        if (((StgRec *)rec)->f58 < 0x80) {
+            ((StgRec *)rec)->f58 += 8;
+        }
+        *(s16 *)&s[6] = -1;
+    } else if ((s16)s[6] == -1) {
+        if (((StgRec *)rec)->f58 != 0) {
+            if (((StgRec *)rec)->f58 > 0) {
+                ((StgRec *)rec)->f58 -= 8;
+            } else {
+                ((StgRec *)rec)->f58 += 8;
+            }
+            if (((StgRec *)rec)->f58 != 0) {
+                return;
+            }
+        }
+        s[6] = (s[1] >> 4) & 3;
+    } else {
+        ((StgRec *)rec)->f58 = D_8013192C[(s16)s[6] % 36];
+        s[6] = (s[6] + 1) & 0x7FFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119BE0);
 
