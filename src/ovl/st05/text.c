@@ -1,6 +1,7 @@
 #include "common.h"
 #include "actoranim.h"
 #include "memmap.h"
+#include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
@@ -31,7 +32,6 @@ void func_801168C0(StgRec *);
 s16 func_8010FD18(StgRec *, s32);
 
 void func_80053A30(void);
-s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
 void func_80112284(void *arg0);
