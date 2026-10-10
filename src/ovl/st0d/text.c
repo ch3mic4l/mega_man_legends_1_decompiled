@@ -175,7 +175,7 @@ void func_80100DB4(StgRec *arg0) {
     PS1_FN(StgFn, D_8010C840[arg0->f04])(arg0);
 }
 
-void Cd_enqueue_4_id();
+void Cd_enqueue_4_id(u32);
 void func_8001D854(u8);
 void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);

@@ -155,8 +155,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100FC4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801010E8);
 
-void Cd_enqueue_4_id();
-s32 Cd_is_busy();
+void Cd_enqueue_4_id(u32);
+s32 Cd_is_busy(void);
 s32 func_8001D878(void);
 void func_8001F158();
 

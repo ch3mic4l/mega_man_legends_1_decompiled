@@ -2755,7 +2755,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80117300);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_8011754C);
 
-void Cd_enqueue_2();
+void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(s16, s32, s32);
 void func_8001D854(u8);
 void func_800423A0(u8 *);
