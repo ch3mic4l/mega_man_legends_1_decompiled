@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u8 arg3);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 #define SP_LEN 0x200u
 #define POS_RAM 0x000C8000u
