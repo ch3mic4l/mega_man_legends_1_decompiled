@@ -3045,7 +3045,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
  * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
- * function takes `int` arguments here: the asm passes yaw + 0x80 without narrowing it to a halfword (main declares them s16); the probe's last argument is the all-ones mask 0xFFFF. */
+ * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; func_80030058 narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
 void func_80119BE0(u8 *rec, u16 *s) {
     s32 off[4];
@@ -3088,7 +3088,7 @@ void func_80119BE0(u8 *rec, u16 *s) {
         s[10] = 8;
         s[9] = 8;
     }
-    SW->f20 = SW->pos.y << 16;
+    SW->f20 = (u32)(s32)SW->pos.y << 16;
 }
 #undef SW
 
@@ -3108,7 +3108,7 @@ void func_80119E3C(u8 *rec, u16 *s) {
         s[2] = 0;
         s[0] |= 1;
     }
-    ((StgRec *)rec)->f20 = ((StgRec *)rec)->pos.y << 16;
+    ((StgRec *)rec)->f20 = (u32)(s32)((StgRec *)rec)->pos.y << 16;
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80119EE8);
