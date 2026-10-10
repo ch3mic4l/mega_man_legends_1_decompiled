@@ -592,11 +592,11 @@ static void run_case(void) {
     rec &= ~3u;
     /* the overlapping placements: the record's bytes over the player position, F or D_800B5224 */
     if (ov == 0)
-        rec = PX - 0x38 + (rng() % 6) * 2;
+        rec = PX - 0x38 + (rng() % 6) * 4;
     else if (ov == 1)
         rec = F5338 - 0x38 - (rng() % 4) * 4;
     else if (ov == 2)
-        rec = F5224 - 0x3E + (rng() % 4);
+        rec = F5224 - 0x3C + (rng() % 4) * 4;
     else if (ov == 3)
         rec = BYT - 0x30;
     if (ov <= 3)

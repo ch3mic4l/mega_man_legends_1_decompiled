@@ -24,7 +24,7 @@
  * window as it was); (2) `model()`, the asm's code above with its own registers (the box pointer pair s1/s4, the best s5, the parts s0/s2/s3) over the bytes of
  * ps1ram and the scratchpad, run on the same input before the C: the result and the whole window; for every fixture row the model must equal the literal row
  * and image, and the C too. The collateral-store control (`fi_control`, fullimg.h) applies one stray store to both results of every fixture row: they stay equal,
- * the literal image must reject them. The argument's 8 bytes lie at ARGS (aligned), at ARGS + 1 (odd) and on S+0xBC (overlapping the copy's destination
+ * the literal image must reject them. The argument's 8 bytes lie at ARGS (aligned) and on S+0xBC (overlapping the copy's destination
  * S+0xC0): both words are loaded before either store, so the copy is the whole argument; fixtures with literal images pin all three and the random cases use
  * them too. Random scenes (seeded): positions, grids of tiles (empty, positive, negative; the point's own cell mostly a record), records with a list in either
  * slot, boxes around the point or away from it, parts of the shapes 0x00..0x3F, the record height and the parts' y0 / y1 half the time at the ends of the signed
@@ -221,7 +221,7 @@ typedef struct {
     s32 ret;
     u8 fe;        /* the byte S+0xFE afterwards (0xA6 when never written) */
     u8 box_taken; /* a box test accepted a box (the point strictly inside x and z of [-5, 5]): S+0xF0, 0xF4, 0xF8, 0xFC = -5, -5, 5, 5 */
-    int src;      /* where the 8 bytes of the argument lie: 0 at ARGS, 1 at ARGS + 1 (odd), 2 at S+0xBC (overlapping the copy's destination S+0xC0) */
+    int src;      /* where the 8 bytes of the argument lie: 0 at ARGS, 2 at S+0xBC (1, an odd address, would fault the original's halfword loads and is not run) (overlapping the copy's destination S+0xC0) */
 } Fx;
 
 /* a box around the point (x = z = 0) holding the given parts */
@@ -267,10 +267,9 @@ static const Fx fixtures[] = {
     {.name = "flags 0x0800 (only bit 11 of the low 12): the list at +4", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {{.use_l4 = 1, .hi = 0x80, .nbox = 1, .flags = 0x0800, .box = {BOXY(0x10, 0x100, 0, 0)}}}, .ret = 0x10, .fe = 0},
     {.name = "flags 0x0001: the list at +4", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {{.use_l4 = 1, .hi = 0x80, .nbox = 1, .flags = 0x0001, .box = {BOXY(0x10, 0x100, 0, 0)}}}, .ret = 0x10, .fe = 0},
     {.name = "flags 0xF000 (the low 12 bits zero): the list at +8", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {{.use_l4 = 0, .hi = 0x80, .nbox = 1, .flags = 0xF000, .box = {BOXY(0x10, 0x100, 0, 0)}}}, .ret = 0x10, .fe = 0},
-    /* the argument's 8 bytes at an odd address, and on the scratchpad's 0xBC..0xC3 (overlapping the copy's destination 0xC0..0xC7): both words are loaded
+    /* the argument's 8 bytes on the scratchpad's 0xBC..0xC3 (overlapping the copy's destination 0xC0..0xC7): both words are loaded
      * before either is stored (the asm: lwl/lwr x4, then two sw), so the copy at 0xC0 is the whole argument whatever its place. The point is (0, 0x50, 0) and
      * the pad word 0x1234 */
-    {.name = "odd source (ARGS + 1): the same point: 0x10", .pos = {0, 0x50, 0}, .src = 1, .tile34 = 1, BT, .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
     {.name = "source on S+0xBC (overlapping 0xC0): the copy is whole, the y at 0xC2 is read after it: 0x10", .pos = {0, 0x50, 0}, .src = 2, .tile34 = 1, BT,
      .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x10, .fe = 0},
     {.name = "source on S+0xBC, point y 0x100 = the bottom: 0x7FFF", .pos = {0, 0x100, 0}, .src = 2, .tile34 = 1, BT, .rec = {R1(0, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x7FFF, .fe = 0},
@@ -555,7 +554,7 @@ static void run_case(void) {
     char what[32];
     int src = (int)(rng() % 8);
 
-    src = src < 6 ? 0 : src - 5; /* mostly the plain place, sometimes the odd one and the overlapping one */
+    src = src < 6 ? 0 : 2; /* mostly the plain place, sometimes the overlapping one (an odd address would fault the original's halfword loads) */
     gen_case(&s, pos);
     fill_scratch();
     ts_write(&s);
@@ -581,7 +580,7 @@ void functest_func_8004920C(void) {
     FT_CHECK(ct.n_flat > 300 && ct.n_pos > 100 && ct.n_unchanged > 100);
     FT_CHECK(ct.n_l4 > 300 && ct.n_l8 > 300);
     FT_CHECK(ct.n_boxes_taken > 500 && ct.n_boxes_far > 300 && ct.n_parts2 > 200 && ct.n_lowered > 500);
-    FT_CHECK(ct.n_hi_edge > 1000 && ct.n_src[1] > 200 && ct.n_src[2] > 200);
+    FT_CHECK(ct.n_hi_edge > 1000 && ct.n_src[2] > 200);
     memcpy(D_8008AA24, old_table, sizeof(old_table));
     memcpy(g_scratch + SP_LO, old_sc, SP_LEN);
     memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);

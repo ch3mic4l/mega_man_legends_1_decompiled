@@ -608,18 +608,18 @@ static int run_case(void) {
     if ((s8)s.f0D < -3 || (s8)s.f0D > 3)
         ct.n_f0d_big++;
     rec = 0x00100000u + (rng() % 0xB0000u);
-    rec &= ~1u;
+    rec &= ~3u; /* records are word aligned (the asm loads and stores words at +0x18..+0x34) */
     /* the overlapping placements: the record's bytes over the tables it reads, or the table over the matrix it writes */
     if (ov == 0)
-        rec = TA - 0x44 + (rng() % 8) * 2;
+        rec = TA - 0x44 + (rng() % 8) * 4;
     else if (ov == 1)
-        rec = TA - 0x46 + (rng() % 8) * 2;
+        rec = TA - 0x48 + (rng() % 8) * 4;
     else if (ov == 2)
-        rec = TC - 0x18 + (rng() % 8) * 2;
+        rec = TC - 0x18 + (rng() % 8) * 4;
     else if (ov == 3)
-        rec = TE - 0x44 + (rng() % 8) * 2;
+        rec = TE - 0x44 + (rng() % 8) * 4;
     else if (ov == 4)
-        rec = TA - 0x3E + (rng() % 8) * 2;
+        rec = TA - 0x3C + (rng() % 8) * 4;
     if (ov <= 4)
         ct.n_ov++;
     set_start(rec, &s, 1);
