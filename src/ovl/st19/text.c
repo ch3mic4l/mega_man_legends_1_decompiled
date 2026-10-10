@@ -1075,7 +1075,7 @@ void func_80104E94(StgRec *arg0) {
     arg0->f09++;
     func_8001A050(0x1B4, &arg0->pos);
     if (((u8 *)&arg0->sub)[5] & 1) {
-        func_800318D8(PS1_P(u8, *(u32 *)&arg0->pad30A[0x06])); /* PS1-layout */
+        func_800318D8(PS1_P(u8, *(u32 *)&arg0->f310)); /* PS1-layout */
     }
 }
 
@@ -1102,7 +1102,7 @@ void func_80104F34(StgRec *arg0) {
         arg0->f09++;
         func_800322A8((u8 *)arg0, 2, 0);
         func_800398F8(0xF, 0x7D0, 0x1388, p);
-        *(u16 *)&arg0->pad332[0x02] = 0; /* PS1-layout */
+        arg0->f334 = 0;
         arg0->pos.y = (s16) ((u16) arg0->pos.y + 0x120);
     }
 }
