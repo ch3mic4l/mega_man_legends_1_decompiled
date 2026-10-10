@@ -136,7 +136,9 @@ PC_FLAGS = ["-m64", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-c
 # symbol, so the test double (func_800207F8 in func_8001FE38's test) sees every call, also those inside the defining translation unit (gcc at
 # -O2 inlines a global function into a caller of the same file, which no test double can reach). The game's own objects (libgame.a,
 # libpcovl.a, in the normal and the sanitizer graph) are not compiled with it.
-DOUBLE_NOINLINE = ["-fno-inline"]
+# The call must also be an ordinary call to whatever the symbol becomes: -fipa-ra would keep a value in a register across a call of a local function that
+# "does not clobber" it (the weakened original), and the strong double clobbers it; -fipa-cp and -fipa-sra would specialise the callee's parameters.
+DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra"]
 # (source, symbol): a game function the functional tests replace by a double of their own (a strong definition in src/pc/functest/): pc_functest
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
@@ -151,9 +153,14 @@ FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # and no main object defines them next to a caller)
 FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "func_80053A30", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
-                      "st05__func_80105C18", "st05__func_80106098", "st05__func_8010602C", "st05__func_80106074", "st05__func_80105D08", "st05__func_80105F2C",
+                      "st05__func_80105C18", "st05__func_80106098", "st05__func_80105D08", "st05__func_80105F2C",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "func_80036478", "func_8002F9C4"]
+# (overlay id, [functions]): C functions of an overlay that another function of the SAME translation unit calls (the swarm converted st05's func_8010602C and
+# func_80106074, callees of func_80103B10); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined). pc_functest links a functest-only
+# compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
+# src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
+FUNCTEST_OVL_DOUBLES = [("st05", ["func_8010602C", "func_80106074"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",
@@ -450,6 +457,16 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
                 if alias:
                     wvars["alias"] = f"--add-symbol {alias}=.text.{sym}:0,global,function"
                 ft_objs.append(edge(f"{b}/functest/{Path(rel).stem}.weak.o", "weaken", dbl, variables=wvars))
+        for oid, syms_ in FUNCTEST_OVL_DOUBLES:        # the same for an overlay: its objects recompiled without inlining, linked and prefixed, the functions weakened
+            if oid in overlay_game:
+                dbls = [edge(f"{b}/functest/{oid}/{Path(rel).stem}.dbl.o", "cc", rel,
+                             variables={"cflags": " ".join(unique(pc_flags + DOUBLE_NOINLINE + GAME_WARN + flags_of(rel)))}) for rel in overlay_game[oid]]
+                ovl_dbl = edge(f"{b}/functest/{oid}.dbl.ovl.o", "ovlink", dbls, implicit=[f"{ovl_dir}/{oid}.elf", "tools/pc/ovl_link.py"],
+                               variables={"id": oid, "elf": f"{ovl_dir}/{oid}.elf"})
+                pre = [f"{oid}__{x}" for x in syms_]
+                ft_objs.append(edge(f"{b}/functest/{oid}.weak.o", "weaken", ovl_dbl,
+                                    variables={"sym": " --weaken-symbol=".join(pre),
+                                               "alias": " ".join(f"--add-symbol __real_{x}=.text.{x[len(oid) + 2:]}:0,global,function" for x in pre)}))
         progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", ft_objs, implicit=[*ft_libs, syms, ARENA_LD],
                           variables={"objs": " ".join(ft_objs), "libs": " ".join(ft_libs), "syms": syms}))
     if videotest and libpcsdl:

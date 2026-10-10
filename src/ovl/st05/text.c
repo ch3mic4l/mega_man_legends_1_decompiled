@@ -2858,7 +2858,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011A094);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8011A194);
 
-void func_8011A7C8(u8 *arg0) {
+void func_8011A7C8(u8 *arg0, u8 *sub) {
     func_80031824(arg0);
 }
 
@@ -3467,9 +3467,9 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127738);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801277A4);
 
-void func_801278C8(void) {}
+void func_801278C8(StgRec *arg0) {}
 
-void func_801278D0(void) {}
+void func_801278D0(StgRec *arg0) {}
 
 extern u32 D_80137644[];
 
@@ -3479,10 +3479,10 @@ void func_801278D8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80127914);
 
-void func_80051B68(StgRec *, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
 
 void func_801279A8(StgRec *arg0) {
-    func_80051B68(arg0, 7, 0, 0);
+    func_80051B68((u8 *)arg0, 7, 0, 0);
 }
 
 extern u32 D_8013764C[];
@@ -3514,7 +3514,6 @@ typedef struct {
 } St05Fx;
 PS1_LAYOUT(St05Fx, 0x4C);
 extern u32 D_80137658[];
-void func_80051B68(u8 *, s32, s32, u32);
 
 /* Runs the kind handler D_80137658[+8] after func_80051B68(rec, 7, 0, 0), then starts the effect func_800341BC at the record's +0x38 position lowered by
  * 0x50 (a local copy), owner id +1, handle word +0x48, which it clears afterwards. */

@@ -140,6 +140,15 @@ FtGenHook *ft_gen_hook;
             __real_##NAME CALL;                                              \
         }                                                                    \
     }
+#define FTG_D(K, NAME, PARAMS, CALL, A, B, C)                                \
+    void __real_##NAME PARAMS;                                               \
+    void NAME PARAMS {                                                       \
+        if (ft_gen_hook != NULL) {                                           \
+            ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C));              \
+        } else {                                                             \
+            __real_##NAME CALL;                                              \
+        }                                                                    \
+    }
 #define FTG_R(K, NAME, PARAMS, CALL, A, B, C)                                \
     s32 __real_##NAME PARAMS;                                                \
     s32 __wrap_##NAME PARAMS {                                               \
@@ -163,8 +172,10 @@ FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 FTG_V(FTG_5C18, st05__func_80105C18, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
-FTG_V(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
-FTG_V(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
+/* C functions called from func_80103B10's own translation unit: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
+ * original is `__real_<name>`, this definition replaces the symbol */
+FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_V(FTG_5F2C, st05__func_80105F2C, (s32 a), (a), a, 0, 0)
 
