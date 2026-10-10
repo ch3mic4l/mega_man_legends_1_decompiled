@@ -3007,7 +3007,43 @@ void func_80117830(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80117938);
+u8 *func_80031518(void);
+extern u32 D_80120364;
+
+void func_80117938(StgRec *arg0) {
+    u8 *temp_v0;
+
+    temp_v0 = func_80031518();
+    if (temp_v0 != NULL) {
+        temp_v0[0] = 1;
+        temp_v0[2] = 0x12;
+        if (arg0->f03 == 0) {
+            ((StgMove *)temp_v0)->pos.x = 0x3200;
+            temp_v0[3] = 1;
+            ((StgMove *)temp_v0)->pos.z = 0x400;
+            ((StgMove *)temp_v0)->rot.y = 0x400;
+        } else {
+            temp_v0[3] = 2;
+            ((StgMove *)temp_v0)->pos.x = 0xA00;
+            ((StgMove *)temp_v0)->pos.z = -0x2000;
+            ((StgMove *)temp_v0)->rot.y = 0x600;
+            temp_v0[6] |= 0x20;
+        }
+        ((StgMove *)temp_v0)->pos.y = -1;
+        ((StgMove *)temp_v0)->rot.z = 0;
+        ((StgMove *)temp_v0)->rot.x = 0;
+        *(u16 *)(temp_v0 + 0x44) = 0; /* PS1-layout: ang.x low half */
+        *(u16 *)(temp_v0 + 0x46) = 0; /* PS1-layout: ang.x high half */
+        *(u16 *)(temp_v0 + 0x48) = 0; /* PS1-layout: ang.y low half */
+        ((StgMove *)temp_v0)->fix.x = (s32)((u32)((StgMove *)temp_v0)->pos.x << 0x10);
+        ((StgMove *)temp_v0)->fix.y = (s32)((u32)((StgMove *)temp_v0)->pos.y << 0x10);
+        ((StgMove *)temp_v0)->fix.z = (s32)((u32)((StgMove *)temp_v0)->pos.z << 0x10);
+        ((StgMove *)temp_v0)->pos2 = ((StgMove *)temp_v0)->pos;
+        ((StgMove *)temp_v0)->fix2 = ((StgMove *)temp_v0)->fix;
+        ((StgMove *)temp_v0)->rot2 = ((StgMove *)temp_v0)->rot;
+        D_80120364 = PS1_A(temp_v0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80117A74);
 
