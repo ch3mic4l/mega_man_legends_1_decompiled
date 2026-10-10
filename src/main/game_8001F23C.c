@@ -16,6 +16,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "actorhit.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */

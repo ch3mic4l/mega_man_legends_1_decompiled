@@ -1,0 +1,21 @@
+#ifndef ACTORHIT_H
+#define ACTORHIT_H
+
+#include "psyq/libgte.h"
+
+/* The contact test of the actor records (src/main/game_800485E4.c): the record `target` is moved by the collision probes against the object `obj`; `obj` and `target` are PS1
+ * addresses of 0x5F4-byte-class records read from queue words, so they are u32 (conventions C1); `obj2` is the id stored in the target's +0xC0 when it is the one that stopped
+ * it, `val` the word added into +0x188, `flag` 0 or 1 (the kind of test). The vectors are the caller's native stack arrays. The helpers below are asm. */
+s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag);
+s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
+s32 func_80052B04(u32 obj, s32 *a, s32 *b, s32 *c, s32 flag, u32 mode);
+void func_800534E0(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d);
+void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg);
+
+/* Cuts the box (halfwords x0, x1, z0, z1, and the two heights box[4], box[5]) by the part type arg1 and the probe point (scratchpad 0xC0..); the result is in box[4], box[5]. */
+void func_8004A060(s16 *box, u16 arg1);
+
+/* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
+void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
+
+#endif

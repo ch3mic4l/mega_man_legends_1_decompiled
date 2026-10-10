@@ -9,6 +9,7 @@
  * (the difference of the two halfwords, modulo 0x10000). Data is synthetic. */
 #include "functest.h"
 
+#include "actorhit.h"
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
@@ -17,7 +18,6 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8004A060(s16 *box, u16 arg1);
 
 #define BOX_RAM 0x000C8000u
 #define TYPE 0x30u /* no shape handles it: t7 = 0 */
