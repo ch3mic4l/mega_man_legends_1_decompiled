@@ -4,6 +4,7 @@
 #include "objhdr.h"
 
 #include "ps1ptr.h"
+#include "psyq/libgte.h"
 
 extern u32 D_801098F0;
 extern s16 D_801098F4;
@@ -611,16 +612,17 @@ void func_80102E4C(StgRec *arg0) {
     arg0->f38.z = temp_v1;
 }
 
-void ScaleMatrix(void *, s32 *);
 void func_8002CA10(void *, s32, s32, s32);
 
 void func_80102ED8(ObjHdr *h) {
-    s32 vec[3];
+    VECTOR vec;
+    MATRIX *m;
 
     if (((StgRec *)h)->f08 == 0) {
         func_80102E4C((StgRec *)h);
     }
-    *(s32 *)&((StgRec *)h)->pos.z = 0x1000;
+    m = (MATRIX *)((u8 *)h + 0x18); /* PS1-layout: the rotation matrix inside the record (0x18..0x2B, its translation from 0x2C) */
+    *(s32 *)m->m = 0x1000;
     ((StgRec *)h)->f20 = 0x1000;
     ((StgRec *)h)->f28 = 0x1000;
     *(s32 *)((StgRec *)h)->pad1C = 0;
@@ -628,10 +630,10 @@ void func_80102ED8(ObjHdr *h) {
     ((StgRec *)h)->f2C = 0;
     ((StgRec *)h)->f30 = 0;
     ((StgRec *)h)->f34 = 0;
-    vec[2] = 0x200;
-    vec[1] = 0x200;
-    vec[0] = 0x200;
-    ScaleMatrix(&((StgRec *)h)->pos.z, vec);
+    vec.vz = 0x200;
+    vec.vy = 0x200;
+    vec.vx = 0x200;
+    ScaleMatrix(m, &vec);
     func_8002CA10(&((StgRec *)h)->f38, 0x32, 0x2AB, 0);
 }
 
