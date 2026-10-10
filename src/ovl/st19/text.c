@@ -1841,7 +1841,6 @@ void func_8010FE88(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010FEC4);
 
-extern u8 D_800C4C50;
 extern u16 D_80118370[];
 
 void func_8010FFB0(StgRec *arg0) {

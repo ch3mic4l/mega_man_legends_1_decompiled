@@ -2153,7 +2153,6 @@ void func_8010E574(StgRec *arg0) {
 }
 
 extern u8 D_800C4C48[];
-extern u8 D_800C4C50;
 
 void func_8010E5F0(StgRec *arg0) {
     u8 *scene = D_800C4C48;
@@ -2172,7 +2171,6 @@ void func_8010E5F0(StgRec *arg0) {
     }
 }
 
-extern u8 D_800C4C50;
 extern s32 D_800C4C58;
 
 void func_8010E698(StgRec *arg0) {

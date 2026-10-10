@@ -1194,7 +1194,6 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801031F0);
 
 void func_801031F0(void *);
 extern u8 D_800C4C48[];
-extern u8 D_800C4C50[2]; /* Scene_work + 8: a halfword (PS1-layout) */
 extern s32 D_800C4C64;
 extern u32 D_80108C20, D_80108C24;
 extern u32 D_80106720[], D_801067F4[];
@@ -1212,7 +1211,7 @@ void func_80103318(StgRec *arg0) {
 
     scene = D_800C4C48;
     e = PS1_P(SceneEnt, D_80108C20);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)D_800C4C50) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&D_800C4C50) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
         D_80108C10 = D_80106720[e->f4];
         func_80103138(arg0);
         D_80108C20 += 6;
@@ -1329,7 +1328,7 @@ void func_80103810(StgRec *arg0) {
     PS1_FN(StgFn, D_80106908[arg0->f08])(arg0);
 }
 
-extern u8 D_800C4C50[2], D_800C4C51;
+extern u8 D_800C4C51;
 
 /* The two-script sub-record at +0x4E0 of the actor record func_8010384C handles (PS1-layout, 0xE bytes seen): the addresses of two byte
  * scripts (u32, followed with PS1_P) and, per script, the index into it, the value at that index and the value kept from the last step
@@ -1379,7 +1378,7 @@ void func_8010384C(ObjHdr *h) {
         ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
         ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
-        if (D_800C4C50[0] == 4) {
+        if (D_800C4C50 == 4) {
             if (D_800C4C51 == 1) {
                 if (D_800C4C58 == 10) {
                     func_80103A24(a, q, 2);
@@ -1468,7 +1467,7 @@ void func_80103D94(StgRec *arg0) {
 
     scene = D_800C4C48;
     e = PS1_P(SceneEnt, D_80108C38);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)D_800C4C50) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&D_800C4C50) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
         D_80108C28 = D_80106A38[e->f4];
         func_80103BB4(arg0);
         D_80108C38 += 6;
@@ -1664,7 +1663,6 @@ void func_8010470C(StgFx *a) {
     a->f09++;
 }
 
-extern u8 D_800C4C50[2]; /* Scene_work + 8: a halfword (PS1-layout) */
 
 /* Effect handler (D_80106C1C): bit 1 of the flags byte follows D_800C4C50 == 1; while f0E (n) > 0 count it down (f22 += 0x20 at
  * n 5, 10, 15), pull f1E up by n / 3 + 1 and push f24 by n / 6 + 1 (the old n, signed bytes); at 0 hand the record to func_80031988. */
@@ -1672,7 +1670,7 @@ void func_801047E0(StgFx *a) {
     s8 n;
     s32 one;
 
-    if (D_800C4C50[0] == 1) {
+    if (D_800C4C50 == 1) {
         a->kind |= 2;
     } else {
         a->kind &= 0xFD;
@@ -1728,7 +1726,7 @@ void func_80104904(StgFx *a) {
  * D_800C4C58 > 0; while f0E (n, signed) > 0 pull f18 down by 0x20202, f1E by 1 (n above 0x10) or 2, and count n down; at 0 hand the
  * record to func_80031988. */
 void func_801049F4(StgFx *a) {
-    if (D_800C4C50[0] == 3 && D_800C4C58 > 0) {
+    if (D_800C4C50 == 3 && D_800C4C58 > 0) {
         a->kind |= 2;
     } else {
         a->kind &= 0xFD;
