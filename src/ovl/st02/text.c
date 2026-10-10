@@ -906,7 +906,7 @@ void func_80103D18(ObjHdr *h) {
     }
     func_80103CDC((StgRec *)h);
     if (((StgRec *)h)->f0C == 0) {
-        func_80030150((s32 *) ((StgRec *)h)->pad1C, &((StgRec *)h)->pos.x);
+        func_80030150((s32 *)((u8 *)h + 0x1C), (s16 *)((u8 *)h + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         func_80032488((u8 *)(StgRec *)h);
     }
     func_801035F4((StgRec *)h);

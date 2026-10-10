@@ -305,7 +305,7 @@ void func_801010FC(StgRec *arg0) {
 
     PS1_FN(StgFn, D_801024A8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *) arg0->pad1C, &arg0->pos.x);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         func_80032488(arg0);
     }
     func_801009A0(arg0);

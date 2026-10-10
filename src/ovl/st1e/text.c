@@ -487,7 +487,7 @@ extern u32 D_80104A4C[];
 void func_80101EC4(ObjHdr *h) {
     PS1_FN(StgFn, D_80104A4C[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80030150((s32 *)((StgRec *)h)->pad1C, (s16 *)&((StgRec *)h)->pos);
+        func_80030150((s32 *)((u8 *)h + 0x1C), (s16 *)((u8 *)h + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         if (((StgRec *)h)->f09 == 4) {
             func_80032538((StgRec *)h);
             func_800334C4((StgRec *)h);
