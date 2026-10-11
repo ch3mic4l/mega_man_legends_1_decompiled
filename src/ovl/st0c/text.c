@@ -1378,4 +1378,8 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010BAE8);
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010BBD4);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010BE64);
+void func_8010BE64(StgFx *fx) {
+    u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+    t = t << 3;
+    fx->f22 = t & 0x60;
+}
