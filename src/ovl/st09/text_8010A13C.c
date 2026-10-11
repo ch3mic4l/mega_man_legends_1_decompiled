@@ -383,7 +383,12 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E360);
 
 void func_8010E3B0(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E3B8);
+void func_8010E3B8(StgRec *arg0) {
+    arg0->f37C = 0x100;
+    arg0->fAC = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E3D0);
 
