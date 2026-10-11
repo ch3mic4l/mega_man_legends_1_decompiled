@@ -2578,7 +2578,24 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010A528);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010A934);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010AA54);
+void func_80037738(s32 a, s32 b);
+void func_80037BB4(StgMove *r);
+s32 func_80049C24(void);
+
+void func_8010AA54(StgMove *arg0) {
+    s32 temp_v0;
+
+    void func_8001A050(s16 id, StgPos *pos);
+
+    temp_v0 = func_80049C24();
+    if (temp_v0 != 0) {
+        func_80037BB4(arg0);
+        func_80037738(temp_v0, 0x8000);
+        func_8001DA8C(0x30U);
+        func_8001DA8C(0x31CU);
+        func_8001A050(0x17F, &arg0->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010AAC0);
 
