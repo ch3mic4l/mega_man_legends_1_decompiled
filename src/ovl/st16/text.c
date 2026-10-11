@@ -109,11 +109,63 @@ void func_80100498(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801004D0);
+void func_801004D0(StgHdlRec *h) {
+    u8 *temp_a1;
+    u8 *temp_v1;
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100560);
+    if (((StgRec *)h)->f10 == 0) {
+        func_80100374(0);
+        temp_v1 = PS1_P(u8, ((StgRec *)h)->f28);
+        *temp_v1 &= 0xFC;
+        temp_a1 = PS1_P(u8, ((StgRec *)h)->f2C);
+        *temp_a1 &= 0xFD;
+        temp_a1 = PS1_P(u8, ((StgRec *)h)->f24);
+        temp_a1[0x8] = 2;
+        temp_a1[0x9] = 1;
+        temp_a1[0xA] = 2;
+        *temp_a1 = (u8)(*temp_a1 | 3);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801005E4);
+void func_80017C30(u32);
+extern s16 D_80098A72;
+
+void func_80100560(StgHdlRec *h) {
+    StgRec *temp_v1;
+
+    if ((((StgRec *)h)->f05 == 0) && (D_80098A72 == 0)) {
+        func_80017C30((u32)3);
+        func_80100374(2);
+        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f24);
+        temp_v1->f08 = 2;
+        temp_v1->f09 = 1;
+        *(u8 *)((u8 *)temp_v1 + 0xA) = 5; /* PS1-layout */
+        ((StgRec *)h)->f05 = (u8)(((StgRec *)h)->f05 + 1);
+    }
+}
+
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+u8 *func_8001EAE8(u8 *rec);
+extern u32 D_800BC7F0;
+extern u8 D_801036FC[];
+extern u8 D_80103738[];
+extern u8 D_801038C8[];
+
+void func_801005E4(StgHdlRec *h) {
+    s32 i;
+    u8 *rec;
+
+    func_8001E6C0(0, 0, 0);
+    i = 0;
+    rec = D_801036FC;
+    D_800BC7F0 = PS1_A(&D_80103738);
+    h->fA4 = PS1_A(&D_801038C8);
+    do {
+        func_8001EAE8(rec);
+        i += 1;
+        rec += 0x14;
+    } while (i < 3);
+}
 
 void func_80100668(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
@@ -167,9 +219,6 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100B24);
 
-u8 *func_8001EAE8(u8 *rec);
-
-extern u32 D_800BC7F0;
 extern u8 D_801038F8[];
 extern u8 D_80103934[];
 extern u8 D_80103AD4[];
