@@ -998,7 +998,46 @@ void func_80105220(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801052D8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010573C);
+extern u32 D_80138038[];
+
+void func_8010573C(StgRec *arg0) {
+    StgRec *s0 = PS1_P(StgRec, D_80138038[0]);
+
+    switch ((s8)arg0->f02) {
+    case 0:
+        if (func_8001DA58(0x606) != 0) {
+            func_8001DCD0(0x606);
+            s0->f09 = 1;
+            goto done;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x606) != 0) {
+            func_8001DCD0(0x606);
+            s0->f09 = 0;
+            goto done;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0x606) != 0) {
+            func_8001DCD0(0x606);
+            s0->f09 = 2;
+            goto done;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x606) != 0) {
+            func_8001DCD0(0x606);
+            s0->f09 = 3;
+        done:
+            *(s16 *)&s0->state = 0; /* PS1-layout: state and f0B */
+            arg0->f02++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010582C);
 
