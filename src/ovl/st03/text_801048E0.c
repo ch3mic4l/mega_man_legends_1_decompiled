@@ -256,7 +256,6 @@ void func_80107B84(StgRec *arg0) {
 
 extern u8 D_80116E1C[];
 void func_8002F9C4(u8 *, u8 *);
-void func_80107D80(StgRec *);
 
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
  * f354 and f368). */
@@ -322,7 +321,53 @@ void func_80107BC0(StgRec *arg0) {
     func_80107D80(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80107D80);
+extern u32 D_801168CC[];
+extern u32 D_80116E34[];
+u8 func_8010A4EC(StgRec *, s32, s32);
+void func_8010A344(StgRec *);
+s16 func_80048E6C(u8 *);
+typedef struct {
+    u8 b[8];
+} Bytes8;
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+
+void func_80107D80(StgRec *arg0) {
+    StgMove *m;
+    StgSub *s2;
+    u32 *s1;
+
+    s1 = D_801168CC + arg0->f02 * 3;
+    s2 = &arg0->sub;
+    if (func_8010A4EC(arg0, 0, arg0->f368) & 0xFF) {
+        m = (StgMove *)arg0;
+        arg0->fAD = ((u8 *)arg0)[0xAC]; /* PS1-layout */
+        *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+        m->fix2 = m->fix;
+        *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+        arg0->f15E = 0x4210;
+        if (s2->flags & 2) {
+            func_8010A344(arg0);
+        }
+        PS1_FN(StgFn, D_80116E34[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)arg0->pos.y << 16;
+        }
+        if (arg0->fAD != ((u8 *)arg0)[0xAC]) {
+            func_800322A8((u8 *)arg0, ((u8 *)arg0)[0xAC], 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, s1[0], s1[1], s1[2]);
+        }
+        if (s2->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_80107F3C(u8 *arg0) {
     func_80031824(arg0);
