@@ -579,7 +579,18 @@ void func_8010DEA4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DEDC);
+void func_8010E5F8(void);
+void func_8010DEDC(StgRec *arg0) {
+    u16 temp_v0;
+
+    temp_v0 = arg0->f37C - 1;
+    arg0->f37C = temp_v0;
+    if (!(temp_v0 & 0xFFFF)) {
+        func_8010E5F8();
+        return;
+    }
+    func_8010DEA4(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DF28);
 
