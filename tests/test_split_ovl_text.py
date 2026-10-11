@@ -81,3 +81,16 @@ def test_place_rodata_inserts_each_line_before_the_function_that_follows_it_in_t
     assert out.index("func_80100000(Rec *r) {") < out.index(line)
     assert out.rstrip().endswith('D_80100210);')                                   # nothing follows it: the end of the file
     assert sp.place_rodata(out, stub, "st99", "text") == out                       # idempotent
+
+
+def test_a_file_cut_again_later_holds_the_same_functions_as_one_cut_in_three():
+    # the yaml gained a third file after the unit was split in two: the new file comes out of the file before it
+    src = SRC.replace("void func_80100060(Rec *r) {\n    if (r->a) {\n        r->a = 0;\n    }\n}\n",
+                      'INCLUDE_ASM("asm/us/ovl/st99/nonmatchings/text", func_80100060);\n')
+    files3 = [("text", 0), ("text_80100040", 0x40), ("text_80100060", 0x60)]
+    once = sp.split(src, files3, VRAM)
+    two = sp.split(src, files3[:2], VRAM)
+    again = sp.split(two["text_80100040"], files3[1:], VRAM)
+    assert again["text_80100040"] == once["text_80100040"] and again["text_80100060"] == once["text_80100060"]
+    assert '"asm/us/ovl/st99/nonmatchings/text_80100060", func_80100060' in again["text_80100060"]
+    assert "func_80100060" not in again["text_80100040"] and "#ifdef NON_MATCHING" in again["text_80100040"]

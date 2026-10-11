@@ -186,7 +186,7 @@ def test_function_starts_follows_returns_and_branches_beyond_them():
 def test_jump_table_refs_need_a_jr_that_is_not_ra_and_an_address_in_the_head():
     table = VRAM + 4
     f = [PRO, lui(2, table >> 16), addiu(2, table), LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
-    words = [0x13, VRAM + 12, VRAM + 12] + f
+    words = [0x13, VRAM + 7 * 4 + 12, VRAM + 7 * 4 + 12] + f                  # entries: the `jr $ra` of f
     assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {4: 5}
     not_a_switch = list(words)
     not_a_switch[3 + 5] = NOP                                    # no `jr v0`: a table of data or function pointers
@@ -196,12 +196,42 @@ def test_jump_table_refs_need_a_jr_that_is_not_ra_and_an_address_in_the_head():
     assert gen.jump_table_refs(elsewhere, VRAM, 12, len(words) * 4) == {}
 
 
+def hoisted(table, gap):
+    """A function whose table address is formed first and used `gap` instructions later, after a loop (cc1 hoists it)."""
+    loop = [0x24630001, 0x1460FFFE, NOP] + [NOP] * gap          # addiu v1,v1,1; bnez v1,-2; nop; padding
+    return [PRO, lui(2, table >> 16), addiu(2, table)] + loop + [LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
+
+
+def test_jump_table_refs_find_a_table_whose_base_is_hoisted_far_before_its_jr():
+    # the old rule looked for the `jr` within 14 words of the base and missed a table dispatched 19 instructions later
+    table = VRAM + 4
+    for gap in (0, 11, 40):
+        f = hoisted(table, gap)
+        words = [0x13, VRAM + 12 + 4 * (len(f) - 2), VRAM + 12 + 4 * (len(f) - 2)] + f
+        assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {4: 5}, gap
+
+
+def test_jump_table_refs_tell_a_function_pointer_table_from_a_switch_table():
+    # f0 reads a table of two function starts with `jalr` and also holds a real `switch` (so it has a `jr`); f1, f2 are the callees
+    jalr = 0x0040F809                                           # jalr v0
+    f1, f2 = [PRO, JR_RA, NOP], [PRO, JR_RA, NOP]
+    head = 8                                                    # words: id, 2-word switch table, 2-word pointer table, 3 spare
+    f0_at = VRAM + head * 4
+    sw, fp = VRAM + 4, VRAM + 16
+    f0 = [PRO, lui(2, sw >> 16), addiu(2, sw), LW_V0, NOP, JR_V0, NOP,
+          lui(2, fp >> 16), addiu(2, fp), LW_V0, NOP, jalr, NOP, JR_RA, NOP]
+    f1_at = f0_at + 4 * len(f0)
+    words = [0x13, f0_at + 4 * 13, f0_at + 4 * 13, 0, f1_at, f1_at + 12, 0, 0] + f0 + f1 + f2
+    assert gen.jump_table_refs(words, VRAM, head * 4, len(words) * 4) == {4: 10}
+
+
 def plan_for(tables_at, entry=None):
-    """plan_rodata of a payload with one switch function per table address in tables_at (each table 2 words, back to back)."""
+    """plan_rodata of a payload with one switch function per table address in tables_at (tables of one word, which the next one may follow)."""
     funcs = [switch_function(VRAM + t) for t in tables_at]
     base = (1 + 2 * len(tables_at)) * 4
-    # the head's words are not read by the generator (only the lui/addiu pairs are)
     words = [0x13] + [0] * (2 * len(tables_at)) + [w for f in funcs for w in f]
+    for k, t in enumerate(tables_at):
+        words[t // 4] = VRAM + base + 36 * k + 28                # the function's `jr $ra`
     payload_ = payload(words)
     u = unit("stage", len(payload_))
     return gen.plan_rodata(u, payload_, base, len(payload_)), base

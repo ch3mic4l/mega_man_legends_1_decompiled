@@ -7,7 +7,8 @@ gets the same preamble (the lines before the first function: includes, types, pr
 address lies in its range, in the order they have in `text.c`, and an `INCLUDE_ASM` of a moved function names its new
 `nonmatchings` folder. The cut goes before the `INCLUDE_ASM` of the function the yaml starts the file at (before its
 `#ifdef NON_MATCHING` when it is FUNCTIONAL, and before a comment block that sits right above it). Nothing but the
-placement of lines changes: a C function stays what it was.
+placement of lines changes: a C function stays what it was. When the yaml later gains a translation unit (the generator found another
+parity transition), the missing file is cut out of the file before it in the yaml, which holds its first function.
 
 Usage: split_ovl_text.py [--version us] [--unit ID ...] [--check]
   --check   exit 1 if some unit's files do not match its yaml (a file missing, or a function in the wrong file); writes nothing
@@ -262,8 +263,27 @@ def main(argv=None):
                 continue
             for name, text in out.items():
                 (folder / f"{name}.c").write_text(text)
-        elif len(have) != len(files):
-            bad.append(f"{u['id']}: unexpected files {have}")
+        elif have and have != [n for n, _ in files]:
+            # the yaml gained a translation unit since the unit was split (the generator found another parity transition): each missing
+            # file is cut out of the file before it in the yaml, which holds its first function
+            missing = [k for k, (n, _) in enumerate(files) if n not in have]
+            if have[0] != files[0][0]:
+                bad.append(f"{u['id']}: unexpected files {have}")
+                continue
+            if args.check:
+                bad.append(f"{u['id']}: files missing: {[files[k][0] for k in missing]}")
+                continue
+            try:
+                for k in missing:
+                    host = folder / f"{files[k - 1][0]}.c"
+                    out = split(host.read_text(), [files[k - 1], files[k]], vram)
+                    for name, text in out.items():
+                        (folder / f"{name}.c").write_text(text)
+            except ValueError as e:
+                bad.append(f"{u['id']}: {e}")
+                continue
+        elif not have:
+            bad.append(f"{u['id']}: no C files")
             continue
         try:
             stubs = scratch_stubs(u["id"], args.version, gen.splat_yaml_path(args.version, u["id"]))

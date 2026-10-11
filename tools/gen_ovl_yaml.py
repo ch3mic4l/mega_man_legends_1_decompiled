@@ -140,10 +140,9 @@ def function_starts(words, vram, start, end):
     return [x * 4 for x in out]
 
 
-def jump_table_refs(words, vram, start, end):
-    """{table offset in [0, start): index of the instruction that takes its address}: a `lui` + `addiu`/`lw` pair that forms an
-    address in the head, with an indirect `jr` (not `$ra`) within 14 words, which is how cc1 reads a `switch` table. A table of
-    function pointers (read for `jalr`) or of data is not one."""
+def head_refs(words, vram, start, end):
+    """{offset in [0, start): index of the first instruction that takes that address}: a `lui` + `addiu`/`lw` pair that forms an
+    address in the head (the `lui` result may be reused by later `lw`s, so a pair is looked for within 8 words)."""
     out, hi = {}, {}
     for i in range(start // 4, end // 4):
         w = words[i]
@@ -157,13 +156,37 @@ def jump_table_refs(words, vram, start, end):
             off = (((hi[reg][0] << 16) + sign16(w & 0xFFFF)) & 0xFFFFFFFF) - vram
             if op == 0x09 and (w >> 16) & 31 == reg:
                 del hi[reg]                     # the register now holds the address; a later `lw 0(reg)` is not a second reference
-            if not (0 <= off < start and off % 4 == 0):
-                continue
-            for j in range(i + 1, min(i + 14, end // 4)):
-                wj = words[j]
-                if wj >> 26 == 0 and wj & 0x3F == 8 and (wj >> 21) & 31 != 31:
-                    out.setdefault(off, i)
-                    break
+            if 0 <= off < start and off % 4 == 0:
+                out.setdefault(off, i)
+    return out
+
+
+def jump_table_refs(words, vram, start, end):
+    """{table offset in [0, start): index of the instruction that takes its address} for the `switch` tables of the head.
+
+    Where the address is formed says nothing (cc1 hoists it out of a loop, so the `jr` can be dozens of instructions later);
+    what the table holds does. A table is a `switch` table when its entries (the words from its offset up to the next
+    address taken in the head, or the head's end) are code addresses that all lie inside the function that takes the table's
+    address, and that function has an indirect `jr` (not `$ra`). A table of function pointers (read for `jalr`) points at other functions' starts, a table
+    of data at no code, and neither qualifies. The result equals splat's `jtbl_` labels (checked in all 44 units)."""
+    refs = head_refs(words, vram, start, end)
+    starts = function_starts(words, vram, start, end) + [end]
+    offs = sorted(refs)
+    out = {}
+    for k, off in enumerate(offs):
+        i = refs[off]
+        n = max(j for j in range(len(starts) - 1) if starts[j] <= i * 4)
+        lo, hi = starts[n], starts[n + 1]
+        stop = offs[k + 1] if k + 1 < len(offs) else start
+        entries = []
+        for o in range(off, stop, 4):
+            t = words[o // 4] - vram
+            if not (lo <= t < hi and t % 4 == 0):
+                break
+            entries.append(t)
+        has_jr = any(words[j] >> 26 == 0 and words[j] & 0x3F == 8 and (words[j] >> 21) & 31 != 31 for j in range(lo // 4, hi // 4))
+        if entries and has_jr:
+            out[off] = i
     return out
 
 
