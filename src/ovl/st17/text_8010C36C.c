@@ -329,7 +329,24 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111D54);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111E80);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111F2C);
+extern u8 D_8011C210[];
+extern u8 D_8011C211[];
+
+void func_80111F2C(StgRec *arg0, StgFx *arg1) {
+    u16 *pos = (u16 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    u16 *ang = (u16 *)((u8 *)arg0 + 0x44); /* PS1-layout */
+    u32 t;
+    s32 temp_v1;
+
+    pos[0] = (u16)(pos[0] + ang[0]);
+    pos[1] = (u16)(pos[1] + ang[1]);
+    pos[2] = (u16)(pos[2] + ang[2]);
+    t = (u8)arg1->pad1 >> 1;
+    temp_v1 = ((t - (t / 6) * 6) & 0xFF) * 2;
+    *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C210[temp_v1];
+    *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C211[temp_v1];
+    arg1->pad1 = (u8)(arg1->pad1 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111FCC);
 
