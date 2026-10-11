@@ -163,7 +163,15 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100B88);
 
 void func_80100C94(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100C9C);
+void func_80100C9C(StgRec *arg0) {
+    StgRec *child;
+
+    if (arg0->f10 == 0x1E) {
+        child = PS1_P(StgRec, arg0->f24);
+        child->f09 = 4;
+        child->state = 0;
+    }
+}
 
 extern u32 D_80115244[];
 

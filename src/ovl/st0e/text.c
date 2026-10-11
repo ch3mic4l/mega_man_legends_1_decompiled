@@ -158,7 +158,15 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801009AC);
 
 void func_80100AB8(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100AC0);
+void func_80100AC0(StgRec *arg0) {
+    StgRec *child;
+
+    if (arg0->f10 == 0x1E) {
+        child = PS1_P(StgRec, arg0->f24);
+        child->f09 = 4;
+        child->state = 0;
+    }
+}
 
 void func_80100AE8(StgRec *arg0) {
     StgRec *obj;
