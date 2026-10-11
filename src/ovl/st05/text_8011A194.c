@@ -1622,7 +1622,37 @@ void func_80127154(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127190);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127224);
+void func_80127224(StgRec *arg0) {
+    u8 *p;
+    s32 i;
+    u32 a;
+    u32 b;
+    u32 *temp;
+
+    p = (u8 *)arg0;
+    i = 0;
+    do {
+        temp = PS1_P(u32, *(u32 *)(p + 0x1C));
+        a = temp[0];
+        b = temp[1];
+        a += 0x10001;
+        b += 0x10001;
+        if (a > 0xC0C0FEBFU) {
+            a = 0xC080FE80;
+            b = 0xC0BFFEBF;
+        }
+        p += 4;
+        i += 1;
+        temp[0] = a;
+        temp[1] = b;
+        temp[2] = a;
+        temp[3] = b;
+        temp[4] = a;
+        temp[5] = b;
+        temp[6] = a;
+        temp[7] = b;
+    } while (i < 2);
+}
 
 void func_801272A0(void) {}
 
