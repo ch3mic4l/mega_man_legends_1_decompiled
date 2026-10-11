@@ -975,7 +975,7 @@ static int rest_same(void) {
     return memcmp(ps1ram + pos, im_entry.m.ram + pos, PS1_RAM_SIZE - pos) == 0;
 }
 
-static void ctl_apply(long long a[4]) {
+static void ctl_apply(int fn, long long a[4]) {
     u32 g[64];
 
     switch (ctl.kind) {
@@ -984,7 +984,7 @@ static void ctl_apply(long long a[4]) {
         ps1ram[R + 0x175] ^= 1;
         break;
     case CT_ARG:
-        a[ctl.arg] += 1;
+        a[ctl.arg] += ctl.arg == 0 && fn != FTO_A008 ? 4 : 1;     /* the record pointer moves by a word: the real helper reads halfwords and words through it, an odd address would be undefined behaviour in the helper itself */
         break;
     case CT_QPTR:
         memcpy(&ctl_w32, ps1ram + QPTR, 4);
@@ -1051,7 +1051,7 @@ static void obs_pre(int fn, long long a[4]) {
         int ord = ctl_seen++;
 
         if (ctl.kind != CT_NONE && ord == ctl.ord && (ctl.runs & (1 << evcur)) != 0)
-            ctl_apply(a);
+            ctl_apply(fn, a);
     }
     if (evn[evcur] >= EVMAX) {
         evover = 1;
