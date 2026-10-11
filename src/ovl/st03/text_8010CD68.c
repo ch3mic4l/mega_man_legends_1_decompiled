@@ -324,7 +324,36 @@ void func_8010D130(StgRec *arg0) {
     func_8010D268(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D268);
+extern u32 D_80117110[];
+
+/* The per-frame update of this stage's object record: keeps the animation (+0xAC) in +0xAD and the position, fix and rotation blocks in their
+ * previous-frame copies, runs the handler of the state byte +9 (D_80117110), clears the sub-record's request bit 0 with a reset of the state,
+ * then starts the animation when it changed (else func_80032488), and, when bit 1 of the flags is set, func_8002C8CC. */
+void func_8010D268(StgRec *arg0) {
+    arg0->fAD = (u8)arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_80117110[arg0->f09])(arg0);
+    if (arg0->sub.flags & 1) {
+        if (arg0->f09 == 0) {
+            arg0->f09 = 0;
+        }
+        *(u16 *)&arg0->state = 0;
+        arg0->sub.flags = arg0->sub.flags & 0xFFFE;
+    }
+    if (arg0->fAD != (u8)arg0->fAC) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    func_80051B68((u8 *)arg0, 3, -1, 0);
+}
 
 void func_8010D3C4(u8 *arg0) {
     func_80031824(arg0);
