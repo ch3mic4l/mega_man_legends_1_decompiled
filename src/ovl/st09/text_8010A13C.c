@@ -7,6 +7,8 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
+#include "stgturn.h"
+#include "playerpos.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -543,7 +545,28 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010EAC8);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010EB04);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010EB94);
+void func_8010EB94(StgRec *arg0) {
+    s32 temp_v0;
+    s32 temp_v0_2;
+    u8 temp_v1;
+
+    temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x34);
+    arg0->f56 = (s16) (((u16) arg0->f56 + temp_v0) & 0xFFF);
+    temp_v1 = *((u8 *)arg0 + 0xA4); /* PS1-layout */
+    if ((temp_v1 == 5) || (temp_v1 == 0x14)) {
+        func_8001A050(0x1B6, &arg0->pos);
+    }
+    temp_v0_2 = (s16) temp_v0;
+    if (temp_v0_2 >= 0) {
+        if (temp_v0_2 < 0x34) {
+            goto block_7;
+        }
+    } else if (-temp_v0_2 < 0x34) {
+block_7:
+        arg0->fAC = 3;
+        arg0->f09 = (u8) (arg0->f09 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010EC64);
 
