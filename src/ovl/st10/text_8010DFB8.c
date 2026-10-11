@@ -10,6 +10,7 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "objhdr.h"
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -190,7 +191,16 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010DFB8);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E248);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E264);
+extern u32 D_80114A60[];
+extern u32 D_80114A70[];
+
+void func_8010E264(ObjHdr *arg0) {
+    if (((StgRec *)arg0)->f0D == 0) {
+        PS1_FN(StgFn, D_80114A60[((StgRec *)arg0)->f03])((StgRec *)arg0);
+    } else {
+        PS1_FN(StgFn, D_80114A70[((StgRec *)arg0)->f03])((StgRec *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E2D0);
 
