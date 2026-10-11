@@ -40,7 +40,47 @@ void func_801012B8(StgRec *arg0);
 void func_801018D0(void);
 void func_801018D8(void);
 void func_801018E0(void);
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801018E8);
+void func_801018E8(StgRec *arg0) {
+    u16 t;
+
+    switch (arg0->state) {
+    case 0:
+        *(u16 *)((u8 *)arg0 + 0x0C) /* PS1-layout */ = 0;
+        arg0->state++;
+        break;
+    case 1:
+        t = *(u16 *)((u8 *)arg0 + 0x0C) /* PS1-layout */ - 2;
+        *(u16 *)((u8 *)arg0 + 0x0C) /* PS1-layout */ = t;
+        if ((s16)t < -0x383) {
+            arg0->state++;
+        }
+        break;
+    case 10:
+        arg0->f38.y += 2;
+        if (arg0->f38.y >= 0x370) {
+            arg0->state = 2;
+        }
+        break;
+    case 20:
+        arg0->f38.y -= 2;
+        if (arg0->f38.y >= 0x96) {
+            arg0->state = 2;
+        }
+        break;
+    case 21:
+        arg0->f38.x -= 2;
+        if (arg0->f38.x < -0x95) {
+            arg0->state = 2;
+        }
+        break;
+    case 22:
+        arg0->f38.x += 2;
+        if (arg0->f38.x >= 0x96) {
+            arg0->state = 2;
+        }
+        break;
+    }
+}
 
 void func_801019E4(void) {}
 
