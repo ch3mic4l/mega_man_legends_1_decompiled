@@ -12,7 +12,7 @@
 #include "psyq/libgpu.h"
 #include "plwork.h"
 s32 func_8003648C(void *, void *);
-void func_80103500(u8 *);
+void func_80103500(u8 *arg0);
 void func_80107C58(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -284,7 +284,32 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801032AC);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103398);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103500);
+void func_80103500(u8 *arg0) {
+    StgRec *r;
+    s16 next;
+
+    r = (StgRec *)arg0;
+    if ((s8) r->f0E == 0) {
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+            goto arrived;
+        }
+        next = r->f56 - 0x40;
+        goto store;
+    }
+    if (r->f56 != ((r->f380 + 0x400) & 0xFFF)) {
+        goto store_up;
+    }
+arrived:
+    r->state = 2;
+    r->f385 = 5;
+    goto masked;
+store_up:
+    next = r->f56 + 0x40;
+store:
+    r->f56 = next;
+masked:
+    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103588);
 

@@ -17,7 +17,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
-void func_8010BCC8(u8 *);
+void func_8010BCC8(u8 *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -176,7 +176,32 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BA74);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BB60);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BCC8);
+void func_8010BCC8(u8 *arg0) {
+    StgRec *r;
+    s16 next;
+
+    r = (StgRec *)arg0;
+    if ((s8) r->f0E == 0) {
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+            goto arrived;
+        }
+        next = r->f56 - 0x40;
+        goto store;
+    }
+    if (r->f56 != ((r->f380 + 0x400) & 0xFFF)) {
+        goto store_up;
+    }
+arrived:
+    r->state = 2;
+    r->f385 = 5;
+    goto masked;
+store_up:
+    next = r->f56 + 0x40;
+store:
+    r->f56 = next;
+masked:
+    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BD50);
 
