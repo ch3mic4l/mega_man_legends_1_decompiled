@@ -6,6 +6,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "memmap.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -46,13 +47,70 @@ void func_8010147C(ObjHdr *h) {
     func_800334C4((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101534);
+void func_80101990(StgRec *arg0);
+void func_8002F9EC(u8 *, u8 *);
+void func_800322A8(u8 *, s32, s32);
+extern u8 D_800C4C50;
+
+void func_80101534(StgRec *arg0) {
+    s32 mode = 0;
+
+    arg0->f00 |= 2;
+    switch (D_800C4C50) {
+    case 0:
+        arg0->f58 = 0x20;
+        break;
+    case 5:
+        mode = 1;
+        func_80101990(arg0);
+        break;
+    case 7:
+        mode = 2;
+        func_80101990(arg0);
+        break;
+    case 0xA:
+        mode = 3;
+        arg0->f58 = 0x40;
+        break;
+    }
+    arg0->pos.y = -0x1F40;
+    arg0->pos.x = 0;
+    arg0->pos.z = 0;
+    arg0->f09 = mode + 1;
+    func_8002F9EC((u8 *)arg0, (u8 *)arg0 + 0x3 /* PS1-layout */);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200;
+    arg0->f15E = 0x4210;
+    func_800322A8((u8 *)arg0, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101630);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801016B4);
-
 extern s32 D_800C4C58;
+extern s16 D_800BBCF8[];
+extern u16 D_8011AF0C[];
+
+void func_801016B4(StgRec *arg0) {
+    u16 temp_a2;
+
+    switch (D_800C4C58) {
+    case 0x28:
+    case 0x46:
+    case 0xA:
+        arg0->f0C = arg0->f0C + 1;
+        break;
+    case 0x5A:
+    case 0x3C:
+    case 0x19:
+        arg0->f0C = 0;
+        break;
+    }
+    temp_a2 = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+    arg0->pos.y += D_800BBCF8[temp_a2 & 0x3F] >> 10;
+    if (arg0->f0C != 0) {
+        arg0->f58 += D_8011AF0C[temp_a2 & 3];
+    }
+}
 
 void func_801017A0(StgRec *arg0) {
     if (D_800C4C58 < 0x18) {
