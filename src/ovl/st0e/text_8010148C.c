@@ -756,7 +756,16 @@ void func_801065F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106630);
+void func_80106630(StgRec *arg0) {
+    s16 temp_v1;
+
+    temp_v1 = arg0->f54;
+    if (temp_v1 == 0xC0) {
+        arg0->state += 1;
+        return;
+    }
+    arg0->f54 = temp_v1 + 0x20;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010666C);
 

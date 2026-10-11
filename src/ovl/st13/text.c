@@ -526,7 +526,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103C20);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103D2C);
 
-void func_80103DF4(StgRec *);
+void func_80103DF4(StgRec *arg0);
 void func_80103E30(StgRec *);
 
 void func_80103DB4(StgRec *arg0) {
@@ -537,7 +537,16 @@ void func_80103DB4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103DF4);
+void func_80103DF4(StgRec *arg0) {
+    s16 temp_v1;
+
+    temp_v1 = arg0->f54;
+    if (temp_v1 == 0xC0) {
+        arg0->state += 1;
+        return;
+    }
+    arg0->f54 = temp_v1 + 0x20;
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103E30);
 
