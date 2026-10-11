@@ -6,6 +6,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "psyq/libgte.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -294,7 +295,25 @@ void func_8010B58C(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x4F8) = arg0->f56; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B5DC);
+void func_8010B5DC(StgRec *arg0) {
+    s16 temp_a0;
+    s16 temp_v0;
+
+    temp_v0 = (arg0->f56 + 0x800) & 0xFFF;
+    temp_a0 = (temp_v0 - 0x400) & 0xFFF;
+    *(s16 *)((u8 *)arg0 + 0x4F8) = temp_v0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x4E0) = temp_a0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x4F0) = (s16) ((u32) (rsin((s32) temp_a0) * 7) >> 3); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x4F2) = (s16) (*(s16 *)((u8 *)arg0 + 0x4EA) - 0x800); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x4F4) = (s16) ((u32) (rcos((s32) *(s16 *)((u8 *)arg0 + 0x4E0)) * 7) >> 3); /* PS1-layout */
+    arg0->fAC = 5;
+    func_8001A008(0x1A6, 0, 0);
+    arg0->f46 = -0x600;
+    arg0->f44 = 0;
+    arg0->f48 = 0;
+    arg0->f09 = 2;
+    arg0->state = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
 
@@ -330,8 +349,28 @@ void func_8010BEF0(u8 *arg0) {
 }
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BF20);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C014);
+void func_8010C014(StgRec *arg0, s32 arg1, s32 *arg2) {
+    arg0->f00 = arg0->f00 | 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200;
+    arg0->f15E = 0x4210;
+    arg0->fAD = 0xFF;
+    arg0->f78 = 0;
+    arg0->fAC = 0;
+    arg0->f44 = 0x300;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f0C = 0;
+    arg0->f0D = 0;
+    *arg2 = func_80105A0C(arg0, 2, (u8 *)arg2 + 4);
+    arg0->f09 = 0;
+    arg0->f08 = arg0->f08 + 1;
+}
+
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C0C0);
 
