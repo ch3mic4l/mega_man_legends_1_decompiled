@@ -4,6 +4,7 @@
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
+#include "objhdr.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -144,7 +145,19 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010DDD0);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010DEF8);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E03C);
+void func_80032488(void *);
+void func_8010E5DC(void *, void *);
+extern u32 D_80115C58[];
+
+void func_8010E03C(ObjHdr *h) {
+    u8 *arg1 = (u8 *)h + 0x500; /* PS1-layout */
+
+    PS1_FN(StgFn, D_80115C58[((u8 *)h)[9]])((StgRec *)h);
+    if (*(s8 *)&((u8 *)h)[0xD] == 0) {
+        func_80032488(h);
+    }
+    func_8010E5DC(h, arg1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E0B0);
 
@@ -402,7 +415,19 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111C7C);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111D48);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111E10);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_800B5334;
+
+void func_80111E10(u8 *arg0) {
+    if (D_800B5334 == PS1_A(arg0)) {
+        if (func_8001DA58(0x635) == 0) {
+            func_8001DA8C(0x635);
+            arg0[9] = 0;
+            arg0[8] = (u8)(arg0[8] + 1);
+        }
+    }
+    func_80051B68(arg0, 1, -1, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111E7C);
 
