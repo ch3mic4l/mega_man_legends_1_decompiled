@@ -369,7 +369,6 @@ void func_80110164(StgRec *, StgFx *);
 void func_8010F674(StgRec *arg0);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 void func_80031930(u8 *);
-void func_8004AC8C(u8 *, s32);
 void func_801101BC(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit

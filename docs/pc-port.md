@@ -3075,6 +3075,19 @@ the native tests place synthetic tables there, `make pc-gtemat` runs the real EX
 `func_8004174C` used a stand-in `psyq_catan`; it now runs the real one (the model counts the nonzero arguments itself). The play path now stops at
 `pc_missing_func: func_80031BEC` (184 B asm, 9 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. `make pc-san-test` PASS.
 
+m7-userpath22 (decomp lane, r1): `func_8005D528` matched, `func_8003DC5C` (an 8-way phase `switch` of a player record) and `func_8004AC8C` (the speed-sign
+helper of the player's hit/slide code) FUNCTIONAL with their tests (house rules: whole-RAM and scratchpad images, flawed asm-order models, seeded cases,
+mutation runs). The play path now stops at `pc_missing_func: st00:func_8010F9F4` (660 B asm, a per-frame update of an st00 record; 12 of 21 presses down); the
+user, scripted and Continue paths reach `frames 40000`. Next: `st00:func_8010F9F4` (a near-match is within 4 lines; otherwise FUNCTIONAL with a test), then
+the next stop.
+
+m7-userpath22 (decomp lane, r2): the review's two findings. `func_8003DC5C`'s phase-0 index is `8 * (s32)(s8)+0x112` (no left shift of a negative byte; a
+shift-sanitizer build without `-fwrapv` of the function and its test passes, the old line stops it; the normal builds' `-fwrapv` hides that diagnostic). Its
+test now observes the five helpers at their entry (`ft_obs_pre`/`ft_obs_post` in `src/pc/functest/wraps.c`; the four same-unit callees through `FUNCTEST_DOUBLES`
+entries with `__real_` aliases, `func_8001A008` through its own `__wrap_`): ordered calls, every argument, the record window, the sound queue and its write pointer,
+the scratchpad, the GTE and the rest of the RAM, against the asm-order model and a literal list per fixture row, plus change-then-restore controls on one input of
+one real call (all rejected). `func_8004AC8C` is a leaf and needs no such boundary.
+
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,

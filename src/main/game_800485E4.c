@@ -768,7 +768,119 @@ void func_8004A060(s16 *box, u16 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004A060);
 #endif
 
+/* The bounce of a speed vector by a hit mask (the caller's func_8004B414 result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
+ * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
+ * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
+#ifdef NON_MATCHING
+s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
+    SVECTOR v;
+    s32 hit = 0;
+    s32 x;
+
+    if (mask & 0x300) {
+        if (mask & 0xC00) {
+            hit = 1;
+            v = *spd;
+            if (mask & 0x100) {
+                if (mask & 0x400) {
+                    x = v.vz;
+                    if (x < 0) {
+                        x = -x;
+                    }
+                    spd->vx = -x;
+                    x = v.vx;
+                    if (x < 0) {
+                        x = -x;
+                    }
+                    x = -x;
+                } else {
+                    x = v.vz;
+                    if (x < 0) {
+                        x = -x;
+                    }
+                    spd->vx = -x;
+                    x = v.vx;
+                    if (x < 0) {
+                        x = -x;
+                    }
+                }
+            } else if (mask & 0x400) {
+                x = v.vz;
+                if (x < 0) {
+                    x = -x;
+                }
+                spd->vx = x;
+                x = v.vx;
+                if (x < 0) {
+                    x = -x;
+                }
+                x = -x;
+            } else {
+                x = v.vz;
+                if (x < 0) {
+                    x = -x;
+                }
+                spd->vx = x;
+                x = v.vx;
+                if (x < 0) {
+                    x = -x;
+                }
+            }
+            spd->vz = x;
+        } else {
+            hit = 1;
+            if (mask & 0x100) {
+                x = spd->vx;
+                if (x < 0) {
+                    x = -x;
+                }
+                x = -x;
+            } else {
+                x = spd->vx;
+                if (x < 0) {
+                    x = -x;
+                }
+            }
+            spd->vx = x;
+        }
+    }
+    if ((mask & 0xC00) && !(mask & 0x300)) {
+        hit = 1;
+        if (mask & 0x400) {
+            x = spd->vz;
+            if (x < 0) {
+                x = -x;
+            }
+            x = -x;
+        } else {
+            x = spd->vz;
+            if (x < 0) {
+                x = -x;
+            }
+        }
+        spd->vz = x;
+    }
+    if (mask & 0x3000) {
+        hit = 1;
+        if (mask & 0x1000) {
+            x = spd->vy;
+            if (x < 0) {
+                x = -x;
+            }
+            x = -x;
+        } else {
+            x = spd->vy;
+            if (x < 0) {
+                x = -x;
+            }
+        }
+        spd->vy = x;
+    }
+    return hit;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AE88);
 
@@ -5846,7 +5958,20 @@ void func_8005D4F8(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
+extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Idle timeout of the menu cursor: unless D_800BBD87 is 1, a D_800BBD85 of 1 or 2 becomes 3 and D_800BBD81 becomes 6. */
+void func_8005D528(void) {
+    s32 i; /* a zero index: without it the load and the stores of D_800BBD85 share one address register */
+
+    if (D_800BBD87[0] != 1) {
+        i = 0;
+        if ((u32)(D_800BBD85[i] - 1) < 2) {
+            D_800BBD85[i] = 3;
+            D_800BBD81[i] = 6;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 
@@ -5885,8 +6010,6 @@ s32 func_8005D8C4(s32 arg0) {
     D_800BBD90[0] = 0;
     return 1;
 }
-
-extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 s32 func_8005D938(void) {
     if (D_800BBD94[0] > 0) {

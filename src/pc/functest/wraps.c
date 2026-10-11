@@ -226,7 +226,32 @@ FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
 FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
-FTG_V(FTG_A008, func_8001A008, (s16 a, s32 b, s32 c), (a, b, c), a, b, c)
+/* func_8001A008 (the sound request) is also observed by func_8003DC5C's test (ft_obs_pre, below): the observer first, then the generic hook, else the production function */
+FtObsPre *ft_obs_pre;
+FtObsPost *ft_obs_post;
+void __real_func_8001A008(s16 a, s32 b, s32 c);
+void __wrap_func_8001A008(s16 a, s32 b, s32 c) {
+    long long args[4];
+
+    args[0] = a;
+    args[1] = b;
+    args[2] = c;
+    args[3] = 0;
+    if (ft_obs_pre != NULL) {
+        ft_obs_pre(FTO_A008, args);
+        a = (s16)args[0];
+        b = (s32)args[1];
+        c = (s32)args[2];
+    }
+    if (ft_gen_hook != NULL) {
+        ft_gen_hook(FTG_A008, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c));
+    } else {
+        __real_func_8001A008(a, b, c);
+    }
+    if (ft_obs_post != NULL) {
+        ft_obs_post(FTO_A008);
+    }
+}
 FTG_V(FTG_30150, func_80030150, (s32 *a, s16 *b), (a, b), a, b, 0)
 FTG_R(FTG_DE84, func_8001DE84, (void), (), 0, 0, 0)
 FTG_V(FTG_63BA8, func_80063BA8, (void), (), 0, 0, 0)
@@ -385,3 +410,66 @@ _Static_assert(FT_SAME_TYPE(__real_RotMatrixYXZ, RotMatrixYXZ), "__real_RotMatri
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixYXZ, RotMatrixYXZ), "__wrap_RotMatrixYXZ vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800301A8, func_800301A8), "__real_func_800301A8 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800301A8, func_800301A8), "__wrap_func_800301A8 vs its declaration");
+
+/* func_8003DC5C's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
+ * `__real_<name>`): these strong definitions are what every call reaches, the caller's and func_8003E068's own, the observer around the production body (wraps.h) */
+void __real_func_800423A0(u8 *rec);
+void __real_func_800423C8(u8 *rec);
+void __real_func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
+void __real_func_8003E068(u8 *rec, s16 idx);
+
+void func_800423A0(u8 *rec) {
+    long long a[4] = {FTG_ARG(rec), 0, 0, 0};
+
+    if (ft_obs_pre != NULL) {
+        ft_obs_pre(FTO_423A0, a);
+        rec = (u8 *)(intptr_t)a[0];
+    }
+    __real_func_800423A0(rec);
+    if (ft_obs_post != NULL) {
+        ft_obs_post(FTO_423A0);
+    }
+}
+
+void func_800423C8(u8 *rec) {
+    long long a[4] = {FTG_ARG(rec), 0, 0, 0};
+
+    if (ft_obs_pre != NULL) {
+        ft_obs_pre(FTO_423C8, a);
+        rec = (u8 *)(intptr_t)a[0];
+    }
+    __real_func_800423C8(rec);
+    if (ft_obs_post != NULL) {
+        ft_obs_post(FTO_423C8);
+    }
+}
+
+void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
+    long long a[4] = {FTG_ARG(rec), anim, phase, force};
+
+    if (ft_obs_pre != NULL) {
+        ft_obs_pre(FTO_41DDC, a);
+        rec = (void *)(intptr_t)a[0];
+        anim = (u8)a[1];
+        phase = (s16)a[2];
+        force = (u8)a[3];
+    }
+    __real_func_80041DDC(rec, anim, phase, force);
+    if (ft_obs_post != NULL) {
+        ft_obs_post(FTO_41DDC);
+    }
+}
+
+void func_8003E068(u8 *rec, s16 idx) {
+    long long a[4] = {FTG_ARG(rec), idx, 0, 0};
+
+    if (ft_obs_pre != NULL) {
+        ft_obs_pre(FTO_E068, a);
+        rec = (u8 *)(intptr_t)a[0];
+        idx = (s16)a[1];
+    }
+    __real_func_8003E068(rec, idx);
+    if (ft_obs_post != NULL) {
+        ft_obs_post(FTO_E068);
+    }
+}

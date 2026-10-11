@@ -849,7 +849,138 @@ void func_8003DA34(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DA34);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 1,036 B in the asm, over the 1,000 B line, so no match attempt (docs/hard.md); equivalence test: src/pc/functest/func_8003DC5C.c. */
+void func_800423A0(u8 *rec);
+void func_800423C8(u8 *rec);
+void func_8003E068(u8 *rec, s16 idx);
+void func_80041DDC(void *, u8, s16, u8);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+
+/* The sibling of func_8003DA34: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
+ * loaded at entry. Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
+ * +0x148 + 8 * (the signed byte +0x112), func_800423C8, animation 0x14 (forced), one stick step (func_8003E068) and sound 0x92. Phases 1 and 2: stick step, then with the mask
+ * meeting +0x138 add 0x30 to +0x46 and, when that is not negative, animation 0x15 (forced) and the phase + 3; with it clear the phase + 1. Phase 3: stick step, then +0x46 += 0x240
+ * while -h >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
+ * step and +0x46 += 0x30. Phase 6, once the signed byte +0xA7 is -1: func_800423A0, then by the signed byte +0x112 (0..3 pick a direction word at +0x124, +0x12C, +0x126 or +0x12E
+ * and an animation 0x2A, 0x2B, 0x2D, 0x2C; anything else takes the "turn" arm): the mask meeting +0x134 starts the animation (not forced) and the phase + 1, except for the byte 0 with
+ * +0x44A >= 0x11 (+9 = 3, the halfword +0xA = 1, +0x44 = 0x300, +0x48 = 0, animation 0x3B); the mask clear of +0x134 but meeting the direction word takes the "turn" arm (+0x44 = 0x200,
+ * +9 = 2, +0x46 = 0, the halfword +0xA = 2, animation 0x17), else starts the animation. Phase 7, once +0xA7 is -1: resets +9, the halfword +0xA, +0x44, +0x48, +0x44A, func_800423C8,
+ * animation 0 (not forced), the halfword +0x116, the byte +0x112 and the halfword +0xB4. Above 7: nothing. */
+/* PS1-layout */
+void func_8003DC5C(u8 *rec) {
+    u16 mask = *(u16 *)(rec + 0x11C);
+    s16 h;
+    s32 idx;
+    u32 dir;
+    u8 anim;
+
+    switch (rec[0xA]) {
+    case 0:
+        rec[0x74] = 1;
+        rec[0x44D] = 1;
+        rec[0xA] = rec[0xA] + 2;
+        rec[0xAD] = rec[0xAC];
+        if (rec[0x16B] & 1) {
+            *(s16 *)(rec + 0x46) = -0x320;
+        } else {
+            *(s16 *)(rec + 0x46) = -0x1C0;
+        }
+        if (!(*(u16 *)(rec + 8 * (s32)*(s8 *)(rec + 0x112) + 0x148) & mask)) {
+            *(s16 *)(rec + 0x48) = 0;
+        }
+        func_800423C8(rec);
+        func_80041DDC(rec, 0x14, 0, 1);
+        func_8003E068(rec, *(s8 *)(rec + 0x112));
+        func_8001A008(0x92, 0, 0);
+        break;
+    case 1:
+    case 2:
+        func_8003E068(rec, *(s8 *)(rec + 0x112));
+        if (mask & *(u16 *)(rec + 0x138)) {
+            h = *(u16 *)(rec + 0x46) + 0x30;
+            *(s16 *)(rec + 0x46) = h;
+            if (h >= 0) {
+                func_80041DDC(rec, 0x15, 0, 1);
+                rec[0xA] = rec[0xA] + 3;
+            }
+        } else {
+            rec[0xA] = rec[0xA] + 1;
+        }
+        break;
+    case 3:
+        func_8003E068(rec, *(s8 *)(rec + 0x112));
+        h = *(s16 *)(rec + 0x46);
+        if (-h >= 0x241) {
+            *(s16 *)(rec + 0x46) = h + 0x240;
+        } else {
+            func_80041DDC(rec, 0x15, 0, 1);
+            *(s16 *)(rec + 0x46) = 0;
+            rec[0xA] = rec[0xA] + 2;
+        }
+        break;
+    case 4:
+        func_80041DDC(rec, 0x12, 0, 1);
+        *(s16 *)(rec + 0x44) = 0x200;
+        rec[0xA] = rec[0xA] + 1;
+        /* fall through */
+    case 5:
+        func_8003E068(rec, *(s8 *)(rec + 0x112));
+        *(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30;
+        break;
+    case 6:
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            func_800423A0(rec);
+            idx = *(s8 *)(rec + 0x112);
+            if (idx < 0 || idx > 3) {
+                goto phase6_turn;
+            }
+            dir = idx == 0 ? 0x124 : idx == 1 ? 0x12C : idx == 2 ? 0x126 : 0x12E;
+            anim = idx == 0 ? 0x2A : idx == 1 ? 0x2B : idx == 2 ? 0x2D : 0x2C;
+            if (mask & *(u16 *)(rec + 0x134)) {
+                if (idx == 0 && rec[0x44A] >= 0x11) {
+                    rec[9] = 3;
+                    *(s16 *)(rec + 0xA) = 1;
+                    *(s16 *)(rec + 0x44) = 0x300;
+                    *(s16 *)(rec + 0x48) = 0;
+                    func_80041DDC(rec, 0x3B, 0, 0);
+                    break;
+                }
+            } else if (mask & *(u16 *)(rec + dir)) {
+                goto phase6_turn;
+            }
+            func_80041DDC(rec, anim, 0, 0);
+            rec[0xA] = rec[0xA] + 1;
+        }
+        break;
+    phase6_turn:
+        *(s16 *)(rec + 0x44) = 0x200;
+        rec[9] = 2;
+        *(s16 *)(rec + 0x46) = 0;
+        *(s16 *)(rec + 0xA) = 2;
+        func_80041DDC(rec, 0x17, 0, 0);
+        break;
+    case 7:
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            rec[9] = 0;
+            *(s16 *)(rec + 0xA) = 0;
+            *(s16 *)(rec + 0x44) = 0;
+            *(s16 *)(rec + 0x48) = 0;
+            rec[0x44A] = 0;
+            func_800423C8(rec);
+            func_80041DDC(rec, 0, 0, 0);
+            *(s16 *)(rec + 0x116) = 0;
+            rec[0x112] = 0;
+            *(s16 *)(rec + 0xB4) = 0;
+        }
+        break;
+    default:
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DC5C);
+#endif
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_80041DDC(void *, u8, s16, u8);
