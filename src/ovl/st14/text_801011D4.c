@@ -178,7 +178,24 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103810);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801038E0);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103950);
+extern u32 D_80115568[];
+
+void func_80103950(StgFx *h) {
+    SVECTOR rot;
+    VECTOR scale;
+    MATRIX *m;
+
+    PS1_FN(StgU8Fn, D_80115568[h->f08])((u8 *)h);
+    m = (MATRIX *)((u8 *)h + 0x18) /* PS1-layout */;
+    rot.vx = 0;
+    rot.vy = 0x400;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, m);
+    scale.vx = 0x1000;
+    scale.vy = h->f2C;
+    scale.vz = 0x1000;
+    ScaleMatrix(m, &scale);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801039DC);
 
