@@ -244,13 +244,13 @@ pc-check:
 # fixed on purpose, and tools/pc/jobs.py, which the Python tools read, must agree: tests/test_configure_pc.py checks it).
 # `make PC_JOBS=N` lowers it and is CLAMPED to 1..PC_JOBS_MAX: above the cap becomes the cap, 0, empty, several words or a
 # non-number become 1 (never unlimited, never above 12). The clamped value is the one definition every -j$(PC_JOBS) line uses
-# (`override` so a command-line or environment value cannot bypass it) and is exported, so the SDL3 build, which runs inside
+# (`override` on the cap and on every helper too, so no command-line or `make -e` environment value can bypass it) and is exported, so the SDL3 build, which runs inside
 # ninja, gets the same N.
-PC_JOBS_MAX := 12
-_pc_jobs_valid := 1 2 3 4 5 6 7 8 9 10 11 12
-_pc_strip0 = $(if $(filter 0%,$(1)),$(call _pc_strip0,$(patsubst 0%,%,$(1))),$(1))
-_pc_nodigits = $(subst 0,,$(subst 1,,$(subst 2,,$(subst 3,,$(subst 4,,$(subst 5,,$(subst 6,,$(subst 7,,$(subst 8,,$(subst 9,,$(1)))))))))))
-_pc_jobs_in := $(call _pc_strip0,$(strip $(PC_JOBS)))
+override PC_JOBS_MAX := 12
+override _pc_jobs_valid := 1 2 3 4 5 6 7 8 9 10 11 12
+override _pc_strip0 = $(if $(filter 0%,$(1)),$(call _pc_strip0,$(patsubst 0%,%,$(1))),$(1))
+override _pc_nodigits = $(subst 0,,$(subst 1,,$(subst 2,,$(subst 3,,$(subst 4,,$(subst 5,,$(subst 6,,$(subst 7,,$(subst 8,,$(subst 9,,$(1)))))))))))
+override _pc_jobs_in := $(call _pc_strip0,$(strip $(PC_JOBS)))
 ifeq ($(origin PC_JOBS),undefined)
 override PC_JOBS := $(PC_JOBS_MAX)
 else ifneq ($(word 2,$(_pc_jobs_in)),)

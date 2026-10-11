@@ -22,8 +22,8 @@ def test_the_job_cap_is_12_and_the_makefile_agrees():
     assert jobs.PC_JOBS == 12
     assert configure_pc.JOBS == build_sdl3.MAX_JOBS == jobs.PC_JOBS
     text = (ROOT / "Makefile").read_text()
-    assert re.search(r"^PC_JOBS_MAX := (\d+)$", text, re.M).group(1) == str(jobs.PC_JOBS)
-    assert re.search(r"^_pc_jobs_valid := (.*)$", text, re.M).group(1).split() == [str(i) for i in range(1, jobs.PC_JOBS + 1)]
+    assert re.search(r"^override PC_JOBS_MAX := (\d+)$", text, re.M).group(1) == str(jobs.PC_JOBS)
+    assert re.search(r"^override _pc_jobs_valid := (.*)$", text, re.M).group(1).split() == [str(i) for i in range(1, jobs.PC_JOBS + 1)]
 
 
 def test_the_sdl3_rule_takes_the_make_override_and_the_makefile_exports_it():
@@ -61,6 +61,51 @@ def test_make_pc_jobs_is_clamped_for_every_ninja_line_and_the_export(tmp_path, v
         js = re.findall(r"ninja -f \S+ -j(\S+)", r.stdout)
         assert js, (target, r.stdout, r.stderr)
         assert set(js) == {expected}, (target, js)
+
+
+# the cap and every helper of the clamp are `override`: no command-line or environment definition of them can raise or disable the cap
+HELPERS = ["PC_JOBS_MAX", "_pc_jobs_valid", "_pc_strip0", "_pc_nodigits", "_pc_jobs_in"]
+
+
+def test_the_cap_and_every_clamp_helper_are_defined_with_override():
+    text = (ROOT / "Makefile").read_text()
+    for name in HELPERS:
+        assert re.search(rf"^override {name} :?=", text, re.M), name
+        assert not re.search(rf"^{name} :?=", text, re.M), name
+
+
+@pytest.mark.parametrize("bypass", ["PC_JOBS_MAX=99", "PC_JOBS_MAX=0", "PC_JOBS_MAX=", "PC_JOBS_MAX=abc",
+                                    "_pc_jobs_valid=99", "_pc_jobs_valid=0 99", "_pc_jobs_valid=",
+                                    "_pc_jobs_in=99", "_pc_jobs_in=0", "_pc_strip0=99", "_pc_strip0=", "_pc_nodigits=", "_pc_nodigits=x"])
+@pytest.mark.parametrize("jobs_value,expected", [("99", "12"), ("0", "1"), ("abc", "1"), ("5", "5"), (None, "12")])
+def test_the_cap_and_helpers_cannot_be_overridden_from_the_command_line(tmp_path, bypass, jobs_value, expected):
+    """`make PC_JOBS_MAX=99`, `make _pc_jobs_valid=99 PC_JOBS=99` and the like still give at most 12 (and at least 1) on every ninja
+    line and in the exported value."""
+    args = [bypass] + ([] if jobs_value is None else [f"PC_JOBS={jobs_value}"])
+    assert _make(tmp_path, *args) == expected
+    for target in ("pc", "pc-san"):
+        r = subprocess.run(["make", "-n", *args, target], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        js = re.findall(r"ninja -f \S+ -j(\S+)", r.stdout)
+        assert js and set(js) == {expected}, (target, js, r.stderr)
+
+
+@pytest.mark.parametrize("name,value", [("PC_JOBS_MAX", "99"), ("PC_JOBS_MAX", "0"), ("_pc_jobs_valid", "99"), ("_pc_jobs_in", "99"),
+                                        ("_pc_strip0", "99"), ("_pc_nodigits", "")])
+@pytest.mark.parametrize("pc_jobs,expected", [("99", "12"), ("0", "1"), (None, "12")])
+def test_the_cap_and_helpers_cannot_be_overridden_through_the_environment_even_with_make_e(tmp_path, name, value, pc_jobs, expected):
+    """`PC_JOBS_MAX=99 make -e pc` (-e lets the environment beat makefile assignments): still clamped."""
+    import os
+    env = {k: v for k, v in os.environ.items() if k not in ("PC_JOBS", *HELPERS)} | {name: value}
+    if pc_jobs is not None:
+        env["PC_JOBS"] = pc_jobs
+    for flags in ([], ["-e"]):
+        r = subprocess.run(["make", "-n", *flags, "pc"], cwd=ROOT, capture_output=True, text=True, timeout=60, env=env)
+        js = re.findall(r"ninja -f \S+ -j(\S+)", r.stdout)
+        assert js and set(js) == {expected}, (flags, js, r.stderr)
+    wrapper = tmp_path / "wrapper.mk"
+    wrapper.write_text(f"show_pc_jobs:\n\t@echo $$PC_JOBS\n\ninclude {ROOT / 'Makefile'}\n")
+    r = subprocess.run(["make", "-s", "-e", "-f", str(wrapper), "show_pc_jobs"], cwd=ROOT, capture_output=True, text=True, timeout=60, env=env)
+    assert r.stdout.strip() == expected, r.stderr
 
 
 @pytest.mark.parametrize("value,expected", [("99", "12"), ("0", "1"), ("5", "5")])
