@@ -118,7 +118,14 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109FD4);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A04C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A168);
+void func_8010A364(StgRec *arg0, u8 *arg1, s32 arg2);
+
+void func_8010A168(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_8010A364(arg0, (u8 *)arg0 + 0x4E0, 0xA);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A1B4);
 
@@ -189,7 +196,20 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B458);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B520);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B58C);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+
+void func_8010B58C(StgRec *arg0) {
+    *(Bytes8 *)((u8 *)arg0 + 0x4F0) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x4E2) = 0x40; /* PS1-layout */
+    arg0->f44 = 0x600;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f09 = 1;
+    arg0->state = 0;
+    *(u16 *)((u8 *)arg0 + 0x4F8) = arg0->f56; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B5DC);
 
