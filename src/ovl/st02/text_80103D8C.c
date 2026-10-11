@@ -426,7 +426,23 @@ void func_80105298(ObjHdr *h) {
     PS1_FN(StgFn, D_80107B04[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_801052F4);
+StgFx *func_801052F4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 6;
+        fx->f3 = arg4;
+        fx->f0D = 0;
+        fx->f28 = arg0;
+        *(s16 *)((u8 *)fx + 0x2C) = arg1; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x2E) = arg2; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x30) = arg3; /* PS1-layout */
+        return fx;
+    }
+    return NULL;
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105380);
 
