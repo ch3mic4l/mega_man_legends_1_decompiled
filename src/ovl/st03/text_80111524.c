@@ -456,7 +456,12 @@ void func_801140F8(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80114104);
+void func_80114104(StgRec *arg0) {
+    if (func_8001DA58(0x60CU) != 0) {
+        arg0->f08 = 2;
+        arg0->f09 = 0;
+    }
+}
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
