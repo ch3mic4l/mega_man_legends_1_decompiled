@@ -416,7 +416,13 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80112ECC);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80113084);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80113110);
+s32 func_80113084(void *, u8 *);
+extern u8 D_80116224[];
+
+s32 func_80113110(void *arg0) {
+    s8 idx = *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */;
+    return func_80113084(arg0, &D_80116224[idx * 5]) != 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80113148);
 
