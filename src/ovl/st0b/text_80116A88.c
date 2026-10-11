@@ -751,7 +751,43 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118854);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801188B4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118978);
+extern s8 Game_stage[];
+void func_801186E8(s32 arg0);
+void func_80118978(StgHdlRec *h) {
+    s32 stage_arg;
+    StgFx *fx;
+    StgRec *obj;
+
+    if (((StgRec *)h)->f10 == 0) {
+        stage_arg = 1;
+        if (Game_stage[0] == 0xB) {
+            stage_arg = 6;
+        }
+        func_801186E8(stage_arg);
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f00 |= 2;
+    }
+    if (((StgRec *)h)->f10 == 5) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = 0x85;
+            fx->f1E = -0x16E;
+            fx->f0D = 0;
+            fx->f20 = -0xC8;
+        }
+    }
+    if (((StgRec *)h)->f10 == 0x72) {
+        obj = PS1_P(StgRec, ((StgRec *)h)->f24);
+        obj->f09 = 1;
+    }
+    if (((StgRec *)h)->f10 == 0xAC) {
+        obj = PS1_P(StgRec, ((StgRec *)h)->f24);
+        obj->f09 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118A74);
 
