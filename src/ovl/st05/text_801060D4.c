@@ -332,7 +332,6 @@ void func_80106C08(void) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106CCC);
 
-extern s8 D_800C4C4C;
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void func_80107CEC(void);
@@ -374,7 +373,7 @@ s0:
     } else {
         func_8001DDE4(0xE);
         func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
-        D_800C4C4C = 1;
+        SCENE_STATE_BYTE = 1;
         func_80107CEC();
         c->state++;
     }
@@ -382,7 +381,7 @@ s0:
 s1:
     if (func_8001DA58(0x611) != 0) {
         func_8001DDE4(0xE);
-        D_800C4C4C = 2;
+        SCENE_STATE_BYTE = 2;
         c->state++;
     }
     return;

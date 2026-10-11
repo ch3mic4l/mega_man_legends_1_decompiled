@@ -5,7 +5,7 @@
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
- *             [--save-at MOMENT INDEX --save-card NAME [--save-stage N]]
+ *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -67,7 +67,9 @@
  * `pc_game: saved ...`, and the card file written back as at any exit). --save-stage N (0..127) sets Game_stage to N just before the packer runs,
  * so the save is of stage N (the load screen names the stage from that byte; the opening scene the scripted New Game path stays in is stage 0,
  * whose label is "No data!"): everything else in the image is the live state of that moment. The card file is game output: under build/,
- * never committed.
+ * never committed. --save-at may be given up to five times (distinct INDEXes, increasing pass moments): the saves are made in that order, in
+ * one run, into the one new card (docs/pc-card.md, "T9i"), and the program ends after the last; --save-stage once applies to every save, or once
+ * per --save-at (the k-th for the k-th).
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
@@ -123,7 +125,7 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
-                    "                [--save-at MOMENT INDEX --save-card NAME [--save-stage N]]\n");
+                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]]\n");
     return 2;
 }
 
@@ -178,11 +180,17 @@ static void on_cd_finish(void) {
 
 static int trace_state;                  /* --trace-state */
 
-/* --save-at: the game's save code, on the state of the moment */
-static int save_wanted;
-static PcMoment save_moment;
-static int save_index;
-static int save_stage = -1;              /* --save-stage: Game_stage for the save, -1 = the live one */
+/* --save-at: the game's save code, on the state of the moment. Up to PC_SAVE_MAX saves, each its own --save-at (the card then holds
+ * several files), done in the order given: the next moment is looked at once the one before it has been saved. */
+#define PC_SAVE_MAX 5
+typedef struct {
+    PcMoment moment;
+    int index;                           /* the file: D_800980AC[index] */
+    int stage;                           /* Game_stage for the save, -1 = the live one */
+} PcSave;
+static PcSave saves[PC_SAVE_MAX];
+static int nsaves;                       /* --save-at count */
+static int saves_done;                   /* saved so far */
 extern u8 Cd_sector_ring[];              /* the save image's buffer */
 extern u32 D_800980AC[];                 /* the PS1 addresses of the five save files' names */
 void func_80065064(void);                /* the packer */
@@ -190,11 +198,13 @@ void func_80065384(void);                /* the checksums */
 s32 func_80064D74(s32 slot, const char *name, void *buf, s32 n);
 
 static void save_now(const PcPassEvent *ev) {
-    const char *name = PS1_P(const char, D_800980AC[save_index]);
+    const PcSave *sv = &saves[saves_done];
+    const char *name = PS1_P(const char, D_800980AC[sv->index]);
+    s8 live = Game_stage;
     s32 r;
 
-    if (save_stage >= 0) {
-        Game_stage = (s8)save_stage;
+    if (sv->stage >= 0) {
+        Game_stage = (s8)sv->stage;
     }
     func_80065064();
     func_80065384();
@@ -202,7 +212,11 @@ static void save_now(const PcPassEvent *ev) {
     printf("pc_game: saved %s on card 1 at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x: result %d\n", name, ev->pass, ev->cd,
            ev->since, pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW), (int)r);
     fflush(stdout);
-    exit(r == 0 ? 0 : 1);
+    saves_done++;
+    if (r != 0 || saves_done == nsaves) {
+        exit(r == 0 ? 0 : 1);
+    }
+    Game_stage = live;                   /* the run goes on to the next save: the game's own stage again */
 }
 
 /* one line with the game's state words, for the press, release and state lines */
@@ -218,7 +232,7 @@ static void on_input_pass(const PcPassEvent *ev) {
     static u32 last_window = 0xFFFFFFFFu;
     int changed = 0;
 
-    if (save_wanted && pc_moment_met(&save_moment, ev)) {
+    if (saves_done < nsaves && pc_moment_met(&saves[saves_done].moment, ev)) {
         save_now(ev);
     }
 
@@ -306,6 +320,7 @@ int main(int argc, char **argv) {
     int checkpoints = 0, margin = 1, i;
     char err[512];                  /* room for two long paths in a message of the output checks */
     const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
+    int save_stage_text[PC_SAVE_MAX], nsave_stages = 0;      /* the --save-stage values, in order */
     PcOutName ram_names[PC_RAMHASH_NAMES];
     PcOutName avoid[PC_RAMHASH_NAMES + PC_CARDHOST_NAMES];      /* the RAM writer's results, then the cards' files: no output may be one */
     int nram_names = 0, navoid;
@@ -389,15 +404,25 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--save-at") == 0 && i + 2 < argc) {
             char *end;
             long idx = strtol(argv[i + 2], &end, 10);
+            int k;
 
-            if (pc_moment_parse(argv[i + 1], &save_moment, err, sizeof(err)) != 0) {
+            if (nsaves == PC_SAVE_MAX) {
+                return usage("--save-at at most 5 times (one per save file)");
+            }
+            if (pc_moment_parse(argv[i + 1], &saves[nsaves].moment, err, sizeof(err)) != 0) {
                 return usage(err);
             }
             if (*argv[i + 2] == 0 || *end != 0 || idx < 0 || idx > 4) {
                 return usage("--save-at INDEX is not 0..4");
             }
-            save_index = (int)idx;
-            save_wanted = 1;
+            for (k = 0; k < nsaves; k++) {
+                if (saves[k].index == (int)idx) {
+                    return usage("--save-at INDEX twice: each save is its own file");
+                }
+            }
+            saves[nsaves].index = (int)idx;
+            saves[nsaves].stage = -1;
+            nsaves++;
             i += 2;
         } else if (strcmp(argv[i], "--save-card") == 0 && i + 1 < argc) {
             save_card = argv[++i];
@@ -408,7 +433,10 @@ int main(int argc, char **argv) {
             if (*argv[i + 1] == 0 || *end != 0 || n < 0 || n > 127) {
                 return usage("--save-stage is not 0..127");
             }
-            save_stage = (int)n;
+            if (nsave_stages == PC_SAVE_MAX) {
+                return usage("--save-stage at most 5 times");
+            }
+            save_stage_text[nsave_stages++] = (int)n;
             i += 1;
         } else if (strcmp(argv[i], "--gpu-lead") == 0 && i + 1 < argc) {
             if (pc_frontend_set_gpu_lead(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
@@ -423,16 +451,27 @@ int main(int argc, char **argv) {
             return usage(i == 0 ? "--no-card1 excludes --card1 and --card1-scratch" : "--no-card2 excludes --card2 and --card2-scratch");
         }
     }
-    if (save_stage >= 0 && !save_wanted) {
+    if (nsave_stages != 0 && nsaves == 0) {
         return usage("--save-stage needs --save-at");
     }
-    if (save_card != NULL && !save_wanted) {
+    if (nsave_stages > 1 && nsave_stages != nsaves) {
+        return usage("--save-stage once (for every save) or once per --save-at (the k-th for the k-th)");
+    }
+    for (i = 0; i < nsaves; i++) {
+        if (nsave_stages != 0) {
+            saves[i].stage = save_stage_text[nsave_stages == 1 ? 0 : i];
+        }
+        if (i > 0 && !saves[i].moment.after_cd && !saves[i - 1].moment.after_cd && saves[i].moment.pass <= saves[i - 1].moment.pass) {
+            return usage("--save-at pass moments must be in increasing order");
+        }
+    }
+    if (save_card != NULL && nsaves == 0) {
         return usage("--save-card needs --save-at");
     }
-    if (save_wanted && save_card == NULL) {
+    if (nsaves != 0 && save_card == NULL) {
         return usage("--save-at needs --save-card NAME, the new card file it writes (in build/pc/cards/)");
     }
-    if (save_wanted && (card[0].path != NULL || card[0].none || card[0].scratch)) {
+    if (nsaves != 0 && (card[0].path != NULL || card[0].none || card[0].scratch)) {
         return usage("--save-at takes card 1 from --save-card: no --card1, --no-card1 or --card1-scratch with it");
     }
     if (card[1].scratch && card[1].path == NULL) {
@@ -484,7 +523,7 @@ int main(int argc, char **argv) {
         return setup_error("--ramhash/--ramlines", err);
     }
     pc_card_reset();
-    if (save_wanted) {
+    if (nsaves != 0) {
         /* the generator's card: a new file named in build/pc/cards/, planned and later made relative to that directory's descriptor, which is
          * opened from the repository root one component at a time without following a link (card_host.h: pc_cardhost_plan_new) */
         if (pc_cardhost_plan_new(0, PC_REPO_ROOT, "build/pc/cards", save_card, err, sizeof(err)) != 0) {
@@ -529,7 +568,7 @@ int main(int argc, char **argv) {
             return setup_error("the picture", err);
         }
     }
-    if (pc_pad_script_count() != 0 || trace_state || save_wanted) {
+    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0) {
         pc_hooks_set_input_observer(on_input_pass);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);

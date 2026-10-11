@@ -436,7 +436,6 @@ typedef void StgFnSub(void *, void *);
 extern u32 D_80132C18[];
 extern u32 D_80132C20[];
 void func_80118234(void *arg0, void *arg1);
-extern u8 D_800C4C4C;
 extern u8 D_800C4C4E;
 void func_80032488(void *rec);
 void func_801182DC(void *arg0, void *arg1);

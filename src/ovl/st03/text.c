@@ -12,6 +12,7 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 
 void func_80103AB0(s32);
 
@@ -55,15 +56,126 @@ void func_801004BC(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801145E0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100524);
-
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801007B4);
-
-s32 func_8001DA58(u32);
-
-extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
+extern s8 D_800C356D[], D_800B55FE[];
+extern u32 D_801146C4[], D_80114918[], D_80114B7C[], D_80114F08[];
+extern u32 D_80114BA0[], D_80114D08[]; /* 40-byte and 8-byte records, passed on by address */
+extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
+extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
+s32 func_8001DA58(u32);
+void func_801007B4(void);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest: src/pc/functest/st03_func_80100524.c (recording doubles for the six callees, a model of the
+ * asm in its order, the whole RAM and scratchpad image and the call log compared, 14 hand-derived rows, 16 flawed models that must each be rejected); compiled by make
+ * pc-check (overlays are not in make nonmatching-check). The match attempt reached 5 differing lines (the case bodies in the asm's order, entries 0/2 before 1 when D_800C1B62 is zero and 1 falling
+ * into 0/2 when it is not, gave the exact layout): the operand order of the five `addu at,a0,at` that form the table addresses (cc1 gives `at,at,a0` however the
+ * index is written; the permuter, 12 min, found nothing under 50): the same prelude as st00's func_8010038C, st01's func_80100098, st05's func_801008F4
+ * and st07's func_801000B0, all FUNCTIONAL for it. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at
+ * 0x48, 0x8015C000 at 0x4C and a table word at 0x50. Then, with D_800C1B62 zero: entry 1 asks flag 0x1A (set: Game_work 0x89..0x8B = 3, 1, 0 and D_800B55FE = 1; clear and
+ * flag 3 clear: D_800B55FE = 0 and the player's byte 0 |= 3), entries 0 and 2 store whether flag 0x1A is set in the player's byte 0x44E (which is D_800B55FE, the same
+ * byte), the others 0; with D_800C1B62 nonzero no flag is asked: entry 1 sets the three Game_work bytes and byte 0x44E = 1, entries 0 and 2 byte 0x44E = 1, the others 0.
+ * The entry byte is reloaded after the branch for the table words and the spawn list, and again after func_8002EA50 for the block and the record. */
+void func_80100524(void) {
+    s32 o;
+    s32 x, y, w, h;
+    u32 word;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    func_80022FD4(PS1_P(void, D_801146C4[D_800C1B61[0]]));
+    o = D_800C1B61[0] * 8;
+    w = *(o + D_80164006);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = *(o + D_80164007);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = *(o + D_80164004);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = *(o + D_80164005);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    word = *(u32 *)(o + D_80164008);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = word;
+    if (D_800C1B62[0] == 0) {
+        switch (D_800C1B61[0]) {
+        case 0:
+        case 2:
+            if (func_8001DA58(0x1A) == 0) {
+                pl->f44E = 0;
+            } else {
+                pl->f44E = 1;
+            }
+            break;
+        case 1:
+            if (func_8001DA58(0x1A) != 0) {
+                D_800C1B89[0] = 3;
+                D_800C1B8A[0] = 1;
+                D_800C1B8B[0] = 0;
+                D_800B55FE[0] = 1;
+            } else if (func_8001DA58(3) == 0) {
+                D_800B55FE[0] = 0;
+                pl->f00 |= 3;
+            }
+            break;
+        default:
+            pl->f44E = 0;
+            break;
+        }
+    } else {
+        switch (D_800C1B61[0]) {
+        case 1:
+            D_800C1B89[0] = 3;
+            D_800C1B8A[0] = 1;
+            D_800C1B8B[0] = 0;
+            /* fall through */
+        case 0:
+        case 2:
+            pl->f44E = 1;
+            break;
+        default:
+            pl->f44E = 0;
+            break;
+        }
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80114B7C[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, D_80114918[D_800C1B61[0]]), D_800C356D[0]);
+    func_800371A0((u8 *)&D_80114D08[D_80114F08[D_800C1B61[0]] * 2], (u8 *)&D_80114BA0[D_800C1B61[0] * 10]);
+    func_8005DC10(0);
+    func_801007B4();
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100524);
+#endif
+
+extern s32 D_801152E0;
+extern StgEnt8 D_801152E4; /* the 8-byte table func_8001E4C4 reads, ahead of D_801152EC */
+extern StgEnt8 D_801152EC[];
+extern s32 D_800989FC;
+void func_8001DEE4(void);
+void func_80101B2C(void);
+
+void func_801007B4(void) {
+    func_8001DEE4();
+    func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
+    if (D_800C1B62[0] == 0) {
+        if (func_8001DA58(2) != 0) {
+            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[14]);
+        } else if (func_8001DA58(0xE) != 0) {
+            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[13]);
+        } else if (func_8001DA58(0) != 0) {
+            func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[12]);
+        }
+    }
+    D_800989FC = 0;
+    if (D_801152E0 == 1) {
+        func_80101B2C();
+    }
+    D_801152E0 = 0;
+}
+
+
+extern TitleCtl D_800989F8;
 extern u32 D_801150E4[];
 extern u32 D_80115124[];
 
@@ -89,7 +201,76 @@ void func_8010093C(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100990);
+void func_8001DCD0(u32 arg0);
+extern s8 D_80114F2C, D_80114F2D;
+extern u8 D_80114F2E, D_80114F2F;
+void func_80101918(s32);
+
+void func_80100990(TitleCtl *c) {
+    switch (c->state) {
+    case 0:
+        if (func_8001DA58(0xC) != 0) {
+            func_80103AB0(5);
+            c->state = 0xFF;
+        } else if (func_8001DA58(0xE) != 0) {
+            func_80103AB0(4);
+            c->state = 0xFF;
+            func_80101918(1);
+        } else if (func_8001DA58(0xD) != 0) {
+            func_80103AB0(3);
+            c->state = 0xFF;
+            func_80101918(1);
+        } else if (func_8001DA58(0) != 0) {
+            func_80103AB0(2);
+            c->state = 0xFF;
+            func_80101918(0);
+        } else if (func_8001DA58(4) != 0) {
+            func_80103AB0(1);
+            c->state = 2;
+            func_80101918(0);
+        } else if (func_8001DA58(3) != 0) {
+            func_80103AB0(0);
+            c->state = 1;
+            func_80101918(0);
+        } else {
+            func_80103AB0(0);
+            func_8001DDE4(8);
+            SCENE_STATE_BYTE = 0;
+            c->state = 1;
+            func_80101918(0);
+        }
+        break;
+    case 1:
+        if (func_8001DA58(3) != 0) {
+            if (func_8001DA58(4) != 0) {
+                goto adv;
+            }
+            if (func_8001DA58(0x605) == 0) {
+                s32 x = ((s16) * (u16 *)D_800B51C4 >> 9) - D_80114F2C;
+                s32 y = ((s16) * (u16 *)D_800B51C8 >> 9) - D_80114F2D;
+                if ((u32)x < D_80114F2E && (u32)y < D_80114F2F) {
+                    func_8001DDE4(8);
+                    SCENE_STATE_BYTE = 1;
+                    func_8001DA8C(0x605);
+                }
+            }
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0) != 0) {
+            goto adv;
+        }
+        if (func_8001DA58(0x604) != 0) {
+            func_8001DCD0(0x604);
+            func_8001DDE4(8);
+            SCENE_STATE_BYTE = 2;
+        }
+        break;
+    }
+    return;
+adv:
+    c->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100BF8);
 
@@ -305,7 +486,17 @@ void func_801016C0(TitleCtl *h) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101704);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101778);
+s32 func_80101778(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
+    if (arg0->f04 == 0 && func_8001DA58(0x235) != 0) {
+        func_8001DA8C(0x7E2);
+        func_8001DA8C(0x7E3);
+        func_8001DA8C(0x7E4);
+        func_8001DA8C(0x7E8);
+    }
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801017D8);
 
@@ -354,7 +545,30 @@ void func_80103A88(StgHdlRec *arg0) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103AB0);
+extern StgEnt8 D_80116578[];
+extern u32 D_800C4C6C[], D_8011CB30[];
+extern u32 D_8011536C;
+u8 *func_8001EAE8(u8 *arg0);
+
+void func_80103AB0(s32 arg0) {
+    StgEnt8 *e = &D_80116578[(s8)arg0];
+    s16 i;
+    s32 idx;
+    u32 rec;
+    D_8011536C = 0;
+    i = 0;
+    if (e->f0 != 0) {
+        do {
+            u8 *p = PS1_P(u8, i * 20 + e->f4);
+            idx = *p;
+            func_8001EAE8(p);
+            i++;
+            rec = D_8011CB30[idx] = D_800C4C6C[idx];
+            PS1_P(u8, rec)[6] &= 0xDF;
+            D_8011536C |= (1u << 31) >> idx;
+        } while ((u32)i < e->f0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103BA0);
 

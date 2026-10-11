@@ -506,14 +506,13 @@ void func_80118234(void *arg0, void *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118270);
 
-extern u8 D_800C4C4C;
 extern u8 D_800C4C4E;
 extern s32 D_800C4C58;
 void func_80117930();
 void func_80032488(void *rec);
 
 void func_801182DC(void *arg0, void *arg1) {
-    if (D_800C4C4C == 1) {
+    if (SCENE_STATE_BYTE == 1) {
         switch (D_800C4C58) {
         case 0x73:
         case 0x46:

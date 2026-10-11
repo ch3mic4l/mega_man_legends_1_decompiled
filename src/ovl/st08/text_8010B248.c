@@ -223,7 +223,6 @@ extern u32 D_80113AB4[];
 void func_80106218(StgRec *arg0);
 extern u32 D_80113AC4[];
 void func_801066D8(StgRec *arg0);
-extern u8 D_800C4C4C;
 extern u32 D_80113ACC[];
 void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
@@ -360,7 +359,7 @@ extern u32 D_801140C0[];
 void func_800318D8(u8 *arg0);
 
 void func_8010C37C(ObjHdr *h) {
-    if (D_800C4C4C == 0xB) {
+    if (SCENE_STATE_BYTE == 0xB) {
         func_800318D8((u8 *)h);
         return;
     }
@@ -619,7 +618,7 @@ void func_8010FFB0(StgFx *h) {
     SVECTOR rot;
     u8 *temp_s0;
 
-    if (D_800C4C4C == 0xB) {
+    if (SCENE_STATE_BYTE == 0xB) {
         func_80031A4C((u8 *)arg0);
         return;
     }
