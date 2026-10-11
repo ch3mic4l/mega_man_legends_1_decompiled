@@ -184,7 +184,37 @@ void func_80115D78(StgRec *arg0) {
     PS1_FN(StgFn, D_8011E314[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115DB4);
+void func_8002F9C4(u8 *, u8 *);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_80036478(u8 *, u8, u32);
+extern u8 D_8011E320[];
+void func_8011600C(StgRec *);
+void func_80115DB4(StgRec *arg0) {
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f50 = 0;
+    arg0->f4E = 0;
+    arg0->f4C = 0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_80036478((u8 *)arg0 + 0xD8, 9, -0x60);
+    arg0->f78 = (s32)PS1_A(&D_8011E320);
+    arg0->f74 = 0;
+    *(u8 *)((u8 *)arg0 + 0xCC) = 0; /* PS1-layout */
+    arg0->fE8 = 0;
+    *(u32 *)((u8 *)arg0 + 0xEC) = 0; /* PS1-layout */
+    arg0->fF8 = 0;
+    *(u32 *)((u8 *)arg0 + 0xFC) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x108) = 0; /* PS1-layout */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    func_8011600C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115E60);
 
