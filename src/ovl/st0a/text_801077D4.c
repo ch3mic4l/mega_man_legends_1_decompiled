@@ -10,6 +10,7 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actoranim.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
@@ -354,7 +355,22 @@ void func_8010818C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80108228);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_801082BC);
+s32 func_80048E6C(u8 *arg0);
+s32 func_801080B8(StgRec *, u32 *);
+void func_801082BC(StgRec *r) {
+    u32 sp10;
+    u32 temp_v0;
+
+    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    sp10 = temp_v0;
+    if ((u32) r->pos.y < temp_v0) {
+        func_80031824((u8 *)r);
+    }
+    r->f46 = (s16) (r->f46 - 0x10);
+    if (!(func_801080B8(r, &sp10) & 0xFF)) {
+        func_80032488(r);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80108334);
 

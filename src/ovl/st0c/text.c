@@ -11,6 +11,7 @@
 #include "objhdr.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actoranim.h"
 
 void func_8001DEE4(void);
 extern s32 D_800989FC;
@@ -1055,7 +1056,23 @@ void func_80106220(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801062BC);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80106350);
+s32 func_80048E6C(u8 *arg0);
+s32 func_8010614C(StgRec *, u32 *);
+void func_80032488(void *);
+void func_80106350(StgRec *r) {
+    u32 sp10;
+    u32 temp_v0;
+
+    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    sp10 = temp_v0;
+    if ((u32) r->pos.y < temp_v0) {
+        func_80031824((u8 *)r);
+    }
+    r->f46 = (s16) (r->f46 - 0x10);
+    if (!(func_8010614C(r, &sp10) & 0xFF)) {
+        func_80032488(r);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801063C8);
 

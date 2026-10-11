@@ -8,6 +8,7 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actoranim.h"
 void func_80105560(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
@@ -223,7 +224,23 @@ void func_80105070(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_8010510C);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_801051A0);
+s32 func_80048E6C(u8 *arg0);
+s32 func_80104F9C(StgRec *, u32 *);
+void func_80032488(void *);
+void func_801051A0(StgRec *r) {
+    u32 sp10;
+    u32 temp_v0;
+
+    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    sp10 = temp_v0;
+    if ((u32) r->pos.y < temp_v0) {
+        func_80031824((u8 *)r);
+    }
+    r->f46 = (s16) (r->f46 - 0x10);
+    if (!(func_80104F9C(r, &sp10) & 0xFF)) {
+        func_80032488(r);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105218);
 
