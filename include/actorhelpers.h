@@ -19,5 +19,7 @@ s32 func_8004B414(u8 *rec);
 s32 func_80048E6C(u8 *rec);
 u8 *func_80031518(void);
 s32 func_8003AC24(s32 key);
+/* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, D_800BBD85, D_800BBD87) and no argument register, so it takes none. */
+void func_8005D528(void);
 
 #endif

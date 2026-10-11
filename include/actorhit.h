@@ -15,6 +15,10 @@ void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg);
 /* Cuts the box (halfwords x0, x1, z0, z1, and the two heights box[4], box[5]) by the part type arg1 and the probe point (scratchpad 0xC0..); the result is in box[4], box[5]. */
 void func_8004A060(s16 *box, u16 arg1);
 
+/* The ground height under a point (src/main/game_800485E4.c): `p` addresses 8 bytes (the halfwords x, y, z and one more) that the function copies to scratchpad 0xC0; the result is the height of the
+ * highest part below the point, 0x7FFF when there is none, or ~((tile & 0x1F00) >> 1) over a flat floor. One declaration for the definition, the callers in game_80043F34.c and the test. */
+s32 func_8004920C(s16 *p);
+
 /* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
 

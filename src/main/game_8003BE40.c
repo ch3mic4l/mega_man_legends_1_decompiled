@@ -7,6 +7,7 @@
 #include "seekrec.h"
 #include "scene.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
@@ -928,9 +929,168 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E6B0);
+void func_800423A0(u8 *rec);
+void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
+void func_8001B2F0(s16 arg0);
+void func_800395E8(void);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E860);
+/* The step of an actor record's phase byte +0xA (0 starts animation 0x20/0x21 by the side +0xB and the speed +0x44, 1 and 2 ramp it by 0x40, 3 waits for +0xA7). PS1-layout: raw byte offsets. */
+void func_8003E6B0(u8 *rec) {
+    switch (rec[0xA]) {
+    case 0:
+        if (rec[0xB] == 0) {
+            func_80041DDC(rec, 0x20, 0, 1);
+            *(s16 *)(rec + 0x44) = -0x200;
+        } else {
+            func_80041DDC(rec, 0x21, 0, 1);
+            *(s16 *)(rec + 0x44) = 0x200;
+        }
+        *(s16 *)(rec + 0x46) = 0;
+        *(s16 *)(rec + 0x48) = 0;
+        rec[0x168] = 1;
+        rec[0x169] = 1;
+        rec[0x44A] = 0;
+        func_800423A0(rec);
+        func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+        func_8001B2F0(0x16);
+        func_8001A008(0x97, 0, 0);
+        func_800395E8();
+        *(s16 *)(rec + 0x108) = 0;
+        rec[0xA]++;
+        break;
+    case 1:
+        if (*(s8 *)(rec + 0xA6) == 1) {
+            rec[0xA]++;
+        }
+        /* fall through: case 2 (the same step) */
+    case 2:
+        if (rec[0xB] == 0) {
+            *(u16 *)(rec + 0x44) += 0x40;
+        } else {
+            *(u16 *)(rec + 0x44) -= 0x40;
+        }
+        if (*(s16 *)(rec + 0x44) != 0) {
+            func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+        } else {
+            *(s16 *)(rec + 0x44) = 0;
+            rec[0xA]++;
+        }
+        break;
+    case 3:
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            rec[9] = 8;
+            rec[0xA] = 6;
+            rec[0x71] = 0;
+            rec[0x168] = 0;
+            rec[0x169] = 0;
+        }
+        break;
+    }
+}
+
+extern u8 D_80097D9C[];
+void func_80039A38(s32 arg0);
+s32 func_8005D8C4(s32 arg0);
+void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+
+/* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x22 and the record's fall, 2 and 4 play the animation and ramp the halfword +0x46 by 0x30,
+ * 3 and 5 wait for +0xA7 and enter the state 8/6 with animation 0x25 / 0x29, or hand over to the mode 2 when +0x6E is negative). PS1-layout: raw byte offsets. */
+void func_8003E860(u8 *rec) {
+    switch (rec[0xA]) {
+    case 0:
+    case 1:
+        func_80041DDC(rec, 0x22, -(rec[0xA] != 0) & 6, 1);
+        *(s16 *)(rec + 0x44) = -0x200;
+        func_800423A0(rec);
+        *(s16 *)(rec + 0x46) = -0x160;
+        *(s16 *)(rec + 0x48) = 0;
+        rec[0x74] = 1;
+        *(s8 *)(rec + 0x110) = -1;
+        rec[0x168] = 1;
+        rec[0x169] = 1;
+        rec[0x44A] = 0;
+        func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+        func_8001B2F0(0x16);
+        func_8001A008(0x98, 0, 0);
+        func_800395E8();
+        *(s16 *)(rec + 0x108) = 0;
+        rec[0xA]++;
+        break;
+    case 2:
+        if (*(s8 *)(rec + 0x74) == 0) {
+            func_80041DDC(rec, 0x23, 0, 1);
+            func_8001A008(0x99, 0, 0);
+            rec[0xA]++;
+        } else {
+            if (*(s8 *)(rec + 0xA6) == 1) {
+                rec[0xA] += 2;
+            }
+            *(u16 *)(rec + 0x46) += 0x30;
+            func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+        }
+        break;
+    case 3:
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            if (*(s16 *)(rec + 0x6E) >= 0) {
+                func_80041DDC(rec, 0x25, 0, 1);
+                rec[0x112] = 0;
+                *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
+                *(u16 *)(rec + 0x116) = 0;
+                func_80039A38(PS1_A(D_80097D9C));
+                func_8005D528();
+                rec[9] = 8;
+                rec[0xA] = 6;
+                rec[0x110] = 1;
+                rec[0x71] = 0;
+                rec[0x168] = 0;
+                rec[0x169] = 0;
+                rec[0x111] = 0x30;
+            } else {
+                rec[8] = 2;
+                rec[9] = 0;
+            }
+        }
+        break;
+    case 4:
+        if (*(s8 *)(rec + 0x74) == 0) {
+            func_80041DDC(rec, 0x24, 0, 1);
+            if (func_8005D8C4(8) != 0) {
+                if (*(s8 *)(rec + 0x16A) == 0) {
+                    *(u16 *)(rec + 0x6E) -= 8;
+                }
+            }
+            func_800398F8(0x1E, 0x400, 0x2800, rec + 0x14);
+            func_8001A008(0x99, 0, 0);
+            rec[0xA]++;
+        } else {
+            *(u16 *)(rec + 0x46) += 0x30;
+            func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+        }
+        break;
+    case 5:
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            if (*(s16 *)(rec + 0x6E) >= 0) {
+                func_80041DDC(rec, 0x29, 0, 1);
+                rec[0x112] = 0;
+                *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
+                *(u16 *)(rec + 0x116) = 0;
+                func_80039A38(PS1_A(D_80097D9C));
+                func_8005D528();
+                rec[9] = 8;
+                rec[0xA] = 6;
+                rec[0x110] = 1;
+                rec[0x71] = 0;
+                rec[0x168] = 0;
+                rec[0x169] = 0;
+                rec[0x111] = 0x30;
+            } else {
+                rec[8] = 2;
+                rec[9] = 0;
+            }
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EB08);
 
@@ -1201,7 +1361,13 @@ void func_80040130(void) {
 void func_80040138(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040140);
+void func_80040764(u8 *arg0);
+
+void func_80040140(u8 *arg0) {
+    if (arg0[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
+        func_80040764(arg0);
+    }
+}
 
 void func_80040170(void) {
 }
@@ -1444,10 +1610,8 @@ s32 func_80040710(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040764);
 
-extern u8 D_80097D9C[];
 s32 func_8004976C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-void func_80039A38(s32 arg0);
 
 /* A sideways step of the actor record rec onto a ledge (D_80089FF8 entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
  * halfword +0x46 is above 0, and the floor func_80048E6C finds, less 0x30 and the halfword at +0xA of the block at +0x78, is not below the height +0x16.
@@ -2193,7 +2357,6 @@ s32 func_80042208(void) {
 }
 
 s32 func_8004324C(void *rec);
-s16 func_8001B2F0(s32 voice);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80042238.c (pc_functest: every branch of the record check, the flag byte, the want-check bytes, the 0x20D00 mask and the two key-offs); the title-rung RAM compare (M7) is pending.
