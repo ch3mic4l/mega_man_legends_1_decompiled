@@ -11,8 +11,9 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 void func_801134F0(StgRec *);
-void func_8011352C(StgRec *);
+void func_8011352C(StgRec *arg0);
 void func_80113410(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -953,9 +954,99 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111170);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_801112BC);
+typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
+PS1_LAYOUT(StgBlk52, 0x34);
+extern s8 Game_stage[];
+void func_80031930(u8 *);
+void func_801116A4(StgRec *, StgFx *);
+s32 func_801112BC(StgRec *arg0) {
+    s32 ret = 0;
+    s32 hit = func_8004B414((u8 *)arg0);
+    StgFx *fx;
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111558);
+    if (hit != 0) {
+        if (hit & 0x1000) {
+            if (arg0->f46 >= 0 ? arg0->f46 <= 0xA00 : -arg0->f46 <= 0xA00) {
+                ret = 1;
+                arg0->f44 = 0;
+                arg0->f46 = 0;
+                arg0->f48 = 0;
+                arg0->f4C = 0;
+                arg0->f4E = 0;
+                arg0->f50 = 0;
+            } else {
+                s32 t = arg0->f46 * 0xA0;
+                u32 r;
+
+                r = (u32)t >> 8;
+                if (t < 0) {
+                    r = (u32)-t >> 8;
+                }
+                arg0->f46 = r;
+                arg0->f44 = arg0->f44 >> 1;
+                arg0->f48 = arg0->f48 >> 1;
+            }
+            if (Game_stage[0] == 0xB && arg0->pos.y == -1) {
+                func_80031930((u8 *)arg0);
+                func_8001A050(0x102, &arg0->pos);
+                fx = (StgFx *)func_80031618();
+                if (fx != 0) {
+                    *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+                }
+                func_801116A4(arg0, fx);
+            } else {
+                func_8001A050(0xB3, &arg0->pos);
+                fx = (StgFx *)func_80031618();
+                if (fx != 0) {
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 0;
+                    *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+                }
+            }
+        } else {
+            if (!(Game_stage[0] == 0xB && arg0->pos.y == -1)) {
+                func_8001A050(0xB3, &arg0->pos);
+            }
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 1;
+                fx->f2 = 0x83;
+                fx->f3 = 0;
+                *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+            }
+        }
+        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), hit); /* PS1-layout */
+    }
+    return ret;
+}
+
+void func_80111558(StgRec *arg0) {
+    arg0->f44 += arg0->f4C;
+    arg0->f46 += arg0->f4E;
+    arg0->f48 += arg0->f50;
+    if (arg0->f44 < -0x6000) {
+        arg0->f44 = -0x6000;
+    } else if (arg0->f44 > 0x6000) {
+        arg0->f44 = 0x6000;
+    }
+    if (arg0->f46 < -0x6000) {
+        arg0->f46 = -0x6000;
+    } else if (arg0->f46 > 0x6000) {
+        arg0->f46 = 0x6000;
+    }
+    if (arg0->f48 < -0x6000) {
+        arg0->f48 = -0x6000;
+    } else if (arg0->f48 > 0x6000) {
+        arg0->f48 = 0x6000;
+    }
+    arg0->f1C += (u32)arg0->f44 << 8;
+    arg0->f20 += (u32)arg0->f46 << 8;
+    arg0->f24 += (u32)arg0->f48 << 8;
+    arg0->pos.x = arg0->pos.x;
+    arg0->pos.y = arg0->pos.y;
+    arg0->pos.z = arg0->pos.z;
+}
 
 void func_8011164C(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 5;
@@ -1091,7 +1182,20 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011325C);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113410);
+void func_80113410(StgRec *arg0) {
+    StgRec *parent = PS1_P(StgRec, arg0->f2C);
+    s32 c;
+
+    arg0->f0D--;
+    if (arg0->f0D == 0 || parent->f08 == 2) {
+        arg0->f0D = 0;
+        arg0->f08++;
+    }
+    c = arg0->f0D;
+    *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F;
+    *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
+}
 
 void func_8011349C(StgRec *arg0) {
     arg0->f00 |= 2;
@@ -1109,7 +1213,39 @@ void func_801134F0(StgRec *arg0) {
     PS1_FN(StgFn, D_8011BC60[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011352C);
+u8 *func_80031618(void);
+void func_8011352C(StgRec *arg0) {
+    u8 *p;
+    s32 i;
+    s32 r;
+
+    if (++arg0->f0B == 8) {
+        p = func_80031618();
+        if (p != NULL) {
+            p[0] = 1;
+            p[3] = 1;
+            p[6] = arg0->f06;
+            p[0xC] = 0;
+            p[0xD] = (rand() & 7) * 2 + 0x40;
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)arg0 + 0x1C) + (rand() & 0xF);
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E);
+            r = rand() & 0xF;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)arg0 + 0x20) + r;
+            *(u32 *)(p + 0x14) = 0x3D48004E;
+            p[0x22] = (rand() & 3) * 0x20 + 0x20;
+            p[0x23] = 0;
+            *(u16 *)(p + 0x24) = (s8)arg0->f0E;
+            p[0xF] = arg0->f0F;
+            *(u32 *)(p + 0x28) = arg0->f28;
+            *(u32 *)(p + 0x2C) = PS1_A(arg0);
+            for (i = 0; i < *(u16 *)((u8 *)arg0 + 0x26); i++) {
+                func_801134F0((StgRec *)p);
+            }
+            *(u16 *)((u8 *)arg0 + 0x26) = 0;
+            arg0->f0B = rand() & 3;
+        }
+    }
+}
 
 /* An object-loop handler (D_80119260[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80113674(ObjHdr *h) {

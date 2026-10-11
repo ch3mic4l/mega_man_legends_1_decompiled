@@ -5,12 +5,15 @@
 #include "memmap.h"
 #include "stgmove.h"
 #include "actoranim.h"
+#include "psyq/libc.h"
+#include "scene.h"
+#include "plwork.h"
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
 void func_80104F1C(StgRec *);
 void func_801048C0(StgRec *);
 void func_80104264(StgRec *);
-void func_801042A0(StgRec *);
+void func_801042A0(StgRec *arg0);
 void func_80104184(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80031988(u8 *arg0);
@@ -234,7 +237,20 @@ void func_80104154(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104184);
+void func_80104184(StgRec *arg0) {
+    StgRec *parent = PS1_P(StgRec, arg0->f2C);
+    s32 c;
+
+    arg0->f0D--;
+    if (arg0->f0D == 0 || parent->f08 == 2) {
+        arg0->f0D = 0;
+        arg0->f08++;
+    }
+    c = arg0->f0D;
+    *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F;
+    *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
+}
 
 void func_80104210(StgRec *arg0) {
     arg0->f00 |= 2;
@@ -252,7 +268,38 @@ void func_80104264(StgRec *arg0) {
     PS1_FN(StgFn, D_80107AB8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_801042A0);
+void func_801042A0(StgRec *arg0) {
+    u8 *p;
+    s32 i;
+    s32 r;
+
+    if (++arg0->f0B == 8) {
+        p = func_80031618();
+        if (p != NULL) {
+            p[0] = 1;
+            p[3] = 1;
+            p[6] = arg0->f06;
+            p[0xC] = 0;
+            p[0xD] = (rand() & 7) * 2 + 0x40;
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)arg0 + 0x1C) + (rand() & 0xF);
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E);
+            r = rand() & 0xF;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)arg0 + 0x20) + r;
+            *(u32 *)(p + 0x14) = 0x3D48004E;
+            p[0x22] = (rand() & 3) * 0x20 + 0x20;
+            p[0x23] = 0;
+            *(u16 *)(p + 0x24) = (s8)arg0->f0E;
+            p[0xF] = arg0->f0F;
+            *(u32 *)(p + 0x28) = arg0->f28;
+            *(u32 *)(p + 0x2C) = PS1_A(arg0);
+            for (i = 0; i < *(u16 *)((u8 *)arg0 + 0x26); i++) {
+                func_80104264((StgRec *)p);
+            }
+            *(u16 *)((u8 *)arg0 + 0x26) = 0;
+            arg0->f0B = rand() & 3;
+        }
+    }
+}
 
 /* An object-loop handler (D_80106868[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801043E8(ObjHdr *h) {
