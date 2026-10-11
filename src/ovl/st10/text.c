@@ -226,7 +226,31 @@ void func_80101068(StgRec *arg0) {
     func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801010C8);
+void func_8001E6C0(s32, s32, s32);
+extern s8 D_800B51B8;
+extern u8 D_800B51B9;
+extern s32 D_800B51BC;
+extern u32 D_800BC7F0;
+extern u8 D_80110174[];
+extern u8 D_801101A0[];
+extern u8 D_801101C8[];
+
+void func_801010C8(void *arg0) {
+    u8 *base;
+    u8 *temp_v0;
+
+    func_8001E6C0(0, 0, 0);
+    base = D_801101A0;
+    D_800BC7F0 = PS1_A(D_80110174);
+    *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_801101C8); /* PS1-layout */
+    temp_v0 = func_8001EAE8(base);
+    temp_v0[6] &= 0xDF;
+    temp_v0 = func_8001EAE8(base + 0x14);
+    temp_v0[6] &= 0xDF;
+    D_800B51B8 = 3;
+    D_800B51B9 = 0;
+    D_800B51BC = 0;
+}
 
 void func_80101178(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
