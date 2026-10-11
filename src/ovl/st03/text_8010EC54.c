@@ -281,7 +281,21 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F878);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F8E8);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010FA58);
+/* The child effect object's step: counts f0D down (or ends when its parent, f2C, is at state 2), fades the colour word at 0x18 and moves the halfwords at 0x1E and 0x24. */
+void func_8010FA58(StgRec *arg0) {
+    StgRec *parent = PS1_P(StgRec, arg0->f2C);
+    s32 c;
+
+    arg0->f0D--;
+    if (arg0->f0D == 0 || parent->f08 == 2) {
+        arg0->f0D = 0;
+        arg0->f08++;
+    }
+    c = arg0->f0D;
+    *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F;
+    *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
+}
 
 void func_8010FAE4(StgRec *arg0) {
     arg0->f00 |= 2;
@@ -299,7 +313,41 @@ void func_8010FB38(StgRec *arg0) {
     PS1_FN(StgFn, D_801171D8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010FB74);
+/* Counts to 8, then spawns a child effect object (func_80031618's pool) at the parent's position plus a small random offset, runs func_8010FB38 on it
+ * as often as the parent's halfword at 0x26 says and starts the count again at a random 0..3. The halfwords at 0x1C..0x26 lie inside StgRec's words
+ * (PS1-layout views). */
+void func_8010FB74(StgRec *arg0) {
+    u8 *p;
+    s32 i;
+    s32 r;
+
+    if (++arg0->f0B == 8) {
+        p = func_80031618();
+        if (p != NULL) {
+            p[0] = 1;
+            p[3] = 1;
+            p[6] = arg0->f06;
+            p[0xC] = 0;
+            p[0xD] = (rand() & 7) * 2 + 0x40;
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)arg0 + 0x1C) + (rand() & 0xF);
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E);
+            r = rand() & 0xF;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)arg0 + 0x20) + r;
+            *(u32 *)(p + 0x14) = 0x3D48004E;
+            p[0x22] = (rand() & 3) * 0x20 + 0x20;
+            p[0x23] = 0;
+            *(u16 *)(p + 0x24) = (s8)arg0->f0E;
+            p[0xF] = arg0->f0F;
+            *(u32 *)(p + 0x28) = arg0->f28;
+            *(u32 *)(p + 0x2C) = PS1_A(arg0);
+            for (i = 0; i < *(u16 *)((u8 *)arg0 + 0x26); i++) {
+                func_8010FB38((StgRec *)p);
+            }
+            *(u16 *)((u8 *)arg0 + 0x26) = 0;
+            arg0->f0B = rand() & 3;
+        }
+    }
+}
 
 /* An object-loop handler (D_80114568[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_8010FCBC(ObjHdr *h) {
@@ -314,7 +362,36 @@ void func_8010FCBC(ObjHdr *h) {
     func_80031988((u8 *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010FD1C);
+u8 *func_80031618(void);
+
+/* Creates the effect object (func_80031618's pool): the position halfwords from pos, a and b (bytes 0xE, 0xF), the word w, bit 0x20 of byte 6 from flag, and n rounds of func_8010FB74. */
+u8 *func_8010FD1C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+    u8 *p = func_80031618();
+    s32 i;
+
+    if (p != NULL) {
+        p[0] = 1;
+        p[2] = 0;
+        p[3] = 0;
+        p[0xC] = 0;
+        p[0xE] = a;
+        p[0xF] = b;
+        *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
+        *(u16 *)(p + 0x1E) = pos[1];
+        *(u16 *)(p + 0x20) = pos[2];
+        *(u16 *)(p + 0x26) = n;
+        if (flag != 0) {
+            p[6] |= 0x20;
+        } else {
+            p[6] &= 0xDF;
+        }
+        *(u32 *)(p + 0x28) = w;
+        for (i = 0; i < n; i++) {
+            func_8010FB74((StgRec *)p);
+        }
+    }
+    return p;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010FE24);
 
