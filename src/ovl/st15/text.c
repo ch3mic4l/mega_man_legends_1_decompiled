@@ -94,7 +94,14 @@ void func_801002B8(s8 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_8010031C);
+void func_8010031C(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        func_801002B8(1);
+        *PS1_P(u8, arg0->f34) |= 2;
+        *PS1_P(u8, arg0->f2C) |= 2;
+        *PS1_P(u8, *(u32 *)&arg0->f38) |= 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801003A0);
 
