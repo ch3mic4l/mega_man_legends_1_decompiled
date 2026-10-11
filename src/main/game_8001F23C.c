@@ -5617,7 +5617,38 @@ u8 *func_80031518(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031518);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80031598.c (pc_functest: the whole RAM and scratchpad compared, a hand-derived row per
+ * first-free slot, an asm model, seeded words, flawed models and hand mutants of this C caught). Matching stopped at 26 differing lines at -G32 (24 at -G0, 136 B against 128): the original
+ * reaches D_800989F0 by `lui`/`lw` for each access (the word before the loop, again for the update) where a scalar extern of this file is `$gp`-relative at -G32, and the incomplete-array
+ * form builds the address once (29 lines); it looks like a -G0 part of the file (a decision gate: docs/compiler.md, the D1 amendments), and the three siblings func_80031418, func_80031498
+ * and func_80031518 stop at the same spot. */
+/* Takes the first free slot of the pool D_800BFB20 (16 slots of 0x10C bytes, in-use bits D_800989F0): marks it used, clears its header fields and returns it (0 when all 16 are used). The
+ * word is read once before the loop (the test of every slot) and again for the update. */
+u8 *func_80031598(void) {
+    u32 w = D_800989F0;
+    s32 i;
+    u8 *slot = D_800BFB20;
+
+    for (i = 0; i < 0x10; i++, slot += 0x10C) {
+        if ((s32)(w << i) >= 0) {
+            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
+            *(u32 *)(slot + 0x78) = 0;
+            D_800989F0 |= (1u << 31) >> i;
+            *(s16 *)(slot + 2) = 0;
+            *(u32 *)(slot + 4) = 0;
+            *(u32 *)(slot + 0xC) = 0;
+            *(u32 *)(slot + 8) = 0;
+            slot[6] = 3;
+            *(u32 *)(slot + 0x74) = 0;
+            return slot;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031598);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031618.c (pc_functest: two banks: edge word pairs, bank 0 full, only record k free or used for all 64, random pairs, the six fields); the title-rung RAM compare (M7) is pending. Same
