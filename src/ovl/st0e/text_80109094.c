@@ -193,7 +193,24 @@ void func_80109AE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109B24);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109C8C);
+extern VECTOR D_801105C4[];
+void func_80109C8C(StgRec *h) {
+    StgMove *r = (StgMove *)h;
+    MATRIX *temp_s0;
+
+    temp_s0 = (MATRIX *)((u8 *)r + 0x18); /* PS1-layout */
+    r->fix.x = 0;
+    r->fix.z = 0;
+    *(u32 *)&r->pos2.x = 0;
+    *(u32 *)&r->pos2.z = 0;
+    r->fix2.x = 0;
+    r->ang.z = r->ang.z + 0x20;
+    *(u32 *)&r->pos.z = 0x1000;
+    r->fix.y = 0x1000;
+    r->fix.w = 0x1000;
+    RotMatrixY(r->ang.z, temp_s0);
+    ScaleMatrix(temp_s0, D_801105C4);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109D00);
 
