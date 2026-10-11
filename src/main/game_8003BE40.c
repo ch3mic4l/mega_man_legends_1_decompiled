@@ -886,7 +886,7 @@ void func_8003DC5C(u8 *rec) {
         } else {
             *(s16 *)(rec + 0x46) = -0x1C0;
         }
-        if (!(*(u16 *)(rec + (*(s8 *)(rec + 0x112) << 3) + 0x148) & mask)) {
+        if (!(*(u16 *)(rec + 8 * (s32)*(s8 *)(rec + 0x112) + 0x148) & mask)) {
             *(s16 *)(rec + 0x48) = 0;
         }
         func_800423C8(rec);

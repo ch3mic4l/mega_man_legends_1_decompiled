@@ -189,7 +189,7 @@ static void model(u8 *r, Stat *st) {
             st->c0_even++;
         }
         d = (s32)(s8)r[0x112];
-        v0 = (u32)(d << 3);
+        v0 = (u32)d << 3;
         if (FL(F_P0_IDX))
             v0 = 0;
         v0 = rd16u(r + (s32)v0 + 0x148);
