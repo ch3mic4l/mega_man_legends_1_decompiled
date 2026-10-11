@@ -294,7 +294,7 @@ void func_80107BC0(StgRec *arg0) {
         arg0->f158 = 0x2000200;
         w = 0x200;
     }
-    *(u32 *)&arg0->f15C = w; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = w; /* PS1-layout */
     arg0->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
