@@ -323,7 +323,17 @@ void func_8010D2FC(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D33C);
+void func_8010D33C(StgRec *arg0) {
+    arg0->fAC = 2;
+    func_800322A8((u8 *)arg0, 2, 0);
+    arg0->state = 3;
+    arg0->f44 = 0x1E0;
+    arg0->f382 = 0x10;
+    arg0->f387 = 0xF;
+    *(u8 *)((u8 *)arg0 + 0x64) = 0x10; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x65) = 0x10; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x66) = 0x10; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D3A4);
 
