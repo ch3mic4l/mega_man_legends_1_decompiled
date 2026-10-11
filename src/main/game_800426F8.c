@@ -256,4 +256,15 @@ void func_80043DF8(u8 *rec, MATRIX *m) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043E00);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043E78);
+/* Calls func_8003430C with the record's position +0x14 and its copy +0x2C, the halfword +0x98 for both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0),
+ * the byte +1, the area +0xC4 and the player's table value (func_800375D4, slot 1) | 0x08000000 (PS1-layout record offsets). */
+void func_80043E78(u8 *rec) {
+    s32 a = *(u16 *)(rec + 0x98);
+    s32 t = func_800375D4(D_800B51B0, 1);
+
+    if (*(s8 *)(rec + 0xC) != 0) {
+        func_8003430C(rec + 0x14, a, rec + 0x2C, a, 0x200, 0x6000, rec[1], rec + 0xC4, t | 0x08000000, 0, 0x80);
+    } else {
+        func_8003430C(rec + 0x14, a, rec + 0x2C, a, 0x200, 0x4000, rec[1], rec + 0xC4, t | 0x08000000, 0, 0x80);
+    }
+}

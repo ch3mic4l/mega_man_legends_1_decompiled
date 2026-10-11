@@ -52,7 +52,7 @@ void func_80037594(void) {
     *(s16 *)(p + 0x4FA) = PS1_P(s16, D_80089EAC[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
 }
 
-s16 func_800375D4(u8 *arg0, s32 arg1) {
+s32 func_800375D4(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F4) * 4];
 }
 
