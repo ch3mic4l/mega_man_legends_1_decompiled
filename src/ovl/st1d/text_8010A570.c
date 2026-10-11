@@ -245,7 +245,24 @@ void func_8010C718(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C7B0);
+void func_8010C7B0(StgRec *r) {
+    u8 *flags;
+
+    flags = (u8 *)r + 0x3B4; /* PS1-layout */
+    if ((r->fA7 == -1) || (r->state == 1)) {
+        r->state = 1;
+        *flags = (u8) (*flags & 0xFB);
+        if (r->fAD != 1) {
+            r->fAC = 1;
+            r->fAD = 1;
+            func_800322A8((u8 *)r, (s32) (u8) r->fAC, 0);
+        }
+        r->f09 = 2;
+        r->f0B = 0;
+        r->f1D8 = 0;
+        *flags = (u8) (*flags | 0x20);
+    }
+}
 
 void func_80047148(void *, void *);
 extern u8 D_80114DF0[];
