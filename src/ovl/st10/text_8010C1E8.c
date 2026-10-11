@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "stgqueue.h"
 #include "psyq/libc.h"
 #include "scene.h"
@@ -265,7 +266,14 @@ void func_8010DAE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010DB64);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010DBD0);
+extern u32 D_801149A8[];
+
+void func_8010DBD0(ObjHdr *arg0) {
+    StgRec *rec = (StgRec *)arg0;
+
+    PS1_FN(StgFn, D_801149A8[rec->f08])(rec);
+    *(u32 *)&rec->f48 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010DC1C);
 
