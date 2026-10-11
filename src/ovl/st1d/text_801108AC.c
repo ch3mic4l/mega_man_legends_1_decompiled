@@ -231,7 +231,15 @@ void func_8011266C(StgFx *arg0) {
     arg0->f18 -= arg0->f26;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801126C0);
+void func_801126C0(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
+    arg0->f09--;
+}
 
 extern u32 D_8011557C[];
 

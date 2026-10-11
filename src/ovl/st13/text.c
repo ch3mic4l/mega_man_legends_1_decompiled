@@ -545,7 +545,15 @@ void func_80104A2C(StgFx *arg0) {
     arg0->f18 -= arg0->f26;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104A80);
+void func_80104A80(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
+    arg0->f09--;
+}
 
 extern u32 D_80117660[];
 
