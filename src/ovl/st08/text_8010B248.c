@@ -680,7 +680,14 @@ void func_8010EFE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F024);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F23C);
+void func_8010F32C(void);
+void func_8010F3DC(StgRec *);
+void func_8010FCD0(StgRec *);
+void func_8010F23C(StgRec *arg0) {
+    func_8010F32C();
+    func_8010F3DC(arg0);
+    func_8010FCD0(arg0);
+}
 
 typedef struct {
     s16 count;  /* 0x00 */

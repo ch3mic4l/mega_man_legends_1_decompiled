@@ -2205,7 +2205,15 @@ void func_80129A90(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129ACC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129CE4);
+void func_80129DD4(void);
+void func_80129E84(StgRec *);
+void func_8012A778(StgRec *);
+
+void func_80129CE4(StgRec *arg0) {
+    func_80129DD4();
+    func_80129E84(arg0);
+    func_8012A778(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129D1C);
 
