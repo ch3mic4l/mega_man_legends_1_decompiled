@@ -211,7 +211,11 @@ void func_801013DC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101464);
+void func_80101464(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+    }
+}
 
 void func_80101494(void) {}
 
