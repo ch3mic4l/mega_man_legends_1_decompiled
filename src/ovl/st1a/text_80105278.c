@@ -643,7 +643,52 @@ void func_80107930(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107950);
+s32 func_8001DA58(u32 n);
+void func_80107950(StgRec *arg0) {
+    s32 var_v0;
+    u16 temp_v0;
+    u16 *temp_a0;
+
+    temp_a0 = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        if (arg0->f03 & 0x80) {
+            arg0->state = 2;
+        }
+        arg0->fAC = 0;
+        arg0->f32C = 0x1E;
+        arg0->f330 = 0;
+        arg0->f03 = (u8)(arg0->f03 & 0x7F);
+        /* fallthrough */
+    case 1:
+        temp_v0 = temp_a0[2] - 1;
+        temp_a0[2] = temp_v0;
+        if ((s16)temp_v0 < 0) {
+            temp_a0[0] |= 1;
+            return;
+        }
+        return;
+    case 2:
+        arg0->f328 |= 0x20;
+        if (arg0->f03 & 0x20) {
+            var_v0 = func_8001DA58((u32)(u16)arg0->f362);
+            goto block_15;
+        }
+        if ((u32)arg0->f80 > 0x31FFFFU) {
+            var_v0 = arg0->f33C & PSX_TAG_ADDR_MASK;
+block_15:
+            if (var_v0 != 0) {
+                goto block_16;
+            }
+        } else {
+block_16:
+            arg0->f09 = 3;
+            *(u16 *)((u8 *)arg0 + 0x0A) = 0; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 void func_80107A80(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
