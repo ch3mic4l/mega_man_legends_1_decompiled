@@ -3088,6 +3088,11 @@ entries with `__real_` aliases, `func_8001A008` through its own `__wrap_`): orde
 the scratchpad, the GTE and the rest of the RAM, against the asm-order model and a literal list per fixture row, plus change-then-restore controls on one input of
 one real call (all rejected). `func_8004AC8C` is a leaf and needs no such boundary.
 
+m7-userpath23 (decomp lane, r1): `st00:func_8010F9F4`, `func_80040764`, `func_80042734` and `func_80042F78` matched; `func_80035724` and `func_80031598` FUNCTIONAL with
+tests (`FUNCTEST_FX_WRAPS` in `tools/pc/configure_pc.py` observes the two helpers of `func_80035724` at their entry). The play path now stops at `pc_missing_func: func_800437F8`
+(660 B asm; 13 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: `func_800437F8` (660 B: a near-match attempt, then FUNCTIONAL with a test),
+then the next stop. `func_80031598` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard.md`).
+
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,

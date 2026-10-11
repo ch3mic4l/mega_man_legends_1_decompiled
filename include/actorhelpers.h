@@ -23,5 +23,21 @@ s32 func_8003AC24(s32 key);
 void func_8005D528(void);
 /* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
 s32 func_8004AC8C(SVECTOR *spd, s32 mask);
+/* The effect record of a hit (main, game_800320B8.c): takes a record from the pool (func_80031598, asm: returns 0 when none is free), looks up the animation of the row `index` of
+ * D_800A2F50 (func_8003545C, asm: the record and the 23 bit address of the row; the result's sign bit tells "none") and fills the record from the actor `rec`'s hit slot of the side `side`
+ * (0 or 1). `vec` and `found` are not used. */
+u8 *func_80031598(void);
+s8 func_8003545C(u8 *fx, s32 addr);
+void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
+/* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
+ * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
+s32 func_80037664(u8 *arg0, s32 arg1);
+/* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
+ * func_80041E90 moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and func_80042734 are record handlers
+ * (the latter dispatches D_8008A0C4 by the byte +0x171). */
+void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
+s32 func_800423DC(u8 *arg0);
+s32 func_80040764(u8 *arg0);
+void func_80042734(u8 *arg0);
 
 #endif

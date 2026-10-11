@@ -17,8 +17,8 @@
  * models must be rejected by the actual row runner). Random cases (seeded): selector in -3..12 and the halfword extremes, mode 0..12, byte +0x112 -3..4, +0xAC / +0xAD equal
  * half of the time, +0x174 random (bit 2 both ways), +0x104 random (animation 1 and 0xC among them). Nothing is unreachable here. */
 #include "chain.h"
+#include "actorhelpers.h"
 
-s32 func_800423DC(u8 *rec);
 s32 func_80042458(u8 *rec);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
 void func_80040E9C(u8 *rec, s16 sel);

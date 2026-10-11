@@ -46,6 +46,7 @@
 #include "functest.h"
 #include "fullimg.h"
 #include "trigscene.h"
+#include "wraps.h"
 
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
@@ -1064,9 +1065,21 @@ static void run_case(void) {
     }
 }
 
+/* the stand-in of func_80042734 (production C since m7-userpath23): what the asm stub did, one line on the child's stderr and no effect */
+static void stub_42734(u8 *arg0) {
+    static int said;
+
+    (void)arg0;
+    if (!said) {
+        said = 1;
+        fprintf(stderr, "pc_missing_func: func_80042734 (stand-in of this test: no effect)\n");
+    }
+}
+
 static int body(void) {
     int i;
 
+    ft_hook_func_80042734 = stub_42734;
     r4_build();
     pc_r4_install(&r4_t);
     seen_calls = 0;

@@ -146,7 +146,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra"]
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 and func_80031198 in game_8001F23C.c).
 FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/game_8001F23C.c", "func_80031198", "real"),
-                    ("src/main/game_800320B8.c", "func_80033F04", "real"), ("src/main/game_80037534.c", "func_8003AC24"),
+                    ("src/main/game_800320B8.c", "func_80033F04", "real"), ("src/main/game_800320B8.c", "func_80035724", "real"), ("src/main/game_80037534.c", "func_8003AC24"),
                     ("src/main/game_800485E4.c", "func_80052674", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
                     # the four callees of func_8003DC5C that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
                     ("src/main/game_8003BE40.c", "func_800423A0", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
@@ -165,6 +165,9 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): four asm helpers of
 # game_800485E4.c (a cross-object reference: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["func_800534E0", "func_80052B04", "func_800301A8", "RotMatrixYXZ", "RotMatrix"]
+# the two asm helpers of func_80035724 (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/func_80035724.c (own hooks in wraps.c,
+# NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and func_80042734 (func_8003C88C's stand-in) is in another unit than its caller, so `ld --wrap` reaches them
+FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C", "func_80042734"]
 # (overlay id, [functions]): C functions of an overlay that another function of the SAME translation unit calls (the swarm converted st05's func_8010602C and
 # func_80106074, callees of func_80103B10; m7-card-t9i st03's func_801007B4, a callee of func_80100524); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined). pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
@@ -308,7 +311,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
     # --wrap=func_80049C54, func_80030628, func_80047228 (func_80033F04 is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's func_801008F4 (st05_func_801008F4_dbl.c), the three of st00's func_80102FC0 not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real func_80104078, func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_func_80102FC0.c) and FUNCTEST_GEN_WRAPS (the callees of st05's func_80103B10, func_80118DE0 and func_80118FF8, st05_func_80103B10.c, st05_func_80118DE0.c, st05_func_80118FF8.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_80049C54 -Wl,--wrap=func_80030628 -Wl,--wrap=func_80047228 -Wl,--wrap=func_8001DA58 -Wl,--wrap=func_80022FD4 -Wl,--wrap=func_80048C60 -Wl,--wrap=func_8003AC9C -Wl,--wrap=func_8002EA50 -Wl,--wrap=func_800371A0 -Wl,--wrap=func_8005DC10 -Wl,--wrap=func_8001E4C4 -Wl,--wrap=st05__func_80107DB4 -Wl,--wrap=func_8002FEA4 -Wl,--wrap=func_8001A050 -Wl,--wrap=func_80031518 {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_80049C54 -Wl,--wrap=func_80030628 -Wl,--wrap=func_80047228 -Wl,--wrap=func_8001DA58 -Wl,--wrap=func_80022FD4 -Wl,--wrap=func_80048C60 -Wl,--wrap=func_8003AC9C -Wl,--wrap=func_8002EA50 -Wl,--wrap=func_800371A0 -Wl,--wrap=func_8005DC10 -Wl,--wrap=func_8001E4C4 -Wl,--wrap=st05__func_80107DB4 -Wl,--wrap=func_8002FEA4 -Wl,--wrap=func_8001A050 -Wl,--wrap=func_80031518 {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                    f"$syms -T {ARENA_LD} -lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game

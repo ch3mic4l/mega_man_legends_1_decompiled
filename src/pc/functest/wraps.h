@@ -11,6 +11,7 @@
 typedef s32 FtMoveProbe(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+typedef void FtHitFx(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side); /* func_80035724: func_80034EB8's test replaces it by a recording stand-in */
 typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
 /* st05_func_801008F4_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
@@ -59,6 +60,7 @@ extern FtBearing *ft_hook_func_80031198;
 extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_func_80030628;
 extern FtSteer *ft_hook_func_80033F04;
+extern FtHitFx *ft_hook_func_80035724;
 extern FtFx47228 *ft_hook_func_80047228;
 
 /* st05_func_80103B10.c: the callees of the title controller's state handler func_80103B10, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
@@ -109,5 +111,16 @@ typedef void FtObsPre(int fn, long long a[4]);
 typedef void FtObsPost(int fn);
 extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
+
+/* func_80035724 (src/main/game_800320B8.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup func_8003545C, as recording
+ * doubles of src/pc/functest/func_80035724.c (each hook is NULL in every other test, so the wrapper calls the production function). */
+typedef u8 *FtFxAlloc(void);
+typedef s8 FtFxLookup(u8 *fx, s32 addr);
+extern FtFxAlloc *ft_hook_func_80031598;
+extern FtFxLookup *ft_hook_func_8003545C;
+
+/* func_80042734 (C since m7-userpath23): func_8003C88C's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */
+typedef void FtSub42734(u8 *arg0);
+extern FtSub42734 *ft_hook_func_80042734;
 
 #endif

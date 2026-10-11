@@ -24,6 +24,7 @@
  * table also as part of the image snapshot; a run that left a byte changed gets the whole baseline restored. */
 #define CH_LEN 0x600u
 #include "chain.h"
+#include "actorhelpers.h"
 
 #include "gte_state.h"
 #include "memmap.h"
@@ -35,7 +36,6 @@
 #endif
 
 void func_8003D124(u8 *rec, s16 idx);
-void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 
