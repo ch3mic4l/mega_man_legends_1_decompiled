@@ -337,7 +337,57 @@ s32 func_8010BE18(u8 arg0);
 extern u8 D_80131B14[];
 s16 func_8010BE58(StgRec *arg0, s32 arg1);
 void func_8010C254(StgRec *arg0, s16 *arg1);
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010C530);
+void func_8010C3CC(StgRec *, s16 *);
+void func_8010C8A0(StgRec *arg0);
+
+void func_8010C530(StgRec *arg0, StgRec *arg1, s16 *arg2) {
+    switch (arg0->f08) {
+    case 0:
+        func_8010C3CC(arg0, arg2);
+        arg0->fFC = 0xC;
+        arg0->f0D = 0;
+        arg0->f0E = 0x1E;
+        arg0->f0F = 0;
+        break;
+    case 1:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 5 && arg1->f10 == 1) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 2:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 5 && arg1->f10 == 0xA) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 3:
+        if (arg1->f09 == 6 && arg1->f10 == 1) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 4:
+        if (arg1->f09 == 0x10 && arg1->f10 == 1) {
+            arg0->fAC = 0x19;
+            *arg2 = 0;
+            arg0->f08 += 1;
+        }
+        break;
+    case 5:
+        arg0->fAD = 0xFF;
+        func_8010C8A0(arg0);
+        if (arg1->f09 == 0x10 && arg1->f10 == 0x1E) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 6:
+        func_8010C8A0(arg0);
+        if (arg1->f09 == 0x11 && arg1->f10 == 1) {
+            arg0->f08 += 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010C688);
 
