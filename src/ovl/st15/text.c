@@ -425,7 +425,24 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B94);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101C40);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101C90);
+void func_80101C90(StgRec *arg0) {
+    u8 t;
+
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state++;
+        break;
+    case 1:
+        break;
+    case 2:
+        arg0->f24 += 0xFFFF0000;
+        break;
+    }
+    t = arg0->f0C + 1;
+    arg0->f0C = t;
+    arg0->f20 = rsin((s32)((u32)t << 0x18) >> 0x13) * 0xA0;
+}
 
 extern u32 D_80102EBC[];
 
