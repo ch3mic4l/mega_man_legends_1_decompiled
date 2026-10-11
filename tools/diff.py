@@ -269,11 +269,35 @@ def current_linked_elf(root, unit):
     return elf
 
 
-def diff_function(root, func, base, target, context=3, width=None, color=False, elf=None):
+def original_symbols(root, unit):
+    """{name: address} of what the project's own symbol definitions say about the unit's link (the original layout's
+    addresses): the splat symbol files of the executable or overlay (tools/symfile.py) and the undefined-symbol scripts
+    splat wrote next to its ELF. A linked ELF's absolute symbol is an original address only if it is in here with the
+    ELF's value (tools/reloc_resolve.py `linked_names`); a failure to read them is said on stderr and leaves the
+    symbols unresolved (compared by name, conservatively)."""
+    elf = linked_elf(root, unit)
+    if elf is None:
+        return {}
+    import symfile
+    out = {}
+    try:
+        link = Path(elf).stem
+        out.update({n: a for n, (a, _) in symfile.for_unit(link).items()})
+        for suffix in ("undefined_syms_auto", "undefined_funcs_auto"):
+            out.update({n: a for n, (a, _) in symfile.load([Path(elf).with_name(f"{link}.{suffix}.txt")]).items()})
+    except Exception as e:  # noqa: BLE001  (configure.py / yaml errors: not worth failing a diff over)
+        print(f"diff: note: the original symbol definitions of {link} could not be read ({e}): "
+              "absolute symbols are compared by name", file=sys.stderr)
+        return {}
+    return out
+
+
+def diff_function(root, func, base, target, context=3, width=None, color=False, elf=None, original=None):
     """(score, differing lines, listing, size) for `func` in the two objects; `size` is None if the two function
     symbols have the same size, else (built, expected). `context` is the number of matching lines kept around
     a difference in the listing; None lists every line. Relocations are compared by the place they point at
-    (tools/reloc_resolve.py): `elf` is the linked ELF that gives undefined symbols their addresses (None: by name),
+    (tools/reloc_resolve.py): `elf` is the linked ELF that gives undefined symbols their addresses (None: by name;
+    `original` is `original_symbols`),
     and the `.rodata` jump tables the function uses are compared entry by entry."""
     m = load_asm_differ(root)
     argv = ["-o", "-f", str(base), "-F", str(target), "--no-pager", "--max-lines", str(1 << 20),
@@ -293,7 +317,7 @@ def diff_function(root, func, base, target, context=3, width=None, color=False, 
         _, basecmd, mycmd = m.dump_objfile(func, None, config, project)
         dumps, sizes, ranges = [], [], {}
         resolver = reloc_resolve.Resolver(reloc_resolve.Obj(base), reloc_resolve.Obj(target),
-                                          reloc_resolve.linked_names(elf) if elf else None)
+                                          reloc_resolve.linked_names(elf, original) if elf else None)
         for cmd, path, side in ((basecmd, target, "expected"), (mycmd, base, "built")):
             start, size = function_table(path)[func]
             sizes.append(size)
@@ -383,9 +407,10 @@ def main(argv=None, root=ROOT):
             if args.func not in function_symbols(base):
                 raise DiffError(f"{unit['base']} has no function {args.func}: was it renamed or removed from "
                                 f"{unit['source']}?")
+            elf = current_linked_elf(root, unit)
             score, n, listing, size = diff_function(root, args.func, base, target,
                                             None if args.full or args.verbose else args.context, args.width, args.color,
-                                            current_linked_elf(root, unit))
+                                            elf, original_symbols(root, unit) if elf else None)
     except DiffError as e:
         print(f"diff: error: {e}", file=sys.stderr)
         return ERROR

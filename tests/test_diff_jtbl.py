@@ -177,6 +177,11 @@ def linked(proj, symbols, stale=False, name="linked.o"):
     return path
 
 
+def trust(monkeypatch, symbols):
+    """The project's original symbol definitions (diff.original_symbols) say these absolute symbols have these addresses."""
+    monkeypatch.setattr(diff, "original_symbols", lambda root, unit: dict(symbols))
+
+
 ARRAY = {"D_8011CA70": 0x8011CA70, "D_8011CA74": 0x8011CA74, "D_8011CA78": 0x8011CA78}
 
 
@@ -210,6 +215,7 @@ def test_without_the_linked_elf_symbols_are_compared_by_name(proj, capsys, monke
 def test_hi_lo_pair_with_a_negative_low_half(proj, capsys, monkeypatch):
     # an offset of 0x8000 makes the low half negative and carries into the high half
     syms = {"base": 0x80100000, "far": 0x80108000}
+    trust(monkeypatch, syms)
     proj.add("a", array_fn("base", "+0x8000"), array_fn("far", ""))
     rc, out, _ = run_h(proj, capsys, monkeypatch, linked(proj, syms))
     assert rc == 0, out
@@ -293,7 +299,7 @@ def item_fn(pad):
 def test_same_name_at_different_offsets_is_a_difference(proj, capsys):
     proj.add("a", item_fn(0), item_fn(1))
     rc, out, _ = run(proj, capsys, "h")
-    assert rc == 1 and "item@_data+0x0" in out  # the same name, told apart by place
+    assert rc == 1 and "item" in out  # the same name, told apart by place
 
 
 def test_same_name_at_the_same_offset_matches(proj, capsys):
@@ -310,15 +316,81 @@ def test_a_defined_place_is_not_an_undefined_symbol_of_the_same_name(proj, capsy
     assert rc == 1, out
 
 
-def test_sec_and_abs_places_never_share_a_token():
+STRINGS = ["", ".item", "_item", ".abc", "_abc", "abc", "Q", "QQ", "Q2E", "q", "a.b", "a_b", "a b", "@1", "@1+4", "%lo", "x\u00e9", ".text"]
+
+
+def test_tokens_are_injective_and_outside_every_asm_differ_forgiveness():
+    places = ([("sec", sec, off) for sec in STRINGS for off in (-4, 0, 1, 4, 0x10, 0x80000000)]
+              + [("abs", a) for a in (0, 1, 4, 0x80100000, 0x80100004, 0xFFFFFFFF)]
+              + [("und", n, a) for n in STRINGS for a in (-4, 0, 4, 0x1000)])
+    toks = {}
+    for p in places:
+        t = reloc_resolve.token(p)
+        assert t not in toks, (p, toks[t])
+        toks[t] = p
+        assert re.fullmatch(r"[A-Za-z0-9_]+", t), t  # no ".", no "@", no "%": nothing asm-differ forgives or reads
+    # the friendly name in front never makes two places alike, whatever it is
     r = reloc_resolve.Resolver.__new__(reloc_resolve.Resolver)
-    r.spelled = {}
-    r.sec_names = reloc_resolve.Names([(".data", 4, 4, "item", "STT_OBJECT")])
+    r.sec_names = reloc_resolve.Names([(".data", 4, 4, "item", "STT_OBJECT"), (".data", 8, 4, "item", "STT_OBJECT")])
     r.abs_names = reloc_resolve.Names([(None, 0x80100000, 4, "item", "STT_OBJECT")])
-    toks = {r.text(("sec", ".data", 4)), r.text(("sec", ".data", 8)), r.text(("abs", 0x80100000)),
-            r.text(("abs", 0x80100004)), r.text(("und", "item", 0))}
-    assert len(toks) == 5
-    assert r.text(("sec", ".data", 4)) == "item"  # the first spelling stays plain
+    every = set(places + [("sec", ".data", 4), ("sec", ".data", 8)])
+    words = {r.text(p) for p in every}
+    assert len(words) == len(every)
+    assert all(re.fullmatch(r"[A-Za-z0-9_]+", w) for w in words)
+
+
+def link_script(proj, obj, script, name="x.elf"):
+    """The first function's bytes (offset 0 of `.text`) of `obj` linked with the linker script text `script`."""
+    (proj / "x.ld").write_text(script)
+    subprocess.run(["mipsel-linux-gnu-ld", "-T", str(proj / "x.ld"), "-e", "0", "-o", str(proj / name), str(obj)],
+                   check=True, cwd=proj.root)
+    with open(proj / name, "rb") as f:
+        return ELFFile(f).get_section_by_name(".text").data()[:24]
+
+
+PLACES_LD = ("SECTIONS { .text 0x80100000 : { *(.text) } abc 0x80200000 : { *(abc) } .abc 0x80300000 : { *(.abc) } "
+             "_abc 0x80400000 : { *(_abc) } }\n")
+
+
+def two_places_fn(section2):
+    """`h` loads `.item` (section `abc`), then `_item` (a section named `section2`); both are global symbols."""
+    return (".set noat\n.globl h\n.type h,@function\nh:\nlui $at,%hi(\".item\")\nlw $v0,%lo(\".item\")($at)\n"
+            "lui $at,%hi(_item)\nlw $v0,%lo(_item)($at)\njr $ra\nnop\n.size h,.-h\n"
+            f'.section abc,"aw"\n.globl ".item"\n".item": .word 1\n.section {section2},"aw"\n.globl _item\n_item: .word 2\n')
+
+
+def test_three_places_with_alike_spellings_are_told_apart(proj, capsys):
+    # `.item` in `abc`, then `_item` in `.abc` (original's object) or in `_abc` (ours): the 2nd place differs, and
+    # linking each object with the same section placements gives different bytes
+    proj.add("a", two_places_fn("_abc"), two_places_fn(".abc"))
+    assert link_script(proj, proj / "build/a.o", PLACES_LD, "b.elf") != link_script(proj, proj / "expected/a.o", PLACES_LD, "e.elf")
+    rc, out, _ = run(proj, capsys, "h")
+    assert rc == 1, out
+
+
+def test_the_same_three_places_match(proj, capsys):
+    proj.add("a", two_places_fn(".abc"), two_places_fn(".abc"))
+    assert link_script(proj, proj / "build/a.o", PLACES_LD, "b.elf") == link_script(proj, proj / "expected/a.o", PLACES_LD, "e.elf")
+    assert run(proj, capsys, "h")[0] == 0
+
+
+def at_fn(addend):
+    """`h` loads the undefined symbol `@1` (an MWCC literal's spelling, which asm-differ forgives) plus `addend`."""
+    return (f".set noat\n.globl h\n.type h,@function\nh:\nlui $at,%hi(\"@1\"{addend})\nlw $v0,%lo(\"@1\"{addend})($at)\n"
+            "jr $ra\nnop\n.size h,.-h\n")
+
+
+def test_an_mwcc_style_literal_symbol_with_another_addend_is_a_difference(proj, capsys):
+    proj.add("a", at_fn(""), at_fn("+4"))
+    script = 'SECTIONS { .text 0x80100000 : { *(.text) } }\n"@1" = 0x80200000;\n'
+    assert link_script(proj, proj / "build/a.o", script, "b.elf") != link_script(proj, proj / "expected/a.o", script, "e.elf")
+    rc, out, _ = run(proj, capsys, "h")
+    assert rc == 1, out
+
+
+def test_an_mwcc_style_literal_symbol_with_the_same_addend_matches(proj, capsys):
+    proj.add("a", at_fn("+4"), at_fn("+4"))
+    assert run(proj, capsys, "h")[0] == 0
 
 
 # --- finding 2: only a current linked ELF, and only original-layout addresses -----------------------------------
@@ -327,6 +399,7 @@ def test_a_stale_linked_elf_is_not_used(proj, capsys, monkeypatch):
     # objects current, the link target needs rebuilding: the old map says sym = 0x800dc780 (the literal ours holds)
     proj.add("a", literal_fn("0x800e", "-0x3880"), array_fn("sym", "", "m"))
     monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"sym": 0x800DC780}, stale=True))
+    trust(monkeypatch, {"sym": 0x800DC780})
     rc, out, err = run(proj, capsys, "m")
     assert rc == 1, out
     assert "linked.o is out of date" in err and "compared by name" in err
@@ -335,6 +408,7 @@ def test_a_stale_linked_elf_is_not_used(proj, capsys, monkeypatch):
 def test_a_current_linked_elf_with_a_moved_symbol_is_a_difference(proj, capsys, monkeypatch):
     proj.add("a", literal_fn("0x800e", "-0x3880"), array_fn("sym", "", "m"))
     monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"sym": 0x800DC784}))
+    trust(monkeypatch, {"sym": 0x800DC784})
     rc, out, err = run(proj, capsys, "m")
     assert rc == 1 and "out of date" not in err
 
@@ -342,6 +416,7 @@ def test_a_current_linked_elf_with_a_moved_symbol_is_a_difference(proj, capsys, 
 def test_a_current_linked_elf_with_the_literal_address_matches(proj, capsys, monkeypatch):
     proj.add("a", literal_fn("0x800e", "-0x3880"), array_fn("sym", "", "m"))
     monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"sym": 0x800DC780}))
+    trust(monkeypatch, {"sym": 0x800DC780})
     assert run(proj, capsys, "m")[0] == 0
 
 
@@ -370,6 +445,75 @@ def test_a_symbol_moved_by_the_build_is_not_an_original_address(proj, capsys, mo
     sym2 = proj / "sym2.o"
     assemble(sym2, ".org 0x8\n.globl func_80100008\n.type func_80100008,@function\nfunc_80100008:\njr $ra\nnop\n")
     assert "func_80100008" in {s[3] for s in reloc_resolve.linked_names(ld_link(proj, [sym2], 0x80100000, name="o2.elf"))}
+
+
+def current_elf(proj, elf, source):
+    """Make `elf` (linked from `source`, an object of the project) a Ninja output that is up to date."""
+    proj.edges.append(f"build {elf.name}: cc {source.name}\n")
+    (proj / "build.ninja").write_text("rule cc\n  command = true\n  generator = 1\n" + "".join(proj.edges))
+    source.touch()
+    os.utime(elf, (time.time() + 50, time.time() + 50))
+
+
+ALIAS_LD = ("SECTIONS { . = 0x80100000; .text : { *(.text) } }\nfunc_80100008 = ABSOLUTE(moved);\n"
+            "plain_alias = 0x80100008;\n")
+
+
+def moved_elf(proj, label_at=0x10):
+    """An ELF where `moved` sits at 0x80100000+label_at, the linker defines the absolute `func_80100008 = moved` (a computed
+    alias, named for the address 0x80100008) and the absolute `plain_alias = 0x80100008`."""
+    obj = proj / "moved.o"
+    assemble(obj, f".org {label_at:#x}\n.globl moved\nmoved:\njr $ra\nnop\n")
+    (proj / "al.ld").write_text(ALIAS_LD)
+    subprocess.run(["mipsel-linux-gnu-ld", "-T", str(proj / "al.ld"), "-e", "0", "-o", str(proj / "al.elf"), str(obj)],
+                   check=True, cwd=proj.root)
+    return proj / "al.elf", obj
+
+
+def test_an_absolute_alias_of_a_moved_symbol_is_not_an_original_address(proj, capsys, monkeypatch):
+    elf, obj = moved_elf(proj)  # `moved` is at 0x80100010; func_80100008 = 0x80100010 (absolute, computed)
+    with open(elf, "rb") as f:
+        sym = {s.name: s for s in ELFFile(f).get_section_by_name(".symtab").iter_symbols()}["func_80100008"]
+    assert sym["st_shndx"] == "SHN_ABS" and sym["st_value"] == 0x80100010
+    assert "func_80100008" not in {p[3] for p in reloc_resolve.linked_names(elf)}
+    # ours holds the literal 0x80100010, the original's object names func_80100008: whose original address 0x80100008
+    # differs, as linking the original's object at that address says; so a difference
+    proj.add("a", literal_fn("0x8010", "0x10"), array_fn("func_80100008", "", "m"))
+    current_elf(proj, elf, obj)
+    monkeypatch.setattr(diff, "linked_elf", lambda root, unit: elf)
+    trust(monkeypatch, {})
+    rc, out, err = run(proj, capsys, "m")
+    assert rc == 1 and "out of date" not in err, out
+    linked_o = ld_link(proj, [proj / "expected/a.o"], 0x80100000, [("func_80100008", 0x80100008)], name="orig.elf")
+    ours = ld_link(proj, [proj / "build/a.o"], 0x80100000, name="ours.elf")
+    text = lambda p: ELFFile(open(p, "rb")).get_section_by_name(".text").data()[:8]  # noqa: E731
+    assert text(linked_o) != text(ours)
+
+
+def test_an_absolute_symbol_is_trusted_only_at_the_address_the_original_definitions_give():
+    # build the ELF by hand: only absolute symbols, so the check is the one in linked_names
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        src = Path(d) / "s.s"
+        src.write_text("".join(f".globl {n}\n.set {n}, {a:#x}\n" for n, a in
+                               {"sym": 0x80100100, "other": 0x80100200, "unknown": 0x80100300, "func_80100008": 0x80100008,
+                                "func_80100010": 0x80100014}.items()))
+        obj = Path(d) / "s.o"
+        subprocess.run([AS, "-march=r3000", "-o", str(obj), str(src)], check=True)
+        names = lambda orig: {p[3] for p in reloc_resolve.linked_names(obj, orig)}  # noqa: E731
+        assert names({"sym": 0x80100100, "other": 0x80100204}) == {"sym", "func_80100008"}
+        assert names(None) == {"func_80100008"}  # an address-named symbol agrees with its name, the rest is unknown
+        assert "func_80100010" not in names({"func_80100010": 0x80100014})  # the name's address wins over the definition
+
+
+def test_original_symbols_read_the_undefined_scripts_next_to_the_elf(tmp_path):
+    ovl = tmp_path / "build/us/ovl"
+    ovl.mkdir(parents=True)
+    (ovl / "zz.elf").write_bytes(b"")
+    (ovl / "zz.undefined_funcs_auto.txt").write_text("VSync = 0x80012345;\n")
+    (ovl / "zz.undefined_syms_auto.txt").write_text("D_80100000 = 0x80100000; // type:u8\n")
+    got = diff.original_symbols(tmp_path, {"base": "build/us/ovl/zz/a.c.o"})
+    assert got == {"VSync": 0x80012345, "D_80100000": 0x80100000}
 
 
 # --- finding 3: R_MIPS_26 addends, checked against GNU ld ----------------------------------------------------------
@@ -419,4 +563,5 @@ def test_jal_minus_4_equals_the_alias_in_the_other_object(proj, capsys, monkeypa
     b = ".globl f\n.type f,@function\nf:\njal alias\nnop\njr $ra\nnop\n.size f,.-f\n"
     proj.add("a", a, b)
     monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"target": 0x80100004, "alias": 0x80100000}))
+    trust(monkeypatch, {"target": 0x80100004, "alias": 0x80100000})
     assert run(proj, capsys, "f")[0] == 0

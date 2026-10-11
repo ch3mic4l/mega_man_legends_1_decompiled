@@ -177,13 +177,18 @@ class Names:
 ENCODED_RE = re.compile(r"^[A-Za-z]+_([0-9A-F]{8})$")  # splat's default names carry the original address
 
 
-def linked_names(elf_path):
+def linked_names(elf_path, original=None):
     """The places of a linked ELF (the unit's overlay, main or logo) whose address is the ORIGINAL layout's, not merely
-    where this build happened to put them: a symbol the linker scripts pin (an absolute symbol: splat's symbol files, main's
-    exported symbols), and a symbol named for its address (`func_80101918`, `D_8011CA74`) that sits at that address. A
-    function of an unfinished (differently sized) object moves everything linked after it, so an address read from the
-    build for any other symbol would be the build's, never the original's; those stay unresolved and are compared by
-    name. Returns the list of (None, address, size, name, type)."""
+    where this build happened to put them. A function of an unfinished (differently sized) object moves everything linked
+    after it, and an overlay links main's symbols at main's *current* addresses (build/<ver>/main.symbols.ld), so an
+    address read from the build is the original's only when something else says so:
+      - a symbol named for its address (`func_80101918`, `D_8011CA74`) must sit at that address, whatever kind of
+        symbol the ELF makes it (a computed absolute alias of a moved symbol is not at its name's address);
+      - any other symbol is trusted only if it is absolute and `original` (the project's own symbol definitions: the
+        splat symbol files and the undefined-symbol scripts splat wrote from the original, as {name: address}) gives
+        the very address the ELF has.
+    The rest stay unresolved and are compared by name. Returns the list of (None, address, size, name, type)."""
+    original = original or {}
     places = []
     with open(elf_path, "rb") as f:
         symtab = ELFFile(f).get_section_by_name(".symtab")
@@ -192,7 +197,11 @@ def linked_names(elf_path):
                     or s["st_info"]["type"] == "STT_SECTION" or s["st_value"] < MIN_ADDR):
                 continue
             enc = ENCODED_RE.match(s.name)
-            if s["st_shndx"] == "SHN_ABS" or (enc and int(enc.group(1), 16) == s["st_value"]):
+            if enc:
+                ok = int(enc.group(1), 16) == s["st_value"]
+            else:
+                ok = s["st_shndx"] == "SHN_ABS" and original.get(s.name) == s["st_value"]
+            if ok:
                 places.append((None, s["st_value"], s["st_size"], s.name, s["st_info"]["type"]))
     return places
 
@@ -201,11 +210,10 @@ class Resolver:
     """Places for the relocations of the two objects of one comparison. `linked` is the `linked_names` list or
     None (undefined symbols then stay `('und', name, addend)`, compared by name).
 
-    `text(place)` is the token asm-differ compares: the place's best name, made unique where two different places
-    would read alike (a name defined at two offsets, a symbol plus an offset that is another defined symbol, the
-    kinds `sec` / `abs` / `und`), so equal text means the same typed place, never just the same spelling. It has no
-    ".": asm-differ forgives a mismatch in a field that has one (it takes it for a symbol) as long as the renaming
-    is consistent, which would excuse exactly the differences this module exists to find."""
+    `text(place)` is the token asm-differ compares. It is an injective encoding of the whole typed place (see `token`), in
+    a format asm-differ has no forgiveness for: no ".", no "@", no "%", nothing but [A-Za-z0-9_]. (asm-differ treats a
+    mismatching field as the same symbol when it contains a "." or is an MWCC `@<number>[+0xN]`, as long as the
+    renaming is consistent; either would excuse exactly the differences this module exists to find.)"""
 
     def __init__(self, built, expected, linked=None):
         self.objs = {"built": built, "expected": expected}
@@ -214,7 +222,6 @@ class Resolver:
         for section, value, size, name, kind in linked or []:
             self.addr_by_name.setdefault(name, value)
         self.sec_names = Names(built.defined() + expected.defined())
-        self.spelled = {}  # display -> the first place that spelled so
 
     def place(self, side, section, index):
         t = self.objs[side].target(section, index)
@@ -232,18 +239,42 @@ class Resolver:
         return name + (f"+{hex(a)}" if a > 0 else hex(a) if a < 0 else "")
 
     def text(self, place):
-        """The place as one word (no spaces): what asm-differ shows in place of the symbol. Distinct places never share
-        it: the first place to be spelled a way keeps the plain spelling, any other place with that spelling gets its
-        typed key appended."""
-        d = self.display(place).replace(".", "_")  # asm-differ forgives any field with a "." that maps consistently
-        first = self.spelled.setdefault(d, place)
-        if first == place:
-            return d
-        if place[0] == "sec":
-            return f"{d}@{place[1]}+{hex(place[2])}".replace(".", "_")
-        if place[0] == "abs":
-            return f"{d}@abs:0x{place[1]:08x}"
-        return f"{d}@und:{place[1]}{place[2]:+#x}".replace(".", "_")
+        """The place as one word (no spaces): what asm-differ shows in place of the symbol. The best name leads, for
+        reading, then the place's `token` follows; the name is a function of the place, so two places share a word only
+        if they share the token."""
+        return friendly(self.display(place)) + SEP + token(place)
+
+
+SEP = "QQ"  # never inside an escaped string (see `escape`), so the first one in a word ends the friendly name
+
+
+def escape(s):
+    """`s` over [A-Za-z0-9_] only, reversibly: every other byte, and "Q" itself, is Q + two upper-case hex digits. No
+    escaped string contains "QQ" (a Q is always followed by a hex digit), and no two strings escape alike."""
+    return "".join(chr(b) if b < 0x80 and (chr(b).isalnum() or b == 0x5F) and b != 0x51 else f"Q{b:02X}"
+                   for b in s.encode("utf-8", "surrogateescape"))
+
+
+def number(v):
+    """An integer as hex over [0-9a-fn]: negative values lead with n."""
+    return f"{v:x}" if v >= 0 else f"n{-v:x}"
+
+
+def token(place):
+    """An injective word for a typed place: ('sec', section, offset), ('abs', address) or ('und', name, addend). The kind
+    letter, then the parts separated by SEP, strings escaped, numbers in hex: no two places have the same token, and the
+    token has only [A-Za-z0-9_]."""
+    kind = place[0]
+    if kind == "sec":
+        return SEP.join(("s", escape(place[1]), number(place[2])))
+    if kind == "abs":
+        return SEP.join(("a", number(place[1])))
+    return SEP.join(("u", escape(place[1]), number(place[2])))
+
+
+def friendly(display):
+    """The display name over [A-Za-z0-9_] (anything else, and Q, read as _): a prefix for people, not part of the key."""
+    return re.sub(r"[^A-PR-Za-z0-9_]", "_", display)
 
 
 # --- rewriting asm-differ's objdump text ------------------------------------------------------------------
