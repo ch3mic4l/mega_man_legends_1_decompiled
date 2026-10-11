@@ -1386,7 +1386,29 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EB10);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EB98);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EC98);
+void func_8010EC98(StgRec *arg0) {
+    u8 *temp_s1;
+    u8 *temp_s2;
+
+    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    temp_s1 = (u8 *)arg0 + 0x64; /* PS1-layout */
+    if (*(u16 *)&arg0->f1DA & 1) {
+        arg0->fAC = 0xD;
+        func_800322A8((u8 *)arg0, 0xD, 0);
+        arg0->f0E = 0;
+        *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
+    } else {
+        arg0->fAC = 0xE;
+        func_800322A8((u8 *)arg0, 0xE, 0);
+        arg0->f0E = 1;
+        *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
+    }
+    arg0->state = 1;
+    temp_s2[0x3F] = 1;
+    temp_s1[0] = 0x10;
+    temp_s1[1] = 0x10;
+    temp_s1[2] = 0x10;
+}
 
 void func_8010ED4C(u8 *arg0) {
     func_8010D718(arg0);
