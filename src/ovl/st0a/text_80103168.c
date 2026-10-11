@@ -259,7 +259,85 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801038EC);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80103A3C);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80103C58);
+void func_80103C58(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    s16 temp_v0;
+    s16 temp_v0_2;
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->fAC = 9;
+        *arg2 = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        if (*arg2 < 4) {
+            arg0->f56 += 8;
+            *arg2 = *arg2 + 1;
+        } else {
+            arg0->f09++;
+        }
+        func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+        return;
+    case 2:
+        arg0->fAC = 5;
+        *arg2 = 0;
+        arg0->f09++;
+        return;
+    case 3:
+        if (arg0->fA7 != -1) {
+            func_8002FEA4((u8 *)arg0, 0x40, 0, 0);
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 4:
+        temp_v0 = *arg2;
+        if (temp_v0 < 0x32) {
+            *arg2 = temp_v0 + 1;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 5:
+        arg0->fAC = 0x23;
+        arg0->f110 = 8;
+        *arg2 = 0;
+        arg0->f09++;
+        return;
+    case 6:
+        if (arg0->fA7 != -1) {
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 7:
+        arg0->fAC = 0x14;
+        *arg2 = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 8:
+        if (*arg2 < 0x10) {
+            arg0->f56 += 0x72;
+            *arg2 = *arg2 + 1;
+            return;
+        }
+        *arg2 = 0;
+        arg0->f09++;
+        return;
+    case 9:
+        temp_v0_2 = *arg2;
+        if (temp_v0_2 < 0x2E) {
+            *arg2 = temp_v0_2 + 1;
+        } else {
+            arg0->f09 = 0;
+            arg0->f08++;
+        }
+        func_8002FEA4((u8 *)arg0, 0x30, 0, 0);
+        return;
+    default:
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80103E24);
 
