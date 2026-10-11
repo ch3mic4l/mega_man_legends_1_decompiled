@@ -39,7 +39,7 @@ void func_8010758C(StgRec *);
 void func_8010603C();
 void func_8010617C(StgRec *);
 
-void func_80105108();
+void func_80105108(StgRec *);
 void func_80105290(StgRec *);
 
 void func_8001DF10(void *);
@@ -1622,7 +1622,14 @@ void func_801050E8(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80105108);
+void func_80105108(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80105178);
 
@@ -1665,7 +1672,7 @@ void func_80105290(StgRec *arg0) {
 /* An object-loop handler (D_8010C608[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801052F8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80105108();
+        func_80105108((StgRec *)h);
     }
     func_80105290((StgRec *)h);
 }
