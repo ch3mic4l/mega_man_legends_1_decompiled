@@ -6,6 +6,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "memmap.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -184,7 +185,20 @@ void func_8010F9C8(StgRec *arg0) {
     *(u16 *)&((StgMove *)arg0)->pos.x = (u16) (*(u16 *)&((StgMove *)arg0)->pos.x + 0x18);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010FA14);
+extern s16 D_800BBCF8[];
+
+void func_8010FA14(StgRec *arg0) {
+    if (D_800C4C58 < 0x64) {
+        *(u16 *)&((StgMove *)arg0)->pos.x = (u16) (*(u16 *)&((StgMove *)arg0)->pos.x + 0x28);
+        return;
+    }
+    if (D_800C4C58 < 0x8C) {
+        *(u16 *)&arg0->f58 = (u16) (*(u16 *)&arg0->f58 - 2);
+        *(u16 *)&((StgMove *)arg0)->pos.x = (u16) (*(u16 *)&((StgMove *)arg0)->pos.x + 0xC);
+        return;
+    }
+    *(u16 *)&((StgMove *)arg0)->pos.y = (u16) (*(u16 *)&((StgMove *)arg0)->pos.y + (((s32) ((u32) (u16) D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] << 0x10)) >> 0x1B));
+}
 
 void func_8010FAA0(StgRec *arg0) {
     if (arg0->state == 0) {
