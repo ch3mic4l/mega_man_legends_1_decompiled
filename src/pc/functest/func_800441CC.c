@@ -17,9 +17,12 @@
  * record at its entry: its arguments (a pointer as the RAM offset it points to) and a snapshot of **every byte of memory the production callee reads**. func_800341BC (its asm in
  * func_800341BC.s) reads the count D_800988E0 (from 0x40 on it returns at once), the 8 bytes at `a` (copied twice), the word at `f + 4`, the mask D_80098798 and, for every set bit of
  * (word & mask), one of the 24 object pointers D_800BE478[]: the snapshot is `src[8]`, `flink`, `cnt`, `mask` and `tab[24]`; a handler gets the record, whose 0x48 bytes it may read
- * (the snapshot `rec`). The fixtures seed valid values for all of them (a count below 0x40, a word whose masked bits include the sign bit, 24 aligned RAM pointers), so the conditional
+ * (the snapshot `rec`). The fixtures seed valid values for all of them (a count below 0x40, a word whose masked bits include the sign bit, 24 word-aligned RAM pointers with room through object + 0xC3), so the conditional
  * reads are real ones. A handler may also store one scripted byte into the image (a handler that changes the record is how the order "handler first, record fields read afterwards" is
- * observed).
+ * observed). At every baseline entry of the effect double (not the deliberate change-then-restore controls, whose byte flips may invalidate an input on purpose) the test asserts the
+ * actual snapshot: every pointer the mask selects (bit 31 - k of the link word & the mask, the low byte dropped when bit 7 is set; none from a count of 0x40 on) is word-aligned, KSEG0, and
+ * its whole destination object + 0xBC..0xC3 lies in RAM. Random pointers are word indices drawn over 0..(RAM size - 0xC4) / 4 and scaled; a placement that lets the handler's scripted
+ * store hit a selected pointer has that pointer's bit dropped (`repair_inputs`); `validator_controls` checks the validator itself (the offset 0x22C1F0 case, misaligned, past the end).
  *
  * Expectations: (1) the literal rows `rows`: the expected call list as numbers and the expected snapshots (built from the row, independently of the double), the expected complete
  * image of **RAM (all 2 MiB) and the scratchpad (all of it)** being the entry image plus exactly the stores of the row (the word F; the handler's scripted byte), compared byte for byte
@@ -188,6 +191,32 @@ static void pert_out(int handler) {
     pt.active = 0;
 }
 
+/* func_800341BC stores 8 bytes at object + 0xBC (through +0xC3) for every object pointer its mask selects: a valid pointer is a word-aligned KSEG0 address whose whole destination lies in RAM */
+#define OBJ_EXT 0xC4u
+static int obj_ptr_ok(u32 p) {
+    return (p & 3u) == 0 && (p & ~(u32)PS1_RAM_MASK) == PS1_KSEG0_BASE && (p & PS1_RAM_MASK) + OBJ_EXT <= PS1_RAM_SIZE;
+}
+/* the pointers D_800BE478[0..23] the callee follows: bit 31 - k of (link word & mask), the low byte dropped when bit 7 is set; none from a count of 0x40 on (it returns at once) */
+static u32 fx_selected(u32 cnt, u32 mask, u32 flink) {
+    u32 bits;
+
+    if (cnt >= 0x40)
+        return 0;
+    bits = flink & mask;
+    if (bits & 0x80)
+        bits &= ~0xFFu;
+    return bits & 0xFFFFFF00u;
+}
+static int fx_selected_ok(u32 cnt, u32 mask, u32 flink, const u32 *tab) {
+    u32 bits = fx_selected(cnt, mask, flink), k;
+
+    for (k = 0; k < NTAB; k++)
+        if ((bits >> (31 - k) & 1u) && !obj_ptr_ok(tab[k]))
+            return 0;
+    return 1;
+}
+static unsigned n_base_calls, n_base_sel, n_base_selptrs; /* baseline effect entries checked; with a selected pointer; selected pointers checked */
+
 static Call *new_call(int kind) {
     Call *c;
 
@@ -222,6 +251,15 @@ static void rec_fx(u32 a, s32 b, s32 c_, s32 d, s32 e, u32 f, s32 g, s32 h, s32 
         c->mask = rd32(ps1ram + MASK);
         for (k = 0; k < NTAB; k++)
             c->tab[k] = rd32(ps1ram + TABP + 4 * k);
+        if (!pt.on) { /* a baseline entry (not a deliberate change-then-restore control): the callee's conditional inputs must be valid */
+            u32 sel = fx_selected(c->cnt, c->mask, c->flink);
+
+            FT_CHECK(fx_selected_ok(c->cnt, c->mask, c->flink, c->tab));
+            n_base_calls++;
+            n_base_sel += sel != 0;
+            for (k = 0; k < NTAB; k++)
+                n_base_selptrs += sel >> (31 - k) & 1u;
+        }
     }
     pert_out(0);
 }
@@ -277,6 +315,15 @@ typedef struct {
         n_untouched, n_cnt_big;
 } Counts;
 static Counts ct;
+
+/* a random valid object pointer: a word index in 0..(RAM size - OBJ_EXT) / 4, then scaled (the ends of the range a sixteenth of the time each) */
+static u32 rnd_obj_ptr(void) {
+    u32 maxw = (PS1_RAM_SIZE - OBJ_EXT) / 4u;
+    u32 r = rng() % 16;
+    u32 w = r == 0 ? maxw : r == 1 ? 0 : rng() % (maxw + 1);
+
+    return PS1_KSEG0_BASE | (w * 4u);
+}
 
 /* the halfword w halved as the asm does: the sign bit added, then shifted (F_B_SHIFT: only shifted) */
 static s32 half(u32 hw) {
@@ -783,6 +830,35 @@ static s32 rnd_s16_edge(void) {
     return (s16)(rng() & 0xFFFF);
 }
 
+/* The handler's scripted store (a byte of the record, stored before the effect) lands on a word of the callee's inputs when the record is placed over them: apply it virtually, and where a
+ * selected pointer is then invalid (the store hit it), drop its bit from the mask or the link word (the one the store did not hit). The store is taken back afterwards. */
+static unsigned n_repair_drop;
+static int hit_by(u32 addr, u32 hb) {
+    return hb >= addr && hb < addr + 4;
+}
+static void repair_inputs(u32 rec) {
+    u32 hb = rec + hset.off, k, sel;
+    u8 orig;
+
+    if (hset.off == 0)
+        return;
+    orig = ps1ram[hb];
+    ps1ram[hb] = hset.val;
+    sel = fx_selected(rd32(ps1ram + CNT), rd32(ps1ram + MASK), rd32(ps1ram + AREA + 4));
+    for (k = 0; k < NTAB; k++) {
+        u32 addr = TABP + 4 * k;
+
+        if ((sel >> (31 - k) & 1u) && !obj_ptr_ok(rd32(ps1ram + addr))) {
+            u32 w = hit_by(MASK, hb) ? AREA + 4 : MASK;
+
+            FT_CHECK(hit_by(addr, hb)); /* only the scripted store can make a seeded pointer invalid */
+            wr32(w, rd32(ps1ram + w) & ~(1u << (31 - k)));
+            n_repair_drop++;
+        }
+    }
+    ps1ram[hb] = orig;
+}
+
 static void run_case(void) {
     Rf f;
     Start s;
@@ -811,13 +887,13 @@ static void run_case(void) {
     for (i = 0; i < 5; i++)
         s.tab_byte[i] = (u8)rng();
     s.handler = 0;
-    /* the callee's inputs: a count mostly below 0x40, a random mask and link word, 24 RAM pointers */
+    /* the callee's inputs: a count mostly below 0x40, a random mask and link word, 24 aligned RAM pointers with room through object + 0xC3 */
     s.cnt = rng() % 8 == 0 ? rng() : rng() % 0x40;
     ct.n_cnt_big += s.cnt >= 0x40;
     s.mask = rng();
     s.flink = rng();
     for (i = 0; i < NTAB; i++)
-        s.tab[i] = PS1_KSEG0_BASE | (0x100000u + (rng() % 0xF0000u) * 4u);
+        s.tab[i] = rnd_obj_ptr();
     if (rng() % 3 == 0) { /* the proximity branch: kind 0, flags 6, f0F != 0, D_800B5224 zero */
         f.f0E = 0;
         f.f03 = 6;
@@ -880,6 +956,7 @@ static void run_case(void) {
         ct.n_hset++;
     }
     set_start(rec, &f, &s);
+    repair_inputs(rec);
     {
         char what[40];
         int ok, fl;
@@ -926,6 +1003,27 @@ static void run_case(void) {
     }
 }
 
+/* the validity check is itself checked: invalid inputs (the reviewer's selected entry 3 = KSEG0 + 0x22C1F0, a misaligned pointer, a destination crossing the end of RAM, a non-KSEG0 address) are rejected
+ * only where the mask selects them (and not at all from a count of 0x40 on); the last valid pointer is accepted */
+static void validator_controls(void) {
+    u32 tab[NTAB], k;
+
+    for (k = 0; k < NTAB; k++)
+        tab[k] = SEED_TAB(k);
+    FT_CHECK(obj_ptr_ok(PS1_KSEG0_BASE) && obj_ptr_ok(PS1_KSEG0_BASE + PS1_RAM_SIZE - OBJ_EXT) && obj_ptr_ok(PS1_KSEG0_BASE + 0x1FFF3Cu));
+    FT_CHECK(!obj_ptr_ok((PS1_KSEG0_BASE + 0x22C1F0u)) && !obj_ptr_ok(PS1_KSEG0_BASE + 0x1FFF40u) && !obj_ptr_ok(PS1_KSEG0_BASE + 0x100002u) && !obj_ptr_ok(0x00100000u) && !obj_ptr_ok(0xA0100000u));
+    FT_CHECK(fx_selected_ok(30, 0x10184100u, 0xFFFFFFFFu, tab));
+    tab[3] = (PS1_KSEG0_BASE + 0x22C1F0u);
+    FT_CHECK(!fx_selected_ok(30, 0x10184100u, 0xFFFFFFFFu, tab)); /* entry 3 is bit 28 */
+    FT_CHECK(fx_selected_ok(30, 0x10184100u & ~0x10000000u, 0xFFFFFFFFu, tab));
+    FT_CHECK(fx_selected_ok(30, 0x10184100u, 0xEFFFFFFFu, tab));
+    FT_CHECK(fx_selected_ok(0x40, 0x10184100u, 0xFFFFFFFFu, tab)); /* the callee returns at once */
+    tab[3] = SEED_TAB(3) | 1u;
+    FT_CHECK(!fx_selected_ok(0, 0x10184100u, 0xFFFFFFFFu, tab)); /* misaligned */
+    FT_CHECK(fx_selected(0x12, 0xF0F0F0F0u, 0xA5C3F00Fu) == 0xA0C0F000u); /* the sign bit set, a clear low byte */
+    FT_CHECK(fx_selected(0, 0xFFFFFF80u, 0xFFFFFFFFu) == 0xFFFFFF00u && fx_selected(0, 0xFFFFFF7Fu, 0xFFFFFFFFu) == 0xFFFFFF00u);
+}
+
 void functest_func_800441CC(void) {
     static FmImg saved;
     u32 i;
@@ -933,6 +1031,7 @@ void functest_func_800441CC(void) {
     unsigned row_far = 0, row_far_ok = 0;
 
     fm_save(&saved);
+    validator_controls();
     fm_pattern();
     install();
     fm_save(&im_base);
@@ -951,6 +1050,8 @@ void functest_func_800441CC(void) {
     }
     FT_CHECK(ct.n_k1 > 300 && ct.n_flag40 > 100 && ct.n_plain > 200 && ct.n_f0 > 100);
     FT_CHECK(ct.n_taken > 150 && ct.n_other > 2000 && ct.n_wneg > 1000 && ct.n_hset > 1500 && ct.n_overlap > 1500 && ct.n_cnt_big > 300);
+    FT_CHECK(n_base_sel > 2000 && n_base_selptrs > 10000);
+    FT_CHECK(n_repair_drop >= 1);
     FT_CHECK(ct.n_untouched == ct.n_cases && ct.n_farctl > 700 && ct.n_farctl_ok == ct.n_farctl);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
@@ -962,6 +1063,8 @@ void functest_func_800441CC(void) {
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
+    printf("func_800441CC: %u baseline effect entries checked (valid selected pointers: %u entries select one, %u pointers); %u selecting bits dropped where the scripted store hit a pointer\n", n_base_calls, n_base_sel,
+           n_base_selptrs, n_repair_drop);
     uninstall();
     fm_load(&saved);
 }
