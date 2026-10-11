@@ -10,6 +10,7 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "objhdr.h"
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -261,7 +262,28 @@ void func_8010ABD8(StgRec *arg0, StgFx *arg1) {
     arg1->f20 = arg0->pos.z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010AC08);
+typedef void StgFnArgs3(StgRec *, u32, u32);
+extern u32 D_801148CC[];
+
+void func_8010AC08(ObjHdr *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    s32 temp_v0;
+    u32 temp_v1;
+    u32 temp_a1;
+    u32 temp_a2;
+
+    temp_v0 = r->f1C;
+    temp_v1 = r->f20;
+    temp_a1 = r->f24;
+    temp_a2 = r->f28;
+    r->f34 = temp_v0;
+    *(u32 *)((u8 *)r + 0x38) = temp_v1; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x3C) = temp_a1; /* PS1-layout */
+    r->f40 = temp_a2;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    PS1_FN(StgFnArgs3, D_801148CC[r->f08])(r, temp_a1, temp_a2);
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010ACA4);
 
@@ -269,7 +291,16 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010AD74);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010AE98);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010AF4C);
+extern u32 D_801148E0[];
+
+void func_80051BAC(u8 *rec);
+
+void func_8010AF4C(ObjHdr *arg0) {
+    StgRec *r = (StgRec *)arg0;
+
+    PS1_FN(StgFn, D_801148E0[r->f08])(r);
+    func_80051BAC((u8 *)r);
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010AF9C);
 
