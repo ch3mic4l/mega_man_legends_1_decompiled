@@ -1,0 +1,95 @@
+#include "common.h"
+#include "ps1ptr.h"
+#include "ovl/stgrec.h"
+#include "stgqueue.h"
+#include "scene.h"
+#include "memmap.h"
+s32 func_8003648C(void *, void *);
+void func_80109E1C(u8 *);
+void func_8010F888(StgRec *arg0);
+void func_800319F4(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+extern u8 D_801144F4[];
+extern u8 D_80114634[];
+extern u8 D_80114694[];
+extern u8 D_80114754[];
+extern u8 D_801147D4[];
+extern u8 D_8011485C[];
+void func_801001E8(void);
+extern s8 D_800C1B62[];
+extern s8 D_800C1B61[];
+extern u32 D_80114FB8[];
+extern u8 D_800989F8[];
+void func_801003F4(void);
+void func_801004B4(StgRec *arg0);
+void func_801004E4(StgRec *arg0);
+extern u32 D_80115088[];
+void func_80100748(StgRec *arg0);
+void func_80100C94(void);
+extern u32 D_80115244[];
+void func_80100CC4(StgRec *arg0);
+void func_801010A0(void);
+void func_801010A8(StgRec *arg0);
+extern u32 D_80115414[];
+void func_80101198(StgRec *arg0);
+extern u32 D_801154B0[];
+void func_80101C28(StgRec *arg0);
+extern u32 D_801154E0[];
+void func_80101EB4(StgFx *arg0);
+extern u32 D_80115500[];
+void func_80101EF0(StgRec *arg0);
+void func_801023C4(u8 *arg0);
+extern u32 D_80115524[];
+void func_80102DB4(StgRec *arg0);
+extern u32 D_80115530[];
+void func_80102E88(StgRec *arg0);
+void func_80102EC4(u8 *arg0);
+void func_801032A4(StgRec *arg0);
+void func_801032E0(void);
+extern u32 D_80115544[];
+void func_8010343C(StgRec *arg0);
+void func_801035DC(void);
+void func_801035E4(u8 *arg0);
+void func_80103604(void);
+void func_801037E8(u8 *arg0);
+void func_80103808(void);
+void func_80103D84(u8 *arg0);
+void func_801047EC(StgRec *arg0);
+extern u32 D_801159E0[];
+void func_80104EDC(StgRec *arg0);
+void func_801052F0(StgFx *arg0);
+extern u32 D_80115A58[];
+void func_801053B4(StgRec *arg0);
+void func_8010583C(u8 *arg0);
+extern u32 D_80115A74[];
+void func_8010585C(StgRec *arg0);
+void func_80105D08(u8 *arg0);
+void func_80106418(u8 *arg0);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80106850);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80106B74);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80106E00);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107108);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107208);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107440);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_8010770C);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_801079B0);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107B60);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107C2C);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107D64);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80108028);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_801080F4);

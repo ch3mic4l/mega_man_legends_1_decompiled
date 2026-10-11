@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import configure  # noqa: E402  (puts tools/ on the path)
 import expected  # noqa: E402
+import gen_ovl_yaml as gen  # noqa: E402
 
 OBJDIFF = ROOT / "bin" / "objdiff-cli"
 
@@ -139,7 +140,14 @@ def test_generated_objdiff_json_covers_every_c_object_of_the_build():
     ninja = (ROOT / "build.ninja").read_text().replace("$\n", "")
     if "build/us/ovl/st00.bin" not in ninja:
         return  # configured for a subset
-    assert len(cfg["units"]) == 59  # logo, main x14 (13 game*.c + game_envelope, T8), 44 overlays
+    # logo, main x14 (13 game*.c + game_envelope, T8), and one per C file of the 44 overlays (text.c, plus text_<vram>.c per
+    # jump-table translation unit: tools/gen_ovl_yaml.py, docs/rodata.md "Overlays")
+    ovl_files = {}
+    for u in gen.load_units():
+        y = yaml.safe_load(gen.splat_yaml_path("us", u["id"]).read_text())
+        ovl_files[u["kind"]] = ovl_files.get(u["kind"], 0) + sum(1 for s in y["segments"] if isinstance(s, dict)
+                                                                 for sub in s["subsegments"] if sub[1] == "c")
+    assert len(cfg["units"]) == 15 + sum(ovl_files.values())
     for u in cfg["units"]:
         assert u["base_path"].replace("build/", "expected/", 1) == u["target_path"]
         assert (ROOT / u["metadata"]["source_path"]).is_file()
@@ -150,7 +158,8 @@ def test_generated_objdiff_json_covers_every_c_object_of_the_build():
     by = {}
     for u in cfg["units"]:
         by.setdefault(u["metadata"]["progress_categories"][0], []).append(u)
-    assert {k: len(v) for k, v in by.items()} == {"main": 14, "logo": 1, "ovl-stage": 31, "ovl-shl": 12, "ovl-sup": 1}
+    assert {k: len(v) for k, v in by.items()} == {"main": 14, "logo": 1, "ovl-stage": ovl_files["stage"], "ovl-shl": ovl_files["shl"],
+                                                  "ovl-sup": ovl_files["support"]}
 
 
 # --- the target objects are the original code --------------------------------------------------------

@@ -1,0 +1,66 @@
+#include "common.h"
+#include "ps1ptr.h"
+#include "ovl/stgrec.h"
+#include "objhdr.h"
+#include "stgqueue.h"
+#include "stgspawn.h"
+#include "actoranim.h"
+#include "plwork.h"
+extern u8 D_80122060[];
+extern u8 D_80122074[];
+extern u8 D_80121AA8[];
+void func_800334C4(u8 *arg0);
+void func_8010B7A4(u8 *arg0);
+void func_8010534C(StgRec *);
+void func_80105388(StgRec *);
+void func_8010526C(StgRec *);
+void func_8011058C(void *arg0);
+void func_800319F4(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_80100704(void);
+extern s8 D_800C1B62[];
+extern s8 D_800C1B61[];
+extern u32 D_8011AEA4[];
+extern u8 D_800989F8[];
+void func_8010070C(void);
+void func_80100760(StgRec *arg0);
+void func_80100768(StgRec *arg0);
+void func_80100770(StgRec *arg0);
+extern u32 D_8011AEE4[];
+void func_8010093C(StgRec *arg0);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101130);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_8010130C);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_8010147C);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101534);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101630);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801016B4);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801017A0);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101808);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101870);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801018BC);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101990);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101A14);
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101B58);
+
+void func_80101D04(StgRec89 *arg0, s32 arg1) {
+    arg0->f89 = arg1 & 0x3F;
+}
+
+extern u32 D_8011AF14[];
+void func_80101D10(StgRec *arg0) {
+    PS1_FN(StgFn2, D_8011AF14[arg0->f03])(arg0, &arg0->f88);
+}
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101D4C);
