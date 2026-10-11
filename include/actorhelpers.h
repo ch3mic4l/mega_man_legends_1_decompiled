@@ -21,5 +21,7 @@ u8 *func_80031518(void);
 s32 func_8003AC24(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, D_800BBD85, D_800BBD87) and no argument register, so it takes none. */
 void func_8005D528(void);
+/* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
+s32 func_8004AC8C(SVECTOR *spd, s32 mask);
 
 #endif

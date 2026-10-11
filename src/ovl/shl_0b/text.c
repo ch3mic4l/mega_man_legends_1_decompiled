@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "actorhelpers.h"
 #include "psyq/libc.h"
 
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
@@ -69,7 +70,6 @@ INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8854);
 void func_80031930(u8 *arg0);
 s32 func_80037694(u8 *rec, s32 arg1);
 s32 func_80048C60(s16 *arg0);
-void func_8004AC8C(u8 *rec, s32 arg1);
 s32 func_8004B414(u8 *rec);
 void func_800D8E64(ShlFxRec *arg0, s32 arg1);
 
@@ -111,7 +111,7 @@ void func_800D8AAC(u8 *arg0) {
             r->f74 = 0;
             r->f08 = 2;
         }
-        func_8004AC8C((u8 *)r + 0x44, temp_v0_2);
+        func_8004AC8C((SVECTOR *)((u8 *)r + 0x44), temp_v0_2); /* PS1-layout */
     } else {
         r->f74 = 0;
         r->f08 = 2;

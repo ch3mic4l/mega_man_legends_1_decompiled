@@ -2744,7 +2744,6 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010FC88);
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 void func_80031930(u8 *);
-void func_8004AC8C(u8 *, s32);
 void func_801101BC(StgRec *, StgFx *);
 
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
@@ -2809,7 +2808,7 @@ s32 func_8010FDD4(StgRec *arg0) {
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
             }
         }
-        func_8004AC8C((u8 *)arg0 + 0x44, hit); /* PS1-layout */
+        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), hit); /* PS1-layout */
     }
     return ret;
 }
