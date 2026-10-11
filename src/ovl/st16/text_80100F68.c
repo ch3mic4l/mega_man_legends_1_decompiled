@@ -2,6 +2,8 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
+#include "scene.h"
+#include "plwork.h"
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
 void func_8010291C(StgRec *);
@@ -246,7 +248,22 @@ void func_80102404(StgRec *arg0) {
     func_801022C0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010244C);
+extern s8 Game_stage;
+void func_8010244C(StgFx *arg0) {
+    arg0->f0E = 0;
+    arg0->kind |= 2;
+    if (Game_stage == 0x16) {
+        arg0->f14 = 0x3CC80027;
+    } else {
+        arg0->f14 = 0x3C880026;
+    }
+    arg0->f18 = 0x2E808080;
+    *(u32 *)&arg0->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
+    arg0->f26 = 0;
+    arg0->f34 = 0;
+    *(u32 *)((u8 *)arg0 + 0x3C) = 0xFFFF0000; /* PS1-layout: the word at 0x3C, the second half of f38 */
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801024B8);
 
