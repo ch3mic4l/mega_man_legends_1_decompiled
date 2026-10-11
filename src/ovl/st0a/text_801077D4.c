@@ -262,7 +262,55 @@ extern s32 D_800C4C58;
 void func_80107428(ObjHdr *h);
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_801077D4);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80107C14);
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void func_80107700(StgRec *);
+s32 func_80107F14(StgRec *);
+
+void func_80107C14(StgRec *arg0) {
+    PL_WORK *pl;
+    s32 temp_v0;
+    u8 var_v0;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->f08) {
+    case 0:
+        func_80107700(arg0);
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 1:
+        if (func_80107F14(arg0) != 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 2:
+        temp_v0 = func_80031BEC((SVECTOR *)&((StgMove *)arg0)->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
+        arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+        if (((u32)temp_v0 << 0x10) == 0) {
+            if (func_8003A13C() == 0) {
+                func_80053A08(0, 0x2A);
+                func_800322A8((u8 *)arg0, 8, 0);
+                arg0->f09 = 0;
+                arg0->f08 = arg0->f08 + 1;
+            }
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80039E18();
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD = (u8)(pl->fBD & 0xBF);
+            var_v0 = 1;
+            pl->f00 |= 2;
+            arg0->f08 = var_v0;
+        }
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80107D7C);
 
