@@ -128,7 +128,12 @@ s32 func_80101330(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101350);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101398);
+void func_80101398(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        *(u8 *)((u8 *)arg0 + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
+        arg0->f0D = (s8)((u8)arg0->f0D + 1);
+    }
+}
 
 void func_801013C0(StgRec *arg0) {
     s8 temp_v1;

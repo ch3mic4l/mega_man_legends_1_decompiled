@@ -739,7 +739,12 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801185D4);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801186E8);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118730);
+void func_80118730(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        *(u8 *)((u8 *)arg0 + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
+        arg0->f0D = (s8)((u8)arg0->f0D + 1);
+    }
+}
 
 void func_80118758(StgRec *arg0) {
     s8 temp_v1;
