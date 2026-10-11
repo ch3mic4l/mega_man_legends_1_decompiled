@@ -2521,7 +2521,12 @@ void func_8010B8A0(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B8E8);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B998);
+void func_8010B998(StgRec *arg0) {
+    if (func_8001DA58(0x60DU) != 0) {
+        arg0->f09 = 0;
+        arg0->f08 = (u8) (arg0->f08 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B9DC);
 

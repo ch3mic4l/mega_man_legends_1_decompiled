@@ -402,7 +402,12 @@ void func_8011379C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801137E4);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113894);
+void func_80113894(StgRec *arg0) {
+    if (func_8001DA58(0x60DU) != 0) {
+        arg0->f09 = 0;
+        arg0->f08 = (u8) (arg0->f08 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801138D8);
 

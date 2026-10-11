@@ -345,4 +345,10 @@ void func_80114040(ObjHdr *o) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80114088);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80114138);
+s32 func_8001DA58(u32 arg0);
+void func_80114138(StgRec *arg0) {
+    if (func_8001DA58(0x60DU) != 0) {
+        arg0->f09 = 0;
+        arg0->f08 = (u8) (arg0->f08 + 1);
+    }
+}
