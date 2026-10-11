@@ -635,7 +635,6 @@ void func_8012B920(StgFx *arg0);
 void func_8012B95C(u8 *arg0);
 extern u16 D_800C1C8A[];
 s32 func_8012C228(StgRec *arg0);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
 void func_8012B97C(StgFx *arg0) {
     switch (((StgRec *)arg0)->f09) {

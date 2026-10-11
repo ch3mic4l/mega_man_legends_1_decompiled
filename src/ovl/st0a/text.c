@@ -563,7 +563,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102290);
 s32 func_8004B414(u8 *);
 
 void func_80102460(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348) /* PS1-layout */;
     s32 temp_v0_3;
     s32 n;
     u16 t;
@@ -577,7 +577,7 @@ void func_80102460(StgRec *arg0) {
         arg0->f110 = 7;
         arg0->state = (u8)(arg0->state + 1);
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        ((StgSubTail *)sub)->f8 = 0;
         sub->flags = (u16)(sub->flags & 0xFFF7);
         /* fallthrough */
     case 1:

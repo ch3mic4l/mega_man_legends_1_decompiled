@@ -136,10 +136,6 @@ void func_800322A8(u8 *, s32, s32);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_801040D0(StgRec *r);
 s32 func_801048E4(StgRec *r);
-s32 func_80053A08(s32, s32);
-s32 func_80039E18(void);
-u32 func_8003A13C(void);
-extern u32 D_80098A58;
 
 void func_801045E4(StgRec *r, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

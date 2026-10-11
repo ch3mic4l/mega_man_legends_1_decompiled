@@ -181,38 +181,25 @@ void func_80042314(u8 *);
 void Cd_enqueue_2(s32, s32, s32);
 extern u8 D_80098788;
 extern u32 D_80098A58;
-extern u8 D_800B51B8;
-extern u8 D_800B51B9;
-extern u8 D_800B526D;
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern s32 D_800B55E0;
-extern s16 D_800B55E8;
-extern s16 D_800B55EA;
-extern s16 D_800B55EC;
-extern s16 D_800B55F0;
-extern s16 D_800B55F2;
-extern s16 D_800B55F4;
-extern u8 D_800B55F8;
-extern s8 D_800A395C;
+extern u8 D_800A395C;
 
 void func_801026CC(StgRec *arg0) {
     switch (arg0->f05) {
     case 0:
         func_8003697C();
-        D_800B51B8 = 3;
-        D_800B51B9 = 1;
-        D_800B55E8 = -0x72D;
-        D_800B55EA = -0x301;
-        D_800B55EC = 0x9D;
-        D_800B55D8 = 0xF8D30000;
-        D_800B55DC = 0xFCFF0000;
-        D_800B55E0 = 0x9D0000;
-        D_800B55F0 = 0;
-        D_800B55F2 = 0xA08;
-        D_800B55F4 = 0;
-        D_800B55F8 = 0;
-        D_800B526D |= 0x10;
+        ((PL_WORK *)D_800B51B0)->kind = 3;
+        ((PL_WORK *)D_800B51B0)->f09 = 1;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x72D;
+        ((PL_WORK *)D_800B51B0)->savedPos.y = -0x301;
+        ((PL_WORK *)D_800B51B0)->savedPos.z = 0x9D;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xF8D30000;
+        ((PL_WORK *)D_800B51B0)->savedFix.y = 0xFCFF0000;
+        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x9D0000;
+        ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
+        ((PL_WORK *)D_800B51B0)->savedRot.y = 0xA08;
+        ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
+        ((PL_WORK *)D_800B51B0)->f448 = 0;
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
         arg0->f05 += 1;
         return;
     case 1:
@@ -254,7 +241,6 @@ void func_80102898(StgHdlRec *arg0) {
 }
 
 extern u16 D_800B52D4;
-extern u16 D_800C0F96[];
 
 void func_801028B8(StgHdlRec *h) {
     D_800C0F96[0] = 0;
@@ -272,7 +258,6 @@ void func_80102A34(StgRec *arg0) {
     PS1_FN(StgFn, D_80123490[arg0->f04])(arg0);
 }
 
-s32 func_80042238(u8 *);
 
 void func_80102A70(StgRec *r) {
     if (func_80042238(D_800B51B0) != 0) {
@@ -314,12 +299,7 @@ void func_80102C5C(StgRec *arg0) {
     func_8001F070();
 }
 
-void Cd_enqueue_2(s32, s32, s32);
 void func_8001DCD0(u32);
-void func_8003697C(void);
-void func_80039820(void);
-void func_80042314(u8 *);
-extern s8 D_800A395C;
 
 void func_80102CE8(StgRec *arg0) {
     Cd_enqueue_2(0, 1, 0);
@@ -465,8 +445,6 @@ void func_80103304(StgHdlRec *h) {
 void func_80103384(void) {}
 
 void func_8002EE90(s32 a, s32 b);
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
-extern u32 D_800BC7F0;
 extern u8 D_80123944[], D_801239C0[];
 
 void func_8010338C(StgRec *arg0) {

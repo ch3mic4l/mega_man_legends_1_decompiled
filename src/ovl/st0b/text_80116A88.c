@@ -408,8 +408,6 @@ void func_8001A008(s16, s32, s32);
 void func_8001D854(u8);
 void func_8001DA8C(u32);
 extern u8 D_80098788;
-extern u32 D_80098A58;
-extern s16 D_80098A72;
 
 void func_801170A8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -505,12 +503,9 @@ void func_80117220(StgRec *arg0) {
 }
 
 s32 func_8004324C(s8 *);
-void func_8002EE90(s32, s32);
 void func_80053AA4(s32);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001A008(s16, s32, s32);
-void func_8001D854(u8);
-extern s16 D_800C1C84;
+extern u32 D_800C1C84[];
 
 void func_80117300(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -553,7 +548,7 @@ void func_80117300(StgRec *arg0) {
         }
         break;
     case 3:
-        D_800C1C84 = 0;
+        *(s16 *)D_800C1C84 = 0; /* PS1-layout */
         pl->fBD = (u8)(pl->fBD & 0xBF);
         arg0->f09 = 4;
         arg0->state = 0;

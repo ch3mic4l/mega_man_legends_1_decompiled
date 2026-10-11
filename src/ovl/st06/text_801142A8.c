@@ -559,22 +559,22 @@ void func_80114B30(StgRec *arg0) {
     arg0->pos.y = (u16) arg0->f2C8.pos.y + ((s32) (arg0->f46 * temp_v0) >> 0xC);
     arg0->pos.z = (u16) arg0->f2C8.pos.z + ((s32) (arg0->f48 * temp_v0) >> 0xC);
     func_80032538(arg0);
-    func_800334C4(&arg0->f00);
+    func_800334C4((u8 *)arg0);
     if (func_80114F10(arg0) != 0) {
         func_8001B2F0(0x12);
         func_8001A050(0x140, &arg0->pos);
         ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
         arg0->f08 += 2;
-        func_80032304(&arg0->f00, 2, 0);
-        func_800334C4(&arg0->f00);
+        func_80032304((u8 *)arg0, 2, 0);
+        func_800334C4((u8 *)arg0);
         arg0->f0B *= 2;
         return;
     }
     if ((u8) arg0->f0B >= 0x14U) {
         func_8001B2F0(0x12);
         arg0->f08 += 1;
-        func_80032304(&arg0->f00, 1, 0);
-        func_800334C4(&arg0->f00);
+        func_80032304((u8 *)arg0, 1, 0);
+        func_800334C4((u8 *)arg0);
         arg0->state = 0xF;
     }
     func_80114F48(arg0);

@@ -128,7 +128,7 @@ void func_80100808(StgRec *arg0) {
     PS1_FN(StgFn, D_801198A0[arg0->f04])(arg0);
 }
 
-void Cd_enqueue_4_id(s32);
+void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 void func_80017C30(u32);

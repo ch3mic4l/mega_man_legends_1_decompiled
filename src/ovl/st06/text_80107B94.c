@@ -304,7 +304,7 @@ void func_80108170(StgHdlRec *arg0) {
 
 void func_80053AA4(s32);
 void func_80108074(u8 *);
-extern s8 D_800989FC;
+extern s32 D_800989FC;
 
 void func_801081B0(StgHdlRec *arg0) {
     switch (((StgRec *)arg0)->f04) {
@@ -349,7 +349,7 @@ void func_801081B0(StgHdlRec *arg0) {
         D_800A395C = 1;
         func_80039820();
         ((StgRec *)arg0)->f00 = 0;
-        D_800989FC = 0;
+        *(s8 *)&D_800989FC = 0;
         break;
     }
 }
@@ -378,7 +378,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108830);
 s32 func_8004B414(u8 *);
 
 void func_80108A00(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348) /* PS1-layout */;
     s32 temp_v0_2;
     s32 temp_v0_3;
     u16 temp_v0;

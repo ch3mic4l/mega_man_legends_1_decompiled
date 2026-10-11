@@ -329,9 +329,9 @@ void func_8001D854(u8);
 s32 func_8001D878(void);
 u8 *func_80031618(void);
 extern u8 D_80098788;
-extern s8 D_80098840;
+extern u8 D_80098840;
 extern s16 D_80098A72;
-extern s16 D_800AD146;
+extern u16 D_800AD146;
 extern u8 D_800BBA90[];
 
 void func_80100ED4(StgRec *arg0) {

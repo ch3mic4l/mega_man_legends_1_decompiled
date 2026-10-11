@@ -70,28 +70,28 @@ void func_80100264(StgRec *arg0) {
 
 void func_801002B0(StgRec *arg0) {}
 
-extern s16 D_800C3560;
-extern s16 D_800C3562;
-extern s16 D_800C3564;
-extern s16 D_800C356A;
-extern s8 D_800C356C;
-extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
-extern u8 D_800C3570;
-extern u8 D_800C3571;
+extern s16 D_800C3560[];
+extern s16 D_800C3562[];
+extern s16 D_800C3564[];
+extern s16 D_800C356A[];
+extern s8 D_800C356C[];
+extern s8 D_800C356D[];
+extern s8 D_800C356E[];
+extern s8 D_800C356F[];
+extern u8 D_800C3570[];
+extern u8 D_800C3571[];
 
 void func_801002B8(s8 arg0) {
-    D_800C356C = -1;
-    D_800C356E = 0x15;
-    D_800C356F = arg0;
-    D_800C3564 = 0;
-    D_800C3562 = 0;
-    D_800C3560 = 0;
-    D_800C356A = 0;
-    D_800C356D = 0;
-    D_800C3571 = 0xFF;
-    D_800C3570 = 0xFF;
+    D_800C356C[0] = -1;
+    D_800C356E[0] = 0x15;
+    D_800C356F[0] = arg0;
+    D_800C3564[0] = 0;
+    D_800C3562[0] = 0;
+    D_800C3560[0] = 0;
+    D_800C356A[0] = 0;
+    D_800C356D[0] = 0;
+    D_800C3571[0] = 0xFF;
+    D_800C3570[0] = 0xFF;
 }
 
 void func_8010031C(StgRec *arg0) {
@@ -256,7 +256,7 @@ extern u32 D_80102CE8[];
 void func_80101148(StgRec *arg0) {
     PS1_FN(StgFn, D_80102CE8[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150(&arg0->f1C, &arg0->pos.x);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
         func_80032488(arg0);
     }
     func_80100EA8(arg0);
@@ -369,7 +369,7 @@ extern u32 D_80102E88[];
 void func_8010191C(StgRec *arg0) {
     PS1_FN(StgFn, D_80102E88[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150(&arg0->f1C, &arg0->pos.x);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
         func_80032488(arg0);
     }
     func_801013DC(arg0);

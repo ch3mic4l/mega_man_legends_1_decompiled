@@ -433,7 +433,7 @@ void func_80110BA4(ObjHdr *h) {
     if (*(u16 *)(temp_s1 + 4) & 8) {
         func_80111D54((StgRec *)h);
     }
-    func_8002CA10((u8 *)h + 0x14, 0x100, 0x200, 0);
+    func_8002CA10((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110CFC);
