@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # (Re)creates the Herdr agent team: mml-orchestrator (this pane), mml-coder, mml-coder2 (a second coder
 # in the ~/MML1-decomp worktree), mml-coder3 (a third, PC-port coder in the ~/MML1-lane3 worktree),
-# mml-coder4 (a fourth, in the ~/MML1-lane4 worktree), mml-reviewer and mml-reviewer2 (a second Codex
-# reviewer). A hand-launched pane, mml-automater, is never created or closed here; when it sits in
+# mml-coder4 (a fourth, in the ~/MML1-lane4 worktree), mml-reviewer, mml-reviewer2 and mml-reviewer3 (more
+# Codex reviewers). A hand-launched pane, mml-automater, is never created or closed here; when it sits in
 # our tab it is parked in a temporary tab while the worker columns are split off, then put back below
-# the orchestrator. Every pane ends up the same size: the workers fill columns of two, top to bottom,
-# left to right, in the order coder, coder2, coder3, coder4, reviewer, reviewer2, and every column (the
-# orchestrator's too) has the same width:
-#   orchestrator | coder  | coder3 | reviewer
-#   automater    | coder2 | coder4 | reviewer2
-# (no automater: the orchestrator alone in its column; a missing coder2/coder3/coder4/reviewer2 shifts the
-# rest up, and an odd number of workers leaves the last column with one pane, full height.)
+# the orchestrator. (An automater that lost its agent name, an unnamed agent pane in our tab titled exactly
+# "MML Automater", is given the name back first.) Every pane ends up the same size: one column per lane,
+# the lane's coder with its reviewer directly below, and every column (the orchestrator's too) has the same
+# width:
+#   orchestrator | coder    | coder2    | coder3    | (coder4, alone, when enabled)
+#   automater    | reviewer | reviewer2 | reviewer3 |
+# (no automater: the orchestrator alone in its column; a missing member leaves its partner alone in the
+# column, full height; a lane with neither member is dropped.)
 # No-op unless HERDR_ENV=1, MML_ROLE is unset (i.e. we ARE the orchestrator) and MML_TEAM != 0.
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
 # MML_CODER4=0 leaves coder4 out; MML_CODER4_DIR is its worktree (default $HOME/MML1-lane4).
-# MML_REVIEWER2=0 leaves reviewer2 out (it is started like the reviewer, but its failure is not fatal).
+# MML_REVIEWER2=0 / MML_REVIEWER3=0 leave reviewer2 / reviewer3 out (started like the reviewer, but their
+# failure is not fatal). Every worker pane is closed and recreated fresh on each run.
 # Run with --background (as the SessionStart hook does) to detach and return immediately.
 set -euo pipefail
 
@@ -54,14 +56,16 @@ CODER3_NAME="$TEAM_PREFIX-coder3"
 CODER4_NAME="$TEAM_PREFIX-coder4"
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
 REVIEWER2_NAME="$TEAM_PREFIX-reviewer2"
+REVIEWER3_NAME="$TEAM_PREFIX-reviewer3"
 AUTOMATER_NAME="$TEAM_PREFIX-automater"
 
-# A Herdr restart restores pane names (mml-coder, mml-coder2, mml-coder3, mml-coder4, mml-reviewer, mml-reviewer2, mml-automater) but not per-pane env,
+# A Herdr restart restores pane names (mml-coder*, mml-reviewer*, mml-automater) but not per-pane env,
 # so a worker pane can come back with MML_ROLE unset (the automater's MML_TEAM=0 is lost the same
 # way); pane name is the authoritative check, MML_ROLE only a
 # fast-path hint. Per review finding P1: if the name lookup itself fails (herdr unreachable), that
 # must abort should_run(), not fall through to orchestrator mode -- acting as orchestrator is
 # destructive (it closes and recreates the whole team), so ambiguity must block, not default through.
+# Any coder / reviewer name is refused by pattern, so a future coder5 or reviewer4 pane never runs it.
 should_run() {
   [[ "${HERDR_ENV:-}" == "1" ]] || return 1
   [[ -v MML_ROLE ]] && return 1
@@ -71,8 +75,8 @@ should_run() {
     return 1
   fi
   case "$name" in
-    mml-coder|mml-coder2|mml-coder3|mml-coder4|mml-reviewer|mml-reviewer2|mml-automater) return 1 ;;
-    "$CODER_NAME"|"$CODER2_NAME"|"$CODER3_NAME"|"$CODER4_NAME"|"$REVIEWER_NAME"|"$REVIEWER2_NAME"|"$AUTOMATER_NAME") return 1 ;;
+    mml-coder*|mml-reviewer*|mml-automater) return 1 ;;
+    "$TEAM_PREFIX"-coder*|"$TEAM_PREFIX"-reviewer*|"$AUTOMATER_NAME") return 1 ;;
   esac
   [[ "${MML_TEAM:-}" != "0" ]] || return 1
   return 0
@@ -411,12 +415,13 @@ fi
 # (coder2: default ~/MML1-decomp, branch decomp; coder3: default ~/MML1-lane3, branch lane3; coder4: default
 # ~/MML1-lane4, branch lane4), which this script never creates: a missing directory, a directory that is not a
 # worktree of this repository, or one on another branch is a WARN, and the team is built without that coder
-# (never a failure). MML_CODER2=0 / MML_CODER3=0 / MML_CODER4=0 turn them off on purpose, MML_REVIEWER2=0 the
-# second reviewer (which has no worktree).
+# (never a failure). MML_CODER2=0 / MML_CODER3=0 / MML_CODER4=0 turn them off on purpose, MML_REVIEWER2=0 /
+# MML_REVIEWER3=0 the second / third reviewer (which have no worktree).
 coder2_enabled=0
 coder3_enabled=0
 coder4_enabled=0
 reviewer2_enabled=0
+reviewer3_enabled=0
 # check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH: succeeds (0) only when the coder is part of this run.
 check_extra_coder() {
   local label="$1" name="$2" disable_var="$3" dir="$4" want_branch="$5" ours theirs top branch
@@ -458,8 +463,13 @@ if [[ "${MML_REVIEWER2:-}" == "0" ]]; then
 else
   reviewer2_enabled=1
 fi
+if [[ "${MML_REVIEWER3:-}" == "0" ]]; then
+  log "$REVIEWER3_NAME disabled (MML_REVIEWER3=0)"
+else
+  reviewer3_enabled=1
+fi
 
-# Step 2: close any live coder / coder2 / coder3 / coder4 / reviewer / reviewer2 panes so the team restarts fresh.
+# Step 2: close any live coder / coder2 / coder3 / coder4 / reviewer / reviewer2 / reviewer3 panes so the team restarts fresh.
 # The optional workers only when they are part of this run: a disabled or workless one is the user's own pane to
 # leave alone.
 declare -A closed_pane_ids=()
@@ -469,6 +479,7 @@ close_names=("$CODER_NAME")
 [[ "$coder4_enabled" == "1" ]] && close_names+=("$CODER4_NAME")
 close_names+=("$REVIEWER_NAME")
 [[ "$reviewer2_enabled" == "1" ]] && close_names+=("$REVIEWER2_NAME")
+[[ "$reviewer3_enabled" == "1" ]] && close_names+=("$REVIEWER3_NAME")
 log "checking for existing ${close_names[*]} agents"
 list_json="$(run_herdr herdr agent list)" || die "herdr agent list"
 for name in "${close_names[@]}"; do
@@ -481,6 +492,42 @@ for name in "${close_names[@]}"; do
     log "no existing $name agent"
   fi
 done
+
+# Step 2a: an automater that lost its agent name (a Herdr restart can restore the pane but not the name) is an agent
+# pane in our tab with no name whose session title is exactly "MML Automater". When no agent is named mml-automater
+# and exactly one such pane sits in our tab, it gets the name back (and the agent list is read again), so the rest of
+# the run finds it as usual. Zero or several candidates, or any failed lookup: nothing is renamed. It is never closed.
+AUTOMATER_TITLE="MML Automater"
+adopt_unnamed_automater() {
+  local n own_tab cands pane got tab title matches=() out
+  n="$(printf '%s' "$list_json" | jq -r --arg n "$AUTOMATER_NAME" '[.result.agents[]? | select(.name == $n)] | length' 2>/dev/null)" || return 0
+  [[ "$n" == "0" ]] || return 0
+  own_tab="$(herdr pane get "${HERDR_PANE_ID:-}" 2>/dev/null | jq -r '.result.pane.tab_id // empty' 2>/dev/null)" || own_tab=""
+  [[ -n "$own_tab" ]] || return 0
+  cands="$(printf '%s' "$list_json" | jq -r --arg o "${HERDR_PANE_ID:-}" \
+    '.result.agents[]? | select(type == "object" and ((.name // "") == "") and (.pane_id | type) == "string" and .pane_id != $o) | .pane_id' 2>/dev/null)" || return 0
+  for pane in $cands; do
+    got="$(herdr agent get "$pane" 2>/dev/null)" || continue
+    title="$(printf '%s' "$got" | jq -r '.result.agent.terminal_title_stripped // empty' 2>/dev/null)" || continue
+    [[ "$title" == "$AUTOMATER_TITLE" ]] || continue
+    tab="$(herdr pane get "$pane" 2>/dev/null | jq -r '.result.pane.tab_id // empty' 2>/dev/null)" || continue
+    if [[ "$tab" == "$own_tab" ]]; then matches+=("$pane"); fi
+  done
+  if [[ "${#matches[@]}" == "0" ]]; then
+    return 0
+  fi
+  if [[ "${#matches[@]}" != "1" ]]; then
+    log "WARN: ${#matches[@]} unnamed \"$AUTOMATER_TITLE\" panes in our tab (${matches[*]}); renaming none"
+    return 0
+  fi
+  if ! out="$(herdr agent rename "${matches[0]}" "$AUTOMATER_NAME" 2>&1)"; then
+    log "WARN: could not give the unnamed \"$AUTOMATER_TITLE\" pane ${matches[0]} the name $AUTOMATER_NAME ($out); building the layout without it"
+    return 0
+  fi
+  log "pane ${matches[0]} is an unnamed \"$AUTOMATER_TITLE\" in our tab; renamed it $AUTOMATER_NAME"
+  list_json="$(herdr agent list 2>/dev/null)" || { log "WARN: could not read the agent list again after the rename"; return 0; }
+}
+adopt_unnamed_automater
 
 # Step 2b: close orphans the name-based pass above can't see. If a worker's agent process exited
 # (e.g. Codex self-updating and quitting), its pane survives as a nameless bare shell forever --
@@ -499,7 +546,8 @@ if [[ -s "$STATE_FILE" ]]; then
     if [[ ( "$old_role" == "$CODER2_NAME" && "$coder2_enabled" != "1" ) \
         || ( "$old_role" == "$CODER3_NAME" && "$coder3_enabled" != "1" ) \
         || ( "$old_role" == "$CODER4_NAME" && "$coder4_enabled" != "1" ) \
-        || ( "$old_role" == "$REVIEWER2_NAME" && "$reviewer2_enabled" != "1" ) ]]; then
+        || ( "$old_role" == "$REVIEWER2_NAME" && "$reviewer2_enabled" != "1" ) \
+        || ( "$old_role" == "$REVIEWER3_NAME" && "$reviewer3_enabled" != "1" ) ]]; then
       # this worker is not part of this run (disabled, or no usable worktree): a live pane that matches its record
       # is the user's ongoing work, not an orphan. Keep the record for a later run that has it again.
       live_terminal_id="$(printf '%s' "$live_panes_json" | jq -r --arg p "$old_pane_id" \
@@ -656,30 +704,38 @@ equalise_layout() {
   fi
 }
 
-# Step 3: the worker columns, right of us: coder, coder2, coder3 and coder4 (when enabled), reviewer, reviewer2
-# (when enabled), two to a column,
-# filled top to bottom and left to right (see the header). With the automater alone below us in our tab, it is
-# parked first (so the first split can be the tab's root, a full-height right split) and put back below the
-# orchestrator right after the splits, before any agent starts: the window in which it is out of our tab is a
-# few herdr calls, and restore_automater also runs from the EXIT trap. MML_ROLE is only a fast-path hint for a
-# worker that still has it (see should_run() above); pane name is what actually matters. The extra coders'
-# panes start in their worktrees, the others in ours.
-w_label=(coder);  w_name=("$CODER_NAME");  w_dir=("$CWD");        w_env=(coder)
-if [[ "$coder2_enabled" == "1" ]]; then
-  w_label+=(coder2); w_name+=("$CODER2_NAME"); w_dir+=("$CODER2_DIR"); w_env+=(coder)
-fi
-if [[ "$coder3_enabled" == "1" ]]; then
-  w_label+=(coder3); w_name+=("$CODER3_NAME"); w_dir+=("$CODER3_DIR"); w_env+=(coder)
-fi
-if [[ "$coder4_enabled" == "1" ]]; then
-  w_label+=(coder4); w_name+=("$CODER4_NAME"); w_dir+=("$CODER4_DIR"); w_env+=(coder)
-fi
-w_label+=(reviewer); w_name+=("$REVIEWER_NAME"); w_dir+=("$CWD"); w_env+=(reviewer)
-if [[ "$reviewer2_enabled" == "1" ]]; then
-  w_label+=(reviewer2); w_name+=("$REVIEWER2_NAME"); w_dir+=("$CWD"); w_env+=(reviewer)
-fi
+# Step 3: the worker columns, right of us, one per lane: coder over reviewer, coder2 over reviewer2, coder3 over
+# reviewer3 (the ones present), then coder4 alone when enabled (see the header). A lane with only one member
+# leaves it alone in its column, full height; a lane with neither is dropped. With the automater alone below us
+# in our tab, it is parked first (so the first split can be the tab's root, a full-height right split) and put
+# back below the orchestrator right after the splits, before any agent starts: the window in which it is out of
+# our tab is a few herdr calls, and restore_automater also runs from the EXIT trap. MML_ROLE is only a fast-path
+# hint for a worker that still has it (see should_run() above); pane name is what actually matters. The extra
+# coders' panes start in their worktrees, the others in ours.
+w_label=(); w_name=(); w_dir=(); w_env=()
+lane_top=()   # per column, the index (into the w_* arrays) of its top worker
+lane_bot=()   # ... and of the one under it ("" when the column has a single pane)
+add_worker() {   # label name directory env_role; sets last_idx
+  w_label+=("$1"); w_name+=("$2"); w_dir+=("$3"); w_env+=("$4")
+  last_idx=$(( ${#w_label[@]} - 1 ))
+}
+# add_lane CODER_LABEL CODER_ENABLED CODER_NAME CODER_DIR REVIEWER_LABEL REVIEWER_ENABLED REVIEWER_NAME
+add_lane() {
+  local top="" bot=""
+  if [[ "$2" == "1" ]]; then add_worker "$1" "$3" "$4" coder; top="$last_idx"; fi
+  if [[ "$6" == "1" ]]; then
+    add_worker "$5" "$7" "$CWD" reviewer
+    if [[ -n "$top" ]]; then bot="$last_idx"; else top="$last_idx"; fi
+  fi
+  if [[ -n "$top" ]]; then lane_top+=("$top"); lane_bot+=("$bot"); fi
+  return 0
+}
+add_lane coder 1 "$CODER_NAME" "$CWD" reviewer 1 "$REVIEWER_NAME"
+add_lane coder2 "$coder2_enabled" "$CODER2_NAME" "$CODER2_DIR" reviewer2 "$reviewer2_enabled" "$REVIEWER2_NAME"
+add_lane coder3 "$coder3_enabled" "$CODER3_NAME" "$CODER3_DIR" reviewer3 "$reviewer3_enabled" "$REVIEWER3_NAME"
+add_lane coder4 "$coder4_enabled" "$CODER4_NAME" "$CODER4_DIR" "" 0 ""
 n_workers=${#w_label[@]}
-n_cols=$(( (n_workers + 1) / 2 ))
+n_cols=${#lane_top[@]}
 
 # The existing pane's share of a split that leaves $1 equal parts (it and the ones still to come).
 share_of_first() {
@@ -725,36 +781,38 @@ if [[ -n "$automater_pane" ]]; then
   fi
 fi
 
-# The columns first, as a chain of right splits: the first worker splits the orchestrator's pane (which keeps 1
-# of the C+1 columns), each next column's top splits the previous column's top (which keeps 1 of the columns
-# left, itself included); then the second worker of each column goes under the first, half and half.
-for ((i = 0, col = 0; i < n_workers; i += 2, col++)); do
+# The columns first, as a chain of right splits: the first lane's top splits the orchestrator's pane (which keeps
+# 1 of the C+1 columns), each next column's top splits the previous column's top (which keeps 1 of the columns
+# left, itself included); then the second pane of each two-pane column goes under its top, half and half.
+for ((col = 0; col < n_cols; col++)); do
   if [[ "$col" -eq 0 ]]; then
-    make_worker "$i" "$HERDR_PANE_ID" right "$(share_of_first $((n_cols + 1)))"
+    make_worker "${lane_top[0]}" "$HERDR_PANE_ID" right "$(share_of_first $((n_cols + 1)))"
   else
-    make_worker "$i" "${w_pane[$((i - 2))]}" right "$(share_of_first $((n_cols - col + 1)))"
+    make_worker "${lane_top[$col]}" "${w_pane[${lane_top[$((col - 1))]}]}" right "$(share_of_first $((n_cols - col + 1)))"
   fi
 done
-for ((i = 1; i < n_workers; i += 2)); do
-  make_worker "$i" "${w_pane[$((i - 1))]}" down 0.5
+for ((col = 0; col < n_cols; col++)); do
+  [[ -n "${lane_bot[$col]}" ]] || continue
+  make_worker "${lane_bot[$col]}" "${w_pane[${lane_top[$col]}]}" down 0.5
 done
 tops=()   # the top pane of each worker column, in column order
-for ((i = 0; i < n_workers; i += 2)); do tops+=("${w_pane[$i]}"); done
+for ((col = 0; col < n_cols; col++)); do tops+=("${w_pane[${lane_top[$col]}]}"); done
 tops_json="$(printf '%s\n' "${tops[@]}" | jq -R . | jq -sc .)"
 
-# role -> index in the w_* arrays (coder 0, then coder2, coder3 and coder4 when enabled, the reviewer, reviewer2)
-coder_pane="${w_pane[0]}"
-coder2_pane=""
-coder3_pane=""
-coder4_pane=""
-reviewer2_pane=""
-reviewer2_terminal=""
-idx=1
-if [[ "$coder2_enabled" == "1" ]]; then coder2_pane="${w_pane[$idx]}"; idx=$((idx + 1)); fi
-if [[ "$coder3_enabled" == "1" ]]; then coder3_pane="${w_pane[$idx]}"; idx=$((idx + 1)); fi
-if [[ "$coder4_enabled" == "1" ]]; then coder4_pane="${w_pane[$idx]}"; idx=$((idx + 1)); fi
-reviewer_pane="${w_pane[$idx]}"; reviewer_terminal="${w_term[$idx]}"; idx=$((idx + 1))
-if [[ "$reviewer2_enabled" == "1" ]]; then reviewer2_pane="${w_pane[$idx]}"; reviewer2_terminal="${w_term[$idx]}"; fi
+# role -> pane / terminal (empty for a worker that is not part of this run)
+coder_pane="" coder2_pane="" coder3_pane="" coder4_pane=""
+reviewer_pane="" reviewer_terminal="" reviewer2_pane="" reviewer2_terminal="" reviewer3_pane="" reviewer3_terminal=""
+for ((i = 0; i < n_workers; i++)); do
+  case "${w_label[$i]}" in
+    coder) coder_pane="${w_pane[$i]}" ;;
+    coder2) coder2_pane="${w_pane[$i]}" ;;
+    coder3) coder3_pane="${w_pane[$i]}" ;;
+    coder4) coder4_pane="${w_pane[$i]}" ;;
+    reviewer) reviewer_pane="${w_pane[$i]}"; reviewer_terminal="${w_term[$i]}" ;;
+    reviewer2) reviewer2_pane="${w_pane[$i]}"; reviewer2_terminal="${w_term[$i]}" ;;
+    reviewer3) reviewer3_pane="${w_pane[$i]}"; reviewer3_terminal="${w_term[$i]}" ;;
+  esac
+done
 
 restore_automater
 equalise_layout
@@ -805,11 +863,12 @@ if [[ "$coder4_enabled" == "1" ]]; then
 fi
 
 # The reviewer functions below act on the reviewer selected by rv_name / rv_pane / rv_terminal / rv_title (the
-# reviewer, or reviewer2 in a subshell of its own; see select_reviewer).
+# reviewer, or reviewer2 / reviewer3 in a subshell of its own; see select_reviewer).
 select_reviewer() {
   case "$1" in
     1) rv_name="$REVIEWER_NAME"; rv_pane="$reviewer_pane"; rv_terminal="$reviewer_terminal"; rv_title="MML Reviewer"; rv_verify_title=0 ;;
     2) rv_name="$REVIEWER2_NAME"; rv_pane="$reviewer2_pane"; rv_terminal="$reviewer2_terminal"; rv_title="MML Reviewer 2"; rv_verify_title=1 ;;
+    3) rv_name="$REVIEWER3_NAME"; rv_pane="$reviewer3_pane"; rv_terminal="$reviewer3_terminal"; rv_title="MML Reviewer 3"; rv_verify_title=1 ;;
   esac
 }
 select_reviewer 1
@@ -1157,18 +1216,20 @@ fi
 brief_reviewer
 log "${REVIEWER_NAME} briefed"
 
-# reviewer2: started, renamed and briefed like the reviewer (the same retries), but the team is usable without
-# it, so a failure is a WARN. It runs in a subshell: the helpers' die() then ends only that subshell (which has
-# no EXIT trap of its own, so nothing is closed), and its pane stays recorded in STATE_FILE for the next run.
-if [[ "$reviewer2_enabled" == "1" ]]; then
-  select_reviewer 2
-  if ( NONFATAL_WORKER="$REVIEWER2_NAME"; bring_up_reviewer; brief_reviewer; log "${rv_name} briefed" ); then
+# reviewer2 and reviewer3: started, renamed and briefed like the reviewer (the same retries), but the team is usable
+# without them, so a failure is a WARN. Each runs in a subshell: the helpers' die() then ends only that subshell
+# (which has no EXIT trap of its own, so nothing is closed), and its pane stays recorded in STATE_FILE for the next run.
+for n in 2 3; do
+  enabled_var="reviewer${n}_enabled"
+  [[ "${!enabled_var}" == "1" ]] || continue
+  select_reviewer "$n"
+  if ( NONFATAL_WORKER="$rv_name"; bring_up_reviewer; brief_reviewer; log "${rv_name} briefed" ); then
     :
   else
-    log "WARN: $REVIEWER2_NAME could not be brought up (non-fatal); carrying on without it"
+    log "WARN: $rv_name could not be brought up (non-fatal); carrying on without it"
   fi
   select_reviewer 1
-fi
+done
 
 # Step 7: re-apply our own rename in case step 1's rename raced Herdr's own SessionStart session
 # report and reported success without actually sticking. Check the current name and log whether it
@@ -1191,4 +1252,4 @@ if [[ -n "${HERDR_PANE_ID:-}" ]]; then
 fi
 
 setup_ok=1
-log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} coder4=${coder4_pane:-<none>} reviewer=$reviewer_pane reviewer2=${reviewer2_pane:-<none>}"
+log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} coder4=${coder4_pane:-<none>} reviewer=$reviewer_pane reviewer2=${reviewer2_pane:-<none>} reviewer3=${reviewer3_pane:-<none>}"
