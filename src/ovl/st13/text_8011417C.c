@@ -256,7 +256,29 @@ void func_801144F4(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_8011459C);
+extern s8 Game_stage[];
+s32 func_8003B2D4(s32 arg0, s32 arg1);
+s32 func_8011459C(void) {
+    if (Game_stage[0] == 0x13) {
+        goto ret_zero;
+    }
+    if (func_8001DA58(0x214U) != 0) {
+        return 0;
+    }
+    if (func_8001DA58(0x52U) == 0) {
+        return 0;
+    }
+    if (func_8001DA58(0x522U) == 0) {
+        goto ret_zero;
+    }
+    if (func_8003B2D4(6, 0xFC) == 3) {
+        goto ret_test;
+    }
+ret_zero:
+    return 0;
+ret_test:
+    return func_8003B2D4(6, 0x120) == 3;
+}
 
 extern u32 D_80118C34[];
 
