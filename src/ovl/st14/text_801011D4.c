@@ -67,7 +67,13 @@ void func_80101EF0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80101F2C);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80102368);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_8011550C[];
+
+void func_80102368(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011550C[arg0->f09])(arg0);
+    func_80051B68((u8 *)arg0, 5, -1, 0);
+}
 
 void func_801023C4(u8 *arg0) {
     func_80031A4C(arg0);
@@ -137,7 +143,26 @@ void func_801035E4(u8 *arg0) {
 
 void func_80103604(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_8010360C);
+typedef void StgU8Fn(u8 *);
+extern u32 D_80115550[];
+
+void func_8010360C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
+    SVECTOR rot;
+    VECTOR scale;
+    MATRIX *m;
+
+    PS1_FN(StgU8Fn, D_80115550[arg0->f08])((u8 *)arg0);
+    m = (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */;
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, m);
+    scale.vx = 0x1000;
+    scale.vy = arg0->f2C;
+    scale.vz = 0x1000;
+    ScaleMatrix(m, &scale);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103694);
 
