@@ -10,6 +10,7 @@
 #include "stgturn.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "gte.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -157,7 +158,42 @@ restart:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_801079B0);
+extern u32 D_80098844;
+void func_801079B0(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s16 step;
+    s32 h;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 4;
+        *(s16 *)((u8 *)arg0 + 0x32C) = 0x2D;
+        *(s16 *)((u8 *)arg0 + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)((u8 *)arg0 + 0x32E) * 16 + 0xA];
+    case 1:
+        if (arg0->fA6 == 1) {
+            func_8001A050(0xB5, &arg0->pos);
+        }
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) <= 0) {
+            *(s16 *)(s + 0x36) = 0x2D;
+            *(u16 *)s |= 1;
+        }
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20);
+        *(s16 *)(s + 0x44) = step;
+        arg0->f56 = (arg0->f56 + step) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x34, 0, 0);
+        *(s32 *)(s + 0x48) = func_8004B414((u8 *)arg0);
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        ((StgMove *)arg0)->fix.y = (u32)h << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107B60);
 
