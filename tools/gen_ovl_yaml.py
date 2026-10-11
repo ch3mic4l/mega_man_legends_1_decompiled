@@ -166,8 +166,9 @@ def table_dispatches(words, vram, start, end):
     A forward dataflow over [start, end), joined at every branch target (so a base that is formed before a loop and used
     dozens of instructions later is found), keeps for each register what it holds: the high part of a head address (`lui`), a
     head address (`+ addiu`), either of those with an index added (`addu`), and the word loaded from an indexed head address
-    (`lw`). A `jr` of a register holding such a word dispatches through that table; a `jalr` of it (a table of callbacks) does not,
-    nor does a table that no `jr` uses. A call clobbers the caller-saved registers. Which function the entries point into
+    (`lw`). A `jr` of a register holding such a word dispatches through that table, and the table's entries are successors of the
+    `jr` (with the state after its delay slot), so a switch inside a case sees what was formed before the outer one; a `jalr` of it
+    (a table of callbacks) does not dispatch, nor does a table that no `jr` uses. A call clobbers the caller-saved registers. Which function the entries point into
     is not looked at here (`plan_rodata` does)."""
     first, last = start // 4, end // 4
     state = {}                                          # instruction index -> {reg: frozenset of facts}, the state before it
@@ -224,6 +225,24 @@ def table_dispatches(words, vram, start, end):
     def call_state(st):
         return {r: f for r, f in st.items() if r not in CALL_CLOBBERS}
 
+    def case_targets(i, jr_state):
+        """the instruction indices a recognised table dispatch (the `jr` at index i, entered with jr_state) can go to: the table's
+        entries, read from its first word while they are word-aligned addresses inside the code range. The table's end is not known
+        (the next table follows it directly), so a run into the next table adds more targets, which only joins more states."""
+        rs = (words[i] >> 21) & 31
+        if rs == 31:
+            return []
+        targets = []
+        for kind, off, _ in jr_state.get(rs, ()):
+            if kind != "entry":
+                continue
+            for k in range(off // 4, start // 4):
+                v = words[k]
+                if v % 4 or not first <= (v - vram) // 4 < last:
+                    break
+                targets.append((v - vram) // 4)
+        return targets
+
     while work:
         i = work.pop()
         queued.discard(i)
@@ -243,6 +262,8 @@ def table_dispatches(words, vram, start, end):
             elif pop in (2, 3):
                 target = (w & 0x3FFFFFF) - ((vram // 4) & 0x3FFFFFF)
                 succ.append((target, out))
+            elif pop == 0 and pfun == 0x08:             # a table dispatch: every case entry follows the delay slot with its state
+                succ.extend((t, out) for t in case_targets(i - 1, state.get(i - 1, {})))
             unconditional = pop == 2 or (pop == 4 and (w >> 21) & 31 == (w >> 16) & 31) or (pop == 0 and pfun == 0x08)
             if link or not unconditional:
                 succ.append((i + 1, after))

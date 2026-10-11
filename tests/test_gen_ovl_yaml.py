@@ -269,6 +269,56 @@ def test_a_call_clobbers_the_caller_saved_registers_but_not_the_saved_ones():
         assert (got == {4: [3 + 8]}) is found and (got == {}) is not found, reg
 
 
+def addu_v0(reg):
+    """addu v0,reg,v1: the index in v1 added to the table address in reg."""
+    return 0x00000021 | reg << 21 | 3 << 16 | 2 << 11
+
+
+def j(index):
+    return 0x08000000 | ((VRAM >> 2) + index) & 0x3FFFFFF
+
+
+def dispatch(reg):
+    return [addu_v0(reg), LW_V0, NOP, JR_V0, NOP]
+
+
+def test_a_second_switch_whose_base_was_hoisted_before_the_first_is_found_through_the_first_ones_case():
+    # review r3: cc1 forms both table bases (s0, s1) before the outer `jr`; the inner switch sits in case 0 of the outer one and is
+    # reached only through the outer table's entry, so the facts formed before the outer `jr` must flow into the case targets
+    head = 5                                                    # words: id, outer table (2 entries), inner table (2 entries)
+    outer, inner = VRAM + 4, VRAM + 12
+    code_at = VRAM + head * 4
+    case0, ret = code_at + 4 * 10, code_at + 4 * 15
+    f = [PRO, lui(16, outer >> 16), addiu(16, outer), lui(17, inner >> 16), addiu(17, inner)] + dispatch(16) + dispatch(17) + [JR_RA, NOP]
+    words = [0x13, case0, ret, ret, ret] + f
+    assert gen.jump_table_refs(words, VRAM, head * 4, len(words) * 4) == {4: [head + 8], 12: [head + 13]}
+    p = payload(words)
+    plan, why = gen.plan_rodata(unit("stage", len(p)), p, head * 4, len(p))
+    assert why == "ok" and plan["rodata"] == 4
+
+
+def test_a_dispatch_reached_from_a_case_through_a_j_into_a_shared_tail_is_found():
+    # the outer case jumps (`j`) to a tail that also holds the inner dispatch; the base of the inner table is hoisted before the outer `jr`
+    head = 5
+    outer, inner = VRAM + 4, VRAM + 12
+    code_at = VRAM + head * 4
+    tail = head + 15
+    f = [PRO, lui(16, outer >> 16), addiu(16, outer), lui(17, inner >> 16), addiu(17, inner)] + dispatch(16)
+    f += [j(tail), NOP, NOP, NOP, NOP]                          # case 0 (f[10]): to the tail at f[15]; case 1 is the `jr $ra` after it
+    f += dispatch(17) + [JR_RA, NOP]
+    ret = code_at + 4 * (len(f) - 2)
+    words = [0x13, code_at + 4 * 10, ret, ret, ret] + f
+    assert gen.jump_table_refs(words, VRAM, head * 4, len(words) * 4) == {4: [head + 8], 12: [head + 8 + 10]}
+
+
+def test_a_dispatch_that_no_recognised_table_leads_to_adds_no_successors():
+    # a `jr` of a register that holds no table entry ends its path: the code after it (reached by nothing else) sees no base
+    table = VRAM + 4
+    f = [PRO, lui(16, table >> 16), addiu(16, table), JR_V0, NOP] + dispatch(16) + [JR_RA, NOP]
+    words = [0x13, VRAM + 12, VRAM + 12] + f
+    assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {}
+
+
 def shared_payload(second_first=False):
     """Two leaf functions, each `lui; addiu; addu; lw; jr`, dispatching through one two-word table at head offset 4, then a third
     `jr $ra` of the second function, which both entries point at."""
