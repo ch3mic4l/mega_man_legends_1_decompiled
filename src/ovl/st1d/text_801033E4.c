@@ -97,7 +97,27 @@ void func_80103FB4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103FD8);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801040F8);
+void func_801040F8(StgRec *arg0) {
+    u16 t;
+    u8 *a1 = (u8 *)arg0 + 0x328; /* PS1-layout */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 5;
+        arg0->f32C = 0x10;
+        arg0->f330 = 0;
+        /* fallthrough */
+    case 1:
+        arg0->f56 = (u16)((u16)arg0->f56 + 0x80) & 0xFFF;
+        t = *(u16 *)(a1 + 4) - 1;
+        *(u16 *)(a1 + 4) = t;
+        if ((s16)t <= 0) {
+            *(u16 *)a1 = *(u16 *)a1 | 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104180);
 
