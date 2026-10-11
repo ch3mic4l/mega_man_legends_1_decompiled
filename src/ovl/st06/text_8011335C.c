@@ -500,7 +500,15 @@ void func_80113B34(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113BDC);
+void func_80113BDC(StgRec *arg0) {
+    if (D_800987B0 == 0) {
+        func_80039E18();
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = (u8)(arg0->f08 + 1);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113C40);
 
