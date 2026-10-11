@@ -147,7 +147,10 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra"]
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 and func_80031198 in game_8001F23C.c).
 FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/game_8001F23C.c", "func_80031198", "real"),
                     ("src/main/game_800320B8.c", "func_80033F04", "real"), ("src/main/game_80037534.c", "func_8003AC24"),
-                    ("src/main/game_800485E4.c", "func_80052674", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real")]
+                    ("src/main/game_800485E4.c", "func_80052674", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
+                    # the four callees of func_8003DC5C that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
+                    ("src/main/game_8003BE40.c", "func_800423A0", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
+                    ("src/main/game_8003BE40.c", "func_80041DDC", "real"), ("src/main/game_8003BE40.c", "func_8003E068", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}

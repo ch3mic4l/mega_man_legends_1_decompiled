@@ -597,7 +597,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text)
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 57 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 58 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
@@ -656,7 +656,7 @@ def test_the_functest_program_links_the_game_without_sdl(tmp_path):
     ft = e["build/pc/pc_functest"]
     assert ft[0] == "linkfunctest"
     assert ft[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcovl.a build/pc/libpcstubs.a"
-    assert ft[2]["objs"] == "build/pc/obj/src/pc/functest/func_8002D22C.o build/pc/obj/src/pc/functest/main.o" and ft[2]["syms"] == "build/pc/syms.ld"
+    assert " ".join(o for o in ft[2]["objs"].split() if not o.endswith(".weak.o")) == "build/pc/obj/src/pc/functest/func_8002D22C.o build/pc/obj/src/pc/functest/main.o" and ft[2]["syms"] == "build/pc/syms.ld"
     assert "build/pc/pc_functest" in e["pc"][1].split()
     link = [ln for ln in text.splitlines() if ln.startswith("rule linkfunctest")]
     assert link and "libpcsdl" not in text.split("rule linkfunctest")[1].split("rule ")[0] and "pkg-config" not in text.split("rule linkfunctest")[1].split("rule ")[0]
@@ -691,11 +691,19 @@ def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize,
     normal = e[f"{b}/obj/{rel[:-2]}.o"]
     assert "-fno-inline" not in normal[2]["cflags"].split()                      # the game object: unchanged flags
     for out, (rule, _inputs, variables) in e.items():
-        if rule == "cc" and out != f"{b}/functest/{stem}.dbl.o":
+        if rule == "cc" and not (out.startswith(f"{b}/functest/") and out.endswith(".dbl.o")):      # the functest-only copies of the other doubled units (and st05's) have it too
             assert "-fno-inline" not in variables["cflags"].split(), out          # no other object has it (the overlays' included)
     dbl = e[f"{b}/functest/{stem}.dbl.o"]
     assert dbl[0] == "cc" and dbl[1].split()[0] == rel and "-fno-inline" in dbl[2]["cflags"].split()
-    assert normal[2]["cflags"].split() == [f for f in dbl[2]["cflags"].split() if f != "-fno-inline"]      # the copy differs by that flag only
+    def codegen(cflags):        # the flags before the warning options: the copy adds -fno-inline and the -fno-ipa-* options and relaxes the warnings, nothing else
+        out = []
+        for f in cflags.split():
+            if f == "-Wall":
+                break
+            if f != "-fno-inline" and not f.startswith("-fno-ipa-"):
+                out.append(f)
+        return out
+    assert codegen(normal[2]["cflags"]) == codegen(dbl[2]["cflags"]) and "-fno-inline" in dbl[2]["cflags"].split()      # the copy differs by those flags only
     weak = e[f"{b}/functest/{stem}.weak.o"]
     assert weak[0] == "weaken" and weak[1].split()[0] == f"{b}/functest/{stem}.dbl.o" and weak[2]["sym"] == " --weaken-symbol=".join(sym for sym, _ in entries)
     aliases = [(sym, f"__real_{sym}" if keep else configure_pc.FUNCTEST_REAL_ALIAS.get(sym)) for sym, keep in entries]   # a double that forwards to the production body keeps it under a second name, added in this edge only

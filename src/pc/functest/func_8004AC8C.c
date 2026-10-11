@@ -8,6 +8,8 @@
  *   - the y group (mask & 0x3000): y = -|y| (bit 0x1000) or |y|; every group independent of the others;
  *   - the result is 1 when any of the three groups was set, else 0. The other bits of the mask (0x200, 0x800, 0x2000 select |.|, the bits outside 0x3F00) have no effect.
  * |-0x8000| is 0x8000 and the halfword store keeps 0x8000, so -0x8000 stays.
+ * It is a leaf: the asm has no `jal`/`jalr`, so there is no helper call to observe (the review of m7-userpath22 r1 asked for call boundaries only where a function calls a helper, as
+ * func_8003DC5C's test has them); the arguments are the test's own literals, and the only memory it reads or writes is the vector (and the copy on its stack).
  *
  * Expectations: (1) the literal rows `fixtures` (a hand-derived table: mask, input x/y/z, output x/y/z, result): the complete image (the whole RAM and scratchpad) = the entry image plus
  * only the three halfword changes, the pad halfword +6 kept; (2) `model()`, the asm instruction by instruction on the same bytes, and the C run on the same input: model == literal == C over
