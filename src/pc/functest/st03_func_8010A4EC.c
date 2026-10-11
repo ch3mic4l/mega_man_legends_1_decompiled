@@ -32,6 +32,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
@@ -39,7 +40,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-u8 st03__func_8010A4EC(u8 *rec, s32 arg1, s32 arg2);
+u8 st03__func_8010A4EC(StgRec *rec, s32 arg1, s32 arg2);
 s32 *__real_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 
 #define O_REC 0x00124000u /* the record: the halfword x at +0x14 and z at +0x18 (y at +0x16 is a sentinel), the angle at +0x56 */
@@ -255,7 +256,7 @@ static void run(const Case *c, u32 want, int check_flaws, const char *name) {
     setup(c);
     lg.n = 0;
     memcpy(lg.script, c->v, 16);
-    got = st03__func_8010A4EC(ps1ram + O_REC, c->arg1, c->arg2);
+    got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), c->arg1, c->arg2);
     ncases++;
     nlarge += c->large;
     nres[m & 1]++;
@@ -382,7 +383,7 @@ static void sensitivity(const Case *base) {
         setup(&d);
         lg.n = 0;
         memcpy(lg.script, d.v, 16);
-        got = st03__func_8010A4EC(ps1ram + O_REC, d.arg1, d.arg2);
+        got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), d.arg1, d.arg2);
         if (got != r1) {
             fprintf(stderr, "st03 func_8010A4EC: sensitivity %u: C %u want %u\n", which, got, r1);
             fail++;
@@ -404,7 +405,7 @@ static void sensitivity(const Case *base) {
         setup(base);
         lg.n = 0;
         memcpy(lg.script, base->v, 16);
-        again = st03__func_8010A4EC(ps1ram + O_REC, base->arg1, base->arg2);
+        again = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), base->arg1, base->arg2);
         if (again != r0) {
             fprintf(stderr, "st03 func_8010A4EC: sensitivity %u: the original input gave %u, want %u\n", which, again, r0);
             fail++;
@@ -454,7 +455,7 @@ void functest_st03_func_8010A4EC(void) {
         memcpy(c.v, vec, 16);
         m = model(&c, F_NONE, &a, &b);
         setup(&c);
-        got = st03__func_8010A4EC(ps1ram + O_REC, c.arg1, c.arg2);
+        got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), c.arg1, c.arg2);
         nreal++;
         if (got != m) {
             fprintf(stderr, "st03 func_8010A4EC: real section: C %u model %u\n", got, m);

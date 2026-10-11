@@ -326,7 +326,7 @@ extern u32 D_801168CC[];
 extern u32 D_80116E34[];
 u8 func_8010A4EC(StgRec *, s32, s32);
 void func_8010A344(StgRec *);
-s16 func_80048E6C(u8 *);
+s32 func_80048E6C(u8 *);
 typedef struct {
     u8 b[8];
 } Bytes8;
