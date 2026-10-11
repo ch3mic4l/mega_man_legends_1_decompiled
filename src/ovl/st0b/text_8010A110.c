@@ -12,7 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 void func_801134F0(StgRec *);
-void func_8011352C(StgRec *);
+void func_8011352C(StgRec *arg0);
 void func_80113410(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -1147,7 +1147,39 @@ void func_801134F0(StgRec *arg0) {
     PS1_FN(StgFn, D_8011BC60[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011352C);
+u8 *func_80031618(void);
+void func_8011352C(StgRec *arg0) {
+    u8 *p;
+    s32 i;
+    s32 r;
+
+    if (++arg0->f0B == 8) {
+        p = func_80031618();
+        if (p != NULL) {
+            p[0] = 1;
+            p[3] = 1;
+            p[6] = arg0->f06;
+            p[0xC] = 0;
+            p[0xD] = (rand() & 7) * 2 + 0x40;
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)arg0 + 0x1C) + (rand() & 0xF);
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E);
+            r = rand() & 0xF;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)arg0 + 0x20) + r;
+            *(u32 *)(p + 0x14) = 0x3D48004E;
+            p[0x22] = (rand() & 3) * 0x20 + 0x20;
+            p[0x23] = 0;
+            *(u16 *)(p + 0x24) = (s8)arg0->f0E;
+            p[0xF] = arg0->f0F;
+            *(u32 *)(p + 0x28) = arg0->f28;
+            *(u32 *)(p + 0x2C) = PS1_A(arg0);
+            for (i = 0; i < *(u16 *)((u8 *)arg0 + 0x26); i++) {
+                func_801134F0((StgRec *)p);
+            }
+            *(u16 *)((u8 *)arg0 + 0x26) = 0;
+            arg0->f0B = rand() & 3;
+        }
+    }
+}
 
 /* An object-loop handler (D_80119260[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80113674(ObjHdr *h) {
