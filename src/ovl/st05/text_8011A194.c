@@ -1205,7 +1205,13 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122E88);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122FE4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123094);
+void func_80123094(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800318D8((u8 *)arg0);
+        func_8001DA8C(0x611U);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+}
 
 extern u32 D_801321B4[];
 
