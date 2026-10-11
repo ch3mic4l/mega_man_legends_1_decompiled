@@ -872,7 +872,11 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F9A8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FAB0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FADC);
+void func_80047148(void *, void *);
+void func_8010FADC(u8 *arg0) {
+    func_80047148(arg0, arg0 + 0x180);
+    func_80031824(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FB10);
 
