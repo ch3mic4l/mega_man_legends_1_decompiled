@@ -154,7 +154,40 @@ advance_state:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801009AC);
+void func_801009AC(StgRec *arg0) {
+    StgRec *obj;
+
+    switch (arg0->f10) {
+    case 0x5:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 1;
+        obj->state = 0;
+        return;
+    case 0x43:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 2;
+        obj->state = 0;
+        return;
+    case 0x8D:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 3;
+        obj->state = 0;
+        return;
+    case 0xCD:
+        arg0->state = arg0->state & 1;
+        PS1_P(StgRec, arg0->f28)->f08 = 2;
+        return;
+    case 0x39:
+    case 0x55:
+    case 0x48:
+    case 0x9:
+    case 0x19:
+    case 0x29:
+        obj = PS1_P(StgRec, arg0->f24);
+        func_8001A050(0x90, &obj->pos);
+        return;
+    }
+}
 
 void func_80100AB8(void) {}
 
