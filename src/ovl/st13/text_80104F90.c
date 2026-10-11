@@ -211,7 +211,24 @@ void func_80107338(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107340);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107410);
+void func_80107410(StgRec *r) {
+    u32 t;
+
+    if (r->f0B != 0) {
+        r->f0B--;
+        return;
+    }
+    t = r->f05;
+    *(s32 *)((u8 *)r + 0x2C) = 0x1000; /* PS1-layout */
+    r->f09 = 0;
+    if (t == 0) {
+        func_8001DCD0(0x605);
+    } else if (t == 1) {
+        func_8001DCD0(0x606);
+    } else if (t == 2) {
+        func_8001DCD0(0x604);
+    }
+}
 
 extern u32 D_801177A8[];
 

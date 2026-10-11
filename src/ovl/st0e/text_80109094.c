@@ -317,7 +317,25 @@ void func_8010B6C8(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B6D0);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B7A0);
+void func_8001DCD0(u32 arg0);
+void func_8010B7A0(StgRec *r) {
+    u32 t;
+
+    if (r->f0B != 0) {
+        r->f0B--;
+        return;
+    }
+    t = r->f05;
+    *(s32 *)((u8 *)r + 0x2C) = 0x1000; /* PS1-layout */
+    r->f09 = 0;
+    if (t == 0) {
+        func_8001DCD0(0x605);
+    } else if (t == 1) {
+        func_8001DCD0(0x606);
+    } else if (t == 2) {
+        func_8001DCD0(0x604);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
 
