@@ -199,7 +199,24 @@ void func_80100B38(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100BAC);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100CA8);
+void func_800322A8(u8 *, s32, s32);
+void func_80100CA8(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f0D = 0;
+        arg0->state++;
+    }
+    if (arg0->f03 == 0) {
+        m->pos.x += 3;
+    } else {
+        m->pos.z += 3;
+    }
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100D88);
 
