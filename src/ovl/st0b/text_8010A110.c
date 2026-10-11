@@ -1412,7 +1412,13 @@ void func_80114E3C(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114E5C);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114F1C);
+void func_80114F1C(StgRec *r) {
+    if (r->f03 == 0) {
+        r->f00 |= 2;
+    }
+    *(u16 *)&r->f30 = 0x10;
+    r->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114F54);
 

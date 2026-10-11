@@ -434,7 +434,13 @@ void func_8010D7EC(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D8AC);
+void func_8010D8AC(StgRec *r) {
+    if (r->f03 == 0) {
+        r->f00 |= 2;
+    }
+    *(u16 *)&r->f30 = 0x10;
+    r->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D8E4);
 
