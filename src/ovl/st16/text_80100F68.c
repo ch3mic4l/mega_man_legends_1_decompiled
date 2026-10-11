@@ -120,7 +120,24 @@ void func_80101B20(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101B88);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101C4C);
+void func_80032488(void *rec);
+extern u8 D_800C4C50;
+extern u8 D_800C4C51;
+
+void func_80101C4C(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    if (D_800C4C50 == 1) {
+        if (D_800C4C51 == D_800C4C50) {
+            func_80032488(arg0);
+            return;
+        }
+        func_80033A28((u8 *)arg0);
+        func_8003346C((u8 *)arg0);
+    }
+}
 
 void func_80101CE0(void) {}
 
