@@ -255,6 +255,26 @@ def test_sourcing_the_script_does_not_run_main():
     assert "redux build complete" not in result.stdout
 
 
+@pytest.mark.parametrize("value,expected", [("1", "1"), ("4", "4"), ("12", "12"), ("13", "12"), ("99", "12"), ("0", "1"), ("", "1"), ("abc", "1"),
+                                            ("-3", "1"), ("1 2", "1"), ("007", "7"), ("0000000000000000000000012", "12"),
+                                            ("99999999999999999999", "12")])
+def test_jobs_are_clamped_to_1_through_12(value, expected):
+    """JOBS reaches every cmake/make -j: any value is clamped to 1..12 (above -> 12; 0, empty, negative, non-number -> 1)."""
+    result = subprocess.run(["bash", "-c", f'source "{BUILD_REDUX}"; clamp_jobs "$1"', "_", value], capture_output=True, text=True, timeout=10)
+    assert_ok(result)
+    assert result.stdout.strip() == expected
+
+
+@pytest.mark.parametrize("env,expected", [({}, "12"), ({"JOBS": "3"}, "3"), ({"JOBS": "99"}, "12"), ({"JOBS": "0"}, "1"), ({"JOBS": ""}, "1")])
+def test_the_jobs_variable_the_build_steps_use_is_clamped(env, expected):
+    """The real script, sourced with JOBS set as a user would: the value every `-j"$JOBS"` site uses is clamped (no build runs)."""
+    import os
+    e = {k: v for k, v in os.environ.items() if k != "JOBS"} | env
+    result = subprocess.run(["bash", "-c", f'source "{BUILD_REDUX}"; echo "$JOBS"'], capture_output=True, text=True, timeout=10, env=e)
+    assert_ok(result)
+    assert result.stdout.strip() == expected
+
+
 def test_apply_redux_patches_then_valid_is_the_baseline(tmp_path):
     clone_dir, pin1, _pin2 = make_upstream_and_clone(tmp_path)
     patch_a = make_patch(tmp_path, "a", CONTENT_PATCHED)
@@ -511,3 +531,16 @@ def test_pin_transition_overlapping_a_patch_and_untracked_file_survives(tmp_path
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+@pytest.mark.parametrize("env", [{"JOBS_MAX": "99", "JOBS": "99"}, {"JOBS_MAX": "0", "JOBS": "0"}, {"JOBS_MAX": "", "JOBS": "50"},
+                                 {"JOBS_MAX": "99"}, {"JOBS": "a[$(touch /nonexistent/x)]"}, {"JOBS": "12\n99"}, {"JOBS": "-1"}])
+def test_the_jobs_cap_and_clamp_cannot_be_replaced_from_the_environment(env):
+    """An environment JOBS_MAX, or an exported clamp_jobs function, cannot raise the cap: the script assigns the cap itself and
+    defines clamp_jobs itself after the environment is read; and a non-number never reaches shell arithmetic."""
+    import os
+    e = {k: v for k, v in os.environ.items() if k not in ("JOBS", "JOBS_MAX")} | env
+    result = subprocess.run(["bash", "-c", f'clamp_jobs() {{ echo 99; }}; export -f clamp_jobs; bash -c \'source "{BUILD_REDUX}"; echo "$JOBS"\''],
+                            capture_output=True, text=True, timeout=10, env=e)
+    assert_ok(result)
+    assert 1 <= int(result.stdout.strip()) <= 12

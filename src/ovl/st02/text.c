@@ -618,7 +618,9 @@ void func_80102244(StgRec *arg0) {
     arg0->state = (u8) (arg0->state + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102258);
+void func_80102258(StgRec *arg0) {
+    arg0->f24 += 0xFFF36886;
+}
 
 void func_80102270(StgRec *arg0) {}
 

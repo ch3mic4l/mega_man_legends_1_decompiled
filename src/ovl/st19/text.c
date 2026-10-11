@@ -1160,7 +1160,12 @@ void func_801052E8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010533C);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80105390);
+void func_80105390(StgRec *r) {
+    if (r->state == 0) {
+        r->f0D = 0;
+        r->state = (u8)(r->state + 1);
+    }
+}
 
 void func_801053B8(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -1347,7 +1352,12 @@ void func_801075B4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107608);
+void func_80107608(StgRec *r) {
+    if (r->state == 0) {
+        r->f0D = 0;
+        r->state = (u8)(r->state + 1);
+    }
+}
 
 void func_80107630(StgRec *arg0) {
     if (arg0->state == 0) {

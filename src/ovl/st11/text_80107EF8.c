@@ -144,7 +144,15 @@ extern u32 D_8010E138[];
 void func_80107EBC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80107EF8);
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80108188);
+void func_80108188(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_801081EC);
 
@@ -157,7 +165,15 @@ void func_801082D0(StgFx *arg0) {
     arg0->f18 -= arg0->f26;
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80108324);
+void func_80108324(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
+    arg0->f09--;
+}
 
 extern u32 D_8010E14C[];
 

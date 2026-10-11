@@ -10,6 +10,7 @@
 #include "objhdr.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actoranim.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
@@ -1061,7 +1062,30 @@ void func_80106D50(StgRec *arg0, u32 arg1) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106EB8);
+void func_80106EB8(StgRec *arg0, s32 arg1) {
+    s32 temp_a1;
+    s32 temp_v0;
+    u16 var_v1;
+    u8 *temp_s0;
+
+    var_v1 = (u16)arg0->f362;
+    temp_s0 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    if (arg1 == 0) {
+        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    } else {
+        temp_a1 = arg1 >> 0xC;
+        if (temp_a1 & 1) {
+            var_v1 = 0x10;
+        }
+        if (temp_a1 & 2) {
+            temp_v0 = (s16)var_v1;
+            var_v1 = -temp_v0;
+        }
+    }
+    *(s16 *)(temp_s0 + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(temp_s0 + 0x1A) = var_v1; /* PS1-layout */
+    *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106F40);
 
@@ -1089,7 +1113,17 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107050);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107180);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801071F4);
+s32 func_80048DAC(StgPos *);
+s32 func_8004B414(u8 *);
+s32 func_801071F4(StgRec *arg0, u32 *arg1) {
+    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
+    if (func_80048DAC(&arg0->pos) != 0) {
+        func_80031824(&arg0->f00);
+        return 1;
+    }
+    *arg1 = func_8004B414((u8 *) arg0);
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107264);
 
@@ -1103,7 +1137,21 @@ void func_801072C8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107364);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801073F8);
+s32 func_801071F4(StgRec *arg0, u32 *arg1);
+void func_801073F8(StgRec *r) {
+    u32 sp10;
+    u32 temp_v0;
+
+    temp_v0 = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    sp10 = temp_v0;
+    if ((u32) r->pos.y < temp_v0) {
+        func_80031824((u8 *)r);
+    }
+    r->f46 = (s16) (r->f46 - 0x10);
+    if (!(func_801071F4(r, &sp10) & 0xFF)) {
+        func_80032488(r);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107470);
 

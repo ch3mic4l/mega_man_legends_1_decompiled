@@ -7,6 +7,9 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
+#include "stgmove.h"
+#include "stgturn.h"
+#include "plwork.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -184,7 +187,37 @@ void func_80115D78(StgRec *arg0) {
     PS1_FN(StgFn, D_8011E314[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115DB4);
+void func_8002F9C4(u8 *, u8 *);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_80036478(u8 *, u8, u32);
+extern u8 D_8011E320[];
+void func_8011600C(StgRec *);
+void func_80115DB4(StgRec *arg0) {
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f50 = 0;
+    arg0->f4E = 0;
+    arg0->f4C = 0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_80036478((u8 *)arg0 + 0xD8, 9, -0x60);
+    arg0->f78 = (s32)PS1_A(&D_8011E320);
+    arg0->f74 = 0;
+    *(u8 *)((u8 *)arg0 + 0xCC) = 0; /* PS1-layout */
+    arg0->fE8 = 0;
+    *(u32 *)((u8 *)arg0 + 0xEC) = 0; /* PS1-layout */
+    arg0->fF8 = 0;
+    *(u32 *)((u8 *)arg0 + 0xFC) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x108) = 0; /* PS1-layout */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    func_8011600C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115E60);
 
@@ -220,7 +253,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801161E0);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801162EC);
 
-void func_801163B4(StgRec *);
+void func_801163B4(StgRec *arg0);
 void func_801163F0(StgRec *);
 
 void func_80116374(StgRec *arg0) {
@@ -231,7 +264,16 @@ void func_80116374(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801163B4);
+void func_801163B4(StgRec *arg0) {
+    s16 temp_v1;
+
+    temp_v1 = arg0->f54;
+    if (temp_v1 == 0xC0) {
+        arg0->state += 1;
+        return;
+    }
+    arg0->f54 = temp_v1 + 0x20;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801163F0);
 
@@ -246,7 +288,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_8011661C);
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801166C4);
 
 void func_8011678C(StgRec *);
-void func_80116800(StgRec *);
+void func_80116800(StgRec *arg0);
 
 void func_8011674C(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -258,7 +300,45 @@ void func_8011674C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_8011678C);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80116800);
+extern u8 D_800B51B0[];
+s32 func_801164BC(void);
+s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
+extern s16 D_800B5206[];
+void func_8011656C(StgRec *arg0);
+void func_80116800(StgRec *arg0) {
+    s16 temp_v0;
+    u16 temp_v0_2;
+    u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+
+    if (func_801164BC() == 0) {
+        temp_v0 = (u16) arg0->f54 + *(u16 *)((u8 *)arg0 + 0x10A); /* PS1-layout */
+        arg0->f54 = temp_v0;
+        if (temp_v0 == 0x40) {
+            *(u16 *)((u8 *)arg0 + 0x10A) = 0x20; /* PS1-layout */
+        }
+        if (arg0->f54 == 0x180) {
+            *(s16 *)((u8 *)arg0 + 0x10A) = -0x20; /* PS1-layout */
+        }
+        temp_v0_2 = *(u16 *)((u8 *)arg0 + 0xD2); /* PS1-layout */
+        if (temp_v0_2 != 0) {
+            temp_v0_2 = (u16) (temp_v0_2 - 1);
+            *(u16 *)((u8 *)arg0 + 0xD2) = temp_v0_2; /* PS1-layout */
+            func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+            if (func_80031DCC((u8 *)&arg0->f1C, arg0->f56, 0x400, pl + 0x1C, (s32) D_800B5206[0], 0x800) != 0) {
+                if ((u32) arg0->f80 <= 0x9C40U) {
+                    func_8011656C(arg0);
+                }
+            } else if ((u32) arg0->f80 > 0x3D08FU) {
+                goto block_10;
+            }
+        } else {
+block_10:
+            *(u16 *)((u8 *)arg0 + 0xD0) = 0x1E; /* PS1-layout */
+            arg0->f09 = 3;
+            arg0->state = 0;
+        }
+    }
+}
 
 void func_80116968(StgRec *);
 void func_80116A30(StgRec *);
