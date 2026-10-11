@@ -171,6 +171,7 @@ def table_dispatches(words, vram, start, end):
     (a table of callbacks) does not dispatch, nor does a table that no `jr` uses. A call clobbers the caller-saved registers. Which function the entries point into
     is not looked at here (`plan_rodata` does)."""
     first, last = start // 4, end // 4
+    starts = [s // 4 for s in function_starts(words, vram, start, end)] + [last]   # the function boundaries `plan_rodata` uses
     state = {}                                          # instruction index -> {reg: frozenset of facts}, the state before it
     work, found = list(range(first, last)), {}
     queued = set(work)
@@ -227,18 +228,22 @@ def table_dispatches(words, vram, start, end):
 
     def case_targets(i, jr_state):
         """the instruction indices a recognised table dispatch (the `jr` at index i, entered with jr_state) can go to: the table's
-        entries, read from its first word while they are word-aligned addresses inside the code range. The table's end is not known
-        (the next table follows it directly), so a run into the next table adds more targets, which only joins more states."""
+        entries, read from its first word while they are word-aligned addresses inside the function that holds the `jr`. The table's
+        end is not known (the next table follows it directly), so the scan stops at the first word that is not such an address: a
+        run into a table of another function adds nothing there (it would join states into a function that does not dispatch through
+        this table), a run into a later table of the same function only joins more states into its code."""
         rs = (words[i] >> 21) & 31
         if rs == 31:
             return []
+        lo = max(s for s in starts[:-1] if s <= i)
+        hi = starts[starts.index(lo) + 1]
         targets = []
         for kind, off, _ in jr_state.get(rs, ()):
             if kind != "entry":
                 continue
             for k in range(off // 4, start // 4):
                 v = words[k]
-                if v % 4 or not first <= (v - vram) // 4 < last:
+                if v % 4 or not lo <= (v - vram) // 4 < hi:
                     break
                 targets.append((v - vram) // 4)
         return targets

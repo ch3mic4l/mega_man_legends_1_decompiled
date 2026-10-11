@@ -405,3 +405,22 @@ def test_render_with_a_plan_pairs_each_rodata_with_its_c_file_and_migrates():
     plan0 = {"rodata": 0, "files": [("text", 0, 0x30)]}
     segs = [s for s in yaml.safe_load(gen.render(u, "us", 0x30, 0xB68, plan0))["segments"] if isinstance(s, dict)]
     assert [s["name"] for s in segs] == ["st01_text", "st01_data"]                  # a table starts the payload: no head
+
+
+def test_adjacent_even_sized_tables_of_two_functions_do_not_add_successors_in_the_other_function():
+    # review r4: the table's end is unknown, so the scan of an even-sized table ran into the next tables, whose cases lie in the other
+    # function; the facts of the first function then reached the second one's dispatches and made its tables look shared
+    head = 9                                                    # words: id, then four tables of two entries (A outer, A inner, B outer, B inner)
+    size = 17
+
+    def function(at, outer, inner):
+        f = [PRO, lui(16, outer >> 16), addiu(16, outer), lui(17, inner >> 16), addiu(17, inner)] + dispatch(16) + dispatch(17) + [JR_RA, NOP]
+        return f, VRAM + 4 * (at + 10), VRAM + 4 * (at + 15)    # the code, its inner dispatch (case 0 of the outer one), its `jr $ra`
+    fa, case_a, ret_a = function(head, VRAM + 4, VRAM + 12)
+    fb, case_b, ret_b = function(head + size, VRAM + 20, VRAM + 28)
+    words = [0x13, case_a, ret_a, ret_a, ret_a, case_b, ret_b, ret_b, ret_b] + fa + fb
+    want = {4: [head + 8], 12: [head + 13], 20: [head + size + 8], 28: [head + size + 13]}
+    assert gen.jump_table_refs(words, VRAM, head * 4, len(words) * 4) == want
+    p = payload(words)
+    plan, why = gen.plan_rodata(unit("stage", len(p)), p, head * 4, len(p))
+    assert why == "ok" and plan["rodata"] == 4
