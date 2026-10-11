@@ -9,6 +9,7 @@
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "playerpos.h"
+#include "stgmove.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -323,7 +324,19 @@ void func_8010CC98(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010CCE0);
+void func_8010CCE0(StgRec *arg0) {
+    s16 temp_v0;
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+    temp_v0 = arg0->f46 + arg0->f4E;
+    arg0->f46 = temp_v0;
+    if (temp_v0 >= 0) {
+        if (arg0->f1DC == 2) {
+            arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x10)) & 0xFFF);
+        }
+        arg0->fCA &= 0xBF;
+    }
+}
 
 void func_8010CD7C(StgRec *arg0) {
     if (arg0->fA7 == -1) {
