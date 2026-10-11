@@ -914,6 +914,26 @@ s16 func_80103F0C(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80103F5C);
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80104004);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+extern u32 D_8010A3F4[];
+typedef void StgFnV1(StgRec *, s32);
+
+void func_80104004(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+    s32 temp_a1;
+
+    m->pos2 = m->pos;
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    m->fix2.z = m->fix.z;
+    temp_a1 = m->fix.w;
+    m->fix2.w = temp_a1;
+    m->rot2 = m->rot;
+    PS1_FN(StgFnV1, D_8010A3F4[arg0->f03])(arg0, temp_a1);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801040D0);
