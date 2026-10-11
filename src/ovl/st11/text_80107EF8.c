@@ -9,6 +9,7 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "objhdr.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
@@ -178,7 +179,13 @@ void func_801089AC(void) {}
 
 void func_801089B4(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_801089BC);
+extern u32 D_8010E178[];
+
+void func_801089BC(ObjHdr *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    PS1_FN(StgFn, D_8010E178[r->f08])(r);
+    *(u32 *)&r->f48 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80108A08);
 

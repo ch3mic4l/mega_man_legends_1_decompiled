@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "psyq/libc.h"
 #include "memmap.h"
 #include "scene.h"
@@ -69,7 +70,16 @@ void func_80100370(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801003C4);
+void func_8001E20C(s32);
+
+void func_801003C4(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DF10(D_80109B94);
+        func_8001E20C(0);
+        func_8001E20C(1);
+        arg0->f04++;
+    }
+}
 
 void func_80100428(StgRec *arg0) {
     if (arg0->f04 == 0) {
@@ -99,9 +109,30 @@ void func_80100524(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80100578);
+void func_8001EB98(u8 *);
+extern u8 D_8010E1B8[];
+extern u8 D_8010E1CC[];
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801005F4);
+s32 func_80100578(void) {
+    if (*(u8 *)&D_800989FC == 0) {
+        if ((func_8001DA58(0x21BU) != 0) && (func_8001DA58(0x22BU) == 0)) {
+            func_8001EB98(D_8010E1B8);
+        }
+        if (func_8001DA58(0x23CU) == 0) {
+            func_8001EB98(D_8010E1CC);
+        }
+    }
+    func_8001DA8C(0x1FFU);
+    return 0;
+}
+
+extern u32 D_80109C1C[];
+typedef void U8Fn(u8 *);
+
+void func_801005F4(ObjHdr *arg0) {
+    PS1_FN(U8Fn, D_80109C1C[((StgRec *)arg0)->f08])((u8 *)arg0);
+    *(u32 *)&((StgRec *)arg0)->f35C = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80100640);
 
@@ -883,6 +914,26 @@ s16 func_80103F0C(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80103F5C);
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80104004);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+extern u32 D_8010A3F4[];
+typedef void StgFnV1(StgRec *, s32);
+
+void func_80104004(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+    s32 temp_a1;
+
+    m->pos2 = m->pos;
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    m->fix2.z = m->fix.z;
+    temp_a1 = m->fix.w;
+    m->fix2.w = temp_a1;
+    m->rot2 = m->rot;
+    PS1_FN(StgFnV1, D_8010A3F4[arg0->f03])(arg0, temp_a1);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801040D0);

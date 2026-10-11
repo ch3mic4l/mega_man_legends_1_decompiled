@@ -268,7 +268,65 @@ s16 func_80109BB8(StgRec *arg0, s32 arg1);
 void func_80109FA0(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
 void func_80109FAC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A110);
+void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
+
+void func_8010A110(StgRec *arg0, s32 *arg1) {
+    s32 flag;
+    u8 i;
+    u8 j;
+    u8 n;
+    u8 *p;
+    u8 *e;
+
+    flag = 0;
+    i = 0;
+    do {
+        ((StgRec *)arg1)->f00 = (i < 3) ? 1 : 2;
+        switch (i) {
+        case 0:
+            flag = *((u8 *)arg0 + 0xC) & 1; /* PS1-layout */
+            break;
+        case 1:
+            flag = (*((u8 *)arg0 + 0xC) >> 1) & 1; /* PS1-layout */
+            break;
+        case 2:
+            flag = (*((u8 *)arg0 + 0xC) >> 2) & 1; /* PS1-layout */
+            break;
+        case 3:
+            flag = *((u8 *)arg0 + 0xD) & 1; /* PS1-layout */
+            break;
+        case 4:
+            flag = (*((u8 *)arg0 + 0xD) >> 1) & 1; /* PS1-layout */
+            break;
+        case 5:
+            flag = (*((u8 *)arg0 + 0xD) >> 2) & 1; /* PS1-layout */
+            break;
+        }
+        if (flag & 0xFF) {
+            n = *((u8 *)arg1 + i + 4) >> 3; /* PS1-layout */
+            for (j = 0; j < n; j++) {
+                func_8010A558((StgRec *)arg1, i, j);
+            }
+            if (*((u8 *)arg1 + i + 4) < 0x40) { /* PS1-layout */
+                *((u8 *)arg1 + i + 4) += 1; /* PS1-layout */
+            }
+        } else {
+            p = (u8 *)arg1 + i; /* PS1-layout */
+            if (p[4] >= 8) {
+                p[4] = 7;
+                j = 0;
+                do {
+                    e = (u8 *)arg1 + ((((u32)i) << 7) + 0x14) + j * 0x10; /* PS1-layout */
+                    e[4] = 0;
+                    e[5] = 0;
+                    *(u16 *)(e + 6) = 0;
+                    j++;
+                } while (j < 8);
+            }
+        }
+        i++;
+    } while (i < 6);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A2D4);
 

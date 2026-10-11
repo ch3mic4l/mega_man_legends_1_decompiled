@@ -76,7 +76,46 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_801087E0);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108940);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_801089B0);
+void func_80108C08(StgRec *);
+s32 func_80108D50(StgRec *);
+
+void func_801089B0(StgRec *r) {
+    u8 temp_v0;
+    u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
+
+    switch (r->f09) {
+    case 0:
+        if (*flags & 1) {
+            r->f09 = (u8) (r->f09 + 1);
+        }
+        break;
+    case 1:
+    case 3:
+    case 5:
+        if (func_80108D50(r) & 0xFF) {
+            r->state = 4;
+            r->f09 = (u8) (r->f09 + 1);
+        }
+        break;
+    case 2:
+    case 4:
+    case 6:
+        temp_v0 = r->state - 1;
+        r->state = temp_v0;
+        if (!(temp_v0 & 0xFF)) {
+            r->f09 = (u8) (r->f09 + 1);
+        }
+        break;
+    case 7:
+        r->f08 = 1;
+        r->f09 = 0;
+        r->state = 0x1E;
+        break;
+    default:
+        break;
+    }
+    func_80108C08(r);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108A8C);
 
@@ -309,6 +348,43 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C830);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C9CC);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010CAA4);
+void func_8010CAA4(StgRec *r) {
+    r->fAC = 0;
+}
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010CAAC);
+s32 func_8010DA30(StgRec *, s32, s32);
+
+void func_8010CAAC(StgRec *arg0) {
+    s32 temp_a0;
+    u16 temp_v0;
+    u16 temp_v1_2;
+    u16 *temp_s1;
+
+    temp_s1 = (u16 *)((u8 *)arg0 + 0x328) /* PS1-layout */;
+    temp_a0 = func_8010DA30(arg0, 2, 8);
+    switch (arg0->f0B) {
+    case 0:
+        arg0->f330 = 0x1E;
+        arg0->fAC = 0;
+        arg0->f0B = 1;
+        return;
+    case 1:
+        temp_v0 = arg0->f330 - 1;
+        arg0->f330 = temp_v0;
+        if (((u32) temp_v0 << 0x10) == 0) {
+            arg0->f0B = 2;
+            return;
+        }
+        return;
+    case 2:
+        temp_v1_2 = arg0->f32C;
+        if (temp_v1_2 & 0x20) {
+            arg0->f32C = (u16) (temp_v1_2 | 0x80);
+            if (temp_a0 & 2) {
+                arg0->f32C = (u16) (temp_v1_2 | 0x180);
+            }
+        }
+        temp_s1[2] = (u16) (temp_s1[2] | 1);
+        break;
+    }
+}

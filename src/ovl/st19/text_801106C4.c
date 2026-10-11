@@ -558,9 +558,74 @@ void func_80111564(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111634);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801117A8);
-
+s32 Cd_is_busy(void);
+void Cd_enqueue_2(s32, s32, s32);
+void Cd_enqueue_6(s32 arg0);
+void func_8001F158(void);
+void func_8003786C(s32);
 void func_80111DE4(s32 arg0);
+
+void func_801117A8(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            Cd_enqueue_2(0, 1, 0);
+            func_8002EE90(0x5E, 0x80);
+            arg0->state = 0x80;
+            Cd_enqueue_6(0xB5);
+            arg0->f05++;
+        }
+        break;
+    case 1:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_4_id(0x2000001CU);
+            arg0->f0B++;
+            arg0->f05++;
+        }
+        break;
+    case 2:
+        if (func_8001D878() != 0) {
+            func_8001EAE8(D_80118544);
+            func_8001EAE8(D_80118544 + 0x14);
+            D_800B55F2 = 0xC00;
+            D_800B55E8 = -0xBB8;
+            D_800B55EC = -0xA00;
+            D_800B55D8 = -0x0BB80000;
+            D_800B55E0 = -0x0A000000;
+            func_8003786C(0x1B);
+            func_8003786C(0x1C);
+            func_8003786C(0x1D);
+            func_8003786C(0x25);
+            func_8003786C(0x26);
+            func_8003786C(0x27);
+            func_80111DE4(0);
+            func_80017C30(6U);
+            arg0->f05++;
+        }
+        break;
+    case 3:
+        if (D_80098A72 == 0) {
+            arg0->f10 = 0;
+            arg0->state &= 1;
+            arg0->f05++;
+        }
+        break;
+    case 4:
+        if (arg0->f10 == 0x8C) {
+            func_8001F158();
+            func_8002EE90(0x60, 0x80);
+            arg0->f05 = 0;
+        }
+        break;
+    }
+    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10);
+    if (func_8001DE84() != 0) {
+        arg0->state |= 1;
+    }
+}
+
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
 

@@ -159,7 +159,62 @@ void func_80112B18(StgRec *arg0);
 extern u32 D_8011558C[];
 void func_80112B54(StgFx *arg0);
 void func_80112B90(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80112BB0", func_80112BB0);
+s32 func_80053A08(s32, s32);
+s32 func_8001DA58(u32);
+void func_8001DA8C(u32);
+extern u32 D_80098A58;
+extern s16 D_800B51C8[];
+extern s16 D_80115598[];
+extern u32 D_801155A0[];
+
+void func_80112BB0(StgFx *h) {
+    switch (((StgRec *)h)->f09) {
+    case 0:
+        if (func_8001DA58(0x64U) == 0) {
+            ((StgRec *)h)->f09 = 1U;
+            return;
+        }
+        if (func_8001DA58(D_801155A0[D_800C1B61[0]]) == 0) {
+            ((StgRec *)h)->f09 = 3U;
+            return;
+        }
+        ((StgRec *)h)->f08 = 1;
+        return;
+    case 1:
+        if (D_800B51C8[0] < D_80115598[D_800C1B61[0]]) {
+            func_80053A08(4, 1);
+            func_8001DA8C(0x64U);
+            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            return;
+        }
+        break;
+    case 2:
+        if (D_80098A58 & 0x800000) {
+            return;
+        }
+        ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+        return;
+    case 3:
+        if (func_8001DA58(D_801155A0[D_800C1B61[0]]) != 0) {
+            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            return;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x800000)) {
+            func_80053A08(4, 3);
+            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            return;
+        }
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x800000)) {
+            ((StgRec *)h)->f08 = 1;
+            return;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80112BB0", func_80112D3C);
 

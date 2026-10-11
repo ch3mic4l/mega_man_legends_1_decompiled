@@ -507,7 +507,65 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010E29C);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010E340);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010E520);
+void func_8001A050(s16 id, StgPos *pos);
+extern u16 D_80114190[];
+
+void func_8010E520(StgRec *arg0) {
+    u8 next;
+
+    switch (arg0->state) {
+    case 0:
+        if (arg0->f0D != 1) {
+            func_8001A050(0x13C, &arg0->f38);
+        }
+        next = (u8)(arg0->state + 1);
+        arg0->f0F = (u8)((arg0->f0B + 0x10) & 0x3F);
+        arg0->state = next;
+        /* fallthrough */
+    case 1:
+        arg0->state = (u8)(arg0->state + 1);
+        /* fallthrough */
+    case 2:
+        if ((s8)arg0->f0F != arg0->f0B) {
+            *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout: the mover matrix at 0x18 */
+            *(u32 *)((u8 *)arg0 + 0x1C) = 0;
+            *(u32 *)((u8 *)arg0 + 0x20) = 0x1000;
+            *(u32 *)((u8 *)arg0 + 0x24) = 0;
+            *(u32 *)((u8 *)arg0 + 0x28) = 0x1000;
+            *(u32 *)((u8 *)arg0 + 0x2C) = 0;
+            *(u32 *)((u8 *)arg0 + 0x30) = 0;
+            *(u32 *)((u8 *)arg0 + 0x34) = 0;
+            RotMatrixZ((s32)((u32)D_80114190[arg0->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+            RotMatrixY(arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+            arg0->f0B = (u8)((arg0->f0B + 1) & 0x3F);
+            return;
+        }
+        if (arg0->state == 2) {
+            arg0->state = (u8)(arg0->state + 1);
+            return;
+        }
+        return;
+    default:
+        return;
+    case 3:
+        if (arg0->f0D == 1) {
+            s8 e = (s8)arg0->f0E;
+
+            if (e != -1) {
+                func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, (s32)e);
+            }
+        }
+        arg0->state = (u8)(arg0->state + 1);
+        return;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f09 = 0;
+            arg0->state = 0;
+            *(u32 *)&arg0->f48 = 0; /* PS1-layout: sw over f48 and f4A */
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010E6C4);
 

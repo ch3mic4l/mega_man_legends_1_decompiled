@@ -294,7 +294,80 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010C8A0);
+void func_8010C8A0(StgRec *h) {
+    StgSub *sub = (StgSub *)((u8 *)h + 0x348) /* PS1-layout */;
+    s32 temp_v0_2;
+    s32 temp_v0_3;
+    u16 temp_v0;
+    u16 temp_v0_4;
+    u16 temp_v0_5;
+    s32 temp_v1_2;
+
+    switch (h->state) {
+    case 0:
+        h->fAC = 0x25;
+        h->f44 = -0xB;
+        h->f46 = -0x18;
+        h->f110 = 7;
+        h->state = (u8)(h->state + 1);
+        sub->f4 = 4;
+        ((StgSubTail *)sub)->f8 = 0;
+        sub->flags = (u16)(sub->flags & 0xFFF7);
+        /* fallthrough */
+    case 1:
+        temp_v0 = sub->f4 - 1;
+        sub->f4 = temp_v0;
+        if ((s16)temp_v0 >= 0) {
+            if ((s16)temp_v0 < 2) {
+                func_8002FEA4((u8 *)h, h->f44, h->f46, 0);
+                func_8004B414((u8 *)h);
+                return;
+            }
+        } else {
+            sub->f4 = 0xB;
+            h->fAC = 0x26;
+            h->state = (u8)(h->state + 1);
+        case 2:
+            temp_v1_2 = (u16)sub->f4 - 1;
+            temp_v0_2 = 8 - temp_v1_2;
+            sub->f4 = temp_v1_2;
+            h->f46 = (s16)(temp_v0_2 * 8);
+            func_8002FEA4((u8 *)h, h->f44 * 0x10, (s32)((u32)temp_v0_2 << 0x13) >> 0xC, 0);
+            temp_v0_3 = func_8004B414((u8 *)h);
+            if (temp_v0_3 != 0) {
+                if (temp_v0_3 & 0xF00) {
+                    h->f44 = 0;
+                }
+                if ((temp_v0_3 & 0x1000) && ((s16)sub->f4 <= 0)) {
+                    sub->f4 = 0x26;
+                    h->fAC = 0x27;
+                    h->state = (u8)(h->state + 1);
+                    return;
+                }
+            } else {
+            default:
+                return;
+            }
+        }
+        break;
+    case 3:
+        temp_v0_4 = sub->f4 - 1;
+        sub->f4 = temp_v0_4;
+        if ((s16)temp_v0_4 < 0) {
+            sub->f4 = 0x11;
+            h->fAC = 0x28;
+            h->state = (u8)(h->state + 1);
+        case 4:
+            temp_v0_5 = sub->f4 - 1;
+            sub->f4 = temp_v0_5;
+            if ((s16)temp_v0_5 < 0) {
+                sub->flags = (u16)(sub->flags | 9);
+                h->f110 = 6;
+            }
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010CA98);
 

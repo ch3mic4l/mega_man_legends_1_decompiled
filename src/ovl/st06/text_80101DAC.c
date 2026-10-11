@@ -76,9 +76,57 @@ void func_801012CC(StgRec *arg0);
 void func_80101A38(StgHdlRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80101DAC", func_80101DAC);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80101DAC", func_80101F1C);
-
+extern u32 D_80098A58;
+extern u32 D_8012BE94;
 void func_8001DCD0(u32);
+
+void func_80101F1C(StgRec *arg0) {
+    StgRec *s = PS1_P(StgRec, D_8012BE94);
+
+    switch ((s8)arg0->f02) {
+    case 0:
+        s->f56 = 0x200;
+        arg0->f02++;
+        break;
+    case 1:
+        if (func_8001DA58(0x608U) != 0) {
+            func_8001DCD0(0x608U);
+            func_8001DA8C(0x607U);
+            s->f09 = 3;
+            *(u16 *)&s->state = 0; /* PS1-layout */
+            s->f0D = 0;
+            arg0->f02++;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0x608U) != 0) {
+            func_8001DCD0(0x608U);
+            func_8001DCD0(0x607U);
+            s->f09 = 3;
+            *(u16 *)&s->state = 0; /* PS1-layout */
+            s->f0D = 1;
+            s->f56 = 0;
+            arg0->f02++;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x608U) != 0) {
+            func_8001DCD0(0x608U);
+            s->f09 = 1;
+            *(u16 *)&s->state = 0; /* PS1-layout */
+            func_80053A08(0, 0xB);
+            arg0->f02++;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001DA8C(0x604U);
+            arg0->f02++;
+        }
+        break;
+    }
+}
+
 extern u32 D_8012BE98;
 
 void func_8010205C(StgRec *arg0) {
