@@ -112,7 +112,26 @@ void func_80100828(s8 arg0) {
 
 void func_80100878(StgHdlRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100880);
+void func_80100880(StgHdlRec *arg0) {
+    StgFx *temp_v0;
+
+    if (((StgRec *)arg0)->f10 == 0) {
+        func_80100828(1);
+    }
+    if (((StgRec *)arg0)->f10 == 0xB) {
+        temp_v0 = (StgFx *)func_80031618();
+        if (temp_v0 != NULL) {
+            temp_v0->kind = 1;
+            temp_v0->f2 = 5;
+            temp_v0->f0C = 5;
+            temp_v0->f0E = 2;
+            temp_v0->f1E = -0x14D;
+            temp_v0->f0D = 0;
+            temp_v0->f1C = 0;
+            temp_v0->f20 = -0x370;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100910);
 
@@ -124,7 +143,20 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100A84);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100B60);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100BF8);
+void func_80100BF8(StgHdlRec *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    u8 *temp_v1;
+
+    if (r->f10 == 0) {
+        func_80100828(4);
+        temp_v1 = PS1_P(u8, *(u32 *)&r->f48);
+        *temp_v1 |= 6;
+        temp_v1 = PS1_P(u8, *(u32 *)&r->f4C);
+        *temp_v1 |= 6;
+        temp_v1 = PS1_P(u8, *(u32 *)&r->f50);
+        *temp_v1 |= 6;
+    }
+}
 
 void func_80100C7C(StgHdlRec *arg0) {
     u8 *p;
@@ -142,7 +174,28 @@ void func_80100C7C(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100CC4);
+void func_8001E6C0(s32, s32, s32);
+u8 *func_8001EAE8(u8 *arg0);
+extern u32 D_800BC7F0;
+extern u8 D_80108804[];
+extern u8 D_801088F4[];
+extern u8 D_80108AF0[];
+
+void func_80100CC4(StgHdlRec *arg0) {
+    u8 *var_s1;
+    s32 var_s2;
+
+    func_8001E6C0(0, 0, 0);
+    var_s2 = 0;
+    var_s1 = D_80108804;
+    D_800BC7F0 = PS1_A(D_801088F4);
+    arg0->fA4 = PS1_A(D_80108AF0);
+    do {
+        func_8001EAE8(var_s1);
+        var_s2 += 1;
+        var_s1 += 0x14;
+    } while (var_s2 < 0xC);
+}
 
 void func_80100D48(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
