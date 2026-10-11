@@ -413,7 +413,9 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801103F0);
 
 extern u32 D_80117254[];
 
-void func_801104C0(StgRec *arg0) {
+/* An object-loop handler (D_801144E8): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_801104C0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     VECTOR scale;
     MATRIX *temp_s1;
 
@@ -486,8 +488,8 @@ void func_801106B8(StgRec *arg0) {
     }
 }
 
-void func_80110768(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80110768(StgRec *arg0) { /* D_80117254 entry: called through StgFn */
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110788);
