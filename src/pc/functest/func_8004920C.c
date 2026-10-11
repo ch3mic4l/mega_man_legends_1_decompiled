@@ -1,8 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004920C` (src/main/game_800485E4.c): the ground height under a point (the callee of func_80043F70, the play path's
  * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: func_80048C60, the box tests through the table D_8008AA24 as the game
- * has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, all C; 4..7 the asm functions, not registered: the scenes use only the types
- * 0x00..0x3F, so a call to one would abort) and func_8004A060 (C). The asm is read from func_8004920C.s of the matching build's split. S is the scratchpad,
+ * has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, 4 func_8004EA10, 5 func_8004ECD0, 6 func_8004EF90, 7 func_8004F150, all C; the scenes use
+ * the types 0x00..0x7F, the first part's type nibble picks the entry, and the entries 8..15 of the 16-entry window are not in the scene, so no type of 0x80 or more is
+ * generated) and func_8004A060 (C). The asm is read from func_8004920C.s of the matching build's split. S is the scratchpad,
  * R the record table at S+0x4C:
  *
  *   - tile = func_80048C60(arg0) (the arg's x and z halfwords; the signed tile of the point's map cell, 0 outside the map); tile <= 0 returns
@@ -35,10 +36,14 @@
  * (their result or whole memory differs from the C's) several times. The argument's 8 bytes lie at ARGS (aligned) and on S+0xBC (overlapping the copy's destination
  * S+0xC0): both words are loaded before either store, so the copy is the whole argument; the fixtures with literal images pin both placements and the random cases use
  * them too (an odd address would fault the original's halfword loads and is not run). Random scenes (seeded): positions, grids of tiles (empty, positive, negative; the
- * point's own cell mostly a record), records with a list in either slot, boxes around the point or away from it, parts of the shapes 0x00..0x3F, the record height and
+ * point's own cell mostly a record), records with a list in either slot, boxes around the point or away from it, parts of the types 0x00..0x7F (the box tests 0..7), the record height and
  * the parts' y0 / y1 half the time at the ends of the signed halfword (the sum wraps; the fixtures give the exact crossings). Named paths are counted and asserted.
- * Limits: the callees run for real (their own tests cover them), so their reads of memory outside the scene are not logged; the table entries 4..7 of D_8008AA24 (asm
- * box tests) are not exercised. */
+ * The box tests 4..7 (EA10, ECD0, EF90, F150: the right and the left slanted wall, the diamond, the octagon) are in the private R4 registry and exercised by literal rows
+ * (a passing and a rejected point each, with hand-derived trimmed boxes S+0xF0..0xFC) and by the random scenes (the first part's type nibble 0..7). Their second argument (the
+ * modes 0x45 / 0x55, which flip the sign of the cell offsets S+0x124..0x12A) is exercised by rows and random scenes, but cannot be observed here: this function clears those
+ * offset words before the walk, so the flipped sign of 0 changes nothing. The scenes keep every extent (x1 - x0, z1 - z0) at 16 or more, so the division by an extent never
+ * traps, and the first part's type below 0x80, so the table index stays in the 8 entries.
+ * Limits: the callees run for real (their own tests cover them), so their reads of memory outside the scene are not logged. */
 #include "functest.h"
 #include "fullimg.h"
 #include "fullmem.h"
@@ -56,6 +61,10 @@ s32 func_80048C60(s16 *arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
 s32 func_8004E750(s16 *box, s32 arg1);
+s32 func_8004EA10(s16 *box, s32 arg1);
+s32 func_8004ECD0(s16 *box, s32 arg1);
+s32 func_8004EF90(s16 *box);
+s32 func_8004F150(s16 *box);
 typedef s32 BoxFn(s16 *box, s32 type);
 
 #define SP_LO 0x30u
@@ -67,20 +76,24 @@ static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))func_8004E750},
+    {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))func_8004EA10},
+    {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))func_8004ECD0},
+    {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))func_8004EF90},
+    {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150},
 };
-static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750"};
-static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750", "func_8004EA10", "func_8004ECD0", "func_8004EF90", "func_8004F150"};
+static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
-/* D_8008AA24 as the game has it: the asm box tests of the indices 4..7 are not registered, a scene that reached one would abort */
+/* D_8008AA24 as the game has it (the indices 8..15 of its 16-entry window are not in the scene: a type of 0x80 or more would reach an empty entry) */
 static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(func_8004E304);
     s->table[1] = PS1_FN_ADDR(func_8004E304);
     s->table[2] = PS1_FN_ADDR(func_8004E490);
     s->table[3] = PS1_FN_ADDR(func_8004E750);
-    s->table[4] = PS1_KSEG0_BASE + 0x4EA10u;
-    s->table[5] = PS1_KSEG0_BASE + 0x4ECD0u;
-    s->table[6] = PS1_KSEG0_BASE + 0x4EF90u;
-    s->table[7] = PS1_KSEG0_BASE + 0x4F150u;
+    s->table[4] = PS1_FN_ADDR(func_8004EA10);
+    s->table[5] = PS1_FN_ADDR(func_8004ECD0);
+    s->table[6] = PS1_FN_ADDR(func_8004EF90);
+    s->table[7] = PS1_FN_ADDR(func_8004F150);
 }
 
 static u32 rng_state = 0x4920Cu;
@@ -123,6 +136,7 @@ static u8 *at(u32 a) {
 
 typedef struct {
     int flat, boxes_tested, boxes_taken, parts_run, l4, l8, lowered;
+    int nib_tested[8], nib_taken[8]; /* by the first part's type nibble */
 } Stat;
 
 /* The deliberately flawed asm-order models: the model with one order or width changed the way a careless reading of the asm would; every one must be rejected (its result or its whole image
@@ -214,8 +228,10 @@ static s32 model(const u8 *src, Stat *st) {
         sp10[2] = (s16)(sp20[2] + rd16u(at(s1 - 4)));
         sp10[3] = (s16)(sp20[2] + rd16u(at(s1 - 2)));
         st->boxes_tested++;
+        st->nib_tested[(a1t >> 4) & 7]++;
         v0 = PS1_FN(BoxFn, fn)(sp10, (s32)a1t);
         if (v0 != 0) {
+            st->nib_taken[(a1t >> 4) & 7]++;
             s32 s2 = (s32)rd32(at(s1) + 4);
             u32 s0 = s3 + 4;
 
@@ -274,7 +290,9 @@ typedef struct {
     FxRec rec[2]; /* records 1, 2 */
     s32 ret;
     u8 fe;        /* the byte S+0xFE afterwards (0xA6 when never written) */
-    u8 box_taken; /* a box test accepted a box (the point strictly inside x and z of [-5, 5]): S+0xF0, 0xF4, 0xF8, 0xFC = -5, -5, 5, 5 */
+    u8 box_taken; /* a box test accepted a box (the point strictly inside x and z of [-5, 5]): S+0xF0, 0xF4, 0xF8, 0xFC = -5, -5, 5, 5 (func_8004E304's trimmed box), or `tr` when has_tr */
+    u8 has_tr;
+    s16 tr[4];    /* the trimmed box the upper-nibble tests leave, S+0xF0, 0xF4, 0xF8, 0xFC (hand-derived in the row) */
     int src;      /* where the 8 bytes of the argument lie: 0 at ARGS, 2 at S+0xBC (1, an odd address, would fault the original's halfword loads and is not run) (overlapping the copy's destination S+0xC0) */
 } Fx;
 
@@ -289,6 +307,7 @@ typedef struct {
 #define RH(oy_, ...) {.use_l4 = 0, .hi = 0x80, .nbox = 1, .box = {__VA_ARGS__}, .oy = (oy_)}
 /* a box test accepted a box: the halfwords S+0xF0, 0xF4 = -5 and 0xF8, 0xFC = 5 (func_8004E304's trimmed box [-5, 5] x [-5, 5]) */
 #define BT .box_taken = 1
+#define TR(a, b, c, d) .has_tr = 1, .tr = {(a), (b), (c), (d)}
 
 /* the parts are of the type 0 (the box test 0, func_8004E304; func_8004A060 only subtracts the offsets, which are 0 once the words are cleared, and leaves the
  * marker 0), the heights y0 .. y1 */
@@ -332,12 +351,32 @@ static const Fx fixtures[] = {
      * below the wrapped bottom: 0x7FFF */
     {.name = "record height 32767, y 0x10..0x100, point y -32600: the wrapped top -32753", .pos = {0, -32600, 0}, .tile34 = 1, BT, .rec = {RH(32767, BOXY(0x10, 0x100, 0, 0))}, .ret = -32753, .fe = 0},
     {.name = "the same with the point y 0x50: above the wrapped bottom: 0x7FFF", .pos = {0, 0x50, 0}, .tile34 = 1, BT, .rec = {RH(32767, BOXY(0x10, 0x100, 0, 0))}, .ret = 0x7FFF, .fe = 0},
+    /* the box tests of the upper nibbles (indices 4..7), the box [-5, 5] x [-5, 5] around the record origin, the part y 0x10..0x100 (point y 0x50: the part's top 0x10 wins when the box is
+     * taken), the offsets S+0x124.. cleared (so the trimmed box is the test's own cut): the type 0x40 test (func_8004EA10, x to the cut right edge xr = x1 - ((py - y0) * dx) / dy + 4,
+     * y to yb = y1 - ((px - x0) * dy) / dx + 4: at (0, 0) both 4), 0x50 (func_8004ECD0: xl = x0 + (...) - 4 = -4, yb = 4), 0x60 (func_8004EF90, the diamond: at (1, 3) the cuts cx = 3, cy = 1 give
+     * [-2, 2] x [-4, 4]), 0x70 (func_8004F150, the octagon: at (1, 1) cx = cy = 1 (the 5793 / 4096 scaling), grown by 2 (53 / 256 of 10) and clamped: F0 = -5, F8 = 5, FC = 5, but F4 = -6, since the
+     * asm keeps the low cut when the low edge is not above it). A point on a cut edge is rejected: no part runs, 0x7FFF, the window unchanged */
+    {.name = "type 0x40 (EA10): point (0, 0): the right and bottom edges cut to 4", .pos = {0, 0x50, 0}, .tile34 = 1, BT, TR(-5, -5, 4, 4), .rec = {R1(0, BOXY(0x10, 0x100, 0x40, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "type 0x40: point (4, 0) on the cut right edge: rejected, 0x7FFF", .pos = {4, 0x50, 0}, .tile34 = 1, .rec = {R1(0, BOXY(0x10, 0x100, 0x40, 0))}, .ret = 0x7FFF, .fe = 0xA6},
+    {.name = "type 0x40: point (0, 4) on the cut bottom edge: rejected", .pos = {0, 0x50, 4}, .tile34 = 1, .rec = {R1(0, BOXY(0x10, 0x100, 0x40, 0))}, .ret = 0x7FFF, .fe = 0xA6},
+    {.name = "type 0x45 (EA10, the flip mode; the offsets are zero): the same cut, the part's diagonal 0x45: box[4] = 0x100 - 240 * 10 / 10 = 0x10, marker 7", .pos = {0, 0x50, 0}, .tile34 = 1, BT,
+     TR(-5, -5, 4, 4), .rec = {R1(0, BOXY(0x10, 0x100, 0x45, 0))}, .ret = 0x10, .fe = 7},
+    {.name = "type 0x50 (ECD0): point (0, 0): the left and bottom edges cut to -4 and 4", .pos = {0, 0x50, 0}, .tile34 = 1, BT, TR(-4, -5, 5, 4), .rec = {R1(0, BOXY(0x10, 0x100, 0x50, 0))}, .ret = 0x10, .fe = 0},
+    {.name = "type 0x50: point (0, 4): on the cut bottom edge yb = 4 (and on the cut left edge xl = 0): rejected", .pos = {0, 0x50, 4}, .tile34 = 1, .rec = {R1(0, BOXY(0x10, 0x100, 0x50, 0))}, .ret = 0x7FFF, .fe = 0xA6},
+    {.name = "type 0x55 (ECD0, the flip mode): the same cut, the part's diagonal 0x55: marker 5", .pos = {0, 0x50, 0}, .tile34 = 1, BT, TR(-4, -5, 5, 4), .rec = {R1(0, BOXY(0x10, 0x100, 0x55, 0))},
+     .ret = 0x10, .fe = 5},
+    {.name = "type 0x60 (EF90, the diamond): point (1, 3): the box cut to [-2, 2] x [-4, 4]", .pos = {1, 0x50, 3}, .tile34 = 1, BT, TR(-2, -4, 2, 4), .rec = {R1(0, BOXY(0x10, 0x100, 0x60, 0))},
+     .ret = 0x10, .fe = 0},
+    {.name = "type 0x60: point (2, 3) on the cut edge x = 2: rejected", .pos = {2, 0x50, 3}, .tile34 = 1, .rec = {R1(0, BOXY(0x10, 0x100, 0x60, 0))}, .ret = 0x7FFF, .fe = 0xA6},
+    {.name = "type 0x70 (F150, the octagon): point (1, 1): the cut box, grown and clamped", .pos = {1, 0x50, 1}, .tile34 = 1, BT, TR(-5, -6, 5, 5), .rec = {R1(0, BOXY(0x10, 0x100, 0x70, 0))},
+     .ret = 0x10, .fe = 0},
+    {.name = "type 0x70: point (1, 3), cuts cx = 4, cy = 1: the point is on the cut edge x = 1: rejected", .pos = {1, 0x50, 3}, .tile34 = 1, .rec = {R1(0, BOXY(0x10, 0x100, 0x70, 0))}, .ret = 0x7FFF, .fe = 0xA6},
     {.name = "record height -32768, y -16..32767, point y -100: the top wraps to 32752, the bottom is -1: 32752", .pos = {0, -100, 0}, .tile34 = 1, BT,
      .rec = {RH(-32768, BOXY(-16, 32767, 0, 0))}, .ret = 32752, .fe = 0},
 };
 
 typedef struct {
-    unsigned n_cases, n_flat, n_pos, n_l4, n_l8, n_boxes_taken, n_boxes_far, n_parts2, n_lowered, n_unchanged, n_hi_edge, n_src[3], n_empty;
+    unsigned n_cases, n_flat, n_pos, n_l4, n_l8, n_boxes_taken, n_boxes_far, n_parts2, n_lowered, n_unchanged, n_hi_edge, n_src[3], n_empty, nib_tested[8], nib_taken[8];
 } Counts;
 static Counts ct;
 static unsigned fx_fail;
@@ -378,12 +417,14 @@ static void build_want(const Fx *fx, const u8 *init, u8 *want) {
     for (k = 0x124; k < 0x130; k++)
         want[k - SP_LO] = 0;
     if (fx->box_taken) {
-        static const u8 halves[4][2] = {{0xFB, 0xFF}, {0xFB, 0xFF}, {0x05, 0x00}, {0x05, 0x00}}; /* S+0xF0, 0xF4, 0xF8, 0xFC */
+        static const s16 dflt[4] = {-5, -5, 5, 5}; /* S+0xF0, 0xF4, 0xF8, 0xFC */
         static const u32 at4[4] = {0xF0, 0xF4, 0xF8, 0xFC};
 
         for (j = 0; j < 4; j++) {
-            want[at4[j] - SP_LO] = halves[j][0];
-            want[at4[j] + 1 - SP_LO] = halves[j][1];
+            u16 h = (u16)(fx->has_tr ? fx->tr[j] : dflt[j]);
+
+            want[at4[j] - SP_LO] = (u8)h;
+            want[at4[j] + 1 - SP_LO] = (u8)(h >> 8);
         }
     }
     if (fx->fe != 0xA6)
@@ -485,6 +526,10 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp, in
         ct.n_parts2 += st.parts_run > 1;
         ct.n_lowered += st.lowered > 0;
         ct.n_unchanged += st.flat == 0 && mret == 0x7FFF;
+        for (f = 0; f < 8; f++) {
+            ct.nib_tested[f] += (unsigned)st.nib_tested[f];
+            ct.nib_taken[f] += (unsigned)st.nib_taken[f];
+        }
         ct.n_src[argp == ps1ram + ARGS ? 0 : argp == ps1ram + ARGS + 1 ? 1 : 2]++;
         if (ct.n_cases % 8 == 0) {
             fm_copy(&im_want, &im_m); /* the model's image as the reference: the same far stray stores in both results must differ from it */
@@ -614,7 +659,7 @@ static void gen_case(TsScene *s, s16 *pos) {
                 for (k = 0; k < TS_MAXPART; k++) {
                     x->part[k].y0 = (u16)edge_h();
                     x->part[k].y1 = (u16)edge_h();
-                    x->part[k].type = (u16)((rng() % 4) * 16 + rng() % 16); /* the box tests 0..3: the real ones */
+                    x->part[k].type = (u16)((rng() % 8) * 16 + rng() % 16); /* the box tests 0..7 (types 0x00..0x7F; the 16-entry window past 7 is not in the scene) */
                     if (rng() % 3 == 0)
                         x->part[k].type = (u16)(0x0C + (rng() % 2));
                     x->part[k].param = (u16)((rng() & 0xBFFF) | (rng() % 2 ? 0x4000 : 0));
@@ -671,6 +716,8 @@ void functest_func_8004920C(void) {
     FT_CHECK(ct.n_flat > 300 && ct.n_pos > 100 && ct.n_unchanged > 100);
     FT_CHECK(ct.n_l4 > 300 && ct.n_l8 > 300);
     FT_CHECK(ct.n_boxes_taken > 500 && ct.n_boxes_far > 300 && ct.n_parts2 > 200 && ct.n_lowered > 500);
+    for (i = 0; i < 8; i++)
+        FT_CHECK(ct.nib_taken[i] > 100 && ct.nib_tested[i] > ct.nib_taken[i] + 30);
     FT_CHECK(ct.n_hi_edge > 1000 && ct.n_src[2] > 200);
     FT_CHECK(n_untouched == ct.n_cases + sizeof(fixtures) / sizeof(fixtures[0]) && n_far > 500 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
@@ -681,6 +728,10 @@ void functest_func_8004920C(void) {
     printf("func_8004920C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", (unsigned)(sizeof(fixtures) / sizeof(fixtures[0])), ct.n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
+    printf("\n");
+    printf("func_8004920C: box tests accepted / tested by the first part's type nibble:");
+    for (i = 0; i < 8; i++)
+        printf(" %u/%u", ct.nib_taken[i], ct.nib_tested[i]);
     printf("\n");
     fm_load(&saved);
     pc_r4_install(NULL);
