@@ -26,7 +26,7 @@ void func_8010191C(StgRec *);
 void func_80100FF0();
 void func_80101148(StgRec *);
 
-void func_800322A8(StgRec *, s32, s32);
+void func_800322A8(u8 *, s32, s32);
 
 extern u8 D_80102480[];
 extern u8 D_80102604[];
@@ -224,26 +224,36 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
 
 void func_80101064(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 1, 0);
+        func_800322A8((u8 *)arg0, 1, 0);
         arg0->state++;
     }
 }
 
 void func_801010B0(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 2, 0);
+        func_800322A8((u8 *)arg0, 2, 0);
         arg0->state++;
     }
 }
 
 void func_801010FC(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 3, 0);
+        func_800322A8((u8 *)arg0, 3, 0);
         arg0->state++;
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101148);
+void func_80100EA8(StgRec *);
+extern u32 D_80102CE8[];
+
+void func_80101148(StgRec *arg0) {
+    PS1_FN(StgFn, D_80102CE8[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150(&arg0->f1C, &arg0->pos.x);
+        func_80032488(arg0);
+    }
+    func_80100EA8(arg0);
+}
 
 /* An object-loop handler (D_80102604[9][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801011B8(ObjHdr *h) {
@@ -261,18 +271,31 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801012B4);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801013DC);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101524);
+void func_8002F9C4(u8 *, u8 *);
+extern u8 D_80102E04[];
+extern u32 D_8010851C;
+extern u32 D_80108520;
+
+void func_80101524(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    D_8010851C = PS1_A(D_80102E04);
+    D_80108520 = PS1_A(D_80102E04);
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08 += 1;
+}
 
 void func_801015A0(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 1, 0);
+        func_800322A8((u8 *)arg0, 1, 0);
         arg0->state++;
     }
 }
 
 void func_801015EC(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 2, 0);
+        func_800322A8((u8 *)arg0, 2, 0);
         arg0->state++;
     }
 }
@@ -281,28 +304,28 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101638);
 
 void func_801016E4(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 4, 0);
+        func_800322A8((u8 *)arg0, 4, 0);
         arg0->state++;
     }
 }
 
 void func_80101730(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 5, 0);
+        func_800322A8((u8 *)arg0, 5, 0);
         arg0->state++;
     }
 }
 
 void func_8010177C(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 6, 0);
+        func_800322A8((u8 *)arg0, 6, 0);
         arg0->state++;
     }
 }
 
 void func_801017C8(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 7, 0);
+        func_800322A8((u8 *)arg0, 7, 0);
         arg0->state++;
     }
 }
@@ -311,12 +334,22 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101814);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101898);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_8010191C);
+void func_801013DC(StgRec *);
+extern u32 D_80102E88[];
+
+void func_8010191C(StgRec *arg0) {
+    PS1_FN(StgFn, D_80102E88[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150(&arg0->f1C, &arg0->pos.x);
+        func_80032488(arg0);
+    }
+    func_801013DC(arg0);
+}
 
 /* An object-loop handler (D_80102604[11][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_8010198C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101524();
+        func_80101524((StgRec *)h);
     }
     func_8010191C((StgRec *)h);
 }
@@ -325,14 +358,14 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801019D0);
 
 void func_80101A20(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 0x10, 0);
+        func_800322A8((u8 *)arg0, 0x10, 0);
         arg0->state++;
     }
 }
 
 void func_80101A6C(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_800322A8(arg0, 0, 0);
+        func_800322A8((u8 *)arg0, 0, 0);
         arg0->state++;
     }
 }
