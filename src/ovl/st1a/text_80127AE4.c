@@ -593,7 +593,16 @@ void func_80127F1C(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80127F3C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012800C);
+void func_8012800C(StgRec *arg0) {
+    arg0->f00 |= 6;
+    func_8002F9C4(&arg0->f00, NULL);
+    arg0->f40 = 0x808080;
+    arg0->f0E = 0x20;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 u8 *func_80031734(void);
 
