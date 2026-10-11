@@ -280,7 +280,34 @@ void func_80107A38(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107B1C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107C48);
+extern u32 D_80098B20;
+
+void func_80107C48(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        if ((func_8001DA58(0x53U) != 0) || (func_8001DA58(0x64AU) != 0)) {
+            arg0->f08 = 0;
+            arg0->f09 = 0;
+            return;
+        }
+        arg0->state = (u8) (arg0->state + 1);
+    case 1:
+        if (D_80098B20 != 0) {
+            arg0->state = (u8) (arg0->state + 1);
+            return;
+        }
+        return;
+    case 2:
+        if (D_80098B20 == 0) {
+            func_8001DA8C(0x64AU);
+            func_80053A08(0, 0x10);
+            arg0->f08 = 0;
+            arg0->f09 = 0;
+            arg0->state = 0U;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107D40);
 
