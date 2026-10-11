@@ -1492,7 +1492,7 @@ void func_80040130(void) {
 void func_80040138(void) {
 }
 
-void func_80040764(u8 *arg0);
+s32 func_80040764(u8 *arg0);
 
 void func_80040140(u8 *arg0) {
     if (arg0[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
@@ -1739,7 +1739,38 @@ s32 func_80040710(u8 *rec) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040764);
+/* The turn picker of an actor record's action handler (PS1-layout; called from func_80040140 in mode 2): when the edge word +0x11E meets the mask +0x138 it
+ * tests the held word +0x11C against the two masks +0x128|+0x12C (left) and +0x12A|+0x12E (right). If exactly one is held the mode byte +9 becomes 9 and
+ * the halfword +0xA 0 (left) or 0x100 (right); if both or neither are, rand() & 1 picks between the same two; then the counters +0x168/+0x169 are cleared and
+ * the answer is 1. Without the edge: 0. */
+s32 func_80040764(u8 *rec) {
+    u16 m = *(u16 *)(rec + 0x11C);
+
+    if (*(u16 *)(rec + 0x11E) & *(u16 *)(rec + 0x138)) {
+        u32 right = m & (*(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E));
+        u32 left = m & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12C));
+
+        if ((right == 0) != (left == 0)) {
+            if (left != 0) {
+                rec[9] = 9;
+                *(s16 *)(rec + 0xA) = 0;
+            } else {
+                rec[9] = 9;
+                *(s16 *)(rec + 0xA) = 0x100;
+            }
+        } else if (rand() & 1) {
+            rec[9] = 9;
+            *(s16 *)(rec + 0xA) = 0;
+        } else {
+            rec[9] = 9;
+            *(s16 *)(rec + 0xA) = 0x100;
+        }
+        rec[0x168] = 0;
+        rec[0x169] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_8004976C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
