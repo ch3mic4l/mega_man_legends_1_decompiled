@@ -107,21 +107,32 @@ def test_committed_configs_agree_with_the_inventory():
         starts = [s["start"] for s in segs]
         assert starts == sorted(starts) and starts[0] == 0, u["id"]
         assert [s["vram"] - starts[i] for i, s in enumerate(segs)] == [int(u["vram"], 16)] * len(segs), u["id"]
-        kinds = [s["subsegments"][0][1] for s in segs]
-        assert kinds == ["data", "c", "data"], u["id"]
-        assert 4 <= starts[1] < starts[2] < u["size"], u["id"]
+        text, data = segs[-2], segs[-1]
+        assert [s["name"] for s in segs[-2:]] == [f"{u['id']}_text", f"{u['id']}_data"], u["id"]
+        assert [s["subsegments"][0][1] for s in (data, *segs[:-2])] == ["data"] * (len(segs) - 1), u["id"]
+        assert len(segs) == 3 or (len(segs) == 2 and text["start"] == 0), u["id"]       # no head when a table starts the payload
+        subs = text["subsegments"]
+        if cfg["options"]["migrate_rodata_to_functions"]:
+            # one `.rodata` + `c` pair per translation unit: all the rodata first, then all the code, in the same order
+            ro, code = [x for x in subs if x[1] == ".rodata"], [x for x in subs if x[1] == "c"]
+            assert subs == ro + code and [x[2] for x in ro] == [x[2] for x in code] and len(ro) >= 1, u["id"]
+            assert [x[0] for x in ro] == sorted(x[0] for x in ro) and ro[0][0] == text["start"], u["id"]
+            assert all(x[0] % 4 == 0 for x in subs), u["id"]
+        else:
+            assert [x[1] for x in subs] == ["c"] and segs[0]["subsegments"][0][1] == "data", u["id"]
+        assert 4 <= subs[-1][0] < data["start"] < u["size"] and subs[0][0] < data["start"], u["id"]
 
 
 def test_committed_entry_conventions():
-    def starts(uid):
+    def code_start(uid):
         cfg = yaml.safe_load(gen.splat_yaml_path("us", uid).read_text())
-        return [s["start"] for s in cfg["segments"] if isinstance(s, dict)]
+        return min(sub[0] for s in cfg["segments"] if isinstance(s, dict) for sub in s["subsegments"] if sub[1] == "c")
     for u in UNITS:
         if u["kind"] == "shl":
-            assert starts(u["id"])[1] == 4, u["id"]              # u32 id, then code
-    assert starts("st18")[1] == 4                                # no head table: id word, then code
-    assert starts("support")[1] == 0x130
-    assert all(starts(u["id"])[1] >= 4 for u in UNITS)
+            assert code_start(u["id"]) == 4, u["id"]             # u32 id, then code
+    assert code_start("st18") == 4                               # no head table: id word, then code
+    assert code_start("support") == 0x130
+    assert all(code_start(u["id"]) >= 4 for u in UNITS)
 
 
 def test_marked_configs_equal_the_generators_output():
@@ -135,10 +146,101 @@ def test_marked_configs_equal_the_generators_output():
         if not gen.is_generated(path):
             continue
         start, end = gen.analyze(u, (ROOT / "extract/us/ovl" / f"{u['id']}.bin").read_bytes(), entries.get(u["id"]))
-        assert path.read_text() == gen.render(u, "us", start, end), f"{path.name} is stale: rerun tools/gen_ovl_yaml.py"
+        plan = gen.plan_rodata(u, (ROOT / "extract/us/ovl" / f"{u['id']}.bin").read_bytes(), start, end)[0]
+        assert path.read_text() == gen.render(u, "us", start, end, plan), f"{path.name} is stale: rerun tools/gen_ovl_yaml.py"
 
 
 def test_generator_check_flag_passes_on_the_committed_files():
     if not (ROOT / "extract" / "us" / "ovl" / "st00.bin").exists():
         pytest.skip("needs the extracted payloads")
     assert gen.main(["--check"]) == 0
+
+
+# ---- jump tables: a synthetic stage payload (invented words, no game bytes) -----------------------------------------------
+VRAM = 0x80100000
+LUI_V0, ADDIU_V0, LW_V0, JR_V0 = 0x3C020000, 0x24420000, 0x8C420000, 0x00400008
+PRO = 0x27BDFFE8
+
+
+def lui(reg, hi):
+    return 0x3C000000 | reg << 16 | hi
+
+
+def addiu(reg, lo):
+    return 0x24000000 | reg << 21 | reg << 16 | (lo & 0xFFFF)
+
+
+def switch_function(table):
+    """A function with a `switch`: its table address is formed with lui + addiu, then lw and jr (9 words)."""
+    return [PRO, lui(2, table >> 16), addiu(2, table), LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
+
+
+def test_function_starts_follows_returns_and_branches_beyond_them():
+    # f0: a branch past its first `jr $ra` (the block after it is still f0), then f1
+    f0 = [PRO, 0x10000003, NOP, JR_RA, NOP, NOP, JR_RA, NOP]
+    f1 = [PRO, JR_RA, NOP]
+    words = f0 + f1
+    assert gen.function_starts(words, VRAM, 0, len(words) * 4) == [0, 8 * 4]
+
+
+def test_jump_table_refs_need_a_jr_that_is_not_ra_and_an_address_in_the_head():
+    table = VRAM + 4
+    f = [PRO, lui(2, table >> 16), addiu(2, table), LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
+    words = [0x13, VRAM + 12, VRAM + 12] + f
+    assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {4: 5}
+    not_a_switch = list(words)
+    not_a_switch[3 + 5] = NOP                                    # no `jr v0`: a table of data or function pointers
+    assert gen.jump_table_refs(not_a_switch, VRAM, 12, len(words) * 4) == {}
+    elsewhere = list(words)
+    elsewhere[3 + 2] = addiu(2, VRAM + 0x100)                    # an address past the head
+    assert gen.jump_table_refs(elsewhere, VRAM, 12, len(words) * 4) == {}
+
+
+def plan_for(tables_at, entry=None):
+    """plan_rodata of a payload with one switch function per table address in tables_at (each table 2 words, back to back)."""
+    funcs = [switch_function(VRAM + t) for t in tables_at]
+    base = (1 + 2 * len(tables_at)) * 4
+    # the head's words are not read by the generator (only the lui/addiu pairs are)
+    words = [0x13] + [0] * (2 * len(tables_at)) + [w for f in funcs for w in f]
+    payload_ = payload(words)
+    u = unit("stage", len(payload_))
+    return gen.plan_rodata(u, payload_, base, len(payload_)), base
+
+
+def test_plan_rodata_one_object_when_every_table_has_the_parity_of_the_first():
+    (plan, why), base = plan_for([4, 12, 20])
+    assert why == "ok" and plan["rodata"] == 4 and [f[0] for f in plan["files"]] == ["text"]
+    assert plan["files"][0] == ("text", 4, base)
+
+
+def test_plan_rodata_starts_a_new_object_at_the_owner_of_the_first_table_of_a_new_parity():
+    (plan, why), base = plan_for([4, 12, 16, 24])               # 4, 12 at 4 mod 8; 16, 24 at 0 mod 8
+    assert why == "ok"
+    names = [f[0] for f in plan["files"]]
+    func = 9 * 4                                                # a synthetic switch function is 9 words
+    assert names == ["text", f"text_{VRAM + base + 2 * func:08X}"]
+    assert plan["files"][1][1:] == (16, base + 2 * func)
+
+
+def test_plan_rodata_gives_up_on_code_in_the_head_and_on_no_tables():
+    words = [0x13, JR_RA, NOP, PRO, JR_RA, NOP]
+    p = payload(words)
+    assert gen.plan_rodata(unit("stage", len(p)), p, 12, len(p)) == (None, "code in the head")
+    words = [0x13, 0, PRO, JR_RA, NOP]
+    p = payload(words)
+    assert gen.plan_rodata(unit("stage", len(p)), p, 8, len(p)) == (None, "no jump table in the head")
+
+
+def test_render_with_a_plan_pairs_each_rodata_with_its_c_file_and_migrates():
+    u = {"id": "st01", "kind": "stage", "vram": "0x80100000", "size": 0x2000, "sha1": "ab" * 20}
+    plan = {"rodata": 4, "files": [("text", 4, 0x30), ("text_80100800", 0x20, 0x800)]}
+    cfg = yaml.safe_load(gen.render(u, "us", 0x30, 0xB68, plan))
+    assert cfg["options"]["migrate_rodata_to_functions"] is True
+    segs = [s for s in cfg["segments"] if isinstance(s, dict)]
+    assert [s["name"] for s in segs] == ["st01_head", "st01_text", "st01_data"]
+    assert segs[1]["start"] == 4 and segs[1]["vram"] == 0x80100004
+    assert segs[1]["subsegments"] == [[4, ".rodata", "text"], [0x20, ".rodata", "text_80100800"],
+                                      [0x30, "c", "text"], [0x800, "c", "text_80100800"]]
+    plan0 = {"rodata": 0, "files": [("text", 0, 0x30)]}
+    segs = [s for s in yaml.safe_load(gen.render(u, "us", 0x30, 0xB68, plan0))["segments"] if isinstance(s, dict)]
+    assert [s["name"] for s in segs] == ["st01_text", "st01_data"]                  # a table starts the payload: no head

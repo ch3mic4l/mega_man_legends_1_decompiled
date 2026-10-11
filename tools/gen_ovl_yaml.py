@@ -24,6 +24,14 @@ Entry conventions (docs/PLAN.md 2.4; evidence in docs/boot-flow.md section 6 and
 the data sections follow it. `analyze` refuses a payload where a function prologue still appears
 after that point.
 
+Jump tables (docs/rodata.md, "Overlays"). cc1 puts a `switch` table in the `.rodata` of the C file, so for a function with a
+table to match, that `.rodata` has to sit where the original table is and the head must not keep a second copy. The head is
+therefore cut at the first jump table: `head` keeps only what precedes it (the id word), and the rest up to the entry is the
+`.rodata` of the text segment's C files, one `.rodata` + `c` pair per translation unit. cc1 aligns a table to 8 relative to the
+start of its object, so a table that sits at the other parity (address mod 8) is in another object: the generator starts a new
+file `text_<vram>` at the function that owns the first table of each parity run, as main's `game_<vram>` files do. A unit whose
+head holds code, or whose tables cannot be given to functions in order, keeps the three-part layout above (`plan_rodata`).
+
 The generated files start with a marker line. Once a unit is split further by hand (more C files,
 named data), delete the marker; the generator and tests then leave that file alone, and the file is
 the source of truth for that unit.
@@ -104,13 +112,120 @@ def analyze(unit, payload, entry_offset=None):
     return start, end
 
 
-def render(unit, version, start, end):
-    """The splat yaml text for one unit. Written from a template (not yaml.dump) to keep hex."""
+def sign16(v):
+    return v - 0x10000 if v & 0x8000 else v
+
+
+def function_starts(words, vram, start, end):
+    """Byte offsets of the functions in [start, end): the word after each `jr $ra` delay slot, unless a branch or `j`
+    already seen in the function lands beyond it (multiple returns, epilogue shared by several blocks)."""
+    first, last, base = start // 4, end // 4, (vram // 4) & 0x3FFFFFF
+    out, limit, i = [first], 0, first
+    while i < last:
+        w = words[i]
+        op = w >> 26
+        target = None
+        if op in (1, 4, 5, 6, 7):
+            target = i + 1 + sign16(w & 0xFFFF)
+        elif op == 2:
+            target = (w & 0x3FFFFFF) - base
+        if target is not None and i < target < last:
+            limit = max(limit, target)
+        if w == JR_RA:
+            if limit <= i + 1 and i + 2 < last:
+                out.append(i + 2)
+            i += 2
+            continue
+        i += 1
+    return [x * 4 for x in out]
+
+
+def jump_table_refs(words, vram, start, end):
+    """{table offset in [0, start): index of the instruction that takes its address}: a `lui` + `addiu`/`lw` pair that forms an
+    address in the head, with an indirect `jr` (not `$ra`) within 14 words, which is how cc1 reads a `switch` table. A table of
+    function pointers (read for `jalr`) or of data is not one."""
+    out, hi = {}, {}
+    for i in range(start // 4, end // 4):
+        w = words[i]
+        op = w >> 26
+        if op == 0x0F:
+            hi[(w >> 16) & 31] = (w & 0xFFFF, i)
+        elif op in (0x09, 0x23):
+            reg = (w >> 21) & 31
+            if reg not in hi or i - hi[reg][1] > 8:
+                continue
+            off = (((hi[reg][0] << 16) + sign16(w & 0xFFFF)) & 0xFFFFFFFF) - vram
+            if op == 0x09 and (w >> 16) & 31 == reg:
+                del hi[reg]                     # the register now holds the address; a later `lw 0(reg)` is not a second reference
+            if not (0 <= off < start and off % 4 == 0):
+                continue
+            for j in range(i + 1, min(i + 14, end // 4)):
+                wj = words[j]
+                if wj >> 26 == 0 and wj & 0x3F == 8 and (wj >> 21) & 31 != 31:
+                    out.setdefault(off, i)
+                    break
+    return out
+
+
+def plan_rodata(unit, payload, start, end):
+    """(plan, why): plan is None where the unit keeps the three-part layout, and why says so. Otherwise
+    {"rodata": offset of the first jump table, "files": [(name, rodata offset, code offset), ...]}: one entry per translation
+    unit, the first `text` (the unit's code start), the next ones `text_<vram>` from the function that owns the first table of
+    a parity run (a table's address mod 8 is its object's, as cc1 aligns it to 8 within the object)."""
+    vram = int(unit["vram"], 16)
+    words = struct.unpack(f"<{len(payload) // 4}I", payload)
+    if any(w == JR_RA for w in words[: start // 4]):
+        return None, "code in the head"
+    refs = jump_table_refs(words, vram, start, end)
+    if not refs:
+        return None, "no jump table in the head"
+    starts = function_starts(words, vram, start, end)
+    tables = sorted(refs)
+    owner = {t: max(s for s in starts if s <= refs[t] * 4) for t in tables}
+    if [owner[t] for t in tables] != sorted(owner[t] for t in tables):
+        return None, "the tables are not in the order of their functions"
+    runs = []                                  # [(first table, owner of the first table, owner of the last)]
+    for t in tables:
+        if runs and (runs[-1][0] - t) % 8 == 0:
+            runs[-1][2] = owner[t]
+        else:
+            runs.append([t, owner[t], owner[t]])
+    files = [("text", tables[0], start)]
+    for prev, run in zip(runs, runs[1:]):
+        if run[1] <= prev[2]:
+            return None, "a function owns tables of both parities"
+        files.append((f"text_{vram + run[1]:08X}", run[0], run[1]))
+    return {"rodata": tables[0], "files": files}, "ok"
+
+
+def render(unit, version, start, end, plan=None):
+    """The splat yaml text for one unit. Written from a template (not yaml.dump) to keep hex. `plan` is plan_rodata's."""
     uid, vram, size = unit["id"], int(unit["vram"], 16), unit["size"]
+    seg = """  - name: {name}
+    type: code
+    align: 4                # the default 16 would pad the file order (ld __romPos)
+    start: {start:#x}
+    vram: {vram:#010x}
+    subsegments:
+{subs}
+"""
+    if plan is None:
+        layout = (f"Three top-level segments, one linker\n# section each, because the file order is data (id word + tables), code, then data:\n"
+                  f"#   head  {vram:#010x}..{vram + start:#010x}   text  ..{vram + end:#010x}   data  ..{vram + size:#010x}")
+        head = seg.format(name=f"{uid}_head", start=0, vram=vram, subs="      - [0x0, data, head]")
+        text = seg.format(name=f"{uid}_text", start=start, vram=vram + start, subs=f"      - [{start:#x}, c, text]")
+        migrate = "False"
+    else:
+        ro, files = plan["rodata"], plan["files"]
+        layout = (f"Three top-level segments, one linker\n# section each: head (what precedes the first jump table), text (the jump tables as the `.rodata` of the\n"
+                  f"# C files, then their code; {len(files)} translation unit{'s' if len(files) > 1 else ''}, docs/rodata.md \"Overlays\"), data:\n"
+                  f"#   head  {vram:#010x}..{vram + ro:#010x}   text  ..{vram + end:#010x}   data  ..{vram + size:#010x}")
+        head = seg.format(name=f"{uid}_head", start=0, vram=vram, subs="      - [0x0, data, head]") if ro else ""
+        subs = [f"      - [{r:#x}, .rodata, {n}]" for n, r, _ in files] + [f"      - [{c:#x}, c, {n}]" for n, _, c in files]
+        text = seg.format(name=f"{uid}_text", start=ro, vram=vram + ro, subs="\n".join(subs))
+        migrate = "True"
     return f"""{MARKER}
-# Overlay {uid} ({unit["kind"]}): {size:#x} bytes at {vram:#010x}. Three top-level segments, one linker
-# section each, because the file order is data (id word + tables), code, then data:
-#   head  {vram:#010x}..{vram + start:#010x}   text  ..{vram + end:#010x}   data  ..{vram + size:#010x}
+# Overlay {uid} ({unit["kind"]}): {size:#x} bytes at {vram:#010x}. {layout}
 # The GENERATED marker above says tools/gen_ovl_yaml.py owns this file; see its docstring.
 sha1: {unit["sha1"]}
 options:
@@ -140,33 +255,11 @@ options:
   auto_decompile_empty_functions: False
   create_asm_dependencies: True
   find_file_boundaries: False
-  migrate_rodata_to_functions: False
+  migrate_rodata_to_functions: {migrate}
   asm_jtbl_label_macro: jlabel
   use_legacy_include_asm: False
 segments:
-  - name: {uid}_head
-    type: code
-    align: 4                # the default 16 would pad the file order (ld __romPos)
-    start: 0x0
-    vram: {vram:#010x}
-    subsegments:
-      - [0x0, data, head]
-  - name: {uid}_text
-    type: code
-    align: 4                # the default 16 would pad the file order (ld __romPos)
-    start: {start:#x}
-    vram: {vram + start:#010x}
-    subsegments:
-      - [{start:#x}, c, text]
-  - name: {uid}_data
-    type: code
-    align: 4                # the default 16 would pad the file order (ld __romPos)
-    start: {end:#x}
-    vram: {vram + end:#010x}
-    subsegments:
-      - [{end:#x}, data, data]
-  - [{size:#x}]
-"""
+{head}{text}""" + seg.format(name=f"{uid}_data", start=end, vram=vram + end, subs=f"      - [{end:#x}, data, data]") + f"  - [{size:#x}]\n"
 
 
 def is_generated(path):
@@ -189,7 +282,7 @@ def main(argv=None):
     for u in units:
         payload = (ROOT / "extract" / version / "ovl" / f"{u['id']}.bin").read_bytes()
         start, end = analyze(u, payload, entries.get(u["id"]))
-        text = render(u, version, start, end)
+        text = render(u, version, start, end, plan_rodata(u, payload, start, end)[0])
         path = splat_yaml_path(version, u["id"])
         if path.exists() and not is_generated(path):
             continue

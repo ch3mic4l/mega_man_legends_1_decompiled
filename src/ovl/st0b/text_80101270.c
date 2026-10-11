@@ -1,0 +1,1783 @@
+#include "common.h"
+#include "ps1ptr.h"
+#include "psyq/libgte.h"
+#include "stgturn.h"
+#include "stgmove.h"
+#include "ovl/stgrec.h"
+#include "objhdr.h"
+#include "stgqueue.h"
+#include "psyq/libc.h"
+#include "memmap.h"
+#include "scene.h"
+#include "playerpos.h"
+#include "plwork.h"
+void func_801134F0(StgRec *);
+void func_8011352C(StgRec *);
+void func_80113410(StgRec *);
+void func_800322A8(u8 *, s32, s32);
+void func_8002F9C4(u8 *, u8 *);
+void func_801033C8(void *, u8 *, s32);
+void func_80102D90(void *, u8 *, s32);
+void func_80103BC8(void *, u8 *, s32);
+void func_80104404();
+s16 func_80109BB8(StgRec *, s32);
+void func_80053A30(void);
+s32 func_80053A08(s32, s32);
+extern s8 D_800C1B10;
+void func_8010F34C(void *arg0);
+void func_801053B0(void *arg0);
+void func_8001F158(void);
+void func_800319F4(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_80031824(u8 *arg0);
+u8 *func_8001EAE8(u8 *arg0);
+extern u8 D_80119D28[];
+extern u8 D_801190DC[];
+extern u8 D_801191A8[];
+extern u8 D_801191DC[];
+extern u8 D_80119260[];
+extern u8 D_801192C8[];
+extern u8 D_801192FC[];
+void func_8010037C(void);
+void func_8001DEE4(void);
+extern s32 D_800989FC;
+void func_80100570(void);
+extern s8 D_800C1B62[];
+extern s8 D_800C1B61[];
+extern u32 D_80119814[];
+extern u8 D_800989F8[];
+void func_80100598(void);
+s32 func_8001DA58(u32 arg0);
+void func_801005EC(StgRec *arg0);
+void func_8010069C(StgRec *arg0);
+void func_8001DF10(void *);
+extern u8 D_80119890[];
+void func_801007BC(StgRec *arg0);
+extern u32 D_801198A0[];
+void func_80100808(StgRec *arg0);
+void Cd_enqueue_2(s32, s32, s32);
+void Cd_enqueue_6(s32 arg0);
+s32 Cd_is_busy(void);
+void func_8002EE90(s32 a, s32 b);
+void func_8003697C(void);
+void func_80039820(void);
+void func_80042314(u8 *arg0);
+extern u8 D_800A395C;
+extern u8 D_800B5226;
+extern s16 D_80098A72;
+void func_80101070(s32, s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_80100AF8(StgRec *arg0);
+void func_80101110();
+extern u8 D_80119D04;
+void func_80100C34(StgHdlRec *h);
+void func_80100CAC(StgHdlRec *h);
+void func_8003187C(u8 *arg0);
+void func_80100D10(StgHdlRec *h);
+extern u8 D_801198FC[];
+void func_80100E2C(StgHdlRec *h);
+extern u8 D_801198AC[];
+void func_80100E8C(StgHdlRec *h);
+void func_80100F84(StgHdlRec *h);
+void func_80100FA8(StgHdlRec *h);
+void func_80101048(StgHdlRec *h);
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern s8 D_800C356E;
+extern s8 D_800C356F;
+extern u8 D_800C3570;
+extern u8 D_800C3571;
+void func_80101070(s32 arg0, s32 arg1);
+extern u32 D_80119D08[];
+void func_80101234(StgRec *arg0);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101270);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101480);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101524);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801016A4);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010179C);
+
+void func_80101864(StgHdlRec *h) {
+    StgRec *temp_v0;
+    StgRec *arg0 = (StgRec *)h;
+
+    if (arg0->f10 == 0) {
+        temp_v0 = PS1_P(StgRec, arg0->f28);
+        temp_v0->f09 = 2;
+        temp_v0->state = 0;
+        temp_v0->f0D = 0;
+    }
+}
+
+void func_80101890(StgHdlRec *h) {
+    StgRec *temp_v0;
+    StgRec *arg0 = (StgRec *)h;
+
+    if (arg0->f10 == 0) {
+        temp_v0 = PS1_P(StgRec, *(u32 *)&arg0->f38.z); /* PS1-layout */
+        temp_v0->f09 = 2;
+        temp_v0->state = 0;
+        temp_v0->f0D = 0;
+    }
+}
+
+void func_801018BC(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *temp_v0;
+
+    if (arg0->f10 == 0) {
+        temp_v0 = PS1_P(StgRec, arg0->f24);
+        temp_v0->f09 = 3;
+        temp_v0->state = 0;
+        temp_v0->f0D = 0;
+    }
+}
+
+void func_801018E8(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *temp_v0;
+
+    if (arg0->f10 == 0) {
+        temp_v0 = PS1_P(StgRec, arg0->f24);
+        temp_v0->f09 = 4;
+        temp_v0->state = 0;
+        temp_v0->f0D = 0;
+    }
+}
+
+void func_80017C30(u32);
+void func_80101FB4(StgRec *);
+void func_80101E2C(s8 arg0);
+extern u8 D_80119D50[];
+
+void func_80101914(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0) {
+        func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
+        func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
+        func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
+        func_8001EAE8(D_80119D50);
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 2;
+        func_80101E2C(5);
+    }
+    if (((StgRec *)h)->f10 == 0x46) {
+        func_80017C30(0xE);
+    }
+    func_80101FB4((StgRec *)h);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801019B0);
+
+void func_80101BD0(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    switch (arg0->f10) {
+    case 0x96:
+        PS1_P(StgRec, arg0->f24)->f0D = 0;
+        return;
+    case 0xB4:
+        func_8001EAE8(D_80119D28);
+        return;
+    }
+}
+
+void func_80101C24(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *temp_v1;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f24);
+        temp_v1->f0D = temp_v1->f0D + 1;
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101C54);
+
+void func_800318D8(u8 *rec);
+void func_80101E2C(s8 arg0);
+extern u8 D_80119D14[];
+
+void func_80101CC8(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0) {
+        func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
+        func_800318D8(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.x)); /* PS1-layout */
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f24));
+        func_8001EAE8(D_80119D14);
+        func_8001EAE8(D_80119D14 + 0x14);
+        func_80101E2C(1);
+    }
+}
+
+void func_80101D40(StgHdlRec *h) {
+    StgRec *temp_v1;
+
+    if (((StgRec *)h)->f10 == 0) {
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 7;
+        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f24);
+        temp_v1->f0D = temp_v1->f0D + 1;
+    }
+    if (((StgRec *)h)->f10 == 0x1E) {
+        PS1_P(StgRec, ((StgRec *)h)->f28)->f0D = 0;
+    }
+}
+
+extern u8 D_80119D3C[];
+void func_80101E2C(s8 arg0);
+
+void func_80101D98(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 i;
+    u8 *base;
+    u8 *p;
+
+    if (arg0->f10 == 0) {
+        i = 0;
+        func_8003187C(PS1_P(u8, arg0->f24));
+        base = D_80119D3C;
+        func_8003187C(PS1_P(u8, arg0->f28));
+        p = base + 0x28;
+        func_8001EAE8(base);
+        func_8001EAE8(base + 0x8C);
+        do {
+            func_8001EAE8(p);
+            i++;
+            p += 0x14;
+        } while (i < 5);
+        func_80101E2C(5);
+    }
+}
+
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern s8 D_800C356E;
+extern s8 D_800C356F;
+extern u8 D_800C3570;
+extern u8 D_800C3571;
+
+void func_80101E2C(s8 arg0) {
+    D_800C356E = 0xB;
+    D_800C356C = -1;
+    D_800C356F = arg0;
+    D_800C356D = 0;
+    D_800C3560 = 0;
+    D_800C3562 = 0;
+    D_800C3564 = 0;
+    D_800C356A = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101E90);
+
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_80101270", D_801000B8);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101FB4);
+
+extern u32 D_8011A2E8[];
+
+void func_80102234(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011A2E8[arg0->f04])(arg0);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102270);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102430);
+
+void func_8001EC0C(void);
+void func_8001F070(void);
+
+void func_801024DC(StgRec *h) {
+    if (((StgHdlRec *)h)->f08 != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])((StgHdlRec *)h);
+    }
+    if (D_80098A72 == 0) {
+        ((StgHdlRec *)h)->pad0[4] = (u8) (((StgHdlRec *)h)->pad0[4] + 1);
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010255C);
+
+void func_801026E4(StgHdlRec *arg0) {
+    func_8001F158();
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102704);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801027F4);
+
+void func_80032488(void *rec);
+void func_80102DD8(void *, void *);
+extern u32 D_8011A420[];
+
+void func_801028E8(ObjHdr *h) {
+    u8 *p = (u8 *)(StgRec *)h + 0x4E0;
+
+    PS1_FN(StgFn, D_8011A420[((StgRec *)h)->f09])((StgRec *)h);
+    if (((StgRec *)h)->f0D == 0) {
+        func_80032488((StgRec *)h);
+    }
+    func_80102DD8((StgRec *)h, p);
+}
+
+void func_8010295C(StgRec *arg0) {
+    s8 var_v0;
+    u8 *temp_s1;
+
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
+    temp_s1 = arg0->f4E0;
+    switch (D_800C4C50) {
+    case 0:
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80102D90((u8 *)arg0, temp_s1, 3);
+        arg0->f09 = 1;
+        break;
+    case 3:
+        func_800322A8((u8 *)arg0, 0xA, 0);
+        func_80102D90((u8 *)arg0, temp_s1, 4);
+        ((StgMove *)arg0)->pos.x = 0x104;
+        ((StgMove *)arg0)->pos.y = 0x14;
+        ((StgMove *)arg0)->pos.z = 0xD2;
+        arg0->f09 = 3;
+        break;
+    case 5:
+        func_800322A8((u8 *)arg0, 0xB, 0);
+        func_80102D90((u8 *)arg0, temp_s1, 7);
+        ((StgMove *)arg0)->pos.x = 0x104;
+        ((StgMove *)arg0)->pos.y = 0x14;
+        ((StgMove *)arg0)->pos.z = 0xD2;
+        arg0->f09 = 4;
+        break;
+    }
+    arg0->state = 0;
+    arg0->f0D = (s8)(arg0->f0D + 1);
+}
+
+extern s32 D_800C4C58;
+
+void func_80102AA8(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80102D90(arg0, temp_s1, 3);
+        arg0->state += 1;
+    }
+    if (D_800C4C58 == 0x1E) {
+        func_80102D90(arg0, temp_s1, 0);
+    }
+}
+
+extern s32 D_800C4C58;
+
+void func_80102B30(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 9, 0);
+        func_80102D90(arg0, temp_s1, 1);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    if (D_800C4C58 == 0x19) {
+        func_80102D90(arg0, temp_s1, 2);
+    }
+    if (D_800C4C58 == 0x91) {
+        func_80102D90(arg0, temp_s1, 5);
+    }
+}
+
+void func_80102BDC(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x4E0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0xA, 0);
+        arg0->state += 1;
+    }
+    switch (D_800C4C58) {
+    case 0x1:
+        func_80102D90(arg0, p, 4);
+        arg0->f0D = 0;
+        return;
+    case 0x55:
+        func_80102D90(arg0, p, 4);
+        return;
+    case 0x48:
+    case 0xAA:
+        func_80102D90(arg0, p, 6);
+        return;
+    }
+}
+
+extern u8 D_800C4C51;
+
+void func_80102CB4(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x4E0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0xB, 0);
+        func_80102D90(arg0, p, 7);
+        arg0->state += 1;
+    }
+    if (D_800C4C51 == 1) {
+        switch (D_800C4C58) {
+        case 0x20:
+            func_80102D90(arg0, p, 8);
+            break;
+        case 0x12C:
+        case 0x15E:
+            func_80102D90(arg0, p, 9);
+            break;
+        }
+    }
+}
+
+extern u32 D_8011A520[];
+extern u32 D_8011A548[];
+
+void func_80102D90(void *arg0, u8 *arg1, s32 arg2) {
+    /* PS1-layout: halfwords at +0x0..+0xA, words at +0xC and +0x10 */
+    *(s16 *)(arg1 + 0x4) = 0;
+    *(s16 *)(arg1 + 0x0) = 0;
+    *(s16 *)(arg1 + 0xA) = 0;
+    *(s16 *)(arg1 + 0x6) = 0;
+    *(s16 *)(arg1 + 0x8) = -1;
+    *(s16 *)(arg1 + 0x2) = -1;
+    *(u32 *)(arg1 + 0xC) = D_8011A520[arg2];
+    *(u32 *)(arg1 + 0x10) = D_8011A548[arg2];
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102DD8);
+
+void func_80032488(void *rec);
+void func_80103410(void *, void *);
+extern u32 D_8011A570[];
+
+void func_80102F24(ObjHdr *h) {
+    u8 *p = (u8 *)(StgRec *)h + 0x4E0;
+
+    PS1_FN(StgFn, D_8011A570[((StgRec *)h)->f09])((StgRec *)h);
+    if (((StgRec *)h)->f0D == 0) {
+        func_80032488((StgRec *)h);
+    }
+    func_80103410((StgRec *)h, p);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102F98);
+
+extern s32 D_800C4C58;
+
+void func_80103020(StgRec *arg0) {
+    u8 *tab = arg0->f4E0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state++;
+    }
+    switch (D_800C4C58) {
+    case 0x28:
+        func_801033C8((u8 *)arg0, tab, 1);
+        break;
+    case 0x41:
+        func_801033C8((u8 *)arg0, tab, 0);
+        break;
+    }
+}
+
+void func_801030BC(StgRec *arg0) {
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_800322A8((u8 *)arg0, 2, 0);
+    func_801033C8(arg0, (u8 *)arg0 + 0x4E0, 0xB);
+    arg0->f09 = 3;
+    arg0->state = 0;
+    arg0->f0D = (u8) (arg0->f0D + 1);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103144);
+
+void func_80103238(StgRec *arg0) {}
+
+void func_80103240(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout: sub-record base at +0x4E0 */
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 3, 0);
+        func_801033C8(arg0, temp_s1, 5);
+        arg0->f0D = 0;
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    switch (D_800C4C58) {
+    case 0x64:
+        func_801033C8(arg0, temp_s1, 6);
+        break;
+    case 0x91:
+    case 0x50:
+        func_801033C8(arg0, temp_s1, 7);
+        break;
+    case 0xD2:
+    case 0x9B:
+        func_801033C8(arg0, temp_s1, 0xC);
+        break;
+    case 0x11D:
+    case 0xB4:
+        func_801033C8(arg0, temp_s1, 5);
+        break;
+    case 0x12C:
+        func_801033C8(arg0, temp_s1, 8);
+        break;
+    case 0x140:
+        func_801033C8(arg0, temp_s1, 0xD);
+        break;
+    case 0x16D:
+        func_801033C8(arg0, temp_s1, 0xE);
+        break;
+    case 0x190:
+        func_801033C8(arg0, temp_s1, 0xA);
+        break;
+    }
+}
+
+extern u32 D_8011A6E4[];
+extern u32 D_8011A720[];
+
+void func_801033C8(void *arg0, u8 *arg1, s32 arg2) {
+    /* PS1-layout: halfwords at +0x0..+0xA, words at +0xC and +0x10 */
+    *(s16 *)(arg1 + 0x4) = 0;
+    *(s16 *)(arg1 + 0x0) = 0;
+    *(s16 *)(arg1 + 0xA) = 0;
+    *(s16 *)(arg1 + 0x6) = 0;
+    *(s16 *)(arg1 + 0x8) = -1;
+    *(s16 *)(arg1 + 0x2) = -1;
+    *(u32 *)(arg1 + 0xC) = D_8011A6E4[arg2];
+    *(u32 *)(arg1 + 0x10) = D_8011A720[arg2];
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103410);
+
+void func_80103C10(void *, void *);
+extern u32 D_8011A75C[];
+
+void func_8010355C(ObjHdr *h) {
+    u8 *p = (u8 *)(StgRec *)h + 0x4E0;
+
+    PS1_FN(StgFn, D_8011A75C[((StgRec *)h)->f09])((StgRec *)h);
+    if (((StgRec *)h)->f0D == 0) {
+        func_80032488((StgRec *)h);
+    }
+    func_80103C10((StgRec *)h, p);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801035D0);
+
+void func_80103724(StgRec *arg0) {
+    void *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80103BC8(arg0, temp_s1, 1);
+        arg0->state += 1;
+    }
+    if (D_800C4C58 == 0x1E) {
+        func_80103BC8(arg0, temp_s1, 0);
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801037AC);
+
+
+void func_80103858(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x4E0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0xA, 0);
+        func_80103BC8(arg0, p, 3);
+        arg0->state += 1;
+    }
+}
+
+void func_801038C0(StgRec *arg0) {
+    u8 *tab = arg0->f4E0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0xB, 0);
+        arg0->state++;
+    }
+    if (D_800C4C58 == 7) {
+        func_80103BC8((u8 *)arg0, tab, 4);
+    }
+    if (D_800C4C58 == 0x4B) {
+        func_80103BC8((u8 *)arg0, tab, 5);
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010395C);
+
+extern u8 D_800C4C51;
+
+void func_80103A1C(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = arg0->f4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0xD, 0);
+        func_80103BC8(arg0, temp_s1, 8);
+        arg0->state = (u8)(arg0->state + 1);
+    }
+    if (D_800C4C51 == 0) {
+        switch (D_800C4C58) {
+        case 0x46:
+        case 0x14:
+            func_80103BC8(arg0, temp_s1, 0xB);
+            return;
+        case 0x32:
+            func_80103BC8(arg0, temp_s1, 8);
+            arg0->f0D = 0;
+            break;
+        case 0x50:
+            func_80103BC8(arg0, temp_s1, 9);
+            return;
+        case 0x10E:
+            func_80103BC8(arg0, temp_s1, 9);
+            arg0->f0D = 0;
+            break;
+        case 0x11D:
+        case 0x39:
+            arg0->f0D = (u8)(arg0->f0D + 1);
+            return;
+        case 0x172:
+        case 0xF0:
+            func_80103BC8(arg0, temp_s1, 0xC);
+            return;
+        case 0x190:
+            func_80103BC8(arg0, temp_s1, 0xA);
+            arg0->f0D = 0;
+            break;
+        }
+    }
+}
+
+void func_80103BC0(StgRec *arg0) {}
+
+extern s32 D_8011A8D0[];
+extern s32 D_8011A904[];
+
+void func_80103BC8(void *arg0, u8 *arg1, s32 arg2) {
+    s16 *h = (s16 *)arg1;
+
+    h[2] = 0;
+    h[0] = 0;
+    h[5] = 0;
+    h[3] = 0;
+    h[4] = -1;
+    h[1] = -1;
+    *(s32 *)(arg1 + 0xC) = D_8011A8D0[arg2];
+    *(s32 *)(arg1 + 0x10) = D_8011A904[arg2];
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103C10);
+
+void func_8010444C(void *, void *);
+extern u8 D_800C4C4F;
+extern u32 D_8011A938[];
+
+void func_80103D5C(ObjHdr *h) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)(StgRec *)h + 0x4E0;
+    PS1_FN(StgFn, D_8011A938[((StgRec *)h)->f09])((StgRec *)h);
+    if (((StgRec *)h)->f0D == 0) {
+        func_80032488((StgRec *)h);
+    }
+    if (D_800C4C4F == 0) {
+        func_8010444C((StgRec *)h, temp_s1);
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103DE0);
+
+void func_80103E68(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x4E0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_80104404(arg0, p, 0);
+        arg0->state += 1;
+    }
+    switch (D_800C4C58) {
+    case 0xAA:
+    case 0x50:
+        func_80104404(arg0, p, 1);
+        return;
+    case 0x96:
+    case 0x104:
+        func_80104404(arg0, p, 2);
+        return;
+    }
+}
+
+void func_80104404();
+
+void func_80103F3C(StgRec *arg0) {
+    void *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 2, 0);
+        func_80104404(arg0, temp_s1, 3);
+        arg0->state += 1;
+    }
+    if (D_800C4C58 == 0x28) {
+        func_80104404(arg0, temp_s1, 2);
+    }
+}
+
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+
+void func_80103FC4(StgRec *arg0) {
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_800322A8((u8 *)arg0, 3, 0);
+    arg0->f09 = 4;
+    arg0->state = 0;
+    arg0->f0D = (u8) arg0->f0D + 1;
+}
+
+void func_8010403C(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 3, 0);
+        func_80104404(arg0, temp_s1, 4);
+        arg0->f0D = 0;
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    switch (D_800C4C58) {
+    case 0x14:
+        func_80104404(arg0, temp_s1, 5);
+        return;
+    case 0xC3:
+        func_80104404(arg0, temp_s1, 4);
+        return;
+    }
+}
+
+void func_801040E8(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x4E0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 4, 0);
+        func_80104404(arg0, p, 7);
+        arg0->f0D = 0;
+        arg0->state += 1;
+    }
+    switch (D_800C4C58) {
+    case 0x19:
+    case 0xAA:
+        func_80104404(arg0, p, 6);
+        return;
+    case 0x28:
+        func_80104404(arg0, p, 7);
+        return;
+    }
+}
+
+void func_801041A8(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 5, 0);
+        func_80104404(arg0, temp_s1, 8);
+        arg0->f0D = 0;
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    switch (D_800C4C58) {
+    case 0xA:
+        func_80104404(arg0, temp_s1, 9);
+        return;
+    case 0x4B:
+        func_80104404(arg0, temp_s1, 0xA);
+        return;
+    }
+}
+
+void func_80104254(StgRec *arg0) {
+    void *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 6, 0);
+        func_80104404(arg0, temp_s1, 9);
+        arg0->f0D = 0;
+        arg0->state += 1;
+    }
+    if (D_800C4C58 == 0xDC) {
+        func_80104404(arg0, temp_s1, 0xA);
+    }
+}
+
+void func_801042DC(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x4E0; /* PS1-layout: sub-record base at +0x4E0 */
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 7, 0);
+        func_80104404(arg0, p, 9);
+        arg0->f0D = 0;
+        arg0->state += 1;
+    }
+    if (D_800C4C58 == 0x127) {
+        func_80104404(arg0, p, 0xB);
+    }
+}
+
+void func_8002F9EC(u8 *, s32);
+
+void func_80104364(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x4E0;
+
+    if (arg0->state == 0) {
+        arg0->f158 = 0x02000200;
+        *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout */
+        arg0->f00 |= 2;
+        func_8002F9EC((u8 *)arg0, 0);
+        func_800322A8((u8 *)arg0, 0, 0);
+        func_80104404(arg0, p, 0);
+        arg0->f0D = (u8) (arg0->f0D + 1);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+}
+
+extern s32 D_8011AA90[];
+extern s32 D_8011AAC0[];
+
+void func_80104404(void *arg0, u8 *arg1, s32 arg2) {
+    s16 *h = (s16 *)arg1;
+
+    h[2] = 0;
+    h[0] = 0;
+    h[5] = 0;
+    h[3] = 0;
+    h[4] = -1;
+    h[1] = -1;
+    *(s32 *)(arg1 + 0xC) = D_8011AA90[arg2];
+    *(s32 *)(arg1 + 0x10) = D_8011AAC0[arg2];
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010444C);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80104598);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801045F8);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105118);
+
+void func_8003187C(u8 *arg0);
+
+void func_801053B0(void *arg0) {
+    /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
+    func_8003187C(arg0);
+    func_80031824(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x450)));
+}
+
+void func_801053E4(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->state++;
+        arg0->fAC = 0;
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105404);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010552C);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105790);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DC8);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801060E0);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801060F8);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106228);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106278);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106550);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106838);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801068C8);
+
+void func_80106958(StgRec *arg0) {
+    StgFx *temp_v0;
+
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        temp_v0->kind = 5;
+        temp_v0->f2 = 0x80;
+        temp_v0->f3 = 0x42;
+        temp_v0->f0C = 1;
+        temp_v0->f0D = 2;
+        temp_v0->f38 = *(StgPos *)((u8 *)arg0 + 0x1C0); /* PS1-layout */
+    }
+    *(s8 *)((u8 *)arg0 + 0x11B) = -1; /* PS1-layout: byte in pad115 */
+    *(u8 *)&arg0->f0D += 1;
+}
+
+void func_801069E4(StgRec *arg0) {
+    StgFx *temp_v0;
+
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        temp_v0->kind = 5;
+        temp_v0->f2 = 0x80;
+        temp_v0->f3 = 0x42;
+        temp_v0->f0C = 1;
+        temp_v0->f0D = 2;
+        temp_v0->f38 = *(StgPos *)((u8 *)arg0 + 0x1B8); /* PS1-layout */
+    }
+    *(s8 *)((u8 *)arg0 + 0x117) = -1; /* PS1-layout: byte in pad115 */
+    *(u8 *)&arg0->f0D += 1;
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106A70);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106B08);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106C90);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106E4C);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106F6C);
+
+void func_801070B0(void *arg0) {
+    func_801053B0(arg0);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801070D0);
+
+void func_80107130(StgRec *arg0) {
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout: f15C and f15E as one word */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f0D = 0;
+    arg0->f09 = 1;
+    arg0->state = 0;
+}
+
+void func_801071A0(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pos.x = arg0->pos.x + 2;
+        arg0->pos.y = arg0->pos.y - 1;
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);
+
+void func_80107298(void) {}
+
+extern u32 D_8011B170[];
+
+void func_801072A0(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B170[arg0->f08])(arg0);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801072DC);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010749C);
+
+void func_80107658(u8 *arg0) {
+    func_80031824(arg0);
+}
+
+extern u32 D_8011B1A0[];
+
+void func_80107678(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B1A0[arg0->state])(arg0);
+}
+
+extern u8 D_8011B1B0[][16];
+s32 func_80109B68(s32);
+void func_801076B4(StgRec *arg0) {
+    u8 *row = D_8011B1B0[arg0->f0E & 3];
+
+    arg0->fAC = func_80109B68(arg0->f02);
+    arg0->f350 = row[rand() & 0xF];
+    arg0->state++;
+}
+
+s32 func_80109AC8(s32);
+
+void func_80107724(StgRec *arg0) {
+    arg0->f350--;
+    if (arg0->f350 == 0) {
+        if (arg0->f02 == 0x49) {
+            arg0->f350 = 0x78;
+        } else {
+            arg0->f350 = 1;
+        }
+        arg0->fAC = func_80109AC8(arg0->f02);
+        arg0->state++;
+    }
+}
+
+void func_80107798(StgRec *arg0) {
+    if (arg0->f350 == 0 || --arg0->f350 == 0) {
+        if (arg0->fA7 < 0) {
+            if (arg0->f02 == 0x49) {
+                arg0->fAC = 9;
+                arg0->state++;
+            } else {
+                arg0->state = 0;
+            }
+        }
+    }
+}
+
+void func_80107800(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->state = 0;
+    }
+}
+
+extern u32 D_8011B1F0[];
+
+void func_8010781C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B1F0[arg0->state])(arg0);
+}
+
+s16 func_80109BB8(StgRec *, s32);
+
+void func_80107858(StgRec *arg0) {
+    arg0->f35C = 0;
+    arg0->f35E = arg0->f366 = arg0->f0E * 8;
+    arg0->f44 = func_80109BB8(arg0, 1);
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->state++;
+}
+
+extern u8 D_8011B25C[][16];
+extern u8 D_8011B21C[];
+s32 func_80109B78(u8);
+extern u8 D_8011B27C[];
+void func_801078B0(StgRec *arg0) {
+    StgSubTail *t;
+    u8 *row = D_8011B25C[0];
+    u8 *idx = D_8011B21C + ((u8)arg0->f0D & 0x30);
+    u8 s;
+
+    s = idx[rand() & 0xF];
+    t = (StgSubTail *)&arg0->sub;
+    switch (s) {
+    case 0:
+        arg0->fAC = func_80109B78(arg0->f02);
+        arg0->f44 = func_80109BB8(arg0, 1);
+        break;
+    case 1:
+        arg0->fAC = func_80109B68(arg0->f02);
+        row = D_8011B25C[1];
+        break;
+    default:
+        if (t->f16 == (s16)t->f1E) {
+            s = 0xFF;
+            break;
+        }
+        arg0->fAC = func_80109B78(arg0->f02);
+        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        row = D_8011B27C;
+        break;
+    }
+    t->f8 = row[rand() & 0xF];
+    if (s != 0xFF) {
+        s32 st = arg0->state + 1;
+
+        arg0->state = s + st;
+    }
+}
+
+u8 func_80109C08(StgRec *, s32, s32);
+void func_80107A14(StgRec *arg0) {
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    if (--arg0->f35E == 0) {
+        arg0->f64 = ((arg0->f35C != 0) ? ((u8)arg0->f0F & 0xF) : ((u8)arg0->f0F >> 4)) << 8;
+        arg0->state = 5;
+    } else if (--arg0->f350 == 0) {
+        arg0->state = 1;
+    } else if (func_80109C08(arg0, 0x40, 0x64) != 0) {
+        arg0->fAC = func_80109B68(arg0->f02);
+        arg0->f350 = 0x3C;
+        arg0->state = 9;
+    }
+}
+
+void func_80107AF8(u8 *arg0) {
+    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    if (--*(s16 *)(arg0 + 0x350) == 0) {
+        arg0[0xA] = 1;
+    }
+}
+
+s16 func_80031D5C(s32, s32, s32);
+
+void func_80107B20(StgRec *arg0) {
+    s16 delta;
+
+    delta = func_80031D5C(arg0->f64, arg0->f56, 0x40);
+    if (delta == 0) {
+        arg0->state = 1;
+        arg0->f35C = 1 - arg0->f35C;
+        arg0->f35E = arg0->f366 - arg0->f35E;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
+
+void func_80107B9C(StgRec *arg0) {
+    s16 delta = func_80031D5C(arg0->f64, arg0->f56, 0x40);
+
+    if (delta == 0) {
+        arg0->f350 = 0x14;
+        arg0->fAC = func_80109B68(arg0->f02);
+        arg0->state++;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
+
+s32 func_80109AC8(s32);
+
+void func_80107C18(StgRec *arg0) {
+    arg0->f350--;
+    if (arg0->f350 == 0) {
+        arg0->fAC = func_80109AC8(arg0->f02);
+        arg0->f350 = 0x46;
+        arg0->state++;
+    }
+}
+
+s32 func_80109B78(u8);
+void func_80107C7C(StgRec *arg0) {
+    StgSubTail *t = (StgSubTail *)&arg0->sub;
+
+    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
+        arg0->fAC = func_80109B68(arg0->f02);
+    }
+    if (--t->f8 == 0) {
+        if (arg0->f02 == 0x49) {
+            arg0->fAC = 9;
+            arg0->state = 10;
+        } else {
+            arg0->fAC = func_80109B78(arg0->f02);
+            arg0->state++;
+        }
+        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        t->f16 = t->f1E;
+    }
+}
+
+void func_80107D64(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    s16 delta = func_80031D5C(arg0->f64, arg0->f56, 0x40);
+
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    if (delta == 0) {
+        arg0->state = 1;
+        if (arg0->f35C != 0) {
+            arg0->pos = arg0->f354;
+            m->fix.x = (s32)((u32)m->pos.x << 16);
+            m->fix.y = (s32)((u32)m->pos.y << 16);
+            m->fix.z = (s32)((u32)m->pos.z << 16);
+            arg0->f56 = arg0->f352;
+        }
+        arg0->f35C = 1 - arg0->f35C;
+    }
+}
+
+u8 func_80109C08(StgRec *, s32, s32);
+s32 func_80109B78(u8);
+void func_80107E20(StgRec *arg0) {
+    if (--arg0->f350 == 0) {
+        if (func_80109C08(arg0, 0x40, 0x64)) {
+            if (arg0->f35E >= arg0->f366 - 5) {
+                arg0->f350 = 0x3C;
+            } else {
+                arg0->fAC = func_80109B78(arg0->f02);
+                arg0->state = 4;
+                arg0->f64 = (arg0->f56 + 0x800) & 0xFFF;
+            }
+        } else {
+            arg0->state = 1;
+        }
+    }
+}
+
+s32 func_80109B78(u8);
+
+void func_80107EC4(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->state = 8;
+        arg0->fAC = func_80109B78(arg0->f02);
+    }
+}
+
+extern u32 D_8011B28C[];
+
+void func_80107F08(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B28C[arg0->state])(arg0);
+}
+
+void func_80107F44(StgRec *arg0) {
+    u8 state = arg0->state;
+    u8 e = arg0->f0E;
+    s16 v;
+    arg0->f35C = 0;
+    arg0->f35E = 0;
+    arg0->f362 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    state++;
+    v = e << 3;
+    arg0->f366 = v;
+    arg0->f360 = v;
+    arg0->state = state;
+}
+
+extern u8 D_8011B2B8[][16];
+extern u8 D_8011B2A8[];
+void func_80107F78(StgRec *arg0) {
+    StgSubTail *t;
+    u8 *row = D_8011B2B8[0];
+    u8 sel = D_8011B2A8[rand() & 0xF];
+
+    t = (StgSubTail *)&arg0->sub;
+    switch (sel) {
+    case 0:
+        if (arg0->f35E == 0) {
+            arg0->state++;
+        } else {
+            arg0->state += 2;
+        }
+        if ((u8)arg0->f0D & 8) {
+            arg0->f44 = func_80109BB8(arg0, 2);
+            arg0->fAC = 2;
+        } else {
+            arg0->f44 = func_80109BB8(arg0, 1);
+            arg0->fAC = func_80109B78(arg0->f02);
+        }
+        row = D_8011B2B8[0];
+        break;
+    case 1:
+        arg0->fAC = func_80109B68(arg0->f02);
+        row = D_8011B2B8[1];
+        arg0->state += 3;
+        break;
+    case 2:
+        arg0->fAC = func_80109B78(arg0->f02);
+        row = D_8011B2B8[2];
+        arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
+        arg0->state += 4;
+        break;
+    }
+    t->f8 = row[rand() & 0xF];
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801080E4);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801082B8);
+
+void func_801083E8(u8 *arg0) {
+    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    if (--*(s16 *)(arg0 + 0x350) == 0) {
+        arg0[0xA] = 1;
+    }
+}
+
+void func_80108410(StgRec *arg0) {
+    s16 delta = func_80031D5C(arg0->f364, arg0->f56, arg0->f350);
+
+    if (delta == 0) {
+        if (arg0->f35E != 0) {
+            arg0->f35C = 1 - arg0->f35C;
+        }
+        arg0->state = 1;
+        arg0->f362 = 1 - arg0->f362;
+        arg0->f360 = arg0->f366 - arg0->f360 + 1;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
+
+u8 func_80109C08(StgRec *, s32, s32);
+void func_801084B8(StgRec *arg0) {
+    if (--arg0->f350 == 0) {
+        if (func_80109C08(arg0, 0x40, 0x64)) {
+            arg0->fAC = func_80109B78(arg0->f02);
+            arg0->f350 = 0x64;
+            arg0->state = 5;
+            arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
+        } else {
+            arg0->state = 1;
+        }
+    }
+}
+
+extern u32 D_8011B2E8[];
+
+void func_80108544(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B2E8[arg0->state])(arg0);
+}
+
+void func_80108580(StgRec *arg0) {
+    arg0->f44 = func_80109BB8(arg0, 1);
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f35C = arg0->f0E * 0x10;
+    arg0->f35E = arg0->f0F * 0x10;
+    arg0->state++;
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801085DC);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80108804);
+
+void func_801089A4(u8 *arg0) {
+    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    if (--*(s16 *)(arg0 + 0x350) == 0) {
+        arg0[0xA] = 1;
+    }
+}
+
+void func_801089CC(StgRec *arg0) {
+    if (func_80109C08(arg0, 0x40, 0x64)) {
+        arg0->f360 = arg0->state;
+        arg0->f362 = (u8)arg0->fAC;
+        arg0->state = 6;
+        arg0->fAC = func_80109B68(arg0->f02);
+    } else {
+        if (--arg0->f350 == 0) {
+            arg0->state = 1;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        arg0->f56 = (arg0->f56 + 0x80) & 0xFFF;
+    }
+}
+
+s16 func_80031D5C(s32, s32, s32);
+
+void func_80108A74(StgRec *arg0) {
+    s16 delta;
+
+    delta = func_80031D5C(arg0->f64, arg0->f56, 0x40);
+    if (delta == 0) {
+        arg0->state = arg0->f366;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
+
+void func_80108AD8(StgRec *arg0) {
+    arg0->f64 = (arg0->f56 + 0x800) & 0xFFF;
+    arg0->fAC = func_80109B78(arg0->f02);
+    arg0->f366 = 1;
+    arg0->state = 5;
+}
+
+extern u32 D_8011B354[];
+
+void func_80108B28(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B354[arg0->sub.cnt])(arg0);
+}
+
+void func_80063BC8(s32, s32, s32, s32);
+void func_80108B64(StgRec *arg0) {
+    StgSub *sub;
+
+    arg0->sub.cnt++;
+    arg0->sub.f4 = arg0->f56;
+    arg0->sub.f2 = arg0->fAC;
+    arg0->fAC = func_80109B68(arg0->f02);
+    sub = &arg0->sub;
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3);
+    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
+}
+
+extern u32 D_80098A58;
+extern s8 D_800987B0;
+void func_80108C50(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+
+    if (!((u8)arg0->f0D & 0x40)) {
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, sub->f6)) & 0xFFF;
+        if (D_80098A58 & 0x200000) {
+            arg0->fAC = func_80109AC8(arg0->f02);
+            sub->cnt++;
+        }
+    }
+    if (D_800987B0 == 0) {
+        sub->cnt = 3;
+        sub->flags &= 0xFFFB;
+        arg0->fAC = func_80109B68(arg0->f02);
+    }
+}
+
+extern s8 D_800987B0;
+void func_80108D24(StgRec *arg0) {
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    if (arg0->fA7 < 0) {
+        arg0->fAC = func_80109B68(arg0->f02);
+        arg0->sub.cnt--;
+    }
+    if (D_800987B0 == 0) {
+        arg0->sub.cnt = 3;
+        arg0->sub.flags &= 0xFFFB;
+        arg0->fAC = func_80109B68(arg0->f02);
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80108DC8);
+
+u8 func_80108DC8(StgRec *);
+void func_80108E4C(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
+
+    if (delta == 0 || ((u8)arg0->f0D & 0x80) || func_80108DC8(arg0)) {
+        arg0->fAC = sub->f2;
+        sub->flags |= 2;
+        arg0->f09 = (u8)arg0->f0D & 7;
+    } else {
+        arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    }
+}
+
+extern u32 D_8011B364[];
+
+void func_80108F10(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B364[arg0->sub.cnt])(arg0);
+}
+
+void func_80108F4C(StgRec *arg0) {
+    StgSub *sub;
+
+    arg0->sub.cnt++;
+    arg0->sub.f4 = arg0->f56;
+    arg0->sub.f2 = arg0->fAC;
+    arg0->fAC = func_80109B68(arg0->f02);
+    sub = &arg0->sub;
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3);
+    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
+}
+
+void func_80109038(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+
+    if (!((u8)arg0->f0D & 0x40)) {
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, sub->f6)) & 0xFFF;
+        if (D_80098A58 & 0x200000) {
+            arg0->fAC = func_80109AC8(arg0->f02);
+            sub->cnt++;
+        }
+    }
+    if (D_800987B0 == 0) {
+        sub->cnt = 3;
+        sub->flags &= 0xFFFB;
+        arg0->fAC = func_80109B68(arg0->f02);
+    }
+}
+
+void func_8010910C(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
+
+    if (delta == 0 || ((u8)arg0->f0D & 0x80) || func_80108DC8(arg0)) {
+        arg0->fAC = sub->f2;
+        sub->flags |= 2;
+        arg0->f09 = (u8)arg0->f0D & 7;
+    } else {
+        arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    }
+}
+
+extern u32 D_8011B370[];
+
+void func_801091D0(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B370[arg0->sub.cnt])(arg0);
+}
+
+void func_8010920C(StgRec *arg0) {
+    StgSub *sub;
+    u8 r;
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    s32 k;
+
+    arg0->sub.f4 = arg0->f56;
+    arg0->sub.f2 = arg0->fAC;
+    r = func_80109C08(arg0, 0xFA, 0xC8);
+    sub = &arg0->sub;
+    if (r) {
+        arg0->fAC = func_80109B68(arg0->f02);
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+        sub->cnt++;
+        k = (u8)arg0->f0C;
+    } else {
+        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0;
+
+        sub->f6 = g;
+        arg0->fAC = g ? 3 : 4;
+        sub->cnt = 4;
+        k = (u8)arg0->f0C + 1;
+    }
+    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
+}
+
+extern s8 D_800987B0;
+
+void func_80109360(StgRec *arg0) {
+    StgSub *s = &arg0->sub;
+
+    if (D_800987B0 == 0) {
+        s->flags &= 0xFFFB;
+        if (s->f6 != 0) {
+            arg0->fAC = 5;
+        } else {
+            arg0->fAC = 6;
+        }
+        s->cnt++;
+    }
+}
+
+s32 func_80109B68(s32);
+
+void func_801093B0(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->fAC = func_80109B68(arg0->f02);
+        arg0->fAC = arg0->sub.f2;
+        arg0->sub.flags |= 2;
+        arg0->f09 = arg0->f0D & 7;
+    }
+}
+
+extern u32 D_8011B388[];
+
+void func_80109414(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B388[arg0->sub.cnt])(arg0);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109450);
+
+u32 func_8003A13C(void);
+void func_80063BC8(s32, s32, s32, s32);
+void func_801095B0(StgRec *arg0) {
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+
+    if (func_8003A13C() == 0) {
+        func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
+        arg0->sub.cnt++;
+    }
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
+}
+
+s32 func_80039E18(void);
+void func_80109638(StgRec *arg0) {
+    do {
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    } while (0);
+    if (D_800987B0 == 0) {
+        arg0->sub.flags &= 0xFFFB;
+        arg0->sub.cnt += 2;
+        arg0->fAC = func_80109B68(arg0->f02);
+        func_80039E18();
+    } else if (D_800C1B10 == 6) {
+        arg0->sub.cnt++;
+    }
+}
+
+void func_801096F0(StgRec *arg0) {
+    if (D_800C1B10 == 3) {
+        func_80053A30();
+        func_80053A08(0, 0xDC);
+        arg0->sub.cnt--;
+    }
+}
+
+extern u8 D_800B51B9;
+extern u8 D_800B51BA;
+void func_80109748(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
+
+    if (delta == 0 || ((u8)arg0->f0D & 0x80)) {
+        if (func_8003A13C() == 0) {
+            D_800B51B9 = 0;
+            D_800B51BA = 0;
+            pl[0] |= 2;
+            arg0->fAC = sub->f2;
+            sub->flags |= 2;
+            arg0->f09 = (u8)arg0->f0D & 7;
+        }
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
+
+extern u32 D_8011B39C[];
+
+void func_8010981C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011B39C[arg0->sub.cnt])(arg0);
+}
+
+void func_80109858(StgRec *arg0) {
+    StgSub *sub;
+    u8 old = arg0->fAC;
+
+    arg0->fAC = 8;
+    arg0->sub.cnt++;
+    arg0->sub.f4 = arg0->f56;
+    arg0->sub.f2 = old;
+    sub = &arg0->sub;
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3);
+    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
+}
+
+void func_80109940(StgRec *arg0) {
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    do {
+        if (D_800987B0 == 0) {
+            arg0->fAC = 9;
+            arg0->sub.flags &= 0xFFFB;
+            arg0->sub.cnt++;
+        }
+    } while (0);
+}
+
+void func_801099C0(StgRec *arg0) {
+    s16 delta = func_80031D5C(arg0->sub.f4, arg0->f56, arg0->sub.f6);
+
+    if (arg0->fA7 < 0 && delta == 0) {
+        arg0->fAC = func_80109B68(arg0->f02);
+        arg0->fAC = arg0->sub.f2;
+        arg0->sub.flags |= 2;
+        arg0->f09 = arg0->f0D & 7;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+}
+
+extern u32 D_800B5334;
+
+void func_80109A60(StgRec *arg0) {
+    StgRec *obj;
+    StgSub *sub;
+
+    obj = PS1_P(StgRec, D_800B5334);
+    sub = &arg0->sub;
+    if (obj == arg0) {
+        if (obj->f02 == 0x34) {
+            obj->f09 = 6;
+        } else if (obj->f02 == 0x11) {
+            obj->f09 = 7;
+        } else if (obj->f02 == 0x49) {
+            obj->f09 = 8;
+        } else {
+            obj->f09 = 4;
+        }
+        sub->cnt = 0;
+        sub->flags = (sub->flags | 4) & 0xFFFD;
+    }
+}
+
+s32 func_80109AC8(s32 arg0) {
+    switch (arg0 & 0xFF) {
+    case 0:
+    case 0x39:
+    case 0x50:
+        return 0;
+    case 0x11:
+        return 1;
+    case 0x2A:
+        return 9;
+    case 0x53:
+        return (rand() & 1) | 8;
+    default:
+        return 8;
+    }
+}
+
+s32 func_80109B68(s32 arg0) {
+    return (arg0 & 0xFF) == 0x11;
+}
+
+s32 func_80109B78(u8 arg0) {
+    switch (arg0) {
+    case 0x39:
+    case 0x4C:
+    case 0x4D:
+        return 0;
+    }
+    return 1;
+}
+
+extern u8 D_8011B0F4[];
+
+s16 func_80109BB8(StgRec *arg0, s32 arg1) {
+    if ((u8)arg1 != 1) {
+        if (arg0->f02 == 0x2A) {
+            return 0x40;
+        }
+        if (arg0->f02 == 5) {
+            return 0x140;
+        }
+        return 0x180;
+    }
+    return D_8011B0F4[arg0->f02];
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109C08);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109CB0);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109DF4);
+
+void func_80109FA0(StgRec89 *arg0, s32 arg1) {
+    arg0->f89 = arg1 & 0x3F;
+}
+
+extern u32 D_8011B3A8[];
+void func_80109FAC(StgRec *arg0) {
+    PS1_FN(StgFn2, D_8011B3A8[arg0->f03])(arg0, &arg0->f88);
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109FE8);
