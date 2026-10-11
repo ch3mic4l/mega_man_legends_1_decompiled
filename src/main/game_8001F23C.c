@@ -2042,7 +2042,28 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023C08);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023CF0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023E1C);
+void func_80023EA8(u8 *arg0);
+
+/* A model block's draw (the same walk as func_80025874): the head word gives the number of entries (bits 8..13, counted two per entry) and the
+ * word offset of the first one (bits 0..7, past the head and the three words that follow it); copies those three words into the scratchpad words
+ * 0x1C8..0x1D0 and calls func_80023EA8 for each 8-byte entry (tested after the call). `i` is the head word first, then the entry counter. */
+void func_80023E1C(u8 *arg0) {
+    u32 i = *(u32 *)arg0;
+    u32 n = (i & 0x3F00) >> 7;
+    u32 off = (i & 0xFF) * 4;
+    u8 *p;
+
+    i = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8);
+    p = arg0 + (off + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC);
+    do {
+        func_80023EA8(p);
+        i += 2;
+        p += 8;
+    } while (i < n);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023EA8);
 
