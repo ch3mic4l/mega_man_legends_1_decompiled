@@ -1,0 +1,1069 @@
+/* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
+ * table is a formula of ours written to the symbol's address in `ps1ram`. */
+/* Equivalence test of the FUNCTIONAL `func_8003DC5C` (src/main/game_8003BE40.c, 1,036 bytes, the play path's stop after func_8005D528, m7-userpath22): the sibling of func_8003DA34, one step of
+ * a second scripted action of a player record by its phase byte +0xA. The asm is func_8003DC5C.s of the matching build's split (a jump table of eight entries behind an unsigned compare of
+ * the byte against 8; the halfword +0x11C is loaded into a saved register at entry and kept; `E068` is func_8003E068, `41DDC` func_80041DDC, `423A0`/`423C8` the two flag helpers):
+ *
+ *   - phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 when bit 0 of +0x16B is set else -0x1C0, then +0x48 = 0 when (the halfword at +0x148 + 8 * the signed byte +0x112)
+ *     AND the mask is zero; 423C8 (+0x175 |= 1), 41DDC(0x14, 0, 1), E068(the signed byte +0x112), the sound request 0x92 (func_8001A008);
+ *   - phases 1 and 2: E068, then with (+0x138 AND the mask) nonzero +0x46 += 0x30 (the halfword stored) and, when that is not negative as a halfword, 41DDC(0x15, 0, 1) and the phase (loaded
+ *     after the call: E068 may have set it) + 3; with it zero the phase + 1;
+ *   - phase 3: E068, then h = the signed +0x46: when -h < 0x241 (the slti) 41DDC(0x15, 0, 1), +0x46 = 0, the phase (loaded after the call) + 2; else +0x46 = h + 0x240;
+ *   - phase 4: 41DDC(0x12, 0, 1), +0x44 = 0x200, the phase + 1, then phase 5's code; phase 5: E068, +0x46 += 0x30;
+ *   - phase 6, only when the signed byte +0xA7 is -1: 423A0 (the bytes +0x174, +0x177 = 0, +0x175 &= 0xFE, +0x104 = +0xAC, +0x100 = +0xA4), then by the signed byte d = +0x112: d in 0..3 test
+ *     (+0x134 AND the mask); clear: (the direction word AND the mask), 0: +0x124, 1: +0x12C, 2: +0x126, 3: +0x12E; nonzero takes the "turn" arm; else (and with +0x134 met, except for d = 0 with
+ *     the unsigned byte +0x44A >= 0x11) 41DDC(0x2A, 0x2B, 0x2D, 0x2C for d = 0..3; 0, 0) and the phase + 1; the exception and every other d: d outside 0..3 is the turn arm at once. The turn arm: +0x44 = 0x200,
+ *     +9 = 2, +0x46 = 0, the HALFWORD +0xA = 2 (so +0xB = 0), 41DDC(0x17, 0, 0); the exception: +9 = 3, the halfword +0xA = 1, +0x44 = 0x300, +0x48 = 0, 41DDC(0x3B, 0, 0);
+ *   - phase 7, only when +0xA7 is -1: +9 = 0, the halfwords +0xA, +0x44, +0x48 = 0, the byte +0x44A = 0, 423C8, 41DDC(0, 0, 0), the halfword +0x116 = 0, the byte +0x112 = 0, the halfword +0xB4 = 0;
+ *   - the phase 8 and above: nothing.
+ * 41DDC(rec, anim, 0, force) with force clear changes +0xAC (= anim) and +0xA4 (= 0) only when +0xAD differs from anim; with force it sets +0xAD = 0xFF first.
+ * func_8003E068 (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees func_80042044/func_80042154 (the angle +0x56 plus +0xB4)
+ * and func_80041E90 -> func_8002FEA4 -> func_80030058 (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh +0x14..+0x18. The real libgte reads
+ * the quarter-wave table D_80092348, which the test fills with the formula 4096 * sin(2 pi i / 4096) over the whole-RAM pattern.
+ *
+ * Expectations: (1) the literal rows `fixtures`: the complete image (the whole RAM and scratchpad, the GTE's 64 registers) = the entry image plus only the changes listed by hand (`out`,
+ * little-endian stores, the unchanged ones included). The position after E068 is the base position (0x10000, 0x20000, 0x18000) plus (+0x48, +0x46, -(+0x44)) << 12 at angle 0 (exact:
+ * every component a multiple of 8, so ApplyMatrixLV's low part is zero and IR1..3, MAC1..3, IRGB and ORGB end as zeros; a row with +0x46 = -0x241 and one with 0xD pin the low part: IR2 = MAC2 =
+ * -0x1000 / 0x5000), +0x14.. = (v >> 16) + ((v >> 15) & 1), the control registers 0..4 as the identity rotation. (2) `model()`, the asm's code over the same bytes with the real callees, run on
+ * the entry image, then everything restored and the C run on the same input: model == literal == C, over the whole RAM, the whole scratchpad and the GTE. The collateral-store control (`fi_control`
+ * on the record window and the far-store controls at RAM +0x1F0010 and scratchpad +0x1F00, applied to both results, must be rejected by the literal comparison) and the flawed asm-order models
+ * (`F_*`, each must differ from the C on at least three runs). Seeded random cases (8,000: the phase, the masks, the stick words, d around zero and at the extremes, the unsigned byte +0x44A at its edges,
+ * +0xAD equal to the animations, any angle, the queue slot including the sentinel; five record placements, two of them over the sound queue and over the sine table) with the paths counted. */
+#include "chain.h"
+#include "fullmem.h"
+
+#include "gte_state.h"
+
+#include <math.h>
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
+void func_8003DC5C(u8 *rec);
+void func_800423A0(u8 *rec);
+void func_800423C8(u8 *rec);
+void func_8003E068(u8 *rec, s16 idx);
+void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+
+extern s16 D_80092348[1025]; /* libgte's quarter-wave table */
+
+#define QBASE 0x000BE4F8u /* D_800BE4F8: the 0x14-byte request records */
+#define QSENT 0x000BE6D8u /* D_800BE6D8: the sentinel (the write pointer may not reach it) */
+#define QPTR 0x00098938u  /* D_80098938: the write pointer, a PS1 address */
+#define QLEN 0x3Cu        /* three slots */
+#define QELEN 0x14u       /* the slot at the sentinel */
+#define QA(off) (PS1_KSEG0_BASE + (off))
+#define TAB 0x00092348u   /* D_80092348 */
+
+/* the record under test: R, a RAM offset (CH_REC for the rows) */
+static u32 R = CH_REC;
+static u8 *rp(u32 off) {
+    return ps1ram + R + off;
+}
+
+/* the memory image: the whole RAM and scratchpad, and the GTE's registers */
+typedef struct {
+    FmImg m;
+    u32 gte[64];
+} Full;
+
+static void full_save(Full *f) {
+    fm_save(&f->m);
+    pc_gte_get_regs(f->gte);
+}
+static void full_load(const Full *f) {
+    fm_load(&f->m);
+    pc_gte_set_regs((u32 *)f->gte);
+}
+static int full_equal(const Full *a, const Full *b) {
+    return fm_equal(&a->m, &b->m) && memcmp(a->gte, b->gte, sizeof(a->gte)) == 0;
+}
+static int full_cmp(const char *what, const char *which, const Full *want, const Full *got) {
+    u32 k;
+
+    if (fm_cmp(what, which, &want->m, &got->m))
+        return 1;
+    for (k = 0; k < 64; k++)
+        if (want->gte[k] != got->gte[k]) {
+            fprintf(stderr, "%s: %s differs from the literal image at GTE register %u: 0x%08X, want 0x%08X\n", what, which, k, got->gte[k], want->gte[k]);
+            return 1;
+        }
+    return 0;
+}
+
+/* The deliberately flawed asm-order models: each is the model with one access order, width or constant changed the way a careless reading of the asm would; the checks must reject every one. */
+enum {
+    F_NONE,
+    F_P0_IDX,       /* phase 0: the +0x148 test ignores the byte +0x112 */
+    F_P0_BIT1,      /* phase 0: bit 1 of +0x16B instead of bit 0 */
+    F_P12_GT,       /* phases 1, 2: the sign test is "> 0" (zero also stays) */
+    F_P3_240,       /* phase 3: the threshold 0x240 */
+    F_P3_UNSIGNED,  /* phase 3: +0x46 read unsigned */
+    F_P4_NO44,      /* phase 4: +0x44 = 0x200 missing */
+    F_P6_SWAP,      /* phase 6: the direction words of d = 1 and d = 2 exchanged */
+    F_P6_GT,        /* phase 6: the special arm for +0x44A > 0x11 */
+    F_P6_SIGNED,    /* phase 6: +0x44A compared as a signed byte */
+    F_P6_BYTEA,     /* phase 6: the turn arm stores the BYTE +0xA = 2 (+0xB stays) */
+    F_P6_DEFAULT0,  /* phase 6: d outside 0..3 runs d = 0's code */
+    F_P7_KEEP112,   /* phase 7: +0x112 not cleared */
+    F_P12_STALE,    /* phases 1, 2: the phase byte read before E068 */
+    F_P6_NO423A0,   /* phase 6: func_800423A0 missing */
+    F_P0_FULLWORD,  /* phase 0: +0x48 cleared unless the mask holds ALL bits of the word */
+    F_P6_SPECIAL_EARLY, /* phase 6, d = 0: the special arm tested before +0x134 */
+    F_P6_TURN_46,   /* phase 6: the turn arm leaves +0x46 */
+    F_P3_NOFORCE,   /* phase 3: the animation not forced */
+    F_P6_FORCE,     /* phase 6: the animation forced */
+    F_P7_TURN,      /* phase 7: +0x44A is not cleared */
+    F_NFLAW
+};
+static int flaw;
+#define FL(n) (flaw == (n))
+
+typedef struct {
+    int st[9];
+    int c0_keep, c0_clear, c0_odd, c0_even, c12_up, c12_neg, c12_clear, c3_hi, c3_else, c6_miss, c6_anim, c6_turn, c6_special, c6_d[5], e068, sentinel;
+} Stat;
+
+/* phase 6, the animation arm: 41DDC(anim, 0, 0), then the phase + 1 */
+static void m_anim(u8 *r, u32 anim, Stat *st) {
+    u32 v0;
+
+    func_80041DDC(r, (u8)anim, 0, FL(F_P6_FORCE) ? 1 : 0);
+    v0 = r[0xA];
+    v0 += 1;
+    r[0xA] = (u8)v0;
+    st->c6_anim++;
+}
+/* phase 6, the turn arm */
+static void m_turn(u8 *r, Stat *st) {
+    wr16(r, 0x44, 0x200);
+    r[9] = 2;
+    if (!FL(F_P6_TURN_46))
+        wr16(r, 0x46, 0);
+    if (FL(F_P6_BYTEA))
+        r[0xA] = 2;
+    else
+        wr16(r, 0xA, 2);
+    func_80041DDC(r, 0x17, 0, 0);
+    st->c6_turn++;
+}
+static void m_special(u8 *r, Stat *st) {
+    r[9] = 3;
+    wr16(r, 0xA, 1);
+    wr16(r, 0x44, 0x300);
+    wr16(r, 0x48, 0);
+    func_80041DDC(r, 0x3B, 0, 0);
+    st->c6_special++;
+}
+
+/* the asm, instruction by instruction: s1 = the mask halfword loaded at entry */
+static void model(u8 *r, Stat *st) {
+    u32 s1 = rd16u(r + 0x11C);
+    u32 v0, v1, a0, stale;
+    s32 d;
+
+    v1 = r[0xA];
+    if (!(v1 < 8)) {
+        st->st[8]++;
+        return;
+    }
+    st->st[v1]++;
+    switch (v1) {
+    case 0:
+        r[0x74] = 1;
+        r[0x44D] = 1;
+        v0 = r[0xA];
+        a0 = r[0xAC];
+        v1 = r[0x16B];
+        v0 += 2;
+        v1 &= FL(F_P0_BIT1) ? 2u : 1u;
+        r[0xA] = (u8)v0;
+        r[0xAD] = (u8)a0;
+        if (v1 != 0) {
+            wr16(r, 0x46, (u32)-0x320);
+            st->c0_odd++;
+        } else {
+            wr16(r, 0x46, (u32)-0x1C0);
+            st->c0_even++;
+        }
+        d = (s32)(s8)r[0x112];
+        v0 = (u32)(d << 3);
+        if (FL(F_P0_IDX))
+            v0 = 0;
+        v0 = rd16u(r + (s32)v0 + 0x148);
+        v1 = v0;
+        v0 &= s1;
+        if (FL(F_P0_FULLWORD) ? (v0 != v1) : (v0 == 0)) {
+            wr16(r, 0x48, 0);
+            st->c0_clear++;
+        } else {
+            st->c0_keep++;
+        }
+        func_800423C8(r);
+        func_80041DDC(r, 0x14, 0, 1);
+        func_8003E068(r, (s16)(s32)(s8)r[0x112]);
+        func_8001A008(0x92, 0, 0);
+        return;
+    case 1:
+    case 2:
+        stale = r[0xA];
+        func_8003E068(r, (s16)(s32)(s8)r[0x112]);
+        v0 = rd16u(r + 0x138);
+        v0 &= s1;
+        if (v0 == 0) {
+            v0 = FL(F_P12_STALE) ? stale : r[0xA];
+            v0 += 1;
+            r[0xA] = (u8)v0;
+            st->c12_clear++;
+            return;
+        }
+        v0 = rd16u(r + 0x46);
+        v0 += 0x30;
+        wr16(r, 0x46, v0);
+        v0 <<= 16;
+        if ((s32)v0 < (FL(F_P12_GT) ? 1 : 0)) {
+            st->c12_neg++;
+            return;
+        }
+        func_80041DDC(r, 0x15, 0, 1);
+        v0 = FL(F_P12_STALE) ? stale : r[0xA];
+        v0 += 3;
+        r[0xA] = (u8)v0;
+        st->c12_up++;
+        return;
+    case 3:
+        func_8003E068(r, (s16)(s32)(s8)r[0x112]);
+        v0 = FL(F_P3_UNSIGNED) ? rd16u(r + 0x46) : (u32)rd16s(r + 0x46);
+        v1 = v0;
+        v0 = 0u - v0;
+        if ((s32)v0 < (FL(F_P3_240) ? 0x240 : 0x241)) {
+            func_80041DDC(r, 0x15, 0, FL(F_P3_NOFORCE) ? 0 : 1);
+            v0 = r[0xA];
+            wr16(r, 0x46, 0);
+            v0 += 2;
+            r[0xA] = (u8)v0;
+            st->c3_else++;
+            return;
+        }
+        wr16(r, 0x46, v1 + 0x240);
+        st->c3_hi++;
+        return;
+    case 4:
+        func_80041DDC(r, 0x12, 0, 1);
+        v0 = r[0xA];
+        if (!FL(F_P4_NO44))
+            wr16(r, 0x44, 0x200);
+        v0 += 1;
+        r[0xA] = (u8)v0;
+        /* fall through */
+    default:
+        func_8003E068(r, (s16)(s32)(s8)r[0x112]);
+        v0 = rd16u(r + 0x46);
+        v0 += 0x30;
+        wr16(r, 0x46, v0);
+        return;
+    case 6:
+        v1 = (u32)(s32)(s8)r[0xA7];
+        if (v1 != 0xFFFFFFFFu) {
+            st->c6_miss++;
+            return;
+        }
+        if (!FL(F_P6_NO423A0))
+            func_800423A0(r);
+        d = (s32)(s8)r[0x112];
+        if (d < 0 || d > 3) {
+            if (FL(F_P6_DEFAULT0))
+                d = 0;
+            else {
+                st->c6_d[4]++;
+                m_turn(r, st);
+                return;
+            }
+        }
+        st->c6_d[d]++;
+        if (d == 0 && FL(F_P6_SPECIAL_EARLY) && r[0x44A] >= 0x11) {
+            m_special(r, st);
+            return;
+        }
+        v0 = rd16u(r + 0x134);
+        v0 &= s1;
+        if (v0 == 0) {
+            u32 dir = d == 0 ? 0x124u : d == 1 ? (FL(F_P6_SWAP) ? 0x126u : 0x12Cu) : d == 2 ? (FL(F_P6_SWAP) ? 0x12Cu : 0x126u) : 0x12Eu;
+
+            v0 = rd16u(r + dir);
+            v0 &= s1;
+            if (v0 != 0) {
+                m_turn(r, st);
+                return;
+            }
+        } else if (d == 0) {
+            v0 = r[0x44A];
+            if (FL(F_P6_SIGNED) ? ((s32)(s8)v0 >= 0x11) : FL(F_P6_GT) ? (v0 > 0x11) : (v0 >= 0x11)) {
+                m_special(r, st);
+                return;
+            }
+        }
+        m_anim(r, d == 0 ? 0x2Au : d == 1 ? 0x2Bu : d == 2 ? 0x2Du : 0x2Cu, st);
+        return;
+    case 7:
+        v1 = (u32)(s32)(s8)r[0xA7];
+        if (v1 != 0xFFFFFFFFu)
+            return;
+        r[9] = 0;
+        wr16(r, 0xA, 0);
+        wr16(r, 0x44, 0);
+        wr16(r, 0x48, 0);
+        if (!FL(F_P7_TURN))
+            r[0x44A] = 0;
+        func_800423C8(r);
+        func_80041DDC(r, 0, 0, 0);
+        wr16(r, 0x116, 0);
+        if (!FL(F_P7_KEEP112))
+            r[0x112] = 0;
+        wr16(r, 0xB4, 0);
+        return;
+    }
+}
+
+typedef struct {
+    u16 off;
+    u8 n; /* 0 ends the list */
+    u32 v;
+} St;
+#define B(o, v) {(o), 1, (v)}
+#define H(o, v) {(o), 2, (v)}
+#define W(o, v) {(o), 4, (v)}
+
+typedef struct {
+    const char *name;
+    u8 state;
+    u16 mask;
+    St in[16];   /* the initial values over the neutral base */
+    St out[32];  /* the changes, by hand */
+    int lv;      /* E068 ran: 1 + the rotation: only angle 0 here */
+    s32 ir2;     /* IR2 = MAC2 of ApplyMatrixLV's second pass */
+    int nq;      /* a sound request appended */
+    u16 qid;
+    int qslot;   /* the write pointer's slot at the start: 0..2, 3 = the sentinel */
+} Fx;
+
+/* ApplyMatrixLV leaves RT = the rotation of RotMatrixY(0) on the identity: control registers 0..4 (m00|m01<<16, m02|m10<<16, m11|m12<<16, m20|m21<<16, m22) */
+static const u32 rt_words[5] = {0x1000, 0, 0x1000, 0, 0x1000};
+
+/* the neutral base: the whole-RAM pattern, then the bytes the chain reads set so that nothing but the row's fields matters */
+static void base_setup(void) {
+    u8 *r = rp(0);
+    u32 k;
+
+    for (k = 0x124; k < 0x154; k++)
+        r[k] = 0;
+    r[9] = 5;
+    r[0x74] = 1;
+    r[0x112] = 0;
+    wr16(r, 0x116, 0);
+    r[0xA7] = 0;
+    r[0x16B] = 0;
+    wr16(r, 0x44, 0);
+    wr16(r, 0x46, 0);
+    wr16(r, 0x48, 0);
+    wr16(r, 0x56, 0);
+    wr16(r, 0x1C, 0);
+    wr16(r, 0x1E, 1);
+    wr16(r, 0x20, 0);
+    wr16(r, 0x22, 2);
+    wr16(r, 0x24, 0x8000);
+    wr16(r, 0x26, 1);
+    r[0xAD] = 0;
+    r[0xAC] = 0x21;
+    r[0xA4] = 9;
+    r[0x175] = 0xA4;
+    r[0x174] = 0x66;
+    r[0x177] = 0x77;
+    r[0x104] = 0x88;
+    r[0x100] = 0x99;
+    r[0x44A] = 0x10;
+    r[0x44D] = 0x55;
+}
+
+static void put_st(u8 *p, const St *s) {
+    u32 k;
+
+    for (k = 0; k < s->n; k++)
+        p[s->off + k] = (u8)(s->v >> (8 * k));
+}
+
+static const Fx fixtures[] = {
+    {.name = "phase 0, mask 6 meets +0x148 = 0xE: +0x48 kept (0x10) and E068 adds 0x20; +0x16B odd: +0x46 = -0x320; +0xAD = +0xAC first, then the forced 0x14; sound 0x92",
+     .state = 0x0, .mask = 0x0006,
+     .in = {B(0x16B, 0x03), B(0xAC, 0x21), B(0xAD, 0x33), H(0x48, 0x0010), H(0x148, 0x000E)},
+     .out = {B(0x74, 0x01), B(0x44D, 0x01), B(0xA, 0x02), H(0x46, 0xFCE0), B(0x175, 0xA5), B(0xAD, 0xFF), B(0xAC, 0x14), B(0xA4, 0x00), H(0x48, 0x0030), W(0x1C, 0x00040000), W(0x20, 0xFFD00000), W(0x24, 0x00018000), H(0x14, 0x0004), H(0x16, 0xFFD0), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x92},
+    {.name = "phase 0, mask 6 and +0x148 = 8: +0x48 = 0; +0x16B even: -0x1C0; sound slot 2",
+     .state = 0x0, .mask = 0x0006,
+     .in = {B(0x16B, 0x02), H(0x48, 0x0010), H(0x148, 0x0008)},
+     .out = {B(0x74, 0x01), B(0x44D, 0x01), B(0xA, 0x02), H(0x46, 0xFE40), B(0x175, 0xA5), B(0xAD, 0xFF), B(0xAC, 0x14), B(0xA4, 0x00), H(0x48, 0x0000), W(0x1C, 0x00010000), W(0x20, 0xFFE60000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFE6), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x92, .qslot = 2},
+    {.name = "phase 0, +0x112 = 1: the phase-0 test and E068 read the second pair (+0x150 = 0xE kept, +0x48 0x10 -> 0x30), the decoy +0x148 = 8 would clear it",
+     .state = 0x0, .mask = 0x0006,
+     .in = {B(0x112, 0x01), B(0x16B, 0x00), H(0x48, 0x0010), H(0x150, 0x000E), H(0x148, 0x0008)},
+     .out = {B(0x74, 0x01), B(0x44D, 0x01), B(0xA, 0x02), H(0x46, 0xFE40), B(0x175, 0xA5), B(0xAD, 0xFF), B(0xAC, 0x14), B(0xA4, 0x00), H(0x48, 0x0030), W(0x1C, 0x00040000), W(0x20, 0xFFE60000), W(0x24, 0x00018000), H(0x14, 0x0004), H(0x16, 0xFFE6), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x92, .qslot = 1},
+    {.name = "phase 0, +0x112 = 0xFF (-1): the pair at +0x140 = 8 gives 6 & 8 = 0: +0x48 = 0; the decoy +0x148 = 0xE would keep it",
+     .state = 0x0, .mask = 0x0006,
+     .in = {B(0x112, 0xFF), B(0x16B, 0x01), H(0x48, 0x0010), H(0x140, 0x0008), H(0x148, 0x000E)},
+     .out = {B(0x74, 0x01), B(0x44D, 0x01), B(0xA, 0x02), H(0x46, 0xFCE0), B(0x175, 0xA5), B(0xAD, 0xFF), B(0xAC, 0x14), B(0xA4, 0x00), H(0x48, 0x0000), W(0x1C, 0x00010000), W(0x20, 0xFFD00000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFD0), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x92},
+    {.name = "phase 0, mask 0, +0x148 = 0xE: +0x48 = 0",
+     .state = 0x0, .mask = 0x0000,
+     .in = {B(0x16B, 0x00), H(0x48, 0x0010), H(0x148, 0x000E)},
+     .out = {B(0x74, 0x01), B(0x44D, 0x01), B(0xA, 0x02), H(0x46, 0xFE40), B(0x175, 0xA5), B(0xAD, 0xFF), B(0xAC, 0x14), B(0xA4, 0x00), H(0x48, 0x0000), W(0x1C, 0x00010000), W(0x20, 0xFFE60000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFE6), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x92},
+    {.name = "phase 0, mask 0xFFFF, +0x148 = 0: +0x48 = 0",
+     .state = 0x0, .mask = 0xFFFF,
+     .in = {B(0x16B, 0xFF), H(0x48, 0x0010), H(0x148, 0x0000)},
+     .out = {B(0x74, 0x01), B(0x44D, 0x01), B(0xA, 0x02), H(0x46, 0xFCE0), B(0x175, 0xA5), B(0xAD, 0xFF), B(0xAC, 0x14), B(0xA4, 0x00), H(0x48, 0x0000), W(0x1C, 0x00010000), W(0x20, 0xFFD00000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFD0), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x92, .qslot = 1},
+    {.name = "phase 0, the queue at the sentinel: the sound is dropped, the pointer stays",
+     .state = 0x0, .mask = 0x0006,
+     .in = {B(0x16B, 0x02), H(0x48, 0x0010), H(0x148, 0x0008)},
+     .out = {B(0x74, 0x01), B(0x44D, 0x01), B(0xA, 0x02), H(0x46, 0xFE40), B(0x175, 0xA5), B(0xAD, 0xFF), B(0xAC, 0x14), B(0xA4, 0x00), H(0x48, 0x0000), W(0x1C, 0x00010000), W(0x20, 0xFFE60000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFE6), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .qslot = 3},
+    {.name = "phase 0 with +0x175 = 0x40 and +0x44 = 0x80 (E068: z = -0x80000)",
+     .state = 0x0, .mask = 0x0006,
+     .in = {B(0x16B, 0x02), B(0x175, 0x40), H(0x44, 0x0080), H(0x148, 0x0008)},
+     .out = {B(0x74, 0x01), B(0x44D, 0x01), B(0xA, 0x02), H(0x46, 0xFE40), B(0x175, 0x41), B(0xAD, 0xFF), B(0xAC, 0x14), B(0xA4, 0x00), H(0x48, 0x0000), W(0x1C, 0x00010000), W(0x20, 0xFFE60000), W(0x24, 0xFFF98000), H(0x14, 0x0001), H(0x16, 0xFFE6), H(0x18, 0xFFFA), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x92},
+    {.name = "phase 1, mask meets +0x138, +0x46 0x100 -> 0x130: forced 0x15, the phase + 3; E068 moves +0x20 by 0x100000",
+     .state = 0x1, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0x0100)},
+     .out = {H(0x46, 0x0130), B(0xA, 0x04), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00120000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0012), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 1, +0x46 = -0x40 -> -0x10 < 0: stored, the phase stays",
+     .state = 0x1, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0xFFC0)},
+     .out = {H(0x46, 0xFFF0), W(0x1C, 0x00010000), W(0x20, 0xFFFE0000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFFE), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 1, +0x46 = -0x30 -> 0: not negative: forced 0x15, the phase + 3",
+     .state = 0x1, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0xFFD0)},
+     .out = {H(0x46, 0x0000), B(0xA, 0x04), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0xFFFF0000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFFF), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 1, mask 0x10 and +0x138 = 0x20: no common bit: the phase + 1, +0x46 untouched",
+     .state = 0x1, .mask = 0x0010,
+     .in = {H(0x138, 0x0020), H(0x46, 0x0100)},
+     .out = {B(0xA, 0x02), W(0x1C, 0x00010000), W(0x20, 0x00120000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0012), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 1, mask 0 with +0x138 nonzero: the phase + 1",
+     .state = 0x1, .mask = 0x0000,
+     .in = {H(0x138, 0x0010), H(0x46, 0x0020)},
+     .out = {B(0xA, 0x02), W(0x1C, 0x00010000), W(0x20, 0x00040000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0004), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 2, mask meets +0x138, +0x46 0x100 -> 0x130: forced 0x15, the phase + 3; E068 moves +0x20 by 0x100000",
+     .state = 0x2, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0x0100)},
+     .out = {H(0x46, 0x0130), B(0xA, 0x05), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00120000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0012), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 2, +0x46 = -0x40 -> -0x10 < 0: stored, the phase stays",
+     .state = 0x2, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0xFFC0)},
+     .out = {H(0x46, 0xFFF0), W(0x1C, 0x00010000), W(0x20, 0xFFFE0000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFFE), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 2, +0x46 = -0x30 -> 0: not negative: forced 0x15, the phase + 3",
+     .state = 0x2, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0xFFD0)},
+     .out = {H(0x46, 0x0000), B(0xA, 0x05), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0xFFFF0000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFFF), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 2, mask 0x10 and +0x138 = 0x20: no common bit: the phase + 1, +0x46 untouched",
+     .state = 0x2, .mask = 0x0010,
+     .in = {H(0x138, 0x0020), H(0x46, 0x0100)},
+     .out = {B(0xA, 0x03), W(0x1C, 0x00010000), W(0x20, 0x00120000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0012), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 2, mask 0 with +0x138 nonzero: the phase + 1",
+     .state = 0x2, .mask = 0x0000,
+     .in = {H(0x138, 0x0010), H(0x46, 0x0020)},
+     .out = {B(0xA, 0x03), W(0x1C, 0x00010000), W(0x20, 0x00040000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0004), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 1, +0x46 = 0x7FF0 -> 0x8020 (negative as a halfword): stored, the phase stays",
+     .state = 0x1, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0x7FF0)},
+     .out = {H(0x46, 0x8020), W(0x1C, 0x00010000), W(0x20, 0x08010000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0801), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 1, mask 0xFFFF and +0x138 = 0x8000: the common bit is the top one",
+     .state = 0x1, .mask = 0xFFFF,
+     .in = {H(0x138, 0x8000), H(0x46, 0x0040)},
+     .out = {H(0x46, 0x0070), B(0xA, 0x04), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00060000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0006), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 2, E068's fall (+0x74 = 0, +9 = 7): forced 0x13, sound 0x93, +9 = 8, +0xA = 6; then +0x46 0x40 -> 0x70: forced 0x15, +0xA = 6 + 3 = 9 (loaded after the call)",
+     .state = 0x2, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0x0040), B(0x74, 0x00), B(0x9, 0x07)},
+     .out = {B(0x9, 0x08), B(0xA, 0x09), H(0x46, 0x0070), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00060000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0006), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x93, .qslot = 1},
+    {.name = "phase 1, E068's fall with +9 = 5 then +0x46 negative: forced 0x16 stays, +0xA = 6",
+     .state = 0x1, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), H(0x46, 0xFFC0), B(0x74, 0x00), B(0x9, 0x05)},
+     .out = {B(0x9, 0x08), B(0xA, 0x06), H(0x46, 0xFFF0), B(0xAD, 0xFF), B(0xAC, 0x16), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0xFFFE0000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFFE), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x93, .qslot = 2},
+    {.name = "phase 2, E068's fall and the mask clear of +0x138: +0xA = 6 + 1 = 7",
+     .state = 0x2, .mask = 0x0010,
+     .in = {H(0x138, 0x0020), H(0x46, 0x0040), B(0x74, 0x00), B(0x9, 0x07)},
+     .out = {B(0x9, 0x08), B(0xA, 0x07), B(0xAD, 0xFF), B(0xAC, 0x13), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00060000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0006), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x93},
+    {.name = "phase 2, +0x112 = 1: E068 reads the second stick entry (+0x14C/+0x14E: +0x44 += 0x28; the decoy at +0x144 would subtract)",
+     .state = 0x2, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), B(0x112, 0x01), H(0x14C, 0x0030), H(0x14E, 0x0010), H(0x144, 0x0030), H(0x146, 0x0000), H(0x44, 0x0100), H(0x46, 0x0040)},
+     .out = {H(0x44, 0x0128), H(0x46, 0x0070), B(0xA, 0x05), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00060000), W(0x24, 0xFFEF0000), H(0x14, 0x0001), H(0x16, 0x0006), H(0x18, 0xFFEF), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 1, +0x112 = 0xFF (-1): stage 1 at +0x13C/+0x13E (+0x44 += 0x28), stage 2 at +0x140 equal to the mask: +0x48 = 0",
+     .state = 0x1, .mask = 0x0010,
+     .in = {H(0x138, 0x0010), B(0x112, 0xFF), H(0x13C, 0x0030), H(0x13E, 0x0010), H(0x140, 0x0010), H(0x142, 0x0000), H(0x144, 0x0030), H(0x146, 0x0000), H(0x44, 0x0100), H(0x48, 0x0020), H(0x46, 0x0040)},
+     .out = {H(0x44, 0x0128), H(0x48, 0x0000), H(0x46, 0x0070), B(0xA, 0x04), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00060000), W(0x24, 0xFFEF0000), H(0x14, 0x0001), H(0x16, 0x0006), H(0x18, 0xFFEF), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 3, +0x46 = -0x300: -h >= 0x241: +0x46 = -0xC0, the phase stays",
+     .state = 0x3, .mask = 0x0000,
+     .in = {H(0x46, 0xFD00)},
+     .out = {H(0x46, 0xFF40), W(0x1C, 0x00010000), W(0x20, 0xFFD20000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFD2), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 3, +0x46 = -0x241 (the threshold): +0x46 = -1; E068's low part: IR2 = MAC2 = -0x1000",
+     .state = 0x3, .mask = 0x0000,
+     .in = {H(0x46, 0xFDBF)},
+     .out = {H(0x46, 0xFFFF), W(0x1C, 0x00010000), W(0x20, 0xFFDDF000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFDE), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .ir2 = -4096},
+    {.name = "phase 3, +0x46 = -0x240: -h = 0x240 < 0x241: forced 0x15, +0x46 = 0, the phase + 2",
+     .state = 0x3, .mask = 0x0000,
+     .in = {H(0x46, 0xFDC0)},
+     .out = {H(0x46, 0x0000), B(0xA, 0x05), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0xFFDE0000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFDE), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 3, +0x46 = 0: the same",
+     .state = 0x3, .mask = 0x0000,
+     .in = {H(0x46, 0x0000)},
+     .out = {H(0x46, 0x0000), B(0xA, 0x05), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00020000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0002), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 3, +0x46 = 0x100 (positive): the same, +0x46 = 0",
+     .state = 0x3, .mask = 0x0000,
+     .in = {H(0x46, 0x0100)},
+     .out = {H(0x46, 0x0000), B(0xA, 0x05), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00120000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0012), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 3, +0x46 = -0x8000: -h = 0x8000 >= 0x241: +0x46 = -0x7DC0",
+     .state = 0x3, .mask = 0x0000,
+     .in = {H(0x46, 0x8000)},
+     .out = {H(0x46, 0x8240), W(0x1C, 0x00010000), W(0x20, 0xF8020000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xF802), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 3, E068's fall, then -h >= 0x241: +0xA = 6",
+     .state = 0x3, .mask = 0x0000,
+     .in = {H(0x46, 0xFD00), B(0x74, 0x00), B(0x9, 0x07)},
+     .out = {B(0x9, 0x08), B(0xA, 0x06), H(0x46, 0xFF40), B(0xAD, 0xFF), B(0xAC, 0x13), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0xFFD20000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0xFFD2), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x93, .qslot = 1},
+    {.name = "phase 3, E068's fall, then the else arm: +0xA = 6 + 2 = 8 (loaded after the call), forced 0x15",
+     .state = 0x3, .mask = 0x0000,
+     .in = {H(0x46, 0x0000), B(0x74, 0x00), B(0x9, 0x07)},
+     .out = {B(0x9, 0x08), B(0xA, 0x08), H(0x46, 0x0000), B(0xAD, 0xFF), B(0xAC, 0x15), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00020000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0002), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x93, .qslot = 2},
+    {.name = "phase 4: forced 0x12, +0x44 = 0x200, the phase 5, then E068 (z = -0x200000) and +0x46 0x40 -> 0x70",
+     .state = 0x4, .mask = 0x0000,
+     .in = {H(0x46, 0x0040), H(0x44, 0x0011)},
+     .out = {H(0x44, 0x0200), B(0xA, 0x05), H(0x46, 0x0070), B(0xAD, 0xFF), B(0xAC, 0x12), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00060000), W(0x24, 0xFFE18000), H(0x14, 0x0001), H(0x16, 0x0006), H(0x18, 0xFFE2), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 4 with E068's fall (+9 = 8): forced 0x16 after the phase's 0x12, +0xA = 6",
+     .state = 0x4, .mask = 0x0000,
+     .in = {H(0x46, 0x0040), B(0x74, 0x00), B(0x9, 0x08)},
+     .out = {H(0x44, 0x0200), B(0x9, 0x08), B(0xA, 0x06), H(0x46, 0x0070), B(0xAD, 0xFF), B(0xAC, 0x16), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00060000), W(0x24, 0xFFE18000), H(0x14, 0x0001), H(0x16, 0x0006), H(0x18, 0xFFE2), H(0xB4, 0x0000)},
+     .lv = 1, .nq = 1, .qid = 0x93},
+    {.name = "phase 5, angle 0: the vector (+0x48 0x40, +0x46 0x18, +0x44 0x80) = (0x40000, 0x18000, -0x80000)",
+     .state = 0x5, .mask = 0x0000,
+     .in = {H(0x44, 0x0080), H(0x46, 0x0018), H(0x48, 0x0040)},
+     .out = {H(0x46, 0x0048), W(0x1C, 0x00050000), W(0x20, 0x00038000), W(0x24, 0xFFF98000), H(0x14, 0x0005), H(0x16, 0x0004), H(0x18, 0xFFFA), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 5, +0x46 = 0xD: E068's low part IR2 = MAC2 = 0x5000",
+     .state = 0x5, .mask = 0x0000,
+     .in = {H(0x46, 0x000D)},
+     .out = {H(0x46, 0x003D), W(0x1C, 0x00010000), W(0x20, 0x0002D000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0003), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .ir2 = 20480},
+    {.name = "phase 5: +0x46 = 0xFFE0 + 0x30 wraps in the halfword: 0x10",
+     .state = 0x5, .mask = 0x0000,
+     .in = {H(0x46, 0xFFE0)},
+     .out = {H(0x46, 0x0010), W(0x1C, 0x00010000), W(0x20, 0x00000000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0000), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1},
+    {.name = "phase 5, E068's fall with the queue at the sentinel: the sound is dropped",
+     .state = 0x5, .mask = 0x0000,
+     .in = {B(0x74, 0x00), B(0x9, 0x07)},
+     .out = {B(0x9, 0x08), B(0xA, 0x06), H(0x46, 0x0030), B(0xAD, 0xFF), B(0xAC, 0x13), B(0xA4, 0x00), W(0x1C, 0x00010000), W(0x20, 0x00020000), W(0x24, 0x00018000), H(0x14, 0x0001), H(0x16, 0x0002), H(0x18, 0x0002), H(0xB4, 0x0000)},
+     .lv = 1, .qslot = 3},
+    {.name = "phase 6, +0xA7 = -1, byte 0: +0x134 and +0x124 clear: the animation 0x2A (not forced), +0xA = 7, +0xAC/+0xA4 copied to +0x104/+0x100 first",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2A), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0, +0xAD = 0x2A already: the animation stays (+0xAC = 0x21, +0xA4 = 9), +0xA = 7",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0xAD, 0x2A)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07)}},
+    {.name = "phase 6, byte 0, +0x134 clear, +0x124 meets the mask: the turn arm (+0x44 = 0x200, +9 = 2, +0x46 = 0, the halfword +0xA = 2, animation 0x17)",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x124, 0x0010), H(0x44, 0x1111), H(0x46, 0x2222)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0, +0x124 = 0x20 (no common bit): the animation 0x2A",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x124, 0x0020)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2A), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0, +0x134 meets, +0x44A = 0x10: the animation 0x2A although +0x124 meets too",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x134, 0x0010), H(0x124, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2A), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0, +0x134 meets, +0x44A = 0x11: the special arm (+9 = 3, the halfword +0xA = 1, +0x44 = 0x300, +0x48 = 0, animation 0x3B)",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x134, 0x0010), B(0x44A, 0x11), H(0x48, 0x0077)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0x9, 0x03), H(0xA, 0x0001), H(0x44, 0x0300), H(0x48, 0x0000), B(0xAC, 0x3B), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0, +0x134 meets, +0x44A = 0xFF (unsigned compare): special",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x134, 0x0030), B(0x44A, 0xFF), H(0x48, 0x0077)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0x9, 0x03), H(0xA, 0x0001), H(0x44, 0x0300), H(0x48, 0x0000), B(0xAC, 0x3B), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0, +0x134 meets, +0x44A = 0x80: special (not a negative byte)",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x134, 0x0010), B(0x44A, 0x80), H(0x48, 0x0077)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0x9, 0x03), H(0xA, 0x0001), H(0x44, 0x0300), H(0x48, 0x0000), B(0xAC, 0x3B), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0, special with +0xAD = 0x3B already: +0xAC and +0xA4 stay",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x134, 0x0010), B(0x44A, 0x12), H(0x48, 0x0077), B(0xAD, 0x3B)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0x9, 0x03), H(0xA, 0x0001), H(0x44, 0x0300), H(0x48, 0x0000)}},
+    {.name = "phase 6, byte 0, +0x134 meets the mask (0x10) only in a bit the mask lacks (0x20): no common bit: the animation path",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x134, 0x0020), B(0x44A, 0x40)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2A), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 1, everything clear: the animation 0x2B, +0xA = 7",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x01)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2B), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 1, +0x12C meets: the turn arm",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x01), H(0x12C, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 1, +0x134 and +0x12C meet: the animation 0x2B",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x01), H(0x134, 0x0010), H(0x12C, 0x0010), B(0x44A, 0x80)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2B), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 1, the decoy +0x124 meets but +0x12C does not: the animation 0x2B",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x01), H(0x124, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2B), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 2, +0x126 meets: the turn arm",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x02), H(0x126, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 2, +0x126 clear: the animation 0x2D",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x02), H(0x12C, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2D), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 3, +0x12E meets: the turn arm",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x03), H(0x12E, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 3, +0x12E clear: the animation 0x2C",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x03), H(0x126, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2C), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 3, +0x134 meets: the animation 0x2C",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x03), H(0x134, 0x0010), H(0x12E, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2C), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 4: the turn arm whatever the masks",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x04), H(0x134, 0x0000), H(0x124, 0x0000), H(0x12C, 0x0000), H(0x126, 0x0000), H(0x12E, 0x0000)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0x7F: the turn arm whatever the masks",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x7F), H(0x134, 0x0000), H(0x124, 0x0000), H(0x12C, 0x0000), H(0x126, 0x0000), H(0x12E, 0x0000)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0x80 (-128): the turn arm whatever the masks",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x80), H(0x134, 0x0000), H(0x124, 0x0000), H(0x12C, 0x0000), H(0x126, 0x0000), H(0x12E, 0x0000)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0xFF (-1): the turn arm whatever the masks",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0xFF), H(0x134, 0x0000), H(0x124, 0x0000), H(0x12C, 0x0000), H(0x126, 0x0000), H(0x12E, 0x0000)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 0xFE (-2): the turn arm whatever the masks",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0xFE), H(0x134, 0x0000), H(0x124, 0x0000), H(0x12C, 0x0000), H(0x126, 0x0000), H(0x12E, 0x0000)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, byte 5, +0x134 meets: still the turn arm",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), B(0x112, 0x05), H(0x134, 0x0010)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), H(0x44, 0x0200), B(0x9, 0x02), H(0x46, 0x0000), H(0xA, 0x0002), B(0xAC, 0x17), B(0xA4, 0x00)}},
+    {.name = "phase 6, mask 0, byte 0, +0x134 = 0xFFFF: no common bit: the animation 0x2A",
+     .state = 0x6, .mask = 0x0000,
+     .in = {B(0xA7, 0xFF), B(0x175, 0xA5), H(0x134, 0xFFFF)},
+     .out = {B(0x174, 0x00), B(0x177, 0x00), B(0x175, 0xA4), B(0x104, 0x21), B(0x100, 0x09), B(0xA, 0x07), B(0xAC, 0x2A), B(0xA4, 0x00)}},
+    {.name = "phase 6, +0xA7 = 0xFE: nothing",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0xFE), H(0x134, 0x0010), B(0x175, 0xA5)},
+     .out = {}},
+    {.name = "phase 6, +0xA7 = 0x7F: nothing",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0x7F), H(0x134, 0x0010), B(0x175, 0xA5)},
+     .out = {}},
+    {.name = "phase 6, +0xA7 = 0x00: nothing",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0x00), H(0x134, 0x0010), B(0x175, 0xA5)},
+     .out = {}},
+    {.name = "phase 6, +0xA7 = 0x01: nothing",
+     .state = 0x6, .mask = 0x0010,
+     .in = {B(0xA7, 0x01), H(0x134, 0x0010), B(0x175, 0xA5)},
+     .out = {}},
+    {.name = "phase 7, +0xA7 = -1: the reset (the animation 0 not forced: +0xAD = 5 differs: +0xAC = 0, +0xA4 = 0)",
+     .state = 0x7, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), H(0x44, 0x0055), H(0x48, 0x0066), B(0x44A, 0x77), H(0x116, 0x1234), B(0x112, 0x07), H(0xB4, 0x0055), B(0xAD, 0x05)},
+     .out = {B(0x9, 0x00), H(0xA, 0x0000), H(0x44, 0x0000), H(0x48, 0x0000), B(0x44A, 0x00), B(0x175, 0xA5), H(0x116, 0x0000), B(0x112, 0x00), H(0xB4, 0x0000), B(0xAC, 0x00), B(0xA4, 0x00)}},
+    {.name = "phase 7, +0xAD = 0 already: +0xAC and +0xA4 stay",
+     .state = 0x7, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), H(0x44, 0x0055), H(0x48, 0x0066), B(0x44A, 0x77), H(0x116, 0x1234), B(0x112, 0x07), H(0xB4, 0x0055), B(0xAD, 0x00)},
+     .out = {B(0x9, 0x00), H(0xA, 0x0000), H(0x44, 0x0000), H(0x48, 0x0000), B(0x44A, 0x00), B(0x175, 0xA5), H(0x116, 0x0000), B(0x112, 0x00), H(0xB4, 0x0000)}},
+    {.name = "phase 7, +0xA7 = 0xFE: nothing",
+     .state = 0x7, .mask = 0x0010,
+     .in = {B(0xA7, 0xFE), B(0xAD, 0x05), B(0x112, 0x07)},
+     .out = {}},
+    {.name = "phase 7, +0xA7 = 0x7F: nothing",
+     .state = 0x7, .mask = 0x0010,
+     .in = {B(0xA7, 0x7F), B(0xAD, 0x05), B(0x112, 0x07)},
+     .out = {}},
+    {.name = "phase 7, +0xA7 = 0x00: nothing",
+     .state = 0x7, .mask = 0x0010,
+     .in = {B(0xA7, 0x00), B(0xAD, 0x05), B(0x112, 0x07)},
+     .out = {}},
+    {.name = "phase 7, +0xA7 = 0x01: nothing",
+     .state = 0x7, .mask = 0x0010,
+     .in = {B(0xA7, 0x01), B(0xAD, 0x05), B(0x112, 0x07)},
+     .out = {}},
+    {.name = "phase 0x08: nothing",
+     .state = 0x8, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), H(0x138, 0x0010), B(0x74, 0x00), H(0x46, 0x0100)},
+     .out = {}},
+    {.name = "phase 0x09: nothing",
+     .state = 0x9, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), H(0x138, 0x0010), B(0x74, 0x00), H(0x46, 0x0100)},
+     .out = {}},
+    {.name = "phase 0x80: nothing",
+     .state = 0x80, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), H(0x138, 0x0010), B(0x74, 0x00), H(0x46, 0x0100)},
+     .out = {}},
+    {.name = "phase 0xFF: nothing",
+     .state = 0xFF, .mask = 0x0010,
+     .in = {B(0xA7, 0xFF), H(0x138, 0x0010), B(0x74, 0x00), H(0x46, 0x0100)},
+     .out = {}},
+};
+
+static void build_want(const Fx *x, const Full *init, Full *want) {
+    u32 k, p;
+
+    memcpy(want, init, sizeof(*want));
+    for (k = 0; k < sizeof(x->out) / sizeof(x->out[0]) && x->out[k].n; k++)
+        put_st(want->m.ram + R, &x->out[k]);
+    if (x->nq) {
+        u8 *slot = want->m.ram + QBASE + 0x14u * (u32)x->qslot;
+
+        slot[0] = 0;
+        slot[2] = (u8)x->qid;
+        slot[3] = (u8)(x->qid >> 8);
+        memset(slot + 4, 0, 8);
+        memcpy(&p, init->m.ram + QPTR, 4);
+        p += 0x14;
+        memcpy(want->m.ram + QPTR, &p, 4);
+    }
+    if (x->lv) {
+        u32 ir = (u32)x->ir2;
+        s32 g = x->ir2 > 0 ? (x->ir2 >> 7 > 31 ? 31 : x->ir2 >> 7) : 0;
+
+        for (k = 0; k < 5; k++)
+            want->gte[32 + k] = rt_words[k];
+        want->gte[9] = 0;
+        want->gte[10] = ir;
+        want->gte[11] = 0;
+        want->gte[25] = 0;
+        want->gte[26] = ir;
+        want->gte[27] = 0;
+        want->gte[28] = want->gte[29] = (u32)g << 5;
+        want->gte[32 + 31] = 0;
+    }
+}
+
+typedef struct {
+    unsigned n_cases, st[9], c0_keep, c0_clear, c0_odd, c0_even, c12_up, c12_neg, c12_clear, c3_hi, c3_else, c6_miss, c6_anim, c6_turn, c6_special, c6_d[5], e068, sentinel, n_place[5];
+    unsigned n_far, n_far_ok, n_untouched;
+} Counts;
+static Counts ct;
+static unsigned fx_fail, rej[F_NFLAW], flawruns[F_NFLAW];
+
+/* whole RAM, scratchpad and GTE: the base (pattern fill and the sine table), the entry image of a run, the results of the C and the model, the literal image, a flawed model's result */
+static Full im_base, im_entry, im_c, im_m, im_want, im_f;
+
+static void gte_pattern(void) {
+    u32 g[64], k;
+
+    for (k = 0; k < 64; k++)
+        g[k] = rng();
+    pc_gte_set_regs(g);
+}
+
+static void queue_pattern(int slot) {
+    u32 k, p;
+
+    for (k = 0; k < QLEN; k++)
+        ps1ram[QBASE + k] = (u8)(0xC3 + 5 * k);
+    for (k = 0; k < QELEN; k++)
+        ps1ram[QSENT + k] = (u8)(0x6B + 3 * k);
+    p = slot == 3 ? QA(QSENT) : QA(QBASE + 0x14u * (u32)slot);
+    memcpy(ps1ram + QPTR, &p, 4);
+}
+
+static void fill_sine(void) {
+    int i;
+
+    for (i = 0; i < 1025; i++) {
+        s16 v = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
+
+        memcpy(ps1ram + TAB + 2u * (u32)i, &v, 2);
+    }
+}
+
+/* runs the model, then the C, from the entry image (taken now); fills im_m and im_c; the entry image is put back after each run */
+static void run_both(Stat *st) {
+    full_save(&im_entry);
+    flaw = F_NONE;
+    memset(st, 0, sizeof(*st));
+    model(rp(0), st);
+    full_save(&im_m);
+    full_load(&im_entry);
+    func_8003DC5C(rp(0));
+    full_save(&im_c);
+    full_load(&im_entry);
+}
+
+/* a flawed model on the entry image: counted as rejected when its whole result differs from the C's (im_c, filled by run_both); the entry image is put back */
+static void run_flawed(int f) {
+    Stat junk;
+
+    flaw = f;
+    memset(&junk, 0, sizeof(junk));
+    model(rp(0), &junk);
+    flaw = F_NONE;
+    full_save(&im_f);
+    full_load(&im_entry);
+    flawruns[f]++;
+    if (!full_equal(&im_f, &im_c))
+        rej[f]++;
+}
+
+static void count_far(const Full *want, Full *c, Full *m) {
+    ct.n_far_ok += (unsigned)fm_far_controls(&want->m, &c->m, &m->m, &ct.n_far);
+}
+
+static void fx_run(const Fx *x) {
+    static Stat st;
+    u32 k;
+    int ok, f;
+
+    R = CH_REC;
+    full_load(&im_base);
+    base_setup();
+    rp(0)[0xA] = x->state;
+    wr16(rp(0), 0x11C, x->mask);
+    for (k = 0; k < sizeof(x->in) / sizeof(x->in[0]) && x->in[k].n; k++)
+        put_st(rp(0), &x->in[k]);
+    gte_pattern();
+    queue_pattern(x->qslot);
+    run_both(&st);
+    build_want(x, &im_entry, &im_want);
+    ok = !full_cmp(x->name, "the C", &im_want, &im_c) && !full_cmp(x->name, "the model", &im_want, &im_m);
+    if (!ok)
+        fx_fail++;
+    FT_CHECK(ok);
+    /* the collateral-store controls: on the record window, and far away (RAM +0x1F0010, scratchpad +0x1F00); the literal comparison must reject each */
+    FT_CHECK(fi_control(im_want.m.ram + R, im_c.m.ram + R, im_m.m.ram + R, 0x460));
+    count_far(&im_want, &im_c, &im_m);
+    for (f = F_NONE + 1; f < F_NFLAW; f++)
+        run_flawed(f);
+}
+
+static u32 pick16(void) {
+    static const u16 set[] = {0, 0x10, 0x20, 0x30, 0x40, 0x0F, 0x1000, 0x8000};
+    u32 r = rng();
+
+    return r % 4 == 0 ? (r >> 8) & 0xFFFFu : set[(r >> 4) % (sizeof(set) / sizeof(set[0]))];
+}
+
+/* a stick or direction word: often meeting the mask, in all or some of its bits */
+static u32 pickw(u32 mask) {
+    u32 r = rng() % 6;
+
+    if (r == 0)
+        return mask;
+    if (r == 1)
+        return mask | pick16();
+    if (r == 2)
+        return mask & rng();
+    return pick16();
+}
+
+static s32 pickv(void) {
+    static const s32 edge[] = {0, 8, -8, 0x30, -0x30, 0x40, -0x40, 0x241, -0x241, -0x240, 0x240, 0x7FFF, -0x8000, 0x28, 0x280, -0x280, 0x1C0, 0x0D, -0x0D, 1, -1};
+    u32 r = rng();
+
+    if (r % 3 == 0)
+        return edge[(r >> 4) % (sizeof(edge) / sizeof(edge[0]))];
+    return (s16)((rng() >> 8) % 0x700u) - 0x380;
+}
+
+static const u32 placements[5] = {CH_REC, 0x00130000u, 0x00124004u, QBASE - 0x100u /* the sound queue inside the record */, TAB - 0x200u /* the sine table inside the record */};
+
+static void run_case(void) {
+    static Stat st;
+    u8 *r;
+    u32 k, t, mask, pl;
+    char what[32];
+    int f;
+    static const u8 anims[] = {0x2A, 0x2B, 0x2C, 0x2D, 0x17, 0x3B, 0, 0x14, 0x15, 0x12, 0x13, 0x16};
+    static const u8 b44a[] = {0x10, 0x11, 0x12, 0x80, 0xFF, 0, 0x7F};
+
+    full_load(&im_base);
+    pl = rng() % 5;
+    R = placements[pl];
+    base_setup();
+    r = rp(0);
+    t = rng() % 20;
+    r[0xA] = t < 4 ? (u8)(rng() % 3) : t < 7 ? 3 : t < 8 ? (u8)(4 + rng() % 2) : t < 15 ? 6 : t < 17 ? 7 : t < 19 ? (u8)(8 + rng() % 3) : (u8)(0x80 + rng() % 128);
+    mask = pick16();
+    wr16(r, 0x11C, mask);
+    for (k = 0x124; k < 0x154; k += 2)
+        wr16(r, (s32)k, pickw(mask));
+    wr16(r, 0x138, pickw(mask));
+    r[0x112] = rng() % 6 ? (u8)rnd(-2, 4) : rng() % 2 ? (u8)(0x7F + rng() % 3) : (u8)rng();
+    r[0x74] = rng() % 3 == 0 ? 0 : rng() % 6 == 0 ? (u8)rng() : 1;
+    r[9] = rng() % 3 == 0 ? 7 : rng() % 2 ? 5 : (u8)rng();
+    r[0xA7] = rng() % 6 ? 0xFF : (u8)rng();
+    r[0x16B] = (u8)rng();
+    r[0x44A] = rng() % 4 ? b44a[rng() % sizeof(b44a)] : (u8)rng();
+    r[0xAD] = rng() % 3 ? anims[rng() % sizeof(anims)] : (u8)rng();
+    r[0xAC] = (u8)rng();
+    r[0xA4] = (u8)rng();
+    r[0x44D] = (u8)rng();
+    r[0x174] = (u8)rng();
+    r[0x175] = (u8)rng();
+    r[0x177] = (u8)rng();
+    wr16(r, 0x44, (u32)pickv());
+    wr16(r, 0x46, (u32)pickv());
+    wr16(r, 0x48, (u32)pickv());
+    wr16(r, 0x56, rng() % 2 ? (u32)(rng() % 4) * 0x400u : rng());
+    wr16(r, 0x116, rng() % 3 ? 0 : rng());
+    wr16(r, 0xB4, rng() % 4 ? (u32)rnd(-0x30, 0x30) : rng());
+    for (k = 0; k < 3; k++) {
+        s32 p = (s32)rng() >> 3;
+
+        memcpy(r + 0x1C + 4 * k, &p, 4);
+    }
+    /* the thresholds: the sign of +0x46 + 0x30 at zero, the phase 3 comparison at 0x240 / 0x241, the unsigned byte +0x44A at 0x11 with +0x134 meeting the mask or not */
+    t = rng() % 8;
+    if (t < 3 && r[0xA] >= 1 && r[0xA] <= 3) {
+        mask |= 0x10;
+        wr16(r, 0x11C, mask);
+        wr16(r, 0x138, mask);
+        wr16(r, 0x46, r[0xA] == 3 ? (t == 0 ? 0xFDBFu : t == 1 ? 0xFDC0u : 0xFDC1u) : (t == 0 ? 0xFFD0u : t == 1 ? 0xFFCFu : 0xFFD1u));
+    } else if (t < 6 && r[0xA] == 6) {
+        u32 d = t < 3 ? 0 : 1 + rng() % 3;
+
+        r[0xA7] = 0xFF;
+        r[0x112] = (u8)d;
+        r[0x44A] = (u8)(t == 2 ? 0x10 : t < 3 ? 0x11 : rng());
+        mask |= 0x10;
+        wr16(r, 0x11C, mask);
+        wr16(r, 0x134, t == 0 || t == 2 ? mask : 0);
+        wr16(r, d == 0 ? 0x124 : d == 1 ? 0x12C : d == 2 ? 0x126 : 0x12E, rng() % 2 ? 0 : mask);
+    }
+    gte_pattern();
+    queue_pattern(rng() % 5 == 0 ? 3 : (int)(rng() % 3));
+    run_both(&st);
+    ct.n_place[pl]++;
+    {
+        int ok = full_equal(&im_c, &im_m);
+
+        if (!ok) {
+            snprintf(what, sizeof(what), "random case %u", ct.n_cases);
+            (void)full_cmp(what, "the C", &im_m, &im_c);
+        }
+        FT_CHECK(ok);
+        if (ct.n_cases % 8 == 0) {
+            fm_copy(&im_want.m, &im_m.m); /* the model's image as the reference: the same far stray stores in both results must differ from it */
+            count_far(&im_want, &im_c, &im_m);
+        }
+    }
+    for (k = 0; k < 9; k++)
+        ct.st[k] += st.st[k] > 0;
+    ct.c0_keep += st.c0_keep > 0;
+    ct.c0_clear += st.c0_clear > 0;
+    ct.c0_odd += st.c0_odd > 0;
+    ct.c0_even += st.c0_even > 0;
+    ct.c12_up += st.c12_up > 0;
+    ct.c12_neg += st.c12_neg > 0;
+    ct.c12_clear += st.c12_clear > 0;
+    ct.c3_hi += st.c3_hi > 0;
+    ct.c3_else += st.c3_else > 0;
+    ct.c6_miss += st.c6_miss > 0;
+    ct.c6_anim += st.c6_anim > 0;
+    ct.c6_turn += st.c6_turn > 0;
+    ct.c6_special += st.c6_special > 0;
+    for (k = 0; k < 5; k++)
+        ct.c6_d[k] += st.c6_d[k] > 0;
+    {
+        u32 sent;
+
+        memcpy(&sent, im_c.m.ram + QPTR, 4);
+        ct.sentinel += sent == QA(QSENT);
+    }
+    if (ct.n_cases < 3000)
+        for (f = F_NONE + 1; f < F_NFLAW; f++)
+            run_flawed(f);
+    ct.n_cases++;
+}
+
+void functest_func_8003DC5C(void) {
+    int i, f;
+    static Full saved;
+    unsigned nrows = (unsigned)(sizeof(fixtures) / sizeof(fixtures[0])), row_far;
+
+    full_save(&saved);
+    fm_pattern();
+    fill_sine();
+    full_save(&im_base);
+    for (i = 0; i < (int)nrows; i++)
+        fx_run(&fixtures[i]);
+    FT_CHECK(fx_fail == 0);
+    row_far = ct.n_far;
+    FT_CHECK(row_far == 2 * nrows && ct.n_far_ok == row_far);
+    ct.n_cases = 0;
+    for (i = 0; i < 6000; i++)
+        run_case();
+    if (getenv("FT_COUNTS") != NULL)
+        fprintf(stderr,
+                "8003DC5C counts: cases %u phases %u %u %u %u %u %u %u %u %u keep48 %u clear48 %u odd %u even %u up %u neg %u clear %u hi %u else %u miss %u anim %u turn %u special %u d %u %u %u %u %u sentinel %u place %u %u %u %u %u\n",
+                ct.n_cases, ct.st[0], ct.st[1], ct.st[2], ct.st[3], ct.st[4], ct.st[5], ct.st[6], ct.st[7], ct.st[8], ct.c0_keep, ct.c0_clear, ct.c0_odd, ct.c0_even, ct.c12_up, ct.c12_neg,
+                ct.c12_clear, ct.c3_hi, ct.c3_else, ct.c6_miss, ct.c6_anim, ct.c6_turn, ct.c6_special, ct.c6_d[0], ct.c6_d[1], ct.c6_d[2], ct.c6_d[3], ct.c6_d[4], ct.sentinel, ct.n_place[0],
+                ct.n_place[1], ct.n_place[2], ct.n_place[3], ct.n_place[4]);
+    for (i = 0; i < 9; i++)
+        FT_CHECK(ct.st[i] > 100);
+    FT_CHECK(ct.c0_keep > 100 && ct.c0_clear > 100 && ct.c0_odd > 100 && ct.c0_even > 100);
+    FT_CHECK(ct.c12_up > 100 && ct.c12_neg > 100 && ct.c12_clear > 100 && ct.c3_hi > 100 && ct.c3_else > 100);
+    FT_CHECK(ct.c6_miss > 50 && ct.c6_anim > 200 && ct.c6_turn > 200 && ct.c6_special > 50);
+    for (i = 0; i < 5; i++)
+        FT_CHECK(ct.c6_d[i] > 100 && ct.n_place[i] > 500);
+    FT_CHECK(ct.sentinel > 500 && ct.n_far > 700 && ct.n_far_ok == ct.n_far);
+    for (f = F_NONE + 1; f < F_NFLAW; f++) {
+        if (rej[f] < 3)
+            fprintf(stderr, "func_8003DC5C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+        FT_CHECK(rej[f] >= 3);
+    }
+    printf("func_8003DC5C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, ct.n_cases, ct.n_far);
+    for (f = F_NONE + 1; f < F_NFLAW; f++)
+        printf(" %u/%u", rej[f], flawruns[f]);
+    printf("\n");
+    R = CH_REC;
+    full_load(&saved);
+}
