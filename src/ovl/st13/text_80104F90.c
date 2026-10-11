@@ -180,7 +180,16 @@ void func_80106F6C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106FA8);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_801070D8);
+void func_801070D8(StgRec *arg0) {
+    s16 temp_v0;
+
+    temp_v0 = (*(u16 *)&arg0->f34 - 0x50) & 0xFFF;
+    *(u16 *)&arg0->f34 = temp_v0;
+    if (temp_v0 < 0xC01) {
+        *(u16 *)&arg0->f34 = 0xC00U;
+        arg0->f09 = 2;
+    }
+}
 
 void func_8010710C(void) {}
 

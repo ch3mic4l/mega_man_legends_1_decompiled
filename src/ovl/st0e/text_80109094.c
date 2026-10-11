@@ -292,7 +292,16 @@ void func_8010B2FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B338);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B468);
+void func_8010B468(StgRec *arg0) {
+    s16 temp_v0;
+
+    temp_v0 = (*(u16 *)&arg0->f34 - 0x50) & 0xFFF;
+    *(u16 *)&arg0->f34 = temp_v0;
+    if (temp_v0 < 0xC01) {
+        *(u16 *)&arg0->f34 = 0xC00U;
+        arg0->f09 = 2;
+    }
+}
 
 void func_8010B49C(void) {}
 
