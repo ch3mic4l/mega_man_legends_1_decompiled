@@ -224,7 +224,26 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C5EC);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C684);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C718);
+void func_8010C718(StgRec *r) {
+    s32 temp_v0;
+    u8 *flags;
+
+    flags = (u8 *)r + 0x3B4; /* PS1-layout */
+    temp_v0 = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)D_800B51C4, r->f56 & 0xFFF, 0x20);
+    r->f56 = (s16) ((r->f56 + temp_v0) & 0xFFF);
+    if (*flags & 0x10) {
+        r->f09 = 2;
+        r->f0B = 0;
+        r->f1D8 = 0;
+        *flags = (u8) (*flags | 0x20);
+        return;
+    }
+    if (((u32)temp_v0 << 0x10) == 0) {
+        r->f09 = 0;
+        r->state = 0;
+        r->f1D8 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C7B0);
 
