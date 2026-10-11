@@ -363,7 +363,16 @@ void func_8010BCD8(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BDD0);
+void func_8010BDD0(StgRec *arg0) {
+    if (*(u32 *)((u8 *)arg0 + 0x358) /* PS1-layout */ != 0) {
+        arg0->fAC = 1;
+        arg0->f44 = 0x20;
+        arg0->f46 = 0;
+        arg0->f4E = 0;
+        arg0->f09 = 3;
+        arg0->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BE08);
 

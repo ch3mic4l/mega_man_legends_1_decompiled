@@ -561,7 +561,16 @@ void func_8010DDAC(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DEA4);
+void func_8010DEA4(StgRec *arg0) {
+    if (*(u32 *)((u8 *)arg0 + 0x358) /* PS1-layout */ != 0) {
+        arg0->fAC = 1;
+        arg0->f44 = 0x20;
+        arg0->f46 = 0;
+        arg0->f4E = 0;
+        arg0->f09 = 3;
+        arg0->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DEDC);
 
