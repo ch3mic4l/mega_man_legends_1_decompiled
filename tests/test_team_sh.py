@@ -40,7 +40,8 @@ first n renames of that agent leave it unchanged. `reviewer3` (default off, like
 reviewer and `start_failures3` is `start_failures` for mml-reviewer3; `automater_unnamed` ("MML Automater" or another
 title) makes the automater an agent with no name (listed by `agent list` without one) and that session title;
 `extra_in_tab` puts the `extra_agents` panes into our tab, `extra_unnamed` adds unnamed agent panes (pane, title) to it;
-`name_on_get` ({pane: name}) registers that name on the agent as `agent get` reads it, and `pane_get_fails` lists panes
+`agent_fields` / `pane_fields` ({pane: {field: value}}, "DELETE" removes the field) override fields of the
+`agent get` / `pane get` answer; `name_on_get` ({pane: name}) registers that name on the agent as `agent get` reads it, and `pane_get_fails` lists panes
 whose `pane get` always fails.
 
 Cases: a reviewer brief that fails agent_not_found restarts Codex in our pane and re-briefs, but only when the
@@ -166,6 +167,15 @@ STUB = textwrap.dedent(
         place(n["a"], ra, panes, splits, sid + "0")
         place(n["b"], rb, panes, splits, sid + "1")
 
+    def override(obj, fields):  # a scenario's field overrides for one answer; "DELETE" removes the field
+        obj = dict(obj)
+        for k, v in (fields or {}).items():
+            if v == "DELETE":
+                obj.pop(k, None)
+            else:
+                obj[k] = v
+        return obj
+
     cmd = args[0:2]
     if cmd == ["agent", "get"] and args[2] in st["agent_get_modes"]:
         mode = st["agent_get_modes"][args[2]]
@@ -183,7 +193,9 @@ STUB = textwrap.dedent(
             fail("agent_not_found")
         if args[2] in st["name_on_get"]:  # the agent is registered under this name just before it is read
             a["name"] = st["name_on_get"][args[2]]
-        out({"agent": a})
+        # herdr omits the name of an unnamed agent here too (as in the list)
+        out({"agent": override({k: v for k, v in a.items() if k not in ("unnamed_listed",) and not (k == "name" and not v)},
+                               st["agent_fields"].get(args[2]))})
     elif cmd == ["agent", "list"] and st.get("list_mode"):
         if st["list_mode"] == "fail":
             fail("internal_error")
@@ -228,7 +240,7 @@ STUB = textwrap.dedent(
             fail("internal_error", "simulated")
         if p not in st["panes"]:
             fail("pane_not_found")
-        out({"pane": {"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p)}})
+        out({"pane": override({"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p)}, st["pane_fields"].get(p))})
     elif cmd == ["pane", "layout"]:
         p = args[args.index("--pane") + 1]
         if p not in st["panes"]:
@@ -444,7 +456,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              coder2=None, coder3=None, coder4=None, reviewer2=False, start_failures2=(), start_fail_names=(), split_fails=(), extra_agents=(), brief_fail_names=(),
              get_fails_after_move=(), signal_on_move=False, reuse_after_move=None, cache_files=None,
              get_fail_n=-1, clear_failures=(), rename_ignore=None, reviewer3=False, start_failures3=(),
-             automater_unnamed=None, extra_in_tab=False, extra_unnamed=(), name_on_get=None, pane_get_fails=()):
+             automater_unnamed=None, extra_in_tab=False, extra_unnamed=(), name_on_get=None, pane_get_fails=(),
+             agent_fields=None, pane_fields=None):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -506,7 +519,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "start_failures": list(start_failures), "start_failures2": list(start_failures2), "start_failures3": list(start_failures3), "prompt_failures": list(prompt_failures),
         "brief_failures": list(brief_failures), "clear_failures": list(clear_failures),
         "rename_ignore": dict(rename_ignore or {}), "name_on_get": dict(name_on_get or {}),
-        "pane_get_fails": list(pane_get_fails),
+        "pane_get_fails": list(pane_get_fails), "agent_fields": dict(agent_fields or {}),
+        "pane_fields": dict(pane_fields or {}),
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -2334,5 +2348,58 @@ def test_a_candidate_with_a_wrong_title_is_a_confirmed_non_match_not_unknown(tmp
     proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
                         extra_unnamed=[("w9:p71", "Something Else")])
     assert proc.returncode == 0, proc.stderr
+    assert adopted(st) == [["agent", "rename", "w9:p50", "mml-automater"]]
+    assert "could not tell whether" not in proc.stderr
+
+
+# ---- raw field types are validated before any default (.team/m7-teamrv3-r3-task.md): otherwise valid answers with one bad field
+
+TERM_BAD = ["DELETE", "", None, False, 7, "term_other"]
+
+
+@pytest.mark.parametrize("bad", TERM_BAD, ids=repr)
+@pytest.mark.parametrize("where", ["agent", "pane"])
+def test_a_missing_or_bad_terminal_id_of_the_only_candidate_renames_nothing(tmp_path, where, bad):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        **{where + "_fields": {"w9:p50": {"terminal_id": bad}}})
+    assert proc.returncode == 0, proc.stderr
+    assert not adopted(st) and "WARN: could not tell whether unnamed pane w9:p50" in proc.stderr
+    assert "w9:p50" in st["panes"] and "w9:p50" not in closes(st)
+
+
+@pytest.mark.parametrize("bad", ["DELETE", "", None, False, 7, ["x"], {}], ids=repr)
+def test_a_bad_title_of_another_candidate_is_unknown_and_renames_nothing(tmp_path, bad):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        extra_unnamed=[("w9:p71", "MML Automater")],
+                        agent_fields={"w9:p71": {"terminal_title_stripped": bad}})
+    assert proc.returncode == 0, proc.stderr
+    if bad == "":  # an empty string is a string: a confirmed non-match, so the other candidate is adopted
+        assert adopted(st) == [["agent", "rename", "w9:p50", "mml-automater"]]
+        return
+    assert not adopted(st)
+    assert "WARN: could not tell whether unnamed pane w9:p71 is the \"MML Automater\"" in proc.stderr
+    assert "team setup complete" in proc.stderr
+
+
+@pytest.mark.parametrize("bad", ["", False, True, 7, ["x"], {}], ids=repr)
+def test_a_bad_name_of_the_only_candidate_is_unknown_and_renames_nothing(tmp_path, bad):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        agent_fields={"w9:p50": {"name": bad}})
+    assert proc.returncode == 0, proc.stderr
+    assert not adopted(st) and "WARN: could not tell whether unnamed pane w9:p50" in proc.stderr
+
+
+@pytest.mark.parametrize("name", ["DELETE", None], ids=repr)
+def test_an_absent_or_null_name_is_unnamed_and_adopted(tmp_path, name):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        agent_fields={"w9:p50": {"name": name}})
+    assert proc.returncode == 0, proc.stderr
+    assert adopted(st) == [["agent", "rename", "w9:p50", "mml-automater"]]
+    assert "could not tell whether" not in proc.stderr
+
+
+def test_a_named_candidate_with_a_nonempty_name_is_a_confirmed_non_match(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        extra_unnamed=[("w9:p71", "MML Automater")], agent_fields={"w9:p71": {"name": "other"}})
     assert adopted(st) == [["agent", "rename", "w9:p50", "mml-automater"]]
     assert "could not tell whether" not in proc.stderr

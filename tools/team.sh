@@ -508,18 +508,28 @@ automater_candidate() {
   got="$(herdr agent get "$pane" 2>/dev/null)" || return 2
   a_pane="$(printf '%s' "$got" | jq -r 'if (.result.agent | type) == "object" and (.result.agent.pane_id | type) == "string" then .result.agent.pane_id else empty end' 2>/dev/null)" || return 2
   [[ -n "$a_pane" && "$a_pane" == "$pane" ]] || return 2
-  a_name="$(printf '%s' "$got" | jq -r '.result.agent.name // "" | if type == "string" then . else "?" end' 2>/dev/null)" || return 2
-  [[ "$a_name" != "?" ]] || return 2
-  [[ -z "$a_name" ]] || return 1
-  title="$(printf '%s' "$got" | jq -r '.result.agent.terminal_title_stripped // "" | if type == "string" then . else "?" end' 2>/dev/null)" || return 2
-  [[ "$title" == "$AUTOMATER_TITLE" ]] || return 1
-  a_term="$(printf '%s' "$got" | jq -r '.result.agent.terminal_id // "" | if type == "string" then . else "?" end' 2>/dev/null)" || return 2
+  # Raw field types are checked before any default: an absent or null name is unnamed, a nonempty string is named, anything
+  # else (empty string, boolean, number, ...) leaves the identity unknown; a title must be a string, any string but ours is a
+  # non-match; both terminal IDs must be nonempty strings and equal.
+  a_name="$(printf '%s' "$got" | jq -r '.result.agent.name | if . == null then "unnamed" elif type == "string" and . != "" then "named" else "?" end' 2>/dev/null)" || return 2
+  case "$a_name" in
+    unnamed) ;;
+    named) return 1 ;;
+    *) return 2 ;;
+  esac
+  title="$(printf '%s' "$got" | jq -r --arg t "$AUTOMATER_TITLE" '.result.agent.terminal_title_stripped | if type != "string" then "?" elif . == $t then "match" else "other" end' 2>/dev/null)" || return 2
+  case "$title" in
+    match) ;;
+    other) return 1 ;;
+    *) return 2 ;;
+  esac
+  a_term="$(printf '%s' "$got" | jq -r '.result.agent.terminal_id | if type == "string" and . != "" then . else empty end' 2>/dev/null)" || return 2
+  [[ -n "$a_term" ]] || return 2
   pane_got="$(herdr pane get "$pane" 2>/dev/null)" || return 2
   p_pane="$(printf '%s' "$pane_got" | jq -r 'if (.result.pane | type) == "object" and (.result.pane.pane_id | type) == "string" then .result.pane.pane_id else empty end' 2>/dev/null)" || return 2
-  p_term="$(printf '%s' "$pane_got" | jq -r '.result.pane.terminal_id // "" | if type == "string" then . else "?" end' 2>/dev/null)" || return 2
+  p_term="$(printf '%s' "$pane_got" | jq -r '.result.pane.terminal_id | if type == "string" and . != "" then . else empty end' 2>/dev/null)" || return 2
   p_tab="$(printf '%s' "$pane_got" | jq -r 'if (.result.pane.tab_id | type) == "string" then .result.pane.tab_id else empty end' 2>/dev/null)" || return 2
-  [[ "$p_pane" == "$pane" && "$p_term" != "?" && "$a_term" != "?" && -n "$p_tab" ]] || return 2
-  [[ -z "$a_term" || -z "$p_term" || "$a_term" == "$p_term" ]] || return 2
+  [[ "$p_pane" == "$pane" && -n "$p_term" && "$a_term" == "$p_term" && -n "$p_tab" ]] || return 2
   [[ "$p_tab" == "$own_tab" ]] || return 1
   return 0
 }
