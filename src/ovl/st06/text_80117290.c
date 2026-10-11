@@ -814,7 +814,25 @@ void func_8011BF08(u8 *arg0) {
     *(u32 *)(arg0 + 0xC4) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011BFB0);
+void func_8011BFB0(StgRec *arg0) {
+    SVECTOR sp10;
+    VECTOR sp18;
+    MATRIX *temp_s1;
+    s16 temp_s0;
+    s16 temp_s2;
+
+    temp_s2 = arg0->f44;
+    temp_s0 = arg0->f48;
+    sp10.vx = ratan2(arg0->f46, SquareRoot0((temp_s2 * temp_s2) + (temp_s0 * temp_s0)));
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    sp10.vy = ratan2(temp_s2, temp_s0) + 0x800;
+    sp10.vz = 0;
+    sp18.vz = 0x200;
+    sp18.vy = 0x200;
+    sp18.vx = 0x200;
+    RotMatrixYXZ(&sp10, temp_s1);
+    ScaleMatrix(temp_s1, &sp18);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C060);
 
