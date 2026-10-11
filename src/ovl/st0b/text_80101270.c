@@ -11,6 +11,8 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "psyq/libgpu.h"
+#include "stagedata.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
@@ -103,7 +105,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101524);
 
 extern s32 D_800BC7D4;
 extern s16 D_8011A2C0[4];
-void func_80101E90(s32, s32, s32, s32);
+void func_80101E90(u8 r, u8 g, u8 b, u16 t);
 
 void func_801016A4(StgRec *arg0) {
     switch (arg0->f10) {
@@ -307,7 +309,36 @@ void func_80101E2C(s8 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101E90);
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot;
+} StgDB;
+PS1_LAYOUT(StgDB, 0x78);
+extern u32 D_80098934[];
+void func_80101E90(u8 r, u8 g, u8 b, u16 t) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    TILE *tile = PS1_P(TILE, *prim_ptr);
+    DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
+    u32 *ot;
+    setlen(tile, 3);
+    setcode(tile, 0x60);
+    tile->y0 = 0;
+    tile->x0 = 0;
+    tile->w = 0x140;
+    tile->h = 0xF0;
+    tile->r0 = r;
+    tile->g0 = g;
+    tile->b0 = b;
+    setcode(tile, getcode(tile) | 2);
+    dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
+    *prim_ptr = PS1_A(dm);
+    SetDrawMode(dm, 0, 0, ((u32)t << 5) | 0xF, NULL);
+    *prim_ptr += 0x28;
+    ot = &PS1_P(StgDB, D_80098934[0])->ot;
+    addPrim(ot, tile);
+    addPrim(ot, dm);
+}
 
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_80101270", D_801000B8);
 
