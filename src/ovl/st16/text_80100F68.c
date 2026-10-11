@@ -102,7 +102,21 @@ void func_801017FC(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101804);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101B20);
+void func_80101B20(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        arg0->pos.x = -0x12AC;
+        arg0->pos.y = -0x76C;
+        arg0->f54 = 0;
+        arg0->f56 = 0;
+        arg0->pos.z = 0x118;
+        arg0->state = (u8) (arg0->state + 1);
+        break;
+    case 1:
+        arg0->pos.y = (s16) (arg0->pos.y + 3);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101B88);
 
