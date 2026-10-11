@@ -13,6 +13,11 @@ object that holds many, so each side's disassembly is cut at the size of the fun
 `<func>.NON_MATCHING` marker symbol that splat leaves next to an `INCLUDE_ASM`'d function is not code and
 never a lookup result.
 
+Relocations are compared by the place they point at, not by the symbol's spelling (tools/reloc_resolve.py): an undefined
+symbol through the address the unit's linked ELF gives it, a defined or section symbol as (section, offset), the original's
+branches to global `.L<addr>` labels as the plain branches ours are, and the `.rodata` jump tables the function uses
+(`jtbl_*`) entry by entry, so a switch function can read MATCH and a wrong table entry or addend cannot.
+
 Output is plain text without colour unless asked. The last line is the verdict:
     diff: func_X (main/game): MATCH
     diff: func_X (main/game): 7 differing lines (score 1200)
@@ -60,12 +65,15 @@ from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
 
+import reloc_resolve
+
 ROOT = Path(__file__).resolve().parents[1]
 ASM_DIFFER = Path("tools/asm-differ/diff.py")
 MARKER = ".NON_MATCHING"
 OFFSET_RE = re.compile(r"\s*([0-9a-f]+)[: ]")
 
 MATCH, DIFFERENT, ERROR = 0, 1, 2
+TABLE_ENTRY_SCORE = 5  # score of a differing jump-table entry (asm-differ scores a differing instruction 5 too)
 
 
 class DiffError(Exception):
@@ -233,10 +241,23 @@ def trim_dump(dump, start, size):
     return "\n".join(out)
 
 
-def diff_function(root, func, base, target, context=3, width=None, color=False):
+def linked_elf(root, unit):
+    """The linked ELF of the unit's executable or overlay in the build tree (build/us/main.elf, logo.elf,
+    ovl/<id>.elf), which gives the addresses of the symbols an object only names; None if there is none."""
+    parts = Path(unit["base"]).parts
+    if len(parts) < 4:
+        return None
+    build = Path(root, *parts[:2])
+    elf = build / "ovl" / f"{parts[3]}.elf" if parts[2] == "ovl" else build / f"{parts[2]}.elf"
+    return elf if elf.is_file() else None
+
+
+def diff_function(root, func, base, target, context=3, width=None, color=False, elf=None):
     """(score, differing lines, listing, size) for `func` in the two objects; `size` is None if the two function
     symbols have the same size, else (built, expected). `context` is the number of matching lines kept around
-    a difference in the listing; None lists every line."""
+    a difference in the listing; None lists every line. Relocations are compared by the place they point at
+    (tools/reloc_resolve.py): `elf` is the linked ELF that gives undefined symbols their addresses (None: by name),
+    and the `.rodata` jump tables the function uses are compared entry by entry."""
     m = load_asm_differ(root)
     argv = ["-o", "-f", str(base), "-F", str(target), "--no-pager", "--max-lines", str(1 << 20),
             "--format", "color" if color else "plain"]
@@ -253,11 +274,16 @@ def diff_function(root, func, base, target, context=3, width=None, color=False):
         project = m.create_project_settings(settings)
         config = m.create_config(args, project)
         _, basecmd, mycmd = m.dump_objfile(func, None, config, project)
-        dumps, sizes = [], []
-        for cmd, path in ((basecmd, target), (mycmd, base)):
+        dumps, sizes, ranges = [], [], {}
+        resolver = reloc_resolve.Resolver(reloc_resolve.Obj(base), reloc_resolve.Obj(target),
+                                          reloc_resolve.linked_names(elf) if elf else None)
+        for cmd, path, side in ((basecmd, target, "expected"), (mycmd, base, "built")):
             start, size = function_table(path)[func]
             sizes.append(size)
-            dumps.append(trim_dump(m.run_objdump(cmd, config, project), start, size))
+            ranges[side] = (start, size)
+            dumps.append(reloc_resolve.rewrite_dump(trim_dump(m.run_objdump(cmd, config, project), start, size),
+                                                    side, resolver))
+        table_lines = reloc_resolve.jump_table_diffs(resolver, ranges)
         display = m.Display(dumps[0], dumps[1], config)
         listing = display.run_diff()[0]
     except SystemExit as e:  # asm-differ's fail()
@@ -265,9 +291,15 @@ def diff_function(root, func, base, target, context=3, width=None, color=False):
     diff = display.last_diff_output
     n = sum(1 for o in diff.lines if not o.boring and (o.line1 or o.line2))
     size = (sizes[1], sizes[0]) if sizes[0] != sizes[1] else None
+    if table_lines:
+        n += len(table_lines)
+        score = diff.score + TABLE_ENTRY_SCORE * len(table_lines)
+        listing += "\n" + "\n".join(table_lines)
+    else:
+        score = diff.score
     if size:
         listing += f"\nfunction size: built {size[0]} bytes, expected {size[1]} bytes"
-    return diff.score, n, listing, size
+    return score, n, listing, size
 
 
 def verdict(func, unit, score, n, size=None, g=None, nonmatching=False):
@@ -335,7 +367,8 @@ def main(argv=None, root=ROOT):
                 raise DiffError(f"{unit['base']} has no function {args.func}: was it renamed or removed from "
                                 f"{unit['source']}?")
             score, n, listing, size = diff_function(root, args.func, base, target,
-                                            None if args.full or args.verbose else args.context, args.width, args.color)
+                                            None if args.full or args.verbose else args.context, args.width, args.color,
+                                            linked_elf(root, unit))
     except DiffError as e:
         print(f"diff: error: {e}", file=sys.stderr)
         return ERROR
