@@ -37,7 +37,26 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100EF0);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100F7C);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80101024);
+void func_80101024(StgRec *arg0) {
+    StgRec *temp_a0;
+
+    temp_a0 = PS1_P(StgRec, arg0->f24);
+    switch (arg0->f10) {
+    case 0xEB:
+        temp_a0->f09 = 1;
+        temp_a0->f0D = 0;
+        temp_a0->f0E = 0;
+        return;
+    case 0x14F:
+        temp_a0->f0D++;
+        temp_a0->f0E++;
+        return;
+    case 0x163:
+        temp_a0->f09 = 2;
+        temp_a0->state = 0;
+        return;
+    }
+}
 
 void func_801010A0(void) {}
 
