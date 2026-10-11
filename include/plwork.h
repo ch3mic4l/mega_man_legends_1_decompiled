@@ -86,7 +86,11 @@ typedef struct {
     u8 f449;        /* 0x449 */
     u8 pad44A[0x4];
     u8 f44E;        /* 0x44E */
-    u8 pad44F[0x1A5];
+    u8 pad44F[0xAD];
+    s8 f4FC;        /* 0x4FC, signed: indexes tables (D_80097DAC, D_80097DCC) */
+    u8 pad4FD[0x1];
+    s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
+    u8 pad4FF[0xF5];
 } PL_WORK;
 PS1_LAYOUT(PL_WORK, 0x5F4);
 #ifndef STG_OFF
@@ -143,6 +147,8 @@ STATIC_ASSERT(STG_OFF(PL_WORK, savedRot) == 0x440, plwork_off_savedRot);
 STATIC_ASSERT(STG_OFF(PL_WORK, f448) == 0x448, plwork_off_f448);
 STATIC_ASSERT(STG_OFF(PL_WORK, f449) == 0x449, plwork_off_f449);
 STATIC_ASSERT(STG_OFF(PL_WORK, f44E) == 0x44E, plwork_off_f44E);
+STATIC_ASSERT(STG_OFF(PL_WORK, f4FC) == 0x4FC, plwork_off_f4FC);
+STATIC_ASSERT(STG_OFF(PL_WORK, f4FE) == 0x4FE, plwork_off_f4FE);
 #endif
 
 extern u8 D_800B51B0[];

@@ -2,6 +2,8 @@
 #include "ps1ptr.h"
 #include "actorhelpers.h"
 #include "actoranim.h"
+#include "stgqueue.h"
+#include "plwork.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -162,11 +164,94 @@ void func_800437A8(u8 *arg0) {
     func_80051BAC(arg0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800437F8);
+extern u8 D_80097DCC[], D_80097DD4[];
+extern u32 D_80097DAC[];
+extern u8 D_80097DA0[];
+s32 func_80039B80(void);
+void func_8005D97C(void);
+void func_80043DF8(u8 *rec, MATRIX *m);
+void func_800354E0(s8);
+void func_80043E78(u8 *);
+
+/* Initialises a 0x2E-code (textured quad) effect record, PS1-layout (byte offsets): flag bits |= 0x2A / 0x20, the unit vector (0, 0, -0x1000) turned by the yaw
+ * (func_80039B80, the record's +0x64 & 0xFFF) scaled by D_80097DD4[player +0x4FE] / 16 into the velocity +0x44..+0x48, the colour words +0x88 / +0x8C
+ * (+0x88 then replaced by D_80097DAC[player +0x4FC]), the position +0x14 (halfwords of +0x1C..+0x26) and its copies, the frame (+0x1A / +0x32 = 0x6208 when +0xA
+ * is set, else 0x4208), then func_80043E78 and the sound 0x9A at +0x14. The copy of the 8-byte vector `sv` to +0xA4 takes the stack residue of its pad
+ * halfword to +0xAA (as the original does). */
+void func_800437F8(u8 *rec) {
+    SVECTOR sv;
+    VECTOR v;
+    MATRIX m;
+    s32 k;
+    u32 a;
+    u16 t22, t26, t1e;
+
+    rec[0] |= 0x2A;
+    rec[6] |= 0x20;
+    func_8005D97C();
+    *(s32 *)(rec + 0xC4) = 0;
+    *(s32 *)(rec + 0xC8) = 0;
+    *(u32 *)(rec + 0x78) = PS1_A(D_80097DA0);
+    sv.vx = func_80039B80();
+    sv.vy = *(u16 *)(rec + 0x64) & 0xFFF;
+    sv.vz = 0;
+    RotMatrixYXZ(&sv, &m);
+    sv.vx = 0;
+    sv.vy = 0;
+    sv.vz = -0x1000;
+    ApplyMatrix(&m, &sv, &v);
+    sv.vy = v.vy;
+    sv.vx = v.vx;
+    sv.vz = v.vz;
+    k = D_80097DD4[((PL_WORK *)D_800B51B0)->f4FE];
+    *(s16 *)(rec + 0x44) = (sv.vx * k) >> 4;
+    *(s16 *)(rec + 0x46) = (sv.vy * k) >> 4;
+    *(s16 *)(rec + 0x48) = (sv.vz * k) >> 4;
+    *(StgPos *)(rec + 0xA4) = *(StgPos *)&sv;
+    *(s16 *)(rec + 0x4C) = 0;
+    *(s16 *)(rec + 0x4E) = 0;
+    *(s16 *)(rec + 0x50) = 0;
+    *(u32 *)(rec + 0x88) = 0x3D48002E;
+    t22 = *(u16 *)(rec + 0x22);
+    t26 = *(u16 *)(rec + 0x26);
+    a = D_80097DAC[((PL_WORK *)D_800B51B0)->f4FC];
+    t1e = *(u16 *)(rec + 0x1E);
+    *(u32 *)(rec + 0x8C) = 0x2E808080;
+    *(u16 *)(rec + 0x16) = t22;
+    *(u16 *)(rec + 0x92) = t22;
+    *(u16 *)(rec + 0x18) = t26;
+    *(u16 *)(rec + 0x94) = t26;
+    *(u16 *)(rec + 0x14) = t1e;
+    *(u16 *)(rec + 0x90) = t1e;
+    *(u32 *)(rec + 0x88) = a;
+    *(StgPos32 *)(rec + 0x34) = *(StgPos32 *)(rec + 0x1C);
+    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
+    rec[0x96] = 0xC0;
+    rec[0x97] = 0x60;
+    *(s16 *)(rec + 0x98) = D_80097DCC[((PL_WORK *)D_800B51B0)->f4FC];
+    *(s16 *)(rec + 0x7C) = 0;
+    rec[0xB] = 0;
+    func_80043DF8(rec, &m);
+    rec[9] = 0;
+    rec[8] += 1;
+    if (rec[0xA] != 0) {
+        *(u16 *)(rec + 0x1A) = 0x6208;
+        *(u16 *)(rec + 0x32) = 0x6208;
+    } else {
+        *(u16 *)(rec + 0x1A) = 0x4208;
+        *(u16 *)(rec + 0x32) = 0x4208;
+    }
+    if (rec[3] >= 0x80 && (*(s32 *)(rec + 0xBC) | *(s32 *)(rec + 0xC0)) == 0) {
+        func_800354E0(*(s8 *)(rec + 0xD));
+        rec[3] = 0;
+    }
+    func_80043E78(rec);
+    func_8001A050(0x9A, (StgPos *)(rec + 0x14));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043A8C);
 
-void func_80043DF8(void) {
+void func_80043DF8(u8 *rec, MATRIX *m) {
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043E00);
