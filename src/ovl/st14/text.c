@@ -50,7 +50,23 @@ void func_801003F4(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114FB8[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100448);
+extern s16 D_800C1CA4;
+
+void func_80100448(StgRec *arg0) {
+    u8 *state = (u8 *)arg0 + 4; /* PS1-layout */
+
+    switch (*state) {
+    case 0:
+        D_800C1CA4 = 0;
+        *state = (u8)(*state + 1);
+        break;
+    case 1:
+        if (func_8001DA58(0x7B0) != 0) {
+            func_8001DDE4(0);
+        }
+        break;
+    }
+}
 
 void func_801004B4(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
@@ -64,7 +80,21 @@ void func_801004E4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100514);
+void func_80100514(StgRec *arg0) {
+    u8 *state = (u8 *)arg0 + 4; /* PS1-layout */
+
+    switch (*state) {
+    case 0:
+        D_800C1CA4 = 0;
+        *state = (u8)(*state + 1);
+        break;
+    case 1:
+        if (func_8001DA58(0x7B0) != 0) {
+            func_8001DDE4(0);
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100580);
 
