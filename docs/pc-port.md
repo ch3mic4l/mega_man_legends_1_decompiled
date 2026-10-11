@@ -3075,6 +3075,12 @@ the native tests place synthetic tables there, `make pc-gtemat` runs the real EX
 `func_8004174C` used a stand-in `psyq_catan`; it now runs the real one (the model counts the nonzero arguments itself). The play path now stops at
 `pc_missing_func: func_80031BEC` (184 B asm, 9 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. `make pc-san-test` PASS.
 
+m7-userpath22 (decomp lane, r1): `func_8005D528` matched, `func_8003DC5C` (an 8-way phase `switch` of a player record) and `func_8004AC8C` (the speed-sign
+helper of the player's hit/slide code) FUNCTIONAL with their tests (house rules: whole-RAM and scratchpad images, flawed asm-order models, seeded cases,
+mutation runs). The play path now stops at `pc_missing_func: st00:func_8010F9F4` (660 B asm, a per-frame update of an st00 record; 12 of 21 presses down); the
+user, scripted and Continue paths reach `frames 40000`. Next: `st00:func_8010F9F4` (a near-match is within 4 lines; otherwise FUNCTIONAL with a test), then
+the next stop.
+
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
