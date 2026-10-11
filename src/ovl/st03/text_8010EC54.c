@@ -1,0 +1,463 @@
+#include "common.h"
+#include "ps1ptr.h"
+#include "psyq/libgte.h"
+#include "stgturn.h"
+#include "stgmove.h"
+#include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
+#include "objhdr.h"
+#include "psyq/libc.h"
+#include "scene.h"
+#include "memmap.h"
+#include "playerpos.h"
+#include "plwork.h"
+void func_80103AB0(s32);
+s32 func_8003648C(void *, void *);
+void func_8010FB38(StgRec *);
+void func_8010FB74(StgRec *);
+void func_8010FA58(StgRec *);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8010E820(StgRec *);
+s16 func_8010A49C(StgRec *, s32);
+void func_80053A30(void);
+s32 func_80053A08(s32, s32);
+extern s8 D_800C1B10;
+void func_800318D8(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_80031824(u8 *arg0);
+extern u8 D_80114350[];
+extern u8 D_801144E4[];
+extern u8 D_801144E8[];
+extern u8 D_80114568[];
+extern u8 D_8011458C[];
+extern u8 D_801145E0[];
+void func_801004BC(void);
+s32 func_8001DA58(u32);
+extern TitleCtl D_800989F8;
+extern s8 D_800C1B61[];
+extern s8 D_800C1B62[];
+extern u32 D_801150E4[];
+extern u32 D_80115124[];
+typedef s32 TitleFnR(TitleCtl *);
+void func_8010089C(void);
+void func_8010093C(TitleCtl *h);
+void func_80100ECC(TitleCtl *h);
+void func_80100F10(TitleCtl *h);
+u8 *func_80031418(void);
+void func_80101064(TitleCtl *h);
+void func_80101114(TitleCtl *h);
+void func_80101158(TitleCtl *arg0);
+void func_801011AC(TitleCtl *h);
+void func_801011F0(TitleCtl *h);
+void func_80101234(TitleCtl *h);
+void func_80101278(TitleCtl *h);
+void func_801012BC(TitleCtl *arg0);
+void func_801012C4(TitleCtl *h);
+void func_80101308(TitleCtl *h);
+void func_8010134C(TitleCtl *h);
+void func_80101390(TitleCtl *h);
+void func_801013D4(TitleCtl *h);
+void func_80101418(TitleCtl *h);
+void func_8010145C(TitleCtl *h);
+void func_801014A0(TitleCtl *h);
+void func_801014E4(TitleCtl *h);
+void func_80101528(TitleCtl *h);
+void func_8010156C(TitleCtl *h);
+void func_801015B0(TitleCtl *h);
+void func_801015F4(TitleCtl *h);
+void func_80101638(TitleCtl *h);
+void func_8010167C(TitleCtl *h);
+void func_801016C0(TitleCtl *h);
+s32 func_801018F8(TitleCtl *h);
+extern u32 D_8011CA70[];
+void func_80101B2C(void);
+extern u32 D_80115370[];
+void func_80101D18(StgRec *arg0);
+void func_80103A88(StgHdlRec *arg0);
+extern u32 D_801166A8[];
+void func_80104328(StgRec *arg0);
+extern u32 D_801166B4[];
+void func_8010489C(StgRec *arg0);
+void func_801048D8(StgHdlRec *arg0);
+extern u32 D_80116790[];
+void func_80104A74(StgRec *arg0);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+extern s8 D_800B51B8;
+extern u8 D_800B51B9;
+extern s32 D_800B51BC;
+extern u32 D_800BC7F0;
+extern u8 D_801166C0[];
+extern u8 D_80116768[];
+void func_80104AD4(StgHdlRec *arg0);
+void func_80104B40(StgHdlRec *arg0);
+void func_80104CFC(StgHdlRec *arg0);
+extern u32 D_80116860[];
+void func_80104EBC(StgRec *arg0);
+u8 *func_8001EAE8(u8 *arg0);
+extern u8 D_80116794[];
+extern u8 D_801167E8[];
+extern u8 D_80116810[];
+void func_80104F1C(StgHdlRec *arg0);
+void func_80104FB4(StgHdlRec *arg0);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+void func_8010D400(void);
+extern u32 D_80116864[];
+extern u16 Game_stage;
+void func_80105178(StgRec *arg0);
+void func_801071E0(StgRec *arg0);
+extern u32 D_80116E28[];
+void func_80107B84(StgRec *arg0);
+void func_80107F3C(u8 *arg0);
+extern u32 D_80116E58[];
+void func_80107F5C(StgRec *arg0);
+extern u8 D_80116E68[][16];
+s32 func_8010A44C(s32);
+void func_80107F98(StgRec *arg0);
+s32 func_8010A3AC(s32);
+void func_80108008(StgRec *arg0);
+void func_8010807C(StgRec *arg0);
+void func_801080E4(StgRec *arg0);
+extern u32 D_80116EA8[];
+void func_80108100(StgRec *arg0);
+void func_8010813C(StgRec *arg0);
+extern u8 D_80116F14[][16];
+extern u8 D_80116ED4[];
+s32 func_8010A45C(u8);
+extern u8 D_80116F34[];
+void func_80108194(StgRec *arg0);
+u8 func_8010A4EC(StgRec *, s32, s32);
+void func_801082F8(StgRec *arg0);
+void func_801083DC(u8 *arg0);
+s16 func_80031D5C(s32, s32, s32);
+void func_80108404(StgRec *arg0);
+void func_80108480(StgRec *arg0);
+void func_801084FC(StgRec *arg0);
+void func_80108560(StgRec *arg0);
+void func_80108648(StgRec *arg0);
+void func_80108704(StgRec *arg0);
+void func_801087A8(StgRec *arg0);
+extern u32 D_80116F44[];
+void func_801087EC(StgRec *arg0);
+void func_80108828(StgRec *arg0);
+extern u8 D_80116F70[][16];
+extern u8 D_80116F60[];
+void func_8010885C(StgRec *arg0);
+void func_80108CCC(u8 *arg0);
+void func_80108CF4(StgRec *arg0);
+void func_80108D9C(StgRec *arg0);
+extern u32 D_80116FA0[];
+void func_80108E28(StgRec *arg0);
+void func_80108E64(StgRec *arg0);
+void func_80109288(u8 *arg0);
+void func_801092B0(StgRec *arg0);
+void func_80109358(StgRec *arg0);
+void func_801093BC(StgRec *arg0);
+extern u32 D_8011700C[];
+void func_8010940C(StgRec *arg0);
+void func_80063BC8(s32, s32, s32, s32);
+void func_80109448(StgRec *arg0);
+extern u32 D_80098A58;
+extern s8 D_800987B0;
+void func_80109534(StgRec *arg0);
+void func_80109608(StgRec *arg0);
+u8 func_801096AC(StgRec *);
+void func_80109730(StgRec *arg0);
+extern u32 D_8011701C[];
+void func_801097F4(StgRec *arg0);
+void func_80109830(StgRec *arg0);
+void func_8010991C(StgRec *arg0);
+void func_801099F0(StgRec *arg0);
+extern u32 D_80117028[];
+void func_80109AB4(StgRec *arg0);
+void func_80109AF0(StgRec *arg0);
+void func_80109C44(StgRec *arg0);
+void func_80109C94(StgRec *arg0);
+extern u32 D_80117040[];
+void func_80109CF8(StgRec *arg0);
+u32 func_8003A13C(void);
+void func_80109E94(StgRec *arg0);
+s32 func_80039E18(void);
+void func_80109F1C(StgRec *arg0);
+void func_80109FD4(StgRec *arg0);
+extern u8 D_800B51BA;
+void func_8010A02C(StgRec *arg0);
+extern u32 D_80117054[];
+void func_8010A100(StgRec *arg0);
+void func_8010A13C(StgRec *arg0);
+void func_8010A224(StgRec *arg0);
+void func_8010A2A4(StgRec *arg0);
+extern u32 D_800B5334;
+void func_8010A344(StgRec *arg0);
+s32 func_8010A3AC(s32 arg0);
+s32 func_8010A44C(s32 arg0);
+s32 func_8010A45C(u8 arg0);
+extern u8 D_80116DAC[];
+s16 func_8010A49C(StgRec *arg0, s32 arg1);
+extern u32 D_80117060[];
+void func_8010A594(StgRec *arg0);
+extern u32 D_8011706C[];
+void func_80051B68(u8 *, s32, s32, u32);
+void func_8010A788(StgRec *arg0);
+void func_8010A8D4(u8 *arg0);
+void func_8010A8F4(StgRec *arg0);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001DCD0(u32 arg0);
+s32 func_8004B414(u8 *rec);
+extern SVECTOR D_801170A4;
+extern s16 D_801170A8;
+void func_8010AB8C(StgRec *arg0);
+extern s32 D_801170AC;
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+s32 func_80048E6C(u8 *rec);
+void func_8010B2CC(StgRec *arg0);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_80032488(void *rec);
+void func_8010B7DC(StgRec *arg0);
+void func_8001A050(s16, StgPos *);
+void func_8010B858(StgRec *arg0);
+extern u32 D_801170B8[];
+void func_8010B930(StgRec *arg0);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+typedef void StgFnV1(StgRec *, s32);
+extern u32 D_801170C4[];
+void func_8010B96C(ObjHdr *h);
+void func_8010C204(u8 *arg0, u8 arg1);
+void func_8010C224(u8 *arg0, u8 arg1);
+extern u32 D_801170CC[];
+void func_8010C4C4(StgRec *arg0);
+extern u32 D_801170E0[];
+void func_8010C66C(StgRec *arg0);
+extern u32 D_801170EC[];
+void func_8010C7E8(StgRec *arg0);
+void func_8010C934(u8 *arg0);
+void func_8010C954(StgRec *arg0);
+void func_8001A050(s16 id, StgPos *pos);
+void func_8010CB4C(ObjHdr *arg0);
+void func_8010D020(StgRec *arg0);
+void func_8010D0B4(StgRec *arg0);
+extern u32 D_80117104[];
+void func_8010D0F4(StgRec *arg0);
+void func_8010D3C4(u8 *arg0);
+extern u32 D_80117140[];
+void func_8010D968(StgRec *arg0);
+extern u32 D_8011714C[];
+void func_8010DAE8(StgRec *arg0);
+void func_8010DC34(u8 *arg0);
+void func_8010DC54(StgRec *arg0);
+void func_8010DC74(StgRec *arg0);
+void func_8010E6C8(StgRec *arg0);
+void func_8010E800(u8 *arg0);
+void func_8010E8FC(StgRec *arg0);
+void func_8010EC34(u8 *arg0);
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010EC54);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010EFB0);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F060);
+
+void func_8010F238(StgRec *arg0) {
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+}
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F248);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F474);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F6B8);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F734);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F7EC);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F878);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F8E8);
+
+/* The child effect object's step: counts f0D down (or ends when its parent, f2C, is at state 2), fades the colour word at 0x18 and moves the halfwords at 0x1E and 0x24. */
+void func_8010FA58(StgRec *arg0) {
+    StgRec *parent = PS1_P(StgRec, arg0->f2C);
+    s32 c;
+
+    arg0->f0D--;
+    if (arg0->f0D == 0 || parent->f08 == 2) {
+        arg0->f0D = 0;
+        arg0->f08++;
+    }
+    c = arg0->f0D;
+    *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F;
+    *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
+}
+
+void func_8010FAE4(StgRec *arg0) {
+    arg0->f00 |= 2;
+    arg0->f08++;
+    func_8010FA58(arg0);
+}
+
+void func_8010FB18(u8 *arg0) {
+    func_80031988(arg0);
+}
+
+extern u32 D_801171D8[];
+
+void func_8010FB38(StgRec *arg0) {
+    PS1_FN(StgFn, D_801171D8[arg0->f08])(arg0);
+}
+
+/* Counts to 8, then spawns a child effect object (func_80031618's pool) at the parent's position plus a small random offset, runs func_8010FB38 on it
+ * as often as the parent's halfword at 0x26 says and starts the count again at a random 0..3. The halfwords at 0x1C..0x26 lie inside StgRec's words
+ * (PS1-layout views). */
+void func_8010FB74(StgRec *arg0) {
+    u8 *p;
+    s32 i;
+    s32 r;
+
+    if (++arg0->f0B == 8) {
+        p = func_80031618();
+        if (p != NULL) {
+            p[0] = 1;
+            p[3] = 1;
+            p[6] = arg0->f06;
+            p[0xC] = 0;
+            p[0xD] = (rand() & 7) * 2 + 0x40;
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)arg0 + 0x1C) + (rand() & 0xF);
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E);
+            r = rand() & 0xF;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)arg0 + 0x20) + r;
+            *(u32 *)(p + 0x14) = 0x3D48004E;
+            p[0x22] = (rand() & 3) * 0x20 + 0x20;
+            p[0x23] = 0;
+            *(u16 *)(p + 0x24) = (s8)arg0->f0E;
+            p[0xF] = arg0->f0F;
+            *(u32 *)(p + 0x28) = arg0->f28;
+            *(u32 *)(p + 0x2C) = PS1_A(arg0);
+            for (i = 0; i < *(u16 *)((u8 *)arg0 + 0x26); i++) {
+                func_8010FB38((StgRec *)p);
+            }
+            *(u16 *)((u8 *)arg0 + 0x26) = 0;
+            arg0->f0B = rand() & 3;
+        }
+    }
+}
+
+/* An object-loop handler (D_80114568[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_8010FCBC(ObjHdr *h) {
+    if (((StgRec *)h)->f03 == 1) {
+        func_8010FB38((StgRec *)h);
+        return;
+    }
+    if (((StgRec *)h)->f08 != 2) {
+        func_8010FB74((StgRec *)h);
+        return;
+    }
+    func_80031988((u8 *)h);
+}
+
+u8 *func_80031618(void);
+
+/* Creates the effect object (func_80031618's pool): the position halfwords from pos, a and b (bytes 0xE, 0xF), the word w, bit 0x20 of byte 6 from flag, and n rounds of func_8010FB74. */
+u8 *func_8010FD1C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+    u8 *p = func_80031618();
+    s32 i;
+
+    if (p != NULL) {
+        p[0] = 1;
+        p[2] = 0;
+        p[3] = 0;
+        p[0xC] = 0;
+        p[0xE] = a;
+        p[0xF] = b;
+        *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
+        *(u16 *)(p + 0x1E) = pos[1];
+        *(u16 *)(p + 0x20) = pos[2];
+        *(u16 *)(p + 0x26) = n;
+        if (flag != 0) {
+            p[6] |= 0x20;
+        } else {
+            p[6] &= 0xDF;
+        }
+        *(u32 *)(p + 0x28) = w;
+        for (i = 0; i < n; i++) {
+            func_8010FB74((StgRec *)p);
+        }
+    }
+    return p;
+}
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010FE24);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010FF4C);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011006C);
+
+void func_80110128(u8 *arg0) {
+    func_800318D8(arg0);
+}
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110148);
+
+void func_8011027C(void) {}
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110284);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801103F0);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801104C0);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801105B8);
+
+extern u32 D_80117260[];
+
+void func_801106B8(StgRec *arg0) {
+    if (func_8001DA58(4) != 0) {
+        arg0->f00 |= 2;
+    }
+    PS1_FN(StgFn, D_80117260[arg0->f09])(arg0);
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    if (*(u16 *)&arg0->fBC & 1) {
+        arg0->f09 = 0;
+        *(u16 *)&arg0->state = 0;
+        *(u16 *)&arg0->fBC &= 0xFFFE;
+    }
+}
+
+void func_80110768(u8 *arg0) {
+    func_800318D8(arg0);
+}
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110788);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801107FC);
+
+extern u32 D_8011734C[];
+
+void func_80110BEC(StgFx *arg0) {
+    PS1_FN(StgFxFn, D_8011734C[arg0->f3])(arg0);
+}
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110C28);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110D70);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110E88);
+
+void func_80111050(u8 *arg0) {
+    func_800318D8(arg0);
+}
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80111070);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801111A4);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011121C);
+
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011137C);

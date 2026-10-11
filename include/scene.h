@@ -23,4 +23,15 @@ void func_8001E4C4(u8 *a, u8 *b);
  * overlays' `extern u8 D_800C4C48[]`: `*(u16 *)(D_800C4C48 + 8)` (PS1-layout), never as a two-byte view of this one-byte scalar. */
 extern u8 D_800C4C50;
 
+/* The scene record's word at +0x04 (D_800C4C48 + 4): the scene's state. Main clears it and the overlays' handlers set it; main declares the word, so this is the one
+ * declaration, and the overlays' byte accesses go through the byte view below (the low byte; PS1 and the PC build are little-endian). A scalar: under -G0 (main's two
+ * files and every overlay) the address is absolute either way. */
+extern s32 D_800C4C4C;
+#define SCENE_STATE_BYTE (*(u8 *)&D_800C4C4C)
+
+/* Three bytes of Game_work (+0x79, +0x7A, +0x7B) inside the word D_800C1B88 starts; main's units and st03 write them. One declaration for every unit:
+ * unsigned byte arrays, unsized (main's -G32 unit game_80064060.c addresses them absolutely when it copies them from the save). A signed read of
+ * one needs an explicit (s8) cast. */
+extern u8 D_800C1B89[], D_800C1B8A[], D_800C1B8B[];
+
 #endif

@@ -1,0 +1,136 @@
+#include "common.h"
+#include "ps1ptr.h"
+#include "ovl/stgrec.h"
+#include "stgqueue.h"
+#include "scene.h"
+#include "memmap.h"
+#include "plwork.h"
+s32 func_8003648C(void *, void *);
+void func_80109E1C(u8 *);
+void func_8010F888(StgRec *arg0);
+void func_800319F4(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
+void func_80031988(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+extern u8 D_801144F4[];
+extern u8 D_80114634[];
+extern u8 D_80114694[];
+extern u8 D_80114754[];
+extern u8 D_801147D4[];
+extern u8 D_8011485C[];
+void func_801001E8(void);
+extern s8 D_800C1B62[];
+extern s8 D_800C1B61[];
+extern u32 D_80114FB8[];
+extern u8 D_800989F8[];
+void func_801003F4(void);
+void func_801004B4(StgRec *arg0);
+void func_801004E4(StgRec *arg0);
+extern u32 D_80115088[];
+void func_80100748(StgRec *arg0);
+void func_80100C94(void);
+extern u32 D_80115244[];
+void func_80100CC4(StgRec *arg0);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100D00);
+
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100EF0);
+
+void Cd_enqueue_2(s32, s32, s32);
+void func_8001A008(s16, s32, s32);
+void func_8002EE90(s32 a, s32 b);
+void func_8003187C(u8 *);
+void func_8003697C(void);
+void func_80039820(void);
+void func_80042314(u8 *);
+void func_801010F4(void);
+extern u8 D_800A395C;
+
+void func_80100F7C(StgRec *arg0) {
+    Cd_enqueue_2(0, 1, 0);
+    func_8002EE90(0x56, 0xA);
+    func_8003187C(PS1_P(u8, arg0->f24));
+    func_801010F4();
+    func_80042314(D_800B51B0);
+    ((PL_WORK *)D_800B51B0)->f00 |= 3;
+    func_8003697C();
+    D_800A395C = 1;
+    func_80039820();
+    func_8001A008((s16)0x28, 0, 0);
+    arg0->f00 = 0;
+}
+
+void func_80101024(StgRec *arg0) {
+    StgRec *temp_a0;
+
+    temp_a0 = PS1_P(StgRec, arg0->f24);
+    switch (arg0->f10) {
+    case 0xEB:
+        temp_a0->f09 = 1;
+        temp_a0->f0D = 0;
+        temp_a0->f0E = 0;
+        return;
+    case 0x14F:
+        temp_a0->f0D++;
+        temp_a0->f0E++;
+        return;
+    case 0x163:
+        temp_a0->f09 = 2;
+        temp_a0->state = 0;
+        return;
+    }
+}
+
+void func_801010A0(void) {}
+
+void func_801010A8(StgRec *arg0) {
+    StgRec *temp_a0;
+
+    switch (arg0->f10) {
+    case 0x0:
+        temp_a0 = PS1_P(StgRec, arg0->f24);
+        temp_a0->f09 = 3;
+        temp_a0->f0E = 0;
+        return;
+    case 0x64:
+        temp_a0 = PS1_P(StgRec, arg0->f24);
+        temp_a0->f09 = 4;
+        temp_a0->f0D = 0;
+        return;
+    }
+}
+
+u8 *func_80031498(void);
+void func_8005D620(u32, s32, s32, s32, s32);
+
+void func_801010F4(void) {
+    u8 *r;
+    StgMove *m;
+
+    r = func_80031498();
+    if (r != NULL) {
+        m = (StgMove *)r;
+        r[0] = 1;
+        r[2] = 0x17;
+        m->pos.x = -0x104;
+        m->pos.y = 0;
+        m->pos.z = -0x15E0;
+        r[4] = 0;
+        r[3] = 0;
+        r[0xC] = 0;
+        r[0xD] = 0;
+        r[0xE] = 0;
+        r[0xF] = 0;
+        r[8] = 0;
+        m->fix.x = (u32)m->pos.x << 0x10;
+        m->fix.y = (u32)m->pos.y << 0x10;
+        m->fix.z = (u32)m->pos.z << 0x10;
+        func_8005D620((u32)PS1_A(r), 0, 0, 0x51, 0x7080);
+    }
+}
+
+extern u32 D_80115414[];
+
+void func_80101198(StgRec *arg0) {
+    PS1_FN(StgFn, D_80115414[arg0->f08])(arg0);
+}

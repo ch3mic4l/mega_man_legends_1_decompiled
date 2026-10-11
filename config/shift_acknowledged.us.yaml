@@ -67,66 +67,117 @@ units:
     src/ovl/shl_0d/text.c.o: {abs-sym.bss: 8}
   st00:
     asm/us/ovl/st00/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 10}
-    src/ovl/st00/text.c.o: {abs-sym.bss: 40, abs-sym.data: 2}
+    src/ovl/st00/text.c.o: {abs-sym.bss: 2}
+    src/ovl/st00/text_801010C4.c.o: {abs-sym.bss: 2}
+    src/ovl/st00/text_80106B10.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
+    src/ovl/st00/text_8010A9C8.c.o: {abs-sym.bss: 24}
+    src/ovl/st00/text_80111718.c.o: {abs-sym.bss: 10}
   st01:
     src/ovl/st01/text.c.o: {abs-sym.bss: 14, abs-sym.text: 2}
   st02:
     asm/us/ovl/st02/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 2}
-    src/ovl/st02/text.c.o: {abs-sym.bss: 196}
+    src/ovl/st02/text.c.o: {abs-sym.bss: 194}
+    src/ovl/st02/text_80103D8C.c.o: {abs-sym.bss: 2}
   st03:
     asm/us/ovl/st03/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 78}
-    src/ovl/st03/text.c.o: {abs-sym.bss: 70, abs-sym.data: 4}
+    src/ovl/st03/text.c.o: {abs-sym.bss: 54}
+    src/ovl/st03/text_801048E0.c.o: {abs-sym.bss: 8}
+    src/ovl/st03/text_8010EC54.c.o: {abs-sym.bss: 2}
+    src/ovl/st03/text_80111524.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
   st04:
     asm/us/ovl/st04/data/data.data.s.o: {word.bss: 1, word.text: 10}
-    src/ovl/st04/text.c.o: {abs-sym.bss: 32}
+    src/ovl/st04/text.c.o: {abs-sym.bss: 20}
+    src/ovl/st04/text_801061D8.c.o: {abs-sym.bss: 8}
+    src/ovl/st04/text_801094D8.c.o: {abs-sym.bss: 4}
   st05:
     asm/us/ovl/st05/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 39}
-    src/ovl/st05/text.c.o: {abs-sym.bss: 174, abs-sym.data: 16}
+    src/ovl/st05/text.c.o: {abs-sym.bss: 72}
+    src/ovl/st05/text_801060D4.c.o: {abs-sym.bss: 32}
+    src/ovl/st05/text_8010AECC.c.o: {abs-sym.bss: 2}
+    src/ovl/st05/text_80116F7C.c.o: {abs-sym.bss: 8}
+    src/ovl/st05/text_8011A194.c.o: {abs-sym.bss: 46, abs-sym.data: 16}
+    src/ovl/st05/text_8012B314.c.o: {abs-sym.bss: 14}
   st06:
     asm/us/ovl/st06/data/data.data.s.o: {word.text: 34}
-    src/ovl/st06/text.c.o: {abs-sym.bss: 210}
+    src/ovl/st06/text.c.o: {abs-sym.bss: 6}
+    src/ovl/st06/text_8010246C.c.o: {abs-sym.bss: 28}
+    src/ovl/st06/text_80103438.c.o: {abs-sym.bss: 114}
+    src/ovl/st06/text_80106618.c.o: {abs-sym.bss: 30}
+    src/ovl/st06/text_80107B94.c.o: {abs-sym.bss: 2}
+    src/ovl/st06/text_8010FF90.c.o: {abs-sym.bss: 2}
+    src/ovl/st06/text_801142A8.c.o: {abs-sym.bss: 4}
+    src/ovl/st06/text_80117290.c.o: {abs-sym.bss: 6}
+    src/ovl/st06/text_8011FE3C.c.o: {abs-sym.bss: 4}
   st07:
     asm/us/ovl/st07/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 8}
     src/ovl/st07/text.c.o: {abs-sym.bss: 114}
   st08:
     asm/us/ovl/st08/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 14}
-    src/ovl/st08/text.c.o: {abs-sym.bss: 70, abs-sym.data: 16}
+    src/ovl/st08/text.c.o: {abs-sym.bss: 34}
+    src/ovl/st08/text_80102498.c.o: {abs-sym.bss: 6}
+    src/ovl/st08/text_801077AC.c.o: {abs-sym.bss: 4}
+    src/ovl/st08/text_8010B248.c.o: {abs-sym.bss: 26, abs-sym.data: 16}
   st09:
     asm/us/ovl/st09/data/data.data.s.o: {word.text: 2}
-    src/ovl/st09/text.c.o: {abs-sym.bss: 30, abs-sym.data: 2}
+    src/ovl/st09/text.c.o: {abs-sym.bss: 18}
+    src/ovl/st09/text_801059D4.c.o: {abs-sym.bss: 2}
+    src/ovl/st09/text_8010A13C.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
+    src/ovl/st09/text_801178B4.c.o: {abs-sym.bss: 8}
   st0a:
     asm/us/ovl/st0a/data/data.data.s.o: {word.text: 1}
-    src/ovl/st0a/text.c.o: {abs-sym.bss: 92}
+    src/ovl/st0a/text.c.o: {abs-sym.bss: 50}
+    src/ovl/st0a/text_80108794.c.o: {abs-sym.bss: 34}
+    src/ovl/st0a/text_8010F1F0.c.o: {abs-sym.bss: 8}
   st0b:
     asm/us/ovl/st0b/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 30}
-    src/ovl/st0b/text.c.o: {abs-sym.bss: 40}
+    src/ovl/st0b/text.c.o: {abs-sym.bss: 4}
+    src/ovl/st0b/text_80101270.c.o: {abs-sym.bss: 8}
+    src/ovl/st0b/text_8010A110.c.o: {abs-sym.bss: 10}
+    src/ovl/st0b/text_80116A88.c.o: {abs-sym.bss: 10}
+    src/ovl/st0b/text_80118D40.c.o: {abs-sym.bss: 8}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
     src/ovl/st0c/text.c.o: {abs-sym.bss: 54}
   st0d:
     asm/us/ovl/st0d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 42}
-    src/ovl/st0d/text.c.o: {abs-sym.bss: 34}
+    src/ovl/st0d/text.c.o: {abs-sym.bss: 26}
+    src/ovl/st0d/text_80104C9C.c.o: {abs-sym.bss: 8}
   st0e:
     asm/us/ovl/st0e/data/data.data.s.o: {word.text: 3}
-    src/ovl/st0e/text.c.o: {abs-sym.bss: 50, abs-sym.data: 2}
+    src/ovl/st0e/text.c.o: {abs-sym.bss: 4}
+    src/ovl/st0e/text_8010148C.c.o: {abs-sym.bss: 4, abs-sym.data: 2}
+    src/ovl/st0e/text_80109094.c.o: {abs-sym.bss: 42}
   st0f:
     asm/us/ovl/st0f/data/data.data.s.o: {word.text: 9}
     src/ovl/st0f/text.c.o: {abs-sym.bss: 2}
   st10:
     asm/us/ovl/st10/data/data.data.s.o: {word.text: 6}
-    src/ovl/st10/text.c.o: {abs-sym.bss: 56, abs-sym.data: 16}
+    src/ovl/st10/text.c.o: {abs-sym.bss: 16}
+    src/ovl/st10/text_8010558C.c.o: {abs-sym.bss: 26}
+    src/ovl/st10/text_80108C68.c.o: {abs-sym.bss: 6}
+    src/ovl/st10/text_8010C1E8.c.o: {abs-sym.bss: 8, abs-sym.data: 16}
   st11:
     asm/us/ovl/st11/data/data.data.s.o: {word.text: 1}
-    src/ovl/st11/text.c.o: {abs-sym.bss: 32}
+    src/ovl/st11/text.c.o: {abs-sym.bss: 2}
+    src/ovl/st11/text_801041A4.c.o: {abs-sym.bss: 30}
   st12:
     asm/us/ovl/st12/data/data.data.s.o: {word.text: 1}
-    src/ovl/st12/text.c.o: {abs-sym.bss: 8}
+    src/ovl/st12/text.c.o: {abs-sym.bss: 2}
+    src/ovl/st12/text_80105994.c.o: {abs-sym.bss: 2}
+    src/ovl/st12/text_801070D0.c.o: {abs-sym.bss: 4}
   st13:
     asm/us/ovl/st13/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 19}
-    src/ovl/st13/text.c.o: {abs-sym.bss: 78, abs-sym.data: 6}
+    src/ovl/st13/text.c.o: {abs-sym.bss: 12}
+    src/ovl/st13/text_80104F90.c.o: {abs-sym.bss: 44, abs-sym.data: 2}
+    src/ovl/st13/text_80110A10.c.o: {abs-sym.bss: 2}
+    src/ovl/st13/text_80111B50.c.o: {abs-sym.bss: 2}
+    src/ovl/st13/text_8011417C.c.o: {abs-sym.bss: 16, abs-sym.data: 4}
   st14:
     asm/us/ovl/st14/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 12}
-    src/ovl/st14/text.c.o: {abs-sym.bss: 60, abs-sym.data: 2}
+    src/ovl/st14/text.c.o: {abs-sym.bss: 6}
+    src/ovl/st14/text_801011D4.c.o: {abs-sym.bss: 42}
+    src/ovl/st14/text_80108290.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
+    src/ovl/st14/text_8010CB98.c.o: {abs-sym.bss: 10}
   st15:
     asm/us/ovl/st15/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 4}
     src/ovl/st15/text.c.o: {abs-sym.bss: 12, abs-sym.data: 2, abs-sym.text: 2}
@@ -135,16 +186,32 @@ units:
     src/ovl/st16/text.c.o: {abs-sym.bss: 2}
   st17:
     asm/us/ovl/st17/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 6}
-    src/ovl/st17/text.c.o: {abs-sym.bss: 294}
+    src/ovl/st17/text.c.o: {abs-sym.bss: 2}
+    src/ovl/st17/text_80101130.c.o: {abs-sym.bss: 2}
+    src/ovl/st17/text_80109334.c.o: {abs-sym.bss: 2}
+    src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 50}
+    src/ovl/st17/text_8011552C.c.o: {abs-sym.bss: 208}
+    src/ovl/st17/text_80119474.c.o: {abs-sym.bss: 30}
   st18:
     asm/us/ovl/st18/data/data.data.s.o: {word.text: 3}
     src/ovl/st18/text.c.o: {abs-sym.bss: 4}
   st19:
     asm/us/ovl/st19/data/data.data.s.o: {word.text: 17}
-    src/ovl/st19/text.c.o: {abs-sym.bss: 118, abs-sym.data: 16}
+    src/ovl/st19/text.c.o: {abs-sym.bss: 6}
+    src/ovl/st19/text_80107898.c.o: {abs-sym.bss: 10}
+    src/ovl/st19/text_8010B7F4.c.o: {abs-sym.bss: 12, abs-sym.data: 16}
+    src/ovl/st19/text_8010F628.c.o: {abs-sym.bss: 16}
+    src/ovl/st19/text_801106C4.c.o: {abs-sym.bss: 74}
   st1a:
     asm/us/ovl/st1a/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 21}
-    src/ovl/st1a/text.c.o: {abs-sym.bss: 334, abs-sym.data: 2}
+    src/ovl/st1a/text.c.o: {abs-sym.bss: 98}
+    src/ovl/st1a/text_80103CB8.c.o: {abs-sym.bss: 74}
+    src/ovl/st1a/text_80105278.c.o: {abs-sym.bss: 124}
+    src/ovl/st1a/text_8010C530.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
+    src/ovl/st1a/text_80117BCC.c.o: {abs-sym.bss: 18}
+    src/ovl/st1a/text_8011C870.c.o: {abs-sym.bss: 10}
+    src/ovl/st1a/text_80124060.c.o: {abs-sym.bss: 6}
+    src/ovl/st1a/text_8012B97C.c.o: {abs-sym.bss: 2}
   st1b:
     asm/us/ovl/st1b/data/data.data.s.o: {word.text: 17}
     src/ovl/st1b/text.c.o: {abs-sym.bss: 18, abs-sym.data: 4}
@@ -152,10 +219,13 @@ units:
     src/ovl/st1c/text.c.o: {abs-sym.bss: 2}
   st1d:
     asm/us/ovl/st1d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 8}
-    src/ovl/st1d/text.c.o: {abs-sym.bss: 12, abs-sym.data: 2}
+    src/ovl/st1d/text.c.o: {abs-sym.bss: 6}
+    src/ovl/st1d/text_801108AC.c.o: {abs-sym.bss: 4}
+    src/ovl/st1d/text_80113238.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
   st1e:
     asm/us/ovl/st1e/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 9}
-    src/ovl/st1e/text.c.o: {abs-sym.bss: 4}
+    src/ovl/st1e/text.c.o: {abs-sym.bss: 2}
+    src/ovl/st1e/text_80102AFC.c.o: {abs-sym.bss: 2}
   support:
     src/ovl/support/text.c.o: {abs-sym.bss: 36, abs-sym.data: 2}
 

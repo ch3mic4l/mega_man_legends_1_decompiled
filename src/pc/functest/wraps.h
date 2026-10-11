@@ -72,7 +72,9 @@ enum {
     /* st05_func_80118DE0.c (the stage object's step driver) */
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
-    FTG_6478, FTG_F9C4, FTG_N
+    FTG_6478, FTG_F9C4,
+    /* st03_func_80100524.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
+    FTG_ST03_7B4, FTG_N
 };
 
 /* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_func_80118DE0.c; NULL = the production function) */
