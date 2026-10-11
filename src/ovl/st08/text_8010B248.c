@@ -335,7 +335,18 @@ void func_8010BC9C(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010BCBC);
+void func_8010BCBC(StgFx *arg0, s16 arg1) {
+    VECTOR scale;
+    MATRIX *temp_s0;
+
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0);
+    scale.vx = arg1;
+    scale.vy = arg1;
+    scale.vz = arg1;
+    ScaleMatrix(temp_s0, &scale);
+}
 
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
