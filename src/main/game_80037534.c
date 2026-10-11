@@ -64,7 +64,7 @@ s16 func_80037634(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F6) * 4 + 2];
 }
 
-s16 func_80037664(u8 *arg0, s32 arg1) {
+s32 func_80037664(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F7) * 4 + 3];
 }
 

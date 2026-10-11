@@ -23,5 +23,8 @@ s32 func_8003AC24(s32 key);
 void func_8005D528(void);
 /* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
 s32 func_8004AC8C(SVECTOR *spd, s32 mask);
+/* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
+ * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
+s32 func_80037664(u8 *arg0, s32 arg1);
 
 #endif
