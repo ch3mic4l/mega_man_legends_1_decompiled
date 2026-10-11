@@ -27,7 +27,7 @@ void func_8001F828(void);
 #define C2_OFF 0x000981C2u
 #define FLAGS_OFF 0x000BE378u /* D_800BE378: scenario flags; flag n is bit (0x80 >> (n & 7)) of byte n >> 3 */
 
-static FmImg entry, want, got, model_img, tmp;
+static FmImg entry, want, got, model_img, tmp, orig;
 
 static void wr16(u8 *img, u32 off, u16 v) {
     memcpy(img + off, &v, 2);
@@ -163,7 +163,7 @@ static void run_case(const char *what) {
 }
 
 void functest_func_8001F828(void) {
-    FmImg *saved = &tmp;
+    FmImg *saved = &orig; /* its own image: tmp is scratch below and would leave the last change in the RAM for the next test */
     int r, flaw, f, v;
     int rejected[F_COUNT] = {0};
 
