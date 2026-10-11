@@ -411,7 +411,25 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110284);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801103F0);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801104C0);
+extern u32 D_80117254[];
+
+void func_801104C0(StgRec *arg0) {
+    VECTOR scale;
+    MATRIX *temp_s1;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    arg0->fBE = rand();
+    PS1_FN(StgFn, D_80117254[arg0->f08])(arg0);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s1, &scale);
+    func_80051B68((u8 *)arg0, 1, -1, 0x01000008);
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801105B8);
 
