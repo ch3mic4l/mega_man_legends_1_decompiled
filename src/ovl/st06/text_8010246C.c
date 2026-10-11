@@ -181,7 +181,7 @@ void func_80042314(u8 *);
 void Cd_enqueue_2(s32, s32, s32);
 extern u8 D_80098788;
 extern u32 D_80098A58;
-extern u8 D_800A395C;
+extern s8 D_800A395C;
 
 void func_801026CC(StgRec *arg0) {
     switch (arg0->f05) {
