@@ -657,7 +657,14 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117658);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801176B0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801176FC);
+void func_801176FC(StgRec *arg0, s32 arg1) {
+    if (*(u8 *)((u8 *)arg0 + 0xAD) != arg1) {
+        func_800322A8((u8 *)arg0, arg1, *(u8 *)((u8 *)arg0 + 0xA4));
+        *(u8 *)((u8 *)arg0 + 0xA) = (u8) (*(u8 *)((u8 *)arg0 + 0xA) + 1);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 void func_80117758(void *arg0) {
     StgRec *r = (StgRec *)arg0;
