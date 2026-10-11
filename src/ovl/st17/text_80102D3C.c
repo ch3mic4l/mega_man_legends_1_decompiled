@@ -84,6 +84,24 @@ void func_801036B4(StgRec *arg0, StgRec **arg1) {
     func_80031824((u8 *) arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801036EC);
+s32 func_8003648C(void *arg0, u8 *arg1);
+void func_80104900(void *, void *);
+extern u32 D_8011B044[];
+
+void func_801036EC(StgRec *arg0, s32 *arg1) {
+    func_8003648C((u8 *)arg1 + 0x30 /* PS1-layout */, (u8 *)arg0);
+    PS1_FN(StgFn2, D_8011B044[arg0->state])(arg0, arg1);
+    if ((u8)arg0->fAC == 1) {
+        *(u16 *)((u8 *)arg1 + 0x4) = (u16)(*(u16 *)((u8 *)arg1 + 0x4) & 0xFFF7);
+    }
+    if (*(u16 *)((u8 *)arg1 + 0x4) & 8) {
+        if (!(*(u16 *)((u8 *)arg1 + 0xA) & 3)) {
+            func_80104900(arg0, arg1);
+        }
+        *(u16 *)((u8 *)arg1 + 0xA) = (u16)(*(u16 *)((u8 *)arg1 + 0xA) + 1);
+        return;
+    }
+    *(u16 *)((u8 *)arg1 + 0xA) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801037B4);
