@@ -408,7 +408,26 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801138D8);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113A30);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113C50);
+s32 func_80113CF8(void);
+void func_8001DA8C(u32 n);
+extern s8 D_800C1B88;
+void func_80113C50(void) {
+    if (func_80113CF8() & 0xFF) {
+        if (func_8001DA58(0x235U) == 0) {
+            func_80063BC8(0, 2, 0, 1);
+            func_8001DA8C(0x7E5U);
+            func_8001DA8C(0x7E6U);
+            func_8001DA8C(0x7E7U);
+            func_8001DA8C(0x235U);
+            func_8001DA8C(0x212U);
+            D_800C1B88 = 0;
+            return;
+        }
+        func_80063BC8(0, 2, 0, 2);
+    } else {
+        func_80063BC8(0, 2, 0, 0x22);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113CF8);
 
