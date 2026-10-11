@@ -337,6 +337,10 @@ what you verified, anything uncertain) or `STATUS: BLOCKED` (the question). Neve
 last action, reply in this pane with the report path and one line so the orchestrator can see it
 without opening the file.
 
+To wait for your own long job, start it with `run_in_background` and let its completion wake you. Never
+wait with `until ! pgrep -f NAME` (the loop's own command line contains NAME, so it never ends: a coder
+sat idle for 2.5 hours this way on 2026-10-11); if you must poll, use `pgrep -x` or a PID (`kill -0 $PID`).
+
 ## Coder 2 brief
 
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
