@@ -119,4 +119,8 @@ typedef s8 FtFxLookup(u8 *fx, s32 addr);
 extern FtFxAlloc *ft_hook_func_80031598;
 extern FtFxLookup *ft_hook_func_8003545C;
 
+/* func_80042734 (C since m7-userpath23): func_8003C88C's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */
+typedef void FtSub42734(u8 *arg0);
+extern FtSub42734 *ft_hook_func_80042734;
+
 #endif

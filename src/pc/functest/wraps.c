@@ -311,6 +311,15 @@ s8 __wrap_func_8003545C(u8 *fx, s32 addr) {
     return ft_hook_func_8003545C != NULL ? ft_hook_func_8003545C(fx, addr) : __real_func_8003545C(fx, addr);
 }
 
+FtSub42734 *ft_hook_func_80042734;
+void __real_func_80042734(u8 *arg0);
+void __wrap_func_80042734(u8 *arg0) {
+    if (ft_hook_func_80042734 != NULL)
+        ft_hook_func_80042734(arg0);
+    else
+        __real_func_80042734(arg0);
+}
+
 /* st03's func_801007B4 (C, called by func_80100524 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100524.c) */
 FTG_D(FTG_ST03_7B4, st03__func_801007B4, (void), (), 0, 0, 0)
 

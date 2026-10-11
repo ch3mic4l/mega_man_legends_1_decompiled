@@ -166,8 +166,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
 # game_800485E4.c (a cross-object reference: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["func_800534E0", "func_80052B04", "func_800301A8", "RotMatrixYXZ", "RotMatrix"]
 # the two asm helpers of func_80035724 (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/func_80035724.c (own hooks in wraps.c,
-# NULL in every other test): both are asm in another object than their caller's (undefined there), so `ld --wrap` reaches them
-FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C"]
+# NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and func_80042734 (func_8003C88C's stand-in) is in another unit than its caller, so `ld --wrap` reaches them
+FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C", "func_80042734"]
 # (overlay id, [functions]): C functions of an overlay that another function of the SAME translation unit calls (the swarm converted st05's func_8010602C and
 # func_80106074, callees of func_80103B10; m7-card-t9i st03's func_801007B4, a callee of func_80100524); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined). pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
