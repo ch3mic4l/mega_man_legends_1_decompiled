@@ -600,7 +600,39 @@ void func_80114D94(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C620[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80114DD0);
+extern u8 D_800989FC;
+extern s16 D_800C1C84;
+extern u8 D_800C4C48[];
+extern u32 D_8011C630[];
+
+void func_80114DD0(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        if (D_800C4C48[0] != 0) {
+            return;
+        }
+        D_800C1C84 = 0;
+        arg0->f06 = (u8) (arg0->f06 | 0x20);
+        switch (D_800989FC) {
+        case 1:
+            arg0->f03 = 0;
+            break;
+        case 2:
+            arg0->f03 = 1;
+            break;
+        case 3:
+            arg0->f03 = 2;
+            break;
+        default:
+            arg0->f08 = 3;
+            return;
+        }
+        arg0->f1C = 0;
+        arg0->state = 0;
+        arg0->f0B = 0;
+        arg0->f09 = (u8) (arg0->f09 + 1);
+    }
+    PS1_FN(StgFn, D_8011C630[arg0->f03])(arg0);
+}
 
 extern u32 D_8011C63C[];
 
