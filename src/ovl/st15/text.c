@@ -4,6 +4,8 @@
 
 #include "ps1ptr.h"
 #include "memmap.h"
+void func_80030150(s32 *, s16 *);
+void func_80032488(void *);
 
 extern u32 D_801084FC;
 extern s16 D_80108500;
@@ -68,7 +70,29 @@ void func_80100264(StgRec *arg0) {
 
 void func_801002B0(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801002B8);
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern s8 D_800C356E;
+extern s8 D_800C356F;
+extern u8 D_800C3570;
+extern u8 D_800C3571;
+
+void func_801002B8(s8 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 0x15;
+    D_800C356F = arg0;
+    D_800C3564 = 0;
+    D_800C3562 = 0;
+    D_800C3560 = 0;
+    D_800C356A = 0;
+    D_800C356D = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_8010031C);
 
@@ -293,7 +317,15 @@ void func_80101A6C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101AB8);
+extern u32 D_80102EAC[];
+
+void func_80101AB8(StgRec *arg0) {
+    PS1_FN(StgFn, D_80102EAC[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80032488(arg0);
+    }
+}
 
 /* An object-loop handler (D_80102480[0][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101B20(ObjHdr *h) {
@@ -327,7 +359,15 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101E80);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101F3C);
+extern u32 D_80102EC0[];
+
+void func_80101F3C(StgRec *arg0) {
+    PS1_FN(StgFn, D_80102EC0[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80032488(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101FA4);
 
