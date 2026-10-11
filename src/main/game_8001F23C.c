@@ -2061,7 +2061,7 @@ void func_80023E1C(u8 *arg0) {
     do {
         func_80023EA8(p);
         i += 2;
-        p += 8;
+        p += 8; /* PS1-layout: the 8-byte entries of the block's list */
     } while (i < n);
 }
 
@@ -2277,8 +2277,8 @@ void func_80023EA8(u8 *arg0) {
             head = 0;
         }
     next:
-        rec += 0x10;
-        col += 8;
+        rec += 0x10; /* PS1-layout: 16-byte face records */
+        col += 8;    /* PS1-layout: 8-byte colour records */
     }
 }
 #undef SHL
