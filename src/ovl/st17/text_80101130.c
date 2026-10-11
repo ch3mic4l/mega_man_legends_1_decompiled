@@ -83,7 +83,25 @@ void func_80101870(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801018BC);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101990);
+u8 *func_80031618(void);
+
+void func_80101990(StgRec *arg0) {
+    StgFx *fx;
+    u32 i;
+
+    i = 0;
+    do {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x1A;
+            fx->f3 = 1;
+            fx->f0C = arg0->f01;
+            fx->f0D = i;
+        }
+        i++;
+    } while (i < 0x18);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101A14);
 
