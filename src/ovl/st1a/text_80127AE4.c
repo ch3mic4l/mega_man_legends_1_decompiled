@@ -730,7 +730,15 @@ INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_801006B0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801284E0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128770);
+void func_80128770(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801287D4);
 

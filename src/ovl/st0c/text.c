@@ -1240,7 +1240,15 @@ void func_8010B028(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B064);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B2F4);
+void func_8010B2F4(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B358);
 

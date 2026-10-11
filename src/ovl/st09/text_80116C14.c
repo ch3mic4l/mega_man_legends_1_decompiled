@@ -151,7 +151,15 @@ extern u32 D_8011E398[];
 void func_80116BD8(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80116C14);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80116EA4);
+void func_80116EA4(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80116F08);
 

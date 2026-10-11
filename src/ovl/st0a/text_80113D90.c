@@ -325,7 +325,15 @@ extern u32 D_80116580[];
 void func_80113D54(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80113D90", func_80113D90);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80113D90", func_80114020);
+void func_80114020(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80113D90", func_80114084);
 
