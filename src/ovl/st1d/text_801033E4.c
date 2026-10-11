@@ -83,7 +83,13 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103920);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103D6C);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103FB4);
+void func_80103FB4(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->state = 1U;
+        arg0->fAC = 0;
+        arg0->f330 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103FD8);
 
