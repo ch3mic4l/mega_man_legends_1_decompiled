@@ -176,7 +176,27 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801007E0);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801008BC);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100A84);
+void func_8001E6C0(s32, s32, s32);
+void func_8001F20C(u8 *, u8 *);
+u8 *func_8001EAE8(u8 *);
+extern u8 D_801027B8[];
+extern u8 D_80102A00[];
+extern u8 D_80102A78[];
+
+void func_80100A84(void) {
+    u8 *rec;
+    s32 i;
+
+    func_8001E6C0(0, 0, 0);
+    i = 0;
+    func_8001F20C(D_80102A78, D_801027B8);
+    rec = D_80102A00;
+    do {
+        func_8001EAE8(rec);
+        i += 1;
+        rec += 0x14;
+    } while (i < 7);
+}
 
 void func_80100AF4(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
@@ -345,7 +365,15 @@ INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101C40);
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101C90);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101D4C);
+extern u32 D_80102EBC[];
+
+void func_80101D4C(StgRec *arg0) {
+    PS1_FN(StgFn, D_80102EBC[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+        func_80032488(arg0);
+    }
+}
 
 /* An object-loop handler (D_80102480[95][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101DB4(ObjHdr *h) {
