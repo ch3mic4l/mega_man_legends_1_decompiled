@@ -2014,7 +2014,34 @@ void func_801079A0(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801079C0);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107D1C);
+s32 func_80030254(u8 *, StgRec *);
+void func_800322A8(u8 *, s32, s32);
+
+void func_80107D1C(StgRec *arg0) {
+    u32 temp_v0;
+    u32 temp_v1;
+
+    temp_v0 = func_80030254(D_800B51B0, arg0);
+    temp_v1 = arg0->f09;
+    *(u32 *)((u8 *)arg0 + 0x350) = temp_v0; /* PS1-layout */
+    switch (temp_v1) {
+    case 0:
+        if (temp_v0 < 0x12C) {
+            func_800322A8((u8 *)arg0, 4, 0);
+            arg0->f0B = 0;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        return;
+    case 1:
+        if (arg0->fA7 < 0) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->f0B = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107DCC);
 
