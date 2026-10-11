@@ -7,6 +7,7 @@
 #include "actoranim.h"
 #include "plwork.h"
 #include "memmap.h"
+#include "psyq/libc.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -84,7 +85,26 @@ void func_8010C6A0(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010C6DC);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010C880);
+void func_8010EBC0(StgRec *, u8 *, s32, s32);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+extern u32 D_8011BE08[];
+
+void func_8010C880(StgRec *arg0, s32 *arg1) {
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = *(u8 *)&arg0->fAC;
+    *(s16 *)((u8 *)arg1 + 0x16) = rand(); /* PS1-layout */
+    func_8010EBC0(arg0, (u8 *)arg1, 0xC, 0x4210);
+    PS1_FN(StgFn2, D_8011BE08[arg0->f08])(arg0, (s32 *)arg1);
+    if (*(u8 *)&arg0->fAC != arg0->fAD) {
+        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    *(u16 *)((u8 *)arg1 + 0x142) = (u16)(*(u16 *)((u8 *)arg1 + 0x142) + 1); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010C994);
 
@@ -133,7 +153,6 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F23C);
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F35C);
 
 void func_8002F9EC(u8 *, u8 *);
-void func_800322A8(u8 *, s32, s32);
 s32 func_80105A0C(StgRec *, s32, void *);
 
 void func_8010F41C(StgRec *arg0, u8 *arg1) {
@@ -186,7 +205,38 @@ void func_8010F5D0(u8 *arg0) {
     func_800334C4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F600);
+extern StgPos32 D_801003B0;
+extern u8 D_8011BEE8[];
+
+void func_8010F600(StgRec *arg0, u8 *arg1) {
+    MATRIX m;
+    StgPos32 scale;
+    s8 i;
+    s32 off;
+    u8 *p;
+
+    scale = D_801003B0;
+    *(u32 *)&m.m[0][0] = 0x1000;
+    *(u32 *)&m.m[0][2] = 0;
+    *(u32 *)&m.m[1][1] = 0x1000;
+    *(u32 *)&m.m[2][0] = 0;
+    *(u32 *)&m.m[2][2] = 0x1000;
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, &m);
+    ScaleMatrix(&m, (VECTOR *)&scale);
+    i = 0;
+    do {
+        off = (s32)((u32)i << 0x18) >> 0x15;
+        ApplyMatrixSV(&m, (SVECTOR *)(D_8011BEE8 + off), (SVECTOR *)(arg1 + (off + 8)));
+        p = arg1 + off;
+        *(u16 *)(p + 8) = (u16)(*(u16 *)(p + 8) + *(u16 *)((u8 *)arg0 + 0x14));
+        *(u16 *)(p + 0xA) = (u16)(*(u16 *)(p + 0xA) + *(u16 *)((u8 *)arg0 + 0x16));
+        i = (s8)(i + 1);
+        *(u16 *)(p + 0xC) = (u16)(*(u16 *)(p + 0xC) + *(u16 *)((u8 *)arg0 + 0x18));
+    } while (i < 0x12);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F724);
 
