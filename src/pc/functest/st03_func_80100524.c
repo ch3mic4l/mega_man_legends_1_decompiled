@@ -3,7 +3,8 @@
  * It sets up the draw parameters of the title controller's entry D_800C1B61 selects (the sibling of st05's func_801008F4, whose test is st05_func_801008F4_dbl.c).
  * All six callees are replaced by **recording doubles** (test doubles of pc_functest, not the production functions; the hooks are NULL outside this test):
  *   func_80022FD4 (the table), func_8001DA58 (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), func_8005DC10 (mode) and the asm
- *   func_801007B4 (through the generic hook, FTG_ST03_7B4).
+ *   func_801007B4 (C since the commit after this one's, but in the same translation unit, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens it and wraps.c defines
+ *   the strong st03__func_801007B4: the generic hook, FTG_ST03_7B4).
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to), a snapshot of the state the asm's stores and the callee's reads
  * depend on (scratchpad 0x40..0x57, the three Game_work bytes D_800C1B89..8B, D_800B55FE, the player record's byte 0 and byte 0x44E, D_800C1B61, D_800C1B62, D_800C356D) and
  * the bytes the production callee reads (the 44-byte table, the 40-byte spawn list, the 256-byte block and the 40-byte record), then performs the case's scripted effect (a
