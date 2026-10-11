@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "psyq/libc.h"
@@ -137,7 +138,15 @@ void func_80100854(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801008A8);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100920);
+void func_801009C8(void);
+
+s32 func_80100920(TitleCtl *h) {
+    if ((((StgRec *)h)->f04 == 0) && (func_8001DA58(0x239) != 0)) {
+        func_801009C8();
+    }
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 s32 func_80100968(void) {
     func_8001DA8C(0x1FF);
