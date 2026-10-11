@@ -387,7 +387,16 @@ void func_80101BF8(StgRec *arg0) {
     arg0->state = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101C4C);
+void func_800322A8(u8 *, s32, s32);
+
+void func_80101C4C(StgRec *arg0) {
+    func_800322A8((u8 *)arg0, 6, 0);
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f4E = 0;
+    arg0->f09 = 4;
+    arg0->state = 0;
+}
 
 void func_80101C94(StgRec *r) {
     s32 flags;

@@ -775,7 +775,14 @@ void func_801177AC(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801177CC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117820);
+void func_80117820(StgRec *arg0) {
+    func_800322A8((u8 *)arg0, 6, 0);
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f4E = 0;
+    arg0->f09 = 4;
+    arg0->state = 0;
+}
 
 void func_80117868(StgRec *r) {
     s32 flags;
