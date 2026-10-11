@@ -430,7 +430,29 @@ void func_80117910(StgRec *arg0, s32 arg1);
 void func_80117AB4(StgRec *arg0);
 void func_80117930();
 void func_80117B58(StgRec *arg0, StgRec *arg1);
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80117BCC);
+void func_80117BCC(u8 *arg0, StgRec *arg1) {
+    switch (arg0[9]) {
+    case 0:
+        func_800322A8(arg0, 0x11, 0);
+        goto next;
+    case 1:
+        func_80032488(arg0);
+    next:
+        arg0[9]++;
+        break;
+    case 3:
+        func_80117930(arg1, 9);
+        func_80117910(arg1, 5);
+        arg0[9]++;
+        /* fallthrough */
+    case 4:
+        func_80032488(arg0);
+        break;
+    case 2:
+    case 5:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80117C8C);
 
