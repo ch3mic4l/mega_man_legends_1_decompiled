@@ -955,6 +955,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111170);
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
+PS1_LAYOUT(StgBlk52, 0x34);
 extern s8 Game_stage[];
 void func_80031930(u8 *);
 void func_801116A4(StgRec *, StgFx *);

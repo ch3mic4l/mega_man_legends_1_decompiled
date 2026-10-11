@@ -291,6 +291,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102600);
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102894);
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
+PS1_LAYOUT(StgBlk52, 0x34);
 s32 func_8004B414(u8 *);
 extern s8 Game_stage[];
 void func_80031930(u8 *);
