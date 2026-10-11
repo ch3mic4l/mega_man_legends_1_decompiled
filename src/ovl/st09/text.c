@@ -125,7 +125,11 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801012B4);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80101580);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80101740);
+void func_80101740(u8 *arg0) {
+    func_80031824(arg0);
+    func_80031988(PS1_P(u8, *(u32 *)(arg0 + 0x36C) /* PS1-layout */));
+    func_80031988(PS1_P(u8, *(u32 *)(arg0 + 0x370) /* PS1-layout */));
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80101780);
 
