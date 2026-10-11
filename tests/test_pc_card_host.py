@@ -291,6 +291,54 @@ def test_save_card_makes_a_new_card_in_the_cards_directory_only(home, generated)
     assert p.returncode == 2 and "exists already" in p.stderr
 
 
+@needs_game
+def test_save_options_several_saves_are_checked_before_anything_is_made(home, generated):
+    """T9i: --save-at up to five times, distinct INDEXes, increasing pass moments; --save-stage once or once per --save-at"""
+    before = outside_state()
+    two = ["--save-at", "pass:8000", "0", "--save-at", "pass:8200", "1", "--save-card", TEST_NAME]
+    cases = [(["--save-at", "pass:8000", "0", "--save-at", "pass:8200", "0", "--save-card", TEST_NAME], "INDEX twice"),
+             (["--save-at", "pass:8200", "0", "--save-at", "pass:8000", "1", "--save-card", TEST_NAME], "increasing order"),
+             (["--save-at", "pass:8000", "0", "--save-at", "pass:8000", "1", "--save-card", TEST_NAME], "increasing order"),
+             ([w for k in range(6) for w in ("--save-at", f"pass:{8000 + 100 * k}", str(k % 5))] + ["--save-card", TEST_NAME], "at most 5"),
+             ([*two, "--save-stage", "5", "--save-stage", "3", "--save-stage", "4"], "at most 5 times|once per --save-at"),
+             (["--save-at", "pass:8000", "0", "--save-card", TEST_NAME, "--save-stage", "5", "--save-stage", "3"], "once per --save-at"),
+             ([*two, "--save-stage", "128"], "0..127"),
+             (["--save-stage", "5", "--save-card", TEST_NAME], "needs --save-at")]
+    for args, text in cases:
+        p = run(home, *args, "--frames", "1")
+        assert p.returncode == 2 and any(t in p.stderr for t in text.split("|")), (args, p.returncode, p.stderr)
+    assert outside_state() == before and files(home) == []
+    # the accepted forms: one --save-stage for both saves, one per save, none; --frames 1 ends before the first moment: the blank card is the effect
+    for stages in ([], ["--save-stage", "5"], ["--save-stage", "5", "--save-stage", "3"]):
+        for n in (TEST_NAME, TEST_NAME + ".lock"):
+            (CARDS / n).unlink(missing_ok=True)
+        p = run(home, *two, *stages, "--frames", "1")
+        assert p.returncode == 0 and (CARDS / TEST_NAME).stat().st_size == 131072, (stages, p.stderr)
+
+
+def test_the_wrapper_passes_several_saves_on_in_order(monkeypatch):
+    extra, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--save-at", "pass:8000", "0", "--save-at", "pass:8200", "1", "--save-card", "x.mcd",
+                                               "--save-stage", "5", "--save-stage", "3"])
+    assert "--card1" not in extra and "--card1-scratch" not in extra
+    start = extra.index("--save-at")
+    assert extra[start:start + 12] == ["--save-at", "pass:8000", "0", "--save-at", "pass:8200", "1", "--save-card", "x.mcd", "--save-stage", "5",
+                                       "--save-stage", "3"][:12]
+    assert extra.count("--save-at") == 2 and extra.count("--save-stage") == 2
+
+
+@needs_game
+def test_two_saves_in_one_run_make_one_card_with_two_files(home, generated):
+    """the generator's second use (T9i): the game's own save code, twice in one run (stage 5 at pass 8000 into file 0, stage 3 at pass 8200 into file 1),
+    one new card with both files; the live Game_stage is put back between the saves (the run goes on to the second moment)"""
+    p = run_wrapper("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "10000", "--save-at", "pass:8000", "0", "--save-at", "pass:8200", "1",
+                    "--save-card", TEST_NAME, "--save-stage", "5", "--save-stage", "3")
+    assert p.returncode == 0, (p.stdout, p.stderr)
+    log = (ROOT / "build" / "pc" / "pc_game.log").read_text()
+    assert log.count("pc_game: saved ") == 2 and "DASH00" in log and "DASH01" in log and "result 0" in log, log[-1500:]
+    out = subprocess.run([sys.executable, str(ROOT / "tools" / "pc" / "mcd_inspect.py"), "inspect", str(CARDS / TEST_NAME)], capture_output=True, text=True).stdout
+    assert "BASLUS-00603-DASH00" in out and "BASLUS-00603-DASH01" in out and "2 used, 13 free" in out, out
+
+
 def run_wrapper(*args):
     return subprocess.run([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), *args], capture_output=True, text=True, timeout=120, cwd=ROOT)
 
