@@ -61,10 +61,6 @@ extern s16 D_800C1CA6;
 extern s16 D_800C1CA8;
 extern s16 D_800C1CAA;
 
-s32 func_8001DA58(u32);
-void func_8001DA8C(u32);
-void func_8001DDE4(s32);
-
 void func_801005BC(StgRec *arg0) {
     u8 v = *(u8 *)((u8 *)arg0 + 0x4) /* PS1-layout */;
 

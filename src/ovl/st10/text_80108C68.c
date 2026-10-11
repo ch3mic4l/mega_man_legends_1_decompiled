@@ -312,7 +312,7 @@ void func_8010ACA4(StgRec *arg0, u32 arg1, u32 arg2) {
     sc.vz = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &sc); /* PS1-layout */
     arg0->fB4 = 0x808080;
-    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
     arg0->f08 = 1;
     arg0->f09 = 0;
     arg0->state = 0;
@@ -397,7 +397,7 @@ void func_8010BD88(ObjHdr *h) {
     PS1_FN(StgFn, D_80114914[arg0->f08])(arg0);
     sp28 = arg0->f38;
     sp28.y -= 0x50;
-    func_800341BC((u8 *)&sp28, 0x64, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);
+    func_800341BC((u8 *)&sp28, 0x64, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
     *(u32 *)&arg0->f48 = 0;
 }
 

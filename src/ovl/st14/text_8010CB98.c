@@ -140,8 +140,8 @@ void func_8010D8FC(StgRec *arg0) {
         temp_v0[2] = 0x28;
         temp_v0[3] = 0;
         *(StgPos *)&temp_v0[0x14] = *(StgPos *)((u8 *)arg0 + 0x188) /* PS1-layout */;
-        *(u16 *)&temp_v0[0x64] = (u16)((StgMove *)arg0)->rot.x;
-        *(u16 *)&temp_v0[0x66] = (u16)((StgMove *)arg0)->rot.y;
+        *(u16 *)&temp_v0[0x64] = (u16)((StgMove *)arg0)->rot.x; /* PS1-layout */
+        *(u16 *)&temp_v0[0x66] = (u16)((StgMove *)arg0)->rot.y; /* PS1-layout */
     }
     func_8001A050(0x193, &((StgMove *)arg0)->pos);
 }
@@ -196,7 +196,7 @@ void func_8010E594(s32 arg0, StgRec *r, s32 arg2) {
     *(u16 *)((u8 *)r + 0x06) = 0; /* PS1-layout */
     *(s16 *)((u8 *)r + 0x08) = -1; /* PS1-layout */
     *(s16 *)((u8 *)r + 0x02) = -1; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x0C) = D_80115D54[arg2];
+    *(u32 *)((u8 *)r + 0x0C) = D_80115D54[arg2]; /* PS1-layout */
     r->f10 = D_80115D78[arg2];
 }
 

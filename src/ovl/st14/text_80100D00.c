@@ -44,7 +44,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 void func_801010F4(void);
-extern s8 D_800A395C;
+extern u8 D_800A395C;
 
 void func_80100F7C(StgRec *arg0) {
     Cd_enqueue_2(0, 1, 0);
@@ -122,9 +122,9 @@ void func_801010F4(void) {
         r[0xE] = 0;
         r[0xF] = 0;
         r[8] = 0;
-        m->fix.x = m->pos.x << 0x10;
-        m->fix.y = m->pos.y << 0x10;
-        m->fix.z = m->pos.z << 0x10;
+        m->fix.x = (u32)m->pos.x << 0x10;
+        m->fix.y = (u32)m->pos.y << 0x10;
+        m->fix.z = (u32)m->pos.z << 0x10;
         func_8005D620((u32)PS1_A(r), 0, 0, 0x51, 0x7080);
     }
 }

@@ -245,7 +245,6 @@ void func_80114620(StgRec *arg0) {
 }
 
 s32 func_8003AC24(s32 arg0);
-void func_800319F4(u8 *arg0);
 extern u8 D_80118AED;
 extern u8 D_80118B27[];
 extern u8 D_80118B61[];
@@ -313,7 +312,6 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114D2C);
 
 void func_80042314(u8 *);
 void func_8005D620(u32, s32, s32, s32, s32);
-extern u8 D_800B526D;
 extern s32 D_80118C74;
 extern s32 D_80118C78;
 extern s32 D_80118C7C;
@@ -324,7 +322,7 @@ extern u32 D_80118D58;
 void func_80114E98(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
         func_80042314(D_800B51B0);
-        D_800B526D &= 0xBF;
+        ((PL_WORK *)D_800B51B0)->fBD &= 0xBF;
         PS1_P(StgRec, D_80118D50[0])->f0D = 1;
         PS1_P(StgRec, D_80118D54)->f0D = 1;
         PS1_P(StgRec, D_80118D58)->f0D = 1;
@@ -337,10 +335,7 @@ void func_80114E98(StgRec *arg0) {
 
 extern u8 D_80098788;
 void func_8001D854(u8 arg0);
-void func_8001DCD0(u32 arg0);
-void func_8001DA8C(u32 arg0);
 void func_8005D4E8(void);
-s32 func_80053A08(s32, s32);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 void func_8005D7C0(void);
 

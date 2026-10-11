@@ -280,13 +280,12 @@ void func_801138B8(void) {}
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_801138C0);
 
 void func_801137D0(void);
-extern u8 D_800B55F8;
 
 void func_80113910(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
     if (r->f10 == 1) {
-        D_800B55F8 = 0x82;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
         func_80113758(0);
         func_80113794(0);
     }

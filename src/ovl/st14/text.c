@@ -84,7 +84,6 @@ void Cd_enqueue_2(s32, s32, s32);
 void func_80017C30(u32);
 void func_8001D854(u8);
 void func_8001E3F0(s16);
-void func_8001DA8C(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002EE90(s32 a, s32 b);
@@ -92,13 +91,13 @@ void func_8003187C(u8 *arg0);
 void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
-extern s16 D_80098A72;
-extern s8 D_800A395C;
+extern s16 D_80098A72[];
+extern u8 D_800A395C;
 
 void func_80100A54(StgRec *arg0) {
     u8 temp_v1;
 
-    if (D_80098A72 == 0) {
+    if (D_80098A72[0] == 0) {
         temp_v1 = arg0->f05;
         switch (temp_v1) {
         case 0:
