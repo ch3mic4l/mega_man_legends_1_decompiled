@@ -20,6 +20,7 @@ Places print as the best name for that place (the exact symbol, else `symbol+0xN
 
 `jump_table_diffs` compares the `.rodata` jump tables a function uses, entry by entry, resolved the same way.
 """
+import re
 import struct
 from pathlib import Path
 
@@ -31,6 +32,11 @@ NAMES = {R_MIPS_32: "R_MIPS_32", R_MIPS_26: "R_MIPS_26", R_MIPS_HI16: "R_MIPS_HI
          R_MIPS_GPREL16: "R_MIPS_GPREL16", R_MIPS_PC16: "R_MIPS_PC16"}
 TYPES = {v: k for k, v in NAMES.items()}
 MIN_ADDR = 0x80000000  # linked symbols below this (main_ROM_START and friends) are not places in RAM
+
+
+def _sext32(v):
+    v &= 0xFFFFFFFF
+    return v - 0x100000000 if v & 0x80000000 else v
 
 
 def _sext16(v):
@@ -68,6 +74,7 @@ class Obj:
                 self.relocs[target] = [(r["r_offset"], r["r_info_type"], r["r_info_sym"])
                                        for r in sec.iter_relocations()]
         self.by_offset = {sec: {off: (t, s) for off, t, s in rels} for sec, rels in self.relocs.items()}
+        self.index_at = {sec: {off: i for i, (off, _, _) in enumerate(rels)} for sec, rels in self.relocs.items()}
 
     def word(self, section, off):
         return struct.unpack_from("<I", self.data[section], off)[0]
@@ -79,9 +86,16 @@ class Obj:
         off, typ, sym = self.relocs[section][index]
         w = self.word(section, off)
         if typ == R_MIPS_32:
-            return w
+            return _sext32(w)
         if typ == R_MIPS_26:
-            return (w & 0x3FFFFFF) << 2
+            # The 26-bit field is the addend A = field << 2 over 28 bits. Against a local symbol (STB_LOCAL, a section
+            # symbol: a place inside the object) the linker takes it unsigned and ORs in the PC region, which the
+            # symbol's own address already carries; against a global or undefined symbol it is a signed 28-bit
+            # addend (`jal target-4`), GNU ld's R_MIPS_26 rule.
+            a = (w & 0x3FFFFFF) << 2
+            if self.symbols[sym]["bind"] != "STB_LOCAL" and a & 0x8000000:
+                a -= 0x10000000
+            return a
         if typ == R_MIPS_PC16:
             return (_sext16(w) << 2) + 4  # the branch target is S + (field << 2) + 4
         if typ == R_MIPS_HI16:
@@ -90,11 +104,11 @@ class Obj:
                 if t2 == R_MIPS_LO16 and s2 == sym:
                     lo = _sext16(self.word(section, o2))
                     break
-            return ((w & 0xFFFF) << 16) + lo
+            return _sext32(((w & 0xFFFF) << 16) + lo)
         if typ == R_MIPS_LO16:  # the high half is that of the nearest HI16 before it against the same symbol
             for o2, t2, s2 in reversed(self.relocs[section][:index]):
                 if t2 == R_MIPS_HI16 and s2 == sym:
-                    return ((self.word(section, o2) & 0xFFFF) << 16) + _sext16(w)
+                    return _sext32(((self.word(section, o2) & 0xFFFF) << 16) + _sext16(w))
         return _sext16(w)  # GPREL16, an unpaired LO16
 
     def target(self, section, index):
@@ -105,7 +119,7 @@ class Obj:
         if s["shndx"] == "SHN_UNDEF":
             return ("und", s["name"], a)
         if s["shndx"] == "SHN_ABS":
-            return ("abs", s["value"] + a)
+            return ("abs", (s["value"] + a) & 0xFFFFFFFF)
         if s["type"] == "STT_SECTION":
             return ("sec", s["section"], a)
         return ("sec", s["section"], s["value"] + a)
@@ -160,21 +174,38 @@ class Names:
         return section if not value else f"{section}+{hex(value)}"
 
 
+ENCODED_RE = re.compile(r"^[A-Za-z]+_([0-9A-F]{8})$")  # splat's default names carry the original address
+
+
 def linked_names(elf_path):
-    """Names for the addresses of a linked ELF (the unit's overlay, main or logo): {address: name} places."""
+    """The places of a linked ELF (the unit's overlay, main or logo) whose address is the ORIGINAL layout's, not merely
+    where this build happened to put them: a symbol the linker scripts pin (an absolute symbol: splat's symbol files, main's
+    exported symbols), and a symbol named for its address (`func_80101918`, `D_8011CA74`) that sits at that address. A
+    function of an unfinished (differently sized) object moves everything linked after it, so an address read from the
+    build for any other symbol would be the build's, never the original's; those stay unresolved and are compared by
+    name. Returns the list of (None, address, size, name, type)."""
     places = []
     with open(elf_path, "rb") as f:
         symtab = ELFFile(f).get_section_by_name(".symtab")
         for s in (symtab.iter_symbols() if symtab is not None else []):
-            if (s.name and not s.name.endswith(MARKER) and s["st_shndx"] != "SHN_UNDEF"
-                    and s["st_info"]["type"] != "STT_SECTION" and s["st_value"] >= MIN_ADDR):
+            if (not s.name or s.name.endswith(MARKER) or s["st_shndx"] == "SHN_UNDEF"
+                    or s["st_info"]["type"] == "STT_SECTION" or s["st_value"] < MIN_ADDR):
+                continue
+            enc = ENCODED_RE.match(s.name)
+            if s["st_shndx"] == "SHN_ABS" or (enc and int(enc.group(1), 16) == s["st_value"]):
                 places.append((None, s["st_value"], s["st_size"], s.name, s["st_info"]["type"]))
     return places
 
 
 class Resolver:
     """Places for the relocations of the two objects of one comparison. `linked` is the `linked_names` list or
-    None (undefined symbols then stay `('und', name, addend)`, compared by name)."""
+    None (undefined symbols then stay `('und', name, addend)`, compared by name).
+
+    `text(place)` is the token asm-differ compares: the place's best name, made unique where two different places
+    would read alike (a name defined at two offsets, a symbol plus an offset that is another defined symbol, the
+    kinds `sec` / `abs` / `und`), so equal text means the same typed place, never just the same spelling. It has no
+    ".": asm-differ forgives a mismatch in a field that has one (it takes it for a symbol) as long as the renaming
+    is consistent, which would excuse exactly the differences this module exists to find."""
 
     def __init__(self, built, expected, linked=None):
         self.objs = {"built": built, "expected": expected}
@@ -183,15 +214,16 @@ class Resolver:
         for section, value, size, name, kind in linked or []:
             self.addr_by_name.setdefault(name, value)
         self.sec_names = Names(built.defined() + expected.defined())
+        self.spelled = {}  # display -> the first place that spelled so
 
     def place(self, side, section, index):
         t = self.objs[side].target(section, index)
         if t[0] == "und" and t[1] in self.addr_by_name:
-            return ("abs", self.addr_by_name[t[1]] + t[2])
+            return ("abs", (self.addr_by_name[t[1]] + t[2]) & 0xFFFFFFFF)
         return t
 
-    def text(self, place):
-        """The place as one word (no spaces): what asm-differ shows in place of the symbol."""
+    def display(self, place):
+        """The place's best name, for people (not unique)."""
         if place[0] == "sec":
             return self.sec_names.at(place[1], place[2])
         if place[0] == "abs":
@@ -199,10 +231,22 @@ class Resolver:
         _, name, a = place
         return name + (f"+{hex(a)}" if a > 0 else hex(a) if a < 0 else "")
 
+    def text(self, place):
+        """The place as one word (no spaces): what asm-differ shows in place of the symbol. Distinct places never share
+        it: the first place to be spelled a way keeps the plain spelling, any other place with that spelling gets its
+        typed key appended."""
+        d = self.display(place).replace(".", "_")  # asm-differ forgives any field with a "." that maps consistently
+        first = self.spelled.setdefault(d, place)
+        if first == place:
+            return d
+        if place[0] == "sec":
+            return f"{d}@{place[1]}+{hex(place[2])}".replace(".", "_")
+        if place[0] == "abs":
+            return f"{d}@abs:0x{place[1]:08x}"
+        return f"{d}@und:{place[1]}{place[2]:+#x}".replace(".", "_")
+
 
 # --- rewriting asm-differ's objdump text ------------------------------------------------------------------
-
-import re  # noqa: E402
 
 INSN_RE = re.compile(r"^(\s*)([0-9a-f]+):(\t[0-9a-f]+ ?\t)([^\t]+)(?:\t(.*))?$")
 RELOC_RE = re.compile(r"^\s+([0-9a-f]+):\s+(R_MIPS_\w+)\s+(\S+)\s*$")
@@ -281,18 +325,24 @@ def _tables(obj, section=".rodata"):
 
 
 def _entry(resolver, side, section, off):
-    """('lit', word) for a plain word, else the resolved place of the relocation on it."""
+    """('lit', word) for a plain word, else the resolved place of the relocation on it; ('missing',) if the object has no
+    such section or it ends before the word."""
     obj = resolver.objs[side]
-    k = {o: i for i, (o, _, _) in enumerate(obj.relocs.get(section, []))}.get(off)
+    data = obj.data.get(section)
+    if data is None or off + 4 > len(data):
+        return ("missing",)
+    k = obj.index_at.get(section, {}).get(off)
     if k is None:
         return ("lit", obj.word(section, off))
     return resolver.place(side, section, k)
 
 
 def _entry_text(resolver, e):
+    if e[0] == "missing":
+        return "missing (the table ends before this entry)"
     if e[0] == "lit":
         return f"0x{e[1]:08x}"
-    return resolver.text(e) + (f" ({e[1]}+{hex(e[2])})" if e[0] == "sec" else "")
+    return resolver.display(e) + (f" ({e[1]}+{hex(e[2])})" if e[0] == "sec" else "")
 
 
 def jump_table_diffs(resolver, func_range, text=".text", section=".rodata"):

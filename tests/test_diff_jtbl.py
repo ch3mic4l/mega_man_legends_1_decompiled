@@ -2,8 +2,10 @@
 as the original's object spells it (global `.L<addr>` labels, PC16 relocations to them, the table's words relocated
 against those labels) and as our C builds it (resolved branches, `.rodata` and `.text` plus an addend) must MATCH,
 and every change of code, table entry or addend must not. Objects are assembled here; nothing needs game data."""
+import os
 import re
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -14,12 +16,13 @@ from test_diff import AS, Proj, assemble, proj, run  # noqa: F401  (proj is a fi
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import diff  # noqa: E402
+from elftools.elf.elffile import ELFFile  # noqa: E402
 import reloc_resolve  # noqa: E402
 
 CASES = ("c0", "c1", "c2")
 
 
-def switch(expected, table_sym="jtbl_f", entries=CASES, branch="def", lw_add="", tab_size=12, hi_add=""):
+def switch(expected, table_sym="jtbl_f", entries=CASES, branch="def", lw_add="", tab_size=12, hi_add="", named=True):
     """`f`: a three-case switch through `table_sym`, then the three cases and the default. `expected` spells
     labels as the original's object does: global (so every branch and table word keeps a relocation)."""
     label = lambda n: (f".globl .L{n}\n" if expected else "") + f".L{n}:\n"  # noqa: E731
@@ -39,10 +42,8 @@ nop
 """ + "".join(label(c) + f"li $v0,{10 + i}\njr $ra\nnop\n" for i, c in enumerate(CASES)) \
         + label("def") + "li $v0,0\njr $ra\nnop\n" + """.size f,.-f
 .section .rodata
-.globl jtbl_f
-.type jtbl_f,@object
-jtbl_f:
-""" + "".join(f".word .L{c}\n" for c in entries) + f".size jtbl_f,{tab_size}\n"
+""" + (".globl jtbl_f\n.type jtbl_f,@object\njtbl_f:\n" if named else f"{table_sym}:\n") \
+        + "".join(f".word .L{c}\n" for c in entries) + (f".size jtbl_f,{tab_size}\n" if named else "")
     return body
 
 
@@ -61,11 +62,46 @@ def test_jump_table_function_matches(proj, capsys):
     assert rc == 0 and out == "diff: f (a): MATCH\n"
 
 
+def unnamed(**kw):
+    """Our C does not name every table: no symbol and no size for it, the code points at a local label in `.rodata`."""
+    return switch(False, table_sym=".Ltab", named=False, **kw)
+
+
 def test_jump_table_without_a_table_symbol_matches(proj, capsys):
-    # our C does not name every table: the code then points at `.rodata` plus the table's offset
-    add(proj, switch(False, table_sym=".Ltab").replace("jtbl_f:", ".Ltab:\njtbl_f:"))
+    add(proj, unnamed())
+    assert "jtbl_f" not in unnamed() and ".size jtbl_f" not in unnamed()  # the fixture really omits symbol and size
+    assemble(proj / "chk.o", unnamed())
+    assert not [s for s in reloc_resolve.Obj(proj / "chk.o").symbols if s["name"] == "jtbl_f"]
     rc, out, _ = verdict(proj, capsys)
     assert rc == 0, out
+
+
+def test_truncated_unnamed_table_is_a_difference_not_a_crash(proj, capsys):
+    add(proj, unnamed(entries=("c0",)))
+    rc, out, err = verdict(proj, capsys)
+    assert rc == 1, (out, err)
+    assert "jtbl_f[1]: built missing" in out and "jtbl_f[2]: built missing" in out and "jtbl_f[0]" not in out
+
+
+def test_unnamed_table_with_a_code_addend_is_a_difference(proj, capsys):
+    # a spelling with a "." (`.rodata+0x4`) is forgiven by asm-differ unless it is made dot-free: it must not be
+    add(proj, unnamed(lw_add="+4", hi_add="+4"))
+    rc, out, _ = verdict(proj, capsys)
+    assert rc == 1, out
+
+
+def test_unnamed_table_with_a_wrong_entry_is_a_difference(proj, capsys):
+    add(proj, unnamed(entries=("c0", "c2", "c2")))
+    rc, out, _ = verdict(proj, capsys)
+    assert rc == 1 and "jtbl_f[1]" in out
+
+
+def test_unnamed_table_without_any_rodata_is_a_difference(proj, capsys):
+    # the code points at a table that is not there at all (an undefined symbol, no .rodata in the object)
+    built = switch(False, table_sym="jtbl_f", named=False).split(".section .rodata")[0]
+    add(proj, built)
+    rc, out, _ = verdict(proj, capsys)
+    assert rc == 1, out
 
 
 MUTANTS = {
@@ -126,13 +162,18 @@ def test_other_functions_tables_are_not_compared(proj, capsys):
 
 # --- undefined symbols resolved through the linked ELF -----------------------------------------------------
 
-def linked(proj, symbols):
-    """A tiny object whose absolute symbols stand for the linked ELF's: {name: address}."""
+def linked(proj, symbols, stale=False, name="linked.o"):
+    """A tiny object whose absolute symbols stand for the linked ELF's: {name: address}. It is a Ninja output of
+    its source, so `stale=True` (the source newer than the object) is an ELF that `ninja` would relink."""
     text = "".join(f".globl {n}\n.set {n}, {a:#x}\n" for n, a in symbols.items())
-    path = proj / "linked.o"
-    src = proj / "linked.s"
+    path = proj / name
+    src = proj / (name + ".s")
     src.write_text(text)
     subprocess.run([AS, "-march=r3000", "-o", str(path), str(src)], check=True)
+    t = time.time()
+    os.utime(src, (t - 100, t - 100) if not stale else (t + 100, t + 100))
+    proj.edges.append(f"build {name}: cc {name}.s\n")
+    (proj / "build.ninja").write_text("rule cc\n  command = true\n  generator = 1\n" + "".join(proj.edges))
     return path
 
 
@@ -239,3 +280,143 @@ def test_address_literal_of_another_address_is_a_difference(proj, capsys, monkey
     proj.add("a", literal_fn("0x800e", "-0x387c"), array_fn("D_800DC780", "", "m"))
     monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"D_800DC780": 0x800DC780}))
     assert run(proj, capsys, "m")[0] == 1
+
+
+# --- finding 1: places are typed keys, names are only for display ---------------------------------------------
+
+def item_fn(pad):
+    """`h` loads `item`, a symbol this object defines in `.data` after `pad` words."""
+    return (".globl h\n.type h,@function\nh:\nlui $at,%hi(item)\nlw $v0,%lo(item)($at)\nnop\njr $ra\nnop\n.size h,.-h\n"
+            ".data\n" + ".word 0\n" * pad + ".globl item\n.type item,@object\nitem:\n.word 1\n.size item,4\n")
+
+
+def test_same_name_at_different_offsets_is_a_difference(proj, capsys):
+    proj.add("a", item_fn(0), item_fn(1))
+    rc, out, _ = run(proj, capsys, "h")
+    assert rc == 1 and "item@_data+0x0" in out  # the same name, told apart by place
+
+
+def test_same_name_at_the_same_offset_matches(proj, capsys):
+    proj.add("a", item_fn(1), item_fn(1))
+    assert run(proj, capsys, "h")[0] == 0
+
+
+def test_a_defined_place_is_not_an_undefined_symbol_of_the_same_name(proj, capsys, monkeypatch):
+    # ours defines `item`, the original's object names it undefined (and the linked ELF knows an address): different kinds
+    ours = item_fn(0)
+    theirs = array_fn("item", "", "h")
+    proj.add("a", ours, theirs)
+    rc, out, _ = run_h(proj, capsys, monkeypatch, linked(proj, {"item": 0x80100000}))
+    assert rc == 1, out
+
+
+def test_sec_and_abs_places_never_share_a_token():
+    r = reloc_resolve.Resolver.__new__(reloc_resolve.Resolver)
+    r.spelled = {}
+    r.sec_names = reloc_resolve.Names([(".data", 4, 4, "item", "STT_OBJECT")])
+    r.abs_names = reloc_resolve.Names([(None, 0x80100000, 4, "item", "STT_OBJECT")])
+    toks = {r.text(("sec", ".data", 4)), r.text(("sec", ".data", 8)), r.text(("abs", 0x80100000)),
+            r.text(("abs", 0x80100004)), r.text(("und", "item", 0))}
+    assert len(toks) == 5
+    assert r.text(("sec", ".data", 4)) == "item"  # the first spelling stays plain
+
+
+# --- finding 2: only a current linked ELF, and only original-layout addresses -----------------------------------
+
+def test_a_stale_linked_elf_is_not_used(proj, capsys, monkeypatch):
+    # objects current, the link target needs rebuilding: the old map says sym = 0x800dc780 (the literal ours holds)
+    proj.add("a", literal_fn("0x800e", "-0x3880"), array_fn("sym", "", "m"))
+    monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"sym": 0x800DC780}, stale=True))
+    rc, out, err = run(proj, capsys, "m")
+    assert rc == 1, out
+    assert "linked.o is out of date" in err and "compared by name" in err
+
+
+def test_a_current_linked_elf_with_a_moved_symbol_is_a_difference(proj, capsys, monkeypatch):
+    proj.add("a", literal_fn("0x800e", "-0x3880"), array_fn("sym", "", "m"))
+    monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"sym": 0x800DC784}))
+    rc, out, err = run(proj, capsys, "m")
+    assert rc == 1 and "out of date" not in err
+
+
+def test_a_current_linked_elf_with_the_literal_address_matches(proj, capsys, monkeypatch):
+    proj.add("a", literal_fn("0x800e", "-0x3880"), array_fn("sym", "", "m"))
+    monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"sym": 0x800DC780}))
+    assert run(proj, capsys, "m")[0] == 0
+
+
+def ld_link(proj, objs, base, defsyms=(), name="out.elf"):
+    cmd = ["mipsel-linux-gnu-ld", "-Ttext", hex(base), "-e", "0", "-o", str(proj / name)]
+    cmd += [f"--defsym={n}={v:#x}" for n, v in defsyms] + [str(o) for o in objs]
+    subprocess.run(cmd, check=True, cwd=proj.root)
+    return proj / name
+
+
+def test_a_symbol_moved_by_the_build_is_not_an_original_address(proj, capsys, monkeypatch):
+    # `func_80100008` is named for the address it had in the original; the build placed it at 0x80100010, so the
+    # build's address is not the original's and must not be used: ours holds the literal 0x80100010
+    sym = proj / "sym.o"
+    assemble(sym, ".org 0x10\n.globl func_80100008\n.type func_80100008,@function\nfunc_80100008:\njr $ra\nnop\n")
+    elf = ld_link(proj, [sym], 0x80100000)
+    proj.add("a", literal_fn("0x8010", "0x10"), array_fn("func_80100008", "", "m"))
+    proj.edges.append("build out.elf: cc sym.o\n")
+    (proj / "build.ninja").write_text("rule cc\n  command = true\n  generator = 1\n" + "".join(proj.edges))
+    (proj / "sym.o").touch()
+    os.utime(proj / "out.elf", (time.time() + 50, time.time() + 50))
+    monkeypatch.setattr(diff, "linked_elf", lambda root, unit: elf)
+    assert run(proj, capsys, "m")[0] == 1
+    names = {s[3]: s[1] for s in reloc_resolve.linked_names(elf)}
+    assert "func_80100008" not in names  # moved: dropped
+    sym2 = proj / "sym2.o"
+    assemble(sym2, ".org 0x8\n.globl func_80100008\n.type func_80100008,@function\nfunc_80100008:\njr $ra\nnop\n")
+    assert "func_80100008" in {s[3] for s in reloc_resolve.linked_names(ld_link(proj, [sym2], 0x80100000, name="o2.elf"))}
+
+
+# --- finding 3: R_MIPS_26 addends, checked against GNU ld ----------------------------------------------------------
+
+def linked_jal_target(proj, text, base=0x80100000, defsyms=()):
+    """The target address ld puts in the `jal`/`j` at offset 0 of `text` (linked at `base`)."""
+    obj = proj / "j.o"
+    assemble(obj, text)
+    elf = ld_link(proj, [obj], base, defsyms, name="j.elf")
+    with open(elf, "rb") as f:
+        e = ELFFile(f)
+        sec = e.get_section_by_name(".text")
+        w = int.from_bytes(sec.data()[:4], "little")
+        return ((sec["sh_addr"] + 4) & 0xF0000000) | ((w & 0x3FFFFFF) << 2), obj
+
+
+@pytest.mark.parametrize("addend", ["", "+8", "-4", "-0x100", "+0x1000"])
+def test_r26_against_an_undefined_symbol_matches_ld(proj, addend):
+    s = 0x80100400
+    want, obj = linked_jal_target(proj, f".globl f\nf:\njal target{addend}\nnop\n", defsyms=[("target", s)])
+    o = reloc_resolve.Obj(obj)
+    kind, name, a = o.target(".text", 0)
+    assert (kind, name) == ("und", "target") and (s + a) & 0xFFFFFFFF == want
+
+
+@pytest.mark.parametrize("addend", ["", "+8", "-4"])
+def test_r26_against_a_global_label_matches_ld(proj, addend):
+    # a global label defined in the object, spelled with an addend: ld applies the signed external rule
+    text = f".globl f\nf:\njal lab{addend}\nnop\nnop\nnop\n.globl lab\nlab:\njr $ra\nnop\n"
+    want, obj = linked_jal_target(proj, text)
+    o = reloc_resolve.Obj(obj)
+    kind, sec, off = o.target(".text", 0)
+    assert kind == "sec" and sec == ".text" and 0x80100000 + off == want
+
+
+@pytest.mark.parametrize("addend", ["", "+4", "+8"])
+def test_r26_against_a_local_label_matches_ld(proj, addend):
+    text = f".globl f\nf:\njal .Ll{addend}\nnop\nnop\nnop\n.Ll:\njr $ra\nnop\nnop\nnop\n"
+    want, obj = linked_jal_target(proj, text)
+    o = reloc_resolve.Obj(obj)
+    kind, sec, off = o.target(".text", 0)
+    assert kind == "sec" and sec == ".text" and 0x80100000 + off == want
+
+
+def test_jal_minus_4_equals_the_alias_in_the_other_object(proj, capsys, monkeypatch):
+    a = ".globl f\n.type f,@function\nf:\njal target-4\nnop\njr $ra\nnop\n.size f,.-f\n"
+    b = ".globl f\n.type f,@function\nf:\njal alias\nnop\njr $ra\nnop\n.size f,.-f\n"
+    proj.add("a", a, b)
+    monkeypatch.setattr(diff, "linked_elf", lambda root, unit: linked(proj, {"target": 0x80100004, "alias": 0x80100000}))
+    assert run(proj, capsys, "f")[0] == 0

@@ -15,7 +15,8 @@ never a lookup result.
 
 Relocations are compared by the place they point at, not by the symbol's spelling (tools/reloc_resolve.py): an undefined
 symbol through the address the unit's linked ELF gives it, a defined or section symbol as (section, offset), the original's
-branches to global `.L<addr>` labels as the plain branches ours are, and the `.rodata` jump tables the function uses
+branches to global `.L<addr>` labels as the plain branches ours are (the linked ELF is used only if Ninja has nothing to do for it,
+and only for addresses of the original layout: pinned symbols and symbols named for their address), and the `.rodata` jump tables the function uses
 (`jtbl_*`) entry by entry, so a switch function can read MATCH and a wrong table entry or addend cannot.
 
 Output is plain text without colour unless asked. The last line is the verdict:
@@ -252,6 +253,22 @@ def linked_elf(root, unit):
     return elf if elf.is_file() else None
 
 
+def current_linked_elf(root, unit):
+    """`linked_elf`, but only if Ninja has nothing to do for it: an ELF older than the objects it links (or than the
+    linker scripts) would give addresses of an earlier build, and a literal-versus-symbol comparison against them could
+    read MATCH falsely. A stale ELF is not used (the symbols are then compared by name, conservatively) and is said so
+    on stderr. None if there is no ELF."""
+    elf = linked_elf(root, unit)
+    if elf is None:
+        return None
+    rel = Path(elf).relative_to(root).as_posix() if Path(elf).is_absolute() else str(elf)
+    if ninja_dirty(root, rel):
+        print(f"diff: note: {rel} is out of date (run `ninja`): symbols are compared by name, not by address",
+              file=sys.stderr)
+        return None
+    return elf
+
+
 def diff_function(root, func, base, target, context=3, width=None, color=False, elf=None):
     """(score, differing lines, listing, size) for `func` in the two objects; `size` is None if the two function
     symbols have the same size, else (built, expected). `context` is the number of matching lines kept around
@@ -368,7 +385,7 @@ def main(argv=None, root=ROOT):
                                 f"{unit['source']}?")
             score, n, listing, size = diff_function(root, args.func, base, target,
                                             None if args.full or args.verbose else args.context, args.width, args.color,
-                                            linked_elf(root, unit))
+                                            current_linked_elf(root, unit))
     except DiffError as e:
         print(f"diff: error: {e}", file=sys.stderr)
         return ERROR
