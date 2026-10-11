@@ -14,6 +14,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "mojislot.h"
 void func_800322A8(u8 *, s32, s32);
 s32 func_8001DE84(void);
 void func_8001F070(void);
@@ -861,7 +862,11 @@ void func_8011C5B8(u8 *arg0) {
 
 void func_8011C5D8(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C5E0);
+void func_8011CFE8(void);
+void func_8011C5E0(StgRec *arg0, u32 arg1) {
+    func_8011CFE8();
+    arg0->f09 = (u8) (arg0->f09 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C618);
 

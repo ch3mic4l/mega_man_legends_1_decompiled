@@ -1106,7 +1106,12 @@ void func_80120E74(u8 *arg0) {
 
 void func_80120E94(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120E9C);
+void func_801218A4(void);
+
+void func_80120E9C(StgRec *arg0, u32 arg1) {
+    func_801218A4();
+    arg0->f09 = (u8) (arg0->f09 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120ED4);
 

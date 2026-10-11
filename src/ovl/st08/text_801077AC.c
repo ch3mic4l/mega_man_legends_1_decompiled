@@ -10,6 +10,7 @@
 #include "objhdr.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "mojislot.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
@@ -479,7 +480,11 @@ void func_80109B1C(u8 *arg0) {
 
 void func_80109B3C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109B44);
+void func_8010A54C(void);
+void func_80109B44(StgRec *arg0, u32 arg1) {
+    func_8010A54C();
+    arg0->f09 = (u8) (arg0->f09 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109B7C);
 
