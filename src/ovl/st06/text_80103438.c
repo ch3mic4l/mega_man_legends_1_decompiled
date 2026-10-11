@@ -513,7 +513,16 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104B74);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104BFC);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104C98);
+void func_80104C98(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0x10) {
+        PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
+        PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
+        func_80053A08(0, 0x40);
+    }
+    if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
+        func_8001F158();
+    }
+}
 
 void func_80104D20(StgHdlRec *arg0) {}
 
@@ -626,7 +635,16 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105A68);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105AF0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105B8C);
+void func_80105B8C(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0x10) {
+        PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
+        PS1_P(StgRec, ((StgRec *)h)->f2C)->f0D = 1;
+        func_80053A08(0, 0x40);
+    }
+    if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
+        func_8001F158();
+    }
+}
 
 void func_80105C14(void) {
     func_8001F158();
