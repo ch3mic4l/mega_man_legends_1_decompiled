@@ -56,7 +56,36 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801004D8);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010051C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801005BC);
+extern s16 D_800C1CA4;
+extern s16 D_800C1CA6;
+extern s16 D_800C1CA8;
+extern s16 D_800C1CAA;
+
+s32 func_8001DA58(u32);
+void func_8001DA8C(u32);
+void func_8001DDE4(s32);
+
+void func_801005BC(StgRec *arg0) {
+    u8 v = *(u8 *)((u8 *)arg0 + 0x4) /* PS1-layout */;
+
+    switch (v) {
+    case 0:
+        D_800C1CA4 = 0;
+        if (func_8001DA58(0x642) == 0) {
+            D_800C1CA6 = 0;
+            D_800C1CA8 = 0;
+            D_800C1CAA = 0;
+            func_8001DA8C(0x642);
+        }
+        *(u8 *)((u8 *)arg0 + 0x4) = (u8)(*(u8 *)((u8 *)arg0 + 0x4) + 1); /* PS1-layout */
+        break;
+    case 1:
+        if (func_8001DA58(0x7B0) != 0) {
+            func_8001DDE4(0);
+        }
+        break;
+    }
+}
 
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
@@ -314,7 +343,29 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801037F4);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801038A0);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103A4C);
+void func_801038A0(StgRec *arg0);
+extern u16 D_80117620[];
+
+void func_80103A4C(StgRec *arg0) {
+    u16 temp_v0;
+    u16 temp_v1;
+
+    if ((rand() & 0xF) < 0xE) {
+        *(u8 *)((u8 *)arg0 + 0xCD) /* PS1-layout */ = (u8)(rand() & 1);
+        arg0->f44 = 0x64;
+        arg0->f46 = 0;
+        arg0->f4E = 0;
+        temp_v0 = D_80117620[rand() & 7];
+        *(u8 *)((u8 *)arg0 + 0x9) /* PS1-layout */ = 0;
+        *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */ = temp_v0;
+    } else {
+        temp_v1 = D_80117620[rand() & 7];
+        *(u8 *)((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
+        *(u16 *)((u8 *)arg0 + 0xD0) /* PS1-layout */ = temp_v1;
+    }
+    *(u8 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
+    func_801038A0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103AFC);
 
