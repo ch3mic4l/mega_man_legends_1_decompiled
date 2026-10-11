@@ -1302,9 +1302,9 @@ void func_8010AA54(StgRec *arg0) {
             temp_v0->f04 = 1;
             temp_v0->pos = arg0->f38;
             temp_v0->f56 = (s16) ((var_s0 & 0xFF) * 0x600);
-            temp_v0->f1C = (s32) (temp_v0->pos.x << 0x10);
-            temp_v0->f20 = (s32) (temp_v0->pos.y << 0x10);
-            temp_v0->f24 = (s32) (temp_v0->pos.z << 0x10);
+            temp_v0->f1C = (s32)((u32)temp_v0->pos.x << 16);
+            temp_v0->f20 = (s32)((u32)temp_v0->pos.y << 16);
+            temp_v0->f24 = (s32)((u32)temp_v0->pos.z << 16);
         }
         var_s0 += 1;
     } while ((u32) (var_s0 & 0xFF) < 3U);
