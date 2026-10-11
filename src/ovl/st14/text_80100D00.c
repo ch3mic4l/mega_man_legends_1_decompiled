@@ -4,6 +4,7 @@
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
+#include "plwork.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -35,7 +36,29 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100D00);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100EF0);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100F7C);
+void Cd_enqueue_2(s32, s32, s32);
+void func_8001A008(s16, s32, s32);
+void func_8002EE90(s32 a, s32 b);
+void func_8003187C(u8 *);
+void func_8003697C(void);
+void func_80039820(void);
+void func_80042314(u8 *);
+void func_801010F4(void);
+extern s8 D_800A395C;
+
+void func_80100F7C(StgRec *arg0) {
+    Cd_enqueue_2(0, 1, 0);
+    func_8002EE90(0x56, 0xA);
+    func_8003187C(PS1_P(u8, arg0->f24));
+    func_801010F4();
+    func_80042314(D_800B51B0);
+    ((PL_WORK *)D_800B51B0)->f00 |= 3;
+    func_8003697C();
+    D_800A395C = 1;
+    func_80039820();
+    func_8001A008((s16)0x28, 0, 0);
+    arg0->f00 = 0;
+}
 
 void func_80101024(StgRec *arg0) {
     StgRec *temp_a0;
@@ -77,7 +100,34 @@ void func_801010A8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_801010F4);
+u8 *func_80031498(void);
+void func_8005D620(u32, s32, s32, s32, s32);
+
+void func_801010F4(void) {
+    u8 *r;
+    StgMove *m;
+
+    r = func_80031498();
+    if (r != NULL) {
+        m = (StgMove *)r;
+        r[0] = 1;
+        r[2] = 0x17;
+        m->pos.x = -0x104;
+        m->pos.y = 0;
+        m->pos.z = -0x15E0;
+        r[4] = 0;
+        r[3] = 0;
+        r[0xC] = 0;
+        r[0xD] = 0;
+        r[0xE] = 0;
+        r[0xF] = 0;
+        r[8] = 0;
+        m->fix.x = m->pos.x << 0x10;
+        m->fix.y = m->pos.y << 0x10;
+        m->fix.z = m->pos.z << 0x10;
+        func_8005D620((u32)PS1_A(r), 0, 0, 0x51, 0x7080);
+    }
+}
 
 extern u32 D_80115414[];
 
