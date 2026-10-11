@@ -242,7 +242,28 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105F14);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010616C);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106398);
+void func_80106398(StgRec *arg0) {
+    StgSub *sub;
+    u16 cnt;
+
+    sub = &arg0->sub;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f350 = 0;
+        /* fallthrough */
+    case 1:
+        cnt = sub->f4 - 1;
+        sub->f4 = cnt;
+        if ((s16)cnt < 0) {
+            sub->flags |= 1;
+            return;
+        }
+        arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010641C);
 
