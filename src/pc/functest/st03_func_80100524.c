@@ -8,7 +8,8 @@
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to), a snapshot of the state the asm's stores depend on (scratchpad
  * 0x40..0x57, the three Game_work bytes D_800C1B89..8B, D_800B55FE, the player record's byte 0 and byte 0x44E, D_800C1B61, D_800C1B62, D_800C356D) and **the complete inputs of
  * the production callee** (capture(): audited from the callees' C; the spawn list up to and including its -1 terminator, the eleven table words and the records they point to, the
- * block and the record, the globals, pool words and Sce_flag bytes each reads), then performs the case's scripted effect (a store into the image, "the callee changed this byte":
+ * block and the record, the globals, pool words and Sce_flag bytes each reads, and for func_801007B4 the flag bytes of its table entries and, when D_801152E0 is 1, the four
+ * words at D_8011CA70), then performs the case's scripted effect (a store into the image, "the callee changed this byte":
  * D_800C1B61 or D_800C1B62 after the n-th call of a kind) and returns the case's scripted value (the flag query of a flag number: any nonzero pattern is true). The doubles have no
  * other effect, so the whole image after the C run is the function's own stores and the scripted ones.
  *
@@ -16,12 +17,15 @@
  * entries' tables are seeded structurally valid (table words that are RAM addresses of the right segment and alignment, eleven child words each null or the address of a 22-byte
  * record, spawn lists of supported kinds ended by a -1 flag within the block, block indices 0..35, record extents), and fixture_ok() asserts that after all setup stores for the start
  * values and for every value a scripted store can give the two bytes; domain_ok_now() asserts it again after every store of the run, and args_ok() the pointer arguments of the
- * logged calls. A `stress` case (an entry byte outside 0..4, D_800C1B62 above 11: raw bytes, outside the game's data) keeps random words for the entries that have no structure and is
+ * logged calls. D_801152E0 is 0 or 1 in every case (Case.sel; both in the literal rows, the grid, which runs each place value with 0 and with 1, and the random cases); when it is 1
+ * the four words at D_8011CA70, which func_80101B2C writes through (StgRec destinations), are seeded as valid addresses (KSEG0/KSEG1, aligned, a whole 0x574-byte record inside the RAM)
+ * and sel_ok() asserts that in the same places as the rest (a domain case with D_801152E0 1 and an invalid word is a failed fixture). The table D_801152E4 gets 0..8 nonzero flag
+ * numbers (seed_flagtab) and the Sce_flag array is random through the byte of the largest flag (0x8DF >> 3). A `stress` case (an entry byte outside 0..4, D_800C1B62 above 11: raw bytes, outside the game's data) keeps random words for the entries that have no structure and is
  * counted apart; it exercises the function's branches on any byte, not the game's data.
  *
  * **Controls** (run_controls): for the domain cases without a scripted store, each byte a callee reads (written out by hand from the audit: every field of the list's records and
  * its terminator, `list + 40` among them, the table words and children, the block and record ends, the globals and the pool words, the flag bytes, D_800C1B62, the table D_801152E4
- * and its entries) is changed at the entry of its real compiled call and put back before the call returns, so the final image is untouched; the log of that run must differ from the
+ * and its entries, the Sce_flag bytes of the flags a + 0x7C0 and a + 0x7E0 of every active entry of D_801152E4, and the four D_8011CA70 words when D_801152E0 is 1) is changed at the entry of its real compiled call and put back before the call returns, so the final image is untouched; the log of that run must differ from the
  * unchanged run's (a snapshot that did not take the byte lets it survive) and the image must equal it (the change was undone). Every one must be rejected.
  *
  * The expectation is `model()`, the asm of func_80100524 step by step in its order (func_80100524.s of the matching build's split) on a copy of the start image, with its
@@ -71,6 +75,9 @@ void st03__func_80100524(void);
 #define O_7E0 0x001152E0u   /* st03 D_801152E0 (func_801007B4 compares it with 1) */
 #define O_7E4 0x001152E4u   /* st03 D_801152E4: the 8-byte table func_801007B4 hands to func_8001E4C4 */
 #define O_7EC 0x001152ECu   /* st03 D_801152EC: the 8-byte entries, indexed by D_800C1B62 (and 12..14) */
+#define O_CA70 0x0011CA70u  /* st03 D_8011CA70: four destination addresses (StgRec) func_80101B2C writes through when D_801152E0 is 1 */
+#define STGREC_SIZE 0x574u  /* sizeof(StgRec) */
+#define DEST(i) (0x001B0000u + (i)*0x600u) /* the four destination records */
 #define CHILD(e, i) (0x001A4000u + ((e)*11u + (i)) * 0x40u) /* the 22-byte records the eleven table words point at */
 #define TAB(e) (0x001A0000u + (e)*0x100u) /* the 44-byte draw table of entry e (func_80022FD4's argument) */
 #define LST(e) (0x001A1000u + (e)*0x100u) /* the spawn list of entry e */
@@ -109,6 +116,7 @@ typedef struct {
     Mut mut[3];
     u32 nmut;
     int stress; /* 1: raw-byte stress, outside the game's data domain (entry byte not 0..4, D_800C1B62 not 0..11): the fixture rules are not applied */
+    u32 sel;    /* D_801152E0: 0 or 1 (1: func_801007B4 calls func_80101B2C, which reads the four words at D_8011CA70) */
 } Case;
 
 enum {
@@ -180,8 +188,11 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *                         Game_stage's halfword, D_8009888C and the seven in-use words of the six pools its helpers allocate from;
  *   func_800371A0(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
  *   func_8005DC10(0)      nothing but its argument: a zero argument stores D_80098004 and returns before the table;
- *   st03 func_801007B4()  D_800C1B62, D_801152E0, the 8-byte table D_801152E4, its entry D_801152EC[D_800C1B62] and the entries 12..14, and the flag bytes 0 and 1 of Sce_flag (flags 0, 2
- *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables).
+ *   st03 func_801007B4()  D_800C1B62, D_801152E0, the 8-byte table D_801152E4, its entry D_801152EC[D_800C1B62] and the entries 12..14, the flag bytes 0 and 1 of Sce_flag (flags 0, 2
+ *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> func_8001E460 read and write for
+ *                         the first table's entries a (flags a + 0x7C0 and a + 0x7E0: bytes (a + 0x7C0) >> 3 and (a + 0x7E0) >> 3), taken for every entry up to the first zero (a
+ *                         superset: the second table's byte 0xFF skips an entry, which this does not look at), and, when D_801152E0 is 1, the four words at D_8011CA70
+ *                         (func_80101B2C writes one byte through each; nothing else of those records is read).
  * No callee reads the scratchpad before writing it (func_80022FD4 stores 0x54 and reads it back; func_800371A0 stores 0x78), so no scratchpad byte is an input.
  * The expected side (model()) logs through the same function, so a difference of any of these between the C run and the model at a call is a rejected call log. */
 static u32 capture(u8 *d, u32 kind, u32 a, u32 b) {
@@ -233,6 +244,21 @@ static u32 capture(u8 *d, u32 kind, u32 a, u32 b) {
         TAKE(O_7EC + 8u * (u32)sb(O_B62), 8);
         TAKE(O_7EC + 8u * 12u, 24);
         TAKE(O_SCEF, 2);
+        for (i = 0; i < 8; i++) { /* two flag bytes (flags a + 0x7C0, a + 0x7E0) for each entry of the first table up to its first zero; 16 slots, the rest zero */
+            u32 av = ps1ram[O_7E4 + i];
+
+            if (av == 0) {
+                break;
+            }
+            TAKE(O_SCEF + ((av + 0x7C0u) >> 3), 1);
+            TAKE(O_SCEF + ((av + 0x7E0u) >> 3), 1);
+        }
+        n += 16 - 2 * i;
+        if (rd32(O_7E0) == 1) {
+            TAKE(O_CA70, 16);
+        } else {
+            n += 16;
+        }
         break;
     default: break;
     }
@@ -523,15 +549,31 @@ static int b62_ok(u32 b) {
     }
     return 1;
 }
+/* D_801152E0 is 0 or 1; when it is 1 func_80101B2C runs and writes through the four words at D_8011CA70: each a KSEG0/KSEG1 address of a whole StgRec, aligned, in the RAM */
+static int sel_ok(void) {
+    u32 sel = rd32(O_7E0), i;
+
+    if (sel > 1u) {
+        DOM_FAIL("D_801152E0 is not 0 or 1");
+    }
+    if (sel == 1u) {
+        for (i = 0; i < 4; i++) {
+            if (!ptr_ok(rd32(O_CA70 + 4 * i), 4, STGREC_SIZE)) {
+                DOM_FAIL("D_8011CA70 destination: segment, alignment or extent");
+            }
+        }
+    }
+    return 1;
+}
 static int domain_ok_now(void) {
-    return entry_ok(ps1ram[O_IDX]) && b62_ok(ps1ram[O_B62]);
+    return entry_ok(ps1ram[O_IDX]) && b62_ok(ps1ram[O_B62]) && sel_ok();
 }
 /* after the setup stores: the start values and every value a scripted store can give the two bytes */
 static int fixture_ok(const Case *k) {
     u32 i;
 
     dom_why = "";
-    if (!entry_ok(k->idx) || !b62_ok(k->b62)) {
+    if (!entry_ok(k->idx) || !b62_ok(k->b62) || !sel_ok()) {
         return 0;
     }
     for (i = 0; i < k->nmut; i++) {
@@ -562,6 +604,25 @@ static int args_ok(const Log *l) {
         }
     }
     return 1;
+}
+
+/* the first table of func_801007B4's func_8001E4C4 calls (D_801152E4): 0..8 nonzero flag numbers a, then a zero (the walk stops at it; eight need no zero) */
+static void seed_flagtab(void) {
+    u32 i, cnt = rng() % 9u;
+
+    for (i = 0; i < 8; i++) {
+        ps1ram[O_7E4 + i] = i < cnt ? (u8)(1u + rng() % 255u) : 0;
+    }
+}
+
+/* the four destination records and the words D_8011CA70 holds for them (func_80101B2C's active branch; seeded whatever D_801152E0 is) */
+static void seed_dest(void) {
+    u32 i;
+
+    fill_random(DEST(0), 4 * 0x600u);
+    for (i = 0; i < 4; i++) {
+        wr32(O_CA70 + 4 * i, ((rng() & 1u) ? PS1_KSEG0_BASE : PS1_KSEG1_BASE) | DEST(i));
+    }
 }
 
 /* the structure behind entry e's top-level words (the eleven table words and the records, the spawn list); nrec = 0: a random count 1..NREC */
@@ -620,12 +681,15 @@ static void build_image(const Case *k) {
     fill_random(0x001A4000, 0x1000);
     fill_random(0x001F0000, 0x100);
     fill_random(0x00098700, 0x500); /* the pools' in-use words, D_8009888C */
-    fill_random(0x000BE300, 0x100); /* Sce_flag */
+    fill_random(0x000BE300, 0x200); /* Sce_flag: through the flag bytes of a + 0x7E0 (a up to 255: byte 0x11B) */
     fill_random(0x000C3500, 0x100); /* D_800C356C */
     fill_random(0x000C4C00, 0x100); /* the scene record */
     ps1ram[O_IDX] = k->idx;
     ps1ram[O_B62] = k->b62;
     ps1ram[O_PLACE] = k->place;
+    seed_flagtab();
+    wr32(O_7E0, k->sel);
+    seed_dest();
     ps1ram[O_55FE] = (u8)rng();
     for (i = -130; i < 130; i++) {
         wr32(O_BIDX + (u32)(4 * i), rng() % 36u); /* the block index: small and non-negative, like the game's */
@@ -666,7 +730,7 @@ typedef struct {
 #define MAXTGT 400
 static Tgt tgt[MAXTGT];
 static u32 ntgt;
-static int ncontrols, nctl_rejected;
+static int ncontrols, nctl_rejected, nctl_flag, nctl_dest, nsel_dom[2], nact[9]; /* the controls on the flag bytes of the table entries and on the D_8011CA70 words; the domain cases by D_801152E0 */
 static Log p_log;
 
 static void add_tgt(u32 kind, u32 nth, u32 off, u8 mask) {
@@ -683,7 +747,7 @@ static void add_tgt(u32 kind, u32 nth, u32 off, u8 mask) {
  * base_ram/base_scr: each byte is changed at the entry of its call, the run is repeated with the same doubles, and its call log must differ from the unchanged run's (the
  * snapshot saw the byte) while its final image is the unchanged run's (the byte was put back). */
 static void run_controls(const Case *k, const Log *base, const u8 *base_ram, const u8 *base_scr) {
-    u32 e = init_ram[O_IDX], i, r, n, w, t, l, blk, rec, ch, kq = 0, c;
+    u32 e = init_ram[O_IDX], i, r, n, w, t, l, blk, rec, ch, kq = 0, c, act, n0;
     static const u8 OFS[] = {0, 1, 2, 4, 7, 8, 12, 19}; /* a spawn record's flag, kind, the halfwords at 2 and 4, the byte at 7, the word at 8, the vector's first and last byte */
 
     ntgt = 0;
@@ -746,6 +810,27 @@ static void run_controls(const Case *k, const Log *base, const u8 *base_ram, con
     add_tgt(K_7B, 0, O_7EC + 96 + 23, 1);
     add_tgt(K_7B, 0, O_SCEF, 1);
     add_tgt(K_7B, 0, O_SCEF + 1, 1);
+    for (act = 0; act < 8 && init_ram[O_7E4 + act] != 0; act++) {
+    }
+    n0 = ntgt;
+    for (i = 0; i < 8 && init_ram[O_7E4 + i] != 0; i++) { /* func_8001E4C4 -> func_8001E460: flags a + 0x7C0 and a + 0x7E0 of each active entry (the exact bit of the flag) */
+        u32 fa = init_ram[O_7E4 + i] + 0x7C0u, fb = init_ram[O_7E4 + i] + 0x7E0u;
+
+        add_tgt(K_7B, 0, O_SCEF + (fa >> 3), (u8)(0x80u >> (fa & 7u)));
+        add_tgt(K_7B, 0, O_SCEF + (fb >> 3), (u8)(0x80u >> (fb & 7u)));
+    }
+    FT_CHECK(ntgt - n0 == 2 * act); /* two controls for each active entry of the first table */
+    nctl_flag += (int)(ntgt - n0);
+    nact[act]++;
+    n0 = ntgt;
+    if (rdi(O_7E0) == 1) { /* func_80101B2C's four destination words */
+        for (i = 0; i < 4; i++) {
+            add_tgt(K_7B, 0, O_CA70 + 4 * i, 1);
+            add_tgt(K_7B, 0, O_CA70 + 4 * i + 3, 0x80);
+        }
+    }
+    FT_CHECK(ntgt - n0 == (rdi(O_7E0) == 1 ? 8u : 0u)); /* eight when D_801152E0 is 1, none otherwise */
+    nctl_dest += (int)(ntgt - n0);
 
     for (i = 0; i < ntgt; i++) {
         int differs;
@@ -814,6 +899,7 @@ static void run_case(const Case *k, int with_flaws, int with_controls) {
     } else {
         FT_CHECK(domain_bad == 0); /* the structures stayed valid at every call, after the scripted stores too */
         FT_CHECK(args_ok(&c_log));
+        nsel_dom[k->sel & 1u]++;
     }
 
     for (f = 0; f < F_NFLAW; f++) {
@@ -908,9 +994,13 @@ static void literal_image(const Case *k) {
         wr32(O_BIDX + 4 * e, e + 1);
     }
     fill_random(0x00098700, 0x500);
-    fill_random(0x000BE300, 0x100);
+    fill_random(0x000BE300, 0x200);
     fill_random(0x000C3500, 0x100);
     fill_random(0x000C4C00, 0x100);
+    fill_random(O_7EC, 15 * 8);
+    seed_flagtab();
+    wr32(O_7E0, k->sel);
+    seed_dest();
     ps1ram[O_IDX] = k->idx;
     ps1ram[O_B62] = k->b62;
     ps1ram[O_PLACE] = k->place;
@@ -926,35 +1016,35 @@ static void literal_image(const Case *k) {
 
 static const Row ROWS[] = {
     /* 1: entry 0, D_800C1B62 0, flag 0x1A set: byte 0x44E = 1; place -2 */
-    {{"row 1: entry 0, flag 0x1A", 0, 0, 0xFE, {0x80, 0}, {{0}}, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(0, 0xFFFFFFFEu)}, 0, 0, I89, I8A, I8B, IP0, 1},
+    {{"row 1: entry 0, flag 0x1A", 0, 0, 0xFE, {0x80, 0}, {{0}}, 0, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(0, 0xFFFFFFFEu)}, 0, 0, I89, I8A, I8B, IP0, 1},
     /* 2: entry 0, flag 0x1A clear: byte 0x44E = 0 */
-    {{"row 2: entry 0, flag 0x1A clear", 0, 0, 1, {0, 5}, {{0}}, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(0, 1)}, 0, 0, I89, I8A, I8B, IP0, 0},
+    {{"row 2: entry 0, flag 0x1A clear", 0, 0, 1, {0, 5}, {{0}}, 0, 0, 1}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(0, 1)}, 0, 0, I89, I8A, I8B, IP0, 0},
     /* 3: entry 1, flag 0x1A set: Game_work 3, 1, 0, D_800B55FE 1; byte 0x44E untouched */
-    {{"row 3: entry 1, flag 0x1A", 1, 0, 2, {1, 0}, {{0}}, 0, 0}, 6, {{K_22, TAB(1), 0}, {K_Q, 0x1A, 0}, TAIL(1, 2)}, 1, 1, 3, 1, 0, IP0, 1},
+    {{"row 3: entry 1, flag 0x1A", 1, 0, 2, {1, 0}, {{0}}, 0, 0, 0}, 6, {{K_22, TAB(1), 0}, {K_Q, 0x1A, 0}, TAIL(1, 2)}, 1, 1, 3, 1, 0, IP0, 1},
     /* 4: entry 1, flags 0x1A and 3 clear: D_800B55FE 0, the player's byte 0 |= 3 */
-    {{"row 4: entry 1, flags 0x1A and 3 clear", 1, 0, 3, {0, 0}, {{0}}, 0, 0}, 7, {{K_22, TAB(1), 0}, {K_Q, 0x1A, 0}, {K_Q, 3, 0}, TAIL(1, 3)}, 1, 1, I89, I8A, I8B, IP0 | 3, 0},
+    {{"row 4: entry 1, flags 0x1A and 3 clear", 1, 0, 3, {0, 0}, {{0}}, 0, 0, 1}, 7, {{K_22, TAB(1), 0}, {K_Q, 0x1A, 0}, {K_Q, 3, 0}, TAIL(1, 3)}, 1, 1, I89, I8A, I8B, IP0 | 3, 0},
     /* 5: entry 1, flag 3 set: nothing stored */
-    {{"row 5: entry 1, flag 3", 1, 0, 0x7F, {0, 0x10000}, {{0}}, 0, 0}, 7, {{K_22, TAB(1), 0}, {K_Q, 0x1A, 0}, {K_Q, 3, 0}, TAIL(1, 0x7F)}, 1, 1, I89, I8A, I8B, IP0, IP4},
+    {{"row 5: entry 1, flag 3", 1, 0, 0x7F, {0, 0x10000}, {{0}}, 0, 0, 0}, 7, {{K_22, TAB(1), 0}, {K_Q, 0x1A, 0}, {K_Q, 3, 0}, TAIL(1, 0x7F)}, 1, 1, I89, I8A, I8B, IP0, IP4},
     /* 6: entry 2, flag 0x1A set: 1 */
-    {{"row 6: entry 2, flag 0x1A", 2, 0, 0x80, {0xFFFFFFFFu, 0}, {{0}}, 0, 0}, 6, {{K_22, TAB(2), 0}, {K_Q, 0x1A, 0}, TAIL(2, 0xFFFFFF80u)}, 2, 2, I89, I8A, I8B, IP0, 1},
+    {{"row 6: entry 2, flag 0x1A", 2, 0, 0x80, {0xFFFFFFFFu, 0}, {{0}}, 0, 0, 0}, 6, {{K_22, TAB(2), 0}, {K_Q, 0x1A, 0}, TAIL(2, 0xFFFFFF80u)}, 2, 2, I89, I8A, I8B, IP0, 1},
     /* 7: entry 3, D_800C1B62 0: the default, byte 0x44E = 0, no query */
-    {{"row 7: entry 3", 3, 0, 0, {1, 1}, {{0}}, 0, 0}, 5, {{K_22, TAB(3), 0}, TAIL(3, 0)}, 3, 3, I89, I8A, I8B, IP0, 0},
+    {{"row 7: entry 3", 3, 0, 0, {1, 1}, {{0}}, 0, 0, 1}, 5, {{K_22, TAB(3), 0}, TAIL(3, 0)}, 3, 3, I89, I8A, I8B, IP0, 0},
     /* 8: entry 1, D_800C1B62 5: Game_work 3, 1, 0 and byte 0x44E = 1, no query */
-    {{"row 8: entry 1, b62 5", 1, 5, 1, {0, 0}, {{0}}, 0, 0}, 5, {{K_22, TAB(1), 0}, TAIL(1, 1)}, 1, 1, 3, 1, 0, IP0, 1},
+    {{"row 8: entry 1, b62 5", 1, 5, 1, {0, 0}, {{0}}, 0, 0, 0}, 5, {{K_22, TAB(1), 0}, TAIL(1, 1)}, 1, 1, 3, 1, 0, IP0, 1},
     /* 9: entry 0, D_800C1B62 0x80 (negative, nonzero): 1 without a query */
-    {{"row 9: entry 0, b62 0x80 (stress: outside the domain)", 0, 0x80, 1, {0, 0}, {{0}}, 0, 1}, 5, {{K_22, TAB(0), 0}, TAIL(0, 1)}, 0, 0, I89, I8A, I8B, IP0, 1},
+    {{"row 9: entry 0, b62 0x80 (stress: outside the domain)", 0, 0x80, 1, {0, 0}, {{0}}, 0, 1, 0}, 5, {{K_22, TAB(0), 0}, TAIL(0, 1)}, 0, 0, I89, I8A, I8B, IP0, 1},
     /* 10: entry 2, D_800C1B62 1: 1 */
-    {{"row 10: entry 2, b62 1", 2, 1, 1, {0, 0}, {{0}}, 0, 0}, 5, {{K_22, TAB(2), 0}, TAIL(2, 1)}, 2, 2, I89, I8A, I8B, IP0, 1},
+    {{"row 10: entry 2, b62 1", 2, 1, 1, {0, 0}, {{0}}, 0, 0, 1}, 5, {{K_22, TAB(2), 0}, TAIL(2, 1)}, 2, 2, I89, I8A, I8B, IP0, 1},
     /* 11: entry 4, D_800C1B62 0xFF: the default, 0 */
-    {{"row 11: entry 4, b62 0xFF (stress: outside the domain)", 4, 0xFF, 1, {1, 1}, {{0}}, 0, 1}, 5, {{K_22, TAB(4), 0}, TAIL(4, 1)}, 4, 4, I89, I8A, I8B, IP0, 0},
+    {{"row 11: entry 4, b62 0xFF (stress: outside the domain)", 4, 0xFF, 1, {1, 1}, {{0}}, 0, 1, 0}, 5, {{K_22, TAB(4), 0}, TAIL(4, 1)}, 4, 4, I89, I8A, I8B, IP0, 0},
     /* 12: entry 0 becomes 3 during the first flag query: the branch was decided by t0 = 0 (byte 0x44E = 1), the tables after it are entry 3's (the word at 0x50, the spawn list,
      * the block, the record) */
-    {{"row 12: entry byte becomes 3 during the query", 0, 0, 1, {1, 0}, {{K_Q, 0, O_IDX, 3}}, 1, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(3, 1)}, 0, 3, I89, I8A, I8B, IP0, 1},
+    {{"row 12: entry byte becomes 3 during the query", 0, 0, 1, {1, 0}, {{K_Q, 0, O_IDX, 3}}, 1, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(3, 1)}, 0, 3, I89, I8A, I8B, IP0, 1},
     /* 13: entry 0 becomes 4 during func_8002EA50: the block and the record are entry 4's, the spawn list entry 0's */
-    {{"row 13: entry byte becomes 4 during func_8002EA50", 0, 0, 1, {0, 0}, {{K_EA, 0, O_IDX, 4}}, 1, 0}, 6,
+    {{"row 13: entry byte becomes 4 during func_8002EA50", 0, 0, 1, {0, 0}, {{K_EA, 0, O_IDX, 4}}, 1, 0, 0}, 6,
      {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, {K_EA, LST(0), 1}, {K_71, SRC(4), REC(4)}, {K_DC, 0, 0}, {K_7B, 0, 0}}, 0, 0, I89, I8A, I8B, IP0, 0},
     /* 14: entry 0 becomes 1 during func_80022FD4: t0 = 1 (the branch of entry 1, flag 0x1A set), the rectangle is entry 1's */
-    {{"row 14: entry byte becomes 1 during func_80022FD4", 0, 0, 1, {1, 0}, {{K_22, 0, O_IDX, 1}}, 1, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(1, 1)}, 1, 1, 3, 1, 0, IP0, 1},
+    {{"row 14: entry byte becomes 1 during func_80022FD4", 0, 0, 1, {1, 0}, {{K_22, 0, O_IDX, 1}}, 1, 0, 0}, 6, {{K_22, TAB(0), 0}, {K_Q, 0x1A, 0}, TAIL(1, 1)}, 1, 1, 3, 1, 0, IP0, 1},
 };
 
 static void rect(u8 *s, u32 e, u32 e50) {
@@ -1003,6 +1093,7 @@ static void run_literal(const Row *r) {
     } else {
         FT_CHECK(domain_bad == 0);
         FT_CHECK(args_ok(&c_log));
+        nsel_dom[r->c.sel & 1u]++;
         if (r->c.nmut == 0) {
             run_controls(&r->c, &c_log, c_ram, c_scr); /* from the start image, which init_ram still is */
         }
@@ -1065,6 +1156,7 @@ static void random_case(Case *k, u32 i, int stress) {
     k->idx = stress ? ((rng() & 1u) ? IDX[rng() % sizeof(IDX)] : (u8)(rng() % 5u)) : (u8)(rng() % 5u);
     k->b62 = (rng() & 1u) ? 0 : stress ? (u8)rng() : (u8)(rng() % 12u);
     k->place = (rng() & 1u) ? (u8)(rng() % 4u) : (u8)rng();
+    k->sel = rng() & 1u;
     k->q[0] = Q[rng() % 7u];
     k->q[1] = Q[rng() % 7u];
     k->nmut = rng() % 4u;
@@ -1102,6 +1194,8 @@ void functest_st03_func_80100524(void) {
     static const u8 PLACE[] = {0, 1, 2, 0x7F, 0x80, 0xFF};
     static Case grid;
     int f;
+    u32 si;
+    int ngrid_sel[2] = {0, 0};
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -1118,17 +1212,20 @@ void functest_st03_func_80100524(void) {
 
             for (qi = 0; qi < 3; qi++) {
                 for (q3 = 0; q3 < 2; q3++) {
-                    for (pi = 0; pi < sizeof(PLACE); pi++) {
+                    for (pi = 0; pi < sizeof(PLACE) * 2; pi++) { /* the second pass over the place values has D_801152E0 = 1 */
+                        si = pi / sizeof(PLACE);
                         memset(&grid, 0, sizeof(grid));
                         grid.name = "grid";
                         grid.idx = idx;
                         grid.b62 = b62;
-                        grid.place = PLACE[pi];
+                        grid.place = PLACE[pi % sizeof(PLACE)];
+                        grid.sel = si;
+                        ngrid_sel[si]++;
                         grid.stress = idx > DOM_IDX_MAX || b62 > DOM_B62_MAX;
                         grid.q[0] = qi == 0 ? 0 : qi == 1 ? 1 : (1u << 31);
                         grid.q[1] = q3 ? 0x10000u : 0;
                         ii = ni < sizeof(IDXV) ? ni : 99;
-                        run_case(&grid, ii < 5 && qi < 2, ii < 5 && bi < 2 && qi < 2 && q3 == 0 && pi == 0);
+                        run_case(&grid, ii < 5 && qi < 2, ii < 5 && bi < 2 && qi < 2 && q3 == 0 && pi % sizeof(PLACE) == 0);
                         npath[idx == 0 ? 0 : idx == 1 ? 1 : 2]++;
                     }
                 }
@@ -1149,12 +1246,19 @@ void functest_st03_func_80100524(void) {
         run_case(&k, 1, 0);
     }
     if (getenv("FT_VERBOSE")) {
-        fprintf(stderr, "st03 func_80100524: %d cases (%d stress), %d controls (%d rejected)\n", ncases, nstress, ncontrols, nctl_rejected);
+        fprintf(stderr, "st03 func_80100524: %d cases (%d stress; domain with D_801152E0 0: %d, 1: %d), %d controls (%d rejected; %d on the flag bytes, %d on D_8011CA70)\n", ncases, nstress, nsel_dom[0],
+                nsel_dom[1], ncontrols, nctl_rejected, nctl_flag, nctl_dest);
     }
     FT_CHECK(ncases > 5500);
     FT_CHECK(nstress > 500 && nstress < ncases);
     FT_CHECK(npath[0] > 0 && npath[1] > 0 && npath[2] > 0);
     FT_CHECK(ncontrols > 3000 && nctl_rejected == ncontrols);
+    FT_CHECK(nctl_flag > 100 && nctl_dest > 100); /* controls on the flag bytes of the table entries and on the four D_8011CA70 words ran */
+    for (f = 0; f < 9; f++) {
+        FT_CHECK(nact[f] > 0); /* controls ran with every count of active entries in D_801152E4, 0..8 */
+    }
+    FT_CHECK(ngrid_sel[0] > 0 && ngrid_sel[0] == ngrid_sel[1]); /* the grid runs every case with D_801152E0 0 and with 1 */
+    FT_CHECK(nsel_dom[0] > 1000 && nsel_dom[1] > 1000); /* the domain cases have D_801152E0 0 and 1 */
     for (f = F_CACHE_IDX; f < F_NFLAW; f++) {
         if (!rejected[f]) {
             fprintf(stderr, "st03 func_80100524: the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
