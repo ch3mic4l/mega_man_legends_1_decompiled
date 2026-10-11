@@ -43,6 +43,7 @@ extern u8 D_80089A8B[];  /* the 12-byte rows of D_80089A84, byte +7 */
 #define REC_A 0x00124000u   /* the actor, three placements */
 #define REC_B 0x00001000u
 #define REC_C 0x001FF000u
+#define ALLOC_IN_USE_OFF 0x000989F0u /* D_800989F0: the in-use bits func_80031598 reads */
 #define REC_LEN 0xA00u /* the window: the slot counters reach +0x8F4, the idx bytes +0x171 */
 
 /* the deliberately flawed models */
@@ -112,9 +113,11 @@ typedef struct {
 static u32 recoff = REC_A;
 static Calls *lg;           /* where the doubles log */
 static int validate;        /* check the entry images in the doubles (baseline runs) */
-static FmImg im_base, im_entry, im_exp2, im_c, im_m, im_want, im_f, im_now;
+static FmImg im_base, im_entry, im_exp2, im_c, im_m, im_want, im_f, im_now, im_start;
+static const FmImg *alloc_exp = &im_entry; /* what the allocation double compares its entry image with (the controls point it at an independent copy) */
 static Case cur;
 static unsigned entry_fail, ctl_fail, entry_checked;
+static unsigned ctl_fail_by[3]; /* the failures of the control runs by helper: the allocation, the lookup, any other check */
 
 static u32 rd32u(const u8 *p) {
     u32 v;
@@ -136,9 +139,10 @@ static int entry_ok(const FmImg *exp, const char *which) {
     ok = fm_equal(&im_now, exp);
     entry_checked++;
     if (!ok) {
-        if (quiet_mode)
+        if (quiet_mode) {
             ctl_fail++;
-        else
+            ctl_fail_by[strcmp(which, "func_80031598") == 0 ? 0 : strcmp(which, "func_8003545C") == 0 ? 1 : 2]++;
+        } else
             entry_fail++;
         if (!quiet_mode) {
             fprintf(stderr, "func_80035724: the image at the entry of %s is not the expected one\n", which);
@@ -162,7 +166,7 @@ static u8 *h_alloc(void) {
     lg->b[lg->n_calls] = 0;
     lg->n_calls++;
     if (validate)
-        entry_check(&im_entry, "func_80031598");
+        entry_check(alloc_exp, "func_80031598");
     if (cur.s1off >= 0)
         ps1ram[recoff + (u32)cur.s1off] = cur.s1val;
     return cur.null ? NULL : ps1ram + FX_OFF;
@@ -541,6 +545,7 @@ static void run_case(void) {
  * entry made wrong on purpose (the byte the allocation double stores left out), the C's run and the model's run each fail that one check, and with it restored neither does */
 static void entry_controls(void) {
     const Row *x = &rows[16];
+    unsigned before_a, before_l;
     static const u32 offs[] = {FX_OFF + 3, REC_A + 0x170, 0x001F0010u, ROW_OFF + 12, REC_A + 1, FX_OFF + 0x68};
     unsigned k, before;
 
@@ -594,6 +599,39 @@ static void entry_controls(void) {
         ct.ctl_ok += k < 2 ? ctl_fail == before + 1 : ctl_fail == before;
         fm_load(&im_entry);
     }
+    /* the allocation's own control: the input func_80031598 reads (its in-use word D_800989F0) is changed in the live image after an independent copy of the starting image was saved (the allocation
+     * double compares with that copy), and the compiled caller runs (the C, then the model): the change must register as an allocation-entry failure (and, as the double does not put it back, as a
+     * lookup-entry failure too); with the word restored first, the same runs must register neither */
+    for (k = 0; k < 4; k++) {
+        recoff = REC_A;
+        setup(&x->c);
+        fm_save(&im_start);
+        fm_copy(&im_entry, &im_start);
+        fm_copy(&im_exp2, &im_start);
+        im_exp2.ram[recoff + (u32)cur.s1off] = cur.s1val;
+        im_exp2.ram[FX_OFF + 3] = 0;
+        if (k < 2)
+            ps1ram[ALLOC_IN_USE_OFF] ^= 0x5A; /* change */
+        alloc_exp = &im_start;
+        validate = 1;
+        ctl_mode = 1;
+        quiet_mode = 1;
+        before_a = ctl_fail_by[0];
+        before_l = ctl_fail_by[1];
+        memset(&lc, 0, sizeof(lc));
+        lg = &lc;
+        if (k % 2 == 0)
+            func_80035724((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
+        else
+            model();
+        validate = 0;
+        ctl_mode = 0;
+        quiet_mode = 0;
+        alloc_exp = &im_entry;
+        ct.ctl++;
+        ct.ctl_ok += k < 2 ? ctl_fail_by[0] == before_a + 1 && ctl_fail_by[1] == before_l + 1 : ctl_fail_by[0] == before_a && ctl_fail_by[1] == before_l;
+        fm_load(&im_start);
+    }
 }
 
 void functest_func_80035724(void) {
@@ -612,7 +650,7 @@ void functest_func_80035724(void) {
     FT_CHECK(row_fail == 0);
     FT_CHECK(ct.n_far == 2 * nrows && ct.n_far_ok == ct.n_far);
     entry_controls();
-    FT_CHECK(ct.ctl == 2 * 6 + 2 + 4 && ct.ctl_ok == ct.ctl);
+    FT_CHECK(ct.ctl == 2 * 6 + 2 + 4 + 4 && ct.ctl_ok == ct.ctl);
     for (i = 0; i < 6000; i++)
         run_case();
     if (getenv("FT_COUNTS") != NULL)
