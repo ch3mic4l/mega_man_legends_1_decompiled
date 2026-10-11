@@ -160,7 +160,72 @@ void func_801015F4(StgRec *arg0) {
     PS1_FN(StgFn, D_8010A1BC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80101630);
+/* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
+ * f354 and f368). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0x6];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u16 fA;         /* 0x0A (StgRec f352) */
+    StgPos pos;     /* 0x0C (StgRec f354) */
+    u8 pad14[0xC];
+    u16 f20;        /* 0x20 (StgRec f368) */
+} StgSub348;
+STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
+void func_8002F9C4(u8 *, u8 *);
+extern u8 D_8010A1B0[];
+void func_800322A8(u8 *, s32, s32);
+void func_801017F0(StgRec *);
+void func_80101630(StgRec *arg0) {
+    StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u32 w;
+
+    arg0->f00 |= 2;
+    if (arg0->f03 != 0) {
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+    } else {
+        func_8002F9C4((u8 *)arg0, 0);
+    }
+    if (arg0->f02 == 0x26) {
+        arg0->f158 = 0x1D701D7;
+        w = 0x1D7;
+    } else if (arg0->f02 == 0x24 || arg0->f02 == 0x30 || arg0->f02 == 0x42 || arg0->f02 == 0x53 || arg0->f02 == 0x5C || arg0->f02 == 0x44) {
+        arg0->f158 = 0x21A021A;
+        w = 0x21A;
+    } else if (arg0->f02 == 0x5E) {
+        arg0->f158 = 0x20001C0;
+        w = 0x180;
+    } else {
+        arg0->f158 = 0x2000200;
+        w = 0x200;
+    }
+    *(u32 *)((u8 *)arg0 + 0x15C) = w; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    sub->flags = 2;
+    sub->f8 = 0;
+    if (arg0->f0D & 0x10) {
+        sub->f20 = 0x2710;
+    } else {
+        sub->f20 = 0x1388;
+    }
+    sub->pos = arg0->pos;
+    sub->fA = arg0->f56;
+    arg0->f10 = PS1_A(D_8010A1B0);
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f44 = 0;
+    arg0->f48 = 0;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f78 = 0;
+    arg0->f08 = 1;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f09 = arg0->f0D & 7;
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_801017F0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801017F0);
 
