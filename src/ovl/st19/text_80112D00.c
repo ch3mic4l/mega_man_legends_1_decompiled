@@ -666,7 +666,13 @@ void func_80113B78(StgRec *arg0) {
     func_8003346C((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113BDC);
+void func_80113BDC(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    func_80032488(arg0);
+}
 
 void func_80113C30(StgRec *arg0) {
     switch (arg0->state) {
