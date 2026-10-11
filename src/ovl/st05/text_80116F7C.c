@@ -684,7 +684,16 @@ void func_80118D1C(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118D74);
+u32 func_80118D74(StgPos *arg0, StgPos *arg1) {
+    s32 dx;
+    s32 dy;
+    s32 dz;
+
+    dx = arg0->x - arg1->x;
+    dy = arg0->y - arg1->y;
+    dz = arg0->z - arg1->z;
+    return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
+}
 
 extern u32 D_801318F4[];
 void func_800322A8(u8 *, s32, s32);

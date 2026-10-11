@@ -390,4 +390,10 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010EB68);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010ECE8);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010EDEC);
+void func_8010EF94(StgRec *);
+void func_8010EDEC(u8 *arg0) {
+    if (arg0[8] == 0) {
+        func_8010EF94((StgRec *)arg0);
+        arg0[8] = (u8)(arg0[8] + 1);
+    }
+}

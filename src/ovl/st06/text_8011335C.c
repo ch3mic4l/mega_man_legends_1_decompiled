@@ -406,7 +406,27 @@ extern u32 D_801253DC[];
 void func_80112C60(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_8011335C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_801134B8);
+extern u8 D_8012540C[];
+
+void func_801134B8(StgRec *arg0) {
+    s16 temp_v0;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word store into the halfword pair at 0x15C */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    temp_v0 = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (s32)((u32)temp_v0 << 0x10);
+    arg0->f10 = (s32)PS1_A(D_8012540C);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->fAC = 0;
+    arg0->fAD = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113548);
 

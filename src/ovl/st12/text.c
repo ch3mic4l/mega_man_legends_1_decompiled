@@ -10,6 +10,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "objhdr.h"
+#include "scene.h"
 
 void func_80105560(StgRec *);
 
@@ -268,7 +269,16 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801015AC);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80101618);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80101740);
+s32 func_80048C60(s16 *arg0);
+void func_80101740(StgRec *arg0) {
+    s32 temp_s0;
+
+    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
+    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+        arg0->f0B = 0;
+        arg0->f08 = (u8) (arg0->f08 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801017AC);
 

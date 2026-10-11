@@ -13,6 +13,8 @@
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
+extern u32 D_80108C28, D_80108C30;
+extern s16 D_80108C2C;
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_80108C10;
@@ -1602,17 +1604,20 @@ void func_80103A6C(StgRec *a, StgSeq *q) {
     q->fC = q->fB;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103BB4);
+void func_80103BB4(StgRec *);
+
+void func_80103BB4(StgRec *arg0) {
+    D_80108C2C = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80108C28), 0x2A, 0x40, 6));
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103C10);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103C6C);
 
-void func_80103BB4(StgRec *);
 void func_80103C10(StgRec *);
 void func_80103C6C(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
-extern u32 D_80108C28, D_80108C30;
 extern u32 D_80108C38, D_80108C3C;
 
 void func_80103D94(StgRec *arg0) {
