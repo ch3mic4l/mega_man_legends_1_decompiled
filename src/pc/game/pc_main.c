@@ -5,7 +5,7 @@
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
- *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]]
+ *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -71,6 +71,11 @@
  * one run, into the one new card (docs/pc-card.md, "T9i"), and the program ends after the last; --save-stage once applies to every save, or once
  * per --save-at (the k-th for the k-th).
  *
+ * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card.md, "T9l") is the harness that reaches a game screen no press reaches:
+ * at the moment (pass:P / cd:N+K) it writes the state byte and the sub byte of the game record D_800C1B10 (STATE, SUB digits, 0..255) and, for STATE 6
+ * (the card screens), zeroes the 0x14-byte screen record D_80098910; nothing else is touched, the run goes on (a `--press` then walks the screen)
+ * and a `pc_game: state-at ...` line says what was written.
+ *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
@@ -90,6 +95,7 @@
 #include "pad_script.h"
 #include "ramhash.h"
 #include "runtime.h"
+#include "state_at.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -125,7 +131,7 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
-                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]]\n");
+                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]\n");
     return 2;
 }
 
@@ -180,6 +186,12 @@ static void on_cd_finish(void) {
 
 static int trace_state;                  /* --trace-state */
 
+/* --state-at: the game record's state and sub bytes (and the card screens' record) set at a moment, once; the run goes on */
+static PcStateAt state_at;
+static int have_state_at, state_at_done;
+extern u8 D_800C1B10[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
+extern u8 D_80098910[];                  /* the card screens' record */
+
 /* --save-at: the game's save code, on the state of the moment. Up to PC_SAVE_MAX saves, each its own --save-at (the card then holds
  * several files), done in the order given: the next moment is looked at once the one before it has been saved. */
 #define PC_SAVE_MAX 5
@@ -219,6 +231,16 @@ static void save_now(const PcPassEvent *ev) {
     Game_stage = live;                   /* the run goes on to the next save: the game's own stage again */
 }
 
+static void state_at_now(const PcPassEvent *ev) {
+    int zeroed = pc_state_at_apply(&state_at, D_800C1B10, D_80098910);
+
+    state_at_done = 1;
+    printf("pc_game: state-at state %u sub %u%s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", (unsigned)state_at.state,
+           (unsigned)state_at.sub, zeroed ? " (screen record zeroed)" : "", ev->pass, ev->cd, ev->since, pc_clock_vblanks(), (int)Game_stage,
+           *PS1_P(const u32, PS1_STAGE_WINDOW));
+    fflush(stdout);
+}
+
 /* one line with the game's state words, for the press, release and state lines */
 static void print_state(const char *what, const PcPassEvent *ev) {
     printf("pc_game: %s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", what, ev->pass, ev->cd, ev->since,
@@ -234,6 +256,9 @@ static void on_input_pass(const PcPassEvent *ev) {
 
     if (saves_done < nsaves && pc_moment_met(&saves[saves_done].moment, ev)) {
         save_now(ev);
+    }
+    if (have_state_at && !state_at_done && pc_moment_met(&state_at.moment, ev)) {
+        state_at_now(ev);
     }
 
     if (pc_pad_script_count() != 0) {
@@ -438,6 +463,15 @@ int main(int argc, char **argv) {
             }
             save_stage_text[nsave_stages++] = (int)n;
             i += 1;
+        } else if (strcmp(argv[i], "--state-at") == 0 && i + 3 < argc) {
+            if (have_state_at) {
+                return usage("--state-at once");
+            }
+            if (pc_state_at_parse(argv[i + 1], argv[i + 2], argv[i + 3], &state_at, err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            have_state_at = 1;
+            i += 3;
         } else if (strcmp(argv[i], "--gpu-lead") == 0 && i + 1 < argc) {
             if (pc_frontend_set_gpu_lead(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -568,7 +602,7 @@ int main(int argc, char **argv) {
             return setup_error("the picture", err);
         }
     }
-    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0) {
+    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at) {
         pc_hooks_set_input_observer(on_input_pass);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
