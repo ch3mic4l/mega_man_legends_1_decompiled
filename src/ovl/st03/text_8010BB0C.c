@@ -371,7 +371,29 @@ void func_8010C954(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C974);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010CAB8);
+void func_8010CAB8(StgRec *r) {
+    u8 st;
+
+    st = r->state;
+    switch (st) {
+    case 0:
+        r->state = st + 1;
+        r->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if (D_80098A58 & 0x200000) {
+            r->fAC = 8;
+            r->state = r->state + 1;
+        }
+        return;
+    case 2:
+        if (r->fA7 < 0) {
+            r->state = st - 1;
+            r->fAC = 0;
+        }
+        break;
+    }
+}
 
 void func_8001A050(s16 id, StgPos *pos);
 
