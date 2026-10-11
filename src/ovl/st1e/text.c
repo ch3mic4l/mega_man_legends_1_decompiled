@@ -468,7 +468,10 @@ void func_80101B5C(StgRec *h) {
     func_8002FEA4(arg0, 0x80, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101B84);
+void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void func_80101B84(StgRec *arg0) {
+    func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
+}
 
 void func_80101BAC(StgRec *arg0) {
     arg0->f20 += 0xFFFD38E4;

@@ -417,7 +417,9 @@ void func_80101B20(ObjHdr *h) {
     func_80101AB8((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B64);
+void func_80101B64(StgRec *arg0) {
+    func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
+}
 
 void func_80101B8C(void) {}
 
