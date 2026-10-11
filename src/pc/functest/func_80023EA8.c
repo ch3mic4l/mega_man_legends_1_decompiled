@@ -28,17 +28,22 @@
  * slot, the screen words) are cross-checked against the closed form. (2) `model()`: model and C must agree on the whole image on the rows and on 3,000 random scenes, and nothing
  * outside the regions changes. Controls: the collateral store, the old `setlen` / `addPrim` form, and one deleted store or command per field (32 mutations, each caught by a
  * literal row); four more (the negation of a back face's NCLIP, the three inputs of the split: 0x13C, 0x188 / 0x18C, and the head taken from its return) that only a random scene can
- * show, each of which must change the result of at least one scene. NOT covered: the split's own output (func_8002466C has no test of its own; both sides run the production
- * function, so only its inputs are compared), a chained face with no head ever drawn (head 1: the C skips it, the asm traps; the model drops these scenes and one row checks the C
+ * show, each of which must change the result of at least one scene. The split's inputs (it takes no argument): its entry state is logged at every call, the model's and the C's, and the
+ * logs compared call by call (the whole scratchpad, a hash of the whole RAM, all 64 GTE registers); 18 controls change one input at the entry of the C's real compiled call and put it back
+ * after the return (a corner halfword, the colour, clut, tpage and fog words, a screen word, a texture byte, a quad and a triangle index byte, the write pointer, the slot address and its
+ * KSEG1 spelling, the slot's old word, a primitive's old tag word, GTE H, OFX, RT and TR), each rejected on every scene that reaches the split (run_controls). NOT covered: the split's own
+ * output (func_8002466C has no test of its own; both sides run the production function), a chained face with no head ever drawn (head 1: the C skips it, the asm traps; the model drops these scenes and one row checks the C
  * alone), and the literal rows keep every GTE step inside its range (asserted) where the random scenes do not. */
 #include "rendtest.h"
+#include "wraps.h"
 
 #include "psyq/libgpu.h"
+#include "gte_state.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 
 void func_80023EA8(u8 *arg0);
-u32 func_8002466C(void);
 
 #define ENT 0x00153000u   /* the entry: two words */
 #define COLS 0x00153100u  /* the colour list: 8 bytes a face */
@@ -76,8 +81,172 @@ static struct {
     u32 faces, chained, nclip_cull, screen_cull, depth_cull, drawn, split, backneg;
 } cov;
 
+
+/* ---- the split's entry observer (wraps.c: ft_obs_pre_func_8002466C / ft_obs_post_func_8002466C) ----
+ * func_8002466C takes no argument: its inputs are the scratchpad (the corners at 0x198 .. 0x1B5, the screen words 0x160 .., the texture bytes 0x188 .., the index lists 0x120 / 0x130, the words
+ * 0x70, 0x13C, 0x148, 0x154, 0x158, 0x15C), RAM (the ordering-table slot at 0x13C, read by addPrims; the write pointer's primitive buffer is only written: its old tag words are not an input, the
+ * "first primitive's old tag" control leaves the final image as it was) and all the GTE (RT, TR, H, OFX / OFY, DQA / DQB for the RTPTs; SXY for NCLIP). Rather than list them, the log holds the complete state at every entry: the whole scratchpad, a hash of the whole 2 MiB
+ * of RAM and all 64 GTE registers. The model's calls and the C's are logged apart and compared call by call (an input listed or not, a difference at the entry shows); the final images compare the
+ * outputs. Controls (run_controls) change one input at the entry of the C's real compiled call and put it back after the return, and must be rejected by the comparison. */
+#define MAXEV 8
+typedef struct {
+    u8 spad[PS1_SCRATCH_SIZE];
+    uint64_t ram;
+    u32 gte[64];
+} SpEv;
+static SpEv elog[2][MAXEV];
+static int en[2];
+static int olog; /* 0: the model is running, 1: the C */
+
+static uint64_t hash_ram(void) {
+    const uint64_t *w = (const uint64_t *)ps1ram;
+    uint64_t h = 0xCBF29CE484222325ull;
+    size_t k;
+
+    for (k = 0; k < PS1_RAM_SIZE / 8; k++) {
+        h = (h ^ w[k]) * 0x100000001B3ull;
+        h ^= h >> 29;
+    }
+    return h;
+}
+
+/* the controls: one input of the split changed at its entry in the C's run (the `ctl_ord`-th call) and put back after the return unless the callee itself rewrote it */
+enum {
+    CK_NONE, CK_13C_KSEG1, CK_13C_SLOT, CK_WP, CK_CORNER, CK_C154, CK_C158, CK_C15C, CK_C148, CK_XY, CK_UV, CK_IDXQ, CK_IDXT, CK_SLOTW, CK_PRIMOLD, CK_G_H, CK_G_OFX, CK_G_RT, CK_G_TR, CK_N
+};
+static const char *const CK_NAME[CK_N] = {"none", "0x13C slot address as KSEG1", "0x13C the next slot", "write pointer +4", "corner halfword 0x1A0", "colour word 0x154", "clut word 0x158", "tpage word 0x15C",
+                                          "fog word 0x148", "screen word 0x164", "texture byte 0x18A", "quad index byte 0x121", "triangle index byte 0x131", "the slot's old word", "the first primitive's old tag", "GTE H",
+                                          "GTE OFX", "GTE RT", "GTE TR"};
+static int ctl_kind, ctl_ord, ctl_live, ctl_applied;
+static u32 ctl_space, ctl_off, ctl_width, ctl_orig, ctl_chg; /* space: 0 scratchpad, 1 RAM, 2 GTE register (off = its number) */
+
+static u32 patch_get(u32 space, u32 off, u32 w) {
+    u32 v = 0;
+    u8 *p = space == 0 ? g_scratch + off : ps1ram + off;
+
+    if (space == 2) {
+        u32 g[64];
+
+        pc_gte_get_regs(g);
+        return g[off];
+    }
+    memcpy(&v, p, w);
+    return v;
+}
+static void patch_put(u32 space, u32 off, u32 w, u32 v) {
+    u8 *p = space == 0 ? g_scratch + off : ps1ram + off;
+
+    if (space == 2) {
+        u32 g[64];
+
+        pc_gte_get_regs(g);
+        g[off] = v;
+        pc_gte_set_regs(g);
+        return;
+    }
+    memcpy(p, &v, w);
+}
+
+/* decide the patch of a control from the state at the entry: returns 0 when the control does not apply here (a changed address would leave the buffer) */
+static int ctl_plan(int kind) {
+    u32 wp = sr32(0x70), slot = sr32(0x13C);
+
+    ctl_width = 4;
+    ctl_space = 0;
+    switch (kind) {
+    case CK_13C_KSEG1: ctl_off = 0x13C; ctl_chg = (slot & 0x1FFFFFFFu) | 0xA0000000u; return ctl_chg != slot;
+    case CK_13C_SLOT: ctl_off = 0x13C; ctl_chg = slot + 4; return rt_slot_ok(slot + 4);
+    case CK_WP: ctl_off = 0x70; ctl_chg = wp + 4; return rt_prim_ok(wp + 4, 0x120);
+    case CK_CORNER: ctl_off = 0x1A0; ctl_width = 2; ctl_chg = sr16(0x1A0) ^ 0x10; return 1;
+    case CK_C154: ctl_off = 0x154; ctl_chg = sr32(0x154) ^ 0x00202020u; return 1;
+    case CK_C158: ctl_off = 0x158; ctl_chg = sr32(0x158) ^ 0x00110000u; return 1;
+    case CK_C15C: ctl_off = 0x15C; ctl_chg = sr32(0x15C) ^ 0x11000000u; return 1;
+    case CK_C148: ctl_off = 0x148; ctl_chg = sr32(0x148) ^ 0x00010000u; return 1;
+    case CK_XY: ctl_off = 0x164; ctl_chg = sr32(0x164) ^ 0x00010001u; return 1;
+    case CK_UV: ctl_off = 0x18A; ctl_width = 1; ctl_chg = g_scratch[0x18A] ^ 0x08u; return 1;
+    case CK_IDXQ: ctl_off = 0x121; ctl_width = 1; ctl_chg = g_scratch[0x121] ^ 1u; return 1;
+    case CK_IDXT: ctl_off = 0x131; ctl_width = 1; ctl_chg = g_scratch[0x131] ^ 1u; return 1;
+    case CK_SLOTW:
+        ctl_space = 1;
+        ctl_off = slot & 0x1FFFFFu;
+        ctl_chg = mr32(slot) ^ 0x01000000u;
+        return rt_slot_ok(slot);
+    case CK_PRIMOLD:
+        ctl_space = 1;
+        ctl_off = wp & 0x1FFFFFu;
+        ctl_chg = mr32(wp) ^ 0x00000100u;
+        return rt_prim_ok(wp, 0x120);
+    case CK_G_H: ctl_space = 2; ctl_off = 32 + 26; ctl_chg = pc_gte_cfc2(26) ^ 0x10u; return 1;
+    case CK_G_OFX: ctl_space = 2; ctl_off = 32 + 24; ctl_chg = pc_gte_cfc2(24) ^ 0x10000u; return 1;
+    case CK_G_RT: ctl_space = 2; ctl_off = 32; ctl_chg = pc_gte_cfc2(0) ^ 0x100u; return 1;
+    case CK_G_TR: ctl_space = 2; ctl_off = 32 + 5; ctl_chg = pc_gte_cfc2(5) ^ 0x10u; return 1;
+    default: return 0;
+    }
+}
+
+static void split_pre(void) {
+    int w = olog, idx = en[w]++;
+
+    if (w == 1 && ctl_kind != CK_NONE && idx == ctl_ord) {
+        ctl_live = ctl_applied = ctl_plan(ctl_kind);
+        if (ctl_live) {
+            ctl_orig = patch_get(ctl_space, ctl_off, ctl_width);
+            patch_put(ctl_space, ctl_off, ctl_width, ctl_chg);
+        }
+    }
+    if (idx < MAXEV) {
+        memcpy(elog[w][idx].spad, g_scratch, PS1_SCRATCH_SIZE);
+        elog[w][idx].ram = hash_ram();
+        pc_gte_get_regs(elog[w][idx].gte);
+    }
+}
+static void split_post(void) {
+    if (olog == 1 && ctl_kind != CK_NONE && ctl_live && en[1] - 1 == ctl_ord) {
+        if (patch_get(ctl_space, ctl_off, ctl_width) == ctl_chg) { /* the callee left it as changed: put the original back */
+            patch_put(ctl_space, ctl_off, ctl_width, ctl_orig);
+        }
+        ctl_live = 0;
+    }
+}
+
+/* the logs of the model and the C: 0 when the same (every call, every scratchpad byte, the RAM, all GTE registers); else 1 + the first difference described in `why` */
+static int logs_differ(const SpEv *a, int na, const SpEv *b, int nb, char *why, size_t n) {
+    int i;
+
+    if (na != nb) {
+        snprintf(why, n, "the split was entered %d times by the model, %d by the C", na, nb);
+        return 1;
+    }
+    for (i = 0; i < na && i < MAXEV; i++) {
+        u32 k;
+
+        for (k = 0; k < PS1_SCRATCH_SIZE; k++) {
+            if (a[i].spad[k] != b[i].spad[k]) {
+                snprintf(why, n, "call %d: scratchpad 0x%X is 0x%02X in the model's entry state, 0x%02X in the C's", i, k, a[i].spad[k], b[i].spad[k]);
+                return 1;
+            }
+        }
+        if (a[i].ram != b[i].ram) {
+            snprintf(why, n, "call %d: the RAM differs at the entry", i);
+            return 1;
+        }
+        for (k = 0; k < 64; k++) {
+            if (a[i].gte[k] != b[i].gte[k]) {
+                snprintf(why, n, "call %d: GTE register %u is 0x%08X in the model's entry state, 0x%08X in the C's", i, k, a[i].gte[k], b[i].gte[k]);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+static int model_ran; /* a model run's log is waiting for the C's */
+static u32 nentry_calls, nentry_compared;
+
 /* ---- the asm, transcribed ---- */
 static void model(void) {
+    olog = 0;
+    en[0] = 0;
+    model_ran = 1;
     u32 w0 = mr32(PS1_KSEG0_BASE + ENT), w1 = mr32(PS1_KSEG0_BASE + ENT + 4);
     u32 n = w1 >> 24, s3 = (w1 & A24) + 4, s5 = w0 & A24, s4 = 1;
     u32 sc = g_scratch[0x74], sh = (w0 >> 28) + sc, fsh = sc + 9;
@@ -321,7 +490,23 @@ static void model(void) {
     }
 }
 static void run_c(void) {
+    char why[160];
+
+    olog = 1;
+    en[1] = 0;
+    ctl_kind = CK_NONE;
     func_80023EA8(ps1ram + ENT);
+    if (model_ran) { /* the model ran first on this scene (a row or a sweep scene): the two entry logs must be the same */
+        int d = logs_differ(elog[0], en[0], elog[1], en[1], why, sizeof(why));
+
+        if (d) {
+            fprintf(stderr, "func_80023EA8: the split's entry state differs between the model and the C: %s\n", why);
+        }
+        FT_CHECK(!d);
+        nentry_calls += (u32)en[1];
+        nentry_compared++;
+        model_ran = 0;
+    }
 }
 static const RtTest test = {model, run_c, M_LIT_END - 1};
 
@@ -635,6 +820,7 @@ static void head1_run(void) {
     rt_w32(&want, RT_SP | 0x1FC, 2);
     rt_w32(&want, RT_SP | 0x158, rt_r32(&want, RT_SP | (0x1C8 + 12)) & 0xFFFF0000u);
     rt_w32(&want, RT_SP | 0x15C, rt_r32(&want, RT_SP | (0x1C8 + 12)) << 16);
+    model_ran = 0;
     run_c();
     rt_grab(&after);
     FT_CHECK(rt_diff(&after, &want) == NULL);
@@ -706,14 +892,62 @@ static void sweep_scene(Counts *ct) {
     ct->scaled += scale != 0;
 }
 
+
+/* the controls on one split scene (the model's run left its log in `saved`, its image in `vm`; `b0` is the scene): each control at the first call and, when there are several, at the last. It must
+ * be rejected by the entry-log comparison; whether the final image moved is counted apart (a change the final image cannot see, like the KSEG1 spelling of the slot address, is the point) */
+static u32 ck_run[CK_N], ck_rej[CK_N], ck_moved[CK_N], ck_skipped[CK_N];
+
+static void run_controls(const RtImg *b0, const RtImg *vm, const SpEv *saved, int nsaved) {
+    static RtImg cimg;
+    char why[160];
+    int kind, pass;
+
+    for (kind = CK_NONE + 1; kind < CK_N; kind++) {
+        for (pass = 0; pass < 2; pass++) {
+            int ord = pass == 0 ? 0 : nsaved - 1;
+            int d;
+
+            if (pass == 1 && nsaved < 2) {
+                break;
+            }
+            rt_put(b0);
+            olog = 1;
+            en[1] = 0;
+            ctl_kind = kind;
+            ctl_ord = ord;
+            ctl_live = ctl_applied = 0;
+            func_80023EA8(ps1ram + ENT);
+            ctl_kind = CK_NONE;
+            if (!ctl_applied) {
+                ck_skipped[kind]++;
+                continue;
+            }
+            rt_grab(&cimg);
+            d = logs_differ(saved, nsaved, elog[1], en[1], why, sizeof(why));
+            ck_run[kind]++;
+            ck_rej[kind] += d != 0;
+            ck_moved[kind] += rt_diff(&cimg, vm) != NULL;
+            if (!d) {
+                fprintf(stderr, "func_80023EA8: the control \"%s\" (call %d) was not rejected by the entry comparison\n", CK_NAME[kind], ord);
+            }
+            FT_CHECK(d != 0);
+        }
+    }
+    rt_put(b0);
+}
+
 void functest_func_80023EA8(void) {
     static Counts ct;
     static char what[40];
     static RtImg b0, vm, tm;
+    static SpEv saved[MAXEV];
     static u32 swcaught[M_NMUT];
+    int nsaved;
     unsigned i;
     int k;
 
+    ft_obs_pre_func_8002466C = split_pre;
+    ft_obs_post_func_8002466C = split_post;
     rt_use(regs, sizeof(regs) / sizeof(regs[0]));
     rt_reset_controls();
     rt_snap_outside();
@@ -734,6 +968,8 @@ void functest_func_80023EA8(void) {
             rt_oob = 0;
             model();
             rt_grab(&vm);
+            nsaved = en[0];
+            memcpy(saved, elog[0], sizeof(saved));
             for (k = M_LIT_END; k < M_NMUT; k++) {
                 rt_put(&b0);
                 rt_mut = k;
@@ -745,6 +981,9 @@ void functest_func_80023EA8(void) {
                     swcaught[k]++;
             }
             rt_put(&b0);
+            if (nsaved > 0 && !rt_oob) {
+                run_controls(&b0, &vm, saved, nsaved);
+            }
         }
     }
     ct.chained = cov.chained;
@@ -757,6 +996,23 @@ void functest_func_80023EA8(void) {
                 "func_80023EA8: %u scenes (%u dropped as out of region), faces %u chained %u back-negated %u split %u drawn %u culled %u (nclip %u screen %u depth %u); random-scene mutations caught: %u %u %u %u\n",
                 ct.cases, rt_oob_count, cov.faces, ct.chained, ct.backneg, ct.split, ct.drawn, ct.culled, cov.nclip_cull, cov.screen_cull, cov.depth_cull, swcaught[M_NEG],
                 swcaught[M_S13C], swcaught[M_S188], swcaught[M_RET]);
+    if (getenv("FT_VERBOSE") != NULL) {
+        fprintf(stderr, "func_80023EA8: split entries compared model vs C: %u calls in %u scenes; controls (runs / rejected / final image moved / not applicable):\n", nentry_calls, nentry_compared);
+        for (k = CK_NONE + 1; k < CK_N; k++)
+            fprintf(stderr, "  %s: %u / %u / %u / %u\n", CK_NAME[k], ck_run[k], ck_rej[k], ck_moved[k], ck_skipped[k]);
+    }
+    FT_CHECK(nentry_calls > 300 && nentry_compared > 1500);
+    FT_CHECK(rt_outside_same("the entry controls", "the C"));
+    for (k = CK_NONE + 1; k < CK_N; k++) {
+        if (ck_run[k] < 100 || ck_rej[k] != ck_run[k])
+            fprintf(stderr, "func_80023EA8: the control \"%s\": %u runs, %u rejected\n", CK_NAME[k], ck_run[k], ck_rej[k]);
+        FT_CHECK(ck_run[k] >= 100 && ck_rej[k] == ck_run[k]);
+    }
+    FT_CHECK(ck_moved[CK_13C_KSEG1] == 0); /* the KSEG1 spelling of the slot address: the same slot, the final images equal (only the entry log can see it) */
+    FT_CHECK(ck_moved[CK_PRIMOLD] == 0);   /* the old tag word of a primitive is overwritten, not read: the image is unchanged, the log still sees the changed RAM */
+    for (k = CK_NONE + 1; k < CK_N; k++)
+        if (k != CK_13C_KSEG1 && k != CK_PRIMOLD)
+            FT_CHECK(ck_moved[k] > 0); /* every other control is an input of the split: the final image moves */
     FT_CHECK(ct.cases > 1500 && ct.dirty > 800 && ct.scaled > 400);
     FT_CHECK(ct.chained > 500 && ct.backneg > 200 && ct.split > 300 && ct.drawn > 1500 && ct.culled > 1500);
     for (k = M_LIT_END; k < M_NMUT; k++) {
@@ -764,4 +1020,6 @@ void functest_func_80023EA8(void) {
             fprintf(stderr, "the random-scene mutation \"%s\" changed no scene\n", mut_names[k]);
         FT_CHECK(swcaught[k] > 20);
     }
+    ft_obs_pre_func_8002466C = NULL;
+    ft_obs_post_func_8002466C = NULL;
 }

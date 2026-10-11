@@ -89,6 +89,15 @@ typedef void FtTurnObsPost(void);
 extern FtTurnObsPre *ft_obs_pre_func_80030058;
 extern FtTurnObsPost *ft_obs_post_func_80030058;
 
+/* func_8002466C (the 3 x 3 split of the model-block renderers, src/main/game_8001F23C.c) lives in its callers' translation unit (a FUNCTEST_DOUBLES entry): the strong definition in wraps.c runs
+ * the observers around the production body (`__real_func_8002466C`); both pointers are NULL in every other test. It takes no argument: its inputs are the scratchpad, RAM and the GTE, which
+ * `pre` (at the callee's entry) may log and change and `post` (after its return) may put back (src/pc/functest/func_80023EA8.c). */
+u32 func_8002466C(void);
+u32 __real_func_8002466C(void);
+typedef void FtSplitObs(void);
+extern FtSplitObs *ft_obs_pre_func_8002466C;
+extern FtSplitObs *ft_obs_post_func_8002466C;
+
 /* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_func_80118DE0.c; NULL = the production function) */
 typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 extern FtEffect41BC *ft_hook_func_800341BC;

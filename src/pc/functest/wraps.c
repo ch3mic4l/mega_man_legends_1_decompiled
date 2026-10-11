@@ -474,6 +474,23 @@ void func_8003E068(u8 *rec, s16 idx) {
     }
 }
 
+/* func_8002466C in its callers' translation unit (FUNCTEST_DOUBLES): this strong definition is what every call reaches, the observers around the production body (wraps.h) */
+FtSplitObs *ft_obs_pre_func_8002466C;
+FtSplitObs *ft_obs_post_func_8002466C;
+
+u32 func_8002466C(void) {
+    u32 ret;
+
+    if (ft_obs_pre_func_8002466C != NULL) {
+        ft_obs_pre_func_8002466C();
+    }
+    ret = __real_func_8002466C();
+    if (ft_obs_post_func_8002466C != NULL) {
+        ft_obs_post_func_8002466C();
+    }
+    return ret;
+}
+
 /* func_80030058 as st03's func_8010A4EC (a cross-object call) reaches it: the hook when a test sets one, else the production function */
 FtTurnVec *ft_hook_func_80030058;
 s32 *__real_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
