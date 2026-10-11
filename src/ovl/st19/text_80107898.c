@@ -12,6 +12,7 @@
 #include "playerpos.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -378,7 +379,27 @@ void func_8010A0BC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A0F8);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A1EC);
+void func_8010A78C(StgPos *, StgRec *);
+void func_8010A924(StgRec *, u16, u8);
+void func_8010A1EC(StgRec *arg0) {
+    StgPos out;
+    u16 temp_a1;
+
+    arg0->fCC = arg0->fCC + 1;
+    ((StgPos *)((u8 *)arg0 + 0x90))->x = arg0->pos.x; /* PS1-layout */
+    ((StgPos *)((u8 *)arg0 + 0x90))->y = arg0->pos.y; /* PS1-layout */
+    temp_a1 = arg0->pos.z;
+    ((StgPos *)((u8 *)arg0 + 0x90))->z = temp_a1; /* PS1-layout */
+    if (arg0->f0B == 0) {
+        arg0->f0C = 1;
+        arg0->f08 = (u8)(arg0->f08 + 1);
+        func_8010A78C(&out, arg0);
+        *(StgPos *)((u8 *)arg0 + 0xA4) = out; /* PS1-layout */
+        func_8001A050(0xF1, &arg0->pos);
+        return;
+    }
+    func_8010A924(arg0, temp_a1, arg0->f0B);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A298);
 
