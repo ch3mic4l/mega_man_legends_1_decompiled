@@ -58,7 +58,7 @@ void func_801004BC(void) {
 
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
-extern s8 D_800C356D[], D_800C1B89[], D_800C1B8A[], D_800C1B8B[], D_800B55FE[];
+extern s8 D_800C356D[], D_800C1B8B[], D_800B55FE[];
 extern u32 D_801146C4[], D_80114918[], D_80114B7C[], D_80114F08[];
 extern u32 D_80114BA0[], D_80114D08[]; /* 40-byte and 8-byte records, passed on by address */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
@@ -149,7 +149,7 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100524);
 #endif
 
 extern s32 D_801152E0;
-extern s32 D_801152E4;
+extern StgEnt8 D_801152E4; /* the 8-byte table func_8001E4C4 reads, ahead of D_801152EC */
 extern StgEnt8 D_801152EC[];
 extern s32 D_800989FC;
 void func_8001DEE4(void);
@@ -202,7 +202,6 @@ void func_8010093C(TitleCtl *h) {
 }
 
 void func_8001DCD0(u32 arg0);
-extern s8 D_800C4C4C;
 extern s8 D_80114F2C, D_80114F2D;
 extern u8 D_80114F2E, D_80114F2F;
 void func_80101918(s32);
@@ -236,7 +235,7 @@ void func_80100990(TitleCtl *c) {
         } else {
             func_80103AB0(0);
             func_8001DDE4(8);
-            D_800C4C4C = 0;
+            SCENE_STATE_BYTE = 0;
             c->state = 1;
             func_80101918(0);
         }
@@ -251,7 +250,7 @@ void func_80100990(TitleCtl *c) {
                 s32 y = ((s16) * (u16 *)D_800B51C8 >> 9) - D_80114F2D;
                 if ((u32)x < D_80114F2E && (u32)y < D_80114F2F) {
                     func_8001DDE4(8);
-                    D_800C4C4C = 1;
+                    SCENE_STATE_BYTE = 1;
                     func_8001DA8C(0x605);
                 }
             }
@@ -264,7 +263,7 @@ void func_80100990(TitleCtl *c) {
         if (func_8001DA58(0x604) != 0) {
             func_8001DCD0(0x604);
             func_8001DDE4(8);
-            D_800C4C4C = 2;
+            SCENE_STATE_BYTE = 2;
         }
         break;
     }
