@@ -39,7 +39,9 @@ cases keep their layout) enables the second reviewer, `start_fail_names` makes `
 first n renames of that agent leave it unchanged. `reviewer3` (default off, like `reviewer2`) enables the third
 reviewer and `start_failures3` is `start_failures` for mml-reviewer3; `automater_unnamed` ("MML Automater" or another
 title) makes the automater an agent with no name (listed by `agent list` without one) and that session title;
-`extra_in_tab` puts the `extra_agents` panes into our tab, `extra_unnamed` adds unnamed agent panes (pane, title) to it.
+`extra_in_tab` puts the `extra_agents` panes into our tab, `extra_unnamed` adds unnamed agent panes (pane, title) to it;
+`name_on_get` ({pane: name}) registers that name on the agent as `agent get` reads it, and `pane_get_fails` lists panes
+whose `pane get` always fails.
 
 Cases: a reviewer brief that fails agent_not_found restarts Codex in our pane and re-briefs, but only when the
 name is truly unheld; otherwise (or after the attempt bound) it dies. agent_name_taken held by our own pane recovers; held by another pane dies (and never clears
@@ -179,6 +181,8 @@ STUB = textwrap.dedent(
         a = by_target(args[2])
         if not a:
             fail("agent_not_found")
+        if args[2] in st["name_on_get"]:  # the agent is registered under this name just before it is read
+            a["name"] = st["name_on_get"][args[2]]
         out({"agent": a})
     elif cmd == ["agent", "list"] and st.get("list_mode"):
         if st["list_mode"] == "fail":
@@ -216,6 +220,8 @@ STUB = textwrap.dedent(
         sys.exit(0)
     elif cmd == ["pane", "get"]:
         p = args[2]
+        if p in st["pane_get_fails"]:
+            fail("internal_error", "simulated")
         if st.get("moved") and p in st["get_fails_after_move"] and st["get_fail_n"] != 0:
             # a lookup that fails once the pane has been moved (get_fail_n times, or always when it is -1)
             st["get_fail_n"] -= 1 if st["get_fail_n"] > 0 else 0
@@ -438,7 +444,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              coder2=None, coder3=None, coder4=None, reviewer2=False, start_failures2=(), start_fail_names=(), split_fails=(), extra_agents=(), brief_fail_names=(),
              get_fails_after_move=(), signal_on_move=False, reuse_after_move=None, cache_files=None,
              get_fail_n=-1, clear_failures=(), rename_ignore=None, reviewer3=False, start_failures3=(),
-             automater_unnamed=None, extra_in_tab=False, extra_unnamed=()):
+             automater_unnamed=None, extra_in_tab=False, extra_unnamed=(), name_on_get=None, pane_get_fails=()):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -499,7 +505,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "split_fails": list(split_fails),
         "start_failures": list(start_failures), "start_failures2": list(start_failures2), "start_failures3": list(start_failures3), "prompt_failures": list(prompt_failures),
         "brief_failures": list(brief_failures), "clear_failures": list(clear_failures),
-        "rename_ignore": dict(rename_ignore or {}),
+        "rename_ignore": dict(rename_ignore or {}), "name_on_get": dict(name_on_get or {}),
+        "pane_get_fails": list(pane_get_fails),
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -2271,3 +2278,61 @@ def test_a_named_automater_is_left_as_it_is_even_with_an_unnamed_lookalike(tmp_p
     assert proc.returncode == 0, proc.stderr
     assert not [c for c in st["calls"] if c[:2] == ["agent", "rename"] and "mml-automater" in c]
     assert "w9:p71" in st["panes"] and "w9:p71" not in closes(st)
+
+
+# ---- the adoption looks every candidate up afresh and fails closed (.team/m7-teamrv3-r2-task.md)
+
+def adopted(st):
+    return [c for c in st["calls"] if c[:2] == ["agent", "rename"] and "mml-automater" in c]
+
+
+def test_a_candidate_that_became_named_after_the_listing_is_not_renamed(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        name_on_get={"w9:p50": "unrelated-session"})
+    assert proc.returncode == 0, proc.stderr
+    assert not adopted(st) and "unrelated-session" in [a["name"] for a in st["agents"]]
+    assert "no mml-automater agent; building the layout without it" in proc.stderr
+    assert "w9:p50" in st["panes"] and "w9:p50" not in closes(st)
+
+
+def test_a_named_since_candidate_does_not_block_adopting_the_other_unnamed_one(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        extra_unnamed=[("w9:p71", "MML Automater")], name_on_get={"w9:p71": "unrelated-session"})
+    assert proc.returncode == 0, proc.stderr
+    assert adopted(st) == [["agent", "rename", "w9:p50", "mml-automater"]]
+
+
+@pytest.mark.parametrize("mode", ["fail_other", "no_result", "empty_result", "no_agent_name", "agent_not_object",
+                                  "agent_null", "name_number", "invalid_json", "null_name"])
+def test_a_failed_or_malformed_agent_lookup_of_another_candidate_renames_nothing(tmp_path, mode):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        extra_unnamed=[("w9:p71", "MML Automater")], agent_get_modes={"w9:p71": mode})
+    assert proc.returncode == 0, proc.stderr
+    assert not adopted(st)
+    assert "WARN: could not tell whether unnamed pane w9:p71 is the \"MML Automater\"" in proc.stderr
+    assert "team setup complete" in proc.stderr
+    assert {"w9:p50", "w9:p71"} <= set(st["panes"]) and not {"w9:p50", "w9:p71"} & set(closes(st))
+
+
+def test_a_failed_pane_lookup_of_another_candidate_renames_nothing(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        extra_unnamed=[("w9:p71", "MML Automater")], pane_get_fails=["w9:p71"])
+    assert proc.returncode == 0, proc.stderr
+    assert not adopted(st)
+    assert "WARN: could not tell whether unnamed pane w9:p71 is the \"MML Automater\"" in proc.stderr
+    assert "team setup complete" in proc.stderr
+    assert {"w9:p50", "w9:p71"} <= set(st["panes"]) and not {"w9:p50", "w9:p71"} & set(closes(st))
+
+
+def test_a_failed_lookup_of_the_only_candidate_renames_nothing(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater", pane_get_fails=["w9:p50"])
+    assert proc.returncode == 0, proc.stderr
+    assert not adopted(st) and "WARN: could not tell whether unnamed pane w9:p50" in proc.stderr
+
+
+def test_a_candidate_with_a_wrong_title_is_a_confirmed_non_match_not_unknown(tmp_path):
+    proc, st = run_team(tmp_path, automater="same", automater_unnamed="MML Automater",
+                        extra_unnamed=[("w9:p71", "Something Else")])
+    assert proc.returncode == 0, proc.stderr
+    assert adopted(st) == [["agent", "rename", "w9:p50", "mml-automater"]]
+    assert "could not tell whether" not in proc.stderr

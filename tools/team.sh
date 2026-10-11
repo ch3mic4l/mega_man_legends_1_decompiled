@@ -496,10 +496,35 @@ done
 # Step 2a: an automater that lost its agent name (a Herdr restart can restore the pane but not the name) is an agent
 # pane in our tab with no name whose session title is exactly "MML Automater". When no agent is named mml-automater
 # and exactly one such pane sits in our tab, it gets the name back (and the agent list is read again), so the rest of
-# the run finds it as usual. Zero or several candidates, or any failed lookup: nothing is renamed. It is never closed.
+# the run finds it as usual. Each candidate of the (earlier) agent list is looked up afresh: the same pane, still no
+# agent name, the exact title, and `pane get` agrees (same pane, same terminal, our tab). A candidate that is
+# confirmed not to match (named since, another title, another tab) is left alone. A lookup that fails or answers
+# something malformed or inconsistent leaves its identity unknown, and then uniqueness is unknown: nothing is
+# renamed (WARN). Zero or several matches: nothing is renamed. The automater is never closed.
 AUTOMATER_TITLE="MML Automater"
+# automater_candidate PANE OWN_TAB: 0 = matches, 1 = confirmed not the automater, 2 = identity unknown
+automater_candidate() {
+  local pane="$1" own_tab="$2" got pane_got a_pane a_name a_term title p_pane p_term p_tab
+  got="$(herdr agent get "$pane" 2>/dev/null)" || return 2
+  a_pane="$(printf '%s' "$got" | jq -r 'if (.result.agent | type) == "object" and (.result.agent.pane_id | type) == "string" then .result.agent.pane_id else empty end' 2>/dev/null)" || return 2
+  [[ -n "$a_pane" && "$a_pane" == "$pane" ]] || return 2
+  a_name="$(printf '%s' "$got" | jq -r '.result.agent.name // "" | if type == "string" then . else "?" end' 2>/dev/null)" || return 2
+  [[ "$a_name" != "?" ]] || return 2
+  [[ -z "$a_name" ]] || return 1
+  title="$(printf '%s' "$got" | jq -r '.result.agent.terminal_title_stripped // "" | if type == "string" then . else "?" end' 2>/dev/null)" || return 2
+  [[ "$title" == "$AUTOMATER_TITLE" ]] || return 1
+  a_term="$(printf '%s' "$got" | jq -r '.result.agent.terminal_id // "" | if type == "string" then . else "?" end' 2>/dev/null)" || return 2
+  pane_got="$(herdr pane get "$pane" 2>/dev/null)" || return 2
+  p_pane="$(printf '%s' "$pane_got" | jq -r 'if (.result.pane | type) == "object" and (.result.pane.pane_id | type) == "string" then .result.pane.pane_id else empty end' 2>/dev/null)" || return 2
+  p_term="$(printf '%s' "$pane_got" | jq -r '.result.pane.terminal_id // "" | if type == "string" then . else "?" end' 2>/dev/null)" || return 2
+  p_tab="$(printf '%s' "$pane_got" | jq -r 'if (.result.pane.tab_id | type) == "string" then .result.pane.tab_id else empty end' 2>/dev/null)" || return 2
+  [[ "$p_pane" == "$pane" && "$p_term" != "?" && "$a_term" != "?" && -n "$p_tab" ]] || return 2
+  [[ -z "$a_term" || -z "$p_term" || "$a_term" == "$p_term" ]] || return 2
+  [[ "$p_tab" == "$own_tab" ]] || return 1
+  return 0
+}
 adopt_unnamed_automater() {
-  local n own_tab cands pane got tab title matches=() out
+  local n own_tab cands pane matches=() out rc
   n="$(printf '%s' "$list_json" | jq -r --arg n "$AUTOMATER_NAME" '[.result.agents[]? | select(.name == $n)] | length' 2>/dev/null)" || return 0
   [[ "$n" == "0" ]] || return 0
   own_tab="$(herdr pane get "${HERDR_PANE_ID:-}" 2>/dev/null | jq -r '.result.pane.tab_id // empty' 2>/dev/null)" || own_tab=""
@@ -507,11 +532,14 @@ adopt_unnamed_automater() {
   cands="$(printf '%s' "$list_json" | jq -r --arg o "${HERDR_PANE_ID:-}" \
     '.result.agents[]? | select(type == "object" and ((.name // "") == "") and (.pane_id | type) == "string" and .pane_id != $o) | .pane_id' 2>/dev/null)" || return 0
   for pane in $cands; do
-    got="$(herdr agent get "$pane" 2>/dev/null)" || continue
-    title="$(printf '%s' "$got" | jq -r '.result.agent.terminal_title_stripped // empty' 2>/dev/null)" || continue
-    [[ "$title" == "$AUTOMATER_TITLE" ]] || continue
-    tab="$(herdr pane get "$pane" 2>/dev/null | jq -r '.result.pane.tab_id // empty' 2>/dev/null)" || continue
-    if [[ "$tab" == "$own_tab" ]]; then matches+=("$pane"); fi
+    rc=0
+    automater_candidate "$pane" "$own_tab" || rc=$?
+    case "$rc" in
+      0) matches+=("$pane") ;;
+      1) ;;
+      *) log "WARN: could not tell whether unnamed pane $pane is the \"$AUTOMATER_TITLE\" (lookup failed or inconsistent); renaming none"
+         return 0 ;;
+    esac
   done
   if [[ "${#matches[@]}" == "0" ]]; then
     return 0
