@@ -473,3 +473,10 @@ void func_8003E068(u8 *rec, s16 idx) {
         ft_obs_post(FTO_E068);
     }
 }
+
+/* func_80030058 as st03's func_8010A4EC (a cross-object call) reaches it: the hook when a test sets one, else the production function */
+FtTurnVec *ft_hook_func_80030058;
+s32 *__real_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+s32 *__wrap_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d) {
+    return ft_hook_func_80030058 != NULL ? ft_hook_func_80030058(out, ang, a2, a3, d) : __real_func_80030058(out, ang, a2, a3, d);
+}

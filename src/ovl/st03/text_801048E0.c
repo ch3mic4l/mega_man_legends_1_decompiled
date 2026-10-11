@@ -256,6 +256,7 @@ void func_80107B84(StgRec *arg0) {
 
 extern u8 D_80116E1C[];
 void func_8002F9C4(u8 *, u8 *);
+void func_80107D80(StgRec *);
 
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
  * f354 and f368). */
@@ -1117,7 +1118,32 @@ s16 func_8010A49C(StgRec *arg0, s32 arg1) {
     return D_80116DAC[arg0->f02];
 }
 
+s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/st03_func_8010A4EC.c). The match attempt stopped at 21 differing lines
+ * (the register numbers of the position halfwords and the result in a2 with a move into v0; the permuter, 20 min, reached 280 of 560, hand variants 275 to 370).
+ * Whether the record lies within arg2 of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved by the
+ * vector func_80030058 makes from (arg1 << 4, 0) and the record's angle, each distance plus arg2 as an unsigned halfword below twice arg2's low halfword. */
+u8 func_8010A4EC(StgRec *arg0, s32 arg1, s32 arg2) {
+    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+    s32 ox;
+    s32 oz;
+    s32 dx;
+    s32 dz;
+    s32 lim;
+
+    func_80030058(off, arg0->f56, (s16)(arg1 * 0x10), 0, 0);
+    ox = ((s16 *)off)[1];
+    oz = ((s16 *)off)[5];
+    dx = arg2 + ((u16)arg0->pos.x + ox - (u16)D_800B51C4[0]);
+    dz = arg2 + ((u16)arg0->pos.z + oz - (u16)D_800B51C8[0]);
+    lim = (arg2 & 0xFFFF) * 2;
+    return (dx & 0xFFFF) < lim && (dz & 0xFFFF) < lim;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010A4EC);
+#endif
 
 extern u32 D_80117060[];
 

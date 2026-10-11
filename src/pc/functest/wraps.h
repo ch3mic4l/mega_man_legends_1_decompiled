@@ -77,6 +77,11 @@ enum {
     FTG_ST03_7B4, FTG_N
 };
 
+/* func_80030058 (the turned offset vector; src/main/game_8001F23C.c, FUNCTIONAL) as st03's func_8010A4EC calls it (src/pc/functest/st03_func_8010A4EC.c): its own recording hook with all five arguments
+ * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, func_8002FFC4) is not reached. */
+typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+extern FtTurnVec *ft_hook_func_80030058;
+
 /* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_func_80118DE0.c; NULL = the production function) */
 typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 extern FtEffect41BC *ft_hook_func_800341BC;
