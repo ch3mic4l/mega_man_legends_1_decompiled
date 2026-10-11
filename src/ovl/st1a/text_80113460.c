@@ -659,7 +659,17 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801176B0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801176FC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117758);
+void func_80117758(void *arg0) {
+    StgRec *r = (StgRec *)arg0;
+
+    func_800322A8((u8 *)r, 0xF, 0);
+    *(s16 *)((u8 *)r + 0x514) /* PS1-layout */ = 0x3C;
+    r->f44 = 0x200;
+    r->f46 = 0;
+    r->f4E = 0;
+    r->f09 = 1;
+    r->state = 0;
+}
 
 void func_801177AC(u8 *arg0) {
     /* PS1-layout: halfword at +0x516 of an unidentified record */
