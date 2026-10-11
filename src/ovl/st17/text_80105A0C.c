@@ -1,4 +1,5 @@
 #include "common.h"
+#include "psyq/libc.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
@@ -103,7 +104,35 @@ void func_80106120(StgRec *arg0, s32 arg1, s32 arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801061CC);
+void func_801061CC(StgRec *arg0, s32 *arg1) {
+    u32 temp_a0;
+    u8 temp_v1;
+    u8 *r;
+
+    temp_a0 = rand();
+    r = (u8 *)arg1;
+    temp_v1 = *(u8 *)(r + 0x4) /* PS1-layout */;
+    if (temp_v1 == 0) {
+        *(u8 *)(r + 0x4) /* PS1-layout */ = temp_v1 + 1;
+        *(u16 *)(r + 0x6) /* PS1-layout */ = 0x40 - (temp_a0 & 7);
+        *(u8 *)(r + 0x5) /* PS1-layout */ = 0;
+        *(u16 *)(r + 0x8) /* PS1-layout */ = 0x100 - ((temp_a0 >> 2) & 7);
+        *(u16 *)(r + 0xA) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[0];
+        *(u16 *)(r + 0xC) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[1];
+        *(u16 *)(r + 0xE) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[2];
+        return;
+    }
+    *(u8 *)(r + 0x5) /* PS1-layout */ = *(u8 *)(r + 0x5) /* PS1-layout */ + 1;
+    *(s16 *)(r + 0x6) /* PS1-layout */ = *(s16 *)(r + 0x6) /* PS1-layout */ - 1;
+    *(u16 *)(r + 0x8) /* PS1-layout */ = *(u16 *)(r + 0x8) /* PS1-layout */ + 3;
+    if (*(s16 *)(r + 0x6) /* PS1-layout */ >= 0x35) {
+        *(u16 *)(r + 0xC) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xC) /* PS1-layout */ + 8) + ((temp_a0 >> 4) & 3);
+    }
+    *(u16 *)(r + 0xE) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xE) /* PS1-layout */ + 0x10) + ((temp_a0 >> 6) & 7);
+    if (*(s16 *)(r + 0x6) /* PS1-layout */ == 0) {
+        *(u8 *)(r + 0x4) /* PS1-layout */ = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801062CC);
 
