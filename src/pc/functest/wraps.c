@@ -259,6 +259,9 @@ FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
+/* st03's func_801007B4 (asm, called by func_80100524 in another object: st03_func_80100524.c) */
+FTG_V(FTG_ST03_7B4, st03__func_801007B4, (void), (), 0, 0, 0)
+
 FtEffect41BC *ft_hook_func_800341BC;
 s32 __real_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
