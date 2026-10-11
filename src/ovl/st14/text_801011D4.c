@@ -4,6 +4,8 @@
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
+#include "stgturn.h"
+#include "playerpos.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -299,6 +301,28 @@ void func_80106418(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80106438);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80106568);
+void func_80106568(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s16 step;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f66 = (u32)(func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800)
+                                                                                      : func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800)) >> 3;
+        *(s16 *)(s + 4) = 8;
+        *(s16 *)(s + 8) = 0;
+    case 1:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) < 0) {
+            *(u16 *)s |= 1;
+        }
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->f66);
+        *(s16 *)(s + 0x44) = step;
+        arg0->f56 = (arg0->f56 + step) & 0xFFF;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80106694);

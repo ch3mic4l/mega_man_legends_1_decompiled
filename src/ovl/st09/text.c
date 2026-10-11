@@ -7,6 +7,8 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
+#include "stgturn.h"
+#include "playerpos.h"
 
 typedef struct {
     u8 b[8];
@@ -165,6 +167,28 @@ void func_80103A48(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80103A68);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80103B98);
+void func_80103B98(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s16 step;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f66 = (u32)(func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800)
+                                                                                      : func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800)) >> 3;
+        *(s16 *)(s + 4) = 8;
+        *(s16 *)(s + 8) = 0;
+    case 1:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) < 0) {
+            *(u16 *)s |= 1;
+        }
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->f66);
+        *(s16 *)(s + 0x44) = step;
+        arg0->f56 = (arg0->f56 + step) & 0xFFF;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80103CC4);
