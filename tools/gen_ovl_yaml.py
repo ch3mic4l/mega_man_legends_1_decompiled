@@ -30,7 +30,9 @@ therefore cut at the first jump table: `head` keeps only what precedes it (the i
 `.rodata` of the text segment's C files, one `.rodata` + `c` pair per translation unit. cc1 aligns a table to 8 relative to the
 start of its object, so a table that sits at the other parity (address mod 8) is in another object: the generator starts a new
 file `text_<vram>` at the function that owns the first table of each parity run, as main's `game_<vram>` files do. A unit whose
-head holds code, or whose tables cannot be given to functions in order, keeps the three-part layout above (`plan_rodata`).
+head holds code, or whose tables cannot be given to functions in order or to one function each, keeps the three-part layout
+above (`plan_rodata`; the reason is printed on stderr). A table is a jump table when a `jr` (not `$ra`) is reached through it
+(`table_dispatches`, a dataflow from the table's address to the indexed load and the jump).
 
 The generated files start with a marker line. Once a unit is split further by hand (more C files,
 named data), delete the marker; the generator and tests then leave that file alone, and the file is
@@ -140,61 +142,146 @@ def function_starts(words, vram, start, end):
     return [x * 4 for x in out]
 
 
-def head_refs(words, vram, start, end):
-    """{offset in [0, start): index of the first instruction that takes that address}: a `lui` + `addiu`/`lw` pair that forms an
-    address in the head (the `lui` result may be reused by later `lw`s, so a pair is looked for within 8 words)."""
-    out, hi = {}, {}
-    for i in range(start // 4, end // 4):
+CALL_CLOBBERS = (*range(1, 16), 24, 25, 31)             # at, v0-v1, a0-a3, t0-t7, t8-t9, ra: a callee may change them
+
+
+def written_reg(w):
+    """The register an instruction writes, or None (the GPR file only: hi/lo and the coprocessors' own registers are not tracked)."""
+    op, rs, rt, rd = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
+    if op == 0:
+        return None if w & 0x3F in (0x08, 0x0C, 0x0D, 0x11, 0x13, 0x18, 0x19, 0x1A, 0x1B) else rd
+    if op in (1, 2, 4, 5, 6, 7, 0x11, 0x13) or 0x28 <= op <= 0x2F or op >= 0x30:
+        return None
+    if op == 3:
+        return 31
+    if op in (0x10, 0x12):                              # mfc0 / mfc2, cfc2
+        return rt if rs in (0, 2) else None
+    return rt                                           # addi.. lui, loads
+
+
+def table_dispatches(words, vram, start, end):
+    """{table offset in [0, start): sorted indices of the `jr` (not `$ra`) that dispatch through it}, found by following the table's
+    address through the code to the indirect jump.
+
+    A forward dataflow over [start, end), joined at every branch target (so a base that is formed before a loop and used
+    dozens of instructions later is found), keeps for each register what it holds: the high part of a head address (`lui`), a
+    head address (`+ addiu`), either of those with an index added (`addu`), and the word loaded from an indexed head address
+    (`lw`). A `jr` of a register holding such a word dispatches through that table; a `jalr` of it (a table of callbacks) does not,
+    nor does a table that no `jr` uses. A call clobbers the caller-saved registers. Which function the entries point into
+    is not looked at here (`plan_rodata` does)."""
+    first, last = start // 4, end // 4
+    state = {}                                          # instruction index -> {reg: frozenset of facts}, the state before it
+    work, found = list(range(first, last)), {}
+    queued = set(work)
+
+    def head_off(v):
+        off = v - vram
+        return off if 0 <= off < start and off % 4 == 0 else None
+
+    def step(i, st):
+        """the state after instruction i."""
         w = words[i]
-        op = w >> 26
+        op, rs, rt, rd = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31
+        if not st and op != 0x0F:
+            return st
+        out = dict(st)
+        facts = st.get(rs, ())
         if op == 0x0F:
-            hi[(w >> 16) & 31] = (w & 0xFFFF, i)
-        elif op in (0x09, 0x23):
-            reg = (w >> 21) & 31
-            if reg not in hi or i - hi[reg][1] > 8:
+            out[rt] = frozenset({("hi", (w & 0xFFFF) << 16, False)})
+        elif op in (0x08, 0x09, 0x0D):                  # addi, addiu, ori: a high part plus a low part is a head address
+            imm = w & 0xFFFF if op == 0x0D else sign16(w & 0xFFFF)
+            new = set()
+            for kind, v, ix in facts:
+                if kind == "hi" and (off := head_off((v | imm) if op == 0x0D else v + imm)) is not None:
+                    new.add(("base", off, ix))
+                elif kind == "base" and (off := head_off(vram + v + imm)) is not None:
+                    new.add(("base", off, ix))
+            out[rt] = frozenset(new)
+        elif op == 0x23:                                # lw: from an indexed head address, a table entry
+            new = set()
+            for kind, v, ix in facts:
+                if ix:
+                    off = head_off(v + sign16(w & 0xFFFF)) if kind == "hi" else head_off(vram + v + sign16(w & 0xFFFF))
+                    if off is not None:
+                        new.add(("entry", off, False))
+            out[rt] = frozenset(new)
+        elif op == 0 and w & 0x3F in (0x20, 0x21, 0x25):  # add, addu, or: a move, or an index added to an address
+            if rt == 0 or rs == 0:
+                out[rd] = st.get(rs if rt == 0 else rt, frozenset())
+            elif w & 0x3F != 0x25:
+                new = {(k, v, True) for r in (rs, rt) for k, v, ix in st.get(r, ()) if k in ("hi", "base")}
+                out[rd] = frozenset(new)
+            else:
+                out[rd] = frozenset()
+        elif op == 0 and w & 0x3F == 0x08 and rs != 31:  # jr: dispatches through whatever table entry the register holds
+            for kind, off, _ in facts:
+                if kind == "entry":
+                    found.setdefault(off, set()).add(i)
+        elif (reg := written_reg(w)) is not None:
+            out[reg] = frozenset()
+        return {r: f for r, f in out.items() if f}
+
+    def call_state(st):
+        return {r: f for r, f in st.items() if r not in CALL_CLOBBERS}
+
+    while work:
+        i = work.pop()
+        queued.discard(i)
+        out = step(i, state.get(i, {}))
+        w = words[i - 1] if i > first else 0            # the instruction before: i is its delay slot when that one branches or jumps
+        pop, pfun = w >> 26, w & 0x3F
+        branch = pop in (1, 2, 3, 4, 5, 6, 7) or (pop == 0 and pfun in (0x08, 0x09))
+        succ = []
+        if not branch:
+            succ.append((i + 1, out))
+        else:
+            link = pop == 3 or (pop == 1 and (w >> 16) & 31 in (0x10, 0x11)) or (pop == 0 and pfun == 0x09)
+            after = call_state(out) if link else out
+            if pop in (1, 4, 5, 6, 7):
+                target = i - 1 + 1 + sign16(w & 0xFFFF)
+                succ.append((target, out))
+            elif pop in (2, 3):
+                target = (w & 0x3FFFFFF) - ((vram // 4) & 0x3FFFFFF)
+                succ.append((target, out))
+            unconditional = pop == 2 or (pop == 4 and (w >> 21) & 31 == (w >> 16) & 31) or (pop == 0 and pfun == 0x08)
+            if link or not unconditional:
+                succ.append((i + 1, after))
+            if pop in (3,) or (pop == 0 and pfun == 0x09):
+                succ = [(i + 1, after)]                 # a call returns to the next instruction; the callee's code is not followed
+        for j, st in succ:
+            if not first <= j < last:
                 continue
-            off = (((hi[reg][0] << 16) + sign16(w & 0xFFFF)) & 0xFFFFFFFF) - vram
-            if op == 0x09 and (w >> 16) & 31 == reg:
-                del hi[reg]                     # the register now holds the address; a later `lw 0(reg)` is not a second reference
-            if 0 <= off < start and off % 4 == 0:
-                out.setdefault(off, i)
-    return out
+            old = state.get(j)
+            if old is None:
+                merged = st
+            else:
+                merged = dict(old)
+                for r, f in st.items():
+                    merged[r] = merged.get(r, frozenset()) | f
+            if merged != old:
+                state[j] = merged
+                if j not in queued:
+                    queued.add(j)
+                    work.append(j)
+    return {off: sorted(jrs) for off, jrs in sorted(found.items())}
 
 
 def jump_table_refs(words, vram, start, end):
-    """{table offset in [0, start): index of the instruction that takes its address} for the `switch` tables of the head.
-
-    Where the address is formed says nothing (cc1 hoists it out of a loop, so the `jr` can be dozens of instructions later);
-    what the table holds does. A table is a `switch` table when its entries (the words from its offset up to the next
-    address taken in the head, or the head's end) are code addresses that all lie inside the function that takes the table's
-    address, and that function has an indirect `jr` (not `$ra`). A table of function pointers (read for `jalr`) points at other functions' starts, a table
-    of data at no code, and neither qualifies. The result equals splat's `jtbl_` labels (checked in all 44 units)."""
-    refs = head_refs(words, vram, start, end)
-    starts = function_starts(words, vram, start, end) + [end]
-    offs = sorted(refs)
-    out = {}
-    for k, off in enumerate(offs):
-        i = refs[off]
-        n = max(j for j in range(len(starts) - 1) if starts[j] <= i * 4)
-        lo, hi = starts[n], starts[n + 1]
-        stop = offs[k + 1] if k + 1 < len(offs) else start
-        entries = []
-        for o in range(off, stop, 4):
-            t = words[o // 4] - vram
-            if not (lo <= t < hi and t % 4 == 0):
-                break
-            entries.append(t)
-        has_jr = any(words[j] >> 26 == 0 and words[j] & 0x3F == 8 and (words[j] >> 21) & 31 != 31 for j in range(lo // 4, hi // 4))
-        if entries and has_jr:
-            out[off] = i
-    return out
+    """The `switch` tables of the head: {table offset: sorted indices of the `jr`s that dispatch through it} (`table_dispatches`).
+    The result equals splat's `jtbl_` labels (checked in all 44 units)."""
+    return table_dispatches(words, vram, start, end)
 
 
 def plan_rodata(unit, payload, start, end):
     """(plan, why): plan is None where the unit keeps the three-part layout, and why says so. Otherwise
     {"rodata": offset of the first jump table, "files": [(name, rodata offset, code offset), ...]}: one entry per translation
     unit, the first `text` (the unit's code start), the next ones `text_<vram>` from the function that owns the first table of
-    a parity run (a table's address mod 8 is its object's, as cc1 aligns it to 8 within the object)."""
+    a parity run (a table's address mod 8 is its object's, as cc1 aligns it to 8 within the object).
+
+    A table's owner is the function that holds the `jr` dispatching through it. The unit keeps the three-part layout, with the reason,
+    where a table cannot be given to one function with its layout preserved: a `jr` of it in a second function (a table shared by
+    functions would be emitted once per function by cc1), or a first entry that is not inside its owner (the function boundaries
+    found here are doubtful, or the table is not a switch table)."""
     vram = int(unit["vram"], 16)
     words = struct.unpack(f"<{len(payload) // 4}I", payload)
     if any(w == JR_RA for w in words[: start // 4]):
@@ -203,8 +290,22 @@ def plan_rodata(unit, payload, start, end):
     if not refs:
         return None, "no jump table in the head"
     starts = function_starts(words, vram, start, end)
+    bounds = starts + [end]
+
+    def function_of(i):
+        return max(s for s in starts if s <= i * 4)
+
     tables = sorted(refs)
-    owner = {t: max(s for s in starts if s <= refs[t] * 4) for t in tables}
+    owner = {}
+    for t in tables:
+        owners = {function_of(j) for j in refs[t]}
+        if len(owners) > 1:
+            return None, f"the table at {t:#x} is dispatched from {len(owners)} functions ({', '.join(f'{vram + o:#010x}' for o in sorted(owners))})"
+        owner[t] = owners.pop()
+        lo, hi = owner[t], bounds[bounds.index(owner[t]) + 1]
+        first = words[t // 4] - vram
+        if not (lo <= first < hi and first % 4 == 0):
+            return None, f"the first entry of the table at {t:#x} lies outside {vram + lo:#010x}, the function that dispatches it"
     if [owner[t] for t in tables] != sorted(owner[t] for t in tables):
         return None, "the tables are not in the order of their functions"
     runs = []                                  # [(first table, owner of the first table, owner of the last)]
@@ -305,7 +406,10 @@ def main(argv=None):
     for u in units:
         payload = (ROOT / "extract" / version / "ovl" / f"{u['id']}.bin").read_bytes()
         start, end = analyze(u, payload, entries.get(u["id"]))
-        text = render(u, version, start, end, plan_rodata(u, payload, start, end)[0])
+        plan, why = plan_rodata(u, payload, start, end)
+        if plan is None:
+            print(f"{u['id']}: three-part layout ({why})", file=sys.stderr)
+        text = render(u, version, start, end, plan)
         path = splat_yaml_path(version, u["id"])
         if path.exists() and not is_generated(path):
             continue

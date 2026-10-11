@@ -7,7 +7,8 @@ gets the same preamble (the lines before the first function: includes, types, pr
 address lies in its range, in the order they have in `text.c`, and an `INCLUDE_ASM` of a moved function names its new
 `nonmatchings` folder. The cut goes before the `INCLUDE_ASM` of the function the yaml starts the file at (before its
 `#ifdef NON_MATCHING` when it is FUNCTIONAL, and before a comment block that sits right above it). Nothing but the
-placement of lines changes: a C function stays what it was. When the yaml later gains a translation unit (the generator found another
+placement of lines changes: a C function stays what it was. The INCLUDE_RODATA lines of a file that is cut are removed first and
+regenerated from splat's stubs, so a blob is in exactly one file under that file's folder (`--check` fails on any other state). When the yaml later gains a translation unit (the generator found another
 parity transition), the missing file is cut out of the file before it in the yaml, which holds its first function.
 
 Usage: split_ovl_text.py [--version us] [--unit ID ...] [--check]
@@ -234,6 +235,43 @@ def place_rodata(text, stub, uid, name):
     return "".join(out).rstrip("\n") + "\n"
 
 
+def strip_rodata(text):
+    """`text` without its INCLUDE_RODATA lines (and the blank line after each): the blobs are put back from the splat stubs by
+    `place_rodata`, so that each one is in exactly one file, under the folder of that file."""
+    lines = text.splitlines(keepends=True)
+    out, i = [], 0
+    while i < len(lines):
+        if INCLUDE_RODATA.match(lines[i]):
+            i += 1
+            while i < len(lines) and not lines[i].strip() and (not out or not out[-1].strip()):
+                i += 1
+            continue
+        out.append(lines[i])
+        i += 1
+    return "".join(out).rstrip("\n") + "\n"
+
+
+def rodata_problems(uid, texts, stubs):
+    """[message] for a unit whose files, {name: text}, hold an INCLUDE_RODATA that is duplicated (twice in a file or in two files),
+    names the folder of another file, or is not one of the blobs splat's stub of its file has."""
+    seen, bad = {}, []
+    for name, text in texts.items():
+        wanted = {m.group(2) for ln in stubs[name].splitlines() if (m := INCLUDE_RODATA.match(ln))}
+        for ln in text.splitlines():
+            m = INCLUDE_RODATA.match(ln)
+            if not m:
+                continue
+            sym, path = m.group(2), ln.split('"')[1]
+            if path != f"asm/us/ovl/{uid}/nonmatchings/{name}":
+                bad.append(f"{uid}/{name}: stale INCLUDE_RODATA path for {sym}: {path}")
+            if sym not in wanted:
+                bad.append(f"{uid}/{name}: INCLUDE_RODATA {sym} is not a blob of this file")
+            if sym in seen:
+                bad.append(f"{uid}/{name}: INCLUDE_RODATA {sym} is duplicated (also in {seen[sym]})")
+            seen.setdefault(sym, name)
+    return bad
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", default="us")
@@ -257,7 +295,7 @@ def main(argv=None):
                 bad.append(f"{u['id']}: not split ({len(files)} files)")
                 continue
             try:
-                out = split(first.read_text(), files, vram)
+                out = split(strip_rodata(first.read_text()), files, vram)
             except ValueError as e:
                 bad.append(f"{u['id']}: {e}")
                 continue
@@ -276,7 +314,7 @@ def main(argv=None):
             try:
                 for k in missing:
                     host = folder / f"{files[k - 1][0]}.c"
-                    out = split(host.read_text(), [files[k - 1], files[k]], vram)
+                    out = split(strip_rodata(host.read_text()), [files[k - 1], files[k]], vram)
                     for name, text in out.items():
                         (folder / f"{name}.c").write_text(text)
             except ValueError as e:
@@ -295,6 +333,7 @@ def main(argv=None):
                         bad.append(f"{u['id']}/{name}: INCLUDE_RODATA lines missing")
                     else:
                         path.write_text(new)
+            bad += rodata_problems(u["id"], {n: (folder / f"{n}.c").read_text() for n, _ in files}, stubs)
         except (ValueError, RuntimeError) as e:
             bad.append(str(e))
     if bad:

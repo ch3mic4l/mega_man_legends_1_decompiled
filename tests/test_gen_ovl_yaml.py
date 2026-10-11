@@ -158,7 +158,7 @@ def test_generator_check_flag_passes_on_the_committed_files():
 
 # ---- jump tables: a synthetic stage payload (invented words, no game bytes) -----------------------------------------------
 VRAM = 0x80100000
-LUI_V0, ADDIU_V0, LW_V0, JR_V0 = 0x3C020000, 0x24420000, 0x8C420000, 0x00400008
+ADDU_V0_V0_V1, LW_V0, JR_V0, JALR_V0 = 0x00431021, 0x8C420000, 0x00400008, 0x0040F809
 PRO = 0x27BDFFE8
 
 
@@ -171,8 +171,8 @@ def addiu(reg, lo):
 
 
 def switch_function(table):
-    """A function with a `switch`: its table address is formed with lui + addiu, then lw and jr (9 words)."""
-    return [PRO, lui(2, table >> 16), addiu(2, table), LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
+    """A function with a `switch`: its table address is formed with lui + addiu, the index added, then lw and jr (10 words)."""
+    return [PRO, lui(2, table >> 16), addiu(2, table), ADDU_V0_V0_V1, LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
 
 
 def test_function_starts_follows_returns_and_branches_beyond_them():
@@ -185,21 +185,24 @@ def test_function_starts_follows_returns_and_branches_beyond_them():
 
 def test_jump_table_refs_need_a_jr_that_is_not_ra_and_an_address_in_the_head():
     table = VRAM + 4
-    f = [PRO, lui(2, table >> 16), addiu(2, table), LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
-    words = [0x13, VRAM + 7 * 4 + 12, VRAM + 7 * 4 + 12] + f                  # entries: the `jr $ra` of f
-    assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {4: 5}
+    f = switch_function(table)
+    words = [0x13, VRAM + 12 + 32, VRAM + 12 + 32] + f                          # entries: the `jr $ra` of f
+    assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {4: [3 + 6]}
     not_a_switch = list(words)
-    not_a_switch[3 + 5] = NOP                                    # no `jr v0`: a table of data or function pointers
+    not_a_switch[3 + 6] = NOP                                    # no `jr v0`: a table of data or function pointers
     assert gen.jump_table_refs(not_a_switch, VRAM, 12, len(words) * 4) == {}
     elsewhere = list(words)
     elsewhere[3 + 2] = addiu(2, VRAM + 0x100)                    # an address past the head
     assert gen.jump_table_refs(elsewhere, VRAM, 12, len(words) * 4) == {}
+    no_index = list(words)
+    no_index[3 + 3] = NOP                                        # nothing added to the address: a load of one word, not a table
+    assert gen.jump_table_refs(no_index, VRAM, 12, len(words) * 4) == {}
 
 
 def hoisted(table, gap):
     """A function whose table address is formed first and used `gap` instructions later, after a loop (cc1 hoists it)."""
     loop = [0x24630001, 0x1460FFFE, NOP] + [NOP] * gap          # addiu v1,v1,1; bnez v1,-2; nop; padding
-    return [PRO, lui(2, table >> 16), addiu(2, table)] + loop + [LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
+    return [PRO, lui(2, table >> 16), addiu(2, table)] + loop + [ADDU_V0_V0_V1, LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
 
 
 def test_jump_table_refs_find_a_table_whose_base_is_hoisted_far_before_its_jr():
@@ -208,21 +211,99 @@ def test_jump_table_refs_find_a_table_whose_base_is_hoisted_far_before_its_jr():
     for gap in (0, 11, 40):
         f = hoisted(table, gap)
         words = [0x13, VRAM + 12 + 4 * (len(f) - 2), VRAM + 12 + 4 * (len(f) - 2)] + f
-        assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {4: 5}, gap
+        assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {4: [3 + 3 + 3 + gap + 3]}, gap
 
 
 def test_jump_table_refs_tell_a_function_pointer_table_from_a_switch_table():
     # f0 reads a table of two function starts with `jalr` and also holds a real `switch` (so it has a `jr`); f1, f2 are the callees
-    jalr = 0x0040F809                                           # jalr v0
     f1, f2 = [PRO, JR_RA, NOP], [PRO, JR_RA, NOP]
     head = 8                                                    # words: id, 2-word switch table, 2-word pointer table, 3 spare
     f0_at = VRAM + head * 4
     sw, fp = VRAM + 4, VRAM + 16
-    f0 = [PRO, lui(2, sw >> 16), addiu(2, sw), LW_V0, NOP, JR_V0, NOP,
-          lui(2, fp >> 16), addiu(2, fp), LW_V0, NOP, jalr, NOP, JR_RA, NOP]
+    f0 = [PRO, lui(2, sw >> 16), addiu(2, sw), ADDU_V0_V0_V1, LW_V0, NOP, JR_V0, NOP,
+          lui(2, fp >> 16), addiu(2, fp), ADDU_V0_V0_V1, LW_V0, NOP, JALR_V0, NOP, JR_RA, NOP]
     f1_at = f0_at + 4 * len(f0)
-    words = [0x13, f0_at + 4 * 13, f0_at + 4 * 13, 0, f1_at, f1_at + 12, 0, 0] + f0 + f1 + f2
-    assert gen.jump_table_refs(words, VRAM, head * 4, len(words) * 4) == {4: 10}
+    words = [0x13, f0_at + 4 * 15, f0_at + 4 * 15, 0, f1_at, f1_at + 12, 0, 0] + f0 + f1 + f2
+    assert gen.jump_table_refs(words, VRAM, head * 4, len(words) * 4) == {4: [head + 6]}
+
+
+def test_a_callback_table_that_starts_with_its_callers_own_address_is_not_a_switch_table():
+    # the review's case: the callback table holds the caller's own address, then another function's; only `jalr` reads it. The
+    # real switch next to it (same function) must be the only table, and the unit must still migrate.
+    f1 = [PRO, JR_RA, NOP]
+    head = 8
+    f0_at = VRAM + head * 4
+    sw, fp = VRAM + 4, VRAM + 16
+    f0 = [PRO, lui(2, sw >> 16), addiu(2, sw), ADDU_V0_V0_V1, LW_V0, NOP, JR_V0, NOP,
+          lui(2, fp >> 16), addiu(2, fp), ADDU_V0_V0_V1, LW_V0, NOP, JALR_V0, NOP, JR_RA, NOP]
+    f1_at = f0_at + 4 * len(f0)
+    words = [0x13, f0_at + 4 * 15, f0_at + 4 * 15, 0, f0_at, f1_at, 0, 0] + f0 + f1
+    assert gen.jump_table_refs(words, VRAM, head * 4, len(words) * 4) == {4: [head + 6]}
+    p = payload(words)
+    plan, why = gen.plan_rodata(unit("stage", len(p)), p, head * 4, len(p))
+    assert why == "ok" and plan["rodata"] == 4 and [f[0] for f in plan["files"]] == ["text"]
+
+
+def test_a_base_formed_before_a_branch_and_clobbered_in_one_arm_still_reaches_the_jr():
+    # beq a0,zero over an arm that overwrites v0: the other path keeps the base, so the join dispatches through the table
+    table = VRAM + 4
+    f = [PRO, lui(2, table >> 16), addiu(2, table), 0x10800002, NOP, addiu(2, 0), ADDU_V0_V0_V1, LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
+    words = [0x13, VRAM + 12 + 4 * 11, VRAM + 12 + 4 * 11] + f
+    assert gen.jump_table_refs(words, VRAM, 12, len(words) * 4) == {4: [3 + 9]}
+
+
+def test_a_call_clobbers_the_caller_saved_registers_but_not_the_saved_ones():
+    table = VRAM + 4
+    jal = 0x0C000000 | ((VRAM + 12 + 4 * 14) >> 2 & 0x3FFFFFF)
+
+    def body(reg):
+        # the base lives in `reg` across a call, then the switch reads it
+        return [PRO, lui(reg, table >> 16), addiu(reg, table), jal, NOP,
+                0x00000021 | reg << 21 | 3 << 16 | 2 << 11,      # addu v0,reg,v1
+                LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
+    callee = [PRO, JR_RA, NOP]
+    for reg, found in ((3, False), (16, True)):
+        f = body(reg)
+        words = [0x13, VRAM + 12 + 4 * 10, VRAM + 12 + 4 * 10] + f + callee
+        got = gen.jump_table_refs(words, VRAM, 12, len(words) * 4)
+        assert (got == {4: [3 + 8]}) is found and (got == {}) is not found, reg
+
+
+def shared_payload(second_first=False):
+    """Two leaf functions, each `lui; addiu; addu; lw; jr`, dispatching through one two-word table at head offset 4, then a third
+    `jr $ra` of the second function, which both entries point at."""
+    leaf = lambda: [PRO, lui(2, (VRAM + 4) >> 16), addiu(2, VRAM + 4), ADDU_V0_V0_V1, LW_V0, NOP, JR_V0, NOP, JR_RA, NOP]
+    f0, f1 = leaf(), leaf()
+    base = 12
+    f1_at = VRAM + base + 4 * len(f0)
+    target_in_f1 = f1_at + 32                                    # f1's own `jr $ra`
+    words = [0x13, target_in_f1, target_in_f1] + (f1 + f0 if second_first else f0 + f1)
+    return words, base
+
+
+@pytest.mark.parametrize("second_first", [False, True])
+def test_a_table_shared_by_two_dispatchers_is_found_and_the_unit_refuses_it_with_a_reason(second_first):
+    words, base = shared_payload(second_first)
+    got = gen.jump_table_refs(words, VRAM, base, len(words) * 4)
+    assert list(got) == [4] and len(got[4]) == 2                # both `jr`s, whichever function comes first
+    p = payload(words)
+    plan, why = gen.plan_rodata(unit("stage", len(p)), p, base, len(p))
+    assert plan is None and "dispatched from 2 functions" in why
+
+
+def test_a_table_whose_first_entry_is_outside_its_dispatcher_is_found_and_the_unit_refuses_it_with_a_reason():
+    # one dispatcher, a table whose first entry lies in the function before it (the boundaries found are doubtful)
+    f0 = [PRO, JR_RA, NOP]
+    f1 = switch_function(VRAM + 4)
+    base = 12
+    words = [0x13, VRAM + base, VRAM + base + 4 * 3 + 32] + f0 + f1
+    assert gen.jump_table_refs(words, VRAM, base, len(words) * 4) == {4: [3 + 3 + 6]}
+    p = payload(words)
+    plan, why = gen.plan_rodata(unit("stage", len(p)), p, base, len(p))
+    assert plan is None and "first entry of the table at 0x4 lies outside" in why
+    words[1] = VRAM + base + 4 * 3 + 32                          # a local first entry: the same unit migrates
+    p = payload(words)
+    assert gen.plan_rodata(unit("stage", len(p)), p, base, len(p))[1] == "ok"
 
 
 def plan_for(tables_at, entry=None):
@@ -231,7 +312,7 @@ def plan_for(tables_at, entry=None):
     base = (1 + 2 * len(tables_at)) * 4
     words = [0x13] + [0] * (2 * len(tables_at)) + [w for f in funcs for w in f]
     for k, t in enumerate(tables_at):
-        words[t // 4] = VRAM + base + 36 * k + 28                # the function's `jr $ra`
+        words[t // 4] = VRAM + base + 40 * k + 32                # the function's `jr $ra`
     payload_ = payload(words)
     u = unit("stage", len(payload_))
     return gen.plan_rodata(u, payload_, base, len(payload_)), base
@@ -247,7 +328,7 @@ def test_plan_rodata_starts_a_new_object_at_the_owner_of_the_first_table_of_a_ne
     (plan, why), base = plan_for([4, 12, 16, 24])               # 4, 12 at 4 mod 8; 16, 24 at 0 mod 8
     assert why == "ok"
     names = [f[0] for f in plan["files"]]
-    func = 9 * 4                                                # a synthetic switch function is 9 words
+    func = 10 * 4                                               # a synthetic switch function is 10 words
     assert names == ["text", f"text_{VRAM + base + 2 * func:08X}"]
     assert plan["files"][1][1:] == (16, base + 2 * func)
 

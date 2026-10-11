@@ -94,3 +94,78 @@ def test_a_file_cut_again_later_holds_the_same_functions_as_one_cut_in_three():
     assert again["text_80100040"] == once["text_80100040"] and again["text_80100060"] == once["text_80100060"]
     assert '"asm/us/ovl/st99/nonmatchings/text_80100060", func_80100060' in again["text_80100060"]
     assert "func_80100060" not in again["text_80100040"] and "#ifdef NON_MATCHING" in again["text_80100040"]
+
+
+# ---- main(): a unit that was already split gains a file, with rodata blobs before and after the cut ----------------------------
+def _asm(name, sym):
+    return f'INCLUDE_ASM("asm/us/ovl/st99/nonmatchings/{name}", {sym});\n\n'
+
+
+def _ro(name, sym):
+    return f'INCLUDE_RODATA("asm/us/ovl/st99/nonmatchings/{name}", {sym});\n\n'
+
+
+HEAD = '#include "common.h"\n\n'
+
+
+@pytest.fixture
+def unit_tree(tmp_path, monkeypatch):
+    """A fake repo for `main`: unit st99 split into text and text_80100040, whose yaml now also names text_80100060, with the splat stubs
+    of the new layout. D_A sits before func_80100040, D_B between func_80100040 and func_80100060, D_0 before func_80100000."""
+    import yaml
+    folder = tmp_path / "src" / "ovl" / "st99"
+    folder.mkdir(parents=True)
+    (folder / "text.c").write_text(HEAD + _ro("text", "D_0") + _asm("text", "func_80100000"))
+    (folder / "text_80100040.c").write_text(HEAD + _ro("text_80100040", "D_A") + _asm("text_80100040", "func_80100040")
+                                            + _ro("text_80100040", "D_B") + _asm("text_80100040", "func_80100060")
+                                            + _asm("text_80100040", "func_80100080"))
+    sub = lambda kind: [[0, kind, "text"], [0x40, kind, "text_80100040"], [0x60, kind, "text_80100060"]]
+    cfg = {"options": {"migrate_rodata_to_functions": True},
+           "segments": [{"name": "st99_text", "subsegments": sub(".rodata") + sub("c")}]}
+    (tmp_path / "st99.yaml").write_text(yaml.safe_dump(cfg))
+    stubs = {"text": HEAD + _ro("text", "D_0") + _asm("text", "func_80100000"),
+             "text_80100040": HEAD + _ro("text_80100040", "D_A") + _asm("text_80100040", "func_80100040"),
+             "text_80100060": HEAD + _ro("text_80100060", "D_B") + _asm("text_80100060", "func_80100060")
+             + _asm("text_80100060", "func_80100080")}
+    stubs = {k: v.replace("asm/us/ovl", "/tmp/s/asm/us/ovl") for k, v in stubs.items()}
+    monkeypatch.setattr(sp, "ROOT", tmp_path)
+    monkeypatch.setattr(sp.gen, "load_units", lambda version="us": [{"id": "st99", "vram": "0x80100000"}])
+    monkeypatch.setattr(sp.gen, "splat_yaml_path", lambda version, uid: tmp_path / "st99.yaml")
+    monkeypatch.setattr(sp, "scratch_stubs", lambda uid, version, path: stubs)
+    return folder
+
+
+def _blobs(folder):
+    """{blob: [(file, path)]} over every C file of the unit."""
+    out = {}
+    for f in sorted(folder.glob("*.c")):
+        for ln in f.read_text().splitlines():
+            if m := sp.INCLUDE_RODATA.match(ln):
+                out.setdefault(m.group(2), []).append((f.stem, ln.split('"')[1]))
+    return out
+
+
+def test_main_recutting_a_split_unit_puts_each_rodata_blob_in_one_file_under_its_own_folder(unit_tree):
+    assert sp.main([]) == 0
+    assert _blobs(unit_tree) == {"D_0": [("text", "asm/us/ovl/st99/nonmatchings/text")],
+                                 "D_A": [("text_80100040", "asm/us/ovl/st99/nonmatchings/text_80100040")],
+                                 "D_B": [("text_80100060", "asm/us/ovl/st99/nonmatchings/text_80100060")]}
+    new = (unit_tree / "text_80100060.c").read_text()
+    assert new.index("D_B") < new.index("func_80100060") < new.index("func_80100080")
+    assert "func_80100060" not in (unit_tree / "text_80100040.c").read_text()
+    assert sp.main(["--check"]) == 0
+    assert sp.main([]) == 0 and sp.main(["--check"]) == 0                   # idempotent
+
+
+def test_check_fails_on_a_duplicated_or_a_stale_rodata_include(unit_tree, capsys):
+    assert sp.main([]) == 0
+    new = unit_tree / "text_80100060.c"
+    good = new.read_text()
+    new.write_text(good + _ro("text_80100040", "D_A"))                      # D_A also here, naming the other file's folder
+    assert sp.main(["--check"]) == 1
+    err = capsys.readouterr().err
+    assert "D_A is duplicated" in err and "stale INCLUDE_RODATA path for D_A" in err
+    new.write_text(good.replace('nonmatchings/text_80100060", D_B', 'nonmatchings/text_80100040", D_B'))   # the old folder
+    assert sp.main(["--check"]) == 1 and "stale INCLUDE_RODATA path for D_B" in capsys.readouterr().err
+    new.write_text(good + _ro("text_80100060", "D_Z"))                      # a blob the splat stub of the file does not have
+    assert sp.main(["--check"]) == 1 and "D_Z is not a blob of this file" in capsys.readouterr().err
