@@ -4,6 +4,7 @@
 
 #include "ps1ptr.h"
 #include "memmap.h"
+#include "scene.h"
 void func_80030150(s32 *, s16 *);
 void func_80032488(void *);
 
@@ -270,7 +271,12 @@ void func_801011B8(ObjHdr *h) {
     func_80101148((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801011FC);
+extern s16 D_80108510;
+extern u32 D_8010850C;
+void func_801011FC(StgRec *arg0) {
+    D_80108510 = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010850C), 0x2A, 0x40, 6));
+}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101258);
 
