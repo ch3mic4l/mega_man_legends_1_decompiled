@@ -308,7 +308,13 @@ void func_80101064(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801010C8);
+void func_801010C8(TitleCtl *arg0) {
+    if (arg0->state == 0) {
+        func_80103AB0(0x13);
+        func_80103AB0(0x25);
+        arg0->state = 0xFF;
+    }
+}
 
 void func_80101114(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -320,7 +326,13 @@ void func_80101114(TitleCtl *h) {
 
 void func_80101158(TitleCtl *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101160);
+void func_80101160(TitleCtl *arg0) {
+    if (arg0->state == 0) {
+        func_80103AB0(0x13);
+        func_80103AB0(0x25);
+        arg0->state = 0xFF;
+    }
+}
 
 void func_801011AC(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;

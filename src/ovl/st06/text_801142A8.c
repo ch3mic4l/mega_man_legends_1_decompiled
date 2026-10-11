@@ -838,7 +838,15 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801158B8);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011594C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115A58);
+void func_80115A58(StgRec *arg0) {
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+        return;
+    }
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+}
 
 extern u32 D_80125580[];
 
@@ -894,7 +902,7 @@ void func_80115EE0(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-void func_80116AD4(void *, void *);
+void func_80116AD4(void *arg0, void *arg1);
 extern u32 D_801255A0[];
 
 void func_80115F34(ObjHdr *h) {
@@ -1058,7 +1066,40 @@ void func_80116A8C(void *arg0, StgTabRec *arg1, s32 arg2) {
     arg1->f10 = D_80125810[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80116AD4);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
+void func_80116AD4(void *arg0, void *arg1) {
+    StgTabRec *t = (StgTabRec *)arg1;
+    u16 val;
+
+    if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
+            t->f04 = 0;
+        } else {
+            t->f04 = t->f04 + 1;
+        }
+    }
+    val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
+    t->f00 = val;
+    if ((s16)val != t->f02) {
+        func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404((s16)val, 0x2A, 0x40, 6));
+    }
+    t->f02 = (s16)t->f00;
+
+    if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
+            t->f0A = 0;
+        } else {
+            t->f0A = t->f0A + 1;
+        }
+    }
+    val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
+    t->f06 = val;
+    if ((s16)val != t->f08) {
+        func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404((s16)val, 0x2A, 0x40, 6));
+    }
+    t->f08 = (s16)t->f06;
+}
 
 extern u8 D_800C4C48[];
 extern u32 D_8012587C[];

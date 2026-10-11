@@ -1239,15 +1239,64 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BE64);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BF78);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C090);
+void func_8010C090(StgRec *arg0) {
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+        return;
+    }
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C0F4);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C20C);
+extern s16 D_8012BA08;
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C2B4);
+void func_8010C20C(StgRec *r) {
+    s16 temp_v0;
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C318);
+    temp_v0 = func_80031D5C((s32)D_8012BA08, (s32)r->f56, (s32)r->f64);
+    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+        func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
+        func_800322A8((u8 *)r, 8, 0);
+        r->f09 = 1;
+        r->f08 = (u8)(r->f08 + 1);
+        return;
+    }
+    func_80032488(r);
+}
+
+void func_8010C2B4(StgRec *arg0) {
+    if (D_800987B0 == 0) {
+        func_80039E18();
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = (u8)(arg0->f08 + 1);
+        return;
+    }
+    func_80032488(arg0);
+}
+
+extern u8 D_800B526D;
+
+void func_8010C318(StgRec *arg0) {
+    s16 temp_v0;
+    PL_WORK *pl;
+
+    temp_v0 = func_80031D5C(arg0->f5E, arg0->f56, arg0->f64);
+    arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+    pl = (PL_WORK *)D_800B51B0;
+    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f09 = 0;
+        D_800B526D &= 0x7F;
+        pl->f00 |= 2;
+        arg0->f08 = 1;
+        return;
+    }
+    func_80032488(arg0);
+}
 
 extern u32 D_80125164[];
 

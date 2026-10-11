@@ -154,11 +154,52 @@ advance_state:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801009AC);
+void func_801009AC(StgRec *arg0) {
+    StgRec *obj;
+
+    switch (arg0->f10) {
+    case 0x5:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 1;
+        obj->state = 0;
+        return;
+    case 0x43:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 2;
+        obj->state = 0;
+        return;
+    case 0x8D:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 3;
+        obj->state = 0;
+        return;
+    case 0xCD:
+        arg0->state = arg0->state & 1;
+        PS1_P(StgRec, arg0->f28)->f08 = 2;
+        return;
+    case 0x39:
+    case 0x55:
+    case 0x48:
+    case 0x9:
+    case 0x19:
+    case 0x29:
+        obj = PS1_P(StgRec, arg0->f24);
+        func_8001A050(0x90, &obj->pos);
+        return;
+    }
+}
 
 void func_80100AB8(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100AC0);
+void func_80100AC0(StgRec *arg0) {
+    StgRec *child;
+
+    if (arg0->f10 == 0x1E) {
+        child = PS1_P(StgRec, arg0->f24);
+        child->f09 = 4;
+        child->state = 0;
+    }
+}
 
 void func_80100AE8(StgRec *arg0) {
     StgRec *obj;
@@ -191,7 +232,24 @@ void func_80100B38(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100BAC);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100CA8);
+void func_800322A8(u8 *, s32, s32);
+void func_80100CA8(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f0D = 0;
+        arg0->state++;
+    }
+    if (arg0->f03 == 0) {
+        m->pos.x += 3;
+    } else {
+        m->pos.z += 3;
+    }
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100D88);
 

@@ -216,6 +216,37 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113B18);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113BB0);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113C18);
+void *func_80113C18(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
+    StgPos in;
+    StgPos out;
+    s32 mtx[8];
+    s16 var_s2;
+    s16 var_s1;
+    s32 var_a0;
+
+    var_a0 = arg1;
+    var_s2 = arg2;
+    var_s1 = arg4;
+    if (arg2 < 0) {
+        var_s2 = -arg2;
+        var_s1 = -arg4;
+        var_a0 += 0x800;
+    }
+    mtx[0] = 0x1000;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY(var_a0, (MATRIX *)mtx);
+    in.x = var_s1;
+    in.y = arg3;
+    in.z = -var_s2;
+    ApplyMatrixSV((MATRIX *)mtx, (SVECTOR *)&in, (SVECTOR *)&out);
+    *(StgPos *)arg0 = out;
+    return arg0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113CF8);

@@ -193,7 +193,24 @@ void func_80109AE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109B24);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109C8C);
+extern VECTOR D_801105C4[];
+void func_80109C8C(StgRec *h) {
+    StgMove *r = (StgMove *)h;
+    MATRIX *temp_s0;
+
+    temp_s0 = (MATRIX *)((u8 *)r + 0x18); /* PS1-layout */
+    r->fix.x = 0;
+    r->fix.z = 0;
+    *(u32 *)&r->pos2.x = 0;
+    *(u32 *)&r->pos2.z = 0;
+    r->fix2.x = 0;
+    r->ang.z = r->ang.z + 0x20;
+    *(u32 *)&r->pos.z = 0x1000;
+    r->fix.y = 0x1000;
+    r->fix.w = 0x1000;
+    RotMatrixY(r->ang.z, temp_s0);
+    ScaleMatrix(temp_s0, D_801105C4);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109D00);
 
@@ -292,7 +309,16 @@ void func_8010B2FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B338);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B468);
+void func_8010B468(StgRec *arg0) {
+    s16 temp_v0;
+
+    temp_v0 = (*(u16 *)&arg0->f34 - 0x50) & 0xFFF;
+    *(u16 *)&arg0->f34 = temp_v0;
+    if (temp_v0 < 0xC01) {
+        *(u16 *)&arg0->f34 = 0xC00U;
+        arg0->f09 = 2;
+    }
+}
 
 void func_8010B49C(void) {}
 
@@ -317,7 +343,25 @@ void func_8010B6C8(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B6D0);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B7A0);
+void func_8001DCD0(u32 arg0);
+void func_8010B7A0(StgRec *r) {
+    u32 t;
+
+    if (r->f0B != 0) {
+        r->f0B--;
+        return;
+    }
+    t = r->f05;
+    *(s32 *)((u8 *)r + 0x2C) = 0x1000; /* PS1-layout */
+    r->f09 = 0;
+    if (t == 0) {
+        func_8001DCD0(0x605);
+    } else if (t == 1) {
+        func_8001DCD0(0x606);
+    } else if (t == 2) {
+        func_8001DCD0(0x604);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
 
@@ -434,7 +478,13 @@ void func_8010D7EC(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D8AC);
+void func_8010D8AC(StgRec *r) {
+    if (r->f03 == 0) {
+        r->f00 |= 2;
+    }
+    *(u16 *)&r->f30 = 0x10;
+    r->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D8E4);
 

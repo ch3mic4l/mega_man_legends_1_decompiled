@@ -343,7 +343,20 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B710);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B768);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B7C0);
+void func_8010B7C0(StgRec *arg0, s16 arg1, s16 arg2) {
+    s32 d = arg1 - arg2;
+
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (arg2 < arg1) {
+            arg0->f328 = arg1 + 0x20;
+        } else {
+            arg0->f328 = arg1 - 0x20;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B804);
 

@@ -189,7 +189,11 @@ void func_8010CE48(StgRec *arg0);
 void func_8010DAE8(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010DFB8);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E248);
+void func_8010E248(StgFx *fx) {
+    u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+    t = t << 3;
+    fx->f22 = t & 0x60;
+}
 
 extern u32 D_80114A60[];
 extern u32 D_80114A70[];

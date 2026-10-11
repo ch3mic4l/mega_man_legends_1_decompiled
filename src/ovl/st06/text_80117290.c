@@ -14,6 +14,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "mojislot.h"
 void func_800322A8(u8 *, s32, s32);
 s32 func_8001DE84(void);
 void func_8001F070(void);
@@ -672,7 +673,14 @@ void func_80119EC0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119EFC);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011A114);
+void func_8011A204(void);
+void func_8011A2B4(StgRec *);
+void func_8011ABA8(StgRec *);
+void func_8011A114(StgRec *arg0) {
+    func_8011A204();
+    func_8011A2B4(arg0);
+    func_8011ABA8(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011A14C);
 
@@ -814,7 +822,25 @@ void func_8011BF08(u8 *arg0) {
     *(u32 *)(arg0 + 0xC4) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011BFB0);
+void func_8011BFB0(StgRec *arg0) {
+    SVECTOR sp10;
+    VECTOR sp18;
+    MATRIX *temp_s1;
+    s16 temp_s0;
+    s16 temp_s2;
+
+    temp_s2 = arg0->f44;
+    temp_s0 = arg0->f48;
+    sp10.vx = ratan2(arg0->f46, SquareRoot0((temp_s2 * temp_s2) + (temp_s0 * temp_s0)));
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    sp10.vy = ratan2(temp_s2, temp_s0) + 0x800;
+    sp10.vz = 0;
+    sp18.vz = 0x200;
+    sp18.vy = 0x200;
+    sp18.vx = 0x200;
+    RotMatrixYXZ(&sp10, temp_s1);
+    ScaleMatrix(temp_s1, &sp18);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C060);
 
@@ -836,7 +862,11 @@ void func_8011C5B8(u8 *arg0) {
 
 void func_8011C5D8(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C5E0);
+void func_8011CFE8(void);
+void func_8011C5E0(StgRec *arg0, u32 arg1) {
+    func_8011CFE8();
+    arg0->f09 = (u8) (arg0->f09 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C618);
 
@@ -979,7 +1009,41 @@ void func_8011DFF4(StgRec *arg0, StgFx *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011E030);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011E128);
+extern u8 D_8012B6E8[];
+
+void func_8011E128(u8 *arg0) {
+    s32 sp10[3];
+    u8 *temp_s1;
+
+    *(Bytes8 *)(arg0 + 0xAC) = *(Bytes8 *)(arg0 + 0x14); /* PS1-layout */
+    *(s32 *)(arg0 + 0x54) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x58) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x44) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x48) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x64) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x70) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x74) = 0; /* PS1-layout */
+    *(s16 *)(arg0 + 0x54) = 0; /* PS1-layout */
+    *(s16 *)(arg0 + 0x58) = 0; /* PS1-layout */
+    arg0[0] |= 4;
+    *(s16 *)(arg0 + 0x56) = (s16)((arg0[0xC] << 9) & 0xE00); /* PS1-layout */
+    func_8002F9C4(arg0, NULL);
+    temp_s1 = arg0 + 0x8C;
+    *(s16 *)(arg0 + 0xBC) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0xC0) = 0; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(arg0 + 0x54), (MATRIX *)temp_s1);
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix((MATRIX *)temp_s1, (VECTOR *)sp10);
+    *(s16 *)(arg0 + 0x6E) = 0x400; /* PS1-layout */
+    *(s32 *)(arg0 + 0x78) = (s32)PS1_A(D_8012B6E8); /* PS1-layout */
+    *(s32 *)(arg0 + 0x10) = 0; /* PS1-layout */
+    arg0[0x8] = 1;
+    arg0[0x9] = 0;
+    *(s16 *)(arg0 + 0xA) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0xB4) = 0x808080; /* PS1-layout */
+}
 
 extern u32 D_8012B6E0[];
 

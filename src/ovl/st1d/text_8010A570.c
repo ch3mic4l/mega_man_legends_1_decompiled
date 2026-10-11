@@ -7,9 +7,12 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "plwork.h"
+#include "stgturn.h"
+#include "stgmove.h"
+#include "playerpos.h"
 void func_800322A8(u8 *, s32, s32);
 u8 *func_80036294(u8 id);
-void func_8010E068(u8 *);
+void func_8010E068(u8 *arg0);
 void func_8010944C(u8 *);
 void func_80031988(u8 *arg0);
 void func_800319F4(u8 *arg0);
@@ -86,7 +89,29 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A844);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A8CC);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A9CC);
+void func_8010A9CC(StgRec *arg0) {
+    u8 *temp_s1;
+    u8 *temp_s2;
+
+    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    temp_s1 = (u8 *)arg0 + 0x64; /* PS1-layout */
+    if (*(u16 *)&arg0->f1DA & 1) {
+        arg0->fAC = 0xD;
+        func_800322A8((u8 *)arg0, 0xD, 0);
+        arg0->f0E = 0;
+        *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
+    } else {
+        arg0->fAC = 0xE;
+        func_800322A8((u8 *)arg0, 0xE, 0);
+        arg0->f0E = 1;
+        *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
+    }
+    arg0->state = 1;
+    temp_s2[0x3F] = 1;
+    temp_s1[0] = 0x10;
+    temp_s1[1] = 0x10;
+    temp_s1[2] = 0x10;
+}
 
 void func_8010AA80(u8 *arg0) {
     func_8010944C(arg0);
@@ -97,7 +122,17 @@ void func_8010AA80(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AAC0);
+void func_8010AAC0(StgRec *arg0) {
+    arg0->fAC = 2;
+    func_800322A8((u8 *)arg0, 2, 0);
+    arg0->state = 3;
+    arg0->f44 = 0x1E0;
+    arg0->f382 = 0x10;
+    arg0->f387 = 0xF;
+    *(u8 *)((u8 *)arg0 + 0x64) = 0x10; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x65) = 0x10; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x66) = 0x10; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AB28);
 
@@ -267,7 +302,32 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010DE14);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010DF00);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E068);
+void func_8010E068(u8 *arg0) {
+    StgRec *r;
+    s16 next;
+
+    r = (StgRec *)arg0;
+    if ((s8) r->f0E == 0) {
+        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+            goto arrived;
+        }
+        next = r->f56 - 0x40;
+        goto store;
+    }
+    if (r->f56 != ((r->f380 + 0x400) & 0xFFF)) {
+        goto store_up;
+    }
+arrived:
+    r->state = 2;
+    r->f385 = 5;
+    goto masked;
+store_up:
+    next = r->f56 + 0x40;
+store:
+    r->f56 = next;
+masked:
+    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+}
 
 void func_8010E0F0(StgRec *arg0) {
     u8 temp_v0;
@@ -389,7 +449,19 @@ void func_8010F02C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010F074);
+void func_8010F074(StgRec *arg0) {
+    s16 temp_v0;
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+    temp_v0 = arg0->f46 + arg0->f4E;
+    arg0->f46 = temp_v0;
+    if (temp_v0 >= 0) {
+        if (arg0->f1DC == 2) {
+            arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x10)) & 0xFFF);
+        }
+        arg0->fCA &= 0xBF;
+    }
+}
 
 void func_8010F110(u8 *arg0) {
     /* PS1-layout: bytes at +0x09, +0x0A, +0x0F, +0x384, +0x385, +0xAC, +0xCA and a sign-tested byte at +0xA7, a halfword at +0x44 */

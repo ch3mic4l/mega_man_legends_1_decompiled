@@ -673,7 +673,7 @@ void func_80126514(StgRec *h) {
 
 s32 func_80048C60(s16 *arg0);
 extern u8 D_8013361C[];
-void func_8012742C(StgRec *);
+void func_8012742C(StgRec *arg0);
 void func_8012748C(StgRec *);
 
 void func_80126550(StgFx *h) {
@@ -725,7 +725,6 @@ void func_80126698(StgFx *h) {
     func_8012748C((StgRec *)h);
 }
 
-void func_8012742C(StgRec *);
 void func_8012748C(StgRec *);
 
 void func_8012673C(StgRec *arg0) {
@@ -1024,7 +1023,16 @@ void func_80127380(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801273A0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012742C);
+void func_8012742C(StgRec *arg0) {
+    arg0->f00 |= 6;
+    func_8002F9C4(&arg0->f00, NULL);
+    arg0->f40 = 0x808080;
+    arg0->f0E = 0x20;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012748C);
 
