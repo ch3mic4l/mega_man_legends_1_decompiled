@@ -476,7 +476,20 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80113744);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80113888);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80113988);
+void func_80113988(StgRec *arg0) {
+    StgRec *parent = PS1_P(StgRec, arg0->f2C);
+    s32 c;
+
+    arg0->f0D--;
+    if (arg0->f0D == 0 || parent->f08 == 2) {
+        arg0->f0D = 0;
+        arg0->f08++;
+    }
+    c = arg0->f0D;
+    *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F;
+    *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
+}
 
 void func_80113A14(StgRec *arg0) {
     arg0->f00 |= 2;
