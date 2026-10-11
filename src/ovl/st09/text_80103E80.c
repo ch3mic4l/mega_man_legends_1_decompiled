@@ -7,6 +7,8 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
+#include "stgmove.h"
+#include "actorhelpers.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -92,7 +94,34 @@ s32 func_80105190(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_8010525C);
+u8 *func_80031518(void);
+void func_8010525C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    u8 *o = func_80031518();
+
+    *(u32 *)((u8 *)arg0 + 0x374) = PS1_A(o);
+    if (o != 0) {
+        PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[0] = 1;
+        if (*(s16 *)((u8 *)arg0 + 0x32E) == 0) {
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[2] = 6;
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[3] = 0;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x20) = *(s32 *)((u8 *)arg0 + 0x20) + 0xFFC40000;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x9C) = 0x20;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0xA0) = 0x10;
+            func_8001A050(0xB2, &arg0->pos);
+        } else {
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[2] = 9;
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[3] = 3;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x20) = *(s32 *)((u8 *)arg0 + 0x20) + 0xFFB00000;
+        }
+        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C) = *(s32 *)((u8 *)arg0 + 0x1C);
+        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)arg0 + 0x24);
+        *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = arg0->f56;
+        func_80030150((s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), (s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14)); /* PS1-layout */
+        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), /* PS1-layout */
+                      *(s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64), 0x6E0, 0, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105394);
 

@@ -15,6 +15,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "stgqueue.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, void *);
@@ -265,7 +266,34 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80108EC8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80109078);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80109144);
+u8 *func_80031518(void);
+void func_80109144(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    u8 *o = func_80031518();
+
+    *(u32 *)((u8 *)arg0 + 0x374) = PS1_A(o);
+    if (o != 0) {
+        PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[0] = 1;
+        if (*(s16 *)((u8 *)arg0 + 0x32E) == 0) {
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[2] = 6;
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[3] = 0;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x20) = *(s32 *)((u8 *)arg0 + 0x20) + 0xFFC40000;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x9C) = 0x20;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0xA0) = 0x10;
+            func_8001A050(0xB2, &arg0->pos);
+        } else {
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[2] = 9;
+            PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374))[3] = 3;
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x374)) + 0x20) = *(s32 *)((u8 *)arg0 + 0x20) + 0xFFB00000;
+        }
+        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C) = *(s32 *)((u8 *)arg0 + 0x1C);
+        *(s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x24) = *(s32 *)((u8 *)arg0 + 0x24);
+        *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64) = arg0->f56;
+        func_80030150((s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), (s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14)); /* PS1-layout */
+        func_8002FFC4((s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x1C), /* PS1-layout */
+                      *(s16 *)(PS1_P(u8, *(u32 *)(s + 0x4C)) + 0x64), 0x6E0, 0, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010927C);
 
