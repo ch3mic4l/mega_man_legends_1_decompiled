@@ -31,9 +31,11 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80100F68);
 
 void func_801010CC(void) {}
 
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801010D4);
 
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 
@@ -76,7 +78,27 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801014F4);
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010163C);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801016B0);
+extern s32 D_800C4C58;
+extern u8 D_800C4C50;
+extern u8 D_800C4C51;
+
+void func_801016B0(u8 *h) {
+    if (((StgRec *)h)->f09 == 0) {
+        if (D_800C4C50 == 1) {
+            if ((D_800C4C51 == D_800C4C50) && (D_800C4C58 == 8)) {
+                ((StgRec *)h)->f0C = 1;
+                func_8002F9C4((u8 *)h, (u8 *)h + 0xC);
+                func_800322A8((u8 *)h, 1, 0);
+                ((StgRec *)h)->f58 = 0;
+                ((StgRec *)h)->f09 = (u8) (((StgRec *)h)->f09 + 1);
+            }
+        } else {
+            ((StgRec *)h)->f0C = 0;
+            func_8002F9C4((u8 *)h, (u8 *)h + 0xC);
+            func_800322A8((u8 *)h, 0, 0);
+        }
+    }
+}
 
 void func_80101770(u8 *arg0) {
     func_80031824(arg0);
@@ -121,9 +143,6 @@ void func_80101B20(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101B88);
 
 void func_80032488(void *rec);
-extern u8 D_800C4C50;
-extern u8 D_800C4C51;
-
 void func_80101C4C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 1, 0);
@@ -185,7 +204,23 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101FD4);
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010211C);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102190);
+void func_80102190(u8 *h) {
+    if (((StgRec *)h)->f09 == 0) {
+        if (D_800C4C50 == 1) {
+            if (D_800C4C51 == D_800C4C50) {
+                ((StgRec *)h)->f0C = 1;
+                func_8002F9C4((u8 *)h, (u8 *)h + 0xC);
+                func_800322A8((u8 *)h, 1, 0);
+                ((StgRec *)h)->f58 = 0;
+                ((StgRec *)h)->f09 = (u8) (((StgRec *)h)->f09 + 1);
+            }
+        } else {
+            ((StgRec *)h)->f0C = 0;
+            func_8002F9C4((u8 *)h, (u8 *)h + 0xC);
+            func_800322A8((u8 *)h, 0, 0);
+        }
+    }
+}
 
 void func_8010223C(u8 *arg0) {
     func_80031824(arg0);
