@@ -101,7 +101,37 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101480);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101524);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801016A4);
+extern s32 D_800BC7D4;
+extern s16 D_8011A2C0[4];
+void func_80101E90(s32, s32, s32, s32);
+
+void func_801016A4(StgRec *arg0) {
+    switch (arg0->f10) {
+    case 0x1E:
+        PS1_P(StgRec, arg0->f24)->f0D = 0;
+        PS1_P(StgRec, arg0->f28)->f0D = 0;
+        /* PS1-layout: f38 is a position (StgPos, 8 bytes); the word at 0x3C is the address of an object */
+        PS1_P(StgRec, *(u32 *)&arg0->f38.z)->f0D = 0;
+        arg0->f06++;
+        break;
+    case 0x23:
+    case 0x3A:
+    case 0x3E:
+        arg0->f07++;
+        break;
+    case 0x37:
+    case 0x3B:
+    case 0x3F:
+        arg0->f07 = 0;
+        break;
+    }
+    if (arg0->f06) {
+        D_800BC7D4 = D_8011A2C0[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
+    }
+    if (arg0->f07) {
+        func_80101E90(0x80, 0x80, 0x80, 2);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010179C);
 
