@@ -31,6 +31,7 @@ void func_80031824(u8 *arg0);
 void func_80017C30(u32);
 s32 func_8001DA58(u32 arg0);
 void func_8001DA8C(u32);
+void func_8001DF10(void *);
 void func_8001E390(s32);
 
 extern u8 D_8010BC98[];
@@ -65,14 +66,37 @@ void func_801003A4(void) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801003F8);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80100454);
+extern u8 D_8010C778[];
+
+void func_80100454(StgRec *arg0) {
+    if (arg0->f05 == 0) {
+        func_8001DF10(&D_8010C778);
+        if (func_8001DA58(0x31U) == 0) {
+            func_8001DA8C(0x7E1U);
+        }
+        if (func_8001DA58(0x32U) == 0) {
+            func_8001DA8C(0x7E3U);
+        }
+        arg0->f05 = (u8) (arg0->f05 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801004D8);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80100534);
+void func_80100534(StgRec *arg0) {
+    if (arg0->f05 == 0) {
+        func_8001DF10(&D_8010C778);
+        if (func_8001DA58(0x31U) == 0) {
+            func_8001DA8C(0x7E1U);
+        }
+        if (func_8001DA58(0x32U) == 0) {
+            func_8001DA8C(0x7E3U);
+        }
+        arg0->f05 = (u8) (arg0->f05 + 1);
+    }
+}
 
 void func_8001DCD0(u32 arg0);
-void func_8001DF10(void *);
 void func_80100BA4(s32);
 void func_80100D54(s8, s8);
 extern s32 D_8010C780;
@@ -95,7 +119,18 @@ void func_801005B8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80100668);
+void func_80100668(StgRec *arg0) {
+    if (arg0->f05 == 0) {
+        func_8001DF10(&D_8010C778);
+        if (func_8001DA58(0x31U) == 0) {
+            func_8001DA8C(0x7E1U);
+        }
+        if (func_8001DA58(0x32U) == 0) {
+            func_8001DA8C(0x7E3U);
+        }
+        arg0->f05 = (u8) (arg0->f05 + 1);
+    }
+}
 
 void func_801006EC(StgRec *arg0) {
     if (func_8001DA58(0x11) == 0) {
@@ -123,7 +158,19 @@ void func_8010072C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801007B0);
+extern u8 D_8010C790[];
+void func_801007B0(StgRec *arg0) {
+    if (arg0->f05 == 0) {
+        func_8001DF10(&D_8010C790);
+        if (func_8001DA58(0x31U) == 0) {
+            func_8001DA8C(0x7E1U);
+        }
+        if (func_8001DA58(0x32U) == 0) {
+            func_8001DA8C(0x7E3U);
+        }
+        arg0->f05 = (u8) (arg0->f05 + 1);
+    }
+}
 
 extern u8 D_8010C798[];
 
