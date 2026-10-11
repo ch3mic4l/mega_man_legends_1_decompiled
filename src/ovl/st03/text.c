@@ -58,7 +58,7 @@ void func_801004BC(void) {
 
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
-extern s8 D_800C356D[], D_800C1B8B[], D_800B55FE[];
+extern s8 D_800C356D[], D_800B55FE[];
 extern u32 D_801146C4[], D_80114918[], D_80114B7C[], D_80114F08[];
 extern u32 D_80114BA0[], D_80114D08[]; /* 40-byte and 8-byte records, passed on by address */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
