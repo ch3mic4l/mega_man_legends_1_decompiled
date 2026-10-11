@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "psyq/libc.h"
@@ -278,7 +279,19 @@ void func_801138B8(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_801138C0);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113910);
+void func_801137D0(void);
+extern u8 D_800B55F8;
+
+void func_80113910(StgHdlRec *h) {
+    StgRec *r = (StgRec *)h;
+
+    if (r->f10 == 1) {
+        D_800B55F8 = 0x82;
+        func_80113758(0);
+        func_80113794(0);
+    }
+    func_801137D0();
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113958);
 
@@ -314,7 +327,13 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113D98);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113F8C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80114040);
+extern u32 D_80118ABC[];
+
+void func_80114040(ObjHdr *o) {
+    StgRec *r = (StgRec *)o;
+
+    PS1_FN(StgFn, PS1_P(u32, D_80118ABC[r->f03])[r->f08])(r);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80114088);
 
