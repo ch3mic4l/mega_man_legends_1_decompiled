@@ -389,7 +389,32 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801103C4);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110510);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801107AC);
+void func_801107AC(StgRec *arg0) {
+    arg0->f44 += arg0->f4C;
+    arg0->f46 += arg0->f4E;
+    arg0->f48 += arg0->f50;
+    if (arg0->f44 < -0x6000) {
+        arg0->f44 = -0x6000;
+    } else if (arg0->f44 > 0x6000) {
+        arg0->f44 = 0x6000;
+    }
+    if (arg0->f46 < -0x6000) {
+        arg0->f46 = -0x6000;
+    } else if (arg0->f46 > 0x6000) {
+        arg0->f46 = 0x6000;
+    }
+    if (arg0->f48 < -0x6000) {
+        arg0->f48 = -0x6000;
+    } else if (arg0->f48 > 0x6000) {
+        arg0->f48 = 0x6000;
+    }
+    arg0->f1C += (u32)arg0->f44 << 8;
+    arg0->f20 += (u32)arg0->f46 << 8;
+    arg0->f24 += (u32)arg0->f48 << 8;
+    arg0->pos.x = arg0->pos.x;
+    arg0->pos.y = arg0->pos.y;
+    arg0->pos.z = arg0->pos.z;
+}
 
 void func_801108A0(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 5;
