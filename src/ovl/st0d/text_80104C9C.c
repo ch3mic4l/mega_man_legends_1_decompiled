@@ -1055,7 +1055,23 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010957C);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010964C);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109714);
+extern s16 D_800BBCF8[];
+
+void func_80109714(StgRec *r, StgTabRec *h) {
+    s16 v;
+    s16 next;
+
+    func_8002FEA4((u8 *)r, h->f00, 0, 0);
+    r->f56 = (u16)((r->f56 + h->f06) & 0xFFF);
+    if (h->f04 > 0) {
+        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)(h->f08 << 6)) / h->f04]) >> 0xC);
+        r->pos.y = v;
+        r->f20 = (u32)v << 0x10;
+        next = (s16)((u16)h->f08 + 1);
+        h->f08 = next;
+        h->f08 = next % h->f04;
+    }
+}
 
 void func_80109834(ObjHdr *h) {
     u8 temp_a1;

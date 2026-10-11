@@ -374,7 +374,22 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ADC4);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AE94);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AF98);
+extern s16 D_800BBCF8[];
+void func_8010AF98(StgRec *r, StgTabRec *h) {
+    s16 v;
+    s16 next;
+
+    func_8002FEA4((u8 *)r, h->f00, 0, 0);
+    r->f56 = (u16)((r->f56 + h->f06) & 0xFFF);
+    if (h->f04 > 0) {
+        v = h->f0A + ((s32)(h->f02 * D_800BBCF8[((s32)(h->f08 << 6)) / h->f04]) >> 0xC);
+        r->pos.y = v;
+        r->f20 = (u32)v << 0x10;
+        next = (s16)((u16)h->f08 + 1);
+        h->f08 = next;
+        h->f08 = next % h->f04;
+    }
+}
 
 void func_80032488(void *);
 extern u32 D_8011B3EC[];
