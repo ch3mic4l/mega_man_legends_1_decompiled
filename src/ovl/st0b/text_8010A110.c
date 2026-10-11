@@ -919,7 +919,19 @@ void func_8010F29C(StgRec *arg0) {
     ScaleMatrix(temp_s1, &sp18);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010F34C);
+void func_8010F34C(void *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x42;
+        fx->f38.x = ((StgMove *)arg0)->pos.x;
+        fx->f38.y = ((StgMove *)arg0)->pos.y;
+        fx->f38.z = ((StgMove *)arg0)->pos.z;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010F3B8);
 
