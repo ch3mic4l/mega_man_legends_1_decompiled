@@ -96,7 +96,19 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801078F0);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107970);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107AA4);
+extern u32 D_8011B700[];
+extern u32 D_8011B71C[];
+
+void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2) {
+    t->f04 = 0;
+    t->f00 = 0;
+    t->f0A = 0;
+    t->f06 = 0;
+    t->f08 = -1;
+    t->f02 = -1;
+    t->f0C = D_8011B700[arg2];
+    t->f10 = D_8011B71C[arg2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107AEC);
 
@@ -151,7 +163,16 @@ void func_801084C4(u8 *arg0, s32 arg1) {
     *(u32 *)(arg0 + 8) = word; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801084E4);
+extern u32 D_8011B83C[];
+
+void func_801084E4(StgRec *r, s32 arg1) {
+    u32 word;
+
+    r->f06 = 0;
+    word = D_8011B83C[arg1];
+    r->f07 = 0;
+    *(u32 *)&r->f0C = word; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108504);
 
