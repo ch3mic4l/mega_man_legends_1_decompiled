@@ -373,7 +373,20 @@ void func_80101BF8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101C4C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101C94);
+void func_80101C94(StgRec *r) {
+    s32 flags;
+
+    func_800322A8((u8 *)r, 9, 0);
+    flags = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xA];
+    *(s16 *)((u8 *)r + 0x516) = 0x3C; /* PS1-layout */
+    r->f44 = 0x400;
+    r->f46 = 0;
+    r->f4E = 0;
+    *(s32 *)((u8 *)r + 0x510) = flags | 0x01000000; /* PS1-layout */
+    func_8001A050(0x1B9, &r->pos);
+    r->f09 = 5;
+    r->state = 0;
+}
 
 void func_80101D1C(u8 *arg0) {
     func_8003187C(arg0);

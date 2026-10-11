@@ -15,6 +15,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "stgqueue.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, void *);
@@ -760,7 +761,20 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801177CC);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117820);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117868);
+void func_80117868(StgRec *r) {
+    s32 flags;
+
+    func_800322A8((u8 *)r, 9, 0);
+    flags = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xA];
+    *(s16 *)((u8 *)r + 0x516) = 0x3C; /* PS1-layout */
+    r->f44 = 0x400;
+    r->f46 = 0;
+    r->f4E = 0;
+    *(s32 *)((u8 *)r + 0x510) = flags | 0x01000000; /* PS1-layout */
+    func_8001A050(0x1B9, &r->pos);
+    r->f09 = 5;
+    r->state = 0;
+}
 
 void func_801178F0(u8 *arg0) {
     func_8003187C(arg0);
