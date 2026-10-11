@@ -754,7 +754,23 @@ void func_80110084(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80114224[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_801100C0);
+extern s8 D_800B51B8;
+extern s8 D_800B55F8;
+void func_801100C0(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
+    D_800B51B8 = 3;
+    D_800B51B9 = 1;
+    D_800B55E8 = arg0;
+    D_800B55EA = arg1;
+    D_800B55EC = arg2;
+    D_800B55D8 = (u32)arg0 << 0x10;
+    D_800B55DC = (u32)arg1 << 0x10;
+    D_800B55E0 = (u32)arg2 << 0x10;
+    D_800B55F0 = 0;
+    D_800B55F2 = arg3;
+    D_800B55F4 = 0;
+    D_800B55F8 = 0;
+    D_800B526D |= 0x10;
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_80110150);
 
@@ -767,7 +783,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_80110434);
 void func_8001A008(s16, s32, s32);
 void func_8001D854(u8);
 s32 func_80042238(u8 *);
-void func_801100C0();
+void func_801100C0(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80110150(void *);
 extern u8 D_80098788;
 

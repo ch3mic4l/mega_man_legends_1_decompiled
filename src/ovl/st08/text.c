@@ -332,7 +332,37 @@ s32 func_80101404(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101424);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101478);
+extern s8 D_800B51B8;
+extern s8 D_800B55F8;
+extern u8 D_800B51B9;
+extern u8 D_800B51BA;
+extern u16 D_800B5206;
+extern u8 D_800B526D;
+extern s32 D_800B55D8;
+extern s32 D_800B55DC;
+extern s32 D_800B55E0;
+extern u16 D_800B55E8;
+extern u16 D_800B55EA;
+extern u16 D_800B55EC;
+extern s16 D_800B55F0;
+extern u16 D_800B55F2;
+extern s16 D_800B55F4;
+
+void func_80101478(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
+    D_800B51B8 = 3;
+    D_800B51B9 = 1;
+    D_800B55E8 = arg0;
+    D_800B55EA = arg1;
+    D_800B55EC = arg2;
+    D_800B55D8 = (u32)arg0 << 0x10;
+    D_800B55DC = (u32)arg1 << 0x10;
+    D_800B55E0 = (u32)arg2 << 0x10;
+    D_800B55F0 = 0;
+    D_800B55F2 = arg3;
+    D_800B55F4 = 0;
+    D_800B55F8 = 0;
+    D_800B526D |= 0x10;
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101508);
 
@@ -455,19 +485,6 @@ void func_80102328(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51B9;
-extern u8 D_800B51BA;
-extern u16 D_800B5206;
-extern u8 D_800B526D;
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern s32 D_800B55E0;
-extern u16 D_800B55E8;
-extern u16 D_800B55EA;
-extern u16 D_800B55EC;
-extern s16 D_800B55F0;
-extern u16 D_800B55F2;
-extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
 
