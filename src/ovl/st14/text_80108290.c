@@ -411,7 +411,17 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C068);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C148);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C280);
+void func_8010C584(void);
+
+void func_8010C280(StgRec *arg0) {
+    u16 temp;
+
+    temp = arg0->f380 - 1;
+    arg0->f380 = temp;
+    if (!(temp & 0xFFFF)) {
+        func_8010C584();
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C2BC);
 
