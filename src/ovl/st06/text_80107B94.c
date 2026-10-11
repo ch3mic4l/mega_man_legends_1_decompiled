@@ -1278,7 +1278,25 @@ void func_8010C2B4(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C318);
+extern u8 D_800B526D;
+
+void func_8010C318(StgRec *arg0) {
+    s16 temp_v0;
+    PL_WORK *pl;
+
+    temp_v0 = func_80031D5C(arg0->f5E, arg0->f56, arg0->f64);
+    arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+    pl = (PL_WORK *)D_800B51B0;
+    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f09 = 0;
+        D_800B526D &= 0x7F;
+        pl->f00 |= 2;
+        arg0->f08 = 1;
+        return;
+    }
+    func_80032488(arg0);
+}
 
 extern u32 D_80125164[];
 
