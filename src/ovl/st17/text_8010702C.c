@@ -221,4 +221,22 @@ void func_80108998(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108B28);
+void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
+void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
+
+void func_80108B28(StgRec *arg0, void *unused, void *arg2) {
+    arg0->f00 |= 0x2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200;
+    arg0->f15E = 0x4210;
+    arg0->fAC = 9;
+    arg0->f78 = 0;
+    arg0->fAD = 0xFF;
+    *(u16 *)arg2 = 0;
+    *(u16 *)((u8 *)arg2 + 2) = 0; /* PS1-layout */
+    func_8010919C(arg0, (StgInitA *)arg2, 6);
+    func_801091C4(arg0, (StgInitB *)arg2, 9);
+    arg0->f09 = 0;
+    arg0->f08 += 1;
+}
