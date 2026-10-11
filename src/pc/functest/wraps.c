@@ -438,6 +438,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80035724, func_80035724), "__real_func_80035724 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042734, func_80042734), "__real_func_80042734 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80042734, func_80042734), "__wrap_func_80042734 vs its declaration");
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052674, func_80052674), "__real_func_80052674 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");

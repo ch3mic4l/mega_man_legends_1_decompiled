@@ -8,6 +8,7 @@
 #include "scene.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "actoranim.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
@@ -268,8 +269,6 @@ typedef struct {
 PS1_LAYOUT(ActRec, 0x175);
 typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
-void func_800320B8(void *, u32, s32); /* the types of the definitions in game_800320B8.c */
-void func_800321C8(void *, s32, u32, s32);
 void func_8003234C(u8 *, u8);
 void func_800323FC(void *, s32, s32);
 s32 func_8004324C(void *rec);
@@ -475,7 +474,6 @@ extern u32 D_80089FA4[], D_80089FF8[]; /* per action byte (+9): PS1 code address
 s32 func_8004AF28(SVECTOR *pos);
 void func_8004174C(u8 *rec);
 void func_800426F8(u8 *rec);
-void func_80042734(u8 *rec);
 void func_80051BAC(u8 *rec);
 
 /* The per-frame step of a player record: saves the position (+0x14..+0x2B to +0x2C..+0x43) and the pair +0x54 to +0x5C, copies +0xAC to +0xAD, +0x6E to
@@ -717,7 +715,6 @@ void func_8003CD4C(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
 #endif
 
-void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003D124.c. */
@@ -985,7 +982,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DC5C);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_80041DDC(void *, u8, s16, u8);
 s32 func_80042044(u8 *rec, s32 a1, s32 a2);
-void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 
 typedef struct {
     u16 m0, m1, m2, m3;
@@ -1061,7 +1057,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
 void func_800423A0(u8 *rec);
-void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 void func_8001B2F0(s16 arg0);
 void func_800395E8(void);
 
@@ -1492,7 +1487,6 @@ void func_80040130(void) {
 void func_80040138(void) {
 }
 
-s32 func_80040764(u8 *arg0);
 
 void func_80040140(u8 *arg0) {
     if (arg0[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
@@ -1970,7 +1964,6 @@ s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
     }
 }
 
-s32 func_800423DC(u8 *arg0);
 s32 func_80042458(u8 *arg0);
 
 /* Matching; the native test src/pc/functest/func_80040E9C.c (pc_functest, over the real func_800423DC / func_80042458 / func_80041DDC) pins it too. Of an actor record: the selector sel (a halfword, 0..7) picks the state byte +0x174: 0 -> 0x86, 1 -> 0x82, 2 -> 0x45,

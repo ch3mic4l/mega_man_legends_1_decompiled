@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "actorhelpers.h"
+#include "actoranim.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -28,10 +29,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042DF8);
  * plus func_80037664, else up by 2. Phase 3: at row byte +2 the phase goes up by 1; else, if the edge word +0x13A meets the held word +0x11C and +0x175 has bits 0
  * and 2, +0x174 = 0 and +0x177 = 1. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 stops there, row 0 sets +0x44 = 0). For row 0 every step ends
  * with the turn +0x44: D_800C1B93 set clears it; else -0x300 when +0x198 was set (which it clears), or +0x80 up to at most 0; func_80041E90 gets it. */
-void func_800320B8(void *, u32, s32);
-void func_800321C8(void *, s32, u32, s32);
-s32 func_800423DC(u8 *);
-void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x171: the bytes +0..+3 */
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
