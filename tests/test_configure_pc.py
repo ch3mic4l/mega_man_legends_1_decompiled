@@ -695,15 +695,8 @@ def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize,
             assert "-fno-inline" not in variables["cflags"].split(), out          # no other object has it (the overlays' included)
     dbl = e[f"{b}/functest/{stem}.dbl.o"]
     assert dbl[0] == "cc" and dbl[1].split()[0] == rel and "-fno-inline" in dbl[2]["cflags"].split()
-    def codegen(cflags):        # the flags before the warning options: the copy adds -fno-inline and the -fno-ipa-* options and relaxes the warnings, nothing else
-        out = []
-        for f in cflags.split():
-            if f == "-Wall":
-                break
-            if f != "-fno-inline" and not f.startswith("-fno-ipa-"):
-                out.append(f)
-        return out
-    assert codegen(normal[2]["cflags"]) == codegen(dbl[2]["cflags"]) and "-fno-inline" in dbl[2]["cflags"].split()      # the copy differs by those flags only
+    own = [f for f in dbl[2]["cflags"].split() if f not in configure_pc.DOUBLE_NOINLINE]      # the copy's whole ordered flag list less the four instrumentation options: nothing else may differ, the unit's own flags and anything after the warnings included
+    assert own == normal[2]["cflags"].split() and all(f in dbl[2]["cflags"].split() for f in configure_pc.DOUBLE_NOINLINE)
     weak = e[f"{b}/functest/{stem}.weak.o"]
     assert weak[0] == "weaken" and weak[1].split()[0] == f"{b}/functest/{stem}.dbl.o" and weak[2]["sym"] == " --weaken-symbol=".join(sym for sym, _ in entries)
     aliases = [(sym, f"__real_{sym}" if keep else configure_pc.FUNCTEST_REAL_ALIAS.get(sym)) for sym, keep in entries]   # a double that forwards to the production body keeps it under a second name, added in this edge only
