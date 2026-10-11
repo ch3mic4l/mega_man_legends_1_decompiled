@@ -656,7 +656,15 @@ void func_801139E4(void *arg0, St19Rec14 *arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113A2C);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113B78);
+void func_80113B78(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->f56 = -0x600;
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    func_80033A28((u8 *)arg0);
+    func_8003346C((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113BDC);
 

@@ -457,7 +457,15 @@ void func_80114690(void *arg0, StgInitB *arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801146B8);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114800);
+void func_80114800(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->f56 = -0x600;
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+    func_80033A28((u8 *)arg0);
+    func_8003346C((u8 *)arg0);
+}
 
 void func_80114864(StgRec *arg0) {
     switch (arg0->state) {
