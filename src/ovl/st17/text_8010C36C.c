@@ -87,7 +87,6 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010C6DC);
 
 void func_8010EBC0(StgRec *, u8 *, s32, s32);
 void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
 extern u32 D_8011BE08[];
 
 void func_8010C880(StgRec *arg0, s32 *arg1) {
@@ -172,7 +171,6 @@ void func_8010F41C(StgRec *arg0, u8 *arg1) {
 }
 
 extern u8 D_800C4C51;
-void func_80032488(void *rec);
 
 void func_8010F4D4(StgRec *arg0) {
     func_80032488(arg0);
@@ -229,12 +227,12 @@ void func_8010F600(StgRec *arg0, u8 *arg1) {
     i = 0;
     do {
         off = (s32)((u32)i << 0x18) >> 0x15;
-        ApplyMatrixSV(&m, (SVECTOR *)(D_8011BEE8 + off), (SVECTOR *)(arg1 + (off + 8)));
-        p = arg1 + off;
-        *(u16 *)(p + 8) = (u16)(*(u16 *)(p + 8) + *(u16 *)((u8 *)arg0 + 0x14));
-        *(u16 *)(p + 0xA) = (u16)(*(u16 *)(p + 0xA) + *(u16 *)((u8 *)arg0 + 0x16));
+        ApplyMatrixSV(&m, (SVECTOR *)(D_8011BEE8 + off), (SVECTOR *)(arg1 + (off + 8))); /* PS1-layout */
+        p = arg1 + off; /* PS1-layout */
+        *(u16 *)(p + 8) = (u16)(*(u16 *)(p + 8) + *(u16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+        *(u16 *)(p + 0xA) = (u16)(*(u16 *)(p + 0xA) + *(u16 *)((u8 *)arg0 + 0x16)); /* PS1-layout */
         i = (s8)(i + 1);
-        *(u16 *)(p + 0xC) = (u16)(*(u16 *)(p + 0xC) + *(u16 *)((u8 *)arg0 + 0x18));
+        *(u16 *)(p + 0xC) = (u16)(*(u16 *)(p + 0xC) + *(u16 *)((u8 *)arg0 + 0x18)); /* PS1-layout */
     } while (i < 0x12);
 }
 
@@ -419,7 +417,6 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111AB8);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111D54);
 
-u8 *func_80031618(void);
 void func_800318D8(u8 *);
 
 void func_80111E80(StgRec *r, s32 *unused) {
@@ -565,8 +562,6 @@ void func_80113AF4(StgRec *arg0) {
     }
 }
 
-void func_80031988(u8 *arg0);
-
 void func_80113BA4(StgRec *arg0) {
     u8 temp_v0;
 
@@ -650,8 +645,8 @@ void func_80114D94(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C620[arg0->f08])(arg0);
 }
 
-extern u8 D_800989FC;
-extern s16 D_800C1C84;
+extern s32 D_800989FC;
+extern u32 D_800C1C84[];
 extern u8 D_800C4C48[];
 extern u32 D_8011C630[];
 
@@ -660,9 +655,9 @@ void func_80114DD0(StgRec *arg0) {
         if (D_800C4C48[0] != 0) {
             return;
         }
-        D_800C1C84 = 0;
+        *(s16 *)D_800C1C84 = 0;
         arg0->f06 = (u8) (arg0->f06 | 0x20);
-        switch (D_800989FC) {
+        switch (*(u8 *)&D_800989FC) {
         case 1:
             arg0->f03 = 0;
             break;

@@ -194,7 +194,7 @@ void func_801172C0(StgRec *arg0) {
 }
 
 void func_80117BEC(s32 arg0, s32 arg1);
-extern s8 D_800BBAC8;
+extern s8 D_800BBAC8[];
 extern s8 D_800BBAF7;
 extern u8 D_801212DC[];
 void func_8003187C(u8 *rec);
@@ -202,7 +202,7 @@ void func_8003187C(u8 *rec);
 void func_801172F4(StgRec *arg0) {
     if (arg0->f10 == 0) {
         func_80117BEC(1, 1);
-        D_800BBAC8 = 3;
+        D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         func_8003187C(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */));
         func_8001EAE8(D_801212DC);
@@ -244,7 +244,7 @@ void func_801176A8(StgRec *arg0) {
         func_80117BEC(0xD, 0);
         D_800BBA90 = 3;
         func_80117BEC(7, 1);
-        D_800BBAC8 = 3;
+        D_800BBAC8[0] = 3;
         D_800BBAF7 = 2;
         func_8003187C(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */));
         func_8001EAE8(D_80121250);
@@ -262,7 +262,7 @@ void func_80117830(StgRec *arg0) {
         D_800BBA90 = 3;
         D_800BBABF = 2;
         func_80117BEC(0xA, 1);
-        D_800BBAC8 = 3;
+        D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         func_8001EAE8(D_80121250);
         PS1_P(StgRec, arg0->f24)->f09 = 6;

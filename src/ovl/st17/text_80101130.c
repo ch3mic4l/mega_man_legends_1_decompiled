@@ -153,8 +153,6 @@ void func_80101870(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801018BC);
 
-u8 *func_80031618(void);
-
 void func_80101990(StgRec *arg0) {
     StgFx *fx;
     u32 i;

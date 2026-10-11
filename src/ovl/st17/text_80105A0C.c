@@ -97,7 +97,7 @@ void func_80106120(StgRec *arg0, s32 arg1, s32 arg2) {
     u8 *sub;
 
     i = arg1 & 0xFF;
-    sub = (u8 *)arg0 + (((u32)i << 7) + 0x18) + ((arg2 & 0xFF) << 4);
+    sub = (u8 *)arg0 + (((u32)i << 7) + 0x18) + ((arg2 & 0xFF) << 4); /* PS1-layout */
     PS1_FN(StgFn2, D_8011B50C[*(s8 *)arg0])(arg0, (s32 *)sub);
     if ((*(u16 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >> i) & 1) {
         PS1_FN(StgFnSub, D_8011B524[*(s8 *)((u8 *)arg0 + 0xE) /* PS1-layout */])(sub, *(s32 *)((u8 *)arg0 + 0x14) /* PS1-layout */);

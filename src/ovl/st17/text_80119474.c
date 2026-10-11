@@ -233,27 +233,27 @@ void func_801198F4(s32 arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011992C);
 
-extern s16 D_800C3560;
-extern s16 D_800C3562;
-extern s16 D_800C3564;
-extern s16 D_800C356A;
-extern s8 D_800C356C;
-extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
-extern u8 D_800C3570;
-extern u8 D_800C3571;
+extern s16 D_800C3560[];
+extern s16 D_800C3562[];
+extern s16 D_800C3564[];
+extern s16 D_800C356A[];
+extern s8 D_800C356C[];
+extern s8 D_800C356D[];
+extern s8 D_800C356E[];
+extern s8 D_800C356F[];
+extern u8 D_800C3570[];
+extern u8 D_800C3571[];
 
 void func_80119A14(s8 arg0) {
-    D_800C356C = -1;
-    D_800C356E = 0x17;
-    D_800C356F = arg0;
-    D_800C3560 = 0;
-    D_800C3562 = 0;
-    D_800C3564 = 0;
-    D_800C356A = 0;
-    D_800C356D = 0;
-    D_800C3570 = D_800C3571 = 0xFF;
+    D_800C356C[0] = -1;
+    D_800C356E[0] = 0x17;
+    D_800C356F[0] = arg0;
+    D_800C3560[0] = 0;
+    D_800C3562[0] = 0;
+    D_800C3564[0] = 0;
+    D_800C356A[0] = 0;
+    D_800C356D[0] = 0;
+    D_800C3570[0] = D_800C3571[0] = 0xFF;
 }
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119A78);

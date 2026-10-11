@@ -91,7 +91,6 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801074B8);
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010761C);
 
 void func_80107AEC(StgRec *, void *);
-void func_80032488(void *);
 extern u32 D_8011B648[];
 
 void func_8010787C(ObjHdr *h) {

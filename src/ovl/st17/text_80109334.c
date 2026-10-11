@@ -86,10 +86,10 @@ extern s32 D_8011BACC[];
 void func_801098B4(u8 *arg0, s32 arg1) {
     s32 v;
 
-    *(u8 *)(arg0 + 0x4) = 0;
-    v = D_8011BACC[arg1];
-    *(u8 *)(arg0 + 0x5) = 0;
-    *(s32 *)(arg0 + 0x8) = v;
+    *(u8 *)(arg0 + 0x4) = 0; /* PS1-layout */
+    v = D_8011BACC[arg1]; /* PS1-layout */
+    *(u8 *)(arg0 + 0x5) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x8) = v; /* PS1-layout */
 }
 
 extern s32 D_8011BAEC[];
@@ -97,10 +97,10 @@ extern s32 D_8011BAEC[];
 void func_801098D4(u8 *arg0, s32 arg1) {
     s32 v;
 
-    *(u8 *)(arg0 + 0x6) = 0;
-    v = D_8011BAEC[arg1];
-    *(u8 *)(arg0 + 0x7) = 0;
-    *(s32 *)(arg0 + 0xC) = v;
+    *(u8 *)(arg0 + 0x6) = 0; /* PS1-layout */
+    v = D_8011BAEC[arg1]; /* PS1-layout */
+    *(u8 *)(arg0 + 0x7) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0xC) = v; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_801098F4);
@@ -111,7 +111,7 @@ void func_8010A3A8(StgRec *r, StgTabRec *tab);
 extern u32 D_8011BAF4[];
 
 void func_80109CA4(ObjHdr *h) {
-    StgTabRec *tab = (StgTabRec *)((StgRec *)h)->f4E0;
+    StgTabRec *tab = (StgTabRec *)((StgRec *)h)->f4E0; /* PS1-layout */
     StgRec *arg0 = (StgRec *)h;
 
     PS1_FN(StgFn, D_8011BAF4[arg0->f09])(arg0);
@@ -129,7 +129,7 @@ extern s32 D_800C4C58;
 void func_80109E5C(StgRec *arg0) {
     u8 *temp_s1;
 
-    temp_s1 = (u8 *)arg0 + 0x4E0;
+    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
     if (arg0->state == 0) {
         arg0->f0D = 0;
         arg0->state += 1;
@@ -151,7 +151,7 @@ void func_80109E5C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109F28);
 
 void func_80109FD4(StgRec *arg0) {
-    u8 *temp_s1 = (u8 *)arg0 + 0x4E0;
+    u8 *temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
 
     if (arg0->state == 0) {
         func_8010A364(arg0, temp_s1, 6);
@@ -167,7 +167,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A04C);
 
 void func_8010A168(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_8010A364(arg0, (u8 *)arg0 + 0x4E0, 0xA);
+        func_8010A364(arg0, (u8 *)arg0 + 0x4E0, 0xA); /* PS1-layout */
         arg0->state = (u8) (arg0->state + 1);
     }
 }
@@ -311,8 +311,8 @@ void func_8010B3B4(StgRec *arg0) {
 }
 
 void func_8010B420(StgRec *arg0) {
-    *(u16 *)((u8 *)arg0 + 0x56) = (u16)((*(u16 *)((u8 *)arg0 + 0x56) - 0x20) & 0xFFF);
-    if (*(s8 *)((u8 *)arg0 + 0xA7) != 0) {
+    *(u16 *)((u8 *)arg0 + 0x56) = (u16)((*(u16 *)((u8 *)arg0 + 0x56) - 0x20) & 0xFFF); /* PS1-layout */
+    if (*(s8 *)((u8 *)arg0 + 0xA7) != 0) { /* PS1-layout */
         func_8010B520(arg0);
     }
 }
@@ -326,7 +326,7 @@ void func_8010B458(StgRec *arg0) {
     StgTabRec *temp_s1;
 
     func_8010B7A4((u8 *)arg0);
-    temp_s1 = (StgTabRec *)arg0->f4E0;
+    temp_s1 = (StgTabRec *)arg0->f4E0; /* PS1-layout */
     if ((arg0->state == 0) && (D_80098788 == 0)) {
         func_8001D854(0x10);
         func_8005D4E8();
@@ -350,6 +350,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B520);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
+PS1_LAYOUT(Bytes8, 8);
 
 void func_8010B58C(StgRec *arg0) {
     *(Bytes8 *)((u8 *)arg0 + 0x4F0) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
@@ -393,7 +394,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BA40);
 void func_8010BC84(StgRec *r, s32 v);
 
 void func_8010BC00(StgRec *arg0) {
-    StgTabRec *tab = (StgTabRec *)arg0->f4E0;
+    StgTabRec *tab = (StgTabRec *)arg0->f4E0; /* PS1-layout */
 
     if (tab->f04 == 0) {
         tab->f04 = 2;
@@ -433,7 +434,7 @@ void func_8010C014(StgRec *arg0, s32 arg1, s32 *arg2) {
     arg0->f48 = 0;
     arg0->f0C = 0;
     arg0->f0D = 0;
-    *arg2 = func_80105A0C(arg0, 2, (u8 *)arg2 + 4);
+    *arg2 = func_80105A0C(arg0, 2, (u8 *)arg2 + 4); /* PS1-layout */
     arg0->f09 = 0;
     arg0->f08 = arg0->f08 + 1;
 }

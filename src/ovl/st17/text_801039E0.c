@@ -67,7 +67,6 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104BBC);
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104D78);
 
 extern u32 D_8011B0A8[];
-void func_80032488(void *);
 
 void func_80104F38(ObjHdr *arg0) {
     PS1_FN(StgFn, D_8011B0A8[((StgRec *)arg0)->f09])((StgRec *)arg0);

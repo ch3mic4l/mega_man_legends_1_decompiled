@@ -29,7 +29,7 @@ void func_800319F4(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
-extern s8 D_800B5320;
+extern s8 D_800B5320[];
 extern u8 D_8011A82C[];
 extern u8 D_8011A9CC[];
 extern u8 D_8011AA18[];
@@ -44,7 +44,7 @@ void func_8010052C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_8011AAD8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011AB44);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_8011ABB4);
-    D_800B5320 = 0;
+    D_800B5320[0] = 0;
 }
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_8010059C);
