@@ -232,7 +232,6 @@ extern TitleCtl D_800989F8;
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
 void func_80106C08(void);
-extern s8 D_800C4C4C;
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
 void func_80107CEC(void);

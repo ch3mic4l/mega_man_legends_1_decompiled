@@ -223,7 +223,6 @@ extern u32 D_80113AB4[];
 void func_80106218(StgRec *arg0);
 extern u32 D_80113AC4[];
 void func_801066D8(StgRec *arg0);
-extern u8 D_800C4C4C;
 extern u32 D_80113ACC[];
 void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);

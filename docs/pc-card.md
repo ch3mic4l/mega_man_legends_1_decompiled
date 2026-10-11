@@ -607,6 +607,46 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 
 **Left for the rest of T9:** inputs that go past the scripted presses (a controller walk in stage 5 reaches `func_800534E0`, `func_80052B04` and the object states with the asm callees above), `st05:func_8012897C` (104 B), then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
 
+### T9i: the load screen's other branches (m7-card-t9i: `func_8001F828`, `st03:func_80100524`, `func_801007B4`, `func_80101778`, `func_80100990`, `func_80103AB0`)
+
+**The cards** (made by the PC itself, never committed; `build/pc/cards/` is gitignored). `pc_game --save-at MOMENT INDEX` may now be given up to five times (one save file each, `--save-stage N` once for all or once per save), with one `--save-card NAME`; the game's own save code writes every byte. `tests/test_pc_card_host.py` covers the multi-save card.
+- **Two saves** (`t9i_two.mcd`): `game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 10000 --save-at pass:8000 0 --save-at pass:8200 1 --save-card t9i_two.mcd --save-stage 5 --save-stage 3` (slot 1 stage 5 "Downtown", slot 2 stage 3 "Cardon Forest"; `mcd_inspect.py inspect`: directory entries `BASLUS-00603-DASH00` and `DASH01`, 2 blocks used).
+- **A corrupted save** (`t9i_bad.mcd`): the two-save card with the first byte of slot 2's data block (offset 0x4400 of the image) inverted, so `func_80065E08` rejects slot 2 (the rejection is seen in the screen text below; which check fails was not traced).
+
+**Driving them** (the recipe is T9b's: a scratch copy of the card, `--card1 COPY --card1-scratch`): Continue is `cd:9+400 START`, `cd:9+700 DOWN`, `cd:9+800 CROSS`; the load screen opens with the cursor on slot 1; `cd:9+1100 CROSS` picks the card, `cd:9+1300 CROSS` the first save, `cd:9+1500 CROSS` confirms (six presses). For slot 2 a `DOWN` goes in at `cd:9+1200` and the last two presses are at `cd:9+1300` and `cd:9+1500` (seven presses).
+
+**What was converted** (six functions, in the order the PC reaches them; no `pc_missing_lib` stop, no HLE):
+
+| function | size | tier | evidence |
+|---|---|---|---|
+| `func_8001F828` | 180 B | FUNCTIONAL | the load screen's second slot; `src/pc/functest/func_8001F828.c` |
+| `st03:func_80100524` | 656 B | FUNCTIONAL | slot 2's load in the stage 3 overlay (the case bodies match in the asm's order with the `PL_WORK` view; the permuter found nothing under score 50; `docs/hard.md`); `src/pc/functest/st03_func_80100524.c` (r3 of the review: 282,070 checks): asm model, 14 literal rows, 16 flawed models; the doubles snapshot the callees' **complete inputs**; 12,392 change-and-restore controls across the real compiled calls (the flag bytes of the table entries and the `D_8011CA70` words included), all rejected; fixtures seeded structurally valid (`D_801152E0` 0 and 1, the four destination records) and asserted, the raw-byte cases apart (the limits: `docs/hard.md`); mutants (2 GiB, `ulimit -t 150`, one at a time, source restored): 44 of the function's C killed, 25 of 30 of the test's own capture/control/fixture code killed, 18 of 19 added in r3 killed (the 3 survivors and 2 build failures: `docs/hard.md`) |
+| `st03:func_801007B4` | 232 B | MATCHING | `StgEnt8 D_801152EC[]` entries 12-14 (offsets 0x60, 0x68, 0x70); its test double moves to `FUNCTEST_OVL_DOUBLES` (same translation unit as `func_80100524`, so `--wrap` cannot reach the call) |
+| `st03:func_80101778` | 96 B | MATCHING | `TitleCtl *` |
+| `st03:func_80100990` | 616 B | MATCHING | a switch with the `x`/`y` locals and a shared `adv` tail |
+| `st03:func_80103AB0` | 240 B | MATCHING | the loop's `i * 20 + e->f4` address as one expression (a struct-array view gave a different register choice) |
+
+`tools/tablecheck.py --unit st03 --funcs <each>` is clean. `make check` was green after every commit.
+
+**The stops after each commit** (card case: Continue with the two-save card, slot 2): `func_8001F828` -> `st03:func_80100524` -> `st03:func_801007B4` -> `st03:func_80101778` -> `st03:func_80100990` -> `st03:func_80103AB0` -> `st03:func_80101918` (532 B asm, the stop now).
+
+**The cases at the final tip** (frames of the game's loop; card a scratch copy):
+
+| case | result |
+|---|---|
+| two saves, slot 1 | 60,000 frames, no stop (six presses down) |
+| two saves, slot 2 | stops at `st03:func_80101918` (532 B), all seven presses down |
+| corrupted card, slot 1 | 60,000 frames, no stop |
+| corrupted card, slot 2 | 60,000 frames, no stop: the screen shows "Unable to load!" (no stop through `func_80065E08`'s rejection) |
+
+**Unchanged after every code commit:** Continue with a save (the reference card of one save at stage 5): 300,000 frames, no stop (53 s); Continue without a save (four presses): 60,000 frames, no stop; the scripted New Game (two presses): 9,000 frames, no stop.
+
+**The save branch of the save screen (not reached).** `func_80067174` sub-state 5 needs a game state with a stage past the title. After Continue the PC runs stage 5 with the player in the sky scene (`Game_stage` 5, window 0x18 at pass 4948); a `START`, `TRIANGLE` or `SELECT` press at pass 7000 changes neither `Game_stage` nor the window word (`--trace-state` shows no further state) and no save screen is drawn at vblank 16,000. So a save screen is not in reach of presses at this point; it needs either a longer controller walk in stage 5 to a save point or a scripted state (`Game_stage` and the window word set by a harness, the way `--save-at` already sets `Game_stage`). The function budget (6) was spent on the load screen, so none of the Save command or the overwrite question was converted.
+
+**Needed fields (for mml-coder, `include/plwork.h`):** none new: `func_80100524` uses `PL_WORK` members that exist and byte 0x44E (`f44E`), the same byte as `D_800B55FE`; the model and rows treat them as one.
+
+**Left for the rest of T9:** `st03:func_80101918` (532 B, the next stop of slot 2), then the rest of stage 3's set-up after a second-slot load; the save screen's Save command and overwrite question (reach: a stage walk or a scripted state).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).

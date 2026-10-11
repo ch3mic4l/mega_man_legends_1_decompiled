@@ -979,11 +979,10 @@ void func_801066D8(StgRec *arg0) {
     PS1_FN(StgFn, D_80113AC4[arg0->f09])(arg0);
 }
 
-extern u8 D_800C4C4C;
 extern u32 D_80113ACC[];
 
 void func_80106714(ObjHdr *h) {
-    if (D_800C4C4C == 0xB) {
+    if (SCENE_STATE_BYTE == 0xB) {
         func_80031824((u8 *)(StgRec *)h);
         return;
     }
