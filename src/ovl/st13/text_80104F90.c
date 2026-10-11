@@ -157,6 +157,8 @@ void func_80106DD4(StgRec *arg0) {
 
 void func_80106E10(void) {}
 
+typedef void StgFnU8(u8 *);
+
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106E18);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106E8C);
@@ -179,7 +181,23 @@ void func_80107114(u8 *arg0) {
 
 void func_80107134(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010713C);
+extern u32 D_80117790[];
+
+void func_8010713C(StgFx *h) {
+    StgRec *r = (StgRec *)h;
+    SVECTOR rot;
+    VECTOR scale;
+
+    PS1_FN(StgFnU8, D_80117790[r->f08])((u8 *)r);
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
+    scale.vx = 0x1000;
+    scale.vy = r->f2C;
+    scale.vz = 0x1000;
+    ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_801071C4);
 
@@ -195,7 +213,23 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107340);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107410);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107480);
+extern u32 D_801177A8[];
+
+void func_80107480(StgFx *h) {
+    StgRec *r = (StgRec *)h;
+    SVECTOR rot;
+    VECTOR scale;
+
+    PS1_FN(StgFnU8, D_801177A8[r->f08])((u8 *)r);
+    rot.vx = 0;
+    rot.vy = 0x400;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
+    scale.vx = 0x1000;
+    scale.vy = r->f2C;
+    scale.vz = 0x1000;
+    ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010750C);
 
