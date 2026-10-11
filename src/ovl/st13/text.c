@@ -246,7 +246,23 @@ void func_80101134(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101174);
+void func_80101174(StgRec *r) {
+    s32 flag;
+
+    flag = 0;
+    if (r->f0D != 0) {
+        flag = *(u32 *)((u8 *)r + 0x4F0) != 0; /* PS1-layout */
+    }
+    if (r->f6E != r->fB0) {
+        flag = 1;
+    }
+    if (flag != 0) {
+        func_800322A8((u8 *)r, 4, 0);
+        r->state += 1;
+    } else {
+        func_80032488(r);
+    }
+}
 
 void func_801011FC(StgRec *arg0) {
     if (arg0->fA7 != 0) {

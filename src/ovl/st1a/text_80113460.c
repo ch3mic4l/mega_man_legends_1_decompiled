@@ -632,7 +632,7 @@ void func_80116C10(StgRec *r) {
     }
 }
 
-void func_80116D48(StgRec *);
+void func_80116D48(StgRec *r);
 void func_80116DD0(StgRec *arg0);
 
 void func_80116D08(StgRec *arg0) {
@@ -643,7 +643,23 @@ void func_80116D08(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116D48);
+void func_80116D48(StgRec *r) {
+    s32 flag;
+
+    flag = 0;
+    if (r->f0D != 0) {
+        flag = *(u32 *)((u8 *)r + 0x4F0) != 0; /* PS1-layout */
+    }
+    if (r->f6E != r->fB0) {
+        flag = 1;
+    }
+    if (flag != 0) {
+        func_800322A8((u8 *)r, 4, 0);
+        r->state += 1;
+    } else {
+        func_80032488(r);
+    }
+}
 
 void func_801177AC(u8 *arg0);
 void func_80116DD0(StgRec *arg0) {
