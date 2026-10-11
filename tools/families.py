@@ -37,7 +37,8 @@ ASM_LINE = re.compile(r'^INCLUDE_ASM\("([^"]*)",\s*(func_[0-9A-Fa-f]+)\);')
 C_DEF = re.compile(r"^[A-Za-z][^;{}\n=]*?\b(func_[0-9A-Fa-f]+)\([^;{}]*\)\s*\{", re.M)
 HEADER = re.compile(r"^nonmatching (func_[0-9A-Fa-f]+), 0x([0-9A-Fa-f]+)", re.M)
 SIZE_BUCKETS = (("<128", 128), ("128-255", 256), ("256-599", 600), ("600-999", 1000), ("1000+", 1 << 30))
-COPY_BUCKETS = (("2", 2), ("3", 3), ("4-5", 5), ("6-9", 9), ("10+", 1 << 30))
+# (label, exclusive upper limit): a count n falls in the first row with n < limit
+COPY_BUCKETS = (("1", 2), ("2", 3), ("3", 4), ("4-5", 6), ("6-9", 10), ("10+", 1 << 30))
 
 
 def scan_source(text: str) -> dict:
@@ -173,6 +174,8 @@ def summary(fams: list, exclude=(), min_copies: int = 2) -> str:
         out.append(f"\n{title}: {len(sel)} families, {sum(len(f['targets']) for f in sel)} copies, {sum(len(f['targets']) * f['size'] for f in sel)} bytes")
         out.append("copies  " + "".join(f"{n:>22}" for n, _ in SIZE_BUCKETS) + "   (families/copies/bytes)")
         for cn, _ in COPY_BUCKETS:
+            if cn == "1" and not any(tab[(cn, sn)][0] for sn, _ in SIZE_BUCKETS):
+                continue                                  # the one-copy row only shows where it has families (apply families)
             out.append(f"{cn:7} " + "".join(f"{'/'.join(map(str, tab[(cn, sn)])):>22}" for sn, _ in SIZE_BUCKETS))
     return "\n".join(out)
 

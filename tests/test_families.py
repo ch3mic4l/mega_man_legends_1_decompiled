@@ -110,3 +110,34 @@ def test_uncertain_and_wrong_size_pieces_are_dropped(tmp_path):
     assert families.build_families(funcs, families.scan_sources(tmp_path), tmp_path) == []
     trivial = [func("st01", 0x80100010, 0x10, "h3"), func("st02", 0x80100010, 0x10, "h3")]      # 4 words: trivial, never a family
     assert families.build_families(trivial, families.scan_sources(tmp_path), tmp_path) == []
+
+
+def test_bucket_boundaries():
+    """The limits are exclusive: a count falls in the first row whose limit it is below (labels 1, 2, 3, 4-5, 6-9, 10+)."""
+    got = {n: families.bucket(n, families.COPY_BUCKETS) for n in (1, 2, 3, 4, 5, 6, 9, 10, 11, 40)}
+    assert got == {1: "1", 2: "2", 3: "3", 4: "4-5", 5: "4-5", 6: "6-9", 9: "6-9", 10: "10+", 11: "10+", 40: "10+"}
+    sizes = {n: families.bucket(n, families.SIZE_BUCKETS) for n in (20, 127, 128, 255, 256, 599, 600, 999, 1000, 4000)}
+    assert sizes == {20: "<128", 127: "<128", 128: "128-255", 255: "128-255", 256: "256-599", 599: "256-599", 600: "600-999",
+                     999: "600-999", 1000: "1000+", 4000: "1000+"}
+
+
+def _rows(text, section):
+    """{row label: first cell (the <128 B column)} of one table of the summary."""
+    part = text.split(section)[1].split("\n\n")[0]
+    return {ln.split()[0]: ln.split()[1] for ln in part.splitlines() if ln[:1].isdigit()}
+
+
+def test_summary_rows_by_copy_count():
+    """A family with n targets is counted in the row of n; an apply family with one target has a row of its own."""
+    def fam(n, with_c):
+        ms = [{"unit": f"st{i:02x}", "name": "func_80100010", "state": "ASM", "file": "text", "size": 100, "syms": ["a"], "jtbl": False} for i in range(n)]
+        if with_c:
+            ms.append({"unit": "st63", "name": "func_80100010", "state": "MATCHING", "file": "text", "size": 100, "syms": ["a"], "jtbl": False})
+        return {"size": 100, "members": ms}
+    for n, label in ((2, "2"), (3, "3"), (4, "4-5"), (5, "4-5"), (6, "6-9"), (9, "6-9"), (10, "10+")):
+        rows = _rows(families.summary([fam(n, False)]), "all ASM (match one, apply the rest)")
+        assert rows[label] == f"1/{n}/{n * 100}", (n, rows)
+        assert [k for k, v in rows.items() if v != "0/0/0"] == [label], (n, rows)
+    rows = _rows(families.summary([fam(1, True)]), "with a MATCHING member (apply)")
+    assert rows["1"] == "1/1/100" and [k for k, v in rows.items() if v != "0/0/0"] == ["1"]
+    assert "1" not in _rows(families.summary([fam(3, False)]), "all ASM (match one, apply the rest)")   # no empty one-copy row there
