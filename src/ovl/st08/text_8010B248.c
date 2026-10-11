@@ -461,7 +461,23 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010DE88);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010DED4);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010DF3C);
+void func_8001E390(u32 arg0);
+void func_8010DF3C(void) {
+    if (func_8001DA58(0x220U) != 0 && func_8001DA58(0x221U) != 0) {
+        func_8001DCD0(0x220U);
+        func_8001DCD0(0x221U);
+        func_8001E390(0x2E0);
+        return;
+    }
+    if (func_8001DA58(0x220U) != 0 || func_8001DA58(0x221U) == 0) {
+        if (func_8001DA58(0x220U) != 0 && func_8001DA58(0x221U) == 0) {
+            func_8001DCD0(0x220U);
+            func_8001DA8C(0x221U);
+            return;
+        }
+    }
+    func_8001DA8C(0x220U);
+}
 
 void func_8010DFE8(u8 arg0, u8 arg1) {
     s32 t;
