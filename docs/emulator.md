@@ -130,7 +130,7 @@ Builds default to `JOBS=12` (the project-wide cap, raised from 6 when the machin
 `make all-*`) runs inside its own transient `systemd-run --user --scope` cgroup, capped with
 `MemoryHigh=$MEM_HIGH` (soft throttle, default `32G`), `MemoryMax=$MEM_MAX` (hard OOM-kill, default
 `36G`, sized for 12 C++ jobs), and `MemorySwapMax=0`, plus `nice -n 19`. Override with the `MEM_MAX`/`MEM_HIGH`/`JOBS`
-env vars. If a step is killed by the cap it fails the build with a message naming the cap and
+env vars (`JOBS` is clamped to 1..12: above 12 becomes 12, 0 or a non-number becomes 1, never unlimited). If a step is killed by the cap it fails the build with a message naming the cap and
 `journalctl --user -b` as the place to confirm the OOM-kill. If `systemd-run --user` or the
 delegated `memory` cgroup controller isn't available, the script refuses to build rather than run
 unprotected; `REDUX_NO_CGROUP=1` opts out explicitly (loud warning every time it runs, no
