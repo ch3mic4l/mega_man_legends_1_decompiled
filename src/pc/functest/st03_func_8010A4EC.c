@@ -8,9 +8,15 @@
  *     unless dx passed the test; the result is in v0 as 0 or 1 (the C returns a u8).
  * Nothing but v is written (no store to the record, the globals or the scratchpad): the 2 MiB of `ps1ram` and the whole scratchpad must be unchanged by the C.
  *
- * func_80030058 is replaced by a **recording double** (ft_hook_func_80030058: a pc_functest-only hook, NULL in every other test): it logs the call (count, the five arguments) and
- * writes the case's scripted vector into the caller's array. The production function reads nothing but its arguments (and the GTE it drives); the C hands it exactly the five
- * values, which the log shows, and a **real section** runs the C and the model with the production function (no hook) on random records, where both must give the same result.
+ * Two sections. The **scripted section** replaces func_80030058 by a **recording double** (ft_hook_func_80030058: a pc_functest-only hook, NULL in every other test): it logs the call (count,
+ * the five arguments) and writes the case's scripted vector into the caller's array; there the C is checked against the model with the vector as an input, and the callee's own inputs do not
+ * matter. The **real section** runs the production func_80030058 (no double), whose inputs are NOT only its arguments: it reads libgte's quarter-wave sine table D_80092348 (func_80030058 ->
+ * RotMatrixY -> lib_sincos), and it writes RT, IR, MAC and FLAG of the GTE (ApplyMatrixLV) without reading what they held (the MVMVAs take no translation). That section seeds the table with a
+ * synthetic mathematical fixture (4096 * sin(2 pi i / 4096), validated against five hand-computed values and after every store), seeds all 64 GTE registers and puts the identical state back
+ * before the oracle's call and before the C's, and observes **every call at the callee's entry** (ft_obs_pre_func_80030058): the five arguments, the whole table (a hash, with the two
+ * entries the lookup selects for those arguments), all 64 GTE registers and a hash of the complete RAM and scratchpad. The oracle is the model's own call of the same entry point with the
+ * arguments the asm passes; the log of the C's call must equal it, and so must the result, the final GTE and the final images. Controls (below) change one input at the callee's entry in
+ * the C's call only and put it back after the return; each must be rejected.
  *
  * Fixtures: the record sits at O_REC with sentinel bytes around the three fields and the globals have the bytes between them (D_800B51C6) as sentinels; the vector words are
  * full 32-bit words (the 20.12 fixed-point offsets, the high halves are the integer parts), small cases (|offset| < 0x400, in the game's domain) and large ones (any word).
@@ -18,9 +24,13 @@
  * Two independent expectations: (1) a **literal row** table (predetermined records, vector and values with the result written by hand from the description above, not
  * from the model or the C); (2) `construct()`, by construction from the description: the distance of each axis as an integer, then reduced to an unsigned halfword and compared
  * with twice the low halfword of arg2; and `model()`, the asm instruction by instruction on a register copy. Model, construction and C must agree on every case; the model and the
- * construction on the literal rows too.
+ * construction on the literal rows too. The real section has its own literal rows (RROWS), derived from the closed form of the synthetic table at 0, 45, 90, 180 and 270 degrees.
  *
- * **Controls**: (a) input sensitivity: for each value the C reads (both record halfwords, both player halfwords, the vector words 0 and 2, arg2) a change is applied to a case whose answer
+ * **Controls**: (0) the real section's entry-input controls: the sine-table entries the lookup selects, an unselected entry, each argument (angle, a2, a3, d), a GTE register
+ * (IR1, RT, TR; TR is put back after the return, IR1 and RT are rewritten by the callee), a far RAM byte and a scratchpad byte, each changed at the entry of the C's call and put back after
+ * it: every one is rejected by the entry log. The table entries and the angle, a2 and d arguments must also move the callee's vector (a3 too, its y word) and, in some cases, the C's result (not a3:
+ * the C reads the vector's x and z only); the unselected entry, the GTE registers, the RAM byte and the scratchpad byte move neither, and leave the final GTE and images equal to the oracle's;
+ (a) input sensitivity: for each value the C reads (both record halfwords, both player halfwords, the vector words 0 and 2, arg2) a change is applied to a case whose answer
  * it moves (the construction says so) and the C must follow; the angle and arg1 reach only the call, and the log must show the changed argument; the input is then put back and the C
  * must give the original answer again; a change of arg2 above its low halfword must move nothing; (b) the flawed models: the vector's low halves, the vector word 1 for z, arg2 not
  * added, the limit not doubled, the limit from the full arg2, `<=` for `<`, only the x axis, the angle's high half, arg1 not shifted, either distance not reduced to a halfword: the cases
@@ -35,13 +45,17 @@
 #include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "gte_state.h"
 
+#include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 u8 st03__func_8010A4EC(StgRec *rec, s32 arg1, s32 arg2);
-s32 *__real_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+s32 *__wrap_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d); /* the entry point the C's call reaches (wraps.c): the oracle calls it too */
+extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY -> lib_sincos read it; it is zero in the test's RAM until filled */
 
 #define O_REC 0x00124000u /* the record: the halfword x at +0x14 and z at +0x18 (y at +0x16 is a sentinel), the angle at +0x56 */
 #define REC_LEN 0x80u
@@ -413,6 +427,323 @@ static void sensitivity(const Case *base) {
     }
 }
 
+
+/* ---- the real section: the sine table, the entry log of func_80030058, the controls ---- */
+
+static s16 tab_orig[1025];
+static s16 tab_want[1025];
+static u32 ntab_checks;
+
+/* the synthetic quarter-wave fixture: 4096 * sin(2 pi i / 4096), validated against the formula and against five values computed by hand (not by the code above):
+ * sin 0 = 0, sin(2 pi / 4096) * 4096 = 6.28, sin(pi / 8) * 4096 = 1567.47, sin(pi / 4) * 4096 = 2896.31, and entries 1023 and 1024, 4095.995 and 4096 */
+static int table_ok(void) {
+    ntab_checks++;
+    return memcmp(D_80092348, tab_want, sizeof(tab_want)) == 0 && D_80092348[0] == 0 && D_80092348[1] == 6 && D_80092348[256] == 1567 && D_80092348[512] == 2896 &&
+           D_80092348[1023] == 4096 && D_80092348[1024] == 4096;
+}
+
+/* the library's reflection (src/pc/psyq/libgte.c lib_sin_pos): the table entry index an angle magnitude x selects. The test reads it from the source to name the entries a control changes; the
+ * log's whole-table hash does not depend on it. */
+static s32 tab_index(u32 x) {
+    u32 q = (x >> 10) & 3u;
+    u32 i = x & 0x3FFu;
+
+    return (q & 1u) ? (s32)(1023u - i) : (s32)i;
+}
+
+/* the two entries (sine, cosine) func_80030058 -> RotMatrixY looks up for these arguments: the angle narrowed to a halfword, plus a half turn when a2 (narrowed) is negative */
+static void sel_idx(s32 ang, s32 a2, s32 idx[2]) {
+    s16 r = (s16)ang;
+    u32 x;
+
+    if ((s16)a2 < 0) {
+        r = (s16)(r + 0x800);
+    }
+    x = r < 0 ? 0u - (u32)(s32)r : (u32)(s32)r;
+    idx[0] = tab_index(x);
+    idx[1] = tab_index(x + 1024u);
+}
+
+static uint64_t hash64(const void *p, size_t n) {
+    const uint64_t *w = p;
+    uint64_t h = 0xCBF29CE484222325ull;
+    size_t k;
+
+    for (k = 0; k < n / 8; k++) {
+        h = (h ^ w[k]) * 0x100000001B3ull;
+        h ^= h >> 29;
+    }
+    return h;
+}
+
+/* what the callee sees at its entry */
+typedef struct {
+    u32 n;
+    int out_nonnull;
+    s32 ang, a2, a3, d;
+    uint64_t tab, ram, scr;
+    s32 idx[2];
+    s16 sel[2];
+    u32 gte[64];
+    s32 outv[3]; /* the vector the callee wrote (x, y, z; the pad word is the caller's stale stack), taken at its return */
+} Ev;
+
+static Ev evs[2];
+static Ev *cur_ev;
+
+static int ev_same(const Ev *a, const Ev *b) {
+    return a->n == b->n && a->out_nonnull == b->out_nonnull && a->ang == b->ang && a->a2 == b->a2 && a->a3 == b->a3 && a->d == b->d && a->tab == b->tab && a->ram == b->ram &&
+           a->scr == b->scr && a->idx[0] == b->idx[0] && a->idx[1] == b->idx[1] && a->sel[0] == b->sel[0] && a->sel[1] == b->sel[1] && memcmp(a->gte, b->gte, sizeof(a->gte)) == 0;
+}
+
+enum { CT_NONE, CT_TSEL, CT_TOTHER, CT_ANG, CT_A2, CT_A3, CT_D, CT_GIR, CT_GRT, CT_GTR, CT_RAM, CT_SCR, CT_N };
+static const char *const CT_NAME[CT_N] = {"none", "selected table entries", "an unselected table entry", "angle argument", "a2 argument", "a3 argument (the vector's y)", "d argument",
+                                          "GTE IR1", "GTE RT", "GTE TR", "far RAM byte", "scratchpad byte"};
+/* what each control must do besides being rejected by the entry log: CT_VEC = the vector the callee wrote must move (an input of func_80030058), CT_RES = the C's result may move (an input of the C
+ * itself: the C reads the vector's x and z, not y). A control with neither is no input of either: the vector, the result, the final GTE and the final images must equal the oracle's. */
+static const int CT_VEC[CT_N] = {0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0};
+static const int CT_RES[CT_N] = {0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0};
+
+static int ctl_kind;
+static s16 ctl_saved[2];
+static s32 ctl_idx[2];
+static u32 nrestore_ok;
+static s32 *ctl_out;
+static u32 ctl_tr;
+
+static void obs_pre(s32 **out, s32 *ang, s32 *a2, s32 *a3, s32 *d) {
+    Ev *e = cur_ev;
+    u32 g[64];
+
+    /* the control's change first: the log is what the callee sees */
+    if (ctl_kind != CT_NONE) {
+        s32 ix[2];
+
+        sel_idx(*ang, *a2, ix);
+        switch (ctl_kind) {
+        case CT_TSEL:
+            ctl_idx[0] = ix[0];
+            ctl_idx[1] = ix[1];
+            ctl_saved[0] = D_80092348[ix[0]];
+            ctl_saved[1] = D_80092348[ix[1]];
+            D_80092348[ix[0]] ^= 0x155;
+            if (ix[1] != ix[0]) {
+                D_80092348[ix[1]] ^= 0x2AA;
+            }
+            break;
+        case CT_TOTHER: {
+            s32 j = (ix[0] + 321) & 0x3FF;
+
+            while (j == ix[0] || j == ix[1]) {
+                j = (j + 1) & 0x3FF;
+            }
+            ctl_idx[0] = j;
+            ctl_idx[1] = j;
+            ctl_saved[0] = D_80092348[j];
+            D_80092348[j] ^= 0x155;
+            break;
+        }
+        case CT_ANG: *ang ^= 0x400; break;
+        case CT_A2: *a2 ^= 0x30; break;
+        case CT_A3: *a3 ^= 0x70; break;
+        case CT_D: *d ^= 0x70; break;
+        case CT_GIR:
+        case CT_GRT:
+        case CT_GTR:
+            pc_gte_get_regs(g);
+            ctl_tr = g[37];
+            g[ctl_kind == CT_GIR ? 9 : ctl_kind == CT_GRT ? 32 : 37] ^= 0x1234u; /* data 9 = IR1, control 0 = RT's first word, control 5 = TRX (32 + n) */
+            pc_gte_set_regs(g);
+            break;
+        case CT_RAM: ps1ram[0x1F0000] ^= 1; break;
+        case CT_SCR: g_scratch[0x100] ^= 1; break;
+        default: break;
+        }
+    }
+    e->n++;
+    ctl_out = *out;
+    e->out_nonnull = *out != NULL;
+    e->ang = *ang;
+    e->a2 = *a2;
+    e->a3 = *a3;
+    e->d = *d;
+    e->tab = hash64(D_80092348, 1024 * 2);
+    e->tab ^= (uint64_t)(u16)D_80092348[1024] << 48; /* the table's 1,025th halfword (the 8-byte hash covers 1,024 of them) */
+    e->ram = hash64(ps1ram, PS1_RAM_SIZE);
+    e->scr = hash64(g_scratch, PS1_SCRATCH_SIZE);
+    sel_idx(*ang, *a2, e->idx);
+    e->sel[0] = D_80092348[e->idx[0]];
+    e->sel[1] = D_80092348[e->idx[1]];
+    pc_gte_get_regs(e->gte);
+}
+
+static void obs_post(void) {
+    memcpy(cur_ev->outv, ctl_out, sizeof(cur_ev->outv));
+    /* put back what the control changed in RAM-side state (the GTE has no restore: the callee overwrites RT, IR, MAC and FLAG, and the next case seeds it again) */
+    switch (ctl_kind) {
+    case CT_TSEL:
+        D_80092348[ctl_idx[0]] = ctl_saved[0];
+        D_80092348[ctl_idx[1]] = ctl_saved[1];
+        nrestore_ok += table_ok();
+        break;
+    case CT_TOTHER:
+        D_80092348[ctl_idx[0]] = ctl_saved[0];
+        nrestore_ok += table_ok();
+        break;
+    case CT_GTR: { /* TR is not written by the callee: put the register back */
+        u32 g[64];
+
+        pc_gte_get_regs(g);
+        g[37] = ctl_tr;
+        pc_gte_set_regs(g);
+        break;
+    }
+    case CT_RAM: ps1ram[0x1F0000] ^= 1; break;
+    case CT_SCR: g_scratch[0x100] ^= 1; break;
+    default: break;
+    }
+}
+
+typedef struct {
+    const char *name;
+    Case c; /* the vector is not used: the production callee makes it */
+    u32 want;
+} RRow;
+
+/* the real section's literal rows, from the closed form with the synthetic table: RotMatrixY of the identity is [[c 0 s] [0 1 0] [-s 0 c]] (4.12), the callee turns (d, y, -z) with z = a2 = arg1 * 16 (a negative
+ * a2 flips z and d and adds a half turn), so (ox, oz) = (-s, c) * z / 16 in whole units: at 0, 90, 180 and 270 degrees (-arg1 for z at 0: oz = -arg1; x = -arg1 at 90; z = +arg1 at 180; x = +arg1 at 270) and,
+ * at 45 degrees (angle 0x200, s = table[512] = 2896, c = table[511] = 2892: the library reads 1023 - i), (-46, -46) for arg1 0x40 (the word's high half, floored). The record's x and z against the player's, with
+ * arg2 0x10 (the limit 0x20): dx = 0x10 + rx + ox - px, dz = 0x10 + rz + oz - pz, each reduced to a halfword. */
+static const RRow RROWS[] = {
+    {"0 degrees, arg1 0x40: oz -0x40, record at +0x40 in z: in", {0x1000, 0x2040, 0, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 1},
+    {"0 degrees, arg1 0x40: record at the player in z: out (dz = -0x30)", {0x1000, 0x2000, 0, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 0},
+    {"90 degrees (0x400), arg1 0x40: ox -0x40, record at +0x40 in x: in", {0x1040, 0x2000, 0x400, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 1},
+    {"90 degrees, arg1 0x40: record at the player in x: out", {0x1000, 0x2000, 0x400, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 0},
+    {"180 degrees (0x800), arg1 0x40: oz +0x40, record at -0x40 in z: in", {0x1000, 0x1FC0, 0x800, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 1},
+    {"180 degrees, arg1 0x40: record at the player in z: out (dz = +0x50)", {0x1000, 0x2000, 0x800, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 0},
+    {"270 degrees (0xC00), arg1 0x40: ox +0x40, record at -0x40 in x: in", {0x0FC0, 0x2000, 0xC00, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 1},
+    {"270 degrees, arg1 0x40: record at the player in x: out (dx = +0x50)", {0x1000, 0x2000, 0xC00, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 0},
+    {"0 degrees, arg1 -0x40: a2 negative flips: half turn, oz +0x40, record at -0x40: in", {0x1000, 0x1FC0, 0, 0x1000, 0x2000, -0x40, 0x10, {0, 0, 0, 0}, 0}, 1},
+    {"0 degrees, arg1 -0x40: record at +0x40 in z: out (dz = -0x30 + 0x80)", {0x1000, 0x2040, 0, 0x1000, 0x2000, -0x40, 0x10, {0, 0, 0, 0}, 0}, 0},
+    {"90 degrees, arg1 -0x40: flipped to 270 degrees, ox +0x40, record at -0x40 in x: in", {0x0FC0, 0x2000, 0x400, 0x1000, 0x2000, -0x40, 0x10, {0, 0, 0, 0}, 0}, 1},
+    {"0 degrees, arg1 0x20: oz -0x20, record at +0x20 in z: in", {0x1000, 0x2020, 0, 0x1000, 0x2000, 0x20, 0x10, {0, 0, 0, 0}, 0}, 1},
+    {"0 degrees, arg1 0x20: record at the player in z: out (dz = -0x10)", {0x1000, 0x2000, 0, 0x1000, 0x2000, 0x20, 0x10, {0, 0, 0, 0}, 0}, 0},
+    {"45 degrees (0x200), arg1 0x40: (ox, oz) = (-46, -46), record at +46 in both: in (dx = dz = 0x10)", {0x102E, 0x202E, 0x200, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 1},
+    {"45 degrees, arg1 0x40: record at +62 in both: out (dx = dz = 0x20, the limit)", {0x103E, 0x203E, 0x200, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 0},
+    {"45 degrees, arg1 0x40: record at +61 in both: in (dx = dz = 0x1F)", {0x103D, 0x203D, 0x200, 0x1000, 0x2000, 0x40, 0x10, {0, 0, 0, 0}, 0}, 1},
+};
+
+static u32 nreal_rows, nreal_ctl[CT_N], nreal_ctl_vec[CT_N], nreal_ctl_moved[CT_N], nreal_ctl_rejected[CT_N], nreal_log_ok, nreal_gte_ok;
+static u32 gte0[64];
+
+/* all 64 GTE registers seeded pseudo-randomly through the register-write path, then read back as the canonical state (gte0) and written again: the state every oracle and C call of a case starts from */
+static void gte_seed_case(u32 tag) {
+    u32 raw[64], k, st = 0x9A5E0001u ^ (tag * 0x9E3779B1u);
+
+    for (k = 0; k < 64; k++) {
+        st ^= st << 13;
+        st ^= st >> 17;
+        st ^= st << 5;
+        raw[k] = st;
+    }
+    pc_gte_set_regs(raw);
+    pc_gte_get_regs(gte0);
+    pc_gte_set_regs(gte0);
+}
+
+/* one real-section case under `kind` (CT_NONE: the plain comparison). The oracle: the model's own call of the entry point with the asm's arguments (the table, GTE state and RAM as seeded), then the model on
+ * its vector; then RAM, scratchpad and the GTE put back to the identical state and the C's call under the observer. Returns 1 when the C's result differs from the oracle's. */
+static int run_real(const Case *c0, u32 want, int kind, const char *name) {
+    Case c = *c0;
+    s32 vec[4];
+    s32 m_a2, m_ang;
+    u32 m, got, post_o[64], post_c[64];
+    int moved, same, gte_same, img_ok, vec_moved;
+
+    memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
+    setup(&c);
+    pc_gte_set_regs(gte0);
+    memset(evs, 0, sizeof(evs));
+    cur_ev = &evs[0];
+    ctl_kind = CT_NONE;
+    ft_obs_pre_func_80030058 = obs_pre;
+    ft_obs_post_func_80030058 = obs_post;
+    m_a2 = (s32)((u32)c.arg1 << 20) >> 16;
+    m_ang = (s16)c.ang;
+    __wrap_func_80030058(vec, m_ang, m_a2, 0, 0);
+    memcpy(c.v, vec, 16);
+    m = model(&c, F_NONE, &m_a2, &m_ang);
+    pc_gte_get_regs(post_o);
+    if (want != ~0u && m != want) {
+        fprintf(stderr, "st03 func_8010A4EC (real, %s): the oracle gave %u, the hand-derived answer is %u\n", name, m, want);
+        fail++;
+    }
+    if (m != construct(&c)) {
+        fprintf(stderr, "st03 func_8010A4EC (real, %s): the model %u and the construction %u differ\n", name, m, construct(&c));
+        fail++;
+    }
+
+    memcpy(ps1ram, keep_ram, PS1_RAM_SIZE); /* the identical RAM, scratchpad and GTE state the oracle's call saw */
+    memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
+    setup(&c);
+    pc_gte_set_regs(gte0);
+    cur_ev = &evs[1];
+    ctl_kind = kind;
+    got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), c.arg1, c.arg2);
+    ctl_kind = CT_NONE;
+    ft_obs_pre_func_80030058 = NULL;
+    ft_obs_post_func_80030058 = NULL;
+    pc_gte_get_regs(post_c);
+    same = ev_same(&evs[0], &evs[1]);
+    moved = got != m;
+    vec_moved = memcmp(evs[0].outv, evs[1].outv, sizeof(evs[0].outv)) != 0;
+    gte_same = memcmp(post_o, post_c, sizeof(post_o)) == 0;
+    img_ok = image_ok(&c, name, 1);
+    if (!table_ok()) {
+        fprintf(stderr, "st03 func_8010A4EC (real, %s): the sine table is not the fixture after the call\n", name);
+        fail++;
+        memcpy(D_80092348, tab_want, sizeof(tab_want));
+    }
+    if (evs[0].n != 1 || evs[1].n != 1) {
+        fprintf(stderr, "st03 func_8010A4EC (real, %s, control %s): the callee was entered %u times by the oracle, %u by the C\n", name, CT_NAME[kind], evs[0].n, evs[1].n);
+        fail++;
+    }
+    if (kind == CT_NONE) {
+        if (!same || moved || vec_moved || !gte_same || !img_ok) {
+            fprintf(stderr, "st03 func_8010A4EC (real, %s): log equal %d, result %u (oracle %u), GTE after equal %d, image ok %d (args ang %d a2 %d a3 %d d %d vs %d %d %d %d)\n", name, same, got, m, gte_same,
+                    img_ok, evs[0].ang, evs[0].a2, evs[0].a3, evs[0].d, evs[1].ang, evs[1].a2, evs[1].a3, evs[1].d);
+            fail++;
+        } else {
+            nreal_log_ok++;
+            nreal_gte_ok++;
+        }
+        if (!image_ok(&c, name, 0)) {
+            memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
+            memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
+        }
+    } else {
+        nreal_ctl[kind]++;
+        if (!same) {
+            nreal_ctl_rejected[kind]++;
+        } else {
+            fprintf(stderr, "st03 func_8010A4EC (real, %s): the control \"%s\" was not rejected by the entry log\n", name, CT_NAME[kind]);
+            fail++;
+        }
+        nreal_ctl_vec[kind] += vec_moved;
+        nreal_ctl_moved[kind] += moved;
+        if ((!CT_VEC[kind] && (vec_moved || !gte_same || !img_ok)) || (!CT_RES[kind] && moved)) {
+            fprintf(stderr, "st03 func_8010A4EC (real, %s): the control \"%s\" is no input here but the vector moved (%d), the result (%d), the final GTE (%d) or the images (%d) changed\n", name,
+                    CT_NAME[kind], vec_moved, moved, !gte_same, !img_ok);
+            fail++;
+        }
+        /* undo what is left of the control in the images: the changed RAM and scratchpad bytes were put back by obs_post; the record fixture is rebuilt by the next setup */
+        memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
+        memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
+    }
+    return moved;
+}
+
 void functest_st03_func_8010A4EC(void) {
     u32 i;
 
@@ -439,38 +770,76 @@ void functest_st03_func_8010A4EC(void) {
         run(&c, ~0u, 0, "any word");
     }
 
-    /* the real section: the production func_80030058 (no hook), the C and the model on the same vector (the model asks the production function the same way) */
+    /* the real section: the production func_80030058 (no double) with the synthetic sine table, the observer at its entry and the controls */
     ft_hook_func_80030058 = NULL;
-    for (i = 0; i < 400; i++) {
-        Case c;
-        s32 vec[4];
-        u32 got, m;
-        s32 a, b;
+    {
+        u32 gte_save[64];
+        u32 k;
 
-        rand_case(&c, 0);
-        c.ang = (s16)(rng() & 0xFFF);
-        c.arg1 = (s32)(rng() % 0x100) - 0x80;
-        setup(&c);
-        __real_func_80030058(vec, c.ang, (s16)(c.arg1 * 16), 0, 0);
-        memcpy(c.v, vec, 16);
-        m = model(&c, F_NONE, &a, &b);
-        setup(&c);
-        got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), c.arg1, c.arg2);
-        nreal++;
-        if (got != m) {
-            fprintf(stderr, "st03 func_8010A4EC: real section: C %u model %u\n", got, m);
-            fail++;
+        pc_gte_get_regs(gte_save);
+        memcpy(tab_orig, D_80092348, sizeof(tab_orig));
+        for (k = 0; k < 1025; k++) {
+            tab_want[k] = (s16)lround(4096.0 * sin((double)k * 2.0 * M_PI / 4096.0));
         }
+        memcpy(D_80092348, tab_want, sizeof(tab_want));
+        FT_CHECK(table_ok());
+        memcpy(keep_ram, ps1ram, PS1_RAM_SIZE); /* the start image of this section: the table is part of it */
+        for (k = 0; k < sizeof(RROWS) / sizeof(RROWS[0]); k++) {
+            u32 kind;
+
+            gte_seed_case(1000 + k);
+            run_real(&RROWS[k].c, RROWS[k].want, CT_NONE, RROWS[k].name);
+            nreal_rows++;
+            for (kind = CT_TSEL; kind < CT_N; kind++) {
+                run_real(&RROWS[k].c, RROWS[k].want, (int)kind, RROWS[k].name);
+            }
+        }
+        for (i = 0; i < 400; i++) {
+            Case c;
+            u32 kind;
+
+            rand_case(&c, 0);
+            if (i < 300) {
+                c.ang = (s16)(rng() & 0xFFF);
+                c.arg1 = (s32)(rng() % 0x100) - 0x80;
+            } else { /* any halfword angle, arg1 over the whole range the shift keeps (and beyond: the second argument is narrowed to a halfword) */
+                c.ang = (s16)rng();
+                c.arg1 = (s32)rng() >> (rng() & 31);
+            }
+            gte_seed_case(i);
+            run_real(&c, ~0u, CT_NONE, "random");
+            nreal++;
+            if (i < 250) {
+                for (kind = CT_TSEL; kind < CT_N; kind++) {
+                    run_real(&c, ~0u, (int)kind, "random");
+                }
+            }
+        }
+        pc_gte_set_regs(gte_save);
     }
 
     if (getenv("FT_VERBOSE")) {
-        fprintf(stderr, "st03 func_8010A4EC: %u cases (%u large, results 0: %u, 1: %u), %u sensitivity runs (%u moved the answer), %u real\n", ncases, nlarge, nres[0], nres[1], nsens, nsens_ok, nreal);
+        fprintf(stderr, "st03 func_8010A4EC: %u cases (%u large, results 0: %u, 1: %u), %u sensitivity runs (%u moved the answer), %u real + %u real rows, %u table checks, controls (runs/rejected/moved the vector/moved the result):\n", ncases, nlarge, nres[0], nres[1], nsens, nsens_ok, nreal, nreal_rows, ntab_checks);
+        for (i = CT_TSEL; i < CT_N; i++) {
+            fprintf(stderr, "  %s: %u/%u/%u/%u\n", CT_NAME[i], nreal_ctl[i], nreal_ctl_rejected[i], nreal_ctl_vec[i], nreal_ctl_moved[i]);
+        }
     }
     FT_CHECK(fail == 0);
     FT_CHECK(ncases > 6000 && nlarge > 1500);
     FT_CHECK(nres[0] > 1000 && nres[1] > 1000);
     FT_CHECK(nsens > 3000 && nsens_ok > 1000);
     FT_CHECK(nreal == 400);
+    FT_CHECK(nreal_rows == sizeof(RROWS) / sizeof(RROWS[0]) && nreal_log_ok == nreal + nreal_rows);
+    for (i = CT_TSEL; i < CT_N; i++) {
+        if (nreal_ctl[i] == 0 || nreal_ctl_rejected[i] != nreal_ctl[i] || (CT_VEC[i] ? nreal_ctl_vec[i] == 0 : nreal_ctl_vec[i] != 0) || (CT_RES[i] ? nreal_ctl_moved[i] == 0 : nreal_ctl_moved[i] != 0)) {
+            fprintf(stderr, "st03 func_8010A4EC: the real control \"%s\": %u runs, %u rejected by the entry log, %u moved the vector, %u the result\n", CT_NAME[i], nreal_ctl[i], nreal_ctl_rejected[i],
+                    nreal_ctl_vec[i], nreal_ctl_moved[i]);
+        }
+        FT_CHECK(nreal_ctl[i] > 0 && nreal_ctl_rejected[i] == nreal_ctl[i]);
+        FT_CHECK(CT_VEC[i] ? nreal_ctl_vec[i] > 0 : nreal_ctl_vec[i] == 0);
+        FT_CHECK(CT_RES[i] ? nreal_ctl_moved[i] > 0 : nreal_ctl_moved[i] == 0);
+    }
+    FT_CHECK(nrestore_ok == nreal_ctl[CT_TSEL] + nreal_ctl[CT_TOTHER]); /* the table validated after every restore */
     for (i = 1; i < 9; i++) {
         if (i == 7) {
             continue;
@@ -489,5 +858,6 @@ void functest_st03_func_8010A4EC(void) {
     }
 
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
+    memcpy(D_80092348, tab_orig, sizeof(tab_orig)); /* the game's own (zero) table back: keep_ram holds the fixture */
     memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
 }
