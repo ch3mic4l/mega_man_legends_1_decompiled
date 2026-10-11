@@ -240,10 +240,30 @@ pc-check:
 	$(PYTHON) tools/pc/pc_check.py
 
 # the native build (docs/pc-port.md): never part of make, make check, make tools or tools/ci_local.sh. SDL3 is built by it,
-# niced and with at most 12 jobs (62 GiB of RAM since 2026-10-09; a big parallel build froze the old 31 GiB machine; the value is
-# fixed on purpose, and tools/pc/jobs.py, which the Python tools read, must agree: tests/test_configure_pc.py checks it;
-# `make PC_JOBS=N` lowers it, and is exported so the SDL3 build, which runs inside ninja, gets the same N)
-PC_JOBS := 12
+# niced and with at most 12 jobs (62 GiB of RAM since 2026-10-09; a big parallel build froze the old 31 GiB machine; the cap is
+# fixed on purpose, and tools/pc/jobs.py, which the Python tools read, must agree: tests/test_configure_pc.py checks it).
+# `make PC_JOBS=N` lowers it and is CLAMPED to 1..PC_JOBS_MAX: above the cap becomes the cap, 0, empty, several words or a
+# non-number become 1 (never unlimited, never above 12). The clamped value is the one definition every -j$(PC_JOBS) line uses
+# (`override` so a command-line or environment value cannot bypass it) and is exported, so the SDL3 build, which runs inside
+# ninja, gets the same N.
+PC_JOBS_MAX := 12
+_pc_jobs_valid := 1 2 3 4 5 6 7 8 9 10 11 12
+_pc_strip0 = $(if $(filter 0%,$(1)),$(call _pc_strip0,$(patsubst 0%,%,$(1))),$(1))
+_pc_nodigits = $(subst 0,,$(subst 1,,$(subst 2,,$(subst 3,,$(subst 4,,$(subst 5,,$(subst 6,,$(subst 7,,$(subst 8,,$(subst 9,,$(1)))))))))))
+_pc_jobs_in := $(call _pc_strip0,$(strip $(PC_JOBS)))
+ifeq ($(origin PC_JOBS),undefined)
+override PC_JOBS := $(PC_JOBS_MAX)
+else ifneq ($(word 2,$(_pc_jobs_in)),)
+override PC_JOBS := 1
+else ifeq ($(_pc_jobs_in),)
+override PC_JOBS := 1
+else ifneq ($(strip $(call _pc_nodigits,$(_pc_jobs_in))),)
+override PC_JOBS := 1
+else ifneq ($(filter $(_pc_jobs_in),$(_pc_jobs_valid)),)
+override PC_JOBS := $(_pc_jobs_in)
+else
+override PC_JOBS := $(PC_JOBS_MAX)
+endif
 export PC_JOBS
 pc:
 	$(PYTHON) tools/pc/configure_pc.py

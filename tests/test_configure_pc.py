@@ -21,7 +21,9 @@ def test_the_job_cap_is_12_and_the_makefile_agrees():
     """One cap for the PC builds and the permuter (62 GiB of RAM since 2026-10-09); the Makefile's literal must equal jobs.py."""
     assert jobs.PC_JOBS == 12
     assert configure_pc.JOBS == build_sdl3.MAX_JOBS == jobs.PC_JOBS
-    assert re.search(r"^PC_JOBS := (\d+)$", (ROOT / "Makefile").read_text(), re.M).group(1) == str(jobs.PC_JOBS)
+    text = (ROOT / "Makefile").read_text()
+    assert re.search(r"^PC_JOBS_MAX := (\d+)$", text, re.M).group(1) == str(jobs.PC_JOBS)
+    assert re.search(r"^_pc_jobs_valid := (.*)$", text, re.M).group(1).split() == [str(i) for i in range(1, jobs.PC_JOBS + 1)]
 
 
 def test_the_sdl3_rule_takes_the_make_override_and_the_makefile_exports_it():
@@ -29,6 +31,41 @@ def test_the_sdl3_rule_takes_the_make_override_and_the_makefile_exports_it():
     Makefile exports it; build_sdl3 clamps whatever it gets to the cap."""
     assert re.search(r"^export PC_JOBS$", (ROOT / "Makefile").read_text(), re.M)
     assert build_sdl3.build_command("b", 4)[-1] == "4" and build_sdl3.build_command("b", 99)[-1] == str(jobs.PC_JOBS)
+
+
+def _make(tmp_path, *args, env_jobs=None):
+    """Runs the real Makefile through a one-target wrapper makefile (no recipe of the Makefile runs): what the exported PC_JOBS is."""
+    import os
+    wrapper = tmp_path / "wrapper.mk"
+    wrapper.write_text(f"show_pc_jobs:\n\t@echo $$PC_JOBS\n\ninclude {ROOT / 'Makefile'}\n")
+    env = {k: v for k, v in os.environ.items() if k != "PC_JOBS"}
+    if env_jobs is not None:
+        env["PC_JOBS"] = env_jobs
+    r = subprocess.run(["make", "-s", "-f", str(wrapper), *args, "show_pc_jobs"], cwd=ROOT, capture_output=True, text=True, env=env, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+CLAMPS = [(None, "12"), ("4", "4"), ("12", "12"), ("13", "12"), ("99", "12"), ("0", "1"), ("abc", "1"), ("", "1"), ("-3", "1"), ("1 2", "1"),
+          ("007", "7"), ("%", "1")]
+
+
+@pytest.mark.parametrize("value,expected", CLAMPS)
+def test_make_pc_jobs_is_clamped_for_every_ninja_line_and_the_export(tmp_path, value, expected):
+    """`make PC_JOBS=N` never exceeds 12 and is never unlimited: the dry run of every PC ninja recipe carries the clamped -j, and the
+    exported value (what the SDL3 rule reads) is the same."""
+    args = [] if value is None else [f"PC_JOBS={value}"]
+    assert _make(tmp_path, *args) == expected
+    for target in ("pc", "pc-game", "pc-ramhash", "pc-frame", "pc-test", "pc-san", "pc-vram"):
+        r = subprocess.run(["make", "-n", *args, target], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        js = re.findall(r"ninja -f \S+ -j(\S+)", r.stdout)
+        assert js, (target, r.stdout, r.stderr)
+        assert set(js) == {expected}, (target, js)
+
+
+@pytest.mark.parametrize("value,expected", [("99", "12"), ("0", "1"), ("5", "5")])
+def test_make_pc_jobs_from_the_environment_is_clamped_too(tmp_path, value, expected):
+    assert _make(tmp_path, env_jobs=value) == expected
 
 
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
