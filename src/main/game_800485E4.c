@@ -5846,7 +5846,20 @@ void func_8005D4F8(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
+extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Idle timeout of the menu cursor: unless D_800BBD87 is 1, a D_800BBD85 of 1 or 2 becomes 3 and D_800BBD81 becomes 6. */
+void func_8005D528(void) {
+    s32 i; /* a zero index: without it the load and the stores of D_800BBD85 share one address register */
+
+    if (D_800BBD87[0] != 1) {
+        i = 0;
+        if ((u32)(D_800BBD85[i] - 1) < 2) {
+            D_800BBD85[i] = 3;
+            D_800BBD81[i] = 6;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 
@@ -5885,8 +5898,6 @@ s32 func_8005D8C4(s32 arg0) {
     D_800BBD90[0] = 0;
     return 1;
 }
-
-extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 s32 func_8005D938(void) {
     if (D_800BBD94[0] > 0) {
