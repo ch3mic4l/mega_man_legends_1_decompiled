@@ -4,6 +4,7 @@
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
+#include "objhdr.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -90,6 +91,23 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107C2C);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107D64);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80108028);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+extern u32 D_80115AF4[];
+
+void func_80108028(ObjHdr *h) {
+    u32 temp_a1;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    *(u32 *)((u8 *)h + 0x34) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x1C) /* PS1-layout */;
+    *(u32 *)((u8 *)h + 0x38) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x20) /* PS1-layout */;
+    *(u32 *)((u8 *)h + 0x3C) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x24) /* PS1-layout */;
+    temp_a1 = *(u32 *)((u8 *)h + 0x28) /* PS1-layout */;
+    *(u32 *)((u8 *)h + 0x40) /* PS1-layout */ = temp_a1;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn2, D_80115AF4[((StgRec *)h)->f03])((StgRec *)h, PS1_P(s32, temp_a1));
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_801080F4);
