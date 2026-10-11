@@ -1221,7 +1221,28 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F310);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F4A0);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F588);
+s32 func_8011043C(StgRec *);
+extern u32 D_8011854C[];
+
+void func_8010F588(StgRec *arg0) {
+    s16 temp_v0;
+    s16 temp_v0_2;
+
+    if ((s32)((u32)func_8011043C(arg0) << 0x18) < 0) {
+        arg0->f08 = 5;
+        arg0->f09 = 0;
+        return;
+    }
+    PS1_FN(StgFn, D_8011854C[arg0->f09])(arg0);
+    temp_v0 = *(s16 *)((u8 *)arg0 + 0x34C); /* PS1-layout */
+    if (temp_v0 != 0) {
+        *(s16 *)((u8 *)arg0 + 0x34C) = (s16)(temp_v0 - 1); /* PS1-layout */
+    }
+    temp_v0_2 = arg0->f350;
+    if (temp_v0_2 != 0) {
+        arg0->f350 = (s16)(temp_v0_2 - 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F61C);
 
@@ -1235,7 +1256,29 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F8BC);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F8E4);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F928);
+s8 func_801105BC(void);
+extern u32 D_80118564[];
+
+void func_8010F928(StgRec *arg0) {
+    s8 temp_v0;
+
+    temp_v0 = func_801105BC();
+    if (temp_v0 != 0) {
+        if (temp_v0 < 0) {
+            arg0->f08 = 4;
+            arg0->f09 = 0;
+            arg0->fAC = 9;
+            *(s16 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)arg0 + 0x348) = (u16)(*(u16 *)((u8 *)arg0 + 0x348) & 0xFFFD); /* PS1-layout */
+            return;
+        }
+    } else if ((s32)((u32)func_8011043C(arg0) << 0x18) < 0) {
+        arg0->f08 = 5;
+        arg0->f09 = 0;
+        return;
+    }
+    PS1_FN(StgFn, D_80118564[arg0->f09])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F9D0);
 
