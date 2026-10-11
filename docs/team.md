@@ -32,9 +32,10 @@ automater    | reviewer | reviewer2 | reviewer3
 retired coder4, if enabled, gets a column of its own after the lanes) and closes and recreates reviewer3 with the others. An
 automater that lost its `mml-automater` agent name (an unnamed agent pane in our tab titled exactly `MML Automater`) is
 given the name back (`herdr agent rename <pane> mml-automater`) before the layout is built, only when exactly one candidate
-passes a fresh lookup (same pane, still no name, the exact title, and `pane get` agrees: same pane and terminal, our tab). A
-candidate named since the listing, with another title or in another tab is left alone; a failed or malformed lookup of any
-candidate makes uniqueness unknown, so nothing is renamed (WARN) and the run goes on without the automater. Fallback, if a pane ends up out of place anyway (a
+passes a fresh lookup (same pane, still no name: the field absent or null, the exact title, and `pane get` agrees: same pane,
+the same nonempty terminal ID in both answers, our tab). A candidate named since the listing (a nonempty name), with
+another title string or in another tab is left alone; a failed or malformed lookup of any candidate (a field of the wrong
+type: an empty or non-string name, a non-string or missing title, a missing, empty or unequal terminal ID) makes uniqueness unknown, so nothing is renamed (WARN) and the run goes on without the automater. Fallback, if a pane ends up out of place anyway (a
 run that failed partway, a pane made by hand): move a pane from another tab with `herdr pane move <pane> --tab <tab> --split down --target-pane <pane above>`
 (a move within the same tab is refused; park the pane in a new tab first), then `herdr pane swap --source-pane A --target-pane B` into place;
 a reviewer3 made by hand needs `/new`, `/rename MML Reviewer 3` and the "Reviewer brief" prompt.
