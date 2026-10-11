@@ -255,7 +255,30 @@ void func_801031D0(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801031F0);
+extern s8 Game_stage[];
+void func_801031F0(StgRec *arg0) {
+    u8 *temp_s1;
+
+    void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+
+    temp_s1 = (u8 *)arg0 + 0x64; /* PS1-layout */
+    if (((u32)arg0->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x21D)) {
+        arg0->f08 = 1;
+        arg0->f09 = 5;
+        arg0->state = 0;
+        arg0->fAC = 6;
+        func_800322A8((u8 *)arg0, 6, 0);
+        arg0->fCA |= 0x40;
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f03 == 2) {
+        *(s16 *)&arg0->f15E = -0x8000;
+        temp_s1[2] = 0;
+        temp_s1[1] = 0;
+        temp_s1[0] = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801032AC);
 
