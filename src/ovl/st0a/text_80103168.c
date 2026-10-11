@@ -152,7 +152,85 @@ extern u32 D_80115948[];
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80103168);
+void func_80103168(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    switch (arg0->f09) {
+    case 0:
+        arg0->fAC = 2;
+        arg2[0] = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        if (arg2[0] < 6) {
+            arg0->f56 += 0x20;
+            arg2[0]++;
+        } else {
+            arg0->f09++;
+        }
+        func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+        return;
+    case 2:
+        arg0->fAC = 7;
+        arg2[0] = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 3:
+        if (arg2[0] < 8) {
+            func_8002FEA4((u8 *)arg0, 0x30, 0x40, 0);
+            arg2[0]++;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 4:
+        arg0->fAC = 8;
+        arg0->pos.y = -0x34;
+        arg0->f20 = 0xFFCC0000;
+        if (arg0->fA7 == -1) {
+            arg0->f09++;
+        }
+        return;
+    case 5:
+        arg0->fAC = 2;
+        arg2[0] = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 6:
+        if (arg2[0] < 0x14) {
+            func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+            arg2[0]++;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 7:
+        arg0->fAC = 7;
+        arg2[0] = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 8:
+        if (arg2[0] == 5) {
+            arg2[1] = 1;
+        }
+        if (arg2[0] < 0xD) {
+            func_8002FEA4((u8 *)arg0, 0x30, 0x40, 0);
+            arg2[0]++;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 9:
+        arg0->fAC = 8;
+        arg0->pos.y = -1;
+        arg0->f20 = 0xFFFF0000;
+        if (arg0->fA7 == -1) {
+            arg0->f09 = 0;
+            arg0->f08++;
+        }
+        /* fallthrough */
+    default:
+        return;
+    }
+}
 
 
 void func_80103384(StgRec *arg0, u8 *arg1, s16 *arg2) {
@@ -257,7 +335,85 @@ void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801038EC);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80103A3C);
+void func_80103A3C(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    switch (arg0->f09) {
+    case 0:
+        arg2[0] = 0;
+        arg0->fAC = 9;
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        if (arg2[0] < 0xC) {
+            arg2[0]++;
+        } else {
+            arg0->f09++;
+        }
+        func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+        return;
+    case 2:
+        arg0->fAC = 7;
+        arg2[0] = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 3:
+        if (arg2[0] < 8) {
+            func_8002FEA4((u8 *)arg0, 0x30, 0x40, 0);
+            arg2[0]++;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 4:
+        arg0->fAC = 8;
+        arg0->pos.y = -0x34;
+        arg0->f20 = 0xFFCC0000;
+        if (arg0->fA7 == -1) {
+            arg0->f09++;
+        }
+        return;
+    case 5:
+        arg0->fAC = 9;
+        arg2[0] = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 6:
+        if (arg2[0] < 0x18) {
+            arg0->f56 += 8;
+            arg2[0]++;
+        } else {
+            arg0->f09++;
+        }
+        func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+        return;
+    case 7:
+        arg0->fAC = 7;
+        arg2[0] = 0;
+        arg0->f09++;
+        /* fallthrough */
+    case 8:
+        if (arg2[0] == 5) {
+            arg2[1] = 1;
+        }
+        if (arg2[0] < 0xD) {
+            func_8002FEA4((u8 *)arg0, 0x30, 0x40, 0);
+            arg2[0]++;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 9:
+        arg0->fAC = 8;
+        arg0->pos.y = -1;
+        arg0->f20 = 0xFFFF0000;
+        if (arg0->fA7 == -1) {
+            arg0->f09 = 0;
+            arg0->f08++;
+        }
+        /* fallthrough */
+    default:
+        return;
+    }
+}
 
 void func_80103C58(StgRec *arg0, u8 *arg1, s16 *arg2) {
     s16 temp_v0;
