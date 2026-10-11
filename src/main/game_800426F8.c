@@ -5,7 +5,12 @@ typedef void ObjFn(u8 *rec);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800426F8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042734);
+extern u32 D_8008A0C4[]; /* per signed record byte +0x171, PS1 code address of its handler */
+
+/* Runs the handler D_8008A0C4[+0x171] (a signed byte) on the record. */
+void func_80042734(u8 *arg0) {
+    PS1_FN(ObjFn, D_8008A0C4[*(s8 *)(arg0 + 0x171)])(arg0); /* PS1-layout: byte 0x171 of the record */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042770);
 
