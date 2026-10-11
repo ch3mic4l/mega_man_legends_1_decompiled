@@ -11,7 +11,7 @@
  *   - the layout that shows the order: D_800BE478[0] = 0x80098820 and bit 31 of D_80098798 set, so func_80035508 zeroes the words at 0x800988DC and **0x800988E0, the
  *     record count itself**: the asm then has n = 0 and finds nothing (func_80035724(0, rec, -1, 0)), the pre-fix C kept n = 1 and found record 0.
  *
- * func_80035724 is asm (a stub on the PC) and called directly, so this test defines it: a **labelled stand-in, not the production callee**: it records each call's
+ * func_80035724 is a FUNCTIONAL C function of the same translation unit now (its own test is func_80035724.c); this test replaces it through the hook of wraps.c by a **labelled stand-in, not the production callee**: it records each call's
  * arguments. Everything else is real (func_80035508, the GTE). The second case (the object elsewhere: the count stays 1) shows the scene does find the record.
  * Data is synthetic, in `ps1ram` and the scratchpad. */
 #include "functest.h"
@@ -22,6 +22,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "runtime.h"
+#include "wraps.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -44,8 +45,8 @@ static s16 snap_vx, snap_vy, snap_vz; /* its components, copied while `cur` is s
 static s32 last_found, last_index, last_side;
 static u8 *last_rec;
 
-/* stand-in (not the production callee): records the call */
-void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
+/* stand-in (not the production callee): records the call; installed as ft_hook_func_80035724 (wraps.c) while this test runs */
+static void standin_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     calls++;
     have_cur = 0;
     if (found) {
@@ -131,6 +132,7 @@ static void cleanup(void) {
 void functest_func_80034EB8(void) {
     u32 cnt;
 
+    ft_hook_func_80035724 = standin_80035724;
     /* the object elsewhere: the count stays 1, the record is found: func_80035724(&cur, 1, rec, 0, 0) once */
     scene(OBJ_B, 1);
     func_80034EB8();
@@ -153,5 +155,6 @@ void functest_func_80034EB8(void) {
     FT_CHECK(cnt == 0);
     FT_CHECK(calls == 1 && last_found == 0 && last_index == -1 && last_side == 0 && last_rec == ps1ram + PLAYER);
 
+    ft_hook_func_80035724 = NULL;
     cleanup();
 }
