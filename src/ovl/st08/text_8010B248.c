@@ -620,7 +620,7 @@ void func_8010E6C4(StgRec *arg0) {
         *(u32 *)((u8 *)arg0 + 0x2C) = 0;
         *(u32 *)((u8 *)arg0 + 0x30) = 0;
         *(u32 *)((u8 *)arg0 + 0x34) = 0;
-        RotMatrixY(*(s8 *)((u8 *)arg0 + 0xF) << 6, (MATRIX *)((u8 *)arg0 + 0x18));
+        RotMatrixY(((s32)*(s8 *)((u8 *)arg0 + 0xF)) * 64, (MATRIX *)((u8 *)arg0 + 0x18));
         arg0->f09 = 0;
     }
 }
