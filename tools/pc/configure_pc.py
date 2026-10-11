@@ -277,8 +277,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --elf $elf --out $out $in", description="OVL $id")
     n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --out $out $ovl_elfs $in",
            description="GEN $out")
-    n.rule("sdl3", command=f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl} -j {JOBS}",
-           description=f"SDL3 (static, nice 19, at most {JOBS} jobs)", pool="console")
+    n.rule("sdl3", command=f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl} -j $${{PC_JOBS:-{JOBS}}}",
+           description=f"SDL3 (static, nice 19, at most {JOBS} jobs; `make PC_JOBS=N` lowers it)", pool="console")
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
     n.rule("link", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $syms -T {ARENA_LD} $$({sdl_pc}) -lm",

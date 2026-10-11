@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools"))
 import gte_vectors as gv  # noqa: E402
 import psxexe  # noqa: E402
+import jobs  # noqa: E402  (the shared cap, tools/pc/jobs.py)
 import redux_gte as rg  # noqa: E402
 
 needs_mips = pytest.mark.skipif(shutil.which("mipsel-linux-gnu-as") is None or shutil.which("mipsel-linux-gnu-ld") is None,
@@ -767,7 +768,7 @@ def test_build_replay_runs_a_niced_capped_ninja_on_the_pc_build_file(tmp_path, m
     rg.build_replay(nf)
     cmd, kw = seen[0]
     assert cmd[:3] == ["nice", "-n", "19"] and cmd[3:5] == ["/usr/bin/ninja", "-f"] and cmd[5] == str(nf)
-    assert cmd[cmd.index("-j") + 1] == "3" and int(cmd[cmd.index("-j") + 1]) <= 3
+    assert cmd[cmd.index("-j") + 1] == str(jobs.PC_JOBS) and int(cmd[cmd.index("-j") + 1]) <= 12
     assert cmd[-1] == "build/pc/pc_gtetest" and kw["cwd"] == rg.ROOT
 
 

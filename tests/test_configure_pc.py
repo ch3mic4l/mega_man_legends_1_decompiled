@@ -24,6 +24,13 @@ def test_the_job_cap_is_12_and_the_makefile_agrees():
     assert re.search(r"^PC_JOBS := (\d+)$", (ROOT / "Makefile").read_text(), re.M).group(1) == str(jobs.PC_JOBS)
 
 
+def test_the_sdl3_rule_takes_the_make_override_and_the_makefile_exports_it():
+    """`make PC_JOBS=4 pc-test` must build SDL3 with 4: the rule reads PC_JOBS from the environment (default the cap), and the
+    Makefile exports it; build_sdl3 clamps whatever it gets to the cap."""
+    assert re.search(r"^export PC_JOBS$", (ROOT / "Makefile").read_text(), re.M)
+    assert build_sdl3.build_command("b", 4)[-1] == "4" and build_sdl3.build_command("b", 99)[-1] == str(jobs.PC_JOBS)
+
+
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
         "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
         "src/pc/selftest/selftest.c", "src/pc/gputest/gputest.c", "src/pc/gpusoft/gpusoft.c",
@@ -446,7 +453,7 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     text, _ = generate(tmp_path)
     flat = text.replace("$\n    ", "")
     assert "pool = console" in text
-    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j {jobs.PC_JOBS}" in text
+    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j $${{PC_JOBS:-{jobs.PC_JOBS}}}" in text
     sdl_edge = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/sdl3/install/lib/libSDL3.a")][0]
     assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
     # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
@@ -507,7 +514,7 @@ def test_sanitizer_tree_shares_the_sdl3_install_and_moves_the_rest(tmp_path):
     text, outputs = sanitize_text(tmp_path)
     own = [o for o in outputs if not o.startswith("build/pc/sdl3/")]
     assert own and all(o.startswith("build/pc-san/") for o in own)
-    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j {jobs.PC_JOBS}" in text
+    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j $${{PC_JOBS:-{jobs.PC_JOBS}}}" in text
     assert "-Ibuild/pc/sdl3/install/include" in text and "build/pc-san/sdl3" not in text
     assert "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in text
     assert "build/pc/obj" not in text and "build/pc/lib" not in text

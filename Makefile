@@ -241,8 +241,10 @@ pc-check:
 
 # the native build (docs/pc-port.md): never part of make, make check, make tools or tools/ci_local.sh. SDL3 is built by it,
 # niced and with at most 12 jobs (62 GiB of RAM since 2026-10-09; a big parallel build froze the old 31 GiB machine; the value is
-# fixed on purpose, and tools/pc/jobs.py, which the Python tools read, must agree: tests/test_configure_pc.py checks it)
+# fixed on purpose, and tools/pc/jobs.py, which the Python tools read, must agree: tests/test_configure_pc.py checks it;
+# `make PC_JOBS=N` lowers it, and is exported so the SDL3 build, which runs inside ninja, gets the same N)
 PC_JOBS := 12
+export PC_JOBS
 pc:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
