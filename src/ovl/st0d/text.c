@@ -10,6 +10,7 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -998,6 +999,27 @@ void func_8010494C(StgRec *arg0, s32 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104A48);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104BE0);
+extern s8 Game_stage[];
+void func_8002F9EC(u8 *, s32);
+extern u8 D_8010DC08[];
+void func_80104BE0(StgRec *arg0, s16 *arg1) {
+    arg0->f00 |= 6;
+    if (Game_stage[0] == 0xD) {
+        func_8002F9EC((u8 *)arg0, 0);
+    } else {
+        func_8002F9C4((u8 *)arg0, NULL);
+    }
+    arg0->fB4 = 0x808080;
+    arg0->f10 = (s32)PS1_A(&D_8010DC08);
+    arg0->f0C = 0;
+    arg0->f0E = 1;
+    arg1[0] = 0;
+    arg1[1] = arg0->pos.y;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f09 = 0;
+    arg0->f08++;
+}
 
 INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text", D_801000F0);
