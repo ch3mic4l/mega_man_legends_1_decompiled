@@ -412,12 +412,21 @@ void func_80110734(StgPos *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_801107A0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110A54);
+extern u32 D_80098844;
+
+s32 func_80110A54(StgRec *arg0) {
+    Bytes8 *d = (Bytes8 *)((u8 *)arg0 + 0x338); /* PS1-layout */
+
+    arg0->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+    *d = *(Bytes8 *)&arg0->f180[0];
+    func_800341BC((u8 *)d, 0x80, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x340 /* PS1-layout */, (u16)arg0->f334 | 0x4880000, 0x800000, 0);
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110AF0);
 
 void func_8002CA10(void *, s32, s32, s32);
-void func_80111D54(StgRec *);
+s32 func_80111D54(StgRec *);
 extern u32 D_8012524C[];
 
 void func_80110BA4(ObjHdr *h) {
