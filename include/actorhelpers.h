@@ -16,6 +16,7 @@ void func_8002EA50(u8 *list, s32 place);
 void func_800371A0(u8 *src, u8 *p);
 void func_8005DC10(s32 arg);
 s32 func_8004B414(u8 *rec);
+s32 func_80037694(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
 s32 func_80048E6C(u8 *rec);
 u8 *func_80031518(void);
 s32 func_8003AC24(s32 key);

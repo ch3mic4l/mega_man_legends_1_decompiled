@@ -250,7 +250,6 @@ void func_800437F8(u8 *rec) {
 }
 
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
-s32 func_80037694(u8 *, s32);
 void func_80043E00(u8 *rec, s32 flag);
 void func_80031930(u8 *rec);
 

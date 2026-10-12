@@ -68,7 +68,28 @@ s32 func_80037664(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F7) * 4 + 3];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037694);
+s32 func_80049C24(u8 *rec); /* the overlays declare it (void): their callers pass no argument, the asm's a0 is the record */
+void func_8003777C(u16 arg0, s32 arg1);
+
+/* The result of the hit test of an actor record: 0x7FFF when the byte +0xC7 (the top byte of the word at +0xC4) is set; else func_80049C24's hit mask (0: no hit, returned
+ * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to func_8003777C with arg1; then func_8004B414 bounces the record. Returns the mask. */
+s32 func_80037694(u8 *rec, s32 arg1) {
+    s32 mask;
+
+    if (*(u32 *)(rec + 0xC4) & 0xFF000000) {
+        return 0x7FFF;
+    }
+    mask = func_80049C24(rec);
+    if (mask != 0) {
+        if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
+            func_8003777C(mask, arg1);
+        }
+        func_8004B414(rec);
+    } else {
+        return 0;
+    }
+    return mask;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037738);
 

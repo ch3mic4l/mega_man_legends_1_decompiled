@@ -68,7 +68,6 @@ void func_800D8804(u8 *rec) {
 INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8854);
 
 void func_80031930(u8 *arg0);
-s32 func_80037694(u8 *rec, s32 arg1);
 s32 func_80048C60(s16 *arg0);
 s32 func_8004B414(u8 *rec);
 void func_800D8E64(ShlFxRec *arg0, s32 arg1);

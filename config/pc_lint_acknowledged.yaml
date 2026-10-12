@@ -15,4 +15,5 @@ rules:
     src/main/game_80031618.c: {"0x80000000": 1}
   otmask:
     src/main/game_80017618.c: {"0xFFFFFF": 3}
+    src/main/game_80037534.c: {"0xFF000000": 1}  # func_80037694: the top byte of the word at +0xC4 of an actor record, not an OT link
   extern-ptr: {}
