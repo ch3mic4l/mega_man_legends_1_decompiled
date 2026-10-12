@@ -1145,7 +1145,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B5CC);
  * returns 0x80000000). `moved` keeps its value across passes and cells that do not assign it (a tile > 0 cell without boxes). With nothing moved
  * the result is 0 for an unchanged position, else the axes `pos` differs from the working position (0xC0, 0xC2, 0xC4) in: 0x100/0x200 (`pos` x above/below),
  * 0x400/0x800 (z), 0x1000/0x2000 (y), plus 1..6 for the dominant one (1 2 x, 3 4 z, 5 6 y). */
-s32 func_8004BDC8(s16 *box, u32 type, s32 res);
 
 #define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
@@ -3927,7 +3926,176 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052674);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052B04.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
+ * boundary and random scenes, flawed models and mutants); no match attempt (1,620 B asm, a 0x90-byte frame with eleven saved words). */
+/* The push-out of the contact test (func_80051F08): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way func_8004B6AC does for the floor
+ * and the cell boxes, and says in which direction it moved. `v1` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
+ * matrix of the negated object angles (+0x54..+0x58) about v1 first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: v1 to 0xE0.., sav to 0xC8, cur to 0xC0
+ * (also kept in a local, the starting point). A pass walks the boxes of the object's list (the table whose address is stored at +0x88, as func_80052674 does) with the working position at 0xC0..:
+ * the motion 0xD0..0xD4 is the working position less the previous one; a box that D_8008AA24 accepts hands each of its parts (a part whose halfword +6 has bit 15 set is skipped unless
+ * `mode` has it set) to func_8004BDC8, which puts its correction in the scratchpad (0x100.. and 0x10C..); a nonzero result ends the pass. After a pass that hit something the corrections
+ * move on (0x106..0x10A are added to the working position, the others shift into 0x106.. and 0x112..) and the next pass starts; the 9th returns 0x80000000. `hit` keeps its value across passes
+ * and boxes that do not assign it. With no hit the working position is compared with the starting point: 0 when they are equal, else cur is set to the working position two units back
+ * towards it on each axis that differs, and the result is 1..6 for the dominant axis (1 2 x, 3 4 z, 5 6 y: positive 1 3 5, the same rule as func_8004B6AC) plus 0x100/0x200 (x), 0x400/0x800
+ * (z), 0x1000/0x2000 (y). */
+#define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+
+s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
+    u8 *o = PS1_P(u8, obj);
+    s16 org[4];
+    s16 box[6];
+    SVECTOR rot;
+    MATRIX m;
+    s32 hit = 0;
+    s32 pass = 0;
+    s32 dx, dy, dz, ret;
+
+    SPAD8(0xFF) = 0;
+    if (flag == 0) {
+        rot.vx = -*(u16 *)(o + 0x54);
+        rot.vy = -*(u16 *)(o + 0x56);
+        rot.vz = -*(u16 *)(o + 0x58);
+        RotMatrix(&rot, &m);
+        func_800301A8(&m, (VECTOR *)sav, (VECTOR *)v1);
+        func_800301A8(&m, (VECTOR *)cur, (VECTOR *)v1);
+    }
+    func_80030150(v1, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
+    func_80030150(sav, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8)));
+    func_80030150(cur, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
+    *(Bytes8 *)org = *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    SPAD16(0x100) = 0;
+    SPAD16(0x102) = 0;
+    SPAD16(0x104) = 0;
+    SPAD16(0x106) = 0;
+    SPAD16(0x108) = 0;
+    SPAD16(0x10A) = 0;
+    SPAD16(0x10C) = 0;
+    SPAD16(0x10E) = 0;
+    SPAD16(0x110) = 0;
+    SPAD16(0x112) = 0;
+    SPAD16(0x114) = 0;
+    SPAD16(0x116) = 0;
+    for (;;) {
+        u8 *ent;
+
+        SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
+        SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
+        SPAD16(0xD2) = SPAD16(0xC2) - SPAD16(0xCA);
+        ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(o + 0x88)));
+        if (*(u32 *)(ent + 8) != 0) {
+            do {
+                u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                u16 type = *(u16 *)(part + 4);
+                s32 res;
+
+                box[0] = SPAD16(0xE0) + *(u16 *)(ent + 0);
+                box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
+                box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
+                box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
+                res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
+                if (res == 0) {
+                    hit = 0;
+                } else {
+                    u8 *q = part + 4;
+                    s32 cnt = *(s32 *)(ent + 0xC);
+
+                    do {
+                        if (!((*(u16 *)(q + 2) & (mode ^ 0x8000)) & 0x8000)) {
+                            box[4] = SPAD16(0xE2) + *(u16 *)(part + 0);
+                            box[5] = SPAD16(0xE2) + *(u16 *)(q - 2);
+                            hit = func_8004BDC8(box, *(u16 *)q, res);
+                            if (hit != 0) {
+                                goto adjust;
+                            }
+                        }
+                        q += 8;
+                        part += 8;
+                    } while (--cnt != 0);
+                }
+                ent += 0x10;
+            } while (*(u32 *)(ent + 8) != 0);
+        }
+        if (hit == 0) {
+            break;
+        }
+    adjust:
+        {
+            u16 w100 = SPAD16(0x100), w102 = SPAD16(0x102), w104 = SPAD16(0x104);
+            u16 w10C = SPAD16(0x10C), w10E = SPAD16(0x10E), w110 = SPAD16(0x110);
+            u16 x = SPAD16(0xC0) + SPAD16(0x106);
+
+            SPAD16(0x100) = 0;
+            SPAD16(0x102) = 0;
+            SPAD16(0x104) = 0;
+            SPAD16(0x10C) = 0;
+            SPAD16(0x10E) = 0;
+            SPAD16(0x110) = 0;
+            SPAD16(0xC0) = x;
+            SPAD16(0xC4) = SPAD16(0xC4) + SPAD16(0x10A);
+            SPAD16(0xC2) = SPAD16(0xC2) + SPAD16(0x108);
+            SPAD16(0x106) = w100;
+            SPAD16(0x108) = w102;
+            SPAD16(0x10A) = w104;
+            SPAD16(0x112) = w10C;
+            SPAD16(0x114) = w10E;
+            SPAD16(0x116) = w110;
+        }
+        if (pass++ >= 8) {
+            return -0x7FFFFFFF - 1; /* 0x80000000 */
+        }
+    }
+    dx = org[0] - SPAD16S(0xC0);
+    dz = org[2] - SPAD16S(0xC4);
+    dy = org[1] - SPAD16S(0xC2);
+    ret = 0;
+    if (dx != 0 || dz != 0 || dy != 0) {
+        s32 adx = dx < 0 ? -dx : dx;
+        s32 adz = dz < 0 ? -dz : dz;
+        s32 ady = dy < 0 ? -dy : dy;
+
+        if (adz < adx) {
+            if (ady < adx) {
+                ret = dx > 0 ? 1 : 2;
+            } else {
+                ret = dy > 0 ? 5 : 6;
+            }
+        } else if (ady < adz) {
+            ret = dz > 0 ? 3 : 4;
+        } else {
+            ret = dy > 0 ? 5 : 6;
+        }
+        if (dx != 0) {
+            cur[0] = (u32)(SPAD16S(0xC0) + (dx > 0 ? -2 : 2)) << 16;
+            ret |= dx > 0 ? 0x100 : 0x200;
+        }
+        if (dz != 0) {
+            cur[2] = (u32)(SPAD16S(0xC4) + (dz > 0 ? -2 : 2)) << 16;
+            ret |= dz > 0 ? 0x400 : 0x800;
+        }
+        if (dy != 0) {
+            cur[1] = (u32)(SPAD16S(0xC2) + (dy > 0 ? -2 : 2)) << 16;
+            ret |= dy > 0 ? 0x1000 : 0x2000;
+        }
+    }
+    if (flag == 0) {
+        rot.vx = -(u16)rot.vx;
+        rot.vz = -(u16)rot.vz;
+        rot.vy = -(u16)rot.vy;
+        RotMatrixYXZ(&rot, &m);
+        func_800301A8(&m, (VECTOR *)cur, (VECTOR *)v1);
+    }
+    return ret;
+}
+
+#undef SPAD16
+#undef SPAD16S
+#undef SPAD8
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052B04);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053158);
 

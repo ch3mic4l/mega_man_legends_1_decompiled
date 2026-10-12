@@ -69,9 +69,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "actorhit.h"
 #include "bdmodel.h"
 
-s32 func_8004BDC8(s16 *box, u32 type, s32 res);
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 s32 func_8004E304(s16 *box, s32 arg1);
 

@@ -8,9 +8,14 @@
  * it, `val` the word added into +0x188, `flag` 0 or 1 (the kind of test). The vectors are the caller's native stack arrays. The helpers below are asm. */
 s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag);
 s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
-s32 func_80052B04(u32 obj, s32 *a, s32 *b, s32 *c, s32 flag, u32 mode);
+s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
 void func_800534E0(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d);
 void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg);
+
+/* The collision of the working position (scratchpad 0xC0..) with one box part (src/main/game_800485E4.c, FUNCTIONAL): `box` holds the halfwords x0 x1 z0 z1 and the part's heights ya yb, `type` is the part's type
+ * halfword, `res` the result of the box test for it; the correction goes to the scratchpad (0x100.., 0x10C..) and the result is nonzero when the part moved something. One declaration for the definition, its
+ * callers func_8004B6AC and func_80052B04 and the tests. */
+s32 func_8004BDC8(s16 *box, u32 type, s32 res);
 
 /* Cuts the box (halfwords x0, x1, z0, z1, and the two heights box[4], box[5]) by the part type arg1 and the probe point (scratchpad 0xC0..); the result is in box[4], box[5]. */
 void func_8004A060(s16 *box, u16 arg1);
