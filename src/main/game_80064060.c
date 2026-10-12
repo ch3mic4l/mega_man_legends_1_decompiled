@@ -823,13 +823,13 @@ s32 func_80066664(ScreenWork *w) {
     if (w->mode == 0) {
         w->state = 2;
         w->sub = 0;
-        *(s16 *)&w->step = 0; /* PS1-layout: the step and the flag byte */
+        *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: the step and the flag byte */
         func_80067884();
         r = func_80066714(w);
     } else {
         w->state = 1;
         w->sub = 0;
-        *(s16 *)&w->step = 0; /* PS1-layout */
+        *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout */
         func_80067884();
         r = func_800666D8(w);
     }
