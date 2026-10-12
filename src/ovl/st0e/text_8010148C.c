@@ -920,7 +920,13 @@ void func_8010645C(StgRec *r) {
     *(u16 *)((u8 *)r + 0x54) /* PS1-layout */ = temp_s2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106568);
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+void func_80106568(StgRec *arg0) {
+    arg0->fF8 = 0;
+    *(StgPos *)((u8 *)arg0 + 0xF0) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0xF2) -= 0x28; /* PS1-layout */
+    func_800341BC((u8 *)arg0 + 0xF0, 0x28, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xF8, *(u16 *)((u8 *)arg0 + 0x108) | 0x04080000, 0x800000, 0); /* PS1-layout */
+}
 
 void func_80106630(StgRec *);
 void func_8010666C(StgRec *arg0);
