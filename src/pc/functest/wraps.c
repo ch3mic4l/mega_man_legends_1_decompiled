@@ -555,3 +555,32 @@ s32 *__wrap_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d) {
     }
     return ret;
 }
+
+/* func_8003EEC0's seven asm callees (wraps.h, FTE_*): the hook when a test sets one, else the production function (a stub on the PC) */
+FtEecHook *ft_hook_func_8003EEC0;
+
+#define FTE_R(K, NAME, PARAMS, CALL, A, B, C, D)                                                                                                          \
+    s32 __real_##NAME PARAMS;                                                                                                                             \
+    s32 __wrap_##NAME PARAMS {                                                                                                                            \
+        return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D)) : __real_##NAME CALL;         \
+    }
+#define FTE_V(K, NAME, PARAMS, CALL, A, B, C, D)                                                                                                          \
+    void __real_##NAME PARAMS;                                                                                                                            \
+    void __wrap_##NAME PARAMS {                                                                                                                           \
+        if (ft_hook_func_8003EEC0 != NULL) {                                                                                                              \
+            ft_hook_func_8003EEC0(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D));                                                                     \
+        } else {                                                                                                                                          \
+            __real_##NAME CALL;                                                                                                                           \
+        }                                                                                                                                                 \
+    }
+
+FTE_R(FTE_3F224, func_8003F224, (u8 * rec, s32 a), (rec, a), rec, a, 0, 0)
+FTE_V(FTE_3F188, func_8003F188, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
+FTE_V(FTE_41EF4, func_80041EF4, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
+FTE_V(FTE_42094, func_80042094, (u8 * rec, s32 a, s32 b, s32 c), (rec, a, b, c), rec, a, b, c)
+FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
+FTE_R(FTE_31268, func_80031268, (void *from, void *to), (from, to), from, to, 0, 0)
+FTE_R(FTE_3129C, func_8003129C, (void *from, void *to), (from, to), from, to, 0, 0)
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031268, func_80031268), "__wrap_func_80031268 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_80039630 vs its declaration");

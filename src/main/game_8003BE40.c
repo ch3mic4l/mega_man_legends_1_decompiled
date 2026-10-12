@@ -1222,7 +1222,113 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EB08);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EE68);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8003EEC0.c (pc_functest); the boot-rung RAM compare (M7) is pending. One line off a match
+ * after the 45-minute box and a 20-minute permuter run: the target fills the delay slot of the call to func_8003F224 with `move a0,s0` (its `li a1,2` went into the slot of the branch
+ * before it), this C with `li a1,2`; everything else, the frame included, is the asm's. A step of the play path's player record (PS1-layout; byte +0xA the phase, +0x174 the
+ * lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record
+ * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and func_8003F224(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
+ * (func_80031268, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to func_8003F188 with the lock-on test (flag 1 when no
+ * lock-on bit, else 0 unless func_80041044 says the button is held), and the pitch +0x108 follows the elevation (func_8003129C - 0xC00) with an acceleration +0x10E that grows by 4 up
+ * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then func_80039630(pitch, 0x15E). Without
+ * a target: func_80041EF4(rec, 2, 0x40), func_80039630(pitch, 0x15E), +0x10E = 0, and func_80042094(rec, 4, 0x48, 1) when no lock-on bit, else (func_80041158 == 0) the same with 0, else
+ * the halfword +0xB4 = 0. */
+extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
+extern u32 D_80098B18[];
+s32 func_8003F224(u8 *rec, s32 arg1);
+void func_8003F188(u8 *rec, s32 turn, s32 arg2);
+void func_80041EF4(u8 *rec, s32 arg1, s32 arg2);
+void func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 arg3);
+s32 func_80041044(u8 *rec);
+s32 func_80041158(u8 *rec);
+
+void func_8003EEC0(u8 *rec) {
+    u32 tgt;
+    s32 aim, cur;
+    s16 cur2, step;
+
+    if (rec[0xA] == 0) {
+        rec[0xA] = 1;
+        *(s16 *)(rec + 0x44) = 0;
+        *(s16 *)(rec + 0x46) = 0;
+        *(s16 *)(rec + 0x48) = 0;
+        *(s16 *)(rec + 0x108) = 0;
+        *(s16 *)(rec + 0x10A) = 0;
+        *(s16 *)(rec + 0x10E) = 0;
+    }
+    tgt = D_80097D08[0];
+    if (tgt == 0 || !(D_80098B18[0] & 2) || func_8003F224(rec, 2) != 0) {
+        func_80041EF4(rec, 2, 0x40);
+        func_80039630(*(s16 *)(rec + 0x108), 0x15E);
+        *(s16 *)(rec + 0x10E) = 0;
+        if (!(*(s8 *)(rec + 0x174) & 0xC0)) {
+            func_80042094(rec, 4, 0x48, 1);
+        } else if (func_80041158(rec) == 0) {
+            func_80042094(rec, 4, 0x48, 0);
+        } else {
+            *(s16 *)(rec + 0xB4) = 0;
+        }
+    } else {
+        *(s16 *)(rec + 0x10A) = func_80031268(rec + 0x14, PS1_P(u8, tgt) + 0x14) & 0xFFF;
+        aim = *(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x10A);
+        if (aim > 0x800) {
+            aim -= 0x1000;
+        }
+        if (aim < -0x800) {
+            aim += 0x1000;
+        }
+        if (!(*(s8 *)(rec + 0x174) & 0xC0)) {
+            func_8003F188(rec, aim, 1);
+        } else if (func_80041044(rec) == 0) {
+            func_8003F188(rec, aim, 0);
+        }
+        aim = func_8003129C(rec + 0x14, PS1_P(u8, tgt) + 0x14) - 0xC00;
+        cur = *(s16 *)(rec + 0x108);
+        if (aim == cur) {
+            *(s16 *)(rec + 0x10E) = 0;
+        } else if (aim - cur > 0) {
+            if (*(s16 *)(rec + 0x10E) < 0) {
+                *(s16 *)(rec + 0x10E) = 0;
+            } else {
+                *(s16 *)(rec + 0x10E) += 4;
+                if (*(s16 *)(rec + 0x10E) > 0x40) {
+                    *(s16 *)(rec + 0x10E) = 0x40;
+                }
+            }
+            cur2 = *(s16 *)(rec + 0x108);
+            step = *(s16 *)(rec + 0x10E);
+            if (aim - cur2 > step) {
+                *(s16 *)(rec + 0x108) = cur2 + step;
+            } else {
+                *(s16 *)(rec + 0x108) = aim;
+            }
+            if (*(s16 *)(rec + 0x108) > 0x1C0) {
+                *(s16 *)(rec + 0x108) = 0x1C0;
+            }
+        } else {
+            if (*(s16 *)(rec + 0x10E) > 0) {
+                *(s16 *)(rec + 0x10E) = 0;
+            } else {
+                *(s16 *)(rec + 0x10E) -= 4;
+                if (*(s16 *)(rec + 0x10E) < -0x40) {
+                    *(s16 *)(rec + 0x10E) = -0x40;
+                }
+            }
+            if (aim - *(s16 *)(rec + 0x108) < *(s16 *)(rec + 0x10E)) {
+                *(s16 *)(rec + 0x108) += *(s16 *)(rec + 0x10E);
+            } else {
+                *(s16 *)(rec + 0x108) = aim;
+            }
+            if (*(s16 *)(rec + 0x108) < -0x1C0) {
+                *(s16 *)(rec + 0x108) = -0x1C0;
+            }
+        }
+        func_80039630(*(s16 *)(rec + 0x108), 0x15E);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EEC0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F188);
 
@@ -1245,7 +1351,6 @@ s32 func_80040B68(u8 *rec, s32 arg1);
 s32 func_800411DC(u8 *rec);
 s32 func_800410D4(u8 *rec);
 s32 func_800406A8(u8 *rec);
-s32 func_80041044(u8 *rec);
 s32 func_80040FA8(u8 *rec);
 s32 func_80040380(u8 *rec);
 s32 func_800403D4(u8 *rec, s32 arg1);
@@ -1254,7 +1359,6 @@ s32 func_800404FC(u8 *rec, s32 arg1);
 s32 func_800402C4(u8 *rec);
 s32 func_80040630(u8 *rec, s32 arg1);
 s32 func_8004030C(u8 *rec, s32 arg1);
-s32 func_80041158(u8 *rec);
 s32 func_800405F4(u8 *rec);
 s32 func_80040574(u8 *rec);
 
