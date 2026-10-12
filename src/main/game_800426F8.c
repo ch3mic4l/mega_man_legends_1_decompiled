@@ -326,7 +326,21 @@ void func_80043A8C(u8 *rec) {
 void func_80043DF8(u8 *rec, MATRIX *m) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043E00);
+/* Starts a 0x10C-byte pool record (func_80031618; none free: nothing): type byte 9, byte +2 = 0x82, byte +3 = 1, byte +0xC = flag, and the position halfwords
+ * +0x14/+0x16/+0x18 of rec copied to +0x1C/+0x1E/+0x20. */
+void func_80043E00(u8 *rec, s32 flag) {
+    u8 *p = func_80031618();
+
+    if (p != 0) {
+        p[0] = 9;
+        p[2] = 0x82;
+        *(u16 *)(p + 0x1C) = *(u16 *)(rec + 0x14);
+        *(u16 *)(p + 0x1E) = *(u16 *)(rec + 0x16);
+        *(u16 *)(p + 0x20) = *(u16 *)(rec + 0x18);
+        p[3] = 1;
+        p[0xC] = flag;
+    }
+}
 
 /* Calls func_8003430C with the record's position +0x14 and its copy +0x2C, the halfword +0x98 for both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0),
  * the byte +1, the area +0xC4 and the player's table value (func_800375D4, slot 1) | 0x08000000 (PS1-layout record offsets). */
