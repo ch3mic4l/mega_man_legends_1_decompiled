@@ -5,6 +5,7 @@
  * comments; the total size is unknown, sizeof here is the end of the last field seen, rounded up to the 4-byte alignment). The same layout is used by
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
+#include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgpos.h"
 
@@ -48,7 +49,7 @@ typedef struct {
     u8 pad04[0x48];
     s32 f4C;
 } StgGrp328;
-STATIC_ASSERT(sizeof(StgGrp328) == 0x50, stggrp328_size);
+PS1_LAYOUT(StgGrp328, 0x50);
 
 /* st06's record at 0x2C8 of the stage record (PS1-layout: offsets from 0x2C8 in the comments, with the StgRec offsets): the position saved from 0x14 and
  * four words. The handlers keep its address in a register next to the record's own. */
@@ -549,8 +550,8 @@ typedef struct {
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 
-/* The same 0x48-byte pool slot as StgFx, as the spawners that fill it see the word at 0x1C: the address of a HED node (func_8003AC24's result), where StgFx
- * has its halfwords f1C and f1E (PS1-layout, 0x48 bytes). */
+/* The 0x24-byte pool record that func_800316BC hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
+ * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pad1;
@@ -566,9 +567,12 @@ typedef struct {
     u8 f0F;        /* 0x0F */
     u8 pad10[0xC];
     u32 f1C;       /* 0x1C, address of a HED node */
-    u8 pad20[0x28];
+    u8 pad20[0x4];
 } StgFxNode;
-STATIC_ASSERT(sizeof(StgFxNode) == 0x48, stgfxnode_size);
+PS1_LAYOUT(StgFxNode, 0x24);
+#ifndef VERSION_PC /* as the StgRec offsets above */
+STATIC_ASSERT(STG_OFF(StgFxNode, f1C) == 0x1C, stgfxnode_f1c);
+#endif
 
 /* A stage-object handler: the per-state/per-kind tables of an overlay's object dispatchers (selected by a record byte) call it on the record. */
 typedef void StgFn(StgRec *);
