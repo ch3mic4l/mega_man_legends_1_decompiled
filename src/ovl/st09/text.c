@@ -125,44 +125,50 @@ extern u32 D_80098844;
 u8 *func_80036294(s8);
 extern u32 D_8011DE20;
 
-void func_8010116C(StgRec *arg0) {
-    s16 temp_v1;
-    u8 *temp_v0;
+/* Stg_obj_init_links: first-mode handler of a stage record (obj). Clears the position words f44/f48/f54/f58/f64, ORs 2 into the flags byte f00, calls
+ * func_8002F9C4(obj, 0), sets the constants 0x02000200 (+0x158), 0x200 (+0x15C), 0x26 (+0x328) and 4 (+0x360), clears the words +0x32C, +0x330, +0x33C, +0x340 and
+ * the halfwords +0x35C, +0x35E, +0x364, hands +0x34C to func_80036478 with the byte +0xF of the record's table row (D_80098844[f02]) and -0x60, and looks
+ * up three other records with func_80036294: the one named by the signed byte f0D (address stored at +0x368), the one named by its byte +0xD (+0x36C) and the
+ * one named by the byte +0xE of the first (+0x370). It also sets f78 to the address of an overlay table, f10 = 0, mode 1, state 0, the three halfwords f6E, fB0 and fB2
+ * to the table row's byte +8 times 0x10, calls func_800322A8(obj, 0, 0) and sets f15E = 0x4210. What the looked-up records are is not known. */
+void Stg_obj_init_links(StgRec *obj) {
+    s16 scale;
+    u8 *link_a;
 
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-    arg0->f328 = 0x26;
-    *(u32 *)((u8 *)arg0 + 0x32C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x330) = 0; /* PS1-layout */
-    arg0->f33C = 0;
-    arg0->f340 = 0;
-    func_80036478((u8 *)arg0 + 0x34C, PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xF], -0x60);
-    arg0->f35C = 0;
-    arg0->f35E = 0;
-    arg0->f364 = 0;
-    arg0->f360 = 4;
-    temp_v0 = func_80036294((s8)arg0->f0D);
-    *(u32 *)((u8 *)arg0 + 0x368) = PS1_A(temp_v0); /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x36C) = PS1_A(func_80036294((s8)temp_v0[0xD])); /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x370) = PS1_A(func_80036294((s8)PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x368))[0xE])); /* PS1-layout */
-    temp_v1 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] * 0x10;
-    arg0->f78 = PS1_A(&D_8011DE20);
-    arg0->f10 = 0;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
-    arg0->f6E = temp_v1;
-    arg0->fB0 = temp_v1;
-    arg0->fB2 = temp_v1;
-    func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f15E = 0x4210;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+    obj->f328 = 0x26;
+    *(u32 *)((u8 *)obj + 0x32C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x330) = 0; /* PS1-layout */
+    obj->f33C = 0;
+    obj->f340 = 0;
+    func_80036478((u8 *)obj + 0x34C, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x60);
+    obj->f35C = 0;
+    obj->f35E = 0;
+    obj->f364 = 0;
+    obj->f360 = 4;
+    link_a = func_80036294((s8)obj->f0D);
+    *(u32 *)((u8 *)obj + 0x368) = PS1_A(link_a); /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x36C) = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x370) = PS1_A(func_80036294((s8)PS1_P(u8, *(u32 *)((u8 *)obj + 0x368))[0xE])); /* PS1-layout */
+    scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
+    obj->f78 = PS1_A(&D_8011DE20);
+    obj->f10 = 0;
+    obj->f08 = 1;
+    obj->f09 = 0;
+    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+    obj->f6E = scale;
+    obj->fB0 = scale;
+    obj->fB2 = scale;
+    func_800322A8((u8 *)obj, 0, 0);
+    obj->f15E = 0x4210;
 }
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801012B4);
