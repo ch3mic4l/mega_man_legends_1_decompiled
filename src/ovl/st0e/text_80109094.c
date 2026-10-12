@@ -201,6 +201,7 @@ typedef struct {
 } StgSpawnEnt;
 PS1_LAYOUT(StgSpawnEnt, 0x18);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
 /* The header of a stage's spawn list (PS1-layout): the list at +8. */
 typedef struct {
     u16 h0, h2;
