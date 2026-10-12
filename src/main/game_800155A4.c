@@ -1,6 +1,7 @@
 #include "common.h"
 #include "actorhelpers.h"
 #include "cdqueue.h"
+#include "gamehelpers.h"
 #include "memmap.h"
 #include "objhdr.h"
 #include "plwork.h"
@@ -69,9 +70,7 @@ extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70, D_80098AA8;
 void func_80053A30(void);
 void func_80063BA8(void);
-void func_80063EF0(void);
 void func_800665E8(void);
-void func_80017C30(s32);
 void func_8001DCD0(s32);
 void func_80013420(void);
 void func_80012F78(void (*)(void));

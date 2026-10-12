@@ -6,6 +6,7 @@
 #include "stgqueue.h"
 #include "actorhelpers.h"
 #include "cdqueue.h"
+#include "gamehelpers.h"
 #include "sndseq.h"
 #include "movecheck.h"
 #include "nearobj.h"
@@ -471,7 +472,11 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_800301A8, func_800301A8), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_8001A008, func_8001A008), "__real_func_8001A008 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A008, func_8001A008), "__wrap_func_8001A008 vs its declaration");
 
-/* the new wrappers with a shared declaration (cdqueue.h, sndseq.h) have its type */
+/* the new wrappers with a shared declaration (cdqueue.h, sndseq.h, gamehelpers.h) have its type */
+_Static_assert(FT_SAME_TYPE(__real_func_80063EF0, func_80063EF0), "__real_func_80063EF0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_80063EF0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");

@@ -10,6 +10,7 @@
 #include "stgscroll.h"
 #include "scene.h"
 #include "cdqueue.h"
+#include "gamehelpers.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
