@@ -297,7 +297,6 @@ void func_8003C418(void *rec) {
     }
 }
 
-void func_80041DDC(void *, u8, s16, u8);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
@@ -423,7 +422,6 @@ typedef struct {
     u8 f44A, f44B;
 } ActReset;
 PS1_LAYOUT(ActReset, 0x44C);
-void func_80041DDC(void *, u8, s16, u8);
 
 /* Puts an actor record into mode 1 with its motion, timers and animation state cleared (f175 = 7), sets the two low flag bits, selects
  * animation 0 through func_80041DDC and starts animation 5 phase 0 (func_800321C8). */
@@ -598,8 +596,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CBF8);
 void func_800423A0(u8 *rec);
 void func_800423C8(u8 *rec);
 void func_8003D124(u8 *rec, s16 idx);
-void func_80041DDC(void *, u8, s16, u8);
-s32 func_80042044(u8 *rec, s32 a1, s32 a2);
 
 /* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
  * the signed byte +0x113 the facing it comes from. Phase 0 picks the animation from the turn r = (+0x113 - d) & 3 (4 for r = 0 when d = 0, 5, 9, 7 for r = 1, 2, 3; otherwise 0), sets the
@@ -895,7 +891,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DA34);
 void func_800423A0(u8 *rec);
 void func_800423C8(u8 *rec);
 void func_8003E068(u8 *rec, s16 idx);
-void func_80041DDC(void *, u8, s16, u8);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
 /* The sibling of func_8003DA34: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
@@ -1024,8 +1019,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DC5C);
 #endif
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
-void func_80041DDC(void *, u8, s16, u8);
-s32 func_80042044(u8 *rec, s32 a1, s32 a2);
 
 typedef struct {
     u16 m0, m1, m2, m3;
@@ -1279,12 +1272,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EE68);
  * the halfword +0xB4 = 0. */
 extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
 extern u32 D_80098B18[];
-s32 func_8003F224(u8 *rec, s32 arg1);
-void func_8003F188(u8 *rec, s32 turn, s32 arg2);
-void func_80041EF4(u8 *rec, s32 arg1, s32 arg2);
-void func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 arg3);
-s32 func_80041044(u8 *rec);
-s32 func_80041158(u8 *rec);
 
 void func_8003EEC0(u8 *rec) {
     u32 tgt;

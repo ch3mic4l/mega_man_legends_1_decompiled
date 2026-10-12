@@ -19,13 +19,11 @@
 #include "wraps.h"
 
 #include "memmap.h"
+#include "actorhelpers.h"
 
 #include <stdint.h>
 #include <stdlib.h>
 
-void func_8003D6DC(u8 *rec);
-void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
-s32 func_80042044(u8 *rec, s32 a1, s32 a2);
 
 #define REC CH_REC
 #define WIN 0x460u

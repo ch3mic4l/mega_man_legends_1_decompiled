@@ -25,11 +25,11 @@
 #include "wraps.h"
 
 #include "memmap.h"
+#include "actorhelpers.h"
 
 #include <stdint.h>
 #include <stdlib.h>
 
-void func_8003EEC0(u8 *rec);
 
 #define REC CH_REC
 #define WIN 0x200u

@@ -626,3 +626,14 @@ FTE_R(FTE_3129C, func_8003129C, (void *from, void *to), (from, to), from, to, 0,
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031268, func_80031268), "__wrap_func_80031268 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_80039630 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80039630, func_80039630), "__real_func_80039630 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80041EF4, func_80041EF4), "__wrap_func_80041EF4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80042094, func_80042094), "__wrap_func_80042094 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8003F224, func_8003F224), "__real_func_8003F224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8003F188, func_8003F188), "__real_func_8003F188 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80041DDC, func_80041DDC), "__real_func_80041DDC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_80042044 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031268, func_80031268), "__real_func_80031268 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8003129C, func_8003129C), "__real_func_8003129C vs its declaration");

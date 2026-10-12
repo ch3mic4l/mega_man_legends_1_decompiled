@@ -17,14 +17,13 @@
 #include "wraps.h"
 
 #include "memmap.h"
+#include "actorhelpers.h"
 
 #include <stdint.h>
 #include <stdlib.h>
 
 #define TMIN (-0x7FFFFFFF - 1)
 
-void func_8003F188(u8 *rec, s32 turn, s32 flag);
-void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
 
 #define REC CH_REC
 #define WIN 0x200u

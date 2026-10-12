@@ -15,11 +15,11 @@
 #include "wraps.h"
 
 #include "memmap.h"
+#include "actorhelpers.h"
 
 #include <stdint.h>
 #include <stdlib.h>
 
-void func_800394AC(void);
 
 #define STATE 0x000A3960u /* D_800A3960 */
 #define B61 0x000A3961u

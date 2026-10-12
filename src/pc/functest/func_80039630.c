@@ -19,11 +19,11 @@
 #include "wraps.h"
 
 #include "memmap.h"
+#include "actorhelpers.h"
 
 #include <stdint.h>
 #include <stdlib.h>
 
-void func_80039630(s32 arg0, s32 arg1);
 
 #define LOCK 0x000A395Eu  /* D_800A395E */
 #define HOLD 0x000A3959u  /* D_800A3959 */
