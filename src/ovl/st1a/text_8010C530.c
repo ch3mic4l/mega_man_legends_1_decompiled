@@ -892,7 +892,13 @@ void func_8010F0D8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F11C);
+void func_8010F11C(StgRec *r) {
+    if (r->fA7 < 0) {
+        r->f08 = 1;
+        r->f09 = 0;
+        r->sub.flags &= 0xFFFD;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F148);
 

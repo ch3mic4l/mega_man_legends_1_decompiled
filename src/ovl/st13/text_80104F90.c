@@ -1930,7 +1930,13 @@ void func_8010FA04(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FA48);
+void func_8010FA48(StgRec *r) {
+    if (r->fA7 < 0) {
+        r->f08 = 1;
+        r->f09 = 0;
+        r->sub.flags &= 0xFFFD;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FA74);
 
