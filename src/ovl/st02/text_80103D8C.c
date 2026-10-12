@@ -9,6 +9,7 @@
 #include "scene.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "actorhelpers.h"
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
 void func_80104F1C(StgRec *);

@@ -557,5 +557,7 @@ typedef void StgFn2(StgRec *, s32 *);
 
 /* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
 u8 *func_80031618(void);
+/* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/game_8001F23C.c). */
+u8 *func_800316BC(void);
 
 #endif /* OVL_STGREC_H */

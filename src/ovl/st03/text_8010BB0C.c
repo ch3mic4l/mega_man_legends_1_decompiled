@@ -502,6 +502,7 @@ void func_8010CB4C(ObjHdr *arg0) {
 typedef struct {
     s32 a, b, c, d;
 } Quad4;
+void func_8010CD68(u8 *);
 void func_8010CC94(StgRec *arg0) {
     u8 *r = (u8 *)arg0;
 

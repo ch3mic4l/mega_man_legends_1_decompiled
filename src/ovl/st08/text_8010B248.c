@@ -1057,12 +1057,12 @@ void func_8010FCD0(StgRec *arg0) {
     s16 i;
 
     for (i = 0; i < D_801141BC[arg0->f03].count; i++) {
-        func_8010FD94(D_8009CF88 + D_80118588[i] * 0x10C);
+        func_8010FD94((StgRec *)(D_8009CF88 + D_80118588[i] * 0x10C)); /* PS1-layout */
     }
 }
 
 void func_8010FD94(StgRec *arg0) {
-    u8 a = ((u8 *)(arg0->fCC + arg0->fDA * 8))[2]; /* PS1-layout */
+    u8 a = PS1_P(u8, arg0->fCC + arg0->fDA * 8)[2]; /* PS1-layout */
     u8 f = arg0->fDB;
     u32 m = a & 0xE0;
 
@@ -1093,7 +1093,7 @@ void func_8010FD94(StgRec *arg0) {
         if (f & 1) {
             v = 0x140;
         } else {
-            v = ((u8 *)(arg0->fD0 + arg0->f0D * 8))[2] << 4; /* PS1-layout */
+            v = PS1_P(u8, arg0->fD0 + arg0->f0D * 8)[2] << 4; /* PS1-layout */
         }
         arg0->fDC = v;
     }

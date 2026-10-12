@@ -16,6 +16,7 @@
 extern u16 Game_stage;
 
 void func_8003346C(u8 *arg0);
+void func_800334C4(u8 *);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
@@ -1260,7 +1261,6 @@ void func_8010522C(StgRec *arg0) {
     }
 }
 
-void func_800334C4(u8 *);
 
 void func_801052E8(StgRec *arg0) {
     if (arg0->state == 0) {

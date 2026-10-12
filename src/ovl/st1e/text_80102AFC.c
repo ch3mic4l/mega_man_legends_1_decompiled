@@ -8,6 +8,7 @@
 #include "scene.h"
 #include "stgmove.h"
 #include "ovl/stganim.h"
+#include "actorhelpers.h"
 extern u32 D_801098F0;
 extern s16 D_801098F4;
 extern u32 D_801098E8;

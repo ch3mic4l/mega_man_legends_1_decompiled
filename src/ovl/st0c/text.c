@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -1841,6 +1842,7 @@ void func_8010B7EC(ObjHdr *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B838);
 
+void func_8010BE64(StgFx *fx);
 void func_8010BAE8(StgFx *arg0) {
     StgPos sp;
 

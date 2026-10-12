@@ -385,6 +385,7 @@ void func_8010AB8C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010ACFC);
 
+void func_8010AFC0(u8 *);
 void func_8010AEEC(StgRec *arg0) {
     u8 *r = (u8 *)arg0;
 
@@ -434,6 +435,7 @@ void func_8010B2CC(StgRec *arg0) {
     arg0->state = 0;
 }
 
+void func_8010B444(u8 *);
 void func_8010B370(StgRec *arg0) {
     u8 *r = (u8 *)arg0;
 

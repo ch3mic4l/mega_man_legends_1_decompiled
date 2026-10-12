@@ -2497,7 +2497,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A5E0);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A778);
 
 void func_8012A83C(StgRec *arg0) {
-    u8 a = ((u8 *)(arg0->fCC + arg0->fDA * 8))[2]; /* PS1-layout */
+    u8 a = PS1_P(u8, arg0->fCC + arg0->fDA * 8)[2]; /* PS1-layout */
     u8 f = arg0->fDB;
     u32 m = a & 0xE0;
 
@@ -2528,7 +2528,7 @@ void func_8012A83C(StgRec *arg0) {
         if (f & 1) {
             v = 0x140;
         } else {
-            v = ((u8 *)(arg0->fD0 + arg0->f0D * 8))[2] << 4; /* PS1-layout */
+            v = PS1_P(u8, arg0->fD0 + arg0->f0D * 8)[2] << 4; /* PS1-layout */
         }
         arg0->fDC = v;
     }

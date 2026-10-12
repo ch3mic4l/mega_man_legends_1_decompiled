@@ -333,7 +333,7 @@ void func_80106A14(StgRec *arg0) {
             arg0->f0D = 0x1E;
         }
     }
-    func_80051B68(arg0, 5, -1, 0);
+    func_80051B68((u8 *)arg0, 5, -1, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106A9C);

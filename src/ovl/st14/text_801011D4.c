@@ -318,7 +318,7 @@ void func_80102EE4(StgRec *arg0) {
             arg0->f0D = 0x1E;
         }
     }
-    func_80051B68(arg0, 5, -1, 0);
+    func_80051B68((u8 *)arg0, 5, -1, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80102F6C);

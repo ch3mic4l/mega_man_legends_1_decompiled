@@ -163,7 +163,7 @@ void func_80109E5C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109F28);
 
 void func_80109FD4(StgRec *arg0) {
-    u8 *temp_s1 = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    St19Ent *temp_s1 = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
 
     if (arg0->state == 0) {
         func_8010A364((u8 *)arg0, temp_s1, 6);
