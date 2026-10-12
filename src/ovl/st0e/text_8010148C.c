@@ -1140,7 +1140,51 @@ s32 func_80106E78(u8 *arg0) {
     return func_8003648C(arg0 + 0xCC, arg0) == 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106E9C);
+extern u8 D_80110480[];
+void func_80106E9C(StgRec *r, s32 arg1) {
+    s32 h;
+    s32 y;
+    s32 t;
+    s32 d;
+    s32 lim;
+    u8 *sub;
+    s32 pad[2];
+
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, 0);
+    r->f78 = PS1_A(D_80110480);
+    r->f74 = 1;
+    r->f0C = 0;
+    r->f44 = 0;
+    r->f56 = rand() & 0xFFF;
+    sub = (u8 *)&r->fCC;
+    r->fB4 = 0x808080;
+    r->fE4 = 0x02000000;
+    func_80036478(sub, 1, -0x60);
+    r->fEC = 0;
+    r->fE8 = 0;
+    r->fDC = rand() & 0xFFF;
+    h = func_80048E6C((u8 *)r);
+    lim = (s16)h - 0x82;
+    y = r->pos.y;
+    t = y;
+    r->fDE = h;
+    if (lim < y) {
+        if (t) {
+            r->pos.y = h - 0x82;
+            d = 0x82;
+        } else {
+            r->pos.y = h - 0x82;
+            d = 0x82;
+        }
+    } else {
+        d = t - h;
+    }
+    r->fE0 = d;
+    /* PS1-layout: halfword 0x16 of the sub-record at +0xCC */
+    ((s16 *)(sub + 0x16))[0] = -0x82;
+    r->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106F9C);
 
