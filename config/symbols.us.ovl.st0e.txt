@@ -1,3 +1,4 @@
 // Game symbols for overlay st0e. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_player_contact = 0x8010B338; // type:func
 Stg_obj_init_child = 0x8010B89C; // type:func
+Stg_move_hit_step = 0x80105D94; // type:func

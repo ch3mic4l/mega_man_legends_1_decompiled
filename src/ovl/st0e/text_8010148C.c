@@ -864,39 +864,44 @@ void func_80105D80(StgRec *arg0) {
     *(u8 *)arg0 |= 2; /* PS1-layout */
 }
 
-void func_80105D94(StgRec *arg0) {
-    s32 temp_v1;
+/* Stg_move_hit_step: per-frame movement step of a stage record (obj), a mode handler reached through the overlay's handler table. In state 0 it first sets state 1,
+ * f66 = 0x400 and bit 1 of the flags byte f00. Each frame adds the three accelerations f4C/f4E/f50 to the three speeds f44/f46/f48, adds each speed shifted left by
+ * 8 to the matching fixed-point position word (+0x1C..+0x24), rounds the 16-bit position with func_80030150 and asks func_8004B414 for the hit mask; when its
+ * bit 0x1000 is set: bit 0 of fBC is set if f66 is 0, the accelerations f4C and f50 are cleared, the speeds f44 and f48 are halved, the heading f56 advances by f66
+ * (modulo 0x1000), f66 drops by 0x20 and bit 1 of fBC is set. What f66 and fBC stand for is not known. */
+void Stg_move_hit_step(StgRec *obj) {
+    s32 state;
 
-    temp_v1 = arg0->state;
-    if (temp_v1 != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (mode 1 first, then the range, then mode 0) */
-        if (temp_v1 >= 2) {
+    state = obj->state;
+    if (state != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (mode 1 first, then the range, then mode 0) */
+        if (state >= 2) {
             return;
         }
-        if (temp_v1 != 0) {
+        if (state != 0) {
             return;
         }
-        arg0->state = 1;
-        arg0->f66 = 0x400;
-        arg0->f00 |= 2;
+        obj->state = 1;
+        obj->f66 = 0x400;
+        obj->f00 |= 2;
     }
-    arg0->f44 = (s16)((u16)arg0->f44 + (u16)arg0->f4C);
-    arg0->f46 = (s16)((u16)arg0->f46 + (u16)arg0->f4E);
-    arg0->f48 = (s16)((u16)arg0->f48 + (u16)arg0->f50);
-    ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix.x + (s32)((u32)arg0->f44 << 8);
-    ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix.y + (s32)((u32)arg0->f46 << 8);
-    ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix.z + (s32)((u32)arg0->f48 << 8);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&((StgMove *)arg0)->pos);
-    if (func_8004B414((u8 *)arg0) & 0x1000) {
-        if (arg0->f66 == 0) {
-            arg0->fBC = arg0->fBC | 1;
+    obj->f44 = (s16)((u16)obj->f44 + (u16)obj->f4C);
+    obj->f46 = (s16)((u16)obj->f46 + (u16)obj->f4E);
+    obj->f48 = (s16)((u16)obj->f48 + (u16)obj->f50);
+    ((StgMove *)obj)->fix.x = ((StgMove *)obj)->fix.x + (s32)((u32)obj->f44 << 8);
+    ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix.y + (s32)((u32)obj->f46 << 8);
+    ((StgMove *)obj)->fix.z = ((StgMove *)obj)->fix.z + (s32)((u32)obj->f48 << 8);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)&((StgMove *)obj)->pos);
+    if (func_8004B414((u8 *)obj) & 0x1000) {
+        if (obj->f66 == 0) {
+            obj->fBC = obj->fBC | 1;
         }
-        arg0->f4C = 0;
-        arg0->f50 = 0;
-        arg0->f44 = (s16)(arg0->f44 >> 1);
-        arg0->f48 = (s16)(arg0->f48 >> 1);
-        arg0->f56 = (arg0->f56 + (u16)arg0->f66) & 0xFFF;
-        arg0->f66 = (u16)arg0->f66 - 0x20;
-        arg0->fBC = arg0->fBC | 2;
+        obj->f4C = 0;
+        obj->f50 = 0;
+        obj->f44 = (s16)(obj->f44 >> 1);
+        obj->f48 = (s16)(obj->f48 >> 1);
+        obj->f56 = (obj->f56 + (u16)obj->f66) & 0xFFF;
+        obj->f66 = (u16)obj->f66 - 0x20;
+        obj->fBC = obj->fBC | 2;
     }
 }
 

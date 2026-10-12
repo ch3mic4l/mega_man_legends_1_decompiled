@@ -2,3 +2,4 @@
 Stg_turn_step = 0x8010E418; // type:func
 Stg_near_obj_register = 0x80126F10; // type:func
 Stg_facing_check = 0x80124260; // type:func
+Stg_move_hit_step = 0x80122E88; // type:func
