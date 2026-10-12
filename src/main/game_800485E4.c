@@ -4803,7 +4803,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800553A8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800553F0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055438);
+/* A MojiCmdFn, the branch on a scene flag: [cmd, flag lo, flag hi, entry if set, entry if clear]. The flag is the halfword after the command byte; the entry
+ * byte (0xFF = none) of the matching case either steps the parse position by 5, or is stored in the halfword +0xC2 and selects the entry-th offset of the
+ * halfword table at the window's text start (+0x44), which becomes the parse position (and +0x48). Returns 1. */
+s32 func_80055438(MojiSlot *arg0) {
+    u8 sel;
+    u32 text;
+    if (func_8001DA58((u16)func_80054410(PS1_P(u8, arg0->w6C + 1))) != 0) {
+        sel = PS1_P(u8, arg0->w6C)[3];
+    } else {
+        sel = PS1_P(u8, arg0->w6C)[4];
+    }
+    if (sel == 0xFF) {
+        arg0->w6C += 5;
+    } else {
+        text = arg0->w44;
+        arg0->sC2 = sel;
+        arg0->w6C = text + *PS1_P(u16, text + sel * 2);
+        arg0->w48 = arg0->w6C;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
 
