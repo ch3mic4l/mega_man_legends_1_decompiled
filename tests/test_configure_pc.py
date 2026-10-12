@@ -858,6 +858,28 @@ def test_the_wrap_guard_ignores_prototypes_and_comments(tmp_path, other):
     assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
 
 
+@pytest.mark.parametrize("other", [
+    'char *example = "func_80105D08();";\n',
+    'char *example = "say \\"func_80105D08(1)\\" twice";\n',
+    "int c = '\\''; char *s = \"func_80105D08();\";\n",
+    'void f(void) { puts("// not a comment: func_80105D08();"); }\n',
+    "/* it's func_80105D08(); */\nchar *s = \"x\";\n",
+])
+def test_the_wrap_guard_ignores_string_and_character_literals(tmp_path, other):
+    """Text in quotes is no call: a diagnostic or an example string must not block the configure."""
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "int func_80105D08(void) { return 1; }\n",
+        "src/ovl/st05/text_8010.c": other})
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
+
+
+def test_the_wrap_guard_still_sees_a_call_after_a_string_literal(tmp_path):
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "int func_80105D08(void) { return 1; }\n",
+        "src/ovl/st05/text_8010.c": 'void caller(void) { puts("a // b"); func_80105D08(); }\n'})
+    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set())) == 1
+
+
 def test_a_wrapped_main_function_is_flagged_only_when_every_caller_is_in_its_own_unit(tmp_path):
     game = _wrap_tree(tmp_path, {
         "src/main/game_1.c": "void func_80042238(void) {\n}\nvoid user(void) {\n    func_80042238();\n}\n",

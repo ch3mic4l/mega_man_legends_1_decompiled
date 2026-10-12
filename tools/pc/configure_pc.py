@@ -199,10 +199,20 @@ class SetupError(Exception):
     """Environment or usage error (exit status 2)."""
 
 
+_C_LEXEME = re.compile(r"""/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
+
+
 def _strip_comments(text):
-    """`text` without C comments (block and line), newlines kept so that line numbers stay."""
-    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
-    return re.sub(r"//[^\n]*", "", text)
+    """`text` without C comments (block and line) and with the contents of string and character literals blanked (the quotes stay, so the token boundaries do), newlines kept so
+    that line numbers stay. One pass over the lexemes, so a quote inside a comment and a comment marker inside a string both stay inert."""
+    def mask(m):
+        t = m.group(0)
+        if t.startswith("/*"):
+            return "\n" * t.count("\n")
+        if t.startswith("//"):
+            return ""
+        return t[0] + " " * (len(t) - 2) + t[-1] if len(t) >= 2 and t[-1] == t[0] else t
+    return _C_LEXEME.sub(mask, text)
 
 
 _NOT_A_TYPE = {"return", "else", "do", "case", "goto", "sizeof", "typedef", "if", "while", "for", "switch"}
