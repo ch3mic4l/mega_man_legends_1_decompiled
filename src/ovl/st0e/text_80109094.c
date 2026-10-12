@@ -377,7 +377,20 @@ void func_80109C8C(StgRec *h) {
     ScaleMatrix(temp_s0, D_801105C4);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109D00);
+extern u32 D_80110D58[];
+void func_80109D00(StgRec *arg0) {
+    u32 i;
+
+    func_80031A4C((u8 *)arg0);
+    if (arg0->f0D != 0) {
+        func_80031A4C(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x48))); /* PS1-layout */
+    }
+    i = 0;
+    do {
+        func_80031988(PS1_P(u8, D_80110D58[i]));
+        i++;
+    } while (i < 7);
+}
 
 extern u32 D_80110604[];
 
