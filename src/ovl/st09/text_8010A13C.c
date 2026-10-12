@@ -1110,7 +1110,31 @@ void func_8010F1B8(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F2D4);
+void func_8010F2D4(StgRec *r) {
+    s16 a;
+    s16 sc;
+
+    a = r->sub.f4;
+    sc = -(a < 0xE) & 0xA;
+    if (a < 0xB) {
+        sc = 0x15;
+    }
+    if (a < 5) {
+        sc = 0;
+    }
+    r->sub.f4 = a + 1;
+    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354) * sc) >> 0xC);
+    r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354) * sc) >> 0xC);
+    if (r->fA7 < 0) {
+        /* codegen: the mode is stored in each arm (a shared temporary takes another register) */
+        if (r->f03 == 0) {
+            r->f08 = 2;
+        } else {
+            r->f08 = 6;
+        }
+        r->f09 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F3A0);
 
