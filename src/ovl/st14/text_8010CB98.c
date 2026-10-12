@@ -133,7 +133,19 @@ void func_8010D834(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D890);
+void func_8010D890(StgPos *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x42;
+        fx->f38.x = (u16)arg0->x;
+        fx->f38.y = (u16)arg0->y;
+        fx->f38.z = (u16)arg0->z;
+    }
+}
 
 u8 *func_80031518(void);
 
