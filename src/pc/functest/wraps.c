@@ -141,7 +141,8 @@ void __wrap_func_8001E4C4(u8 *a, u8 *b) {
     }
 }
 
-void __wrap_st05__func_80107DB4(void) {
+/* C since the swarm's wave 6c, called by func_80106B28 in its own overlay: no --wrap reaches it (FUNCTEST_OVL_DOUBLES); the strong definition replaces the weakened original */
+void st05__func_80107DB4(void) {
     if (ft_hook_st05__func_80107DB4 != NULL) {
         ft_hook_st05__func_80107DB4();
     } else {
@@ -274,10 +275,10 @@ FTG_V(FTG_53A30, func_80053A30, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
-FTG_V(FTG_5C18, st05__func_80105C18, (s32 a), (a), a, 0, 0)
-FTG_V(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
-/* C functions called from func_80103B10's own translation unit: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
+/* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
+FTG_D(FTG_5C18, st05__func_80105C18, (s32 a), (a), a, 0, 0)
+FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
@@ -396,7 +397,7 @@ void __wrap_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
 
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
  * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
- * func_80033F04 and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (asm, in an overlay) is `void (void)` like its caller's declaration. */
+ * func_80033F04 and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 _Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");

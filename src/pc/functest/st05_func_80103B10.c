@@ -6,8 +6,9 @@
  * test doubles of pc_functest only, never in pc_game). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the
  * state the asm's stores and the callee's reads depend on (the controller's 0xA8 bytes, the player record's bytes 0x420..0x44F, D_800BC7F0, D_800A395C, D_800C1B11 and the 8 bytes of
  * the callback record the controller points at), then applies the case's scripted effect (a store into the image after the n-th call of a callee: "the callee changed this byte")
- * and returns the case's scripted value (func_80042238, the flag query, func_8001DE84). A callee that is asm in the original (func_8001F158 and st05's func_80105C18, 80105D08,
- * 80105F2C, 8010602C, 80106074, 80106098) has no other effect in the test.
+ * and returns the case's scripted value (func_80042238, the flag query, func_8001DE84). A callee that is asm in the original (func_8001F158 and st05's 80105D08, 80105F2C) or a double has no other effect in the test; st05's C callees
+ * func_80105C18, 8010602C, 80106074 and 80106098 are in the same overlay, so `--wrap` cannot reach them: they are FUNCTEST_OVL_DOUBLES entries (the weakened original is the
+ * fallback, a strong FTG_D in wraps.c records the call).
  *
  * The expectation is `model()`, the asm of func_80103B10 step by step in its order (func_80103B10.s of the matching build's split) on the same start image, with its registers: the
  * state byte is loaded once for the dispatch and RELOADED where the asm reloads it (after the calls of states 0, 2, 3, 4, 6 for the increment, at the join, and for the second range

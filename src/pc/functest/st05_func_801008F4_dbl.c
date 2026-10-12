@@ -7,7 +7,7 @@
  *
  *   func_8001DA58 (flag query), func_80022FD4, func_80048C60, func_8003AC9C (asm: the doubles keep the program from stopping there), func_8002EA50, func_800371A0,
  *   func_8005DC10 and, called by the same-object func_80106B28 (which `ld --wrap` does not reach, so it runs for real and is observed through its own callees),
- *   func_8001E4C4 and st05's func_80107DB4 (asm).
+ *   func_8001E4C4 and st05's func_80107DB4 (C since wave 6c; in the same overlay as func_80106B28, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
  *
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to, a value as it is), a snapshot of the state the asm's stores
  * and the callee's reads depend on (scratchpad 0x40..0x57, D_800B5320, D_800B5321, D_800B55FE, D_800C1B61, D_800C1B62, D_800C356D, D_800989FC) and the bytes the production
