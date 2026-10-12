@@ -233,9 +233,11 @@ main, unsigned char) and vary one axis.
     differing lines for `func_80031598`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
   - The block is a clean cut: the four functions were the head of the tail of `src/main/game_8001F23C.c` (from 0x80031418 to the
     start of `game_800320B8.c`); the cut is `game_80031418.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
-    0x800320B8, `-G32` as before: the functions after the four use `$gp`-relative words, so they cannot join the `-G0` file). Two new
-    files, not one, for that reason. `config/splat.us.main.yaml` has the two segment starts (0x21c18, 0x21e18); no rodata or data
-    moved (the tail has none), and `game_8001F23C.c` keeps everything before 0x80031418. The tail's `extern` lines the moved
+    0x800320B8, `-G32` as before). The functions after the four have no `$gp` access at all (neither the original instructions of
+    0x80031618..0x800320B8 nor the rebuilt object); the second file exists only to keep the approval's scope: the approved `-G0`
+    covers the four allocators, the rest of the tail stays at the provisional `-G32` (it was not measured at `-G0`, and any wider
+    `-G0` needs its own evidence and a decision). Two new files, not one, for that reason.
+    `config/splat.us.main.yaml` has the two segment starts (0x21c18, 0x21e18); no rodata or data moved (the tail has none), and `game_8001F23C.c` keeps everything before 0x80031418. The tail's `extern` lines the moved
     functions need were copied into `game_80031618.c` (the four allocators' into the new `-G0` file); the PC lint's one
     `0x80000000` site moved with its function (`config/pc_lint_acknowledged.yaml`).
   - Mechanism: `units.main.files: {src/main/game_80031418.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as
