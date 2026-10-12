@@ -667,7 +667,7 @@ void func_801206A0(StgRec *r) {
     r->f0C = 0;
     r->f44 = 0;
     r->f56 = rand() & 0xFFF;
-    sub = (u8 *)&r->fCC;
+    sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
     r->fB4 = 0x808080;
     r->fE4 = 0x02000000;
     func_80036478(sub, 1, -0x60);
@@ -680,6 +680,7 @@ void func_801206A0(StgRec *r) {
     t = y;
     r->fDE = h;
     if (lim < y) {
+        /* The two arms are identical on purpose: the split makes the compiler copy the y value into its own register. */
         if (t) {
             r->pos.y = h - 0x82;
             d = 0x82;
