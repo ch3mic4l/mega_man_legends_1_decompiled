@@ -9,6 +9,7 @@
 #include "stgspawn.h"
 #include "stgscroll.h"
 #include "scene.h"
+#include "cdqueue.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
@@ -901,7 +902,6 @@ extern u32 D_80098958;
 extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
 extern s8 D_800C1B61;    /* inside Game_work (+0x51): the entry point index */
 extern s8 D_800C356E[], D_800C356F[]; /* the area (game_envelope.c: set to 0x18 there) and the entry point of the music the stage hook leaves */
-void func_8001D854(u8 arg0);
 
 #ifdef NON_MATCHING
 /* Per-frame hook for the music area D_800C356E (a stage index): runs that area's hook with 1, then, unless its table names an entry for D_800C356F
@@ -1106,7 +1106,7 @@ extern s16 D_80098AF8[];
 extern s8 D_80098AFA[];
 extern u8 D_80098AFC[];
 
-s16 func_8001A0A8(s32 idx) {
+s32 func_8001A0A8(s32 idx) {
     s32 r = 0;
 
     if (D_80098AFA[idx * 8] != -1) {
@@ -1114,7 +1114,7 @@ s16 func_8001A0A8(s32 idx) {
             r = SsIsEos(D_80098AF8[idx * 4], D_80098AFC[idx * 8]);
         }
     }
-    return r;
+    return (s16)r;
 }
 
 extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
