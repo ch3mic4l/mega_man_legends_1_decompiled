@@ -190,7 +190,28 @@ u8 func_8010CA70(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010CABC);
+s32 func_8010CABC(StgRec *arg0) {
+    u8 flags;
+    s32 hit;
+
+    /* codegen: the selection test goes through a local; written inline the compiler reuses the loaded address for the later field accesses */
+    hit = D_800B5334 == PS1_A(arg0);
+    if (hit) {
+        flags = arg0->f0C;
+        if (flags & 2) {
+            arg0->f09 = 0;
+            arg0->f0B = 0xCB;
+        } else if (flags & 1) {
+            arg0->f09 = 1;
+            arg0->f0B = 0xCA;
+        } else {
+            arg0->f09 = 2;
+            arg0->f0B = 0xCC;
+        }
+        return 1;
+    }
+    return 0;
+}
 
 void func_8001DCD0(u32 n);
 void func_8001E390(u32 arg0);
