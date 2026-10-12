@@ -1431,7 +1431,7 @@ void func_80123E2C(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    func_8002FFC4((s16 *)&r->pos, &r->f1C, r->f56 + 0x800, r->f44, 0, 0);
+    func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     func_80123F4C((StgMove *)r);
     v = func_800302E4((u8 *)&r->pos, D_801321F8 + sub[0x20] * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
