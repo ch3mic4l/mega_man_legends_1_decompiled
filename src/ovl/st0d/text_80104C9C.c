@@ -1312,7 +1312,34 @@ void func_8010A20C(StgRec *arg0) {
     PS1_FN(StgFn, D_80112464[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A248);
+#define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
+s32 func_8010A9CC(StgRec *arg0);
+void func_8010A670(StgRec *arg0);
+void func_8001A050(s16 arg0, StgPos *arg1);
+void func_8001A050(s16, StgPos *);
+void func_8010A248(StgRec *arg0) {
+    s32 w;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        arg0->f09 = 1;
+        arg0->state = 0;
+        return;
+    }
+    w = W48(arg0);
+    if ((w & 0x20000000) != 0) {
+        if ((u8)func_8010A9CC(arg0) != 0) {
+            arg0->f09 = 2;
+            return;
+        }
+        func_8010A670(arg0);
+        func_8001A050(0x13D, &arg0->f38);
+        return;
+    }
+    if (w < 0) {
+        arg0->f09 = 0;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A2EC);
 
