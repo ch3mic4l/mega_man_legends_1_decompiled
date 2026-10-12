@@ -1751,15 +1751,15 @@ void func_8010B640(StgRec *arg0) {
 
 void func_8010B67C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B684);
-
-void func_8010B684(void);
+void func_8010B684(StgRec *arg0) {
+    *(s16 *)((u8 *)arg0 + 0x0C) += 0x11; /* PS1-layout */
+}
 
 void func_8010B698(StgRec *r) {
     if (r->f09 == 0) {
         func_8010B67C();
     } else {
-        func_8010B684();
+        func_8010B684(r);
     }
 }
 
