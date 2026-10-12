@@ -407,7 +407,6 @@ void func_8011678C(StgRec *arg0) {
 }
 
 extern u8 D_800B51B0[];
-s32 func_801164BC(void);
 s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 extern s16 D_800B5206[];
 void func_8011656C(StgRec *arg0);
@@ -475,7 +474,7 @@ void func_80116968(StgRec *arg0) {
         arg0->state = st;
         return;
     }
-    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
+    func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
