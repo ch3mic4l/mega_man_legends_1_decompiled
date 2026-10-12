@@ -464,6 +464,7 @@ void __real_func_800423A0(u8 *rec);
 void __real_func_800423C8(u8 *rec);
 void __real_func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
 void __real_func_8003E068(u8 *rec, s16 idx);
+s32 __real_func_80042044(u8 *rec, s32 a1, s32 a2);
 
 void func_800423A0(u8 *rec) {
     long long a[4] = {FTG_ARG(rec), 0, 0, 0};
@@ -514,6 +515,27 @@ void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_41DDC);
     }
+}
+
+/* set by func_8003D6DC's test only: the observed call is made without running the production body */
+int ft_skip_func_80042044;
+
+s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
+    long long a[4] = {FTG_ARG(rec), a1, a2, 0};
+    s32 ret = 0;
+
+    if (ft_obs_pre != NULL) {
+        ft_obs_pre(FTO_42044, a);
+        rec = (u8 *)(intptr_t)a[0];
+        a1 = (s32)a[1];
+        a2 = (s32)a[2];
+    }
+    if (!ft_skip_func_80042044)
+        ret = __real_func_80042044(rec, a1, a2);
+    if (ft_obs_post != NULL) {
+        ft_obs_post(FTO_42044);
+    }
+    return ret;
 }
 
 void func_8003E068(u8 *rec, s16 idx) {

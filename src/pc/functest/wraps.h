@@ -127,12 +127,13 @@ extern FtApplyRot *ft_hook_func_800301A8;
  * declared type; the observer may change them: the call is made with what it leaves) and `ft_obs_post(fn)` after the production function returned. Four of the callees live in the translation
  * unit of their caller (FUNCTEST_DOUBLES: the functest-only copy of game_8003BE40.c is compiled without inlining, its symbols weakened, the production bodies kept as `__real_<name>`) and
  * wraps.c defines the strong symbols; func_8001A008 is reached by `--wrap`. A call made inside another observed call (func_8003E068's own fall) is observed too, the test tells the depth. */
-enum { FTO_423A0 = 1, FTO_423C8, FTO_41DDC, FTO_E068, FTO_A008, FTO_N };
+enum { FTO_423A0 = 1, FTO_423C8, FTO_41DDC, FTO_E068, FTO_A008, FTO_42044, FTO_N };
 typedef void FtObsPre(int fn, long long a[4]);
 typedef void FtObsPost(int fn);
 extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
-extern int ft_skip_func_80041DDC; /* nonzero: func_80041DDC runs only the observers (func_8003F188's test) */
+extern int ft_skip_func_80041DDC; /* nonzero: func_80041DDC runs only the observers (func_8003F188's and func_8003D6DC's tests) */
+extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observers (func_8003D6DC's test) */
 
 /* func_80035724 (src/main/game_8003450C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup func_8003545C, as recording
  * doubles of src/pc/functest/func_80035724.c (each hook is NULL in every other test, so the wrapper calls the production function). */

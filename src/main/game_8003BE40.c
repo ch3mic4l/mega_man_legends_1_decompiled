@@ -754,7 +754,52 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D124);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003D6DC.c (pc_functest); not matched (docs/hard.md): 22 differing lines, 216 B against 248 B (cc1 merges the two arms that
+ * set 0xD and drops the test of w & held). */
+/* An action handler of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1 and clears the halfword +0xB6 and the byte +0x44D. It picks the turn step (2, 0x20 when the pad word
+ * +0x11C shares a bit with +0x134, else 4, 0x48) and the animation: 0x40 / 0x60 (bit 0x80 of +0x174) when one of the bits 0xC0 of +0x174 is set, else 0 when +0x11C holds both words +0x128 and +0x12A, else 0xD.
+ * It starts func_80041DDC(rec, pick, 0, 0) and steps func_80042044 with the turn step. */
+void func_8003D6DC(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+    u32 a;
+    s32 b;
+    u8 pick;
+
+    if (rec[0xA] == 0) {
+        rec[0xA] = 1;
+        *(s16 *)(rec + 0xB6) = 0;
+        rec[0x44D] = 0;
+    }
+    if ((*(u16 *)(rec + 0x134) & held) != 0) {
+        a = 2;
+        b = 0x20;
+    } else {
+        a = 4;
+        b = 0x48;
+    }
+    if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
+        u16 w = *(u16 *)(rec + 0x128);
+        u32 both = w | *(u16 *)(rec + 0x12A);
+
+        if ((held & both) == both) {
+            pick = 0;
+        } else if (w & held) {
+            pick = 0xD;
+        } else {
+            pick = 0xD; /* the asm has two branches for the same result */
+        }
+    } else if ((*(s8 *)(rec + 0x174) & 0x80) != 0) {
+        pick = 0x60;
+    } else {
+        pick = 0x40;
+    }
+    func_80041DDC(rec, pick, 0, 0);
+    func_80042044(rec, a, b);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D7D4);
 
