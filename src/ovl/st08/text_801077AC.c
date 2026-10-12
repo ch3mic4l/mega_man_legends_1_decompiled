@@ -12,6 +12,7 @@
 #include "plwork.h"
 #include "mojislot.h"
 #include "actorhelpers.h"
+#include "psyq/libgpu.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
@@ -664,6 +665,47 @@ void func_8010AEC8(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = temp_v0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010AF40);
+void func_8010B774(StgMove *arg0);
+void func_8001A050(s16 id, StgPos *pos);
+void func_8010AF40(StgRec *arg0) {
+    s32 temp_v0_3;
+    s16 temp_v1;
+    s16 temp_v1_2;
+    s32 temp_v0;
+    s32 var_v1;
+    u8 *temp_s1;
+    u8 temp_v0_2;
+
+    temp_v1 = arg0->f44;
+    if (temp_v1 != *(s16 *)((u8 *)arg0 + 0xEA) /* PS1-layout */) {
+        arg0->f44 = (s16) (temp_v1 + (u16) arg0->f4C);
+    }
+    func_8002FEA4((u8 *)arg0, (s32) arg0->f44, 0, 0);
+    func_8010B774((StgMove *) arg0);
+    temp_s1 = (u8 *)arg0 + 0x14 /* PS1-layout */;
+    *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)arg0 + 0xDC) /* PS1-layout */;
+    temp_v0 = func_800302E4(temp_s1, D_80114034 + *((u8 *)arg0 + 0xEC) * 8 /* PS1-layout */);
+    *(s32 *)((u8 *)arg0 + 0xDC) /* PS1-layout */ = temp_v0;
+    if (*(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ < temp_v0) {
+        temp_v0_2 = *((u8 *)arg0 + 0xEC) /* PS1-layout */ + 1;
+        *((u8 *)arg0 + 0xEC) /* PS1-layout */ = temp_v0_2;
+        if (temp_v0_2 == 0xD) {
+            *((u8 *)arg0 + 0x9) /* PS1-layout */ = 3;
+            arg0->f4C = 0x200;
+            func_8001A050(0x180, (StgPos *) temp_s1);
+            return;
+        }
+        *((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
+        temp_v0_3 = func_80031198((SVECTOR *) temp_s1, (SVECTOR *) (D_80114034 + *((u8 *)arg0 + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
+        *(s16 *)((u8 *)arg0 + 0xE4) /* PS1-layout */ = temp_v0_3;
+        var_v1 = arg0->f56 - temp_v0_3;
+        temp_v1_2 = (s16) ((var_v1 < 0 ? -var_v1 : var_v1) & 0xFFF);
+        *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ = temp_v1_2;
+        if (temp_v1_2 >= 0x800) {
+            *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ = (s16) (0x1000 - temp_v1_2);
+        }
+        *(s16 *)((u8 *)arg0 + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ / 2);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010B0A0);
