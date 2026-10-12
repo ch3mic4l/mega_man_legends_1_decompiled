@@ -4799,7 +4799,12 @@ s32 func_80055344(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800553A8);
+/* A MojiCmdFn: sets the scene flag whose number is the halfword after the command byte; the parse position steps by 3. Returns 1. */
+s32 func_800553A8(MojiSlot *arg0) {
+    func_8001DA8C((u16)func_80054410(PS1_P(u8, arg0->w6C + 1)));
+    arg0->w6C += 3;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800553F0);
 
