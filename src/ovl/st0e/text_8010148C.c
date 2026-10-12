@@ -691,7 +691,7 @@ void func_80105580(StgRec *arg0) {
 }
 
 u8 *func_80031618(void);
-void func_80047148(u8 *, void *, u8 *);
+void func_80047148(void *, void *);
 
 void func_801055F8(StgRec *arg0) {
     u8 *temp_v0;
@@ -704,7 +704,7 @@ void func_801055F8(StgRec *arg0) {
             temp_v0[3] = 0;
             *(Bytes8 *)(temp_v0 + 0x38) = *(Bytes8 *)((u8 *)arg0 + 0x14);
         }
-        func_80047148((u8 *)arg0, (u8 *)arg0 + 0x14, temp_v0);
+        func_80047148(arg0, (u8 *)arg0 + 0x14);
         arg0->f08 = 2;
         arg0->f09 = 0;
         *((u8 *)arg0 + 0xA) = 0;
@@ -1124,7 +1124,38 @@ void func_80106CAC(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106D34);
+void func_80106D34(StgRec *r) {
+    u16 cnt;
+    s32 done;
+    StgFx *fx;
+
+    cnt = *(u16 *)&r->fD4 - 1;
+    done = cnt == 0;
+    r->f54 = (r->f54 + 0x200) & 0xFFF;
+    *(u16 *)&r->fD4 = cnt;
+    if (r->fEC & 1) {
+        done = 1;
+    }
+    if ((s8)r->f74 == 0) {
+        done = 1;
+    }
+    if (done) {
+        fx = (StgFx *)func_80031618();
+        if (fx != 0) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0;
+            fx->f38 = r->pos;
+        }
+        func_80047148(r, &r->pos);
+        r->f08 = 2;
+        r->f09 = 0;
+        r->state = 0;
+        return;
+    }
+    func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
+    r->f46 = (u16)r->f46 + r->f4E;
+}
 
 void func_80106E34(u8 *arg0) {
     func_800318D8(arg0);

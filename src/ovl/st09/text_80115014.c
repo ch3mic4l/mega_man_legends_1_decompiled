@@ -491,7 +491,39 @@ void func_80116A30(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80116AB8);
+void func_80047148(void *, void *);
+void func_80116AB8(StgRec *r) {
+    u16 cnt;
+    s32 done;
+    StgFx *fx;
+
+    cnt = *(u16 *)&r->fD4 - 1;
+    done = cnt == 0;
+    r->f54 = (r->f54 + 0x200) & 0xFFF;
+    *(u16 *)&r->fD4 = cnt;
+    if (r->fEC & 1) {
+        done = 1;
+    }
+    if ((s8)r->f74 == 0) {
+        done = 1;
+    }
+    if (done) {
+        fx = (StgFx *)func_80031618();
+        if (fx != 0) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0;
+            fx->f38 = r->pos;
+        }
+        func_80047148(r, &r->pos);
+        r->f08 = 2;
+        r->f09 = 0;
+        r->state = 0;
+        return;
+    }
+    func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
+    r->f46 = (u16)r->f46 + r->f4E;
+}
 
 void func_80116BB8(u8 *arg0) {
     func_800318D8(arg0);

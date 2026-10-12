@@ -115,7 +115,7 @@ void func_801056B8(StgRec *arg0);
 void func_80105580(StgRec *arg0);
 void func_801054F0(StgRec *arg0);
 u8 *func_80031618(void);
-void func_80047148(u8 *, void *, u8 *);
+void func_80047148(void *, void *);
 void func_801055F8(StgRec *arg0);
 extern u16 D_801103C4[];
 extern u16 D_80110504;
