@@ -320,7 +320,21 @@ void func_801069F4(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106A14);
+extern s8 D_800B5226;
+extern u32 D_800B5270;
+void func_8002F9C4(u8 *, u8 *);
+void func_80106A14(StgRec *arg0) {
+    if (D_800B5226 != 0) {
+        if (D_800B5270 == PS1_A(arg0)) {
+            arg0->f09 = 1;
+            arg0->f03 = 2;
+            func_8001A050(0x113, &arg0->f38);
+            func_8002F9C4((u8 *)arg0, &arg0->f03);
+            arg0->f0D = 0x1E;
+        }
+    }
+    func_80051B68(arg0, 5, -1, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106A9C);
 
@@ -383,7 +397,6 @@ void func_8010713C(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 
 void func_801071C4(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
