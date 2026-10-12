@@ -794,7 +794,36 @@ void func_80103AB0(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103BA0);
+s32 func_8002FE74(u32 arg0);
+
+/* Runs the handlers of the objects queued in the bit set D_8011536C (bit 31 - n for the record D_8011CB30[n]) and clears each bit: the class of the record
+ * (func_8002FE74 of the byte +1) 0x20 picks the handler from the scratchpad table at +0x58 by the bytes +2 and +4, 0x60 from the one at +0x60 by the byte +2;
+ * either sets the byte +8 to 2 and calls the handler with the record. Any other class only clears the bit. */
+void func_80103BA0(void) {
+    s32 i = 0;
+
+    if (D_8011536C != 0) {
+        do {
+            if (D_8011536C & ((1u << 31) >> i)) {
+                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
+                u8 *p = PS1_P(u8, D_8011CB30[i]);
+
+                switch (func_8002FE74(p[1])) {
+                case 0x20:
+                    p[8] = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p);
+                    break;
+                case 0x60:
+                    p[8] = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p);
+                    break;
+                }
+                D_8011536C &= ~((1u << 31) >> i);
+            }
+            i++;
+        } while (D_8011536C != 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103CC4);
 
