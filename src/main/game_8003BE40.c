@@ -1653,7 +1653,19 @@ void func_80040170(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040178);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040224);
+/* An action handler of an actor record (PS1-layout): starts func_80040B68(rec, 0); then, unless Game_work+0x83 is 1 or the pad word +0x11C (read before the call)
+ * shares a bit with +0x140, it sets the mode byte +9 and the halfword +0xA to 0, calls func_800394AC and clears the halfword +0x108. */
+void func_80040224(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+
+    func_80040B68(rec, 0);
+    if (D_800C1B93[0] != 1 && (*(u16 *)(rec + 0x140) & held) == 0) {
+        rec[9] = 0;
+        *(s16 *)(rec + 0xA) = 0;
+        func_800394AC();
+        *(s16 *)(rec + 0x108) = 0;
+    }
+}
 
 void func_80040294(void) {
 }
