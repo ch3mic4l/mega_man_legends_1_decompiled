@@ -470,7 +470,7 @@ void func_80018050(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018050);
 #endif
 
-/* the stage-load steps func_800180D4 and func_800181D4 (declared outside the NON_MATCHING block: func_800181D4 is plain C) */
+/* the stage-load steps func_800180D4 and Load_screen_begin_step (declared outside the NON_MATCHING block: Load_screen_begin_step is plain C) */
 extern s32 D_80098810, D_80098824, D_80098864;
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
@@ -516,8 +516,14 @@ void func_800180D4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800180D4);
 #endif
 
-/* Stage-load step 7 (D_800821BC[7]): the same two sub-steps as func_800180D4 (step 0 of the table; the compiler made no jump table for this copy, so it matches as plain C). */
-void func_800181D4(void) {
+/* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task func_80018050 runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
+ * non-zero, then clears the drawing offsets and clip flags of the two display records, calls func_80053A30 (closes the message windows), sets the three busy flags D_80098810,
+ * D_80098824 and D_80098864, builds the loading screen's primitives (func_800196A0) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
+ * No arguments, no result. The same code as entry 0, func_800180D4 (which keeps its name until it matches: the compiler makes a jump table for that copy only). The names of the
+ * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
+ * are not all traced.
+ * Name source: behaviour (it starts a loading screen: the busy flags, the cleared display records and the screen's primitives). */
+void Load_screen_begin_step(void) {
     switch (D_80098A6B) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
@@ -590,9 +596,14 @@ void func_800182D4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800182D4);
 #endif
 
+/* Loading-screen step (entry 8 of the step table D_800821BC), the last one: it waits until the frame's buffer byte (scratchpad 0) is non-zero, resets the drawing offsets and
+ * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag D_80098810 and the
+ * fade's busy flag D_80098A72 and ends the loading task through func_80012ECC (the thread's end; it does not return to this step). No arguments, no result. Runs once per
+ * frame while the loading task is in this step. The meaning of the flag D_80098824 is not traced (a flag the earlier steps set and this one waits to see clear).
+ * Proposed name `Load_screen_end_step` (behaviour: resets the display records and ends the loading task); the rename waits for a match. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8001840C.c (pc_functest: every sub-state byte, the buffer byte and the flag D_80098824 at their edges, the thread end observed through a recording double). Not matched: 15 differing lines at the best form (score 175; the permuter's best 145 after 12 minutes): the original's frame is 8 bytes larger and it computes the next sub-state early (docs/hard.md). */
-/* Stage-load step 8 (D_800821BC[8]), the last: sub-state 0 waits for the frame's buffer byte (scratchpad 0) to turn nonzero, with D_80098824 cleared on the way (a
+/* Sub-state 0 waits for the frame's buffer byte (scratchpad 0) to turn nonzero, with D_80098824 cleared on the way (a
  * flag the earlier steps set), then resets the two display buffers' drawing offsets and clip rectangles (0x100 wide, flags 1), clears D_80098810 and D_80098824 and goes on;
  * sub-state 1 clears D_80098810 and the fade busy flag D_80098A72 and ends the task (func_80012ECC). */
 void func_8001840C(void) {
@@ -772,64 +783,70 @@ void func_80018BB8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
 #endif
 
+/* Loading-screen step (entry 5 of the step table D_800821BC that the loading task func_80018050 runs): two grey bands close over the picture, one from the top and one
+ * from the bottom edge of the screen, and when they meet the fade overlay is switched on and the task goes to its next step. No arguments, no result.
+ * Runs once per frame while the loading task is in this step; the sub-step byte D_80098A6B says which half (0: set up, 1: animate). It reads the frame's buffer byte at
+ * scratchpad 0 and the drawing environment D_80098934[0], and writes the four POLY_G4 bands per buffer (D_800991D8), the draw-mode packets D_80098160 and the counter
+ * D_80098A6C (0x3C frames). What the loading task's phase and step bytes (D_80098A69, D_80098A6A) mean outside this task is not traced, so those keep their D_ names.
+ * Proposed name `Load_screen_bands_close` (behaviour: the two bands' edges move 3 rows per frame towards the middle for 60 frames); the rename waits for a match. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 27 differing lines at the best form (score 160; the permuter's best 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard.md). */
-/* Stage-load step (D_800821BC[5]): two grey bands close in from the top and the bottom of the screen. Sub-state 0 sets up two POLY_G4 per buffer in the ring
- * D_800991D8 (semi-transparent 0x3A, black above, grey 0x30 below) and both draw-mode packets and sets the counter D_80098A6C to 0x3C. Sub-state 1 puts the upper
- * band's lower edge at 3 * (0x3C - counter) and the lower band's upper edge at 240 minus that, links both and the mode packet into the third ordering-table entry,
- * and counts the counter down; at 0 it turns the fade overlay on (D_80098A70, colour 0xFF), clears the mode and advances the step. */
+/* Sub-state 0 sets up two POLY_G4 per buffer in the ring D_800991D8 (semi-transparent 0x3A, black above, grey 0x30 below) and both draw-mode packets and sets the counter
+ * D_80098A6C to 0x3C. Sub-state 1 puts the upper band's lower edge (buf_or_edge: the buffer number in sub-state 0, the edge's y in sub-state 1) at 3 * (0x3C - counter) and
+ * the lower band's upper edge at 240 minus that, links both and the mode packet into the third ordering-table entry, and counts the counter down; at 0 it turns the fade overlay
+ * on (D_80098A70, colour 0xFF), clears the mode and advances the step. */
 void func_80019210(void) {
-    POLY_G4 *r;
-    s32 k;
-    s32 i;
-    POLY_G4 *p;
-    s32 buf;
-    POLY_G4 *q;
-    ShadeDB *db;
+    POLY_G4 *band_alias;
+    s32 buf_or_edge;
+    s32 band_no;
+    POLY_G4 *band_lower;
+    s32 disp_buf;
+    POLY_G4 *band;
+    ShadeDB *shade_db;
 
     switch (D_80098A6B) {
     case 0:
-        for (k = 0; k < 2; k++) {
-            for (i = 0; i < 2; i++) {
-                q = &D_800991D8[k][i];
-                ((u32 *)q)[0] = 0x08000000;
-                ((u32 *)q)[1] = 0x3A000000;
-                r = q;
-                ((u32 *)r)[3] = 0;
-                ((u32 *)r)[5] = 0x303030;
-                ((u32 *)r)[7] = 0x303030;
+        for (buf_or_edge = 0; buf_or_edge < 2; buf_or_edge++) {
+            for (band_no = 0; band_no < 2; band_no++) {
+                band = &D_800991D8[buf_or_edge][band_no];
+                ((u32 *)band)[0] = 0x08000000;
+                ((u32 *)band)[1] = 0x3A000000;
+                band_alias = band;
+                ((u32 *)band_alias)[3] = 0;
+                ((u32 *)band_alias)[5] = 0x303030;
+                ((u32 *)band_alias)[7] = 0x303030;
             }
-            SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
+            SetDrawMode(&D_80098160[buf_or_edge], 1, 1, 0x140, NULL);
         }
         D_80098A6C = 0x3C;
         D_80098A6B = (u8)D_80098A6B + 1;
         break;
     case 1:
-        db = PS1_P(ShadeDB, D_80098934[0]);
-        buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        shade_db = PS1_P(ShadeDB, D_80098934[0]);
+        disp_buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         D_80098810 = 0;
-        k = (0x3C - D_80098A6C) * 3;
-        p = &D_800991D8[buf][0];
-        q = p;
-        q->x0 = 0;
-        q->y0 = k;
-        q->x1 = 0x140;
-        q->y1 = k;
-        q->x2 = 0;
-        q->y2 = 0;
-        q->x3 = 0x140;
-        q->y3 = 0;
-        addPrim(&db->ot2, q);
-        p = &D_800991D8[buf][1];
-        p->y1 = p->y0 = 0xF0 - k;
-        p->x0 = 0;
-        p->x1 = 0x140;
-        p->x2 = 0;
-        p->y3 = p->y2 = 0xF0;
-        p->x3 = 0x140;
-        addPrim(&db->ot2, p);
-        addPrim(&db->ot2, &D_80098160[buf]);
-        D_80098A6C = *(u8 *)&D_80098A6C - (buf = 1);
+        buf_or_edge = (0x3C - D_80098A6C) * 3;
+        band_lower = &D_800991D8[disp_buf][0];
+        band = band_lower;
+        band->x0 = 0;
+        band->y0 = buf_or_edge;
+        band->x1 = 0x140;
+        band->y1 = buf_or_edge;
+        band->x2 = 0;
+        band->y2 = 0;
+        band->x3 = 0x140;
+        band->y3 = 0;
+        addPrim(&shade_db->ot2, band);
+        band_lower = &D_800991D8[disp_buf][1];
+        band_lower->y1 = band_lower->y0 = 0xF0 - buf_or_edge;
+        band_lower->x0 = 0;
+        band_lower->x1 = 0x140;
+        band_lower->x2 = 0;
+        band_lower->y3 = band_lower->y2 = 0xF0;
+        band_lower->x3 = 0x140;
+        addPrim(&shade_db->ot2, band_lower);
+        addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
+        D_80098A6C = *(u8 *)&D_80098A6C - (disp_buf = 1);
         if (D_80098A6C == 0) {
             D_80098A70 = 1;
             D_80098A68.kind = 0;

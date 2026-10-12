@@ -39,10 +39,10 @@
 /* The overlay windows: the SHL arm-weapon overlays load at 0x800D8800, the stage overlays at 0x80100000, SUPPORT at 0x801D8000. An
  * address from here to the end of RAM names overlay code (or data), not main's: pc_ps1_fn's table covers main only (R4). */
 #define PS1_OVL_WINDOW_FIRST 0x800D8800
-/* The two entries of the SUPPORT overlay that main's state 5 (func_80016160) calls: its start-up and its per-frame step (the answer in the s16 it returns). */
+/* The two entries of the SUPPORT overlay that main's state 5 (Support_screen_state) calls: its start-up and its per-frame step (the answer in the s16 it returns). */
 #define SUPPORT_INIT_FN 0x801D8130
 #define SUPPORT_FRAME_FN 0x801D816C
-/* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (func_801D8130) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
+/* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (Support_init) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
 #define SUPPORT_WORK_FIRST 0x801EF000
 #define SUPPORT_WORK_LAST 0x801EFFFC
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */

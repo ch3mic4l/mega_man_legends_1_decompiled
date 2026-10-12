@@ -1,1 +1,2 @@
 // Game symbols for overlay support. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Support_init = 0x801D8130; // type:func

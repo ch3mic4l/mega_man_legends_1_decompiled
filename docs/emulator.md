@@ -1025,7 +1025,7 @@ of the door's point (for the quarter 0 the player's z not below the door's, 2 no
 flag **0x7E0** and flag `0x7E0 | (ent.flags & 0x1F)` are both clear (byte 0x800BE474, bit `0x80 >> (n & 7)`; otherwise it returns 1, and shows the entry's message
 `func_80063BC8(0, 0, 0, ent.h4)` unless a flag of the 0x7C0 bank is set); then **`ent.flags & 0x8000` clear: set event 0x7B1 and return, a local door; set: the transfer** (fills the request
 record `D_800C3558`, sound `func_8002EE90(0x56, 5)`, sets 0x7B0, `func_8001F6C4`), which main state 3 (`D_80082114[3]` = `func_800158F0`) carries out: at state 3 / substate 2 a request byte of
-1 maps to state 5 (`func_80016160`) and 2 to state 6 (`func_800164B4`, back to 3 / 2); the spawn-stage comparison is that handler's **substate 6** (`spawn->clear14 == 3`, then `rec->b50 !=
+1 maps to state 5 (`Support_screen_state`) and 2 to state 6 (`func_800164B4`, back to 3 / 2); the spawn-stage comparison is that handler's **substate 6** (`spawn->clear14 == 3`, then `rec->b50 !=
 spawn->b16` sends the machine to state 1 / substate 1, the same stage to state 2 / substate 0). No st00 code writes 0x800C1B91.
 
 Area 1's door list (stage 0, area byte 1): `(-256, 0, -9472, ang 0)` and `(-256, 0, -8448, 0)` (flags 0, so `0x8000` clear: **local doors**, not refusals) and **`(-256, 0, -5376,

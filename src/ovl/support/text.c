@@ -16,9 +16,11 @@ extern s16 D_801DC210;
 extern s16 D_801DC29C;
 
 
-/* The SUPPORT overlay's start-up (main's state 5 calls it once the overlay is loaded): zeroes the overlay's 4 KB work area and the 0xA4 bytes of its state block from
- * D_801DC208 (the table index byte the per-frame step func_801D816C reads is its first byte). */
-void func_801D8130(void) {
+/* The SUPPORT screen's start-up (the support car's terminal; entry point of the SUPPORT overlay, loaded at 0x801D8000): clears the overlay's 4 KB work area at the top of its
+ * window and then the state block that starts at D_801DC208 (0xA4 bytes: its first byte is the index the per-frame step func_801D816C uses to pick the screen's handler from the
+ * table D_801DC174). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
+ * Name source: behaviour (it only clears the overlay's own memory before the first frame). */
+void Support_init(void) {
     func_800177CC(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
     func_800177CC(&D_801DC208, &D_801DC208 + 0xA0);
 }

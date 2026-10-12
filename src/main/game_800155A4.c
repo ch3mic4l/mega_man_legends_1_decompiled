@@ -466,7 +466,7 @@ void func_80015EE8(PL_WORK *a, SpawnRec *b, s32 arg2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015FE8);
 
 #ifndef VERSION_PC
-void func_801D8130(void);
+void Support_init(void);
 s32 func_801D816C(void);
 #endif
 void func_8003A744(void);
@@ -477,10 +477,10 @@ extern s32 D_80098810;
 /* Main state 5, the SUPPORT screen (the support car's terminal: the request byte +0x81 = 1 sends func_800158F0 here, the stage objects write it). Step 0 sets
  * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the
  * frame; 1 runs the frame until D_80098810 is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
- * overlay (func_801D8130, func_8003A744); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (func_801D816C): a positive answer is the destination
+ * overlay (Support_init, func_8003A744); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (func_801D816C): a positive answer is the destination
  * (file 0x17, func_80016434, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
  * and returns to state 3 (step 1, or step 6 when D_800C356C is set). */
-void func_80016160(GameRec *rec) {
+void Support_screen_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 dest;
     s32 file;
@@ -530,7 +530,7 @@ void func_80016160(GameRec *rec) {
 #ifdef VERSION_PC
             PC_HOOK(support_init);
 #else
-            func_801D8130();
+            Support_init();
 #endif
             func_8003A744();
             rec->sub = (u8)rec->sub + 1;

@@ -841,7 +841,7 @@ The **allocator** is a bump pointer: scratchpad `0x1F800070` is set at the top o
 primitive writer reads it, stores its primitive there and advances it (the 48 main functions and 27 overlay functions that name
 scratch `0x70`). Because the capacities are [A], the extents above are table spans, not enforced limits.
 
-Mode 1 is entered for some frames of a stage (set by `func_800180D4` / `func_800181D4`, cleared by `func_800182D4` [S]; 57 of the 594
+Mode 1 is entered for some frames of a stage (set by `func_800180D4` / `Load_screen_begin_step`, cleared by `func_800182D4` [S]; 57 of the 594
 LIVE frames here [M]) and the pointer does not move in it, which fits a fade or transition where no primitive is added; that is an
 interpretation [A].
 
