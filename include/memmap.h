@@ -42,6 +42,9 @@
 /* The two entries of the SUPPORT overlay that main's state 5 (func_80016160) calls: its start-up and its per-frame step (the answer in the s16 it returns). */
 #define SUPPORT_INIT_FN 0x801D8130
 #define SUPPORT_FRAME_FN 0x801D816C
+/* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (func_801D8130) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
+#define SUPPORT_WORK_FIRST 0x801EF000
+#define SUPPORT_WORK_LAST 0x801EFFFC
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
 #define PS1_STAGE_WINDOW 0x80100000
 

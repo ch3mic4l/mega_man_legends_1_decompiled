@@ -1,4 +1,6 @@
 #include "common.h"
+#include "gamehelpers.h"
+#include "memmap.h"
 #include "actoranim.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
@@ -14,7 +16,12 @@ extern s16 D_801DC210;
 extern s16 D_801DC29C;
 
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8130);
+/* The SUPPORT overlay's start-up (main's state 5 calls it once the overlay is loaded): zeroes the overlay's 4 KB work area and the 0xA4 bytes of its state block from
+ * D_801DC208 (the table index byte the per-frame step func_801D816C reads is its first byte). */
+void func_801D8130(void) {
+    func_800177CC(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
+    func_800177CC(&D_801DC208, &D_801DC208 + 0xA0);
+}
 
 /* Calls the handler the table D_801DC174 gives for the index byte D_801DC208 (no arguments), then returns the halfword D_801DC210. */
 s16 func_801D816C(void) {
