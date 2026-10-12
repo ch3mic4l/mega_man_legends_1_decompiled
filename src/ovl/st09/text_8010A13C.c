@@ -800,7 +800,12 @@ void func_8010EC64(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010ED68);
+void func_8010ED68(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->fAC = 2;
+        arg0->f09 = (u8) (arg0->f09 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010ED90);
 
