@@ -1332,7 +1332,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EEC0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F188);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F224);
+extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
+extern s8 D_800C1B66[]; /* inside Game_work (+0x56): a signed flag byte */
+
+/* Whether the actor record's lock-on holds (the caller passes 2 in the second argument, which is not read): 1 when Game_work+0x56 is nonzero, else by Game_work+0x83: 0 -> 1 when the
+ * pad words +0x11C and +0x13E share a bit; 1 -> 1 unless +0x11C and +0x140 share a bit; any other value -> 0. */
+s32 func_8003F224(u8 *rec, s32 arg1) {
+    u32 held = *(u16 *)(rec + 0x11C);
+    s32 mode;
+
+    if (D_800C1B66[0] == 0) {
+        mode = D_800C1B93[0];
+        if (mode != 0 || (held & *(u16 *)(rec + 0x13E)) == 0) {
+            if (mode != 1 || (held & *(u16 *)(rec + 0x140)) != 0) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F288);
 
@@ -1407,7 +1425,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F7F0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F97C.c (pc_functest); not matched (docs/hard.md). */
-extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 #define H16(o) (*(u16 *)(rec + (o)))
 
 s32 func_800406DC(u8 *rec);
@@ -1973,7 +1990,6 @@ s32 func_80040818(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040818);
 #endif
 
-extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
 /* Whether the actor record stops here (mode 0xE): the byte Game_work+0x83 is 1, or the pad words +0x140 and +0x11C share a bit; it then sets the mode
  * byte +9 to 0xE and the halfword +0xA to 0. */

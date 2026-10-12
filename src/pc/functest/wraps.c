@@ -574,7 +574,11 @@ FtEecHook *ft_hook_func_8003EEC0;
         }                                                                                                                                                 \
     }
 
-FTE_R(FTE_3F224, func_8003F224, (u8 * rec, s32 a), (rec, a), rec, a, 0, 0)
+/* func_8003F224 is C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_func_8003F224` */
+s32 __real_func_8003F224(u8 *rec, s32 a);
+s32 func_8003F224(u8 *rec, s32 a) {
+    return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_func_8003F224(rec, a);
+}
 FTE_V(FTE_3F188, func_8003F188, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
 FTE_V(FTE_41EF4, func_80041EF4, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
 FTE_V(FTE_42094, func_80042094, (u8 * rec, s32 a, s32 b, s32 c), (rec, a, b, c), rec, a, b, c)
