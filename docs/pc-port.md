@@ -2070,6 +2070,12 @@ and exits 2 before running anything. Exit 0 is a normal end (a `--ramhash` run t
 declarations (the compiler is C89), and `PC_HOOK(frame);` / `PC_HOOK(idle, Frame_vsync_count[0] < lim);` in `func_80011C90`'s frame loop (next section). `src/pc/runtime/hooks.c` defines `pc_hook_checkpoint()` (calls the handler `pc_hooks_set_checkpoint` installed, none
 by default), so any program linking `libgame.a` resolves it. `make check` is byte-identical with the hook (the macro is empty there); that is the proof.
 
+**`PS1_OR_PC(ps1, pc)`** (`include/version.h`): the two-way expression for a call whose original form cannot be written in typed C. It expands to its first operand on the PS1 build and to its second on the PC build. The one use is `Sound_call_cmd(cmd)`
+(`include/actorhelpers.h`) in `func_80016798` step 2: the original calls `func_8001A008` with the command in a0 alone (a1/a2 are what `Cd_wait_idle`'s frames left), so the PS1 side calls through an unprototyped function type (the instruction stream is the
+original's; `make check` and `diff.py` prove it) and the PC side calls the three-argument definition with `(cmd, 0, 0)`. Why 0 and 0: the consumer of command 0x41 (kind 1 in `D_8008241C`, `func_8001AC58`) reads the queued word +4 only for being nonzero
+(nonzero skips the shortcut for a slot already playing the command) and never the word +8; every other caller of the sound request passes zeros as well. `src/pc/functest/func_80016798.c` checks the queued record (byte 0 = 0, +2 = 0x41, words +4/+8 = 0)
+through the production `func_8001A008`.
+
 **`matrix_trans_zero`: measured** (M7 stage 6, task `mulwatch`; a one-off probe, not a repo tool). `PC_HOOK(matrix_trans_zero, &mul)` in st00 `func_80112D14` (`src/ovl/st00/text.c`) zeroes the three
 translation words of the local `mul` that `MulMatrix0` leaves alone, so the copy to record+0x2C/0x30/0x34 stores a defined value on the PC (stack contents on the PS1). Question: does anything read those words?
 Method: the boot smoke (`redux/boot_smoke.lua`, title, New Game menu, first stage, then 16,000 live frames with no input: 18,368 vsyncs from boot) in PCSX-Redux (`-interpreter`, BIOS SCPH-7001
