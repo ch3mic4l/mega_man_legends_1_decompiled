@@ -8,6 +8,7 @@
 #include "stgmove.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "gte.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *arg0);
 void func_8010F888(StgRec *arg0);
@@ -563,7 +564,51 @@ void func_8010C068(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C148);
+void func_800398F8(s32, s32, s32, u8 *);
+void func_8010C148(StgRec *arg0) {
+    s32 var_a0;
+    s32 var_s1;
+    u16 temp_v0;
+    u8 temp_v1;
+    u8 temp_v2;
+    u8 temp_v3;
+    u8 *temp_s2;
+
+    var_s1 = 0;
+    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    if (*(u32 *)&arg0->f35C & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
+        var_s1 = 1;
+        if (arg0->f06 & 0x80) {
+            func_800398F8(0x1E, 0x3E8, 0x1388, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
+        }
+    }
+    temp_v1 = *((u8 *)arg0 + 0xA4); /* PS1-layout */
+    var_a0 = temp_v1 == 0;
+    if (temp_v1 == 4) {
+        var_a0 = 1;
+    }
+    if (var_a0 != 0) {
+        func_8001A050(0x196, (StgPos *)&arg0->pos);
+    }
+    if (*(u32 *)(temp_s2 + 0x14) & 4) { /* PS1-layout */
+        var_s1 = 1;
+    }
+    temp_v0 = *(s16 *)(temp_s2 + 0x38) - 1;
+    *(s16 *)(temp_s2 + 0x38) = temp_v0;
+    if (!(temp_v0 & 0xFFFF)) {
+        var_s1 = 1;
+    }
+    if (var_s1 != 0) {
+        arg0->fAC = 0;
+        temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
+        *(s16 *)(temp_s2 + 0x38) = 0x30;
+        *(u32 *)(temp_s2 + 0x30) = temp_v3 | 0x01000000;
+        temp_v2 = *((u8 *)arg0 + 0xA); /* PS1-layout */
+        *((u8 *)arg0 + 0xA) = (u8)(temp_v2 + 1); /* PS1-layout */
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
+}
 
 void func_8010C584(StgRec *arg0);
 
