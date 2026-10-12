@@ -1200,7 +1200,24 @@ void func_801072C8(StgRec *arg0) {
     PS1_FN(StgFn, D_80113AE0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107364);
+void func_8001A050(s16 arg0, StgPos *arg1);
+void func_80107364(StgRec *arg0) {
+    u16 temp_v0;
+    u8 temp_v1;
+
+    func_8010683C((StgRec *)arg0);
+    func_800322A8(&arg0->f00, 3, rand() & 3);
+    func_80107028(&arg0->f00, 1U);
+    func_80107008(&arg0->f00, 0U);
+    temp_v1 = arg0->f08 + 1;
+    arg0->f46 = -0x10;
+    arg0->f74 = 1;
+    temp_v0 = arg0->pos.y - 0x50;
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (u32) temp_v0 << 0x10;
+    arg0->f08 = temp_v1;
+    func_8001A050(0x109, &arg0->pos);
+}
 
 s32 func_801071F4(StgRec *arg0, u32 *arg1);
 void func_801073F8(StgRec *r) {
