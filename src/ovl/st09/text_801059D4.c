@@ -8,6 +8,9 @@
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "plwork.h"
+#include "psyq/libgpu.h"
+#include "stgmove.h"
+#include "actorhelpers.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -284,7 +287,71 @@ INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", D_8010014C);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80109260);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_801095E8);
+void func_801095E8(StgRec *arg0) {
+    StgSub *s = &arg0->sub;
+    s32 v;
+
+    switch (arg0->state) {
+    case 0xFF:
+        if (func_8001DA58(*(u16 *)((u8 *)arg0 + 0x37C)) == 0) { /* PS1-layout */
+            return;
+        }
+        arg0->f00 |= 2;
+        s->flags |= 6;
+        /* fall through */
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 4;
+        if (s->flags & 0x40) {
+            arg0->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
+            arg0->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
+            arg0->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
+            s->flags &= 0xFFBF;
+        } else {
+            arg0->f44 = 0x200;
+            arg0->f46 = -0x100;
+            arg0->f4E = 0x40;
+            arg0->f56 &= 0xFFF;
+        }
+        s->f4 = 0x10;
+        s->f6 = 0;
+        *(s16 *)((u8 *)s + 8) = 0; /* PS1-layout */
+        s->flags &= 0xFFD7;
+        /* fall through */
+    case 2:
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            arg0->state = 1;
+            arg0->f44 = 0x88;
+            arg0->f46 = -0xF0;
+            arg0->f4E = 0x30;
+        }
+        /* fall through */
+    case 1:
+        break;
+    default:
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+    arg0->f46 += arg0->f4E;
+    v = func_8004B414((u8 *)arg0);
+    if (v & 0xF00) {
+        arg0->f44 = 0;
+    }
+    if (v & 0x1000) {
+        s->f6 += 1;
+        if (s->f6 == 1) {
+            arg0->state = 2;
+            arg0->fAC = 5;
+            arg0->f44 = 0xF0;
+            arg0->f46 = 0;
+            arg0->f4E = 0;
+            s->f4 = 2;
+        } else {
+            s->flags |= 9;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_8010981C);
 
