@@ -423,7 +423,33 @@ void func_80044AEC(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044BA0);
+/* The per-frame step of the stage effect func_80044AEC starts (184 bytes): byte +9 counts up, byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
+ * defaults is loaded (D_8008A240[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, D_8008A248[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
+void func_80044BA0(u8 *rec) {
+    u32 n;
+    SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
+    u32 a;
+    u32 b;
+
+    a = rec[9];
+    b = rec[0xB];
+    a++;
+    b--;
+    rec[0xB] = b;
+    rec[9] = a;
+    if ((u8)b == 0) {
+        n = (u8)(rec[0xA] + 1);
+        rec[0xA] = rec[0xA] + 1;
+        if (n >= 6) {
+            func_80031988(rec);
+        } else {
+            rec[0xB] = D_8008A240[n];
+            rec[0x22] = D_8008A234[n * 2];
+            rec[0x23] = D_8008A235[n * 2];
+            *(u16 *)(rec + 0x24) = D_8008A248[rec[9]];
+        }
+    }
+}
 
 extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handler */
 
