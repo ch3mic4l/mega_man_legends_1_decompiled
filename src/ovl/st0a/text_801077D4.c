@@ -425,63 +425,66 @@ void func_801082BC(StgRec *r) {
 }
 
 u8 *func_80031418(void);
-/* Takes a free object record (func_80031418; freed again with func_80031824 when the row count is 0 or above 6) and sets it up as a table owner: state 1, the type bytes
- * 0x12 and 2, the row count (arg1) at +0x8B, the owner's byte +1 at +0x8A and the constant 0x2E808080 at +0x98; each of the arg1 rows (0x80 bytes from +0x88) gets the tag 7 and
- * eight 0x10-byte entries from its +0x14 whose first word counts up from arg2 in steps of 8 per row (the same value across a row). Returns the record, or NULL. */
-u8 *func_80108334(StgRec *arg0, s8 arg1, s32 arg2) {
-    u8 *p;
-    u8 *a3;
-    u8 *row;
-    u8 *e;
-    u32 n;
-    u8 lvl;
-    s32 i;
-    u32 j;
+/* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
+ * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
+ * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
+ * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from +0x88, one 0x80-byte row per count: the row's tag byte (+4) is 7 and its eight 0x10-byte entries (from +0x14)
+ * carry first_word + 8 * row in their first word with the rest cleared. Returns the new record. Its callers and the reader of the table are not
+ * identified yet, so the name says only what it builds. */
+u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
+    u8 *rec;
+    u8 *table;
+    u8 *row_ptr;
+    u8 *entry;
+    u32 row_count;
+    u8 owner_byte1;
+    s32 row_idx;
+    u32 entry_idx;
 
-    p = func_80031418();
-    n = (u8)arg1;
-    if (p == NULL) {
+    rec = func_80031418();
+    row_count = (u8)count_arg;
+    if (rec == NULL) {
         return NULL;
     }
-    if (n == 0 || n >= 7) {
-        func_80031824(p);
+    if (row_count == 0 || row_count >= 7) {
+        func_80031824(rec);
         return NULL;
     }
-    p[0] = 1; /* PS1-layout: this record is not a StgRec; the block at +0x88 holds n rows of 0x80 bytes, 8 entries of 0x10 bytes from +0x14 of the row */
-    p[2] = 0x12;
-    p[3] = 2;
-    p[0x88] = 3; /* PS1-layout */
-    p[4] = 0;
-    *(u32 *)(p + 0xC) = 0; /* PS1-layout */
-    *(u32 *)(p + 0x10) = 0; /* PS1-layout */
-    p[0x89] = 0x3F; /* PS1-layout */
-    p[6] |= 0x20;
-    lvl = arg0->f01;
-    a3 = p + 0x88; /* PS1-layout */
-    p[0x8B] = arg1; /* PS1-layout */
-    p[0x93] = 0; /* PS1-layout */
-    *(u32 *)(p + 0x98) = 0x2E808080; /* PS1-layout */
-    *(u32 *)(p + 0x94) = 0; /* PS1-layout */
-    p[0x8A] = lvl; /* PS1-layout */
-    i = 0;
-    if (n != 0) {
+    rec[0] = 1; /* PS1-layout: this record is not a StgRec; the block at +0x88 holds row_count rows of 0x80 bytes, 8 entries of 0x10 bytes from +0x14 of the row */
+    rec[2] = 0x12;
+    rec[3] = 2;
+    rec[0x88] = 3; /* PS1-layout */
+    rec[4] = 0;
+    *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+    *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
+    rec[0x89] = 0x3F; /* PS1-layout */
+    rec[6] |= 0x20;
+    owner_byte1 = owner->f01;
+    table = rec + 0x88; /* PS1-layout */
+    rec[0x8B] = count_arg; /* PS1-layout */
+    rec[0x93] = 0; /* PS1-layout */
+    *(u32 *)(rec + 0x98) = 0x2E808080; /* PS1-layout */
+    *(u32 *)(rec + 0x94) = 0; /* PS1-layout */
+    rec[0x8A] = owner_byte1; /* PS1-layout */
+    row_idx = 0;
+    if (row_count != 0) {
         do {
-            *(&a3[i & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
-            j = 0;
-            row = a3 + (((i & 0xFF) << 7) + 0x14); /* PS1-layout */
+            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
+            entry_idx = 0;
+            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
             do {
-                e = row + ((j & 0xFF) << 4); /* PS1-layout */
-                j += 1;
-                *(s32 *)e = arg2; /* PS1-layout */
-                e[4] = 0;
-                e[5] = 0;
-                *(s16 *)(e + 6) = 0;
-            } while ((j & 0xFF) < 8);
-            i += 1;
-            arg2 += 8;
-        } while ((i & 0xFF) < n);
+                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry_idx += 1;
+                *(s32 *)entry = first_word; /* PS1-layout */
+                entry[4] = 0;
+                entry[5] = 0;
+                *(s16 *)(entry + 6) = 0;
+            } while ((entry_idx & 0xFF) < 8);
+            row_idx += 1;
+            first_word += 8;
+        } while ((row_idx & 0xFF) < row_count);
     }
-    return p;
+    return rec;
 }
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80108478);

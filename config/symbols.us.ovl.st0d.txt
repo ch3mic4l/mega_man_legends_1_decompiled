@@ -1,1 +1,2 @@
 // Game symbols for overlay st0d. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Stg_rowtab_create = 0x80108468; // type:func
