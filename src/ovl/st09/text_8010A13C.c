@@ -318,7 +318,42 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C7F4);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C8BC);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C9A8);
+void func_8010C9A8(StgRec *r) {
+    u8 *c0;
+    u8 *c1;
+    u8 *c2;
+    u8 v;
+    s32 a, b, c;
+
+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
+    if (r->fA7 == -1) {
+        r->f09 = 1;
+        r->state = 0;
+    }
+    if (r->f03 == 2) {
+        c0 = (u8 *)&r->f64;
+        c1 = c0 + 1;
+        c2 = (u8 *)&r->f66;
+        a = *c0 & 0x1F;
+        b = *c1 & 0x1F;
+        c = *c2 & 0x1F;
+        r->f15E = a | (b << 5) | (c << 10);
+        *c0 -= 4;
+        *c1 -= 4;
+        if ((s8)*c0 < 0) {
+            *c0 = 0;
+            *c1 = 0;
+            r->f15E |= 0x8000;
+        }
+        if ((s16)r->f15E & 0x8000) {
+            v = *c2 - 1;
+            *c2 = v;
+            if ((s8)v < 0) {
+                *c2 = 0;
+            }
+        }
+    }
+}
 
 s32 func_80048E6C(u8 *rec);
 s32 func_8004B414(u8 *rec);
