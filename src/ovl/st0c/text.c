@@ -235,7 +235,14 @@ void func_8010143C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010148C);
+void func_8010148C(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        *(u8 *)((u8 *)arg0 + 0x448) /* PS1-layout */ = 0x80;
+        *(u8 *)((u8 *)arg0 + 0x168) /* PS1-layout */ = 0;
+        *(u8 *)((u8 *)arg0 + 0x169) /* PS1-layout */ = 0;
+        arg0->f0D = (s8)((u8)arg0->f0D + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801014BC);
 
