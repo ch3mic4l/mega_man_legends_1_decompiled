@@ -250,7 +250,6 @@ void func_80109F60(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80109F90);
 
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_8010A02C(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
 
@@ -507,7 +506,6 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BE54);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BEE4);
 
 void func_8010C550(StgRec *arg0);
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
 extern s16 D_800B5206[];
 void func_8010BF48(StgRec *arg0) {
@@ -657,7 +655,6 @@ void func_8010C41C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C490);
 
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
 void func_8010C4B4(StgRec *arg0) {
     arg0->f74 = 1;

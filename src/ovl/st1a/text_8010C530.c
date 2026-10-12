@@ -644,7 +644,6 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DF28);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DFB8);
 
 void func_8010E624(StgRec *arg0);
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
 extern s16 D_800B5206[];
 void func_8010E01C(StgRec *arg0) {
@@ -791,7 +790,6 @@ void func_8010E4F0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E564);
 
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_8010E588(StgRec *arg0) {
     arg0->f74 = 1;
     func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);

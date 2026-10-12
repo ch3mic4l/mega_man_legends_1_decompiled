@@ -1478,7 +1478,6 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80109668);
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_8010D738[];
-s32 func_800302E4(u8 *, u8 *);
 void func_8010979C(StgRec *arg0) {
     s32 temp_a1;
     s32 temp_v0;

@@ -618,7 +618,6 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801181FC[];
 void func_800322A8(u8 *, s32, s32);
 void func_80109110(StgRec *);
@@ -1427,7 +1426,6 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010B87C);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010B924);
 
-void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 s32 func_80048E6C(u8 *);
 void *func_8010C56C(void *, s32, s16, s16, s32);
