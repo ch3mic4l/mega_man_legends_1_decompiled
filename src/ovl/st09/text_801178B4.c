@@ -408,4 +408,19 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_8011A070);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_8011A09C);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_8011A440);
+u8 *func_800317AC(s32 arg0);
+void func_800319F4(u8 *arg0);
+void func_8011A440(ObjHdr *arg0) {
+    s32 i = 0x1F;
+    u8 *p;
+
+    do {
+        p = func_800317AC(i);
+        if (p != NULL) {
+            p[0] = 1;
+            p[2] = 0;
+            break;
+        }
+    } while (--i >= 0);
+    func_800319F4((u8 *)arg0);
+}

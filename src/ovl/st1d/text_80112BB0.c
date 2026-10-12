@@ -8,6 +8,7 @@
 #include "psyq/libc.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "gte.h"
 void func_800322A8(u8 *, s32, s32);
 u8 *func_80036294(u8 id);
 void func_8010E068(u8 *);
@@ -234,7 +235,21 @@ void func_80112ED0(StgFx *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80112BB0", func_80112F64);
+u8 *func_800317AC(s32 arg0);
+void func_80112F64(ObjHdr *arg0) {
+    s32 i = 0x1F;
+    u8 *p;
+
+    do {
+        p = func_800317AC(i);
+        if (p != NULL) {
+            p[0] = 1;
+            p[2] = 0;
+            break;
+        }
+    } while (--i >= 0);
+    func_800319F4((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80112BB0", func_80112FD0);
 

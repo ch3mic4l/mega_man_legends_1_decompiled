@@ -8,6 +8,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "gte.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -782,4 +783,18 @@ s32 func_80113330(void) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80113338);
+u8 *func_800317AC(s32 arg0);
+void func_80113338(ObjHdr *arg0) {
+    s32 i = 0x1F;
+    u8 *p;
+
+    do {
+        p = func_800317AC(i);
+        if (p != NULL) {
+            p[0] = 1;
+            p[2] = 0;
+            break;
+        }
+    } while (--i >= 0);
+    func_800319F4((u8 *)arg0);
+}
