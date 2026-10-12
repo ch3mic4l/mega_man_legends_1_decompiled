@@ -499,4 +499,22 @@ void func_8010CB4C(ObjHdr *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010CC94);
+typedef struct {
+    s32 a, b, c, d;
+} Quad4;
+void func_8010CC94(StgRec *arg0) {
+    u8 *r = (u8 *)arg0;
+
+    *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
+    *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
+    *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
+    func_8010CD68(r);
+    if (arg0->f00 & 2) {
+        func_8002C8CC(r, 0x30, 0x200, 0);
+    }
+    if (arg0->f09 != 0) {
+        func_80032488(r);
+    } else {
+        arg0->f09++;
+    }
+}
