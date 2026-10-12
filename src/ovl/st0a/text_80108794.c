@@ -277,7 +277,33 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108B14);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108BDC);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108C88);
+void func_80108C88(s32 arg0, StgSpark *p) {
+    s32 r;
+    s32 t;
+    s32 k;
+
+    r = rand();
+    if (p->phase == 0) {
+        p->phase++;
+        t = (s32)((u32)r << 0x10);
+        p->life = 0x40 - (r & 7);
+        p->f8 = 0x40 - ((t >> 0x12) & 7);
+        p->step = 0;
+        p->fA = PS1_P(StgPos, p->src)->x - ((t >> 0x14) & 0x1F);
+        p->fC = PS1_P(StgPos, p->src)->y;
+        p->fE = PS1_P(StgPos, p->src)->z - ((t >> 0x16) & 0x1F);
+        return;
+    }
+    p->step += 2;
+    p->life--;
+    p->f8 += 2;
+    k = 8;
+    p->fC = p->fC - k - (r & 7);
+    p->fE = p->fE + 0x10 + (((u32)r >> 2) & 7);
+    if (p->life == 0) {
+        p->phase = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108D90);
 

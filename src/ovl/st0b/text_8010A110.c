@@ -356,7 +356,33 @@ void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A604);
+void func_8010A604(StgRec *arg0, s32 arg1) {
+    s32 r;
+    s32 t;
+    s32 k;
+
+    r = rand();
+    if (PS1_P(StgSpark, arg1)->phase == 0) {
+        PS1_P(StgSpark, arg1)->phase++;
+        t = (s32)((u32)r << 0x10);
+        PS1_P(StgSpark, arg1)->life = 0x40 - (r & 7);
+        PS1_P(StgSpark, arg1)->f8 = 0x40 - ((t >> 0x12) & 7);
+        PS1_P(StgSpark, arg1)->step = 0;
+        PS1_P(StgSpark, arg1)->fA = PS1_P(StgPos, PS1_P(StgSpark, arg1)->src)->x - ((t >> 0x14) & 0x1F);
+        PS1_P(StgSpark, arg1)->fC = PS1_P(StgPos, PS1_P(StgSpark, arg1)->src)->y;
+        PS1_P(StgSpark, arg1)->fE = PS1_P(StgPos, PS1_P(StgSpark, arg1)->src)->z - ((t >> 0x16) & 0x1F);
+        return;
+    }
+    PS1_P(StgSpark, arg1)->step += 2;
+    PS1_P(StgSpark, arg1)->life--;
+    PS1_P(StgSpark, arg1)->f8 += 2;
+    k = 8;
+    PS1_P(StgSpark, arg1)->fC = PS1_P(StgSpark, arg1)->fC - k - (r & 7);
+    PS1_P(StgSpark, arg1)->fE = PS1_P(StgSpark, arg1)->fE + 0x10 + (((u32)r >> 2) & 7);
+    if (PS1_P(StgSpark, arg1)->life == 0) {
+        PS1_P(StgSpark, arg1)->phase = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A70C);
 

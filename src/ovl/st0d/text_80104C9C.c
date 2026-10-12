@@ -1142,7 +1142,33 @@ void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108DBC);
+void func_80108DBC(StgRec *arg0, StgPos *arg1) {
+    s32 r;
+    s32 t;
+    s32 k;
+
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        t = (s32)((u32)r << 0x10);
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0x40 - ((t >> 0x12) & 7);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - ((t >> 0x14) & 0x1F);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - ((t >> 0x16) & 0x1F);
+        return;
+    }
+    ((StgSpark *)arg1)->step += 2;
+    ((StgSpark *)arg1)->life--;
+    ((StgSpark *)arg1)->f8 += 2;
+    k = 8;
+    ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - k - (r & 7);
+    ((StgSpark *)arg1)->fE = ((StgSpark *)arg1)->fE + 0x10 + (((u32)r >> 2) & 7);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108EC4);
 
