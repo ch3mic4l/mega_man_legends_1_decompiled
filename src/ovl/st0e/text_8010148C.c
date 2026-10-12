@@ -893,6 +893,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106738);
 typedef struct {
     u32 w0, w1, w2, w3;
 } StgQuad;
+PS1_LAYOUT(StgQuad, 0x10);
 
 void func_80106788(StgRec *arg0) {
     arg0->pos = ((StgMove *)arg0)->pos2;
