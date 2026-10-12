@@ -3093,6 +3093,12 @@ tests (`FUNCTEST_FX_WRAPS` in `tools/pc/configure_pc.py` observes the two helper
 (660 B asm; 13 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: `func_800437F8` (660 B: a near-match attempt, then FUNCTIONAL with a test),
 then the next stop. `func_80031598` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard.md`).
 
+m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/game_80031418.c` at `-G0` holds the four
+pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `func_80031598`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
+at `-G32`; `func_8003430C` FUNCTIONAL with a test (`func_8003430C` and `func_800341BC` match at `-G0`, which needs one more `-G0` file: a D1 gate for the user, `docs/hard.md`).
+The play path now stops at `pc_missing_func: func_80043A8C` (876 B asm, a steering update of a moving record; a hand draft is 21 lines from a match, `docs/hard.md`; 13 of 21 presses down); the
+user, scripted and Continue paths reach `frames 40000`. Next: `func_80043A8C` (the flag argument of `func_80043E00` and the `lhu` order), then the next stop.
+
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
