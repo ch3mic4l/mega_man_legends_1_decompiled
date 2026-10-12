@@ -67,6 +67,7 @@ Exit 0; 2 for a setup error (no built tree, no sources).
 """
 import argparse
 import io
+import re
 import shlex
 import sys
 from pathlib import Path
@@ -154,6 +155,9 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
+# the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
+FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func_8001DA58", "func_80022FD4", "func_80048C60", "func_8003AC9C", "func_8002EA50",
+                        "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
@@ -170,7 +174,8 @@ FUNCTEST_HIT_WRAPS = ["func_800534E0", "func_80052B04", "func_800301A8", "RotMat
 FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C", "func_80042734"]
 # (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (the swarm converted st05's func_80105C18, func_8010602C,
 # func_80106074 and func_80106098, callees of func_80103B10, and func_80107DB4, a callee of func_80106B28 under func_801008F4; m7-card-t9i st03's func_801007B4, a callee of
-# func_80100524); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined: ovl_link merges the overlay into one object). pc_functest links a functest-only
+# func_80100524); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined: ovl_link merges the overlay into one object). check_wrap_reach fails the configure
+# when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4"]), ("st03", ["func_801007B4"])]
@@ -192,6 +197,70 @@ SAN_SDL_DIR = "build/pc/sdl3"      # SDL3 is not instrumented and not rebuilt: t
 
 class SetupError(Exception):
     """Environment or usage error (exit status 2)."""
+
+
+def _strip_comments(text):
+    """`text` without C comments (block and line), newlines kept so that line numbers stay."""
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def check_wrap_reach(root, game, wraps=None, doubles=None):
+    """`ld --wrap=<sym>` redirects only an UNDEFINED reference. A wrapped function that is C (a definition in the sources) and has a caller in the same place resolves the
+    call there and the wrapper never runs: the production function executes on the test's data (make pc-test aborts in ps1_to_host, or the call log differs). "The same
+    place" is the whole overlay for `<id>__<name>` (ovl_link merges the overlay's objects into one before the test link, and the wrappers of the overlay's own callees are for
+    its own functions' calls): any call inside the overlay of a wrapped C function is an error. For a main function it is the translation unit (libgame.a keeps its objects
+    apart): a main wrap is an error when the function is C and EVERY caller is in its own unit, because then the wrap reaches nothing; a main function that also has callers
+    elsewhere stays wrapped for them (several tests, other callers) and its same-unit calls run for real, which the test of a function of that unit must account for
+    (FUNCTEST_DOUBLES). Returns a list of messages, one per wrapped symbol with the problem (empty: all reachable). `doubles`: the symbols FUNCTEST_DOUBLES and
+    FUNCTEST_OVL_DOUBLES already handle (weakened, not wrapped)."""
+    wraps = (FUNCTEST_FIXED_WRAPS + FUNCTEST_GEN_WRAPS + FUNCTEST_HIT_WRAPS + FUNCTEST_FX_WRAPS) if wraps is None else wraps
+    if doubles is None:
+        doubles = {d[1] for d in FUNCTEST_DOUBLES} | {f"{oid}__{x}" for oid, xs in FUNCTEST_OVL_DOUBLES for x in xs}
+    cache = {}
+
+    def text_of(rel):
+        if rel not in cache:
+            cache[rel] = _strip_comments((root / rel).read_text(errors="replace"))
+        return cache[rel]
+
+    problems = []
+    for w in wraps:
+        if w in doubles:
+            continue
+        oid, name = w.split("__", 1) if "__" in w and w.split("__", 1)[0] in {r.split("/")[2] for r in game if r.startswith("src/ovl/")} else (None, w)
+        define = re.compile(rf"^[A-Za-z_][\w \t\*]*\b{re.escape(name)}\s*\([^;{{}}]*\)\s*\{{", re.M)
+        call = re.compile(rf"^[ \t]+[^\n]*\b{re.escape(name)}\s*\(", re.M)
+        decl = re.compile(rf"^[ \t]*(extern\s+)?[A-Za-z_][\w \t\*]*\b{re.escape(name)}\s*\([^;{{}}]*\)\s*;", re.M)
+
+        def callers_in(rels):
+            found = []
+            for r in rels:
+                t = text_of(r)
+                for m in call.finditer(t):
+                    line = t[t.rfind("\n", 0, m.start() + 1) + 1:t.find("\n", m.start())]
+                    if "INCLUDE_ASM" in line or decl.match(line + "\n") or define.match(line):
+                        continue
+                    found.append(r)
+                    break
+            return found
+
+        if oid is not None:
+            scope = [r for r in game if r.startswith(f"src/ovl/{oid}/")]
+            defined = [r for r in scope if define.search(text_of(r))]
+            callers = callers_in(scope) if defined else []
+            where = f"overlay {oid}"
+        else:
+            scope = [r for r in game if not r.startswith("src/ovl/")]
+            defined = [r for r in scope if define.search(text_of(r))]
+            allc = callers_in(game) if defined else []
+            callers = allc if allc and all(c in defined for c in allc) else []
+            where = "its own unit"
+        if defined and callers:
+            problems.append(f"--wrap={w}: {name} is C ({', '.join(defined)}) and called only in {where} ({', '.join(callers)}): the call is resolved there, no --wrap reaches it, "
+                            f"the production function runs on the test's data. Fix: add it to FUNCTEST_OVL_DOUBLES (overlay) or FUNCTEST_DOUBLES (main), drop it from the wrap lists "
+                            f"(FUNCTEST_FIXED_WRAPS / _GEN_ / _HIT_ / _FX_WRAPS) and make its wrapper in src/pc/functest/wraps.c an FTG_D (the type of the production definition)")
+    return problems
 
 
 def pc_sources(root):
@@ -312,7 +381,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
     # --wrap=func_80049C54, func_80030628, func_80047228 (func_80033F04 is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's func_801008F4 (st05_func_801008F4_dbl.c), the three of st00's func_80102FC0 not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real func_80104078, func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_func_80102FC0.c) and FUNCTEST_GEN_WRAPS (the callees of st05's func_80103B10, func_80118DE0 and func_80118FF8, st05_func_80103B10.c, st05_func_80118DE0.c, st05_func_80118FF8.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -Wl,--wrap=func_80049C54 -Wl,--wrap=func_80030628 -Wl,--wrap=func_80047228 -Wl,--wrap=func_8001DA58 -Wl,--wrap=func_80022FD4 -Wl,--wrap=func_80048C60 -Wl,--wrap=func_8003AC9C -Wl,--wrap=func_8002EA50 -Wl,--wrap=func_800371A0 -Wl,--wrap=func_8005DC10 -Wl,--wrap=func_8001E4C4 -Wl,--wrap=func_8002FEA4 -Wl,--wrap=func_8001A050 -Wl,--wrap=func_80031518 {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
+    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group "
                                    f"$syms -T {ARENA_LD} -lm", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
@@ -343,6 +412,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
         return objs
 
     main_game, overlay_game = split_overlays(game)
+    problems = check_wrap_reach(root, game)
+    if problems:
+        raise SetupError("the functest link wraps a function that is C and called where --wrap cannot reach it:\n  " + "\n  ".join(problems))
     game_objs = objects(main_game, lambda rel: pc_flags + GAME_WARN + flags_of(rel))
     # the overlays: the same flags, one linked object per overlay with its symbols prefixed (the 2,947 names the windows share cannot
     # clash), all in libpcovl.a; the closure's tables and stubs name them by the prefixed symbols

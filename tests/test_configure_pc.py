@@ -797,3 +797,45 @@ def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize,
         if prog != f"{b}/pc_functest" and rule.startswith("link"):
             assert f"{stem}.weak.o" not in variables.get("objs", "")
     assert f"{b}/obj/{rel[:-2]}.o" in e[f"{b}/libgame.a"][1].split()
+
+
+def _wrap_tree(tmp_path, files):
+    for rel, text in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text)
+    return sorted(files)
+
+
+def test_a_wrapped_overlay_function_that_is_c_and_called_in_its_overlay_fails_the_configure(tmp_path):
+    """`ld --wrap` redirects an undefined reference only: ovl_link merges an overlay into one object, so a wrapped C function with a caller in the overlay
+    (here in another file of it) runs for real in the functest. m7-swarm6c: st05's func_80105C18 became C and `make pc-test` aborted in ps1_to_host."""
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "void func_80105C18(s32 a) {\n    a = 1;\n}\n",
+        "src/ovl/st05/text_8010.c": "void func_80105C18(s32);\nvoid caller(void) {\n    func_80105C18(3);\n}\n",
+        "src/main/game_1.c": "void other(void) {\n}\n"})
+    msgs = configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105C18"], doubles=set())
+    assert len(msgs) == 1 and "st05__func_80105C18" in msgs[0] and "FUNCTEST_OVL_DOUBLES" in msgs[0]
+    # a FUNCTEST_OVL_DOUBLES entry is handled by the weakened copy, not by a wrap
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105C18"], doubles={"st05__func_80105C18"}) == []
+
+
+def test_a_wrapped_function_that_is_asm_or_has_no_caller_in_its_overlay_is_fine(tmp_path):
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": 'INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105D08);\nvoid func_80105D08(void);\nvoid caller(void) {\n    func_80105D08();\n}\n',
+        "src/ovl/st05/text_8010.c": "void func_80106098(void) {\n}\n"})
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08", "st05__func_80106098"], doubles=set()) == []
+
+
+def test_a_wrapped_main_function_is_flagged_only_when_every_caller_is_in_its_own_unit(tmp_path):
+    game = _wrap_tree(tmp_path, {
+        "src/main/game_1.c": "void func_80042238(void) {\n}\nvoid user(void) {\n    func_80042238();\n}\n",
+        "src/main/game_2.c": "void other(void) {\n}\n"})
+    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["func_80042238"], doubles=set())) == 1
+    game2 = _wrap_tree(tmp_path, {"src/ovl/st05/text.c": "void func_80042238(void);\nvoid caller(void) {\n    func_80042238();\n}\n"})
+    assert configure_pc.check_wrap_reach(tmp_path, game + game2, wraps=["func_80042238"], doubles=set()) == []
+
+
+def test_the_real_wrap_lists_are_reachable():
+    """The shipped lists against the shipped sources (what `make pc` checks at configure time)."""
+    game, *_ = configure_pc.pc_sources(ROOT)
+    assert configure_pc.check_wrap_reach(ROOT, game) == []
