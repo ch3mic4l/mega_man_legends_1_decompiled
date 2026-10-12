@@ -18,4 +18,10 @@ void func_80063EF0(void);
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
 void func_80012ECC(void);
 
+/* One item of the lit-model lists (src/main/game_80037534.c; func_8003A538 and func_8003A744 hand it each eight-byte entry) */
+void func_8003A918(u8 *item);
+
+/* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
+void func_8003A744(void);
+
 #endif

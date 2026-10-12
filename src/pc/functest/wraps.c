@@ -311,6 +311,12 @@ FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 /* the thread's end, called by func_8001840C (src/pc/functest/func_8001840C.c): the generic hook again, so the test does not switch threads */
 FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
 
+/* func_8003A744's callees (src/pc/functest/func_8003A744.c): the generic hook again; func_8003A918 is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
+FTG_V(FTG_BACKCOL, SetBackColor, (s32 r, s32 g, s32 b), (r, g, b), r, g, b)
+FTG_V(FTG_LIGHTM, SetLightMatrix, (MATRIX * m), (m), m, 0, 0)
+FTG_V(FTG_COLORM, SetColorMatrix, (MATRIX * m), (m), m, 0, 0)
+FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
+
 /* the two helpers of func_80035724 (src/pc/functest/func_80035724.c): own hooks, a NULL hook calls the production function */
 FtFxAlloc *ft_hook_func_80031598;
 FtFxLookup *ft_hook_func_8003545C;
@@ -491,6 +497,13 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80012ECC, func_80012ECC), "__real_func_80012ECC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8003A918, func_8003A918), "__real_func_8003A918 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_SetBackColor, SetBackColor), "__real_SetBackColor vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_SetLightMatrix, SetLightMatrix), "__real_SetLightMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_SetColorMatrix, SetColorMatrix), "__real_SetColorMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_SetBackColor, SetBackColor), "__wrap_SetBackColor vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_SetLightMatrix, SetLightMatrix), "__wrap_SetLightMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_SetColorMatrix, SetColorMatrix), "__wrap_SetColorMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80012ECC, func_80012ECC), "__wrap_func_80012ECC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");

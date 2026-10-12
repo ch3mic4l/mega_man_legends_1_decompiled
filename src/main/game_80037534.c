@@ -4,6 +4,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "memmap.h"
+#include "gamehelpers.h"
 #include "playerpos.h"
 #include "stagedata.h"
 #include "movecheck.h"
@@ -1102,7 +1103,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A480);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-void func_8003A918(u8 *arg0);
 
 /* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
  * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
@@ -1152,7 +1152,57 @@ void func_8003A538(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8003A744.c (pc_functest: the calls it makes, in order, with their
+ * arguments, on random data; the list's words and headers). Not matched: 34 differing lines at the best form (score 552; the permuter's best 235 in 30 minutes is not a usable
+ * source): the order the colour matrix's nine stores are scheduled in, and the registers of the loop's counter and pointer (docs/hard.md). */
+/* Like func_8003A538, for the one fixed list: the same GTE set-up, then the six header words at DRAW_LIST_FIRST (each: size byte, count in bits 8..13 in
+ * units of two, then that many eight-byte items), each item handed to func_8003A918. */
+void func_8003A744(void) {
+    MATRIX m;
+    u32 k;
+    u32 *list;
+
+    SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
+    m.m[0][0] = (u16)D_80098870;
+    m.m[0][1] = (u16)D_80098872[0];
+    m.m[0][2] = (u16)D_80098874[0];
+    m.m[1][0] = (u16)D_80098878[0];
+    m.m[1][1] = (u16)D_8009887A[0];
+    m.m[1][2] = (u16)D_8009887C[0];
+    m.m[2][0] = (u16)D_80098880[0];
+    m.m[2][1] = (u16)D_80098882[0];
+    m.m[2][2] = (u16)D_80098884[0];
+    SetLightMatrix(&m);
+    m.m[0][0] = (u8)D_80098858 << 4;
+    m.m[0][1] = (u8)D_8009885C[0] << 4;
+    m.m[0][2] = (u8)D_80098860[0] << 4;
+    m.m[1][0] = (u8)D_80098859[0] << 4;
+    m.m[1][1] = (u8)D_8009885D[0] << 4;
+    m.m[1][2] = (u8)D_80098861[0] << 4;
+    m.m[2][0] = (u8)D_8009885A[0] << 4;
+    m.m[2][1] = (u8)D_8009885E[0] << 4;
+    m.m[2][2] = (u8)D_80098862[0] << 4;
+    SetColorMatrix(&m);
+    list = MEMMAP_PTR(DRAW_LIST_FIRST);
+    for (k = 6; k < 12; k++, list++) {
+        u32 *hdr = PS1_KUSEG_P(u32, *list & PSX_TAG_ADDR_MASK);
+        u32 w = hdr[0];
+        u32 n;
+        u8 *item;
+        u32 j;
+
+        n = (w & 0x3F00) >> 7;
+        item = (u8 *)hdr + ((w & 0xFF) * 4 + 4);
+
+        for (j = 0; j < n; j += 2, item += 8) {
+            func_8003A918(item);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A744);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */

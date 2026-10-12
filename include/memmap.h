@@ -46,6 +46,9 @@
 #define SUPPORT_WORK_FIRST 0x801EF000
 #define SUPPORT_WORK_LAST 0x801EFFFC
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
+/* Six words at the stage's fixed draw list (the +0x18 words of the record at 0x801F6030): each the address of a header (size byte, then the count in units of two and
+ * the eight-byte items) that func_8003A744 lights. Who writes the words is not traced. */
+#define DRAW_LIST_FIRST 0x801F6048
 #define PS1_STAGE_WINDOW 0x80100000
 
 /* The animation tables func_800321C8 indexes by animation number (a word each, the PS1 address of that animation's entry table); the
