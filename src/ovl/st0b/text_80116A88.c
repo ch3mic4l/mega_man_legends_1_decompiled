@@ -737,9 +737,11 @@ void func_8011853C(StgRec *arg0) {
 
 void func_80118578(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118580);
+void func_80118580(StgRec *arg0) {
+    *(s16 *)((u8 *)arg0 + 0x0C) += 0x11; /* PS1-layout */
+}
 
-void func_80118580(StgRec *);
+void func_80118580(StgRec *arg0);
 void func_80118594(StgRec *r) {
     if (r->f09 == 0) {
         func_80118578();
