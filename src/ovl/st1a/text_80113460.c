@@ -775,7 +775,7 @@ void func_801173B0(StgRec *arg0) {
 }
 
 void func_80117430(StgRec *);
-void func_801174B8(StgRec *);
+void func_801174B8(StgRec *r);
 
 void func_801173F0(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -787,7 +787,14 @@ void func_801173F0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117430);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801174B8);
+void func_801174B8(StgRec *r) {
+    if (r->fA7 != 0) {
+        func_80117758(r);
+        return;
+    }
+    r->f56 = (u16)((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
+    func_80032488(r);
+}
 
 extern u32 D_80132B08[];
 

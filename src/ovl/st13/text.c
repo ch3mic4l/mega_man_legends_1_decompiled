@@ -399,7 +399,14 @@ void func_8010181C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010185C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801018E4);
+void func_801018E4(StgRec *r) {
+    if (r->fA7 != 0) {
+        func_80101B84(r);
+        return;
+    }
+    r->f56 = (u16)((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
+    func_80032488(r);
+}
 
 extern u32 D_80117534[];
 
