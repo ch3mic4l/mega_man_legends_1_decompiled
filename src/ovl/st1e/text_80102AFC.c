@@ -257,7 +257,33 @@ s32 func_801036AC(StgAnim *a) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103760);
+extern s8 Game_stage;
+extern u32 D_80105BB8[];
+void func_80103760(StgRec *arg0) {
+    StgFxNode *fx;
+    s32 i;
+    s32 base;
+    u32 key;
+
+    base = -(Game_stage != 2) & 5;
+    for (i = 0; i < 5; i++) {
+        fx = (StgFxNode *)func_800316BC();
+        if (fx != NULL) {
+            fx->f2 = 6;
+            fx->kind = 1;
+            fx->f3 = i;
+            fx->f0D = 0;
+            fx->f0C = 0;
+            fx->f0F = 1;
+            key = D_80105BB8[i + base];
+            fx->f1C = func_8003AC24(key);
+            if (arg0->f06 & 0x20) {
+                fx->f06 |= 0x20;
+            }
+        }
+    }
+    func_800319F4((u8 *)arg0);
+}
 
 void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
@@ -290,15 +316,13 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103B84);
 
 void func_80103D34(void) {}
 
-void func_80103760(void);
+void func_80103760(StgRec *arg0);
 extern u32 D_80105C34[];
 
 void func_80103D3C(ObjHdr *arg0) {
-    StgRec *r = (StgRec *)arg0;
-
-    if ((s8)r->f0F == 0) {
-        func_80103760();
+    if ((s8)((StgRec *)arg0)->f0F == 0) {
+        func_80103760((StgRec *)arg0);
         return;
     }
-    PS1_FN(StgFn, D_80105C34[r->f03])(r);
+    PS1_FN(StgFn, D_80105C34[((StgRec *)arg0)->f03])((StgRec *)arg0);
 }
