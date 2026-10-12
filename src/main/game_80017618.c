@@ -310,10 +310,11 @@ typedef struct {
 PS1_LAYOUT(FadeCtl, 0x10);
 extern FadeCtl D_80098A68;
 
+extern s8 D_80098A6A, D_80098A6B;
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
  * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
-extern s8 D_80098A6A, D_80098A6B;
 extern u8 D_80098A69;
 extern s32 D_80098A6C;
 extern s16 D_80098A72;
@@ -470,14 +471,16 @@ void func_80018050(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018050);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* the stage-load steps func_800180D4 and func_800181D4 (declared outside the NON_MATCHING block: func_800181D4 is plain C) */
 extern s32 D_80098810, D_80098824, D_80098864;
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
 void func_80053A30();
 void func_800196A0(void);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
+ * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 
 /* Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
  * and flags, calls func_80053A30, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
@@ -514,7 +517,35 @@ void func_800180D4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800180D4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800181D4);
+/* Stage-load step 7 (D_800821BC[7]): the same two sub-steps as func_800180D4 (step 0 of the table; the compiler made no jump table for this copy, so it matches as plain C). */
+void func_800181D4(void) {
+    switch (D_80098A6B) {
+    case 0:
+        if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
+            D_800C0C66 = 0;
+            D_800C0C5E = 0;
+            D_800C0C4A = 0;
+            D_800C0C74 = 0;
+            D_800C0C73 = 0;
+            D_800C0CF6 = 0;
+            D_800C0CEE = 0;
+            D_800C0CDA = 0;
+            D_800C0D04 = 0;
+            D_800C0D03 = 0;
+            func_80053A30();
+            D_80098810 = 1;
+            D_80098824 = 1;
+            D_80098864 = 1;
+            D_80098A6B = (u8)D_80098A6B + 1;
+            func_800196A0();
+        }
+        break;
+    case 1:
+        D_80098A6B = 0;
+        D_80098A6A += 1;
+        break;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
