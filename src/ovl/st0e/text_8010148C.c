@@ -11,6 +11,7 @@
 #include "playerpos.h"
 #include "psyq/libgpu.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 s32 func_8003648C(void *, void *);
 void func_80103500(u8 *arg0);
 void func_80107C58(StgRec *arg0);
@@ -888,7 +889,36 @@ void func_80106338(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010645C);
+void func_8010645C(StgRec *r) {
+    StgMove *m;
+    u16 temp_s2;
+    u8 *temp_s1;
+    s32 temp_v0;
+
+    temp_s2 = *(u16 *)((u8 *)r + 0x54) /* PS1-layout */;
+    *(u16 *)((u8 *)r + 0x54) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ = 0;
+    temp_s1 = (u8 *)r + 0xCC;
+    if (func_8004B414((u8 *)r) & 0xF00) {
+        *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ |= 1;
+    }
+    if (*(s8 *)((u8 *)r + 0x74) /* PS1-layout */ == 0) {
+        temp_v0 = func_80048E6C((u8 *)r);
+        if (temp_v0 != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
+            if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
+                m = (StgMove *)r;
+                m->pos = m->pos2;
+                m->fix = m->fix2;
+                *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ |= 4;
+            }
+        } else {
+            r->pos.y = (s16)temp_v0;
+            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)temp_v0 << 0x10;
+        }
+        *(u32 *)(temp_s1 + 0x20) /* PS1-layout */ |= 2;
+    }
+    *(u16 *)((u8 *)r + 0x54) /* PS1-layout */ = temp_s2;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106568);
 

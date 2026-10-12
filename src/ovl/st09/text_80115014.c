@@ -11,6 +11,7 @@
 #include "stgturn.h"
 #include "plwork.h"
 #include "playerpos.h"
+#include "actorhelpers.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -261,7 +262,36 @@ void func_801160BC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80116104);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801161E0);
+void func_801161E0(StgRec *r) {
+    StgMove *m;
+    u16 temp_s2;
+    u8 *temp_s1;
+    s32 temp_v0;
+
+    temp_s2 = *(u16 *)((u8 *)r + 0x54) /* PS1-layout */;
+    *(u16 *)((u8 *)r + 0x54) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ = 0;
+    temp_s1 = (u8 *)r + 0xCC;
+    if (func_8004B414((u8 *)r) & 0xF00) {
+        *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ |= 1;
+    }
+    if (*(s8 *)((u8 *)r + 0x74) /* PS1-layout */ == 0) {
+        temp_v0 = func_80048E6C((u8 *)r);
+        if (temp_v0 != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
+            if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
+                m = (StgMove *)r;
+                m->pos = m->pos2;
+                m->fix = m->fix2;
+                *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ |= 4;
+            }
+        } else {
+            r->pos.y = (s16)temp_v0;
+            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)temp_v0 << 0x10;
+        }
+        *(u32 *)(temp_s1 + 0x20) /* PS1-layout */ |= 2;
+    }
+    *(u16 *)((u8 *)r + 0x54) /* PS1-layout */ = temp_s2;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801162EC);
 
