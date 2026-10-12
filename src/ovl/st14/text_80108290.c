@@ -10,6 +10,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "gte.h"
+#include "actorhelpers.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *arg0);
 void func_8010F888(StgRec *arg0);
@@ -83,7 +84,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_801087E0);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108940);
 
 void func_80108C08(StgRec *);
-s32 func_80108D50(StgRec *);
+s32 func_80108D50(StgRec *arg0);
 
 void func_801089B0(StgRec *r) {
     u8 temp_v0;
@@ -168,7 +169,35 @@ void *func_80108C70(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     return arg0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108D50);
+s32 func_80108D50(StgRec *arg0) {
+    u8 *temp_v0;
+    StgMove *r;
+    StgMove *m;
+    u16 f56;
+
+    temp_v0 = func_80031518();
+    if (temp_v0 != NULL) {
+        m = (StgMove *)temp_v0;
+        r = (StgMove *)arg0;
+        temp_v0[0] = 3;
+        temp_v0[2] = 6;
+        temp_v0[3] = 0;
+        func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
+        r->pos.y -= 0x3C;
+        m->pos = r->pos;
+        m->fix.x = (s32)((u32)m->pos.x << 0x10);
+        m->fix.y = (s32)((u32)m->pos.y << 0x10);
+        m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        f56 = (u16)arg0->f56;
+        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
+        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
+        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
+        r->pos = r->pos2;
+        r->fix = r->fix2;
+        func_8001A050(0xB2, &r->pos);
+    }
+    return temp_v0 != NULL;
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108E68);
 

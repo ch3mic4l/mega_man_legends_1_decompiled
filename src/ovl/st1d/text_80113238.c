@@ -9,6 +9,8 @@
 #include "psyq/libc.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "stgmove.h"
+#include "actorhelpers.h"
 void func_800322A8(u8 *, s32, s32);
 u8 *func_80036294(u8 id);
 void func_8010E068(u8 *);
@@ -249,4 +251,32 @@ void *func_80113C18(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     return arg0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113CF8);
+s32 func_80113CF8(StgRec *arg0) {
+    u8 *temp_v0;
+    StgMove *r;
+    StgMove *m;
+    u16 f56;
+
+    temp_v0 = func_80031518();
+    if (temp_v0 != NULL) {
+        m = (StgMove *)temp_v0;
+        r = (StgMove *)arg0;
+        temp_v0[0] = 3;
+        temp_v0[2] = 6;
+        temp_v0[3] = 0;
+        func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
+        r->pos.y -= 0x3C;
+        m->pos = r->pos;
+        m->fix.x = (s32)((u32)m->pos.x << 0x10);
+        m->fix.y = (s32)((u32)m->pos.y << 0x10);
+        m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        f56 = (u16)arg0->f56;
+        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
+        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
+        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
+        r->pos = r->pos2;
+        r->fix = r->fix2;
+        func_8001A050(0xB2, &r->pos);
+    }
+    return temp_v0 != NULL;
+}
