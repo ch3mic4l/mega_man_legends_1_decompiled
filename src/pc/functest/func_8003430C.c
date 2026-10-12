@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, masks and expected words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8003430C` (src/main/game_800341BC.c): the two-record variant of func_800341BC. It appends two records to the near-object
+/* Equivalence test of the MATCHING `func_8003430C` (src/main/game_800341BC.c): the two-record variant of func_800341BC. It appends two records to the near-object
  * table D_800A2F48 (12 bytes each, the count D_800988E0, at most 0x40) and marks objects. The asm is func_8003430C.s of the matching build's split. With A the first
  * source (a0), B the second (a2), f the record (the eighth argument, stack +0x1C), n the count:
  *
@@ -11,7 +11,7 @@
  *     word at f + 4 is stored bits | i (after the count store), the delay slot of the branch on bits == 0: it is stored in both cases; bits == 0: return 1;
  *   - otherwise for k = 0..23 (bits shifted left by one after each): when bits > 0x7FFFFFFF the three signed halfwords at A and the three at B (loaded AGAIN, a store
  *     of an earlier iteration or the stores above may have changed them) give the midpoints (sum >> 1, arithmetic, low 16 bits) stored to a stack slot, then the pointer
- *     D_800BE478[k] is loaded and the 8 bytes of the slot (the fourth halfword is whatever the stack held: the C stores 0, the model 0) are stored at pointer + 0xBC;
+ *     D_800BE478[k] is loaded and the 8 bytes of the slot (the fourth halfword is whatever the stack held: PS1_RESIDUE makes the C store 0 on the host, the model 0) are stored at pointer + 0xBC;
  *     return 1.
  *
  * What the memory is: one image of six windows of `ps1ram` (the count and mask words with 0x10 bytes before and 0x20 after them, the table, the D_800A32E0 words, the

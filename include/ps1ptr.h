@@ -59,6 +59,10 @@ u32 pc_ps1_fn_addr(void (*fn)(void));
  * is that), and moves a load across a store to it. Nothing on the PS1 (below). */
 #define PS1_ORDER() __asm__ volatile("" : : : "memory")
 
+/* A stack slot of the original that the code copies whole but never fully writes (the unwritten part is stack residue on the PS1): zero on the host so
+ * that the copy is deterministic; nothing on the PS1 (below), where the residue is what the original has. */
+#define PS1_RESIDUE(lv) ((lv) = 0)
+
 #else
 
 #define PS1_P(T, v) ((T *)(v))
@@ -66,6 +70,7 @@ u32 pc_ps1_fn_addr(void (*fn)(void));
 #define PS1_FN(T, v) ((T *)(v))
 #define PS1_FN_ADDR(f) ((u32)(f))
 #define PS1_ORDER() ((void)0)
+#define PS1_RESIDUE(lv) ((void)0)
 
 #endif
 
