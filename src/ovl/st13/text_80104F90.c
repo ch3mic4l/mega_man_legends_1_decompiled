@@ -1121,9 +1121,39 @@ void func_8010A998(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010AA3C);
+u8 func_8010AA3C(StgRec *arg0) {
+    s32 s;
 
-u8 func_8010AA3C(StgRec *);
+    switch (arg0->sub.f2) {
+    case 1:
+        s = arg0->state;
+        if (s >= 4) {
+            if (s < 6) {
+                return 1;
+            }
+            if (s == 8) {
+                return 1;
+            }
+        }
+        return 0;
+    case 3:
+        s = arg0->state;
+        if (s < 6) {
+            if (s < 4) {
+                return 0;
+            }
+            return 1;
+        }
+        return 0;
+    default:
+        return 0;
+    }
+    s = 0; /* dead code: the original has 8 more bytes after the switch */
+    do {
+    } while (s);
+}
+
+u8 func_8010AA3C(StgRec *arg0);
 void func_8010AAC0(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);

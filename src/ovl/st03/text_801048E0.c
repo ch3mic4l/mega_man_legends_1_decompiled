@@ -897,7 +897,37 @@ void func_80109608(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_801096AC);
+u8 func_801096AC(StgRec *arg0) {
+    s32 s;
+
+    switch (arg0->sub.f2) {
+    case 1:
+        s = arg0->state;
+        if (s >= 4) {
+            if (s < 6) {
+                return 1;
+            }
+            if (s == 8) {
+                return 1;
+            }
+        }
+        return 0;
+    case 3:
+        s = arg0->state;
+        if (s < 6) {
+            if (s < 4) {
+                return 0;
+            }
+            return 1;
+        }
+        return 0;
+    default:
+        return 0;
+    }
+    s = 0; /* dead code: the original has 8 more bytes after the switch */
+    do {
+    } while (s);
+}
 
 u8 func_801096AC(StgRec *);
 void func_80109730(StgRec *arg0) {
