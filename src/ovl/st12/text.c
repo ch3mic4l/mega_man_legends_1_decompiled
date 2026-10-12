@@ -224,7 +224,41 @@ void func_80101034(ObjHdr *arg0) {
     PS1_FN(Fn8, fn)((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801010A0);
+void func_801010A0(u8 *arg0) {
+    StgFx *a = (StgFx *)arg0;
+    StgFx *n;
+
+    if (!(a->f0B & 0xF)) {
+        n = (StgFx *)func_80031618();
+        n->kind = 3;
+        n->f2 = a->f0C;
+        n->f3 = a->f3;
+        n->f0C = a->f0C;
+        n->f0D = 1;
+        n->f0E = a->f0E;
+        n->f1C = a->f1C;
+        n->f1E = a->f1E;
+        n->f20 = a->f20;
+        if ((s8)n->f0E == 7) {
+            n->f14 = 0x3D48000E;
+        } else {
+            n->f14 = 0x3D48002E;
+        }
+        n->f18 = 0x2E000000;
+        n->f22 = 0xA0;
+        n->f23 = 0x60;
+        n->f24 = 0x10;
+        if (n->f3 == 0) {
+            n->f0B = 0x4E;
+        } else {
+            n->f0B = 0xF0;
+        }
+    }
+    if (a->f0B >= 0x10) {
+        func_80031988((u8 *)a);
+    }
+    a->f0B++;
+}
 
 extern s32 D_80108B48[];
 
