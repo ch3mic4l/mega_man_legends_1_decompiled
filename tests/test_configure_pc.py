@@ -21,7 +21,96 @@ def test_the_job_cap_is_12_and_the_makefile_agrees():
     """One cap for the PC builds and the permuter (62 GiB of RAM since 2026-10-09); the Makefile's literal must equal jobs.py."""
     assert jobs.PC_JOBS == 12
     assert configure_pc.JOBS == build_sdl3.MAX_JOBS == jobs.PC_JOBS
-    assert re.search(r"^PC_JOBS := (\d+)$", (ROOT / "Makefile").read_text(), re.M).group(1) == str(jobs.PC_JOBS)
+    text = (ROOT / "Makefile").read_text()
+    assert re.search(r"^override PC_JOBS_MAX := (\d+)$", text, re.M).group(1) == str(jobs.PC_JOBS)
+    assert re.search(r"^override _pc_jobs_valid := (.*)$", text, re.M).group(1).split() == [str(i) for i in range(1, jobs.PC_JOBS + 1)]
+
+
+def test_the_sdl3_rule_takes_the_make_override_and_the_makefile_exports_it():
+    """`make PC_JOBS=4 pc-test` must build SDL3 with 4: the rule reads PC_JOBS from the environment (default the cap), and the
+    Makefile exports it; build_sdl3 clamps whatever it gets to the cap."""
+    assert re.search(r"^export PC_JOBS$", (ROOT / "Makefile").read_text(), re.M)
+    assert build_sdl3.build_command("b", 4)[-1] == "4" and build_sdl3.build_command("b", 99)[-1] == str(jobs.PC_JOBS)
+
+
+def _make(tmp_path, *args, env_jobs=None):
+    """Runs the real Makefile through a one-target wrapper makefile (no recipe of the Makefile runs): what the exported PC_JOBS is."""
+    import os
+    wrapper = tmp_path / "wrapper.mk"
+    wrapper.write_text(f"show_pc_jobs:\n\t@echo $$PC_JOBS\n\ninclude {ROOT / 'Makefile'}\n")
+    env = {k: v for k, v in os.environ.items() if k != "PC_JOBS"}
+    if env_jobs is not None:
+        env["PC_JOBS"] = env_jobs
+    r = subprocess.run(["make", "-s", "-f", str(wrapper), *args, "show_pc_jobs"], cwd=ROOT, capture_output=True, text=True, env=env, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+CLAMPS = [(None, "12"), ("4", "4"), ("12", "12"), ("13", "12"), ("99", "12"), ("0", "1"), ("abc", "1"), ("", "1"), ("-3", "1"), ("1 2", "1"),
+          ("007", "7"), ("%", "1")]
+
+
+@pytest.mark.parametrize("value,expected", CLAMPS)
+def test_make_pc_jobs_is_clamped_for_every_ninja_line_and_the_export(tmp_path, value, expected):
+    """`make PC_JOBS=N` never exceeds 12 and is never unlimited: the dry run of every PC ninja recipe carries the clamped -j, and the
+    exported value (what the SDL3 rule reads) is the same."""
+    args = [] if value is None else [f"PC_JOBS={value}"]
+    assert _make(tmp_path, *args) == expected
+    for target in ("pc", "pc-game", "pc-ramhash", "pc-frame", "pc-test", "pc-san", "pc-vram"):
+        r = subprocess.run(["make", "-n", *args, target], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        js = re.findall(r"ninja -f \S+ -j(\S+)", r.stdout)
+        assert js, (target, r.stdout, r.stderr)
+        assert set(js) == {expected}, (target, js)
+
+
+# the cap and every helper of the clamp are `override`: no command-line or environment definition of them can raise or disable the cap
+HELPERS = ["PC_JOBS_MAX", "_pc_jobs_valid", "_pc_strip0", "_pc_nodigits", "_pc_jobs_in"]
+
+
+def test_the_cap_and_every_clamp_helper_are_defined_with_override():
+    text = (ROOT / "Makefile").read_text()
+    for name in HELPERS:
+        assert re.search(rf"^override {name} :?=", text, re.M), name
+        assert not re.search(rf"^{name} :?=", text, re.M), name
+
+
+@pytest.mark.parametrize("bypass", ["PC_JOBS_MAX=99", "PC_JOBS_MAX=0", "PC_JOBS_MAX=", "PC_JOBS_MAX=abc",
+                                    "_pc_jobs_valid=99", "_pc_jobs_valid=0 99", "_pc_jobs_valid=",
+                                    "_pc_jobs_in=99", "_pc_jobs_in=0", "_pc_strip0=99", "_pc_strip0=", "_pc_nodigits=", "_pc_nodigits=x"])
+@pytest.mark.parametrize("jobs_value,expected", [("99", "12"), ("0", "1"), ("abc", "1"), ("5", "5"), (None, "12")])
+def test_the_cap_and_helpers_cannot_be_overridden_from_the_command_line(tmp_path, bypass, jobs_value, expected):
+    """`make PC_JOBS_MAX=99`, `make _pc_jobs_valid=99 PC_JOBS=99` and the like still give at most 12 (and at least 1) on every ninja
+    line and in the exported value."""
+    args = [bypass] + ([] if jobs_value is None else [f"PC_JOBS={jobs_value}"])
+    assert _make(tmp_path, *args) == expected
+    for target in ("pc", "pc-san"):
+        r = subprocess.run(["make", "-n", *args, target], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        js = re.findall(r"ninja -f \S+ -j(\S+)", r.stdout)
+        assert js and set(js) == {expected}, (target, js, r.stderr)
+
+
+@pytest.mark.parametrize("name,value", [("PC_JOBS_MAX", "99"), ("PC_JOBS_MAX", "0"), ("_pc_jobs_valid", "99"), ("_pc_jobs_in", "99"),
+                                        ("_pc_strip0", "99"), ("_pc_nodigits", "")])
+@pytest.mark.parametrize("pc_jobs,expected", [("99", "12"), ("0", "1"), (None, "12")])
+def test_the_cap_and_helpers_cannot_be_overridden_through_the_environment_even_with_make_e(tmp_path, name, value, pc_jobs, expected):
+    """`PC_JOBS_MAX=99 make -e pc` (-e lets the environment beat makefile assignments): still clamped."""
+    import os
+    env = {k: v for k, v in os.environ.items() if k not in ("PC_JOBS", *HELPERS)} | {name: value}
+    if pc_jobs is not None:
+        env["PC_JOBS"] = pc_jobs
+    for flags in ([], ["-e"]):
+        r = subprocess.run(["make", "-n", *flags, "pc"], cwd=ROOT, capture_output=True, text=True, timeout=60, env=env)
+        js = re.findall(r"ninja -f \S+ -j(\S+)", r.stdout)
+        assert js and set(js) == {expected}, (flags, js, r.stderr)
+    wrapper = tmp_path / "wrapper.mk"
+    wrapper.write_text(f"show_pc_jobs:\n\t@echo $$PC_JOBS\n\ninclude {ROOT / 'Makefile'}\n")
+    r = subprocess.run(["make", "-s", "-e", "-f", str(wrapper), "show_pc_jobs"], cwd=ROOT, capture_output=True, text=True, timeout=60, env=env)
+    assert r.stdout.strip() == expected, r.stderr
+
+
+@pytest.mark.parametrize("value,expected", [("99", "12"), ("0", "1"), ("5", "5")])
+def test_make_pc_jobs_from_the_environment_is_clamped_too(tmp_path, value, expected):
+    assert _make(tmp_path, env_jobs=value) == expected
 
 
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
@@ -446,7 +535,7 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
     text, _ = generate(tmp_path)
     flat = text.replace("$\n    ", "")
     assert "pool = console" in text
-    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j {jobs.PC_JOBS}" in text
+    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j $${{PC_JOBS:-{jobs.PC_JOBS}}}" in text
     sdl_edge = [ln for ln in flat.splitlines() if ln.startswith("build build/pc/sdl3/install/lib/libSDL3.a")][0]
     assert ": sdl3 bin/.sdl3-src.sha256" in sdl_edge
     # nothing of the matching build knows about it (the plan: no pc* step from make, make check, make tools or ci_local.sh)
@@ -507,7 +596,7 @@ def test_sanitizer_tree_shares_the_sdl3_install_and_moves_the_rest(tmp_path):
     text, outputs = sanitize_text(tmp_path)
     own = [o for o in outputs if not o.startswith("build/pc/sdl3/")]
     assert own and all(o.startswith("build/pc-san/") for o in own)
-    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j {jobs.PC_JOBS}" in text
+    assert f"build_sdl3.py --src bin/sdl3-src --build build/pc/sdl3 -j $${{PC_JOBS:-{jobs.PC_JOBS}}}" in text
     assert "-Ibuild/pc/sdl3/install/include" in text and "build/pc-san/sdl3" not in text
     assert "PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig" in text
     assert "build/pc/obj" not in text and "build/pc/lib" not in text

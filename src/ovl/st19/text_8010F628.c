@@ -193,6 +193,7 @@ s32 func_8004B414(u8 *);
 void func_80104F34(StgRec *arg0);
 void func_8010514C(void);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(StgRec *);
@@ -288,7 +289,15 @@ extern u32 D_80118348[];
 void func_8010F5EC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010F628);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010F8B8);
+void func_8010F8B8(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010F91C);
 
@@ -301,7 +310,15 @@ void func_8010FA00(StgFx *arg0) {
     arg0->f18 -= arg0->f26;
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FA54);
+void func_8010FA54(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
+    arg0->f09--;
+}
 
 extern u32 D_80118480[];
 

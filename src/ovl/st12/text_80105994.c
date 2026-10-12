@@ -8,6 +8,7 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "scene.h"
 void func_80105560(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
@@ -140,7 +141,33 @@ void func_8010563C(StgRec *arg0);
 void func_80105974(u8 *arg0);
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105994);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105CF0);
+s32 func_80030254(u8 *, StgRec *);
+void func_800322A8(u8 *, s32, s32);
+void func_80105CF0(StgRec *arg0) {
+    u32 temp_v0;
+    u32 temp_v1;
+
+    temp_v0 = func_80030254(D_800B51B0, arg0);
+    temp_v1 = arg0->f09;
+    *(u32 *)((u8 *)arg0 + 0x350) = temp_v0; /* PS1-layout */
+    switch (temp_v1) {
+    case 0:
+        if (temp_v0 < 0x12C) {
+            func_800322A8((u8 *)arg0, 4, 0);
+            arg0->f0B = 0;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        return;
+    case 1:
+        if (arg0->fA7 < 0) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->f0B = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105DA0);
 
@@ -159,7 +186,21 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106474);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_8010652C);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801065B8);
+void func_801065B8(StgRec *arg0, s32 arg1) {
+    u16 n;
+    s32 r;
+
+    if (arg1 != 0) {
+        n = arg0->sub.flags + 1;
+        arg0->sub.flags = n;
+        if ((u32)n >= 0x3D) {
+            arg0->sub.flags = 0;
+            r = (rand() & 0x3F) + 0x7D0;
+            arg0->f09 = 0x14;
+            *(s16 *)((u8 *)arg0 + 0x34A) = (s16)(((u16)arg0->f56 + r) & 0xFFF); /* PS1-layout */
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106628);
 

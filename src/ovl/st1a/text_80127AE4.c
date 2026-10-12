@@ -15,6 +15,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "ovl/stganim.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, void *);
@@ -593,7 +594,16 @@ void func_80127F1C(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80127F3C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012800C);
+void func_8012800C(StgRec *arg0) {
+    arg0->f00 |= 6;
+    func_8002F9C4(&arg0->f00, NULL);
+    arg0->f40 = 0x808080;
+    arg0->f0E = 0x20;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 u8 *func_80031734(void);
 
@@ -730,7 +740,15 @@ INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_801006B0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801284E0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128770);
+void func_80128770(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801287D4);
 
@@ -743,7 +761,15 @@ void func_801288B8(StgFx *arg0) {
     arg0->f18 -= arg0->f26;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012890C);
+void func_8012890C(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += arg0->f0C; /* PS1-layout */
+    arg0->f09--;
+}
 
 extern u32 D_80138CF8[];
 
@@ -998,7 +1024,7 @@ void func_8012B4FC(StgRec *arg0) {
     PS1_FN(StgFn, D_801396BC[arg0->f08])(arg0);
 }
 
-s32 func_8012B830(void);
+s32 func_8012B830(StgAnim *a);
 extern u32 D_801395AC[];
 extern u8 D_800AD168[];
 
@@ -1017,18 +1043,17 @@ void func_8012B538(StgRec *arg0) {
     temp_a0 = PS1_P(u8, *(u32 *)&arg0->f1C)[1];
     temp_v0_b = PS1_P(u8, *(u32 *)&arg0->f1C)[0];
     *(u32 *)&arg0->pos.z = PS1_A(D_800AD168) + (((u32)temp_v0_b + ((u32)temp_a0 << 8)) * 2); /* PS1-layout */
-    if (func_8012B830() != 0) {
+    if (func_8012B830((StgAnim *)arg0) != 0) {
         func_800319F4((u8 *)arg0);
     }
     arg0->f08 = 1;
 }
 
-s32 func_8012B830(void);
 void func_8012B63C(StgRec *);
 void func_8012B5D4(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_8012B830()) {
+        if (func_8012B830((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
@@ -1037,7 +1062,27 @@ void func_8012B5D4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B63C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B830);
+s32 func_8012B830(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}
 
 extern u32 D_801396C4[];
 

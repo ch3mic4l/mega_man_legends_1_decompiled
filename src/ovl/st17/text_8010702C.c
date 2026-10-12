@@ -6,6 +6,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "scene.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -90,7 +91,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801074B8);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010761C);
 
-void func_80107AEC(StgRec *, void *);
+void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];
 
 void func_8010787C(ObjHdr *h) {
@@ -134,7 +135,40 @@ void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2) {
     t->f10 = D_8011B71C[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107AEC);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
+void func_80107AEC(void *arg0, void *arg1) {
+    StgTabRec *t = (StgTabRec *)arg1;
+    u16 val;
+
+    if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
+            t->f04 = 0;
+        } else {
+            t->f04 = t->f04 + 1;
+        }
+    }
+    val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
+    t->f00 = val;
+    if ((s16)val != t->f02) {
+        func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404((s16)val, 0x33, 0x37, 5));
+    }
+    t->f02 = (s16)t->f00;
+
+    if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
+            t->f0A = 0;
+        } else {
+            t->f0A = t->f0A + 1;
+        }
+    }
+    val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
+    t->f06 = val;
+    if ((s16)val != t->f08) {
+        func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404((s16)val, 0x33, 0x37, 5));
+    }
+    t->f08 = (s16)t->f06;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107C38);
 

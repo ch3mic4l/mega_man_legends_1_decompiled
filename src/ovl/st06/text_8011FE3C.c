@@ -554,7 +554,23 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_8011FE3C);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120248);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120368);
+void func_8001A050(s16 id, StgPos *pos);
+void func_80037BB4(StgMove *r);
+void func_80037738(s32 a, s32 b);
+void func_80120368(StgMove *arg0) {
+    s32 temp_v0;
+
+    void func_8001A050(s16 id, StgPos *pos);
+
+    temp_v0 = func_80049C24();
+    if (temp_v0 != 0) {
+        func_80037BB4(arg0);
+        func_80037738(temp_v0, 0x8000);
+        func_8001DA8C(0x30U);
+        func_8001DA8C(0x31CU);
+        func_8001A050(0x17F, &arg0->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801203D4);
 
@@ -564,7 +580,30 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801205C4);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_8012067C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801207D4);
+void func_801207D4(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 temp_a0 = arg0->state;
+    s32 temp_v1 = temp_a0 & 0xFF;
+
+    switch (temp_v1) {
+    case 0:
+        arg0->state = (u8)(temp_a0 + 1);
+        *(u32 *)&arg0->f44 = 0; /* PS1-layout */
+        *(u32 *)&arg0->f48 = 0; /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        if (pl->f184 == PS1_A(arg0)) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, arg0->f0C);
+            arg0->state = arg0->state + 1;
+        }
+        return;
+    case 2:
+        if (D_800987B0 == 0) {
+            arg0->state = 1;
+        }
+        break;
+    }
+}
 
 void func_80120890(u8 *arg0) {
     func_800318D8(arg0);
@@ -584,7 +623,18 @@ void func_80120A0C(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120A2C);
+void func_80120A2C(StgFx *arg0, s16 arg1) {
+    VECTOR scale;
+    MATRIX *temp_s0;
+
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0);
+    scale.vx = arg1;
+    scale.vy = arg1;
+    scale.vz = arg1;
+    ScaleMatrix(temp_s0, &scale);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120AAC);
 

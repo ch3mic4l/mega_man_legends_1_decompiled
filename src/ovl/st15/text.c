@@ -4,6 +4,11 @@
 
 #include "ps1ptr.h"
 #include "memmap.h"
+#include "scene.h"
+#include "stgmove.h"
+#include "stagedata.h"
+#include "ovl/stganim.h"
+#include "actorhelpers.h"
 void func_80030150(s32 *, s16 *);
 void func_80032488(void *);
 
@@ -14,10 +19,10 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_801084F4;
 extern s16 D_801084F8;
 
-void func_80101C40();
+void func_80101C40(StgRec *arg0);
 void func_80101D4C(StgRec *);
 
-void func_801019D0();
+void func_801019D0(StgRec *arg0);
 void func_80101AB8(StgRec *);
 
 void func_80101524();
@@ -270,9 +275,19 @@ void func_801011B8(ObjHdr *h) {
     func_80101148((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801011FC);
+extern s16 D_80108510;
+extern u32 D_8010850C;
+void func_801011FC(StgRec *arg0) {
+    D_80108510 = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010850C), 0x2A, 0x40, 6));
+}
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101258);
+extern s16 D_80108518;
+extern u32 D_80108514;
+void func_80101258(StgRec *arg0) {
+    D_80108518 = 0;
+    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
+}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801012B4);
 
@@ -383,7 +398,12 @@ void func_8010198C(ObjHdr *h) {
     func_8010191C((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801019D0);
+void func_801019D0(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 void func_80101A20(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -412,18 +432,25 @@ void func_80101AB8(StgRec *arg0) {
 /* An object-loop handler (D_80102480[0][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101B20(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_801019D0();
+        func_801019D0((StgRec *)h);
     }
     func_80101AB8((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B64);
+void func_80101B64(StgRec *arg0) {
+    func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
+}
 
 void func_80101B8C(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B94);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101C40);
+void func_80101C40(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 void func_80101C90(StgRec *arg0) {
     u8 t;
@@ -457,7 +484,7 @@ void func_80101D4C(StgRec *arg0) {
 /* An object-loop handler (D_80102480[95][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101DB4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101C40();
+        func_80101C40((StgRec *)h);
     }
     func_80101D4C((StgRec *)h);
 }
@@ -486,7 +513,7 @@ void func_80102080(StgRec *arg0) {
 
 extern u32 D_8010307C[];
 extern u8 D_800AD168[];
-s32 func_801023B4(void);
+s32 func_801023B4(StgAnim *a);
 void func_800319F4(u8 *);
 
 void func_801020BC(StgRec *arg0) {
@@ -504,7 +531,7 @@ void func_801020BC(StgRec *arg0) {
     temp_a0 = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */)[1];
     temp_v0_b = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */)[0];
     *(u32 *)&arg0->pos.z = PS1_A(D_800AD168) + (((u32)temp_v0_b + ((u32)temp_a0 << 8)) * 2); /* PS1-layout */
-    if (func_801023B4() != 0) {
+    if (func_801023B4((StgAnim *)arg0) != 0) {
         func_800319F4((u8 *)arg0);
     }
     arg0->f08 = 1;
@@ -514,7 +541,7 @@ void func_801021C0(StgRec *);
 void func_80102158(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_801023B4()) {
+        if (func_801023B4((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
@@ -523,4 +550,24 @@ void func_80102158(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801021C0);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801023B4);
+s32 func_801023B4(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}

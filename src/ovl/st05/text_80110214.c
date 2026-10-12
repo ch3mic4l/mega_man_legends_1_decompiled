@@ -396,7 +396,29 @@ void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110214);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110344);
+void func_80110344(StgRec *r) {
+    u8 st;
+
+    st = r->state;
+    switch (st) {
+    case 0:
+        r->state = st + 1;
+        r->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if (D_80098A58 & 0x200000) {
+            r->fAC = 8;
+            r->state = r->state + 1;
+        }
+        return;
+    case 2:
+        if (r->fA7 < 0) {
+            r->state = st - 1;
+            r->fAC = 0;
+        }
+        break;
+    }
+}
 
 extern u32 D_80131344[];
 typedef void StgFnS(StgRec *, u8 *, u8 *);

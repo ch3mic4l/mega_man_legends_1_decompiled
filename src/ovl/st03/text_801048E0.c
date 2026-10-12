@@ -202,11 +202,37 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105694);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105900);
+void func_80105900(StgRec *arg0) {
+    if (*(s8 *)((u8 *)arg0 + 0xC) != 0) { /* PS1-layout */
+        PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x380))[8] = 0; /* PS1-layout */
+    }
+    func_80031824((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010593C);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105BF8);
+void func_80105BF8(StgRec *arg0) {
+    StgSub *sub;
+    s16 temp_v0;
+    u8 temp_v1;
+
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    temp_v1 = arg0->state;
+    switch (temp_v1) {
+    case 0:
+        sub->f4 = 0x78;
+        arg0->state = 1;
+        arg0->fAC = 0;
+        /* fallthrough */
+    case 1:
+        temp_v0 = sub->f4 - 1;
+        sub->f4 = temp_v0;
+        if (temp_v0 < 0) {
+            sub->flags |= 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105C64);
 
@@ -216,7 +242,28 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105F14);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010616C);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106398);
+void func_80106398(StgRec *arg0) {
+    StgSub *sub;
+    u16 cnt;
+
+    sub = &arg0->sub;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f350 = 0;
+        /* fallthrough */
+    case 1:
+        cnt = sub->f4 - 1;
+        sub->f4 = cnt;
+        if ((s16)cnt < 0) {
+            sub->flags |= 1;
+            return;
+        }
+        arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010641C);
 
@@ -224,7 +271,39 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106508);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_801065F8);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106880);
+void func_80106880(StgRec *arg0) {
+    StgSub *sub;
+    s16 temp_v0;
+    s16 temp_v0_2;
+
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    switch (arg0->state) {
+    case 0:
+        sub->f4 = 0xA;
+        arg0->state = 1;
+        arg0->fAC = 0x20;
+        arg0->f350 = 0;
+        arg0->f110 = 7;
+        sub->flags &= 0xFFF7;
+        /* fallthrough */
+    case 1:
+        temp_v0 = sub->f4 - 1;
+        sub->f4 = temp_v0;
+        if (temp_v0 < 0) {
+            sub->f4 = 0xA;
+            arg0->fAC = 8;
+            arg0->f110 = 6;
+        }
+        /* fallthrough */
+    case 2:
+        temp_v0_2 = sub->f4 - 1;
+        sub->f4 = temp_v0_2;
+        if (temp_v0_2 < 0) {
+            sub->flags |= 9;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106950);
 

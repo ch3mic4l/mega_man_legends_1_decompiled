@@ -193,6 +193,7 @@ s32 func_8004B414(u8 *);
 void func_80104F34(StgRec *arg0);
 void func_8010514C(void);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(StgRec *);
@@ -743,7 +744,28 @@ void func_80111EC0(s32 arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111EFC);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111FE4);
+extern s8 D_800C356C;
+extern s8 D_800C356E;
+extern s8 D_800C356F;
+extern s16 D_800C3564;
+extern s16 D_800C3562;
+extern s16 D_800C3560;
+extern s16 D_800C356A;
+extern s8 D_800C356D[];
+extern u8 D_800C3571;
+extern u8 D_800C3570;
+void func_80111FE4(s32 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 7;
+    D_800C356F = arg0;
+    D_800C3564 = 0;
+    D_800C3562 = 0;
+    D_800C3560 = 0;
+    D_800C356A = 0;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80112048);
 

@@ -15,5 +15,4 @@ rules:
     src/main/game_80031618.c: {"0x80000000": 1}
   otmask:
     src/main/game_80017618.c: {"0xFFFFFF": 3}
-    src/ovl/st00/text_80102C9C.c: {"0xFFFFFF": 1}
   extern-ptr: {}

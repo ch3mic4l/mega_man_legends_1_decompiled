@@ -437,15 +437,62 @@ void func_8010DAE0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DBF4);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DD0C);
+void func_8010DD0C(StgRec *arg0) {
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+        return;
+    }
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DD70);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DE88);
+extern s16 D_8012BA30;
+void func_8010DE88(StgRec *r) {
+    s16 temp_v0;
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DF30);
+    temp_v0 = func_80031D5C((s32)D_8012BA30, (s32)r->f56, (s32)r->f64);
+    r->f56 = (s16)(((u16)r->f56 + temp_v0) & 0xFFF);
+    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+        func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
+        func_800322A8((u8 *)r, 8, 0);
+        r->f09 = 1;
+        r->f08 = (u8)(r->f08 + 1);
+        return;
+    }
+    func_80032488(r);
+}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DF94);
+void func_8010DF30(StgRec *arg0) {
+    if (D_800987B0 == 0) {
+        func_80039E18();
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = (u8)(arg0->f08 + 1);
+        return;
+    }
+    func_80032488(arg0);
+}
+
+extern u8 D_800B526D;
+void func_8010DF94(StgRec *arg0) {
+    s16 temp_v0;
+    PL_WORK *pl;
+
+    temp_v0 = func_80031D5C(arg0->f5E, arg0->f56, arg0->f64);
+    arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+    pl = (PL_WORK *)D_800B51B0;
+    if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f09 = 0;
+        D_800B526D &= 0x7F;
+        pl->f00 |= 2;
+        arg0->f08 = 1;
+        return;
+    }
+    func_80032488(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E048);
 

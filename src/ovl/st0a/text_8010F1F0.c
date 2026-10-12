@@ -341,7 +341,27 @@ void func_8011025C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110298);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8011038C);
+void func_8011092C(StgPos *, StgRec *);
+void func_80110AC4(StgRec *, u16, u8);
+void func_8011038C(StgRec *arg0) {
+    StgPos out;
+    u16 temp_a1;
+
+    arg0->fCC = arg0->fCC + 1;
+    ((StgPos *)((u8 *)arg0 + 0x90))->x = arg0->pos.x; /* PS1-layout */
+    ((StgPos *)((u8 *)arg0 + 0x90))->y = arg0->pos.y; /* PS1-layout */
+    temp_a1 = arg0->pos.z;
+    ((StgPos *)((u8 *)arg0 + 0x90))->z = temp_a1; /* PS1-layout */
+    if (arg0->f0B == 0) {
+        arg0->f0C = 1;
+        arg0->f08 = (u8)(arg0->f08 + 1);
+        func_8011092C(&out, arg0);
+        *(StgPos *)((u8 *)arg0 + 0xA4) = out; /* PS1-layout */
+        func_8001A050(0xF1, &arg0->pos);
+        return;
+    }
+    func_80110AC4(arg0, temp_a1, arg0->f0B);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110438);
 
@@ -647,7 +667,33 @@ void func_80113BEC(ObjHdr *h) {
     func_80031988((u8 *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80113C4C);
+u8 *func_80113C4C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+    u8 *p = func_80031618();
+    s32 i;
+
+    if (p != NULL) {
+        p[0] = 1;
+        p[2] = 0;
+        p[3] = 0;
+        p[0xC] = 0;
+        p[0xE] = a;
+        p[0xF] = b;
+        *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
+        *(u16 *)(p + 0x1E) = pos[1];
+        *(u16 *)(p + 0x20) = pos[2];
+        *(u16 *)(p + 0x26) = n;
+        if (flag != 0) {
+            p[6] |= 0x20;
+        } else {
+            p[6] &= 0xDF;
+        }
+        *(u32 *)(p + 0x28) = w;
+        for (i = 0; i < n; i++) {
+            func_80113AA4((StgRec *)p);
+        }
+    }
+    return p;
+}
 
 extern u32 D_80116580[];
 

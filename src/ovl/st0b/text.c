@@ -217,7 +217,25 @@ void func_80100844(StgRec *arg0) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80100A64);
+void func_80100A64(StgRec *r) {
+    u32 var_a0;
+
+    if (r->f08 == 0xFF) {
+        var_a0 = 0x14;
+    } else {
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
+        if (func_8001DE84() == 0 && r->state != 1) {
+            goto skip_reset;
+        }
+        var_a0 = 8;
+    }
+    func_80017C30(var_a0);
+    r->f05 = 0;
+    r->f04 = (u8) (r->f04 + 1);
+skip_reset:
+    func_8001EC0C();
+    func_8001F070();
+}
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8003697C(void);

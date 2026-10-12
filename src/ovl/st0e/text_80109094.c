@@ -11,6 +11,9 @@
 #include "playerpos.h"
 #include "psyq/libgpu.h"
 #include "plwork.h"
+#include "gte.h"
+#include "stagedata.h"
+#include "actorhelpers.h"
 s32 func_8003648C(void *, void *);
 void func_80103500(u8 *);
 void func_80107C58(StgRec *arg0);
@@ -183,7 +186,169 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109094);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010918C);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010964C);
+/* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
+typedef struct {
+    s8 id;       /* 0x00: becomes the object's byte 0 */
+    u8 cls;      /* 0x01: the object class: 0x20, 0x40, 0x60 or 0xE0 (any other: the entry is skipped) */
+    u8 b2, b3;   /* 0x02, 0x03: the object's bytes 2 and 3 */
+    u8 b4, b5;   /* 0x04, 0x05: its bytes 4 and 5 (classes 0x20 and 0x40 only) */
+    u8 pad6;
+    u8 b7;       /* 0x07: the object's halfwords +0x56 and +0x5E get it << 4 (classes 0x20, 0x40, 0x60) */
+    u32 w8;      /* 0x08: the object's word +0xC */
+    s16 x, y, z; /* 0x0C, 0x0E, 0x10: the position */
+    u16 pad12;
+    u32 flag;    /* 0x14: a scene flag number: when set, the entry is skipped */
+} StgSpawnEnt;
+PS1_LAYOUT(StgSpawnEnt, 0x18);
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
+/* The header of a stage's spawn list (PS1-layout): the list at +8. */
+typedef struct {
+    u16 h0, h2;
+    u32 pad4;
+    u32 list; /* 0x08: the PS1 address of the StgSpawnEnt list */
+} StgSpawnHdr;
+PS1_LAYOUT(StgSpawnHdr, 12);
+#define SPAWN_B0(o)         \
+    (o)[0] = e->id;         \
+    PS1_ORDER();            \
+    (o)[2] = e->b2;         \
+    PS1_ORDER();            \
+    (o)[3] = e->b3;         \
+    PS1_ORDER()
+#define SPAWN_B45(o)        \
+    (o)[4] = e->b4;         \
+    PS1_ORDER();            \
+    (o)[5] = e->b5;         \
+    PS1_ORDER()
+#define SPAWN_COMMON(o)                                  \
+    OW(o, 0xC) = e->w8;                                  \
+    PS1_ORDER();                                         \
+    t = (s32)((u32)(s32)e->x << 16);                     \
+    OW(o, 0x34) = t;                                     \
+    OW(o, 0x1C) = t;                                     \
+    PS1_ORDER();                                         \
+    t = (s32)((u32)(s32)e->y << 16);                     \
+    OW(o, 0x38) = t;                                     \
+    OW(o, 0x20) = t;                                     \
+    PS1_ORDER();                                         \
+    t = (s32)((u32)(s32)e->z << 16);                     \
+    OW(o, 0x3C) = t;                                     \
+    OW(o, 0x24) = t;                                     \
+    PS1_ORDER();                                         \
+    *(P8 *)((o) + 0x2C) = *(P8 *)((u8 *)e + 0xC);        \
+    PS1_ORDER();                                         \
+    *(P8 *)((o) + 0x14) = *(P8 *)((o) + 0x2C);           \
+    OH(o, 0x5C) = 0;                                     \
+    OH(o, 0x54) = 0;                                     \
+    PS1_ORDER();                                         \
+    t = e->b7;                                           \
+    code = (o)[1];                                       \
+    PS1_ORDER();                                         \
+    OH(o, 0x60) = 0;                                     \
+    OH(o, 0x58) = 0;                                     \
+    OH(o, 0x5E) = t << 4;                                \
+    OH(o, 0x56) = t << 4;                                \
+    PS1_ORDER()
+#define SPAWN_RECORD()      \
+    pair[1] = code;         \
+    pair[0] = i;            \
+    pair += 2
+#define OW(o, off) (*(u32 *)((o) + (off)))
+#define OH(o, off) (*(u16 *)((o) + (off)))
+extern u8 D_80110CD8[];
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+u8 *func_80031518(void);
+u8 *func_80031734(void);
+void func_8010964C(StgRec *arg0) {
+    /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
+    s32 i = 0;
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)arg0 + 0x18));
+    StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
+    u8 *pair = D_80110CD8;
+    u8 *w = (u8 *)arg0 + 0x14;
+
+    if (e->id != -1) {
+        do {
+            if (func_8001DA58(e->flag) == 0) {
+                switch (e->cls) {
+                case 0x20: {
+                    u8 *o = func_80031418();
+                    if (o != 0) {
+                        u8 code;
+                        s32 t;
+
+                        SPAWN_B0(o);
+                        SPAWN_B45(o);
+                        SPAWN_COMMON(o);
+                        SPAWN_RECORD();
+                    }
+                    break;
+                }
+                case 0x40: {
+                    u8 *o = func_80031498();
+                    if (o != 0) {
+                        u8 code;
+                        s32 t;
+
+                        SPAWN_B0(o);
+                        SPAWN_B45(o);
+                        SPAWN_COMMON(o);
+                        SPAWN_RECORD();
+                    }
+                    break;
+                }
+                case 0x60: {
+                    u8 *o = func_80031518();
+                    if (o != 0) {
+                        u8 code;
+                        s32 t;
+
+                        SPAWN_B0(o);
+                        SPAWN_COMMON(o);
+                        SPAWN_RECORD();
+                    }
+                    break;
+                }
+                case 0xE0: {
+                    u8 *o = func_80031734();
+                    if (o != 0) {
+                        u8 code;
+                        u16 h;
+
+                        SPAWN_B0(o);
+                        OW(o, 0xC) = e->w8;
+                        PS1_ORDER();
+                        *(P8 *)(o + 0x38) = *(P8 *)((u8 *)e + 0xC);
+                        PS1_ORDER();
+                        h = e->x;
+                        code = o[1];
+                        OH(o, 0x1C) = h;
+                        PS1_ORDER();
+                        OH(o, 0x1E) = e->y;
+                        PS1_ORDER();
+                        OH(o, 0x20) = e->z;
+                        PS1_ORDER();
+                        SPAWN_RECORD();
+                    }
+                    break;
+                }
+                }
+            }
+            PS1_ORDER();
+            e++;
+            i++;
+        } while (e->id != -1);
+    }
+    *(s8 *)pair = -1;
+    pair[1] = 0xFF;
+    PS1_ORDER();
+    w[8] = hdr->h2;
+    PS1_ORDER();
+    w[9] = hdr->h0;
+    arg0->f08 = 1;
+}
 
 extern u32 D_801105D4[];
 
@@ -193,7 +358,24 @@ void func_80109AE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109B24);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109C8C);
+extern VECTOR D_801105C4[];
+void func_80109C8C(StgRec *h) {
+    StgMove *r = (StgMove *)h;
+    MATRIX *temp_s0;
+
+    temp_s0 = (MATRIX *)((u8 *)r + 0x18); /* PS1-layout */
+    r->fix.x = 0;
+    r->fix.z = 0;
+    *(u32 *)&r->pos2.x = 0;
+    *(u32 *)&r->pos2.z = 0;
+    r->fix2.x = 0;
+    r->ang.z = r->ang.z + 0x20;
+    *(u32 *)&r->pos.z = 0x1000;
+    r->fix.y = 0x1000;
+    r->fix.w = 0x1000;
+    RotMatrixY(r->ang.z, temp_s0);
+    ScaleMatrix(temp_s0, D_801105C4);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109D00);
 
@@ -234,7 +416,16 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010AA3C);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ABC4);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010AC1C);
+extern s32 D_80098A58;
+s32 func_80053A08(s32, s32);
+void func_8010AC1C(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000)) {
+        arg0->f0E = 4;
+        arg0->f09 = 2;
+        func_8001A050(0x176, &arg0->f38);
+        func_80053A08(0, 0x1B);
+    }
+}
 
 extern u32 D_80110648[];
 
@@ -292,7 +483,16 @@ void func_8010B2FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B338);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B468);
+void func_8010B468(StgRec *arg0) {
+    s16 temp_v0;
+
+    temp_v0 = (*(u16 *)&arg0->f34 - 0x50) & 0xFFF;
+    *(u16 *)&arg0->f34 = temp_v0;
+    if (temp_v0 < 0xC01) {
+        *(u16 *)&arg0->f34 = 0xC00U;
+        arg0->f09 = 2;
+    }
+}
 
 void func_8010B49C(void) {}
 
@@ -317,7 +517,25 @@ void func_8010B6C8(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B6D0);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B7A0);
+void func_8001DCD0(u32 arg0);
+void func_8010B7A0(StgRec *r) {
+    u32 t;
+
+    if (r->f0B != 0) {
+        r->f0B--;
+        return;
+    }
+    t = r->f05;
+    *(s32 *)((u8 *)r + 0x2C) = 0x1000; /* PS1-layout */
+    r->f09 = 0;
+    if (t == 0) {
+        func_8001DCD0(0x605);
+    } else if (t == 1) {
+        func_8001DCD0(0x606);
+    } else if (t == 2) {
+        func_8001DCD0(0x604);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
 
@@ -434,7 +652,13 @@ void func_8010D7EC(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D8AC);
+void func_8010D8AC(StgRec *r) {
+    if (r->f03 == 0) {
+        r->f00 |= 2;
+    }
+    *(u16 *)&r->f30 = 0x10;
+    r->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D8E4);
 
@@ -598,4 +822,18 @@ s32 func_8010ED60(void) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ED68);
+u8 *func_800317AC(s32 arg0);
+void func_8010ED68(ObjHdr *arg0) {
+    s32 i = 0x1F;
+    u8 *p;
+
+    do {
+        p = func_800317AC(i);
+        if (p != NULL) {
+            p[0] = 1;
+            p[2] = 0;
+            break;
+        }
+    } while (--i >= 0);
+    func_800319F4((u8 *)arg0);
+}

@@ -10,7 +10,8 @@
 # already-stamped bin/ is fast. From scratch it takes 30-60 min.
 #
 # JOBS=N overrides the default build parallelism (12; the project-wide cap since the machine got 62 GiB of
-# RAM on 2026-10-09, it was 6 on 31 GiB). Every heavy build step runs under a transient systemd --user cgroup
+# RAM on 2026-10-09, it was 6 on 31 GiB). JOBS is clamped to 1..12 (clamp_jobs() below): above the cap becomes 12; 0, empty,
+# negative or a non-number becomes 1 (never unlimited). Every heavy build step runs under a transient systemd --user cgroup
 # scope capping memory (MEM_MAX/MEM_HIGH, sized for 12 C++ jobs at ~2.5 GB each; see run_capped() below)
 # -- a -j24 build once OOM-froze the host with no cap in place at all. Neither JOBS nor the caps are part of
 # BUILD_FLAGS_FINGERPRINT, so changing them does not change BUILD_ID.
@@ -44,7 +45,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN="$ROOT/bin"
-JOBS="${JOBS:-12}"
+JOBS_MAX=12
+# clamp_jobs VALUE: prints VALUE as a decimal in 1..JOBS_MAX (above the cap -> the cap; 0, empty, negative, a non-number -> 1)
+clamp_jobs() {
+  local v="${1-}"
+  [[ "$v" =~ ^[0-9]+$ ]] || { echo 1; return; }
+  v="${v#"${v%%[!0]*}"}"             # strip leading zeros (no octal surprises, no wrap on long digit strings)
+  if [[ -z "$v" ]]; then echo 1; elif (( ${#v} > 3 || v > JOBS_MAX )); then echo "$JOBS_MAX"; else echo "$v"; fi
+}
+# an unset JOBS is the cap; a set one (even empty) is clamped
+JOBS="$(clamp_jobs "${JOBS-$JOBS_MAX}")"
 NICE_LEVEL=19
 MEM_MAX="${MEM_MAX:-36G}"
 MEM_HIGH="${MEM_HIGH:-32G}"
