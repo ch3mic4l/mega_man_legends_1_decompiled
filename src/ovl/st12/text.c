@@ -12,6 +12,7 @@
 #include "objhdr.h"
 #include "scene.h"
 #include "psyq/libgpu.h"
+#include "actorhelpers.h"
 
 void func_80105560(StgRec *);
 
@@ -343,7 +344,16 @@ void func_801012F4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801015AC);
+s32 func_80048C60(s16 *);
+void func_801015AC(StgRec *arg0) {
+    s32 a = func_80048C60((s16 *)&arg0->f38);
+    s32 b = func_80048C60(D_800B51C4);
+
+    if (a == b && func_8001DA58(0x7B1) != 0) {
+        arg0->f0B = 0x18;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80101618);
 

@@ -11,6 +11,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "psyq/libgpu.h"
+#include "actorhelpers.h"
 void func_80101E68(s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -508,7 +509,16 @@ void func_801089F4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108CAC);
+s32 func_80048C60(s16 *);
+void func_80108CAC(StgRec *arg0) {
+    s32 a = func_80048C60((s16 *)&arg0->f38);
+    s32 b = func_80048C60(D_800B51C4);
+
+    if (a == b && func_8001DA58(0x7B1) != 0) {
+        arg0->f0B = 0x18;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108D18);
 

@@ -12,6 +12,7 @@
 #include "plwork.h"
 #include "objhdr.h"
 #include "psyq/libgpu.h"
+#include "actorhelpers.h"
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -522,7 +523,17 @@ void func_8010B79C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010BA54);
+s32 func_80048C60(s16 *);
+s32 func_8001DA58(u32 arg0);
+void func_8010BA54(StgRec *arg0) {
+    s32 a = func_80048C60((s16 *)&arg0->f38);
+    s32 b = func_80048C60(D_800B51C4);
+
+    if (a == b && func_8001DA58(0x7B1) != 0) {
+        arg0->f0B = 0x18;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010BAC0);
 

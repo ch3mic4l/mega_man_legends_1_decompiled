@@ -11,6 +11,7 @@
 #include "plwork.h"
 #include "objhdr.h"
 #include "psyq/libgpu.h"
+#include "actorhelpers.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
@@ -261,7 +262,17 @@ void func_801083D0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80108688);
+s32 func_80048C60(s16 *);
+s32 func_8001DA58(u32 arg0);
+void func_80108688(StgRec *arg0) {
+    s32 a = func_80048C60((s16 *)&arg0->f38);
+    s32 b = func_80048C60(D_800B51C4);
+
+    if (a == b && func_8001DA58(0x7B1) != 0) {
+        arg0->f0B = 0x18;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_801086F4);
 
