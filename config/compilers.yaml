@@ -74,6 +74,8 @@ units:
       # Zone-absolute globals only (0 gp references), the same arrangement as the loader file: the 7 functions tried
       # match at -G0 with plain scalar externs and none at -G32. D1 amendment 2026-10-02, docs/compiler.md.
       src/main/game_800155A4.c: {g: 0}
+      # The four pool allocators func_80031418..func_80031598 reach their in-use word by lui/lw per access (a scalar extern is $gp-relative at -G32): D1 amendment 2026-10-11, docs/compiler.md.
+      src/main/game_80031418.c: {g: 0}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:
