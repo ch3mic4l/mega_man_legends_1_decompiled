@@ -582,32 +582,36 @@ void func_801060A4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80106210);
 
-/* Steps the heading of a stage record by the turn func_80031D5C returns, negated against the sign of f362 (0: the step is made non-negative). A zero step
- * flips the two tail flags and sets mode 1; otherwise a countdown in the tail ends in mode 1, or a check starts mode 6 with a 0x3C-step countdown. */
-void func_801063E4(StgRec *arg0) {
-    StgSubTail *t;
-    s16 delta;
+/* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
+ * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
+ * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
+ * the tail (f8) ends in state 1, or, when func_80104E4C(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_80104DAC(f02),
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * 0 and 0. What the tail flags and the countdown stand for is not known. */
+void Stg_turn_step(StgRec *obj) {
+    StgSubTail *tail;
+    s16 turn;
 
-    delta = func_80031D5C(arg0->f64, arg0->f56, (s8)arg0->f0F);
-    t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record from +0x348 */
-    if (arg0->f362 == 0 ? delta < 0 : delta > 0) { /* codegen: one combined condition and one negation reproduce the original branch layout; two nested ifs do not */
-        delta = -delta;
+    turn = func_80031D5C(obj->f64, obj->f56, (s8)obj->f0F);
+    tail = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    if (obj->f362 == 0 ? turn < 0 : turn > 0) { /* codegen: one combined condition and one negation reproduce the original branch layout; two nested ifs do not */
+        turn = -turn;
     }
-    if (delta == 0) {
-        t->f14 = 1 - t->f14;
-        t->f18 = t->f1E;
-        t->f16 = 1 - t->f16;
-        arg0->state = 1;
-    } else if (--t->f8 == 0) {
-        arg0->state = 1;
-    } else if (func_80107D34(arg0, 0x40, 0x64) & 0xFF) {
-        arg0->fAC = func_80107C94(arg0->f02);
-        t->f8 = 0x3C;
-        arg0->state = 6;
+    if (turn == 0) {
+        tail->f14 = 1 - tail->f14;
+        tail->f18 = tail->f1E;
+        tail->f16 = 1 - tail->f16;
+        obj->state = 1;
+    } else if (--tail->f8 == 0) {
+        obj->state = 1;
+    } else if (func_80107D34(obj, 0x40, 0x64) & 0xFF) {
+        obj->fAC = func_80107C94(obj->f02);
+        tail->f8 = 0x3C;
+        obj->state = 6;
         return;
     }
-    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
-    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    obj->f56 = (obj->f56 + turn) & 0xFFF;
+    func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
 void func_80106514(u8 *arg0) {

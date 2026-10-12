@@ -417,26 +417,28 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801076F8);
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80107B00);
 
 extern s8 D_800B5321;
-/* Registers a near-object pair for the record: its position doubled minus the copy at +0x2C (a vector on the stack) and the position at +0x14, flag 0xA000 with
- * the constant tag 0x08000005 when bit 6 of the byte +3 is set, else 0x6000 or 0x4000 by the signed byte +0xC, with the player table value (func_800375D4, slot 2;
- * 0x1000 when D_800B5321 is 0) | 0x08000000. */
-void func_80107C78(StgRec *arg0) {
-    s16 sp30[3];
-    s32 t;
+/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with func_8003430C. The first position is the record's own (+0x14) doubled
+ * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
+ * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
+ * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
+ * 0x80. Called directly by other functions of the overlay. */
+void Stg_near_obj_register(StgRec *obj) {
+    s16 rel_pos[3];
+    s32 player_val;
 
-    t = func_800375D4(D_800B51B0, 2);
-    sp30[0] = arg0->pos.x * 2 - *(u16 *)((u8 *)arg0 + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
-    sp30[1] = arg0->pos.y * 2 - *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-    sp30[2] = arg0->pos.z * 2 - *(u16 *)((u8 *)arg0 + 0x30); /* PS1-layout */
+    player_val = func_800375D4(D_800B51B0, 2);
+    rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
+    rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
+    rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */
     if (D_800B5321 == 0) {
-        t = 0x1000;
+        player_val = 0x1000;
     }
-    if (arg0->f03 & 0x40) {
-        func_8003430C((u8 *)sp30, 0x20, (u8 *)arg0 + 0x14, 0x20, 0x200, 0xA000, arg0->f01, (u8 *)arg0 + 0xC4, 0x08000005, 0, 0x80);
-    } else if (arg0->f0C != 0) {
-        func_8003430C((u8 *)sp30, 0x20, (u8 *)arg0 + 0x14, 0x20, 0x200, 0x6000, arg0->f01, (u8 *)arg0 + 0xC4, t | 0x08000000, 0, 0x80);
+    if (obj->f03 & 0x40) {
+        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4, 0x08000005, 0, 0x80);
+    } else if (obj->f0C != 0) {
+        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)sp30, 0x20, (u8 *)arg0 + 0x14, 0x20, 0x200, 0x4000, arg0->f01, (u8 *)arg0 + 0xC4, t | 0x08000000, 0, 0x80);
+        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
     }
 }
 

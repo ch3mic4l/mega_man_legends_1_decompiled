@@ -1,2 +1,4 @@
 // Game symbols for overlay st0a. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_rowtab_create = 0x80108334; // type:func
+Stg_turn_step = 0x80105A30; // type:func
+Stg_near_obj_register = 0x80113744; // type:func

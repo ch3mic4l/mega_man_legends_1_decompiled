@@ -1,1 +1,3 @@
 // Game symbols for overlay st0c. Format: name = 0x8XXXXXXX; // type:func size:0x..
+Stg_turn_step = 0x80103CD0; // type:func
+Stg_near_obj_register = 0x8010AB60; // type:func
