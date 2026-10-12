@@ -371,8 +371,8 @@ void func_80107D80(StgRec *arg0) {
     }
 }
 
-void func_80107F3C(u8 *arg0) {
-    func_80031824(arg0);
+void func_80107F3C(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 extern u32 D_80116E58[];
