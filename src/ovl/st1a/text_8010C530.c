@@ -642,7 +642,26 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DF28);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DFB8);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E01C);
+void func_8010E624(StgRec *);
+void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
+extern s16 D_800B5206[];
+void func_8010E01C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 5) {
+        func_8010E624(arg0);
+        return;
+    }
+    arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x40)) & 0xFFF;
+    func_8002FEA4(&arg0->f00, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
+    if ((func_80031DCC((u8 *)&arg0->f1C, arg0->f56, 0x400, (u8 *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)arg0->f80 <= 0xF4240U)) {
+        arg0->f380 = 0x10;
+        arg0->fAC = 2;
+        arg0->f09 = 4;
+        arg0->state = 0;
+    }
+}
 
 extern u32 D_80131E80[];
 

@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "plwork.h"
 #include "scene.h"
 #include "memmap.h"
 #include "objhdr.h"
@@ -532,7 +533,26 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DD00);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DD90);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DDF4);
+s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
+void func_8010E3FC(StgRec *);
+extern s16 D_800B5206[];
+
+void func_8010DDF4(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 5) {
+        func_8010E3FC(arg0);
+        return;
+    }
+    arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x40)) & 0xFFF;
+    func_8002FEA4(&arg0->f00, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
+    if ((func_80031DCC((u8 *)&arg0->f1C, arg0->f56, 0x400, (u8 *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)arg0->f80 <= 0xF4240U)) {
+        arg0->f380 = 0x10;
+        arg0->fAC = 2;
+        arg0->f09 = 4;
+        arg0->state = 0;
+    }
+}
 
 extern u32 D_8011E0D8[];
 
@@ -571,7 +591,6 @@ void func_8010E208(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E248);
 
 void func_8010E33C(void);
-void func_8010E3FC(StgRec *);
 void func_8010E360(StgRec *arg0);
 void func_8010E2C8(StgRec *arg0) {
     func_8010E33C();
