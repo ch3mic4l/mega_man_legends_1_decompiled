@@ -1330,7 +1330,40 @@ void func_8003EEC0(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EEC0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F188.c (pc_functest); not matched (docs/hard.md): 8 differing lines of 39 (the prologue order of the
+ * abs test and the missing `move a0,s0` before the first call). */
+/* The heading +0x56 turns towards the bearing +0x10A: a turn `turn` (the heading minus the bearing, -0x800..0x800) of less than 0x80 either way snaps to it (+0xB4 = 0), else the
+ * heading moves by 0x80 against the sign of `turn` (+0xB4 = -0x80 or 0x80, added to +0x56). With `flag` the animation call func_80041DDC(rec, 0, ...) (snapped: 0, else 0xD). */
+void func_8003F188(u8 *rec, s32 turn, s32 flag) {
+    s32 mag = turn;
+
+    if (mag < 0) {
+        mag = -mag;
+    }
+    if (mag < 0x80) {
+        u16 head = *(u16 *)(rec + 0x10A);
+
+        *(u16 *)(rec + 0xB4) = 0;
+        *(u16 *)(rec + 0x56) = head;
+        if (flag != 0) {
+            func_80041DDC(rec, 0, 0, 0);
+        }
+    } else {
+        if (turn > 0) {
+            *(s16 *)(rec + 0xB4) = -0x80;
+        } else {
+            *(s16 *)(rec + 0xB4) = 0x80;
+        }
+        if (flag != 0) {
+            func_80041DDC(rec, 0xD, 0, 0);
+        }
+        *(u16 *)(rec + 0x56) += *(u16 *)(rec + 0xB4);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F188);
+#endif
 
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 extern s8 D_800C1B66[]; /* inside Game_work (+0x56): a signed flag byte */

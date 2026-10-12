@@ -491,6 +491,9 @@ void func_800423C8(u8 *rec) {
     }
 }
 
+/* set by func_8003F188's test only: the observed call is made without running the production body (the test scripts its effect in the observer) */
+int ft_skip_func_80041DDC;
+
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
     long long a[4] = {FTG_ARG(rec), anim, phase, force};
 
@@ -500,6 +503,12 @@ void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
         anim = (u8)a[1];
         phase = (s16)a[2];
         force = (u8)a[3];
+    }
+    if (ft_skip_func_80041DDC) {
+        if (ft_obs_post != NULL) {
+            ft_obs_post(FTO_41DDC);
+        }
+        return;
     }
     __real_func_80041DDC(rec, anim, phase, force);
     if (ft_obs_post != NULL) {
@@ -574,12 +583,19 @@ FtEecHook *ft_hook_func_8003EEC0;
         }                                                                                                                                                 \
     }
 
-/* func_8003F224 is C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_func_8003F224` */
+/* func_8003F224 and func_8003F188 are C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_func_8003F224` */
 s32 __real_func_8003F224(u8 *rec, s32 a);
 s32 func_8003F224(u8 *rec, s32 a) {
     return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_func_8003F224(rec, a);
 }
-FTE_V(FTE_3F188, func_8003F188, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
+void __real_func_8003F188(u8 *rec, s32 a, s32 b);
+void func_8003F188(u8 *rec, s32 a, s32 b) {
+    if (ft_hook_func_8003EEC0 != NULL) {
+        ft_hook_func_8003EEC0(FTE_3F188, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
+    } else {
+        __real_func_8003F188(rec, a, b);
+    }
+}
 FTE_V(FTE_41EF4, func_80041EF4, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
 FTE_V(FTE_42094, func_80042094, (u8 * rec, s32 a, s32 b, s32 c), (rec, a, b, c), rec, a, b, c)
 FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
