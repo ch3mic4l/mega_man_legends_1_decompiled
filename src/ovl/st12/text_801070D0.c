@@ -146,7 +146,37 @@ void func_80106798(StgFx *arg0);
 void func_80106BFC(u8 *arg0);
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_801070D0);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_801074DC);
+void func_801075FC(StgMove *arg0);
+s32 func_800302E4(u8 *, u8 *);
+extern u8 D_80109438[];
+void func_801074DC(StgRec *r) {
+    u8 *sub;
+    s32 v;
+
+    sub = (u8 *)r + 0xCC /* PS1-layout */;
+    if (r->f44 != 0x140) {
+        r->f44 = r->f44 + (u16)r->f4C;
+    }
+    if (r->f56 != 0x800) {
+        r->f56 = r->f56 - 10;
+        if (r->f56 < 0x800) {
+            r->f56 = 0x800;
+        }
+    }
+    func_8002FFC4((s16 *)&r->pos, &r->f1C, r->f56 + 0x800, r->f44, 0, 0);
+    func_801075FC((StgMove *)r);
+    v = func_800302E4((u8 *)&r->pos, D_80109438 + sub[0x20] * 8);
+    *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
+    if (v < 0x25D) {
+        v = func_800302E4((u8 *)&r->pos, D_80109438 + sub[0x20] * 8 - 8);
+        *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
+        *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
+        r->f09 = 3;
+        sub[0x21] = 0x3C;
+        *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
+        r->f44 = 0;
+    }
+}
 
 void func_8001A050(s16 id, StgPos *pos);
 void func_80037BB4(StgMove *r);
