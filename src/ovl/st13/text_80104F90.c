@@ -16,6 +16,8 @@
 #include "actorhelpers.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_801069B8(StgRec *arg0);
 s16 func_8010B82C(StgRec *, s32);
 void func_80053A30(void);
 s32 func_80053A08(s32, s32);
@@ -308,7 +310,27 @@ void func_801068E4(StgRec *arg0) {
     PS1_FN(StgFn, D_80117764[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106920);
+void func_80106920(StgRec *r) {
+    u8 *b = (u8 *)r; /* PS1-layout */
+    *(u32 *)(b + 0x18) = 0x1000;
+    *(u32 *)(b + 0x1C) = 0;
+    *(u32 *)(b + 0x20) = 0x1000;
+    *(u32 *)(b + 0x24) = 0;
+    *(u32 *)(b + 0x28) = 0x1000;
+    *(u32 *)(b + 0x2C) = 0;
+    *(u32 *)(b + 0x30) = 0;
+    *(u32 *)(b + 0x34) = 0;
+    *(u16 *)(b + 0x30) = 0;
+    *(u16 *)(b + 0x32) = 0;
+    *(u16 *)(b + 0x34) = 0;
+    *b |= 6;
+    RotMatrixYXZ((SVECTOR *)(b + 0x30), (MATRIX *)(b + 0x18));
+    func_8002F9C4(b, b + 3);
+    *(u8 *)(b + 8) = 1;
+    *(u8 *)(b + 9) = 0;
+    *(u32 *)(b + 0x40) = 0x2C808080;
+    func_801069B8(r);
+}
 
 extern u32 D_80117770[];
 
@@ -383,7 +405,6 @@ void func_8010713C(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 
 void func_801071C4(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
@@ -1568,7 +1589,35 @@ void *func_8010C56C(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     return arg0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C64C);
+s32 func_8010C64C(StgRec *arg0) {
+    u8 *temp_v0;
+    StgMove *r;
+    StgMove *m;
+    u16 f56;
+
+    temp_v0 = func_80031518();
+    if (temp_v0 != NULL) {
+        m = (StgMove *)temp_v0;
+        r = (StgMove *)arg0;
+        temp_v0[0] = 3;
+        temp_v0[2] = 6;
+        temp_v0[3] = 0;
+        func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
+        r->pos.y -= 0x3C;
+        m->pos = r->pos;
+        m->fix.x = (s32)((u32)m->pos.x << 0x10);
+        m->fix.y = (s32)((u32)m->pos.y << 0x10);
+        m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        f56 = (u16)arg0->f56;
+        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
+        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
+        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
+        r->pos = r->pos2;
+        r->fix = r->fix2;
+        func_8001A050(0xB2, &r->pos);
+    }
+    return temp_v0 != NULL;
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C764);
 
