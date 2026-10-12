@@ -7,9 +7,11 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "plwork.h"
+#include "psyq/libgpu.h"
 
 void func_800322A8(u8 *, s32, s32);
-u8 *func_80036294(u8 id);
+/* unprototyped on purpose: func_8010329C passes a signed byte as it is (lb), a u8 or s8 prototype would add a conversion at the other callers or here */
+u8 *func_80036294();
 
 void func_8010E068(u8 *);
 
@@ -311,4 +313,46 @@ void func_80102EC0(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102F24);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010329C);
+void func_8002F9C4(u8 *, u8 *);
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844;
+extern u32 D_80114BEC;
+void func_8010329C(StgRec *arg0) {
+    s16 temp_v1;
+    u8 *temp_v0;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f328 = 0x26;
+    *(u32 *)((u8 *)arg0 + 0x32C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x330) = 0; /* PS1-layout */
+    arg0->f33C = 0;
+    arg0->f340 = 0;
+    func_80036478((u8 *)arg0 + 0x34C, PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xF], -0x60);
+    arg0->f35C = 0;
+    arg0->f35E = 0;
+    arg0->f364 = 0;
+    arg0->f360 = 4;
+    temp_v0 = func_80036294((s8)arg0->f0D);
+    *(u32 *)((u8 *)arg0 + 0x368) = PS1_A(temp_v0); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x36C) = PS1_A(func_80036294((s8)temp_v0[0xD])); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x370) = PS1_A(func_80036294((s8)PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x368))[0xE])); /* PS1-layout */
+    temp_v1 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] * 0x10;
+    arg0->f78 = PS1_A(&D_80114BEC);
+    arg0->f10 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    arg0->f6E = temp_v1;
+    arg0->fB0 = temp_v1;
+    arg0->fB2 = temp_v1;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f15E = 0x4210;
+}
