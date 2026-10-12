@@ -200,7 +200,30 @@ void func_801023D0(s32 arg0) {
     D_8012B990[(arg0 & 0xFF) * 0xC] = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80101DAC", func_801023F4);
+/* An 8-entry table of 12-byte object slots at D_8012B990: the flag byte, bit 0 = live, and the address of the slot's per-frame code (PS1-layout). */
+typedef struct {
+    u8 flags;
+    u8 pad1[3];
+    u32 fn;
+    u8 pad8[4];
+} ObjSlot;
+PS1_LAYOUT(ObjSlot, 12);
+void func_801023F4(void) {
+    ObjSlot *s;
+    s32 i;
+
+    i = 0;
+    s = (ObjSlot *)D_8012B990; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */
+    do {
+        s->flags = 0;
+        s->pad1[0] = i;
+        s->pad1[1] = 0;
+        s->pad1[2] = 0;
+        s++;
+        i++;
+    } while (i < 8);
+    *PS1_P(u8, PS1_A(s)) = 0; /* PS1-layout: s is one past the eight slots; the original clears the byte there */
+}
 
 extern u32 D_801231D4[];
 
