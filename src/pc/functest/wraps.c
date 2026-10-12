@@ -6,6 +6,7 @@
 #include "stgqueue.h"
 #include "actorhelpers.h"
 #include "movecheck.h"
+#include "nearobj.h"
 #include "mojislot.h"
 #include "scene.h"
 
@@ -428,6 +429,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8002FEA4, func_8002FEA4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8002FEA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800341BC, func_800341BC), "__real_func_800341BC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800341BC, func_800341BC), "__wrap_func_800341BC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80048E6C, func_80048E6C), "__real_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8001A050 vs its declaration");

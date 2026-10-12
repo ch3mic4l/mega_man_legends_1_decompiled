@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
@@ -685,7 +686,6 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121ED4);
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 void func_80122000(StgRec *arg0) {
     func_800341BC((u8 *)&arg0->pos, 0x40, 0, 0xA000, arg0->f01, (u8 *)&arg0->fC4, 0x04000040, 0, 0x80);

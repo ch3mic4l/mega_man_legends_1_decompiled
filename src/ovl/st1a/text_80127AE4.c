@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
@@ -480,7 +481,6 @@ extern s32 D_801330D0;
 void func_80121028(StgRec *arg0);
 extern u32 D_8013310C[];
 void func_8012192C(StgRec *arg0);
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80122000(StgRec *arg0);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void func_801220D0(StgRec *arg0);

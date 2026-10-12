@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks, limits and flag values; the unit passed the hygiene check's 1024-literal limit
  * as more of its functions became C (the swarm run and lane 3 together). */
 #include "common.h"
+#include "nearobj.h"
 #include "movecheck.h"
 #include "actoranim.h"
 #include "memmap.h"
@@ -471,7 +472,6 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80118D1C(StgRec *arg0);
 extern u32 D_801318F4[];
 s32 func_8004B414(u8 *);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 typedef void St05ObjFn(u8 *, u8 *);
 /* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
  * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
@@ -1143,7 +1143,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012237C);
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-void func_80031930(u8 *);
 u8 *func_80031618(void);
 void func_801228B0(StgRec *, StgFx *);
 s32 func_801224C8(StgRec *arg0) {
@@ -1387,7 +1386,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012478C);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124A90);
 
 s32 func_8001E83C(s32, s32, s32, s32);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern u32 D_80132288[];
 
 void func_80124B7C(StgRec *arg0) {
@@ -2400,7 +2398,6 @@ void func_8012A920(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A96C);
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 void func_8012AA30(StgRec *arg0) {
     u8 *pl = D_800B51B0;

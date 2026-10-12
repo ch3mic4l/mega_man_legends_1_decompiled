@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -646,7 +647,6 @@ s32 func_80114F10(StgRec *arg0) {
     return 1;
 }
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 void func_80114F48(StgRec *arg0) {
     func_800341BC((u8 *)&arg0->f180[4], 0x20, 0, 0xA000, arg0->f01, (u8 *)&arg0->f2C8 + 8 /* PS1-layout */, 0x64000010, 0, 0);

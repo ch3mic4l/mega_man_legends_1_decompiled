@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
@@ -579,7 +580,6 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DA60);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DC90);
 
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_8010DD24(StgRec *r) {
     *(u32 *)&r->f368 = 0;
     *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
@@ -167,7 +168,6 @@ void func_80112ED0(StgFx *h);
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113238);
 
 void func_80032488(void *rec);
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 s32 func_8003648C(void *arg0, u8 *arg1);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern u32 D_801155CC[];

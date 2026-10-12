@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
@@ -1066,7 +1067,6 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801077E8);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801078A8);
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 void func_801079BC(StgRec *arg0) {
     s32 sp28[3];

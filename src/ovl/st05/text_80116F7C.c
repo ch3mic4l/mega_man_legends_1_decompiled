@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks, limits and flag values; the unit passed the hygiene check's 1024-literal limit
  * as more of its functions became C (the swarm run and lane 3 together). */
 #include "common.h"
+#include "nearobj.h"
 #include "actoranim.h"
 #include "memmap.h"
 #include "mojislot.h"
@@ -701,7 +702,6 @@ void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
 typedef void St05ObjFn(u8 *, u8 *);
 

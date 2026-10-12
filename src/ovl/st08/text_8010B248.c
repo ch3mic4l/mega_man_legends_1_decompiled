@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -16,7 +17,6 @@
 #include "bearing.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
@@ -391,7 +391,6 @@ void func_8010BCBC(StgFx *arg0, s16 arg1) {
     ScaleMatrix(temp_s0, &scale);
 }
 
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
 void func_8010BD3C(StgRec *arg0) {
     Bytes8 sp28;

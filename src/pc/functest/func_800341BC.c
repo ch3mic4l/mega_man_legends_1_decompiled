@@ -37,14 +37,13 @@
 #include "functest.h"
 
 #include "common.h"
+#include "nearobj.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
 #include <stdio.h>
 #include <string.h>
-
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 typedef unsigned long long U64;
 

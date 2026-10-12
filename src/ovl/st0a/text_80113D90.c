@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -302,7 +303,6 @@ void func_80111788();
 void func_80111864(StgRec *);
 extern u32 D_801164EC[];
 void func_8011105C(ObjHdr *h);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_80111864(StgRec *arg0);
 typedef struct {
     u8 b[8];

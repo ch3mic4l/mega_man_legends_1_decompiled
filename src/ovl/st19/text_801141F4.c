@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "psyq/libgte.h"
@@ -238,7 +239,6 @@ void func_80109834(void *arg0);
 void func_80109854(void *arg0);
 extern u8 D_80117F17[];
 extern u8 D_80117F19[];
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80109874(StgRec *arg0);
 extern u32 D_80118070[];
 void func_80109B18(StgRec *arg0);

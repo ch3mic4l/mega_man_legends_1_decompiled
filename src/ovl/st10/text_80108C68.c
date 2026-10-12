@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -266,7 +267,6 @@ void func_8010A3A0(void *arg0) {
     func_8010A518(arg0);
 }
 
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern u8 D_80114767[];
 extern u8 D_80114769[];
 

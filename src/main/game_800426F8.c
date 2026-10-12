@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "actorhelpers.h"
 #include "actoranim.h"
+#include "nearobj.h"
 #include "stgqueue.h"
 #include "plwork.h"
 

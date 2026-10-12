@@ -39,7 +39,7 @@
 #include "functest.h"
 #include "fullmem.h"
 
-#include "actoranim.h"
+#include "nearobj.h"
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libc.h"
 #include "ovl/stgrec.h"
@@ -146,7 +147,6 @@ extern u8 D_80097DDC[];  /* a byte per f0D */
 extern u32 D_800B5338[]; /* a word of flags and a count (the top byte, the low 24 bits) */
 extern s8 D_800B5224[];  /* a flag byte (outside the gp window) */
 extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object record to */
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_800441CC.c); the title-rung RAM compare (M7)

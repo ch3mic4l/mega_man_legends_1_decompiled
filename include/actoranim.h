@@ -14,7 +14,5 @@ void func_80032538(void *rec);
  * argument types are the definitions'). */
 void func_800320B8(void *rec, u32 arg1, s32 arg2);
 void func_800321C8(void *rec, s32 arg1, u32 arg2, s32 arg3);
-/* The 11-argument call of func_80043E78 (src/main/game_800320B8.c, asm: the types are the call's). */
-s32 func_8003430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
 #endif
