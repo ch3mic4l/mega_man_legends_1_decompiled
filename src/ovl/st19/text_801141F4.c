@@ -590,7 +590,19 @@ void func_80114BDC(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114CC0);
 
-void func_80114FC4();
+typedef struct {
+    s16 f00;
+    s16 f02;
+    s16 f04;
+    s16 f06;
+    s16 f08;
+    s16 f0A;
+    s32 f0C;
+    s32 f10;
+} St19Ent;
+PS1_LAYOUT(St19Ent, 0x14);
+
+void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
 
 void func_80114DAC(StgRec *arg0) {
     u8 *sub = arg0->f4E0;
@@ -604,7 +616,7 @@ void func_80114DAC(StgRec *arg0) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, NULL);
         func_800322A8((u8 *)arg0, 1, 0);
-        func_80114FC4((u8 *)arg0, sub, 1);
+        func_80114FC4((u8 *)arg0, (St19Ent *)sub /* PS1-layout */, 1);
         arg0->f0D = 0;
         arg0->f09++;
         arg0->state++;
@@ -613,21 +625,9 @@ void func_80114DAC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114E60);
 
-typedef struct {
-    s16 f00;
-    s16 f02;
-    s16 f04;
-    s16 f06;
-    s16 f08;
-    s16 f0A;
-    s32 f0C;
-    s32 f10;
-} St19Ent;
-PS1_LAYOUT(St19Ent, 0x14);
-
 extern s32 D_80119E68[];
 
-void func_80114FC4(s32 arg0, St19Ent *arg1, s32 arg2) {
+void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2) {
     arg1->f08 = -1;
     arg1->f02 = -1;
     arg1->f04 = 0;
