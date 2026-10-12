@@ -373,29 +373,32 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8011092C);
 
 u8 *func_8002D464(void);
 
-void func_80110A0C(u8 *arg0) {
-    u32 *temp_v0;
-    s32 n;
-    u32 k;
-    u32 src;
+/* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
+ * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
+ * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
+void Stg_row_prims_emit(u8 *obj) {
+    u32 *packet;
+    s32 count;
+    u32 index;
+    u32 entry;
 
-    n = 0;
+    count = 0;
     do {
-        temp_v0 = (u32 *)func_8002D464();
-        k = n & 0xFF;
-        temp_v0[1] = 0x2E80C080;
+        packet = (u32 *)func_8002D464();
+        index = count & 0xFF;
+        packet[1] = 0x2E80C080;
         /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */
-        src = k * 8 + PS1_A(arg0);
-        temp_v0[2] = *PS1_P(u32, src + 0xD4);
-        temp_v0[4] = *PS1_P(u32, src + 0xD8);
-        temp_v0[3] = 0x3D482080;
-        temp_v0[5] = 0x2E209F;
-        temp_v0[7] = 0x3F80;
-        temp_v0[9] = 0x3F9F;
-        temp_v0[6] = 0xC0 - k * 0x18;
-        temp_v0[8] = 0;
-        n += 1;
-    } while ((u32)(n & 0xFF) < 6U);
+        entry = index * 8 + PS1_A(obj);
+        packet[2] = *PS1_P(u32, entry + 0xD4);
+        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[3] = 0x3D482080;
+        packet[5] = 0x2E209F;
+        packet[7] = 0x3F80;
+        packet[9] = 0x3F9F;
+        packet[6] = 0xC0 - index * 0x18;
+        packet[8] = 0;
+        count += 1;
+    } while ((u32)(count & 0xFF) < 6U);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
