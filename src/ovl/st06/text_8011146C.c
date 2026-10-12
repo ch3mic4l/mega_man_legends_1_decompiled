@@ -13,6 +13,7 @@
 #include "ovl/titlectl.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 void func_800322A8(u8 *, s32, s32);
 s32 func_8001DE84(void);
 void func_8001F070(void);
@@ -414,7 +415,19 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80111A30);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80111AFC);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80111BE0);
+void func_80111BE0(StgPos *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x42;
+        fx->f38.x = (u16)arg0->x;
+        fx->f38.y = (u16)arg0->y;
+        fx->f38.z = (u16)arg0->z;
+    }
+}
 
 u8 *func_80031518(void);
 

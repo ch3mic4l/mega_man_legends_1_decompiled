@@ -10,6 +10,7 @@
 #include "plwork.h"
 #include "actoranim.h"
 #include "scene.h"
+#include "actorhelpers.h"
 void func_80105560(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
@@ -295,7 +296,36 @@ void func_801051A0(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105218);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105308);
+void func_8002F9C4(u8 *, u8 *);
+void func_80105308(StgRec *arg0, s32 arg1) {
+    s16 temp_v0;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x80;
+    arg0->f00 |= 2;
+    arg0->f66 = (s16) ((rand() & 0xF) - 8);
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x01800180;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x180; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    temp_v0 = func_80048E6C((u8 *)arg0) - 0x64;
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (u32)(s32)temp_v0 << 0x10;
+    *(StgPos *)((u8 *)arg0 + 0x364) = arg0->pos; /* PS1-layout */
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0x10;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    *(s16 *)((u8 *)arg0 + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08 = 1;
+    arg0->f0B = 0;
+}
 
 void func_80105408(StgRec *arg0) {
     arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
@@ -306,7 +336,37 @@ void func_80105408(StgRec *arg0) {
     func_80105560(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105460);
+s32 func_800302E4(u8 *, u8 *);
+void func_8010563C(StgRec *arg0);
+void func_80105460(StgRec *arg0, s32 arg1) {
+    s32 temp_v0;
+    s8 temp_v1_2;
+    u8 temp_a0;
+
+    temp_v0 = func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x364 /* PS1-layout */) >> 7;
+    *(s32 *)((u8 *)arg0 + 0x350) = temp_v0; /* PS1-layout */
+    temp_a0 = arg0->f09;
+    switch (temp_a0) {
+    case 0:
+        temp_v1_2 = arg0->f0D;
+        if (((u32)temp_v0 >= (u32)temp_v1_2) && (temp_v1_2 != 0)) {
+            arg0->f09 = temp_a0 + 1;
+            break;
+        }
+        goto reset_state;
+    case 1:
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
+        if ((u32)*(s32 *)((u8 *)arg0 + 0x350) >= 2U) { /* PS1-layout */
+            break;
+        }
+reset_state:
+        func_8010563C(arg0);
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        break;
+    }
+    func_80105560(arg0);
+}
 
 void func_80105540(u8 *arg0) {
     func_80031824(arg0);

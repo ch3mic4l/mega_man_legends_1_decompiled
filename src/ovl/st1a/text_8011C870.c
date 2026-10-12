@@ -584,11 +584,41 @@ void func_8011FA80(StgRec *arg0) {
     PS1_FN(StgFn, D_80133084[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FABC);
+void func_8011FABC(StgRec *arg0) {
+    StgMove *m;
+    u16 temp_a0;
+    u16 temp_a1;
+    u16 temp_v1;
+
+    m = (StgMove *)arg0;
+    temp_v1 = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    temp_a0 = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    temp_a1 = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0C = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0x18;
+    arg0->pos.x = temp_v1;
+    *(s16 *)((u8 *)arg0 + 0x90) = temp_v1; /* PS1-layout */
+    arg0->pos.y = temp_a0;
+    *(s16 *)((u8 *)arg0 + 0x92) = temp_a0; /* PS1-layout */
+    arg0->pos.z = temp_a1;
+    *(s16 *)((u8 *)arg0 + 0x94) = temp_a1; /* PS1-layout */
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    arg0->fCC = ratan2(*D_800B51C4 - arg0->pos.x, *D_800B51C8 - arg0->pos.z);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FB90);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FC74);
+void func_8011FC74(StgRec *arg0) {
+    if (*(s8 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
+        func_800318D8((u8 *)arg0);
+    }
+}
 
 extern u32 D_80133090[];
 

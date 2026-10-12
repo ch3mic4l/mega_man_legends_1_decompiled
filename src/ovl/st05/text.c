@@ -1268,4 +1268,19 @@ void func_80106074(s32 arg0) {
     D_80137E18[arg0 & 0xFF].flags = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80106098);
+void func_80106098(void) {
+    ObjSlot *s;
+    s32 i;
+
+    i = 0;
+    s = D_80137E18;
+    do {
+        s->flags = 0;
+        s->pad1[0] = i;
+        s->pad1[1] = 0;
+        s->pad1[2] = 0;
+        s++;
+        i++;
+    } while (i < 8);
+    *PS1_P(u8, PS1_A(s)) = 0; /* PS1-layout: s is one past the eight slots; the original clears the byte there */
+}

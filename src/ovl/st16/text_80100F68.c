@@ -283,7 +283,16 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102730);
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102788);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801028C8);
+void func_80102730(void);
+void func_80102788(void *);
+void func_801028C8(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        if (arg0->f08 == 0) {
+            func_80102730();
+        }
+        func_80102788(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010291C);
 

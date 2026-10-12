@@ -219,7 +219,28 @@ void func_80105474(StgRec *arg0);
 void func_80105794(u8 *arg0);
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801061D8);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106568);
+
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+
+void func_80106568(StgRec *arg0) {
+    s16 temp_v0;
+
+    arg0->f64 = 0x80;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    temp_v0 = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (u32)temp_v0 << 0x10;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f09 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801065FC);
 
@@ -362,7 +383,25 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801078A0);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107990);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107C24);
+void func_80107C24(StgRec *arg0) {
+    s16 temp_v0;
+
+    arg0->f64 = 0x80;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    temp_v0 = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (u32)temp_v0 << 0x10;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f09 = 0;
+}
 
 extern u32 D_8010CAAC[];
 
@@ -388,7 +427,6 @@ void func_80107CB8(ObjHdr *obj) {
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_8002F9C4(u8 *arg0, u8 *arg1);
 extern u8 D_8010CAC0[];
 void func_80107DB0(StgRec *h) {
     u8 *arg0 = (u8 *)h;
@@ -445,7 +483,27 @@ void func_80107F60(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107F80);
+void func_80107F80(StgRec *r) {
+    u16 *p = (u16 *)((u8 *)r + 0xBC); /* PS1-layout */
+    u16 n;
+
+    switch (r->state) {
+    case 0:
+        r->state = 1;
+        p[2] = 0x1E;
+        r->f44 = 0;
+        r->f46 = 0;
+        r->f48 = 0;
+        /* fallthrough */
+    case 1:
+        n = p[2] - 1;
+        p[2] = n;
+        if ((s32)((u32)n << 16) < 0) {
+            p[0] |= 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107FF4);
 
@@ -484,7 +542,6 @@ typedef struct {
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
-void func_8002F9C4(u8 *, u8 *);
 u8 *func_8002D22C(u32, u32);
 void func_801089F4(StgRec *arg0) {
     St05Cube *o = (St05Cube *)arg0;

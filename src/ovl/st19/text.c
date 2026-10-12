@@ -1244,7 +1244,16 @@ void func_801053B8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80105408);
+void func_80105408(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 9, 0);
+        *((u8 *)arg0 + 0xD) += 1; /* PS1-layout */
+        arg0->state += 1;
+    }
+    if (D_800C4C58 == 5) {
+        *((u8 *)arg0 + 0xD) = 0; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80105474);
 
@@ -1436,7 +1445,16 @@ void func_80107630(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010767C);
+void func_8010767C(StgRec *arg0) {
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 9, 0);
+        *((u8 *)arg0 + 0xD) += 1; /* PS1-layout */
+        arg0->state += 1;
+    }
+    if (D_800C4C58 == 5) {
+        *((u8 *)arg0 + 0xD) = 0; /* PS1-layout */
+    }
+}
 
 extern u32 D_80117EBC[];
 

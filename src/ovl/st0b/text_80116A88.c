@@ -722,7 +722,13 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801184C0);
 
 void func_80118504(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_8011850C);
+void func_8011850C(StgRec *arg0) {
+    arg0->f38.x = (s16)((u16)arg0->f38.x + 2);
+    arg0->f38.y = (s16)((u16)arg0->f38.y - 1);
+    if (arg0->f38.x == 0) {
+        arg0->f09 = 0;
+    }
+}
 
 extern u32 D_8011C41C[];
 
@@ -734,11 +740,28 @@ void func_80118578(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118580);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118594);
+void func_80118580(StgRec *);
+void func_80118594(StgRec *r) {
+    if (r->f09 == 0) {
+        func_80118578();
+    } else {
+        func_80118580(r);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801185D4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801186E8);
+extern s8 Game_stage[];
+void func_801186E8(s32 arg0) {
+    u8 stage = *Game_stage;
+
+    D_800C356C = -1;
+    D_800C356F = (s8) arg0;
+    D_800C356D = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+    D_800C356E = stage;
+}
 
 void func_80118730(StgRec *arg0) {
     if (arg0->f0D == 0) {
@@ -768,7 +791,20 @@ void func_80118758(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801187D4);
+void func_801187D4(StgRec *arg0) {
+    s8 temp_v1;
+
+    temp_v1 = arg0->f0D;
+    switch (temp_v1) {
+    case 0:
+        *(u8 *)((u8 *)arg0 + 0x448) /* PS1-layout */ = 0xC;
+        arg0->f0D = (s8)((u8)arg0->f0D + 1);
+        return;
+    case 1:
+        *(s32 *)((u8 *)arg0 + 0x430) /* PS1-layout */ += 0x50000;
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118824);
 
@@ -776,7 +812,6 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118854);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801188B4);
 
-extern s8 Game_stage[];
 void func_801186E8(s32 arg0);
 void func_80118978(StgHdlRec *h) {
     s32 stage_arg;

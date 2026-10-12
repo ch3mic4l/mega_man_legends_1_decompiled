@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
@@ -19,7 +20,23 @@ extern s8 D_800C1B10;
 
 void func_80031824(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_8010001C);
+extern s8 D_800B5320;
+extern u8 D_80103650[];
+extern u8 D_80103790[];
+extern u8 D_801037A4[];
+extern u8 D_801037A8[];
+extern u8 D_801037E0[];
+extern u8 D_801037E4[];
+
+void func_8010001C(void) {
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80103650);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103790);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_801037A4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_801037A8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_801037E0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801037E4);
+    D_800B5320 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_8010008C);
 

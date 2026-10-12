@@ -252,10 +252,20 @@ void func_80100CA8(StgRec *arg0) {
     m->rot2 = m->rot;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100D88);
-
 extern s32 D_800C4C58;
 void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2);
+void func_80100D88(StgRec *arg0) {
+    StgRec *temp_s1 = (StgRec *)((u8 *)arg0 + 0x500); /* PS1-layout */
+
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0x10, 0);
+        arg0->state++;
+    }
+    if (D_800C4C58 == 0x4B) {
+        func_80101090((s32)PS1_A(arg0), (void *)temp_s1, 1);
+    }
+}
+
 void func_80100E00(StgRec *r) {
     StgRec *temp_s1;
 

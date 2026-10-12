@@ -797,3 +797,99 @@ def test_the_test_double_is_a_functest_only_copy_of_its_unit(tmp_path, sanitize,
         if prog != f"{b}/pc_functest" and rule.startswith("link"):
             assert f"{stem}.weak.o" not in variables.get("objs", "")
     assert f"{b}/obj/{rel[:-2]}.o" in e[f"{b}/libgame.a"][1].split()
+
+
+def _wrap_tree(tmp_path, files):
+    for rel, text in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text)
+    return sorted(files)
+
+
+def test_a_wrapped_overlay_function_that_is_c_and_called_in_its_overlay_fails_the_configure(tmp_path):
+    """`ld --wrap` redirects an undefined reference only: ovl_link merges an overlay into one object, so a wrapped C function with a caller in the overlay
+    (here in another file of it) runs for real in the functest. m7-swarm6c: st05's func_80105C18 became C and `make pc-test` aborted in ps1_to_host."""
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "void func_80105C18(s32 a) {\n    a = 1;\n}\n",
+        "src/ovl/st05/text_8010.c": "void func_80105C18(s32);\nvoid caller(void) {\n    func_80105C18(3);\n}\n",
+        "src/main/game_1.c": "void other(void) {\n}\n"})
+    msgs = configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105C18"], doubles=set())
+    assert len(msgs) == 1 and "st05__func_80105C18" in msgs[0] and "FUNCTEST_OVL_DOUBLES" in msgs[0]
+    # a FUNCTEST_OVL_DOUBLES entry is handled by the weakened copy, not by a wrap
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105C18"], doubles={"st05__func_80105C18"}) == []
+
+
+def test_a_wrapped_function_that_is_asm_or_has_no_caller_in_its_overlay_is_fine(tmp_path):
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": 'INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105D08);\nvoid func_80105D08(void);\nvoid caller(void) {\n    func_80105D08();\n}\n',
+        "src/ovl/st05/text_8010.c": "void func_80106098(void) {\n}\n"})
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08", "st05__func_80106098"], doubles=set()) == []
+
+
+@pytest.mark.parametrize("caller", [
+    "void caller(void) {\n    return func_80105D08();\n}\n",                      # a call in a return statement is not a prototype
+    "int caller(void) { return func_80105D08(); }\n",                               # one-line body, no indentation
+    "void caller(void) { func_80105D08(); }\n",
+    "void caller(void) {\nif (x) func_80105D08();\n}\n",                          # no indentation, a call after a condition
+    "void caller(void) {\nint v = func_80105D08();\n}\n",
+    "void caller(void) {\nelse func_80105D08();\n}\n",
+])
+def test_the_wrap_guard_sees_calls_in_return_statements_and_one_line_bodies(tmp_path, caller):
+    """A call is found by its tokens, not by a leading indent: `return func();` is no prototype and `int f(void) { return g(); }` has no indented line."""
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "void func_80105D08(void) {\n}\n",
+        "src/ovl/st05/text_8010.c": "void func_80105D08(void);\n" + caller})
+    msgs = configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set())
+    assert len(msgs) == 1 and "st05__func_80105D08" in msgs[0]
+
+
+@pytest.mark.parametrize("other", [
+    "void func_80105D08(void);\n",
+    "extern int func_80105D08(void);\n",
+    "static void func_80105D08(s32 a, s32 b);\n#define X 1\n",
+    "#include \"x.h\"\nvoid func_80105D08(void);\nvoid f(void) { }\n",
+    "void f(void) {\n    void func_80105D08(void);\n}\n",
+    "/* func_80105D08(); */\n// return func_80105D08();\nvoid g(void);\n",
+])
+def test_the_wrap_guard_ignores_prototypes_and_comments(tmp_path, other):
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "void func_80105D08(void) {\n}\n",
+        "src/ovl/st05/text_8010.c": other})
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
+
+
+@pytest.mark.parametrize("other", [
+    'char *example = "func_80105D08();";\n',
+    'char *example = "say \\"func_80105D08(1)\\" twice";\n',
+    "int c = '\\''; char *s = \"func_80105D08();\";\n",
+    'void f(void) { puts("// not a comment: func_80105D08();"); }\n',
+    "/* it's func_80105D08(); */\nchar *s = \"x\";\n",
+])
+def test_the_wrap_guard_ignores_string_and_character_literals(tmp_path, other):
+    """Text in quotes is no call: a diagnostic or an example string must not block the configure."""
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "int func_80105D08(void) { return 1; }\n",
+        "src/ovl/st05/text_8010.c": other})
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
+
+
+def test_the_wrap_guard_still_sees_a_call_after_a_string_literal(tmp_path):
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "int func_80105D08(void) { return 1; }\n",
+        "src/ovl/st05/text_8010.c": 'void caller(void) { puts("a // b"); func_80105D08(); }\n'})
+    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set())) == 1
+
+
+def test_a_wrapped_main_function_is_flagged_only_when_every_caller_is_in_its_own_unit(tmp_path):
+    game = _wrap_tree(tmp_path, {
+        "src/main/game_1.c": "void func_80042238(void) {\n}\nvoid user(void) {\n    func_80042238();\n}\n",
+        "src/main/game_2.c": "void other(void) {\n}\n"})
+    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["func_80042238"], doubles=set())) == 1
+    game2 = _wrap_tree(tmp_path, {"src/ovl/st05/text.c": "void func_80042238(void);\nvoid caller(void) {\n    func_80042238();\n}\n"})
+    assert configure_pc.check_wrap_reach(tmp_path, game + game2, wraps=["func_80042238"], doubles=set()) == []
+
+
+def test_the_real_wrap_lists_are_reachable():
+    """The shipped lists against the shipped sources (what `make pc` checks at configure time)."""
+    game, *_ = configure_pc.pc_sources(ROOT)
+    assert configure_pc.check_wrap_reach(ROOT, game) == []
