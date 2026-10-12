@@ -888,7 +888,37 @@ void func_80115CAC(StgRec *arg0, s32 arg1) {
     func_80115E04(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115D04);
+s32 func_800302E4(u8 *, u8 *);
+void func_80115EE0(StgRec *arg0);
+void func_80115D04(StgRec *arg0, s32 arg1) {
+    s32 temp_v0;
+    s8 temp_v1_2;
+    u8 temp_a0;
+
+    temp_v0 = func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x364 /* PS1-layout */) >> 7;
+    *(s32 *)((u8 *)arg0 + 0x350) = temp_v0; /* PS1-layout */
+    temp_a0 = arg0->f09;
+    switch (temp_a0) {
+    case 0:
+        temp_v1_2 = arg0->f0D;
+        if (((u32)temp_v0 >= (u32)temp_v1_2) && (temp_v1_2 != 0)) {
+            arg0->f09 = temp_a0 + 1;
+            break;
+        }
+        goto reset_state;
+    case 1:
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
+        if ((u32)*(s32 *)((u8 *)arg0 + 0x350) >= 2U) {
+            break;
+        }
+reset_state:
+        func_80115EE0(arg0);
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        break;
+    }
+    func_80115E04(arg0);
+}
 
 void func_80115DE4(StgRec *arg0, s32 arg1) {
     func_80031824((u8 *)arg0);

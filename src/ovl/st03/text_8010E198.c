@@ -11,6 +11,8 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actoranim.h"
+#include "actorhelpers.h"
 void func_80103AB0(s32);
 s32 func_8003648C(void *, void *);
 void func_8010FB38(StgRec *);
@@ -315,7 +317,37 @@ void func_8010E6C8(StgRec *arg0) {
     func_8010E820(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E720);
+s32 func_800302E4(u8 *, u8 *);
+void func_8010E8FC(StgRec *arg0);
+void func_8010E720(StgRec *arg0, s32 arg1) {
+    s32 temp_v0;
+    s8 temp_v1_2;
+    u8 temp_a0;
+
+    temp_v0 = func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x364 /* PS1-layout */) >> 7;
+    *(s32 *)((u8 *)arg0 + 0x350) = temp_v0; /* PS1-layout */
+    temp_a0 = arg0->f09;
+    switch (temp_a0) {
+    case 0:
+        temp_v1_2 = arg0->f0D;
+        if (((u32)temp_v0 >= (u32)temp_v1_2) && (temp_v1_2 != 0)) {
+            arg0->f09 = temp_a0 + 1;
+            break;
+        }
+        goto reset_state;
+    case 1:
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
+        if ((u32)*(s32 *)((u8 *)arg0 + 0x350) >= 2U) {
+            break;
+        }
+reset_state:
+        func_8010E8FC(arg0);
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        break;
+    }
+    func_8010E820(arg0);
+}
 
 void func_8010E800(u8 *arg0) {
     func_80031824(arg0);
