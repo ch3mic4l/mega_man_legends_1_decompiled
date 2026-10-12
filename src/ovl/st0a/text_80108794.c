@@ -297,7 +297,7 @@ void func_80108C88(s32 arg0, StgSpark *p) {
     p->step += 2;
     p->life--;
     p->f8 += 2;
-    k = 8;
+    k = 8; /* constant held in a local only to reproduce the instruction scheduling */
     p->fC = p->fC - k - (r & 7);
     p->fE = p->fE + 0x10 + (((u32)r >> 2) & 7);
     if (p->life == 0) {
