@@ -12,6 +12,7 @@
 #include "stgturn.h"
 #include "playerpos.h"
 #include "gte.h"
+#include "psyq/libgpu.h"
 void func_800322A8(u8 *, s32, s32);
 u8 *func_80036294(u8 id);
 void func_8010E068(u8 *);
@@ -334,7 +335,79 @@ void func_8010738C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_801074C4);
+extern StgPos D_80114C74;
+s32 func_801074C4(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    u32 w = *(u32 *)(s + 0x14);
+    s32 a = w & PSX_TAG_ADDR_MASK;
+    u16 sum;
+    s16 id;
+
+    if (a != 0) {
+        if (w & 0x38000000) {
+            *(u16 *)((u8 *)arg0 + 0xB2) = *(u16 *)((u8 *)arg0 + 0x6E);
+            *(u16 *)((u8 *)arg0 + 0x6E) -= a;
+            if ((s16)*(u16 *)((u8 *)arg0 + 0x6E) <= 0) {
+                *(u16 *)s = (*(u16 *)s & 0xFFFD) | 0x48;
+                a = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9];
+            }
+            if (*(u16 *)s & 8) {
+                sum = *(u16 *)(s + 0xA) + a;
+                *(u16 *)(s + 0xA) = sum;
+                if (!(*(u32 *)(s + 0x14) & 0x20000000)
+                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) {
+                    if (*(s16 *)(s + 6) == 0) {
+                        if (arg0->f09 != 6) {
+                            *(u16 *)&arg0->state = 0;
+                        }
+                        arg0->f09 = 6;
+                    }
+                    goto call_a0;
+                }
+                if (arg0->f09 == 5) {
+                    goto call_a0;
+                }
+                func_8001A050(0xA2, &arg0->pos);
+                if (*(u16 *)(s + 0x22) & 1) {
+                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)(s + 0x1C));
+                    if ((((arg0->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) {
+                        arg0->f09 = 7;
+                        arg0->f56 = *(u16 *)(s + 0x44);
+                    } else {
+                        arg0->f09 = 8;
+                        arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
+                    }
+                } else {
+                    *(s16 *)(s + 0x44) = func_80031198((SVECTOR *)&D_80114C74, (SVECTOR *)(s + 0x1C));
+                    if ((((*(s16 *)(s + 0x44) - arg0->f56) + 0x400) & 0xFFF) < 0x800) {
+                        arg0->f09 = 8;
+                        arg0->f56 = *(u16 *)(s + 0x44);
+                    } else {
+                        arg0->f09 = 7;
+                        arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
+                    }
+                }
+                *(u16 *)&arg0->state = 0;
+                *(u16 *)(s + 0xA) = 0;
+            } else {
+                if ((*(u32 *)(s + 0x14) & 0x20000000)
+                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
+                    id = 0xA2;
+                    if (arg0->f09 == 5) {
+call_a0:
+                        id = 0xA0;
+                    }
+                }
+                func_8001A050(id, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+            arg0->f03 &= 0xBF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80107788);
 
