@@ -501,7 +501,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016528);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_8001663C);
 
 void func_80016DAC(void);
-void func_80016E90(void);
 
 /* A per-frame step of an actor record (PS1-layout; step byte +1, the halfwords +6 and +8 a timer): 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
  * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after func_80016DAC); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
@@ -632,7 +631,61 @@ void func_80016D64(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016DAC);
 
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot1; /* 0x74: the second ordering-table entry of the buffer's eight-entry table */
+} BarDB;
+PS1_LAYOUT(BarDB, 0x78); /* the view's extent (up to the entry used), not the size of the display buffer */
+
+extern u16 D_800C1B18; /* the bars' offset: the top bar ends at 0x78 - this, the bottom one starts at this + 0x77 */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/func_80016E90.c) against the asm. Not matched: 52 differing lines after the
+ * time box, all scheduling (the compiler reads D_80098934 early into a spare register where the original loads it last and fills the call's delay
+ * slot with the ot offset; the stores of the corner halfwords come in another order); see docs/hard.md. */
+/* Draws two black flat quads (the letterbox bars of the intro): the top one over y 0..0x78 - D_800C1B18, the bottom one over D_800C1B18 + 0x77..0xF0, both
+ * 0x140 wide, from the primitive cursor (scratchpad 0x70, packets 0x28 bytes apart), into slot 1 of the current buffer's ordering table. */
+void func_80016E90(void) {
+    u32 cur = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)); /* a PS1 address, advanced as it is: the second packet ends at the last byte of RAM at the most */
+    POLY_F4 *p = PS1_P(POLY_F4, cur);
+    BarDB *db;
+
+    setlen(p, 5);
+    setcode(p, 0x28);
+    p->x0 = 0;
+    p->y0 = 0;
+    p->x1 = 0x140;
+    p->y1 = 0;
+    p->x2 = 0;
+    p->x3 = 0x140;
+    p->y2 = 0x78 - D_800C1B18;
+    setRGB0(p, 0, 0, 0);
+    setSemiTrans(p, 0);
+    p->y3 = 0x78 - D_800C1B18;
+    db = PS1_P(BarDB, D_80098934[0]);
+    AddPrim(&db->ot1, p);
+    p = PS1_P(POLY_F4, cur + 0x28); /* the packets are 0x28 bytes apart whatever their size */
+
+    setlen(p, 5);
+    setcode(p, 0x28);
+    p->x0 = 0;
+    p->x1 = 0x140;
+    p->y0 = D_800C1B18 + 0x77;
+    setSemiTrans(p, 0);
+    p->x2 = 0;
+    p->y2 = 0xF0;
+    p->x3 = 0x140;
+    p->y3 = 0xF0;
+    setRGB0(p, 0, 0, 0);
+    p->y1 = D_800C1B18 + 0x77;
+    db = PS1_P(BarDB, D_80098934[0]);
+    AddPrim(&db->ot1, p);
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = cur + 0x50;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016E90);
+#endif
 
 void func_80016FD4(void) {
     /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, an ObjHdr at +0; the cursor D_80098820 holds a slot's address */
