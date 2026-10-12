@@ -486,6 +486,7 @@ extern u8 D_80131920[];
 /* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
+#include "stgqueue.h"
 typedef struct {
     u8 f00;        /* 0x00 */
     u8 pad01;
@@ -1139,7 +1140,72 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801220E8);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012237C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801224C8);
+typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
+PS1_LAYOUT(StgBlk52, 0x34);
+void func_80031930(u8 *);
+u8 *func_80031618(void);
+void func_801228B0(StgRec *, StgFx *);
+s32 func_801224C8(StgRec *arg0) {
+    s32 ret = 0;
+    s32 hit = func_8004B414((u8 *)arg0);
+    StgFx *fx;
+
+    if (hit != 0) {
+        if (hit & 0x1000) {
+            if (arg0->f46 >= 0 ? arg0->f46 <= 0xA00 : -arg0->f46 <= 0xA00) {
+                ret = 1;
+                arg0->f44 = 0;
+                arg0->f46 = 0;
+                arg0->f48 = 0;
+                arg0->f4C = 0;
+                arg0->f4E = 0;
+                arg0->f50 = 0;
+            } else {
+                s32 t = arg0->f46 * 0xA0;
+                u32 r;
+
+                r = (u32)t >> 8;
+                if (t < 0) {
+                    r = (u32)-t >> 8;
+                }
+                arg0->f46 = r;
+                arg0->f44 = arg0->f44 >> 1;
+                arg0->f48 = arg0->f48 >> 1;
+            }
+            if (*(s8 *)&Game_stage == 0xB && arg0->pos.y == -1) {
+                func_80031930((u8 *)arg0);
+                func_8001A050(0x102, &arg0->pos);
+                fx = (StgFx *)func_80031618();
+                if (fx != 0) {
+                    *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+                }
+                func_801228B0(arg0, fx);
+            } else {
+                func_8001A050(0xB3, &arg0->pos);
+                fx = (StgFx *)func_80031618();
+                if (fx != 0) {
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 0;
+                    *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+                }
+            }
+        } else {
+            if (!(*(s8 *)&Game_stage == 0xB && arg0->pos.y == -1)) {
+                func_8001A050(0xB3, &arg0->pos);
+            }
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 1;
+                fx->f2 = 0x83;
+                fx->f3 = 0;
+                *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+            }
+        }
+        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), hit); /* PS1-layout */
+    }
+    return ret;
+}
 
 void func_80122764(StgRec *arg0) {
     arg0->f44 += arg0->f4C;
