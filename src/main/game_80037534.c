@@ -601,6 +601,7 @@ extern s32 D_80097D2C;
 typedef struct {
     s32 w[4];
 } Vec16; /* the camera block's 16-byte vectors */
+PS1_LAYOUT(Vec16, 16);
 extern u8 D_800A395E[];
 extern s8 D_800A3961[];
 extern s32 D_800A3968[], D_800A397C[], D_800A3980[], D_800A3984[], D_800A3994[], D_800A3998[], D_800A399C[];
