@@ -22,25 +22,35 @@
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (the pool func_8002E7A8 empties) */
-extern u32 D_800987E8; /* the pool's in-use bits (bit 31 - n: slot n) */
-extern u8 D_800C3580[], D_800BFB20[], D_8009CF88[]; /* pools of 4 records of 0x5A4 bytes and of 16 and 32 slots of 0x10C bytes */
-extern u32 D_80098B20, D_800989F0, D_800987CC; /* each pool's in-use bits (bit 31 - n: slot n) */
+extern u8 D_800C3580[]; /* 4 records of 0x5A4 bytes */
+extern u8 D_8009CF88[]; /* 32 slots of 0x10C bytes */
+extern u8 D_800BFB20[]; /* 16 slots of 0x10C bytes */
+extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989F0; /* the pools' in-use bits (bit 31 - n: slot n) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031418.c
- * (pc_functest: in-use words with every first-free slot, full words, the low 16 bits ignored, the eight written fields).
- * Matching stopped at a loop the compiler strength-reduces differently (not attempted further). */
-/* Takes the first free slot of the pool: marks it used, clears its header fields and returns it (0 when all 16 are used). */
+/* The head of a pool slot, as the four allocators below clear it: the two words they reach through the type (the other header fields
+ * are written by byte offset, tagged PS1-layout; the slot types of the pools differ past this head). */
+typedef struct {
+    u8 pad0[0x10];
+    u32 f10;
+    u8 pad14[0x64];
+    u32 f78;
+} PoolSlotHdr;
+PS1_LAYOUT(PoolSlotHdr, 0x7C);
+
+/* Takes the first free slot of the pool D_8009F108 (16 slots of 0x3C0 bytes, in-use bits D_800987E8): marks it used, clears its header fields and returns it (0 when all 16 are used). The word
+ * is read once before the loop (the test of every slot) and again for the update. */
 u8 *func_80031418(void) {
     s32 i;
-    u8 *slot = D_8009F108;
+    u32 w = D_800987E8;
 
-    for (i = 0; i < 16; i++, slot += 0x3C0) {
-        if ((s32)(D_800987E8 << i) >= 0) {
+    for (i = 0; i < 16; i++) {
+        if ((s32)(w << i) >= 0) {
+            u8 *slot = D_8009F108 + i * 0x3C0;
+
+            ((PoolSlotHdr *)slot)->f10 = 0;
+            ((PoolSlotHdr *)slot)->f78 = 0;
             D_800987E8 |= (1u << 31) >> i;
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
-            *(u32 *)(slot + 0x78) = 0;
-            *(s16 *)(slot + 2) = 0;
+            *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
@@ -51,25 +61,20 @@ u8 *func_80031418(void) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031418", func_80031418);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031498.c (pc_functest: in-use words with every first-free record of the 4, the low 28 bits ignored and kept, the eight fields); the title-rung RAM compare (M7) is pending. Same
- * shape as func_80031418 (not attempted for a match). */
-/* Takes the first free record of the pool D_800C3580 (4 records of 0x5A4 bytes, in-use bits D_80098B20): marks it used, clears its header
- * fields and returns it (0 when all 4 are used). */
+/* Takes the first free record of the pool D_800C3580 (4 records of 0x5A4 bytes, in-use bits D_80098B20): marks it used, clears its header fields and returns it (0 when all 4 are used). */
 u8 *func_80031498(void) {
     s32 i;
-    u8 *slot = D_800C3580;
+    u32 w = D_80098B20;
 
-    for (i = 0; i < 4; i++, slot += 0x5A4) {
-        if ((s32)(D_80098B20 << i) >= 0) {
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
-            *(u32 *)(slot + 0x78) = 0;
+    for (i = 0; i < 4; i++) {
+        if ((s32)(w << i) >= 0) {
+            u8 *slot = D_800C3580 + i * 0x5A4;
+
+            ((PoolSlotHdr *)slot)->f10 = 0;
+            ((PoolSlotHdr *)slot)->f78 = 0;
             D_80098B20 |= (1u << 31) >> i;
-            *(s16 *)(slot + 2) = 0;
+            *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
@@ -80,59 +85,20 @@ u8 *func_80031498(void) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031418", func_80031498);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031518.c (pc_functest:
- * in-use words with every first-free slot of the 32, the whole word used, the eight fields); the title-rung RAM compare (M7) is pending. Same
- * shape as func_80031418 (not attempted for a match). */
-/* Takes the first free slot of the pool D_8009CF88 (32 slots of 0x10C bytes, in-use bits D_800987CC): marks it used, clears its header
- * fields and returns it (0 when all 32 are used). */
+/* Takes the first free slot of the pool D_8009CF88 (32 slots of 0x10C bytes, in-use bits D_800987CC): marks it used, clears its header fields and returns it (0 when all 32 are used). */
 u8 *func_80031518(void) {
     s32 i;
-    u8 *slot = D_8009CF88;
+    u32 w = D_800987CC;
 
-    for (i = 0; i < 0x20; i++, slot += 0x10C) {
-        if ((s32)(D_800987CC << i) >= 0) {
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
-            *(u32 *)(slot + 0x78) = 0;
-            D_800987CC |= (1u << 31) >> i;
-            *(s16 *)(slot + 2) = 0;
-            *(u32 *)(slot + 4) = 0;
-            *(u32 *)(slot + 0xC) = 0;
-            *(u32 *)(slot + 8) = 0;
-            slot[6] = 3;
-            *(u32 *)(slot + 0x74) = 0;
-            return slot;
-        }
-    }
-    return 0;
-}
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031418", func_80031518);
-#endif
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80031598.c (pc_functest: the whole RAM and scratchpad compared, a hand-derived row per
- * first-free slot, an asm model, seeded words, flawed models and hand mutants of this C caught). Matching stopped at 26 differing lines at -G32 (24 at -G0, 136 B against 128): the original
- * reaches D_800989F0 by `lui`/`lw` for each access (the word before the loop, again for the update) where a scalar extern of this file is `$gp`-relative at -G32, and the incomplete-array
- * form builds the address once (29 lines); it looks like a -G0 part of the file (a decision gate: docs/compiler.md, the D1 amendments), and the three siblings func_80031418, func_80031498
- * and func_80031518 stop at the same spot. */
-/* Takes the first free slot of the pool D_800BFB20 (16 slots of 0x10C bytes, in-use bits D_800989F0): marks it used, clears its header fields and returns it (0 when all 16 are used). The
- * word is read once before the loop (the test of every slot) and again for the update. */
-u8 *func_80031598(void) {
-    u32 w = D_800989F0;
-    s32 i;
-    u8 *slot = D_800BFB20;
-
-    for (i = 0; i < 0x10; i++, slot += 0x10C) {
+    for (i = 0; i < 0x20; i++) {
         if ((s32)(w << i) >= 0) {
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
-            *(u32 *)(slot + 0x78) = 0;
-            D_800989F0 |= (1u << 31) >> i;
-            *(s16 *)(slot + 2) = 0;
+            u8 *slot = D_8009CF88 + i * 0x10C;
+
+            ((PoolSlotHdr *)slot)->f10 = 0;
+            ((PoolSlotHdr *)slot)->f78 = 0;
+            D_800987CC |= (1u << 31) >> i;
+            *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
             *(u32 *)(slot + 8) = 0;
@@ -143,6 +109,27 @@ u8 *func_80031598(void) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031418", func_80031598);
-#endif
+
+/* Takes the first free slot of the pool D_800BFB20 (16 slots of 0x10C bytes, in-use bits D_800989F0): marks it used, clears its header fields and returns it (0 when all 16 are used). */
+u8 *func_80031598(void) {
+    s32 i;
+    u32 w = D_800989F0;
+
+    for (i = 0; i < 0x10; i++) {
+        if ((s32)(w << i) >= 0) {
+            u8 *slot = D_800BFB20 + i * 0x10C;
+
+            ((PoolSlotHdr *)slot)->f10 = 0;
+            ((PoolSlotHdr *)slot)->f78 = 0;
+            D_800989F0 |= (1u << 31) >> i;
+            *(s16 *)(slot + 2) = 0; /* PS1-layout */
+            *(u32 *)(slot + 4) = 0;
+            *(u32 *)(slot + 0xC) = 0;
+            *(u32 *)(slot + 8) = 0;
+            slot[6] = 3;
+            *(u32 *)(slot + 0x74) = 0;
+            return slot;
+        }
+    }
+    return 0;
+}

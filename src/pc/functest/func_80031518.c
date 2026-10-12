@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80031518` (src/main/game_8001F23C.c): takes the first free slot of the 32-slot pool D_8009CF88 (slots of
+/* Equivalence test of `func_80031518` (src/main/game_80031418.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free slot of the 32-slot pool D_8009CF88 (slots of
  * 0x10C bytes), in-use word D_800987CC: the first slot whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 32 are in use.
  * The expectation comes from the original asm, read instruction by instruction (func_80031518.s of the matching build's split):
