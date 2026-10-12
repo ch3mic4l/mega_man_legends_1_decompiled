@@ -371,7 +371,32 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110878);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8011092C);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110A0C);
+u8 *func_8002D464(void);
+
+void func_80110A0C(u8 *arg0) {
+    u32 *temp_v0;
+    s32 n;
+    u32 k;
+    u32 src;
+
+    n = 0;
+    do {
+        temp_v0 = (u32 *)func_8002D464();
+        k = n & 0xFF;
+        temp_v0[1] = 0x2E80C080;
+        /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */
+        src = k * 8 + PS1_A(arg0);
+        temp_v0[2] = *PS1_P(u32, src + 0xD4);
+        temp_v0[4] = *PS1_P(u32, src + 0xD8);
+        temp_v0[3] = 0x3D482080;
+        temp_v0[5] = 0x2E209F;
+        temp_v0[7] = 0x3F80;
+        temp_v0[9] = 0x3F9F;
+        temp_v0[6] = 0xC0 - k * 0x18;
+        temp_v0[8] = 0;
+        n += 1;
+    } while ((u32)(n & 0xFF) < 6U);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
 
