@@ -144,4 +144,9 @@ u32 func_800D9508(StgPos *arg0, StgPos *arg1) {
     return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D9574);
+void func_800D9574(StgRec *arg0, StgFx *arg1) {
+    arg1->kind = 1;
+    arg1->f2 = 0x19;
+    arg1->f3 = 0;
+    arg1->f38 = arg0->pos;
+}
