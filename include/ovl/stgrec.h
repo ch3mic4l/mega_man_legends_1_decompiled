@@ -216,7 +216,9 @@ typedef struct {
     u8 f387;        /* 0x387 */
     u8 pad388[0xD];
     u8 f395;        /* 0x395 */
-    u8 pad396[0xAA];
+    u8 pad396[0x1C];
+    u16 f3B2;       /* 0x3B2 */
+    u8 pad3B4[0x8C];
     u16 f440;       /* 0x440 */
     u8 pad442[0x9E];
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */
@@ -371,6 +373,7 @@ STATIC_ASSERT(STG_OFF(StgRec, f36C) == 0x36C, stgrec_off_f36C);
 STATIC_ASSERT(STG_OFF(StgRec, f385) == 0x385, stgrec_off_f385);
 STATIC_ASSERT(STG_OFF(StgRec, f387) == 0x387, stgrec_off_f387);
 STATIC_ASSERT(STG_OFF(StgRec, f395) == 0x395, stgrec_off_f395);
+STATIC_ASSERT(STG_OFF(StgRec, f3B2) == 0x3B2, stgrec_off_f3B2);
 STATIC_ASSERT(STG_OFF(StgRec, f440) == 0x440, stgrec_off_f440);
 STATIC_ASSERT(STG_OFF(StgRec, f4E0) == 0x4E0, stgrec_off_f4E0);
 STATIC_ASSERT(STG_OFF(StgRec, f568) == 0x568, stgrec_off_f568);
@@ -514,6 +517,26 @@ typedef struct {
     u8 pad44[0x4];
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
+
+/* The same 0x48-byte pool slot as StgFx, as the effect-ageing handlers see the motion words at 0x28..0x30: five halfwords (velocities and a countdown) in place
+ * of StgFx's f28, f2C and f30 words (PS1-layout, 0x48 bytes). */
+typedef struct {
+    u8 pad00[8];
+    u8 f08;        /* 0x08 */
+    u8 pad09[0xF];
+    s32 f18;       /* 0x18, a packed colour word (a code byte 0x2E and the fade in three fields) */
+    s16 f1C;       /* 0x1C */
+    s16 f1E;       /* 0x1E */
+    s16 f20;       /* 0x20 */
+    u8 pad22[6];
+    u16 f28;       /* 0x28 */
+    u16 f2A;       /* 0x2A */
+    u16 f2C;       /* 0x2C */
+    u16 f2E;       /* 0x2E */
+    u16 f30;       /* 0x30, the countdown */
+    u8 pad32[0x16];
+} StgFxMot;
+STATIC_ASSERT(sizeof(StgFxMot) == 0x48, stgfxmot_size);
 
 /* A stage-object handler: the per-state/per-kind tables of an overlay's object dispatchers (selected by a record byte) call it on the record. */
 typedef void StgFn(StgRec *);
