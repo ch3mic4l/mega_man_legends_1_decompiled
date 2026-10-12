@@ -501,8 +501,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016528);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_8001663C);
 
 /* A per-frame step of an actor record (PS1-layout; step byte +1, the halfwords +6 and +8 a timer): 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
- * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after func_80016DAC); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
- * func_80053A30, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs func_80016DAC and
+ * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after Game_over_draw); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
+ * func_80053A30, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
  * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
  * func_80012F78(func_80013420)). Every other step byte does nothing. */
 void func_80016798(u8 *rec) {
@@ -544,11 +544,11 @@ void func_80016798(u8 *rec) {
         func_80017C30(2);
         break;
     case 3:
-        func_80016DAC();
+        Game_over_draw();
         func_80016D0C(rec);
         break;
     case 4:
-        func_80016DAC();
+        Game_over_draw();
         if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
             rec[1]++;
             func_8001D854(0x10);
@@ -556,7 +556,7 @@ void func_80016798(u8 *rec) {
         }
         break;
     case 5:
-        func_80016DAC();
+        Game_over_draw();
 wait:
         if (D_80098A72 == 0 && D_80098788 == 0) {
             rec[1]++;
@@ -633,12 +633,18 @@ typedef struct {
 } QuadDB;
 PS1_LAYOUT(QuadDB, 0x7C); /* the view's extent (up to the entry used), not the size of the display buffer */
 
-void func_80016DAC(void) {
-    u32 *ot_head_addr;
+/* Draws the GAME OVER lettering: one gray-modulated (0x80) textured quad over x 0x20..0x11F, y 0x38..0xB8 (256 x 128 texels, texture
+ * page (0x140, 0x100), CLUT (0, 0x1F0)), linked into the third entry of the current display buffer's small ordering table. Takes the next 0x28
+ * bytes of the primitive buffer through the scratchpad cursor (+0x70). Called every frame by steps 3, 4 and 5 of the actor record handler
+ * (func_80016798), the game-over scene. Evidence for the name: on the PC build with this function made a no-op the frame stays black where
+ * the red GAME OVER lettering was (2026-10-12). Matched with the permuter: the `quad_fill` and `quad_link` copies of the quad pointer and
+ * the `disp_buf_slot` temporary are codegen scaffolding that reproduce the original's register copies. */
+void Game_over_draw(void) {
+    u32 *disp_buf_slot;
     u32 prim_addr = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *quad = PS1_P(POLY_FT4, prim_addr);
-    POLY_FT4 *q;
-    POLY_FT4 *q2;
+    POLY_FT4 *quad_fill;
+    POLY_FT4 *quad_link;
     QuadDB *disp_buf;
 
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = prim_addr + 0x28;
@@ -646,23 +652,23 @@ void func_80016DAC(void) {
     setcode(quad, 0x2C);
     quad->tpage = GetTPage(0, 0, 0x140, (short)0x100);
     quad->clut = GetClut(0, 0x1F0);
-    q = quad;
-    q->x0 = 0x20;
-    q->y0 = 0x38;
-    q->y1 = 0x38;
-    q->x1 = 0x11F;
-    q->x2 = 0x20;
-    q->u0 = 0, q->v0 = 0, q->u1 = 0xFF, q->v1 = 0, q->u2 = 0, q->v2 = 0x80, q->u3 = 0xFF, q->v3 = 0x80;
-    ot_head_addr = &D_80098934[0];
-    q->r0 = 0x80;
-    q->g0 = 0x80;
-    q->b0 = 0x80;
-    q2 = q;
-    q2->y2 = 0xB8;
-    q->x3 = 0x11F;
-    q->y3 = 0xB8;
-    disp_buf = PS1_P(QuadDB, *ot_head_addr);
-    AddPrim(&disp_buf->ot2, q);
+    quad_fill = quad;
+    quad_fill->x0 = 0x20;
+    quad_fill->y0 = 0x38;
+    quad_fill->y1 = 0x38;
+    quad_fill->x1 = 0x11F;
+    quad_fill->x2 = 0x20;
+    quad_fill->u0 = 0, quad_fill->v0 = 0, quad_fill->u1 = 0xFF, quad_fill->v1 = 0, quad_fill->u2 = 0, quad_fill->v2 = 0x80, quad_fill->u3 = 0xFF, quad_fill->v3 = 0x80;
+    disp_buf_slot = &D_80098934[0];
+    quad_fill->r0 = 0x80;
+    quad_fill->g0 = 0x80;
+    quad_fill->b0 = 0x80;
+    quad_link = quad_fill;
+    quad_link->y2 = 0xB8;
+    quad_fill->x3 = 0x11F;
+    quad_fill->y3 = 0xB8;
+    disp_buf = PS1_P(QuadDB, *disp_buf_slot);
+    AddPrim(&disp_buf->ot2, quad_fill);
 }
 
 typedef struct {

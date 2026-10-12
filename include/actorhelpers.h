@@ -52,7 +52,7 @@ void func_80016798(u8 *rec);
 /* The two black bars of the intro (game_800155A4.c, scratchpad primitive cursor, no argument; src/pc/functest/func_80016E90.c). */
 void func_80016E90(void);
 /* The textured quad of the same step family (game_800155A4.c, no argument). */
-void func_80016DAC(void);
+void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; func_800354E0 game_8003450C.c (asm);

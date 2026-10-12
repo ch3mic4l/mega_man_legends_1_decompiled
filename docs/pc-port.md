@@ -730,7 +730,7 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 | `func_80013FB8` | 2 | `D_80098934` + `0x88` | small OT entry 6 |
 | `func_80014394` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
 | `func_8001456C` | 5 | `D_80098934` + `0x78` | small OT entry 2 |
-| `func_80016DAC` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
+| `Game_over_draw` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
 | `func_80016E90` | 2 | `D_80098934` + `0x74` | small OT entry 1 |
 | `func_800627D8`, `func_80062880` | 1 + 1 | `D_80098934` + `0x78` | small OT entry 2 |
 
