@@ -1752,7 +1752,7 @@ void func_801272EC(StgRec *arg0) {
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY(o->f0C << 10, (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
     o->f08 = o->f08 + 1;
     o->f44 = PS1_A(func_8002D22C(o->f14, 0x10000));
