@@ -492,7 +492,23 @@ void func_80110768(StgRec *arg0) { /* D_80117254 entry: called through StgFn */
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110788);
+void func_80110788(StgRec *arg0) {
+    u16 *p = (u16 *)&arg0->fBC; /* PS1-layout: the halfword at +0xBC (flags) and the one at +0xC0 (the counter), p[2] */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        *(s16 *)&arg0->fC0 = 0x1E;
+        arg0->f44 = 0;
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+    case 1:
+        p[2]--;
+        if ((s16)p[2] < 0) {
+            p[0] |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801107FC);
 
