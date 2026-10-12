@@ -638,10 +638,10 @@ void func_8010E208(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E248);
 
-void func_8010E33C(void);
+void func_8010E33C(StgRec *arg0);
 void func_8010E360(StgRec *arg0);
 void func_8010E2C8(StgRec *arg0) {
-    func_8010E33C();
+    func_8010E33C(arg0);
     if ((s8) arg0->f74 == 0) {
         if (arg0->f09 == 6) {
             arg0->fAC = 4;
@@ -655,7 +655,12 @@ void func_8010E2C8(StgRec *arg0) {
     func_8010E360(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E33C);
+void func_8010E33C(StgRec *arg0) {
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 1) {
+        arg0->f44 = 0;
+        arg0->f48 = 0;
+    }
+}
 
 void func_8010E360(StgRec *arg0) {
     arg0->f74 = 1;
