@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -14,7 +15,6 @@
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 s32 func_80048E6C(u8 *arg0);
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_8002C8CC(u8 *, s32, s32, s32);
 
 extern u16 Game_stage;

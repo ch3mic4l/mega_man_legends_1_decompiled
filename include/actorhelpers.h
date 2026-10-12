@@ -16,6 +16,7 @@ void func_8002EA50(u8 *list, s32 place);
 void func_800371A0(u8 *src, u8 *p);
 void func_8005DC10(s32 arg);
 s32 func_8004B414(u8 *rec);
+s32 func_80037694(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
 s32 func_80048E6C(u8 *rec);
 u8 *func_80031518(void);
 s32 func_8003AC24(s32 key);
@@ -32,6 +33,12 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
  * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
 s32 func_80037664(u8 *arg0, s32 arg1);
+/* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in game_800320B8.c and game_8003450C.c). */
+s32 func_8002FE74(u32 arg0);
+/* The same table halfword at +2 of the row chosen by the byte +0x4F6 (func_80043A8C compares a counter with it): an int return for the same reason. */
+s32 func_80037634(u8 *arg0, s32 arg1);
+/* The slot arg1 of the record's table halfword by the byte +0x4F4 (func_80043E78 ORs it with 0x08000000): an int return for the same reason. */
+s32 func_800375D4(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
  * func_80041E90 moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and func_80042734 are record handlers
  * (the latter dispatches D_8008A0C4 by the byte +0x171). */
@@ -39,5 +46,18 @@ void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 s32 func_800423DC(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void func_80042734(u8 *arg0);
+
+/* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
+ * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; func_800354E0 game_8003450C.c (asm);
+ * func_80031930 game_80031618.c (asm); func_8003081C game_8001F23C.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
+s32 func_80039B80(void);
+void func_8005D97C(void);
+void func_800354E0(s8);
+void func_80031930(u8 *rec);
+s16 func_8005EBD4(void);
+void func_8005D4C0(void);
+s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_800176DC(void *src, void *dst, s32 blocks);
 
 #endif

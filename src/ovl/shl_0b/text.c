@@ -1,10 +1,10 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "actorhelpers.h"
 #include "psyq/libc.h"
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 extern u32 D_800D8F88[];
 extern u8 D_800D8F98[];
@@ -67,8 +67,6 @@ void func_800D8804(u8 *rec) {
 
 INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8854);
 
-void func_80031930(u8 *arg0);
-s32 func_80037694(u8 *rec, s32 arg1);
 s32 func_80048C60(s16 *arg0);
 s32 func_8004B414(u8 *rec);
 void func_800D8E64(ShlFxRec *arg0, s32 arg1);

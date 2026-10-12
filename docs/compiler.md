@@ -3,8 +3,8 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c` and `src/main/game_800155A4.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
-D1 amendments 2026-09-30 and 2026-10-02; resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
+`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/game_80031418.c` and `src/main/game_800341BC.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+D1 amendments 2026-09-30, 2026-10-02 and 2026-10-11 (twice); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
@@ -25,7 +25,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c` and `src/main/game_800155A4.c` **0** (amendments 2026-09-30 and 2026-10-02, "-G for the main EXE") |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/game_80031418.c` and `src/main/game_800341BC.c` **0** (amendments 2026-09-30, 2026-10-02 and 2026-10-11 (twice), "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
 
@@ -223,6 +223,47 @@ main, unsigned char) and vary one axis.
   - Open: some "absolute" objects must be `-G`-independent (large or unsized in the source), so main-wide `-G` stays
     "32 provisional, 0 for the Z blocks" and not a settled map; the exact cut positions of the tails; `func_8006259C`
     (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
+
+- *D1 amendment, 2026-10-11: `src/main/game_80031418.c` (the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`
+  and `func_80031598`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
+  user (the decision gate put to them after m7-userpath23), adopted in m7-userpath24. Evidence, measured on the binary and the C:
+  - Each allocator reaches its in-use word (`D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989F0`) by `lui`/`lw` for the test
+    word before the loop and again by `lui`/`lw`, `lui at`/`sw` for the update, where a scalar `extern u32` of a `-G32` file is
+    `$gp`-relative (`%gp_rel`); the incomplete-array form builds the address once. All four stopped at that spot at `-G32` (26
+    differing lines for `func_80031598`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
+  - The block is a clean cut: the four functions were the head of the tail of `src/main/game_8001F23C.c` (from 0x80031418 to the
+    start of `game_800320B8.c`); the cut is `game_80031418.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
+    0x800320B8, `-G32` as before). The functions after the four have no `$gp` access at all (neither the original instructions of
+    0x80031618..0x800320B8 nor the rebuilt object); the second file exists only to keep the approval's scope: the approved `-G0`
+    covers the four allocators, the rest of the tail stays at the provisional `-G32` (it was not measured at `-G0`, and any wider
+    `-G0` needs its own evidence and a decision). Two new files, not one, for that reason.
+    `config/splat.us.main.yaml` has the two segment starts (0x21c18, 0x21e18); no rodata or data moved (the tail has none), and `game_8001F23C.c` keeps everything before 0x80031418. The tail's `extern` lines the moved
+    functions need were copied into `game_80031618.c` (the four allocators' into the new `-G0` file); the PC lint's one
+    `0x80000000` site moved with its function (`config/pc_lint_acknowledged.yaml`).
+  - Mechanism: `units.main.files: {src/main/game_80031418.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as
+    "own -G, not probed".
+  - The register choice of the matching C came from the scheduler, not from `-G`: with raw `*(u32 *)(slot + 0x10)` stores the
+    stores to the slot and the load of the in-use word stay in source order (cc1's alias test), and the local allocator then gives
+    the loaded word `a0` and the shifted mask `v1`, the opposite of the original. Two stores through a struct type
+    (`((PoolSlotHdr *)slot)->f10`, `->f78`) let the load move above them (observed: cc1 treats a store to a struct member and a
+    plain global as independent, as `func_80033F04` in `docs/hard.md` also found) while the later raw stores keep the word store
+    before them, which is the original's order and register choice.
+
+- *D1 amendment, 2026-10-11 (fifth): `src/main/game_800341BC.c` (`func_800341BC` and `func_8003430C`, 0x800341BC..0x8003450C) is compiled at
+  `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user (the gate put to them after m7-userpath24), adopted in
+  m7-userpath25. Evidence, measured on the binary and the C:
+  - Both functions read the near-object count `D_800988E0` and the mask `D_80098798` by `lui`/`lw` (and `lui at`/`sw` for the count's store),
+    where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form builds the address once. At `-G32` they stopped at 28
+    and 80 differing lines; at `-G0` they match (`tools/diff.py`: MATCH for both; the permuter's two finds `k = *(u32 *)(f + 4); w4 = k;` and the
+    loop step `bits <<= 1, k++` are in `docs/hard.md`).
+  - The boundaries: the block starts at `func_800341BC` and ends before `func_8003450C` (0x8003450C, exclusive; the userpath24 note's 0x80034510 was
+    wrong). The two functions are adjacent, with no data between them. The neighbours cannot join the `-G0` file: `func_80033F04` (just before) has
+    33 `$gp` word references and `func_8003450C` (just after) has 1, so at `-G0` they would stop matching. The cut is `game_800341BC.c` (-G0)
+    and `game_8003450C.c` (the rest of the old `game_800320B8.c` up to 0x80037534, `-G32` as before); `game_800320B8.c` keeps everything before
+    0x800341BC. `config/splat.us.main.yaml` has the two segment starts (0x249bc, 0x24d0c); no rodata or data moved (the tail has none of its own
+    that sits between), the shift census entries of the old file were split by `tools/absrefs.py --update` (`config/shift_acknowledged.us.yaml`),
+    and the shared declarations (`NearRec` and the near-object externs) moved to `include/nearobj.h`.
+  - Mechanism: `units.main.files: {src/main/game_800341BC.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as "own -G, not probed".
 
 ### -fno-expensive-optimizations, observed and not adopted
 

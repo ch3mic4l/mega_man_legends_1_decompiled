@@ -1,4 +1,6 @@
 #include "common.h"
+#include "nearobj.h"
+#include "actorhelpers.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
@@ -9,7 +11,6 @@ extern u32 D_800D9600;
 u32 func_800D9508(StgPos *arg0, StgPos *arg1);
 
 void func_8002C8CC(u8 *, s32, s32, s32);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_80051BAC(u8 *);
 extern u8 D_80089C6C[];
 extern u32 D_800D95EC[];
@@ -37,7 +38,6 @@ INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8928);
 
 INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8B90);
 
-void func_80031930(u8 *rec);
 void func_800D9450(StgRec *, StgRec *);
 
 void func_800D8D60(StgRec *arg0) {

@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80036D40` (src/main/game_800320B8.c), the "arrived" path of a chase record (state 1): the object's position is
+/* Equivalence test of the FUNCTIONAL `func_80036D40` (src/main/game_8003450C.c), the "arrived" path of a chase record (state 1): the object's position is
  * within 100 of the record's on all axes after the move, so the slot is freed and bit 0 of the word at +4 of the stored address is set; returns 1.
  * The expectation comes from the original asm (func_80036D40.s of the matching build's split), read instruction by instruction, blk the 0x14-byte record:
  *

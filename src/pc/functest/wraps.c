@@ -6,6 +6,7 @@
 #include "stgqueue.h"
 #include "actorhelpers.h"
 #include "movecheck.h"
+#include "nearobj.h"
 #include "mojislot.h"
 #include "scene.h"
 
@@ -32,7 +33,7 @@ s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c) {
     return ft_hook_func_80030628 != NULL ? ft_hook_func_80030628(obj, pl, a, b, c) : __real_func_80030628(obj, pl, a, b, c);
 }
 
-/* func_80033F04 lives in its callers' translation unit (a FUNCTEST_DOUBLES entry: the functest-only copy of game_800320B8.c has the symbol weakened and the production
+/* func_80033F04 is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_8003450C.c and game_800426F8.c: the functest-only copy of game_800320B8.c has the symbol weakened and the production
  * function kept as __real_func_80033F04), so this strong definition is what every caller reaches: the hook when a test sets one, else the production function */
 SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     if (ft_hook_func_80033F04 != NULL) {
@@ -430,6 +431,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8002FEA4, func_8002FEA4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8002FEA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800341BC, func_800341BC), "__real_func_800341BC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800341BC, func_800341BC), "__wrap_func_800341BC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80048E6C, func_80048E6C), "__real_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8001A050 vs its declaration");

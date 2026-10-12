@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks and flag values; the unit passed the hygiene check's 1024-literal limit as more of its
  * functions became C. */
 #include "common.h"
+#include "nearobj.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libc.h"
@@ -158,7 +159,6 @@ void func_80100ECC(TitleCtl *c);
 void func_80100EFC(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
@@ -348,7 +348,6 @@ void func_8010ED88(StgRec *arg0);
 void func_8010EFB8(StgRec *arg0);
 void func_8010F260(StgRec *arg0);
 extern u32 D_8011C84C[];
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80051BAC(u8 *);
 /* An object handler (row of D_8011A5D4): runs the state handler (the row D_8011C84C by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
  * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls func_80051BAC, then func_8002C8CC. */
@@ -370,7 +369,6 @@ void func_80110164(StgRec *, StgFx *);
 void func_8010F674(StgRec *arg0);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-void func_80031930(u8 *);
 void func_801101BC(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit

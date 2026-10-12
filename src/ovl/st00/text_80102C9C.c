@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks and flag values; the unit passed the hygiene check's 1024-literal limit as more of its
  * functions became C. */
 #include "common.h"
+#include "nearobj.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libc.h"
@@ -158,7 +159,6 @@ void func_80100ECC(TitleCtl *c);
 void func_80100EFC(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];

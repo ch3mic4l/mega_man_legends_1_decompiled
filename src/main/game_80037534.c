@@ -52,7 +52,7 @@ void func_80037594(void) {
     *(s16 *)(p + 0x4FA) = PS1_P(s16, D_80089EAC[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
 }
 
-s16 func_800375D4(u8 *arg0, s32 arg1) {
+s32 func_800375D4(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F4) * 4];
 }
 
@@ -60,7 +60,7 @@ s16 func_80037604(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F5) * 4 + 1];
 }
 
-s16 func_80037634(u8 *arg0, s32 arg1) {
+s32 func_80037634(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F6) * 4 + 2];
 }
 
@@ -68,7 +68,27 @@ s32 func_80037664(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F7) * 4 + 3];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037694);
+void func_8003777C(u16 arg0, s32 arg1);
+
+/* The result of the hit test of an actor record: 0x7FFF when the byte +0xC7 (the top byte of the word at +0xC4) is set; else func_80049C24's hit mask (0: no hit, returned
+ * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to func_8003777C with arg1; then func_8004B414 bounces the record. Returns the mask. */
+s32 func_80037694(u8 *rec, s32 arg1) {
+    s32 mask;
+
+    if (*(u32 *)(rec + 0xC4) & 0xFF000000) {
+        return 0x7FFF;
+    }
+    mask = func_80049C24(rec);
+    if (mask != 0) {
+        if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
+            func_8003777C(mask, arg1);
+        }
+        func_8004B414(rec);
+    } else {
+        return 0;
+    }
+    return mask;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037738);
 
@@ -1309,7 +1329,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B140);
 #endif
 
 extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
-void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 
 void func_8003B278(s32 arg0) {
     s32 *p;

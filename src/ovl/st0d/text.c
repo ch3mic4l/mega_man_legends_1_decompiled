@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -983,8 +984,6 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104444);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104800);
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_8010494C(StgRec *arg0, s32 *arg1) {
     u8 *sub = (u8 *)arg1;
 

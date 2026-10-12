@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "plwork.h"
@@ -27,7 +28,6 @@ s32 func_800D8D28(void) {
     return 1;
 }
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 extern s32 D_800D90AC[];
 

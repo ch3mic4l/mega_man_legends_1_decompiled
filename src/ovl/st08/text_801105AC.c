@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -13,7 +14,6 @@
 #include "ovl/stganim.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
@@ -285,7 +285,6 @@ void func_8010AD74(u8 *arg0);
 extern u32 D_80114024[];
 void func_8010B888(StgFx *arg0);
 void func_8010BC9C(u8 *arg0);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 void func_8010BD3C(StgRec *arg0);
 extern u32 D_801140C0[];
 void func_8010C37C(ObjHdr *h);
@@ -359,7 +358,6 @@ void func_80110BDC(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110C28);
 
 void func_80051B68(u8 *, s32, s32, u32);
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern u32 D_800B5334;
 
 void func_80110CC0(StgRec *arg0) {

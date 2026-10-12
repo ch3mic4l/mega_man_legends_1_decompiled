@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"

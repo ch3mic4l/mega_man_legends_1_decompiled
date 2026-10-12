@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
@@ -144,7 +145,6 @@ void func_8010764C(StgRec *arg0, s32 arg1);
 void func_8002CA10(void *, s32, s32, s32);
 extern u32 D_80110498[];
 void func_8010766C(ObjHdr *h);
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_801079BC(StgRec *arg0);
 void func_80107B94(u8 *arg0);
 void func_80107C40(void);

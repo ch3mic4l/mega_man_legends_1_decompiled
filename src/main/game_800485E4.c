@@ -103,7 +103,6 @@ void func_8004A060(s16 *box, u16 arg1);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-s32 func_8002FE74(u32 arg0);
 void func_8004B3C0(Vec3i *arg0);
 s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
 
@@ -281,7 +280,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049448);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049470);
 
-s32 func_8002FE74(u32 arg0);
 s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3);
 
 /* The wall probe of the record: func_800497CC for the position at +0x14, the vector whose address is stored at +0x78 (0 = none, which PS1_P keeps),
@@ -414,7 +412,11 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800497CC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C24);
+/* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
+ * byte +1 (the record's class). Returns its result. */
+s32 func_80049C24(u8 *rec) {
+    return func_80049C54(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80049C54.c (pc_functest); the title-rung RAM compare (M7) is pending.
@@ -4155,7 +4157,6 @@ extern u16 D_800C0C26[], D_800C0C2A[]; /* inside Game_work; [] for the NON_MATCH
 extern s32 D_80098824;
 extern u32 D_80098934[];
 s32 func_8001D878(void);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
 /* link a primitive into layer `layer` of the current DispBuf's ordering table */
 #define MOJI_LINK(layer, p) addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[layer], p)
@@ -6109,7 +6110,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DA78);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DAEC);
 
 extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at D_800BD3B8; extents unknown */
-void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 
 void func_8005DBB4(s32 arg0) {
     s32 *p;

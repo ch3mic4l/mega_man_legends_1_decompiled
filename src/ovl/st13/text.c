@@ -604,7 +604,6 @@ typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 s32 func_8004B414(u8 *);
 extern s8 Game_stage[];
-void func_80031930(u8 *);
 void func_80102DC8(StgRec *, StgFx *);
 s32 func_801029E0(StgRec *arg0) {
     s32 ret = 0;

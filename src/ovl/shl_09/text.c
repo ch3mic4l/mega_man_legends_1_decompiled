@@ -3,6 +3,7 @@
 #include "ovl/shlrec.h"
 #include "ovl/stgrec.h"
 #include "psyq/libgte.h"
+#include "actorhelpers.h"
 
 extern u32 D_800D9730[];
 u8 *func_80031598(void);
@@ -25,7 +26,6 @@ void func_800D8848(StgRec *arg0) {
 void func_800D9570(StgRec *arg0);
 void func_8001A050(s16 arg0, StgPos *arg1);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800354E0(s8);
 void func_800D8F50(StgRec *);
 extern u8 D_800D96F8[];
 
@@ -50,7 +50,6 @@ void func_800D8884(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-void func_80031930(u8 *rec);
 void func_800D922C(ShlSrc *);
 void func_800D942C(ShlSrc *arg0);
 void func_800D947C(ShlSrc *arg0);
@@ -188,7 +187,6 @@ void func_800D9570(StgRec *arg0) {
 }
 
 extern u16 D_800B5206;
-s32 func_80039B80(void);
 
 void func_800D9608(s16 *arg0, s32 arg1) {
     MATRIX m;

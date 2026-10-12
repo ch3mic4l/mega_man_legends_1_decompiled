@@ -1,4 +1,6 @@
 #include "common.h"
+#include "nearobj.h"
+#include "movecheck.h"
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "psyq/libgte.h"
@@ -241,7 +243,6 @@ void func_80109834(void *arg0);
 void func_80109854(void *arg0);
 extern u8 D_80117F17[];
 extern u8 D_80117F19[];
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80109874(StgRec *arg0);
 extern u32 D_80118070[];
 void func_80109B18(StgRec *arg0);
@@ -256,7 +257,6 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010B7F4);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010BC00);
 
-s32 func_80049C24(void);
 void func_80037BB4(StgMove *r);
 void func_80037738(s32 a, s32 b);
 void func_8010BD20(StgMove *arg0) {
@@ -264,7 +264,7 @@ void func_8010BD20(StgMove *arg0) {
 
     void func_8001A050(s16 id, StgPos *pos);
 
-    temp_v0 = func_80049C24();
+    temp_v0 = func_80049C24((u8 *)arg0);
     if (temp_v0 != 0) {
         func_80037BB4(arg0);
         func_80037738(temp_v0, 0x8000);
@@ -440,7 +440,6 @@ void func_8010C880(void) {}
 void func_8010C888(void) {}
 
 extern u32 D_80118258[];
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
 void func_8010C890(ObjHdr *h) {
@@ -628,7 +627,6 @@ void func_8010D754(StgRec *arg0) {
     ORB->f08 = ORB->f08 + 1;
 }
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 extern u32 D_801182D0[];
 extern u32 D_8011829C[];
 

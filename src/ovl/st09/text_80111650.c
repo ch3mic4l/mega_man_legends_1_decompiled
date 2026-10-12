@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
@@ -15,7 +16,6 @@ typedef struct {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_8010BCC8(u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -145,7 +145,6 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113490);
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-void func_80031930(u8 *);
 void func_801139C4(StgRec *, StgFx *);
 s32 func_801135DC(StgRec *arg0) {
     s32 ret = 0;

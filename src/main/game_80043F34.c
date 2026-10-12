@@ -1,5 +1,7 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
+#include "psyq/libc.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "playerpos.h"
@@ -145,7 +147,6 @@ extern u8 D_80097DDC[];  /* a byte per f0D */
 extern u32 D_800B5338[]; /* a word of flags and a count (the top byte, the low 24 bits) */
 extern s8 D_800B5224[];  /* a flag byte (outside the gp window) */
 extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object record to */
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_800441CC.c); the title-rung RAM compare (M7)
@@ -400,9 +401,55 @@ void func_80044AB0(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A250[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044AEC);
+extern u8 D_8008A234[], D_8008A235[], D_8008A240[], D_8008A248[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044BA0);
+/* Initialises a stage effect record (180 bytes): the words +0x14 = 0x3D48002E and +0x18 = 0x2E808080, flag 0x22 in byte 0, the default bytes D_8008A234/35 to +0x22/+0x23, D_8008A248 to
+ * the halfword +0x24, rand() & 0x3F to the halfword +0x26, D_8008A240 to +0xB, bytes +9 and +0xA cleared, byte +8 incremented; when the signed byte +0xC is set, the queue write 0x9B
+ * on the position at +0x1C. */
+void func_80044AEC(u8 *rec) {
+    *(u32 *)(rec + 0x14) = 0x3D48002E;
+    *(u32 *)(rec + 0x18) = 0x2E808080;
+    rec[0] |= 0x22;
+    rec[0x22] = D_8008A234[0];
+    rec[0x23] = D_8008A235[0];
+    *(u16 *)(rec + 0x24) = D_8008A248[0];
+    *(u16 *)(rec + 0x26) = rand() & 0x3F;
+    rec[0xB] = D_8008A240[0];
+    rec[0xA] = 0;
+    rec[9] = 0;
+    rec[8]++;
+    if (*(s8 *)(rec + 0xC) != 0) {
+        func_8001A050(0x9B, (StgPos *)(rec + 0x1C)); /* PS1-layout */
+    }
+}
+
+/* The per-frame step of the stage effect func_80044AEC starts (184 bytes): byte +9 counts up, byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
+ * defaults is loaded (D_8008A240[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, D_8008A248[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
+void func_80044BA0(u8 *rec) {
+    u32 n;
+    SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
+    u32 a;
+    u32 b;
+
+    a = rec[9];
+    b = rec[0xB];
+    a++;
+    b--;
+    rec[0xB] = b;
+    rec[9] = a;
+    if ((u8)b == 0) {
+        n = (u8)(rec[0xA] + 1);
+        rec[0xA] = rec[0xA] + 1;
+        if (n >= 6) {
+            func_80031988(rec);
+        } else {
+            rec[0xB] = D_8008A240[n];
+            rec[0x22] = D_8008A234[n * 2];
+            rec[0x23] = D_8008A235[n * 2];
+            *(u16 *)(rec + 0x24) = D_8008A248[rec[9]];
+        }
+    }
+}
 
 extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handler */
 

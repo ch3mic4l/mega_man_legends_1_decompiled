@@ -1,4 +1,6 @@
 #include "common.h"
+#include "nearobj.h"
+#include "movecheck.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -442,9 +444,7 @@ void func_8011505C(StgRec *, s32);
 void func_80114DC4(StgRec *arg0);
 void func_8001B2F0(s16 arg0);
 void func_80114EE4(StgRec *h);
-s32 func_80049C24(void);
 s32 func_80114F10(StgRec *arg0);
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 void func_80114F48(StgRec *arg0);
 void func_80114FA8(StgRec *arg0, s32 arg1);
 void func_8011505C(StgRec *arg0, s32 arg1);
@@ -1020,7 +1020,6 @@ typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 s32 func_8004B414(u8 *);
 extern s8 Game_stage[];
-void func_80031930(u8 *);
 void func_8011DFF4(StgRec *, StgFx *);
 s32 func_8011DC0C(StgRec *arg0) {
     s32 ret = 0;

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
@@ -439,7 +440,6 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B98C);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BBBC);
 
-s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
 void func_8010BC50(StgRec *r) {
     *(u32 *)&r->f368 = 0;

@@ -2,6 +2,9 @@
 #include "ps1ptr.h"
 #include "actorhelpers.h"
 #include "actoranim.h"
+#include "nearobj.h"
+#include "stgqueue.h"
+#include "plwork.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -162,13 +165,189 @@ void func_800437A8(u8 *arg0) {
     func_80051BAC(arg0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800437F8);
+extern u8 D_80097DCC[], D_80097DD4[];
+extern u32 D_80097DAC[];
+extern u8 D_80097DA0[];
+void func_80043DF8(u8 *rec, MATRIX *m);
+void func_80043E78(u8 *);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043A8C);
+/* Initialises a 0x2E-code (textured quad) effect record, PS1-layout (byte offsets): flag bits |= 0x2A / 0x20, the unit vector (0, 0, -0x1000) turned by the yaw
+ * (func_80039B80, the record's +0x64 & 0xFFF) scaled by D_80097DD4[player +0x4FE] / 16 into the velocity +0x44..+0x48, the colour words +0x88 / +0x8C
+ * (+0x88 then replaced by D_80097DAC[player +0x4FC]), the position +0x14 (halfwords of +0x1C..+0x26) and its copies, the frame (+0x1A / +0x32 = 0x6208 when +0xA
+ * is set, else 0x4208), then func_80043E78 and the sound 0x9A at +0x14. The copy of the 8-byte vector `sv` to +0xA4 takes the stack residue of its pad
+ * halfword to +0xAA (as the original does). */
+void func_800437F8(u8 *rec) {
+    SVECTOR sv;
+    VECTOR v;
+    MATRIX m;
+    s32 k;
+    u32 a;
+    u16 t22, t26, t1e;
 
-void func_80043DF8(void) {
+    rec[0] |= 0x2A;
+    rec[6] |= 0x20;
+    func_8005D97C();
+    *(s32 *)(rec + 0xC4) = 0;
+    *(s32 *)(rec + 0xC8) = 0;
+    *(u32 *)(rec + 0x78) = PS1_A(D_80097DA0);
+    sv.vx = func_80039B80();
+    sv.vy = *(u16 *)(rec + 0x64) & 0xFFF;
+    sv.vz = 0;
+    RotMatrixYXZ(&sv, &m);
+    sv.vx = 0;
+    sv.vy = 0;
+    sv.vz = -0x1000;
+    ApplyMatrix(&m, &sv, &v);
+    sv.vy = v.vy;
+    sv.vx = v.vx;
+    sv.vz = v.vz;
+    k = D_80097DD4[((PL_WORK *)D_800B51B0)->f4FE];
+    *(s16 *)(rec + 0x44) = (sv.vx * k) >> 4;
+    *(s16 *)(rec + 0x46) = (sv.vy * k) >> 4;
+    *(s16 *)(rec + 0x48) = (sv.vz * k) >> 4;
+    *(StgPos *)(rec + 0xA4) = *(StgPos *)&sv;
+    *(s16 *)(rec + 0x4C) = 0;
+    *(s16 *)(rec + 0x4E) = 0;
+    *(s16 *)(rec + 0x50) = 0;
+    *(u32 *)(rec + 0x88) = 0x3D48002E;
+    t22 = *(u16 *)(rec + 0x22);
+    t26 = *(u16 *)(rec + 0x26);
+    a = D_80097DAC[((PL_WORK *)D_800B51B0)->f4FC];
+    t1e = *(u16 *)(rec + 0x1E);
+    *(u32 *)(rec + 0x8C) = 0x2E808080;
+    *(u16 *)(rec + 0x16) = t22;
+    *(u16 *)(rec + 0x92) = t22;
+    *(u16 *)(rec + 0x18) = t26;
+    *(u16 *)(rec + 0x94) = t26;
+    *(u16 *)(rec + 0x14) = t1e;
+    *(u16 *)(rec + 0x90) = t1e;
+    *(u32 *)(rec + 0x88) = a;
+    *(StgPos32 *)(rec + 0x34) = *(StgPos32 *)(rec + 0x1C);
+    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
+    rec[0x96] = 0xC0;
+    rec[0x97] = 0x60;
+    *(s16 *)(rec + 0x98) = D_80097DCC[((PL_WORK *)D_800B51B0)->f4FC];
+    *(s16 *)(rec + 0x7C) = 0;
+    rec[0xB] = 0;
+    func_80043DF8(rec, &m);
+    rec[9] = 0;
+    rec[8] += 1;
+    if (rec[0xA] != 0) {
+        *(u16 *)(rec + 0x1A) = 0x6208;
+        *(u16 *)(rec + 0x32) = 0x6208;
+    } else {
+        *(u16 *)(rec + 0x1A) = 0x4208;
+        *(u16 *)(rec + 0x32) = 0x4208;
+    }
+    if (rec[3] >= 0x80 && (*(s32 *)(rec + 0xBC) | *(s32 *)(rec + 0xC0)) == 0) {
+        func_800354E0(*(s8 *)(rec + 0xD));
+        rec[3] = 0;
+    }
+    func_80043E78(rec);
+    func_8001A050(0x9A, (StgPos *)(rec + 0x14));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043E00);
+extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
+void func_80043E00(u8 *rec, s32 flag);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043E78);
+void func_80043A8C(u8 *rec) {
+    SVECTOR a;
+    SVECTOR b;
+    VECTOR d;
+    s32 r;
+    s32 k;
+
+    r = func_80037694(rec, 0);
+    if (r != 0 || *(s16 *)(rec + 0x7C) != 0) {
+        if (r == 0x7FFF) {
+            func_80043E00(rec, 0);
+        } else {
+            func_80043E00(rec, 1);
+        }
+        func_80031930(rec);
+        if (rec[3] >= 0x80) {
+            func_800354E0(*(s8 *)(rec + 0xD));
+        }
+        return;
+    }
+    *(StgPos32 *)(rec + 0x34) = *(StgPos32 *)(rec + 0x1C);
+    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
+    if (rec[0xB]++ < func_80037634(D_800B51B0, 1)) {
+        if (rec[3] >= 0x80) {
+            if ((*(s32 *)(rec + 0xBC) | *(s32 *)(rec + 0xC0)) != 0) {
+                d.vx = *(s16 *)(rec + 0xBC) - *(s16 *)(rec + 0x14);
+                d.vy = *(s16 *)(rec + 0xBE) - *(s16 *)(rec + 0x16);
+                d.vz = *(s16 *)(rec + 0xC0) - *(s16 *)(rec + 0x18);
+                if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
+                    d.vx >>= 2;
+                    d.vy >>= 2;
+                    d.vz >>= 2;
+                }
+                VectorNormalS(&d, &b);
+                if (rec[0xB] < 4) {
+                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x424, 0x0F746EA4);
+                } else if (rec[0xB] < 9) {
+                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x8F, 0x0FFD813C);
+                } else {
+                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x47, 0x0FFF604C);
+                    func_800354E0(*(s8 *)(rec + 0xD));
+                    rec[3] = 0;
+                }
+                *(StgPos *)(rec + 0xA4) = *(StgPos *)&a;
+                k = D_80097DD4[D_800B56AE[0]];
+                *(s16 *)(rec + 0x44) = (a.vx * k) >> 4;
+                *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
+                *(s16 *)(rec + 0x48) = (a.vz * k) >> 4;
+            } else {
+                func_800354E0(*(s8 *)(rec + 0xD));
+                rec[3] = 0;
+            }
+        }
+        *(s32 *)(rec + 0x1C) += 256 * (s32)*(s16 *)(rec + 0x44);
+        *(s32 *)(rec + 0x20) += 256 * (s32)*(s16 *)(rec + 0x46);
+        *(s32 *)(rec + 0x24) += 256 * (s32)*(s16 *)(rec + 0x48);
+        *(u16 *)(rec + 0x90) = *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x1E);
+        *(u16 *)(rec + 0x92) = *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x22);
+        *(u16 *)(rec + 0x94) = *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x26);
+        *(u16 *)(rec + 0x9A) += 5;
+    } else {
+        func_80031930(rec);
+        if (rec[3] >= 0x80) {
+            func_800354E0(*(s8 *)(rec + 0xD));
+        }
+        return;
+    }
+    func_80043E78(rec);
+}
+
+void func_80043DF8(u8 *rec, MATRIX *m) {
+}
+
+/* Starts a 0x10C-byte pool record (func_80031618; none free: nothing): type byte 9, byte +2 = 0x82, byte +3 = 1, byte +0xC = flag, and the position halfwords
+ * +0x14/+0x16/+0x18 of rec copied to +0x1C/+0x1E/+0x20. */
+void func_80043E00(u8 *rec, s32 flag) {
+    u8 *p = func_80031618();
+
+    if (p != 0) {
+        p[0] = 9;
+        p[2] = 0x82;
+        *(u16 *)(p + 0x1C) = *(u16 *)(rec + 0x14);
+        *(u16 *)(p + 0x1E) = *(u16 *)(rec + 0x16);
+        *(u16 *)(p + 0x20) = *(u16 *)(rec + 0x18);
+        p[3] = 1;
+        p[0xC] = flag;
+    }
+}
+
+/* Calls func_8003430C with the record's position +0x14 and its copy +0x2C, the halfword +0x98 for both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0),
+ * the byte +1, the area +0xC4 and the player's table value (func_800375D4, slot 1) | 0x08000000 (PS1-layout record offsets). */
+void func_80043E78(u8 *rec) {
+    s32 a = *(u16 *)(rec + 0x98);
+    s32 t = func_800375D4(D_800B51B0, 1);
+
+    if (*(s8 *)(rec + 0xC) != 0) {
+        func_8003430C(rec + 0x14, a, rec + 0x2C, a, 0x200, 0x6000, rec[1], rec + 0xC4, t | 0x08000000, 0, 0x80);
+    } else {
+        func_8003430C(rec + 0x14, a, rec + 0x2C, a, 0x200, 0x4000, rec[1], rec + 0xC4, t | 0x08000000, 0, 0x80);
+    }
+}
