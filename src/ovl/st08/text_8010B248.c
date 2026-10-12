@@ -12,6 +12,7 @@
 #include "plwork.h"
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
+#include "bearing.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
@@ -647,7 +648,7 @@ void func_8010D260(StgRec *arg0) {
 #undef ORB
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-u8 func_8010DE88(StgRec *, StgRec *);
+u8 func_8010DE88(StgRec *arg0, StgRec *pl);
 s32 func_8010DED4(StgRec *);
 void func_8010D3BC(StgRec *arg0) {
     if (func_8010DE88(arg0, (StgRec *)D_800B51B0) != 0) {
@@ -682,7 +683,9 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010D600);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010D908);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010DE88);
+u8 func_8010DE88(StgRec *arg0, StgRec *pl) {
+    return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010DED4);
 

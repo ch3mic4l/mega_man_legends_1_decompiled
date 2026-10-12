@@ -11,6 +11,8 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "bearing.h"
+#include "actorhelpers.h"
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -183,7 +185,9 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010C1E8);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010C4F0);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010CA70);
+u8 func_8010CA70(StgRec *arg0, StgRec *pl) {
+    return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010CABC);
 

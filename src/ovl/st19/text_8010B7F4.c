@@ -14,6 +14,7 @@
 #include "plwork.h"
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
+#include "bearing.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -512,7 +513,7 @@ void func_8010C950(StgRec *arg0) {
 #undef ORB
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-u8 func_8010D578(StgRec *, StgRec *);
+u8 func_8010D578(StgRec *arg0, StgRec *pl);
 s32 func_8010D5C4(StgRec *);
 void func_8010CAAC(StgRec *arg0) {
     if (func_8010D578(arg0, (StgRec *)D_800B51B0) != 0) {
@@ -545,7 +546,9 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CCF0);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CFF8);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010D578);
+u8 func_8010D578(StgRec *arg0, StgRec *pl) {
+    return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010D5C4);
 

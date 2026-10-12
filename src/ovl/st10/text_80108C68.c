@@ -642,7 +642,7 @@ void func_8010BE48(StgRec *arg0) {
 #undef ORB
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-u8 func_8010CA70(StgRec *, StgRec *);
+u8 func_8010CA70(StgRec *arg0, StgRec *pl);
 s32 func_8010CABC(StgRec *);
 void func_8010BFA4(StgRec *arg0) {
     if (func_8010CA70(arg0, (StgRec *)D_800B51B0) != 0) {
