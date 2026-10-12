@@ -1282,5 +1282,5 @@ void func_80106098(void) {
         s++;
         i++;
     } while (i < 8);
-    s->flags = 0;
+    *PS1_P(u8, PS1_A(s)) = 0; /* PS1-layout: s is one past the eight slots; the original clears the byte there */
 }
