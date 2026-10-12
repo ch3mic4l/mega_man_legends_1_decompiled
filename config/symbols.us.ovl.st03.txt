@@ -1,2 +1,3 @@
 // Game symbols for overlay st03. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_turn_step = 0x80108B9C; // type:func
+Stg_facing_check = 0x80111D64; // type:func
