@@ -750,7 +750,31 @@ void func_80103DF4(StgRec *arg0) {
     arg0->f54 = temp_v1 + 0x20;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103E30);
+s32 func_80103EFC(void);
+
+void func_80103E30(StgRec *arg0) {
+    u16 cnt;
+
+    if (func_80103EFC() == 0) {
+        cnt = *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */;
+        cnt = (u16)(cnt - 1);
+        *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */ = cnt;
+        if (cnt == 0) {
+            func_80103A4C(arg0);
+            return;
+        }
+        if ((rand() & 0xF) >= 0xA) {
+            if (*(s8 *)((u8 *)arg0 + 0xCD) /* PS1-layout */ != 0) {
+                arg0->f56 = (s16)(arg0->f56 + 0x40);
+            } else {
+                arg0->f56 = (s16)(arg0->f56 - 0x40);
+            }
+            arg0->f56 = (s16)(arg0->f56 & 0xFFF);
+        }
+        func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
+        func_80103AFC(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103EFC);
 
