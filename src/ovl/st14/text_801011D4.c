@@ -541,7 +541,59 @@ void func_80103950(StgFx *h) {
     ScaleMatrix(m, &scale);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801039DC);
+extern s8 Game_stage[];
+void func_80103B10(StgRec *);
+/* Sets a short-lived effect object up: the scale matrix (1.0 on the diagonal) and mode bytes of the record are cleared, then a second object is made at a
+ * position chosen by the stage (stage 0xE: one place, any other stage: another) and linked at +0x48. */
+void func_801039DC(u8 *rec) {
+    StgRec *arg0 = (StgRec *)rec;
+    u32 *p = &arg0->f2C;
+    StgRec *o;
+
+    *(u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */ = 0x1000;
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    arg0->f00 |= 6;
+    if (Game_stage[0] == 0xE) { /* codegen: one call per arm keeps a0 untouched in the first arm, as the original does */
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+    } else {
+        func_8002F9C4((u8 *)arg0, &arg0->f0C);
+    }
+    arg0->f40 = 0x2E808080;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    *p = 0x1000;
+    o = (StgRec *)func_80031734();
+    if (o != NULL) {
+        o->f00 = 1;
+        o->f02 = 0x16;
+        o->f03 = 0;
+        o->f0C = 0;
+        o->f0D = 0;
+        o->f0E = 0;
+        o->f0F = 0;
+        o->f08 = 0;
+        o->f09 = 0;
+        o->state = 0;
+        if (Game_stage[0] == 0xE) {
+            o->f38.x = 0x4FE;
+            o->f38.y = -0x256;
+            o->f38.z = 0xB00;
+        } else {
+            o->f38.x = -0x100;
+            o->f38.y = -0xDC;
+            o->f38.z = 0x300;
+        }
+        *(u32 *)((u8 *)arg0 + 0x48) /* PS1-layout */ = PS1_A(o);
+    }
+    func_80103B10(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103B10);
 
