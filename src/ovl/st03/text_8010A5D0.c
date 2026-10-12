@@ -222,7 +222,7 @@ void func_8010A5D0(StgRec *arg0) {
     arg0->f15E = 0x4210;
     arg0->sub.flags = 0;
     *(u32 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout */
-    *(Quad4 *)D_8011CA98 = *(Quad4 *)&arg0->f1C; /* PS1-layout */
+    *(Quad4 *)D_8011CA98 = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)arg0 + 0x354) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     func_8002FFC4((s16 *)((u8 *)arg0 + 0x354), D_8011CA98, arg0->f56, 0x100, 0, 0); /* PS1-layout */
     arg0->f6E = 0x80;
