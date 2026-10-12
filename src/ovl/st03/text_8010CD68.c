@@ -376,7 +376,45 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D400);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D4C0);
+/* A four-state handler of an actor slot whose group sits at +0x348 (PS1-layout: the position copy at +0x354): state 0 sets the turn limit +0x64 = 0x20 and falls into
+ * state 1, which copies the player's position (D_800B51B0 +0x14) to +0x354, turns +0x56 by func_80031BEC's angle toward it and, when the turn is 0, clears +0xAC and
+ * steps on to state 2; that waits for bit 0x200000 of D_80098A58 and sets +0xAC = 8; state 3 steps back to 2 (clearing +0xAC) when the byte +0xA7 is negative. */
+void func_8010D4C0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 temp_a0;
+    u8 *temp_t0;
+    s32 temp_v0;
+
+    temp_a0 = arg0->state;
+    temp_t0 = (u8 *)arg0 + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
+    switch (temp_a0 & 0xFF) {
+    case 0:
+        arg0->state = (u8)(temp_a0 + 1);
+        arg0->fAC = 0;
+        arg0->f64 = 0x20;
+    case 1:
+        *(StgPos *)(temp_t0 + 0xC) = pl->pos; /* PS1-layout */
+        temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(temp_t0 + 0xC), arg0->f56, arg0->f64);
+        arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+        if (((u32)temp_v0 << 0x10) != 0) {
+            return;
+        }
+        arg0->fAC = 0;
+        arg0->state = (u8)(arg0->state + 1);
+    case 2:
+        if (D_80098A58 & 0x200000) {
+            arg0->fAC = 8;
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 3:
+        if (arg0->fA7 < 0) {
+            arg0->state = (u8)(temp_a0 - 1);
+            arg0->fAC = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D5EC);
 
