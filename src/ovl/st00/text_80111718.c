@@ -901,7 +901,7 @@ void func_801124B0(StgRec *arg0) {
     w[8] = 0x1000;
     w[9] = 0;
     w[10] = 0x1000;
-    RotMatrixY(arg0->f0C << 10, (MATRIX *)&w[6]);
+    RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
     w[17] = func_80048C60((s16 *)&arg0->f38);
     arg0->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
