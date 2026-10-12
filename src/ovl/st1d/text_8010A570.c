@@ -70,7 +70,6 @@ s32 rcos(s32);
 void func_80102E10(u8 *arg0);
 void func_80102EC0(u8 *arg0);
 void func_80105B78(u8 *arg0);
-void func_801083E4(void);
 extern u32 D_80114C88[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_80107EB8(StgRec *arg0);
