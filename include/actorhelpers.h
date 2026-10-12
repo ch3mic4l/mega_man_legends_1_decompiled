@@ -62,5 +62,6 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 s32 func_80031268(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8001F23C.c) */
 s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8001F23C.c) */
 void func_80039630(s32 arg0, s32 arg1); /* game_80037534.c, asm */
+void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
 
 #endif
