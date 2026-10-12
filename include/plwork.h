@@ -21,7 +21,10 @@ typedef struct {
     u8 pad07[0x1];
     u8 kind;        /* 0x08 */
     u8 f09;         /* 0x09 */
-    u8 pad0A[0xA];
+    u8 pad0A[0x2];
+    u8 f0C;         /* 0x0C */
+    u8 f0D;         /* 0x0D */
+    u8 pad0E[0x6];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
     StgPos pos2;    /* 0x2C */
@@ -102,6 +105,8 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f00) == 0x00, plwork_off_f00);
 STATIC_ASSERT(STG_OFF(PL_WORK, f06) == 0x06, plwork_off_f06);
 STATIC_ASSERT(STG_OFF(PL_WORK, kind) == 0x08, plwork_off_kind);
 STATIC_ASSERT(STG_OFF(PL_WORK, f09) == 0x09, plwork_off_f09);
+STATIC_ASSERT(STG_OFF(PL_WORK, f0C) == 0x0C, plwork_off_f0C);
+STATIC_ASSERT(STG_OFF(PL_WORK, f0D) == 0x0D, plwork_off_f0D);
 STATIC_ASSERT(STG_OFF(PL_WORK, pos) == 0x14, plwork_off_pos);
 STATIC_ASSERT(STG_OFF(PL_WORK, fix) == 0x1C, plwork_off_fix);
 STATIC_ASSERT(STG_OFF(PL_WORK, pos2) == 0x2C, plwork_off_pos2);
