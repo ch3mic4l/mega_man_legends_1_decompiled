@@ -1220,7 +1220,20 @@ void func_8011F968(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011F988);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011FABC);
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+extern u8 D_8012B884[];
+s32 func_800302E4(u8 *, u8 *);
+void func_8011FABC(StgRec *arg0) {
+    s32 temp_a1;
+    s32 temp_v0;
+
+    arg0->f56 = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */, (SVECTOR *)(D_8012B884 + *((u8 *)arg0 + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    *((u8 *)arg0 + 0x9) /* PS1-layout */ = 1;
+    temp_a1 = *((u8 *)arg0 + 0xEC) * 8;
+    temp_v0 = func_800302E4(D_8012B884 + temp_a1 - 8, D_8012B884 + temp_a1);
+    *(s32 *)((u8 *)arg0 + 0xDC) /* PS1-layout */ = temp_v0;
+    *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = temp_v0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011FB34);
 
