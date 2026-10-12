@@ -16,6 +16,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "stgqueue.h"
+#include "gte.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, void *);
@@ -906,7 +907,19 @@ void func_8010EFFC(StgRec *arg0) {
     PS1_FN(StgFn, D_80131ED0[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F0A4);
+void func_8010F0A4(StgRec *arg0) {
+    u8 n = arg0->f09;
+    u16 flags;
+    u16 h;
+
+    arg0->fAC = 5;
+    flags = arg0->sub.flags;
+    h = *(u16 *)((u8 *)arg0 + 0x34A); /* PS1-layout */
+    n = (u8) (n + 1);
+    arg0->sub.flags = (u16) (flags | 2);
+    arg0->sub.f4 = (s16) ((h & 0x1F) + 0x1E);
+    arg0->f09 = n;
+}
 
 void func_8010F0D8(StgRec *arg0) {
     s16 temp_v0;

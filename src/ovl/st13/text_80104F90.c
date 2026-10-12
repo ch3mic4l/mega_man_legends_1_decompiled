@@ -1937,7 +1937,19 @@ void func_8010F928(StgRec *arg0) {
     PS1_FN(StgFn, D_80118564[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F9D0);
+void func_8010F9D0(StgRec *arg0) {
+    u8 n = arg0->f09;
+    u16 flags;
+    u16 h;
+
+    arg0->fAC = 5;
+    flags = arg0->sub.flags;
+    h = *(u16 *)((u8 *)arg0 + 0x34A); /* PS1-layout */
+    n = (u8) (n + 1);
+    arg0->sub.flags = (u16) (flags | 2);
+    arg0->sub.f4 = (s16) ((h & 0x1F) + 0x1E);
+    arg0->f09 = n;
+}
 
 void func_8010FA04(StgRec *arg0) {
     s16 temp_v0;
