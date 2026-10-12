@@ -26,6 +26,17 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
   A MATCHING function is renamed now ("Renaming a symbol" below, all four steps: the PC harness keys on the name too). A
   FUNCTIONAL function is not renamed yet (its `INCLUDE_ASM` side and its PC test harness would both move): the comment and a row
   here give the **proposed** name (`proposed` in the Source column), and the rename happens when it matches.
+- **Readable variables** (user decision 2026-10-12: every variable named for what it does):
+  - *Locals and parameters* (`arg0`, `temp_v0`, `var_s0`, `sp10`, m2c's defaults): every one gets a name for its role (`obj`, `count`,
+    `i`, `angle_y`, `out_pos`). The names never reach the object code (a `static` local does: it is a symbol, rename it as a global), so this is always possible and needs no table row; `make check`
+    proves the bytes did not change. Keep the declaration order and types as they are (those can change the code), avoid shadowing a
+    global or another local, and leave the codegen comments in place.
+  - *Globals* (`D_800XXXXX`) the function reads or writes: a name when the meaning is certain (the rules above, a table row, "Renaming
+    a symbol" with its PC step; the PC side also keys data names in `config/pc_native_data.yaml` and `config/pc_lint_acknowledged.yaml`).
+    One that is not certain keeps `D_` and the function's comment says what it holds as far as known.
+  - *Struct fields* (`f0C`, `unk_10`) the function uses: a name when the meaning is certain, with a short comment on the field in its
+    header giving the evidence (which function reads or writes it and how); every user of the field moves with it in the same commit,
+    and `make pc-check` + `make pc-test` prove the PC side (`PS1_LAYOUT` sizes do not change). An unknown field keeps its offset name.
 - A family's copies in several overlays share one name (one line in each overlay's symbols file) when their behaviour is the same.
 - Haiku swarm workers do not name: a Sonnet pass names their functions.
 - The reviewer checks each name and comment against the code.
