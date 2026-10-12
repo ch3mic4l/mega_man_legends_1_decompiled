@@ -7,6 +7,10 @@
 #include "actoranim.h"
 #include "plwork.h"
 #include "memmap.h"
+#include "nearobj.h"
+#include "stgturn.h"
+#include "scene.h"
+#include "actorhelpers.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -171,7 +175,66 @@ void func_80101990(StgRec *arg0) {
     } while (i < 0x18);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101A14);
+u8 *func_80031418(void);
+void func_80031824(u8 *arg0);
+/* Takes a free object record (func_80031418; freed again with func_80031824 when the row count is 0 or above 6) and sets it up as a table owner: state 1, the type bytes
+ * 0x12 and 2, the row count (arg1) at +0x8B, the owner's byte +1 at +0x8A and the constant 0x2E808080 at +0x98; each of the arg1 rows (0x80 bytes from +0x88) gets the tag 7 and
+ * eight 0x10-byte entries from its +0x14 whose first word counts up from arg2 in steps of 8 per row (the same value across a row). Returns the record, or NULL. */
+u8 *func_80101A14(StgRec *arg0, s8 arg1, s32 arg2) {
+    u8 *p;
+    u8 *a3;
+    u8 *row;
+    u8 *e;
+    u32 n;
+    u8 lvl;
+    s32 i;
+    u32 j;
+
+    p = func_80031418();
+    n = (u8)arg1;
+    if (p == NULL) {
+        return NULL;
+    }
+    if (n == 0 || n >= 7) {
+        func_80031824(p);
+        return NULL;
+    }
+    p[0] = 1; /* PS1-layout: this record is not a StgRec; the block at +0x88 holds n rows of 0x80 bytes, 8 entries of 0x10 bytes from +0x14 of the row */
+    p[2] = 0x12;
+    p[3] = 2;
+    p[0x88] = 3; /* PS1-layout */
+    p[4] = 0;
+    *(u32 *)(p + 0xC) = 0; /* PS1-layout */
+    *(u32 *)(p + 0x10) = 0; /* PS1-layout */
+    p[0x89] = 0x3F; /* PS1-layout */
+    p[6] |= 0x20;
+    lvl = arg0->f01;
+    a3 = p + 0x88; /* PS1-layout */
+    p[0x8B] = arg1; /* PS1-layout */
+    p[0x93] = 0; /* PS1-layout */
+    *(u32 *)(p + 0x98) = 0x2E808080; /* PS1-layout */
+    *(u32 *)(p + 0x94) = 0; /* PS1-layout */
+    p[0x8A] = lvl; /* PS1-layout */
+    i = 0;
+    if (n != 0) {
+        do {
+            *(&a3[i & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
+            j = 0;
+            row = a3 + (((i & 0xFF) << 7) + 0x14); /* PS1-layout */
+            do {
+                e = row + ((j & 0xFF) << 4); /* PS1-layout */
+                j += 1;
+                *(s32 *)e = arg2; /* PS1-layout */
+                e[4] = 0;
+                e[5] = 0;
+                *(s16 *)(e + 6) = 0;
+            } while ((j & 0xFF) < 8);
+            i += 1;
+            arg2 += 8;
+        } while ((i & 0xFF) < n);
+    }
+    return p;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101B58);
 
