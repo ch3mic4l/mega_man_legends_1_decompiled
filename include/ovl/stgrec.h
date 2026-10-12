@@ -26,6 +26,16 @@ typedef struct {
 } StgSub;
 STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
 
+/* The group at 0x328 of the record (PS1-layout, 0x50 bytes seen): a halfword pair at the start (f02 holds a mask in its low nibble) and a table index at 0x4C
+ * (st09 func_80103170 and its st1d twin walk a byte table with it). Reach it with a cast of (u8 *)rec + 0x328 tagged PS1-layout. */
+typedef struct {
+    u16 f00;
+    u16 f02;
+    u8 pad04[0x48];
+    s32 f4C;
+} StgGrp328;
+STATIC_ASSERT(sizeof(StgGrp328) == 0x50, stggrp328_size);
+
 /* st06's record at 0x2C8 of the stage record (PS1-layout: offsets from 0x2C8 in the comments, with the StgRec offsets): the position saved from 0x14 and
  * four words. The handlers keep its address in a register next to the record's own. */
 typedef struct {
