@@ -29,7 +29,7 @@ typedef struct {
     s16 fC;         /* 0x0C */
     s16 fE;         /* 0x0E */
 } StgSpark;
-STATIC_ASSERT(sizeof(StgSpark) == 0x10, stgspark_size);
+PS1_LAYOUT(StgSpark, 0x10);
 
 /* The flag/counter group at 0x348 of the record (8 bytes). */
 typedef struct {
@@ -439,6 +439,25 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
+
+/* The whole tail of the record from +0x348 to its end (PS1-layout, 0x3C bytes: record offsets 0x348..0x383): the StgSub group at the start and, at +0x38, the
+ * address of the linked object (a StgRec), where StgRec has the halfwords f380 and f382. The countdown handlers reach the address through this view. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 f2;          /* 0x02 */
+    u8 cnt;         /* 0x03 */
+    s16 f4;         /* 0x04 */
+    s16 f6;         /* 0x06 */
+    u8 pad8[0x30];
+    union {
+        u32 link;   /* 0x38, address of the linked object (a StgRec) */
+        struct {
+            s16 f380;   /* 0x38 (StgRec f380) */
+            s16 f382;   /* 0x3A (StgRec f382) */
+        } h;
+    } u38;
+} StgTail348;
+PS1_LAYOUT(StgTail348, 0x3C);
 
 /* The sub-record at 0xCC as the handlers that keep its address in a register see it (PS1-layout: offsets from 0xCC in the comments, with the
  * StgRec offsets the same bytes have; cast the record with (StgSubCC *)((u8 *)r + 0xCC), tagged PS1-layout). The bytes at 0x25 and 0x26 (StgRec
