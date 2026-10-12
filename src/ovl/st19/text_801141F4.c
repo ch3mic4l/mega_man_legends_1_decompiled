@@ -613,7 +613,30 @@ void func_80114DAC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114E60);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114FC4);
+typedef struct {
+    s16 f00;
+    s16 f02;
+    s16 f04;
+    s16 f06;
+    s16 f08;
+    s16 f0A;
+    s32 f0C;
+    s32 f10;
+} St19Ent;
+PS1_LAYOUT(St19Ent, 0x14);
+
+extern s32 D_80119E68[];
+
+void func_80114FC4(s32 arg0, St19Ent *arg1, s32 arg2) {
+    arg1->f08 = -1;
+    arg1->f02 = -1;
+    arg1->f04 = 0;
+    arg1->f00 = 0;
+    arg1->f0A = 0;
+    arg1->f06 = 0;
+    arg1->f0C = D_80119E68[arg2];
+    arg1->f10 = D_80119E68[arg2];
+}
 
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
