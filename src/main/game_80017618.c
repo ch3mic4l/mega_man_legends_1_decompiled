@@ -3463,7 +3463,25 @@ void func_8001F070(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001F158);
+/* The advance of func_8001F070 without its counter test: steps D_800C4CEC to the record 8 bytes on, resets the counters D_800C4C60/D_800C4C64 when the byte at +0x08 (D_800C4C50)
+ * changes and D_800C4C64 when the byte at +0x09 (D_800C4C51) changes, and clears D_800C4C58. */
+void func_8001F158(void) {
+    u8 *cur = PS1_P(u8, D_800C4CEC);
+    u8 b;
+
+    D_800C4CEC = PS1_A(cur + 8);
+    if (D_800C4C50 != cur[8]) {
+        D_800C4C60 = 0;
+        D_800C4C64 = 0;
+    }
+    D_800C4C50 = cur[8];
+    if (D_800C4C51 != cur[9]) {
+        D_800C4C64 = 0;
+    }
+    b = cur[9];
+    D_800C4C58 = 0;
+    D_800C4C51 = b;
+}
 
 /* Clears the scene record's counters and the two bytes at +0x08/+0x09 (D_800C4C50/D_800C4C51). */
 void func_8001F1DC(void) {
