@@ -1166,11 +1166,11 @@ void func_80111884(StgRec *arg0) {
     arg0->f0C = (s8)((u8)arg0->f0C ^ 1);
     *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
     if (arg0->f0C & 1) {
-        v = *(u16 *)&arg0->fAC + 8;
+        v = *(u16 *)((u8 *)arg0 + 0xAC) /* PS1-layout */ + 8;
     } else {
-        v = *(u16 *)&arg0->fAC - 8;
+        v = *(u16 *)((u8 *)arg0 + 0xAC) /* PS1-layout */ - 8;
     }
-    *(u16 *)&arg0->fAC = v;
+    *(u16 *)((u8 *)arg0 + 0xAC) /* PS1-layout */ = v;
 }
 
 extern u32 D_8011BB84[];

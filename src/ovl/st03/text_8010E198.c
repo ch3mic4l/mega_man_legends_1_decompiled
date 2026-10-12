@@ -311,7 +311,7 @@ void func_8010E300(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     temp_v0 = func_80048E6C((u8 *)arg0);
