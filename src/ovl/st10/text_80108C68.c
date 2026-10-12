@@ -641,7 +641,27 @@ void func_8010BE48(StgRec *arg0) {
 }
 #undef ORB
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010BFA4);
+#define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
+u8 func_8010CA70(StgRec *, StgRec *);
+s32 func_8010CABC(StgRec *);
+void func_8010BFA4(StgRec *arg0) {
+    if (func_8010CA70(arg0, (StgRec *)D_800B51B0) != 0) {
+        if (func_8010CABC(arg0) != 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        if ((W48(arg0) & 0x20000000) != 0) {
+            arg0->f09 = 3;
+            arg0->state = 0;
+            arg0->f08 = arg0->f08 + 1;
+        }
+    }
+    if (W48(arg0) < 0) {
+        arg0->f09 = 3;
+        arg0->state = 0x1E;
+        arg0->f0C |= 8;
+        arg0->f08++;
+    }
+}
 
 extern u32 D_80114920[];
 
