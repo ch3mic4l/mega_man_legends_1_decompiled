@@ -8,7 +8,7 @@
  *     slot), the sound request func_8001A008 with the command 0x41, and func_80017C30(2); the record's other bytes are not touched.
  *
  * The original passes only a0 to func_8001A008 (a1 and a2 are whatever the registers held after Cd_wait_idle); the consumer of command 0x41 (kind 1, func_8001AC58) reads the queued word +4 only
- * for being nonzero and the word +8 never, so the PC build passes 0 and 0 (Sound_call_cmd, include/actorhelpers.h). The test runs the PRODUCTION func_8001A008 (the generic hook forwards to it) and
+ * for being nonzero and the word +8 never, so the PC build passes 0 and 0 (PC_HOOK(sound_request), include/pc_hooks.h, src/pc/runtime/hooks.c). The test runs the PRODUCTION func_8001A008 (the generic hook forwards to it) and
  * checks the queued 20-byte record: byte 0 = 0 (a plain request), halfword +2 = 0x41, words +4 and +8 = 0, the other bytes as they were (the area is filled with 0xA5 first, so a word that was
  * not stored shows), and the queue's write pointer D_80098938 moved on by 0x14; with the pointer at the full sentinel D_800BE6D8 the request is dropped (the area and the pointer stay). The
  * other callees are the generic hook's recording doubles. The record check is itself checked against four flawed records (a nonzero word +4, a nonzero word +8, the command 0x42, a

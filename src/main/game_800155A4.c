@@ -539,7 +539,11 @@ void func_80016798(u8 *rec) {
         Cd_wait_idle();
         *(u16 *)(rec + 6) = 0x96;
         rec[1]++;
-        Sound_call_cmd(0x41);
+#ifdef VERSION_PC
+        PC_HOOK(sound_request, 0x41);
+#else
+        ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
+#endif
         func_80017C30(2);
         break;
     case 3:
