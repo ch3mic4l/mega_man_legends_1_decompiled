@@ -1307,7 +1307,43 @@ void func_801230E8(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123124);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012326C);
+extern u8 D_80132264[];
+extern u8 D_80132270[];
+void func_80123384(u8 *);
+void func_8012326C(StgRec *arg0) {
+    s32 sp10[3];
+
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f4C = 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    *(u8 *)((u8 *)arg0 + 0xEC) = 1; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0xEA) = 0x140; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    arg0->f6E = 0x400;
+    arg0->f78 = (s32)PS1_A(D_80132264);
+    arg0->f10 = (s32)PS1_A(D_80132270);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->fB4 = 0x808080;
+    *(u8 *)((u8 *)arg0 + 0xEE) = 0xF; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0xEF) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
+    func_80123384((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123384);
 
