@@ -1969,7 +1969,13 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80110070);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_801102D4);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_801103DC);
+void func_801103DC(StgRec *r) {
+    if (r->fA7 < 0) {
+        r->f08 = 2;
+        r->f09 = 0;
+        r->sub.flags &= 0xFFFD;
+    }
+}
 
 void func_80047148(void *, void *);
 
