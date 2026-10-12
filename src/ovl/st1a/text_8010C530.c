@@ -1014,7 +1014,46 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F284);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F2CC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F3E0);
+void func_8010F3E0(StgRec *r) {
+    StgSub *sub;
+    StgFx *fx;
+    s32 v;
+
+    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
+    r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
+    if (r->pos.z) {
+        sub = &r->sub;
+    } else {
+        sub = &r->sub;
+    }
+    if (r->fA7 < 0) {
+        if (r->f6E == 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x41;
+                fx->f38 = r->pos;
+            }
+            if (sub) {
+                r->f08 = 7;
+                r->f09 = 0;
+                return;
+            } else {
+                r->f08 = 7;
+                r->f09 = 0;
+                return;
+            }
+        }
+        if (!(r->sub.flags & 8)) {
+            r->fAC = 0xC;
+        } else {
+            r->fAC = 0xF;
+        }
+        sub->f4 = 0;
+        r->f09++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F4FC);
 
