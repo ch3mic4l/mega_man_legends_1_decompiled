@@ -39,6 +39,7 @@ void func_80031988(u8 *arg0);
 
 #include "memmap.h"
 #include "stgmove.h"
+#include "plwork.h"
 
 extern s8 D_800B5320;
 extern s32 D_80101DF0;
@@ -550,7 +551,19 @@ void func_80101A38(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A40);
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101AE4);
+s32 rsin(s32);
+void func_80101AE4(StgRec *arg0) {
+    u8 temp;
+
+    if (arg0->state == 0) {
+        arg0->f0C = 0;
+        arg0->state = (u8)(arg0->state + 1);
+        return;
+    }
+    temp = (u8)(arg0->f0C + 1);
+    arg0->f0C = temp;
+    arg0->f20 = (u32)((u32)(rsin((s32)((u32)temp << 0x18) >> 0x12) * 0x140) + 0xFC180000);
+}
 
 void func_800334C4(StgRec *);
 extern u32 D_801027E8[]; /* a table of handler addresses (StgFn), indexed by f09 */

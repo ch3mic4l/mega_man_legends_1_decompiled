@@ -1717,7 +1717,18 @@ void func_80105108(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80105178);
+void func_80105178(StgRec *arg0) {
+    u8 temp;
+
+    if (arg0->state == 0) {
+        arg0->f0C = 0;
+        arg0->state = (u8)(arg0->state + 1);
+        return;
+    }
+    temp = (u8)(arg0->f0C + 1);
+    arg0->f0C = temp;
+    arg0->f20 = (u32)((u32)(rsin((s32)((u32)temp << 0x18) >> 0x12) * 0x140) + 0xFC180000);
+}
 
 void func_801051F4(StgRec *arg0) {
     s16 temp_v0;
