@@ -8,6 +8,8 @@
 
 #include "clock.h"
 #include "pc_hooks.h"
+#include "memmap.h"
+#include "ps1ptr.h"
 #include "psyq/libgte.h"
 
 static PcHookFn checkpoint_fn;
@@ -49,6 +51,17 @@ extern void func_8001A008(s16 arg0, s32 arg1, s32 arg2) __attribute__((weak));
  * choice, the same as the callers of other commands that pass (cmd, 0, 0). The reason is this command's: other callers pass nonzero payloads for their commands. */
 void pc_hook_sound_request(int cmd) {
     func_8001A008((s16)cmd, 0, 0);
+}
+
+typedef void SupportInitFn(void);
+typedef s16 SupportFrameFn(void);
+
+void pc_hook_support_init(void) {
+    PS1_FN(SupportInitFn, SUPPORT_INIT_FN)();
+}
+
+int pc_hook_support_frame(void) {
+    return PS1_FN(SupportFrameFn, SUPPORT_FRAME_FN)();
 }
 
 void pc_hook_matrix_trans_zero(void *m) {
