@@ -3931,7 +3931,39 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053158);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005331C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800534E0);
+/* Carries the moved position d along with the object's own move (obj, a PS1 address; the records are accessed at raw byte offsets, PS1-layout; target is not used): d += a - b; then, when
+ * the object's turn (the three halfwords at +0x54, masked to 12 bits, zero test of the word +0x54 against 0x0FFF0FFF) is not zero, the position c (a VECTOR) is turned about the point a by
+ * the inverse of the object's turn (RotMatrix of the negated angles at +0x5C), then by the turn itself (RotMatrixYXZ of the angles at +0x54), and d += (turned c) - c. */
+void func_800534E0(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d) {
+    MATRIX m;
+    VECTOR v;
+    SVECTOR ang;
+    SVECTOR inv;
+    s32 i = 0;
+    u8 *o = PS1_P(u8, obj);
+
+    d[i] += a[0] - b[0];
+    d[1] += a[1] - b[1];
+    d[2] += a[2] - b[2];
+    if ((*(u32 *)(o + 0x54) & 0x0FFF0FFF) != 0) {
+        inv.vx = -*(u16 *)(o + 0x5C) & 0xFFF;
+        inv.vy = -*(u16 *)(o + 0x5E) & 0xFFF;
+        inv.vz = -*(u16 *)(o + 0x60) & 0xFFF;
+        ang.vx = *(u16 *)(o + 0x54) & 0xFFF;
+        ang.vy = *(u16 *)(o + 0x56) & 0xFFF;
+        ang.vz = *(u16 *)(o + 0x58) & 0xFFF;
+        if (inv.vx != -ang.vx || inv.vy != -ang.vy || inv.vz != -ang.vz) {
+            v = *(VECTOR *)c;
+            RotMatrix(&inv, &m);
+            func_800301A8(&m, &v, (VECTOR *)a);
+            RotMatrixYXZ(&ang, &m);
+            func_800301A8(&m, &v, (VECTOR *)a);
+            d[0] += v.vx - c[0];
+            d[1] += v.vy - c[1];
+            d[2] += v.vz - c[2];
+        }
+    }
+}
 
 /* The two position vectors of the contact test (func_80051F08): arg < 0 copies the record's current position (+0x1C..0x28) to a and its previous one (+0x34..0x40)
  * to b (four words each); otherwise a is the position in the record's table of 8-byte entries at +0x180 (three halfwords, shifted up into the high half), and b
@@ -6840,7 +6872,7 @@ extern s32 D_800C3528[]; /* extent unknown; incomplete array preserves absolute 
 
 void func_80063EF0(void) {
     s32 *p = D_800C3528;
-    s32 i = 0;
+    s32 i = 0; /* the first update through an index, as the original schedules it */
 
     do {
         i++;

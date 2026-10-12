@@ -317,7 +317,8 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     return ft_hook_func_80052674 != NULL ? ft_hook_func_80052674(target, obj, vec, flag, mode) : __real_func_80052674(target, obj, vec, flag, mode);
 }
 
-void __wrap_func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
+/* func_800534E0 is C in func_80051F08's translation unit since m7-card-t9n (a FUNCTEST_DOUBLES entry like func_80052674): a strong definition, the hook when a test sets one, else the production function */
+void func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
     if (ft_hook_func_800534E0 != NULL) {
         ft_hook_func_800534E0(obj, target, v1, v2, cur, sav);
     } else {
@@ -400,7 +401,6 @@ _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_8
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052674, func_80052674), "__real_func_80052674 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800534E0, func_800534E0), "__wrap_func_800534E0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80052B04, func_80052B04), "__wrap_func_80052B04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004A060, func_8004A060), "__real_func_8004A060 vs its declaration");
