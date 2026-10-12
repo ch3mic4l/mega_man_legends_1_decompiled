@@ -634,15 +634,15 @@ PS1_LAYOUT(StgSpawnHdr, 12);
 #define SPAWN_COMMON(o)                                  \
     OW(o, 0xC) = e->w8;                                  \
     PS1_ORDER();                                         \
-    t = e->x << 16;                                      \
+    t = (s32)((u32)(s32)e->x << 16);                     \
     OW(o, 0x34) = t;                                     \
     OW(o, 0x1C) = t;                                     \
     PS1_ORDER();                                         \
-    t = e->y << 16;                                      \
+    t = (s32)((u32)(s32)e->y << 16);                     \
     OW(o, 0x38) = t;                                     \
     OW(o, 0x20) = t;                                     \
     PS1_ORDER();                                         \
-    t = e->z << 16;                                      \
+    t = (s32)((u32)(s32)e->z << 16);                     \
     OW(o, 0x3C) = t;                                     \
     OW(o, 0x24) = t;                                     \
     PS1_ORDER();                                         \
