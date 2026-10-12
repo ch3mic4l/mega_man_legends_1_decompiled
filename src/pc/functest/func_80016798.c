@@ -24,8 +24,6 @@
 
 #include <string.h>
 
-void __real_func_8001A008(s16 arg0, s32 arg1, s32 arg2);
-
 #define REC 0x00140000u   /* the actor record under test */
 #define RECLEN 0x20u
 #define QPTR 0x00098938u  /* D_80098938: the sound queue's write pointer (a PS1 address) */

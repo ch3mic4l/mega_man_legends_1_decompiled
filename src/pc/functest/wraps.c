@@ -467,6 +467,10 @@ _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixYXZ, RotMatrixYXZ), "__wrap_RotMatri
 _Static_assert(FT_SAME_TYPE(__real_func_800301A8, func_800301A8), "__real_func_800301A8 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800301A8, func_800301A8), "__wrap_func_800301A8 vs its declaration");
 
+/* the sound request's entry points have the production type (actorhelpers.h) */
+_Static_assert(FT_SAME_TYPE(__real_func_8001A008, func_8001A008), "__real_func_8001A008 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8001A008, func_8001A008), "__wrap_func_8001A008 vs its declaration");
+
 /* the new wrappers with a shared declaration (cdqueue.h, sndseq.h) have its type */
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
