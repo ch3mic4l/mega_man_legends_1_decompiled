@@ -1716,7 +1716,16 @@ void func_8010B490(StgRec *arg0) {
 
 void func_8010B500(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B508);
+void func_8010B508(StgRec *arg0) {
+    u16 x = arg0->f38.x + 2;
+    s16 y = arg0->f38.y - 1;
+
+    arg0->f38.y = y;
+    arg0->f38.x = x;
+    if (y == -100) {
+        arg0->f09++;
+    }
+}
 
 void func_8010B54C(void) {}
 

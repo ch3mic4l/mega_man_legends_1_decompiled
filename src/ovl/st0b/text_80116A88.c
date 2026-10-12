@@ -703,7 +703,16 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117F30);
 
 void func_801183FC(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118404);
+void func_80118404(StgRec *arg0) {
+    u16 x = arg0->f38.x + 2;
+    s16 y = arg0->f38.y - 1;
+
+    arg0->f38.y = y;
+    arg0->f38.x = x;
+    if (y == -100) {
+        arg0->f09++;
+    }
+}
 
 void func_80118448(void) {}
 
