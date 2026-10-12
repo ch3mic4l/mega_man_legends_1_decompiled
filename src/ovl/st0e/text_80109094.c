@@ -546,7 +546,30 @@ void func_8010B6A8(u8 *arg0) {
 
 void func_8010B6C8(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B6D0);
+void func_8010B6D0(StgRec *arg0) {
+    u32 *p = &arg0->f2C;
+    u8 k = arg0->f05;
+
+    if (k == 0) {
+        if (func_8001DA58(0x605) == 0) {
+            func_8001A050(0x11E, &arg0->f38);
+        }
+        func_8001DA8C(0x605);
+    } else if (k == 1) {
+        if (func_8001DA58(0x606) == 0) {
+            func_8001A050(0x11E, &arg0->f38);
+        }
+        func_8001DA8C(0x606);
+    } else if (k == 2) {
+        if (func_8001DA58(0x604) == 0) {
+            func_8001A050(0x11E, &arg0->f38);
+        }
+        func_8001DA8C(0x604);
+    }
+    *p = 0x10;
+    arg0->f09 = 2;
+    arg0->f0B = 0x80;
+}
 
 void func_8001DCD0(u32 arg0);
 void func_8010B7A0(StgRec *r) {
