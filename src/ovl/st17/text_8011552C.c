@@ -124,7 +124,15 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80116510);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801166C8);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80116900);
+extern s16 D_800C1B6C;
+extern u32 D_800C1C84[];
+s32 func_80116900(void) {
+    if (D_800C1B6C > 0) {
+        *(u16 *)D_800C1C84 = 0xFFFF; /* PS1-layout */
+        return 1;
+    }
+    return 0;
+}
 
 extern u32 D_8011C648[];
 

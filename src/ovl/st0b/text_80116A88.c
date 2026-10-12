@@ -680,7 +680,13 @@ void func_80117DD8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117DFC);
+s32 func_80117DFC(void) {
+    if (D_800C1B6C > 0) {
+        *(u16 *)D_800C1C84 = 0xFFFF; /* PS1-layout */
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117E2C);
 
