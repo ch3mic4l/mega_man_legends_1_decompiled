@@ -533,7 +533,7 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
 s32 func_801041B0(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     u32 w = *(u32 *)(s + 0x14);
-    s32 a = w & 0xFFFFFF;
+    s32 a = w & PSX_TAG_ADDR_MASK;
     u16 sum;
     s16 id;
 
