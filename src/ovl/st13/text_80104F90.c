@@ -2125,6 +2125,7 @@ void func_8010FA48(StgRec *r) {
     }
 }
 
+/* Stepped forward drift: the scale follows the sub step count; the mode is chosen from the facing flag when the animation ends. */
 void func_8010FA74(StgRec *r) {
     s32 sp;
     s16 n;
@@ -2146,7 +2147,7 @@ void func_8010FA74(StgRec *r) {
         if (n < 4) {
             sp = 0;
         }
-        m = sp;
+        m = sp; /* halfword copy of the scale: using it directly changes the register allocation */
         r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * m) >> 0xC);
         r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * m) >> 0xC);
         if (r->fA7 < 0) {
@@ -2171,6 +2172,7 @@ void func_8010FB74(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FBB0);
 
+/* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
 void func_8010FBF8(StgRec *r) {
     s32 sc;
     s32 dy;
@@ -2178,7 +2180,7 @@ void func_8010FBF8(StgRec *r) {
     s16 b;
     s32 v;
     s32 lo;
-    u16 n;
+    u16 n; /* counter kept in a u16 temporary: folding it into the store changes the scheduling */
 
     a = r->sub.f4;
     dy = 0;
@@ -2194,7 +2196,7 @@ void func_8010FBF8(StgRec *r) {
         dy = -0x15;
     }
     r->sub.f4 = a + 1;
-    b = sc;
+    b = sc; /* halfword copy of the scale: using it directly changes the register allocation */
     n = (u16)r->sub.f6 + 1;
     r->sub.f6 = n;
     r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * b) >> 0xC);
@@ -2212,6 +2214,7 @@ void func_8010FBF8(StgRec *r) {
     }
 }
 
+/* Forward drift that spawns an effect or sets the mode when the animation ends. */
 void func_8010FD0C(StgRec *r) {
     StgSub *sub;
     StgFx *fx;
@@ -2219,11 +2222,7 @@ void func_8010FD0C(StgRec *r) {
 
     r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
     r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
-    if (r->pos.z) {
-        sub = &r->sub;
-    } else {
-        sub = &r->sub;
-    }
+    sub = &r->sub;
     if (r->fA7 < 0) {
         if (r->f6E == 0) {
             fx = (StgFx *)func_80031618();
@@ -2233,6 +2232,7 @@ void func_8010FD0C(StgRec *r) {
                 fx->f3 = 0x41;
                 fx->f38 = r->pos;
             }
+            /* The two arms are identical on purpose: they reproduce the original's two return paths; one shared return changes the code. */
             if (sub) {
                 r->f08 = 7;
                 r->f09 = 0;
@@ -2273,6 +2273,7 @@ void func_801102D4(StgRec *r) {
     s16 t;
     u8 k;
 
+    /* The two arms are identical on purpose: the branch keeps the later sub->f4 reload from being folded into r->sub.f4. */
     if (r->pos.z) {
         sub = &r->sub;
     } else {
