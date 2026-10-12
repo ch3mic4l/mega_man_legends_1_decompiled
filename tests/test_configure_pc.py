@@ -826,6 +826,38 @@ def test_a_wrapped_function_that_is_asm_or_has_no_caller_in_its_overlay_is_fine(
     assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08", "st05__func_80106098"], doubles=set()) == []
 
 
+@pytest.mark.parametrize("caller", [
+    "void caller(void) {\n    return func_80105D08();\n}\n",                      # a call in a return statement is not a prototype
+    "int caller(void) { return func_80105D08(); }\n",                               # one-line body, no indentation
+    "void caller(void) { func_80105D08(); }\n",
+    "void caller(void) {\nif (x) func_80105D08();\n}\n",                          # no indentation, a call after a condition
+    "void caller(void) {\nint v = func_80105D08();\n}\n",
+    "void caller(void) {\nelse func_80105D08();\n}\n",
+])
+def test_the_wrap_guard_sees_calls_in_return_statements_and_one_line_bodies(tmp_path, caller):
+    """A call is found by its tokens, not by a leading indent: `return func();` is no prototype and `int f(void) { return g(); }` has no indented line."""
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "void func_80105D08(void) {\n}\n",
+        "src/ovl/st05/text_8010.c": "void func_80105D08(void);\n" + caller})
+    msgs = configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set())
+    assert len(msgs) == 1 and "st05__func_80105D08" in msgs[0]
+
+
+@pytest.mark.parametrize("other", [
+    "void func_80105D08(void);\n",
+    "extern int func_80105D08(void);\n",
+    "static void func_80105D08(s32 a, s32 b);\n#define X 1\n",
+    "#include \"x.h\"\nvoid func_80105D08(void);\nvoid f(void) { }\n",
+    "void f(void) {\n    void func_80105D08(void);\n}\n",
+    "/* func_80105D08(); */\n// return func_80105D08();\nvoid g(void);\n",
+])
+def test_the_wrap_guard_ignores_prototypes_and_comments(tmp_path, other):
+    game = _wrap_tree(tmp_path, {
+        "src/ovl/st05/text.c": "void func_80105D08(void) {\n}\n",
+        "src/ovl/st05/text_8010.c": other})
+    assert configure_pc.check_wrap_reach(tmp_path, game, wraps=["st05__func_80105D08"], doubles=set()) == []
+
+
 def test_a_wrapped_main_function_is_flagged_only_when_every_caller_is_in_its_own_unit(tmp_path):
     game = _wrap_tree(tmp_path, {
         "src/main/game_1.c": "void func_80042238(void) {\n}\nvoid user(void) {\n    func_80042238();\n}\n",

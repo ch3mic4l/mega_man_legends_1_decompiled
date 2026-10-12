@@ -205,6 +205,29 @@ def _strip_comments(text):
     return re.sub(r"//[^\n]*", "", text)
 
 
+_NOT_A_TYPE = {"return", "else", "do", "case", "goto", "sizeof", "typedef", "if", "while", "for", "switch"}
+
+
+def _is_call(text, m):
+    """True when the match `m` (`name(`) in comment-free `text` is a call, False for a prototype or a definition. Token based, not line based: the text before the name back to
+    the previous `;`, `{`, `}` or preprocessor line is a declaration's type (words and `*` only, no `return`/`else`/...) and the closing `)` is followed by `;` or `{`; anything
+    else (`return f();`, `x = f();`, `if (c) f();`, `int g(void) { return f(); }` on one line, a bare `f();`) is a call."""
+    start = max(text.rfind(c, 0, m.start()) for c in ";{}") + 1
+    pp = [q for q in re.finditer(r"^[ \t]*#[^\n]*", text[:m.start()], re.M) if q.end() > start]
+    if pp:
+        start = pp[-1].end()
+    prefix = text[start:m.start()]
+    depth, i = 1, m.end()
+    while i < len(text) and depth:
+        depth += {"(": 1, ")": -1}.get(text[i], 0)
+        i += 1
+    after = text[i:].lstrip()[:1]
+    words = re.findall(r"\w+", prefix)
+    if re.fullmatch(r"[\w\s\*]+", prefix) and words and not _NOT_A_TYPE & set(words) and after in (";", "{"):
+        return False
+    return True
+
+
 def check_wrap_reach(root, game, wraps=None, doubles=None):
     """`ld --wrap=<sym>` redirects only an UNDEFINED reference. A wrapped function that is C (a definition in the sources) and has a caller in the same place resolves the
     call there and the wrapper never runs: the production function executes on the test's data (make pc-test aborts in ps1_to_host, or the call log differs). "The same
@@ -230,19 +253,14 @@ def check_wrap_reach(root, game, wraps=None, doubles=None):
             continue
         oid, name = w.split("__", 1) if "__" in w and w.split("__", 1)[0] in {r.split("/")[2] for r in game if r.startswith("src/ovl/")} else (None, w)
         define = re.compile(rf"^[A-Za-z_][\w \t\*]*\b{re.escape(name)}\s*\([^;{{}}]*\)\s*\{{", re.M)
-        call = re.compile(rf"^[ \t]+[^\n]*\b{re.escape(name)}\s*\(", re.M)
-        decl = re.compile(rf"^[ \t]*(extern\s+)?[A-Za-z_][\w \t\*]*\b{re.escape(name)}\s*\([^;{{}}]*\)\s*;", re.M)
+        call = re.compile(rf"\b{re.escape(name)}\s*\(")
 
         def callers_in(rels):
             found = []
             for r in rels:
                 t = text_of(r)
-                for m in call.finditer(t):
-                    line = t[t.rfind("\n", 0, m.start() + 1) + 1:t.find("\n", m.start())]
-                    if "INCLUDE_ASM" in line or decl.match(line + "\n") or define.match(line):
-                        continue
+                if any(_is_call(t, m) for m in call.finditer(t)):
                     found.append(r)
-                    break
             return found
 
         if oid is not None:
