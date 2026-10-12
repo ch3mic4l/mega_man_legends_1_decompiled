@@ -454,7 +454,15 @@ s32 func_80101404(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101424);
+s32 func_8003AC9C(s32 slot, s32 key);
+s32 func_80048C60(s16 *arg0);
+extern StgPos D_80100004;
+
+void func_80101424(void) {
+    StgPos tmp = D_80100004;
+
+    func_8003AC9C(func_80048C60((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
+}
 
 extern s8 D_800B51B8;
 extern s8 D_800B55F8;

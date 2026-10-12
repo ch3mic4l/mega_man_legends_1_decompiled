@@ -726,7 +726,13 @@ s32 func_80107D68(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80107DB4);
+extern StgPos D_801002E0;
+s32 func_8003AC9C(s32 slot, s32 key);
+void func_80107DB4(void) {
+    StgPos tmp = D_801002E0;
+
+    func_8003AC9C(func_80048C60((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80107E08);
 
