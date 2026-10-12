@@ -5,6 +5,8 @@
 #include "actorhit.h"
 #include "stgqueue.h"
 #include "actorhelpers.h"
+#include "cdqueue.h"
+#include "sndseq.h"
 #include "movecheck.h"
 #include "nearobj.h"
 #include "mojislot.h"
@@ -298,6 +300,13 @@ FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
+/* the callees of func_80016798 (src/pc/functest/func_80016798.c) that no other test replaces: the generic hook again */
+FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
+FTG_V(FTG_B33C, func_8001B33C, (void), (), 0, 0, 0)
+FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
+FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
+
 /* the two helpers of func_80035724 (src/pc/functest/func_80035724.c): own hooks, a NULL hook calls the production function */
 FtFxAlloc *ft_hook_func_80031598;
 FtFxLookup *ft_hook_func_8003545C;
@@ -457,6 +466,14 @@ _Static_assert(FT_SAME_TYPE(__real_RotMatrixYXZ, RotMatrixYXZ), "__real_RotMatri
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixYXZ, RotMatrixYXZ), "__wrap_RotMatrixYXZ vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800301A8, func_800301A8), "__real_func_800301A8 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800301A8, func_800301A8), "__wrap_func_800301A8 vs its declaration");
+
+/* the new wrappers with a shared declaration (cdqueue.h, sndseq.h) have its type */
+_Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_idle vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8001B33C, func_8001B33C), "__wrap_func_8001B33C vs its declaration");
 
 /* func_8003DC5C's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and func_8003E068's own, the observer around the production body (wraps.h) */

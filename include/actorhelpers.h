@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "psyq/libgte.h"
+#include "version.h"
 
 /* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
  * `__real_` and `__wrap_` entry points with it. func_80047228 is still asm: its type is the one of its caller (st00). */
@@ -46,6 +47,8 @@ void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 s32 func_800423DC(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void func_80042734(u8 *arg0);
+/* A per-frame step of an actor record (game_800155A4.c): the step byte +1 picks one of seven steps (src/pc/functest/func_80016798.c). */
+void func_80016798(u8 *rec);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; func_800354E0 game_8003450C.c (asm);
@@ -58,6 +61,12 @@ s16 func_8005EBD4(void);
 void func_8005D4C0(void);
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+/* func_8001A008(cmd, a1, a2) with the command alone, as func_80016798 makes it: the original passes only a0, so the queued words +4 and +8 are whatever a1 and a2 held
+ * after Cd_wait_idle (a frame's worth of code ran since their last write: no value to reproduce). Command 0x41 is of kind 1 (D_8008241C), whose consumer func_8001AC58
+ * reads the word +4 only for being nonzero (nonzero: skip the shortcut that, for a slot already playing this command, sets the volume 0x7F and returns) and never the word +8;
+ * 0 and 0 are the documented choice, as in the other callers' (cmd, 0, 0). The PS1 build calls through an unprototyped type to keep the original's instruction stream
+ * (a prototyped call cannot pass one argument); the PC build passes the two zeros. */
+#define Sound_call_cmd(cmd) PS1_OR_PC(((void (*)())func_8001A008)(cmd), func_8001A008((cmd), 0, 0))
 void func_800176DC(void *src, void *dst, s32 blocks);
 s32 func_80031268(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8001F23C.c) */
 s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8001F23C.c) */

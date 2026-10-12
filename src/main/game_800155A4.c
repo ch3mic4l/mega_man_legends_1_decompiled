@@ -1,4 +1,5 @@
 #include "common.h"
+#include "actorhelpers.h"
 #include "cdqueue.h"
 #include "memmap.h"
 #include "objhdr.h"
@@ -502,7 +503,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_8001663C);
 
 void func_80016DAC(void);
 void func_80016E90(void);
-void func_8001A008(); /* called with one argument here (a1 and a2 are whatever the registers held) */
 
 /* A per-frame step of an actor record (PS1-layout; step byte +1, the halfwords +6 and +8 a timer): 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
  * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after func_80016DAC); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
@@ -540,7 +540,7 @@ void func_80016798(u8 *rec) {
         Cd_wait_idle();
         *(u16 *)(rec + 6) = 0x96;
         rec[1]++;
-        func_8001A008(0x41);
+        Sound_call_cmd(0x41);
         func_80017C30(2);
         break;
     case 3:

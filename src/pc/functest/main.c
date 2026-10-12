@@ -203,6 +203,7 @@ static const struct {
     {"st05_orb_shift", functest_st05_orb_shift},
     {"func_800364B0", functest_func_800364B0},
     {"func_80033F04", functest_func_80033F04},
+    {"func_80016798", functest_func_80016798},
 };
 
 int main(int argc, char **argv) {

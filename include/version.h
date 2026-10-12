@@ -20,4 +20,13 @@
 #define PC_HOOK(name, ...) pc_hook_##name(__VA_ARGS__)
 #endif
 
+/* PS1_OR_PC(ps1, pc) is an expression or statement that differs between the builds: `ps1` on the PS1 build, `pc` on the PC build (the other is
+ * dropped by the preprocessor). It marks a call whose original form cannot be written in typed C: the PS1 build keeps the original's instruction
+ * stream, the PC build the well-defined one (Sound_call_cmd, include/actorhelpers.h). */
+#ifdef VERSION_US
+#define PS1_OR_PC(ps1, pc) ps1
+#else
+#define PS1_OR_PC(ps1, pc) pc
+#endif
+
 #endif /* VERSION_H */
