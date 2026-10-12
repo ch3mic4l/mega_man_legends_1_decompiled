@@ -13,6 +13,7 @@
 #include "plwork.h"
 #include "actoranim.h"
 #include "actorhelpers.h"
+#include "psyq/libgpu.h"
 void func_80103AB0(s32);
 s32 func_8003648C(void *, void *);
 void func_8010FB38(StgRec *);
@@ -254,7 +255,7 @@ void func_8010DAE8(StgRec *arg0);
 void func_8010DC34(u8 *arg0);
 void func_8010DC54(StgRec *arg0);
 void func_8010DC74(StgRec *arg0);
-void func_8010E300(StgRec *);
+void func_8010E300(StgRec *arg0);
 s32 func_8010E3A8(StgRec *);
 extern s32 D_800989FC;
 
@@ -300,7 +301,29 @@ void func_8010E198(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E300);
+extern u8 D_8011716C[];
+void func_8010E300(StgRec *arg0) {
+    s16 temp_v0;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x80;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    temp_v0 = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (s32)((u32)temp_v0 << 0x10);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f10 = (s32)PS1_A(D_8011716C);
+    func_800322A8((u8 *)arg0, 3, 0);
+    arg0->state = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E3A8);
 

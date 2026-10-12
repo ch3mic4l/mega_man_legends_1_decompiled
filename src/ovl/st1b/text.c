@@ -2170,7 +2170,30 @@ void func_80106E14(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80106F04);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010706C);
+extern u8 D_8010E7B4[];
+
+void func_8010706C(StgRec *arg0) {
+    s16 temp_v0;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x80;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    temp_v0 = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (s32)((u32)temp_v0 << 0x10);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f10 = (s32)PS1_A(D_8010E7B4);
+    func_800322A8((u8 *)arg0, 3, 0);
+    arg0->state = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107114);
 
