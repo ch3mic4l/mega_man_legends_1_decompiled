@@ -8,6 +8,9 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
+#include "stagedata.h"
+#include "psyq/libgpu.h"
+#include "actorhelpers.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -188,7 +191,27 @@ void func_801170B0(StgRec *arg0) {
     PS1_FN(StgFn, D_8011E3AC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_801170EC);
+void func_800319F4(u8 *arg0);
+extern u32 D_8011E9C8;
+extern u32 D_8011E9CC;
+void func_801170EC(StgRec *arg0) {
+    StgNode *n;
+    s32 key = func_8003AC24(0x50000);
+    u32 b;
+
+    if (key == 0) {
+        func_800319F4((u8 *)arg0);
+    } else {
+        key = key & PSX_TAG_ADDR_MASK;
+        arg0->f08++;
+        n = PS1_KUSEG_P(StgNode, key);
+        D_8011E9C8 = n->sub[0];
+        b = n->sub[1];
+        arg0->f1C = PS1_P(u32, n->sub[0])[9];
+        D_8011E9CC = b;
+        arg0->f20 = PS1_P(u32, n->sub[1])[9];
+    }
+}
 
 void func_80117180(StgRec *arg0) {
     u8 *p;

@@ -10,6 +10,7 @@
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
+#include "stagedata.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -1816,7 +1817,28 @@ void func_80127154(StgRec *arg0) {
     PS1_FN(StgFn, D_80132408[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127190);
+extern u32 D_80137F98;
+extern u32 D_80137F9C;
+void func_800319F4(u8 *arg0);
+
+void func_80127190(StgRec *arg0) {
+    StgNode *n;
+    s32 key = func_8003AC24(0x50000);
+    u32 b;
+
+    if (key == 0) {
+        func_800319F4((u8 *)arg0);
+    } else {
+        key = key & PSX_TAG_ADDR_MASK;
+        arg0->f08++;
+        n = PS1_KUSEG_P(StgNode, key);
+        D_80137F98 = n->sub[0];
+        b = n->sub[1];
+        arg0->f1C = PS1_P(u32, n->sub[0])[9];
+        D_80137F9C = b;
+        arg0->f20 = PS1_P(u32, n->sub[1])[9];
+    }
+}
 
 void func_80127224(StgRec *arg0) {
     u8 *p;
