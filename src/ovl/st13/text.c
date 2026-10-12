@@ -386,7 +386,7 @@ void func_8010150C(StgRec *arg0) {
     }
     func_80032488(arg0);
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
-    temp_v0 = arg0->padA4[0];
+    temp_v0 = arg0->fA4;
     var_a0 = temp_v0 == 5;
     if (temp_v0 == 0x13) {
         var_a0 = 1;
@@ -407,13 +407,13 @@ void func_80101704(StgRec *arg0) {
         arg0->state = (u8)(arg0->state + 1);
         return;
     }
-    if (arg0->padA4[0] == 3) {
+    if (arg0->fA4 == 3) {
         arg0->f44 = -0x600;
     }
-    if (arg0->padA4[0] == 9) {
+    if (arg0->fA4 == 9) {
         arg0->f44 = -0x400;
     }
-    if (arg0->padA4[0] == 0xB) {
+    if (arg0->fA4 == 0xB) {
         arg0->f44 = 0;
     }
     func_80032488(arg0);

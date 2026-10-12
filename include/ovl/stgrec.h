@@ -124,7 +124,8 @@ typedef struct {
     u32 f98;        /* 0x98, address of another object record (PS1_P) */
     u32 f9C;        /* 0x9C */
     u32 fA0;        /* 0xA0 */
-    u8 padA4[0x2];
+    u8 fA4;         /* 0xA4 */
+    u8 fA5;         /* 0xA5 */
     s8 fA6;         /* 0xA6 */
     s8 fA7;         /* 0xA7 */
     u32 fA8;        /* 0xA8 */
@@ -306,6 +307,8 @@ STATIC_ASSERT(STG_OFF(StgRec, f94) == 0x94, stgrec_off_f94);
 STATIC_ASSERT(STG_OFF(StgRec, f98) == 0x98, stgrec_off_f98);
 STATIC_ASSERT(STG_OFF(StgRec, f9C) == 0x9C, stgrec_off_f9C);
 STATIC_ASSERT(STG_OFF(StgRec, fA0) == 0xA0, stgrec_off_fA0);
+STATIC_ASSERT(STG_OFF(StgRec, fA4) == 0xA4, stgrec_off_fA4);
+STATIC_ASSERT(STG_OFF(StgRec, fA5) == 0xA5, stgrec_off_fA5);
 STATIC_ASSERT(STG_OFF(StgRec, fA6) == 0xA6, stgrec_off_fA6);
 STATIC_ASSERT(STG_OFF(StgRec, fA7) == 0xA7, stgrec_off_fA7);
 STATIC_ASSERT(STG_OFF(StgRec, fA8) == 0xA8, stgrec_off_fA8);
