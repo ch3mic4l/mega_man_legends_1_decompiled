@@ -1150,7 +1150,28 @@ void func_8011180C(StgRec *arg0) {
     *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111884);
+/* Four words (0x1C..0x2B of the record). */
+typedef struct {
+    u32 w0, w1, w2, w3;
+} StgQuad;
+PS1_LAYOUT(StgQuad, 0x10);
+
+void func_80111884(StgRec *arg0) {
+    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+    u8 *s = (u8 *)src;
+    u16 v;
+
+    ((StgMove *)arg0)->pos = src->pos;
+    *(StgQuad *)((u8 *)arg0 + 0x1C) = *(StgQuad *)((u8 *)s + 0x1C); /* PS1-layout */
+    arg0->f0C = (s8)((u8)arg0->f0C ^ 1);
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    if (arg0->f0C & 1) {
+        v = *(u16 *)&arg0->fAC + 8;
+    } else {
+        v = *(u16 *)&arg0->fAC - 8;
+    }
+    *(u16 *)&arg0->fAC = v;
+}
 
 extern u32 D_8011BB84[];
 
