@@ -955,7 +955,43 @@ void func_8010EEF4(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010EF20);
+void func_8010EF20(StgRec *r) {
+    s32 sp;
+    s16 n;
+    s16 m;
+
+    if (!((s32)((u32)func_8010F8E8(r) << 0x18) < 0)) {
+        n = (u16)r->sub.f4 + 1;
+        sp = -(n < 0x1B) & 3;
+        r->sub.f4 = n;
+        if (n < 0x15) {
+            sp = 6;
+        }
+        if (n < 0xF) {
+            sp = 9;
+        }
+        if (n < 9) {
+            sp = 7;
+        }
+        if (n < 4) {
+            sp = 0;
+        }
+        m = sp;
+        r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * m) >> 0xC);
+        r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * m) >> 0xC);
+        if (r->fA7 < 0) {
+            if (r->f03 == 0) {
+                r->f08 = 2;
+            } else {
+                r->f08 = 6;
+            }
+            r->f09 = 0;
+        }
+    } else {
+        r->f08 = 5;
+        r->f09 = 0;
+    }
+}
 
 extern u32 D_8011E134[];
 
