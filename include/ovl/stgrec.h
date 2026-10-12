@@ -525,25 +525,26 @@ typedef struct {
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 
-/* The same 0x48-byte pool slot as StgFx, as the effect-ageing handlers see the motion words at 0x28..0x30: five halfwords (velocities and a countdown) in place
- * of StgFx's f28, f2C and f30 words (PS1-layout, 0x48 bytes). */
+/* The same 0x48-byte pool slot as StgFx, as the spawners that fill it see the word at 0x1C: the address of a HED node (func_8003AC24's result), where StgFx
+ * has its halfwords f1C and f1E (PS1-layout, 0x48 bytes). */
 typedef struct {
-    u8 pad00[8];
-    u8 f08;        /* 0x08 */
-    u8 pad09[0xF];
-    s32 f18;       /* 0x18, a packed colour word (a code byte 0x2E and the fade in three fields) */
-    s16 f1C;       /* 0x1C */
-    s16 f1E;       /* 0x1E */
-    s16 f20;       /* 0x20 */
-    u8 pad22[6];
-    u16 f28;       /* 0x28 */
-    u16 f2A;       /* 0x2A */
-    u16 f2C;       /* 0x2C */
-    u16 f2E;       /* 0x2E */
-    u16 f30;       /* 0x30, the countdown */
-    u8 pad32[0x16];
-} StgFxMot;
-STATIC_ASSERT(sizeof(StgFxMot) == 0x48, stgfxmot_size);
+    u8 kind;       /* 0x00 */
+    u8 pad1;
+    u8 f2;         /* 0x02 */
+    u8 f3;         /* 0x03 */
+    u8 pad4[0x2];
+    u8 f06;        /* 0x06 */
+    u8 pad7;
+    u8 pad08[0x4];
+    u8 f0C;        /* 0x0C */
+    u8 f0D;        /* 0x0D */
+    u8 pad0E;
+    u8 f0F;        /* 0x0F */
+    u8 pad10[0xC];
+    u32 f1C;       /* 0x1C, address of a HED node */
+    u8 pad20[0x28];
+} StgFxNode;
+STATIC_ASSERT(sizeof(StgFxNode) == 0x48, stgfxnode_size);
 
 /* A stage-object handler: the per-state/per-kind tables of an overlay's object dispatchers (selected by a record byte) call it on the record. */
 typedef void StgFn(StgRec *);
