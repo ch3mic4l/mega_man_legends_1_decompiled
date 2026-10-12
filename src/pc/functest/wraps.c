@@ -308,6 +308,9 @@ FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 
+/* the thread's end, called by func_8001840C (src/pc/functest/func_8001840C.c): the generic hook again, so the test does not switch threads */
+FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
+
 /* the two helpers of func_80035724 (src/pc/functest/func_80035724.c): own hooks, a NULL hook calls the production function */
 FtFxAlloc *ft_hook_func_80031598;
 FtFxLookup *ft_hook_func_8003545C;
@@ -487,6 +490,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80063EF0, func_80063EF0), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_80063EF0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80012ECC, func_80012ECC), "__real_func_80012ECC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80012ECC, func_80012ECC), "__wrap_func_80012ECC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");

@@ -178,7 +178,9 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "func_80036478", "func_8002F9C4",
                       # func_80016798's test (src/pc/functest/func_80016798.c)
-                      "func_80063EF0", "func_8001B33C", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30"]
+                      "func_80063EF0", "func_8001B33C", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
+                      # func_8001840C's test (src/pc/functest/func_8001840C.c)
+                      "func_80012ECC"]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["func_800301A8", "RotMatrixYXZ", "RotMatrix"]
