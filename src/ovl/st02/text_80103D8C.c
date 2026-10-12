@@ -397,7 +397,17 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104D30);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104D88);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104EC8);
+void func_80104D30(void);
+void func_80104D88(void *);
+
+void func_80104EC8(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        if (arg0->f08 == 0) {
+            func_80104D30();
+        }
+        func_80104D88(arg0);
+    }
+}
 
 extern s32 D_80107AE4[];
 
