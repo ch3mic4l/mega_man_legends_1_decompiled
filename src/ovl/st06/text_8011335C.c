@@ -551,4 +551,32 @@ void func_80113C40(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113CF4);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113DE4);
+extern u8 D_80125458[];
+
+void func_80113DE4(StgRec *arg0) {
+    s16 h;
+    s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
+
+    arg0->f64 = 0x80;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    h = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = h;
+    arg0->f20 = h * 0x10000;
+    arg0->f78 = PS1_A(D_80125458);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f10 = 0;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(s32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    func_800322A8((u8 *)arg0, 2, 0);
+}
