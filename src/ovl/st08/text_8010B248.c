@@ -575,7 +575,76 @@ void func_8010D1A0(ObjHdr *h) {
     *(u32 *)&arg0->f48 = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010D260);
+/* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
+typedef struct {
+    u8 f00;
+    u8 pad01[2];
+    u8 f03;
+    u8 pad04[4];
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 pad0B;
+    u8 f0C;
+    s8 f0D;
+    u8 pad0E;
+    s8 f0F;
+    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u8 pad14[4];
+    u32 m[8];     /* 0x18 */
+    u8 pad38[6];
+    s16 f3E;      /* 0x3E */
+    u32 f40;      /* 0x40 */
+    s32 f44;      /* 0x44 */
+    u32 f48;      /* 0x48 */
+    u32 f4C;      /* 0x4C */
+} St05Orb;
+PS1_LAYOUT(St05Orb, 0x50);
+#define ORB ((St05Orb *)arg0)
+extern u8 D_80114144[];
+void func_80031A4C(u8 *arg0);
+void func_8010D260(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
+    s32 t;
+
+    ORB->f00 |= 6;
+    func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+    ORB->m[0] = 0x1000;
+    ORB->m[1] = 0;
+    ORB->m[2] = 0x1000;
+    ORB->m[3] = 0;
+    ORB->m[4] = 0x1000;
+    ORB->m[5] = 0;
+    ORB->m[6] = 0;
+    ORB->m[7] = 0;
+    RotMatrixY((ORB->f03 & 3) << 10, (MATRIX *)ORB->m);
+    ORB->f40 = 0x808080;
+    ORB->f10 = PS1_A(D_80114144);
+    ORB->f48 = 0;
+    ORB->f4C = 0;
+    ORB->f09 = 0;
+    ORB->f0A = 0;
+    ORB->f0C = 0;
+    ORB->f0F = 0x28;
+    ORB->f08 = ORB->f08 + 1;
+    if (Game_stage == 0x105) {
+        t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
+        if (func_8001DA58(t + 0x681) != 0) {
+            func_80031A4C((u8 *)ORB);
+            return;
+        }
+        if (func_8001DA58(t + 0x682) != 0) {
+            ORB->f0C |= 2;
+            ORB->f03 += 4;
+            func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+            return;
+        }
+        if (func_8001DA58(t + 0x683) != 0) {
+            ORB->f0C |= 1;
+        }
+    }
+}
+#undef ORB
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010D3BC);
 
@@ -629,31 +698,6 @@ void func_8010E028(StgRec *arg0) {
     PS1_FN(StgFn, D_80114160[arg0->f08])(arg0);
 }
 
-/* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
-typedef struct {
-    u8 f00;
-    u8 pad01[2];
-    u8 f03;
-    u8 pad04[4];
-    u8 f08;
-    u8 f09;
-    u8 f0A;
-    u8 pad0B;
-    u8 f0C;
-    s8 f0D;
-    u8 pad0E;
-    s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
-    u8 pad14[4];
-    u32 m[8];     /* 0x18 */
-    u8 pad38[6];
-    s16 f3E;      /* 0x3E */
-    u32 f40;      /* 0x40 */
-    s32 f44;      /* 0x44 */
-    u32 f48;      /* 0x48 */
-    u32 f4C;      /* 0x4C */
-} St05Orb;
-PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)arg0)
 extern u8 D_80114184[];
 void func_8010E064(StgRec *arg0) {
