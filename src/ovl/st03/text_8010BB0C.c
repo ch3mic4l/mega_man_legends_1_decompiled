@@ -349,7 +349,23 @@ void func_8010C4C4(StgRec *arg0) {
     PS1_FN(StgFn, D_801170CC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C560);
+void func_8010C560(StgRec *arg0) {
+    u16 temp_v0;
+    u8 temp_v1;
+
+    func_8010BA38((u8 *)arg0);
+    func_800322A8(&arg0->f00, 3, rand() & 3);
+    func_8010C224(&arg0->f00, 1U);
+    func_8010C204(&arg0->f00, 0U);
+    temp_v1 = arg0->f08 + 1;
+    arg0->f46 = -0x10;
+    arg0->f74 = 1;
+    temp_v0 = arg0->pos.y - 0x50;
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (u32) temp_v0 << 0x10;
+    arg0->f08 = temp_v1;
+    func_8001A050(0x109, &arg0->pos);
+}
 
 s32 func_8010C3F0(StgRec *arg0, u32 *arg1);
 void func_8010C5F4(StgRec *r) {

@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "playerpos.h"
 #include "scene.h"
+#include "mojislot.h"
 
 extern u32 D_800D9600;
 u32 func_800D9508(StgPos *arg0, StgPos *arg1);
@@ -132,6 +133,20 @@ void func_800D94C0(StgRec *arg0) {
     D_800D9600 = var_v0;
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D9508);
+u32 func_800D9508(StgPos *arg0, StgPos *arg1) {
+    s32 dx;
+    s32 dy;
+    s32 dz;
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D9574);
+    dx = arg0->x - arg1->x;
+    dy = arg0->y - arg1->y;
+    dz = arg0->z - arg1->z;
+    return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
+}
+
+void func_800D9574(StgRec *arg0, StgFx *arg1) {
+    arg1->kind = 1;
+    arg1->f2 = 0x19;
+    arg1->f3 = 0;
+    arg1->f38 = arg0->pos;
+}

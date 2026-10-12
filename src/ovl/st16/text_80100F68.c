@@ -4,6 +4,10 @@
 #include "objhdr.h"
 #include "scene.h"
 #include "plwork.h"
+#include "stgmove.h"
+#include "stagedata.h"
+#include "ovl/stganim.h"
+#include "actorhelpers.h"
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
 void func_8010291C(StgRec *);
@@ -348,13 +352,13 @@ void func_80102D80(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102DBC);
 
-s32 func_801030B4(void);
+s32 func_801030B4(StgAnim *a);
 void func_800319F4(u8 *);
 void func_80102EC0(StgRec *);
 void func_80102E58(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_801030B4()) {
+        if (func_801030B4((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
@@ -363,4 +367,25 @@ void func_80102E58(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102EC0);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801030B4);
+extern u8 D_800AD168[]; /* main's image-word table */
+s32 func_801030B4(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}

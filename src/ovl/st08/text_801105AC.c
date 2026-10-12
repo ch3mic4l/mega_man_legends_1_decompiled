@@ -10,6 +10,7 @@
 #include "objhdr.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "ovl/stganim.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
@@ -408,13 +409,13 @@ void func_80111608(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111644);
 
-s32 func_8011193C(void);
+s32 func_8011193C(StgAnim *a);
 void func_800319F4(u8 *);
 void func_80111748(StgRec *);
 void func_801116E0(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_8011193C()) {
+        if (func_8011193C((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
@@ -423,7 +424,28 @@ void func_801116E0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111748);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_8011193C);
+extern u8 D_800AD168[]; /* main's image-word table */
+s32 func_8011193C(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}
 
 extern u32 D_8011847C[];
 

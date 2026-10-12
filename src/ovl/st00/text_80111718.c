@@ -160,6 +160,7 @@ void func_8010102C(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
@@ -634,15 +635,15 @@ PS1_LAYOUT(StgSpawnHdr, 12);
 #define SPAWN_COMMON(o)                                  \
     OW(o, 0xC) = e->w8;                                  \
     PS1_ORDER();                                         \
-    t = e->x << 16;                                      \
+    t = (s32)((u32)(s32)e->x << 16);                     \
     OW(o, 0x34) = t;                                     \
     OW(o, 0x1C) = t;                                     \
     PS1_ORDER();                                         \
-    t = e->y << 16;                                      \
+    t = (s32)((u32)(s32)e->y << 16);                     \
     OW(o, 0x38) = t;                                     \
     OW(o, 0x20) = t;                                     \
     PS1_ORDER();                                         \
-    t = e->z << 16;                                      \
+    t = (s32)((u32)(s32)e->z << 16);                     \
     OW(o, 0x3C) = t;                                     \
     OW(o, 0x24) = t;                                     \
     PS1_ORDER();                                         \
@@ -901,7 +902,7 @@ void func_801124B0(StgRec *arg0) {
     w[8] = 0x1000;
     w[9] = 0;
     w[10] = 0x1000;
-    RotMatrixY(arg0->f0C << 10, (MATRIX *)&w[6]);
+    RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
     w[17] = func_80048C60((s16 *)&arg0->f38);
     arg0->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;

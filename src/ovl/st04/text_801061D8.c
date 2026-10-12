@@ -10,6 +10,8 @@
 #include "objhdr.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "psyq/libgpu.h"
+#include "actorhelpers.h"
 void func_80101E68(s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -383,11 +385,46 @@ void func_80107CB8(ObjHdr *obj) {
     func_80051B68((u8 *)arg0, 1, -1, 0x01000008);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107DB0);
-
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+extern u8 D_8010CAC0[];
+void func_80107DB0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    s32 sp10[3];
+    u8 *temp_s1;
+
+    *(Bytes8 *)(arg0 + 0xAC) = *(Bytes8 *)(arg0 + 0x14); /* PS1-layout */
+    *(s32 *)(arg0 + 0x54) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x58) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x44) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x48) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x64) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x70) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x74) = 0; /* PS1-layout */
+    *(s16 *)(arg0 + 0x54) = 0; /* PS1-layout */
+    *(s16 *)(arg0 + 0x58) = 0; /* PS1-layout */
+    arg0[0] |= 4;
+    *(s16 *)(arg0 + 0x56) = (s16)((arg0[0xC] << 9) & 0xE00); /* PS1-layout */
+    func_8002F9C4(arg0, NULL);
+    temp_s1 = arg0 + 0x8C;
+    *(s16 *)(arg0 + 0xBC) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0xC0) = 0; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(arg0 + 0x54), (MATRIX *)temp_s1);
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix((MATRIX *)temp_s1, (VECTOR *)sp10);
+    *(s16 *)(arg0 + 0x6E) = 0x400; /* PS1-layout */
+    *(s32 *)(arg0 + 0x78) = (s32)PS1_A(D_8010CAC0); /* PS1-layout */
+    *(s32 *)(arg0 + 0x10) = 0; /* PS1-layout */
+    arg0[0x8] = 1;
+    arg0[0x9] = 0;
+    *(s16 *)(arg0 + 0xA) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0xB4) = 0x808080; /* PS1-layout */
+}
+
 
 extern u32 D_8010CAB8[];
 
@@ -428,13 +465,108 @@ void func_801089B8(StgRec *arg0) {
     PS1_FN(StgFn, D_8010CBB8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801089F4);
+/* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
+ * 12-byte table entry (func_8002D22C on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+typedef struct {
+    u8 f00;
+    u8 pad01[2];
+    u8 f03;
+    u8 pad04[4];
+    u8 f08;
+    u8 pad09[3];
+    s8 f0C;
+    u8 pad0D[7];
+    u32 f14;
+    u32 m[5];
+    u8 pad2C[0x40 - 0x2C];
+    u32 f40;
+    u32 f44;
+} St05Cube;
+PS1_LAYOUT(St05Cube, 0x48);
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+void func_8002F9C4(u8 *, u8 *);
+u8 *func_8002D22C(u32, u32);
+void func_801089F4(StgRec *arg0) {
+    St05Cube *o = (St05Cube *)arg0;
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108CAC);
+    o->f00 |= 6;
+    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    o->m[0] = 0x1000;
+    o->m[1] = 0;
+    o->m[2] = 0x1000;
+    o->m[3] = 0;
+    o->m[4] = 0x1000;
+    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    o->f40 = 0x808080;
+    o->f08 = o->f08 + 1;
+    o->f44 = PS1_A(func_8002D22C(o->f14, 0x10000));
+    switch (o->f03) {
+    case 0:
+        CUBE_W(o, 0x0, 0xB7D0B7E7);
+        CUBE_W(o, 0x4, 0xA0D0A0E7);
+        CUBE_W(o, 0xC, 0xA0FFA0E8);
+        CUBE_W(o, 0x10, 0xB7FFB7E8);
+        CUBE_W(o, 0x18, 0xCFD0CFE7);
+        CUBE_W(o, 0x1C, 0xB8D0B8E7);
+        CUBE_W(o, 0x24, 0xB8FFB8E8);
+        CUBE_W(o, 0x28, 0xCFFFCFE8);
+        break;
+    case 1:
+        CUBE_W(o, 0x0, 0xE7D0E7E7);
+        CUBE_W(o, 0x4, 0xD0D0D0E7);
+        CUBE_W(o, 0xC, 0xD0FFD0E8);
+        CUBE_W(o, 0x10, 0xE7FFE7E8);
+        CUBE_W(o, 0x18, 0xFFD0FFE7);
+        CUBE_W(o, 0x1C, 0xE8D0E8E7);
+        CUBE_W(o, 0x24, 0xE8FFE8E8);
+        CUBE_W(o, 0x28, -0x18);
+        break;
+    case 2:
+        CUBE_W(o, 0x0, 0xA7A0A7B7);
+        CUBE_W(o, 0x4, 0x90A090B7);
+        CUBE_W(o, 0xC, 0x90CF90B8);
+        CUBE_W(o, 0x10, 0xA7CFA7B8);
+        CUBE_W(o, 0x18, 0xBFA0BFB7);
+        CUBE_W(o, 0x1C, 0xA8A0A8B7);
+        CUBE_W(o, 0x24, 0xA8CFA8B8);
+        CUBE_W(o, 0x28, 0xBFCFBFB8);
+        break;
+    case 3:
+        CUBE_W(o, 0x0, 0x87D087E7);
+        CUBE_W(o, 0x4, 0x70D070E7);
+        CUBE_W(o, 0xC, 0x70FF70E8);
+        CUBE_W(o, 0x10, 0x87FF87E8);
+        CUBE_W(o, 0x18, 0x9FD09FE7);
+        CUBE_W(o, 0x1C, 0x88D088E7);
+        CUBE_W(o, 0x24, 0x88FF88E8);
+        CUBE_W(o, 0x28, 0x9FFF9FE8);
+        break;
+    }
+}
+
+s32 func_80048C60(s16 *);
+void func_80108CAC(StgRec *arg0) {
+    s32 a = func_80048C60((s16 *)&arg0->f38);
+    s32 b = func_80048C60(D_800B51C4);
+
+    if (a == b && func_8001DA58(0x7B1) != 0) {
+        arg0->f0B = 0x18;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108D18);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108E40);
+s32 func_80048C60(s16 *arg0);
+void func_80108E40(StgRec *arg0) {
+    s32 temp_s0;
+
+    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
+    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+        arg0->f0B = 0;
+        arg0->f08 = (u8) (arg0->f08 + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108EAC);
 
@@ -448,7 +580,59 @@ void func_80108FE0(StgRec *arg0) {
     PS1_FN(StgFn, D_80111C84[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_8010901C);
+/* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
+typedef struct {
+    u8 f00;
+    u8 pad01[2];
+    u8 f03;
+    u8 pad04[4];
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 pad0B;
+    u8 f0C;
+    s8 f0D;
+    u8 pad0E;
+    s8 f0F;
+    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u8 pad14[4];
+    u32 m[8];     /* 0x18 */
+    u8 pad38[6];
+    s16 f3E;      /* 0x3E */
+    u32 f40;      /* 0x40 */
+    s32 f44;      /* 0x44 */
+    u32 f48;      /* 0x48 */
+    u32 f4C;      /* 0x4C */
+} St05Orb;
+PS1_LAYOUT(St05Orb, 0x50);
+#define ORB ((St05Orb *)arg0)
+extern u8 D_80111CA8[];
+void func_8010901C(StgRec *arg0) {
+    s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
+    s32 h;
+
+    ORB->f00 |= 6;
+    if (ORB->f03 == 0) {
+        h = ORB->f3E;
+        ORB->f3E = 0;
+        ORB->f44 = h;
+    }
+    func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+    ORB->m[0] = 0x1000;
+    ORB->m[1] = 0;
+    ORB->m[2] = 0x1000;
+    ORB->m[3] = 0;
+    ORB->m[4] = 0x1000;
+    ORB->m[5] = 0;
+    ORB->m[6] = 0;
+    ORB->m[7] = 0;
+    RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
+    ORB->f40 = 0x808080;
+    ORB->f10 = PS1_A(D_80111CA8);
+    ORB->f48 = 0;
+    ORB->f4C = 0;
+    ORB->f08 = ORB->f08 + 1;
+}
 
 void func_80051B68(u8 *, s32, s32, u32);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
@@ -490,6 +674,33 @@ void func_80109218(StgRec *arg0) {
     PS1_FN(StgFn, D_80111C9C[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80109254);
+#define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
+s32 func_801099D8(StgRec *arg0);
+void func_8010967C(StgRec *arg0);
+void func_8001A050(s16 arg0, StgPos *arg1);
+void func_8001A050(s16, StgPos *);
+void func_80109254(StgRec *arg0) {
+    s32 w;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        arg0->f09 = 1;
+        arg0->state = 0;
+        return;
+    }
+    w = W48(arg0);
+    if ((w & 0x20000000) != 0) {
+        if ((u8)func_801099D8(arg0) != 0) {
+            arg0->f09 = 2;
+            return;
+        }
+        func_8010967C(arg0);
+        func_8001A050(0x13D, &arg0->f38);
+        return;
+    }
+    if (w < 0) {
+        arg0->f09 = 0;
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801092F8);

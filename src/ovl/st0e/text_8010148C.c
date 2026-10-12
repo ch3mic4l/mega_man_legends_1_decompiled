@@ -889,7 +889,19 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010666C);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106738);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106788);
+/* Four words (0x34..0x43 of the record, 0x1C..0x2B). */
+typedef struct {
+    u32 w0, w1, w2, w3;
+} StgQuad;
+PS1_LAYOUT(StgQuad, 0x10);
+
+void func_80106788(StgRec *arg0) {
+    arg0->pos = ((StgMove *)arg0)->pos2;
+    *(StgQuad *)((u8 *)arg0 + 0x1C) = *(StgQuad *)((u8 *)arg0 + 0x34); /* PS1-layout */
+    arg0->f09 = 1;
+    arg0->state = 0;
+    *(s16 *)((u8 *)arg0 + 0xD6) = (s16)(((u16)arg0->f56 + 0x800) & 0xFFF); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801067E8);
 

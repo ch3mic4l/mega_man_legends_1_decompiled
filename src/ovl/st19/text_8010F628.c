@@ -193,6 +193,7 @@ s32 func_8004B414(u8 *);
 void func_80104F34(StgRec *arg0);
 void func_8010514C(void);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(StgRec *);

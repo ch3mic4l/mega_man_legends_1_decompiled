@@ -160,6 +160,7 @@ void func_8010102C(TitleCtl *c);
 void func_801010C4(TitleCtl *c);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
 extern u32 D_8011BE9C[];
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104864 with the state handler row D_8011BE9C): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
@@ -263,7 +264,7 @@ void func_80105740(StgRec *arg0) {
         arg0->fAC = 4;
         if (s->flags & 0x40) {
             arg0->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
-            arg0->f46 = (-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4;
+            arg0->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
             arg0->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
             s->flags &= 0xFFBF;
         } else {

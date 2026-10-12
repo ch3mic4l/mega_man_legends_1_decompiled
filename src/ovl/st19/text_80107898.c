@@ -194,6 +194,7 @@ s32 func_8004B414(u8 *);
 void func_80104F34(StgRec *arg0);
 void func_8010514C(void);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
 void func_800334C4(StgRec *);
@@ -355,7 +356,20 @@ void func_8010991C(StgRec *arg0) {
     ScaleMatrix(temp_s1, &sp18);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_801099CC);
+u8 *func_80031618(void);
+void func_801099CC(void *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x42;
+        fx->f38.x = ((StgMove *)arg0)->pos.x;
+        fx->f38.y = ((StgMove *)arg0)->pos.y;
+        fx->f38.z = ((StgMove *)arg0)->pos.z;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80109A38);
 

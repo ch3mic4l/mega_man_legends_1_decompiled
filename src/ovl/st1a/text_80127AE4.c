@@ -15,6 +15,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "ovl/stganim.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, void *);
@@ -1023,7 +1024,7 @@ void func_8012B4FC(StgRec *arg0) {
     PS1_FN(StgFn, D_801396BC[arg0->f08])(arg0);
 }
 
-s32 func_8012B830(void);
+s32 func_8012B830(StgAnim *a);
 extern u32 D_801395AC[];
 extern u8 D_800AD168[];
 
@@ -1042,18 +1043,17 @@ void func_8012B538(StgRec *arg0) {
     temp_a0 = PS1_P(u8, *(u32 *)&arg0->f1C)[1];
     temp_v0_b = PS1_P(u8, *(u32 *)&arg0->f1C)[0];
     *(u32 *)&arg0->pos.z = PS1_A(D_800AD168) + (((u32)temp_v0_b + ((u32)temp_a0 << 8)) * 2); /* PS1-layout */
-    if (func_8012B830() != 0) {
+    if (func_8012B830((StgAnim *)arg0) != 0) {
         func_800319F4((u8 *)arg0);
     }
     arg0->f08 = 1;
 }
 
-s32 func_8012B830(void);
 void func_8012B63C(StgRec *);
 void func_8012B5D4(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_8012B830()) {
+        if (func_8012B830((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
@@ -1062,7 +1062,27 @@ void func_8012B5D4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B63C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B830);
+s32 func_8012B830(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}
 
 extern u32 D_801396C4[];
 

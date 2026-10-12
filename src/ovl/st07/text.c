@@ -10,9 +10,12 @@
 #include "actoranim.h"
 #include "scene.h"
 #include "actorhelpers.h"
+#include "ovl/stganim.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
+extern u32 D_80108C28, D_80108C30;
+extern s16 D_80108C2C;
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_80108C10;
@@ -519,13 +522,24 @@ void func_80100CD4(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100D38);
+void func_80100D38(s32 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 7;
+    D_800C356F = arg0;
+    D_800C3564 = 0;
+    D_800C3562 = 0;
+    D_800C3560 = 0;
+    D_800C356A = 0;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100D9C);
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100ED0);
 
-void func_80100D38(s32);
+void func_80100D38(s32 arg0);
 void func_80104E7C(s16 *);
 
 void func_80100F8C(StgHdlRec *h) {
@@ -700,7 +714,18 @@ void func_801013F0(StgHdlRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101430);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101678);
+void func_80101678(s32 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 7;
+    D_800C356F = arg0;
+    D_800C3564 = 0;
+    D_800C3562 = 0;
+    D_800C3560 = 0;
+    D_800C356A = 0;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801016DC);
 
@@ -1602,17 +1627,24 @@ void func_80103A6C(StgRec *a, StgSeq *q) {
     q->fC = q->fB;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103BB4);
+void func_80103BB4(StgRec *);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103C10);
+void func_80103BB4(StgRec *arg0) {
+    D_80108C2C = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80108C28), 0x2A, 0x40, 6));
+}
+
+extern s16 D_80108C34;
+void func_80103C10(StgRec *arg0) {
+    D_80108C34 = 0;
+    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108C30), 0x2A, 0x40, 6));
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103C6C);
 
-void func_80103BB4(StgRec *);
-void func_80103C10(StgRec *);
+void func_80103C10(StgRec *arg0);
 void func_80103C6C(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
-extern u32 D_80108C28, D_80108C30;
 extern u32 D_80108C38, D_80108C3C;
 
 void func_80103D94(StgRec *arg0) {
@@ -1975,13 +2007,13 @@ void func_80104EF4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104F30);
 
-s32 func_80105228(void);
+s32 func_80105228(StgAnim *a);
 void func_800319F4(u8 *);
 void func_80105034(StgRec *);
 void func_80104FCC(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_80105228()) {
+        if (func_80105228((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
@@ -1990,4 +2022,25 @@ void func_80104FCC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80105034);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80105228);
+extern u8 D_800AD168[]; /* main's image-word table */
+s32 func_80105228(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}
