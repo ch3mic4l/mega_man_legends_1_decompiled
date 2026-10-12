@@ -343,7 +343,6 @@ void func_80102EC4(u8 *arg0) {
 
 extern s8 D_800B5226;
 extern u32 D_800B5270;
-void func_8002F9C4(u8 *, u8 *);
 void func_80102EE4(StgRec *arg0) {
     if (D_800B5226 != 0) {
         if (D_800B5270 == PS1_A(arg0)) {
