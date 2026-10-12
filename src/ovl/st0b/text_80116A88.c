@@ -734,7 +734,14 @@ void func_80118578(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118580);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118594);
+void func_80118580(void);
+void func_80118594(StgRec *r) {
+    if (r->f09 == 0) {
+        func_80118578();
+    } else {
+        func_80118580();
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801185D4);
 
