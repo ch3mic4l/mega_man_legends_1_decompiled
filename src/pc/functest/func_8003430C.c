@@ -14,27 +14,30 @@
  *     D_800BE478[k] is loaded and the 8 bytes of the slot (the fourth halfword is whatever the stack held: PS1_RESIDUE makes the C store 0 on the host, the model 0) are stored at pointer + 0xBC;
  *     return 1.
  *
- * What the memory is: one image of six windows of `ps1ram` (the count and mask words with 0x10 bytes before and 0x20 after them, the table, the D_800A32E0 words, the
- * 24 object pointers, and an area of 0x2000 bytes at 0x150000 for the sources, the record and the objects); `take`/`put` copy it, the model and the C run on the same
- * start snapshot.
+ * What the memory is: the COMPLETE RAM (`ps1ram`) and the complete scratchpad as one image (fullmem.h: `fm_save`/`fm_load`), a non-uniform pattern everywhere (fm_pattern)
+ * with the fixtures installed in six windows (the count and mask words with 0x10 bytes before and 0x20 after them, the table, the D_800A32E0 words, the 24 object pointers,
+ * and an area of 0x2000 bytes at 0x150000 for the sources, the record and the objects); the model and the C run on the same start snapshot, which is put back whole before
+ * each run and between the cases, and the results are compared byte for byte over all RAM and the scratchpad.
  *
- * Two independent expectations: (1) the literal rows `rows` (arguments, the initial words and the complete expected changes: every byte of every window not listed
+ * Two independent expectations: (1) the literal rows `rows` (arguments, the initial words and the complete expected changes: every byte of RAM and of the scratchpad not listed
  * stays as it was; written from the description above, not from the C), run as: model == literal image == C on the complete image and the return value. The rows
  * include the overlaps that fix the order of loads and stores: B on entry n (loaded after its stores), A on entry n + 1 (loaded before them, read again in the loop),
  * the record's +4 word on the new link word and on the count (the later store wins), an object's +0xBC store on A, on B and on the count word (the next iteration reads
  * the changed halfwords); (2) `model()`, the asm with its registers over `ps1ram` (every load sees the stores before it); on random scenes (seeded) the C and the model
  * must agree on the image, and for the scenes without an overlap a construction from the description above (`construct`) is the literal too. Counters assert that the
  * random scenes reach every path (count >= 0x3F, an empty mask, each of the 24 objects, A or B changed between the reads, B changed by the entry stores before it is
- * loaded, the +4 word changed between the stores and the load, the count and the +4 word overwritten by a later store). The collateral-store control applies a stray
- * store to both results of every row (they stay equal, the literal image must reject them) and three model-only controls (a model that loads the +4 word before the
+ * loaded, the +4 word changed between the stores and the load, the count and the +4 word overwritten by a later store). The collateral-store controls apply a stray
+ * store to both results of every row (they stay equal, the literal image must reject them): six inside the windows and fm_far_controls' two far from them (RAM +0x1F0010,
+ * scratchpad +0x1F00); and three model-only controls (a model that loads the +4 word before the
  * entry stores, one that loads B before them, one that reads the halfwords once before the loop) must make the literal rows fail. Hand mutations of the C under test
  * that this test fails are listed in the commit.
  * What no scene can show: the object pointers are valid RAM addresses (the asm reads a pointer for every set bit; the bits whose pointer is garbage are not reachable
  * by the game), A and B are halfword aligned (the asm's lh would fault otherwise; the 8-byte copies would take any alignment), a record address that is not word aligned
  * (the asm's lw would fault), the fourth halfword of the stack slot (stack residue in the asm). Domain of the `f & 0x7FFFFF` check: `f` is a main-RAM address
- * (KSEG0/KSEG1) in every row and scene, and the six windows hold no scratchpad: for such an `f` bit 23 is never set, so a mask widened to 0xFFFFFF is equivalent HERE
+ * (KSEG0/KSEG1) in every row and scene, and no row or scene puts one in the scratchpad: for such an `f` bit 23 is never set, so a mask widened to 0xFFFFFF is equivalent HERE
  * (the production mask 0x7FFFFF is the asm's). */
 #include "functest.h"
+#include "fullmem.h"
 
 #include "common.h"
 #include "memmap.h"
@@ -68,40 +71,22 @@ static const struct {
 } seg[NSEG] = {
     {COUNT_P - 0x10u, 0x30u}, {MASK_P - 0x10u, 0x30u}, {TAB_P, 0x300u}, {GT_P, 0x100u}, {PTRS_P, 0x70u}, {AREA_P, 0x2000u},
 };
-#define IMG_LEN (0x30u + 0x30u + 0x300u + 0x100u + 0x70u + 0x2000u)
+typedef FmImg Img;
 
-typedef struct {
-    u8 b[IMG_LEN];
-} Img;
-
-/* the bytes of `len` at the physical address `phys` of the image (a range that is not inside one window is a bug of the test) */
+/* the bytes of `len` at the physical address `phys` of the image (a range outside RAM is a bug of the test) */
 static u8 *ip(Img *m, u32 phys, u32 len) {
-    u32 s, off = 0;
-
-    for (s = 0; s < NSEG; s++) {
-        if (phys >= seg[s].base && phys + len <= seg[s].base + seg[s].len)
-            return m->b + off + (phys - seg[s].base);
-        off += seg[s].len;
+    if (phys > PS1_RAM_SIZE || len > PS1_RAM_SIZE - phys) {
+        fprintf(stderr, "func_8003430C test: 0x%X..+%u is outside RAM\n", phys, len);
+        functest_check(0, "address inside RAM", __FILE__, __LINE__);
+        return m->ram;
     }
-    fprintf(stderr, "func_8003430C test: 0x%X..+%u is outside the windows\n", phys, len);
-    functest_check(0, "address inside the windows", __FILE__, __LINE__);
-    return m->b;
+    return m->ram + phys;
 }
 static void take(Img *m) {
-    u32 s, off = 0;
-
-    for (s = 0; s < NSEG; s++) {
-        memcpy(m->b + off, ps1ram + seg[s].base, seg[s].len);
-        off += seg[s].len;
-    }
+    fm_save(m);
 }
 static void put(const Img *m) {
-    u32 s, off = 0;
-
-    for (s = 0; s < NSEG; s++) {
-        memcpy(ps1ram + seg[s].base, m->b + off, seg[s].len);
-        off += seg[s].len;
-    }
+    fm_load(m);
 }
 static u32 img32(Img *m, u32 phys) {
     u32 v;
@@ -116,19 +101,23 @@ static void set(Img *m, u32 phys, u32 len, U64 v) {
     for (k = 0; k < len; k++)
         p[k] = (u8)(v >> (8 * k));
 }
-/* a window description of the first differing byte, or NULL */
+/* a description of the first differing byte of RAM or the scratchpad, or NULL */
 static const char *same(const Img *a, const Img *b) {
     static char buf[96];
-    u32 s, k, off = 0;
+    u32 k;
 
-    for (s = 0; s < NSEG; s++) {
-        for (k = 0; k < seg[s].len; k++)
-            if (a->b[off + k] != b->b[off + k]) {
-                snprintf(buf, sizeof(buf), "byte 0x%X (0x%02X vs 0x%02X)", seg[s].base + k, a->b[off + k], b->b[off + k]);
-                return buf;
-            }
-        off += seg[s].len;
-    }
+    if (fm_equal(a, b))
+        return NULL;
+    for (k = 0; k < PS1_RAM_SIZE; k++)
+        if (a->ram[k] != b->ram[k]) {
+            snprintf(buf, sizeof(buf), "RAM byte 0x%X (0x%02X vs 0x%02X)", k, a->ram[k], b->ram[k]);
+            return buf;
+        }
+    for (k = 0; k < PS1_SCRATCH_SIZE; k++)
+        if (a->scr[k] != b->scr[k]) {
+            snprintf(buf, sizeof(buf), "scratchpad byte 0x%X (0x%02X vs 0x%02X)", k, a->scr[k], b->scr[k]);
+            return buf;
+        }
     return NULL;
 }
 
@@ -344,12 +333,14 @@ static unsigned fails;
 static int quiet; /* the model-only controls' reports are expected */
 #define REPORT(...) do { if (!quiet) fprintf(stderr, __VA_ARGS__); } while (0)
 
+static Img pattern; /* the whole-memory pattern every start image is built on */
+
 static void base_image(Img *m, const Row *r) {
     static const u8 srca[8] = {0x10, 0x00, 0x20, 0x00, 0x30, 0x00, 0xAA, 0xBB};
     static const u8 srcb[8] = {0x30, 0x00, 0x40, 0x00, 0xF0, 0xFF, 0xCC, 0xDD};
     u32 k;
 
-    memset(m->b, 0xA5, IMG_LEN);
+    fm_copy(m, &pattern);
     for (k = 0; k < 24; k++)
         set(m, PTRS_P + 4u * k, 4, K(0x150400u + 0x10u * k));
     memcpy(ip(m, SRC_P, 8), srca, 8);
@@ -361,7 +352,11 @@ static void base_image(Img *m, const Row *r) {
         set(m, r->init[k].addr, r->init[k].len, r->init[k].val);
 }
 
-/* the stray-store control: both results get the same byte flipped at six places; they still equal each other and the literal image must reject them */
+static unsigned far_run, far_ok; /* the far-store controls of the random scenes */
+static unsigned ctl_run, ctl_ok; /* the stray-store controls run / rejected (six in the windows and the two far ones per row) */
+
+/* the stray-store control: both results get the same byte flipped at six places in the windows and (fm_far_controls) far from them in RAM and the scratchpad; they still
+ * equal each other and the literal image must reject them */
 static int collateral_ok(const Img *want, const Img *cs, const Img *ms) {
     static const u32 pos[6] = {COUNT_P - 8u, MASK_P + 0x18u, TAB_P + 12u * 40u + 3u, GT_P + 0x90u, PTRS_P + 0x68u, AREA_P + 0x1800u};
     static Img cm, cc;
@@ -372,9 +367,15 @@ static int collateral_ok(const Img *want, const Img *cs, const Img *ms) {
         cc = *cs;
         *ip(&cm, pos[p], 1) ^= 0x5A;
         *ip(&cc, pos[p], 1) ^= 0x5A;
+        ctl_run++;
         if (same(&cm, &cc) != NULL || same(&cm, want) == NULL || same(&cc, want) == NULL)
             ok = 0;
+        else
+            ctl_ok++;
     }
+    cm = *ms;
+    cc = *cs;
+    ctl_ok += (unsigned)fm_far_controls(want, &cc, &cm, &ctl_run);
     return ok;
 }
 
@@ -407,6 +408,8 @@ static void run_row(const Row *r) {
         set(&want, r->want[k].addr, r->want[k].len, r->want[k].val);
     if ((d = same(&cs, &want)) != NULL) {
         REPORT("func_8003430C %s: C differs from the literal image: %s\n", r->name, d);
+        if (!quiet)
+            (void)fm_cmp(r->name, "the C", &want, &cs);
         fails++;
     }
     if ((d = same(&ms, &want)) != NULL) {
@@ -470,8 +473,10 @@ static void gen(Img *m, Sc *sc) {
     int overlap = (rng() % 100u) < 45u;
     u32 cr = rng() % 100u;
 
-    for (k = 0; k < IMG_LEN; k++)
-        m->b[k] = (u8)rng();
+    fm_copy(m, &pattern);
+    for (n = 0; n < NSEG; n++)
+        for (k = 0; k < seg[n].len; k++)
+            m->ram[seg[n].base + k] = (u8)rng();
     for (k = 0; k < 24; k++)
         set(m, PTRS_P + 4u * k, 4, K(0x150400u + 0x10u * (rng() % 4u == 0 ? rnd(0, 23) : k)));
     sc->count = cr < 62 ? rnd(0, 0x3D) : cr < 70 ? rnd(0x3E, 0x3F) : cr < 85 ? rnd(0x40, 0x41) : cr < 90 ? rng() | 0x40u : rnd(0, 0x3E);
@@ -611,13 +616,16 @@ static s32 construct(const Img *st, const Sc *sc, Img *want) {
 }
 
 void functest_func_8003430C(void) {
-    static Img start, ms, cs, want;
+    static Img saved, start, ms, cs, want;
     static Sc sc;
     int i, k, ctl_i;
     unsigned cleans = 0, ovl = 0, before;
     const Row *ctl[3] = {NULL, NULL, NULL};
     s32 rm, rc;
 
+    fm_save(&saved);
+    fm_pattern();
+    fm_save(&pattern);
     FT_CHECK(PS1_A(ps1ram + COUNT_P) == K(COUNT_P));
     for (i = 0; i < NROWS; i++) {
         run_row(&rows[i]);
@@ -642,6 +650,7 @@ void functest_func_8003430C(void) {
         fails = before;
     }
 
+    FT_CHECK(ctl_run == 8u * (unsigned)NROWS && ctl_ok == ctl_run);
     memset(&stat, 0, sizeof(stat));
     for (k = 0; k < 30000; k++) {
         gen(&start, &sc);
@@ -667,6 +676,12 @@ void functest_func_8003430C(void) {
             if (rc != rm || same(&cs, &want) != NULL || same(&ms, &want) != NULL) {
                 fprintf(stderr, "func_8003430C random case %d: differs from the construction (%s)\n", k, same(&cs, &want) ? same(&cs, &want) : "return");
                 fails++;
+            } else if (k % 100 == 0) {
+                static Img fc, fm_;
+
+                fc = cs;
+                fm_ = ms;
+                far_ok += (unsigned)fm_far_controls(&want, &fc, &fm_, &far_run);
             }
         } else
             ovl++;
@@ -682,5 +697,8 @@ void functest_func_8003430C(void) {
         FT_CHECK(stat.per_k[k] > 2000);
     for (k = 0; k < 12; k++)
         FT_CHECK(kinds[k] > 300);
+    FT_CHECK(far_run >= 300 && far_ok == far_run);
     FT_CHECK(fails == 0);
+    printf("func_8003430C: %u stray-store controls of the rows and %u far-store controls of the scenes, all rejected\n", ctl_run, far_run);
+    fm_load(&saved);
 }
