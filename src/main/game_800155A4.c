@@ -637,51 +637,63 @@ typedef struct {
 } BarDB;
 PS1_LAYOUT(BarDB, 0x78); /* the view's extent (up to the entry used), not the size of the display buffer */
 
-extern u16 D_800C1B18; /* the bars' offset: the top bar ends at 0x78 - this, the bottom one starts at this + 0x77 */
+extern u16 D_800C1B18; /* Game_work + 8: half the gap between the bars (0 = shut); the top bar ends at 0x78 - this, the bottom one starts at this + 0x77 */
 
+/* Draws two black bars across the screen, one down from the top edge and one up from the bottom edge, into the current frame's
+ * ordering table. It takes no argument and returns nothing; proposed name: Screen_curtain_draw.
+ *
+ * Both bars are flat black quads, 0x140 (the screen width) wide. The top bar covers y = 0 .. 0x78 - D_800C1B18 and the bottom bar
+ * y = D_800C1B18 + 0x77 .. 0xF0, so the gap between them is 2 * D_800C1B18 - 1 lines high and centred on the screen's middle: a
+ * value of 0 shuts the screen, 0x78 leaves it almost fully open. What moves D_800C1B18 (its address is Game_work + 8; nothing in the C
+ * writes it, so the writer is not known) and why the screen is closed or opened are not known.
+ *
+ * The two quads are taken from the primitive buffer at the cursor word of the scratchpad (offset 0x70, a PS1 address), 0x28 bytes
+ * apart whatever their size; the cursor is moved on past both. Each is linked into entry 1 (offset 0x74) of the display buffer
+ * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of func_80016798's record handler (the step
+ * that also counts its timer +8 down by 2), after func_80015DB4.
+ *
+ * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/func_80016E90.c) against the asm. Not matched: 52 differing
+ * lines after the time box, all scheduling (the compiler reads D_80098934 early into a spare register where the original loads
+ * it last and fills the call's delay slot with the entry offset; the stores of the corner halfwords come in another order);
+ * see docs/hard.md. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/func_80016E90.c) against the asm. Not matched: 52 differing lines after the
- * time box, all scheduling (the compiler reads D_80098934 early into a spare register where the original loads it last and fills the call's delay
- * slot with the ot offset; the stores of the corner halfwords come in another order); see docs/hard.md. */
-/* Draws two black flat quads (the letterbox bars of the intro): the top one over y 0..0x78 - D_800C1B18, the bottom one over D_800C1B18 + 0x77..0xF0, both
- * 0x140 wide, from the primitive cursor (scratchpad 0x70, packets 0x28 bytes apart), into slot 1 of the current buffer's ordering table. */
 void func_80016E90(void) {
-    u32 cur = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)); /* a PS1 address, advanced as it is: the second packet ends at the last byte of RAM at the most */
-    POLY_F4 *p = PS1_P(POLY_F4, cur);
-    BarDB *db;
+    u32 prim_addr = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)); /* a PS1 address, advanced as it is: the second packet ends at the last byte of RAM at the most */
+    POLY_F4 *bar = PS1_P(POLY_F4, prim_addr);
+    BarDB *disp_buf;
 
-    setlen(p, 5);
-    setcode(p, 0x28);
-    p->x0 = 0;
-    p->y0 = 0;
-    p->x1 = 0x140;
-    p->y1 = 0;
-    p->x2 = 0;
-    p->x3 = 0x140;
-    p->y2 = 0x78 - D_800C1B18;
-    setRGB0(p, 0, 0, 0);
-    setSemiTrans(p, 0);
-    p->y3 = 0x78 - D_800C1B18;
-    db = PS1_P(BarDB, D_80098934[0]);
-    AddPrim(&db->ot1, p);
-    p = PS1_P(POLY_F4, cur + 0x28); /* the packets are 0x28 bytes apart whatever their size */
+    setlen(bar, 5);
+    setcode(bar, 0x28);
+    bar->x0 = 0;
+    bar->y0 = 0;
+    bar->x1 = 0x140;
+    bar->y1 = 0;
+    bar->x2 = 0;
+    bar->x3 = 0x140;
+    bar->y2 = 0x78 - D_800C1B18;
+    setRGB0(bar, 0, 0, 0);
+    setSemiTrans(bar, 0);
+    bar->y3 = 0x78 - D_800C1B18;
+    disp_buf = PS1_P(BarDB, D_80098934[0]);
+    AddPrim(&disp_buf->ot1, bar);
+    bar = PS1_P(POLY_F4, prim_addr + 0x28); /* the packets are 0x28 bytes apart whatever their size */
 
-    setlen(p, 5);
-    setcode(p, 0x28);
-    p->x0 = 0;
-    p->x1 = 0x140;
-    p->y0 = D_800C1B18 + 0x77;
-    setSemiTrans(p, 0);
-    p->x2 = 0;
-    p->y2 = 0xF0;
-    p->x3 = 0x140;
-    p->y3 = 0xF0;
-    setRGB0(p, 0, 0, 0);
-    p->y1 = D_800C1B18 + 0x77;
-    db = PS1_P(BarDB, D_80098934[0]);
-    AddPrim(&db->ot1, p);
+    setlen(bar, 5);
+    setcode(bar, 0x28);
+    bar->x0 = 0;
+    bar->x1 = 0x140;
+    bar->y0 = D_800C1B18 + 0x77;
+    setSemiTrans(bar, 0);
+    bar->x2 = 0;
+    bar->y2 = 0xF0;
+    bar->x3 = 0x140;
+    bar->y3 = 0xF0;
+    setRGB0(bar, 0, 0, 0);
+    bar->y1 = D_800C1B18 + 0x77;
+    disp_buf = PS1_P(BarDB, D_80098934[0]);
+    AddPrim(&disp_buf->ot1, bar);
 
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = cur + 0x50;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = prim_addr + 0x50;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016E90);
