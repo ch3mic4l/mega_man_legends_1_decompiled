@@ -335,7 +335,25 @@ void func_80117E6C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118308);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_8011864C);
+void func_8002F9C4(u8 *, u8 *);
+s32 func_80048C60(s16 *);
+s32 func_8003AC24(s32);
+void func_8011864C(StgRec *arg0) {
+    /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
+    s32 *w = (s32 *)arg0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
+    w[17] = func_80048C60((s16 *)&arg0->f38);
+    arg0->f08 += 1;
+    w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
+    w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118704);
 
