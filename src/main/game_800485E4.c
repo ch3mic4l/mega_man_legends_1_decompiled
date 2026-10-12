@@ -3979,7 +3979,7 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     SPAD16(0x114) = 0;
     SPAD16(0x116) = 0;
     for (;;) {
-        u8 *ent;
+        u8 *ent; /* PS1-layout: sixteen-byte entries */
 
         SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
         SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
@@ -3987,7 +3987,7 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
         ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(o + 0x88)));
         if (*(u32 *)(ent + 8) != 0) {
             do {
-                u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                u8 *part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: advanced by eight bytes below */
                 u16 type = *(u16 *)(part + 4);
                 s32 res;
 
@@ -3999,7 +3999,7 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
                 if (res == 0) {
                     hit = 0;
                 } else {
-                    u8 *q = part + 4;
+                    u8 *q = part + 4; /* PS1-layout: the eight-byte part records are walked by byte stride */
                     s32 cnt = *(s32 *)(ent + 0xC);
 
                     do {
@@ -4011,11 +4011,11 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
                                 goto adjust;
                             }
                         }
-                        q += 8;
-                        part += 8;
+                        q += 8; /* PS1-layout */
+                        part += 8; /* PS1-layout */
                     } while (--cnt != 0);
                 }
-                ent += 0x10;
+                ent += 0x10; /* PS1-layout: the sixteen-byte box entries are walked by byte stride */
             } while (*(u32 *)(ent + 8) != 0);
         }
         if (hit == 0) {
