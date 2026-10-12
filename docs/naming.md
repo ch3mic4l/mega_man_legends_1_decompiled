@@ -10,10 +10,53 @@ repo, and records the source of every name. No name goes into the symbol files w
 - Capcom style `Subsys_verb_noun` for functions (`Cd_` for the CD loader), `Subsys_noun` for data. A name that only spells a
   code the code uses (`Cd_enqueue_4`) is allowed while the meaning is open; rename it when the meaning is known and say so in
   the row.
-- Only a **plain-C (MATCHING) function** gets a name for now. An `INCLUDE_ASM` function keeps `func_XXXXXXXX` until it is C
+- Only a **plain-C (MATCHING) function** gets a name for now (a FUNCTIONAL one gets a proposed name, "The naming pass" below). An `INCLUDE_ASM` function keeps `func_XXXXXXXX` until it is C
   (see "Renaming an `INCLUDE_ASM` function" below if one has to be named earlier). Data may be named as soon as its meaning is
   certain, without changing its C type or access shape.
 - Struct and type work is a separate step; a rename changes no type.
+
+## The naming pass: every finished function (user decision 2026-10-12)
+A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalence test. Each finished function gets, in its own
+`[sym]` commit after the conversion commit (one commit may cover the functions of one task in one unit):
+- **A comment for humans**, a block above the definition (above the `#ifdef NON_MATCHING` for a FUNCTIONAL one): what the function
+  does in plain words, its arguments and return value, the globals and records it reads or changes, and when it runs (its caller,
+  the path or state it belongs to) where that is known. Say what is not known rather than guess. It is separate from the codegen
+  comments on matching forms and never quotes asm or game bytes (`docs/legal.md`).
+- **A name**, under the rules above: only when the one-line behaviour is honest, otherwise `func_` stays and the comment says why.
+  A MATCHING function is renamed now ("Renaming a symbol" below, all four steps: the PC harness keys on the name too). A
+  FUNCTIONAL function is not renamed yet (its `INCLUDE_ASM` side and its PC test harness would both move): the comment and a row
+  here give the **proposed** name (`proposed` in the Source column), and the rename happens when it matches.
+- **Readable variables** (user decision 2026-10-12: every variable named for what it does):
+  - *Locals and parameters* (`arg0`, `temp_v0`, `var_s0`, `sp10`, m2c's defaults): every one gets a name for its role (`obj`, `count`,
+    `i`, `angle_y`, `out_pos`). The names never reach the object code (a `static` local does: it is a symbol, rename it as a global), so this is always possible and needs no table row; `make check`
+    proves the bytes did not change. Keep the declaration order and types as they are (those can change the code), avoid shadowing a
+    global or another local, and leave the codegen comments in place.
+  - *Globals* (`D_800XXXXX`) the function reads or writes: a name when the meaning is certain (the rules above, a table row, "Renaming
+    a symbol" with its PC step; the PC side also keys data names in `config/pc_native_data.yaml` and `config/pc_lint_acknowledged.yaml`).
+    One that is not certain keeps `D_` and the function's comment says what it holds as far as known.
+  - *Struct fields* (`f0C`, `unk_10`) the function uses: a name when the meaning is certain, with a short comment on the field in its
+    header giving the evidence (which function reads or writes it and how); every user of the field moves with it in the same commit,
+    and `make pc-check` + `make pc-test` prove the PC side (`PS1_LAYOUT` sizes do not change). An unknown field keeps its offset name.
+- A family's copies in several overlays share one name (one line in each overlay's symbols file) when their behaviour is the same.
+- Haiku swarm workers do not name: a Sonnet pass names their functions.
+- The reviewer checks each name and comment against the code.
+
+## File names (user decision 2026-10-12)
+A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
+style: lower case, the subsystem's name); a file of mixed subsystems keeps its address name until it is understood well enough to
+name. A rename is its own commit, done between batches (no lane editing the file), and moves every consumer of the old path or stem:
+- the file itself (`git mv`), the splat C and `.rodata` segment names (`config/splat.us.*.yaml`), and the folder strings of its
+  `INCLUDE_ASM` / `INCLUDE_RODATA` lines (the nonmatchings directory is named after the segment);
+- the per-file entries in `config/compilers.yaml`, `config/shift_acknowledged.us.yaml` and `config/pc_lint_acknowledged.yaml`
+  (generated acknowledgement files through their own documented update procedure, not by hand);
+- the PC side: `tools/pc/configure_pc.py` (`FUNCTEST_DOUBLES` keys on source paths, and a double whose object path vanished is
+  skipped without an error);
+- repository-dependent tests that name real paths or unit stems (`tests/test_configure.py`, `test_compilers_config.py`,
+  `test_next.py`, `test_progress.py`, `test_permute.py`, `test_expected.py`, and any other the search finds);
+- the docs that name the file.
+
+Then `grep -rn '<old stem>' --exclude-dir={asm,build,expected,extract,assets,disks,bin,.venv} .` must find only history
+(handoffs, past task files), and `make check`, `make pc-check`, `make pc-test` and the pytest suite must pass.
 
 ## Where names live
 `config/symbols.us.main.txt` (splat's `symbol_addrs_path` for the main EXE; `symbols.us.logo.txt` for LOGO), one line
@@ -30,6 +73,11 @@ parses it as an attribute and stops (`Missing attribute value in 'word:'`).
    `INCLUDE_ASM` functions, which keep their `func_` names).
 3. `make check`. The names change no byte: the object code, the EXE, the overlay payloads and the disc come out identical.
    Also `make expected`: `tools/permute.py` (and `tests/test_permute.py`) refuse an `expected/` older than the symbols file.
+4. **The PC side keys on the name too** (`make check` does not build it): `tools/pc/configure_pc.py` (`FUNCTEST_DOUBLES` and its
+   real aliases, the main and overlay `--wrap` lists), `src/pc/functest/` (the test file, its doubles, `__wrap_func_X` /
+   `__real_func_X`, which a word-boundary replace of `func_X` misses), shared declarations in `include/`, and any other harness
+   reference (`grep -rn 'func_X' src include tools tests config`). Update every one, then `make pc-check` and `make pc-test`.
+   This applies to every rename, a MATCHING function's included and a FUNCTIONAL one's when it matches.
 
 What happens elsewhere (measured on the loader rename):
 - **Plain-C function:** splat writes no `nonmatchings/<unit>/<name>.s` for a function the C file defines (it looks for an
