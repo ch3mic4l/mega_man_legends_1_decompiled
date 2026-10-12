@@ -239,7 +239,14 @@ void func_80106670(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801066D4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801067A0);
+extern s16 D_80098A72;
+
+void func_801067A0(StgHdlRec *h) {
+    if (D_80098A72 == 0) {
+        ((StgRec *)h)->state = 1;
+        func_8001F158();
+    }
+}
 
 void func_801067D0(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {

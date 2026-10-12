@@ -343,7 +343,12 @@ void func_8010752C(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_801075A0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_8010772C);
+void func_8010772C(StgHdlRec *h) {
+    if (D_80098A72 == 0) {
+        ((StgRec *)h)->state = 1;
+        func_8001F158();
+    }
+}
 
 void func_8010775C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
