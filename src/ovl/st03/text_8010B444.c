@@ -110,8 +110,8 @@ extern u16 Game_stage;
 void func_80105178(StgRec *arg0);
 void func_801071E0(StgRec *arg0);
 extern u32 D_80116E28[];
-void func_80107B84(StgRec *arg0);
-void func_80107F3C(u8 *arg0);
+void func_80107B84(ObjHdr *h);
+void func_80107F3C(StgRec *arg0);
 extern u32 D_80116E58[];
 void func_80107F5C(StgRec *arg0);
 extern u8 D_80116E68[][16];
@@ -198,11 +198,11 @@ s32 func_8010A45C(u8 arg0);
 extern u8 D_80116DAC[];
 s16 func_8010A49C(StgRec *arg0, s32 arg1);
 extern u32 D_80117060[];
-void func_8010A594(StgRec *arg0);
+void func_8010A594(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010A788(StgRec *arg0);
-void func_8010A8D4(u8 *arg0);
+void func_8010A8D4(StgRec *arg0);
 void func_8010A8F4(StgRec *arg0);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_8001DCD0(u32 arg0);
@@ -262,7 +262,8 @@ void func_8010B858(StgRec *arg0) {
 
 extern u32 D_801170B8[];
 
-void func_8010B930(StgRec *arg0) {
+void func_8010B930(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801170B8[arg0->f08])(arg0);
 }
 

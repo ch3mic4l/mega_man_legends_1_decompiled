@@ -47,6 +47,10 @@ and nothing more (this wrapper makes no directory and checks no path for them): 
 which the program opens relative to a directory descriptor it walks to from the repository root without following a link; a name with a `/`
 (or `.`/`..`), a name that exists and any `--card1` option with it are refused (exit 2). With them the wrapper passes no default scratch card.
 
+State harness (docs/pc-card.md, "T9l"): `--state-at MOMENT STATE SUB` is the program's own option, passed on and nothing more: at the moment the
+state and sub bytes of the game record are written (STATE, SUB 0..255) and, for STATE 6 (the card screens), the screen record is zeroed; the run goes on,
+so a `--press` walks the screen.
+
 Memory cards (docs/pc-card.md, "Memory card", "T4: host side"): **an automated run never touches the user's card.** Unless ARG ... or an own
 option names card 1 (`--card1`, `--no-card1`, `--card1-scratch`), the program gets `--card1 build/pc/cards/game_run.mcd --card1-scratch`
 (`card_args`; the tools that start the program themselves do the same with their own file name): card 1 is played from memory, a blank
@@ -366,6 +370,9 @@ def main(argv=None):
                     help="the program's own --save-card NAME: the new card file, one plain name, made in build/pc/cards/ (an existing one is refused)")
     ap.add_argument("--save-stage", metavar="N", action="append",
                     help="the program's own --save-stage N (with --save-at): once for every save, or once per --save-at")
+    ap.add_argument("--state-at", nargs=3, metavar=("MOMENT", "STATE", "SUB"),
+                    help="the program's own --state-at MOMENT STATE SUB (docs/pc-card.md \"T9l\"): writes the game record's state and sub bytes at a moment "
+                    "(and zeroes the card screens' record for STATE 6); the run goes on")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
@@ -390,6 +397,7 @@ def main(argv=None):
                  *(["--card1-scratch"] if a.card1_scratch else []), *(["--card2-scratch"] if a.card2_scratch else [])]
         saves = [*[w for pair in (a.save_at or []) for w in ("--save-at", *pair)], *(["--save-card", a.save_card] if a.save_card is not None else []),
                  *[w for n in (a.save_stage or []) for w in ("--save-stage", n)]]
+        presses += ["--state-at", *a.state_at] if a.state_at else []
         extra = [*a.args, *dumps, *presses, *saves, *more, *disc_args(a.cue, a.args), *cards, *([] if saves or any(o in a.args for o in ("--save-at", "--save-card")) else card_args([*a.args, *cards], "game_run")),
                  *frames_args(frames, a.args)]
         if a.dump:

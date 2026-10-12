@@ -353,7 +353,8 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     return ft_hook_func_80052674 != NULL ? ft_hook_func_80052674(target, obj, vec, flag, mode) : __real_func_80052674(target, obj, vec, flag, mode);
 }
 
-void __wrap_func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
+/* func_800534E0 is C in func_80051F08's translation unit since m7-card-t9n (a FUNCTEST_DOUBLES entry like func_80052674): a strong definition, the hook when a test sets one, else the production function */
+void func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
     if (ft_hook_func_800534E0 != NULL) {
         ft_hook_func_800534E0(obj, target, v1, v2, cur, sav);
     } else {
@@ -443,7 +444,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80042734, func_80042734), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052674, func_80052674), "__real_func_80052674 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800534E0, func_800534E0), "__wrap_func_800534E0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80052B04, func_80052B04), "__wrap_func_80052B04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004A060, func_8004A060), "__real_func_8004A060 vs its declaration");
@@ -515,4 +515,39 @@ void func_8003E068(u8 *rec, s16 idx) {
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_E068);
     }
+}
+
+/* func_8002466C in its callers' translation unit (FUNCTEST_DOUBLES): this strong definition is what every call reaches, the observers around the production body (wraps.h) */
+FtSplitObs *ft_obs_pre_func_8002466C;
+FtSplitObs *ft_obs_post_func_8002466C;
+
+u32 func_8002466C(void) {
+    u32 ret;
+
+    if (ft_obs_pre_func_8002466C != NULL) {
+        ft_obs_pre_func_8002466C();
+    }
+    ret = __real_func_8002466C();
+    if (ft_obs_post_func_8002466C != NULL) {
+        ft_obs_post_func_8002466C();
+    }
+    return ret;
+}
+
+/* func_80030058 as st03's func_8010A4EC (a cross-object call) reaches it: the hook when a test sets one, else the production function */
+FtTurnVec *ft_hook_func_80030058;
+s32 *__real_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+FtTurnObsPre *ft_obs_pre_func_80030058;
+FtTurnObsPost *ft_obs_post_func_80030058;
+s32 *__wrap_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d) {
+    s32 *ret;
+
+    if (ft_obs_pre_func_80030058 != NULL) {
+        ft_obs_pre_func_80030058(&out, &ang, &a2, &a3, &d);
+    }
+    ret = ft_hook_func_80030058 != NULL ? ft_hook_func_80030058(out, ang, a2, a3, d) : __real_func_80030058(out, ang, a2, a3, d);
+    if (ft_obs_post_func_80030058 != NULL) {
+        ft_obs_post_func_80030058();
+    }
+    return ret;
 }

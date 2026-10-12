@@ -20,6 +20,7 @@
 #include "pad.h"
 #include "pad_script.h"
 #include "runtime.h"
+#include "state_at.h"
 
 #include <errno.h>
 #include <setjmp.h>
@@ -1554,6 +1555,71 @@ static void test_pad_script(void) {
     }
 }
 
+/* `pc_game --state-at MOMENT STATE SUB` (src/pc/runtime/state_at.c): the three words' grammar and the two records it writes, on scratch buffers */
+static void test_state_at(void) {
+    char err[200];
+    PcStateAt at, keep;
+    static const struct { const char *moment, *state, *sub; int ok; } cases[] = {
+        {"pass:9000", "6", "0", 1}, {"pass:1", "0", "0", 1}, {"cd:9+400", "255", "255", 1}, {"pass:7000", "006", "01", 1}, {"pass:7000", "3", "2", 1},
+        {"pass:0", "6", "0", 0}, {"vblank:5", "6", "0", 0}, {"9000", "6", "0", 0}, {"", "6", "0", 0}, {"pass:9000", "256", "0", 0},
+        {"pass:9000", "6", "256", 0}, {"pass:9000", "-1", "0", 0}, {"pass:9000", "6", "-1", 0}, {"pass:9000", "+6", "0", 0}, {"pass:9000", "", "0", 0},
+        {"pass:9000", "6", "", 0}, {"pass:9000", " 6", "0", 0}, {"pass:9000", "6 ", "0", 0}, {"pass:9000", "6x", "0", 0}, {"pass:9000", "0x6", "0", 0},
+        {"pass:9000", "6", "1.0", 0}, {"pass:9000", "99999999999999999999", "0", 0}, {"pass:9000", "6", "4294967296", 0},
+    };
+    u8 game[0x210], screen[0x40], game0[0x210], screen0[0x40];
+    size_t i, j;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        at.state = at.sub = 0xEE;
+        keep = at;
+        err[0] = 0;
+        if (cases[i].ok) {
+            CHECK(pc_state_at_parse(cases[i].moment, cases[i].state, cases[i].sub, &at, err, sizeof(err)) == 0);
+            CHECK(at.state == (u8)strtoul(cases[i].state, NULL, 10) && at.sub == (u8)strtoul(cases[i].sub, NULL, 10));
+        } else {
+            CHECK(pc_state_at_parse(cases[i].moment, cases[i].state, cases[i].sub, &at, err, sizeof(err)) == -1);
+            CHECK(strncmp(err, "--state-at: ", 12) == 0 && at.state == keep.state && at.sub == keep.sub);          /* a message; *out untouched */
+        }
+    }
+    CHECK(pc_state_at_parse("pass:5", "6", "0", &at, err, sizeof(err)) == 0 && !at.moment.after_cd && at.moment.pass == 5);
+    CHECK(pc_state_at_parse("cd:9+400", "6", "0", &at, err, sizeof(err)) == 0 && at.moment.after_cd && at.moment.cd == 9 && at.moment.since == 400);
+    CHECK(pc_state_at_parse("pass:5", "6", "0", &at, NULL, 0) == 0 && pc_state_at_parse("pass:5", "300", "0", &at, NULL, 0) == -1);
+
+    /* the writes: state 6 writes two bytes and zeroes 0x14 bytes of the screen record, nothing else changes (poisoned neighbours either side) */
+    for (j = 0; j < sizeof(game); j++) {
+        game[j] = game0[j] = (u8)(0xA0 + j);
+    }
+    for (j = 0; j < sizeof(screen); j++) {
+        screen[j] = screen0[j] = (u8)(0x50 + j);
+    }
+    CHECK(pc_state_at_parse("pass:5", "6", "0", &at, err, sizeof(err)) == 0);
+    CHECK(pc_state_at_apply(&at, game, screen) == 1);
+    CHECK(game[0] == 6 && game[1] == 0 && memcmp(game + 2, game0 + 2, sizeof(game) - 2) == 0);
+    for (j = 0; j < sizeof(screen); j++) {
+        CHECK(screen[j] == (j < PC_STATE_AT_SCREEN_BYTES ? 0 : screen0[j]));
+    }
+    /* any other state: the two bytes only, the screen record untouched */
+    for (j = 0; j < sizeof(game); j++) {
+        game[j] = game0[j];
+    }
+    for (j = 0; j < sizeof(screen); j++) {
+        screen[j] = screen0[j];
+    }
+    for (i = 0; i < 256; i++) {
+        char st[8];
+
+        snprintf(st, sizeof(st), "%u", (unsigned)i);
+        CHECK(pc_state_at_parse("pass:5", st, "7", &at, err, sizeof(err)) == 0);
+        CHECK(pc_state_at_apply(&at, game, screen) == (i == 6));
+        CHECK(game[0] == i && game[1] == 7 && memcmp(game + 2, game0 + 2, sizeof(game) - 2) == 0);
+        CHECK(memcmp(screen + PC_STATE_AT_SCREEN_BYTES, screen0 + PC_STATE_AT_SCREEN_BYTES, sizeof(screen) - PC_STATE_AT_SCREEN_BYTES) == 0);
+        CHECK(i == 6 || memcmp(screen, screen0, PC_STATE_AT_SCREEN_BYTES) == 0);
+        for (j = 0; j < sizeof(screen); j++) {
+            screen[j] = screen0[j];
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : "build/pc/padtest-work";
     struct stat st;
@@ -1585,6 +1651,7 @@ int main(int argc, char **argv) {
     test_idle_and_frame_hooks();
     test_matrix_trans_zero();
     test_pad_script();
+    test_state_at();
 
     if (n_failed != 0) {
         printf("pc-padtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

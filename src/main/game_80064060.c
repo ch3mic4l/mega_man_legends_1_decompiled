@@ -814,22 +814,26 @@ s32 func_800666D8(ScreenWork *w);
 s32 func_80066714(ScreenWork *w);
 
 /* State 0: the screen opens. Marks the block active and starts at state 2 (the card choice) when the mode is 0 and at state 1 otherwise, with the
- * sub-state and step 0, sets the save slots up (func_80067884) and runs the first step of the state. */
-void func_80066664(ScreenWork *w) {
+ * sub-state and step 0, sets the save slots up (func_80067884) and runs the first step of the state. Returns that step's value (0): the screen is
+ * entered through func_800665FC like the other states, and the save screen's caller adds the result to its sub-state. */
+s32 func_80066664(ScreenWork *w) {
+    s32 r;
+
     w->active = 1;
     if (w->mode == 0) {
         w->state = 2;
         w->sub = 0;
-        *(s16 *)&w->step = 0; /* PS1-layout: the step and the flag byte */
+        *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: the step and the flag byte */
         func_80067884();
-        func_80066714(w);
-        return;
+        r = func_80066714(w);
+    } else {
+        w->state = 1;
+        w->sub = 0;
+        *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout */
+        func_80067884();
+        r = func_800666D8(w);
     }
-    w->state = 1;
-    w->sub = 0;
-    *(s16 *)&w->step = 0; /* PS1-layout */
-    func_80067884();
-    func_800666D8(w);
+    return r;
 }
 
 /* State 1: runs the sub-state's handler; 0 whatever it returns. */

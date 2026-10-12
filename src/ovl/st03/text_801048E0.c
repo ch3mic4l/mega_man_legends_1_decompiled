@@ -329,7 +329,8 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80107978);
 
 extern u32 D_80116E28[];
 
-void func_80107B84(StgRec *arg0) {
+void func_80107B84(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80116E28[arg0->f08])(arg0);
 }
 
@@ -401,10 +402,56 @@ void func_80107BC0(StgRec *arg0) {
     func_80107D80(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80107D80);
+extern u32 D_801168CC[];
+extern u32 D_80116E34[];
+u8 func_8010A4EC(StgRec *, s32, s32);
+void func_8010A344(StgRec *);
+s32 func_80048E6C(u8 *);
+typedef struct {
+    u8 b[8];
+} Bytes8;
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-void func_80107F3C(u8 *arg0) {
-    func_80031824(arg0);
+void func_80107D80(StgRec *arg0) {
+    StgMove *m;
+    StgSub *s2;
+    u32 *s1;
+
+    s1 = D_801168CC + arg0->f02 * 3;
+    s2 = &arg0->sub;
+    if (func_8010A4EC(arg0, 0, arg0->f368) & 0xFF) {
+        m = (StgMove *)arg0;
+        arg0->fAD = ((u8 *)arg0)[0xAC]; /* PS1-layout */
+        *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+        m->fix2 = m->fix;
+        *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+        arg0->f15E = 0x4210;
+        if (s2->flags & 2) {
+            func_8010A344(arg0);
+        }
+        PS1_FN(StgFn, D_80116E34[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)arg0->pos.y << 16;
+        }
+        if (arg0->fAD != ((u8 *)arg0)[0xAC]) {
+            func_800322A8((u8 *)arg0, ((u8 *)arg0)[0xAC], 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, s1[0], s1[1], s1[2]);
+        }
+        if (s2->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
+
+void func_80107F3C(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 extern u32 D_80116E58[];
@@ -1151,11 +1198,37 @@ s16 func_8010A49C(StgRec *arg0, s32 arg1) {
     return D_80116DAC[arg0->f02];
 }
 
+s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/st03_func_8010A4EC.c). The match attempt stopped at 21 differing lines
+ * (the register numbers of the position halfwords and the result in a2 with a move into v0; the permuter, 20 min, reached 280 of 560, hand variants 275 to 370).
+ * Whether the record lies within arg2 of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved by the
+ * vector func_80030058 makes from (arg1 << 4, 0) and the record's angle, each distance plus arg2 as an unsigned halfword below twice arg2's low halfword. */
+u8 func_8010A4EC(StgRec *arg0, s32 arg1, s32 arg2) {
+    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+    s32 ox;
+    s32 oz;
+    s32 dx;
+    s32 dz;
+    s32 lim;
+
+    func_80030058(off, arg0->f56, (s16)(arg1 * 0x10), 0, 0);
+    ox = ((s16 *)off)[1];
+    oz = ((s16 *)off)[5];
+    dx = arg2 + ((u16)arg0->pos.x + ox - (u16)D_800B51C4[0]);
+    dz = arg2 + ((u16)arg0->pos.z + oz - (u16)D_800B51C8[0]);
+    lim = (arg2 & 0xFFFF) * 2;
+    return (dx & 0xFFFF) < lim && (dz & 0xFFFF) < lim;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010A4EC);
+#endif
 
 extern u32 D_80117060[];
 
-void func_8010A594(StgRec *arg0) {
+void func_8010A594(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80117060[arg0->f08])(arg0);
 }
 

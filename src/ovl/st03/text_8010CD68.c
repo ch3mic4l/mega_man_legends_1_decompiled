@@ -110,8 +110,8 @@ extern u16 Game_stage;
 void func_80105178(StgRec *arg0);
 void func_801071E0(StgRec *arg0);
 extern u32 D_80116E28[];
-void func_80107B84(StgRec *arg0);
-void func_80107F3C(u8 *arg0);
+void func_80107B84(ObjHdr *h);
+void func_80107F3C(StgRec *arg0);
 extern u32 D_80116E58[];
 void func_80107F5C(StgRec *arg0);
 extern u8 D_80116E68[][16];
@@ -198,11 +198,11 @@ s32 func_8010A45C(u8 arg0);
 extern u8 D_80116DAC[];
 s16 func_8010A49C(StgRec *arg0, s32 arg1);
 extern u32 D_80117060[];
-void func_8010A594(StgRec *arg0);
+void func_8010A594(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010A788(StgRec *arg0);
-void func_8010A8D4(u8 *arg0);
+void func_8010A8D4(StgRec *arg0);
 void func_8010A8F4(StgRec *arg0);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_8001DCD0(u32 arg0);
@@ -221,7 +221,7 @@ void func_8010B7DC(StgRec *arg0);
 void func_8001A050(s16, StgPos *);
 void func_8010B858(StgRec *arg0);
 extern u32 D_801170B8[];
-void func_8010B930(StgRec *arg0);
+void func_8010B930(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -233,10 +233,10 @@ void func_8010C224(u8 *arg0, u8 arg1);
 extern u32 D_801170CC[];
 void func_8010C4C4(StgRec *arg0);
 extern u32 D_801170E0[];
-void func_8010C66C(StgRec *arg0);
+void func_8010C66C(ObjHdr *h);
 extern u32 D_801170EC[];
 void func_8010C7E8(StgRec *arg0);
-void func_8010C934(u8 *arg0);
+void func_8010C934(StgRec *arg0);
 void func_8010C954(StgRec *arg0);
 void func_8001A050(s16 id, StgPos *pos);
 void func_8010CB4C(ObjHdr *arg0);
@@ -277,23 +277,144 @@ void func_8010D0B4(StgRec *arg0) {
 
 extern u32 D_80117104[];
 
-void func_8010D0F4(StgRec *arg0) {
+void func_8010D0F4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80117104[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D130);
+typedef struct {
+    s32 a, b, c, d;
+} Quad4;
+extern s32 D_8011CAC8[];
+extern u8 D_80117128[];
+extern u8 D_80117134[];
+void func_8010D268(StgRec *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D268);
-
-void func_8010D3C4(u8 *arg0) {
-    func_80031824(arg0);
+/* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CAC8) and moves the saved
+ * position by the angle (func_8002FFC4), sets the state byte +9 to 0 (kind +3 is 0) or 5, starts animation 0 and runs the update func_8010D268. */
+void func_8010D130(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->sub.flags = 0;
+    *(u32 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout */
+    *(Quad4 *)D_8011CAC8 = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    *(Bytes8 *)((u8 *)arg0 + 0x354) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)arg0 + 0x354), D_8011CAC8, arg0->f56, 0x100, 0, 0); /* PS1-layout */
+    arg0->f6E = 0x80;
+    arg0->fB0 = 0x80;
+    arg0->fB2 = 0x80;
+    arg0->f78 = PS1_A(D_80117128);
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    arg0->f10 = PS1_A(D_80117134);
+    if (arg0->f03 == 0) {
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+    } else {
+        arg0->f08 = 1;
+        arg0->f09 = 5;
+    }
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_8010D268(arg0);
 }
 
+extern u32 D_80117110[];
+
+/* The per-frame update of this stage's object record: keeps the animation (+0xAC) in +0xAD and the position, fix and rotation blocks in their
+ * previous-frame copies, runs the handler of the state byte +9 (D_80117110), clears the sub-record's request bit 0 with a reset of the state,
+ * then starts the animation when it changed (else func_80032488), and, when bit 1 of the flags is set, func_8002C8CC. */
+void func_8010D268(StgRec *arg0) {
+    arg0->fAD = (u8)arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_80117110[arg0->f09])(arg0);
+    if (arg0->sub.flags & 1) {
+        if (arg0->f09 == 0) {
+            arg0->f09 = 0;
+        }
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        arg0->sub.flags = arg0->sub.flags & 0xFFFE;
+    }
+    if (arg0->fAD != (u8)arg0->fAC) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    func_80051B68((u8 *)arg0, 3, -1, 0);
+}
+
+void func_8010D3C4(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
+}
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the C compiles to the asm's seven instructions (`lbu`, `nop`, `bnez` with `addiu v0,v0,1` in its delay slot, the two `sb`, `jr`) plus the `nop` of the `jr` delay
+ * slot, which the original shares with func_8010D400: the asm's first word (D400) is that `nop`, so the original function is 28 bytes and the next symbol starts on the delay
+ * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard.md). Equivalence: src/pc/functest/st03_func_8010D3E4.c.
+ * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
+void func_8010D3E4(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->state++;
+        arg0->fAC = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D400);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D4C0);
+/* A four-state handler of an actor slot whose group sits at +0x348 (PS1-layout: the position copy at +0x354): state 0 sets the turn limit +0x64 = 0x20 and falls into
+ * state 1, which copies the player's position (D_800B51B0 +0x14) to +0x354, turns +0x56 by func_80031BEC's angle toward it and, when the turn is 0, clears +0xAC and
+ * steps on to state 2; that waits for bit 0x200000 of D_80098A58 and sets +0xAC = 8; state 3 steps back to 2 (clearing +0xAC) when the byte +0xA7 is negative. */
+void func_8010D4C0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 temp_a0;
+    u8 *temp_t0;
+    s32 temp_v0;
+
+    temp_a0 = arg0->state;
+    temp_t0 = (u8 *)arg0 + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
+    switch (temp_a0 & 0xFF) {
+    case 0:
+        arg0->state = (u8)(temp_a0 + 1);
+        arg0->fAC = 0;
+        arg0->f64 = 0x20;
+    case 1:
+        *(StgPos *)(temp_t0 + 0xC) = pl->pos; /* PS1-layout */
+        temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(temp_t0 + 0xC), arg0->f56, arg0->f64);
+        arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+        if (((u32)temp_v0 << 0x10) != 0) {
+            return;
+        }
+        arg0->fAC = 0;
+        arg0->state = (u8)(arg0->state + 1);
+    case 2:
+        if (D_80098A58 & 0x200000) {
+            arg0->fAC = 8;
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 3:
+        if (arg0->fA7 < 0) {
+            arg0->state = (u8)(temp_a0 - 1);
+            arg0->fAC = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D5EC);
 
@@ -325,7 +446,8 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D7C4);
 
 extern u32 D_80117140[];
 
-void func_8010D968(StgRec *arg0) {
+void func_8010D968(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80117140[arg0->f08])(arg0);
 }
 
@@ -361,8 +483,8 @@ void func_8010DAE8(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 3, -1, 0);
 }
 
-void func_8010DC34(u8 *arg0) {
-    func_80031824(arg0);
+void func_8010DC34(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 void func_8010DC54(StgRec *arg0) {

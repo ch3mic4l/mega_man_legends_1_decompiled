@@ -516,3 +516,87 @@ def test_save_card_options_after_the_separator_get_no_default_card(home, generat
     # a good forwarded name makes exactly that card, the same as the wrapper's own spelling
     p = run_wrapper("--frames", "1", "--", "--save-at", "pass:8000", "0", "--save-card", TEST_NAME)
     assert p.returncode == 0 and (CARDS / TEST_NAME).stat().st_size == 131072, (p.stdout, p.stderr)
+
+
+# ---- T9l: `--state-at MOMENT STATE SUB` ---------------------------------------------------------------------------------------------------
+
+@needs_game
+def test_state_at_refuses_bad_words_and_makes_nothing(home):
+    """the grammar (the unit test in pc_padtest has the full table): a bad moment, STATE or SUB, a second --state-at, a missing word: exit 2, one message"""
+    before = outside_state()
+    cases = [(["--state-at", "pass:0", "6", "0"], "--state-at: the moment"), (["--state-at", "pass:5", "256", "0"], "STATE is not 0..255"),
+             (["--state-at", "pass:5", "6", "-1"], "SUB is not 0..255"), (["--state-at", "pass:5", "6x", "0"], "STATE is not 0..255"),
+             (["--state-at", "pass:5", "6", "0", "--state-at", "pass:6", "6", "0"], "--state-at once"),
+             (["--frames", "1", "--state-at", "pass:5", "6"], "unknown or incomplete")]                 # the third word missing: the end of the arguments
+    for args, text in cases:
+        p = run(home, "--no-card1", *args, *([] if args[0] == "--frames" else ["--frames", "1"]))
+        assert p.returncode == 2 and text in p.stderr and "setup error" in p.stderr, (args, p.returncode, p.stderr)
+    assert outside_state() == before and files(home) == []
+
+
+@needs_game
+def test_state_at_reports_what_it_wrote_once_and_the_run_goes_on(home):
+    p = run(home, "--no-card1", "--state-at", "pass:3", "6", "0", "--frames", "6")
+    assert p.returncode == 0 and "frames 6 reached" in p.stdout, (p.stdout, p.stderr)
+    lines = [ln for ln in p.stdout.splitlines() if ln.startswith("pc_game: state-at ")]
+    assert len(lines) == 1 and lines[0].startswith("pc_game: state-at state 6 sub 0 (screen record zeroed) at pass=3 "), lines
+    p = run(home, "--no-card1", "--state-at", "pass:3", "4", "1", "--frames", "6")                  # another state: the two bytes only
+    lines = [ln for ln in p.stdout.splitlines() if ln.startswith("pc_game: state-at ")]
+    assert p.returncode == 0 and len(lines) == 1 and lines[0].startswith("pc_game: state-at state 4 sub 1 at pass=3 "), (p.stdout, p.stderr)
+    p = run(home, "--no-card1", "--state-at", "pass:50", "6", "0", "--frames", "6")                 # a moment the run ends before: never written
+    assert p.returncode == 0 and "state-at" not in p.stdout
+    assert files(home) == []
+
+
+def test_the_wrapper_passes_state_at_on_and_adds_the_default_card(monkeypatch):
+    extra, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--state-at", "pass:9000", "6", "0"])
+    i = extra.index("--state-at")
+    assert extra[i:i + 4] == ["--state-at", "pass:9000", "6", "0"] and extra.count("--state-at") == 1
+    assert "--card1-scratch" in extra                      # unlike the save options, it is not a card generator: the scratch card is still the default
+
+
+@needs_game
+def test_the_save_screen_walk_writes_a_valid_save_and_the_cancelled_ones_write_nothing(home, generated):
+    """T9l: `--state-at pass:7000 6 0` after the Continue presses, then presses at the save screen (the card choice, a slot, Yes / No), on a card the game's own
+    save code made: a new slot gets a second file (the first untouched, every checksum of both valid by tools/pc/savesum_check.py, which shares no code with the
+    game), the occupied slot is rewritten in place (same directory, only its own block changes), and a No at the question leaves every byte as it was"""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import savesum_check
+    walk = TEST_NAME + ".walk"
+    walk_names = [walk, walk + ".lock", walk + ".tmp"]
+    for n in walk_names:
+        (CARDS / n).unlink(missing_ok=True)
+    cont = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN", "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
+            "--press", "cd:9+1300", "CROSS", "--press", "cd:9+1500", "CROSS", "--state-at", "pass:7000", "6", "0"]
+    try:
+        p = run_wrapper("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "10000", "--save-at", "pass:8000", "0", "--save-card", TEST_NAME,
+                        "--save-stage", "5")
+        assert p.returncode == 0, (p.stdout, p.stderr)
+        base = (CARDS / TEST_NAME).read_bytes()
+        assert savesum_check.check_card(base) == [("BASLUS-00603-DASH00", [])]
+
+        def walked(presses):
+            (CARDS / walk).write_bytes(base)
+            q = run_wrapper("--card1", f"build/pc/cards/{walk}", "--frames", "11500", *cont, *presses)
+            assert q.returncode == 0 and "presses: all" in q.stdout and "stopped" not in q.stdout, (q.stdout, q.stderr)
+            log = (ROOT / "build" / "pc" / "pc_game.log").read_text()
+            assert log.count("pc_game: state-at state 6 sub 0 (screen record zeroed) at pass=7000 ") == 1, log[-1500:]
+            return (CARDS / walk).read_bytes()
+
+        # card 1, the empty second slot, Yes: DASH01 is new, DASH00 is as it was
+        new = walked(["--press", "pass:9000", "CROSS", "--press", "pass:9250", "DOWN", "--press", "pass:9400", "CROSS", "--press", "pass:9900", "CROSS"])
+        assert savesum_check.check_card(new) == [("BASLUS-00603-DASH00", []), ("BASLUS-00603-DASH01", [])]
+        assert new[:2 * 128] == base[:2 * 128] and new[0x2000:0x4000] == base[0x2000:0x4000] and new[0x4000:0x4000 + 0x1F00] != bytes(0x1F00)
+        assert [n for n, _ in savesum_check.entries(new)] == ["BASLUS-00603-DASH00", "BASLUS-00603-DASH01"]
+        # card 1, the occupied first slot, Yes: the directory is the same, only block 1's save changed, and it is valid
+        over = walked(["--press", "pass:9000", "CROSS", "--press", "pass:9250", "CROSS", "--press", "pass:9900", "CROSS"])
+        assert savesum_check.check_card(over) == [("BASLUS-00603-DASH00", [])]
+        assert over[:0x2000] == base[:0x2000] and over[0x4000:] == base[0x4000:] and over[0x2000:0x4000] != base[0x2000:0x4000]
+        # the same slot, No: nothing written
+        assert walked(["--press", "pass:9000", "CROSS", "--press", "pass:9250", "CROSS", "--press", "pass:9850", "RIGHT", "--press", "pass:9900", "CROSS"]) == base
+        # Cancel at the card choice, and Memory card 2 with no card 2: nothing written
+        assert walked(["--press", "pass:9000", "DOWN", "--press", "pass:9100", "DOWN", "--press", "pass:9200", "CROSS"]) == base
+        assert walked(["--press", "pass:9000", "DOWN", "--press", "pass:9250", "CROSS"]) == base
+    finally:
+        for n in walk_names:
+            (CARDS / n).unlink(missing_ok=True)

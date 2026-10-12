@@ -28,6 +28,10 @@ typedef struct {
 PS1_LAYOUT(CornerRec, 0x164);
 void func_800425FC(CornerRec *rec, s32 row);
 
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
  * attempted for a match (decomp7 time box). Resets an actor record (PS1-layout, 0x5F4 bytes) for a new stage; the player's record
@@ -173,10 +177,6 @@ static void Set_pose(u8 *rec, u16 *row) {
     *(u16 *)(rec + 0x120) = row[3];
     *(u16 *)(rec + 0x122) = row[4];
 }
-
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
 
 /* For each of the two players' actor records (whose flags at +0 and +0xA have bit 0 in common): picks the pose halfwords from a table row by
  * the state byte +0xBD (bit 6: zeroed; bit 5: the second row; else the first), and, for the first player only, when bit 4 is set copies
@@ -2378,7 +2378,63 @@ void func_80041A44(u8 *rec, u32 flags) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041AB0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041B8C);
+typedef struct {
+    u32 w[4];
+} Words16; /* aligned 16-byte copy unit */
+
+/* Per-state step of an actor record (PS1-layout, state byte +9). State 0 saves three blocks of the record (8 bytes at +0x14, 16 at +0x1C, 8 at
+ * +0x54) to +0x438, +0x428 and +0x440 and marks +0x448 as 0xFF, then runs state 1: func_800423A0, +0xBD := 0x40, state 2. State 2 copies the
+ * blocks to +0x2C, +0x34 and +0x5C (the first block's bytes 0..7 are +0x14), keeps the animation +0xAC in +0xAD, restores the three blocks from
+ * the saved copies, clears bit 3 of +0xBD, and when the saved animation byte +0x448 is not 0xFF starts that animation (func_80041DDC with force)
+ * when it differs from the running one (+0xAC) or +0xA7 is -1, then forgets it; a set sign bit of +0xA6 plays sound 0x90. State 3 calls
+ * func_800423C8, sets the word +8 to 1 and +0xBD to 8. func_80051BAC ends every path. */
+void func_80041B8C(ActRec *arg0) {
+    u8 *rec = (u8 *)arg0;
+    u8 saved;
+
+    switch (rec[9]) {
+    case 0:
+        *(Bytes8 *)(rec + 0x438) = *(Bytes8 *)(rec + 0x14);
+        *(Words16 *)(rec + 0x428) = *(Words16 *)(rec + 0x1C);
+        *(Bytes8 *)(rec + 0x440) = *(Bytes8 *)(rec + 0x54);
+        rec[0x448] = 0xFF;
+        /* fall through */
+    case 1:
+        func_800423A0(rec);
+        rec[0xBD] = 0x40;
+        rec[9] = 2;
+        /* fall through */
+    case 2:
+        *(Bytes8 *)(rec + 0x2C) = *(Bytes8 *)(rec + 0x14);
+        *(Words16 *)(rec + 0x34) = *(Words16 *)(rec + 0x1C);
+        *(Bytes8 *)(rec + 0x5C) = *(Bytes8 *)(rec + 0x54);
+        rec[0xAD] = rec[0xAC];
+        *(Bytes8 *)(rec + 0x14) = *(Bytes8 *)(rec + 0x438);
+        *(Words16 *)(rec + 0x1C) = *(Words16 *)(rec + 0x428);
+        *(Bytes8 *)(rec + 0x54) = *(Bytes8 *)(rec + 0x440);
+        rec[0xBD] &= 0xF7;
+        saved = rec[0x448];
+        if (saved != 0xFF) {
+            if (rec[0xAC] != saved) {
+                func_80041DDC(rec, saved, 0, 1);
+                rec[0x448] = 0xFF;
+            } else if (*(s8 *)(rec + 0xA7) == -1) {
+                func_80041DDC(rec, saved, 0, 1);
+                rec[0x448] = 0xFF;
+            }
+        }
+        if (*(s8 *)(rec + 0xA6) & 0x80) {
+            func_8001A008(0x90, 0, 0);
+        }
+        break;
+    case 3:
+        func_800423C8(rec);
+        *(s32 *)(rec + 8) = 1;
+        rec[0xBD] = 8;
+        break;
+    }
+    func_80051BAC(rec);
+}
 
 /* The part of an actor record (PS1-layout) that func_80041DDC reads and writes. */
 typedef struct {

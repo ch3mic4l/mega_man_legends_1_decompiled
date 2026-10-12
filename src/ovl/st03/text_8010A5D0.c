@@ -110,8 +110,8 @@ extern u16 Game_stage;
 void func_80105178(StgRec *arg0);
 void func_801071E0(StgRec *arg0);
 extern u32 D_80116E28[];
-void func_80107B84(StgRec *arg0);
-void func_80107F3C(u8 *arg0);
+void func_80107B84(ObjHdr *h);
+void func_80107F3C(StgRec *arg0);
 extern u32 D_80116E58[];
 void func_80107F5C(StgRec *arg0);
 extern u8 D_80116E68[][16];
@@ -198,8 +198,76 @@ s32 func_8010A45C(u8 arg0);
 extern u8 D_80116DAC[];
 s16 func_8010A49C(StgRec *arg0, s32 arg1);
 extern u32 D_80117060[];
-void func_8010A594(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010A5D0);
+void func_8010A594(ObjHdr *h);
+typedef struct {
+    u8 b[8];
+} Bytes8;
+typedef struct {
+    s32 a, b, c, d;
+} Quad4;
+extern s32 D_8011CA98[];
+extern u8 D_80117084[];
+extern u8 D_80117090[];
+void func_8002F9C4(u8 *, u8 *);
+void func_8010A788(StgRec *arg0);
+
+/* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CA98) and moves the saved
+ * position by the angle (func_8002FFC4), then by the kind in +3 (0..4) sets the state byte +9 (0, 2, 3, 4, 5 for the kinds 0, 1, 2, 3, 4; the animation 0x10
+ * with sound 0x1D for kind 2, animation 0 for the rest) and starts it, and runs the update func_8010A788. */
+void func_8010A5D0(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x1D701D7;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->sub.flags = 0;
+    *(u32 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout */
+    *(Quad4 *)D_8011CA98 = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    *(Bytes8 *)((u8 *)arg0 + 0x354) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)arg0 + 0x354), D_8011CA98, arg0->f56, 0x100, 0, 0); /* PS1-layout */
+    arg0->f6E = 0x80;
+    arg0->fB0 = 0x80;
+    arg0->fB2 = 0x80;
+    arg0->f78 = PS1_A(D_80117084);
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    arg0->f10 = PS1_A(D_80117090);
+    switch (arg0->f03) {
+    case 0:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)arg0, 0, 0);
+        break;
+    case 1:
+        arg0->f08 = 1;
+        arg0->f09 = 2;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)arg0, 0, 0);
+        break;
+    case 2:
+        arg0->f08 = 1;
+        arg0->f09 = 3;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)arg0, 0x10, 0x1D);
+        break;
+    case 3:
+        arg0->f08 = 1;
+        arg0->f09 = 4;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)arg0, 0, 0);
+        break;
+    case 4:
+        arg0->f08 = 1;
+        arg0->f09 = 5;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)arg0, 0, 0);
+        break;
+    }
+    func_8010A788(arg0);
+}
 
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
@@ -231,8 +299,8 @@ void func_8010A788(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-void func_8010A8D4(u8 *arg0) {
-    func_80031824(arg0);
+void func_8010A8D4(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 void func_8010A8F4(StgRec *arg0) {
