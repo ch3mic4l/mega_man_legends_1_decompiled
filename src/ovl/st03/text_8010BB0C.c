@@ -110,7 +110,7 @@ extern u16 Game_stage;
 void func_80105178(StgRec *arg0);
 void func_801071E0(StgRec *arg0);
 extern u32 D_80116E28[];
-void func_80107B84(StgRec *arg0);
+void func_80107B84(ObjHdr *h);
 void func_80107F3C(u8 *arg0);
 extern u32 D_80116E58[];
 void func_80107F5C(StgRec *arg0);
@@ -198,7 +198,7 @@ s32 func_8010A45C(u8 arg0);
 extern u8 D_80116DAC[];
 s16 func_8010A49C(StgRec *arg0, s32 arg1);
 extern u32 D_80117060[];
-void func_8010A594(StgRec *arg0);
+void func_8010A594(ObjHdr *h);
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010A788(StgRec *arg0);
@@ -221,7 +221,7 @@ void func_8010B7DC(StgRec *arg0);
 void func_8001A050(s16, StgPos *);
 void func_8010B858(StgRec *arg0);
 extern u32 D_801170B8[];
-void func_8010B930(StgRec *arg0);
+void func_8010B930(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -322,7 +322,8 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C5F4);
 
 extern u32 D_801170E0[];
 
-void func_8010C66C(StgRec *arg0) {
+void func_8010C66C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801170E0[arg0->f08])(arg0);
 }
 
