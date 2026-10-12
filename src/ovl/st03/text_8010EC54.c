@@ -493,7 +493,7 @@ void func_80110768(StgRec *arg0) { /* D_80117254 entry: called through StgFn */
 }
 
 void func_80110788(StgRec *arg0) {
-    u16 *p = (u16 *)&arg0->fBC; /* PS1-layout: the halfword at +0xBC (flags) and the one at +0xC0 (the counter), p[2] */
+    u16 *p = (u16 *)((u8 *)arg0 + 0xBC); /* PS1-layout: the halfword at +0xBC (flags) and the one at +0xC0 (the counter), p[2] */
     switch (arg0->state) {
     case 0:
         arg0->state = 1;
