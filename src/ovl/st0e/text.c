@@ -266,8 +266,6 @@ void func_80100D88(StgRec *arg0) {
     }
 }
 
-extern s32 D_800C4C58;
-void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2);
 void func_80100E00(StgRec *r) {
     StgRec *temp_s1;
 

@@ -338,6 +338,7 @@ void func_80109B28(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109BE8);
 
+/* PS1-layout: the word at +0x48 spans f48 and f4A */
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 void func_80109C8C(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {

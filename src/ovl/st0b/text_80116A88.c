@@ -740,12 +740,12 @@ void func_80118578(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118580);
 
-void func_80118580(void);
+void func_80118580(StgRec *);
 void func_80118594(StgRec *r) {
     if (r->f09 == 0) {
         func_80118578();
     } else {
-        func_80118580();
+        func_80118580(r);
     }
 }
 
@@ -812,7 +812,6 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118854);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801188B4);
 
-extern s8 Game_stage[];
 void func_801186E8(s32 arg0);
 void func_80118978(StgHdlRec *h) {
     s32 stage_arg;

@@ -347,7 +347,6 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801084A8);
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801084EC);
 
 void func_8002F9C4(u8 *, u8 *);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_801085DC(StgRec *arg0, s32 arg1) {
     s16 temp_v0;
 

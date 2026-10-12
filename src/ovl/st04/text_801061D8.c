@@ -383,7 +383,6 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801078A0);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107990);
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80107C24(StgRec *arg0) {
     s16 temp_v0;
 
@@ -428,7 +427,6 @@ void func_80107CB8(ObjHdr *obj) {
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_8002F9C4(u8 *arg0, u8 *arg1);
 extern u8 D_8010CAC0[];
 void func_80107DB0(StgRec *h) {
     u8 *arg0 = (u8 *)h;
@@ -544,7 +542,6 @@ typedef struct {
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
-void func_8002F9C4(u8 *, u8 *);
 u8 *func_8002D22C(u32, u32);
 void func_801089F4(StgRec *arg0) {
     St05Cube *o = (St05Cube *)arg0;
