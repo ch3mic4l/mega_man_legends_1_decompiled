@@ -379,7 +379,40 @@ void func_80106F6C(StgRec *arg0) {
     PS1_FN(StgFn, D_80117784[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106FA8);
+extern u8 D_800B51B0[];
+extern s16 D_800B5206[];
+s32 func_800302E4(u8 *, u8 *);
+s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
+s32 func_80048D08(s32 arg0, s16 *arg1);
+
+/* Contact test of a stage object with the player: within 0x384 of the position at +0x38 (Player_work +0x14), the object position (16.16) is tested against
+ * the player, and on a hit the mode becomes 1, an effect is started at a side offset chosen by the byte f0C (key 0x60302 or 0x60402) and sound 0x175 plays. */
+void func_80106FA8(StgRec *arg0) {
+    s32 sp18[3];
+    s16 sp28[3];
+    u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+
+    if (func_800302E4(pl + 0x14, (u8 *)arg0 + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
+        sp18[0] = arg0->f38.x << 16;
+        sp18[1] = arg0->f38.y << 16;
+        sp18[2] = arg0->f38.z << 16;
+        if (func_80031DCC((u8 *)sp18, *(s16 *)((u8 *)arg0 + 0x32) + 0x400, 0x100, pl + 0x1C, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
+            arg0->f09 = 1;
+            if (arg0->f0C == 0) {
+                sp28[0] = -0x900;
+                sp28[1] = -0x12B;
+                sp28[2] = -0x2300;
+                func_8003AC9C(func_80048D08(2, sp28), 0x60302);
+            } else {
+                sp28[0] = -0x1700;
+                sp28[1] = -0x2AB;
+                sp28[2] = -0x2300;
+                func_8003AC9C(func_80048D08(2, sp28), 0x60402);
+            }
+            func_8001A050(0x175, &arg0->f38);
+        }
+    }
+}
 
 void func_801070D8(StgRec *arg0) {
     s16 temp_v0;
