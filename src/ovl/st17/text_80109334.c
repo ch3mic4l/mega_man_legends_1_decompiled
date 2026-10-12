@@ -124,27 +124,38 @@ void func_80109CA4(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109D18);
 
-void func_8010A364(StgRec *arg0, u8 *arg1, s32 arg2);
+typedef struct {
+    s16 f00;
+    s16 f02;
+    s16 f04;
+    s16 f06;
+    s16 f08;
+    s16 f0A;
+    s32 f0C;
+    s32 f10;
+} St19Ent;
+PS1_LAYOUT(St19Ent, 0x14);
+void func_8010A364(u8 *arg0, St19Ent *arg1, s32 arg2);
 extern s32 D_800C4C58;
 
 void func_80109E5C(StgRec *arg0) {
-    u8 *temp_s1;
+    St19Ent *temp_s1;
 
-    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    temp_s1 = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     if (arg0->state == 0) {
         arg0->f0D = 0;
         arg0->state += 1;
-        func_8010A364(arg0, temp_s1, 0);
+        func_8010A364((u8 *)arg0, temp_s1, 0);
     }
     switch (D_800C4C58) {
     case 0x14:
         arg0->f0D = (u8) arg0->f0D + 1;
         return;
     case 0x23:
-        func_8010A364(arg0, temp_s1, 1);
+        func_8010A364((u8 *)arg0, temp_s1, 1);
         return;
     case 0x122:
-        func_8010A364(arg0, temp_s1, 2);
+        func_8010A364((u8 *)arg0, temp_s1, 2);
         return;
     }
 }
@@ -152,15 +163,15 @@ void func_80109E5C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109F28);
 
 void func_80109FD4(StgRec *arg0) {
-    u8 *temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    u8 *temp_s1 = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
 
     if (arg0->state == 0) {
-        func_8010A364(arg0, temp_s1, 6);
+        func_8010A364((u8 *)arg0, temp_s1, 6);
         arg0->f0D = 0;
         arg0->state += 1;
     }
     if (D_800C4C58 == 0x37) {
-        func_8010A364(arg0, temp_s1, 7);
+        func_8010A364((u8 *)arg0, temp_s1, 7);
     }
 }
 
@@ -168,14 +179,24 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A04C);
 
 void func_8010A168(StgRec *arg0) {
     if (arg0->state == 0) {
-        func_8010A364(arg0, (u8 *)arg0 + 0x4E0, 0xA); /* PS1-layout */
+        func_8010A364((u8 *)arg0, (St19Ent *)((u8 *)arg0 + 0x4E0), 0xA); /* PS1-layout */
         arg0->state = (u8) (arg0->state + 1);
     }
 }
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A1B4);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A364);
+extern s32 D_8011BC88[];
+void func_8010A364(u8 *arg0, St19Ent *arg1, s32 arg2) {
+    arg1->f08 = -1;
+    arg1->f02 = -1;
+    arg1->f04 = 0;
+    arg1->f00 = 0;
+    arg1->f0A = 0;
+    arg1->f06 = 0;
+    arg1->f0C = D_8011BC88[arg2];
+    arg1->f10 = D_8011BC88[arg2];
+}
 
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
