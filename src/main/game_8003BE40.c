@@ -755,7 +755,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D124);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003D6DC.c (pc_functest); not matched (docs/hard.md): 22 differing lines, 216 B against 248 B (cc1 merges the two arms that
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003D6DC.c (pc_functest); not matched (docs/hard.md): 23 differing lines, 216 B against 248 B (cc1 merges the two arms that
  * set 0xD and drops the test of w & held). */
 /* An action handler of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1 and clears the halfword +0xB6 and the byte +0x44D. It picks the turn step (2, 0x20 when the pad word
  * +0x11C shares a bit with +0x134, else 4, 0x48) and the animation: 0x40 / 0x60 (bit 0x80 of +0x174) when one of the bits 0xC0 of +0x174 is set, else 0 when +0x11C holds both words +0x128 and +0x12A, else 0xD.
@@ -1660,7 +1660,43 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F97C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FDA8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FE1C);
+/* The action chooser of an actor record (PS1-layout): when func_80041158 answers 0 and the pad word +0x11C meets one of +0x124, +0x126, +0x12C, +0x12E, +0x138, +0x13A, +0x13C, +0x128, +0x12A it tries the
+ * starters in turn (func_80040B68, func_800406A8, func_80041044, then func_800403D4, func_80040468, func_80040380 and func_800404FC, or the second group func_800402C4, func_80040630, func_8004030C, which is
+ * left out when one of the bits 0xC0 of +0x174 or the byte +0x177 is set) and stops at the first that answers nonzero; with none, or when the word meets +0x128 / +0x12A at the end, it keeps the mode;
+ * otherwise (and when the first test fails) it sets the mode byte +9 and the halfword +0xA to 0. */
+void func_8003FE1C(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+
+    if (func_80041158(rec) == 0 && (held & (((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
+                                             (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C))) |
+                                            (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) != 0) {
+        if (func_80040B68(rec, 0) != 0 || func_800406A8(rec) != 0) {
+            return;
+        }
+        if (func_80041044(rec) == 0) {
+            if (func_800403D4(rec, 0) != 0 || func_80040468(rec, 0) != 0 || func_80040380(rec) != 0) {
+                return;
+            }
+            if ((*(s8 *)(rec + 0x174) & 0xC0) != 0) {
+                goto pad;
+            }
+            if (func_800404FC(rec, 0) != 0) {
+                return;
+            }
+        }
+        if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
+            if (func_800402C4(rec) != 0 || func_80040630(rec, 0) != 0 || func_8004030C(rec, 0) != 0) {
+                return;
+            }
+        }
+pad:
+        if ((held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A))) != 0) {
+            return;
+        }
+    }
+    rec[9] = 0;
+    *(s16 *)(rec + 0xA) = 0;
+}
 
 void func_8003FFA8(void) {
 }
