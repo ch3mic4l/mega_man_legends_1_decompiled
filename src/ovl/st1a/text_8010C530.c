@@ -1012,7 +1012,46 @@ void func_8010F248(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F284);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F2CC);
+void func_8010F2CC(StgRec *r) {
+    s32 sc;
+    s32 dy;
+    s16 a;
+    s16 b;
+    s32 v;
+    s32 lo;
+    u16 n;
+
+    a = r->sub.f4;
+    dy = 0;
+    sc = -(a < 9) & 0x18;
+    if (a < 5) {
+        sc = 0x38;
+    }
+    b = r->sub.f6;
+    if (b < 9) {
+        dy = 0x15;
+    }
+    if (b < 5) {
+        dy = -0x15;
+    }
+    r->sub.f4 = a + 1;
+    b = sc;
+    n = (u16)r->sub.f6 + 1;
+    r->sub.f6 = n;
+    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * b) >> 0xC);
+    lo = rcos(*(s32 *)&r->f354 + 0x800) * b;
+    r->pos.y = (u16)r->pos.y + dy;
+    r->pos.z = (u16)r->pos.z + (lo >> 0xC);
+    if (r->fA7 < 0) {
+        if (!(r->sub.flags & 8)) {
+            r->fAC = 0xB;
+        } else {
+            r->fAC = 0xE;
+        }
+        r->f74 = 0;
+        r->f09++;
+    }
+}
 
 void func_8010F3E0(StgRec *r) {
     StgSub *sub;
