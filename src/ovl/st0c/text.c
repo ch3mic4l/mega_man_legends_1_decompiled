@@ -172,7 +172,24 @@ s32 func_80101330(StgRec *h) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101350);
+extern s8 Game_stage[];
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern u8 D_800C356E;
+extern s8 D_800C356F;
+extern u8 D_800C3570;
+extern u8 D_800C3571;
+
+void func_80101350(s32 arg0) {
+    u8 stage = *Game_stage;
+
+    D_800C356C = -1;
+    D_800C356F = (s8) arg0;
+    D_800C356D = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+    D_800C356E = stage;
+}
 
 void func_80101398(StgRec *arg0) {
     if (arg0->f0D == 0) {
@@ -211,7 +228,6 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801014BC);
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010151C);
 
 void func_80101350(s32 arg0);
-extern s8 Game_stage[];
 
 void func_801015E0(StgHdlRec *h) {
     s32 stage_arg;
