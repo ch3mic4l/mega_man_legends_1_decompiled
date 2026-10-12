@@ -91,6 +91,8 @@ void func_80012E98();
 s32 func_800665FC(s32);
 void func_80015DB4(void);
 void func_8001B314(void);
+void func_80016D0C(u8 *arg0);
+extern u16 D_800C0C2A;
 
 void func_800155A4(void) {
     GameRec *state = &D_800C1B10;
@@ -213,7 +215,6 @@ typedef struct { s32 w[4]; } Blk16;
 extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
 extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
 extern s32 D_80098004, D_80098A58;
-extern u16 D_800C0C2A;
 extern u8 D_800C0C24, D_800C4C48;
 void func_8001D990(void);
 void func_80063C30(void);
@@ -224,7 +225,6 @@ void func_8002F420(s32 id, s16 *v);
 void func_8003B140(void);
 void func_80063F28(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
-void func_80016D0C(u8 *arg0);
 void func_80016D38(u8 *arg0);
 
 /* The in-game state object (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at +0x50..+0x53, the request byte +0x81, the
@@ -499,7 +499,80 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016528);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_8001663C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016798);
+void Cd_enqueue_7_file(s32);
+void Cd_enqueue_6(s32);
+void Cd_wait_idle(void);
+void func_80016DAC(void);
+void func_80016E90(void);
+void func_8001A008(); /* called with one argument here (a1 and a2 are whatever the registers held) */
+s32 func_8001A0A8(s32);
+void func_8001D854(s32);
+
+/* A per-frame step of an actor record (PS1-layout; step byte +1, the halfwords +6 and +8 a timer): 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
+ * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after func_80016DAC); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
+ * func_80053A30, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs func_80016DAC and
+ * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
+ * func_80012F78(func_80013420)). Every other step byte does nothing. */
+void func_80016798(u8 *rec) {
+    switch (*(s8 *)(rec + 1)) {
+    case 0:
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
+        func_80015DB4();
+        Cd_enqueue_7_file(0x19);
+        func_80017C30(0xB);
+        *(u16 *)(rec + 8) = 0x78;
+        rec[1]++;
+        break;
+    case 1:
+        func_80015DB4();
+        func_80016E90();
+        *(u16 *)(rec + 8) -= 2;
+        if (*(s16 *)(rec + 8) < 0) {
+            *(u16 *)(rec + 8) = 0;
+        }
+        goto wait;
+    case 2:
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
+        D_80098A70 = 0;
+        func_80053A30();
+        func_80063BA8();
+        func_80063EF0();
+        Cd_enqueue_2(0, 1, 0);
+        func_8001B33C();
+        func_8001B314();
+        Cd_enqueue_6(0x19);
+        Cd_wait_idle();
+        *(u16 *)(rec + 6) = 0x96;
+        rec[1]++;
+        func_8001A008(0x41);
+        func_80017C30(2);
+        break;
+    case 3:
+        func_80016DAC();
+        func_80016D0C(rec);
+        break;
+    case 4:
+        func_80016DAC();
+        if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
+            rec[1]++;
+            func_8001D854(0x10);
+            func_80017C30(0xA);
+        }
+        break;
+    case 5:
+        func_80016DAC();
+wait:
+        if (D_80098A72 == 0 && D_80098788 == 0) {
+            rec[1]++;
+        }
+        break;
+    case 6:
+        func_8001DCD0(0x1FE);
+        D_80098AA8 = 1;
+        func_80012F78(func_80013420);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800169AC);
 
