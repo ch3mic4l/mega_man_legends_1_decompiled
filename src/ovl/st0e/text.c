@@ -283,7 +283,14 @@ void func_80100E00(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100EE8);
+void func_80100EE8(StgRec *arg0) {
+    StgRec *r = (StgRec *)((u8 *)arg0 + 0x500); /* PS1-layout */
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0x12, 0);
+        func_80101090((s32)PS1_A(arg0), (StgTabRec *)r, 5);
+        arg0->state += 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100F50);
 
