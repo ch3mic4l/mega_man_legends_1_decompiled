@@ -2366,7 +2366,8 @@ void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
  * the saved copies, clears bit 3 of +0xBD, and when the saved animation byte +0x448 is not 0xFF starts that animation (func_80041DDC with force)
  * when it differs from the running one (+0xAC) or +0xA7 is -1, then forgets it; a set sign bit of +0xA6 plays sound 0x90. State 3 calls
  * func_800423C8, sets the word +8 to 1 and +0xBD to 8. func_80051BAC ends every path. */
-void func_80041B8C(u8 *rec) {
+void func_80041B8C(ActRec *arg0) {
+    u8 *rec = (u8 *)arg0;
     u8 saved;
 
     switch (rec[9]) {
