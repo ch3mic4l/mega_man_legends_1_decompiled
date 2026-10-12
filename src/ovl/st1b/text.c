@@ -1218,7 +1218,35 @@ void func_801031BC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80103328);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801034FC);
+void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+
+/* Steps the heading of a stage record by the turn func_80031D5C returns, negated against the sign of f362 (0: the step is made non-negative). A zero step
+ * flips the two tail flags and sets mode 1; otherwise a countdown in the tail ends in mode 1, or a check starts mode 6 with a 0x3C-step countdown. */
+void func_801034FC(StgRec *arg0) {
+    StgSubTail *t;
+    s16 delta;
+
+    delta = func_80031D5C(arg0->f64, arg0->f56, (s8)arg0->f0F);
+    t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    if (arg0->f362 == 0 ? delta < 0 : delta > 0) { /* codegen: one combined condition and one negation reproduce the original branch layout; two nested ifs do not */
+        delta = -delta;
+    }
+    if (delta == 0) {
+        t->f14 = 1 - t->f14;
+        t->f18 = t->f1E;
+        t->f16 = 1 - t->f16;
+        arg0->state = 1;
+    } else if (--t->f8 == 0) {
+        arg0->state = 1;
+    } else if (func_80104E4C(arg0, 0x40, 0x64) & 0xFF) {
+        arg0->fAC = func_80104DAC(arg0->f02);
+        t->f8 = 0x3C;
+        arg0->state = 6;
+        return;
+    }
+    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+}
 
 void func_8010362C(u8 *arg0) {
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
