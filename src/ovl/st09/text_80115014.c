@@ -10,6 +10,7 @@
 #include "stgmove.h"
 #include "stgturn.h"
 #include "plwork.h"
+#include "playerpos.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -348,7 +349,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_8011661C);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801166C4);
 
-void func_8011678C(StgRec *);
+void func_8011678C(StgRec *arg0);
 void func_80116800(StgRec *arg0);
 
 void func_8011674C(StgRec *arg0) {
@@ -359,7 +360,16 @@ void func_8011674C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_8011678C);
+void func_8011678C(StgRec *arg0) {
+    s32 temp_v0;
+
+    temp_v0 = func_80031BEC((SVECTOR *) &arg0->pos, (SVECTOR *) D_800B51C4, arg0->f56, 0x80);
+    if (((u32)temp_v0 << 0x10) != 0) {
+        arg0->f56 = ((u16) arg0->f56 + temp_v0) & 0xFFF;
+        return;
+    }
+    arg0->state += 1;
+}
 
 extern u8 D_800B51B0[];
 s32 func_801164BC(void);

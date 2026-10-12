@@ -850,7 +850,16 @@ void func_8010418C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801041CC);
+void func_801041CC(StgRec *arg0) {
+    s32 temp_v0;
+
+    temp_v0 = func_80031BEC((SVECTOR *) &arg0->pos, (SVECTOR *) D_800B51C4, arg0->f56, 0x80);
+    if (((u32)temp_v0 << 0x10) != 0) {
+        arg0->f56 = ((u16) arg0->f56 + temp_v0) & 0xFFF;
+        return;
+    }
+    arg0->state += 1;
+}
 
 extern u8 D_800B51B0[];
 s32 func_80103EFC(void);

@@ -979,7 +979,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106898);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106940);
 
-void func_80106A08(StgRec *);
+void func_80106A08(StgRec *arg0);
 void func_80106A7C(StgRec *);
 
 void func_801069C8(StgRec *arg0) {
@@ -990,7 +990,16 @@ void func_801069C8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106A08);
+void func_80106A08(StgRec *arg0) {
+    s32 temp_v0;
+
+    temp_v0 = func_80031BEC((SVECTOR *) &arg0->pos, (SVECTOR *) D_800B51C4, arg0->f56, 0x80);
+    if (((u32)temp_v0 << 0x10) != 0) {
+        arg0->f56 = ((u16) arg0->f56 + temp_v0) & 0xFFF;
+        return;
+    }
+    arg0->state += 1;
+}
 
 s32 func_80106738(void);
 void func_801067E8(StgRec *arg0);
