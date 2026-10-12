@@ -5,6 +5,9 @@
 #include "actorhit.h"
 #include "stgqueue.h"
 #include "actorhelpers.h"
+#include "cdqueue.h"
+#include "gamehelpers.h"
+#include "sndseq.h"
 #include "movecheck.h"
 #include "nearobj.h"
 #include "mojislot.h"
@@ -298,6 +301,13 @@ FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
+/* the callees of func_80016798 (src/pc/functest/func_80016798.c) that no other test replaces: the generic hook again */
+FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
+FTG_V(FTG_B33C, func_8001B33C, (void), (), 0, 0, 0)
+FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
+FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
+
 /* the two helpers of func_80035724 (src/pc/functest/func_80035724.c): own hooks, a NULL hook calls the production function */
 FtFxAlloc *ft_hook_func_80031598;
 FtFxLookup *ft_hook_func_8003545C;
@@ -458,12 +468,29 @@ _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixYXZ, RotMatrixYXZ), "__wrap_RotMatri
 _Static_assert(FT_SAME_TYPE(__real_func_800301A8, func_800301A8), "__real_func_800301A8 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800301A8, func_800301A8), "__wrap_func_800301A8 vs its declaration");
 
+/* the sound request's entry points have the production type (actorhelpers.h) */
+_Static_assert(FT_SAME_TYPE(__real_func_8001A008, func_8001A008), "__real_func_8001A008 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8001A008, func_8001A008), "__wrap_func_8001A008 vs its declaration");
+
+/* the new wrappers with a shared declaration (cdqueue.h, sndseq.h, gamehelpers.h) have its type */
+_Static_assert(FT_SAME_TYPE(__real_func_80063EF0, func_80063EF0), "__real_func_80063EF0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_80063EF0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_idle vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8001B33C, func_8001B33C), "__wrap_func_8001B33C vs its declaration");
+
 /* func_8003DC5C's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and func_8003E068's own, the observer around the production body (wraps.h) */
 void __real_func_800423A0(u8 *rec);
 void __real_func_800423C8(u8 *rec);
 void __real_func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
 void __real_func_8003E068(u8 *rec, s16 idx);
+s32 __real_func_80042044(u8 *rec, s32 a1, s32 a2);
 
 void func_800423A0(u8 *rec) {
     long long a[4] = {FTG_ARG(rec), 0, 0, 0};
@@ -491,6 +518,9 @@ void func_800423C8(u8 *rec) {
     }
 }
 
+/* set by func_8003F188's test only: the observed call is made without running the production body (the test scripts its effect in the observer) */
+int ft_skip_func_80041DDC;
+
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
     long long a[4] = {FTG_ARG(rec), anim, phase, force};
 
@@ -501,10 +531,37 @@ void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
         phase = (s16)a[2];
         force = (u8)a[3];
     }
+    if (ft_skip_func_80041DDC) {
+        if (ft_obs_post != NULL) {
+            ft_obs_post(FTO_41DDC);
+        }
+        return;
+    }
     __real_func_80041DDC(rec, anim, phase, force);
     if (ft_obs_post != NULL) {
         ft_obs_post(FTO_41DDC);
     }
+}
+
+/* set by func_8003D6DC's test only: the observed call is made without running the production body */
+int ft_skip_func_80042044;
+
+s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
+    long long a[4] = {FTG_ARG(rec), a1, a2, 0};
+    s32 ret = 0;
+
+    if (ft_obs_pre != NULL) {
+        ft_obs_pre(FTO_42044, a);
+        rec = (u8 *)(intptr_t)a[0];
+        a1 = (s32)a[1];
+        a2 = (s32)a[2];
+    }
+    if (!ft_skip_func_80042044)
+        ret = __real_func_80042044(rec, a1, a2);
+    if (ft_obs_post != NULL) {
+        ft_obs_post(FTO_42044);
+    }
+    return ret;
 }
 
 void func_8003E068(u8 *rec, s16 idx) {
@@ -555,3 +612,54 @@ s32 *__wrap_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d) {
     }
     return ret;
 }
+
+/* func_8003EEC0's seven asm callees (wraps.h, FTE_*): the hook when a test sets one, else the production function (a stub on the PC) */
+FtEecHook *ft_hook_func_8003EEC0;
+
+#define FTE_R(K, NAME, PARAMS, CALL, A, B, C, D)                                                                                                          \
+    s32 __real_##NAME PARAMS;                                                                                                                             \
+    s32 __wrap_##NAME PARAMS {                                                                                                                            \
+        return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D)) : __real_##NAME CALL;         \
+    }
+#define FTE_V(K, NAME, PARAMS, CALL, A, B, C, D)                                                                                                          \
+    void __real_##NAME PARAMS;                                                                                                                            \
+    void __wrap_##NAME PARAMS {                                                                                                                           \
+        if (ft_hook_func_8003EEC0 != NULL) {                                                                                                              \
+            ft_hook_func_8003EEC0(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C), FTG_ARG(D));                                                                     \
+        } else {                                                                                                                                          \
+            __real_##NAME CALL;                                                                                                                           \
+        }                                                                                                                                                 \
+    }
+
+/* func_8003F224 and func_8003F188 are C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_func_8003F224` */
+s32 __real_func_8003F224(u8 *rec, s32 a);
+s32 func_8003F224(u8 *rec, s32 a) {
+    return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_func_8003F224(rec, a);
+}
+void __real_func_8003F188(u8 *rec, s32 a, s32 b);
+void func_8003F188(u8 *rec, s32 a, s32 b) {
+    if (ft_hook_func_8003EEC0 != NULL) {
+        ft_hook_func_8003EEC0(FTE_3F188, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
+    } else {
+        __real_func_8003F188(rec, a, b);
+    }
+}
+FTE_V(FTE_41EF4, func_80041EF4, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
+FTE_V(FTE_42094, func_80042094, (u8 * rec, s32 a, s32 b, s32 c), (rec, a, b, c), rec, a, b, c)
+FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
+FTE_R(FTE_31268, func_80031268, (void *from, void *to), (from, to), from, to, 0, 0)
+FTE_R(FTE_3129C, func_8003129C, (void *from, void *to), (from, to), from, to, 0, 0)
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031268, func_80031268), "__wrap_func_80031268 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_80039630 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80039630, func_80039630), "__real_func_80039630 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80041EF4, func_80041EF4), "__wrap_func_80041EF4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80042094, func_80042094), "__wrap_func_80042094 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8003F224, func_8003F224), "__real_func_8003F224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8003F188, func_8003F188), "__real_func_8003F188 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80041DDC, func_80041DDC), "__real_func_80041DDC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_80042044 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031268, func_80031268), "__real_func_80031268 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8003129C, func_8003129C), "__real_func_8003129C vs its declaration");

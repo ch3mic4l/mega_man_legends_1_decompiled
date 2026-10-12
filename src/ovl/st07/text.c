@@ -11,6 +11,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "ovl/stganim.h"
+#include "gamehelpers.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
@@ -146,7 +147,6 @@ u8 *func_8001EAE8(u8 *rec);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
-void func_80017C30(s32);
 s32 func_8001D878(void);
 void Cd_enqueue_4_id(u32);
 

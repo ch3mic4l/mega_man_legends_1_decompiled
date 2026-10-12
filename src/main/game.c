@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "psyq/libapi.h"
@@ -541,7 +542,6 @@ extern TILE D_80098A28[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern s16 D_800C1B28[], D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
 extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[], D_800C1B6B[];
-void func_80063EF0(void);
 void func_80053788(void);
 void func_800665E8(void);
 void Cd_enqueue_6(s32 arg0);
@@ -629,7 +629,6 @@ void func_80019FB4(void);
 void func_80053A30(void);
 void func_80063BA8(void);
 void func_80017994(void);
-void func_80063EF0(void);
 void Cd_enqueue_6(s32 arg0);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_80031AA4(void);
@@ -695,7 +694,6 @@ void func_8003697C(void);
 void func_8002CFA4(void);
 void func_800371A0(u8 *a, u8 *b);
 void func_80015428(u8 *arg0);
-void func_80017C30(s32 arg0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.

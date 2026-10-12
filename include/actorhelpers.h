@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "psyq/libgte.h"
+#include "version.h"
 
 /* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
  * `__real_` and `__wrap_` entry points with it. func_80047228 is still asm: its type is the one of its caller (st00). */
@@ -46,6 +47,8 @@ void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 s32 func_800423DC(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void func_80042734(u8 *arg0);
+/* A per-frame step of an actor record (game_800155A4.c): the step byte +1 picks one of seven steps (src/pc/functest/func_80016798.c). */
+void func_80016798(u8 *rec);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; func_800354E0 game_8003450C.c (asm);
@@ -59,5 +62,22 @@ void func_8005D4C0(void);
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
+s32 func_80031268(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8001F23C.c) */
+s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8001F23C.c) */
+void func_80039630(s32 arg0, s32 arg1); /* game_80037534.c, asm */
+void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
+
+/* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
+ * included by the definer, the tests and the wrapping unit. func_80041EF4 and func_80042094 are asm there; the others are C. */
+void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
+void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
+void func_8003F188(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
+s32 func_8003F224(u8 *rec, s32 arg1);
+void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
+s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
+void func_80041EF4(u8 *rec, s32 arg1, s32 arg2);
+void func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 arg3);
+s32 func_80041044(u8 *rec);
+s32 func_80041158(u8 *rec);
 
 #endif

@@ -5759,8 +5759,21 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     return result;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031268);
+/* The bearing from the position `a` to `b` (an SVECTOR each: x +0, z +4), +0x800: ratan2(dx, dz) + 0x800 (0x1000 = a turn). */
+s32 func_80031268(void *a, void *b) {
+    SVECTOR *from = a;
+    SVECTOR *to = b;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8003129C);
+    return ratan2(to->vx - from->vx, to->vz - from->vz) + 0x800;
+}
+
+/* The elevation from `a` to `b`: (0x1000 - ratan2(horizontal distance, dy)) & 0xFFF, the distance SquareRoot0(dx * dx + dz * dz). */
+s32 func_8003129C(void *a, void *b) {
+    SVECTOR *from = a;
+    SVECTOR *to = b;
+    s32 dist = SquareRoot0((to->vx - from->vx) * (to->vx - from->vx) + (to->vz - from->vz) * (to->vz - from->vz));
+
+    return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031324);

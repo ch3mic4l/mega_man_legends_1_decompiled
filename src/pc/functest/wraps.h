@@ -76,8 +76,13 @@ enum {
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
     /* st03_func_80100524.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
-    FTG_ST03_7B4, FTG_N
+    FTG_ST03_7B4,
+    /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
+    FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30, FTG_N
 };
+
+/* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
+void __real_func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
 /* func_80030058 (the turned offset vector; src/main/game_8001F23C.c, FUNCTIONAL) as st03's func_8010A4EC calls it (src/pc/functest/st03_func_8010A4EC.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, func_8002FFC4) is not reached. */
@@ -127,11 +132,13 @@ extern FtApplyRot *ft_hook_func_800301A8;
  * declared type; the observer may change them: the call is made with what it leaves) and `ft_obs_post(fn)` after the production function returned. Four of the callees live in the translation
  * unit of their caller (FUNCTEST_DOUBLES: the functest-only copy of game_8003BE40.c is compiled without inlining, its symbols weakened, the production bodies kept as `__real_<name>`) and
  * wraps.c defines the strong symbols; func_8001A008 is reached by `--wrap`. A call made inside another observed call (func_8003E068's own fall) is observed too, the test tells the depth. */
-enum { FTO_423A0 = 1, FTO_423C8, FTO_41DDC, FTO_E068, FTO_A008, FTO_N };
+enum { FTO_423A0 = 1, FTO_423C8, FTO_41DDC, FTO_E068, FTO_A008, FTO_42044, FTO_N };
 typedef void FtObsPre(int fn, long long a[4]);
 typedef void FtObsPost(int fn);
 extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
+extern int ft_skip_func_80041DDC; /* nonzero: func_80041DDC runs only the observers (func_8003F188's and func_8003D6DC's tests) */
+extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observers (func_8003D6DC's test) */
 
 /* func_80035724 (src/main/game_8003450C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup func_8003545C, as recording
  * doubles of src/pc/functest/func_80035724.c (each hook is NULL in every other test, so the wrapper calls the production function). */
@@ -143,5 +150,12 @@ extern FtFxLookup *ft_hook_func_8003545C;
 /* func_80042734 (C since m7-userpath23): func_8003C88C's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */
 typedef void FtSub42734(u8 *arg0);
 extern FtSub42734 *ft_hook_func_80042734;
+
+/* func_8003EEC0 (src/main/game_8003BE40.c, FUNCTIONAL; src/pc/functest/func_8003EEC0.c): its seven asm callees through ONE recording hook, `ft_hook_func_8003EEC0(fn, a, b, c, d)` (FTE_ number,
+ * up to four arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (void callees: ignored). NULL (every other test) calls the
+ * production function. */
+typedef long long FtEecHook(int fn, long long a, long long b, long long c, long long d);
+extern FtEecHook *ft_hook_func_8003EEC0;
+enum { FTE_3F224 = 1, FTE_3F188, FTE_41EF4, FTE_42094, FTE_39630, FTE_31268, FTE_3129C };
 
 #endif
