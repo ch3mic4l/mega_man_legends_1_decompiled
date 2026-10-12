@@ -3469,7 +3469,7 @@ void func_8001F158(void) {
     u8 *cur = PS1_P(u8, D_800C4CEC);
     u8 b;
 
-    D_800C4CEC = PS1_A(cur + 8);
+    D_800C4CEC = PS1_A(cur + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
     if (D_800C4C50 != cur[8]) {
         D_800C4C60 = 0;
         D_800C4C64 = 0;
