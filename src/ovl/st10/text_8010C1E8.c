@@ -531,4 +531,23 @@ void func_8010DBD0(ObjHdr *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010DC1C);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010DECC);
+void func_8010E248(StgFx *fx);
+void func_8010DECC(StgFx *arg0) {
+    StgPos sp;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        arg0->f08++;
+    }
+    if (arg0->f3 == 0) {
+        sp = arg0->f38;
+    } else {
+        sp.x = arg0->f1C;
+        sp.y = arg0->f1E;
+        sp.z = arg0->f20;
+        sp.w = 0;
+        if (arg0->f3 != 3) {
+            func_8010E248(arg0);
+        }
+    }
+    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, arg0->pad1, (u8 *)arg0 + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
+}
