@@ -3099,6 +3099,12 @@ at `-G32`; `func_8003430C` FUNCTIONAL with a test (`func_8003430C` and `func_800
 The play path now stops at `pc_missing_func: func_80043A8C` (876 B asm, a steering update of a moving record; a hand draft is 21 lines from a match, `docs/hard.md`; 13 of 21 presses down); the
 user, scripted and Continue paths reach `frames 40000`. Next: `func_80043A8C` (the flag argument of `func_80043E00` and the `lhu` order), then the next stop.
 
+m7-userpath25 (decomp lane, r1): the fifth D1 amendment (2026-10-11) is done: `src/main/game_800341BC.c` at `-G0` holds `func_800341BC` and `func_8003430C` (0x800341BC..0x8003450C), both
+now MATCHING with their pc_functest tests kept as equivalence tests (`PS1_ORDER()` barriers and the new `PS1_RESIDUE()` keep the host build's order and the one unwritten halfword); the
+rest of the old `game_800320B8.c` is `game_8003450C.c` at `-G32`. `func_80043A8C` matched (cross-jumped call tails, `docs/hard.md`), then `func_80037694`, `func_80049C24`, `func_80043E00`, `func_80044AEC`
+and `func_80044BA0` (all MATCHING). The play path now stops at `pc_missing_func: func_8003EEC0` (712 B asm; 14 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`.
+Next: `func_8003EEC0` (a MATCHING try, FUNCTIONAL with a test if it does not match), then the next stop.
+
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
