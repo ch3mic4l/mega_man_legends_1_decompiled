@@ -282,7 +282,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119BDC);
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119D28);
 
 void func_8002EE90(s32 a, s32 b);
-void func_80105530(s32 *a, s32 b, s32 c, s32 d, s32 e, s32 f);
+u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void func_80119A78(void);
 extern u8 D_80122718[];
 extern s32 D_80122A2C[];
@@ -297,7 +297,7 @@ void func_80119DE8(StgRec *arg0) {
         func_8002EE90(0x60, 0x80);
         break;
     case 1:
-        func_80105530(D_80122A2C, 0xA, 3, 0x14, -5, 0);
+        func_80105530((u16 *)D_80122A2C, 0xA, 3, 0x14, -5, 0);
         break;
     case 20:
         temp = PS1_P(u8, arg0->f30);

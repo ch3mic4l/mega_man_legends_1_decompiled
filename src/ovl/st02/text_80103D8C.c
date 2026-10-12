@@ -79,7 +79,7 @@ extern u16 D_800BBC00;
 void func_80101240(StgHdlRec *h);
 void func_801012A0(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
-void func_80104448(s16 *, s32, s32, s32, s32, s32);
+u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void func_801012E8(StgHdlRec *h);
 void func_801014BC(StgHdlRec *h);
 extern s8 D_800BBC50;
@@ -315,7 +315,34 @@ void func_801043E8(ObjHdr *h) {
     func_80031988((u8 *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104448);
+u8 *func_80031618(void);
+u8 *func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+    u8 *p = func_80031618();
+    s32 i;
+
+    if (p != NULL) {
+        p[0] = 1;
+        p[2] = 0;
+        p[3] = 0;
+        p[0xC] = 0;
+        p[0xE] = a;
+        p[0xF] = b;
+        *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
+        *(u16 *)(p + 0x1E) = pos[1];
+        *(u16 *)(p + 0x20) = pos[2];
+        *(u16 *)(p + 0x26) = n;
+        if (flag != 0) {
+            p[6] |= 0x20;
+        } else {
+            p[6] &= 0xDF;
+        }
+        *(u32 *)(p + 0x28) = w;
+        for (i = 0; i < n; i++) {
+            func_801042A0((StgRec *)p);
+        }
+    }
+    return p;
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104550);
 
