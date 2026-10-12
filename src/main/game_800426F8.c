@@ -249,7 +249,80 @@ void func_800437F8(u8 *rec) {
     func_8001A050(0x9A, (StgPos *)(rec + 0x14));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043A8C);
+extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
+s32 func_80037694(u8 *, s32);
+void func_80043E00(u8 *rec, s32 flag);
+void func_80031930(u8 *rec);
+
+void func_80043A8C(u8 *rec) {
+    SVECTOR a;
+    SVECTOR b;
+    VECTOR d;
+    s32 r;
+    s32 k;
+
+    r = func_80037694(rec, 0);
+    if (r != 0 || *(s16 *)(rec + 0x7C) != 0) {
+        if (r == 0x7FFF) {
+            func_80043E00(rec, 0);
+        } else {
+            func_80043E00(rec, 1);
+        }
+        func_80031930(rec);
+        if (rec[3] >= 0x80) {
+            func_800354E0(*(s8 *)(rec + 0xD));
+        }
+        return;
+    }
+    *(StgPos32 *)(rec + 0x34) = *(StgPos32 *)(rec + 0x1C);
+    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
+    if (rec[0xB]++ < func_80037634(D_800B51B0, 1)) {
+        if (rec[3] >= 0x80) {
+            if ((*(s32 *)(rec + 0xBC) | *(s32 *)(rec + 0xC0)) != 0) {
+                d.vx = *(s16 *)(rec + 0xBC) - *(s16 *)(rec + 0x14);
+                d.vy = *(s16 *)(rec + 0xBE) - *(s16 *)(rec + 0x16);
+                d.vz = *(s16 *)(rec + 0xC0) - *(s16 *)(rec + 0x18);
+                if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
+                    d.vx >>= 2;
+                    d.vy >>= 2;
+                    d.vz >>= 2;
+                }
+                VectorNormalS(&d, &b);
+                if (rec[0xB] < 4) {
+                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x424, 0x0F746EA4);
+                } else if (rec[0xB] < 9) {
+                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x8F, 0x0FFD813C);
+                } else {
+                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x47, 0x0FFF604C);
+                    func_800354E0(*(s8 *)(rec + 0xD));
+                    rec[3] = 0;
+                }
+                *(StgPos *)(rec + 0xA4) = *(StgPos *)&a;
+                k = D_80097DD4[D_800B56AE[0]];
+                *(s16 *)(rec + 0x44) = (a.vx * k) >> 4;
+                *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
+                *(s16 *)(rec + 0x48) = (a.vz * k) >> 4;
+            } else {
+                func_800354E0(*(s8 *)(rec + 0xD));
+                rec[3] = 0;
+            }
+        }
+        *(s32 *)(rec + 0x1C) += *(s16 *)(rec + 0x44) << 8;
+        *(s32 *)(rec + 0x20) += *(s16 *)(rec + 0x46) << 8;
+        *(s32 *)(rec + 0x24) += *(s16 *)(rec + 0x48) << 8;
+        *(u16 *)(rec + 0x90) = *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x1E);
+        *(u16 *)(rec + 0x92) = *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x22);
+        *(u16 *)(rec + 0x94) = *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x26);
+        *(u16 *)(rec + 0x9A) += 5;
+    } else {
+        func_80031930(rec);
+        if (rec[3] >= 0x80) {
+            func_800354E0(*(s8 *)(rec + 0xD));
+        }
+        return;
+    }
+    func_80043E78(rec);
+}
 
 void func_80043DF8(u8 *rec, MATRIX *m) {
 }
