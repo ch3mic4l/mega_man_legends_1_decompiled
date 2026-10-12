@@ -30,6 +30,7 @@ void functest_func_8001DCD0(void);
 void functest_func_80039820(void);
 void functest_st00_func_80117740(void);
 void functest_func_80031AA4(void);
+void functest_func_80031D5C(void);
 void functest_func_800196A0(void);
 void functest_func_8005DC10(void);
 void functest_func_8004E304(void);

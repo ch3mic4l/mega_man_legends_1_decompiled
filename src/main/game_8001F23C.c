@@ -6138,7 +6138,37 @@ s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031CA4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: not matched (the permuter reached score 25: the result sits in a3 instead of v1, nothing else differs). The signed step from the angle
+ * arg1 to the angle arg0 (4096 = a full turn), limited by arg2: d = (arg0 - arg1) modulo 0x1000 as a signed halfword, then d itself when it is under
+ * the limit (d under 0x800, the short way forwards), d - 0x1000 when the way back (0x1000 - d) is under the limit, else the limit with the sign of the
+ * way (arg2 forwards, -arg2 backwards). The result is a halfword. */
+s16 func_80031D5C(s32 arg0, s32 arg1, s32 arg2) {
+    s32 r = arg2;
+
+    arg0 -= arg1;
+    arg1 = arg0;
+    if ((s16)arg0 < 0) {
+        arg1 = arg0 + 0x1000;
+    }
+    arg0 = (s16)arg1;
+    if (arg0 < 0x800) {
+        if (arg0 < (s16)arg2) {
+            r = arg1;
+        }
+    } else {
+        s32 lim = (s16)arg2;
+
+        r = arg1 - 0x1000;
+        if (0x1000 - arg0 >= lim) {
+            r = -arg2;
+        }
+    }
+    return r;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031D5C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80031DCC);
 
