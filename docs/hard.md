@@ -698,6 +698,108 @@ Fix shape if ever needed (two parts, both required): (1) re-read `D_800BE478[i]`
 ### func_800341BC (`src/main/game_800320B8.c`): FUNCTIONAL after a near match (m7-userpath r1)
 336 bytes. The function appends a record to `D_800A2F48` and, for each set top bit of `*(f + 4) & D_80098798`, stores the 8 source bytes (re-read with `lwl`/`lwr` each time) at the object `D_800BE478[k] + 0xBC`. The C with the same loop structure (a `Raw8` struct of 8 bytes at alignment 1 for the unaligned copy, the count loaded once through `D_800988E0[]`, the pointer array `D_800BE478[]`) compiles to 332 bytes with 35 differing lines: the loop, its branch and the stores are identical; what is left is the register allocation of the early part and the address generation of `D_800988E0` (the original has separate `lui`s for the count address, at its lines 6, 51 and 55, and re-reads the count before incrementing it; the candidate re-reads `D_800988E0[0]` too, but allocates the registers and orders the address `lui`s differently). Tried without a gain: a nested `if (n < 0x40)`, a struct-member label for the scalar, `D_800988E0[0]++`. The permuter ran 30 minutes at `-j3` (97,686 iterations; base score 765, best 455, never 0). Left as FUNCTIONAL: the C reads and writes in the asm's order (the +4 word after the record's stores, the source and the object pointer re-read per iteration, `PS1_ORDER()` between them), equivalence by `pc_functest` `func_800341BC` (literal rows incl. overlap rows, seeded scenes with a model of the asm).
 
+Update m7-userpath24 r3: both near-object functions are `-G0` code. The count `D_800988E0` and the mask `D_80098798` are reached by `lui`/`lw` per access (and `lui at`/`sw` for the store), which a scalar `extern s32` of a `-G32` file does not give (`$gp`-relative) and the `[]` form builds once (the early lines of the 28 differing). Compiled at `-G0` with plain scalar externs (`diff.py -G 0`, a scratch object of the whole file) the C of the scratch below reaches **1 differing line**, the `j` to the function's own epilogue, whose target differs only because the scratch object's earlier functions have other sizes at `-G0`. The two last lines were the permuter's: `k = *(u32 *)(f + 4); w4 = k;` (the loaded word in `a3`, the mask result in `t0`, the loop's registers as the original's) and the loop step `bits <<= 1, k++` (not `k++, bits <<= 1`: the delay slot then takes the cursor's `addiu`). A `-G0` cut of the file's `func_800341BC..func_8003430C` neighbourhood is a D1 decision (a new `-G0` file next to the `game_80031418.c` one; the functions around them reach `$gp` words and cannot join): gate for the user. The C, `Bytes8` = `struct { u8 b[8]; }` (unaligned-capable copy), `NearRec` as in the file:
+
+```c
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
+    u32 n = D_800988E0;
+    NearRec *r;
+    u32 bits;
+    u32 k;
+    u32 w4;
+
+    if (n >= 0x40) {
+        return 0;
+    }
+    r = &D_800A2F48[n];
+    *(Bytes8 *)r = *(Bytes8 *)a;
+    r->flags = ((u32)b >> 2) | c | d;
+    r->link = ((u32)e << 24) | (PS1_A(f) & 0x7FFFFF) | h;
+    D_800A32E0[n] = g;
+    k = *(u32 *)(f + 4);
+    w4 = k;
+    bits = w4 & D_80098798;
+    D_800988E0 = D_800988E0 + 1;
+    if (bits & 0x80) {
+        bits &= ~0xFFu;
+    }
+    *(u32 *)(f + 4) = bits | i;
+    if (bits == 0) {
+        return 1;
+    }
+    for (k = 0; k < 0x18; bits <<= 1, k++) {
+        if (bits > 0x7FFFFFFF) {
+            *(Bytes8 *)(PS1_P(u8, D_800BE478[k]) + 0xBC) = *(Bytes8 *)a;
+        }
+    }
+    return 1;
+}
+```
+
+### func_8003430C (`src/main/game_800320B8.c`): FUNCTIONAL, a match at -G0 awaits the D1 gate (m7-userpath24 r3)
+512 bytes, the play path's stop after `func_80043E78` (13 of 21 presses down). The two-record variant of `func_800341BC`: appends two records (the sources `a` and `a2`, the flags
+`(b >> 2) | c | d` and `(b2 >> 2) | c | d`, one link word, `g` in `D_800A32E0[n]` and `[n + 1]`), then marks the objects whose bit is set in `*(f + 4) & D_80098798`
+with the midpoint of the two sources' three halfwords (`(x + x2) >> 1`) as 8 bytes (the fourth halfword is stack residue) at `object + 0xBC`. Returns `s32`
+(`include/actoranim.h` said `void`; no caller uses it).
+- At `-G32` the C is 28 differing lines (the same `D_800988E0` address handling as `func_800341BC`: the original builds it per access), 80 with a plain C copy.
+- At `-G0` (`diff.py -G 0`, scratch object): **1 differing line**, the `j` to the function's epilogue, a scratch-object offset artifact (see `func_800341BC` above for why). The steps
+  from the first C: the second record after `n++` (not `n + 1` twice: the original reuses the incremented index), the object pointer read inside the store expression (so
+  it loads after the three sums), the halfword buffer as `s16 m[4]`, then the permuter's `k = *(u32 *)(f + 4); w4 = k;` and the loop step `bits <<= 1, k++` (25 minutes at -j12,
+  best 120 of 470, then by hand). The C:
+
+```c
+s32 func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
+    u32 n = D_800988E0;
+    NearRec *r;
+    u32 bits;
+    u32 k;
+    u32 link;
+    u32 w4;
+    s16 m[4];
+
+    if (n >= 0x3F) {
+        return 0;
+    }
+    r = &D_800A2F48[n];
+    *(Bytes8 *)r = *(Bytes8 *)a;
+    link = ((u32)e << 24) | (PS1_A(f) & 0x7FFFFF) | h;
+    r->flags = ((u32)b >> 2) | c | d;
+    r->link = link;
+    D_800A32E0[n] = g;
+    n++;
+    r = &D_800A2F48[n];
+    *(Bytes8 *)r = *(Bytes8 *)a2;
+    r->flags = ((u32)b2 >> 2) | c | d;
+    r->link = link;
+    D_800A32E0[n] = g;
+    k = *(u32 *)(f + 4);
+    w4 = k;
+    bits = w4 & D_80098798;
+    D_800988E0 = D_800988E0 + 2;
+    *(u32 *)(f + 4) = bits | i;
+    if (bits == 0) {
+        return 1;
+    }
+    for (k = 0; k < 0x18; bits <<= 1, k++) {
+        if (bits > 0x7FFFFFFF) {
+            m[0] = (((s16 *)a)[0] + ((s16 *)a2)[0]) >> 1;
+            m[1] = (((s16 *)a)[1] + ((s16 *)a2)[1]) >> 1;
+            m[2] = (((s16 *)a)[2] + ((s16 *)a2)[2]) >> 1;
+            *(Bytes8 *)(PS1_P(u8, D_800BE478[k]) + 0xBC) = *(Bytes8 *)m;
+        }
+    }
+    return 1;
+}
+```
+
+- Kept FUNCTIONAL at `-G32` (`#ifdef NON_MATCHING`, `memcpy` and `PS1_ORDER()` in the `func_800341BC` style; the stack residue is stored as 0), test `src/pc/functest/func_8003430C.c`
+  (24 literal rows incl. B on entry n loaded after its stores, A on entry n + 1 read again in the loop, the +4 word on the link word and on the count, object stores on A, B and the
+  count word; the model of the asm over `ps1ram`; 30,000 seeded scenes, 16,567 of them overlap-free against a construction from the description; three flawed-model controls and a
+  collateral-store control). 14 of 15 hand mutants of the C are rejected (the survivor, `f & 0x7FFFFF` widened to `0xFFFFFF`, is the documented main-RAM domain: bit 23 of a RAM
+  address is never set).
+- The decision for the user: a new `-G0` file for `func_800341BC`..`func_8003430C` (0x800341BC..0x80034510, after `func_80033F04`), as `game_80031418.c` was done. Its neighbours
+  (`func_8003450C` etc.) are not tried; the cut position needs the same check of the `$gp` users around it first.
+
 ### func_8005E144 (`src/main/game_800485E4.c`): FUNCTIONAL after one short match trial (m7-bigstops r1)
 2,228 bytes, a listed big stop (user decision 2026-10-06): the map overlay's drawing (a gouraud quad turned by the player's angle, a draw-area packet, one textured quad per visible map cell, the frame's draw area). Match trial (about 10 minutes, `diff.py --nonmatching`): the C with a 20-way `switch` for the texture words is 2,204 bytes against 2,228 and 284 differing lines (score 8,711); with a formula for the texture words instead of the switch it is 1,600 bytes. The differences are the register assignment (the original keeps the cell window's pointers and the stage table's width in `s7`/`fp`/`s6`, the C allocates `s8`/`s7`/`t7` and a 0x78 frame against 0x70), the order of the `D_80098794` loads and the scheduling of the `mult`/`mflo` pairs; not pursued. The C keeps the asm's `switch` on the tile byte with the four texture words as constants (the cases are generated from the asm's blocks); the test's model derives them from a formula instead (cell `n`: column `1 + 8 * m`, `m` = `n % 10` with 0 and 1 swapped, row `0x81` plus 8 from tile 10, anything >= 20 is tile 0) and the literal rows are the asm's 20 case blocks, so the constants and the formula check each other.
 
