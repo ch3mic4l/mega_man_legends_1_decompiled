@@ -385,11 +385,46 @@ void func_80107CB8(ObjHdr *obj) {
     func_80051B68((u8 *)arg0, 1, -1, 0x01000008);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107DB0);
-
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+extern u8 D_8010CAC0[];
+void func_80107DB0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    s32 sp10[3];
+    u8 *temp_s1;
+
+    *(Bytes8 *)(arg0 + 0xAC) = *(Bytes8 *)(arg0 + 0x14); /* PS1-layout */
+    *(s32 *)(arg0 + 0x54) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x58) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x44) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x48) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x64) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x70) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0x74) = 0; /* PS1-layout */
+    *(s16 *)(arg0 + 0x54) = 0; /* PS1-layout */
+    *(s16 *)(arg0 + 0x58) = 0; /* PS1-layout */
+    arg0[0] |= 4;
+    *(s16 *)(arg0 + 0x56) = (s16)((arg0[0xC] << 9) & 0xE00); /* PS1-layout */
+    func_8002F9C4(arg0, NULL);
+    temp_s1 = arg0 + 0x8C;
+    *(s16 *)(arg0 + 0xBC) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0xC0) = 0; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(arg0 + 0x54), (MATRIX *)temp_s1);
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix((MATRIX *)temp_s1, (VECTOR *)sp10);
+    *(s16 *)(arg0 + 0x6E) = 0x400; /* PS1-layout */
+    *(s32 *)(arg0 + 0x78) = (s32)PS1_A(D_8010CAC0); /* PS1-layout */
+    *(s32 *)(arg0 + 0x10) = 0; /* PS1-layout */
+    arg0[0x8] = 1;
+    arg0[0x9] = 0;
+    *(s16 *)(arg0 + 0xA) = 0; /* PS1-layout */
+    *(s32 *)(arg0 + 0xB4) = 0x808080; /* PS1-layout */
+}
+
 
 extern u32 D_8010CAB8[];
 
