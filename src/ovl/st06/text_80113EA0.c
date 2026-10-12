@@ -448,7 +448,7 @@ void func_801140FC(ObjHdr *obj) {
 }
 
 extern u8 D_80125470[];
-void func_801141EC(StgRec *arg0) {
+void func_801141EC(StgRec *arg0, s32 arg1) {
     s16 h;
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
 

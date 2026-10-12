@@ -306,7 +306,8 @@ void func_801089BC(ObjHdr *arg0) {
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80108A08);
 
 void func_80109034(StgFx *fx);
-void func_80108CB8(StgFx *arg0) {
+void func_80108CB8(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
     StgPos sp;
 
     if (D_800B5334 == PS1_A(arg0)) {
