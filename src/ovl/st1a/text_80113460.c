@@ -843,7 +843,35 @@ void func_8011750C(StgRec *arg0) {
     PS1_FN(StgFn, D_80132B08[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117548);
+void func_80047148(void *, void *);
+void func_80117548(StgRec *r) {
+    StgFx *fx;
+
+    if ((s8)r->f74 == 0) {
+        func_8001A050(0x1BC, &r->pos);
+        if (r->f6E == 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0;
+                fx->f38 = r->pos;
+            }
+            func_80047148(r, &r->pos);
+            r->f08 = 2;
+            r->f09 = 0;
+            r->state = 0;
+            return;
+        }
+        func_800322A8((u8 *)r, 0xC, 0);
+        r->state++;
+        return;
+    }
+    r->f74 = 1;
+    func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
+    r->f46 = (u16)r->f46 + r->f4E;
+    func_80032488((u8 *)r);
+}
 
 void func_80117658(StgRec *arg0) {
     if (arg0->fA7 != 0) {
