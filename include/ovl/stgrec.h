@@ -135,9 +135,12 @@ typedef struct {
     u8 fDA;         /* 0xDA */
     u8 fDB;         /* 0xDB, flag bits */
     s16 fDC;        /* 0xDC */
-    u8 padDE[0xA];
+    s16 fDE;        /* 0xDE */
+    s16 fE0;        /* 0xE0 */
+    u8 padE2[0x2];
+    u32 fE4;        /* 0xE4 */
     u32 fE8;        /* 0xE8 */
-    u8 padEC[0x4];
+    u32 fEC;        /* 0xEC */
     u32 fF0;        /* 0xF0 */
     s32 fF4;        /* 0xF4 */
     s32 fF8;        /* 0xF8 */
@@ -310,7 +313,11 @@ STATIC_ASSERT(STG_OFF(StgRec, fD4) == 0xD4, stgrec_off_fD4);
 STATIC_ASSERT(STG_OFF(StgRec, fDA) == 0xDA, stgrec_off_fDA);
 STATIC_ASSERT(STG_OFF(StgRec, fDB) == 0xDB, stgrec_off_fDB);
 STATIC_ASSERT(STG_OFF(StgRec, fDC) == 0xDC, stgrec_off_fDC);
+STATIC_ASSERT(STG_OFF(StgRec, fDE) == 0xDE, stgrec_off_fDE);
+STATIC_ASSERT(STG_OFF(StgRec, fE0) == 0xE0, stgrec_off_fE0);
+STATIC_ASSERT(STG_OFF(StgRec, fE4) == 0xE4, stgrec_off_fE4);
 STATIC_ASSERT(STG_OFF(StgRec, fE8) == 0xE8, stgrec_off_fE8);
+STATIC_ASSERT(STG_OFF(StgRec, fEC) == 0xEC, stgrec_off_fEC);
 STATIC_ASSERT(STG_OFF(StgRec, fF0) == 0xF0, stgrec_off_fF0);
 STATIC_ASSERT(STG_OFF(StgRec, fF4) == 0xF4, stgrec_off_fF4);
 STATIC_ASSERT(STG_OFF(StgRec, fF8) == 0xF8, stgrec_off_fF8);
