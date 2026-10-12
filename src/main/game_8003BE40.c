@@ -2358,8 +2358,6 @@ typedef struct {
     u32 w[4];
 } Words16; /* aligned 16-byte copy unit */
 
-void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
-
 /* Per-state step of an actor record (PS1-layout, state byte +9). State 0 saves three blocks of the record (8 bytes at +0x14, 16 at +0x1C, 8 at
  * +0x54) to +0x438, +0x428 and +0x440 and marks +0x448 as 0xFF, then runs state 1: func_800423A0, +0xBD := 0x40, state 2. State 2 copies the
  * blocks to +0x2C, +0x34 and +0x5C (the first block's bytes 0..7 are +0x14), keeps the animation +0xAC in +0xAD, restores the three blocks from
