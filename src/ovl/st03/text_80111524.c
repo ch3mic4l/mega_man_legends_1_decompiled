@@ -591,7 +591,28 @@ void func_80113C50(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113CF8);
+s32 func_8003B2D4(s32 arg0, s32 arg1);
+s32 func_80113CF8(void) {
+    if (*(s8 *)&Game_stage == 0x13) {
+        goto ret_zero;
+    }
+    if (func_8001DA58(0x214U) != 0) {
+        return 0;
+    }
+    if (func_8001DA58(0x52U) == 0) {
+        return 0;
+    }
+    if (func_8001DA58(0x522U) == 0) {
+        goto ret_zero;
+    }
+    if (func_8003B2D4(6, 0xFC) == 3) {
+        goto ret_test;
+    }
+ret_zero:
+    return 0;
+ret_test:
+    return func_8003B2D4(6, 0x120) == 3;
+}
 
 extern u32 D_8011CA5C[];
 
