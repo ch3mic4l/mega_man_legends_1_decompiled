@@ -1,2 +1,3 @@
 // Game symbols for overlay st1a. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_turn_step = 0x8010A558; // type:func
+Stg_push_step = 0x8010F4FC; // type:func
