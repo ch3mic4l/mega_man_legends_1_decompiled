@@ -16,6 +16,20 @@
 typedef struct { u32 f0, f4; } StgEnt8;
 STATIC_ASSERT(sizeof(StgEnt8) == 8, stgent8_size);
 
+/* A spark of the sparks effect (st0a, st0b, st0d, st17: 0x10 bytes): the address of the position it springs from (a StgPos, PS1_P), a phase byte and a
+ * step byte, a life counter and four halfwords (two offsets from the source, then a rise and a drift). */
+typedef struct {
+    u32 src;        /* 0x00, address of a StgPos (PS1_P) */
+    u8 phase;       /* 0x04 */
+    u8 step;        /* 0x05 */
+    s16 life;       /* 0x06 */
+    s16 f8;         /* 0x08 */
+    s16 fA;         /* 0x0A */
+    s16 fC;         /* 0x0C */
+    s16 fE;         /* 0x0E */
+} StgSpark;
+STATIC_ASSERT(sizeof(StgSpark) == 0x10, stgspark_size);
+
 /* The flag/counter group at 0x348 of the record (8 bytes). */
 typedef struct {
     u16 flags;   /* 0 */
