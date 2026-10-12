@@ -167,10 +167,7 @@ void func_800437A8(u8 *arg0) {
 extern u8 D_80097DCC[], D_80097DD4[];
 extern u32 D_80097DAC[];
 extern u8 D_80097DA0[];
-s32 func_80039B80(void);
-void func_8005D97C(void);
 void func_80043DF8(u8 *rec, MATRIX *m);
-void func_800354E0(s8);
 void func_80043E78(u8 *);
 
 /* Initialises a 0x2E-code (textured quad) effect record, PS1-layout (byte offsets): flag bits |= 0x2A / 0x20, the unit vector (0, 0, -0x1000) turned by the yaw
@@ -251,7 +248,6 @@ void func_800437F8(u8 *rec) {
 
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
 void func_80043E00(u8 *rec, s32 flag);
-void func_80031930(u8 *rec);
 
 void func_80043A8C(u8 *rec) {
     SVECTOR a;

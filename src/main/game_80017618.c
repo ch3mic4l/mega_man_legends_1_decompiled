@@ -10,9 +10,9 @@
 #include "stgscroll.h"
 #include "scene.h"
 #include "sndseq.h"
+#include "actorhelpers.h"
 #include "plwork.h"
 
-void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
 
@@ -898,7 +898,6 @@ typedef void StageHook(s32);
 extern s8 Game_stage;
 extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
 extern u32 D_80098958;
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
 extern s8 D_800C1B61;    /* inside Game_work (+0x51): the entry point index */
 extern s8 D_800C356E[], D_800C356F[]; /* the area (game_envelope.c: set to 0x18 there) and the entry point of the music the stage hook leaves */

@@ -651,11 +651,6 @@ s32 func_8003648C(void *arg0, u8 *arg1) {
  * (157 differing lines) was not pursued: the size rule of the task puts it FUNCTIONAL-first. */
 extern u8 D_800899AC[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
 extern u8 D_80097D0C[]; /* the three vector words func_80049C54 takes */
-s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
-SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
-s16 func_8005EBD4(void);
-void func_8005D4C0(void);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
 #define BX(i) (*(s16 *)(blk + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -917,8 +912,6 @@ void func_80036C50(u32 id, u32 addr) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern u8 D_80097D18[];
-s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
-SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 
 #define BX(i) (*(s16 *)(blk + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -1055,7 +1048,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_80036D40);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800BADB0[], D_800BC7F8[], D_8009A350[], D_800C0DC0[]; /* destinations (PS1-layout) */
-void func_800176DC(void *src, void *dst, s32 blocks);
 
 typedef struct {
     u32 w[10];

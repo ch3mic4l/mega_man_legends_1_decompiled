@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libgte.h"
+#include "actorhelpers.h"
 #include "memmap.h"
 #include "plwork.h"
 
@@ -29,7 +30,6 @@ s32 func_800D8A6C(void) {
     return 1;
 }
 
-s32 func_80039B80(void);
 extern u16 D_800B5206;
 extern u8 D_800B5578[];
 

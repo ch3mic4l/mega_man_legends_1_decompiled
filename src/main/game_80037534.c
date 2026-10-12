@@ -1329,7 +1329,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B140);
 #endif
 
 extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
-void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 
 void func_8003B278(s32 arg0) {
     s32 *p;

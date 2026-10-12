@@ -39,6 +39,7 @@
 #include "functest.h"
 #include "fullmem.h"
 
+#include "actoranim.h"
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
@@ -46,8 +47,6 @@
 
 #include <stdio.h>
 #include <string.h>
-
-s32 func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 typedef unsigned long long U64;
 

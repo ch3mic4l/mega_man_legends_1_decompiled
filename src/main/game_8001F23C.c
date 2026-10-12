@@ -1902,7 +1902,6 @@ extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addres
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[];
 extern u8 D_800C4C48[];
-void func_800176DC(void *src, void *dst, s32 blocks);
 void func_80020A4C(void);
 void func_80020BB4(void);
 void func_800272D0(s32 x, s32 y, s32 w, s32 h);
@@ -3128,7 +3127,6 @@ extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
 extern u8 D_800C4C48[], D_800C0DC0[];
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
 s16 func_8005EBC4(void);
-s16 func_8005EBD4(void);
 
 /* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
  * SZ3 / 4, sets the colour word at scratchpad 0xE4 (0x24808080; unless the byte D_800C4C48 is set, the two getters func_8005EBC4 / func_8005EBD4 may
@@ -4848,7 +4846,6 @@ void func_80052528(s32 arg0); /* the address of the freed record, as its PS1 add
 void func_80031824(u8 *rec);
 void func_8003187C(u8 *rec);
 void func_800318D8(u8 *rec);
-void func_80031930(u8 *rec);
 void func_80031988(u8 *rec);
 void func_800319F4(u8 *rec);
 void func_80031A4C(u8 *rec);
@@ -5019,7 +5016,6 @@ void func_8002F998(u8 *rec, s16 *v);
 void func_80031824(u8 *rec);
 void func_8003187C(u8 *rec);
 void func_800318D8(u8 *rec);
-void func_80031930(u8 *rec);
 void func_80031988(u8 *rec);
 void func_800319F4(u8 *rec);
 void func_80031A4C(u8 *rec);
@@ -5188,7 +5184,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA10);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002FA38.c (pc_functest); the title-rung RAM compare (M7) is pending. */
-s32 func_8002FE74(u32 arg0);
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 typedef struct {

@@ -47,4 +47,17 @@ s32 func_800423DC(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void func_80042734(u8 *arg0);
 
+/* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
+ * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; func_800354E0 game_8003450C.c (asm);
+ * func_80031930 game_80031618.c (asm); func_8003081C game_8001F23C.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
+s32 func_80039B80(void);
+void func_8005D97C(void);
+void func_800354E0(s8);
+void func_80031930(u8 *rec);
+s16 func_8005EBD4(void);
+void func_8005D4C0(void);
+s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_800176DC(void *src, void *dst, s32 blocks);
+
 #endif
