@@ -1483,7 +1483,42 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124060);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801241A8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124260);
+extern u16 D_800B5206;
+extern s8 D_800C1B91;
+void func_80124260(StgRec *arg0) {
+    /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
+    s32 temp_v1;
+
+    if (*(s8 *)&Game_stage == 0x1B) {
+        if (arg0->state == 0) {
+            if (D_800B5334 == PS1_A(arg0)) {
+                D_800B5334 = 0;
+                if ((((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)arg0 + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
+                    func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    arg0->state = 1;
+                }
+            }
+        } else {
+            if (!(D_80098A58 & 0x08000000)) {
+                temp_v1 = D_80098A58 & 0xFF;
+                if (temp_v1 == 0) {
+                    D_800C1B91 = 1;
+                    arg0->state = 0;
+                    return;
+                }
+                if (temp_v1 == 1) {
+                    arg0->state = 0;
+                    return;
+                }
+            }
+        }
+    } else if (D_800B5334 == PS1_A(arg0)) {
+        D_800B5334 = 0;
+        if (((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)arg0 + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) { /* PS1-layout */
+            D_800C1B91 = 1;
+        }
+    }
+}
 
 void func_801243B8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
