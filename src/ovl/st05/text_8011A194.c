@@ -1289,7 +1289,41 @@ void func_80122E74(StgRec *arg0) {
     *(u8 *)arg0 |= 2; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122E88);
+void func_80122E88(StgRec *arg0) {
+    s32 temp_v1;
+
+    temp_v1 = arg0->state;
+    if (temp_v1 != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (mode 1 first, then the range, then mode 0) */
+        if (temp_v1 >= 2) {
+            return;
+        }
+        if (temp_v1 != 0) {
+            return;
+        }
+        arg0->state = 1;
+        arg0->f66 = 0x400;
+        arg0->f00 |= 2;
+    }
+    arg0->f44 = (s16)((u16)arg0->f44 + (u16)arg0->f4C);
+    arg0->f46 = (s16)((u16)arg0->f46 + (u16)arg0->f4E);
+    arg0->f48 = (s16)((u16)arg0->f48 + (u16)arg0->f50);
+    ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix.x + (s32)((u32)arg0->f44 << 8);
+    ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix.y + (s32)((u32)arg0->f46 << 8);
+    ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix.z + (s32)((u32)arg0->f48 << 8);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&((StgMove *)arg0)->pos);
+    if (func_8004B414((u8 *)arg0) & 0x1000) {
+        if (arg0->f66 == 0) {
+            arg0->fBC = arg0->fBC | 1;
+        }
+        arg0->f4C = 0;
+        arg0->f50 = 0;
+        arg0->f44 = (s16)(arg0->f44 >> 1);
+        arg0->f48 = (s16)(arg0->f48 >> 1);
+        arg0->f56 = (arg0->f56 + (u16)arg0->f66) & 0xFFF;
+        arg0->f66 = (u16)arg0->f66 - 0x20;
+        arg0->fBC = arg0->fBC | 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122FE4);
 
