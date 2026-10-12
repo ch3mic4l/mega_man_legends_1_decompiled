@@ -1,4 +1,5 @@
 #include "common.h"
+#include "movecheck.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -637,11 +638,10 @@ void func_80114EE4(StgRec *h) {
     func_8001B2F0(0x12);
 }
 
-s32 func_80049C24(void);
 
 s32 func_80114F10(StgRec *arg0) {
     if ((arg0->f2C8.f08 & (0xFFu << 24)) == 0) {
-        return func_80049C24() != 0;
+        return func_80049C24((u8 *)arg0) != 0;
     }
     return 1;
 }

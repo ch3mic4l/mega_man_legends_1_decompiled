@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks, limits and flag values; the unit passed the hygiene check's 1024-literal limit
  * as more of its functions became C (the swarm run and lane 3 together). */
 #include "common.h"
+#include "movecheck.h"
 #include "actoranim.h"
 #include "memmap.h"
 #include "mojislot.h"
@@ -1312,7 +1313,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123A20);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123E2C);
 
-s32 func_80049C24(void);
 void func_80037BB4(StgMove *r);
 void func_80037738(s32 a, s32 b);
 void func_8001DA8C(u32 n);
@@ -1321,7 +1321,7 @@ void func_80123F4C(StgMove *arg0) {
 
     void func_8001A050(s16 id, StgPos *pos);
 
-    temp_v0 = func_80049C24();
+    temp_v0 = func_80049C24((u8 *)arg0);
     if (temp_v0 != 0) {
         func_80037BB4(arg0);
         func_80037738(temp_v0, 0x8000);

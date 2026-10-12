@@ -1,4 +1,5 @@
 #include "common.h"
+#include "movecheck.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
@@ -148,7 +149,6 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_801070D0);
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_801074DC);
 
 void func_8001A050(s16 id, StgPos *pos);
-s32 func_80049C24(void);
 void func_80037BB4(StgMove *r);
 void func_80037738(s32 a, s32 b);
 void func_8001DA8C(u32 n);
@@ -157,7 +157,7 @@ void func_801075FC(StgMove *arg0) {
 
     void func_8001A050(s16 id, StgPos *pos);
 
-    temp_v0 = func_80049C24();
+    temp_v0 = func_80049C24((u8 *)arg0);
     if (temp_v0 != 0) {
         func_80037BB4(arg0);
         func_80037738(temp_v0, 0x8000);
