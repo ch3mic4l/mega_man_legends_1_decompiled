@@ -3105,6 +3105,10 @@ rest of the old `game_800320B8.c` is `game_8003450C.c` at `-G32`. `func_80043A8C
 and `func_80044BA0` (all MATCHING). The play path now stops at `pc_missing_func: func_8003EEC0` (712 B asm; 14 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`.
 Next: `func_8003EEC0` (a MATCHING try, FUNCTIONAL with a test if it does not match), then the next stop.
 
+m7-userpath27 (decomp lane, r1): six more stops on the play path, from `func_80040224`: `func_80040224` (MATCHING), `func_800394AC` (316 B, FUNCTIONAL, test `func_800394AC.c`),
+`func_8003D6DC` (248 B, FUNCTIONAL, test `func_8003D6DC.c`; `func_80042044` is now a `FUNCTEST_DOUBLES` entry with `ft_skip_func_80042044`), `func_8003FE1C`, `func_80041AB0` and
+`func_80016798` (MATCHING). The play path now stops at `pc_missing_func: func_80016E90` (324 B asm; all 21 presses down); the user, scripted and Continue paths reach `frames 40000`.
+Next: `func_80016E90`, then the next stops.
 m7-userpath26 (decomp lane, r1): six more stops on the play path, from `func_8003EEC0`: `func_8003EEC0` (712 B, one line off a match: FUNCTIONAL with `func_8003EEC0.c`; its seven callees are doubles
 with one hook, `ft_hook_func_8003EEC0`, two of them as `FUNCTEST_DOUBLES` now that they are C in the caller's unit), `func_8003F224` (MATCHING), `func_80031268` and `func_8003129C` (MATCHING),
 `func_8003F188` (FUNCTIONAL, 8 lines off, test `func_8003F188.c`; `ft_skip_func_80041DDC` lets its test run the observed `func_80041DDC` without the production body) and `func_80039630` (440 B,
