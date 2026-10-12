@@ -11,6 +11,7 @@
 #include "playerpos.h"
 #include "psyq/libgpu.h"
 #include "plwork.h"
+#include "gte.h"
 
 s32 func_8003648C(void *, void *);
 
@@ -253,7 +254,34 @@ void func_80100CA8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100D88);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100E00);
+extern s32 D_800C4C58;
+void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2);
+void func_80100E00(StgRec *r) {
+    StgRec *temp_s1;
+
+    temp_s1 = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+        func_800322A8((u8 *)r, 0x11, 0);
+        *(s8 *)((u8 *)r + 0x10B) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)r + 0x117) = -1; /* PS1-layout */
+        *(u8 *)((u8 *)r + 0x143) = 0; /* PS1-layout */
+        *(u8 *)((u8 *)r + 0x147) = 0; /* PS1-layout */
+        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+    }
+    switch (D_800C4C58) {
+    case 0xBF:
+        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 2);
+        return;
+    case 0xC9:
+        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 3);
+        return;
+    case 0xCD:
+        func_80101090((s32)PS1_A(r), (StgTabRec *)temp_s1, 4);
+        *(u8 *)((u8 *)r + 0x14B) = 0; /* PS1-layout */
+        *(u8 *)((u8 *)r + 0x14F) = 0; /* PS1-layout */
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100EE8);
 
