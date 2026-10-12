@@ -1735,7 +1735,13 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B5C4);
 
 void func_8010B608(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B610);
+void func_8010B610(StgRec *arg0) {
+    arg0->f38.x = (s16)((u16)arg0->f38.x + 2);
+    arg0->f38.y = (s16)((u16)arg0->f38.y - 1);
+    if (arg0->f38.x == 0) {
+        arg0->f09 = 0;
+    }
+}
 
 extern u32 D_8010D82C[];
 
