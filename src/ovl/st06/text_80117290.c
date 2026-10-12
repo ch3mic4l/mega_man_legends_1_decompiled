@@ -795,7 +795,43 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011AA10);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011ABA8);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011AC6C);
+void func_8011AC6C(StgRec *arg0) {
+    u8 a = ((u8 *)(arg0->fCC + arg0->fDA * 8))[2]; /* PS1-layout */
+    u8 f = arg0->fDB;
+    u32 m = a & 0xE0;
+
+    if (f & 0x20) {
+        return;
+    }
+    if (f & 0x10) {
+        arg0->fDC = 0;
+        if (arg0->f44 != 0) {
+            return;
+        }
+        if (a & 0x80) {
+            arg0->fDB |= 0x60;
+            if ((u8) m == 0x80) {
+                *(s16 *)&arg0->fE8 = 0xF;
+            } else if ((u8) m == 0xA0) {
+                *(s16 *)&arg0->fE8 = 0x1E;
+            } else {
+                *(s16 *)&arg0->fE8 = 0xF0;
+            }
+        } else {
+            arg0->fDB |= 0x20;
+        }
+        arg0->f4C = 0;
+    } else if (!(f & 2)) {
+        s32 v;
+
+        if (f & 1) {
+            v = 0x140;
+        } else {
+            v = ((u8 *)(arg0->fD0 + arg0->f0D * 8))[2] << 4; /* PS1-layout */
+        }
+        arg0->fDC = v;
+    }
+}
 
 extern u32 D_80125A6C[];
 

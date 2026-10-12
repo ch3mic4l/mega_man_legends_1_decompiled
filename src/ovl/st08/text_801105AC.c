@@ -324,7 +324,7 @@ extern St08Cnt D_801141BC[];
 extern u32 D_80118548[];
 void func_8010F274(StgRec *arg0);
 void func_8010F324(void);
-void func_8010FD94(void *);
+void func_8010FD94(StgRec *);
 extern u8 D_8009CF88[];
 extern u8 D_80118588[];
 void func_8010FCD0(StgRec *arg0);

@@ -1049,7 +1049,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F900);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010FB38);
 
-void func_8010FD94(void *);
+void func_8010FD94(StgRec *arg0);
 extern u8 D_8009CF88[];
 extern u8 D_80118588[];
 
@@ -1061,7 +1061,43 @@ void func_8010FCD0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010FD94);
+void func_8010FD94(StgRec *arg0) {
+    u8 a = ((u8 *)(arg0->fCC + arg0->fDA * 8))[2]; /* PS1-layout */
+    u8 f = arg0->fDB;
+    u32 m = a & 0xE0;
+
+    if (f & 0x20) {
+        return;
+    }
+    if (f & 0x10) {
+        arg0->fDC = 0;
+        if (arg0->f44 != 0) {
+            return;
+        }
+        if (a & 0x80) {
+            arg0->fDB |= 0x60;
+            if ((u8) m == 0x80) {
+                *(s16 *)&arg0->fE8 = 0xF;
+            } else if ((u8) m == 0xA0) {
+                *(s16 *)&arg0->fE8 = 0x1E;
+            } else {
+                *(s16 *)&arg0->fE8 = 0xF0;
+            }
+        } else {
+            arg0->fDB |= 0x20;
+        }
+        arg0->f4C = 0;
+    } else if (!(f & 2)) {
+        s32 v;
+
+        if (f & 1) {
+            v = 0x140;
+        } else {
+            v = ((u8 *)(arg0->fD0 + arg0->f0D * 8))[2] << 4; /* PS1-layout */
+        }
+        arg0->fDC = v;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010FE78);
 
