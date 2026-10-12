@@ -287,7 +287,6 @@ typedef struct {
 extern s32 D_8011CAC8[];
 extern u8 D_80117128[];
 extern u8 D_80117134[];
-void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c);
 void func_8010D268(StgRec *arg0);
 
 /* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CAC8) and moves the saved

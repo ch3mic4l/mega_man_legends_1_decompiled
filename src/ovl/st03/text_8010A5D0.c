@@ -209,7 +209,6 @@ extern s32 D_8011CA98[];
 extern u8 D_80117084[];
 extern u8 D_80117090[];
 void func_8002F9C4(u8 *, u8 *);
-void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c);
 void func_8010A788(StgRec *arg0);
 
 /* The initialiser of this stage's object record: sets the colour words, saves the position and the 16 bytes at +0x1C (to D_8011CA98) and moves the saved
