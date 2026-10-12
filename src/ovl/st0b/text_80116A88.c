@@ -707,7 +707,17 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118404);
 
 void func_80118448(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118450);
+void func_80118450(StgRec *arg0) {
+    u16 x = arg0->f38.x;
+    s16 y;
+
+    arg0->f38.x = x - 2;
+    y = arg0->f38.y + 1;
+    arg0->f38.y = y;
+    if ((u16) y == 0) {
+        arg0->f09 = 0;
+    }
+}
 
 extern u32 D_8011C40C[];
 
