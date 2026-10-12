@@ -500,7 +500,19 @@ void func_80109B44(StgRec *arg0, u32 arg1) {
     arg0->f09 = (u8) (arg0->f09 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109B7C);
+void func_8010A148(u8 *);
+s32 func_80109DF4(u8 *);
+void func_80109FBC(u8 *);
+void func_80109B7C(StgRec *arg0, u32 arg1) {
+    func_8010A148((u8 *)arg0);
+    if (((u32)func_80109DF4((u8 *)arg0) << 0x10) == 0) {
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        return;
+    }
+    *((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
+    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5));
+    func_80109FBC((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109BF8);
 
