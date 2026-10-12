@@ -829,7 +829,16 @@ void func_8011750C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117548);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117658);
+void func_80117658(StgRec *arg0) {
+    if (arg0->fA7 != 0) {
+        u8 *cnt = (u8 *)arg0 + 0x0A; /* PS1-layout */
+
+        func_800322A8((u8 *)arg0, 0xD, 0);
+        *cnt = (u8) (*cnt + 1);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 void func_801176B0(StgRec *arg0) {
     if (arg0->fA7 != 0) {
