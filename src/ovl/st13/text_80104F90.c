@@ -16,6 +16,8 @@
 #include "actorhelpers.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_801069B8(StgRec *arg0);
 s16 func_8010B82C(StgRec *, s32);
 void func_80053A30(void);
 s32 func_80053A08(s32, s32);
@@ -308,7 +310,27 @@ void func_801068E4(StgRec *arg0) {
     PS1_FN(StgFn, D_80117764[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106920);
+void func_80106920(StgRec *r) {
+    u8 *b = (u8 *)r; /* PS1-layout */
+    *(u32 *)(b + 0x18) = 0x1000;
+    *(u32 *)(b + 0x1C) = 0;
+    *(u32 *)(b + 0x20) = 0x1000;
+    *(u32 *)(b + 0x24) = 0;
+    *(u32 *)(b + 0x28) = 0x1000;
+    *(u32 *)(b + 0x2C) = 0;
+    *(u32 *)(b + 0x30) = 0;
+    *(u32 *)(b + 0x34) = 0;
+    *(u16 *)(b + 0x30) = 0;
+    *(u16 *)(b + 0x32) = 0;
+    *(u16 *)(b + 0x34) = 0;
+    *b |= 6;
+    RotMatrixYXZ((SVECTOR *)(b + 0x30), (MATRIX *)(b + 0x18));
+    func_8002F9C4(b, b + 3);
+    *(u8 *)(b + 8) = 1;
+    *(u8 *)(b + 9) = 0;
+    *(u32 *)(b + 0x40) = 0x2C808080;
+    func_801069B8(r);
+}
 
 extern u32 D_80117770[];
 
@@ -383,7 +405,6 @@ void func_8010713C(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 
 void func_801071C4(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
