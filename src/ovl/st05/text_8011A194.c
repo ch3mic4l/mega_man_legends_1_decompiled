@@ -2374,7 +2374,14 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129618);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801296D8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012977C);
+void func_8012977C(StgRec *arg0) {
+    if (D_800B5334 == PS1_A(arg0)) {
+        arg0->f08 = arg0->f08 + 1;
+    }
+    if (W48(arg0) < 0) {
+        arg0->f08 = 3;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801297BC);
 

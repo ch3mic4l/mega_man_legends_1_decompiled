@@ -978,7 +978,14 @@ void func_8010EB70(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010EC30);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010ECD4);
+void func_8010ECD4(StgRec *arg0) {
+    if (D_800B5334 == PS1_A(arg0)) {
+        arg0->f08 = arg0->f08 + 1;
+    }
+    if (W48(arg0) < 0) {
+        arg0->f08 = 3;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010ED14);
 
