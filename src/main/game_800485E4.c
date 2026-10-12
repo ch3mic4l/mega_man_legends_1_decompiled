@@ -414,7 +414,11 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800497CC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C24);
+/* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
+ * byte +1 (the record's class). Returns its result. */
+s32 func_80049C24(u8 *rec) {
+    return func_80049C54(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80049C54.c (pc_functest); the title-rung RAM compare (M7) is pending.

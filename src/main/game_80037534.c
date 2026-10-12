@@ -68,7 +68,6 @@ s32 func_80037664(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F7) * 4 + 3];
 }
 
-s32 func_80049C24(u8 *rec); /* the overlays declare it (void): their callers pass no argument, the asm's a0 is the record */
 void func_8003777C(u16 arg0, s32 arg1);
 
 /* The result of the hit test of an actor record: 0x7FFF when the byte +0xC7 (the top byte of the word at +0xC4) is set; else func_80049C24's hit mask (0: no hit, returned
