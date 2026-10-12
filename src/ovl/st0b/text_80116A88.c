@@ -875,7 +875,26 @@ void func_80118978(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118A74);
+void func_80118A74(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (((StgRec *)h)->f10 == 0) {
+        if (Game_stage[0] == 0xB) {
+            func_801186E8(2);
+        } else {
+            func_801186E8(0);
+        }
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f00 &= 0xFD;
+        pl->f0C = 3;
+        pl->f0D = 0;
+    }
+    if (((StgRec *)h)->f10 == 1) {
+        pl->f00 &= 0xFE;
+    }
+    if (((StgRec *)h)->f10 == 0x14) {
+        pl->f00 |= 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118B38);
 
