@@ -15,6 +15,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "mojislot.h"
+#include "psyq/libgpu.h"
 void func_800322A8(u8 *, s32, s32);
 s32 func_8001DE84(void);
 void func_8001F070(void);
@@ -612,7 +613,83 @@ void func_80118EB0(StgRec *arg0) {
     PS1_FN(StgFn, D_801258E8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80118EEC);
+/* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
+ * 12-byte table entry (func_8002D22C on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+typedef struct {
+    u8 f00;
+    u8 pad01[2];
+    u8 f03;
+    u8 pad04[4];
+    u8 f08;
+    u8 pad09[3];
+    s8 f0C;
+    u8 pad0D[7];
+    u32 f14;
+    u32 m[5];
+    u8 pad2C[0x40 - 0x2C];
+    u32 f40;
+    u32 f44;
+} St05Cube;
+PS1_LAYOUT(St05Cube, 0x48);
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+u8 *func_8002D22C(u32, u32);
+void func_80118EEC(StgRec *arg0) {
+    St05Cube *o = (St05Cube *)arg0;
+
+    o->f00 |= 6;
+    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    o->m[0] = 0x1000;
+    o->m[1] = 0;
+    o->m[2] = 0x1000;
+    o->m[3] = 0;
+    o->m[4] = 0x1000;
+    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    o->f40 = 0x808080;
+    o->f08 = o->f08 + 1;
+    o->f44 = PS1_A(func_8002D22C(o->f14, 0x10000));
+    switch (o->f03) {
+    case 0:
+        CUBE_W(o, 0x0, 0xB7D0B7E7);
+        CUBE_W(o, 0x4, 0xA0D0A0E7);
+        CUBE_W(o, 0xC, 0xA0FFA0E8);
+        CUBE_W(o, 0x10, 0xB7FFB7E8);
+        CUBE_W(o, 0x18, 0xCFD0CFE7);
+        CUBE_W(o, 0x1C, 0xB8D0B8E7);
+        CUBE_W(o, 0x24, 0xB8FFB8E8);
+        CUBE_W(o, 0x28, 0xCFFFCFE8);
+        break;
+    case 1:
+        CUBE_W(o, 0x0, 0xE7D0E7E7);
+        CUBE_W(o, 0x4, 0xD0D0D0E7);
+        CUBE_W(o, 0xC, 0xD0FFD0E8);
+        CUBE_W(o, 0x10, 0xE7FFE7E8);
+        CUBE_W(o, 0x18, 0xFFD0FFE7);
+        CUBE_W(o, 0x1C, 0xE8D0E8E7);
+        CUBE_W(o, 0x24, 0xE8FFE8E8);
+        CUBE_W(o, 0x28, -0x18);
+        break;
+    case 2:
+        CUBE_W(o, 0x0, 0xA7A0A7B7);
+        CUBE_W(o, 0x4, 0x90A090B7);
+        CUBE_W(o, 0xC, 0x90CF90B8);
+        CUBE_W(o, 0x10, 0xA7CFA7B8);
+        CUBE_W(o, 0x18, 0xBFA0BFB7);
+        CUBE_W(o, 0x1C, 0xA8A0A8B7);
+        CUBE_W(o, 0x24, 0xA8CFA8B8);
+        CUBE_W(o, 0x28, 0xBFCFBFB8);
+        break;
+    case 3:
+        CUBE_W(o, 0x0, 0x87D087E7);
+        CUBE_W(o, 0x4, 0x70D070E7);
+        CUBE_W(o, 0xC, 0x70FF70E8);
+        CUBE_W(o, 0x10, 0x87FF87E8);
+        CUBE_W(o, 0x18, 0x9FD09FE7);
+        CUBE_W(o, 0x1C, 0x88D088E7);
+        CUBE_W(o, 0x24, 0x88FF88E8);
+        CUBE_W(o, 0x28, 0x9FFF9FE8);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801191A4);
 
