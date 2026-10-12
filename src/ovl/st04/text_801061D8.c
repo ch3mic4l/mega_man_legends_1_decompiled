@@ -445,7 +445,27 @@ void func_80107F60(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107F80);
+void func_80107F80(StgRec *r) {
+    u16 *p = (u16 *)((u8 *)r + 0xBC); /* PS1-layout */
+    u16 n;
+
+    switch (r->state) {
+    case 0:
+        r->state = 1;
+        p[2] = 0x1E;
+        r->f44 = 0;
+        r->f46 = 0;
+        r->f48 = 0;
+        /* fallthrough */
+    case 1:
+        n = p[2] - 1;
+        p[2] = n;
+        if ((s32)((u32)n << 16) < 0) {
+            p[0] |= 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107FF4);
 
