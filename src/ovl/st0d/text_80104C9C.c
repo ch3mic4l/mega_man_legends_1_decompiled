@@ -1537,7 +1537,24 @@ void func_8010B010(StgRec *arg0) {
     PS1_FN(StgFn, D_801124CC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B04C);
+void func_8010B04C(StgRec *arg0) {
+    u32 i;
+    u8 *p;
+
+    i = 0;
+    p = (u8 *)arg0 + 0x28; /* PS1-layout: sixteen 2-byte entries from +0x28 */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0F = 0;
+    do {
+        p[0] = 0;
+        p[1] = 0;
+        p += 2;
+        i += 1;
+    } while (i < 0x10U);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B08C);
 
