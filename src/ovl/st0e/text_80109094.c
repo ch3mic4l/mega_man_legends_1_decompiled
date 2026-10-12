@@ -718,7 +718,19 @@ void func_8010D8AC(StgRec *r) {
     r->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D8E4);
+void func_8010D8E4(StgRec *r) {
+    u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
+    u16 temp_v0;
+
+    *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28));
+    temp_v0 = (u16)(*(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E));
+    *(u16 *)(b + 0x2A) = temp_v0;
+    *(u16 *)(b + 0x1E) = (u16)(*(u16 *)(b + 0x1E) + temp_v0);
+    *(u16 *)(b + 0x20) = (u16)(*(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C));
+    if ((s16)*(u16 *)(b + 0x2A) >= 0) {
+        b[0x8] = (u8)(b[0x8] + 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D944);
 
