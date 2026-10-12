@@ -46,7 +46,7 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
 ## Conventions
 - **Names:** Capcom names attested by TCRF's published source excerpts when certain (`Sce_flag_test`, `Sound_call`, `PL_WORK`, ...);
   otherwise Capcom style `Subsys_verb_noun`. Defaults: `func_`, `D_`, `jtbl_`. Types `sint8`…`uint32`, aliases `s8`…`u32`. Cite name
-  sources in `docs/naming.md`.
+  sources in `docs/naming.md`. A file of one understood subsystem gets a descriptive name; mixed files keep `game_XXXXXXXX.c`.
 - **Function tiers:** ASM (`INCLUDE_ASM`) → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, needs an equivalence test) → MATCHING (plain C).
 - **Portability:** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed addresses only via `include/memmap.h`;
   ordering tables/primitives only via the libgpu macros; `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
@@ -58,7 +58,8 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
   `/* PS1-layout */`). **C8** an `extern` whose type holds a pointer needs a native definition (`config/pc_native_data.yaml`). None may change
   PS1 codegen: `make check` proves the PS1 side, `make pc-check` the PC side.
 - **Per-function loop:** `tools/next.py` → `tools/decompile.py` → `ninja && tools/diff.py` → `tools/permute.sh` (near-matches only) →
-  `make check` → commit. Time box 45 min + 30 min permuter, then FUNCTIONAL (if the PC build needs it now) or log it in `docs/hard.md`.
+  `make check` → commit → **naming pass** (a finished function, MATCHING or FUNCTIONAL with its test, gets a comment for humans,
+  readable names for its locals and parameters and, when honest, names for itself, its globals and its fields, in its own `[sym]` commit: `docs/naming.md`, "The naming pass"; user 2026-10-12). Time box 45 min + 30 min permuter, then FUNCTIONAL (if the PC build needs it now) or log it in `docs/hard.md`.
   Boot-rung functions go FUNCTIONAL-first (D-M7, `docs/PLAN.md`). `tools/diff.py` can't see `.rodata` drift: after a function with
   rodata (jump table, string, const data) becomes C, `make check` must pass before the commit.
 
