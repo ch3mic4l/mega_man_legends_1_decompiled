@@ -814,7 +814,38 @@ void func_80109028(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109198);
+void func_80109198(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    StgRec *obj;
+
+    switch (arg0->state) {
+    case 0:
+        sub->f4 = 0xF;
+        arg0->fAC = 0x30;
+        arg0->state = 1;
+        arg0->f350 = 0;
+    case 1:
+        sub->f4 = sub->f4 - 1;
+        if ((s16) sub->f4 >= 0) {
+            break;
+        }
+        PS1_P(StgRec, *(u32 *)((u8 *)sub + 0x38))->f08 = 0; /* PS1-layout */
+        PS1_P(StgRec, *(u32 *)((u8 *)sub + 0x38))->f64 = arg0->f56; /* PS1-layout */
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)sub + 0x38)); /* PS1-layout */
+        *(u32 *)((u8 *)obj + 0x9C) = 0x20;              /* PS1-layout */
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)sub + 0x38)); /* PS1-layout */
+        *(u32 *)((u8 *)obj + 0xA0) = 0x10;              /* PS1-layout */
+        arg0->f0C = 0;
+        sub->f4 = 8;
+        arg0->state = 2;
+    case 2:
+        sub->f4 = sub->f4 - 1;
+        if ((s16) sub->f4 < 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109288);
 
