@@ -796,7 +796,9 @@ void func_80105D6C(StgRec *arg0) {
     arg0->f00 &= 0xFD;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105D80);
+void func_80105D80(StgRec *arg0) {
+    *(u8 *)arg0 |= 2; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105D94);
 

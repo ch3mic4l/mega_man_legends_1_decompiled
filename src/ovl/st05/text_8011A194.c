@@ -1283,7 +1283,9 @@ void func_80122E60(StgRec *arg0) {
     arg0->f00 &= 0xFD;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122E74);
+void func_80122E74(StgRec *arg0) {
+    *(u8 *)arg0 |= 2; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122E88);
 
