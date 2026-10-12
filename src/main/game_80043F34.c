@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "psyq/libc.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "playerpos.h"
@@ -400,7 +401,27 @@ void func_80044AB0(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A250[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044AEC);
+extern u8 D_8008A234[], D_8008A235[], D_8008A240[], D_8008A248[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+
+/* Initialises a stage effect record (180 bytes): the words +0x14 = 0x3D48002E and +0x18 = 0x2E808080, flag 0x22 in byte 0, the default bytes D_8008A234/35 to +0x22/+0x23, D_8008A248 to
+ * the halfword +0x24, rand() & 0x3F to the halfword +0x26, D_8008A240 to +0xB, bytes +9 and +0xA cleared, byte +8 incremented; when the signed byte +0xC is set, the queue write 0x9B
+ * on the position at +0x1C. */
+void func_80044AEC(u8 *rec) {
+    *(u32 *)(rec + 0x14) = 0x3D48002E;
+    *(u32 *)(rec + 0x18) = 0x2E808080;
+    rec[0] |= 0x22;
+    rec[0x22] = D_8008A234[0];
+    rec[0x23] = D_8008A235[0];
+    *(u16 *)(rec + 0x24) = D_8008A248[0];
+    *(u16 *)(rec + 0x26) = rand() & 0x3F;
+    rec[0xB] = D_8008A240[0];
+    rec[0xA] = 0;
+    rec[9] = 0;
+    rec[8]++;
+    if (*(s8 *)(rec + 0xC) != 0) {
+        func_8001A050(0x9B, (StgPos *)(rec + 0x1C)); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044BA0);
 
