@@ -38,7 +38,7 @@ extern StgEnt8 D_8010DAA8[];
 
 void func_8010758C(StgRec *);
 
-void func_8010603C();
+void func_8010603C(StgRec *arg0);
 void func_8010617C(StgRec *);
 
 void func_80105108(StgRec *);
@@ -1905,7 +1905,14 @@ void func_80105FC4(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010603C);
+void func_8010603C(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 void func_801060AC(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -1944,7 +1951,7 @@ void func_8010617C(StgRec *arg0) {
 /* An object-loop handler (D_8010C608[17][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801061E4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_8010603C();
+        func_8010603C((StgRec *)h);
     }
     func_8010617C((StgRec *)h);
 }
