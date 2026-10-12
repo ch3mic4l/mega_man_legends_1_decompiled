@@ -10,6 +10,7 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "ovl/stganim.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
@@ -227,7 +228,7 @@ void func_801138B8(void);
 void func_801139A8(StgHdlRec *arg0);
 extern u32 D_801189D4[];
 void func_80113C58(StgRec *arg0);
-s32 func_80113F8C(void);
+s32 func_80113F8C(StgAnim *a);
 void func_80113D98(StgRec *);
 void func_80113D30(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_8011417C);

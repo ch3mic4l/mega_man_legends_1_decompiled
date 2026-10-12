@@ -6,6 +6,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "ovl/stganim.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -98,7 +99,7 @@ extern u32 D_8011C2B0[];
 void func_80113BE0(StgRec *arg0);
 extern u32 D_8011C588[];
 void func_80114374(StgRec *arg0);
-s32 func_801146A8(void);
+s32 func_801146A8(StgAnim *a);
 void func_801144B4(StgRec *);
 void func_8011444C(StgRec *arg0);
 void func_80114D30(void);

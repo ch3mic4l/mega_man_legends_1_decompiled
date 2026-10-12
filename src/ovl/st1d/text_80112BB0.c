@@ -7,6 +7,7 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "plwork.h"
+#include "ovl/stganim.h"
 void func_800322A8(u8 *, s32, s32);
 u8 *func_80036294(u8 id);
 void func_8010E068(u8 *);
@@ -151,7 +152,7 @@ void func_80112258(StgRec *arg0);
 void func_8011266C(StgFx *arg0);
 extern u32 D_8011557C[];
 void func_80112730(StgRec *arg0);
-s32 func_80112A64(void);
+s32 func_80112A64(StgAnim *a);
 void func_80112870(StgRec *);
 void func_80112808(StgRec *arg0);
 extern u32 D_80115584[];

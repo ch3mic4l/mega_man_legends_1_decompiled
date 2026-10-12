@@ -486,6 +486,7 @@ extern u8 D_80131920[];
 /* The stage object record the kind handlers of func_80118DE0 work on, the fields func_80118FF8 sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
+#include "ovl/stganim.h"
 typedef struct {
     u8 f00;        /* 0x00 */
     u8 pad01;
@@ -946,13 +947,13 @@ void func_8012D4DC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D518);
 
-s32 func_8012D810(void);
+s32 func_8012D810(StgAnim *a);
 void func_800319F4(u8 *);
 void func_8012D61C(StgRec *);
 void func_8012D5B4(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_8012D810()) {
+        if (func_8012D810((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
@@ -961,4 +962,25 @@ void func_8012D5B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D61C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D810);
+extern u8 D_800AD168[]; /* main's image-word table */
+s32 func_8012D810(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}

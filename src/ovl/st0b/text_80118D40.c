@@ -11,6 +11,7 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "ovl/stganim.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
@@ -391,7 +392,7 @@ extern u32 D_8011BE94[];
 void func_80116134(StgRec *arg0);
 extern u32 D_8011C164[];
 void func_80116304(StgRec *arg0);
-s32 func_80116638(void);
+s32 func_80116638(StgAnim *a);
 void func_80116444(StgRec *);
 void func_801163DC(StgRec *arg0);
 extern u32 D_8011C16C[];

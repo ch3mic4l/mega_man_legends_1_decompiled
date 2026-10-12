@@ -15,6 +15,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "ovl/stganim.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, void *);
@@ -621,7 +622,7 @@ void func_8012AE60();
 void func_8012B284(ObjHdr *h);
 extern u32 D_801396BC[];
 void func_8012B4FC(StgRec *arg0);
-s32 func_8012B830(void);
+s32 func_8012B830(StgAnim *a);
 extern u32 D_801395AC[];
 extern u8 D_800AD168[];
 void func_8012B538(StgRec *arg0);

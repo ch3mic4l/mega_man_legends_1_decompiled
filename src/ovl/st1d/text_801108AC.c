@@ -7,6 +7,10 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "plwork.h"
+#include "stgmove.h"
+#include "stagedata.h"
+#include "ovl/stganim.h"
+#include "actorhelpers.h"
 void func_800322A8(u8 *, s32, s32);
 u8 *func_80036294(u8 id);
 void func_8010E068(u8 *);
@@ -257,12 +261,12 @@ void func_80112730(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_8011276C);
 
-s32 func_80112A64(void);
+s32 func_80112A64(StgAnim *a);
 void func_80112870(StgRec *);
 void func_80112808(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
-        if (func_80112A64()) {
+        if (func_80112A64((StgAnim *)arg0)) {
             func_800319F4((u8 *)arg0);
         }
     }
@@ -271,7 +275,28 @@ void func_80112808(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80112870);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80112A64);
+extern u8 D_800AD168[]; /* main's image-word table */
+s32 func_80112A64(StgAnim *a) {
+    StgAnimCmd *c;
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->f14 = a->f18;
+    if (c->ctl < 0) {
+        if (c->ctl == -1) {
+            if (a->fC == a->fD) {
+                return -1;
+            }
+        } else {
+            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+        }
+    } else {
+        a->f20 = a->f20 + 4;
+    }
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    return 0;
+}
 
 extern u32 D_80115584[];
 
