@@ -383,7 +383,26 @@ void func_8010713C(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_801071C4);
+void func_8002F9C4(u8 *, u8 *);
+
+void func_801071C4(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    *(u32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+    r->f1C = 0;
+    r->f20 = 0x1000;
+    r->f24 = 0;
+    r->f28 = 0x1000;
+    r->f2C = 0;
+    r->f30 = 0;
+    r->f34 = 0;
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, &r->f03);
+    r->f08 = 1;
+    r->f09 = 0;
+    r->state = 0;
+    r->f40 = 0x2C808080;
+    r->f2C = 0x1000;
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107248);
 
