@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80034EB8` (src/main/game_800320B8.c): the near-object pick for the player's record. It runs `func_80035508` (the real
+/* Equivalence test of the FUNCTIONAL `func_80034EB8` (src/main/game_8003450C.c): the near-object pick for the player's record. It runs `func_80035508` (the real
  * C function: it projects and then clears the two words at +0xBC / +0xC0 of every marked object in D_800BE478[]) and only then reads the record count
  * D_800988E0 (asm: `jal func_80035508`, then `lw s5, D_800988E0`; the pre-fix C read it at the top). The expectation comes from the original asm (func_80034EB8.s
  * of the matching build's split), by construction:

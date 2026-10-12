@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, masks, link words and expected words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800346AC` (src/main/game_800320B8.c, 2,060 bytes of asm, func_800346AC.s of the matching build's split): the pair test of
+/* Equivalence test of the FUNCTIONAL `func_800346AC` (src/main/game_8003450C.c, 2,060 bytes of asm, func_800346AC.s of the matching build's split): the pair test of
  * two records of the near-object table. It has no callee. With i = *pi, j = *pj (the caller's two words), the records D_800A2F48[k] (12 bytes: halfwords x, y, z, flags,
  * word link; PS1 address 0x800A2F48), the words G[k] = D_800A32E0[k], and the asm's instruction order:
  *

@@ -32,6 +32,8 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
  * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
 s32 func_80037664(u8 *arg0, s32 arg1);
+/* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in game_800320B8.c and game_8003450C.c). */
+s32 func_8002FE74(u32 arg0);
 /* The same table halfword at +2 of the row chosen by the byte +0x4F6 (func_80043A8C compares a counter with it): an int return for the same reason. */
 s32 func_80037634(u8 *arg0, s32 arg1);
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (func_80043E78 ORs it with 0x08000000): an int return for the same reason. */

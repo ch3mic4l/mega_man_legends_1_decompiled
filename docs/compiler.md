@@ -3,8 +3,8 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c`, `src/main/game_800155A4.c` and `src/main/game_80031418.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
-D1 amendments 2026-09-30, 2026-10-02 and 2026-10-11; resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
+`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/game_80031418.c` and `src/main/game_800341BC.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+D1 amendments 2026-09-30, 2026-10-02 and 2026-10-11 (twice); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
@@ -25,7 +25,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c` and `src/main/game_80031418.c` **0** (amendments 2026-09-30, 2026-10-02 and 2026-10-11, "-G for the main EXE") |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/game_80031418.c` and `src/main/game_800341BC.c` **0** (amendments 2026-09-30, 2026-10-02 and 2026-10-11 (twice), "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
 
@@ -246,6 +246,22 @@ main, unsigned char) and vary one axis.
     (`((PoolSlotHdr *)slot)->f10`, `->f78`) let the load move above them (observed: cc1 treats a store to a struct member and a
     plain global as independent, as `func_80033F04` in `docs/hard.md` also found) while the later raw stores keep the word store
     before them, which is the original's order and register choice.
+
+- *D1 amendment, 2026-10-11 (fifth): `src/main/game_800341BC.c` (`func_800341BC` and `func_8003430C`, 0x800341BC..0x8003450C) is compiled at
+  `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user (the gate put to them after m7-userpath24), adopted in
+  m7-userpath25. Evidence, measured on the binary and the C:
+  - Both functions read the near-object count `D_800988E0` and the mask `D_80098798` by `lui`/`lw` (and `lui at`/`sw` for the count's store),
+    where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form builds the address once. At `-G32` they stopped at 28
+    and 80 differing lines; at `-G0` they match (`tools/diff.py`: MATCH for both; the permuter's two finds `k = *(u32 *)(f + 4); w4 = k;` and the
+    loop step `bits <<= 1, k++` are in `docs/hard.md`).
+  - The boundaries: the block starts at `func_800341BC` and ends before `func_8003450C` (0x8003450C, exclusive; the userpath24 note's 0x80034510 was
+    wrong). The two functions are adjacent, with no data between them. The neighbours cannot join the `-G0` file: `func_80033F04` (just before) has
+    33 `$gp` word references and `func_8003450C` (just after) has 1, so at `-G0` they would stop matching. The cut is `game_800341BC.c` (-G0)
+    and `game_8003450C.c` (the rest of the old `game_800320B8.c` up to 0x80037534, `-G32` as before); `game_800320B8.c` keeps everything before
+    0x800341BC. `config/splat.us.main.yaml` has the two segment starts (0x249bc, 0x24d0c); no rodata or data moved (the tail has none of its own
+    that sits between), the shift census entries of the old file were split by `tools/absrefs.py --update` (`config/shift_acknowledged.us.yaml`),
+    and the shared declarations (`NearRec` and the near-object externs) moved to `include/nearobj.h`.
+  - Mechanism: `units.main.files: {src/main/game_800341BC.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as "own -G, not probed".
 
 ### -fno-expensive-optimizations, observed and not adopted
 
