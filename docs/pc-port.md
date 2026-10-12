@@ -3105,6 +3105,13 @@ rest of the old `game_800320B8.c` is `game_8003450C.c` at `-G32`. `func_80043A8C
 and `func_80044BA0` (all MATCHING). The play path now stops at `pc_missing_func: func_8003EEC0` (712 B asm; 14 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`.
 Next: `func_8003EEC0` (a MATCHING try, FUNCTIONAL with a test if it does not match), then the next stop.
 
+m7-userpath26 (decomp lane, r1): six more stops on the play path, from `func_8003EEC0`: `func_8003EEC0` (712 B, one line off a match: FUNCTIONAL with `func_8003EEC0.c`; its seven callees are doubles
+with one hook, `ft_hook_func_8003EEC0`, two of them as `FUNCTEST_DOUBLES` now that they are C in the caller's unit), `func_8003F224` (MATCHING), `func_80031268` and `func_8003129C` (MATCHING),
+`func_8003F188` (FUNCTIONAL, 8 lines off, test `func_8003F188.c`; `ft_skip_func_80041DDC` lets its test run the observed `func_80041DDC` without the production body) and `func_80039630` (440 B,
+FUNCTIONAL, test `func_80039630.c`, which found that the E4 word store must go through `D_800A39E0` so that the 16-byte copy cannot be reordered behind it). The play path now stops at
+`pc_missing_func: func_80040224` (112 B asm; 14 of 21 presses down, `R2+SQUARE,10` at pass 6080 is the first undelivered); the user, scripted and Continue paths reach `frames 40000`.
+Next: `func_80040224`, then the next stops.
+
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
