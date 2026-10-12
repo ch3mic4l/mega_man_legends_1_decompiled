@@ -199,7 +199,7 @@ typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr 
 PS1_LAYOUT(P8, 8);
 extern u32 D_80117AB4[];
 void func_80105154(ObjHdr *h);
-void func_800334C4(StgRec *);
+void func_800334C4(u8 *);
 void func_801052E8(StgRec *arg0);
 void func_801053B8(StgRec *arg0);
 void func_80105E10(u8 *arg0);

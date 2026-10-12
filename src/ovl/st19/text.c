@@ -1240,15 +1240,33 @@ void func_80105154(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010522C);
+void func_8010522C(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->f56 = 0x400;
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80032538(arg0);
+        func_800334C4((u8 *)arg0);
+        arg0->f0D = (u8) (arg0->f0D + 1);
+        arg0->state = (u8) (arg0->state + 1);
+        if (D_800C4C50 == 5) {
+            arg0->f09 = 4;
+            arg0->state = 0;
+        }
+    }
+}
 
-void func_800334C4(StgRec *);
+void func_800334C4(u8 *);
 
 void func_801052E8(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->pos.y = -0x82;
         func_80032538(arg0);
-        func_800334C4(arg0);
+        func_800334C4((u8 *)arg0);
         arg0->state = (u8) (arg0->state + 1);
     }
 }
@@ -1436,13 +1454,31 @@ void func_801073CC(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801074A4);
+void func_801074A4(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->f56 = 0x400;
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80032538(arg0);
+        func_800334C4((u8 *)arg0);
+        arg0->f0D = (u8) (arg0->f0D + 1);
+        arg0->state = (u8) (arg0->state + 1);
+        if (D_800C4C50 == 5) {
+            arg0->f09 = 4;
+            arg0->state = 0;
+        }
+    }
+}
 
 void func_80107560(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->pos.y = -0x50;
         func_80032538(arg0);
-        func_800334C4(arg0);
+        func_800334C4((u8 *)arg0);
         arg0->state += 1;
     }
 }
@@ -1451,7 +1487,7 @@ void func_801075B4(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->pos.y = 0;
         func_80032538(arg0);
-        func_800334C4(arg0);
+        func_800334C4((u8 *)arg0);
         arg0->state += 1;
     }
 }
