@@ -374,8 +374,18 @@ void func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
     }
 }
 
-s32 __wrap_func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
+/* func_80052B04 is C in func_80051F08's translation unit since m7-card-t9o (a FUNCTEST_DOUBLES entry like func_800534E0): a strong definition, the hook when a test sets one, else the production
+ * function */
+s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     return ft_hook_func_80052B04 != NULL ? ft_hook_func_80052B04(obj, v1, cur, sav, flag, mode) : __real_func_80052B04(obj, v1, cur, sav, flag, mode);
+}
+
+/* func_8004BDC8 (the collision of the working position with one box part) is C in the same translation unit as its callers func_80052B04 and func_8004B6AC (a FUNCTEST_DOUBLES entry): the strong
+ * definition here forwards to the production body unless func_80052B04's test sets a recording hook */
+FtBdc8 *ft_hook_func_8004BDC8;
+s32 __real_func_8004BDC8(s16 *box, u32 type, s32 res);
+s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
+    return ft_hook_func_8004BDC8 != NULL ? ft_hook_func_8004BDC8(box, type, res) : __real_func_8004BDC8(box, type, res);
 }
 
 /* func_8004A060 is C in the same translation unit as its callers func_80052674 and the box walks (a FUNCTEST_DOUBLES entry): the strong definition here forwards to the production body */
@@ -459,7 +469,7 @@ _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func
 _Static_assert(FT_SAME_TYPE(__real_func_80052674, func_80052674), "__real_func_80052674 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80052B04, func_80052B04), "__wrap_func_80052B04 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8004BDC8, func_8004BDC8), "__real_func_8004BDC8 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004A060, func_8004A060), "__real_func_8004A060 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrix, RotMatrix), "__real_RotMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrix, RotMatrix), "__wrap_RotMatrix vs its declaration");

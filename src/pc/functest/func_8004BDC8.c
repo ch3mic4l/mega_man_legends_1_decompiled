@@ -24,9 +24,8 @@
 #include <signal.h>
 #include "functest.h"
 #include "fullimg.h"
+#include "actorhit.h"
 #include "bdmodel.h"
-
-s32 func_8004BDC8(s16 *box, u32 type, s32 res);
 
 typedef struct {
     s16 box[6];

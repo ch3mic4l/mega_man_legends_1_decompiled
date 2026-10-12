@@ -124,6 +124,9 @@ extern FtRot *ft_hook_RotMatrix;
 extern FtHitProbe *ft_hook_func_80052674;
 extern FtHitPre *ft_hook_func_800534E0;
 extern FtHitMove *ft_hook_func_80052B04;
+/* func_8004BDC8 as func_80052B04 calls it (src/pc/functest/func_80052B04.c; NULL in every other test: the production function) */
+typedef s32 FtBdc8(s16 *box, u32 type, s32 res);
+extern FtBdc8 *ft_hook_func_8004BDC8;
 extern FtRotYXZ *ft_hook_RotMatrixYXZ;
 extern FtApplyRot *ft_hook_func_800301A8;
 

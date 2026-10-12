@@ -7,8 +7,8 @@
  * 2 MiB of `ps1ram` and the scratchpad are unchanged.
  *
  * Fixtures: a 0x100-byte record at O_REC full of sentinel bytes (never 0 at +0x0A or +0xAC unless the case sets them), the 2 MiB image and the scratchpad filled with a pattern. The function
- * under test is the real compiled C. Cases: **every state byte 0..255** with three values of the byte at +0xAC (0x00, 0x5C, 0xFF); the record at two places (O_REC, and O_REC + 1 so
- * that no field is word-aligned); each expected image is built by hand from the description above (a copy of the start image with the two bytes changed when the state byte is 0, else the
+ * under test is the real compiled C. Cases: **every state byte 0..255** with three values of the byte at +0xAC (0x00, 0x5C, 0xFF); the record at two places (O_REC, and O_REC + 4: both word-aligned;
+ * a `StgRec *` at an odd address is undefined behaviour that the sanitizer build rejects (the asm's byte accesses would not care, but the C type does)); each expected image is built by hand from the description above (a copy of the start image with the two bytes changed when the state byte is 0, else the
  * start image), not by calling the C. A literal row table (predetermined state/+0xAC pairs with the two bytes written by hand) is checked against the same expectation.
  *
  * Controls: (a) the model is run on the same cases by an independent register-level transcription of the asm (`model()`); the C, the model and the by-hand image must agree; (b) flawed
@@ -148,7 +148,7 @@ static void flawed(int f, u8 state, u8 ac, u8 *os, u8 *oac, u8 *oab, u8 *oad, u8
 
 void functest_st03_func_8010D3E4(void) {
     static const u8 acs[3] = {0x00, 0x5C, 0xFF};
-    static const u32 bases[2] = {O_REC, O_REC + 1u};
+    static const u32 bases[2] = {O_REC, O_REC + 4u};
     u32 r, b, a, s, f;
     int detected[F_COUNT] = {0};
 
