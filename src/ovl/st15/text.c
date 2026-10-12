@@ -19,7 +19,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_801084F4;
 extern s16 D_801084F8;
 
-void func_80101C40();
+void func_80101C40(StgRec *arg0);
 void func_80101D4C(StgRec *);
 
 void func_801019D0(StgRec *arg0);
@@ -445,7 +445,12 @@ void func_80101B8C(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B94);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101C40);
+void func_80101C40(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x42100200;
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 void func_80101C90(StgRec *arg0) {
     u8 t;
@@ -479,7 +484,7 @@ void func_80101D4C(StgRec *arg0) {
 /* An object-loop handler (D_80102480[95][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101DB4(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101C40();
+        func_80101C40((StgRec *)h);
     }
     func_80101D4C((StgRec *)h);
 }
