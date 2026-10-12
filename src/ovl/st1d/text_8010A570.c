@@ -222,7 +222,31 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C55C);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C5EC);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C684);
+void func_8010C684(StgRec *arg0) {
+    u32 k;
+
+    if (arg0->f0B == 0) {
+        arg0->f1DC = 0;
+        k = arg0->f3B2 & 7;
+        arg0->f0E = 0;
+        if (k < 4) {
+            arg0->fAC = 2;
+            arg0->f0B = 1;
+            arg0->fAD = 2;
+            func_800322A8((u8 *)arg0, (u8) arg0->fAC, 0);
+        } else if (k < 6) {
+            arg0->fAC = 3;
+            arg0->f0B = 2;
+            arg0->fAD = 3;
+            func_800322A8((u8 *)arg0, (u8) arg0->fAC, 0);
+        } else {
+            arg0->fAC = 6;
+            arg0->f0B = 3;
+            arg0->fAD = 6;
+            func_800322A8((u8 *)arg0, (u8) arg0->fAC, 0);
+        }
+    }
+}
 
 void func_8010C718(StgRec *r) {
     s32 temp_v0;
