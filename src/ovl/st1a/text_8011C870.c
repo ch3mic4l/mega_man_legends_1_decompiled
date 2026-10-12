@@ -588,7 +588,11 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FABC);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FB90);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FC74);
+void func_8011FC74(StgRec *arg0) {
+    if (*(s8 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
+        func_800318D8((u8 *)arg0);
+    }
+}
 
 extern u32 D_80133090[];
 
