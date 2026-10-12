@@ -586,7 +586,7 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 
 **Not measured.** Redux's order of these functions was not captured (no fncov re-run); the order above is the PC's.
 
-**Left for the rest of T9:** `st05:func_80128D44` (164 B, the next stop), `st05:func_8012897C` (104 B), then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
+**Left for the rest of T9:** `st05:func_80128D44` (164 B, the next stop), `st05:Stg_selected_react` (was `func_8012897C`, now MATCHING) (104 B), then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
 
 ### T9h: the Continue-with-save path to its end (m7-card-t9h: `st05:func_80128D44`, `func_80051F08`, `func_800536B0`, `func_80052674`)
 

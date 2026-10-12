@@ -686,10 +686,10 @@ void func_8010BE48(StgRec *arg0) {
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 u8 func_8010CA70(StgRec *arg0, StgRec *pl);
-s32 func_8010CABC(StgRec *);
+s32 Stg_selected_react(StgRec *);
 void func_8010BFA4(StgRec *arg0) {
     if (func_8010CA70(arg0, (StgRec *)D_800B51B0) != 0) {
-        if (func_8010CABC(arg0) != 0) {
+        if (Stg_selected_react(arg0) != 0) {
             arg0->f08 = arg0->f08 + 1;
         }
         if ((W48(arg0) & 0x20000000) != 0) {

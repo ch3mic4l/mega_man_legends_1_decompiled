@@ -731,10 +731,10 @@ void func_8010D260(StgRec *arg0) {
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 u8 func_8010DE88(StgRec *arg0, StgRec *pl);
-s32 func_8010DED4(StgRec *arg0);
+s32 Stg_selected_react(StgRec *arg0);
 void func_8010D3BC(StgRec *arg0) {
     if (func_8010DE88(arg0, (StgRec *)D_800B51B0) != 0) {
-        if (func_8010DED4(arg0) != 0) {
+        if (Stg_selected_react(arg0) != 0) {
             arg0->f08 = arg0->f08 + 1;
         }
         if ((W48(arg0) & 0x20000000) != 0) {
@@ -769,23 +769,26 @@ u8 func_8010DE88(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
-s32 func_8010DED4(StgRec *arg0) {
-    u8 flags;
-    s32 hit;
+/* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
+ * else it returns 0. Bit 1 of f0C gives f09 = 0 and f0B = 0xCB; otherwise bit 0 gives f09 = 1 and f0B = 0xCA; otherwise f09 = 2 and f0B = 0xCC. What f09 and the
+ * 0xCA..0xCC values in f0B stand for is not known. */
+s32 Stg_selected_react(StgRec *obj) {
+    u8 cflags;
+    s32 selected;
 
     /* codegen: the selection test goes through a local; written inline the compiler reuses the loaded address for the later field accesses */
-    hit = D_800B5334 == PS1_A(arg0);
-    if (hit) {
-        flags = arg0->f0C;
-        if (flags & 2) {
-            arg0->f09 = 0;
-            arg0->f0B = 0xCB;
-        } else if (flags & 1) {
-            arg0->f09 = 1;
-            arg0->f0B = 0xCA;
+    selected = D_800B5334 == PS1_A(obj);
+    if (selected) {
+        cflags = obj->f0C;
+        if (cflags & 2) {
+            obj->f09 = 0;
+            obj->f0B = 0xCB;
+        } else if (cflags & 1) {
+            obj->f09 = 1;
+            obj->f0B = 0xCA;
         } else {
-            arg0->f09 = 2;
-            arg0->f0B = 0xCC;
+            obj->f09 = 2;
+            obj->f0B = 0xCC;
         }
         return 1;
     }
