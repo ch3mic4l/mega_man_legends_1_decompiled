@@ -1636,7 +1636,33 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80107A58);
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80107C1C);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80107D58);
+s32 func_800364B0(u8 *, u8 *, s32);
+extern u32 D_8010D6A8[];
+
+void func_80107D58(StgRec *arg0) {
+    u8 *g = (u8 *)arg0 + 0x308; /* PS1-layout */
+    u32 dmg;
+
+    if (func_800364B0((u8 *)arg0 + 0x338 /* PS1-layout */, (u8 *)arg0, arg0->f56 + arg0->f320.vy) == 0) {
+        *(u8 *)&arg0->f36A = *(u8 *)&arg0->f36A & 0xEF;
+    } else {
+        *(u8 *)&arg0->f36A = (*(u8 *)&arg0->f36A | 0x10) & 0xFB;
+    }
+    if ((dmg = *(u32 *)(g + 0x28) & 0x00FFFFFF) != 0) { /* PS1-layout */
+        arg0->f15E = 0x7FFF;
+        arg0->fB2 = arg0->f6E;
+        arg0->f6E = arg0->f6E - dmg;
+        g[0x62] |= 4; /* PS1-layout */
+        if (arg0->f6E <= 0) {
+            arg0->f09 = 3;
+            arg0->state = 0;
+            g[0x62] &= 0xF7; /* PS1-layout */
+        } else {
+            func_8001A050(0xA0, &arg0->pos);
+        }
+    }
+    PS1_FN(StgFn, D_8010D6A8[arg0->f09])(arg0);
+}
 
 void func_80107E64(u8 *arg0) {
     func_80031824(arg0);
@@ -1673,9 +1699,24 @@ void func_80108740(StgRec *arg0, s16 arg1, s16 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80108784);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801087C8);
+extern u32 D_8010D6B8[];
 
-void func_801088B8(StgRec *arg0, s32 arg1) {
+void func_801087C8(ObjHdr *arg0) {
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_8010D6B8[((StgRec *)arg0)->f08])((StgRec *)arg0);
+    if (((StgRec *)arg0)->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+    if (((StgRec *)arg0)->f0B != 0) {
+        func_80032488(arg0);
+    } else {
+        ((StgRec *)arg0)->f0B++;
+    }
+}
+
+void func_801088B8(StgRec *arg0) {
     s16 temp_v0;
 
     arg0->f54 = 0;
@@ -1716,7 +1757,7 @@ void func_801089B8(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_80108BEC(StgRec *arg0);
-void func_80108A10(StgRec *arg0, s32 arg1) {
+void func_80108A10(StgRec *arg0) {
     s32 temp_v0;
     s8 temp_v1_2;
     u8 temp_a0;
@@ -1746,8 +1787,8 @@ reset_state:
     func_80108B10(arg0);
 }
 
-void func_80108AF0(u8 *arg0) {
-    func_80031824(arg0);
+void func_80108AF0(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80108B10);
@@ -2329,7 +2370,47 @@ void func_8010B698(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010B6D8);
+extern u32 D_8010D83C[];
+
+void func_8010B6D8(ObjHdr *arg0) {
+    u8 *mat;
+    VECTOR sv;
+    s32 gap[2]; /* unused frame space (the frame has room the locals do not use) */
+    s32 rm[8]; /* the rotation matrix as 8 words */
+    s32 pad[16]; /* unused frame space */
+
+    if (((StgRec *)arg0)->f08 == 0) {
+        ((StgRec *)arg0)->f00 |= 4;
+        func_8002F9C4((u8 *)arg0, &((StgRec *)arg0)->f03);
+        *(u16 *)&((StgRec *)arg0)->f10 = 0;
+        ((StgRec *)arg0)->f40 = 0x808080;
+        ((StgRec *)arg0)->f08++;
+    }
+    PS1_FN(StgFn, D_8010D83C[((StgRec *)arg0)->f03])((StgRec *)arg0);
+    mat = (u8 *)arg0 + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+    *(u32 *)(mat + 0x00) = 0x1000; /* PS1-layout */
+    *(u32 *)(mat + 0x04) = 0; /* PS1-layout */
+    *(u32 *)(mat + 0x08) = 0x1000; /* PS1-layout */
+    *(u32 *)(mat + 0x0C) = 0; /* PS1-layout */
+    *(u32 *)(mat + 0x10) = 0x1000; /* PS1-layout */
+    *(u32 *)(mat + 0x14) = 0; /* PS1-layout */
+    *(u32 *)(mat + 0x18) = 0; /* PS1-layout */
+    *(u32 *)(mat + 0x1C) = 0; /* PS1-layout */
+    sv.vz = 0x1000;
+    sv.vy = 0x1000;
+    sv.vx = 0x1000;
+    ScaleMatrix((MATRIX *)mat, &sv);
+    rm[0] = 0x1000;
+    rm[2] = 0x1000;
+    rm[4] = 0x1000;
+    rm[1] = 0;
+    rm[3] = 0;
+    rm[5] = 0;
+    rm[6] = 0;
+    rm[7] = 0;
+    RotMatrixZ(*(s16 *)((u8 *)arg0 + 0xC) /* PS1-layout */, (MATRIX *)rm);
+    MulMatrix((MATRIX *)mat, (MATRIX *)rm);
+}
 
 extern u32 D_8010D848[];
 
