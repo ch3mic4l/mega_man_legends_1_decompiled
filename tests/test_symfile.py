@@ -37,3 +37,13 @@ def test_for_unit_reads_the_real_unit_files():
     """main's splat yaml lists the Psy-Q file and the game file: both a Psy-Q name and a game name are functions."""
     syms = symfile.functions(symfile.for_unit("main"))
     assert syms.get("__SN_ENTRY_POINT") == 0x80068000
+
+
+def test_data_names_are_the_entries_without_type_func(tmp_path):
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "symbols.us.main.txt").write_text("Zz_data = 0x80090000;\nZz_fn = 0x80010400; // type:func\n")
+    (cfg / "symbols.us.logo.txt").write_text("Zz_logo_data = 0x80050000; // size:0x4\n")
+    (cfg / "symbols.us.ovl.st05.txt").write_text("Zz_ovl = 0x80120000;\n")
+    (cfg / "symbols.us.main.psyq.txt").write_text("Zz_lib = 0x80091000;\n")
+    assert symfile.data_names(tmp_path) == {"Zz_data", "Zz_logo_data", "Zz_ovl"}

@@ -98,13 +98,9 @@ def place(addr):
 
 
 def named_data(root=ROOT):
-    """The data names of the symbol files (`config/symbols.us.main.txt` and the overlays': an entry without `type:func`). An absolute `NOTYPE`
-    symbol of such a name is data like a `D_xxxxxxxx` one: a global that was named (docs/naming.md) keeps the address splat gave it."""
-    out = set()
-    for p in sorted(Path(root).glob("config/symbols.us.*.txt")):
-        if "psyq" not in p.name:
-            out |= {n for n, (_, is_func) in symfile.parse(p.read_text()).items() if not is_func}
-    return out
+    """`symfile.data_names`: an absolute `NOTYPE` symbol of such a name is data like a `D_xxxxxxxx` one (a global that was named,
+    docs/naming.md, keeps the address splat gave it)."""
+    return symfile.data_names(root)
 
 
 def classify(name, value, bind, typ, shndx, named=()):

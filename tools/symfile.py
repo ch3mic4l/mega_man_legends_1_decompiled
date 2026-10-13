@@ -55,3 +55,13 @@ def for_unit(link, version="us"):
 def functions(syms):
     """{name: address} of the `type:func` entries of `load`'s result."""
     return {n: a for n, (a, is_func) in syms.items() if is_func}
+
+
+def data_names(root=ROOT):
+    """The data names of every symbols file of the game (`config/symbols.us.*.txt` but the Psy-Q lists): an entry without `type:func`. A
+    global that was named (docs/naming.md) is no longer `D_<ADDR>`, so a tool that picks data symbols by that prefix asks this set too."""
+    out = set()
+    for p in sorted(Path(root).glob("config/symbols.*.txt")):
+        if "psyq" not in p.name:
+            out |= {n for n, (_, is_func) in parse(p.read_text()).items() if not is_func}
+    return out
