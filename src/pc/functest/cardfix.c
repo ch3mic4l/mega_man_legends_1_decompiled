@@ -1,6 +1,6 @@
 /* The memory-card layer fixture and the model layer (cardfix.h). The model is the card functions of src/main/game_80064060.c as the asm runs
- * them (func_8006491C/func_80064984 the waits, func_800649EC/func_80064A34 the flushes, func_80064A7C ready, func_80064B60 present?,
- * func_80064C08 free blocks, func_80064D74 save, func_80064EA4 load, func_80064F8C format), written again here as a client of the BIOS calls:
+ * them (Card_wait_sw_event/Card_wait_hw_event the waits, Card_flush_sw_events/Card_flush_hw_events the flushes, func_80064A7C ready, Card_probe present?,
+ * func_80064C08 free blocks, Card_file_write save, Card_file_read load, Card_format format), written again here as a client of the BIOS calls:
  * ready follows the asm's basic blocks (labels = the asm's branch targets) and not the C's loop; the others follow their call order. */
 #include "cardfix.h"
 
@@ -25,13 +25,13 @@ extern s32 D_80098708, D_8009870C, D_80098710, D_80098714, D_80098718, D_8009871
 extern u32 D_8008FA5C[];
 extern u8 D_8008F9BC[], D_8008FA3C[], D_8009808C[], D_80098094[];
 
-void func_8006479C(void);
+void Card_init(void);
 s32 func_80064A7C(s32 slot);
-s32 func_80064B60(s32 slot);
+s32 Card_probe(s32 slot);
 s32 func_80064C08(s32 slot);
-s32 func_80064D74(s32 slot, const char *name, void *buf, s32 n);
-s32 func_80064EA4(s32 slot, const char *name, void *buf, s32 n);
-s32 func_80064F8C(s32 slot);
+s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n);
+s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n);
+s32 Card_format(s32 slot);
 
 CfRec cf_rec[CF_MAXREC];
 int cf_nrec;
@@ -177,7 +177,7 @@ void cf_world(int slot0, int slot1) {
     }
     put_game_data();
     clock0 = pc_clock_now();
-    func_8006479C();
+    Card_init();
     cf_nrec = 0;
 }
 
@@ -339,7 +339,7 @@ const char *cf_run_both(CfScenario sc, unsigned arg, CfObs *c_obs, CfObs *m_obs)
 
 /* ---- the production C layer --------------------------------------------------------------------------------------------------------- */
 
-const CfLayer cf_layer_c = {"C", func_80064A7C, func_80064B60, func_80064C08, func_80064D74, func_80064EA4, func_80064F8C};
+const CfLayer cf_layer_c = {"C", func_80064A7C, Card_probe, func_80064C08, Card_file_write, Card_file_read, Card_format};
 
 /* ---- the model layer: the asm as a client of the BIOS calls -------------------------------------------------------------------------- */
 

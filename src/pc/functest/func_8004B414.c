@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004B414` (src/main/game_800485E4.c): the position update of an actor record after its collision move. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: func_8004B3C0, func_8002FE74, func_8004B6AC
- * (C, its own test func_8004B6AC.c) with func_8004B1E0, func_80048CEC, func_80048BEC, func_8004BDC8 (C, its own test func_8004BDC8.c, with its callees func_8004F44C,
+ * (C, its own test func_8004B6AC.c) with func_8004B1E0, Map_tile_by_index, Map_cell_index, func_8004BDC8 (C, its own test func_8004BDC8.c, with its callees func_8004F44C,
  * F8BC, FBE8, FF14 and 501E8) and the box tests through the table D_8008AA24 as the game has it: indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750 (all C),
  * 4..7 the FUNCTIONAL callees func_8004EA10, ECD0, EF90, F150 (448 to 764 bytes, each with its own test; the scenes use only the first-part types 0x00..0x3F and >= 0x100, so
  * they do not exercise indices 4..7). func_8004B6AC hands a sub-part with a nonzero box test and no skip to func_8004BDC8, so the scenes reach it: its corrections

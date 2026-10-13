@@ -15,7 +15,7 @@
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
 
-/* The part of an actor record (PS1-layout) that func_800320B8 writes and reads: the same fields as ActAnimSel at the first animation's offsets. */
+/* The part of an actor record (PS1-layout) that Actor_anim_start writes and reads: the same fields as ActAnimSel at the first animation's offsets. */
 typedef struct {
     u8 pad0[0x94];
     u32 anim;  /* PS1 address of the chosen animation's entry table */
@@ -32,12 +32,12 @@ PS1_LAYOUT(ActAnimSel1, 0x174);
 void func_800325D4(void *);
 void func_800329D4(void *);
 
-/* ORDER: func_800320B8 must stay before func_800321C8 in this file (their switch jump tables' .rodata order follows the function order);
+/* ORDER: Actor_anim_start must stay before Actor_anim_select in this file (their switch jump tables' .rodata order follows the function order);
  * any reorder needs a passing linked `make check`. */
-/* Starts animation `anim_id` (entry `entry_idx`) of an actor record: the table is chosen as in func_800321C8; the entry table, the entry, the number
- * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and drawn (func_800325D4). Like func_800321C8
+/* Starts animation `anim_id` (entry `entry_idx`) of an actor record: the table is chosen as in Actor_anim_select; the entry table, the entry, the number
+ * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and drawn (func_800325D4). Like Actor_anim_select
  * (ANIM_TABLE_*): tools/diff.py shows only relocation lines (symbols vs numbers), make check the identical bytes. */
-void func_800320B8(void *rec, u32 anim_id, s32 entry_idx) {
+void Actor_anim_start(void *rec, u32 anim_id, s32 entry_idx) {
     ActAnimSel1 *r = rec;
     u32 anim;
     u32 entry;
@@ -79,7 +79,7 @@ void func_800320B8(void *rec, u32 anim_id, s32 entry_idx) {
     func_800325D4(r);
 }
 
-/* The part of an actor record (PS1-layout) that func_800321C8 writes (the animation tables' addresses are u32: C1) and reads. */
+/* The part of an actor record (PS1-layout) that Actor_anim_select writes (the animation tables' addresses are u32: C1) and reads. */
 typedef struct {
     u8 pad0[0xF8];
     u32 anim;  /* PS1 address of the chosen animation's entry table */
@@ -96,7 +96,7 @@ PS1_LAYOUT(ActAnimSel, 0x174);
  * word are stored in the record. `unused` is not used. The tables lie outside main's image, so the original addresses them by number
  * (ANIM_TABLE_*, include/memmap.h; gas then builds `addu at,index,at`, not `addu at,at,index`): tools/diff.py shows 13 lines for the
  * symbols splat gave them (relocation only; the instruction words are the same), the linked bytes are identical (make check). */
-void func_800321C8(void *rec, s32 unused, u32 anim_id, s32 entry_idx) {
+void Actor_anim_select(void *rec, s32 unused, u32 anim_id, s32 entry_idx) {
     ActAnimSel *r = rec;
     u32 anim;
     u32 entry;
@@ -465,7 +465,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800325D4);
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 /* The packed frame animation `sel` (a byte of the record at `num_off`) shows at the record's frame index byte (the byte at the PS1 address
- * the record holds at `ent_off`): the table is chosen as in func_800320B8 (the number's high nibble, two record flags), the table's word
+ * the record holds at `ent_off`): the table is chosen as in Actor_anim_start (the number's high nibble, two record flags), the table's word
  * (sel minus the range's first number) is the frame list, the list's word the frame's address. The record is read at raw byte offsets. */
 /* PS1-layout */
 static s32 *Pose_frame(u8 *r, u32 num_off, u32 ent_off) {

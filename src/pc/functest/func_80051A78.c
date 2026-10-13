@@ -2,7 +2,7 @@
  * original asm of func_80051A78 and of its callees func_8001DA58, func_8001DA8C and func_8001DDE4 (their .s files in the matching build's split), read
  * instruction by instruction; E is the entry, its kind the signed halfword E+2:
  *
- *   - kind 1: when the byte D_800C1B62 is 0 and scene flag 0x2C is set (byte n >> 3 of D_800BE378, mask 0x80 >> (n & 7)): func_8001DDE4(0x1B), result 1; else 0;
+ *   - kind 1: when the byte D_800C1B62 is 0 and scene flag 0x2C is set (byte n >> 3 of Sce_flag, mask 0x80 >> (n & 7)): func_8001DDE4(0x1B), result 1; else 0;
  *   - kind 2: when flag 0x28 is clear: set it, func_8001DDE4(0x18), result 1; else 0. Kind 3 the same with flag 0x29 and the scene 0x27;
  *   - any other kind (incl. 0, 4, -1 and 0x101, which a byte compare would take for 1): result 0, nothing written;
  *   - func_8001DDE4(s), when the halfword D_800B521E is not negative, writes the record D_800C4C48: byte +0 = 1, byte +1 = s, bytes +8..+0xB = 0, the words +4, +0xC,
@@ -41,7 +41,7 @@ typedef char Stg_ent_size_is_0x18[sizeof(Stg_ent) == 0x18 ? 1 : -1];
 
 s32 func_80051A78(Stg_ent *ent);
 
-extern u8 D_800BE378[], D_800C4C48[], D_800C1B62[], D_800B521E[];
+extern u8 Sce_flag[], D_800C4C48[], D_800C1B62[], D_800B521E[];
 
 #define ENT_OFF 0x00148000u
 
@@ -145,12 +145,12 @@ static void run_case(void) {
     memcpy(ent + 2, &kind, 2);
     /* random flag bytes, with the three flags the kinds test picked often enough to be both ways */
     for (k = 0; k < 0x100; k++)
-        D_800BE378[k] = (u8)rng();
+        Sce_flag[k] = (u8)rng();
     for (k = 0; k < 0x100; k++)
         D_800C4C48[k] = (u8)rng();
     D_800C1B62[0] = b62;
     memcpy(D_800B521E, &h521e, 2);
-    memcpy(fl, D_800BE378, sizeof(fl));
+    memcpy(fl, Sce_flag, sizeof(fl));
     memcpy(scn, D_800C4C48, sizeof(scn));
     memcpy(ent_before, ent, sizeof(ent_before));
     cs = model(kind, b62, h521e, fl, scn, &want, fl_want, scn_want, &scene);
@@ -162,7 +162,7 @@ static void run_case(void) {
     if (got != want)
         fprintf(stderr, "func_80051A78: kind %d: result %d want %d\n", kind, got, want);
     FT_CHECK(got == want);
-    FT_CHECK(memcmp(D_800BE378, fl_want, sizeof(fl_want)) == 0);
+    FT_CHECK(memcmp(Sce_flag, fl_want, sizeof(fl_want)) == 0);
     FT_CHECK(memcmp(D_800C4C48, scn_want, sizeof(scn_want)) == 0);
     FT_CHECK(memcmp(ent, ent_before, sizeof(ent_before)) == 0);
 }
@@ -239,14 +239,14 @@ static void run_fixtures(void) {
         for (k = 0; k < 0x18; k++)
             ent[k] = (u8)(0x30 + k);
         memcpy(ent + 2, &x->kind, 2);
-        memset(D_800BE378, 0x5A, 0x100);
-        D_800BE378[5] = x->b5;
+        memset(Sce_flag, 0x5A, 0x100);
+        Sce_flag[5] = x->b5;
         memset(D_800C4C48, 0xA5, 0x100);
         D_800C1B62[0] = x->b62;
         memcpy(D_800B521E, &x->h521e, 2);
         memcpy(ent_before, ent, sizeof(ent_before));
         /* the asm model on this same input: it must give the literal row (result, flag bytes, scene record), and so must the C */
-        memcpy(fl_init, D_800BE378, sizeof(fl_init));
+        memcpy(fl_init, Sce_flag, sizeof(fl_init));
         memcpy(scn_init, D_800C4C48, sizeof(scn_init));
         model(x->kind, x->b62, x->h521e, fl_init, scn_init, &want_model, fl_model, scn_model, &scene_model);
         if (want_model != x->ret || memcmp(fl_model, fl_want, sizeof(fl_model)) != 0 || memcmp(scn_model, scn_want, sizeof(scn_model)) != 0 ||
@@ -258,7 +258,7 @@ static void run_fixtures(void) {
         FT_CHECK(memcmp(scn_model, scn_want, sizeof(scn_model)) == 0);
         FT_CHECK(scene_model == (x->scene != 0 ? (s32)x->scene : -1));
         got = func_80051A78((Stg_ent *)ent);
-        memcpy(fl, D_800BE378, sizeof(fl));
+        memcpy(fl, Sce_flag, sizeof(fl));
         memcpy(scn, D_800C4C48, sizeof(scn));
         if (got != x->ret || memcmp(fl, fl_want, sizeof(fl)) != 0 || memcmp(scn, scn_want, sizeof(scn)) != 0)
             fprintf(stderr, "func_80051A78 fixture \"%s\": result %d want %d, flags %s, scene %s\n", x->name, got, x->ret,
@@ -277,7 +277,7 @@ void functest_func_80051A78(void) {
     int i;
     unsigned miss = 0;
 
-    memcpy(sv_fl, D_800BE378, sizeof(sv_fl));
+    memcpy(sv_fl, Sce_flag, sizeof(sv_fl));
     memcpy(sv_scn, D_800C4C48, sizeof(sv_scn));
     memcpy(sv_ent, ps1ram + ENT_OFF, sizeof(sv_ent));
     memcpy(sv_521e, D_800B521E, 2);
@@ -290,7 +290,7 @@ void functest_func_80051A78(void) {
             miss++;
         }
     FT_CHECK(miss == 0);
-    memcpy(D_800BE378, sv_fl, sizeof(sv_fl));
+    memcpy(Sce_flag, sv_fl, sizeof(sv_fl));
     memcpy(D_800C4C48, sv_scn, sizeof(sv_scn));
     memcpy(ps1ram + ENT_OFF, sv_ent, sizeof(sv_ent));
     D_800C1B62[0] = sv_b62;

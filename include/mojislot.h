@@ -16,7 +16,7 @@ typedef struct {
     u16 wC, wE;   /* 0x0C, 0x0E, cleared at start */
     u16 cx, cy;
     s32 draw;
-    s32 stack[8]; /* 0x18, saved draw positions (func_80057708 pushes, indexed by hBE) */
+    s32 stack[8]; /* 0x18, saved draw positions (Moji_draw_C1_call pushes, indexed by hBE) */
     u16 lineh;
     u8 b3A, b3B;
     u8 colorSet;

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004B6AC` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
- * (the stop at pass 7339 after func_8004B414's callers). Its callees func_8004B1E0, func_80048CEC, func_80048BEC and func_8004BDC8 (with its own callees) run for real;
+ * (the stop at pass 7339 after func_8004B414's callers). Its callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (with its own callees) run for real;
  * the box tests of the table D_8008AA24 are the real func_8004E304 behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
  * instruction (func_8004B6AC.s of the matching build's split); S is the scratchpad:
  *
@@ -8,8 +8,8 @@
  *     halfwords S+0x100..S+0x116 are cleared; S+0xD8 = x - dst.x, S+0xDA = y - dst.y, S+0xDC = z - dst.z of the working position (16-bit);
  *     n = func_8004B1E0(S+0xC0, 0): the list of cells at S+0x118 (its own test, func_8004B1E0.c);
  *   - a pass, while n != 0, visits the listed cells from the last to the first. At each: S+0xD0/0xD2/0xD4 = the working x/y/z minus the target's (16-bit), the
- *     tile t = func_80048CEC(cell) (a signed halfword);
- *       t <= 0: `moved` = 0; when the cell is the one func_80048BEC names for the working position (its x and z, relative to the bytes S+0x40/0x41, inside the
+ *     tile t = Map_tile_by_index(cell) (a signed halfword);
+ *       t <= 0: `moved` = 0; when the cell is the one Map_cell_index names for the working position (its x and z, relative to the bytes S+0x40/0x41, inside the
  *       halfwords S+0x44/0x46): top = -((t & 0x1F00) >> 1), lim = top - 1 - (signed halfword S+0x12E); the halfword S+0xC2 (y) above lim: S+0x106, 0x108,
  *       0x10A = 0, S+0xC2 = lim, moved = 1, S+0xF6 = 0 when the halfword S+0xD2 is positive, the pass ends; else when t & 0x6000: lim = top - ((t & 0x6000) >> 13) * 0x180
  *       + 1 - (signed halfword S+0x12C), y below it: the same stores (no S+0xF6), moved = 1, the pass ends;
@@ -232,7 +232,7 @@ typedef struct {
     int bd_calls, bd_nz, add106, add108, add10a, shifta, shiftb;
 } Exp;
 
-/* the cell func_80048BEC names for the working position in the image */
+/* the cell Map_cell_index names for the working position in the image */
 static s32 m_bec(const u8 *sc) {
     u32 x = (u32)(((s32)rd16s(sc + 0xC0) + 0x8000) >> 9) - sc[0x40];
     u32 z;

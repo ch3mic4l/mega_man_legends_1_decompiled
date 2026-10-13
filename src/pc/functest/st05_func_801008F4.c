@@ -15,7 +15,7 @@
  *     func_80106B28() (its st05 callee, C; it reaches the asm func_80107DB4 only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
  *
  * Two independent expectations per case: (1) by construction: the scratchpad rectangle, 0x48, 0x4C, 0x50, the argument word the callee func_80022FD4 leaves at scratchpad 0x54 and
- * the three state bytes, derived from the tables and the flag bits by arithmetic (the flag bit n is 0x80 >> (n & 7) of byte n >> 3 of D_800BE378), checked on the C result; (2) `model()`,
+ * the three state bytes, derived from the tables and the flag bits by arithmetic (the flag bit n is 0x80 >> (n & 7) of byte n >> 3 of Sce_flag), checked on the C result; (2) `model()`,
  * the asm's steps in its order with its registers, calling the same real callees with the arguments the asm passes, run on a copy of the same start image: the whole 2 MiB
  * `ps1ram` and the scratchpad of the C result must equal the model's, so a wrong argument, a missing, extra or reordered call or a stray store shows through the callees' effects
  * (the scratch word 0x54, the player's record, the environment copies, the flags the table walk changes, D_800989FC). Neither expectation calls the C. Synthetic data at the symbols'
@@ -48,7 +48,7 @@ void func_8005DC10(s32 arg0);
 #define O_5320 0x000B5320u   /* D_800B5320 */
 #define O_5321 0x000B5321u   /* D_800B5321 */
 #define O_55FE 0x000B55FEu   /* D_800B55FE */
-#define O_FLAGS 0x000BE378u  /* D_800BE378: the flag bits */
+#define O_FLAGS 0x000BE378u  /* Sce_flag: the flag bits */
 #define O_89FC 0x000989FCu   /* D_800989FC */
 #define O_DCFC 0x0012DCFCu   /* D_8012DCFC: five words, the tables func_80022FD4 reads */
 #define O_DFB8 0x0012DFB8u   /* D_8012DFB8: five words, the spawn lists */

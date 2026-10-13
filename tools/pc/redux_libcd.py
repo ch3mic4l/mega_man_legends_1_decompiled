@@ -58,7 +58,7 @@ DEFAULT_CUE = BUILD / "us" / "MML.cue"
 # the EXE under test: (built EXE, its ELF, the function crt0 calls, where the stub takes over)
 EXES = {
     "main": (BUILD / "us" / "ROCK_NEO.EXE", BUILD / "us" / "main.elf", "func_80011C90"),
-    "logo": (BUILD / "us" / "SLUS_006.03", BUILD / "us" / "logo.elf", "func_800107E8"),
+    "logo": (BUILD / "us" / "SLUS_006.03", BUILD / "us" / "logo.elf", "Logo_main"),
 }
 STUB_SYMBOLS = ("mailbox", "_start", "sync_point", "call_point", "ret_point", "idle_point", "finished_spin",
                 "cb_sync_entry", "cb_ready_entry", "take_done", "cb_sync_exit", "cb_ready_exit", "cc_call_point", "cc_ret_point",

@@ -16,7 +16,7 @@
  *     the descriptor, loaded AFTER func_80036478: a descriptor can lie on +0x372, +0x373, +0x37B) = v; word +0x78 = the address of D_8011BF50, word +0x10 = 0, halfwords +0x6E,
  *     +0xB0, +0xB2 = v;
  *   - the byte +3 picks the branch (beqz / beq 1 / the rest). 0: y = func_80048E6C(rec), halfword +0x16 = y, word +0x20 = y << 16, bytes +8 = 1, +9 = 0, halfword +0xA = 0,
- *     func_800322A8(rec, 0, 0). 1 with func_8001DA58(halfword +0x37C) = 0 (the flag D_800BE378[n >> 3] & (0x80 >> (n & 7)) clear): +8 = 1, +9 = 4, +0xA = 0xFF, +0xB = 0,
+ *     func_800322A8(rec, 0, 0). 1 with func_8001DA58(halfword +0x37C) = 0 (the flag Sce_flag[n >> 3] & (0x80 >> (n & 7)) clear): +8 = 1, +9 = 4, +0xA = 0xFF, +0xB = 0,
  *     +0 &= 0xFD, func_800322A8(rec, 0, 0), halfword +0x348 = (+0x348 | 0x40) & 0xFFF9, no func_80048E6C. Any other (incl. 1 with the flag set): as 0 with +9 = 1 and, after
  *     func_800322A8, halfword +0x66 = 0. Last: halfword +0x15E = 0x4210.
  *
@@ -91,7 +91,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's 
 #define FR_OFF 0x1200u  /* 4 frames of 0x80 bytes */
 #define ENT_OFF 0x0016C000u /* ENTRY_TABLE_STAGE */
 #define ENT_LEN 0x60u
-#define FLG_OFF 0x000BE378u /* D_800BE378: the event flags */
+#define FLG_OFF 0x000BE378u /* Sce_flag: the event flags */
 #define FLG_LEN 0x2000u /* the whole window setup() fills: the image holds all of it */
 #define FLG_FILL FLG_LEN
 #define TW_OFF 0x00098844u /* D_80098844 */

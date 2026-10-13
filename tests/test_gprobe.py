@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -203,10 +204,12 @@ def test_a_file_with_its_own_g_is_not_probed_and_the_summary_names_it():
     units = gprobe.probe_units(ROOT, "us", fixed)
     names = {u[0] for u in units}
     assert "main/game_80017618" not in names and "main/game_800155A4" not in names and "main/game" in names
-    assert sorted(fixed) == ["game_800155A4", "game_80017618"]
+    own_g = sorted(Path(f).stem for f, v in yaml.safe_load((ROOT / "config" / "compilers.yaml").read_text())
+                   ["units"]["main"]["files"].items() if "g" in v)
+    assert own_g and sorted(fixed) == own_g and "game_80017618" in fixed
     out = io.StringIO()
     assert gprobe.report([], 0, 5, 12, 32, True, out, fixed) == gprobe.OK
-    assert f"2 file(s) with their own -G not probed: {', '.join(fixed)}" in out.getvalue()
+    assert f"{len(fixed)} file(s) with their own -G not probed: {', '.join(fixed)}" in out.getvalue()
 
 
 def test_probe_path_mirrors_the_build_path():

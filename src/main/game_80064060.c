@@ -22,19 +22,20 @@ extern u32 D_80098824[]; /* one word; incomplete array keeps absolute addressing
 extern KindRec D_800C3528[];
 extern u32 D_8008DD64[]; /* per kind: PS1 code address of the handler */
 
+/* Unless D_80098824 is set, runs the handler D_8008DD64[kind] on each of the four records at D_800C3528 whose active byte is nonzero. */
 void func_80064060(void) {
-    KindRec *r;
+    KindRec *rec;
     s32 i;
 
     if (D_80098824[0] == 0) {
-        r = D_800C3528;
+        rec = D_800C3528;
         i = 0;
         do {
-            if (r->active != 0) {
-                PS1_FN(KindFn, D_8008DD64[r->kind])(r);
+            if (rec->active != 0) {
+                PS1_FN(KindFn, D_8008DD64[rec->kind])(rec);
             }
             i++;
-            r++;
+            rec++;
         } while (i < 4);
     }
 }
@@ -48,6 +49,7 @@ extern u32 D_80098844, D_8009884C, D_80098928, D_8009892C;
 extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], D_8008F048[], D_8008F060[], D_8008F200[], D_8008F260[], D_8008F2E4[];
 extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
 
+/* Points the four table pointers D_80098844, D_8009884C, D_80098928 and D_8009892C at one of two sets of data tables: the second set when Game_work's mode byte D_800C1B6B is 2, else the first. */
 void func_8006471C(void) {
     if (D_800C1B6B[0] == 2) {
         D_80098844 = PS1_A(D_8008F060);
@@ -66,7 +68,8 @@ void func_8006471C(void) {
  * card event classes, each opened for four specs; the original keeps them in gp-relative words. */
 extern s32 D_80098708, D_8009870C, D_80098710, D_80098714, D_80098718, D_8009871C, D_80098720, D_80098724;
 
-void func_8006479C(void) {
+/* Opens and enables the eight memory-card events (software class 0xF4000001 and hardware class 0xF0000011, four specs each) and starts the card BIOS (InitCARD(1), StartCARD, _bu_init). */
+void Card_init(void) {
     EnterCriticalSection();
     D_80098708 = OpenEvent(0xF4000001, 0x4, 0x2000, 0);
     D_8009870C = OpenEvent(0xF4000001, 0x8000, 0x2000, 0);
@@ -90,11 +93,11 @@ void func_8006479C(void) {
     _bu_init();
 }
 
-/* The memory-card layer (docs/pc-card.md, "T7: card layer in C"). The eight event handles are the ones func_8006479C opened: the software
+/* The memory-card layer (docs/pc-card.md, "T7: card layer in C"). The eight event handles are the ones Card_init opened: the software
  * class D_80098708 IOE, D_8009870C ERROR, D_80098710 TIMEOUT, D_80098714 NEW, the hardware class D_80098718 IOE, D_8009871C ERROR,
  * D_80098720 TIMEOUT, D_80098724 NEW. The two waits poll their four events in a fixed order and return on the first hit (a hit consumes it),
  * 0 IOE, 1 TIMEOUT, then NEW and ERROR: the software wait 2 NEW, 3 ERROR; the hardware wait 2 ERROR, 3 NEW. */
-s32 func_8006491C(void) {
+s32 Card_wait_sw_event(void) {
     while (1) {
         if (TestEvent(D_80098708) != 0) {
             return 0;
@@ -111,7 +114,7 @@ s32 func_8006491C(void) {
     }
 }
 
-s32 func_80064984(void) {
+s32 Card_wait_hw_event(void) {
     while (1) {
         if (TestEvent(D_80098718) != 0) {
             return 0;
@@ -129,14 +132,14 @@ s32 func_80064984(void) {
 }
 
 /* The flushes: one TestEvent per event, which takes a ready one (software, then hardware). */
-void func_800649EC(void) {
+void Card_flush_sw_events(void) {
     TestEvent(D_80098708);
     TestEvent(D_80098710);
     TestEvent(D_8009870C);
     TestEvent(D_80098714);
 }
 
-void func_80064A34(void) {
+void Card_flush_hw_events(void) {
     TestEvent(D_80098718);
     TestEvent(D_80098720);
     TestEvent(D_8009871C);
@@ -154,9 +157,9 @@ s32 func_80064A7C(s32 slot) {
 
     VSync(0);
     do {
-        func_800649EC();
+        Card_flush_sw_events();
         _card_info(slot << 4);
-        r = func_8006491C();
+        r = Card_wait_sw_event();
         if (r == 3) {
             return 3;
         }
@@ -164,20 +167,20 @@ s32 func_80064A7C(s32 slot) {
             return 1;
         }
         if (r == 2) {
-            func_80064A34();
+            Card_flush_hw_events();
             if (_card_clear(slot << 4) != 1) {
                 continue;
             }
-            if (func_80064984() != 0) {
+            if (Card_wait_hw_event() != 0) {
                 return 3;
             }
         }
         break;
     } while (1);
-    func_800649EC();
+    Card_flush_sw_events();
     _card_load(slot << 4);
     VSync(72);
-    r = func_8006491C();
+    r = Card_wait_sw_event();
     if (r == 2) {
         return 4;
     }
@@ -188,11 +191,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A7C);
 #endif
 
 /* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
-s32 func_80064B60(s32 slot) {
+s32 Card_probe(s32 slot) {
     s32 r;
 
-    _card_info(slot << 4);
-    r = func_8006491C();
+    _card_info((u32)slot << 4);
+    r = Card_wait_sw_event();
     if (r == 1) {
         return 0;
     }
@@ -257,7 +260,7 @@ s32 func_80064C08(s32 slot);
 extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */
 extern u8 D_8008FA3C[]; /* 0x20 bytes: the palette */
 
-void func_80064CB8(u8 *buf, u8 *title) {
+void Save_header_build(u8 *buf, u8 *title) {
     u8 *p;
     u8 *q;
     s32 i;
@@ -291,7 +294,7 @@ extern u32 D_8008FA5C[]; /* per slot: the PS1 address of "bu00:" / "bu10:" */
 
 /* Save `n` bytes from `buf` as file `name` on slot 0/1: ready (nonzero is returned), free blocks, open for write, a missing file is created
  * with (n + 0x1FFF) >> 13 blocks (-1: 2 if fewer blocks are free, else -1), closed and opened again; write (-1 skips the close); 0. */
-s32 func_80064D74(s32 slot, const char *name, void *buf, s32 n) {
+s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n) {
     char path[32];
     s32 r, fd;
     u32 blocks, left;
@@ -330,7 +333,7 @@ s32 func_80064D74(s32 slot, const char *name, void *buf, s32 n) {
 
 /* Load `n` bytes of file `name` from slot 0/1 into `buf`: ready (nonzero is returned), free blocks, open for read (missing: 2 if fewer blocks
  * are free than n needs, else -1), read (-1 is 3 and skips the close); 0. */
-s32 func_80064EA4(s32 slot, const char *name, void *buf, s32 n) {
+s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
     char path[32];
     s32 r, fd;
     u32 blocks, left;
@@ -358,7 +361,7 @@ s32 func_80064EA4(s32 slot, const char *name, void *buf, s32 n) {
 }
 
 /* Format the card in slot 0/1: ready (1 is -1: no card), format("bu0N:") with the return ignored, ready again: -1 if that says no card, else 0. */
-s32 func_80064F8C(s32 slot) {
+s32 Card_format(s32 slot) {
     if (func_80064A7C(slot) == 1) {
         return -1;
     }
@@ -368,7 +371,7 @@ s32 func_80064F8C(s32 slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064FF0);
 
-/* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (func_80064CB8), the stage
+/* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (Save_header_build), the stage
  * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */
 extern u8 Cd_sector_ring[];
 extern u8 D_8008FA64[];  /* the title of the save */
@@ -376,7 +379,7 @@ extern u8 D_80097FD4[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
 extern u8 D_800C1B10[]; /* Game_work (func_800664BC views it as a ResetWork) */
-extern u8 D_800BE378[], D_800BD3B8[], D_800BC9B8[];
+extern u8 Sce_flag[], D_800BD3B8[], D_800BC9B8[];
 typedef struct {
     u8 b[8];
 } Raw8;
@@ -389,14 +392,14 @@ void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte 
 #define GW(T, o) (*(T *)(gw + (o)))
 #define PW(T, o) (*(T *)(pw + (o)))
 
-void func_80065064(void) {
+void Save_image_build(void) {
     u8 *pw = D_800B51B0;
     u8 *gw = D_800C1B10;
     u8 *sv = Cd_sector_ring;
     s8 i;
 
     func_80067D10();
-    func_80064CB8(sv, D_8008FA64);
+    Save_header_build(sv, D_8008FA64);
     D_800B5EB0[0] = Game_stage[0];
     for (i = 0; i < 8; i++) {
         (sv + i)[0x101] = D_80097FD4[i];
@@ -461,7 +464,7 @@ void func_80065064(void) {
     func_800176DC(pw + 0x454, sv + 0x20C, 1);
     func_800176DC(pw + 0x474, sv + 0x1C80, 4);
     func_800176DC(pw + 0x4F4, sv + 0x22C, 8);
-    func_800176DC(D_800BE378, sv + 0x380, 8);
+    func_800176DC(Sce_flag, sv + 0x380, 8);
     func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
     func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);
     func_800176A4(gw + 0x84, sv + 0x1D40, 0xF);
@@ -570,7 +573,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065AA8.c (pc_functest). The match stops at the compiler's choice of address registers: it
  * keeps D_800C1B74's address in a register for the word store and the halfword store (and the two counters' for load and store), the original reads each with its own lui.
- * The load's unpacker, the inverse of func_80065064: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
+ * The load's unpacker, the inverse of Save_image_build: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
  * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); D_800C1B74's low
  * halfword is cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
  * D_800C3560 come from D_800B5F70 unaligned, D_800C3570 is set to 2. */
@@ -755,6 +758,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800664BC);
 extern s16 D_80098910;
 extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute addressing */
 
+/* Clears the card screens' work block (the halfword D_80098910 and the word D_80098914). */
 void func_800665E8(void) {
     D_80098910 = 0;
     D_80098914[0] = 0;
@@ -916,7 +920,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066764);
  * base of 2170): the original keeps the two copy loops' bases in other registers and shares one exit (sub-state in v1, step and flag cleared by one
  * sh) between its jumps to another sub-state; the source forms tried gave neither. */
 /* Sub-state 1, loading the five slots: step 0 starts the three texts and the wait (0xF, at +0xC), calls func_80067884 and goes on; step 1 counts
- * the wait down and, at 0, loads each slot's file (func_80064EA4 into the 0x180-byte record, its result one of -1 .. 4) and acts on the result:
+ * the wait down and, at 0, loads each slot's file (Card_file_read into the 0x180-byte record, its result one of -1 .. 4) and acts on the result:
  * -1 marks the record (+0x109) 1, 0 fills the slot's 13-byte buffer from the row for its +0x100 and its 8 bytes from the record's +0x101 and clears
  * +0x109, 1 leaves for sub-state 2, 2 (counted; the fifth time sub-state 3) resets the record to the defaults (+0x109 = 2, +0x100 = 0), 4 leaves for
  * sub-state 4, anything else (3) sets the defaults of D_80097FC0 with +0x109 = 3 and the flag at +7; after the five slots, state 2 with all five
@@ -953,7 +957,7 @@ s32 func_8006689C(ScreenWork *w) {
         n_missing = 0;
         for (i = 0; i < 5; i++) {
             rec = D_800BAF38 + i * 0x180;
-            res = func_80064EA4(D_80098A48, PS1_P(char, D_800980AC[i]), rec, 0x180) + 1;
+            res = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[i]), rec, 0x180) + 1;
             switch (res) {
             case 0:
                 rec[0x109] = 1;
@@ -1092,8 +1096,8 @@ extern s16 D_80098728;
 /* Sub-state 4, the card is looked at: step 0 starts the texts (the slot's, then by the state the third: D_8008CB10 with the next step, or
  * D_8008CB5C with step 5) and the wait counter at +0x10 (0x1E); step 1 waits for a choice in D_80098A58 (bit 30: the low byte goes to
  * D_80098728, 0 goes on with the text D_8008CB14 and the timer at +0xC set to 0xF, anything else back to sub-state 0) or, while there is none,
- * polls the card every 0x1E calls (func_80064B60, with 0 meaning there is no card: sub-state 2); step 2 counts the timer down and formats the card
- * (func_80064F8C) when it is 0, the step moving on by 2 plus its result; step 3 shows D_8008CB1C, step 4 D_8008CB18; step 5 leaves for
+ * polls the card every 0x1E calls (Card_probe, with 0 meaning there is no card: sub-state 2); step 2 counts the timer down and formats the card
+ * (Card_format) when it is 0, the step moving on by 2 plus its result; step 3 shows D_8008CB1C, step 4 D_8008CB18; step 5 leaves for
  * sub-state 1 (state 1) or 0 once D_80098A58 holds bit 19. Returns 1. */
 s32 func_80066F40(ScreenWork *w) {
     switch (w->step) {
@@ -1128,7 +1132,7 @@ s32 func_80066F40(ScreenWork *w) {
             w->wait--;
         } else {
             w->wait = 0x1E;
-            if (func_80064B60(D_80098A48) == 0) {
+            if (Card_probe(D_80098A48) == 0) {
                 w->sub = 2;
                 *(s16 *)&w->step = 0; /* PS1-layout */
             }
@@ -1137,7 +1141,7 @@ s32 func_80066F40(ScreenWork *w) {
     case 2:
         w->timer--;
         if (w->timer == 0) {
-            s32 r = func_80064F8C(D_80098A48);
+            s32 r = Card_format(D_80098A48);
 
             w->step += 2 + r;
         }
@@ -1178,10 +1182,10 @@ s32 func_80065E08(void);
  * (0x1E); step 1 waits for a choice in D_80098A58 (bits 29 and 30 with the choice in the low byte: 5 is back, to sub-state 0): the record of the choice
  * (D_800BAF38 + 0x180 * choice) must be free for a save (+0x109 0) or loadable (under 3), else the sound 0x83; with the choice the record's 13- and
  * 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow, step 2, the sound 0x82; without
- * one the wait counts down and at 0 the card is polled (func_80064B60, 0 = no card, sub-state 2); step 2 waits for bit 30 of D_80098A58 (a nonzero
+ * one the wait counts down and at 0 the card is polled (Card_probe, 0 = no card, sub-state 2); step 2 waits for bit 30 of D_80098A58 (a nonzero
  * choice leaves for sub-state 5; 0 shows the next text with the timer 0xF and step 3 (state 1) or step 10); step 3 counts the timer down and packs and
- * saves (func_80065064, func_80065384, func_80064D74): by the result sub-states 2, 3 and 4, a text and step 4 or, saved, the buffers of the ring's
- * record and step 4's text; step 4 leaves for sub-state 0 on bit 19; step 10 counts down and loads (func_80064EA4, func_80065E08): the buffers, text
+ * saves (Save_image_build, func_80065384, Card_file_write): by the result sub-states 2, 3 and 4, a text and step 4 or, saved, the buffers of the ring's
+ * record and step 4's text; step 4 leaves for sub-state 0 on bit 19; step 10 counts down and loads (Card_file_read, func_80065E08): the buffers, text
  * and step 11, sub-states 2 and 4, or the text of failure and step 4; step 11 sets state 3 and bit 0 of D_800C1B92 on bit 31. Returns 0 when it leaves
  * for sub-state 2, 3 or 4 from step 3 or 10, else 1. */
 s32 func_80067174(ScreenWork *w) {
@@ -1246,7 +1250,7 @@ s32 func_80067174(ScreenWork *w) {
             return 1;
         }
         w->wait = 0x1E;
-        if (func_80064B60(D_80098A48) != 0) {
+        if (Card_probe(D_80098A48) != 0) {
             return 1;
         }
         w->sub = 2;
@@ -1276,7 +1280,7 @@ s32 func_80067174(ScreenWork *w) {
             return 1;
         }
         w->wait = 0x1E;
-        if (func_80064B60(D_80098A48) != 0) {
+        if (Card_probe(D_80098A48) != 0) {
             return 1;
         }
         w->sub = 2;
@@ -1287,9 +1291,9 @@ s32 func_80067174(ScreenWork *w) {
         if (w->timer != 0) {
             return 1;
         }
-        func_80065064();
+        Save_image_build();
         func_80065384();
-        r = func_80064D74(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00) + 1;
+        r = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00) + 1;
         switch ((u16)r < 6 ? r : -1) {
         case 1:
             j = 0;
@@ -1333,7 +1337,7 @@ s32 func_80067174(ScreenWork *w) {
         if (w->timer != 0) {
             return 1;
         }
-        t = func_80064EA4(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
+        t = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
         r = t + 1;
         if ((t << 16) == 0) {
             r = func_80065E08() + 1;
@@ -1396,7 +1400,7 @@ s32 func_8006779C(ScreenWork *w) {
 }
 
 
-/* Sets the five save slot records up: the header frame (func_80064CB8), the two marker bytes (+0x100, +0x109) cleared, the slot's 13-byte
+/* Sets the five save slot records up: the header frame (Save_header_build), the two marker bytes (+0x100, +0x109) cleared, the slot's 13-byte
  * buffer filled from the row for +0x100 (0) and its 8 bytes from the defaults, the same 8 bytes also kept in the record at +0x101, and the
  * byte before the 13-byte buffer set from the per-slot table. */
 void func_80067884(void) {
@@ -1406,7 +1410,7 @@ void func_80067884(void) {
 
     for (i = 0; i < 5; i++) {
         rec = D_800BAF38 + i * 0x180;
-        func_80064CB8(rec, D_8008FA64);
+        Save_header_build(rec, D_8008FA64);
         rec[0x109] = 0;
         rec[0x100] = 0;
         for (j = 0; j < 13; j++) {
@@ -1456,6 +1460,7 @@ extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], 
 extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
 extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
 
+/* Looks up seven halfword results in the table D_80098124 (and D_80098126) by the index bytes D_80098800..D_80098805 and the byte D_80098A04, and stores them in D_8008FA84, D_8008FA88, D_8008FA8A, D_8008FA8E, D_8008FA90, D_8008FA94 and D_8008FA96. */
 void func_80067D10(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
@@ -1483,6 +1488,7 @@ void func_80067E18(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E18);
 #endif
 
+/* Sets scene flag 0x4C0. */
 void func_80067E4C(void) {
     func_8001DA8C(0x4C0);
 }

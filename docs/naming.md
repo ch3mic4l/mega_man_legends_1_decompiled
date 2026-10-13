@@ -81,6 +81,149 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 | `0x801D8824` | `Support_roll_talk_step` | func (proposed) | measured: the "Talk to Roll" branch of the support car menu (the camera moves to Roll, her text starts at `SUPPORT_TEXT` entry 5, the menu returns when it ends: `pc_game --support-at` screenshots, docs/pc-card.md T9r). FUNCTIONAL, `src/pc/functest/support_func_801D8824.c` |
 | `0x801DB8F8` | `Support_data_talk_step` | func (proposed) | measured: the "Talk to Data" branch of the support car menu (the camera moves to Data, his menu "Energy Charge / Save / Tell me... / Nothing" shows, "Save" opens the card screens: `pc_game --support-at` screenshots, docs/pc-card.md T9s). FUNCTIONAL, `src/pc/functest/support_func_801DB8F8.c` |
 
+### The message-window (Moji) command handlers and map probes (m7-names2, 2026-10-13)
+The script engine of the message windows (`src/main/game_800485E4.c`, from `func_80053B40`) reads one opcode byte at a time: below 0x84 it is a glyph, from 0x84 on the *draw* handler (`MojiDrawFn`, run while the stretch of text is drawn) comes from the table at `0x8008AAC4 + 4 * opcode` (the table proper starts at `0x8008ACD4`) and the *command* handler (`MojiCmdFn`, run while the window parses its script) from `D_8008A91C + 4 * opcode` (the table proper starts at `0x8008AB2C`); each has 0x6A entries, opcodes 0x84..0xED (decoded from `asm/us/main/data/data.data.s`). A handler is named `Moji_cmd_XX_what` / `Moji_draw_XX_what` after the first opcode XX that uses it, or `Moji_cmd_skipN` / `Moji_draw_skipN` when it only steps the parse or draw position by N and many opcodes share it (the shared ones list their opcodes). The FUNCTIONAL and asm handlers of the tables keep their `func_` names until they are converted, then take this scheme. The names are local to what the tables and the handlers' own code show; the player-visible meaning of an opcode is left out where the code does not say.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800542FC` | `Moji_draw_skip1` | func | behaviour: MojiDrawFn: steps the draw position by 1; the draw handler of opcodes 0x94, 0x95, 0x98, 0x9F, 0xA1, 0xA2, 0xA8, 0xA9, 0xB2..0xB4, 0xBD, 0xC6 |
+| `0x80054310` | `Moji_draw_skip2` | func | behaviour: MojiDrawFn: steps the draw position by 2 (opcodes 0x8D, 0xA3, 0xB1, 0xBC, 0xC4) |
+| `0x80054324` | `Moji_draw_skip3` | func | behaviour: MojiDrawFn: steps the draw position by 3 (opcodes 0x84, 0x87, 0x8A, 0x8B, 0x8E, 0x99..0x9B, 0x9D, 0xA4, 0xAC, 0xC2 and the step-by-n table D_8008AB08) |
+| `0x80054338` | `Moji_draw_skip4` | func | behaviour: MojiDrawFn: steps the draw position by 4 (opcodes 0xB9, 0xC3) |
+| `0x8005434C` | `Moji_draw_skip5` | func | behaviour: MojiDrawFn: steps the draw position by 5 (opcodes 0x8F, 0x9C, 0xA6, 0xB5, 0xBB, 0xEB) |
+| `0x80054360` | `Moji_draw_skip6` | func | behaviour: steps the draw position by 6 (in no table; the sibling of the skip handlers above and below) |
+| `0x80054374` | `Moji_draw_skip7` | func | behaviour: MojiDrawFn: steps the draw position by 7 (opcodes 0x8C, 0xB8, 0xBE) |
+| `0x80054388` | `Moji_draw_skip9` | func | behaviour: MojiDrawFn: steps the draw position by 9 (opcodes 0xA7, 0xCA) |
+| `0x8005439C` | `Moji_draw_skip11` | func | behaviour: MojiDrawFn: steps the draw position by 11 (opcode 0xA5) |
+| `0x800543B0` | `Moji_cmd_skip1` | func | behaviour: MojiCmdFn: steps the parse position by 1 (opcodes 0xC0, 0xC5) |
+| `0x800543C8` | `Moji_cmd_skip2` | func | behaviour: MojiCmdFn: steps the parse position by 2 (opcodes 0x89, 0xB0) |
+| `0x800543E0` | `Moji_cmd_skip3` | func | behaviour: MojiCmdFn: steps the parse position by 3 (opcodes 0xA0, 0xAE, 0xB6, 0xCD) |
+| `0x800543F8` | `Moji_cmd_skip5` | func | behaviour: MojiCmdFn: steps the parse position by 5 (opcode 0xDB) |
+| `0x80054410` | `Moji_read_u16` | func | behaviour: the little-endian halfword at a byte pointer (the script's operands) |
+| `0x80054424` | `Moji_read_u32` | func | behaviour: the little-endian word at a byte pointer |
+| `0x80054450` | `Moji_cmd_84_wait_stop` | func | behaviour: MojiCmdFn of opcode 0x84: loads a delay counter from the halfword after the opcode, counts it down (returns 0 meanwhile), then either calls the draw handler of the sub-opcode kept in +0x7C or ends the text (clears the running flags, steps the parse position by 3, stops a CD-side text, sets +0xC2 to 0xFF) |
+| `0x8005457C` | `Moji_cmd_86_newline` | func | behaviour: MojiCmdFn of opcode 0x86: bumps the line counter byte (+0x3B) and steps the parse position by 1 |
+| `0x8005459C` | `Moji_draw_86_newline` | func | behaviour: MojiDrawFn of opcode 0x86: glyph column back to the window origin, glyph row down by 12, colour restored from +0x70, draw position +1 |
+| `0x80054694` | `Moji_draw_89_color` | func | behaviour: MojiDrawFn of opcode 0x89: the colour (+0x3E) is the byte after the opcode; draw position +2 |
+| `0x800546B0` | `Moji_cmd_8A_speed` | func | behaviour: MojiCmdFn of opcode 0x8A: speed (+0x3F) and delay counter (+4) from the operand; parse position +3 |
+| `0x80054700` | `Moji_cmd_8B_wait` | func | behaviour: MojiCmdFn of opcode 0x8B: loads a delay counter from the halfword after the opcode and counts it down, returning 0 until it is spent; then +3 |
+| `0x80054798` | `Moji_cmd_8C_window_rect` | func | behaviour: MojiCmdFn of opcode 0x8C: the window origin (+8, +0xA) and size in cells (+0x7E, +0x7F) from the operands; parse position +7 |
+| `0x800548C4` | `Moji_cmd_8F_cd_load` | func | behaviour: MojiCmdFn of opcode 0x8F: enqueues a CD load of the 4-byte id after the opcode (Cd_enqueue_4_id) and holds until func_8001D878 reports the drive reading (status bit 0x20: the load has started, not finished); then it sets the delay counter to 5, marks the CD-side text active (flag 0x40000, which the stop handler later uses to stop the running CD operation) and advances the parse position by 5 |
+| `0x80054AB4` | `Moji_draw_91_return` | func | behaviour: MojiDrawFn of opcode 0x91: pops the saved draw position (the reverse of the call draw handler Moji_draw_C1_call) |
+| `0x80054ADC` | `Moji_cmd_93_sub` | func | behaviour: MojiCmdFn of opcode 0x93: keeps the byte after the opcode as the sub-opcode (+0x7C) and calls the draw handler D_8008AAC0 holds for it |
+| `0x80054B4C` | `Moji_draw_93_sub` | func | behaviour: MojiDrawFn of opcode 0x93: calls the handler D_8008AB08 holds for the sub-opcode in +0x7C |
+| `0x80054B88` | `Moji_cmd_94_set_bit27` | func | behaviour: MojiCmdFn of opcode 0x94: sets flag bit 0x08000000; parse position +1 |
+| `0x80054BAC` | `Moji_cmd_nop` | func | behaviour: MojiCmdFn of opcode 0x95: does nothing |
+| `0x80054BB4` | `Moji_cmd_96_choice` | func | behaviour: MojiCmdFn of opcode 0x96: sets flags 0x400800, clears the halfword +0xBC, bumps the byte +0x72; parse position +3 |
+| `0x80054BEC` | `Moji_draw_96_choice_cursor` | func | behaviour: MojiDrawFn of opcode 0x96: the choice cursor of a menu script (the script bytes at the draw position hold the cursor targets per pad direction) |
+| `0x80055304` | `Moji_draw_97_skip_choice` | func | behaviour: MojiDrawFn of opcodes 0x97 and 0xE8: steps the draw position by the signed byte at +0x72 plus 2 |
+| `0x8005531C` | `Moji_cmd_98_clear_bit27` | func | behaviour: MojiCmdFn of opcode 0x98: clears flag bit 0x08000000 (the one Moji_cmd_94_set_bit27 sets); parse position +1 |
+| `0x80055344` | `Moji_cmd_99_text_request` | func | behaviour: MojiCmdFn of opcode 0x99: starts the message in the window the first operand names (func_8005382C), from the window's own text table or D_8008CACC; parse position +3 |
+| `0x800553A8` | `Moji_cmd_9A_sce_flag_set` | func | behaviour: MojiCmdFn of opcode 0x9A: sets the scene flag whose number is the halfword after the opcode (func_8001DA8C); parse position +3 |
+| `0x80055438` | `Moji_cmd_9C_sce_flag_branch` | func | behaviour: MojiCmdFn of opcode 0x9C: tests the scene flag whose number is the halfword after the opcode (func_8001DA58) and jumps to the string table entry the matching operand names (0xFF: continue, +5) |
+| `0x80055688` | `Moji_cmd_9F_wait_button` | func | behaviour: MojiCmdFn of opcode 0x9F: the wait-for-a-button command (a counter of 10 frames, then waits for the button) |
+| `0x800555F4` | `Moji_draw_A0_advance_x` | func | behaviour: MojiDrawFn of opcode 0xA0: the glyph cursor x advances by the halfword after the opcode; draw position +3 |
+| `0x8005563C` | `Moji_cmd_A1_set_bit29` | func | behaviour: MojiCmdFn of opcode 0xA1: sets flag bit 0x20000000; parse position +1 |
+| `0x80055660` | `Moji_cmd_A2_clear_bit29` | func | behaviour: MojiCmdFn of opcode 0xA2: clears flag bit 0x20000000; parse position +1 |
+| `0x80055C1C` | `Moji_cmd_A9_clear_bit16` | func | behaviour: MojiCmdFn of opcode 0xA9: when flag 0x10000 is set, calls func_80039E18 and clears the flag; parse position +1 |
+| `0x80056128` | `Moji_cmd_AF_newline_n` | func | behaviour: MojiCmdFn of opcode 0xAF: bumps the line counter byte (+0x3B); parse position +2 |
+| `0x80056148` | `Moji_draw_AF_newline_n` | func | behaviour: MojiDrawFn of opcode 0xAF: like Moji_draw_86_newline, but the glyph row advances by the byte after the opcode |
+| `0x80056180` | `Moji_draw_B0_shade` | func | behaviour: MojiDrawFn of opcode 0xB0: the shade is the byte after the opcode; draw position +2 |
+| `0x80057124` | `Moji_cmd_BA_copy_game_word` | func | behaviour: MojiCmdFn of opcode 0xBA: copies the word Game_work + 0x1C into +0x40; parse position +1 |
+| `0x80057708` | `Moji_draw_C1_call` | func | behaviour: MojiDrawFn of opcode 0xC1: pushes the draw position + 1 on the window's stack and jumps to the text D_8008CBA4 holds for D_80098830 |
+| `0x80057A94` | `Moji_draw_C7_call` | func | behaviour: MojiDrawFn of opcode 0xC7: the same code as Moji_draw_C1_call |
+| `0x80058C08` | `Moji_cmd_D8_layer` | func | behaviour: MojiCmdFn of opcode 0xD8: the window's layer is the byte after the opcode; parse position +2 |
+| `0x80058AEC` | `Moji_cmd_D9_choice_answer` | func | behaviour: MojiCmdFn of opcode 0xD9: the choice with an answer: after a counter of 5, the window's buttons (hBA) store the byte at +0x71 (0x4000) or the byte at +0x72 less one (0x1000) in the answer field of D_80098A58 |
+| `0x80058D64` | `Moji_draw_DB_glyph_pos` | func | behaviour: MojiDrawFn of opcode 0xDB: the glyph cursor (+0x10, +0x12) is the two halfwords after the opcode; draw position +5 |
+| `0x8005A858` | `Moji_draw_ED_advance12` | func | behaviour: MojiDrawFn of opcode 0xED: the glyph column advances by 12; draw position +1 |
+| `0x80053788` | `Moji_work_reset` | func | behaviour: waits for the CD queue, then clears the flags and parse position of the five windows of `Moji_work`, numbers them, and clears the request words |
+| `0x80048BEC` | `Map_cell_index` | func | behaviour: the cell number of a point (halfwords x, z; 512-unit cells from the map origin at scratchpad 0x40) or 0 outside the map |
+| `0x80048CEC` | `Map_tile_by_index` | func | behaviour: the halfword `cell` of the table at scratchpad 0x48 |
+
+### The main program's pad and display start-up (m7-names2, 2026-10-13)
+
+`src/main/game.c` holds the same pad and display code as the LOGO program (the LOGO names were chosen first); the main-program names follow them.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80011F04` | `Game_system_init` | func | behaviour: resets callbacks and the CD loader, GPU reset and video mode 0, GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (`InitPAD`, `StartPAD`), sets up the display buffers and thread slots, installs the VSync callback, fills the 64-entry cosine and sine tables; the twin of `Logo_system_init` |
+| `0x800120A8` | `Game_display_setup` | func | behaviour: `SetDefDrawEnv` / `SetDefDispEnv` for the two 320 x 240 buffers (draw y 0 / show y 0x100 and the reverse), then `Game_buf_reset` on each |
+| `0x8001215C` | `Game_buf_reset` | func | behaviour: empties the buffer's ordering table, display y 0 and a clear-to-black drawing environment; `Logo_buf_reset` is the same code |
+| `0x800121AC` | `Pad_update` | func | behaviour: derives type, `now`, pressed, released, `data2` from a pad's receive buffer and runs the double-tap bookkeeping; `Logo_pad_update` is the same code |
+| `0x80012298` | `Pads_update` | func | behaviour: `Pad_update` on both pad records; `Logo_pads_update` is the same code |
+| `0x800122D0` | `Pad_double_tap_update` | func | behaviour: runs `Pad_double_tap_button` for the masks 0x10, 0x40, 0x80, 0x20, 0x400, 0x800 as slots 0..5 |
+| `0x80012350` | `Pad_double_tap_button` | func | behaviour: first press starts a frame count, a second press within 6 frames sets the button's bit in `held` for a frame (state 0 / 1 / 2) |
+| `0x800BE378` | `Sce_flag` | data | behaviour: the 0x100-byte scene flag area (the 64 words `func_8001D8C0` clears; the bit n is `0x80 >> (n & 7)` of byte `n >> 3`, tested by `func_8001DA58`, set by `func_8001DA8C`); CLAUDE.md lists the name as a key fact |
+
+### The memory-card layer and the save image (m7-names2, 2026-10-13)
+
+`src/main/game_80064060.c`. The card events are the eight handles `Card_init` opens (software class IOE, ERROR, TIMEOUT, NEW; hardware class the same); the file layer works on slot 0 or 1.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8006479C` | `Card_init` | func | behaviour: `EnterCriticalSection`, eight `OpenEvent` calls (classes 0xF4000001 and 0xF0000011, specs 4, 0x8000, 0x100, 0x2000), `EnableEvent` on each, `InitCARD(1)`, `StartCARD`, `_bu_init` |
+| `0x8006491C` | `Card_wait_sw_event` | func | behaviour: polls the four software events in a fixed order and returns on the first hit (0 IOE, 1 TIMEOUT, 2 NEW, 3 ERROR) |
+| `0x80064984` | `Card_wait_hw_event` | func | behaviour: the same over the hardware events (0 IOE, 1 TIMEOUT, 2 ERROR, 3 NEW) |
+| `0x800649EC` | `Card_flush_sw_events` | func | behaviour: one `TestEvent` per software event, which takes a ready one |
+| `0x80064A34` | `Card_flush_hw_events` | func | behaviour: one `TestEvent` per hardware event |
+| `0x80064B60` | `Card_probe` | func | behaviour: `_card_info` and the software wait: TIMEOUT 0 (no card), NEW and IOE 1, ERROR -1 |
+| `0x80064CB8` | `Save_header_build` | func | behaviour: writes the save header frame: "SC", 0x11, 1, the 64-byte title, zeroes, the 32-byte palette at +0x60 and the 128-byte icon at +0x80 |
+| `0x80064D74` | `Card_file_write` | func | behaviour: ready check, free-block count, open for write (created with the needed blocks when missing), `write`, `close` |
+| `0x80064EA4` | `Card_file_read` | func | behaviour: ready check, free-block count, open for read, `read`, `close` |
+| `0x80064F8C` | `Card_format` | func | behaviour: ready check, `format("bu0N:")`, ready check again; -1 when no card |
+| `0x80065064` | `Save_image_build` | func | behaviour: packs the 0x1F00-byte save image in `Cd_sector_ring`: the header frame, the stage and display glyphs, the fields of `Game_work` and `Player_work` and the six blocks |
+
+### The LOGO executable (m7-names2, 2026-10-13)
+The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
+the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: all 30 plain-C ones that have a one-line behaviour; `func_800110E4` (empty) and the three asm ones (`func_800110EC`, `func_80011940`,
+`func_80011DA8`) keep their names.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800107E8` | `Logo_main` | func | behaviour: the program's main loop after `__main`: set-up, then once per game frame waits for the vsync count, shows the finished buffer, draws its ordering table, polls the pads, swaps buffers and runs the scene and the CD command step |
+| `0x800108EC` | `Logo_system_init` | func | behaviour: callbacks, CD state, `SsInit`, GPU and MDEC reset, `InitPAD` on `Logo_pad0`/`Logo_pad1`, the two display buffers, frames-per-update 2, `VSyncCallback(Logo_vsync_cb)`, serial volume 0x7F |
+| `0x800109F8` | `Logo_display_setup` | func | behaviour: sets both buffers' display and draw environments for the width `Logo_width_table[width_idx]` by 240 (draw y 0 / show y 0x100 and the reverse) and resets them |
+| `0x80010AC4` | `Logo_buf_reset` | func | behaviour: empties the buffer's ordering table, DRAWENV `isbg` 1 with colour 0, `dtd` and `dfe` 0, DISPENV `screen.y` 0 (the offsets are `DISPENV`/`DRAWENV` fields, `include/psyq/libgpu.h`) |
+| `0x80010B14` | `Logo_pad_update` | func | behaviour: derives type, `now`, `edge.half[1]`, `released`, `data2` from a pad's receive buffer; the main program's `func_800121AC` is the same code |
+| `0x80010BE0` | `Logo_pads_update` | func | behaviour: `Logo_pad_update` on both pad records |
+| `0x80010C18` | `Logo_vsync_cb` | func | behaviour: adds 1 to `Logo_vsync_count` and returns it; installed with `VSyncCallback` |
+| `0x80010C40` | `Logo_debug_scroll_view` | func | behaviour: not called from the C of this program: scrolls the display with pad 2's direction buttons until Start or R2 goes down, then restores both pad records |
+| `0x80011004` | `Logo_cd_init` | func | behaviour: `CdInit` until it succeeds, clears the CD flags, sends CdlSetmode with mode 0 and empties `Logo_cmd_queue` (16 records of 16 bytes) |
+| `0x8001115C` | `Logo_strip_release` | func | behaviour: clears `Logo_strip_ready[Logo_strip_read_idx]` and advances the read index modulo 4; `Logo_cd_ready_cb` sets the flags in the same order |
+| `0x80011194` | `Logo_movie_step` | func | behaviour: the code-5 handler of `Logo_cmd_handlers`: state machine on `Logo_movie_state` (0..5) that clears the screen, waits for the drive, starts the read, and per frame decodes the next strip with the MDEC in twenty 16-pixel slices; ends at the command's last frame, on a skip button or on an error |
+| `0x80011614` | `Logo_slice_done_cb` | func | behaviour: `DecDCToutCallback`: counts decoded slices, requests the next `DecDCTout` of 0x780 words until twenty are done, then clears the busy flag and removes itself |
+| `0x80011680` | `Logo_movie_upload` | func | behaviour: while the movie is on, `LoadImage` of the twenty slice rectangles of the current buffer from the decoded frame |
+| `0x80011730` | `Logo_cd_step` | func | behaviour: on an error flag drops the CD callbacks and resets the drive, then calls `Logo_cmd_handlers[head code]` |
+| `0x800117AC` | `Logo_cmd_pop` | func | behaviour: removes the head record of `Logo_cmd_queue` (later ones shift down), steps the tail back and resets the movie state |
+| `0x80011830` | `Logo_cd_set_volume` | func | behaviour: `CdMix` with left to left and right to right at the given volume |
+| `0x80011860` | `Logo_cd_stop` | func | behaviour: fades the CD volume from 0x7F to 1, clears the error flags, installs `Logo_cd_sync_cb` and issues CdlPause (9) |
+| `0x800118CC` | `Logo_cd_sync_cb` | func | behaviour: CdSync callback: result 2 marks the drive idle, any other sets status 0x80 and error flag 8 |
+| `0x80011A64` | `Logo_cd_ready_cb` | func | behaviour: CdReady callback: copies each movie sector into the strip buffer being filled (header 0x20 bytes into a table by sector number, 0x7E0 data bytes behind it), marks the buffer ready on its last sector; anything but result 1 sets status 0x80 and error flag 4 |
+| `0x80011C1C` | `Logo_cd_control` | func | behaviour: waits for `CdSync(1)`, then repeats `CdControl` until accepted (the main program's `Cd_control_retry`) |
+| `0x80011C84` | `Logo_cd_control_b` | func | behaviour: the same with `CdControlB` |
+| `0x80011CEC` | `Logo_cd_set_mode` | func | behaviour: sends CdlSetmode when the mode byte changes; wait counter 2 when bit 0x80 changed |
+| `0x80011D5C` | `Logo_cmd_enqueue_movie` | func | behaviour: appends the record {5, src, last_frame, skip_mask} |
+| `0x80011D8C` | `Logo_cmd_pending` | func | behaviour: nonzero while the command queue holds a record |
+| `0x80011F88` | `Logo_fade_draw` | func | behaviour: sets the colour of the logo's 80 polygons (this buffer's set) to the grey level and adds them and the five draw-mode packets to the ordering table |
+| `0x80012094` | `Logo_scene_fade` | func | behaviour: scene 0: grey level up by 4 a frame to 0x80, held 100 frames, down by 4 to below 0, drawing the logo each frame; then the next scene |
+| `0x800121D8` | `Logo_scene_wait` | func | behaviour: scene 1: display set-up for width index 0, then waits until `Logo_cmd_pending` is false |
+| `0x80012264` | `Logo_scene_movie` | func | behaviour: scene 2: display set-up, queues the movie (source 0xD0, last frame 0x91, skip mask 0x2008), waits until the queue is empty |
+| `0x80012300` | `Logo_scene_launch` | func | behaviour: scene 3: loads two small images and builds the sprite and draw-mode packets, then shuts the pad down and starts the main executable with `LoadExec` |
+| `0x800125E8` | `Logo_scene_run` | func | behaviour: calls `Logo_scene_table[Logo_scene]` |
+| `0x80059BC0` | `Logo_vsync_count` | data | behaviour: vsyncs since the last game frame; `Logo_vsync_cb` adds 1, `Logo_main` waits for it to reach the frames-per-update byte and zeroes it |
+| `0x80059BCC` | `Logo_cur_buf` | data | behaviour: pointer to the display buffer being drawn (`Logo_bufs[scratchpad byte 0]`) |
+| `0x8005B5A8` | `Logo_bufs` | data | behaviour: the two display buffers (DISPENV, DRAWENV and an eight-entry ordering table each) |
+| `0x8005B570`, `0x8005B6C8` | `Logo_pad0`, `Logo_pad1` | data | behaviour: the two pad records, passed to `InitPAD` as receive buffers and updated by `Logo_pad_update` |
+| `0x8005B348` | `Logo_cmd_queue` | data | behaviour: 16 records of 16 bytes: the command queue (`Logo_cmd_enqueue_movie` appends at `Logo_cmd_tail`, `Logo_cmd_pop` removes the head) |
+| `0x80059C38`, `0x80059C08` | `Logo_cmd_head`, `Logo_cmd_tail` | data | behaviour: pointers to the first record (being run) and past the last record of `Logo_cmd_queue` |
+| `0x80059C50`, `0x80059C51` | `Logo_scene`, `Logo_scene_step` | data | behaviour: the index into `Logo_scene_table` (0 to 3: the scene advances by 1 when its scene is done) and the current scene's own step counter (`Logo_scene_step`, reset to 0 between scenes) |
+| `0x8001DF94`, `0x8001DF7C` | `Logo_scene_table`, `Logo_cmd_handlers` | data | behaviour: the four scene functions; the six command handlers by code (0..4 `func_800110E4`, which does nothing; 5 `Logo_movie_step`) |
+| `0x80059C20` | `Logo_movie_state` | data | behaviour: the step of `Logo_movie_step` (0..5) |
+| `0x80059BD0`, `0x80059C04`, `0x80059C58` | `Logo_strip_ready`, `Logo_strip_read_idx`, `Logo_strip_write_idx` | data | behaviour: ready flags of the four 0x8000-byte strip buffers at `LOGO_STRIP_BUF`, the one the decoder reads next, the one the CD callback fills |
+| `0x8005AC30` | `Logo_slice_rects` | data | behaviour: two sets of twenty 16-wide slice rectangles of the movie frame (the second set 0x100 lines down) |
+| `0x80059BCB`, `0x80059BDC` | `Logo_cd_mode`, `Logo_cd_errors` | data | behaviour: the CdlSetmode byte last sent; the error bits the CD callbacks and `Logo_movie_step` set (4 ready, 8 sync, 0x10 no strip) |
+| `0x8001D3D8` | `Logo_width_table` | data | behaviour: the display widths 0x140 and 0x280 selected by `Logo_display_setup` |
+
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
 style: lower case, the subsystem's name); a file of mixed subsystems keeps its address name until it is understood well enough to
@@ -205,6 +348,9 @@ Three globals named in M5 that are not CD-loader names (their users are other un
 | `0x800C1B60` | `Game_stage` | data | behaviour: signed byte at `Game_work+0x50` (`Game_work` 0x800C1B10). The stage-entry function `func_8001F23C` loads it (`lb`) and uses it as the index into `D_800896D4` (halfwords, by 2) and `D_800893BC` (pointers, by 4); `Game_work+0x51` (0x800C1B61) is the area read beside it; `docs/stages.md` ("$s1 as a stage index"). Values seen on the original disc: 0 before the game's overlay runs, 1 while the title screen shows (the title is stage 1's overlay, `st01`), 0 on the New Game menu and in the first stage's opening. It is the stage index, not a title flag |
 | `0x80098888` | `Frame_vsync_count` | data | behaviour: a word. `func_800123FC` (installed with `VSyncCallback` by `func_80011F04` and `func_80012C80`) adds 1 and returns it, once per vsync; the main loop `func_80011C90` spins until it is >= the byte at `0x1F800001` (scratchpad, the frames-per-update count) and then stores 0 (`0x80011D0C`). So it counts vsyncs since the last game frame ended, and the main loop's zeroing is the game-frame heartbeat. Seen in Redux on the original disc (first stage, 600 vsyncs): a value other than the previous one + 1 (a zeroing) at least every 14 vsyncs, usually every 1-2; with the guest looped on a `j .` the count kept rising by 1 each vsync and no zeroing was seen in 300 vsyncs while the RAM checksum changed every vsync. Name is behavioural, not attested |
 | `0x800B51B0` | `PL_WORK` | type | TCRF's published source excerpts name the player work type `PL_WORK` (CLAUDE.md "Names", `docs/PLAN.md` "Names"); behaviour: the 0x5F4-byte record at `Player_work` shares the actor mover part (pos 0x14, fix 0x1C, rot 0x54) with the stage records. The type is `include/plwork.h`; the symbol keeps `D_800B51B0` (its other members have their own symbols, `D_800B51C4`, `D_800B521E`), no rename |
+| `0x80047BF8` | `Math_distance_3s16` | func | behaviour: the square root (`SquareRoot0`) of the summed squared differences of two triples of `s16`, i.e. the distance between two points; callers pass two position triples |
+| `0x800320B8` | `Actor_anim_start` | func | behaviour: starts animation `anim_id` (entry `entry_idx`) of an actor record: picks the animation's table from the number (high nibble, two record flags), stores the table, the entry, the number and the entry's first word in the record, then rebuilds the pose (`func_800329D4`) and draws it (`func_800325D4`) |
+| `0x800321C8` | `Actor_anim_select` | func | behaviour: the same choice of table and entry as `Actor_anim_start` (stores table, entry, number and the entry's first word in the record) without the pose rebuild; the second parameter is unused |
 | `0x80016E90` | `Screen_curtain_draw` | func | proposed (FUNCTIONAL, `func_80016E90`): behaviour: two black flat quads across the screen, the top one over y 0..0x78 - `D_800C1B18`, the bottom one over `D_800C1B18` + 0x77..0xF0, linked into entry 1 of the display buffer; no rename until it matches |
 | `0x80016DAC` | `Game_over_draw` | func | behaviour: one gray-modulated textured quad (256 x 128 texels from texture page (0x140, 0x100), CLUT (0, 0x1F0)) over x 0x20..0x11F, y 0x38..0xB8, linked into the current display buffer's small-OT entry 2; run every frame by steps 3-5 of the game-over actor handler `func_80016798`. Evidence: a PC run with it made a no-op leaves the frame black where the red GAME OVER lettering is (2026-10-12) |
 | `0x800354E0` | `Nearobj_mask_clear` | func | proposed (FUNCTIONAL, `func_800354E0`): behaviour: clears bit (31 - n) of the near-object mask word `D_80098798` (n the signed byte it is given, low 5 bits used); func_800341BC reads that mask to pick the objects it joins, and the stage-effect start-up `func_800433FC` and `func_800437F8` call it with the record's byte +0xD; no rename until it matches (it matches only at -G0: a D1 gate) |

@@ -22,7 +22,7 @@ import redux_gte as rg  # noqa: E402
 
 needs_mips = pytest.mark.skipif(shutil.which("mipsel-linux-gnu-as") is None or shutil.which("mipsel-linux-gnu-ld") is None,
                                 reason="needs the MIPS binutils")
-needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
+needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None or shutil.which("ar") is None, reason="needs the host gcc and ar")
 
 
 # --- the vectors -----------------------------------------------------------------------------------------------------
@@ -413,20 +413,59 @@ def test_main_rejects_a_bad_acknowledged_list_before_redux_starts(tmp_path, caps
 
 # --- the replay program ------------------------------------------------------------------------------------------------
 
+class BuildFailed(AssertionError):
+    pass
+
+
+def build_stage(cmd, **kw):
+    """One stage of the replay build: a nonzero exit is a failure of the test (never a skip), with the command and its output."""
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if r.returncode != 0:
+        raise BuildFailed("replay build stage failed (exit %d): %s\n%s%s" % (r.returncode, " ".join(cmd), r.stdout[-2000:], r.stderr[-2000:]))
+    return r
+
+
+def build_replay(d, cc="gcc", ar="ar", cflags=(), ldflags=(), lib_args=()):
+    """Builds pc_gtetest's replay program from the sources, as the real build does (tools/pc/configure_pc.py): the runtime sources in an
+    archive, so only the members the program needs are linked (missing.c, which wants the generated stub table, stays out), compiled with
+    PC_FLAGS + OWN_WARN + RUNTIME_INCLUDES and linked with LINK_FLAGS + the arena linker script. The keyword parameters are the seam of the
+    failure tests (another compiler, a bad flag, a bad archiver argument)."""
+    import configure_pc
+    runtime = [ROOT / s for s in configure_pc.pc_sources(ROOT)[1]]
+    incs = ["-I" + str(ROOT / i[2:]) for i in configure_pc.RUNTIME_INCLUDES]
+    flags = configure_pc.PC_FLAGS + configure_pc.OWN_WARN + incs + list(cflags)
+    exe = d / "pc_gtetest"
+    objs = d / "obj"
+    objs.mkdir(exist_ok=True)
+    build_stage([cc, "-c"] + flags + [str(s) for s in runtime] + [str(ROOT / "src/pc/gtetest/gtetest.c"), str(ROOT / "src/pc/gtetest/replay.c")], cwd=objs)
+    lib = d / "libpcrt.a"
+    members = sorted(str(o) for o in objs.glob("*.o") if o.name not in ("gtetest.o", "replay.o"))
+    build_stage([ar, "rcs"] + list(lib_args) + [str(lib)] + members)
+    build_stage([cc] + configure_pc.LINK_FLAGS + [str(objs / "gtetest.o"), str(objs / "replay.o"), str(lib), "-T", str(ROOT / "src/pc/runtime/arena.ld"), "-lm"]
+                + list(ldflags) + ["-o", str(exe)])
+    return exe
+
+
 @pytest.fixture(scope="module")
 def replay(tmp_path_factory):
-    if shutil.which("gcc") is None:
-        pytest.skip("needs the host gcc")
-    d = tmp_path_factory.mktemp("replay")
-    exe = d / "pc_gtetest"
-    srcs = [ROOT / "src/pc/gtetest/gtetest.c", ROOT / "src/pc/gtetest/replay.c", ROOT / "src/pc/gte/gte.c"]
-    rt = sorted((ROOT / "src/pc/runtime").glob("*.c"))
-    cmd = ["gcc", "-m64", "-O1", "-fwrapv", "-fno-pie", "-no-pie", "-DVERSION_PC", "-I" + str(ROOT / "include"), "-I" + str(ROOT / "src/pc/runtime"),
-           "-I" + str(ROOT / "src/pc/gte"), "-o", str(exe)] + [str(s) for s in srcs + rt] + ["-T", str(ROOT / "src/pc/runtime/arena.ld"), "-lm"]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode != 0:
-        pytest.skip("cannot build the replay program standalone: " + r.stderr[-300:])
-    return exe
+    # only a missing tool skips: any failing stage of the build fails the test, with the command and its output
+    missing = [t for t in ("gcc", "ar") if shutil.which(t) is None]
+    if missing:
+        pytest.skip("needs the host " + " and ".join(missing))
+    return build_replay(tmp_path_factory.mktemp("replay"))
+
+
+@needs_gcc
+@pytest.mark.parametrize("stage, kw, what", [
+    ("compile", dict(cflags=["-include", "no_such_header.h"]), "no_such_header.h"),
+    ("archive", dict(lib_args=["--no-such-ar-option"]), "no-such-ar-option"),
+    ("link", dict(ldflags=["-Wl,--require-defined=no_such_runtime_symbol"]), "no_such_runtime_symbol"),
+])
+def test_a_failing_build_stage_fails_the_build_never_skips(tmp_path, stage, kw, what):
+    """The replay fixture skips only for a missing tool: a failed compile, archive or link raises, with the command and its output."""
+    with pytest.raises(BuildFailed) as e:
+        build_replay(tmp_path, **kw)
+    assert what in str(e.value) and "exit" in str(e.value)
 
 
 def run_replay(exe, tmp_path, ops):

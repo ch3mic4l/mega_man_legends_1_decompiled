@@ -2,3 +2,4 @@
 Stg_turn_step = 0x80103CD0; // type:func
 Stg_near_obj_register = 0x8010AB60; // type:func
 Stg_facing_check = 0x8010A35C; // type:func
+jtbl_80100100 = 0x80100100; // type:jtbl size:0x2C

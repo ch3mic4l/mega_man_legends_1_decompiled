@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_80067174` (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
  * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers func_80053A30 / func_8005382C, the sound call func_8001A008 (a queue write), the
- * save-data packer func_80065064, the checksums func_80065384 / func_80065E08 (their own tests: func_80065384.c, func_80065E08.c) and the card layer's
+ * save-data packer Save_image_build, the checksums func_80065384 / func_80065E08 (their own tests: func_80065384.c, func_80065E08.c) and the card layer's
  * present?, save and load on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
  * The expectation is the original asm, read instruction by instruction (func_80067174.s of the matching build's split), written as `model()` below in the asm's order,
@@ -15,14 +15,14 @@
  *     other state fails; a failure is the sound (0x83, 1, 0), return 1; else the 13 bytes of the row 13 * R[0x100] of D_8008CE94 go to the buffer D_8008D17C, the 8 bytes
  *     R[0x101..8] to D_8008D198, the byte D_8008D029[D_80098A04] to the byte two before D_8008D17C, text 2 from D_8008CB24, text 3 from D_8008CB28 (state 1) or
  *     D_8008CB4C, step + 1, the sound (0x82, 1, 0), return 1. Without them: the wait: nonzero is counted down (store the old - 1), return 1; at 0 the wait := 0x1E and
- *     func_80064B60(D_80098A48) (present?): nonzero return 1, zero sub := 2, the halfword +6 := 0, return 1;
+ *     Card_probe(D_80098A48) (present?): nonzero return 1, zero sub := 2, the halfword +6 := 0, return 1;
  *   - step 2: bit 30 of D_80098A58 set: a nonzero low byte: sub := 5, the halfword +6 := 0, return 1; zero: state 1 text 3 from D_8008CB2C and step + 1, else text 3
  *     from D_8008CB50 and step := 10; the timer (+0xC) := 0xF; return 1; bit 30 clear: the wait and the poll as step 1's;
- *   - step 3: the timer - 1 stored; nonzero return 1; else func_80065064(), func_80065384(), then func_80064D74(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) + 1
+ *   - step 3: the timer - 1 stored; nonzero return 1; else Save_image_build(), func_80065384(), then Card_file_write(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) + 1
  *     truncated to 16 bits, unsigned < 6: 1 the buffers from the ring (13 bytes of the row 13 * ring[0x100], 8 of ring[0x101..]), step + 1, text 3 from D_8008CB30,
  *     return 1; 2 sub := 2 and 3 sub := 3 and 5 sub := 4 (each with the halfword +6 := 0), return 0; anything else (0, 4, above 5) text 3 from D_8008CB34, step + 1, return 1;
  *   - step 4: bit 19 of D_80098A58: sub := 0, the halfword +6 := 0; return 1;
- *   - step 10: the timer - 1 stored; nonzero return 1; else func_80064EA4(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) = t: when its low 16 bits are zero the
+ *   - step 10: the timer - 1 stored; nonzero return 1; else Card_file_read(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) = t: when its low 16 bits are zero the
  *     result is func_80065E08() + 1 else t + 1 (16 bits, unsigned < 6): 1 step + 1, text 3 from D_8008CB54, return 1; 2 sub := 2 and 5 sub := 4 (as above), return 0;
  *     anything else: text 3 from D_8008CB58, step := 4, return 1;
  *   - step 11: D_80098A58 negative: state := 3 and bit 0 of the byte D_800C1B92 set; return 1.
@@ -42,14 +42,14 @@
  * operations; a choice above 4 is covered for the step-1 gate and the stored byte, not for the save or load that would follow); the file selection (D_80098A48) is
  * 0..4 (the five files), the chosen slot 0 or 1 (slots 2 and up are not reached by any screen); the rows of the buffers' table are 0..30 (13 bytes each, 31 rows:
  * the table's length before the next one), so a record byte +0x100 above 30 is not generated; steps are the 13 listed values (0..4, 5..12 sampled, negative, 127);
- * the packer reads the world as build_world sets it (the game's work areas are not varied: func_80065064 has no test of its own beyond its effect here). */
+ * the packer reads the world as build_world sets it (the game's work areas are not varied: Save_image_build has no test of its own beyond its effect here). */
 #include "cardscreen.h"
 #include "ramimg.h"
 #include <stdlib.h>
 
 s32 func_80067174(void *w);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
-void func_80065064(void);
+void Save_image_build(void);
 
 static unsigned flaw; /* flawed-model controls: 0 = the faithful model */
 enum { FLAW_MAX = 22 };
@@ -109,8 +109,8 @@ static void buffers(const u8 *rec) {
     }
 }
 
-/* The packer (func_80065064) copies its fields from the player work (D_800B51B0, 0x5F4 bytes), the game work (D_800C1B10, 0x210), eight bytes D_80097FD4 and three
- * blocks (D_800BE378 0x100, D_800BD3B8 0xE00, D_800BC9B8 0xA00); build_world leaves them zero, where a wrong source offset or a wrong count would copy the same zeros.
+/* The packer (Save_image_build) copies its fields from the player work (D_800B51B0, 0x5F4 bytes), the game work (D_800C1B10, 0x210), eight bytes D_80097FD4 and three
+ * blocks (Sce_flag 0x100, D_800BD3B8 0xE00, D_800BC9B8 0xA00); build_world leaves them zero, where a wrong source offset or a wrong count would copy the same zeros.
  * Here each byte is a formula of its address, nonzero, so every field of the saved image has a distinct value and a shifted or short copy shows. */
 static void fill_packer_sources(void) {
     static const struct {
@@ -232,7 +232,7 @@ static s32 model(const CfLayer *L) {
         if (t != 0) {
             return 1;
         }
-        func_80065064();
+        Save_image_build();
         ss_pack();
         r = (s16)(L->save(ps1ram[A_CHOSEN], (const char *)native(R32(A_NAMES + 4 * (u32)ps1ram[A_SEL])), ring, 0x1F00) + 1);
         c_save[(u32)r < 6u ? r : 6]++;
@@ -494,7 +494,7 @@ static void l_buffers(const u8 *rec, int pre_byte, u32 sel) {
     }
 }
 
-/* ---- the saved image: the packer (func_80065064, MATCHING) run on the pre-image on its own, then the checksums by the literal values of the original asm ---------- *
+/* ---- the saved image: the packer (Save_image_build, MATCHING) run on the pre-image on its own, then the checksums by the literal values of the original asm ---------- *
  * PK_HASH is the FNV-1a of the 0x1F00 packed bytes before the checksums and PK_* the 28 words and the next rand value that the ORIGINAL func_80065384 (asm, on an R3000
  * interpreter) writes over exactly those bytes with the generator seeded to 77 * 11 + 3; generated once by a script from a dump of the packed bytes, not by any C. If the packer
  * or the world changes, the hash fails here first with the new value printed. */
@@ -538,7 +538,7 @@ static void exp_packed(void) {
 
     memcpy(ps1ram, pre_ram, PS1_RAM_SIZE);
     psyq_srand(P.seed * 11u + 3u); /* the generator as build_world left it */
-    func_80065064();
+    Save_image_build();
     h = fnv32(ps1ram + SS_RING, 0x1F00);
     if (h != PK_HASH) {
         fprintf(stderr, "func_80067174: the packed ring's hash is 0x%08X, the literal checksum words were made for 0x%08X: regenerate PK_*\n", h, PK_HASH);

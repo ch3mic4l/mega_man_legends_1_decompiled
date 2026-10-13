@@ -1,6 +1,6 @@
 /* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
 /* Equivalence test of the FUNCTIONAL `func_80065384` (src/main/game_80064060.c): the checksums of the save image. The image is the 0x1F00 bytes of Cd_sector_ring
- * (func_80065064 packs it); this function puts a random word at each of six seed positions of the ring (offsets 0x170, 0x1B0, 0x1F0, 0x370, 0x1D30, 0x1EE0: two
+ * (Save_image_build packs it); this function puts a random word at each of six seed positions of the ring (offsets 0x170, 0x1B0, 0x1F0, 0x370, 0x1D30, 0x1EE0: two
  * BIOS `rand` calls each, the first the high half, `rand() << 16 | rand()`, in that order), folds six ranges of the ring's words into three sums each and
  * stores the three results after each seed word, then combines the results into the four words at 0x1EF0..0x1EFC. Read from the asm
  * (func_80065384.s of the matching build's split), instruction by instruction:

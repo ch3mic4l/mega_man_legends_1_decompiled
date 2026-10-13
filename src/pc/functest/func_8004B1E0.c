@@ -9,7 +9,7 @@
  *     the scratchpad byte 0x40 (unsigned), kept in 32 bits and compared UNSIGNED with the scratchpad halfword 0x44 (unsigned): not below it ends the whole
  *     scan, returning the count so far (so a negative column, a column beyond the width and a column equal to the width all end it). The row is the same
  *     from offset 4, byte 0x41 and halfword 0x46, tested after the column (the same ending);
- *   - cell = column + row * width in 32 bits (the multiply's low word); the tile is the signed halfword func_80048CEC(cell) returns (the table address is the
+ *   - cell = column + row * width in 32 bits (the multiply's low word); the tile is the signed halfword Map_tile_by_index(cell) returns (the table address is the
  *     word at scratchpad 0x48, the halfword read at cell * 2). A cell is listed when the tile is nonzero or the second argument (any 32-bit value) is nonzero;
  *     before it is stored, the list so far is scanned: only when the tile is POSITIVE (signed) is each earlier entry looked up (the entry as a SIGNED halfword,
  *     so a cell listed as 0x8000 or more reads back as a negative index and a cell of 0x10000 or more as its low 16 bits) and an equal tile skips the cell;
