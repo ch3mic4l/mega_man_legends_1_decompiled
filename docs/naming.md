@@ -55,6 +55,18 @@ get it when they match (the three `proposed` rows). No global or field was named
 | `0x8001840C` | `Load_screen_end_step` | func (proposed) | behaviour: entry 8, the last step: waits for the buffer byte, resets the two display records' offsets and clip flags, clears the busy flags and ends the loading task (`func_80012ECC`). FUNCTIONAL, `src/pc/functest/func_8001840C.c` |
 | `0x8003A744` | `Light_fixed_models` | func (proposed) | behaviour: sets the GTE back colour, light matrix and colour matrix from the lighting globals, then hands every eight-byte item of the six headers at `DRAW_LIST_FIRST` (0x801F6048) to `func_8003A918`; the twin of `func_8003A538` (the stage's list at `D_8013A004`, would be `Light_stage_models`). FUNCTIONAL, `src/pc/functest/func_8003A744.c` |
 
+### The card screens' route through the SUPPORT overlay (m7-card-t9q, 2026-10-12)
+The six stops of the `--support-at` path in the SUPPORT overlay (`docs/pc-card.md` T9q). Two MATCHING functions are renamed; `func_801D85D4`, `func_801D82DC` stay `func_` (the entry of
+the tables or the step of the screen they are is not identified); the two FUNCTIONAL ones carry no name yet (`func_801D8490` a proposed one). No global was named: the buffers at `0x801EE000` /
+`0x801EE800` are called "command buffers" in comments only (their words 0x112003 / 0x52003 look like commands, but no reader of them was traced), and the constants `SUPPORT_CMD_A`, `SUPPORT_CMD_B`,
+`SUPPORT_TEXT` in `include/memmap.h` are tentative.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x801D8594` | `Support_call_handler_a` | func | behaviour: calls the handler the table `D_801DC19C` gives for the low byte of `D_801EE008` (the first buffer's +8) with the buffer's address; the first of the four routines of `func_801D8490` |
+| `0x801D86C4` | `Support_call_handler_b` | func | behaviour: the same for the second buffer (`D_801DC1A8`, `D_801EE808`, `0x801EE800`) |
+| `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `func_801D8564`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
+
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
 style: lower case, the subsystem's name); a file of mixed subsystems keeps its address name until it is understood well enough to

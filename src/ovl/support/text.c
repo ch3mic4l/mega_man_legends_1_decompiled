@@ -125,8 +125,8 @@ void func_801D8448(void) {
 
 void func_801D8524(void);
 void func_801D8564(void);
-void func_801D8594(void);
-void func_801D86C4(void);
+void Support_call_handler_a(void);
+void Support_call_handler_b(void);
 extern u32 D_800A4D40[];
 extern u32 D_80098934[];
 
@@ -136,7 +136,7 @@ typedef struct {
     u32 ot[8];
 } SupDB;
 
-/* The SUPPORT screen's draw: runs the four routines that build its primitives (func_801D8594, func_801D86C4, func_801D8524, func_801D8564), then links the current buffer
+/* The SUPPORT screen's draw (proposed name Support_draw_frame; it is the tail of the screen's steps func_801D82DC and func_801D8448): runs the four routines that build its primitives (Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564), then links the current buffer
  * of the big ordering table (scratchpad byte 0 selects it, 0x4000 bytes each; its last word is the chain's head, its first the tail) into entry 4 of the display
  * buffer's own table, as main's func_800137D4 does. */
 #ifdef NON_MATCHING
@@ -145,8 +145,8 @@ typedef struct {
 void func_801D8490(void) {
     SupDB *db;
 
-    func_801D8594();
-    func_801D86C4();
+    Support_call_handler_a();
+    Support_call_handler_b();
     func_801D8524();
     func_801D8564();
     db = PS1_P(SupDB, D_80098934[0]);
@@ -171,8 +171,9 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8564);
 typedef void SupCmdFn(u32 *cmd);
 extern u32 D_801DC19C[];
 
-/* Calls the handler the table D_801DC19C gives for the byte at +8 of the first command buffer (SUPPORT_CMD_A), with the buffer's address as its one argument. */
-void func_801D8594(void) {
+/* Calls the handler the table D_801DC19C gives for the byte at +8 of the first command buffer (SUPPORT_CMD_A; the byte is the low byte of the word D_801EE008), with the buffer's
+ * address as its one argument. It is the first of the four routines the screen's draw (func_801D8490) runs every frame. Name source: behaviour. */
+void Support_call_handler_a(void) {
     PS1_FN(SupCmdFn, D_801DC19C[*(u8 *)&D_801EE008])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word D_801EE008 */
 }
 
@@ -196,26 +197,27 @@ typedef struct {
 
 void func_8002F9C4(u8 *, u8 *);
 
-/* Sets up the record: two view rectangles' values (-0x30, -0x48, 0x22 in both the halfword and its 16-bit-shifted word copy), the three halfwords at 0x54..0x58 (0, -0x150, 0),
+/* A handler for the command record (assumed: an entry of the tables D_801DC19C / D_801DC1A8, which Support_call_handler_a and _b call with SUPPORT_CMD_A / _B; which entry is
+ * not identified, so the name stays func_): sets up the record: two view rectangles' values (-0x30, -0x48, 0x22 in both the halfword and its 16-bit-shifted word copy), the three halfwords at 0x54..0x58 (0, -0x150, 0),
  * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
-void func_801D85D4(SupCmd *arg0) {
-    arg0->f2C = -0x30;
-    arg0->f14 = -0x30;
-    arg0->f2E = -0x48;
-    arg0->f16 = -0x48;
-    arg0->f30 = 0x22;
-    arg0->f18 = 0x22;
-    arg0->f58 = 0;
-    arg0->f54 = 0;
-    arg0->f56 = -0x150;
-    arg0->f1C = arg0->f34 = arg0->f14 << 16;
-    arg0->f20 = arg0->f38 = arg0->f16 << 16;
-    arg0->f24 = arg0->f3C = arg0->f18 << 16;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    arg0->f15C = 0x42100200;
-    func_800322A8((u8 *)arg0, 1, 0);
-    arg0->f8 += 1;
+void func_801D85D4(SupCmd *rec) {
+    rec->f2C = -0x30;
+    rec->f14 = -0x30;
+    rec->f2E = -0x48;
+    rec->f16 = -0x48;
+    rec->f30 = 0x22;
+    rec->f18 = 0x22;
+    rec->f58 = 0;
+    rec->f54 = 0;
+    rec->f56 = -0x150;
+    rec->f1C = rec->f34 = rec->f14 << 16;
+    rec->f20 = rec->f38 = rec->f16 << 16;
+    rec->f24 = rec->f3C = rec->f18 << 16;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    rec->f15C = 0x42100200;
+    func_800322A8((u8 *)rec, 1, 0);
+    rec->f8 += 1;
 }
 
 void func_801D869C(void *arg0) {
@@ -226,8 +228,8 @@ void func_801D86BC(void) {}
 
 extern u32 D_801DC1A8[];
 
-/* Like func_801D8594, for the second command buffer: calls the handler the table D_801DC1A8 gives for the byte D_801EE808 (the buffer's +8), with SUPPORT_CMD_B as its argument. */
-void func_801D86C4(void) {
+/* Like Support_call_handler_a (the second of the draw's four routines), for the second command buffer: calls the handler the table D_801DC1A8 gives for the byte D_801EE808 (the buffer's +8), with SUPPORT_CMD_B as its argument. */
+void Support_call_handler_b(void) {
     PS1_FN(SupCmdFn, D_801DC1A8[*(u8 *)&D_801EE808])(MEMMAP_PTR(SUPPORT_CMD_B)); /* PS1-layout: the low byte of the word D_801EE808 */
 }
 

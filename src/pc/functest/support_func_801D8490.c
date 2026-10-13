@@ -1,7 +1,7 @@
 /* Equivalence test of the FUNCTIONAL `func_801D8490` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D8490): the SUPPORT
  * screen's draw. The expectation comes from the original asm, read instruction by instruction (func_801D8490.s of the matching build's split):
  *
- *   - four calls in this order: func_801D8594, func_801D86C4, func_801D8524, func_801D8564. The first three are C and run for real (func_801D8594 and func_801D86C4 call the
+ *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564. The first three are C and run for real (Support_call_handler_a and Support_call_handler_b call the
  *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
  *     func_801D8524 calls func_80023728 in main, still asm); func_801D8564 is still asm. The test defines labelled stand-ins for func_80023728 and func_801D8564 and the handlers,
  *     which record the call and move the two inputs below, so that reading an input too early is seen;
@@ -33,9 +33,9 @@ void support__func_801D8490(void);
 void func_80023728();
 void support__func_801D8564(void);
 
-#define OFF_TAB 0x001DC19Cu /* D_801DC19C: the handler table func_801D8594 reads (code addresses, one per value of the byte below) */
+#define OFF_TAB 0x001DC19Cu /* D_801DC19C: the handler table Support_call_handler_a reads (code addresses, one per value of the byte below) */
 #define OFF_HSEL 0x001EE008u /* D_801EE008: its low byte selects the entry */
-#define OFF_TABB 0x001DC1A8u /* D_801DC1A8: the table func_801D86C4 reads: 12 bytes after the first one, so the two overlap (entry j of this one is entry j + 3 of the first) */
+#define OFF_TABB 0x001DC1A8u /* D_801DC1A8: the table Support_call_handler_b reads: 12 bytes after the first one, so the two overlap (entry j of this one is entry j + 3 of the first) */
 #define OFF_HSELB 0x001EE808u /* D_801EE808: its low byte selects the entry */
 #define NTAB 262
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address (a PS1 address) */
@@ -86,7 +86,7 @@ static void standin(int k) {
     else
         put_inputs(cur->buf, cur->db);
 }
-/* func_801D8594 and func_801D86C4 are C now and run for real: each calls the table's handler for its selector byte (D_801EE008, D_801EE808) with its command buffer's address; the
+/* Support_call_handler_a and Support_call_handler_b are C now and run for real: each calls the table's handler for its selector byte (D_801EE008, D_801EE808) with its command buffer's address; the
  * four test handlers below are what the tables' entries (fake addresses of main's range, registered with the R4 table) lead to. Each is the first or the second call of the
  * sequence (the stand-in number is the count of handler calls so far) and checks its argument. */
 static int bad_arg;
