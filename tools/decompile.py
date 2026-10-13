@@ -243,25 +243,70 @@ def asm_inputs(root, folder, func):
     rodata = sorted(p for p in (root / folder).glob("*.s") if not is_function_s(p))
     if ddir.is_dir():
         rodata += sorted(ddir.glob("*.rodata.s"))
-    jtbls = {n for n in need if n.startswith("jtbl_")}
-    others = [f for f in sorted(ddir.glob("*.s")) if f not in rodata] if jtbls and ddir.is_dir() else []
-    for cands, wanted in ((rodata, need), (others, jtbls)):
-        for f in cands:
-            if wanted & defined_labels(f.read_text()):
+    # an overlay keeps its jump tables in `data`: a data `.s` that defines a still-missing symbol is taken when that symbol is a jump table
+    # of the function (a `jtbl_*` name, or, once the table was named, a block of case-target words: `table_names`)
+    for f in rodata:
+        if need & defined_labels(f.read_text()):
+            files.append(f)
+    missing = need - set().union(*(defined_labels(f.read_text()) for f in files))
+    if missing and ddir.is_dir():
+        for f in sorted(ddir.glob("*.s")):
+            if f in rodata:
+                continue
+            ftext = f.read_text()
+            here = missing & defined_labels(ftext)
+            if here and (here & table_names(text, [ftext])):
                 files.append(f)
     return files
 
 
 def foreign_jtbls(root, folder, func):
-    """`jtbl_*` symbols the function uses that its own `.s` does not define (an overlay's data `.s` holds them)."""
+    """The jump tables the function uses that its own `.s` does not define (an overlay's data `.s` holds them): `jtbl_*` names, and
+    the tables that were named since, found by the structure of their block (`table_names`)."""
     text = (Path(root) / folder / f"{func}.s").read_text()
-    return sorted({n for n in RODATA_SYM.findall(text) if n.startswith("jtbl_")} - defined_labels(text))
+    others = [f.read_text() for f in asm_inputs(root, folder, func)[1:]]
+    return sorted(table_names(text, others) - defined_labels(text))
 
 
 INSN_ADDR = re.compile(r"^\s*/\*\s*\S+\s+([0-9A-Fa-f]{8})\s+[0-9A-Fa-f]{8}\s*\*/")
 RAW_WORD = re.compile(r"^(?P<head>\s*(?:/\*.*?\*/\s*)?)\.word\s+0x(?P<val>[0-9A-Fa-f]{8})\s*$")
 BLOCK_LABEL = re.compile(r"^\s*(dlabel|glabel|jlabel|enddlabel|endlabel|nonmatching)\s+(\w+)")
 LOCAL_LABEL = re.compile(r"^\s*(\.L\w+):", re.M)
+
+
+CASE_WORD = re.compile(r"^\s*(?:/\*.*?\*/\s*)?\.word\s+(?:\.L(?P<lab>[0-9A-Fa-f]+)|0x(?P<raw>[0-9A-Fa-f]{8}))\s*$")
+SECTION_DIRECTIVE = re.compile(r"^\s*(?:\.section\b|\.text\b|\.data\b|\.rdata\b|\.rodata\b)")
+
+
+def table_names(fn_text, other_texts=()):
+    """The jump tables the function (`fn_text`, one function's `.s`) uses, among the texts (its own and `other_texts`): a symbol the function
+    takes the address of (`%hi/%lo/%gp_rel` operand, or a `jtbl_*` / `D_*` token) that is a `jtbl_*`, or whose block (from its `dlabel` to
+    the next label or section) is made only of case-target words: `.word .L<ADDR>`, or a raw `.word 0x<ADDR>` that is the address of an
+    instruction of this function. A table that was named (docs/naming.md) keeps being one, as splat wrote it."""
+    insn = {int(m.group(1), 16) for l in fn_text.split("\n") if (m := INSN_ADDR.match(l))}
+    used = set(OPERAND_SYM.findall(fn_text)) | set(RODATA_SYM.findall(fn_text))
+    found = {n for n in used if n.startswith("jtbl_")}
+    for text in [fn_text, *other_texts]:
+        cur, words, ok = None, 0, True
+
+        def close():
+            if cur in used and words and ok:
+                found.add(cur)
+        for l in text.split("\n"):
+            m = BLOCK_LABEL.match(l)
+            if m or SECTION_DIRECTIVE.match(l):
+                close()
+                cur, words, ok = (m[2] if m and m[1] in ("dlabel", "glabel", "jlabel") else None), 0, True
+                continue
+            if cur is None or not l.strip() or l.lstrip().startswith(("/*", "//", "#")) and ".word" not in l:
+                continue
+            w = CASE_WORD.match(l)
+            if w and (w["lab"] or int(w["raw"], 16) in insn):
+                words += 1
+            else:
+                ok = False
+        close()
+    return found
 
 
 def relabel_jump_tables(fn_text, other_texts=()):
@@ -278,7 +323,7 @@ def relabel_jump_tables(fn_text, other_texts=()):
         m = INSN_ADDR.match(l)
         if m:
             insn[int(m.group(1), 16)] = i
-    used = {n for n in RODATA_SYM.findall(fn_text) if n.startswith("jtbl_")}
+    used = table_names(fn_text, other_texts)
     targets = set()
     new_others = []
     for text in [fn_text, *other_texts]:

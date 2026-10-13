@@ -405,6 +405,33 @@ def test_patched_inputs_only_copies_what_changed(tmp_path):
     assert decompile.patched_inputs([plain], scratch) == [plain]
 
 
+def test_a_descriptively_named_overlay_jump_table_in_a_data_s_is_still_found(tmp_path):
+    """A table renamed from `jtbl_<ADDR>` (the symbols file lists it as data): found by the structure of its block, not by its spelling.
+    The data `.s` is selected, the table is reported foreign and its raw targets become `.L` labels."""
+    folder = "asm/us/ovl/st05/nonmatchings/text"
+    fdir = tmp_path / folder
+    fdir.mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.ovl.st05.txt").write_text("Named_cases = 0x80100030;\nPlain_data = 0x80100040;\n")
+    (fdir / "func_80001200.s").write_text(SWITCH_S.replace("jtbl_80100030", "Named_cases"))
+    data = tmp_path / "asm/us/ovl/st05/data"
+    data.mkdir(parents=True)
+    (data / "text.data.s").write_text(SWITCH_DATA.replace("jtbl_80100030", "Named_cases"))
+    (data / "unrelated.data.s").write_text("dlabel Unrelated\n.word 0x80001224\n")
+    assert [f.name for f in decompile.asm_inputs(tmp_path, folder, "func_80001200")] == ["func_80001200.s", "text.data.s"]
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == ["Named_cases"]
+    fn = (fdir / "func_80001200.s").read_text()
+    new_fn, (new_data,) = decompile.relabel_jump_tables(fn, [(data / "text.data.s").read_text()])
+    assert "/* 30 80100030 00000000 */ .word .L80001224\n" in new_data and ".word .L8000122C\n" in new_data
+    assert "/* 40 80100040 00000000 */ .word 0x80001224" in new_data                       # not the function's table: untouched
+    assert new_fn.count(".L8000122C:") == 1
+    # a data symbol that is no table (words that are not the function's instruction addresses) is not taken
+    (fdir / "func_80001300.s").write_text("/* 0 80001300 00000000 */  lw $v0, %lo(Plain_data)($at)\n")
+    (data / "text.data.s").write_text("dlabel Plain_data\n.word 0x80009999\n.word 0x00000003\n")
+    assert [f.name for f in decompile.asm_inputs(tmp_path, folder, "func_80001300")] == ["func_80001300.s"]
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001300") == []
+
+
 @needs_tools
 @needs_m2c
 def test_decompile_takes_a_switch_whose_table_is_raw_words(project, capsys):
