@@ -304,7 +304,7 @@ typedef struct {
     s8 kind; /* +0, the routine the task runs (D_80082140) / the request's mode */
     s8 mode; /* +1, the phase */
     u8 pad2[2];
-    u8 b4;
+    u8 b4;   /* +4, the stage-load steps' counter (D_80098A6C); func_80017C30 clears it with the three bytes after it as one word */
     u8 pad5[3];
     s16 h8;
     s16 hA;
@@ -315,7 +315,7 @@ PS1_LAYOUT(FadeCtl, 0x10);
 extern FadeCtl D_80098A68;
 
 extern s8 D_80098A6A, D_80098A6B;
-extern s8 D_80098A6C; /* the stage-load steps' counter: a byte (the low one) of a word that func_80017C30 clears whole */
+extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word func_80017C30 clears whole */
 extern s16 D_80098A72;
 
 #ifdef NON_MATCHING
@@ -356,7 +356,7 @@ void func_80017C30(u32 arg0) {
         D_80098A6B = arg0 - 0x10;
         D_80098A69 = 0;
         D_80098A6A = 0;
-        *(s32 *)&D_80098A6C = 0; /* the whole word */
+        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
         D_80098A72 = -1;
         break;
     case 19: case 20: case 21: case 22: case 23:
@@ -364,7 +364,7 @@ void func_80017C30(u32 arg0) {
         D_80098A69 = arg0 - 18;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A6C = 0; /* the whole word */
+        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
         D_80098A72 = -1;
         break;
     default:
@@ -372,7 +372,7 @@ void func_80017C30(u32 arg0) {
         D_80098A69 = 0;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A6C = 0; /* the whole word */
+        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
         D_80098A72 = -1;
         break;
     }
