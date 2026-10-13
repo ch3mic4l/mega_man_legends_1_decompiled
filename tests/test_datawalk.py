@@ -770,3 +770,14 @@ def test_stg_valid_pab_with_a_valid_packed_word_stays_confirmed_control(adir):
     (chunk, dec), = datawalk.walk(arch, "stg")
     assert STG_BASE + 0x68 in dec.packed_cand and STG_BASE + 0x6C in dec.packed
     assert PA in dec.fields and dec.nodes["stg-recarr"] == {STG_BASE + 0x80}
+
+
+def test_load_symbols_takes_a_named_global_as_main_data(tmp_path):
+    """A global that was named (docs/naming.md) is no longer `D_<ADDR>`: the symbol files' data names say which symbols are data."""
+    elf = tmp_path / "main.elf"
+    make_elf(elf, [("func_80011000", 0x80011000, "FUNC"), ("D_80090000", 0x80090000, "OBJECT"), ("Zz_named", 0x80090010, "OBJECT"),
+                   ("Zz_other", 0x80090020, "OBJECT"), ("Zz_ovl_window", 0x80120000, "OBJECT")])
+    _, plain = datawalk.load_symbols([elf])
+    assert plain == {0x80090000: {"D_80090000"}}
+    _, named = datawalk.load_symbols([elf], {"Zz_named", "Zz_ovl_window"})
+    assert named == {0x80090000: {"D_80090000"}, 0x80090010: {"Zz_named"}}      # not Zz_other (unnamed in the files), not outside the resident image
