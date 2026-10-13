@@ -641,6 +641,7 @@ void func_8011A7E8(ObjHdr *h) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, D_80131974[((StgRec *)h)->f08])((StgRec *)h);
+    /* Matching form: keep one call per arm; a shared call with a conditional argument changes codegen. */
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)h, 3, -1, 0);
     } else {
@@ -2738,13 +2739,13 @@ void func_80129244(StgRec *arg0) {
     k = arg0->f0B & 7; /* read before the matrix stores, for the match */
     m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x1C) = 0;
-    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000;
-    *(u32 *)((u8 *)arg0 + 0x24) = 0;
-    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000;
-    *(u32 *)((u8 *)arg0 + 0x2C) = 0;
-    *(u32 *)((u8 *)arg0 + 0x30) = 0;
-    *(u32 *)((u8 *)arg0 + 0x34) = 0;
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
     RotMatrixZ((s16)D_801376C0[k] >> 2, m);
     RotMatrixY((s32)((u32)arg0->f0B << 6), m);
 }
