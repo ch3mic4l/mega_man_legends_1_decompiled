@@ -8,7 +8,7 @@ The library is a black box here: a stub of ours (tools/pc/redux/libcard_stub.S, 
 own crt0 has run (`-exe` of the built ROCK_NEO.EXE, byte-identical to the original) and calls the game's own card functions (libcard's
 InitCARD / StartCARD / _bu_init / _card_info / _card_load / _card_clear / _new_card / _card_write, the BIOS file calls open / read /
 write / close / format / firstfile / nextfile on "bu00:" and "bu10:", and VSync) with chosen arguments, one per step, in the order the
-game's own card layer (func_8006479C .. func_80064FF0) uses them. The 8 card events the game opens (classes 0xF4000001 and 0xF0000011,
+game's own card layer (Card_init .. func_80064FF0) uses them. The 8 card events the game opens (classes 0xF4000001 and 0xF0000011,
 specs 0x0004, 0x8000, 0x0100, 0x2000, mode 0x2000) are opened by the stub the same way and polled with TestEvent the way the game's
 polling functions do. redux/libcard_probe.lua records, per step, the return value and the cycles of the call, **every store to the
 status word of each event's control block in the kernel's event table** (the kernel's own state change: ready 0x4000 after a delivery,
@@ -78,7 +78,7 @@ TICK = rc.TICK                           # one CD model tick (1/9000 s) in CPU c
 VBLANK = CYCLES_PER_SECOND / 60          # the nominal 60 Hz frame; the measured vblanks (`vs` lines) are what the tool counts
 DATA = rc.DATA                           # buffers: below the stub (0x801E0000), above anything crt0 and the libraries use
 
-# the 8 events, in the stub's order (class, spec): what the game's func_8006479C opens
+# the 8 events, in the stub's order (class, spec): what the game's Card_init opens
 EVENTS = [(0xF4000001, 0x0004), (0xF4000001, 0x8000), (0xF4000001, 0x0100), (0xF4000001, 0x2000),
           (0xF0000011, 0x0004), (0xF0000011, 0x8000), (0xF0000011, 0x0100), (0xF0000011, 0x2000)]
 EVENT_MODE = 0x2000
@@ -229,7 +229,7 @@ def dir_look(tag):
 
 
 def file_steps(c, slot):
-    """File traffic the way func_80064C08 / func_80064D74 / func_80064EA4 / func_80064F8C make it: scan, open for write (a miss), create
+    """File traffic the way func_80064C08 / Card_file_write / Card_file_read / Card_format make it: scan, open for write (a miss), create
     with the block count in the high half of the flags, close, open for write, write, close, open for read, read, close, scan again, a
     second file of two blocks, format, then the game's _new_card / _card_write pair."""
     s0, s1 = FILE_NAMES[(slot, 0)], FILE_NAMES[(slot, 1)]
@@ -566,8 +566,8 @@ def case_pop1():
 
 
 def case_game1():
-    """The game's own file traffic on the populated card (one 8 KiB block per save, the five names, sizes 0x180 and 0x1F00): `func_80064EA4`
-    (load: open 1, read, close) for DASH00 at 0x180 and 0x1F00, `func_80064D74` (save: open 2, write, close; on a miss the create, close,
+    """The game's own file traffic on the populated card (one 8 KiB block per save, the five names, sizes 0x180 and 0x1F00): `Card_file_read`
+    (load: open 1, read, close) for DASH00 at 0x180 and 0x1F00, `Card_file_write` (save: open 2, write, close; on a miss the create, close,
     open 2, write, close) for each of the five names."""
     c = "game1"
     st = [card_snap(c, "snap-start", 0)]
@@ -872,7 +872,7 @@ def xname(slot, nm):
 
 
 def save_steps(c, slot, nm, blocks, n, tag):
-    """The game's save (func_80064D74) on an empty name: open for write (a miss), create with the block count, close, open for write,
+    """The game's save (Card_file_write) on an empty name: open for write (a miss), create with the block count, close, open for write,
     write `n` bytes of the pattern, close."""
     a = xname(slot, nm)
     return [step(c, f"{tag}-open-miss", "open", a, 2, opens=True),
@@ -885,7 +885,7 @@ def save_steps(c, slot, nm, blocks, n, tag):
 
 
 def read_steps(c, slot, nm, n, tag):
-    """The game's load (func_80064EA4) of `n` bytes: open for read, read, wait, close; the bytes read are hashed."""
+    """The game's load (Card_file_read) of `n` bytes: open for read, read, wait, close; the bytes read are hashed."""
     return [step(c, f"{tag}-open-r", "open", xname(slot, nm), 1, opens=True),
             step(c, f"{tag}-read", "read", 0, DST, n, fd=1, fill=[(DST, 2 * BLOCK)], hashes=[("dst", DST, n)]),
             wait_step(c, f"{tag}-wait-read", hashes=[("dst", DST, n)]),

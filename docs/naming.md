@@ -141,6 +141,24 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80012350` | `Pad_double_tap_button` | func | behaviour: first press starts a frame count, a second press within 6 frames sets the button's bit in `held` for a frame (state 0 / 1 / 2) |
 | `0x800BE378` | `Sce_flag` | data | behaviour: the 0x100-byte scene flag area (the 64 words `func_8001D8C0` clears; the bit n is `0x80 >> (n & 7)` of byte `n >> 3`, tested by `func_8001DA58`, set by `func_8001DA8C`); CLAUDE.md lists the name as a key fact |
 
+### The memory-card layer and the save image (m7-names2, 2026-10-13)
+
+`src/main/game_80064060.c`. The card events are the eight handles `Card_init` opens (software class IOE, ERROR, TIMEOUT, NEW; hardware class the same); the file layer works on slot 0 or 1.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8006479C` | `Card_init` | func | behaviour: `EnterCriticalSection`, eight `OpenEvent` calls (classes 0xF4000001 and 0xF0000011, specs 4, 0x8000, 0x100, 0x2000), `EnableEvent` on each, `InitCARD(1)`, `StartCARD`, `_bu_init` |
+| `0x8006491C` | `Card_wait_sw_event` | func | behaviour: polls the four software events in a fixed order and returns on the first hit (0 IOE, 1 TIMEOUT, 2 NEW, 3 ERROR) |
+| `0x80064984` | `Card_wait_hw_event` | func | behaviour: the same over the hardware events (0 IOE, 1 TIMEOUT, 2 ERROR, 3 NEW) |
+| `0x800649EC` | `Card_flush_sw_events` | func | behaviour: one `TestEvent` per software event, which takes a ready one |
+| `0x80064A34` | `Card_flush_hw_events` | func | behaviour: one `TestEvent` per hardware event |
+| `0x80064B60` | `Card_probe` | func | behaviour: `_card_info` and the software wait: TIMEOUT 0 (no card), NEW and IOE 1, ERROR -1 |
+| `0x80064CB8` | `Save_header_build` | func | behaviour: writes the save header frame: "SC", 0x11, 1, the 64-byte title, zeroes, the 32-byte palette at +0x60 and the 128-byte icon at +0x80 |
+| `0x80064D74` | `Card_file_write` | func | behaviour: ready check, free-block count, open for write (created with the needed blocks when missing), `write`, `close` |
+| `0x80064EA4` | `Card_file_read` | func | behaviour: ready check, free-block count, open for read, `read`, `close` |
+| `0x80064F8C` | `Card_format` | func | behaviour: ready check, `format("bu0N:")`, ready check again; -1 when no card |
+| `0x80065064` | `Save_image_build` | func | behaviour: packs the 0x1F00-byte save image in `Cd_sector_ring`: the header frame, the stage and display glyphs, the fields of `Game_work` and `Player_work` and the six blocks |
+
 ### The LOGO executable (m7-names2, 2026-10-13)
 The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
 the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: all 30 plain-C ones that have a one-line behaviour; `func_800110E4` (empty) and the three asm ones (`func_800110EC`, `func_80011940`,

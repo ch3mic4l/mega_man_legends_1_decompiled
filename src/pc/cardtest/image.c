@@ -8,7 +8,7 @@
  *                                                                images to OUT1 and OUT2 (under build/: the T5 output rules, replay.c)
  *
  * read SPEC `SLOT:NAME:N`: open "bu<SLOT-1>0:BASLUS-00603-NAME" for reading, read N bytes, close (SLOT 1 or 2).
- * write SPEC `SLOT:NAME:BLOCKS:N`: the game's save (func_80064D74 in the asm's order): open with BLOCKS << 16 | 0x200 (create), close, open for
+ * write SPEC `SLOT:NAME:BLOCKS:N`: the game's save (Card_file_write in the asm's order): open with BLOCKS << 16 | 0x200 (create), close, open for
  *     write, write N bytes of the pattern, close; `SLOT:format`: the BIOS `format` of that slot. The data is the formula every probe write of
  *     tools/pc/redux_libcard.py uses: byte i = (7 i + 13 (i >> 8) + 0x5A) & 0xFF, so the check needs no data file.
  *
