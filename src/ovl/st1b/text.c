@@ -3513,7 +3513,32 @@ void func_8010BE80(StgRec *arg0) {
     PS1_FN(StgFn, D_80113E48[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010BEBC);
+extern u8 D_80113D01;
+extern u8 D_80113D3B[];
+extern u8 D_80113D75[];
+extern u8 D_80113DAF[];
+extern u8 D_80113DE9[];
+
+void func_8010BEBC(StgRec *arg0) {
+    u8 *r = (u8 *)arg0; /* PS1-layout: bytes 0x10..0x15 are not StgRec fields yet */
+
+    arg0->f1C = func_8003AC24(0x130000);
+    if ((arg0->f1C == 0) || ((arg0->f20 = func_8003AC24(0x130200)) == 0)) {
+        func_800319F4((u8 *)arg0);
+        return;
+    }
+    arg0->f0D = 0;
+    r[0x10] = 0;
+    arg0->f0F = 0;
+    arg0->f0E = 0;
+    arg0->f0C = 0;
+    r[0x11] = D_80113D01;
+    r[0x12] = D_80113D3B[*(u8 *)&arg0->f0D * 2];
+    r[0x13] = D_80113D75[arg0->f0E * 2];
+    r[0x14] = D_80113DAF[arg0->f0F * 2];
+    r[0x15] = D_80113DE9[r[0x10] * 2];
+    arg0->f08 = arg0->f08 + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010BFA8);
 
