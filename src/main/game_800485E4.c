@@ -4704,7 +4704,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005497C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A04);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A84);
+/* A MojiCmdFn, the return of func_80057AD0: pops the parse position saved on the slot's second stack (index hC0). Returns 1. */
+s32 func_80054A84(MojiSlot *arg0) {
+    arg0->w6C = arg0->stack2[--arg0->hC0];
+    return 1;
+}
 
 /* Pops the slot's saved draw position (the reverse of func_80057708). */
 void func_80054AB4(MojiSlot *arg0) {
