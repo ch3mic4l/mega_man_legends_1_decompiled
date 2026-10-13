@@ -245,9 +245,9 @@ typedef void ObjFn(StateRec *rec);
 /* Calls the handler whose PS1 code address is the word at +4 of the record at +0xA4, while byte 8 is not 0xFF (PS1-layout: the address is followed with PS1_P). */
 void func_80068D64(u8 *rec) {
     if (rec[8] != 0xFF) {
-        u32 *p = PS1_P(u32, *(u32 *)(rec + 0xA4));
+        u32 *handler_record = PS1_P(u32, *(u32 *)(rec + 0xA4));
 
-        PS1_FN(ObjFn, p[1])((StateRec *)rec);
+        PS1_FN(ObjFn, handler_record[1])((StateRec *)rec);
     }
 }
 

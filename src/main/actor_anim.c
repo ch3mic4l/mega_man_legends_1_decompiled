@@ -760,20 +760,20 @@ void func_80017684(s32 *src, s32 *dst, s32 count);
 void func_80033A28(u8 *rec) {
     u32 *tab = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
     u32 *frames = PS1_P(u32, tab[rec[0xAC]]);
-    u8 *in = MEMMAP_PTR(SCRATCHPAD(0x180));
-    u16 *out = MEMMAP_PTR(SCRATCHPAD(0x120));
-    s32 k;
+    u8 *packed = MEMMAP_PTR(SCRATCHPAD(0x180));
+    u16 *unpacked = MEMMAP_PTR(SCRATCHPAD(0x120));
+    s32 field;
 
-    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), (s32 *)in, 0x20);
-    for (k = 0; k < 75; k++) {
-        u32 bit = k * 12;
-        u32 bits = (in[bit >> 3] | (in[(bit >> 3) + 1] << 8)) >> (bit & 7);
+    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), (s32 *)packed, 0x20);
+    for (field = 0; field < 75; field++) {
+        u32 bit = field * 12;
+        u32 bits = (packed[bit >> 3] | (packed[(bit >> 3) + 1] << 8)) >> (bit & 7);
 
-        out[(k / 3) * 4 + k % 3] = bits & 0xFFF;
+        unpacked[(field / 3) * 4 + field % 3] = bits & 0xFFF;
     }
-    out[0] = (s16)(out[0] << 4) >> 4;
-    out[1] = (s16)(out[1] << 4) >> 4;
-    out[2] = (s16)(out[2] << 4) >> 4;
+    unpacked[0] = (s16)(unpacked[0] << 4) >> 4;
+    unpacked[1] = (s16)(unpacked[1] << 4) >> 4;
+    unpacked[2] = (s16)(unpacked[2] << 4) >> 4;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033A28);
