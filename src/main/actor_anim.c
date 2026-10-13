@@ -568,36 +568,36 @@ extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, 
  * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (`bone` * 8, `bone` << 5). */
 /* PS1-layout */
 void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
-    VECTOR t;
+    VECTOR moved;
     VECTOR scale;
-    SVECTOR q; /* not used; it takes the 8 bytes of frame the original has between the scale and the point */
-    SVECTOR p;
-    MATRIX m;
-    u8 *o;
-    s32 b;
+    SVECTOR frame_pad; /* not used; it takes the 8 bytes of frame the original has between the scale and the point */
+    SVECTOR bone_pos;
+    MATRIX rot_matrix;
+    u8 *point_base;
+    s32 matrix_off;
 
-    p.vx = pos->vx << POSE_SHIFT;
-    p.vy = pos->vy << POSE_SHIFT;
-    p.vz = pos->vz << POSE_SHIFT;
-    ApplyMatrix(POSE_MAT, &p, &t);
-    RotMatrix(rot, &m);
-    MulMatrix(POSE_MAT, &m);
-    o = rec + bone * 8;
-    POSE_MAT->t[0] += t.vx;
-    POSE_MAT->t[1] += t.vy;
-    POSE_MAT->t[2] += t.vz;
-    b = bone << 5;
-    p.vx = *(s16 *)(rec + 0x14) << POSE_SHIFT;
-    p.vy = *(s16 *)(rec + 0x16) << POSE_SHIFT;
-    p.vz = *(s16 *)(rec + 0x18) << POSE_SHIFT;
-    *(s16 *)(o + 0x3A8) = (POSE_MAT->t[0] + p.vx * 7 + 4) >> 3;
-    *(s16 *)(o + 0x3AA) = (POSE_MAT->t[1] + p.vy * 7 + 4) >> 3;
-    *(s16 *)(o + 0x3AC) = (POSE_MAT->t[2] + p.vz * 7 + 4) >> 3;
-    *(MATRIX *)(rec + (b + 0x1C8)) = *POSE_MAT;
+    bone_pos.vx = pos->vx << POSE_SHIFT;
+    bone_pos.vy = pos->vy << POSE_SHIFT;
+    bone_pos.vz = pos->vz << POSE_SHIFT;
+    ApplyMatrix(POSE_MAT, &bone_pos, &moved);
+    RotMatrix(rot, &rot_matrix);
+    MulMatrix(POSE_MAT, &rot_matrix);
+    point_base = rec + bone * 8;
+    POSE_MAT->t[0] += moved.vx;
+    POSE_MAT->t[1] += moved.vy;
+    POSE_MAT->t[2] += moved.vz;
+    matrix_off = bone << 5;
+    bone_pos.vx = *(s16 *)(rec + 0x14) << POSE_SHIFT;
+    bone_pos.vy = *(s16 *)(rec + 0x16) << POSE_SHIFT;
+    bone_pos.vz = *(s16 *)(rec + 0x18) << POSE_SHIFT;
+    *(s16 *)(point_base + 0x3A8) = (POSE_MAT->t[0] + bone_pos.vx * 7 + 4) >> 3;
+    *(s16 *)(point_base + 0x3AA) = (POSE_MAT->t[1] + bone_pos.vy * 7 + 4) >> 3;
+    *(s16 *)(point_base + 0x3AC) = (POSE_MAT->t[2] + bone_pos.vz * 7 + 4) >> 3;
+    *(MATRIX *)(rec + (matrix_off + 0x1C8)) = *POSE_MAT;
     scale.vx = D_80097CFC << POSE_SHIFT;
     scale.vy = scale.vx;
     scale.vz = scale.vx;
-    ScaleMatrix((MATRIX *)(rec + (b + 0x1C8)), &scale);
+    ScaleMatrix((MATRIX *)(rec + (matrix_off + 0x1C8)), &scale);
 }
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -625,22 +625,22 @@ void func_80033598(u8 *rec, MATRIX *m);
 
 /* Builds the rotation matrix of the yaw word at +0x56 of the record and hands it on. */
 void func_8003346C(u8 *rec) {
-    SVECTOR r;
-    MATRIX m;
+    SVECTOR yaw;
+    MATRIX rot_matrix;
 
-    r.vx = 0;
-    r.vy = *(u16 *)(rec + 0x56); /* PS1-layout */
-    r.vz = 0;
-    RotMatrix(&r, &m);
-    func_80033598(rec, &m);
+    yaw.vx = 0;
+    yaw.vy = *(u16 *)(rec + 0x56); /* PS1-layout */
+    yaw.vz = 0;
+    RotMatrix(&yaw, &rot_matrix);
+    func_80033598(rec, &rot_matrix);
 }
 
 /* Like func_8003346C but from the record's three angle halfwords at +0x54 (rotated in Y, X, Z order). */
 void func_800334C4(u8 *rec) {
-    MATRIX m;
+    MATRIX rot_matrix;
 
-    RotMatrixYXZ((SVECTOR *)(rec + 0x54), &m);
-    func_80033598(rec, &m);
+    RotMatrixYXZ((SVECTOR *)(rec + 0x54), &rot_matrix);
+    func_80033598(rec, &rot_matrix);
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033500);
@@ -767,9 +767,9 @@ void func_80033A28(u8 *rec) {
     func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), (s32 *)in, 0x20);
     for (k = 0; k < 75; k++) {
         u32 bit = k * 12;
-        u32 v = (in[bit >> 3] | (in[(bit >> 3) + 1] << 8)) >> (bit & 7);
+        u32 bits = (in[bit >> 3] | (in[(bit >> 3) + 1] << 8)) >> (bit & 7);
 
-        out[(k / 3) * 4 + k % 3] = v & 0xFFF;
+        out[(k / 3) * 4 + k % 3] = bits & 0xFFF;
     }
     out[0] = (s16)(out[0] << 4) >> 4;
     out[1] = (s16)(out[1] << 4) >> 4;

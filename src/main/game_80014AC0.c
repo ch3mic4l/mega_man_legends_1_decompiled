@@ -13,8 +13,8 @@ void func_8002F9C4(u8 *rec, u8 *arg1);
  * up the record's data pointer in the table of its kind (s8 at +0xC) by its index (+3). A record without data goes straight to step 2;
  * otherwise the flag group is cleared and the record steps to 1 and runs func_800150E0. */
 void func_80014AC0(u8 *rec, u8 *sub) {
-    u32 *row;
-    u32 data;
+    u32 *script_row;
+    u32 script;
 
     rec[0] |= 2;
     func_8002F9C4(rec, 0);
@@ -31,10 +31,10 @@ void func_80014AC0(u8 *rec, u8 *sub) {
     *(s32 *)(rec + 0x54) = 0;
     *(s32 *)(rec + 0x58) = 0;
     *(s32 *)(rec + 0x10) = 0;
-    row = PS1_P(u32, D_800820E0[(s8)rec[0xC]]);
-    data = row[rec[3]];
-    *(u32 *)sub = data;
-    if (data == 0) {
+    script_row = PS1_P(u32, D_800820E0[(s8)rec[0xC]]);
+    script = script_row[rec[3]];
+    *(u32 *)sub = script;
+    if (script == 0) {
         rec[8] = 2;
     } else {
         *(s16 *)(sub + 4) = 0;

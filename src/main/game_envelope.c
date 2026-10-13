@@ -93,15 +93,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006849C);
 
 /* The halfword at +0x186 of the 8-byte entry `index` of the table at `table` (PS1-layout): it counts up by 0x421 towards 0x4210 and stops there. */
 void func_80068508(u8 *table, s32 index) {
-    s16 *h = (s16 *)(table + index * 8 + 0x186);
-    s16 count = *h;
+    s16 *counter_ptr = (s16 *)(table + index * 8 + 0x186);
+    s16 count = *counter_ptr;
     s16 next;
 
     if (count != 0x4210) {
         next = count + 0x421;
-        *h = next;
+        *counter_ptr = next;
         if (next == 0x4210) {
-            *h = 0x4210;
+            *counter_ptr = 0x4210;
         }
     }
 }

@@ -6,8 +6,10 @@ typedef void ObjFn(u8 *rec);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
-/* Calls the handler for the record's kind: byte 8 of the record indexes the table D_8008A708 of PS1 code addresses. One of three such
- * dispatchers (this one, func_80047D9C with D_8008A724, func_80048354 with D_8008A76C), one per state of the same object type. */
+/* Calls the handler for the record's state: byte 8 of the record indexes the table D_8008A708 of PS1 code addresses. Three dispatchers have this
+ * shape (this one, func_80047D9C with D_8008A724, func_80048354 with D_8008A76C), and the three addresses are entries 8 to 10 of the 11-word table at
+ * 0x80089A58 that also lists the dispatchers of game_80043F34.c; what reads that table is not identified, so whether the three serve one object
+ * type is unknown. */
 void func_80047318(u8 *rec) {
     PS1_FN(ObjFn, D_8008A708[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
@@ -67,7 +69,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047CD8);
 
 extern u32 D_8008A724[]; /* per record byte, PS1 code address of its handler */
 
-/* The dispatcher of func_80047318 for the table D_8008A724. */
+/* Calls D_8008A724[byte 8 of the record]; same shape as func_80047318 (entry 9 of the table at 0x80089A58), relationship to it unknown. */
 void func_80047D9C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A724[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
@@ -89,7 +91,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800482A8);
 
 extern u32 D_8008A76C[]; /* per record byte, PS1 code address of its handler */
 
-/* The dispatcher of func_80047318 for the table D_8008A76C. */
+/* Calls D_8008A76C[byte 8 of the record]; same shape as func_80047318 (entry 10 of the table at 0x80089A58), relationship to it unknown. */
 void func_80048354(u8 *rec) {
     PS1_FN(ObjFn, D_8008A76C[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
