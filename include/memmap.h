@@ -107,6 +107,8 @@
 /* The text the SUPPORT screen's first step hands to the text starter func_8005382C (the address is in the window of the SUPPORT overlay's data; what it holds
  * is not identified). Name tentative. */
 #define SUPPORT_TEXT 0x801E4000
+/* The SUPPORT screen's first command buffer (its word at +0 is a command, the byte at +8 selects a handler; the second buffer is 0x801EE800). Name tentative. */
+#define SUPPORT_CMD_A 0x801EE000
 
 /* The 0x400-byte block just below it that the actor pool reset (func_8002E7A8) clears (contents not identified). */
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00

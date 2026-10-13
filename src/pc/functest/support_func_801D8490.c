@@ -1,8 +1,10 @@
 /* Equivalence test of the FUNCTIONAL `func_801D8490` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D8490): the SUPPORT
  * screen's draw. The expectation comes from the original asm, read instruction by instruction (func_801D8490.s of the matching build's split):
  *
- *   - four calls in this order: func_801D8594, func_801D86C4, func_801D8524, func_801D8564 (func_801D8524 is C and runs for real; its only call, func_80023728 in main, the other
- *     three are still asm: the test defines labelled stand-ins for these, which record the call and move the two inputs below, so that reading an input too early is seen);
+ *   - four calls in this order: func_801D8594, func_801D86C4, func_801D8524, func_801D8564. func_801D8594 and func_801D8524 are C and run for real: the first calls the
+ *     handler of the table D_801DC19C for the byte D_801EE008 (the test's table leads to four test handlers, registered with the R4 table), the second calls func_80023728 in main
+ *     (still asm); func_801D86C4 and func_801D8564 are still asm. The test defines labelled stand-ins for these, which record the call and move the two inputs below, so that
+ *     reading an input too early is seen;
  *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
  *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
  *     then the word at D + 0x80 is read AGAIN and keeps its top byte and takes the low 24 bits of H ([D + 0x80] = v0 & 0xFF000000 | H & 0xFFFFFF).
@@ -12,7 +14,7 @@
  * O's tag, the entry's tag now H, every top byte and every other word unchanged); (2) `asm_model()`, the asm's loads and stores in order on a shadow image of the whole
  * of ps1ram, also for the overlapping cases (the entry is O itself or H itself, the buffer pointer variable is the entry). Neither calls the C. The whole RAM image
  * and the scratchpad are compared. The stand-ins' effects: each one writes a different (valid) buffer number and display buffer address, the last one writes the
- * case's; the C must use those. 8 model-only controls (a wrong shift, a wrong offset, a lost top byte, a wrong entry, the input read before the last call, a wrong order)
+ * case's; the C must use those. 7 model-only controls (a wrong shift, a wrong offset, a lost top byte, a wrong entry, the input read before the last call, a wrong order, a wrong handler)
  * are each rejected by the cases. */
 #include "functest.h"
 
@@ -20,6 +22,7 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
+#include "r4.h"
 #include "runtime.h"
 
 #include <stdio.h>
@@ -27,11 +30,12 @@
 #include <string.h>
 
 void support__func_801D8490(void);
-void support__func_801D8594(void);
 void support__func_801D86C4(void);
 void func_80023728();
 void support__func_801D8564(void);
 
+#define OFF_TAB 0x001DC19Cu /* D_801DC19C: the handler table func_801D8594 reads (code addresses, one per value of the byte below) */
+#define OFF_HSEL 0x001EE008u /* D_801EE008: its low byte selects the entry */
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address (a PS1 address) */
 #define OFF_BIG 0x000A4D40u /* D_800A4D40: the big ordering tables, 0x4000 bytes a buffer */
 #define ENTRY 0x80u         /* the display buffer's entry 4 (its ordering table starts at 0x70) */
@@ -58,6 +62,8 @@ typedef struct {
     u8 buf;     /* the scratchpad byte after the last stand-in */
     u32 db;     /* the buffer address (an offset into ps1ram) after the last stand-in */
     u32 words[2]; /* the entry's word and the first word of the table: random fixtures */
+    u8 sel;       /* the handler selector byte */
+    u8 rot;       /* the table's rotation */
 } Case;
 
 /* what the stand-ins do: they log their number and write poison (a different, valid buffer and display buffer); the last one writes the case's values */
@@ -78,7 +84,29 @@ static void standin(int k) {
     else
         put_inputs(cur->buf, cur->db);
 }
-void support__func_801D8594(void) { standin(1); }
+/* func_801D8594 is C now and runs for real: it calls the table's handler for the byte D_801EE008 with the first command buffer's address; the four test handlers below
+ * are what the table's entries (fake addresses of main's range, registered with the R4 table) lead to. Each is the first call of the sequence and checks its argument. */
+static int bad_arg;
+static int hid; /* which handler ran: 0..3, or -1 */
+static void handler(int k, u32 *cmd) {
+    if (cmd != (u32 *)(ps1ram + 0x1EE000u))
+        bad_arg++;
+    hid = k;
+    standin(1);
+}
+static void h0(u32 *c) { handler(0, c); }
+static void h1(u32 *c) { handler(1, c); }
+static void h2(u32 *c) { handler(2, c); }
+static void h3(u32 *c) { handler(3, c); }
+#define HADDR(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
+static const Ps1FnEntry r4_e[] = {
+    {HADDR(0), (void (*)(void))h0},
+    {HADDR(1), (void (*)(void))h1},
+    {HADDR(2), (void (*)(void))h2},
+    {HADDR(3), (void (*)(void))h3},
+};
+static const char *const r4_n[] = {"h0", "h1", "h2", "h3"};
+static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
 void support__func_801D86C4(void) { standin(2); }
 void func_80023728() { standin(3); } /* the callee of func_801D8524, which is C and runs for real (a main function, still asm: a stand-in) */
 void support__func_801D8564(void) { standin(4); }
@@ -130,6 +158,9 @@ static int run_case(const Case *c, int controls) {
     wr32(ps1ram, c->db + ENTRY, c->words[0]);
     wr32(ps1ram, o, c->words[1]);
     wr32(ps1ram, h, c->words[1] ^ 0x5A5A5A5Au);
+    for (k = 0; k < 256; k++)
+        wr32(ps1ram, OFF_TAB + 4u * (u32)k, HADDR((u32)(k + (int)c->rot) & 3u)); /* entry j leads to handler (j + rot) & 3, so a neighbouring entry runs another one */
+    wr32(ps1ram, OFF_HSEL, 0xA5A5A500u | c->sel);
     put_inputs(POISON_BUF[0], POISON_DB[0]);
     memcpy(sc_before, g_scratch, PS1_SCRATCH_SIZE);
 
@@ -156,8 +187,10 @@ static int run_case(const Case *c, int controls) {
 
     cur = c;
     log_n = 0;
+    hid = -1;
+    bad_arg = 0;
     support__func_801D8490();
-    if (log_n != 4)
+    if (log_n != 4 || bad_arg != 0 || hid != (int)((c->sel + c->rot + (g_wrong == 7 ? 1 : 0)) & 3u))
         ok = 0;
     for (k = 0; k < log_n && k < 4; k++)
         if (log_v[k] != (g_wrong == 6 && k < 2 ? 2 - k : k + 1))
@@ -185,6 +218,8 @@ static void add(u8 buf, u32 db) {
     c->db = db;
     c->words[0] = (rnd() << 8) ^ rnd();
     c->words[1] = (rnd() << 8) ^ rnd();
+    c->sel = (u8)rnd();
+    c->rot = (u8)rnd();
     c->tag = ++ncase;
 }
 
@@ -216,7 +251,8 @@ void functest_support_func_801D8490(void) {
     }
     FT_CHECK(ncase <= MAXCASE);
 
-    for (w = 1; w <= 6; w++) {
+    pc_r4_install(&r4_t);
+    for (w = 1; w <= 7; w++) {
         unsigned rejected = 0;
 
         for (i = 0; i < ncase && !rejected; i++) {
@@ -238,6 +274,7 @@ void functest_support_func_801D8490(void) {
     for (i = 0; i < ncase; i++)
         if (overlap(cases[i].buf, cases[i].db))
             g_overlap++;
+    pc_r4_install(NULL);
     memcpy(ps1ram, keep, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_sc, PS1_SCRATCH_SIZE);
     if (getenv("FT_COUNTS") != NULL)
