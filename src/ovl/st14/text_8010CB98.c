@@ -419,7 +419,68 @@ void func_8010E9DC(StgRec *arg0) {
     PS1_FN(StgFn, D_80115DB0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EA18);
+void func_8005D4D4(void);
+void func_8002F9C4(u8 *, u8 *);
+s32 func_80048E6C(u8 *);
+extern u32 D_8009884C;
+extern u8 D_80115DBC[];
+
+void func_8010EA18(StgRec *arg0) {
+    StgTabRec *t;
+    s32 h;
+    s32 v;
+    u32 i;
+    u8 *p;
+
+    *(u16 *)&arg0->f158 = 0x200;
+    *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
+    arg0->f15C = 0x200;
+    arg0->f15E = 0x4210;
+    arg0->f54 = 0;
+    arg0->f56 = 0x800;
+    arg0->f58 = 0;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f50 = 0;
+    arg0->f4E = 0;
+    arg0->f4C = 0;
+    arg0->f00 |= 2;
+    h = func_80048E6C((u8 *)arg0);
+    arg0->f20 = h;
+    arg0->pos.y = h >> 0x10;
+    func_8002F9C4((u8 *)arg0, 0);
+    t = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    func_8005D4D4();
+    i = 0; /* set before the f78 store: the original's counter register is loaded here */
+    arg0->f78 = (s32)PS1_A(D_80115DBC);
+    v = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */
+    p = (u8 *)t;
+    arg0->fB2 = 0;
+    arg0->f74 = 0;
+    *(u32 *)t = 0; /* PS1-layout */
+    arg0->f570 = 0;
+    *(s16 *)((u8 *)arg0 + 0x572) = 0; /* PS1-layout */
+    arg0->fB0 = (u32)v << 4;
+    arg0->f6E = (u32)v << 4;
+    do {
+        *(u32 *)((u8 *)t + 0x3C + i * 8) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)t + 0x40 + i * 8) = 0; /* PS1-layout */
+        *(u32 *)(p + 0x6C) = 0; /* PS1-layout */
+        p += 4;
+        i += 1;
+    } while (i < 6);
+    *(s16 *)((u8 *)t + 0x88) = 0x72; /* PS1-layout */
+    t->f04 = -0x100;
+    t->f08 = -0x1700;
+    *(s16 *)((u8 *)t + 0x8A) = 0; /* PS1-layout */
+    t->f06 = -1;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EB70);
 
@@ -433,7 +494,57 @@ void func_8010F0F0(void *arg0) {
     func_8010F888(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F110);
+void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+s32 func_8010F934(void);
+void func_8010F8B8(StgRec *arg0);
+void func_8010F8E4(StgRec *arg0);
+void func_8010F900(StgRec *arg0);
+
+void func_8010F110(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 n;
+    u16 m;
+    u8 k;
+    s32 hit;
+
+    if (func_8010F934() == 0) {
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10)) & 0xFFF;
+        if (*(u32 *)((u8 *)arg0 + 0x564) >= 0x600) { /* PS1-layout */
+            func_8010F900(arg0);
+            return;
+        }
+        n = arg0->f56A;
+        if (n == 0) {
+            if (arg0->f80 <= 0x15F90U) {
+                func_8010F8E4(arg0);
+                return;
+            }
+        } else {
+            arg0->f56A = n - 1;
+        }
+        m = *(u16 *)(sub + 0x88); /* PS1-layout */
+        if (m == 0) {
+            if (arg0->f6E != 0) {
+                func_8010F8B8(arg0);
+                return;
+            }
+            *(u16 *)(sub + 0x88) = 0x72; /* PS1-layout */
+        } else {
+            *(u16 *)(sub + 0x88) = m - 1; /* PS1-layout */
+        }
+        k = arg0->fA4; /* the two-value test as a flag: the original computes (k == 0xC), then overrides it for 0x2A */
+        hit = k == 0xC;
+        if (k == 0x2A) {
+            hit = 1;
+        }
+        if (hit) {
+            func_800398F8(0x1E, 0x64, 0xFA0, (u8 *)&arg0->pos);
+            func_8001A050(0x198, &arg0->pos);
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F268);
 
@@ -867,7 +978,6 @@ s32 func_8011130C(u8 *arg0) {
     return func_8003648C(arg0 + 0xCC, arg0) == 0;
 }
 
-void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80115E90[];
 void func_80036478(u8 *, u8, u32);
 void func_80111330(StgRec *r) {
