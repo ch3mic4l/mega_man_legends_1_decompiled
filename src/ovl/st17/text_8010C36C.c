@@ -16,6 +16,7 @@
 #include "stgturn.h"
 #include "sndseq.h"
 #include "mojislot.h"
+#include "movecheck.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -139,7 +140,53 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E514);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E660);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E7F8);
+void func_8010E7F8(StgRec *arg0, s32 *arg1) {
+    s16 t = *(s16 *)((u8 *)arg1 + 0x18); /* PS1-layout */
+    s16 v;
+
+    if (t < 0x1BC) {
+        switch (t) {
+        case 0x0:
+            arg0->f50 = 1;
+            break;
+        case 0xAC:
+            v = -1;
+            if (arg0->f09 == 2) {
+                v = 1;
+            }
+            arg0->f4C = v;
+            break;
+        case 0xBC:
+            arg0->f4C = 0;
+            break;
+        case 0x120:
+            arg0->f4E = -1;
+            arg0->f50 = -1;
+            break;
+        case 0x130:
+            arg0->f4E = 0;
+            /* fallthrough */
+        case 0x10:
+            arg0->f50 = 0;
+            break;
+        case 0x1AC:
+            v = 1;
+            if (arg0->f09 == 2) {
+                v = -1;
+            }
+            arg0->f4C = v;
+            arg0->f4E = 1;
+            break;
+        }
+        *(u16 *)((u8 *)arg1 + 0x18) = *(u16 *)((u8 *)arg1 + 0x18) + 1; /* PS1-layout */
+        return;
+    }
+    *(s16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg1 + 0x14) = *(u16 *)((u8 *)arg1 + 0x14) | 5; /* PS1-layout */
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E924);
 
@@ -604,7 +651,34 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111FCC);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801121CC);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80112748);
+void func_80112748(StgRec *arg0, u8 *arg1) {
+    u8 *var_v0;
+    s32 shape_flag; /* computed up front, as the original does, as a local so cc1 keeps the sltu/sll pair */
+    s8 temp_a0;
+    s32 temp_v1;
+
+    if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x0A000000) { /* PS1-layout: a word over fBC and fBE */
+        arg1[0] = arg1[0] | 1; /* PS1-layout */
+    } else {
+        shape_flag = (*(s8 *)&arg0->f0E != 0) << 7;
+        temp_v1 = arg0->f03;
+        if (temp_v1 >= 0) { /* nested, not `>= 0 && < 2`: cc1 would fold the range test into one unsigned compare */
+            if (temp_v1 < 2) {
+                temp_a0 = arg0->f0C;
+                if ((temp_a0 == 0 && arg0->pos.x < *(s16 *)(arg1 + 0xA)) /* PS1-layout */
+                    || (temp_a0 == 1 && arg0->pos.x > *(s16 *)(arg1 + 0xA))) { /* PS1-layout */
+                    arg1[0] = arg1[0] | 1; /* PS1-layout */
+                }
+            }
+        }
+        var_v0 = (u8 *)arg0 + 0xBC; /* PS1-layout */
+        func_800341BC((u8 *)&arg0->pos, 0x40, 0, 0x8000, arg0->f01, var_v0, *(s16 *)(arg1 + 0xC) | 0x04000000, 0, shape_flag); /* PS1-layout */
+    }
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    if (func_80049C24((u8 *)arg0) != 0) {
+        arg1[0] = arg1[0] | 1; /* PS1-layout */
+    }
+}
 
 void func_80051BAC(u8 *rec);
 extern u32 D_8011C248[];
