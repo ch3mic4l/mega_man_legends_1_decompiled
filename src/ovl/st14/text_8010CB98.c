@@ -13,6 +13,7 @@
 #include "stgturn.h"
 #include "psyq/libc.h"
 #include "playerpos.h"
+#include "stgmove.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -229,7 +230,41 @@ s32 func_8010DDD0(StgRec *r) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010DEF8);
+s32 func_8010DEF8(StgRec *arg0) {
+    u32 flags = arg0->f340; /* a flag word here (the field is an object address elsewhere) */
+    s32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    u8 *grp = (u8 *)arg0 + 0x328; /* PS1-layout: the group at 0x328, which the compiler reaches through a register */
+    u16 n;
+
+    arg0->fB2 = arg0->f6E;
+    if (step != 0 && (flags & 0x18000000)) {
+        arg0->f15E = 0x7FFF;
+        arg0->f6E = arg0->f6E - step;
+        func_8001A050(0xA0, &arg0->pos);
+    }
+    step = arg0->fB2 - arg0->f6E; /* the same register serves as the step count and then the change */
+    if (step != 0) {
+        if (arg0->f6E <= 0) {
+            if ((u16)(arg0->pos.x + 0x400) < 0x401) {
+                func_8010D890(&arg0->pos);
+                arg0->f08 = 2;
+                arg0->f09 = 0;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                return 1;
+            }
+            arg0->f6E = 1;
+        }
+        if (*(u16 *)(grp + 4) & 4) { /* PS1-layout */
+            n = *(u16 *)(grp + 0xE) + step; /* PS1-layout */
+            *(u16 *)(grp + 0xE) = n; /* PS1-layout */
+            if ((s16)n >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9] * 4) {
+                *(u16 *)(grp + 0xE) = 0; /* PS1-layout */
+                *(u16 *)(grp + 4) |= 0x201; /* PS1-layout */
+            }
+        }
+    }
+    return 1;
+}
 
 void func_80032488(void *);
 void func_8010E5DC(void *, void *);
@@ -580,7 +615,29 @@ void func_80110024(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110130);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801103C4);
+void func_801103C4(StgRec *arg0) {
+    s32 sp10[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f7C = 0;
+    *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, &arg0->pos.x);
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_80115E48[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_80115E4A[(s8)arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_80115E30[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_80115E32[(s8)arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    arg0->f00 |= 2;
+}
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
@@ -916,7 +973,53 @@ void func_80111E10(u8 *arg0) {
     func_80051B68(arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111E7C);
+void func_80039E18(void);
+u32 func_8003A13C(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_80063BC8(s32, s32, s32, s32);
+extern s8 D_800987B0;
+extern s8 D_800B51B8;
+extern u8 D_800B51B9;
+extern s32 D_800B51BC;
+extern u8 D_800B55F8;
+
+void func_80111E7C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            D_800B51B8 = 3;
+            D_800B51B9 = 0;
+            D_800B51BC = 0;
+            func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0xA);
+            D_800B5334 = 0;
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        return;
+    case 1:
+        D_800B55F8 = 0x30;
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 2:
+        if (D_800987B0 == 0) {
+            func_80039E18();
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 extern u32 D_80115ED8[];
 
