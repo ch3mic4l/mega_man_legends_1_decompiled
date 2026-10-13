@@ -463,11 +463,61 @@ void func_80015EE8(PL_WORK *a, SpawnRec *b, s32 arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015FE8);
-
 void func_80016434(s32 arg0);
 extern u16 Game_stage;
 extern s32 D_80098810;
+extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
+
+/* Main state 4 (D_80082114[4]; the play path's START press in the first corridor reaches it): a five-step handler on the state record, step in the signed byte +1. 0 waits for the
+ * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs func_80053A30 and func_80063EF0, plays 0x10, 0x16 and 0x17,
+ * starts the fade 0 and steps on; 1 clears D_80098810, runs func_8005EBE4, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds func_8005EC34's answer to the step; 3 sets D_80098810 to 1,
+ * clears D_80098864, runs func_8001F5E4 and steps on; 4 waits for the CD, clears D_80098810, runs func_80062490 on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
+ * fade (func_80053A30, func_80063F28(-1)) and returns to state 3, step 1. What the screen shows is not known, so the name stays. MATCHING at -G0 (the globals are reached by lui/sw). */
+void func_80015FE8(GameRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->sub) {
+    case 0:
+        if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
+            D_80098810 = 1;
+            D_80098864 = 1;
+            func_80053A30();
+            func_80063EF0();
+            func_8001B2F0(0x10);
+            func_8001B2F0(0x16);
+            func_8001B2F0(0x17);
+            func_80017C30(0);
+            rec->sub = (u8)rec->sub + 1;
+        }
+        break;
+    case 1:
+        D_80098810 = 0;
+        func_8005EBE4();
+        Cd_enqueue_2(0, 1, 0);
+        rec->sub = (u8)rec->sub + 1;
+        break;
+    case 2:
+        rec->sub += func_8005EC34();
+        break;
+    case 3:
+        D_80098810 = 1;
+        D_80098864 = 0;
+        func_8001F5E4();
+        rec->sub = (u8)rec->sub + 1;
+        break;
+    case 4:
+        if (Cd_is_busy() == 0) {
+            D_80098810 = 0;
+            func_80062490((u8 *)pl);
+            pl->fBD &= 0xBF;
+            func_80053A30();
+            func_80063F28(-1);
+            rec->state = 3;
+            rec->sub = 1;
+        }
+        break;
+    }
+}
 
 /* Main state 5, the SUPPORT screen (the request byte +0x81 = 1 sends func_800158F0 here; nine stage-overlay functions write the 1; that they are the support car's terminal is a hypothesis, untraced). Step 0 sets
  * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the

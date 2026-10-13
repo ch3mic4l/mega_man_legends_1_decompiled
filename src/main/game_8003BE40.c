@@ -1,5 +1,6 @@
 #include "common.h"
 #include "nearobj.h"
+#include "gamehelpers.h"
 #include "stgmove.h"
 #include "memmap.h"
 #include "ps1ptr.h"
@@ -1093,7 +1094,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
 void func_800423A0(u8 *rec);
-void func_8001B2F0(s16 arg0);
 void func_800395E8(void);
 
 /* The step of an actor record's phase byte +0xA (0 starts animation 0x20/0x21 by the side +0xB and the speed +0x44, 1 and 2 ramp it by 0x40, 3 waits for +0xA7). PS1-layout: raw byte offsets. */
