@@ -2430,10 +2430,35 @@ void func_801279D0(StgRec *arg0) {
     PS1_FN(StgFn, D_8013764C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127A0C);
-
 extern u8 D_80137FA0[];
 extern u16 D_80137FB0;
+extern s32 D_80137FA4;
+extern s32 D_80137FA8;
+
+void func_80127A0C(StgRec *arg0) {
+    if ((s8)arg0->f0F != 0) {
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        arg0->f20 = 0x1000;
+        arg0->f28 = 0x1000;
+        arg0->f1C = 0;
+        arg0->f24 = 0;
+        arg0->f2C = 0;
+        arg0->f30 = 0;
+        arg0->f34 = 0;
+        arg0->f00 |= 6;
+        D_80137FA8 = 0x400;
+        D_80137FA4 = 0x400;
+        *(s32 *)D_80137FA0 = 0x400;
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), (VECTOR *)D_80137FA0); /* PS1-layout */
+        func_8002F9C4((u8 *)arg0, NULL);
+        D_80137FB0 = 0;
+        arg0->f40 = 0x808080;
+        arg0->f0E = 0x10;
+        arg0->f0F = 0;
+        arg0->f09 = 0;
+        arg0->f08++;
+    }
+}
 
 void func_80127AD0(StgRec *arg0) {
     MATRIX *temp_s0;
@@ -2888,7 +2913,20 @@ void func_80129550(StgRec *arg0) {
     } while ((u32) (var_s0 & 0xFF) < 3U);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129618);
+extern u32 D_801376D0[];
+
+/* Same shape as func_80127C48: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
+void func_80129618(ObjHdr *h) {
+    St05Fx *rec = (St05Fx *)h;
+    StgPos p;
+
+    func_80051B68((u8 *)rec, 7, 0, 0);
+    PS1_FN(StgFn, D_801376D0[rec->f08])((StgRec *)rec);
+    p = rec->f38;
+    p.y -= 0x2D;
+    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48 /* PS1-layout */, 0x4000000, 0, 0x80);
+    rec->f48 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801296D8);
 
@@ -2979,7 +3017,18 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A3A8);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A5E0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A778);
+/* The 32-slot record pool (0x10C bytes a slot) starting at D_8009CF88. */
+extern u8 D_8009CF88[];
+
+void func_8012A83C(StgRec *);
+
+void func_8012A778(StgRec *arg0) {
+    s16 i;
+
+    for (i = 0; i < D_801376EC[arg0->f03].count; i++) {
+        func_8012A83C((StgRec *)(D_8009CF88 + D_80138008[i] * 0x10C));
+    }
+}
 
 void func_8012A83C(StgRec *arg0) {
     u8 a = PS1_P(u8, arg0->fCC + arg0->fDA * 8)[2]; /* PS1-layout */
