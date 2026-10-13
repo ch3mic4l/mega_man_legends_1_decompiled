@@ -624,7 +624,7 @@ void func_800398F8(s32, s32, s32, u8 *);
 
 void func_8010DAA8(StgRec *arg0) {
     s16 bright;
-    u8 *p;
+    u32 p;
     s32 i;
 
     switch (arg0->state) {
@@ -652,9 +652,9 @@ void func_8010DAA8(StgRec *arg0) {
         }
         bright = 0x7FFF; /* kept in a local so the constant loads before the loop counter, as in the original */
         i = 0xE;
-        p = (u8 *)arg0 + 0x70; /* PS1-layout */
+        p = PS1_A(arg0) + 0x70; /* PS1-layout: an integer cursor, so the final p -= 8 never forms a pointer before the record */
         do {
-            *(s16 *)(p + 0x186) = bright; /* PS1-layout: the pad halfwords of f180[] and the words after it */
+            *PS1_P(s16, p + 0x186) = bright; /* PS1-layout: the pad halfwords of f180[] and the words after it */
             i--;
             p -= 8;
         } while (i >= 0);
