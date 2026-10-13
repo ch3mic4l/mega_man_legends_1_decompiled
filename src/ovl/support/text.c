@@ -434,10 +434,10 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
 extern s16 D_801EE014;
 extern s16 D_801EE018;
 
-/* The SUPPORT screen's "Talk to Data" step (proposed name Support_data_talk_step; the sibling of func_801D8824, which is Roll's): a state machine on the step byte D_801DC209 (twelve steps).
+/* The SUPPORT screen's "Talk to Data" step (proposed name Support_data_talk_step: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9s; the sibling of func_801D8824, which is Roll's): a state machine on the step byte D_801DC209 (twelve steps).
  * Step 0 starts a 16-frame camera move (the old live words copied to D_801DC230.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
  * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; func_801D8B68); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
- * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens); step 11 puts the word 1
+ * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
  * into the state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw). No arguments, no result.
  * The C is not byte-identical to the original (the same size, but the compiler hoists the loads of steps 0 and 9 into other registers and orders the stores differently; 30 minutes of
  * permuter, best score 1330, no match). */

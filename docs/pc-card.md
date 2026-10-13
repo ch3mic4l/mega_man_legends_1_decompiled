@@ -862,6 +862,29 @@ The infrastructure the third function needed: `FUNCTEST_OVL_DOUBLES` (same-overl
 
 **Left / the next stop.** `main:func_80057AD0` (84 B), reached after Roll's last text page; then `support:func_801DB8F8` for "Talk to Data".
 
+### T9s: the Roll branch's text commands and the Data branch (m7-card-t9s: `main:func_80057AD0`, `func_80057B24`, `func_80054A84`, `func_80055A78`, `func_80054804`, `support:func_801DB8F8`; six of the six allowed)
+
+Evidence tags as in T9p. The recipe is T9q's with the T9r presses (the tool takes 32 presses at most, six of them the Continue presses: 26 are left; 250 passes apart for Roll's pages, 300 for Data's).
+
+**Roll [M].** `--press pass:9000 CROSS` and then CROSS every 250 passes (26 presses). The text of Roll's talk runs through main's moji commands; the stops in order: `func_80057AD0` (84 B; the call-by-index command `[cmd, n]`: pushes the parse position + 2 on the slot's second stack, `stack2` at +0x4C indexed by `hC0`, and jumps to entry n of `D_8008CBA4`), `func_80057B24` (its draw-side twin, 76 B; pushes on the first stack, index `hBE`), `func_80054A84` (the return command, 48 B: pops the second stack), `func_80055A78` (156 B: the jump on the stage and sub-number, entry byte at +3 if `Game_stage` and `D_800C1B61` match bytes +1 and +2, else at +4, 0xFF = none), `func_80054804` (112 B: sets the flag `0x10000000` on its own slot and waits while the named slot has bit 31 set and `0x20000` clear). Then **`support:func_801D8DC0`** (196 B, asm; step 4 of `func_801D8824`), the next stop of the Roll branch; the presses after it do not go down (the run stops there).
+
+**Data [M].** `--press pass:9000 DOWN --press pass:9400 CROSS` is "Talk to Data" (`support:func_801DB8F8`, now C): a screenshot at vblank 19,200 shows the menu "Talk to Roll / Talk to Data / Leave" with the cursor on Data, one at vblank 19,500 Data's menu "What do you want to do? Energy Charge / Save / Tell me... / Nothing". **"Energy Charge"** (`pass:9700 CROSS`, the first entry) stops at `main:func_80056280` (296 B, asm, a moji command): the next stop of that choice. **"Save"** (`pass:9700 DOWN`, `pass:10000 CROSS`) is the retail route to the card screens: step 4 of `func_801DB8F8` runs `func_801DBBE0`, which runs `func_800665FC(1)`; a screenshot at vblank 21,000 is the "Save Data / Save to which Memory card?" window (Memory card 1 / Memory card 2 / Cancel), the screen T9k reached with the `--state-at` hook, now reached from the SUPPORT screen by the game's own code. With 15 more CROSS presses (300 passes apart from pass 10,400; 25 presses in all, all went down) the run reaches the frame limit (25,000) with no stop. So **the caller of the card screens in the game is the SUPPORT screen's Data menu, "Save"** (this answers T9p's question for the screen's entry; the writer of `+0x81 = 2` is still not identified and is not needed on this route). The recipe: `game_run.py --card1 CARD --card1-scratch --frames 25000 --press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --press cd:9+1300 CROSS --press cd:9+1500 CROSS --support-at pass:7000 --press pass:9000 DOWN --press pass:9400 CROSS --press pass:9700 DOWN --press pass:10000 CROSS` and the further CROSS presses.
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80057AD0` | 84 B | MATCHING | none needed | `MojiCmdFn` | `func_80057AD0` |
+| 2 | `main:func_80057B24` | 76 B | MATCHING | none needed | `MojiDrawFn` | `func_80057B24` |
+| 3 | `main:func_80054A84` | 48 B | MATCHING | none needed | `MojiCmdFn` | `func_80054A84` |
+| 4 | `main:func_80055A78` | 156 B | MATCHING (`D_800C1B61` as an unsized extern: a scalar `s8` goes gp-relative under -G32) | none needed | `MojiCmdFn` | `func_80055A78` |
+| 5 | `main:func_80054804` | 112 B | MATCHING | none needed | `MojiCmdFn` | `func_80054804` |
+| 6 | `support:func_801DB8F8` | 744 B | FUNCTIONAL (45 min + 30 min permuter, same size, schedule differences only: `docs/hard.md`) | `support_func_801DB8F8.c` (8,978 cases, 26 model controls, 36 of 37 hand mutants killed, the survivor equivalent) | `void(void)` handler (`Support_step_fn`) | `Support_data_talk_step` (proposed) |
+
+`MojiSlot` gained the field `stack2[8]` (+0x4C, was `pad4C`; the second stack of the call-by-index command). `func_801DBBE0` became a `FUNCTEST_OVL_DOUBLES` entry and is declared once in `include/support.h` with `func_801DB8F8` (the test checks both with `FT_SAME_TYPE`). The declaration fix: `game_8001F23C.c` declared `Cd_enqueue_6(s16)` and `Cd_enqueue_7_file` locally; both now come from `include/cdqueue.h` (the definition's `s32`; byte-identical).
+
+**The cases after the code commits [M].** At the tip: two saves slot 1 (60,000 frames, six presses) and slot 2 (seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), Continue without a card (four presses) and the scripted New Game (9,000 frames): all exit status 0 at the frame limit, every press down, no stop. Measured at the tip (each commit is `make check` green and the Roll and Data runs were rerun after every conversion).
+
+**Left / the next stops.** Roll: `support:func_801D8DC0` (196 B); Data's "Energy Charge": `main:func_80056280` (296 B); behind "Save" the run reaches the frame limit with no stop.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
