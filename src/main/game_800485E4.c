@@ -4319,6 +4319,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
 typedef s32 MojiCmdFn(MojiSlot *); /* a command handler: returns nonzero to end the stretch */
 typedef void MojiDrawFn(MojiSlot *);
 
+extern u16 D_800C0C26[], D_800C0C2A[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
  * attempted for a match (decomp7 time box). The message windows, once a frame: for each active record, run the text script (a byte below
@@ -4335,7 +4336,6 @@ extern u32 D_8008A91C[], D_8008AAC4[], D_8008AAE4[];
 extern u8 D_8008AE7C[];   /* glyph advance, per opcode */
 extern u16 D_80097F30[];  /* clut per colour */
 extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
-extern u16 D_800C0C26[], D_800C0C2A[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
 extern s32 D_80098824;
 extern u32 D_80098934[];
 s32 func_8001D878(void);
@@ -6475,6 +6475,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
 
 extern s16 D_800986F8;
 extern s16 D_800986FC;
+extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
+void func_8005EAA8(RectU16 *arg0);
 
 /* Clears the halfwords D_800986F8 and D_800986FC. */
 void func_8005DF3C(void) {
@@ -6482,10 +6484,60 @@ void func_8005DF3C(void) {
     D_800986FC = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DF4C);
+/* The per-frame step of the SELECT screen (func_80016528 step 1; the map: the gate is bit 1 of D_80098004, the bit func_8005DE28 draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
+ * 0x80 left, 0x20 right) pans the view offsets D_800986F8 / D_800986FC by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row D_80098794 at
+ * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle func_8005E144 draws (clip: the whole screen, func_8005EAA8). */
+void func_8005DF4C(void) {
+    RectU16 pos, size, delta, frame;
+    u16 pad;
+    u32 w, h, ox, oy;
 
+    if (D_80098004 & 2) {
+        pad = D_800C0C26[0];
+        if (pad & 0x10) {
+            D_800986FC -= 2;
+        }
+        if (pad & 0x40) {
+            D_800986FC += 2;
+        }
+        if (pad & 0x80) {
+            D_800986F8 -= 2;
+        }
+        if (pad & 0x20) {
+            D_800986F8 += 2;
+        }
+        if (D_800986F8 < -0x20) {
+            D_800986F8 = -0x20;
+        }
+        if (D_800986F8 > 0x20) {
+            D_800986F8 = 0x20;
+        }
+        if (D_800986FC < -0x20) {
+            D_800986FC = -0x20;
+        }
+        if (D_800986FC > 0x20) {
+            D_800986FC = 0x20;
+        }
+        D_80098034 = 6;
+        w = 0x140 / (u32)D_80098034;
+        h = 0xF0 / (u32)D_80098034;
+        size.x = D_8008D19E[D_80098794 * 12];
+        size.y = D_8008D19F[D_80098794 * 12];
+        delta.x = 0;
+        delta.y = 0;
+        frame.x = 0;
+        frame.y = 0;
+        frame.w = 0x140;
+        frame.h = 0xF0;
+        ox = (((w - size.x) * D_80098034) >> 1) + 1;
+        oy = (((h - size.y) * D_80098034) >> 1) - 0xF0;
+        pos.x = D_800986F8 + ox;
+        pos.y = D_800986FC - oy;
+        func_8005E144(&pos, &size, &delta, &frame);
+        func_8005EAA8(&frame);
+    }
+}
 
-extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
 extern s16 D_800B5206[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked by the scratchpad byte 0 */
 
