@@ -4671,7 +4671,16 @@ s32 func_80054798(MojiSlot *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054804);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054874);
+/* A MojiCmdFn: requests the sound whose id is the halfword after the command byte (func_8001A008, no further arguments); the parse position steps by 3. Returns 1. */
+s32 func_80054874(MojiSlot *arg0) {
+#ifdef VERSION_PC
+    PC_HOOK(sound_request, func_80054410(PS1_P(u8, arg0->w6C + 1)) & 0xFFFF);
+#else
+    ((void (*)())func_8001A008)(func_80054410(PS1_P(u8, arg0->w6C + 1)) & 0xFFFF, 0, 0); /* an unprototyped call: the original masks the id (andi) where the s16 parameter would sign-extend it */
+#endif
+    arg0->w6C += 3;
+    return 1;
+}
 
 /* A MojiCmdFn (a wait-for-CD command): the first call sets flag 0x01000000 and enqueues the 4-byte id at the parse position + 1; later calls, once func_8001D878
  * reports the load done, set the delay counter to 5, D_80098A58 |= 0x100000, flags |= 0x40000 and &= ~0x01000000, and step the parse position by 5. Every call
