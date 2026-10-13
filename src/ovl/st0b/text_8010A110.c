@@ -394,7 +394,30 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AA4C);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AB6C);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AC10);
+extern u8 D_8011B3D8[];
+u8 *func_8002D464(void);
+
+void func_8010AC10(s32 arg0, s32 arg1) {
+    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+    u32 base;
+    u32 *packet;
+    u32 end;
+    s32 drift;
+
+    base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
+    packet = (u32 *)func_8002D464();
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    end = base + 0x1F;
+    packet[3] = base | 0x3D480000;
+    packet[5] = end | 0x4E0000;
+    packet[7] = base | 0x1F00;
+    packet[9] = end | 0x1F00;
+    packet[4] = drift;
+    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[8] = 8;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ACE0);
 
@@ -1072,7 +1095,6 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110058);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011010C);
 
-u8 *func_8002D464(void);
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
@@ -1415,14 +1437,14 @@ void func_80112C18(StgRec *arg0, u16 *arg1) {
     ((StgMove *)arg0)->fix.z = (u32) ((StgMove *)arg0)->pos.z << 0x10;
 }
 
-void func_80113120();
+void func_80113120(StgRec *arg0);
 void func_801131F0(StgRec *);
 extern u32 D_8011BC58[];
 
 /* ObjCallR handler (objhdr.h): no result. */
 void func_80112CA8(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80113120();
+        func_80113120((StgRec *)h);
     }
     PS1_FN(StgFn, D_8011BC58[((StgRec *)h)->f08])((StgRec *)h);
     func_801131F0((StgRec *)h);
@@ -1432,7 +1454,21 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112D10);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112F18);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113120);
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
+void func_8011325C(StgRec *arg0);
+
+void func_80113120(StgRec *arg0) {
+    s32 sp10[4]; /* codegen: unused frame local, reproduces the original's larger stack frame */
+
+    if ((arg0->fC4 & 0x1A000000) || (func_80048EA4((u8 *)&((StgMove *)arg0)->pos, 0, 0, 0xFFFF) < -0x10) || (arg0->f7C != 0) ||
+        ((u32)arg0->f80 <= 0xFFFFU)) {
+        func_8011325C(arg0);
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+}
 
 extern u32 D_80098928;
 
@@ -1441,7 +1477,29 @@ void func_801131F0(StgRec *arg0) {
                   PS1_P(StgRec, PS1_P(u32, D_80098928)[arg0->f02])->f09 | 0x04000000, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011325C);
+void func_80115068(s32, s32, s32, StgPos *);
+
+void func_8011325C(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x10;
+        fx->f3 = 0;
+        fx->f0C = 0;
+        fx->f38 = ((StgMove *)arg0)->pos;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x10;
+        fx->f3 = 1;
+        fx->f0C = 0;
+        fx->f38 = ((StgMove *)arg0)->pos;
+    }
+    func_80115068(1, 0, 8, &((StgMove *)arg0)->pos);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
 
