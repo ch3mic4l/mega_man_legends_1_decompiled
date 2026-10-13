@@ -7220,4 +7220,38 @@ void func_80063F28(s32 idx) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063FC0);
+/* The table of effect presets, 8 bytes a row: the handler kind and a parameter as halfwords, then a word (three symbols, one per field: the code adds the row offset to each) */
+extern u8 D_8008ECDC[], D_8008ECDE[], D_8008ECE0[];
+
+/* One of the four 12-byte records at D_800C3528 (the screen-effect slots that func_80064060 steps): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
+typedef struct {
+    s8 active;
+    s8 started;
+    s8 kind;
+    s8 pad3;
+    s8 param;
+    s8 mode;
+    s8 pad6[2];
+    s32 word;
+} EffectRec;
+PS1_LAYOUT(EffectRec, 12);
+
+/* Starts the screen effect `slot` (0..3) from the preset `arg & 0xFF` of the table D_8008ECDC: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `arg >> 16`.
+ * With a non-negative `arg` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `arg` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
+/* PS1-layout: the preset row is addressed by its byte offset */
+void func_80063FC0(s32 slot, s32 arg) {
+    EffectRec *rec = (EffectRec *)D_800C3528 + slot;
+    u32 off = (arg & 0xFF) * 8;
+
+    rec->active = 1;
+    rec->mode = arg >> 16;
+    rec->param = *(u16 *)(D_8008ECDE + off);
+    rec->kind = *(u16 *)(D_8008ECDC + off);
+    rec->word = *(s32 *)(D_8008ECE0 + off);
+    if (arg >= 0) {
+        rec->started = 1;
+        func_8002EE90(0x3FF, 1);
+    } else {
+        rec->started = 0;
+    }
+}
