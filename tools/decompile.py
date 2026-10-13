@@ -210,6 +210,13 @@ def defined_labels(text):
     return set(re.findall(r"^\s*(?:dlabel|glabel|jlabel)\s+(\w+)", text, re.M))
 
 
+def is_function_s(path):
+    """A function's `.s` in a nonmatchings folder: `func_<ADDR>.s`, or (a function with a name, docs/naming.md) the file that defines `glabel <its stem>`.
+    The folder's other files are `INCLUDE_RODATA` blobs."""
+    path = Path(path)
+    return path.name.startswith("func_") or f"glabel {path.stem}\n" in path.read_text() + "\n"
+
+
 def asm_inputs(root, folder, func):
     """The `.s` files for m2c: the function's, plus every file that defines a rodata symbol (`jtbl_*`, `D_*`) the
     function's own `.s` uses but does not define: `INCLUDE_RODATA` files in `folder`, the unit's `*.rodata.s`, and,
@@ -224,7 +231,7 @@ def asm_inputs(root, folder, func):
     if not need:
         return files
     ddir = root / data_dir(folder)
-    rodata = sorted(p for p in (root / folder).glob("*.s") if not p.name.startswith("func_"))
+    rodata = sorted(p for p in (root / folder).glob("*.s") if not is_function_s(p))
     if ddir.is_dir():
         rodata += sorted(ddir.glob("*.rodata.s"))
     jtbls = {n for n in need if n.startswith("jtbl_")}

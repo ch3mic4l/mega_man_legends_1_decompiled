@@ -691,3 +691,16 @@ def test_real_main_shared_rodata_comes_from_an_include_rodata_file():
         pytest.skip("no main asm (splat writes a function's .s only while it is INCLUDE_ASM'd)")
     files = decompile.asm_inputs(ROOT, folder, "func_8001246C")
     assert [f.name for f in files] == ["func_8001246C.s", "D_80010000.s"]
+
+
+def test_asm_inputs_do_not_mistake_a_named_function_s_for_rodata(tmp_path):
+    """A function with a name (docs/naming.md) has `<Name>.s` in the folder: its `glabel` line says it is a function, not an INCLUDE_RODATA blob."""
+    (tmp_path / FOLDER).mkdir(parents=True)
+    fdir = tmp_path / FOLDER
+    (fdir / "func_A.s").write_text("la $a0, D_300\n")
+    (fdir / "Zz_named.s").write_text("glabel Zz_named\n.section .rodata\ndlabel D_300\n.word 1\n")      # migrated rodata inside a named function
+    (fdir / "D_300.s").write_text("dlabel D_300\n.word 1\n")
+    assert decompile.is_function_s(fdir / "Zz_named.s") and decompile.is_function_s(fdir / "func_A.s")
+    assert not decompile.is_function_s(fdir / "D_300.s")
+    (tmp_path / "asm/us/main/data").mkdir(parents=True)
+    assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "func_A")] == ["func_A.s", "D_300.s"]      # not Zz_named.s
