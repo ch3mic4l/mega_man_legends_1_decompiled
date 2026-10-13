@@ -84,7 +84,7 @@ void functest_st05_near_obj_register(void) {
         memset(ps1ram + PLAYER, 0, sizeof(keep_player)); /* the slot byte (Player_work + 0x504) is 0: the row's first halfword */
         memset(ps1ram + TAB_ROW, 0, sizeof(keep_row));
         put16(TAB_ROW, 0x1234);
-        put32(SLOTS + 8, 0x80000000u | TAB_ROW); /* D_80089EAC[2] */
+        put32(SLOTS + 8, PS1_KSEG0_BASE | TAB_ROW); /* D_80089EAC[2] */
         put32(COUNT, 0);
         put32(MASK, 0);
         ps1ram[FLAG_5321] = C[i].flag5321;
