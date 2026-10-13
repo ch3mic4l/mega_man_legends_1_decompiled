@@ -196,6 +196,12 @@ def replace_line(text, idx, new_lines):
 
 # --- m2c's inputs and output ---------------------------------------------------------------------------
 
+def link_of(folder):
+    """The link unit of a splat nonmatchings folder: `asm/us/main/nonmatchings/game` -> `main`, `asm/us/ovl/st03/nonmatchings/x` -> `st03`."""
+    parts = Path(folder).parts[2:]
+    return parts[1] if parts[:1] == ("ovl",) and len(parts) > 1 else (parts[0] if parts else "")
+
+
 def data_dir(folder):
     """The unit's splat data directory: `asm/us/main/nonmatchings/game` -> `asm/us/main/data`."""
     head, sep, _ = folder.partition("/nonmatchings/")
@@ -256,7 +262,7 @@ def asm_inputs(root, folder, func):
                 continue
             ftext = f.read_text()
             here = missing & defined_labels(ftext)
-            if here and (here & table_names(text, [ftext], symfile.jump_tables(root))):
+            if here and (here & table_names(text, [ftext], symfile.jump_tables(root, link_of(folder)))):
                 files.append(f)
     return files
 
@@ -266,7 +272,7 @@ def foreign_jtbls(root, folder, func):
     the tables that were named since, found by the structure of their block (`table_names`)."""
     text = (Path(root) / folder / f"{func}.s").read_text()
     others = [f.read_text() for f in asm_inputs(root, folder, func)[1:]]
-    return sorted(table_names(text, others, symfile.jump_tables(root)) - defined_labels(text))
+    return sorted(table_names(text, others, symfile.jump_tables(root, link_of(folder))) - defined_labels(text))
 
 
 INSN_ADDR = re.compile(r"^\s*/\*\s*\S+\s+([0-9A-Fa-f]{8})\s+[0-9A-Fa-f]{8}\s*\*/")
@@ -276,6 +282,7 @@ LOCAL_LABEL = re.compile(r"^\s*(\.L\w+):", re.M)
 
 
 CASE_WORD = re.compile(r"^\s*(?:/\*.*?\*/\s*)?\.word\s+(?:\.L(?P<lab>[0-9A-Fa-f]+)|0x(?P<raw>[0-9A-Fa-f]{8}))\s*$")
+PAD_WORD = re.compile(r"^\s*(?:/\*.*?\*/\s*)?\.word\s+(?:0[xX]0+|0)\s*$")
 SECTION_DIRECTIVE = re.compile(r"^\s*(?:\.section\b|\.text\b|\.data\b|\.rdata\b|\.rodata\b)")
 
 
@@ -317,7 +324,8 @@ def table_names(fn_text, other_texts=(), listed=frozenset()):
     """The jump tables the function (`fn_text`, one function's `.s`) uses, among the texts (its own and `other_texts`): a symbol the function
     takes the address of (`%hi/%lo/%gp_rel` operand, or a `jtbl_*` / `D_*` token) that is a `jtbl_*`, or, once the table was named
     (docs/naming.md), whose block (from its `dlabel` to the next label or section) is made only of case-target words (`.word .L<ADDR>`, or a
-    raw `.word 0x<ADDR>` that is the address of an instruction of this function) AND that is shown to be a table: the loaded word feeds a
+    raw `.word 0x<ADDR>` that is the address of an instruction of this function, then, after at least one of them, any zero alignment
+    padding words: splat emits them at the end of a table's block) AND that is shown to be a table: the loaded word feeds a
     `jr` (`switch_tables`), or the symbols files list it as a jump table (`listed`, `type:jtbl`). Case-target contents alone are not
     enough: ordinary data may hold such an address."""
     insn = {int(m.group(1), 16) for l in fn_text.split("\n") if (m := INSN_ADDR.match(l))}
@@ -325,7 +333,7 @@ def table_names(fn_text, other_texts=(), listed=frozenset()):
     found = {n for n in used if n.startswith("jtbl_")}
     evidence = switch_tables(fn_text) | (set(listed) & used)
     for text in [fn_text, *other_texts]:
-        cur, words, ok = None, 0, True
+        cur, words, ok, padded = None, 0, True, False
 
         def close():
             if cur in used and cur in evidence and words and ok:
@@ -334,13 +342,15 @@ def table_names(fn_text, other_texts=(), listed=frozenset()):
             m = BLOCK_LABEL.match(l)
             if m or SECTION_DIRECTIVE.match(l):
                 close()
-                cur, words, ok = (m[2] if m and m[1] in ("dlabel", "glabel", "jlabel") else None), 0, True
+                cur, words, ok, padded = (m[2] if m and m[1] in ("dlabel", "glabel", "jlabel") else None), 0, True, False
                 continue
             if cur is None or not l.strip() or l.lstrip().startswith(("/*", "//", "#")) and ".word" not in l:
                 continue
             w = CASE_WORD.match(l)
-            if w and (w["lab"] or int(w["raw"], 16) in insn):
+            if w and not padded and (w["lab"] or int(w["raw"], 16) in insn):
                 words += 1
+            elif words and PAD_WORD.match(l):               # trailing zero padding, after the case entries only
+                padded = True
             else:
                 ok = False
         close()
@@ -601,7 +611,7 @@ def decompile(root, func, unit_name=None, write=False, extra=(), version="us"):
     except (m2ctx.CtxError, ValueError) as e:
         raise DecompError(str(e)) from e
     with tempfile.TemporaryDirectory() as tmp:
-        out = run_m2c(root, func, patched_inputs(files, tmp, symfile.jump_tables(root)), ctx, extra)
+        out = run_m2c(root, func, patched_inputs(files, tmp, symfile.jump_tables(root, link_of(folder))), ctx, extra)
     decls, body = split_output(out)
     funcs = set(symfile.functions(symfile.for_unit(unit["name"].partition("/")[0], version)))
     decls = new_declarations(decls, context_identifiers(ctx.read_text()), funcs)

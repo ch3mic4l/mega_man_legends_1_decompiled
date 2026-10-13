@@ -544,6 +544,89 @@ def test_decompile_keeps_ordinary_data_numeric(project, capsys):
     assert "s32 func_80001200(void) {\n    return Known_codes;\n}" in cap.out and "extern s32 Known_codes;" in cap.out
 
 
+
+# --- a table block ends with zero alignment padding (splat emits it) ----------------------------------------
+
+PADDED_DATA = SWITCH_DATA.replace("    /* 38 80100038 00000000 */ .word 0x80001234\n",
+                                  "    /* 38 80100038 00000000 */ .word 0x80001234\n    /* 3C 8010003C 00000000 */ .word 0x00000000\n")
+NAMED_PADDED_S = SWITCH_S.replace("jtbl_80100030", "Named_cases")
+NAMED_PADDED_DATA = PADDED_DATA.replace("jtbl_80100030", "Named_cases")
+
+
+def test_a_padded_descriptively_named_table_is_classified_aliased_and_listed(tmp_path):
+    assert "0x00000000" in NAMED_PADDED_DATA
+    # classification: trailing zero words after the case entries are part of the block; the evidence (the `jr` shape) is still needed
+    assert decompile.table_names(NAMED_PADDED_S, [NAMED_PADDED_DATA]) == {"Named_cases"}
+    for pad in ("0x0", "0", "0x00000000\n    .word 0x00000000"):
+        data = NAMED_PADDED_DATA.replace(".word 0x00000000\n", f".word {pad}\n", 1)
+        assert decompile.table_names(NAMED_PADDED_S, [data]) == {"Named_cases"}, pad
+    # padding is not a case entry: nothing but padding, padding before an entry, or a non-target word after the entries is no table
+    only_pad = NAMED_PADDED_DATA.replace("0x80001224", "0x00000000").replace("0x8000122C", "0x00000000").replace("0x80001234", "0x00000000")
+    assert decompile.table_names(NAMED_PADDED_S, [only_pad]) == set()
+    before = NAMED_PADDED_DATA.replace("0x80001224", "0x00000000", 1)
+    assert decompile.table_names(NAMED_PADDED_S, [before]) == set()
+    other = NAMED_PADDED_DATA.replace(".word 0x00000000\n", ".word 0x00000003\n", 1)
+    assert decompile.table_names(NAMED_PADDED_S, [other]) == set()
+    # no switch / `type:jtbl` evidence: padded ordinary data holding an address of the function is still data
+    assert decompile.table_names(KNOWN_CODES_S, [KNOWN_CODES_DATA + "    .word 0x00000000\n"]) == set()
+    assert decompile.table_names(KNOWN_CODES_S, [KNOWN_CODES_DATA + "    .word 0x00000000\n"], {"Known_codes"}) == {"Known_codes"}
+    # aliasing: definition and operands consistent, the padding word kept
+    fn, (data,) = decompile.relabel_jump_tables(NAMED_PADDED_S, [NAMED_PADDED_DATA])
+    assert "Named_cases" not in fn + data and fn.count("jtbl_80100030") == 2 and "dlabel jtbl_80100030" in data
+    assert ".word 0x00000000" in data and ".word .L80001234" in data
+    # the unpadded table is unchanged
+    assert decompile.table_names(SWITCH_S.replace("jtbl_80100030", "Named_cases"), [SWITCH_DATA.replace("jtbl_80100030", "Named_cases")]) == {"Named_cases"}
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_takes_a_padded_named_switch_table(project, capsys):
+    """m2c produced "Unable to determine jump table" (rc 1) for a descriptive name with a trailing padding word, with and without `type:jtbl`."""
+    named_project(project, NAMED_PADDED_S, NAMED_PADDED_DATA, "Named_cases = 0x80100030;\n")
+    assert decompile.main(["func_80001200"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "switch (" in out and "case 0:" in out and "case 1:" in out
+    assert "Named_cases" in (project / "asm/us/main/data/data.data.s").read_text()
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_takes_a_padded_switch_table_listed_as_type_jtbl(project, capsys):
+    """The `type:jtbl` route: a switch the `jr` shape does not recognise (the index scaled by `sllv`, not `sll`) is a table once the symbols file says so."""
+    odd = NAMED_PADDED_S.replace("sll       $v0, $a0, 2", "sllv      $v0, $a0, $a2")
+    assert decompile.switch_tables(odd) == set()
+    assert decompile.table_names(odd, [NAMED_PADDED_DATA]) == set()
+    assert decompile.table_names(odd, [NAMED_PADDED_DATA], {"Named_cases"}) == {"Named_cases"}
+    named_project(project, odd, NAMED_PADDED_DATA, "Named_cases = 0x80100030; // type:jtbl\n")
+    assert decompile.main(["func_80001200"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "switch (" in out and "case 0:" in out
+
+
+def test_link_of_a_nonmatchings_folder():
+    assert decompile.link_of("asm/us/main/nonmatchings/game") == "main"
+    assert decompile.link_of("asm/us/ovl/st03/nonmatchings/text") == "st03"
+    assert decompile.link_of("asm/us/logo/nonmatchings/logo") == "logo"
+
+
+def test_type_jtbl_of_another_unit_is_no_provenance_here(tmp_path):
+    """A LOGO or overlay `type:jtbl` entry of the same name as an ordinary main datum must not turn the datum into a table."""
+    folder = "asm/us/main/nonmatchings/game"
+    (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "asm/us/main/data").mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.main.txt").write_text("Known_codes = 0x80100000;\n")
+    (tmp_path / "config/symbols.us.logo.txt").write_text("Known_codes = 0x80200000; // type:jtbl\n")
+    (tmp_path / "config/symbols.us.ovl.st03.txt").write_text("Known_codes = 0x80300000; // type:jtbl\n")
+    (tmp_path / folder / "func_80001200.s").write_text(KNOWN_CODES_S)
+    (tmp_path / "asm/us/main/data/data.data.s").write_text(KNOWN_CODES_DATA)
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == []
+    assert decompile.relabel_jump_tables(KNOWN_CODES_S, [KNOWN_CODES_DATA]) == (KNOWN_CODES_S, [KNOWN_CODES_DATA])
+    # main's own entry is provenance in main, and an overlay sees main's too
+    (tmp_path / "config/symbols.us.main.txt").write_text("Known_codes = 0x80100000; // type:jtbl\n")
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == ["Known_codes"]
+
+
 # --- m2ctx: the context ----------------------------------------------------------------------------------
 
 def test_strip_function_bodies_keeps_types_and_initialisers():

@@ -67,9 +67,16 @@ def data_names(root=ROOT):
     return out
 
 
-def jump_tables(root=ROOT):
-    """The names the symbols files of the game list as jump tables (`type:jtbl`): the one explicit provenance of a table whose name says nothing."""
+def jump_tables(root, link):
+    """The names the symbols files visible to link unit `link` (`unit_files`: its own, and the ones it links against, e.g. main's for an overlay)
+    list as jump tables (`type:jtbl`): the one explicit provenance of a table whose name says nothing. The files are read under `root`. A
+    same-named entry of an unrelated unit (another overlay, LOGO) is no provenance for this unit's datum, so it is not looked at. An unknown
+    unit has none."""
+    import os
+    import configure
     out = set()
-    for p in sorted(Path(root).glob("config/symbols.*.txt")):
-        out |= {m["name"] for l in p.read_text().splitlines() if (m := LINE.match(l)) and re.search(r"\btype:jtbl\b", m["rest"])}
+    for p in unit_files(link):
+        p = Path(root) / os.path.relpath(p, configure.ROOT)
+        if p.is_file():
+            out |= {m["name"] for l in p.read_text().splitlines() if (m := LINE.match(l)) and re.search(r"\btype:jtbl\b", m["rest"])}
     return out
