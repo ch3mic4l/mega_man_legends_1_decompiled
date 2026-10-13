@@ -815,6 +815,30 @@ Evidence tags as in T9p: **[M]** measured on the PC build, **[M-static]** read f
 
 **Which pass.** On the reference card (one save at stage 5, the six Continue presses) the game is in state 3, sub 2 in stage 5 from about pass 6,000 (`--support-at pass:6000`: `state 3 sub 2 ... stage=5 window=0x00000018`, vblank 12,439); `pass:5000` is state 1 (the stage is loading) and the poke refuses it, which is what the refusal is for. A pass before the Continue presses is also in state 3, sub 2, but in the title's demo (stage 1 at passes 2,000 and 3,000, stage 0 at 4,000): the poke works there too and is **not** what the recipe wants. The recipe uses `pass:7000`, as T9l and T9p did.
 
+**The recipe (measured).** From a scratch copy of the reference card (one save at stage 5; `tools/pc/game_run.py` takes `--card1 FILE --card1-scratch`, so the card file is never changed):
+`game_run.py --card1 CARD --card1-scratch --frames N --press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --press cd:9+1300 CROSS --press cd:9+1500 CROSS --support-at pass:7000`
+(START at the title, DOWN and CROSS on the menu to Continue, CROSS on the slot, the save and the loading; all six presses go down, `pc-game: presses: all 6 went down`). The poke writes the request in stage 5, the game maps it to state 5 (`Support_screen_state`),
+loads the SUPPORT overlay, and the run goes on until the first function that is still asm ends it with `pc-game: stopped at pc_missing_func: NAME`. **[M]** the stops in order, before this task: `support:func_801D81B0`; one commit each since:
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `support:func_801D81B0` (one step of the screen's state block: the step byte, the two command words, the view words, `func_801DBC5C`, `func_8001B314`) | 300 B | FUNCTIONAL (built 296 B, 11 differing lines, `docs/hard.md`) | `src/pc/functest/support_func_801D81B0.c`: 33,054 cases, 17 model controls, 5 hand mutants of the C killed | `void(void)` through `D_801DC174` (`SupFn`) | `func_` (role assumed) |
+| 2 | `support:func_801D82DC` (the second step: scene flag 0x24, the text start, the table `D_801DC190` by the text state) | 180 B | MATCHING | not needed | `void(void)` through `D_801DC174` | `func_` (role assumed) |
+| 3 | `support:func_801D8490` (the screen's draw: four calls, then the big ordering table's chain into entry 4 of the display buffer) | 148 B | FUNCTIONAL (12 source forms and 14 permuter minutes: 8 differing lines, register and `addiu` place; `docs/hard.md`) | `src/pc/functest/support_func_801D8490.c`: 356 cases (12 with overlapping words), 8 model controls, 6 hand mutants killed; runs the real C of `func_801D8594`, `func_801D86C4`, `func_801D8524` with registered test handlers, stand-ins only for `func_80023728` and `func_801D8564` | `void(void)` (called by C) | proposed `Support_draw_frame` |
+| 4 | `support:func_801D8594` (calls the handler of the table `D_801DC19C` for the first buffer's +8 byte) | 64 B | MATCHING | covered by the test of #3 | `void(u32 *)` through `D_801DC19C` (`SupCmdFn`) | `Support_call_handler_a` |
+| 5 | `support:func_801D85D4` (a handler of those tables: view values, the 0x158 / 0x15C words, `func_8002F9C4`, `func_800322A8`, the step byte) | 200 B | MATCHING | not needed | `void(u32 *)` (the table's type) | `func_` (the table entry is not identified) |
+| 6 | `support:func_801D86C4` (the same for the second buffer, `D_801DC1A8`, `D_801EE808`) | 64 B | MATCHING | covered by the test of #3 | `void(u32 *)` through `D_801DC1A8` | `Support_call_handler_b` |
+
+Notes. The two tables overlap in the data (`D_801DC1A8` is entry 3 of `D_801DC19C`), and the byte each dispatch reads is the low byte of a word the first step writes as a word (`D_801EE008`, `D_801EE808`); the C reads the byte with `/* PS1-layout */` casts, and `D_801EE008` / `D_801EE808` keep
+their word type for `func_801D81B0`. The first command buffer is at `0x801EE000`, the second at `0x801EE800` (`SUPPORT_CMD_A` / `_B` in `include/memmap.h`); `SUPPORT_TEXT` is the text `func_801D82DC` starts; all three names are tentative. `func_8001DCD0` is declared once, in `include/scene.h`.
+The conversion of `func_801D8594` (#4) and the change of #3's test that follows from it are one commit: a test stand-in for a function that becomes C duplicates it at link (the overlay's symbols are prefixed, so both are strong definitions), so the two cannot be split, and every commit of the range links and passes `make check` and `make pc-test`. Each function's swarm status was checked first
+(`git -C ~/MML1-swarm show swarm:src/ovl/support/text.c`: all six are `INCLUDE_ASM` there) and each is in `.team/swarm/work/support.tried`.
+
+**The T9p cases after every code commit [M].** Two saves, slot 1 and slot 2 (`t9o_two`), the corrupted card, slot 1 and slot 2 (`t9o_bad`), Continue with the reference save (300,000 frames) and without a card (4 presses), and the scripted New Game (2 presses): after each of the six code commits all seven runs exit with
+status 0 at the frame limit (`pc_game: frames N reached`) and every press went down; none of them stops at a missing function (they do not use `--support-at`; whether those runs enter the SUPPORT overlay at all was not measured), so the cases show that the conversions broke none of the paths T9p measured.
+
+**Left / the next stop.** After the six, the path ends at `main:func_80023728` (396 B, asm; the callee of `func_801D8524`). It is in `main`, so it belongs to the play-path lane (mml-coder2); a seventh stop in the overlay is not the next one.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
