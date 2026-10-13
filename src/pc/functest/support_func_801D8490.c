@@ -1,10 +1,11 @@
 /* Equivalence test of the FUNCTIONAL `func_801D8490` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D8490): the SUPPORT
  * screen's draw. The expectation comes from the original asm, read instruction by instruction (func_801D8490.s of the matching build's split):
  *
- *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564. The first three are C and run for real (Support_call_handler_a and Support_call_handler_b call the
+ *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
  *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
- *     func_801D8524 calls func_80023728 in main, C and tested on its own); func_801D8564 is still asm. The test defines labelled stand-ins for func_801D8564 and the handlers and replaces func_80023728 by a hook (`ld --wrap`),
- *     which record the call and move the two inputs below, so that reading an input too early is seen. The stand-in for func_80023728 also records its four arguments (the asm of func_801D8524 loads
+ *     func_801D8524 calls func_80023728 in main, C and tested on its own; func_801D8564 hands main's func_80028F90 the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
+ *     func_80023728 and func_80028F90 by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
+ *     so that reading an input too early is seen. The hook for func_80023728 also records its four arguments (the asm of func_801D8524 loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
  *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
  *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
@@ -31,6 +32,7 @@
 #include "wraps.h"
 
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,7 +41,7 @@
 void support__func_801D8490(void);
 void support__func_801D8564(void);
 _Static_assert(FT_SAME_TYPE(support__func_801D8490, func_801D8490), "the draw: Support_draw_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8564, func_801D8564), "the asm routine the draw runs last: Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8564, func_801D8564), "the draw's last routine: Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "Support_draw_fn");
 
 #define OFF_TAB 0x001DC19Cu /* D_801DC19C: the handler table Support_call_handler_a reads (code addresses, one per value of the byte below) */
@@ -92,8 +94,8 @@ typedef struct {
 static const Case *cur;
 static int log_n;
 static int log_v[8];
-static const u8 POISON_BUF[3] = {5, 2, 7};
-static const u32 POISON_DB[3] = {0x00190000u, 0x001A0000u, 0x001B0000u};
+static const u8 POISON_BUF[4] = {5, 2, 7, 3};
+static const u32 POISON_DB[4] = {0x00190000u, 0x001A0000u, 0x001B0000u, 0x001C0000u};
 
 static void put_inputs(u8 b, u32 db) {
     g_scratch[0] = b;
@@ -101,7 +103,7 @@ static void put_inputs(u8 b, u32 db) {
 }
 static void standin(int k) {
     log_v[log_n++] = k;
-    if (k < 4)
+    if (k < 5)
         put_inputs(POISON_BUF[k - 1], POISON_DB[k - 1]);
     else
         put_inputs(cur->buf, cur->db);
@@ -150,7 +152,21 @@ static void stand_in_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
     f23728.a3 = a3;
     standin(3);
 }
-void support__func_801D8564(void) { standin(4); }
+/* func_801D8564 is C and runs for real: it hands main's func_80028F90 the two command buffers, in this order. The generic hook is the double of that callee: the fourth and fifth events of the sequence */
+static int hook_n;
+static long long gen_hook(int kind, long long a, long long b, long long c) {
+    (void)b;
+    (void)c;
+    if (kind != FTG_28F90) {
+        bad_arg += 1000; /* a call that is not in the description */
+        return 0;
+    }
+    if ((const u8 *)(intptr_t)a != ps1ram + (hook_n == 0 ? 0x1EE000u : 0x1EE800u))
+        bad_arg++;
+    hook_n++;
+    standin(3 + hook_n);
+    return 0;
+}
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80023728, func_80023728), "the hook has the shared declaration of func_80023728");
 _Static_assert(FT_SAME_TYPE(stand_in_80023728, func_80023728), "the stand-in has the shared declaration of func_80023728");
 
@@ -160,7 +176,7 @@ static void asm_model(u8 *img, const u8 *sc, u8 *scout, int early) {
 
     (void)scout;
     if (g_wrong == 5 && early)
-        b = POISON_BUF[2]; /* the input read after the third stand-in only */
+        b = POISON_BUF[3]; /* the input read after the fourth event only (before the last) */
     d = rd32(img, OFF_PTR) & 0x1FFFFFFFu;
     o = OFF_BIG + (b << (g_wrong == 1 ? 13 : 14));
     h = o + (g_wrong == 2 ? 0x3FF8u : HEAD);
@@ -246,10 +262,13 @@ static int run_case(const Case *c, int controls) {
     log_n = 0;
     hid[0] = hid[1] = -1;
     hn = 0;
+    hook_n = 0;
     bad_arg = 0;
     memset(&f23728, 0, sizeof(f23728));
+    ft_gen_hook = gen_hook;
     support__func_801D8490();
-    if (log_n != 4 || bad_arg != 0 || hid[0] != tabidx[c->sel + (g_wrong == 7 ? 1 : 0)] || hid[1] != tabidx[c->selb + 3 + (g_wrong == 8 ? 1 : 0)])
+    ft_gen_hook = NULL;
+    if (log_n != 5 || hook_n != 2 || bad_arg != 0 || hid[0] != tabidx[c->sel + (g_wrong == 7 ? 1 : 0)] || hid[1] != tabidx[c->selb + 3 + (g_wrong == 8 ? 1 : 0)])
         ok = 0;
     /* func_80023728's arguments, from the asm of func_801D8524: a0 = the address 0x801DC214, a1, a2, a3 = the words at 0x801DC224, 0x801DC228, 0x801DC22C (as the fixtures above set them).
      * The controls are expectations of the wrong shape: the pointer taken from D_801DC224, a1 and a2 swapped, a3 zero. */
@@ -260,7 +279,7 @@ static int run_case(const Case *c, int controls) {
         if (f23728.n != 1 || f23728.vec != exp_vec || (u32)f23728.a1 != exp_a1 || (u32)f23728.a2 != exp_a2 || (u32)f23728.a3 != exp_a3)
             ok = 0;
     }
-    for (k = 0; k < log_n && k < 4; k++)
+    for (k = 0; k < log_n && k < 5; k++)
         if (log_v[k] != (g_wrong == 6 && k < 2 ? 2 - k : k + 1))
             ok = 0;
     if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, sc_want, PS1_SCRATCH_SIZE) != 0)

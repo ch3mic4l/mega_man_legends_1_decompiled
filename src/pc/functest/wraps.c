@@ -339,6 +339,9 @@ FTG_V(FTG_LIGHTM, SetLightMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_V(FTG_COLORM, SetColorMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
 
+/* func_801D8564's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
+FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
+
 /* func_80023728's model block (src/pc/functest/func_80023728.c): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
 
@@ -548,6 +551,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001B33C, func_8001B33C), "__wrap_func_8001B33C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80023728, func_80023728), "__real_func_80023728 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80023728, func_80023728), "__wrap_func_80023728 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80028F90, func_80028F90), "__real_func_80028F90 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80028F90, func_80028F90), "__wrap_func_80028F90 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037FB4, func_80037FB4), "__wrap_func_80037FB4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");

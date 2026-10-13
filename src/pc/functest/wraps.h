@@ -92,7 +92,9 @@ enum {
     /* func_8001840C.c (a stage-load step that ends its thread): the thread's end */
     FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918,
     /* func_80023728.c (the scene set-up): the model block it runs last (C in its own translation unit, a FUNCTEST_DOUBLES entry: FTG_D) */
-    FTG_24E94, FTG_N
+    FTG_24E94,
+    /* support_func_801D8490.c: the SUPPORT draw's last routine (func_801D8564, C) hands each command buffer to this one */
+    FTG_28F90, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */

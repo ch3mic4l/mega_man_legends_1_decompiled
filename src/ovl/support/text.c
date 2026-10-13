@@ -155,7 +155,12 @@ void func_801D8524(void) {
     func_80023728(&D_801DC214, D_801DC224, D_801DC228, D_801DC22C);
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8564);
+/* The last of the four routines of the SUPPORT draw (Support_draw_frame): hands each of the two command buffers (SUPPORT_CMD_A, SUPPORT_CMD_B) to main's func_80028F90, which draws a
+ * jointed model record; so the two buffers are model records, not only the command words their first words look like (assumed, not traced further). No arguments, no result. */
+void func_801D8564(void) {
+    func_80028F90(MEMMAP_PTR(SUPPORT_CMD_A));
+    func_80028F90(MEMMAP_PTR(SUPPORT_CMD_B));
+}
 
 extern u32 D_801DC19C[];
 
