@@ -46,7 +46,7 @@ SCRATCH_PARENT = BUILD / "pc" / "libgpu-work"
 # the EXE under test: (built EXE, its ELF, the function crt0 calls, where the stub takes over)
 EXES = {
     "main": (BUILD / "us" / "ROCK_NEO.EXE", BUILD / "us" / "main.elf", "func_80011C90"),
-    "logo": (BUILD / "us" / "SLUS_006.03", BUILD / "us" / "logo.elf", "func_800107E8"),
+    "logo": (BUILD / "us" / "SLUS_006.03", BUILD / "us" / "logo.elf", "Logo_main"),
 }
 STUB_SYMBOLS = ("mailbox", "_start", "sync_point", "call_point", "ret_point", "idle_point", "finished_spin")
 # the part of RAM the cases use for buffers: below the stub (0x801E0000), above anything crt0 and the libraries use

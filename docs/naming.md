@@ -170,7 +170,7 @@ the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: al
 | `0x800108EC` | `Logo_system_init` | func | behaviour: callbacks, CD state, `SsInit`, GPU and MDEC reset, `InitPAD` on `Logo_pad0`/`Logo_pad1`, the two display buffers, frames-per-update 2, `VSyncCallback(Logo_vsync_cb)`, serial volume 0x7F |
 | `0x800109F8` | `Logo_display_setup` | func | behaviour: sets both buffers' display and draw environments for the width `Logo_width_table[width_idx]` by 240 (draw y 0 / show y 0x100 and the reverse) and resets them |
 | `0x80010AC4` | `Logo_buf_reset` | func | behaviour: empties the buffer's ordering table, DRAWENV `isbg` 1 with colour 0, `dtd` and `dfe` 0, DISPENV `screen.y` 0 (the offsets are `DISPENV`/`DRAWENV` fields, `include/psyq/libgpu.h`) |
-| `0x80010B14` | `Logo_pad_update` | func | behaviour: derives type, `now`, `edge.e.pressed`, `released`, `data2` from a pad's receive buffer; the main program's `func_800121AC` is the same code |
+| `0x80010B14` | `Logo_pad_update` | func | behaviour: derives type, `now`, `edge.half[1]`, `released`, `data2` from a pad's receive buffer; the main program's `func_800121AC` is the same code |
 | `0x80010BE0` | `Logo_pads_update` | func | behaviour: `Logo_pad_update` on both pad records |
 | `0x80010C18` | `Logo_vsync_cb` | func | behaviour: adds 1 to `Logo_vsync_count` and returns it; installed with `VSyncCallback` |
 | `0x80010C40` | `Logo_debug_scroll_view` | func | behaviour: not called from the C of this program: scrolls the display with pad 2's direction buttons until Start or R2 goes down, then restores both pad records |
@@ -202,7 +202,7 @@ the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: al
 | `0x8005B570`, `0x8005B6C8` | `Logo_pad0`, `Logo_pad1` | data | behaviour: the two pad records, passed to `InitPAD` as receive buffers and updated by `Logo_pad_update` |
 | `0x8005B348` | `Logo_cmd_queue` | data | behaviour: 16 records of 16 bytes: the command queue (`Logo_cmd_enqueue_movie` appends at `Logo_cmd_tail`, `Logo_cmd_pop` removes the head) |
 | `0x80059C38`, `0x80059C08` | `Logo_cmd_head`, `Logo_cmd_tail` | data | behaviour: pointers to the first record (being run) and past the last record of `Logo_cmd_queue` |
-| `0x80059C50`, `0x80059C51` | `Logo_scene`, `Logo_scene_step` | data | behaviour: the index into `Logo_scene_table` and the current scene's own step counter (both 0 at the start of each scene) |
+| `0x80059C50`, `0x80059C51` | `Logo_scene`, `Logo_scene_step` | data | behaviour: the index into `Logo_scene_table` (0 to 3: the scene advances by 1 when its scene is done) and the current scene's own step counter (`Logo_scene_step`, reset to 0 between scenes) |
 | `0x8001DF94`, `0x8001DF7C` | `Logo_scene_table`, `Logo_cmd_handlers` | data | behaviour: the four scene functions; the six command handlers by code (0..4 `func_800110E4`, which does nothing; 5 `Logo_movie_step`) |
 | `0x80059C20` | `Logo_movie_state` | data | behaviour: the step of `Logo_movie_step` (0..5) |
 | `0x80059BD0`, `0x80059C04`, `0x80059C58` | `Logo_strip_ready`, `Logo_strip_read_idx`, `Logo_strip_write_idx` | data | behaviour: ready flags of the four 0x8000-byte strip buffers at `LOGO_STRIP_BUF`, the one the decoder reads next, the one the CD callback fills |

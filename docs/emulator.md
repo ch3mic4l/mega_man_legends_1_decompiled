@@ -338,7 +338,7 @@ EXE; needs `make redux` and `make`; not part of `make`, `make check` or `tools/c
 probe: one headless process (`nice -n 10 pcsx-redux -no-ui -lua_stdout -interpreter -softgpu -debugger -memcard1/-memcard2 <scratch> -iso <cue> -exe <built EXE> -run
 -dofile redux/libcd_probe.lua`) in its own process group, a scratch directory under `build/pc/libcd-work`, a timeout (default 900 s), SIGINT to the group, never `pkill`. The
 **disc image is in the drive** (`-iso`, default `build/us/MML.cue`, only read): the library's reads need a real disc. It boots the built `ROCK_NEO.EXE` or `SLUS_006.03`
-(`--exe main|logo`), lets the EXE's crt0 run, and at the function crt0 calls (an Exec breakpoint, `func_80011C90` / `func_800107E8`) loads our stub (`tools/pc/redux/libcd_stub.{S,ld}`,
+(`--exe main|logo`), lets the EXE's crt0 run, and at the function crt0 calls (an Exec breakpoint, `func_80011C90` / `Logo_main`) loads our stub (`tools/pc/redux/libcd_stub.{S,ld}`,
 assembled under `build/`, at 0x801E0000) and points pc at it. The stub loops over a mailbox (function address, four arguments, a repeat count and delays) and calls one **library
 function** per step (`CdInit`, `CdReset`, `CdControl`, `CdControlB`, `CdSync`, `CdMix`, the two callback setters, `ResetGraph`, and the library's `CdStatus`/`CdLastCom`/`CdMode`/`CdLastPos`
 getters); the library's callbacks are two small entries of the stub that report to Lua (`cb_sync_entry`, `cb_ready_entry`), and the ready one can take sectors with `CdGetSector`

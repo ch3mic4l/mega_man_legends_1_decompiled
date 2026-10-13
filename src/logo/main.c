@@ -61,8 +61,8 @@ void Logo_buf_reset(LogoBuf *buf);
 extern LogoBuf *Logo_cur_buf;
 extern LogoBuf Logo_bufs[2];
 
-/* A pad's 8-byte receive buffer (InitPAD) at +0, then what Logo_pad_update derives from it every frame; the same layout and names as the main
- * program's PadState (game.c), cut to what this program uses. Buttons are the PS1 bits (0x8 Start, 0x10 Up, 0x20 Right, 0x40 Down, 0x80 Left,
+/* A pad's 8-byte receive buffer (InitPAD) at +0, then what Logo_pad_update derives from it every frame; the same layout as the main
+ * program's PadState (game.c, where `edge.e.prev` / `edge.e.pressed` are `edge.half[0]` / `edge.half[1]` here), cut to what this program uses. Buttons are the PS1 bits (0x8 Start, 0x10 Up, 0x20 Right, 0x40 Down, 0x80 Left,
  * 0x200 R2). */
 typedef struct {
     u8 id;            /* receive buffer byte 0: 0xFF when no pad answered */
@@ -74,10 +74,7 @@ typedef struct {
     u8 flags;         /* bit 1 takes the value bit 0 had last frame */
     u16 now;          /* the buttons down now (bit set = pressed) */
     union {
-        struct {
-            u16 prev;    /* `now` of the previous frame */
-            u16 pressed; /* the buttons that went down this frame */
-        } e;
+        u16 half[2];     /* [0] `now` of the previous frame, [1] the buttons that went down this frame */
         u32 clear;       /* the no-pad path clears both with one word store */
     } edge;
     u16 released;     /* the buttons that went up this frame */
@@ -204,7 +201,7 @@ void Logo_buf_reset(LogoBuf *buf) {
 }
 
 /* Updates one pad's state from its receive buffer: the controller type, the buttons down now (`now`, inverted from the raw bits), the buttons
- * that went down (`edge.e.pressed`) and up (`released`) since last frame, and the analog bytes (`data2`). A buffer whose status is 0xFF (no pad answered)
+ * that went down (`edge.half[1]`) and up (`released`) since last frame, and the analog bytes (`data2`). A buffer whose status is 0xFF (no pad answered)
  * clears them all. Bit 1 of `flags` takes over bit 0, and the config byte 2 follows those two bits (1 sets it, 2 clears it). */
 void Logo_pad_update(LogoPad *p) {
     if (p->id == 0xFF) {
@@ -216,11 +213,11 @@ void Logo_pad_update(LogoPad *p) {
         return;
     }
     p->type = p->info >> 4;
-    p->edge.e.prev = p->now;
+    p->edge.half[0] = p->now;
     p->data2 = p->data;
     p->now = ~p->raw;
-    p->edge.e.pressed = p->now & ~p->edge.e.prev;
-    p->released = p->edge.e.prev & ~p->now;
+    p->edge.half[1] = p->now & ~p->edge.half[0];
+    p->released = p->edge.half[0] & ~p->now;
     if ((p->flags & 3) == 1) {
         p->config.byte[2] = 1;
     }
@@ -228,9 +225,9 @@ void Logo_pad_update(LogoPad *p) {
         p->config.byte[2] = 0;
     }
     {
-        u32 t = (p->flags & 1) << 1;
+        u32 previous_flag_bit = (p->flags & 1) << 1;
 
-        p->flags = (p->flags & 0xFD) | t;
+        p->flags = (p->flags & 0xFD) | previous_flag_bit;
     }
 }
 
@@ -273,10 +270,10 @@ void Logo_debug_scroll_view(void) {
         if (Logo_pad1.pad.now & 0x80) {
             scroll_x -= 8;
         }
-        if (Logo_pad1.pad.edge.e.pressed & 8) {
+        if (Logo_pad1.pad.edge.half[1] & 8) {
             break;
         }
-        if (Logo_pad1.pad.edge.e.pressed & 0x200) {
+        if (Logo_pad1.pad.edge.half[1] & 0x200) {
             break;
         }
         SetDefDispEnv(env, scroll_x, scroll_y, 0x140, 0xF0);
@@ -450,7 +447,7 @@ fail:
             Logo_movie_state = 0;
             return;
 found2:
-            if ((((LogoCmd *)Logo_cmd_head)->skip_mask & Logo_pad0.pad.edge.e.pressed) ||
+            if ((((LogoCmd *)Logo_cmd_head)->skip_mask & Logo_pad0.pad.edge.half[1]) ||
                 header[2] == D_80059BB0 || (Logo_cd_errors | D_80059BA4) != 0) {
                 Logo_movie_state += 1;
             }
@@ -704,7 +701,7 @@ typedef struct {
     s16 h;
 } LogoPoly;
 
-extern u8 D_80059C50;
+extern u8 Logo_scene;
 extern u8 Logo_scene_step;
 extern u8 D_80059C54;
 extern u8 D_80059C55;
@@ -738,7 +735,7 @@ void Logo_fade_draw(u8 val) {
 
 /* Scene 0, the logo fade: Logo_scene_step is its step. Step 0 raises the grey level D_80059C54 by 4 a frame to 0x80, step 1 holds it 100 frames
  * (D_80059C55), step 2 lowers it by 4 a frame to below 0; each frame draws the logo at that level (Logo_fade_draw). After the fade the scene
- * number D_80059C50 moves on. */
+ * number Logo_scene moves on. */
 void Logo_scene_fade(void) {
     switch (Logo_scene_step) {
     case 0:
@@ -752,10 +749,10 @@ void Logo_scene_fade(void) {
     case 1:
         D_80059C55 += 1;
         if (D_80059C55 == 0x64) {
-            u8 n = Logo_scene_step + 1;
+            u8 next_step = Logo_scene_step + 1;
             D_80059C54 = 0x80;
             D_80059C55 = 0;
-            Logo_scene_step = n;
+            Logo_scene_step = next_step;
         }
         Logo_fade_draw(0x80);
         break;
@@ -764,7 +761,7 @@ void Logo_scene_fade(void) {
         if (D_80059C54 >= 0x80) {
             Logo_scene_step = 0;
             D_80059C54 = 0;
-            D_80059C50 += 1;
+            Logo_scene += 1;
         }
         Logo_fade_draw(D_80059C54);
         break;
@@ -783,7 +780,7 @@ void Logo_scene_wait(void) {
     case 1:
         if (Logo_cmd_pending() == 0) {
             Logo_scene_step = 0;
-            D_80059C50 += 1;
+            Logo_scene += 1;
         }
         break;
     }
@@ -803,7 +800,7 @@ void Logo_scene_movie(void) {
     case 1:
         if (Logo_cmd_pending() == 0) {
             Logo_scene_step = 0;
-            D_80059C50 += 1;
+            Logo_scene += 1;
         }
         break;
     }
@@ -888,7 +885,7 @@ void Logo_scene_launch(void) {
 }
 
 extern void (*Logo_scene_table[])(void);
-/* Runs the current scene: calls Logo_scene_table[D_80059C50] (the logo fade, two waiting scenes and the one that starts the main program). */
+/* Runs the current scene: calls Logo_scene_table[Logo_scene] (the logo fade, two waiting scenes and the one that starts the main program). */
 void Logo_scene_run(void) {
-    Logo_scene_table[D_80059C50]();
+    Logo_scene_table[Logo_scene]();
 }
