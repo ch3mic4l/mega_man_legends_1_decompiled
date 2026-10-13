@@ -15,6 +15,8 @@
 #include "actorhit.h"
 #include "stgmove.h"
 
+extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
+
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
  * limit as more of its functions became C. */
 
@@ -2986,7 +2988,6 @@ PS1_LAYOUT(Stg_req, 0x1A);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
 extern Stg_req D_800C3558[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
-extern s8 Game_stage[];
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
 s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out);
@@ -5127,7 +5128,32 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055868);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055A78);
+extern s8 D_800C1B61[]; /* Game_stage + 1, the sub-number (unsized: outside the gp window) */
+
+/* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
+ * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
+ * window's text start (+0x44); that address becomes the text start (+0x48) and the parse position. Returns 1. */
+s32 func_80055A78(MojiSlot *arg0) {
+    u8 *p = PS1_P(u8, arg0->w6C);
+    u8 sel;
+    s32 next;
+
+    if (Game_stage[0] == p[1] && D_800C1B61[0] == p[2]) {
+        sel = p[3];
+    } else {
+        sel = PS1_P(u8, arg0->w6C)[4];
+    }
+    if (sel == 0xFF) {
+        arg0->w6C = arg0->w6C + 5;
+    } else {
+        next = arg0->w44;
+        arg0->sC2 = sel;
+        next = next + *PS1_P(u16, next + sel * 2);
+        arg0->w6C = next;
+        arg0->w48 = next;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055B14);
 
@@ -6368,7 +6394,6 @@ void func_8005DBB4(s32 arg0) {
 extern u8 D_8008D19C[]; /* a table of 64 rows of 12 bytes, ended early by a stage byte of 0xFF: +0 the stage, */
 extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the same table, entered at those offsets), */
 extern s32 D_8008D1A0[]; /* +4 a word */
-extern s8 Game_stage[];  /* the stage number and its sub-number, two bytes */
 extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
 #ifdef NON_MATCHING
