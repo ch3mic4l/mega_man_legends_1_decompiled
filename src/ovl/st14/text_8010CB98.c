@@ -484,7 +484,56 @@ void func_8010EA18(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EB70);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010ED0C);
+s32 func_80053A08(s32, s32);
+
+void func_8010ED0C(StgRec *r) {
+    u8 *sub;
+    s32 a2;
+    s32 i;
+    s16 t;
+    u32 tick;
+
+    sub = (u8 *)r + 0x4E0 /* PS1-layout */;
+    tick = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3; /* read into a local first so the store below fills the branch delay slot, as in the original */
+    *(s16 *)((u8 *)r + 0x56E) /* PS1-layout */ = 0;
+    if (!tick) {
+        t = r->fB2;
+        if (t != 0) {
+            r->fB2 = (s16)(t - 1);
+        }
+    }
+    a2 = 0;
+    for (i = 1; i < 6; i++) {
+        a2 |= *(u32 *)(sub + i * 8 + 0x3C) & ((1u << 24) - 1);
+    }
+    if (a2 != 0) {
+        goto hit_sound; /* the same sound call serves both tests: the original jumps into the nested branch */
+    }
+    a2 = *(u32 *)(sub + 0x3C) & ((1u << 24) - 1); /* PS1-layout */
+    if (a2 != 0) {
+        if (*(s16 *)(sub + 0x90) != 0) { /* PS1-layout */
+hit_sound:
+            func_8001A050(0xA3, (StgPos *)((u8 *)r + 0x14) /* PS1-layout */);
+        } else {
+            r->f6E = (s16)(r->f6E - a2);
+            r->fB2 = (s16)((u16)r->fB2 + a2);
+            func_8001A050(0xA0, (StgPos *)((u8 *)r + 0x14) /* PS1-layout */);
+            r->f15E = 0x7FFF;
+            if (r->f6E <= 0) {
+                r->f6E = 0;
+                *(s16 *)(sub + 0x8E) = -1; /* PS1-layout */
+            } else {
+                if (*(s16 *)(sub + 0x92) == 0 && r->fB0 / 4 * 3 >= r->f6E) { /* PS1-layout */
+                    func_80053A08(0, 0xF);
+                    *(s16 *)(sub + 0x92) = 1; /* PS1-layout */
+                }
+                if (r->fB2 >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9] * 0x10) {
+                    *(s16 *)(sub + 0x8E) = 1; /* PS1-layout */
+                }
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EE98);
 
@@ -1059,11 +1108,53 @@ void func_801119D0(StgRec *arg0) {
     sub->f1C = 0;
 }
 
-void func_80111AE0(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80111AE0(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111B00);
+void func_8002CA10(void *, s32, s32, s32);
+extern u32 D_80115EA8[];
+
+void func_80111B00(ObjHdr *h) {
+    StgRec *r = (StgRec *)h;
+    StgMove *m = (StgMove *)h;
+    MATRIX *mat;
+    MATRIX ident;
+    s32 v;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    PS1_FN(StgFn, D_80115EA8[r->f08])(r);
+    *(StgPos *)((u8 *)r + 0xAC) /* PS1-layout */ = m->pos;
+    mat = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
+    v = *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */;
+    *(s32 *)((u8 *)r + 0x8C) /* PS1-layout */ = 0x1000;
+    *(s32 *)((u8 *)r + 0x90) /* PS1-layout */ = 0;
+    *(s32 *)((u8 *)r + 0x94) /* PS1-layout */ = 0x1000;
+    *(s32 *)((u8 *)r + 0x98) /* PS1-layout */ = 0;
+    *(s32 *)((u8 *)r + 0x9C) /* PS1-layout */ = 0x1000;
+    *(s32 *)((u8 *)r + 0xA0) /* PS1-layout */ = 0;
+    *(s32 *)((u8 *)r + 0xA4) /* PS1-layout */ = 0;
+    *(s32 *)((u8 *)r + 0xA8) /* PS1-layout */ = 0;
+    *(s32 *)((u8 *)r + 0x100) /* PS1-layout */ = v;
+    *(s32 *)((u8 *)r + 0xFC) /* PS1-layout */ = v;
+    *(s32 *)((u8 *)r + 0xF8) /* PS1-layout */ = v;
+    ScaleMatrix(mat, (VECTOR *)((u8 *)r + 0xF8) /* PS1-layout */);
+    *(s32 *)((u8 *)&ident + 0x00) = 0x1000;
+    *(s32 *)((u8 *)&ident + 0x04) = 0;
+    *(s32 *)((u8 *)&ident + 0x08) = 0x1000;
+    *(s32 *)((u8 *)&ident + 0x0C) = 0;
+    *(s32 *)((u8 *)&ident + 0x10) = 0x1000;
+    *(s32 *)((u8 *)&ident + 0x14) = 0;
+    *(s32 *)((u8 *)&ident + 0x18) = 0;
+    *(s32 *)((u8 *)&ident + 0x1C) = 0;
+    RotMatrix((SVECTOR *)((u8 *)r + 0x54) /* PS1-layout */, &ident);
+    MulMatrix(mat, &ident);
+    if (r->f00 & 2) {
+        func_8002CA10((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111C7C);
 
