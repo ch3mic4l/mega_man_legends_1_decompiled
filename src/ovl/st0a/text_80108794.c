@@ -315,7 +315,29 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801090D0);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109294);
+u8 *func_8002D464(void);
+extern u8 D_80116174[];
+
+void func_80109294(StgSpark *p, s32 arg1) {
+    u32 base;
+    u32 *packet;
+    u32 end;
+    s32 drift;
+
+    base = D_80116174[(s32)((u32)(u16)p->life << 16) >> 18];
+    packet = (u32 *)func_8002D464();
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    end = base + 0x1F;
+    packet[3] = base | 0x3D480000;
+    packet[5] = end | 0x4E0000;
+    packet[7] = base | 0x1F00;
+    packet[9] = end | 0x1F00;
+    packet[4] = drift;
+    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[8] = 8;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109364);
 
