@@ -1357,8 +1357,18 @@ void func_8010F4A4(StgRec *arg0) {
     arg0->f09++;
 }
 
+/* The record's tail from the counters at 0x348 to the target position at 0x398/0x39C (PS1-layout: StgRec has only pad bytes there). */
+typedef struct {
+    StgSub counters;
+    u8 pad8[0x48];
+    s16 x;          /* 0x50 */
+    s16 pad52;
+    s16 z;          /* 0x54 */
+} SeekTail;
+PS1_LAYOUT(SeekTail, 0x56);
+
 void func_8010F51C(StgRec *arg0) {
-    StgSub *sub;
+    SeekTail *sub;
     s16 vx;
     s16 vz;
     s32 dx;
@@ -1367,7 +1377,7 @@ void func_8010F51C(StgRec *arg0) {
     s16 a;
     s16 b;
 
-    sub = &arg0->sub;
+    sub = (SeekTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
     if (arg0->f03 != 0) {
         arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x398) /* PS1-layout */, arg0->f56, 0x100)) & 0xFFF;
     }
@@ -1375,6 +1385,7 @@ void func_8010F51C(StgRec *arg0) {
         vz = 0;
         if (arg0->f03 != 0) {
             vx = 0;
+            /* The rsin call is repeated in the condition and in each arm: the repeats reproduce the original call sequence (one shared result changes the code). */
             if ((rsin(arg0->f56 + 0x800) * 6) < 0) {
                 d = -((rsin(arg0->f56 + 0x800) * 6) >> 0xC);
             } else {
@@ -1382,13 +1393,14 @@ void func_8010F51C(StgRec *arg0) {
             }
             if (d != 0) {
                 a = arg0->pos.x;
-                b = *(s16 *)((u8 *)sub + 0x50); /* PS1-layout */
+                b = sub->x;
                 dx = a - b;
                 if (dx < 0) {
                     dx = b - a;
                 }
                 vx = dx / d;
             }
+            /* The rcos call is repeated in the condition and in each arm: the repeats reproduce the original call sequence (one shared result changes the code). */
             if ((rcos(arg0->f56 + 0x800) * 6) < 0) {
                 d = -((rcos(arg0->f56 + 0x800) * 6) >> 0xC);
             } else {
@@ -1396,7 +1408,7 @@ void func_8010F51C(StgRec *arg0) {
             }
             if (d != 0) {
                 a = arg0->pos.z;
-                b = *(s16 *)((u8 *)sub + 0x54); /* PS1-layout */
+                b = sub->z;
                 dz = a - b;
                 if (dz < 0) {
                     dz = b - a;
@@ -1404,9 +1416,9 @@ void func_8010F51C(StgRec *arg0) {
                 vz = dz / d;
             }
             if (vx < vz) {
-                sub->f4 = vz;
+                sub->counters.f4 = vz;
             } else {
-                sub->f4 = vx;
+                sub->counters.f4 = vx;
             }
         } else {
             arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
