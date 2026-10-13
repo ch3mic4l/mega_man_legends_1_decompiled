@@ -14,6 +14,7 @@
 #include "stgmove.h"
 #include "actorhelpers.h"
 #include "gte.h"
+#include "psyq/libgpu.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -897,7 +898,58 @@ void func_8010E460(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E480);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E7BC);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_80036478(u8 *, u8, u32);
+extern u8 D_8011E0E4[];
+void func_8010E7BC(StgRec *arg0) {
+    s16 m; /* narrow copy of the scaled byte: keeps the register allocation of the original */
+    s32 h;
+    s32 t;
+    u8 *tab;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0;
+    arg0->f66 = 0;
+    arg0->f74 = 0;
+    *(u8 *)((u8 *)arg0 + 0x75) = 0; /* PS1-layout */
+    arg0->f00 |= 2;
+    arg0->f56 = (arg0->f0C << 9) & 0xE00;
+    func_8002F9C4((u8 *)arg0, 0);
+    *(u16 *)&arg0->f158 = 0x200;
+    *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
+    arg0->f15C = 0x200;
+    func_80036478((u8 *)arg0 + 0x388, 3, -0xC8);
+    tab = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02]);
+    m = tab[8] << 4;
+    arg0->f78 = (s32)PS1_A(D_8011E0E4);
+    arg0->f6E = m;
+    arg0->fB0 = m;
+    arg0->fB2 = m;
+    h = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = h;
+    arg0->f20 = (u32)h << 0x10;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f15E = 0x4210;
+    func_800322A8((u8 *)arg0, 5, 0);
+    arg0->sub.f4 = 0xB4;
+    arg0->sub.f6 = 0;
+    arg0->sub.flags |= 1;
+    arg0->f354.z = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
+    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* read before the zero stores, as the original schedules it */
+    arg0->f354.w = 0;
+    arg0->f35E = 0;
+    *(u32 *)((u8 *)arg0 + 0x368) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x36C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x378) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x37C) = 0; /* PS1-layout */
+    arg0->f350 = 0;
+    arg0->f35C = t;
+    *(StgPos *)((u8 *)arg0 + 0x398) = arg0->pos; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E94C);
 
