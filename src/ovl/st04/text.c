@@ -1443,7 +1443,33 @@ void func_801042D0(StgRec *arg0) {
     PS1_FN(StgFn, D_8010C954[arg0->sub.cnt])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010430C);
+extern u8 D_800B51B9;
+extern u8 D_800B51BA;
+void func_80039FAC(s32 *, s32, s32, s32);
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+extern s32 D_800A396C;
+void func_8010430C(StgRec *arg0) {
+    s32 v[3];
+    SVECTOR from;
+    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    StgSub *sub;
+
+    arg0->sub.f4 = arg0->f56;
+    arg0->sub.f2 = arg0->fAC;
+    D_800B51B9 = 0x10;
+    D_800B51BA = 0;
+    pl[0] &= 0xFD;
+    from = *(SVECTOR *)&arg0->pos;
+    v[0] = arg0->pos.x;
+    v[1] = arg0->pos.y - 0x30;
+    v[2] = arg0->pos.z;
+    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl[0x14]), D_800A396C + 0x6C);
+    arg0->fAC = func_80104A24(arg0->f02);
+    sub = &arg0->sub;
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+    sub->cnt++;
+}
 
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
@@ -1480,8 +1506,6 @@ void func_801045AC(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B51B9;
-extern u8 D_800B51BA;
 void func_80104604(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
