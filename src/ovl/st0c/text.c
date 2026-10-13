@@ -20,7 +20,7 @@
 void func_8001DEE4(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
-extern s32 D_8010CB98;
+extern u8 D_8010CB98[8];
 extern StgEnt8 D_8010CBA0[];
 
 void func_80108B10(StgRec *);
@@ -57,7 +57,7 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100C18);
 
 void func_80100DE8(void) {
     func_8001DEE4();
-    func_8001E4C4((u8 *)&D_8010CB98, (u8 *)&D_8010CBA0[D_800C1B62]);
+    func_8001E4C4(D_8010CB98, (u8 *)&D_8010CBA0[D_800C1B62]);
     D_800989FC = 0;
 }
 
@@ -142,7 +142,7 @@ void func_80101000(StgRec *arg0) {
     } else {
         if (func_8001DA58(0x30) != 0) {
             func_8003786C(0x19D);
-            func_8001E4C4((u8 *)&D_8010CB98, D_8010CBC0);
+            func_8001E4C4(D_8010CB98, D_8010CBC0);
             arg0->f04 = 0xFF;
         }
     }
@@ -2398,10 +2398,12 @@ void func_8010B6D8(ObjHdr *arg0) {
     *(u32 *)(mat + 0x14) = 0; /* PS1-layout */
     *(u32 *)(mat + 0x18) = 0; /* PS1-layout */
     *(u32 *)(mat + 0x1C) = 0; /* PS1-layout */
+    /* Matching form: the scale vector is stored z, y, x (x, y, z order swaps two stack-store offsets). */
     sv.vz = 0x1000;
     sv.vy = 0x1000;
     sv.vx = 0x1000;
     ScaleMatrix((MATRIX *)mat, &sv);
+    /* Matching form: initialize the matrix with word stores; typed MATRIX halfword initialization changes 44 listing lines. */
     rm[0] = 0x1000;
     rm[2] = 0x1000;
     rm[4] = 0x1000;
