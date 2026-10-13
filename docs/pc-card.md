@@ -726,7 +726,7 @@ So the window that stays is the screen's own caller's job, as on the title; the 
 
 **The cases at the final tip** (`game_run.py`, the T9i recipes, scratch card copies; the slot-2 stop was measured after each of the six commits, the other cases once at the tip): two saves, slot 1: 60,000 frames, no stop (six presses down); **slot 2: stops at `main:func_80055438`**, all seven presses down; corrupted card, slot 1 and slot 2: 60,000 frames, no stop; Continue with a save (the reference card): 300,000 frames, no stop; Continue without a save (four presses): 60,000 frames, no stop; scripted New Game (two presses): 9,000 frames, no stop.
 
-**Left:** `main:func_80055438` (172 B, the next stop of slot 2) and what follows in stage 3's set-up after a second-slot load; `func_8010D400` and its table entry (above) when the path reaches it; the real caller of the save screen (the `+0x81 = 2` writer), which would let the hook's walk close its windows as the game does.
+**Left:** `main:func_80055438` (172 B, the next stop of slot 2) and what follows in stage 3's set-up after a second-slot load; `func_8010D400` and its table entry (above) when the path reaches it; the real caller of the save screen (the `+0x81 = 2` writer), which would let the hook's walk close its windows as the game does. (Corrected in T9p: there is no `+0x81 = 2` writer; the game's request is 1, to state 5.)
 
 ### T9n: the slot-2 path from `main:func_80055438` on (m7-card-t9n: `main:func_80055438`, `func_800553A8`, `st03:func_80103BA0`, `main:func_80031D5C`, `func_800534E0`; five of the six allowed)
 
@@ -765,6 +765,47 @@ So the window that stays is the screen's own caller's job, as on the title; the 
 **The cases at the final tip** (`game_run.py`, the T9i recipes, scratch copies of the cards under `build/pc/cards/`): two saves, slot 1: 60,000 frames, no stop (six presses down); **slot 2: no stop in 60,000 and in 300,000 frames, all seven presses down**; the display at vblanks 20,000 and 60,000 is stage 3 (Cardon Forest) with the player and two characters in the forest scene; corrupted card, slot 1 and slot 2: 60,000 frames, no stop; Continue with a save (the reference card): 300,000 frames, no stop; Continue without a save (four presses): 60,000 frames, no stop; scripted New Game (two presses): 9,000 frames, no stop. `func_8010D400`'s table entry (`D_80117110[2]`, T9m) was **not reached**, no stop and no decision to take.
 
 **The next stop:** there is none on the scripted slot-2 path (300,000 frames). The next functions are on paths the scripts do not drive: a controller walk in stage 3 or 5 (the object states), the real caller of the save screen (T9m) and `func_8010D400`'s entry `D_80117110[2]` when a path reaches it.
+
+### T9p: the save screen's real caller (m7-card-t9p: `Support_screen_state`, `Support_init`, `Load_screen_begin_step`, `func_80019210`, `func_8001840C`, `func_8003A744`; six of the six allowed)
+
+Evidence tags: **[M]** measured on the PC build, **[M-static]** read from the matching build's asm (the tree's gitignored split), **[A]** assumed.
+
+**What calls the save screen: a stage interactable, through main state 5 (the SUPPORT screen), not state 6.**
+
+- **[M-static]** Nine overlay functions store the byte 1 at `D_800C1B91` (`Game_work`+0x81, the request byte): `st03:func_80104B80` (one store), `st03:func_80111D64`, `st05:func_80124260`, `st06:func_8012067C`, `st08:func_8010BA88`, `st0c:func_8010A35C`, `st12:func_80107910`, `st19:func_8010C034`, `st1b:func_8010AD68` (two stores each, both of the value 1). No store in the tree puts any other value in that symbol, and no load of it exists outside main's state-3 handler, which reads the request byte through `Game_work`, not the symbol. The search covered stores by the symbol's name; stores through a record pointer (`0x81` off a saved register) exist in `st19` (`func_80106860`, `func_8010556C`, `func_80104124`, `func_801044B4`, `func_80106238`, `func_801039B8`), whose base register is **[A]** another record than `Game_work` (not traced).
+- **[M-static]** `main:func_800158F0` (the state-3 handler) maps the request byte to a state: **1 gives state 5**, and it clears the byte after taking it. Retail has no writer of the value 2, so **state 6 is never entered by the game**; it is entered only by the T9l `--state-at` hook. State 5 is `D_80082114[5]` = `Support_screen_state` (`func_80016160`): it loads the SUPPORT overlay (file 0xCE or 0xCF by stage), calls the overlay's start-up (`Support_init`, through `PC_HOOK(support_init)`), runs `func_8003A744` and the loading task's steps, then runs the overlay's per-frame step through `PC_HOOK(support_frame)` until it answers with a destination.
+- **[M-static]** The overlay's step `func_801DBBE0` calls `func_800665FC(1)`: the **same card and save screens** as state 6 reaches (T8, T9l). So the screen the T9l hook started from state 6 is, in the game, started from the SUPPORT screen's menu; the hook's leftover windows (T9m) are the missing `Support_screen_state` wrapping, not a defect of the card code.
+- **[M]** `pc_game --state-at pass:7000 5 0` on the reference card (the Continue recipe of T9o plus the hook) runs the game's own state 5: `Support_screen_state` loads the overlay and runs its start-up; the first stop after the six functions below is `support:func_801D81B0` (300 B), the overlay's per-frame step. The six functions below were the stops of this path, converted in the order the PC build reached them.
+
+**Corrections of older notes.** (1) T9m's "Left" says the writer of `+0x81 = 2` "was not found in main": there is none in retail (above); the request is 1, and the mapped state is 5. (2) `docs/emulator.md` (lines ~957-1027) calls `Game_work`+0x81 = 1 "the door transfer"; the nine writers above are not the doors (the door code of `func_80050C2C` fills a different request, `ent.flags & 0x8000`); that text is about another record and was not changed here. **[A]** the nine writers are the stages' "support" interactables (the car's terminal); the match with the name SUPPORT is by the overlay's file, not traced in the stage objects.
+
+**The `game_run.py` recipe: not scriptable with presses alone in the time box; options, recommendation, no pick.** `game_run.py`'s presses are `pass:P` or `cd:N+K` moments: they cannot wait for a game state, so a walk from New Game to an interactable needs the positions found by trial. **[M]** A New Game run is in the first corridor at about frame 30,000 (`build/pc/t9p/f30000.png`, a picture only); every probe is about two minutes and the walk to the first interactable was not found in the 1.5 h.
+
+| option | what it is | cost / risk |
+|---|---|---|
+| A | keep `--state-at pass:N 5 0` (a hook that writes the state, not a press recipe) | works now; the hook skips `func_800158F0`'s map and the interactable |
+| B | a recorded pad walk found by trial | hours of probes; breaks on any timing change |
+| C | a state-conditioned press moment in `pad_script` (wait for the player to reach a position or the state byte) | tooling work; robust; not a hook |
+| D | a small poke hook: at pass N in state 3 write `Game_work`+0x81 = 1 (what the nine writers do) | minutes; exercises `func_800158F0`'s map and state 5 from the real request; not a presses-only recipe |
+
+**Recommendation (not applied): D**, then C when a walk is wanted. D matches what the game does at the writers and keeps the real state-3-to-5 transition under test.
+
+**Converted (6).** The cap of six is reached.
+
+| function | size | tier | test / table type |
+|---|---|---|---|
+| `Support_screen_state` (was `func_80016160`) | 724 B | MATCHING | state 5; `D_80082114` is `u32[]`, called as `StateCall` = `void(GameRec *)`: the definition's type |
+| `Load_screen_begin_step` (was `func_800181D4`) | 256 B | MATCHING | entry 7 of `D_800821BC` (`u32[]`, called as `void(void)`: the definition's type) |
+| `Support_init` (was `support:func_801D8130`) | 60 B | MATCHING | called through `PC_HOOK(support_init)` as `void(void)`; swarm file `support.tried` updated |
+| `func_80019210` (proposed `Load_screen_bands_close`) | 692 B | FUNCTIONAL | `src/pc/functest/func_80019210.c`: 3,007 checks, 14 mutants killed; entry 5 of `D_800821BC` (`void(void)`); not matched (register swap, `docs/hard.md`) |
+| `func_8001840C` (proposed `Load_screen_end_step`) | 296 B | FUNCTIONAL | `func_8001840C.c`: 1,008 checks, 10 of 11 mutants killed (the 11th is equivalent); entry 8 of `D_800821BC` |
+| `func_8003A744` (proposed `Light_fixed_models`) | 468 B | FUNCTIONAL | `func_8003A744.c`: 2,004 checks, 15 mutants killed; direct call. Not matched (colour-matrix store order, loop registers; `docs/hard.md`) |
+
+Shared declarations: `func_800177CC`, `func_80012ECC`, `func_8003A918`, `func_8003A744`, `func_80017C30` and `func_80063EF0` are declared once in `include/gamehelpers.h` (`FT_SAME_TYPE` asserts in `wraps.c` for the wrapped ones); the SUPPORT window constants are in `include/memmap.h`. `tools/tablecheck.py`: 618 mismatches, the baseline, none new on this path (the six definitions equal the types of the tables that call them).
+
+**The stops per case at the final tip** (`game_run.py`, the T9i recipes, scratch card copies): the state-5 run (reference card, hook at pass 7000, 20,000 frames) stops at `support:func_801D81B0`; two saves, slot 1 and slot 2: 60,000 frames, no stop (six and seven presses down); corrupted card, slot 1 and slot 2: 60,000 frames, no stop; Continue with a save (reference card): 300,000 frames, no stop; Continue without a save: 60,000 frames, no stop; scripted New Game: 9,000 frames, no stop. Each was run after every code commit.
+
+**Left:** `support:func_801D81B0` (300 B, the overlay's per-frame step) and the handlers of `D_801DC174` (`SupFn`) that lead to `func_801DBBE0` and `func_800665FC(1)`; `func_8010D400`'s entry `D_80117110[2]` was not reached on this path.
 
 ### What this settles of "Kernel and events"
 
