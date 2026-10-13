@@ -1658,7 +1658,28 @@ void func_801085D4(StgRec *arg0) {
     PS1_FN(StgFn, D_80110508[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80108610);
+void func_80108610(StgRec *r) {
+    r->f54 = 0;
+    r->f58 = 0;
+    r->f48 = 0;
+    r->f46 = 0;
+    r->f44 = 0;
+    r->f50 = 0;
+    r->f4E = 0;
+    r->f4C = 0;
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f78 = 0;
+    r->f6E = 0;
+    r->f74 = 0;
+    r->fE8 = 0;
+    r->fEC = 0;
+    *(u16 *)&r->fF0 = 0; /* the low halfword of fF0 only */
+    r->f08 = 1;
+    r->f09 = 0;
+    r->state = 0;
+    r->f0B = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80108694);
 
@@ -1666,7 +1687,26 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80108820);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80108980);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80108A44);
+u8 *func_80031418(void);
+
+void func_80108A44(StgRec *src) {
+    StgRec *n = (StgRec *)func_80031418();
+
+    if (n != NULL) {
+        n->f00 = 1;
+        n->f02 = 0x3E;
+        n->f03 = 0;
+        n->f08 = 0;
+        n->f09 = 0;
+        n->state = 0;
+        n->f0B = 0;
+        ((StgMove *)n)->pos = ((StgMove *)src)->pos; /* PS1-layout */
+        ((StgMove *)n)->fix = ((StgMove *)src)->fix; /* PS1-layout */
+        n->f54 = 0;
+        n->f56 = 0;
+        n->f58 = 0;
+    }
+}
 
 void func_8010D9F8(s32, s32, s32, void *);
 
