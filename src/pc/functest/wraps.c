@@ -12,6 +12,7 @@
 #include "movecheck.h"
 #include "nearobj.h"
 #include "mojislot.h"
+#include "support.h"
 #include "scene.h"
 
 #include <stdint.h>
@@ -21,12 +22,33 @@ FtObjProbe *ft_hook_func_80030628;
 FtSteer *ft_hook_func_80033F04;
 FtHitFx *ft_hook_func_80035724;
 FtFx47228 *ft_hook_func_80047228;
+FtCamAim *ft_hook_func_80037FB4;
+FtSceneSetup *ft_hook_func_80023728;
 
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
 SVECTOR *__real_func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
+void __real_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
+
+void __real_func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3);
+
+void __wrap_func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
+    if (ft_hook_func_80023728 != NULL) {
+        ft_hook_func_80023728(vec, a1, a2, a3);
+    } else {
+        __real_func_80023728(vec, a1, a2, a3);
+    }
+}
+
+void __wrap_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
+    if (ft_hook_func_80037FB4 != NULL) {
+        ft_hook_func_80037FB4(vec, a1, a2, a3);
+    } else {
+        __real_func_80037FB4(vec, a1, a2, a3);
+    }
+}
 
 /* the wrapper has the production type (movecheck.h); the recording hook keeps its own (SVECTOR) interface, the arguments are converted at the hook boundary */
 s32 __wrap_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
@@ -318,6 +340,36 @@ FTG_V(FTG_LIGHTM, SetLightMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_V(FTG_COLORM, SetColorMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
 
+/* func_801D8824's callees (support_func_801D8824.c): the text starter (cross-object), the two C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
+ * original, `__real_` is the production body) and the four asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
+FTG_R(FTG_5382C, func_8005382C, (s32 slot, u32 text, s32 entry), (slot, text, entry), slot, text, entry)
+FTG_D(FTG_SUP_8490, support__func_801D8490, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
+/* func_801DB8F8's fourth callee (support_func_801DB8F8.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
+FTG_D(FTG_SUP_BBE0, support__func_801DBBE0, (void), (), 0, 0, 0)
+void support__func_801D8DC0(void) {
+    if (ft_gen_hook != NULL)
+        ft_gen_hook(FTG_SUP_8DC0, 0, 0, 0);
+}
+void support__func_801D8E84(void) {
+    if (ft_gen_hook != NULL)
+        ft_gen_hook(FTG_SUP_8E84, 0, 0, 0);
+}
+void support__func_801DB1E0(void) {
+    if (ft_gen_hook != NULL)
+        ft_gen_hook(FTG_SUP_B1E0, 0, 0, 0);
+}
+void support__func_801DB5B8(void) {
+    if (ft_gen_hook != NULL)
+        ft_gen_hook(FTG_SUP_B5B8, 0, 0, 0);
+}
+
+/* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
+FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
+
+/* func_80023728's model block (src/pc/functest/func_80023728.c): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
+FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
+
 /* the two helpers of func_80035724 (src/pc/functest/func_80035724.c): own hooks, a NULL hook calls the production function */
 FtFxAlloc *ft_hook_func_80031598;
 FtFxLookup *ft_hook_func_8003545C;
@@ -479,6 +531,19 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8005382C, func_8005382C), "__wrap_func_8005382C vs its declaration");
+/* the SUPPORT doubles and stand-ins of the step tests (support.h's types); __real_ is the production body of an overlay double */
+_Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "support__func_801D8490 vs Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D8490, Support_draw_fn), "__real_support__func_801D8490 vs Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8B68, Support_step_fn), "support__func_801D8B68 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D8B68, Support_step_fn), "__real_support__func_801D8B68 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801DBBE0, Support_step_fn), "support__func_801DBBE0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801DBBE0, Support_step_fn), "__real_support__func_801DBBE0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8DC0, Support_step_fn), "support__func_801D8DC0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8E84, Support_step_fn), "support__func_801D8E84 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801DB1E0, Support_step_fn), "support__func_801DB1E0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801DB5B8, Support_step_fn), "support__func_801DB5B8 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80035724, func_80035724), "__real_func_80035724 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042734, func_80042734), "__real_func_80042734 vs its declaration");
@@ -522,6 +587,15 @@ _Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_idle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001B33C, func_8001B33C), "__wrap_func_8001B33C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80023728, func_80023728), "__real_func_80023728 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80023728, func_80023728), "__wrap_func_80023728 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80028F90, func_80028F90), "__real_func_80028F90 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80028F90, func_80028F90), "__wrap_func_80028F90 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80037FB4, func_80037FB4), "__wrap_func_80037FB4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");
+_Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
 
 /* func_8003DC5C's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and func_8003E068's own, the observer around the production body (wraps.h) */

@@ -2,3 +2,4 @@
 Support_init = 0x801D8130; // type:func
 Support_call_handler_a = 0x801D8594; // type:func
 Support_call_handler_b = 0x801D86C4; // type:func
+Support_draw_models = 0x801D8564; // type:func

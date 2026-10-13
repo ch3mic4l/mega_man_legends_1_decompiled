@@ -18,6 +18,7 @@
 #include "plwork.h"
 #include "actorhit.h"
 #include "gamehelpers.h"
+#include "cdqueue.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -52,7 +53,6 @@ extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
 void func_8001F740(void);
 void func_80019F94(u16 arg0);
 void func_800177CC(void *first, void *last);
-void Cd_enqueue_6(s16 arg0);
 void func_8001D888(s32 arg0);
 void func_8003A3B4(void);
 void func_8003AD14(void);
@@ -212,7 +212,6 @@ extern s16 D_800C1B7A[]; /* the second id */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u8 D_800C356E[]; /* the stage index of the request record (D_800C3558's +0x16) */
 extern u8 D_800C356F[]; /* its entry index (+0x17) */
-void Cd_enqueue_7_file(s32 arg0);
 
 /* Queues the request's sound file: the bank id of the table D_800893BC[D_800C356E] when it is not the loaded one (D_800C1B78), else the entry's
  * id (+1 + D_800C356F) when it is not negative and not the second id loaded (D_800C1B7A). */
@@ -1892,7 +1891,75 @@ void func_8002366C(u8 *arg0) {
     *(s16 *)(arg0 + 0xE) = b;
 }
 
+extern s32 D_80098824;
+extern u16 D_800C0DE6[];
+extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
+
+#define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_80023728.c); the build keeps the asm. A handwritten function (GTE): the original loads
+ * the matrix with t0/t4-t6 and a 0x28-byte frame, cc1 gives a different register use, a 0x20-byte frame and nops after every load (420 vs 396 bytes, 52 differing lines),
+ * and the permuter cannot take GTE code (docs/hard.md). */
+/* Proposed name Scene_view_draw (name source: behaviour; it renames when the function matches). Sets the scene's view up from a camera focus point (focus: x, y, z and a pad word),
+ * a distance, a yaw and a pitch and runs the scene's model block; the SUPPORT screen runs it every frame (func_801D8524 hands it its live camera words). Unless D_80098824 is set it: copies the halfword
+ * D_800C0DE6 to scratchpad byte 0x75 (the mode), aims the camera with func_80037FB4 (its four arguments are this function's), loads the GTE rotation matrix and
+ * translation from the eight scratchpad words at 0x08..0x24, rotates the vector at D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's
+ * word + 0x172 and the word at 0x7C (0x02000000, or 0 while the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to
+ * 0x120, clears the words at 0x140 and 0x144 and runs the model block at SCENE_MODEL_BLOCK with the halfword at scratchpad 4 cleared (set to 1 afterwards). The first part
+ * is func_800238B4's, without its timing. */
+void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
+    u32 *words;
+    u32 *block;
+    SVECTOR pos;
+
+    if (D_80098824 != 0) {
+        return;
+    }
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = D_800C0DE6[0];
+    func_80037FB4(focus, dist, yaw, pitch);
+    words = MEMMAP_PTR(SCRATCHPAD(8)); /* the camera's rotation and translation, eight words */
+    gte_ctc2(0, words[0]);
+    gte_ctc2(1, words[1]);
+    gte_ctc2(2, words[2]);
+    gte_ctc2(3, words[3]);
+    gte_ctc2(4, words[4]);
+    gte_ctc2(5, words[5]);
+    gte_ctc2(6, words[6]);
+    gte_ctc2(7, words[7]);
+    pos.vx = *(u16 *)D_800B51C4; /* the player's position */
+    pos.vy = *(u16 *)D_800B51C6;
+    pos.vz = *(u16 *)D_800B51C8;
+    gte_lwc2(0, &pos, 0);
+    gte_lwc2(1, &pos, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    words = MEMMAP_PTR(SCRATCHPAD(0x1B8));
+    gte_swc2(25, words, 0);
+    gte_swc2(26, words, 4);
+    gte_swc2(27, words, 8);
+    if (D_800C4C48[0] != 0) {
+        SP_U32(0x7C) = 0;
+    } else {
+        SP_U32(0x7C) = 0x2000000;
+    }
+    SP_U32(0x1BC) = SP_U32(0x1C0) + 0x172;
+    func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
+    func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
+    SP_U16(4) = 0;
+    block = MEMMAP_PTR(SCRATCHPAD(0x100));
+    block[0x40 / 4] = 0;
+    block[0x44 / 4] = 0;
+    func_80024E94(MEMMAP_PTR(SCENE_MODEL_BLOCK), 0);
+    SP_U16(4) = 1;
+}
+
+#undef SP_U16
+#undef SP_U32
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023728);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -3462,7 +3529,6 @@ extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
 void func_8002831C(u8 *obj);
-void func_80028F90(u8 *obj);
 
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
  * byte +0 and +6 share bit 1 gets func_8002831C (stage 0x17) or func_80028F90; the frame counts the two passes took (VSync(1) differences,

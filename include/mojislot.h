@@ -26,7 +26,7 @@ typedef struct {
     s32 w40;
     s32 w44;
     s32 w48;
-    u8 pad4C[0x20];
+    s32 stack2[8]; /* 0x4C, saved parse positions (Moji_cmd_D0_call pushes, indexed by hC0) */
     s32 w6C;
     u8 color70;
     s8 b71;
@@ -62,6 +62,11 @@ s32 func_80054E54(MojiSlot *arg0);
 /* The text request of the stage overlays (src/main/game_800485E4.c): starts the entry (only its low byte is used, so the callers pass it unnarrowed, as the original does)
  * for the slot with the message data at STAGE_MSG_DATA. Shared by the definition, its callers and the functest wrapper (src/pc/functest/wraps.c). */
 s32 func_80053A08(s32 slot, s32 entry);
+
+/* The text starter: starts the text at the address `text` (or, when `entry` is not -1 / 0xFF, that entry of the message data) in message slot `slot`; returns nonzero when it started one.
+ * Shared by the definition (src/main/game_800485E4.c, FUNCTIONAL, test src/pc/functest/func_8005382C.c), its callers (main's card screens, the stage and SUPPORT overlays) and the functest wrapper
+ * (src/pc/functest/wraps.c). */
+s32 func_8005382C(s32 slot, u32 text, s32 entry);
 
 /* The builder of a message window's background primitives (six, from the primitive buffer), shared with its native test. */
 void func_8005BCE4(MojiSlot *arg0, s32 arg1);

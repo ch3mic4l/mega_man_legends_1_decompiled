@@ -7,6 +7,7 @@
 #define CARDSCREEN_H
 
 #include "functest.h"
+#include "mojislot.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -19,7 +20,6 @@
 #include "savesum.h"
 
 void func_80053A30(void);
-s32 func_8005382C(s32 slot, u32 text, s32 arg2);
 void func_80067884(void);
 
 #define WORK 0x00098910u

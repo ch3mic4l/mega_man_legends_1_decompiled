@@ -5,6 +5,7 @@
 #include "psyq/libc.h"
 #include "psyq/libetc.h"
 #include "scene.h"
+#include "mojislot.h"
 #include "plwork.h"
 
 
@@ -861,7 +862,6 @@ s32 func_80066750(u8 *arg0) {
 }
 
 void func_80053A30(void);
-s32 func_8005382C(s32 slot, u32 text, s32 arg2);
 extern u8 D_80098A48;
 extern s32 D_80098A58[];
 

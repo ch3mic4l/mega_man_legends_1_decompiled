@@ -24,7 +24,19 @@ Support_draw_fn func_801D8490;
 Support_draw_fn Support_call_handler_a;
 Support_draw_fn Support_call_handler_b;
 Support_draw_fn func_801D8524;
-Support_draw_fn func_801D8564;
+Support_draw_fn Support_draw_models;
+
+/* Step functions of the screen (handlers of the table D_801DC174 and the interpolation they call): nothing in, nothing out */
+typedef void Support_step_fn(void);
+Support_step_fn func_801D8824;
+Support_step_fn func_801DB8F8;
+Support_step_fn func_801D8B68;
+Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step func_801DB8F8) */
+/* The four asm step routines of the "Talk to Roll" step func_801D8824 (steps 4, 5, 6 and 7), also nothing in, nothing out */
+Support_step_fn func_801D8DC0;
+Support_step_fn func_801D8E84;
+Support_step_fn func_801DB1E0;
+Support_step_fn func_801DB5B8;
 
 #ifndef STG_OFF
 #define STG_OFF(T, f) ((long)&((T *)0)->f)

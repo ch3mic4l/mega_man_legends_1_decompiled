@@ -28,14 +28,13 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "mojislot.h"
 #include "ps1ptr.h"
 #include "ramimg.h"
 #include "runtime.h"
 
 #include <stdio.h>
 #include <string.h>
-
-s32 func_8005382C(s32 slot, u32 text, s32 entry);
 
 #define REC 0x000BB6B8u /* D_800BB6B8 */
 #define RECLEN 0xC4u

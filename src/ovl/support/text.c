@@ -1,6 +1,7 @@
 #include "common.h"
 #include "gamehelpers.h"
 #include "support.h"
+#include "mojislot.h"
 #include "scene.h"
 #include "memmap.h"
 #include "actoranim.h"
@@ -84,7 +85,6 @@ void func_801D81B0(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
 #endif
 
-s32 func_8005382C(s32, u32, s32);
 extern s32 D_80098A58;
 extern s32 D_801DC190[];
 
@@ -126,7 +126,7 @@ void func_801D8448(void) {
 extern u32 D_800A4D40[];
 extern u32 D_80098934[];
 
-/* The SUPPORT screen's draw (proposed name Support_draw_frame; it is the tail of the screen's steps func_801D82DC and func_801D8448): runs the four routines that build its primitives (Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564), then links the current buffer
+/* The SUPPORT screen's draw (proposed name Support_draw_frame; it is the tail of the screen's steps func_801D82DC and func_801D8448): runs the four routines that build its primitives (Support_call_handler_a, Support_call_handler_b, func_801D8524, Support_draw_models), then links the current buffer
  * of the big ordering table (scratchpad byte 0 selects it, 0x4000 bytes each; its last word is the chain's head, its first the tail) into entry 4 of the display
  * buffer's own table, as main's func_800137D4 does. */
 #ifdef NON_MATCHING
@@ -138,7 +138,7 @@ void func_801D8490(void) {
     Support_call_handler_a();
     Support_call_handler_b();
     func_801D8524();
-    func_801D8564();
+    Support_draw_models();
     db = PS1_P(SupDB, D_80098934[0]);
     addPrims(&db->ot[4], D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12) + 0xFFF, D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12));
 }
@@ -146,16 +146,17 @@ void func_801D8490(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
 #endif
 
-extern s32 D_801DC214;
-extern s32 D_801DC224;
-extern s32 D_801DC228;
-extern s32 D_801DC22C;
-
 void func_801D8524(void) {
-    func_80023728(&D_801DC214, D_801DC224, D_801DC228, D_801DC22C);
+    func_80023728((s32 *)(D_801DC208 + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
+                  D_801DC224, D_801DC228, D_801DC22C);
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8564);
+/* The last of the four routines of the SUPPORT draw (Support_draw_frame): hands each of the two command buffers (SUPPORT_CMD_A, SUPPORT_CMD_B) to main's func_80028F90, which draws a
+ * jointed model record; so the two buffers are model records, not only the command words their first words look like (assumed, not traced further). No arguments, no result. */
+void Support_draw_models(void) {
+    func_80028F90(MEMMAP_PTR(SUPPORT_CMD_A));
+    func_80028F90(MEMMAP_PTR(SUPPORT_CMD_B));
+}
 
 extern u32 D_801DC19C[];
 
@@ -253,8 +254,6 @@ void func_801D87CC(void *arg0) {
 
 void func_801D881C(void *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8824);
-
 extern s16 D_801DC212;
 extern s32 D_801DC218;
 extern s32 D_801DC21C;
@@ -270,6 +269,105 @@ extern s32 D_801DC254;
 extern s32 D_801DC25C;
 extern s32 D_801DC260;
 extern s32 D_801DC264;
+extern s16 D_801EE814;
+extern s16 D_801EE816;
+extern s16 D_801EE818;
+
+/* The old live camera words (the four words at D_801DC214: the position and one more) are kept at D_801DC230 as the start of a move: word by word, ascending. (A macro: it is not a function of the
+ * original, and the words are reached through the state block's array, since D_801DC220 and D_801DC23C have no symbol of their own.) */
+typedef struct {
+    s32 w[4];
+} Support_quad;
+PS1_LAYOUT(Support_quad, 0x10);
+#define Support_move_copy() (*(Support_quad *)(D_801DC208 + 0x28) = *(Support_quad *)(D_801DC208 + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
+
+/* The SUPPORT screen's third step (proposed name Support_roll_talk_step: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9r; step 2 starts Roll's talk): a state machine
+ * on the step byte D_801DC209 (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..
+ * to the live D_801DC214.. / D_801DC224.., func_801D8B68, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
+ * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
+ * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword D_801DC29C = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
+ * next step; steps 4, 5, 6 call func_801D8DC0, func_801D8E84, func_801DB1E0; step 7 skips two steps when the stage word is 0xB13, else calls func_801DB5B8; step 11 puts the word 1 into the
+ * state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw) runs when the halfword D_801DC210 is not negative. No arguments, no result.
+ * The C is not byte-identical to the original (4 bytes shorter: the compiler schedules the stores of step 0 differently, permuter 30 minutes without a match). */
+#ifdef NON_MATCHING
+void func_801D8824(void) {
+    switch (D_801DC209) {
+    case 0:
+        Support_move_copy();
+        D_801DC25C = 0x100;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC209 += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 2:
+        func_8005382C(0, SUPPORT_TEXT, 5);
+        D_801DC29C = 8;
+        D_801DC209 += 1;
+        break;
+    case 3:
+        if (D_80098A58 >= 0) {
+            D_801DC209 = D_80098A58 + 4;
+        }
+        break;
+    case 4:
+        func_801D8DC0();
+        break;
+    case 5:
+        func_801D8E84();
+        break;
+    case 6:
+        func_801DB1E0();
+        break;
+    case 7:
+        if (Game_stage == 0xB13) {
+            D_801DC209 += 2;
+        } else {
+            func_801DB5B8();
+        }
+        break;
+    default:
+        D_801DC209 += 1;
+        break;
+    case 9:
+        Support_move_copy();
+        D_801DC24C = 0x40;
+        D_801DC250 = -0x96;
+        D_801DC25C = 0x180;
+        D_801DC264 = 0x80;
+        D_801DC212 = 0x10;
+        D_801DC254 = 0;
+        D_801DC260 = 0;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC209 += 1;
+        break;
+    case 1:
+    case 10:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC209 += 1;
+        }
+        func_801D8B68();
+        break;
+    case 11:
+        *(s32 *)D_801DC208 = 1; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+    if (D_801DC210 >= 0) {
+        func_801D8490();
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8824);
+#endif
 
 void func_801D8B68(void) {
     s32 temp_a0;
@@ -325,7 +423,89 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB5B8);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
 
+extern s16 D_801EE014;
+extern s16 D_801EE018;
+
+/* The SUPPORT screen's "Talk to Data" step (proposed name Support_data_talk_step: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9s; the sibling of func_801D8824, which is Roll's): a state machine on the step byte D_801DC209 (twelve steps).
+ * Step 0 starts a 16-frame camera move (the old live words copied to D_801DC230.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
+ * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; func_801D8B68); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
+ * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
+ * into the state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw). No arguments, no result.
+ * The C is not byte-identical to the original (the same size, but the compiler hoists the loads of steps 0 and 9 into other registers and orders the stores differently; 30 minutes of
+ * permuter, best score 1330, no match). */
+#ifdef NON_MATCHING
+void func_801DB8F8(void) {
+    switch (D_801DC209) {
+    case 0:
+        Support_move_copy();
+        D_801DC250 = -0x96;
+        D_801DC25C = 0x100;
+        D_801DC260 = -0x150;
+        D_801DC264 = -0x20;
+        D_801DC212 = 0x10;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC24C = D_801EE014;
+        D_801DC209 += 1;
+        D_801DC254 = D_801EE018;
+        break;
+    case 2:
+        func_8005382C(0, SUPPORT_TEXT, 0x8F);
+        {
+            u8 *step = &D_801DC209;
+            *step += 1;
+        }
+        break;
+    case 3:
+        if (D_80098A58 >= 0) {
+            switch (D_80098A58 & 0xFF) {
+            case 1:
+                D_801DC209 = 4;
+                break;
+            case 3:
+                D_801DC209 = 9;
+                break;
+            default:
+                D_801DC209 = 2;
+                break;
+            }
+        }
+        break;
+    case 4:
+        func_801DBBE0();
+        break;
+    case 9:
+        Support_move_copy();
+        D_801DC24C = 0x40;
+        D_801DC250 = -0x96;
+        D_801DC25C = 0x180;
+        D_801DC264 = 0x80;
+        D_801DC212 = 0x10;
+        D_801DC254 = 0;
+        D_801DC260 = 0;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC209 += 1;
+        break;
+    case 1:
+    case 10:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC209 += 1;
+        }
+        func_801D8B68();
+        break;
+    case 11:
+        *(s32 *)D_801DC208 = 1; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+    func_801D8490();
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB8F8);
+#endif
 
 void func_80053A30(void);
 s32 func_800665FC(s32 mode);

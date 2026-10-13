@@ -837,7 +837,53 @@ The conversion of `func_801D8594` (#4) and the change of #3's test that follows 
 **The T9p cases after every code commit [M].** Two saves, slot 1 and slot 2 (`t9o_two`), the corrupted card, slot 1 and slot 2 (`t9o_bad`), Continue with the reference save (300,000 frames) and without a card (4 presses), and the scripted New Game (2 presses): after each of the six code commits all seven runs exit with
 status 0 at the frame limit (`pc_game: frames N reached`) and every press went down; none of them stops at a missing function (they do not use `--support-at`; whether those runs enter the SUPPORT overlay at all was not measured), so the cases show that the conversions broke none of the paths T9p measured.
 
-**Left / the next stop.** After the six, the path ends at `main:func_80023728` (396 B, asm; the callee of `func_801D8524`). It is in `main`, so it belongs to the play-path lane (mml-coder2); a seventh stop in the overlay is not the next one.
+**Left / the next stop.** After the six, the path ended at `main:func_80023728` (396 B, asm; the callee of `func_801D8524`). That function is not the play-path lane's: it was the SUPPORT screen's own next stop (an earlier version of this paragraph said it belonged to mml-coder2; m7-card-t9r took it, see T9r).
+
+### T9r: the support car menu's Roll branch (m7-card-t9r: `main:func_80023728`, `support:Support_draw_models`, `support:func_801D8824`, `main:Moji_cmd_9B_sce_flag_clear`, `Moji_cmd_BF_jump`, `Moji_cmd_8E_sound_request`; six of the six allowed)
+
+Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the six Continue presses on the reference card); the extra presses are `--press pass:P CROSS` (the tool takes 32 presses at most; 250 passes apart is enough for Roll's text pages).
+
+**What the screen is doing [M].** After the poke the SUPPORT overlay shows the support car menu with the three entries "Talk to Roll", "Talk to Data", "Leave" (a screenshot at pass 15,500 of the Roll run shows it again after Roll's talk). CROSS on "Talk to Roll" (`pass:9000 CROSS`) starts `support:func_801D8824`'s steps: the camera moves to Roll, then her text runs page by page ("Now that I've got the support car fixed up, ...", "You can only use one special weapon at a time, ...", "Last but not least, we can use the support car to ..."), each page ending on CROSS; when the last page is done the menu comes back. The text commands that run on the way are the main-side moji commands of `Moji_cmd_9B_sce_flag_clear` (clears a scene flag), `Moji_cmd_BF_jump` (jump; with the byte `0xD5` a random entry) and `Moji_cmd_8E_sound_request` (a sound request). "Talk to Data" (`pass:9000 DOWN`, `pass:9400 CROSS`) goes to `support:func_801DB8F8` (744 B, asm), not part of this task.
+
+**The stops in order [M].** `main:func_80023728`, `support:Support_draw_models` (the plain `--support-at` recipe), then on the Roll branch `support:func_801D8824`, `main:Moji_cmd_9B_sce_flag_clear`, `main:Moji_cmd_BF_jump`, `main:Moji_cmd_8E_sound_request`; the next ones: `main:Moji_cmd_D0_call` (84 B), after Roll's last page, and on the Data branch `support:func_801DB8F8`. None of these is on mml-coder2's list.
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80023728` | 396 B | FUNCTIONAL | `func_80023728.c` (GTE model, 700 cases, 14 model controls, 25 of 26 hand mutants killed; the survivor is equivalent, see `docs/hard.md`) | none (called directly) | `Scene_view_draw` (proposed) |
+| 2 | `support:Support_draw_models` | 48 B | MATCHING | covered by `func_801D8490`'s test, which runs it for real with an `ld --wrap` hook for `func_80028F90` | called directly | `func_801D8564` |
+| 3 | `support:func_801D8824` | 836 B | FUNCTIONAL (no match after 45 min + 30 min permuter; 4 bytes short: the store scheduling of step 0) | `support_func_801D8824.c` (9,730 cases, 26 model controls, 43 C mutants killed) | `void(void)` handler (`Support_step_fn`) | `Support_roll_talk_step` (proposed) |
+| 4 | `main:Moji_cmd_9B_sce_flag_clear` | 72 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_9B_sce_flag_clear` (counterpart of `func_800553A8`) |
+| 5 | `main:Moji_cmd_BF_jump` | 308 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_BF_jump` |
+| 6 | `main:Moji_cmd_8E_sound_request` | 80 B | MATCHING (PC side: `PC_HOOK(sound_request, id)`, the `func_80016798` idiom: a prototyped call to `func_8001A008` sign-extends the id with `sll/sra` where the original masks it with `andi`) | none needed | `MojiCmdFn` | `Moji_cmd_8E_sound_request` |
+
+The infrastructure the third function needed: `FUNCTEST_OVL_DOUBLES` (same-overlay C callees as strong `<id>__<name>` definitions with a `__real_` body), generic wraps for `func_80028F90` and `func_8005382C`, and overlay asm callees as strong stand-ins in `wraps.c`. `func_801D8490` and `func_801D8B68` became overlay doubles in the same commit.
+
+**The cases after every code commit [M].** Two saves slot 1 and 2, the corrupted card slot 1 and 2, Continue with (300,000 frames) and without a save, and the scripted New Game: after each code commit all ran to the frame limit (status 0), every press went down, none stopped at a missing function. The plain `--support-at` run (14,000 frames) and the Roll run (`pass:9000 CROSS`) end at the frame limit with no stop after the sixth commit; only the Data branch stops (`support:func_801DB8F8`).
+
+**Left / the next stop.** `main:Moji_cmd_D0_call` (84 B), reached after Roll's last text page; then `support:func_801DB8F8` for "Talk to Data".
+
+### T9s: the Roll branch's text commands and the Data branch (m7-card-t9s: `main:Moji_cmd_D0_call`, `Moji_draw_D0_call`, `Moji_cmd_91_return`, `Moji_cmd_A6_stage_jump`, `Moji_cmd_8D_wait_window`, `support:func_801DB8F8`; six of the six allowed)
+
+Evidence tags as in T9p. The recipe is T9q's with the T9r presses (the tool takes 32 presses at most, six of them the Continue presses: 26 are left; 250 passes apart for Roll's pages, 300 for Data's).
+
+**Roll [M].** `--press pass:9000 CROSS` and then CROSS every 250 passes (26 presses). The text of Roll's talk runs through main's moji commands; the stops in order: `Moji_cmd_D0_call` (84 B; the call-by-index command `[cmd, n]`: pushes the parse position + 2 on the slot's second stack, `stack2` at +0x4C indexed by `hC0`, and jumps to entry n of `D_8008CBA4`), `Moji_draw_D0_call` (its draw-side twin, 76 B; pushes on the first stack, index `hBE`), `Moji_cmd_91_return` (the return command, 48 B: pops the second stack), `Moji_cmd_A6_stage_jump` (156 B: the jump on the stage and sub-number, entry byte at +3 if `Game_stage` and `D_800C1B61` match bytes +1 and +2, else at +4, 0xFF = none), `Moji_cmd_8D_wait_window` (112 B: sets the flag `0x10000000` on its own slot and waits while the named slot has bit 31 set and `0x20000` clear). Then **`support:func_801D8DC0`** (196 B, asm; step 4 of `func_801D8824`), the next stop of the Roll branch; the presses after it do not go down (the run stops there).
+
+**Data [M].** `--press pass:9000 DOWN --press pass:9400 CROSS` is "Talk to Data" (`support:func_801DB8F8`, now C): a screenshot at vblank 19,200 shows the menu "Talk to Roll / Talk to Data / Leave" with the cursor on Data, one at vblank 19,500 Data's menu "What do you want to do? Energy Charge / Save / Tell me... / Nothing". **"Energy Charge"** (`pass:9700 CROSS`, the first entry) stops at `main:func_80056280` (296 B, asm, a moji command): the next stop of that choice. **"Save"** (`pass:9700 DOWN`, `pass:10000 CROSS`) is the retail route to the card screens: step 4 of `func_801DB8F8` runs `func_801DBBE0`, which runs `func_800665FC(1)`; a screenshot at vblank 21,000 is the "Save Data / Save to which Memory card?" window (Memory card 1 / Memory card 2 / Cancel), the screen T9k reached with the `--state-at` hook, now reached from the SUPPORT screen by the game's own code. With 15 more CROSS presses (300 passes apart from pass 10,400; 25 presses in all, all went down) the run reaches the frame limit (25,000) with no stop. So **the caller of the card screens in the game is the SUPPORT screen's Data menu, "Save"** (this answers T9p's question for the screen's entry; the writer of `+0x81 = 2` is still not identified and is not needed on this route). The recipe: `game_run.py --card1 CARD --card1-scratch --frames 25000 --press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS --press cd:9+1100 CROSS --press cd:9+1300 CROSS --press cd:9+1500 CROSS --support-at pass:7000 --press pass:9000 DOWN --press pass:9400 CROSS --press pass:9700 DOWN --press pass:10000 CROSS` and the further CROSS presses.
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:Moji_cmd_D0_call` | 84 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_D0_call` |
+| 2 | `main:Moji_draw_D0_call` | 76 B | MATCHING | none needed | `MojiDrawFn` | `Moji_draw_D0_call` |
+| 3 | `main:Moji_cmd_91_return` | 48 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_91_return` |
+| 4 | `main:Moji_cmd_A6_stage_jump` | 156 B | MATCHING (`D_800C1B61` as an unsized extern: a scalar `s8` goes gp-relative under -G32) | none needed | `MojiCmdFn` | `Moji_cmd_A6_stage_jump` |
+| 5 | `main:Moji_cmd_8D_wait_window` | 112 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_8D_wait_window` |
+| 6 | `support:func_801DB8F8` | 744 B | FUNCTIONAL (45 min + 30 min permuter, same size, schedule differences only: `docs/hard.md`) | `support_func_801DB8F8.c` (8,978 cases, 26 model controls, 36 of 37 hand mutants killed, the survivor equivalent) | `void(void)` handler (`Support_step_fn`) | `Support_data_talk_step` (proposed) |
+
+`MojiSlot` gained the field `stack2[8]` (+0x4C, was `pad4C`; the second stack of the call-by-index command). `func_801DBBE0` became a `FUNCTEST_OVL_DOUBLES` entry and is declared once in `include/support.h` with `func_801DB8F8` (the test checks both with `FT_SAME_TYPE`). The declaration fix: `game_8001F23C.c` declared `Cd_enqueue_6(s16)` and `Cd_enqueue_7_file` locally; both now come from `include/cdqueue.h` (the definition's `s32`; byte-identical).
+
+**The cases after the code commits [M].** At the tip: two saves slot 1 (60,000 frames, six presses) and slot 2 (seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), Continue without a card (four presses) and the scripted New Game (9,000 frames): all exit status 0 at the frame limit, every press down, no stop. Measured at the tip (each commit is `make check` green and the Roll and Data runs were rerun after every conversion).
+
+**Left / the next stops.** Roll: `support:func_801D8DC0` (196 B); Data's "Energy Charge": `main:func_80056280` (296 B); behind "Save" the run reaches the frame limit with no stop.
 
 ### What this settles of "Kernel and events"
 

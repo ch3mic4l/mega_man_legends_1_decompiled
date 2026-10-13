@@ -48,9 +48,18 @@ typedef void ModeFn(void);
 ModeFn func_80019210;
 ModeFn func_8001840C;
 
-/* The view set-up the SUPPORT screen's func_801D8524 calls every frame (src/main/game_8001F23C.c, still asm, handwritten; its test double is in src/pc/functest/support_func_801D8490.c): a pointer to
- * the first of three consecutive words (D_801DC214) and three more words (D_801DC224, D_801DC228, D_801DC22C), four arguments, no result */
-void func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3);
+/* The scene's view set-up (proposed name Scene_view_draw; src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80023728.c) that the SUPPORT screen's func_801D8524 calls every frame:
+ * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
+void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch);
+
+/* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; func_80023728 hands it its four arguments on) */
+void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
+
+/* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): func_80023728 runs the one at SCENE_MODEL_BLOCK */
+void func_80024E94(u8 *data, s32 depth);
+
+/* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
+void func_80028F90(u8 *obj);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void func_8003A744(void);

@@ -53,6 +53,8 @@
 /* Six words at the stage's fixed draw list (the +0x18 words of the record at 0x801F6030): each the address of a header (size byte, then the count in units of two and
  * the eight-byte items) that func_8003A744 lights. Who writes the words is not traced. */
 #define DRAW_LIST_FIRST 0x801F6048
+/* The model block (form [header, n words, pairs...], run by func_80024E94) that the scene set-up func_80023728 runs after copying its two scratchpad blocks; contents not identified. Name tentative. */
+#define SCENE_MODEL_BLOCK 0x801F6080
 #define PS1_STAGE_WINDOW 0x80100000
 
 /* The animation tables Actor_anim_select indexes by animation number (a word each, the PS1 address of that animation's entry table); the

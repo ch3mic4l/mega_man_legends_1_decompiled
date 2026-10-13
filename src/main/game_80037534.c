@@ -189,7 +189,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037FB4);
 #endif
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
-void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3);
 
 /* Copies the 16-byte vector to D_800A39A0 and passes all four arguments on to func_80037FB4. */
 void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
@@ -232,7 +231,6 @@ extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3
     D_80097D54;
 extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
 extern u8 D_80097D58[];
-void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3);
 void func_80039A38(s32 arg0);
 void func_800397E8(void);
 
