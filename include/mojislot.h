@@ -26,7 +26,7 @@ typedef struct {
     s32 w40;
     s32 w44;
     s32 w48;
-    s32 stack2[8]; /* 0x4C, saved parse positions (func_80057AD0 pushes, indexed by hC0) */
+    s32 stack2[8]; /* 0x4C, saved parse positions (Moji_cmd_D0_call pushes, indexed by hC0) */
     s32 w6C;
     u8 color70;
     s8 b71;

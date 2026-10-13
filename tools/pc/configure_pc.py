@@ -191,7 +191,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_80012ECC",
                       # func_8003A744's test (src/pc/functest/func_8003A744.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
-                      # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function func_801D8564 (C) calls
+                      # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function Support_draw_models (C) calls
                       "func_80028F90",
                       # func_801D8824's test (src/pc/functest/support_func_801D8824.c): the text starter (C, called from the overlays too)
                       "func_8005382C"]

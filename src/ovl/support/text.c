@@ -126,7 +126,7 @@ void func_801D8448(void) {
 extern u32 D_800A4D40[];
 extern u32 D_80098934[];
 
-/* The SUPPORT screen's draw (proposed name Support_draw_frame; it is the tail of the screen's steps func_801D82DC and func_801D8448): runs the four routines that build its primitives (Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564), then links the current buffer
+/* The SUPPORT screen's draw (proposed name Support_draw_frame; it is the tail of the screen's steps func_801D82DC and func_801D8448): runs the four routines that build its primitives (Support_call_handler_a, Support_call_handler_b, func_801D8524, Support_draw_models), then links the current buffer
  * of the big ordering table (scratchpad byte 0 selects it, 0x4000 bytes each; its last word is the chain's head, its first the tail) into entry 4 of the display
  * buffer's own table, as main's func_800137D4 does. */
 #ifdef NON_MATCHING
@@ -138,7 +138,7 @@ void func_801D8490(void) {
     Support_call_handler_a();
     Support_call_handler_b();
     func_801D8524();
-    func_801D8564();
+    Support_draw_models();
     db = PS1_P(SupDB, D_80098934[0]);
     addPrims(&db->ot[4], D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12) + 0xFFF, D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12));
 }
@@ -153,7 +153,7 @@ void func_801D8524(void) {
 
 /* The last of the four routines of the SUPPORT draw (Support_draw_frame): hands each of the two command buffers (SUPPORT_CMD_A, SUPPORT_CMD_B) to main's func_80028F90, which draws a
  * jointed model record; so the two buffers are model records, not only the command words their first words look like (assumed, not traced further). No arguments, no result. */
-void func_801D8564(void) {
+void Support_draw_models(void) {
     func_80028F90(MEMMAP_PTR(SUPPORT_CMD_A));
     func_80028F90(MEMMAP_PTR(SUPPORT_CMD_B));
 }

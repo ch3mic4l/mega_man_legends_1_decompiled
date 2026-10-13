@@ -4687,7 +4687,7 @@ s32 Moji_cmd_8C_window_rect(MojiSlot *slot) {
 
 /* A MojiCmdFn, wait for another window: sets the flag 0x10000000 of this slot and looks at the flags of the slot the byte after the command names. While that slot's flag bit 31 is
  * set and its bit 0x20000 is clear it returns 0 (the stretch ends, the command runs again); else it steps the parse position by 2 and returns 1. */
-s32 func_80054804(MojiSlot *slot) {
+s32 Moji_cmd_8D_wait_window(MojiSlot *slot) {
     s32 parse_pos = slot->w6C;
     u32 other_flags;
 
@@ -4701,7 +4701,7 @@ s32 func_80054804(MojiSlot *slot) {
 }
 
 /* A MojiCmdFn: requests the sound whose id is the halfword after the command byte (func_8001A008, no further arguments); the parse position steps by 3. Returns 1. */
-s32 func_80054874(MojiSlot *slot) {
+s32 Moji_cmd_8E_sound_request(MojiSlot *slot) {
 #ifdef VERSION_PC
     PC_HOOK(sound_request, Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF);
 #else
@@ -4733,8 +4733,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005497C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A04);
 
-/* A MojiCmdFn, the return of func_80057AD0: pops the parse position saved on the slot's second stack (index hC0). Returns 1. */
-s32 func_80054A84(MojiSlot *slot) {
+/* A MojiCmdFn, the return of Moji_cmd_D0_call: pops the parse position saved on the slot's second stack (index hC0). Returns 1. */
+s32 Moji_cmd_91_return(MojiSlot *slot) {
     slot->w6C = slot->stack2[--slot->hC0];
     return 1;
 }
@@ -5050,8 +5050,8 @@ s32 Moji_cmd_9A_sce_flag_set(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn: clears the scene flag whose number is the halfword after the command byte (the counterpart of func_800553A8); the parse position steps by 3. Returns 1. */
-s32 func_800553F0(MojiSlot *slot) {
+/* A MojiCmdFn: clears the scene flag whose number is the halfword after the command byte (the counterpart of Moji_cmd_9A_sce_flag_set); the parse position steps by 3. Returns 1. */
+s32 Moji_cmd_9B_sce_flag_clear(MojiSlot *slot) {
     func_8001DCD0((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
     slot->w6C += 3;
     return 1;
@@ -5161,7 +5161,7 @@ extern s8 D_800C1B61[]; /* Game_stage + 1, the sub-number (unsized: outside the 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
  * window's text start (+0x44); that address becomes the text start (+0x48) and the parse position. Returns 1. */
-s32 func_80055A78(MojiSlot *slot) {
+s32 Moji_cmd_A6_stage_jump(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
     u8 entry;
     s32 text_pos;
@@ -5283,7 +5283,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800572C8);
  * entry at +2 + rand() % n) and a missing entry steps the parse position (+0x6C) past the n + 2 bytes; else it steps by 3. A chosen entry is stored in the halfword +0xC2 and selects the
  * entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes the text start (+0x48)
  * and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
-s32 func_80057408(MojiSlot *slot) {
+s32 Moji_cmd_BF_jump(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
     u8 entry;
     s32 text_base, text_pos, parse_pos;
@@ -5354,15 +5354,15 @@ void Moji_draw_C7_call(MojiSlot *slot) {
 
 /* A MojiCmdFn, the call by index: [cmd, n]. Pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the entry n of the table D_8008CBA4.
  * Returns 1. */
-s32 func_80057AD0(MojiSlot *slot) {
+s32 Moji_cmd_D0_call(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 2;
     slot->w6C = D_8008CBA4[PS1_P(u8, slot->w6C)[1]];
     return 1;
 }
 
-/* A MojiDrawFn, the draw-side twin of func_80057AD0: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry n of the table
+/* A MojiDrawFn, the draw-side twin of Moji_cmd_D0_call: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry n of the table
  * D_8008CBA4, n being the byte after the command. */
-void func_80057B24(MojiSlot *slot) {
+void Moji_draw_D0_call(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 2;
     slot->draw = D_8008CBA4[PS1_P(u8, slot->draw)[1]];
 }

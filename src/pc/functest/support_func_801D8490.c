@@ -1,9 +1,9 @@
 /* Equivalence test of the FUNCTIONAL `func_801D8490` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D8490): the SUPPORT
  * screen's draw. The expectation comes from the original asm, read instruction by instruction (func_801D8490.s of the matching build's split):
  *
- *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
+ *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, Support_draw_models. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
  *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
- *     func_801D8524 calls func_80023728 in main, C and tested on its own; func_801D8564 hands main's func_80028F90 the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
+ *     func_801D8524 calls func_80023728 in main, C and tested on its own; Support_draw_models hands main's func_80028F90 the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
  *     func_80023728 and func_80028F90 by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
  *     so that reading an input too early is seen. The hook for func_80023728 also records its four arguments (the asm of func_801D8524 loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
@@ -37,13 +37,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* the entry under test and the stand-in for the asm routine are what the overlay's header declares for func_801D8490 / func_801D8564 (the PC build prefixes the overlay's symbols) */
+/* the entry under test and the stand-in for the asm routine are what the overlay's header declares for func_801D8490 / Support_draw_models (the PC build prefixes the overlay's symbols) */
 void support__func_801D8490(void);
 /* the production body: support__func_801D8490 itself is a double now (FUNCTEST_OVL_DOUBLES, wraps.c) that calls the generic hook, which this test sets for its callees' events */
 void __real_support__func_801D8490(void);
-void support__func_801D8564(void);
+void support__Support_draw_models(void);
 _Static_assert(FT_SAME_TYPE(support__func_801D8490, func_801D8490), "the draw: Support_draw_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8564, func_801D8564), "the draw's last routine: Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_draw_models, Support_draw_models), "the draw's last routine: Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "Support_draw_fn");
 
 #define OFF_TAB 0x001DC19Cu /* D_801DC19C: the handler table Support_call_handler_a reads (code addresses, one per value of the byte below) */
@@ -154,7 +154,7 @@ static void stand_in_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
     f23728.a3 = a3;
     standin(3);
 }
-/* func_801D8564 is C and runs for real: it hands main's func_80028F90 the two command buffers, in this order. The generic hook is the double of that callee: the fourth and fifth events of the sequence */
+/* Support_draw_models is C and runs for real: it hands main's func_80028F90 the two command buffers, in this order. The generic hook is the double of that callee: the fourth and fifth events of the sequence */
 static int hook_n;
 static long long gen_hook(int kind, long long a, long long b, long long c) {
     (void)b;

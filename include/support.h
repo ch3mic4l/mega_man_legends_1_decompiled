@@ -24,7 +24,7 @@ Support_draw_fn func_801D8490;
 Support_draw_fn Support_call_handler_a;
 Support_draw_fn Support_call_handler_b;
 Support_draw_fn func_801D8524;
-Support_draw_fn func_801D8564;
+Support_draw_fn Support_draw_models;
 
 /* Step functions of the screen (handlers of the table D_801DC174 and the interpolation they call): nothing in, nothing out */
 typedef void Support_step_fn(void);

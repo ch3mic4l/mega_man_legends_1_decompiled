@@ -364,7 +364,7 @@ void support__func_801DB5B8(void) {
         ft_gen_hook(FTG_SUP_B5B8, 0, 0, 0);
 }
 
-/* func_801D8564's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
+/* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
 FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
 
 /* func_80023728's model block (src/pc/functest/func_80023728.c): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */

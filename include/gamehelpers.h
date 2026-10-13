@@ -38,7 +38,7 @@ void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 /* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): func_80023728 runs the one at SCENE_MODEL_BLOCK */
 void func_80024E94(u8 *data, s32 depth);
 
-/* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's func_801D8564 hands it each of its two command buffers */
+/* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
 void func_80028F90(u8 *obj);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
