@@ -1335,6 +1335,7 @@ void func_8010582C(StgFx *arg0) {
     TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
 
     switch ((s8)arg0->f2) {
+    /* Matching form: cases 0 and 1 keep separate identical bodies; sharing one body changes codegen (35 listing lines). */
     case 0:
         if (func_8001DA58(0x607) != 0) {
             func_8001DCD0(0x607);

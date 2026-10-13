@@ -864,9 +864,9 @@ void func_8011D044(StgRec *arg0, s32 arg1) {
         *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
         fx->f3 = 3;
     }
-    fx->f1C = *(u16 *)&arg0->pos.x;
-    fx->f1E = *(u16 *)&arg0->pos.y;
-    fx->f20 = *(u16 *)&arg0->pos.z;
+    fx->f1C = *(u16 *)&((StgMove *)arg0)->pos.x;
+    fx->f1E = *(u16 *)&((StgMove *)arg0)->pos.y;
+    fx->f20 = *(u16 *)&((StgMove *)arg0)->pos.z;
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D0E8);
@@ -919,6 +919,7 @@ void func_8011EB14(StgRec *arg0) {
     arg0->f54 = 0;
     arg0->f58 = 0;
     *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    /* Matching form: offset 0x502 is stored before 0x500 (offset order changes the instruction scheduling). */
     *(s16 *)((u8 *)arg0 + 0x502) = 1; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0x500) = 1; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x504) = 0; /* PS1-layout */
@@ -962,6 +963,7 @@ typedef struct {
     u8 pad0C[0x4];
     u16 f10;
 } StgAnimBlk;
+PS1_LAYOUT(StgAnimBlk, 0x12);
 
 void func_8011F5A0(StgRec *arg0) {
     StgAnimBlk *q = (StgAnimBlk *)((u8 *)arg0 + 0x500); /* PS1-layout */
@@ -969,9 +971,8 @@ void func_8011F5A0(StgRec *arg0) {
         q->f0A = 0;
     }
     if (q->f00 & 4) {
-        s16 n = q->f0A;
-        if (n % 3 == 0) {
-            q->f10 = PS1_P(u16, D_80137F84)[n / 3];
+        if ((s16)q->f0A % 3 == 0) {
+            q->f10 = PS1_P(u16, D_80137F84)[(s16)q->f0A / 3];
         }
         q->f0A = (q->f0A + 1) & 0xF;
     }
@@ -1825,14 +1826,14 @@ void func_80124E88(StgRec *arg0) {
     s32 temp_v0_3;
 
     arg0->f00 |= 6;
-    temp_v0 = (s32)((u32)arg0->pos.x << 16);
+    temp_v0 = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
     ((StgMove *)arg0)->fix2.x = temp_v0;
     ((StgMove *)arg0)->fix.x = temp_v0;
-    temp_v1 = (s32)((u32)arg0->pos.z << 16);
+    temp_v1 = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
     ((StgMove *)arg0)->fix2.z = temp_v1;
     ((StgMove *)arg0)->fix.z = temp_v1;
     temp_v0_2 = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = (s16)temp_v0_2;
+    ((StgMove *)arg0)->pos.y = (s16)temp_v0_2;
     temp_v0_3 = (s32)((u32)temp_v0_2 << 16);
     ((StgMove *)arg0)->fix2.y = temp_v0_3;
     ((StgMove *)arg0)->fix.y = temp_v0_3;
@@ -2941,13 +2942,14 @@ typedef struct {
     s16 count;
     s16 pad[3];
 } StgCountEnt; /* 8-byte table entry, count first */
+PS1_LAYOUT(StgCountEnt, 8);
 extern StgCountEnt D_801376EC[];
 extern u32 D_80137FC8[];
 
 void func_80129D1C(StgRec *arg0) {
     s16 i;
 
-    for (i = 0; i < D_801376EC[((u8 *)arg0)[3]].count; i++) {
+    for (i = 0; i < D_801376EC[((u8 *)arg0)[3] /* PS1-layout: record header byte 3 */].count; i++) {
         func_800318D8(PS1_P(u8, D_80137FC8[i]));
     }
     func_80031A4C((u8 *)arg0);
@@ -2962,7 +2964,7 @@ void func_80129DD4(u8 *arg0) {
     u32 word;
 
     word = 0;
-    for (i = 0; i < D_801376EC[arg0[3]].count; i++) {
+    for (i = 0; i < D_801376EC[arg0[3] /* PS1-layout: record header byte 3 */].count; i++) {
         if ((i & 3) == 0) {
             word = ((u32 *)(arg0 + 0x14))[i >> 2]; /* PS1-layout */
             D_80138008[i] = word;
