@@ -104,6 +104,10 @@
  * (contents not identified). Name tentative. */
 #define STAGE_MSG_DATA 0x80153000
 
+/* The text the SUPPORT screen's first step hands to the text starter func_8005382C (the address is in the window of the SUPPORT overlay's data; what it holds
+ * is not identified). Name tentative. */
+#define SUPPORT_TEXT 0x801E4000
+
 /* The 0x400-byte block just below it that the actor pool reset (func_8002E7A8) clears (contents not identified). */
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
 #define STAGE_CLEAR_LOW_LAST 0x8015BFFC

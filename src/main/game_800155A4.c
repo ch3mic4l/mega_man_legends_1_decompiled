@@ -71,7 +71,6 @@ extern s16 D_80098A70, D_80098AA8;
 void func_80053A30(void);
 void func_80063BA8(void);
 void func_800665E8(void);
-void func_8001DCD0(s32);
 void func_80013420(void);
 void func_80012F78(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "gamehelpers.h"
+#include "scene.h"
 #include "memmap.h"
 #include "actoranim.h"
 #include "actorhelpers.h"
@@ -81,12 +82,37 @@ void func_801D81B0(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D82DC);
+s32 func_8005382C(s32, u32, s32);
+void func_801D8490(void);
+extern s32 D_80098A58;
+extern s32 D_801DC190[];
+
+/* The SUPPORT screen's second step (assumed: the handler of another index of the table D_801DC174). The state block's first word
+ * (D_801DC208: the index byte and the step byte after it) is written as a word here. Step 0: when scene flag 0x24 is set, the word becomes 5 (index 5, step 0) and
+ * the flag is cleared; else the step byte counts up and the text at SUPPORT_TEXT is started in slot 0 (entry 1). Then, for step 0 with the flag clear and for every
+ * other step, while the text state D_80098A58 is not negative, the word becomes the entry of the table D_801DC190 at the low byte of D_80098A58. In all cases it ends
+ * with func_801D8490. */
+void func_801D82DC(void) {
+    u8 *step = &D_801DC209;
+
+    if (*step == 0) {
+        if (func_8001DA58(0x24) != 0) {
+            *(s32 *)&D_801DC208 = 5; /* PS1-layout: the index and the step bytes as one word */
+            func_8001DCD0(0x24);
+            goto end;
+        }
+        *step += 1;
+        func_8005382C(0, SUPPORT_TEXT, 1);
+    }
+    if (D_80098A58 >= 0) {
+        *(s32 *)&D_801DC208 = D_801DC190[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
+    }
+end:
+    func_801D8490();
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8390);
 
-void func_801D8490();
-extern s32 D_80098A58;
 extern u8 D_801DC2A8;
 
 void func_801D8448(void) {
