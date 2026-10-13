@@ -69,7 +69,6 @@ void func_8001F3C8(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70, D_80098AA8;
-void func_80053A30(void);
 void func_80063BA8(void);
 void func_800665E8(void);
 void func_80013420(void);

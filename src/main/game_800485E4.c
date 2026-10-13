@@ -6484,6 +6484,7 @@ void func_8005DF3C(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DF4C);
 
+
 extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
 extern s16 D_800B5206[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked by the scratchpad byte 0 */
@@ -6835,7 +6836,18 @@ s32 func_8005EC34(void) {
     return PS1_FN(StateStepFn, D_8008DBB0[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EC80);
+extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read whole) */
+
+/* The first step of the screen main state 4's step 2 selects with the state word's first byte 0 (entry 0 of D_8008DBB0; func_8005EC34 calls it with the word's address): closes the message windows, shows
+ * the text D_8008CB94 in slot 0, calls func_80063FC0(0, 0x20006) and func_80061E0C, sets the state word to 1 and answers 0 (no step is added). The screen is not identified, so the name stays. */
+s32 func_8005EC80(u32 *state_word) {
+    func_80053A30();
+    func_8005382C(0, D_8008CB94[0], -1);
+    func_80063FC0(0, 0x20006);
+    func_80061E0C();
+    *state_word = 1;
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ECE0);
 

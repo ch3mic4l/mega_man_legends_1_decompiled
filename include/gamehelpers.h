@@ -35,6 +35,12 @@ void func_80062490(u8 *player);
 void func_8005DF3C(void);
 void func_8005DF4C(void);
 
+/* The message-window helpers (src/main/game_800485E4.c; asm except func_8005382C): func_80053A30 closes the message windows, func_8005382C (declared where it is defined) starts the text
+ * request `text` (a PS1 address of message data) in a slot, func_80063FC0 is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
+void func_80053A30(void);
+void func_80063FC0(s32 arg0, u32 arg1);
+void func_80061E0C(void);
+
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
