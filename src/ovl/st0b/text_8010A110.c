@@ -515,7 +515,26 @@ void func_8010B8D4(StgRec *arg0, s16 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B914);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BAFC);
+/* arg1 is the attacking record, read through the StgMove view of its mover part (PS1-layout): its word at +0x34 holds the damage
+ * (low 24 bits) and two flag bits (0x18000000). */
+void func_8010BAFC(StgRec *arg0, StgRec *arg1) {
+    s32 dmg;
+
+    dmg = ((StgMove *)arg1)->fix2.x & 0x00FFFFFF;
+    if (dmg != 0) {
+        if (((StgMove *)arg1)->fix2.x & 0x18000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= dmg;
+            if (arg0->f6E <= 0) {
+                *(u16 *)&((StgMove *)arg1)->pos.x = (*(u16 *)&((StgMove *)arg1)->pos.x & 0xFFC9) | 0x801;
+            }
+            func_8001A050(0xA0, &((StgMove *)arg1)->pos2);
+            func_8010B8D4(arg0, 0x7FFF);
+            return;
+        }
+        func_8001A050(0xA3, &((StgMove *)arg1)->pos2);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BBA0);
 
