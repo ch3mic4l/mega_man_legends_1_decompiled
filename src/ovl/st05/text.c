@@ -1369,9 +1369,126 @@ void func_8010582C(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105944);
+/* The handler record as func_80105944 and func_80105AA8 sees it (PS1-layout: overlaps StgRec's f02/f08 bytes, so it is its own type): a step byte and a halfword timer. */
+typedef struct {
+    u8 pad0[0x2];
+    s8 step;        /* 0x02 */
+    u8 pad3[0x5];
+    u16 timer;      /* 0x08 */
+} StgStepRec;
+STATIC_ASSERT(sizeof(StgStepRec) == 0xA, stgsteprec_size);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105AA8);
+void func_80105944(StgHdlRec *h) {
+    StgStepRec *arg0 = (StgStepRec *)h; /* PS1-layout */
+    StgRec *sub = PS1_P(StgRec, D_80138040);
+    u32 t; /* wide copy of the timer: the plain u16 compare compiles to andi instead of sll (matching form) */
+
+    switch (arg0->step) {
+    case 0: /* identical to case 1: the original has two separate arms (matching form) */
+        if (func_8001DA58(0x608) != 0) {
+            func_8001DCD0(0x608);
+            sub->f09 = 1;
+            ((StgHalfA *)sub)->fA = 0;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x608) != 0) {
+            func_8001DCD0(0x608);
+            sub->f09 = 1;
+            ((StgHalfA *)sub)->fA = 0;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0x608) != 0) {
+            func_8001DCD0(0x608);
+            arg0->timer = 0x3C;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 3:
+        t = arg0->timer - 1;
+        arg0->timer = t;
+        if ((t << 16) == 0) {
+            sub->f09 = 2;
+            ((StgHalfA *)sub)->fA = 0;
+            arg0->timer = 0xF0;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 4:
+        t = arg0->timer - 1;
+        arg0->timer = t;
+        if ((t << 16) == 0) {
+            sub->f09 = 3;
+            ((StgHalfA *)sub)->fA = 0;
+            arg0->step = arg0->step + 1;
+        } else if (func_8001DA58(0x60E) != 0) {
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 5:
+        if (func_8001DA58(0x61B) != 0) {
+            sub->f09 = 0;
+            ((StgHalfA *)sub)->fA = 0;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 6: /* empty arm that gives the jump table its seventh entry */
+        break;
+    }
+}
+
+extern u32 D_80138044;
+
+void func_80105AA8(StgHdlRec *h) {
+    StgStepRec *arg0 = (StgStepRec *)h; /* PS1-layout */
+    StgRec *sub = PS1_P(StgRec, D_80138044);
+    u32 t; /* the timer test as (t << 16) == 0 on a wide copy: the plain u16 compare compiles to andi instead of sll (matching form) */
+
+    switch (arg0->step) {
+    case 0: /* identical to case 1: the original has two separate arms (matching form) */
+        if (func_8001DA58(0x609) != 0) {
+            func_8001DCD0(0x609);
+            sub->f09 = 1;
+            ((StgHalfA *)sub)->fA = 0;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x609) != 0) {
+            func_8001DCD0(0x609);
+            sub->f09 = 1;
+            ((StgHalfA *)sub)->fA = 0;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0x609) != 0) {
+            func_8001DCD0(0x609);
+            arg0->timer = 0x1E;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 3:
+        t = arg0->timer - 1;
+        arg0->timer = t;
+        if ((t << 16) == 0) {
+            sub->f09 = 2;
+            ((StgHalfA *)sub)->fA = 0;
+            arg0->step = arg0->step + 1;
+        }
+        /* fallthrough */
+    case 4:
+        if (func_8001DA58(0x61C) != 0) {
+            func_80105E2C(3);
+            func_80106074(3);
+            func_8001DA8C(0x61E);
+        }
+        break;
+    }
+}
 
 void func_80105BF0(StgHdlRec *arg0) {
     func_8001EC0C();
