@@ -445,7 +445,29 @@ void func_8010ACE0(s32 arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ADC4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AE94);
+void func_8010AE94(StgRec *arg0, StgTabRec *arg1) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x01000100;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x100; /* PS1-layout: word over f15C/f15E */
+    arg0->f15E = 0x4210;
+    arg0->f0D = 5;
+    arg0->f78 = 0;
+    arg0->f0E = 0x14;
+    if (arg0->f03 != 0) {
+        arg0->f0C = 0x1C;
+        *(s8 *)&arg0->f0F = -0x10; /* signed byte store in each arm: keeps the store ahead of the f0C load, as the original schedules it */
+    } else {
+        arg0->f0C = 0x20;
+        arg0->f0F = 0x10;
+    }
+    arg1->f00 = arg0->f0C * 10;
+    arg1->f02 = arg0->f0D * 10;
+    arg1->f04 = (s8)arg0->f0E * 10;
+    arg1->f06 = (s8)arg0->f0F;
+    arg1->f08 = 0;
+    arg1->f0A = (u16)arg0->pos.y;
+}
 
 extern s16 D_800BBCF8[];
 void func_8010AF98(StgRec *r, StgTabRec *h) {
