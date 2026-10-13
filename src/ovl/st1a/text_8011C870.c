@@ -542,7 +542,47 @@ void func_8011F208(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011F27C);
+void func_8005D4D4(void);
+void func_8005D620(u8 *, s32, s32, s32, s32);
+void func_8005D7C0(void);
+extern u32 D_8009884C;
+
+StgRec *func_8011F27C(void) {
+    StgRec *r = (StgRec *)func_80031498();
+    s16 v;
+
+    if (r != NULL) {
+        r->f00 = 1;
+        r->f02 = 0x16;
+        r->pos.y = -0x33;
+        r->pos.z = 0x400;
+        r->pos.x = 0;
+        r->f04 = 0;
+        r->f58 = 0;
+        r->f56 = 0;
+        r->f54 = 0;
+        r->f48 = 0;
+        r->f46 = 0;
+        r->f44 = 0;
+        r->f06 |= 0x20;
+        ((StgMove *)r)->fix.x = (u32)r->pos.x << 16;
+        ((StgMove *)r)->fix.y = (u32)r->pos.y << 16;
+        ((StgMove *)r)->fix.z = (u32)r->pos.z << 16;
+        ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+        ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+        func_8005D7C0();
+        v = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[8] << 8; /* PS1-layout: entry of the table, byte +8 */
+        r->f6E = v;
+        r->fB0 = v;
+        r->fB2 = v;
+        func_8005D620((u8 *)r, 0, 0, 0x81, 0x806468);
+        func_8005D4D4();
+    } else {
+        return NULL; /* the return in each arm (null arm first) keeps the early-out layout */
+    }
+    return r;
+}
 
 void func_8011F3E0(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
