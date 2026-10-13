@@ -1045,7 +1045,7 @@ void Stg_row_prims_emit(u8 *obj) {
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
         /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */
-        entry = index * 8 + PS1_A(obj);
+        entry = index * 8 + PS1_A(obj); /* PS1-layout: six two-word entries from record offset 0xD4, stride 8 */
         packet[2] = *PS1_P(u32, entry + 0xD4);
         packet[4] = *PS1_P(u32, entry + 0xD8);
         packet[3] = 0x3D482080;

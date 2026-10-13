@@ -428,8 +428,9 @@ u8 *func_80031418(void);
 /* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
- * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from +0x88, one 0x80-byte row per count: the row's tag byte (+4) is 7 and its eight 0x10-byte entries (from +0x14)
- * carry first_word + 8 * row in their first word with the rest cleared. Returns the new record. Its callers and the reader of the table are not
+ * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
+ * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
+ * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
  * identified yet, so the name says only what it builds. */
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     u8 *rec;
@@ -450,7 +451,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         func_80031824(rec);
         return NULL;
     }
-    rec[0] = 1; /* PS1-layout: this record is not a StgRec; the block at +0x88 holds row_count rows of 0x80 bytes, 8 entries of 0x10 bytes from +0x14 of the row */
+    rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
     rec[2] = 0x12;
     rec[3] = 2;
     rec[0x88] = 3; /* PS1-layout */

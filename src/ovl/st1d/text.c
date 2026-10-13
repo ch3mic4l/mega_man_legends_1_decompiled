@@ -315,8 +315,8 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102F24);
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
-extern u32 D_80114BEC;
-/* Stg_obj_init_links: first-mode handler of a stage record (obj). Clears the position words f44/f48/f54/f58/f64, ORs 2 into the flags byte f00, calls
+extern u8 D_80114BEC[]; /* the overlay table whose address f78 holds */
+/* Stg_obj_init_links: first-mode handler of a stage record (obj). Clears the halfwords f54 and f58 and the words +0x64, +0x44 and +0x48, ORs 2 into the flags byte f00, calls
  * func_8002F9C4(obj, 0), sets the constants 0x02000200 (+0x158), 0x200 (+0x15C), 0x26 (+0x328) and 4 (+0x360), clears the words +0x32C, +0x330, +0x33C, +0x340 and
  * the halfwords +0x35C, +0x35E, +0x364, hands +0x34C to func_80036478 with the byte +0xF of the record's table row (D_80098844[f02]) and -0x60, and looks
  * up three other records with func_80036294: the one named by the signed byte f0D (address stored at +0x368), the one named by its byte +0xD (+0x36C) and the
@@ -350,7 +350,7 @@ void Stg_obj_init_links(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0x36C) = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x370) = PS1_A(func_80036294((s8)PS1_P(u8, *(u32 *)((u8 *)obj + 0x368))[0xE])); /* PS1-layout */
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
-    obj->f78 = PS1_A(&D_80114BEC);
+    obj->f78 = PS1_A(D_80114BEC);
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;

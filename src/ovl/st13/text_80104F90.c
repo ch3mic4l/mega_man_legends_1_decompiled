@@ -379,7 +379,6 @@ void func_80106F6C(StgRec *arg0) {
     PS1_FN(StgFn, D_80117784[arg0->f09])(arg0);
 }
 
-extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 s32 func_800302E4(u8 *, u8 *);
 s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
@@ -395,9 +394,9 @@ void Stg_player_contact(StgRec *obj) {
     u8 *player = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
     if (func_800302E4(player + 0x14, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
-        obj_pos16[0] = obj->f38.x << 16;
-        obj_pos16[1] = obj->f38.y << 16;
-        obj_pos16[2] = obj->f38.z << 16;
+        obj_pos16[0] = (s32)obj->f38.x * 0x10000;
+        obj_pos16[1] = (s32)obj->f38.y * 0x10000;
+        obj_pos16[2] = (s32)obj->f38.z * 0x10000;
         if (func_80031DCC((u8 *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, player + 0x1C, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
             obj->f09 = 1;
             if (obj->f0C == 0) {
@@ -546,14 +545,16 @@ void func_80107480(StgFx *h) {
 extern s8 Game_stage[];
 void func_80107640(StgRec *);
 
-/* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Writes 1.0 on the diagonal of the matrix words at
- * +0x18..+0x34 and zero in the others, ORs 6 into the flags byte f00, calls func_8002F9C4(obj, &f03) in stage 0xE (Game_stage[0]) and with &f0C in any other
- * stage, sets f40 = 0x2E808080, mode 1, sub-mode 0 and state 0, makes a child record with func_80031734 (type 0x16, everything else zero) at a position
- * the stage chooses ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise) and stores its address at +0x48, then calls the overlay's next
- * setup routine with obj. What the child is for is not known. */
+/* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
+ * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
+ * stores through a pointer); ORs 6 into the flags byte f00, calls func_8002F9C4(obj, &f03) in stage 0xE (Game_stage[0]) and with &f0C in any other
+ * stage, sets f40 = 0x2E808080, mode 1, sub-mode 0 and state 0, makes a child record with func_80031734 (which clears some of its header fields and sets its byte +6 to 3)
+ * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
+ * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
+ * the overlay's next setup routine is called with obj. What the child is for is not known. */
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
-    u32 *scale_ptr = &obj->f2C;
+    u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
     StgRec *child;
 
     *(u32 *)((u8 *)obj + 0x18) /* PS1-layout */ = 0x1000;
@@ -574,7 +575,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f08 = 1;
     obj->f09 = 0;
     obj->state = 0;
-    *scale_ptr = 0x1000;
+    *word_2c = 0x1000;
     child = (StgRec *)func_80031734();
     if (child != NULL) {
         child->f00 = 1;
@@ -1121,7 +1122,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109D58);
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
- * the tail (f8) ends in state 1, or, when func_80104E4C(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_80104DAC(f02),
+ * the tail (f8) ends in state 1, or, when func_8010B87C(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_8010B7DC(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {

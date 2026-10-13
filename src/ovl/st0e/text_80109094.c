@@ -540,9 +540,9 @@ void Stg_player_contact(StgRec *obj) {
     u8 *player = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
     if (func_800302E4(player + 0x14, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
-        obj_pos16[0] = obj->f38.x << 16;
-        obj_pos16[1] = obj->f38.y << 16;
-        obj_pos16[2] = obj->f38.z << 16;
+        obj_pos16[0] = (s32)obj->f38.x * 0x10000;
+        obj_pos16[1] = (s32)obj->f38.y * 0x10000;
+        obj_pos16[2] = (s32)obj->f38.z * 0x10000;
         if (func_80031DCC((u8 *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, player + 0x1C, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
             obj->f09 = 1;
             if (obj->f0C == 0) {
@@ -659,13 +659,15 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
 
 extern s8 Game_stage[];
 void func_8010B9D0(StgRec *);
-/* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Writes 1.0 on the diagonal of the matrix words at
- * +0x18..+0x34 and zero in the others, ORs 6 into the flags byte f00, calls func_8002F9C4(obj, &f03) in stage 0xE (Game_stage[0]) and with &f0C in any other
- * stage, sets f40 = 0x2E808080, mode 1, sub-mode 0 and state 0, makes a child record with func_80031734 (type 0x16, everything else zero) at a position
- * the stage chooses ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise) and stores its address at +0x48, then calls the overlay's next
- * setup routine with obj. What the child is for is not known. */
+/* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
+ * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
+ * stores through a pointer); ORs 6 into the flags byte f00, calls func_8002F9C4(obj, &f03) in stage 0xE (Game_stage[0]) and with &f0C in any other
+ * stage, sets f40 = 0x2E808080, mode 1, sub-mode 0 and state 0, makes a child record with func_80031734 (which clears some of its header fields and sets its byte +6 to 3)
+ * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
+ * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
+ * the overlay's next setup routine is called with obj. What the child is for is not known. */
 void Stg_obj_init_child(StgRec *obj) {
-    u32 *scale_ptr = &obj->f2C;
+    u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
     StgRec *child;
 
     *(u32 *)((u8 *)obj + 0x18) /* PS1-layout */ = 0x1000;
@@ -686,7 +688,7 @@ void Stg_obj_init_child(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
     obj->state = 0;
-    *scale_ptr = 0x1000;
+    *word_2c = 0x1000;
     child = (StgRec *)func_80031734();
     if (child != NULL) {
         child->f00 = 1;
