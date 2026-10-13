@@ -648,7 +648,46 @@ void func_80104DBC(StgRec *arg0) {
     PS1_FN(StgFn, D_80110398[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104DF8);
+void func_801056B8(StgRec *arg0);
+extern u8 D_801103A4[];
+void func_80036478(u8 *, u8, u32);
+void func_8002F9C4(u8 *, u8 *);
+
+void func_80104DF8(StgRec *arg0) {
+    s16 m;
+
+    *(u16 *)&arg0->f158 = 0x200;
+    *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
+    arg0->f15C = 0x200;
+    arg0->f15E = 0x4210;
+    arg0->f54 = 0;
+    arg0->f00 |= 2;
+    arg0->f56 = (u32)(rand() & 0x1F) << 7;
+    arg0->f58 = 0;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f50 = 0;
+    arg0->f4E = 0;
+    arg0->f4C = 0;
+    func_8002F9C4((u8 *)arg0, 0);
+    func_80036478((u8 *)arg0 + 0x348 /* PS1-layout */, 9, -0x60);
+    arg0->f78 = PS1_A(D_801103A4);
+    m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
+    *(s16 *)((u8 *)arg0 + 0x16) = -0x200; /* PS1-layout */
+    arg0->f74 = 1;
+    *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x368) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x36C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x370) = 0; /* PS1-layout */
+    arg0->f20 = 0xFE000000;
+    arg0->fB0 = m;
+    arg0->f6E = m;
+    func_800322A8((u8 *)arg0, 3, 0);
+    arg0->f08 = 1;
+    func_801056B8(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104F10);
 
@@ -774,7 +813,6 @@ void func_801053AC(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105414);
 
 void func_80105228(StgRec *arg0);
-void func_801056B8(StgRec *arg0);
 
 void func_80105490(StgRec *arg0) {
     u16 n;
@@ -824,7 +862,7 @@ void func_80105580(StgRec *arg0) {
         var_v1 = 1;
     }
     if (var_v1 != 0) {
-        *(u32 *)&arg0->f370 = 0;
+        *(u32 *)((u8 *)arg0 + 0x370) = 0; /* PS1-layout */
         func_801056B8(arg0);
     }
 }
@@ -997,8 +1035,6 @@ void func_80105FF4(StgRec *arg0) {
     PS1_FN(StgFn, D_801103FC[arg0->f08])(arg0);
 }
 
-void func_80036478(u8 *, u8, u32);
-void func_8002F9C4(u8 *, u8 *);
 void func_80106288(StgRec *);
 extern u8 D_80110408[];
 
