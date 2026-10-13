@@ -333,17 +333,79 @@ def qualified_re(uid, name):
 
 
 class UnitKeyed:
-    """A quoted name on a line of a script (`tools/`, `tests/`) that also holds the quoted id of the unit that owns it: the Redux probes' hook table
-    `"logo": (EXE, ELF, "func_X")`. Such a line is the unit's own mention of its own symbol, so a LOGO / overlay rename rewrites it (the other
-    qualified forms, `st05:func_X`, are `qualified_re`). It has the `sub` of a compiled pattern, for `replace_in_lines`."""
+    """A quoted name in the value of the quoted unit id used as a **key** in a script (`tools/`, `tests/`): the Redux probes' hook table
+    `"logo": (EXE, ELF, "func_X")`. That value is the unit's own mention of its own symbol, so a LOGO / overlay rename rewrites it (the other
+    qualified forms, `st05:func_X`, are `qualified_re`). Only the value that follows `"id":` up to the next comma or closing bracket of the key's
+    own level is rewritten, and not what sits in a nested `{...}`: another unit's entry on the same line, a line where the id is a value
+    (`"main": ("logo", "func_X")`) or a structure that cannot be attributed stays as it is (the caller lists a file that still holds the old name
+    for review). It has the `sub` of a compiled pattern, for `replace_in_lines`."""
+
+    BRACKETS = {"(": ")", "[": "]", "{": "}"}
 
     def __init__(self, unit, old, new):
-        self.key = re.compile(r"[\"']" + re.escape(unit.id) + r"[\"']")
+        self.key = re.compile(r"([\"'])" + re.escape(unit.id) + r"\1\s*:\s*")
         self.rx = re.compile(r"([\"'])" + re.escape(old) + r"\1")
         self.new = new
 
+    def value_end(self, line, i):
+        """Index where the value that starts at `i` ends: the first `,` / closing bracket at depth 0, or the end of the line (a string is skipped whole)."""
+        stack = []
+        while i < len(line):
+            c = line[i]
+            if c in "\"'":
+                j = line.find(c, i + 1)
+                if j < 0:
+                    return len(line)
+                i = j
+            elif c in self.BRACKETS:
+                stack.append(self.BRACKETS[c])
+            elif c in ")]}":
+                if not stack:
+                    return i
+                stack.pop()
+            elif c == "," and not stack:
+                return i
+            i += 1
+        return len(line)
+
+    @staticmethod
+    def outside_braces(value):
+        """[(start, end)] of the parts of `value` that are not inside a nested `{...}` (a dict inside the value has keys of its own)."""
+        parts, depth, start, i = [], 0, 0, 0
+        while i < len(value):
+            c = value[i]
+            if c in "\"'":
+                j = value.find(c, i + 1)
+                i = len(value) if j < 0 else j
+            elif c == "{":
+                if depth == 0:
+                    parts.append((start, i))
+                depth += 1
+            elif c == "}" and depth:
+                depth -= 1
+                if depth == 0:
+                    start = i + 1
+            i += 1
+        if depth == 0:
+            parts.append((start, len(value)))
+        return parts
+
     def sub(self, _repl, line):
-        return self.rx.sub(lambda m: m.group(1) + self.new + m.group(1), line) if self.key.search(line) else line
+        out, pos = [], 0
+        for m in self.key.finditer(line):
+            if m.start() < pos:                     # inside a value already taken (the id as a key of a nested dict)
+                continue
+            end = self.value_end(line, m.end())
+            value = line[m.end():end]
+            new_value, last = [], 0
+            for a, b in self.outside_braces(value):
+                new_value.append(value[last:a])
+                new_value.append(self.rx.sub(lambda q: q.group(1) + self.new + q.group(1), value[a:b]))
+                last = b
+            new_value.append(value[last:])
+            out.append(line[pos:m.end()] + "".join(new_value))
+            pos = end
+        return "".join(out) + line[pos:]
 
 
 def parse_symbols(text):
@@ -447,6 +509,14 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
     sym_text = tree.read(unit.symbols) or ""
     if clash and not (new in parse_symbols(sym_text)):
         raise RenameError(f"`{new}` is already used in {clash[0]}" + (f" (+{len(clash) - 1} more)" if len(clash) > 1 else ""))
+    # the identifiers the rewrite derives from the old name (`__wrap_OLD`, `__real_OLD`, `ft_x_OLD`, `OLD_dbl`) become `__wrap_NEW`, ...: none may exist
+    code = {f: strip_c(tree.read(f)) for f in scope_files if tree.read(f)}
+    old_rx, ident = name_re(old), re.compile(r"[A-Za-z_]\w*")
+    derived = {old_rx.sub(new, i): i for text in code.values() for i in set(ident.findall(text)) if i != old and old_rx.search(i)}
+    for f, text in code.items():
+        taken = [d for d in set(ident.findall(text)) & derived.keys() if d != new]
+        if taken:
+            raise RenameError(f"`{derived[taken[0]]}` would become `{taken[0]}`, which is already used in {f}")
     present = [f for f in unit_c if tree.read(f) and name_re(old).search(tree.read(f))]
     if not present:
         report.note(f"  note: `{old}` does not occur in the C of {unit.id}: only the symbols file changes")

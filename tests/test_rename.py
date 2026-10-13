@@ -613,3 +613,28 @@ def test_a_new_name_that_is_only_the_start_of_another_identifier_does_not_block_
     rc, out = go(tree, "func", "func_80010400", "Zz_scene", "--unit", "logo")
     assert rc in (0, 3), out
     assert "void Zz_scene(void)" in read(tree, "src/logo/main.c") and "Zz_scene_step = 1" in read(tree, "src/logo/main.c")
+
+
+def test_a_unit_keyed_name_is_rewritten_only_in_the_value_of_the_unit_key(tree):
+    """Several unit entries on one line, an id that is a value (not a key) and a nested dict: only the renamed unit's own value moves; what cannot be
+    attributed stays and the file is listed for review (exit 3)."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    one = 'EXES = {"main": (A, B, "func_80010400"), "logo": (C, D, "func_80010400"), "st05": (E, F, "func_80010400")}\n'
+    hook = 'HOOKS = {"main": ("logo", "func_80010400")}\n'
+    pairs = 'PAIRS = [("logo", "func_80010400")]\n'
+    nested = 'N = {"logo": {"st05": "func_80010400"}, "st06": ("logo", "func_80010400")}\n'
+    (tree / "tools/pc/probe.py").write_text(one + hook + pairs + nested)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and "tools/pc/probe.py" in out, out
+    text = read(tree, "tools/pc/probe.py")
+    assert text == (one.replace('"logo": (C, D, "func_80010400")', '"logo": (C, D, "Logo_first")') + hook + pairs + nested), text
+
+
+def test_a_derived_identifier_that_the_rename_would_duplicate_refuses_before_any_write(tree):
+    """`__wrap_func_X` becomes `__wrap_Zz_scene`: a second definition of that wrapper is a clash, though `Zz_scene` itself is not used."""
+    (tree / "src/main/game_80010400.c").write_text("void func_80010400(void) {}\n")
+    (tree / "src/main/wrap_zz.c").write_text("void __wrap_Zz_scene(void) {}\nvoid __wrap_func_80010400(void) {}\n")
+    before = {p: p.read_text() for p in tree.rglob("*") if p.is_file()}
+    rc, out = go(tree, "func", "func_80010400", "Zz_scene", "--unit", "main")
+    assert rc == 2 and "__wrap_Zz_scene" in out, out
+    assert {p: p.read_text() for p in tree.rglob("*") if p.is_file()} == before
