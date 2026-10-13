@@ -26,7 +26,8 @@ the object, the unit (`main/OLD`) or, for a stem with a digit or an underscore, 
 are written by hand.
 
 `--dry-run` prints every edit and writes nothing. A real run ends with a search for the old name / stem over the tracked files
-(history excluded: `handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`); a live consumer left is an error.
+(history excluded: `handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`; a line that holds `rename:keep`, a doc row recording an old
+name, is never rewritten and never counted); a live consumer left is an error.
 Exit 0 done (or dry run), 1 a consumer was left, 2 refused (nothing written), 3 done but lines of a local name need review.
 After a real run: `make`, `make check`, `make expected`, `make pc-check`, `make pc-test`.
 """
@@ -41,6 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "us"
 
+KEEP = "rename:keep"        # a line holding this marker (a doc table row that records an old name) is never rewritten and never a leftover
 HISTORY = ("handoffs/", ".team/", "HANDOFF.md", "docs/progress.csv")
 TEXT_SUFFIXES = {".c", ".h", ".py", ".yaml", ".yml", ".md", ".txt", ".lua", ".sh", ".s", ".ld", ".json", ".cfg", ".toml", ".ini", ".in"}
 SKIP_DIRS = {".git", "asm", "build", "expected", "extract", "assets", "disks", "bin", ".venv", "__pycache__", ".pytest_cache", "asm-differ",
@@ -159,7 +161,7 @@ def replace_in_lines(text, pattern, repl):
     """(new text, [(line number, new line)]) of `pattern.sub(repl, line)` per line."""
     out, changed = [], []
     for n, line in enumerate(text.split("\n"), 1):
-        new = pattern.sub(repl, line)
+        new = line if KEEP in line else pattern.sub(repl, line)
         if new != line:
             changed.append((n, new))
         out.append(new)
@@ -350,10 +352,10 @@ def leftovers_symbol(tree, old, unit):
         if text is None:
             continue
         if in_scope:
-            hits = [n for n, line in enumerate(text.split("\n"), 1) if rx.search(line)]
+            hits = [n for n, line in enumerate(text.split("\n"), 1) if rx.search(line) and KEEP not in line]
         else:
             q = qualified_re(unit.id, old)
-            hits = [n for n, line in enumerate(text.split("\n"), 1) if q.search(line)]
+            hits = [n for n, line in enumerate(text.split("\n"), 1) if q.search(line) and KEEP not in line]
         found += [f"{rel}:{n}" for n in hits]
     return found
 
@@ -375,6 +377,8 @@ def stem_patterns(unit, stem):
 
 
 def sub_stem(line, unit, old, new):
+    if KEEP in line:
+        return line
     pats = stem_patterns(unit, old)
 
     def go(m):
@@ -495,7 +499,7 @@ def leftovers_stem(tree, unit, old):
         if text is None:
             continue
         for n, line in enumerate(text.split("\n"), 1):
-            if any(rx.search(line) for rx in pats):
+            if KEEP not in line and any(rx.search(line) for rx in pats):
                 found.append(f"{rel}:{n}")
     return found
 

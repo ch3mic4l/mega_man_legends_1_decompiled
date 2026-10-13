@@ -247,3 +247,13 @@ def test_the_real_tree_dry_run_works():
     """A smoke run on the repository itself: a rename that is refused and one that only lists edits."""
     rc, out = go(ROOT, "file", "game_80031618", "zz_pool", "--unit", "main", "--dry-run")
     assert rc == 0 and "git mv src/main/game_80031618.c src/main/zz_pool.c" in out and "config/splat.us.main.yaml" in out
+
+
+def test_a_line_marked_rename_keep_is_neither_rewritten_nor_a_leftover(tree):
+    """A doc row that records the old name (docs/naming.md's file table) carries `rename:keep`: a later rename skips it."""
+    doc = tree / "docs/naming.md"
+    doc.write_text(doc.read_text() + "| `src/main/game_80010400.c` | old row | <!-- rename:keep -->\nlive mention game_80010400\n")
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    text = doc.read_text()
+    assert "| `src/main/game_80010400.c` | old row | <!-- rename:keep -->" in text and "live mention zz_loader" in text
