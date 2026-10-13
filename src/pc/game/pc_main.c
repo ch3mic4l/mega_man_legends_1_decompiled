@@ -6,6 +6,7 @@
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]
+ *             [--support-at MOMENT]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -76,6 +77,10 @@
  * (the card screens), zeroes the 0x14-byte screen record D_80098910; nothing else is touched, the run goes on (a `--press` then walks the screen)
  * and a `pc_game: state-at ...` line says what was written.
  *
+ * --support-at MOMENT (once; src/pc/runtime/support_at.h; docs/pc-card.md, "T9q") is the narrow harness for the SUPPORT screen: at the moment it writes the
+ * value 1 in the request byte of the game record (D_800C1B91, what nine stage objects do) and nothing else, and only while the game is in state 3; the
+ * game's own state-3 handler then takes it to state 5. In another state nothing is written and the program ends with `pc_game: setup error: ...`, exit 2.
+ *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
@@ -96,6 +101,7 @@
 #include "ramhash.h"
 #include "runtime.h"
 #include "state_at.h"
+#include "support_at.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -131,7 +137,8 @@ static int usage(const char *why) {
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
-                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]\n");
+                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]\n"
+                    "                [--support-at MOMENT]\n");
     return 2;
 }
 
@@ -192,6 +199,10 @@ static int have_state_at, state_at_done;
 extern u8 D_800C1B10[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
 extern u8 D_80098910[];                  /* the card screens' record */
 
+/* --support-at: the stage objects' request for the SUPPORT screen (the game record's request byte set to 1) at a moment, once, in state 3 only */
+static PcSupportAt support_at;
+static int have_support_at, support_at_done;
+
 /* --save-at: the game's save code, on the state of the moment. Up to PC_SAVE_MAX saves, each its own --save-at (the card then holds
  * several files), done in the order given: the next moment is looked at once the one before it has been saved. */
 #define PC_SAVE_MAX 5
@@ -241,6 +252,22 @@ static void state_at_now(const PcPassEvent *ev) {
     fflush(stdout);
 }
 
+static void support_at_now(const PcPassEvent *ev) {
+    char err[200];
+
+    support_at_done = 1;
+    if (pc_support_at_apply(D_800C1B10, err, sizeof(err)) != 0) {
+        fprintf(stderr, "pc_game: setup error: %s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", err, ev->pass, ev->cd, ev->since,
+                pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW));
+        fflush(stdout);
+        exit(2);
+    }
+    printf("pc_game: support-at request %u (state %u sub %u) at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n",
+           (unsigned)D_800C1B10[PC_SUPPORT_AT_REQUEST], (unsigned)D_800C1B10[0], (unsigned)D_800C1B10[1], ev->pass, ev->cd, ev->since, pc_clock_vblanks(),
+           (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW));
+    fflush(stdout);
+}
+
 /* one line with the game's state words, for the press, release and state lines */
 static void print_state(const char *what, const PcPassEvent *ev) {
     printf("pc_game: %s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", what, ev->pass, ev->cd, ev->since,
@@ -259,6 +286,9 @@ static void on_input_pass(const PcPassEvent *ev) {
     }
     if (have_state_at && !state_at_done && pc_moment_met(&state_at.moment, ev)) {
         state_at_now(ev);
+    }
+    if (have_support_at && !support_at_done && pc_moment_met(&support_at.moment, ev)) {
+        support_at_now(ev);
     }
 
     if (pc_pad_script_count() != 0) {
@@ -472,6 +502,15 @@ int main(int argc, char **argv) {
             }
             have_state_at = 1;
             i += 3;
+        } else if (strcmp(argv[i], "--support-at") == 0 && i + 1 < argc) {
+            if (have_support_at) {
+                return usage("--support-at once");
+            }
+            if (pc_support_at_parse(argv[i + 1], &support_at, err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+            have_support_at = 1;
+            i += 1;
         } else if (strcmp(argv[i], "--gpu-lead") == 0 && i + 1 < argc) {
             if (pc_frontend_set_gpu_lead(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -602,7 +641,7 @@ int main(int argc, char **argv) {
             return setup_error("the picture", err);
         }
     }
-    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at) {
+    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at) {
         pc_hooks_set_input_observer(on_input_pass);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
