@@ -613,20 +613,20 @@ void func_80118D9C(StgRec *arg0) {
     /* f0C/f0D are s8 fields but the original reads them as unsigned bytes (lbu) */
     *((u8 *)arg0 + 0xC) = (u8)(*((u8 *)arg0 + 0xC) + 1); /* PS1-layout */
     *((u8 *)arg0 + 0xD) = (u8)(*((u8 *)arg0 + 0xD) + 4); /* PS1-layout */
-    /* PS1-layout: p points at a model entry; the bytes at offsets 0, 2, 4 and 6 are read and written in the condition and both arms. */
+    /* p points at a model entry; the bytes at offsets 0, 2, 4 and 6 are read and written in the condition and both arms (tagged per line). */
     do {
         p = func_8002D22C(*(u32 *)((u8 *)arg0 + 0x14), i + 0x10000); /* PS1-layout */
-        if (moved != 0 || (i == 0 && p[0] >= 0xA0)) {
+        if (moved != 0 || (i == 0 && p[0] >= 0xA0)) { /* PS1-layout */
             moved = 1;
-            p[0] -= 0x1C;
-            p[2] -= 0x1C;
-            p[4] -= 0x1C;
-            p[6] -= 0x1C;
+            p[0] -= 0x1C; /* PS1-layout */
+            p[2] -= 0x1C; /* PS1-layout */
+            p[4] -= 0x1C; /* PS1-layout */
+            p[6] -= 0x1C; /* PS1-layout */
         } else {
-            p[0] += 4;
-            p[2] += 4;
-            p[4] += 4;
-            p[6] += 4;
+            p[0] += 4; /* PS1-layout */
+            p[2] += 4; /* PS1-layout */
+            p[4] += 4; /* PS1-layout */
+            p[6] += 4; /* PS1-layout */
         }
         i++;
     } while (i < 0x20);
