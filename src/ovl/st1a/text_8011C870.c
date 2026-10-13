@@ -468,6 +468,7 @@ void func_8011CAB4(StgRec *arg0) {
     if ((temp_v1 == 0) || (temp_v1 != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
         temp_v0 = func_80031518();
         if (temp_v0 != NULL) {
+            /* PS1-layout: initialize the allocated record at offsets 0, 2, 3, 0xA, 0xB, 0x14, 0x16, 0x18 and 0x1A. */
             temp_v0[0] = 1;
             temp_v0[2] = 0x33;
             temp_v0[3] = 0xFC;
@@ -844,7 +845,7 @@ void func_80120D40(StgRec *arg0) {
         }
     }
     PS1_FN(StgFn, D_801330B8[arg0->f09])(arg0);
-    func_800341BC((u8 *)arg0 + 0x14, 0x20, 0, 0x8000, arg0->f01, temp_s1 + 0x1C, 0x04080000, 0x800000, 0);
+    func_800341BC((u8 *)arg0 + 0x14 /* PS1-layout */, 0x20, 0, 0x8000, arg0->f01, temp_s1 + 0x1C /* PS1-layout */, 0x04080000, 0x800000, 0);
     *(u32 *)(temp_s1 + 0x1C) = 0; /* PS1-layout */
 }
 
