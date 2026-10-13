@@ -541,7 +541,7 @@ extern TILE D_80098A28[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern s16 D_800C1B28[], D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
 extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[], D_800C1B6B[];
-void func_80053788(void);
+void Moji_work_reset(void);
 void func_800665E8(void);
 void Cd_enqueue_6(s32 arg0);
 
@@ -563,7 +563,7 @@ void func_8001326C(s8 *arg0) {
         SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2, 0, 0), 0);
     }
     func_80063EF0();
-    func_80053788();
+    Moji_work_reset();
     func_800665E8();
     Cd_enqueue_6(0x1D);
     D_800C1B6B[0] = 1;

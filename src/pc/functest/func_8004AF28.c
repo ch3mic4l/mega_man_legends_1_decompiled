@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004AF28` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
- * the callee of func_8003C88C). The callee chain is the production one, nothing is replaced: func_8004B1E0, func_80048CEC, func_80048BEC, the box tests
+ * the callee of func_8003C88C). The callee chain is the production one, nothing is replaced: func_8004B1E0, Map_tile_by_index, Map_cell_index, the box tests
  * through the table D_8008AA24 as the game has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, all C; 4..7 the asm functions, not
  * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and func_8004A060 (C). The asm is read from func_8004AF28.s of the matching
  * build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the 8 bytes at the argument are copied to S+0xC0; n = func_8004B1E0(S+0xC0, 0); then the words S+0x124, 0x128, 0x12C are zeroed (after the call); n == 0
  *     returns 0; the cells are walked from the last listed to the first (s5 = n - 1 down to 0);
- *   - a cell with tile = func_80048CEC(cell) <= 0 (the signed halfword): when cell == func_80048BEC(S+0xC0) and the halfword S+0xC2 equals
+ *   - a cell with tile = Map_tile_by_index(cell) <= 0 (the signed halfword): when cell == Map_cell_index(S+0xC0) and the halfword S+0xC2 equals
  *     ~((tile & 0x1F00) >> 1) - (halfword S+0x12E) the result is 0 at once; else on to the next cell;
  *   - a tile > 0 selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the word at +8): its low 24 bits address a chain block
  *     whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box list; boxes are 0x10 bytes (halfwords x0 x1 z0 z1, the part list address at
@@ -54,8 +54,8 @@
 
 s32 func_8004AF28(SVECTOR *pos);
 s32 func_8004B1E0(SVECTOR *, s32);
-s16 func_80048CEC(s32 arg0);
-s32 func_80048BEC(s16 *arg0);
+s16 Map_tile_by_index(s32 arg0);
+s32 Map_cell_index(s16 *arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
 s32 func_8004E750(s16 *box, s32 arg1);
@@ -154,14 +154,14 @@ static s32 model(const u8 *src, Stat *st) {
     s5 -= 1;
     for (;;) {
         s16 cell = (s16)rd16s(sc + 0x118 + s5 * 2);
-        s16 t = func_80048CEC(cell);
+        s16 t = Map_tile_by_index(cell);
 
         s1 = t;
         st->cells++;
         if (s1 <= 0) {
             s32 s0 = (s16)rd16s(sc + 0x118 + s5 * 2);
 
-            if (s0 == func_80048BEC((s16 *)(sc + 0xC0))) {
+            if (s0 == Map_cell_index((s16 *)(sc + 0xC0))) {
                 s32 want = ~(((u32)s1 & 0x1F00u) >> 1);
                 s32 v1 = rd16s(sc + 0x12E);
                 s32 a0 = rd16s(sc + 0xC2);

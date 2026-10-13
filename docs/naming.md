@@ -67,6 +67,65 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 | `0x801D86C4` | `Support_call_handler_b` | func | behaviour: the same for the second buffer (`D_801DC1A8`, `D_801EE808`, `0x801EE800`) |
 | `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `func_801D8564`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
 
+### The message-window (Moji) command handlers and map probes (m7-names2, 2026-10-13)
+The script engine of the message windows (`src/main/game_800485E4.c`, from `func_80053B40`) reads one opcode byte at a time: below 0x84 it is a glyph, from 0x84 on the *draw* handler (`MojiDrawFn`, run while the stretch of text is drawn) comes from the table at `0x8008AAC4 + 4 * opcode` (the table proper starts at `0x8008ACD4`) and the *command* handler (`MojiCmdFn`, run while the window parses its script) from `D_8008A91C + 4 * opcode` (the table proper starts at `0x8008AB2C`); each has 0x6A entries, opcodes 0x84..0xED (decoded from `asm/us/main/data/data.data.s`). A handler is named `Moji_cmd_XX_what` / `Moji_draw_XX_what` after the first opcode XX that uses it, or `Moji_cmd_skipN` / `Moji_draw_skipN` when it only steps the parse or draw position by N and many opcodes share it (the shared ones list their opcodes). The FUNCTIONAL and asm handlers of the tables keep their `func_` names until they are converted, then take this scheme. The names are local to what the tables and the handlers' own code show; the player-visible meaning of an opcode is left out where the code does not say.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800542FC` | `Moji_draw_skip1` | func | behaviour: MojiDrawFn: steps the draw position by 1; the draw handler of opcodes 0x94, 0x95, 0x98, 0x9F, 0xA1, 0xA2, 0xA8, 0xA9, 0xB2..0xB4, 0xBD, 0xC6 |
+| `0x80054310` | `Moji_draw_skip2` | func | behaviour: MojiDrawFn: steps the draw position by 2 (opcodes 0x8D, 0xA3, 0xB1, 0xBC, 0xC4) |
+| `0x80054324` | `Moji_draw_skip3` | func | behaviour: MojiDrawFn: steps the draw position by 3 (opcodes 0x84, 0x87, 0x8A, 0x8B, 0x8E, 0x99..0x9B, 0x9D, 0xA4, 0xAC, 0xC2 and the step-by-n table D_8008AB08) |
+| `0x80054338` | `Moji_draw_skip4` | func | behaviour: MojiDrawFn: steps the draw position by 4 (opcodes 0xB9, 0xC3) |
+| `0x8005434C` | `Moji_draw_skip5` | func | behaviour: MojiDrawFn: steps the draw position by 5 (opcodes 0x8F, 0x9C, 0xA6, 0xB5, 0xBB, 0xEB) |
+| `0x80054360` | `Moji_draw_skip6` | func | behaviour: steps the draw position by 6 (in no table; the sibling of the skip handlers above and below) |
+| `0x80054374` | `Moji_draw_skip7` | func | behaviour: MojiDrawFn: steps the draw position by 7 (opcodes 0x8C, 0xB8, 0xBE) |
+| `0x80054388` | `Moji_draw_skip9` | func | behaviour: MojiDrawFn: steps the draw position by 9 (opcodes 0xA7, 0xCA) |
+| `0x8005439C` | `Moji_draw_skip11` | func | behaviour: MojiDrawFn: steps the draw position by 11 (opcode 0xA5) |
+| `0x800543B0` | `Moji_cmd_skip1` | func | behaviour: MojiCmdFn: steps the parse position by 1 (opcodes 0xC0, 0xC5) |
+| `0x800543C8` | `Moji_cmd_skip2` | func | behaviour: MojiCmdFn: steps the parse position by 2 (opcodes 0x89, 0xB0) |
+| `0x800543E0` | `Moji_cmd_skip3` | func | behaviour: MojiCmdFn: steps the parse position by 3 (opcodes 0xA0, 0xAE, 0xB6, 0xCD) |
+| `0x800543F8` | `Moji_cmd_skip5` | func | behaviour: MojiCmdFn: steps the parse position by 5 (opcode 0xDB) |
+| `0x80054410` | `Moji_read_u16` | func | behaviour: the little-endian halfword at a byte pointer (the script's operands) |
+| `0x80054424` | `Moji_read_u32` | func | behaviour: the little-endian word at a byte pointer |
+| `0x80054450` | `Moji_cmd_84_wait_stop` | func | behaviour: MojiCmdFn of opcode 0x84: loads a delay counter from the halfword after the opcode, counts it down (returns 0 meanwhile), then either calls the draw handler of the sub-opcode kept in +0x7C or ends the text (clears the running flags, steps the parse position by 3, stops a CD-side text, sets +0xC2 to 0xFF) |
+| `0x8005457C` | `Moji_cmd_86_newline` | func | behaviour: MojiCmdFn of opcode 0x86: bumps the line counter byte (+0x3B) and steps the parse position by 1 |
+| `0x8005459C` | `Moji_draw_86_newline` | func | behaviour: MojiDrawFn of opcode 0x86: glyph column back to the window origin, glyph row down by 12, colour restored from +0x70, draw position +1 |
+| `0x80054694` | `Moji_draw_89_color` | func | behaviour: MojiDrawFn of opcode 0x89: the colour (+0x3E) is the byte after the opcode; draw position +2 |
+| `0x800546B0` | `Moji_cmd_8A_speed` | func | behaviour: MojiCmdFn of opcode 0x8A: speed (+0x3F) and delay counter (+4) from the operand; parse position +3 |
+| `0x80054700` | `Moji_cmd_8B_wait` | func | behaviour: MojiCmdFn of opcode 0x8B: loads a delay counter from the halfword after the opcode and counts it down, returning 0 until it is spent; then +3 |
+| `0x80054798` | `Moji_cmd_8C_window_rect` | func | behaviour: MojiCmdFn of opcode 0x8C: the window origin (+8, +0xA) and size in cells (+0x7E, +0x7F) from the operands; parse position +7 |
+| `0x800548C4` | `Moji_cmd_8F_cd_load` | func | behaviour: MojiCmdFn of opcode 0x8F: enqueues a CD load of the 4-byte id after the opcode (Cd_enqueue_4_id) and holds until func_8001D878 reports it done; parse position +5 |
+| `0x80054AB4` | `Moji_draw_91_return` | func | behaviour: MojiDrawFn of opcode 0x91: pops the saved draw position (the reverse of the call draw handler Moji_draw_C1_call) |
+| `0x80054ADC` | `Moji_cmd_93_sub` | func | behaviour: MojiCmdFn of opcode 0x93: keeps the byte after the opcode as the sub-opcode (+0x7C) and calls the draw handler D_8008AAC0 holds for it |
+| `0x80054B4C` | `Moji_draw_93_sub` | func | behaviour: MojiDrawFn of opcode 0x93: calls the handler D_8008AB08 holds for the sub-opcode in +0x7C |
+| `0x80054B88` | `Moji_cmd_94_set_bit27` | func | behaviour: MojiCmdFn of opcode 0x94: sets flag bit 0x08000000; parse position +1 |
+| `0x80054BAC` | `Moji_cmd_nop` | func | behaviour: MojiCmdFn of opcode 0x95: does nothing |
+| `0x80054BB4` | `Moji_cmd_96_choice` | func | behaviour: MojiCmdFn of opcode 0x96: sets flags 0x400800, clears the halfword +0xBC, bumps the byte +0x72; parse position +3 |
+| `0x80054BEC` | `Moji_draw_96_choice_cursor` | func | behaviour: MojiDrawFn of opcode 0x96: the choice cursor of a menu script (the script bytes at the draw position hold the cursor targets per pad direction) |
+| `0x80055304` | `Moji_draw_97_skip_choice` | func | behaviour: MojiDrawFn of opcodes 0x97 and 0xE8: steps the draw position by the signed byte at +0x72 plus 2 |
+| `0x8005531C` | `Moji_cmd_98_clear_bit27` | func | behaviour: MojiCmdFn of opcode 0x98: clears flag bit 0x08000000 (the one Moji_cmd_94_set_bit27 sets); parse position +1 |
+| `0x80055344` | `Moji_cmd_99_text_request` | func | behaviour: MojiCmdFn of opcode 0x99: starts the message in the window the first operand names (func_8005382C), from the window's own text table or D_8008CACC; parse position +3 |
+| `0x800553A8` | `Moji_cmd_9A_sce_flag_set` | func | behaviour: MojiCmdFn of opcode 0x9A: sets the scene flag whose number is the halfword after the opcode (func_8001DA8C); parse position +3 |
+| `0x80055438` | `Moji_cmd_9C_sce_flag_branch` | func | behaviour: MojiCmdFn of opcode 0x9C: tests the scene flag whose number is the halfword after the opcode (func_8001DA58) and jumps to the string table entry the matching operand names (0xFF: continue, +5) |
+| `0x80055688` | `Moji_cmd_9F_wait_button` | func | behaviour: MojiCmdFn of opcode 0x9F: the wait-for-a-button command (a counter of 10 frames, then waits for the button) |
+| `0x800555F4` | `Moji_draw_A0_advance_x` | func | behaviour: MojiDrawFn of opcode 0xA0: the glyph cursor x advances by the halfword after the opcode; draw position +3 |
+| `0x8005563C` | `Moji_cmd_A1_set_bit29` | func | behaviour: MojiCmdFn of opcode 0xA1: sets flag bit 0x20000000; parse position +1 |
+| `0x80055660` | `Moji_cmd_A2_clear_bit29` | func | behaviour: MojiCmdFn of opcode 0xA2: clears flag bit 0x20000000; parse position +1 |
+| `0x80055C1C` | `Moji_cmd_A9_clear_bit16` | func | behaviour: MojiCmdFn of opcode 0xA9: when flag 0x10000 is set, calls func_80039E18 and clears the flag; parse position +1 |
+| `0x80056128` | `Moji_cmd_AF_newline_n` | func | behaviour: MojiCmdFn of opcode 0xAF: bumps the line counter byte (+0x3B); parse position +2 |
+| `0x80056148` | `Moji_draw_AF_newline_n` | func | behaviour: MojiDrawFn of opcode 0xAF: like Moji_draw_86_newline, but the glyph row advances by the byte after the opcode |
+| `0x80056180` | `Moji_draw_B0_shade` | func | behaviour: MojiDrawFn of opcode 0xB0: the shade is the byte after the opcode; draw position +2 |
+| `0x80057124` | `Moji_cmd_BA_copy_game_word` | func | behaviour: MojiCmdFn of opcode 0xBA: copies the word Game_work + 0x1C into +0x40; parse position +1 |
+| `0x80057708` | `Moji_draw_C1_call` | func | behaviour: MojiDrawFn of opcode 0xC1: pushes the draw position + 1 on the window's stack and jumps to the text D_8008CBA4 holds for D_80098830 |
+| `0x80057A94` | `Moji_draw_C7_call` | func | behaviour: MojiDrawFn of opcode 0xC7: the same code as Moji_draw_C1_call |
+| `0x80058C08` | `Moji_cmd_D8_layer` | func | behaviour: MojiCmdFn of opcode 0xD8: the window's layer is the byte after the opcode; parse position +2 |
+| `0x80058AEC` | `Moji_cmd_D9_choice_answer` | func | behaviour: MojiCmdFn of opcode 0xD9: the choice with an answer: after a counter of 5, the window's buttons (hBA) store the byte at +0x71 (0x4000) or the byte at +0x72 less one (0x1000) in the answer field of D_80098A58 |
+| `0x80058D64` | `Moji_draw_DB_glyph_pos` | func | behaviour: MojiDrawFn of opcode 0xDB: the glyph cursor (+0x10, +0x12) is the two halfwords after the opcode; draw position +5 |
+| `0x8005A858` | `Moji_draw_ED_advance12` | func | behaviour: MojiDrawFn of opcode 0xED: the glyph column advances by 12; draw position +1 |
+| `0x80053788` | `Moji_work_reset` | func | behaviour: waits for the CD queue, then clears the flags and parse position of the five windows of `Moji_work`, numbers them, and clears the request words |
+| `0x80048BEC` | `Map_cell_index` | func | behaviour: the cell number of a point (halfwords x, z; 512-unit cells from the map origin at scratchpad 0x40) or 0 outside the map |
+| `0x80048CEC` | `Map_tile_by_index` | func | behaviour: the halfword `cell` of the table at scratchpad 0x48 |
+
 ### The LOGO executable (m7-names2, 2026-10-13)
 The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
 the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: all 30 plain-C ones that have a one-line behaviour; `func_800110E4` (empty) and the three asm ones (`func_800110EC`, `func_80011940`,

@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `func_800514FC` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
- * `build/pc/fncov/default.json` (the stop at pass 7339 after func_80050C2C). Its callees run for real: func_8004B1E0, func_80048CEC, func_8004B3C0,
+ * `build/pc/fncov/default.json` (the stop at pass 7339 after func_80050C2C). Its callees run for real: func_8004B1E0, Map_tile_by_index, func_8004B3C0,
  * func_8004A060, func_8004E304 (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
  * The expectation comes from the original asm, read instruction by instruction (func_800514FC.s of the matching build's split), record R:
  *
@@ -7,7 +7,7 @@
  *     RotMatrixY(halfword R+0x56), (0, 0, -0x40)) added (16-bit, each stored back as a halfword); func_8004B1E0(&pos, 0) lists the cells of the 2 x 2 block
  *     around pos (the count n; the list is at scratchpad 0x118); the second argument `vec` zero clears the words at scratchpad 0x124, 0x128, 0x12C, else
  *     the three words at that PS1 address go there;
- *   - the cells are walked from the last listed to the first. Each cell's tile (func_80048CEC, a signed halfword) is skipped when it is not positive. The tile
+ *   - the cells are walked from the last listed to the first. Each cell's tile (Map_tile_by_index, a signed halfword) is skipped when it is not positive. The tile
  *     indexes the 12-byte cell records of the table at scratchpad 0x4C; the record's word at +8 is masked with 0xFFFFFF and given the KSEG0 base and
  *     addresses a chain block whose word at +4 (record halfword +6 & 0xFFF nonzero) or +8 is the address of the box list. A list whose first entry has zero
  *     at +8 is empty (the cell is done). The record's halfwords +0, +2, +4 are the origin x, y, z;

@@ -2982,13 +2982,13 @@ by running the original asm on synthetic formula data; `func_80066764` runs both
 only the packed ring from the packer (pinned by a literal hash), every off-ring effect an explicit delta, and its step-10 rows load a literal image and its
 refusals. Capped mutation runs (2 GiB, 60 s CPU, 90 s) on all six. The scripted path still stops at `main:func_800346AC`.
 m7-card-t8f (lane 3, r1-r4): the Continue path past `func_80062368`. `func_80062368` (the Continue screen's sprite grid) and the message-window
-handlers `func_800546B0`, `func_80054798`, `func_80054ADC`, `func_80054B4C` matched (no test); `func_8005AB78` (the message-window frame draw handler,
+handlers `Moji_cmd_8A_speed`, `Moji_cmd_8C_window_rect`, `Moji_cmd_93_sub`, `Moji_draw_93_sub` matched (no test); `func_8005AB78` (the message-window frame draw handler,
 `MojiDrawFn`) FUNCTIONAL, 64,321 checks: 8 literal rows against complete images of all of `ps1ram` and of the scratchpad, a model transcribed from the asm in
 its load/store order and checked against every literal row, 8,000 seeded cases with path counters, 9 flawed models, stray-store controls inside the slot,
 outside every window and in the scratchpad, each through the real comparison and required to return the injected byte's exact offset; 43 rerun and 11 new
 mutants of its C rejected, plus 4 of the shared comparison (`docs/pc-card.md`, "T8 follow-up"). The shared screen fixture (`screenfix.h`) now compares the
 scratchpad too, and `func_80066764`'s literal rows compare it against a pre-image taken before each call: that test is 382,951 checks now. The Continue path
-(START, DOWN, CROSS on the title) stops at `main:func_800555F4`; the scripted path still stops at `main:func_800346AC`.
+(START, DOWN, CROSS on the title) stops at `main:Moji_draw_A0_advance_x`; the scripted path still stops at `main:func_800346AC`.
 m7-userpath11 (decomp lane, r1-r2): `main:func_800346AC` (2,060 bytes of asm, listed FUNCTIONAL-first by the user) FUNCTIONAL, 89,969 checks. The original
 keeps one endpoint in its stack slots +8..+0xE from one call to the next of a `func_8003450C` pass (no callee in between); the C carries it as a third
 parameter owned by the caller, zeroed at the pass start (the first call's stack residue is not reproduced; the measured paths never take the branch that
@@ -3019,7 +3019,7 @@ collision probe in `game_800485E4.c`, which the two lanes now share by function)
 m7-userpath14 (decomp lane, r1-r2): six functions of `game_800485E4.c` (the file is shared with lane 3 by function). FUNCTIONAL with their own
 tests: `main:func_80049C54` (1,036 bytes, the collision probe that stopped the play path; 4,642 checks), `func_8005A874` (772 bytes; 138,764 checks, the
 selected mutation set of 75, 70 rejected, 5 argued equivalent), `func_800557B8` (65,712 checks, 28 of 28 mutants rejected) and `func_800545C8` (96,313
-checks, 37 of 37); `func_80053A08` and `func_800548C4` matched. The play path now stops at `func_8005ACA8` (lane 3's, FUNCTIONAL on `lane3`, not yet
+checks, 37 of 37); `func_80053A08` and `Moji_cmd_8F_cd_load` matched. The play path now stops at `func_8005ACA8` (lane 3's, FUNCTIONAL on `lane3`, not yet
 merged); the user and scripted paths reach 40,000 passes.
 
 m7-card-t8h r3 (lane 3): `master` merged into `lane3` (the decomp lane's m7-userpath14 and the card work share `game_800485E4.c` by function). The one interaction:
@@ -3028,16 +3028,16 @@ loads +0x8A and +0x92 with `lh` for the `slt` of states 1 and 2, every other acc
 only feed halfword stores, where the signedness does not show. `quad` is `s16` again (the asm semantics of every user are the same; `make check` unchanged,
 no matching function touches it); the other repurposed fields (`w74`, `b79`..`b7B`, `prim[7]`) are used by no function of the other lane. Merged tree:
 145 test entries, 23,651,681 checks in all (`pc-functest: PASS`), 258 FUNCTIONAL functions (236 in main), 255 `#ifdef NON_MATCHING` blocks, 118 untested.
-The play path now stops at `main:func_80055344` (100 bytes, called from `func_80053B40`, after pass 4700, during the `UP,100` walk); the Continue path (with and
+The play path now stops at `main:Moji_cmd_99_text_request` (100 bytes, called from `func_80053B40`, after pass 4700, during the `UP,100` walk); the Continue path (with and
 without the second CROSS), the user path and the scripted path reach 20,000 / 40,000 / 9,000 passes without a stop. `make pc-san-test` needed its
 `pc_functest` timeout raised: sanitized, the 145 functions take about 15 minutes (the old 900 s per program fired; the whole run passes in 1,038 s); `san_test.py` gives it four times the
 per-program timeout.
 
-m7-userpath15 (decomp lane, r1): the play path's stops from `func_80055344` on, six functions matched (`func_80055344`, `func_80054694`, `func_80055C1C`,
-`func_80054450` of `game_800485E4.c`; `func_800402C4`, `func_80040630` of `game_8003BE40.c`), no FUNCTIONAL function and no new test (145 entries /
-23,651,681 checks as before). `func_80055C1C` needs its callee `func_80039E18` declared with a result to match (the permuter found it). The play path now
+m7-userpath15 (decomp lane, r1): the play path's stops from `Moji_cmd_99_text_request` on, six functions matched (`Moji_cmd_99_text_request`, `Moji_draw_89_color`, `Moji_cmd_A9_clear_bit16`,
+`Moji_cmd_84_wait_stop` of `game_800485E4.c`; `func_800402C4`, `func_80040630` of `game_8003BE40.c`), no FUNCTIONAL function and no new test (145 entries /
+23,651,681 checks as before). `Moji_cmd_A9_clear_bit16` needs its callee `func_80039E18` declared with a result to match (the permuter found it). The play path now
 stops at `func_80041158` (132 B, `game_8003BE40.c`) with 8 of 21 presses down; the user, scripted and Continue paths still reach `frames 40000`.
-`func_80039E18` (asm) is called by the matched `func_80055C1C`; it becomes a stop when the path enters that command.
+`func_80039E18` (asm) is called by the matched `Moji_cmd_A9_clear_bit16`; it becomes a stop when the path enters that command.
 
 m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`func_80041158`, `func_800405F4` of `game_8003BE40.c`; `func_8010673C`,
 `func_8010226C`, `func_80102410` of the st00 overlay's `text.c`; `func_80036C50` of `game_8003450C.c`), no FUNCTIONAL function and no new test (145 entries /
@@ -3124,7 +3124,7 @@ Next: `func_80040224`, then the next stops.
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
-`func_80058AEC`, `func_80058D64`, `func_80037594`, `func_80019918` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
+`Moji_cmd_D9_choice_answer`, `Moji_draw_DB_glyph_pos`, `func_80037594`, `func_80019918` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
 doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
 `docs/pc-card.md` 'T9a' has the recipe, the Redux order and the tiers.
 

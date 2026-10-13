@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_800545C8` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_800545C8.s of the matching build's
  * split): the "timed wait, then colour switch" command of the message windows, a MojiCmdFn on a text slot (m7-userpath14).
  * The expectation comes from the asm, read instruction by instruction (R = the slot, flags = the word +0, cnt = the halfword +4, pos = the word +0x6C):
- *   - flags loaded (F); bit 0x01000000 clear (first call): pos loaded (P), flags stored F | 0x01000000, func_80054410(P + 1) reads the bytes P+1 and P+2 (**after**
+ *   - flags loaded (F); bit 0x01000000 clear (first call): pos loaded (P), flags stored F | 0x01000000, Moji_read_u16(P + 1) reads the bytes P+1 and P+2 (**after**
  *     that store: a position inside the slot sees it) and returns b1 | b2 << 8, stored as the halfword cnt; the flags are loaded again (F = the stored word; with the bit set
  *     F stands);
  *   - then (both ways) cnt is loaded SIGNED (the halfword just stored on the first call), the flags are stored F | 0x10000000 (G);
@@ -51,14 +51,14 @@ static s32 model(SfImg *m, u32 r, int fl) {
         p = sf_ld32(m, r + O_W6C);
         v0 = 0;
         if (fl == 22) { /* a flawed order: the script bytes read before the flags store */
-            u32 hi = sf_ld8(m, p - PS1_KSEG0_BASE + 2u); /* func_80054410 reads 1(a0), then 0(a0), a0 = pos + 1 */
+            u32 hi = sf_ld8(m, p - PS1_KSEG0_BASE + 2u); /* Moji_read_u16 reads 1(a0), then 0(a0), a0 = pos + 1 */
             u32 lo = sf_ld8(m, p - PS1_KSEG0_BASE + 1u);
 
             v0 = lo | (hi << 8);
         }
         sf_st32(m, r + O_FLAGS, f | (fl == 1 ? 0x02000000u : 0x01000000u));
         if (fl != 22) {
-            u32 b2 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 1u : 2u)); /* the high byte first, as func_80054410 does */
+            u32 b2 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 1u : 2u)); /* the high byte first, as Moji_read_u16 does */
             u32 b1 = sf_ld8(m, p - PS1_KSEG0_BASE + (fl == 3 ? 0u : 1u));
 
             v0 = fl == 4 ? (b1 << 8) | b2 : b1 | (b2 << 8);
