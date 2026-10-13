@@ -5008,7 +5008,12 @@ s32 func_800553A8(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800553F0);
+/* A MojiCmdFn: clears the scene flag whose number is the halfword after the command byte (the counterpart of func_800553A8); the parse position steps by 3. Returns 1. */
+s32 func_800553F0(MojiSlot *arg0) {
+    func_8001DCD0((u16)func_80054410(PS1_P(u8, arg0->w6C + 1)));
+    arg0->w6C += 3;
+    return 1;
+}
 
 /* A MojiCmdFn, the branch on a scene flag: [cmd, flag lo, flag hi, entry if set, entry if clear]. The flag is the halfword after the command byte; the entry
  * byte (0xFF = none) of the matching case either steps the parse position by 5, or is stored in the halfword +0xC2 and selects the entry-th offset of the
