@@ -683,7 +683,15 @@ void func_8003F188(u8 *rec, s32 a, s32 b) {
         __real_func_8003F188(rec, a, b);
     }
 }
-FTE_V(FTE_41EF4, func_80041EF4, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
+/* func_80041EF4 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES) */
+void __real_func_80041EF4(u8 *rec, s32 a, s32 b);
+void func_80041EF4(u8 *rec, s32 a, s32 b) {
+    if (ft_hook_func_8003EEC0 != NULL) {
+        ft_hook_func_8003EEC0(FTE_41EF4, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
+    } else {
+        __real_func_80041EF4(rec, a, b);
+    }
+}
 FTE_V(FTE_42094, func_80042094, (u8 * rec, s32 a, s32 b, s32 c), (rec, a, b, c), rec, a, b, c)
 FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
 FTE_R(FTE_31268, func_80031268, (void *from, void *to), (from, to), from, to, 0, 0)
@@ -692,7 +700,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80031268, func_80031268), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_80039630 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80039630, func_80039630), "__real_func_80039630 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80041EF4, func_80041EF4), "__wrap_func_80041EF4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80042094, func_80042094), "__wrap_func_80042094 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");

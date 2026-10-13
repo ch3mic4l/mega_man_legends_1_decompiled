@@ -76,7 +76,7 @@ void func_80039630(s32 arg0, s32 arg1); /* game_80037534.c, asm */
 void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
- * included by the definer, the tests and the wrapping unit. func_80041EF4 and func_80042094 are asm there; the others are C. */
+ * included by the definer, the tests and the wrapping unit. func_80042094 and func_80041F54 are asm there; the others are C. */
 void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
 void func_8003F188(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
@@ -84,6 +84,7 @@ s32 func_8003F224(u8 *rec, s32 arg1);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
 s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
 void func_80041EF4(u8 *rec, s32 arg1, s32 arg2);
+void func_80041F54(u8 *rec, s32 arg1, s32 arg2, u32 sel); /* the button step func_80041EF4 calls (asm): the selector is one of the two pad halfwords */
 void func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 arg3);
 s32 func_80041044(u8 *rec);
 s32 func_80041158(u8 *rec);

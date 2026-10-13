@@ -2741,7 +2741,21 @@ void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3) {
     *(u16 *)(rec + 0x56) += *(u16 *)(rec + 0x116);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041EF4);
+extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
+
+/* The R2 step of an actor record (PS1-layout): when the record's pad word +0x11C meets either of the two halfwords +0x124 / +0x126 (the pad words of a button pair) in some bit, it hands the
+ * halfword to func_80041F54 as the selector, +0x124 when the byte D_800C1B65 is zero and +0x126 otherwise (arg1 and arg2 pass through as they came); with no common bit it clears the halfword +0x10C.
+ * What D_800C1B65 selects (the pad layout of the two players?) is not known, so the name stays. */
+void func_80041EF4(u8 *rec, s32 arg1, s32 arg2) {
+    u16 first = *(u16 *)(rec + 0x124); /* PS1-layout */
+    u16 second = *(u16 *)(rec + 0x126);
+
+    if (*(u16 *)(rec + 0x11C) & (first | second)) {
+        func_80041F54(rec, arg1, arg2, D_800C1B65[0] == 0 ? first : second);
+    } else {
+        *(u16 *)(rec + 0x10C) = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041F54);
 
