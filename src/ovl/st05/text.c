@@ -413,7 +413,41 @@ void func_80101ED0(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101F1C);
+extern s8 D_80137DC4;
+extern s8 D_80137DC5;
+extern s8 D_80137DC6;
+extern s8 D_80137DD4;
+extern s8 D_80137DD5;
+extern s8 D_80137DD6;
+
+void func_80101F1C(TitleCtl *h) {
+    StgRec *a3;
+    StgRec *a1;
+    StgRec *a2;
+
+    a3 = PS1_P(StgRec, ((StgRec *)h)->f34);
+    a1 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.x);
+    a2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z);
+    if (((StgRec *)h)->f10 == 0) {
+        *(u16 *)((u8 *)a3 + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+        *(u16 *)((u8 *)a1 + 0xA) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)a2 + 0xA) = 0; /* PS1-layout */
+        D_80137DBC = 1;
+        D_80137DC4 = 0x40;
+        D_80137DC5 = 0x40;
+        D_80137DC6 = 0x10;
+        D_80137DD4 = 0x48;
+        D_80137DD5 = 0x48;
+        D_80137DD6 = 0x12;
+    }
+    if (((StgRec *)h)->f10 == 0x64) {
+        *(u16 *)((u8 *)a1 + 0xA) = 1; /* PS1-layout */
+    }
+    if (((StgRec *)h)->f10 == 0x6C) {
+        *(u16 *)((u8 *)a3 + 0xA) = 1; /* PS1-layout */
+        *(u16 *)((u8 *)a2 + 0xA) = 1; /* PS1-layout */
+    }
+}
 
 /* A halfword at 0x0A of a StgRec, written by the handlers below (PS1-layout: overlaps StgRec's state byte and f0B, so it is its own type). */
 typedef struct {
@@ -423,7 +457,6 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 
 void func_801028D0(s32);
-extern s8 D_80137DBC;
 
 void func_80101FC0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -438,12 +471,6 @@ void func_80101FC0(StgHdlRec *h) {
     }
 }
 
-extern s8 D_80137DC4;
-extern s8 D_80137DC5;
-extern s8 D_80137DC6;
-extern s8 D_80137DD4;
-extern s8 D_80137DD5;
-extern s8 D_80137DD6;
 
 void func_80102008(StgHdlRec *h) {
     u32 s1 = ((StgRec *)h)->f34;
@@ -545,8 +572,6 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-extern s8 D_80137DD5;
-extern s8 D_80137DD6;
 
 void func_801021F4(StgHdlRec *arg0) {
     s32 temp_v0;
@@ -599,7 +624,6 @@ void func_801021F4(StgHdlRec *arg0) {
     D_800B5319 = 0xC;
 }
 
-extern s8 D_80137DBC;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 
