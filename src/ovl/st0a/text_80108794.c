@@ -417,7 +417,34 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010AAD8);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010AC9C);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010ADD8);
+s32 func_800364B0(u8 *, u8 *, s32);
+extern u32 D_801161C8[];
+
+void func_8010ADD8(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout */
+    u32 dmg;
+
+    if (func_800364B0((u8 *)arg0 + 0x338, (u8 *)arg0, arg0->f56 + arg0->f320.vy) == 0) { /* PS1-layout */
+        *(u8 *)&arg0->f36A = *(u8 *)&arg0->f36A & 0xEF;
+    } else {
+        *(u8 *)&arg0->f36A = (*(u8 *)&arg0->f36A | 0x10) & 0xFB;
+    }
+    dmg = *(u32 *)(sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
+    if (dmg != 0) {
+        arg0->f15E = 0x7FFF;
+        arg0->fB2 = arg0->f6E;
+        arg0->f6E = arg0->f6E - dmg;
+        sub[0x62] |= 4; /* PS1-layout: byte 0x36A of the record, the low flags of f36A */
+        if (arg0->f6E <= 0) {
+            arg0->f09 = 3;
+            arg0->state = 0;
+            sub[0x62] &= 0xF7; /* PS1-layout */
+        } else {
+            func_8001A050(0xA0, &arg0->pos);
+        }
+    }
+    PS1_FN(StgFn, D_801161C8[arg0->f09])(arg0);
+}
 
 void func_8010AEE4(u8 *arg0) {
     func_80031824(arg0);
@@ -593,9 +620,86 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010D2F4);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010D6C0);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DAA8);
+void func_800398F8(s32, s32, s32, u8 *);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DC08);
+void func_8010DAA8(StgRec *arg0) {
+    s16 bright;
+    u8 *p;
+    s32 i;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 0xC;
+        return;
+    case 1:
+        if (arg0->fA7 < 0) {
+            arg0->state++;
+            arg0->fAC = 8;
+            func_8001A050(0xA1, &arg0->pos);
+            func_8001A050(0xA2, &arg0->pos);
+            arg0->f440 |= 0x400;
+        }
+        return;
+    case 2:
+        if (arg0->fA6 != 0) {
+            func_8001A050(0x151, &arg0->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (u8 *)&arg0->pos);
+        }
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0xB;
+            arg0->state++;
+        }
+        bright = 0x7FFF; /* kept in a local so the constant loads before the loop counter, as in the original */
+        i = 0xE;
+        p = (u8 *)arg0 + 0x70; /* PS1-layout */
+        do {
+            *(s16 *)(p + 0x186) = bright; /* PS1-layout: the pad halfwords of f180[] and the words after it */
+            i--;
+            p -= 8;
+        } while (i >= 0);
+        return;
+    case 3:
+        if (arg0->fA7 < 0) {
+            *(s16 *)((u8 *)arg0 + 0x480) = 0x78; /* PS1-layout */
+            arg0->f440 |= 1;
+        }
+        break;
+    }
+}
+
+
+void func_8010DC08(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 0xC;
+        return;
+    case 1:
+        if (arg0->fA7 < 0) {
+            arg0->state++;
+            arg0->fAC = 8;
+            return;
+        }
+        return;
+    case 2:
+        if (arg0->fA6 != 0) {
+            func_8001A050(0x151, &arg0->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (u8 *)&arg0->pos);
+        }
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0xB;
+            arg0->state++;
+            return;
+        }
+        break;
+    case 3:
+        if (arg0->fA7 < 0) {
+            arg0->f440 |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DD20);
 
