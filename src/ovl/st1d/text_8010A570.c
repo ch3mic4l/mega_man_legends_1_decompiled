@@ -211,7 +211,56 @@ void func_8010BE74(StgRec *h) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010BE94);
+void func_8010BE94(StgRec *arg0) {
+    u8 *s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    s16 t;
+    u32 k;
+    u8 st;
+    u8 flags;
+    s16 *tmr = &arg0->f1D8; /* the stores of 0x78 and 0 go through this pointer, the other accesses name the field: matching form */
+
+    if (*((u8 *)arg0 + 0x3B4) /* PS1-layout */ & 0x20) {
+        t = arg0->f1D8;
+        if (t == 0) {
+            k = arg0->f3B2 & 0xF;
+            if (k < 4U) {
+                arg0->state = 1;
+            } else if (k < 7U) {
+                arg0->state = 2;
+            } else if (k < 0xAU) {
+                arg0->state = 3;
+            } else {
+                arg0->state = 0;
+                arg0->fAC = 0;
+                func_800322A8((u8 *)arg0, 0, 0);
+            }
+            *tmr = 0x78;
+        } else {
+            arg0->f1D8 = t - 1;
+        }
+        if (arg0->state != 0) {
+            if ((u8)arg0->fAC != 1) {
+                arg0->fAC = 1;
+                func_800322A8((u8 *)arg0, 1, 0);
+                arg0->fAD = arg0->fAC;
+            }
+            st = arg0->state;
+            if (st == 1) {
+                arg0->f56 = (arg0->f56 + 0x20) & 0xFFF;
+            } else if (st == 2) {
+                arg0->f56 = (arg0->f56 - 0x20) & 0xFFF;
+            }
+            func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        }
+    }
+    flags = s2[0x6C];
+    if (flags & 0x10) {
+        s2[0x6C] = flags | 0x20;
+        arg0->f09 = 2;
+        arg0->f0B = 0;
+        *tmr = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C024);
 
