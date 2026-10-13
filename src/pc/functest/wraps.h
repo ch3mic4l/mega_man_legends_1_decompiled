@@ -153,6 +153,9 @@ extern FtFxLookup *ft_hook_func_8003545C;
 /* func_80042734 (C since m7-userpath23): func_8003C88C's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */
 typedef void FtSub42734(u8 *arg0);
 extern FtSub42734 *ft_hook_func_80042734;
+/* func_800426F8 (C since m7-userpath29): the same stand-in for the other direct callee of func_8003C88C */
+typedef void FtSub426F8(u8 *arg0);
+extern FtSub426F8 *ft_hook_func_800426F8;
 
 /* func_8003EEC0 (src/main/game_8003BE40.c, FUNCTIONAL; src/pc/functest/func_8003EEC0.c): its seven asm callees through ONE recording hook, `ft_hook_func_8003EEC0(fn, a, b, c, d)` (FTE_ number,
  * up to four arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (void callees: ignored). NULL (every other test) calls the

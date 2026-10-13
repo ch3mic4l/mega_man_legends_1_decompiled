@@ -8,7 +8,12 @@
 
 typedef void ObjFn(u8 *rec);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800426F8);
+extern u32 D_8008A08C[]; /* per signed record byte +0x170: PS1 code address of its handler */
+
+/* Runs the handler D_8008A08C[+0x170] (a signed byte) on the record. */
+void func_800426F8(u8 *arg0) {
+    PS1_FN(ObjFn, D_8008A08C[*(s8 *)(arg0 + 0x170)])(arg0); /* PS1-layout: byte 0x170 of the record */
+}
 
 extern u32 D_8008A0C4[]; /* per signed record byte +0x171, PS1 code address of its handler */
 

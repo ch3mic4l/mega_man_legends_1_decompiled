@@ -47,6 +47,7 @@ void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 s32 func_800423DC(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void func_80042734(u8 *arg0);
+void func_800426F8(u8 *rec); /* the same dispatch by the byte +0x170 through D_8008A08C */
 /* A per-frame step of an actor record (game_800155A4.c): the step byte +1 picks one of seven steps (src/pc/functest/func_80016798.c). */
 void func_80016798(u8 *rec);
 /* The two black bars of the intro (game_800155A4.c, scratchpad primitive cursor, no argument; src/pc/functest/func_80016E90.c). */
