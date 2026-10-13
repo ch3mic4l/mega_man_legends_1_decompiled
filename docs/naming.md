@@ -71,11 +71,13 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 `main:func_80023728` (FUNCTIONAL, proposed `Scene_view_draw`, name source: behaviour) takes the camera focus, distance, yaw and pitch (parameters renamed `focus`, `dist`, `yaw`, `pitch` after the roles
 `func_80037FB4` gives them; locals `words`, `block`, `pos`). The SUPPORT overlay's live camera words are `D_801DC214` (the focus: four words), `D_801DC224` (distance), `D_801DC228` (yaw), `D_801DC22C`
 (pitch), interpolated between `D_801DC230..` / `D_801DC240..` and the live words by `func_801D8B68` over `D_801DC212` frames (comment names only; no global renamed, the roles are read from the two callers).
+`support:func_801D8824` (FUNCTIONAL, 832 B) gets the proposed name `Support_roll_talk_step` (its steps: the camera move, the text start and wait, four asm step routines, the draw).
 `func_801D8564` (MATCHING) stays `func_`: it draws the two command buffers through `func_80028F90` (a jointed model record drawer), so the buffers are model records; its role in the screen is not named yet.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80023728` | `Scene_view_draw` | func (proposed) | behaviour: aims the scene camera (focus, distance, yaw, pitch) and runs the scene's model block. FUNCTIONAL, `src/pc/functest/func_80023728.c` |
+| `0x801D8824` | `Support_roll_talk_step` | func (proposed) | measured: the "Talk to Roll" branch of the support car menu (the camera moves to Roll, her text starts at `SUPPORT_TEXT` entry 5, the menu returns when it ends: `pc_game --support-at` screenshots, docs/pc-card.md T9r). FUNCTIONAL, `src/pc/functest/support_func_801D8824.c` |
 
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`

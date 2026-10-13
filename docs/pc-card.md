@@ -837,7 +837,30 @@ The conversion of `func_801D8594` (#4) and the change of #3's test that follows 
 **The T9p cases after every code commit [M].** Two saves, slot 1 and slot 2 (`t9o_two`), the corrupted card, slot 1 and slot 2 (`t9o_bad`), Continue with the reference save (300,000 frames) and without a card (4 presses), and the scripted New Game (2 presses): after each of the six code commits all seven runs exit with
 status 0 at the frame limit (`pc_game: frames N reached`) and every press went down; none of them stops at a missing function (they do not use `--support-at`; whether those runs enter the SUPPORT overlay at all was not measured), so the cases show that the conversions broke none of the paths T9p measured.
 
-**Left / the next stop.** After the six, the path ends at `main:func_80023728` (396 B, asm; the callee of `func_801D8524`). It is in `main`, so it belongs to the play-path lane (mml-coder2); a seventh stop in the overlay is not the next one.
+**Left / the next stop.** After the six, the path ended at `main:func_80023728` (396 B, asm; the callee of `func_801D8524`). That function is not the play-path lane's: it was the SUPPORT screen's own next stop (an earlier version of this paragraph said it belonged to mml-coder2; m7-card-t9r took it, see T9r).
+
+### T9r: the support car menu's Roll branch (m7-card-t9r: `main:func_80023728`, `support:func_801D8564`, `support:func_801D8824`, `main:func_800553F0`, `func_80057408`, `func_80054874`; six of the six allowed)
+
+Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the six Continue presses on the reference card); the extra presses are `--press pass:P CROSS` (the tool takes 32 presses at most; 250 passes apart is enough for Roll's text pages).
+
+**What the screen is doing [M].** After the poke the SUPPORT overlay shows the support car menu with the three entries "Talk to Roll", "Talk to Data", "Leave" (a screenshot at pass 15,500 of the Roll run shows it again after Roll's talk). CROSS on "Talk to Roll" (`pass:9000 CROSS`) starts `support:func_801D8824`'s steps: the camera moves to Roll, then her text runs page by page ("Now that I've got the support car fixed up, ...", "You can only use one special weapon at a time, ...", "Last but not least, we can use the support car to ..."), each page ending on CROSS; when the last page is done the menu comes back. The text commands that run on the way are the main-side moji commands of `func_800553F0` (clears a scene flag), `func_80057408` (jump; with the byte `0xD5` a random entry) and `func_80054874` (a sound request). "Talk to Data" (`pass:9000 DOWN`, `pass:9400 CROSS`) goes to `support:func_801DB8F8` (744 B, asm), not part of this task.
+
+**The stops in order [M].** `main:func_80023728`, `support:func_801D8564` (the plain `--support-at` recipe), then on the Roll branch `support:func_801D8824`, `main:func_800553F0`, `main:func_80057408`, `main:func_80054874`; the next ones: `main:func_80057AD0` (84 B), after Roll's last page, and on the Data branch `support:func_801DB8F8`. None of these is on mml-coder2's list.
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80023728` | 396 B | FUNCTIONAL | `func_80023728.c` (GTE model, 700 cases, 14 model controls, 25 of 26 hand mutants killed; the survivor is equivalent, see `docs/hard.md`) | none (called directly) | `Scene_view_draw` (proposed) |
+| 2 | `support:func_801D8564` | 48 B | MATCHING | covered by `func_801D8490`'s test, which runs it for real with an `ld --wrap` hook for `func_80028F90` | called directly | `func_801D8564` |
+| 3 | `support:func_801D8824` | 836 B | FUNCTIONAL (no match after 45 min + 30 min permuter; 4 bytes short: the store scheduling of step 0) | `support_func_801D8824.c` (9,730 cases, 26 model controls, 43 C mutants killed) | `void(void)` handler (`Support_step_fn`) | `Support_roll_talk_step` (proposed) |
+| 4 | `main:func_800553F0` | 72 B | MATCHING | none needed | `MojiCmdFn` | `func_800553F0` (counterpart of `func_800553A8`) |
+| 5 | `main:func_80057408` | 308 B | MATCHING | none needed | `MojiCmdFn` | `func_80057408` |
+| 6 | `main:func_80054874` | 80 B | MATCHING (PC side: `PC_HOOK(sound_request, id)`, the `func_80016798` idiom: a prototyped call to `func_8001A008` sign-extends the id with `sll/sra` where the original masks it with `andi`) | none needed | `MojiCmdFn` | `func_80054874` |
+
+The infrastructure the third function needed: `FUNCTEST_OVL_DOUBLES` (same-overlay C callees as strong `<id>__<name>` definitions with a `__real_` body), generic wraps for `func_80028F90` and `func_8005382C`, and overlay asm callees as strong stand-ins in `wraps.c`. `func_801D8490` and `func_801D8B68` became overlay doubles in the same commit.
+
+**The cases after every code commit [M].** Two saves slot 1 and 2, the corrupted card slot 1 and 2, Continue with (300,000 frames) and without a save, and the scripted New Game: after each code commit all ran to the frame limit (status 0), every press went down, none stopped at a missing function. The plain `--support-at` run (14,000 frames) and the Roll run (`pass:9000 CROSS`) end at the frame limit with no stop after the sixth commit; only the Data branch stops (`support:func_801DB8F8`).
+
+**Left / the next stop.** `main:func_80057AD0` (84 B), reached after Roll's last text page; then `support:func_801DB8F8` for "Talk to Data".
 
 ### What this settles of "Kernel and events"
 

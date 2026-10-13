@@ -294,7 +294,7 @@ void func_801D8E84(void);
 void func_801DB1E0(void);
 void func_801DB5B8(void);
 
-/* The SUPPORT screen's third step (hypothesis, untraced: "Talk to Roll", the handler Support_init's table gives the screen after the first menu choice; its name is open): a state machine
+/* The SUPPORT screen's third step (proposed name Support_roll_talk_step: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte D_801DC209 (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..
  * to the live D_801DC214.. / D_801DC224.., func_801D8B68, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
