@@ -45,6 +45,10 @@
 /* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (Support_init) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
 #define SUPPORT_WORK_FIRST 0x801EF000
 #define SUPPORT_WORK_LAST 0x801EFFFC
+/* The SUPPORT overlay's state block (0xA4 bytes in the overlay's data, 0x801DC208..0x801DC2AB): its start-up zeroes the words from SUPPORT_STATE_FIRST to SUPPORT_STATE_LAST inclusive.
+ * The block's first byte is the handler index (D_801DC208), the halfword at +8 the per-frame step's answer (D_801DC210) the halfword at +0x94 (D_801DC29C) and the byte at +0xA0 (D_801DC2A8) are other fields of it. */
+#define SUPPORT_STATE_FIRST 0x801DC208
+#define SUPPORT_STATE_LAST 0x801DC2A8
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
 /* Six words at the stage's fixed draw list (the +0x18 words of the record at 0x801F6030): each the address of a header (size byte, then the count in units of two and
  * the eight-byte items) that func_8003A744 lights. Who writes the words is not traced. */

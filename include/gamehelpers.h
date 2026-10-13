@@ -21,6 +21,13 @@ void func_80012ECC(void);
 /* One item of the lit-model lists (src/main/game_80037534.c; func_8003A538 and func_8003A744 hand it each eight-byte entry) */
 void func_8003A918(u8 *item);
 
+/* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
+typedef void ModeFn(void);
+
+/* Two loading-screen steps (entries 5 and 8 of D_800821BC; src/main/game_80017618.c, FUNCTIONAL; their tests include this header and compare the types) */
+ModeFn func_80019210;
+ModeFn func_8001840C;
+
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void func_8003A744(void);
 

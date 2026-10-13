@@ -232,7 +232,6 @@ extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3
     D_80097D54;
 extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
 extern u8 D_80097D58[];
-void func_800177CC(void *first, void *last);
 void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3);
 void func_80039A38(s32 arg0);
 void func_800397E8(void);
@@ -1197,9 +1196,9 @@ void func_8003A744(void) {
         u32 item_no;
 
         twice_count = (header_word & 0x3F00) >> 7;
-        item = (u8 *)header + ((header_word & 0xFF) * 4 + 4);
+        item = (u8 *)header + ((header_word & 0xFF) * 4 + 4); /* PS1-layout: the header's size byte counts words, the items follow it */
 
-        for (item_no = 0; item_no < twice_count; item_no += 2, item += 8) {
+        for (item_no = 0; item_no < twice_count; item_no += 2, item += 8) { /* PS1-layout: eight-byte items */
             func_8003A918(item);
         }
     }

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "gamehelpers.h"
+#include "support.h"
 #include "scene.h"
 #include "memmap.h"
 #include "actoranim.h"
@@ -14,23 +15,23 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 typedef void SupFn(void);
 extern u32 D_801DC174[];
-extern u8 D_801DC208;
+extern u8 D_801DC208[0xA4]; /* the state block (SUPPORT_STATE_FIRST..): [0] the handler index, [1] the step byte (also D_801DC209); the other fields are the externs below */
 extern s16 D_801DC210;
 extern s16 D_801DC29C;
 
 
-/* The SUPPORT screen's start-up (the support car's terminal; entry point of the SUPPORT overlay, loaded at 0x801D8000): clears the overlay's 4 KB work area at the top of its
+/* The SUPPORT screen's start-up (hypothesis, untraced: the support car's terminal; entry point of the SUPPORT overlay, loaded at 0x801D8000): clears the overlay's 4 KB work area at the top of its
  * window and then the state block that starts at D_801DC208 (0xA4 bytes: its first byte is the index the per-frame step func_801D816C uses to pick the screen's handler from the
  * table D_801DC174). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
  * Name source: behaviour (it only clears the overlay's own memory before the first frame). */
 void Support_init(void) {
     func_800177CC(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
-    func_800177CC(&D_801DC208, &D_801DC208 + 0xA0);
+    func_800177CC(D_801DC208, D_801DC208 + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
 }
 
 /* Calls the handler the table D_801DC174 gives for the index byte D_801DC208 (no arguments), then returns the halfword D_801DC210. */
-s16 func_801D816C(void) {
-    PS1_FN(SupFn, D_801DC174[D_801DC208])();
+s32 func_801D816C(void) {
+    PS1_FN(SupFn, D_801DC174[D_801DC208[0]])();
     return D_801DC210;
 }
 
@@ -56,7 +57,7 @@ void func_801D81B0(void) {
     case 1:
         if (D_80098788 == 0) {
             D_801DC209 = 0;
-            D_801DC208 += 1;
+            D_801DC208[0] += 1;
             func_8001A008(0x2B, 1, 0);
         }
         break;
@@ -98,7 +99,7 @@ void func_801D82DC(void) {
 
     if (*step == 0) {
         if (func_8001DA58(0x24) != 0) {
-            *(s32 *)&D_801DC208 = 5; /* PS1-layout: the index and the step bytes as one word */
+            *(s32 *)D_801DC208 = 5; /* PS1-layout: the index and the step bytes as one word */
             func_8001DCD0(0x24);
             goto end;
         }
@@ -106,7 +107,7 @@ void func_801D82DC(void) {
         func_8005382C(0, SUPPORT_TEXT, 1);
     }
     if (D_80098A58 >= 0) {
-        *(s32 *)&D_801DC208 = D_801DC190[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
+        *(s32 *)D_801DC208 = D_801DC190[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
     }
 end:
     func_801D8490();

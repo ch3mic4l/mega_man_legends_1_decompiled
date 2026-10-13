@@ -389,7 +389,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017C30);
 #endif
 
 extern u32 D_80082140[]; /* code addresses of the routines the mode D_80098A68 selects */
-typedef void ModeFn(void);
 
 void func_80017E94(void) {
     PS1_FN(ModeFn, D_80082140[D_80098A68.kind])();

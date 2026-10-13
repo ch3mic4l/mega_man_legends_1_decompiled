@@ -10,6 +10,7 @@
 #include "pc_hooks.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "support.h"
 #include "psyq/libgte.h"
 
 static PcHookFn checkpoint_fn;
@@ -53,15 +54,12 @@ void pc_hook_sound_request(int cmd) {
     func_8001A008((s16)cmd, 0, 0);
 }
 
-typedef void SupportInitFn(void);
-typedef s16 SupportFrameFn(void);
-
 void pc_hook_support_init(void) {
-    PS1_FN(SupportInitFn, SUPPORT_INIT_FN)();
+    PS1_FN(Support_init_fn, SUPPORT_INIT_FN)();
 }
 
 int pc_hook_support_frame(void) {
-    return PS1_FN(SupportFrameFn, SUPPORT_FRAME_FN)();
+    return PS1_FN(Support_frame_fn, SUPPORT_FRAME_FN)();
 }
 
 void pc_hook_matrix_trans_zero(void *m) {

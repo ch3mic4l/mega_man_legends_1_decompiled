@@ -193,7 +193,6 @@ extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
 extern s32 D_800D9B00[], D_80098824[], D_80098864[];
 extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables, filled below */
 void Cd_loader_init(void);
-void func_800177CC(void *first, void *last);
 void func_8006479C(void);
 void func_80019DE0(void);
 void func_800120A8(void);
