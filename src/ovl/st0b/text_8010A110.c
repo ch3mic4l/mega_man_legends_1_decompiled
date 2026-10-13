@@ -419,7 +419,29 @@ void func_8010AC10(s32 arg0, s32 arg1) {
     packet[8] = 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ACE0);
+void func_8010ACE0(s32 arg0, s32 arg1) {
+    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+    u32 base;
+    u32 *packet;
+    u32 end;
+    s32 drift;
+
+    if (p->phase < 2) {
+        base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
+        packet = (u32 *)func_8002D464();
+        packet[1] = arg1 - p->step * 0x10101;
+        packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+        drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+        end = base + 0x1F;
+        packet[3] = base | 0x3D480000;
+        packet[5] = end | 0x2E0000;
+        packet[7] = base | 0x1F00;
+        packet[9] = end | 0x1F00;
+        packet[4] = drift;
+        packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+        packet[8] = 8;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ADC4);
 
@@ -1911,7 +1933,32 @@ void func_80116134(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116170);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116228);
+extern u8 D_8011BE78[];
+extern u8 D_8011BE79[];
+extern u8 D_8011BE84[];
+extern u8 D_8011BE8C[];
+
+/* The table passes the slot as a StgRec; this handler ages an effect record, so every access casts to StgFx (PS1-layout). */
+void func_80116228(StgRec *r) {
+    s32 pad[2]; /* unused: the original frame is 8 bytes larger */
+    u32 i;
+
+    ((StgFx *)r)->f09++;
+    ((StgFx *)r)->f0B--;
+    if (((StgFx *)r)->f0B == 0) {
+        ((StgFx *)r)->f0A++;
+        i = ((StgFx *)r)->f0A;
+        if (i >= 6) {
+            func_80031988((u8 *)r);
+            return;
+        }
+        ((StgFx *)r)->f0B = D_8011BE84[i];
+        ((StgFx *)r)->f22 = D_8011BE78[i * 2];
+        ((StgFx *)r)->f23 = D_8011BE79[i * 2];
+        ((StgFx *)r)->f24 = D_8011BE8C[((StgFx *)r)->f09];
+        ((StgFx *)r)->f1E = (s8)((StgFx *)r)->f0D - (D_8011BE8C[((StgFx *)r)->f09] >> 1);
+    }
+}
 
 extern u32 D_8011C164[];
 
