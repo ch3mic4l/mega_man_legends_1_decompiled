@@ -124,3 +124,7 @@ Map_view_reset = 0x8005DF3C; // type:func
 Map_view_update = 0x8005DF4C; // type:func
 Map_pan_x = 0x800986F8; // halfword, the map view's horizontal pan (+-0x20), Map_view_update / Map_view_reset
 Map_pan_y = 0x800986FC; // halfword, the map view's vertical pan (+-0x20)
+Screen_fx_start = 0x80063FC0; // type:func
+Map_backdrop_draw = 0x8005EAA8; // type:func
+Screen_fx_slot = 0x800C3528; // four 12-byte records, the screen-effect slots (active, started, kind, parameter, mode, word) that func_80064060 steps
+Map_backdrop_colors = 0x8009806C; // two rows of four words, the corner colours of the map backdrop's upper and lower band (Map_backdrop_draw)

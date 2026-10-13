@@ -6476,7 +6476,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
 extern s16 Map_pan_x; /* the map view's pan, in pixels, kept within +-0x20 (Map_view_update: the D-pad moves it by 2 a frame) */
 extern s16 Map_pan_y;
 extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
-void func_8005EAA8(RectU16 *arg0);
+void Map_backdrop_draw(RectU16 *arg0);
 
 /* Centres the map view: clears the pan offsets Map_pan_x and Map_pan_y (the SELECT screen's step 0 calls it, then Map_view_update runs every frame). */
 void Map_view_reset(void) {
@@ -6486,7 +6486,7 @@ void Map_view_reset(void) {
 
 /* The map view of the SELECT screen, one frame (func_80016528 step 1; the map: the gate is bit 1 of D_80098004, the bit func_8005DE28 draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
  * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row D_80098794 at
- * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle func_8005E144 draws (clip: the whole screen, func_8005EAA8). */
+ * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle func_8005E144 draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
     RectU16 pos, size, delta, frame;
     u16 pad;
@@ -6534,7 +6534,7 @@ void Map_view_update(void) {
         pos.x = Map_pan_x + ox;
         pos.y = Map_pan_y - oy;
         func_8005E144(&pos, &size, &delta, &frame);
-        func_8005EAA8(&frame);
+        Map_backdrop_draw(&frame);
     }
 }
 
@@ -6841,12 +6841,12 @@ typedef struct {
     u32 c2;
     u32 c3;
 } BandColors;
-extern BandColors D_8009806C[]; /* two rows, the upper and the lower band */
+extern BandColors Map_backdrop_colors[]; /* two rows, the upper and the lower band */
 
 /* Draws the map's backdrop: two Gouraud quads (POLY_G4, code 0x38) that cover the 320 x 240 screen, the upper band from y 0 to 120 and the lower from 120 to 240, with the corner colours of the band's four words
- * in the row of D_8009806C (the first corner's word gets the code byte), linked into the ordering table of D_80098934's DispBuf. The argument (Map_view_update passes its screen rectangle)
+ * in the row of Map_backdrop_colors (the first corner's word gets the code byte), linked into the ordering table of D_80098934's DispBuf. The argument (Map_view_update passes its screen rectangle)
  * is not used. */
-void func_8005EAA8(RectU16 *unused) {
+void Map_backdrop_draw(RectU16 *unused) {
     s32 i = 0;
     u32 *spp = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
 
@@ -6857,11 +6857,11 @@ void func_8005EAA8(RectU16 *unused) {
 
         *spp = PS1_A(quad + 1);
         *(u32 *)quad = 0x08000000;
-        *(u32 *)&quad->r0 = D_8009806C[i].c0;
+        *(u32 *)&quad->r0 = Map_backdrop_colors[i].c0;
         *(u32 *)&quad->r0 = *(u32 *)&quad->r0 | 0x38000000;
-        *(u32 *)&quad->r1 = D_8009806C[i].c1;
-        *(u32 *)&quad->r2 = D_8009806C[i].c2;
-        corner3 = D_8009806C[i].c3;
+        *(u32 *)&quad->r1 = Map_backdrop_colors[i].c1;
+        *(u32 *)&quad->r2 = Map_backdrop_colors[i].c2;
+        corner3 = Map_backdrop_colors[i].c3;
         dbp = D_80098934[0];
         quad->x0 = quad->x2 = 0;
         quad->x1 = quad->x3 = 0x140;
@@ -6928,11 +6928,11 @@ s32 func_8005EC34(void) {
 extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read whole) */
 
 /* The first step of the screen main state 4's step 2 selects with the state word's first byte 0 (entry 0 of D_8008DBB0; func_8005EC34 calls it with the word's address): closes the message windows, shows
- * the text D_8008CB94 in slot 0, calls func_80063FC0(0, 0x20006) and func_80061E0C, sets the state word to 1 and answers 0 (no step is added). The screen is not identified, so the name stays. */
+ * the text D_8008CB94 in slot 0, calls Screen_fx_start(0, 0x20006) and func_80061E0C, sets the state word to 1 and answers 0 (no step is added). The screen is not identified, so the name stays. */
 s32 func_8005EC80(u32 *state_word) {
     func_80053A30();
     func_8005382C(0, D_8008CB94[0], -1);
-    func_80063FC0(0, 0x20006);
+    Screen_fx_start(0, 0x20006);
     func_80061E0C();
     *state_word = 1;
     return 0;
@@ -7212,11 +7212,11 @@ void func_80063C30(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063C30);
 #endif
 
-extern s32 D_800C3528[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Clears the four 12-byte records at D_800C3528. */
+/* Clears the four 12-byte records at Screen_fx_slot. */
 void func_80063EF0(void) {
-    s32 *rec = D_800C3528;
+    s32 *rec = Screen_fx_slot;
     s32 i = 0; /* the first update through an index, as the original schedules it */
 
     do {
@@ -7230,14 +7230,14 @@ void func_80063EF0(void) {
 
 void func_8002EE90(s32 a, s32 b);
 
-/* The 12-byte records at D_800C3528: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
+/* The 12-byte records at Screen_fx_slot: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
  * calls func_8002EE90 and func_80063EF0; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
 void func_80063F28(s32 idx) {
     s8 *rec;
     s32 i;
 
     if (idx < 0) {
-        rec = (s8 *)D_800C3528;
+        rec = (s8 *)Screen_fx_slot;
         i = 0;
         do {
             i |= rec[1];
@@ -7250,7 +7250,7 @@ void func_80063F28(s32 idx) {
         func_80063EF0();
         return;
     }
-    rec = (s8 *)D_800C3528 + idx * 12;
+    rec = (s8 *)Screen_fx_slot + idx * 12;
     rec[0] = 0;
     if (rec[1] != 0) {
         func_8002EE90(0x3FF, 2);
@@ -7260,7 +7260,7 @@ void func_80063F28(s32 idx) {
 /* The table of effect presets, 8 bytes a row: the handler kind and a parameter as halfwords, then a word (three symbols, one per field: the code adds the row offset to each) */
 extern u8 D_8008ECDC[], D_8008ECDE[], D_8008ECE0[];
 
-/* One of the four 12-byte records at D_800C3528 (the screen-effect slots that func_80064060 steps): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
+/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
 typedef struct {
     s8 active;
     s8 started;
@@ -7276,8 +7276,8 @@ PS1_LAYOUT(EffectRec, 12);
 /* Starts the screen effect `slot` (0..3) from the preset `arg & 0xFF` of the table D_8008ECDC: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `arg >> 16`.
  * With a non-negative `arg` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `arg` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
 /* PS1-layout: the preset row is addressed by its byte offset */
-void func_80063FC0(s32 slot, s32 arg) {
-    EffectRec *rec = (EffectRec *)D_800C3528 + slot;
+void Screen_fx_start(s32 slot, s32 arg) {
+    EffectRec *rec = (EffectRec *)Screen_fx_slot + slot;
     u32 off = (arg & 0xFF) * 8;
 
     rec->active = 1;

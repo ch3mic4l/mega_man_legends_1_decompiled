@@ -12,7 +12,7 @@ void func_80017C30(u32 arg0);
 /* Zeroes the words from `first` up to and including `last` (src/main/game_80017618.c; docs/hard.md) */
 void func_800177CC(void *first, void *last);
 
-/* Clears the four 12-byte records at D_800C3528 (src/main/game_800485E4.c) */
+/* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
 
 /* Starts the sound request `arg0` (src/main/game_80017618.c; the pause and map screens play 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
@@ -36,9 +36,9 @@ void Map_view_reset(void);
 void Map_view_update(void);
 
 /* The message-window helpers (src/main/game_800485E4.c; asm except func_8005382C): func_80053A30 closes the message windows, func_8005382C (declared where it is defined) starts the text
- * request `text` (a PS1 address of message data) in a slot, func_80063FC0 is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
+ * request `text` (a PS1 address of message data) in a slot, Screen_fx_start is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
 void func_80053A30(void);
-void func_80063FC0(s32 slot, s32 arg);
+void Screen_fx_start(s32 slot, s32 arg);
 void func_80061E0C(void);
 
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */

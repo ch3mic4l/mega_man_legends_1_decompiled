@@ -53,6 +53,17 @@ The SELECT screen of the play path (main state 7, `func_80016528`) shows the sta
 | `0x8005DF4C` | `Map_view_update` | func | behaviour: main state 7 step 1, every frame while `D_80098004` has bit 1: D-pad pans `Map_pan_x` / `Map_pan_y` by 2, clamps them to +-0x20, sets the scale `D_80098034` = 6, draws the map's rectangle (the map size in cells times 6, centred plus the pan) through `func_8005E144` and `func_8005EAA8`. MATCHING |
 | `0x800986F8` | `Map_pan_x` | data | behaviour: halfword, only users are the two functions above |
 | `0x800986FC` | `Map_pan_y` | data | behaviour: halfword, as `Map_pan_x` |
+| `0x8005EAA8` | `Map_backdrop_draw` | func | behaviour: `Map_view_update` calls it for the map screen's backdrop: two Gouraud quads (code 0x38) covering the 320 x 240 screen in two bands (y 0..120, 120..240), linked into the display buffer's ordering table. MATCHING (the permuter found the order of the code byte's OR) |
+| `0x8009806C` | `Map_backdrop_colors` | data | behaviour: two rows of four words, the corner colours of the bands; the asm reads each of the four words through its own symbol (`D_8009806C`, `D_80098070`, `D_80098074`, `D_80098078`: one array of two rows) |
+
+### The screen effects (m7-userpath31, 2026-10-13)
+The START screen's first step (main state 4, step 2, `func_8005EC80`) starts an effect through the record writer, and `func_80064060` steps the four 12-byte records every frame by the handler `D_8008DD64[kind]`
+(its own comment). The names say what the code does with them: the writer fills a record from a preset row (`D_8008ECDC`, 8 bytes a row) and marks it active and, for a non-negative argument, started.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80063FC0` | `Screen_fx_start` | func | behaviour: fills slot `slot` of `Screen_fx_slot` from preset row `arg & 0xFF` and sets its mode byte from `arg >> 16`; with `arg >= 0` marks it started and calls `func_8002EE90(0x3FF, 1)`. MATCHING. The caller `func_8005EC80` passes (0, 0x20006) |
+| `0x800C3528` | `Screen_fx_slot` | data | behaviour: the four records `func_80063EF0` clears, `func_80063F28` ends and `func_80064060` steps (`KindRec` there: active byte +0, kind +2) |
 
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
