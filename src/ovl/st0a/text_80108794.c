@@ -339,7 +339,30 @@ void func_80109294(StgSpark *p, s32 arg1) {
     packet[8] = 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109364);
+void func_80109364(StgSpark *arg0, s32 arg1) {
+    s32 temp_a0;
+    u32 *packet;
+    s32 fe;
+    s32 f8;
+    s32 temp_s0;
+
+    if (arg0->phase < 2U) {
+        temp_s0 = D_80116174[(s32)((u32)(u16)arg0->life << 0x10) >> 0x12];
+        packet = (u32 *)func_8002D464();
+        packet[1] = arg1 - arg0->step * 0x10101;
+        packet[2] = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
+        fe = arg0->fE; /* read early into a local: the match keeps this load before the packet stores */
+        temp_a0 = temp_s0 + 0x1F;
+        packet[3] = temp_s0 | 0x3D480000;
+        packet[5] = temp_a0 | 0x2E0000;
+        packet[7] = temp_s0 | 0x1F00;
+        packet[9] = temp_a0 | 0x1F00;
+        packet[4] = fe;
+        f8 = (u16)arg0->f8; /* read before the constant store: the match keeps this load ahead of packet[8] */
+        packet[8] = 8;
+        packet[6] = f8;
+    }
+}
 
 extern u32 D_80116194[];
 
@@ -651,7 +674,28 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010EBE8);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010ED90);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010EE60);
+s32 func_8010EE60(StgRec *arg0, s32 arg1) {
+    u8 *tab;
+    StgRec *c;
+
+    tab = (u8 *)arg0 + 0x440; /* PS1-layout */
+    c = (StgRec *)func_80031518();
+    if (c != NULL) {
+        *(u32 *)(tab + (arg1 >> 3) * 4 + 0x80) = PS1_A(c); /* PS1-layout */
+        c->f00 = 1;
+        c->f02 = 2;
+        c->f04 = 0;
+        c->f03 = 0;
+        c->f0D = 0;
+        c->pos = *(StgPos *)&arg0->f180[arg1]; /* PS1-layout: an 8-byte SVECTOR read as a StgPos */
+        c->f1C = (u32)(s32)c->pos.x << 0x10;
+        c->f20 = (u32)(s32)c->pos.y << 0x10;
+        c->f24 = (u32)(s32)c->pos.z << 0x10;
+        return 1;
+    }
+    *(u32 *)(tab + (arg1 >> 3) * 4 + 0x80) = 0; /* PS1-layout */
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010EF3C);
 
