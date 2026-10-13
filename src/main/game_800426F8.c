@@ -24,39 +24,49 @@ void func_80042734(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A0C4[*(s8 *)(arg0 + 0x171)])(arg0); /* PS1-layout: byte 0x171 of the record */
 }
 
-extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x171: the bytes +0..+3 */
+extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
+/* One per-frame step of a timed action on a player record, the sibling of func_80042F78 (that one is keyed on the signed byte +0x171, this on +0x170, and the
+ * two differ in the flag bit they raise, the pad mask and the result code; see D_8008A08C / func_800426F8 for how this byte is used). PS1-layout: the phase is the signed
+ * byte +0x178, the row the signed byte +0x170 into the 12-byte rows of D_80089A84 (bytes +0..+3 are animation-frame thresholds compared with the animation byte +0x100;
+ * +3 is a flag). Phase 0: the animation reaches row byte +0; the phase goes up by 2 and bit 4 of +0x174 is set. Phase 1: func_800320B8 unless +0x174 has bit 2, then
+ * func_80042458 gives the animation +0x104 and func_800321C8 starts it; the phase goes up by 1 and bit 4 is set. Phase 2: bits 4 and 5 of +0x174 are cleared; with row byte +3 set
+ * and the slot halfword at +0x4FA + 8 * row above 0 the phase goes up by 1 once the animation reaches row byte +1 plus func_80037664 and phase 3's test runs, else it goes up
+ * by 2. Phase 3: the animation reaches row byte +2, the phase goes up by 1; otherwise, if the pad word +0x13C meets the held word +0x11C and +0x175 has bits 0 and 1,
+ * +0x174 = 0 and +0x177 = 2. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 ends there, row 0 sets the turn +0x44 = 0). For row 0 every step ends with the turn +0x44:
+ * D_800C1B93 set clears it; otherwise -0x300 when +0x198 is set (it is not cleared), else +0x80 up to at most 0; func_80041E90 gets it. What the action is is not known
+ * (the row table holds no names), so the name stays. */
 void func_80042770(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178);
-    s32 idx = *(s8 *)(rec + 0x170);
+    s32 row = *(s8 *)(rec + 0x170);
     u16 held = *(u16 *)(rec + 0x11C);
-    s32 r;
-    u8 *slots;
+    s32 anim;
+    u8 *slots; /* only steers the register choice */
 
     switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[idx * 12]) {
+        if (rec[0x100] == D_80089A84[row * 12]) {
             rec[0x178] += 2;
             rec[0x174] |= 0x10;
         }
         break;
     case 1:
         if (!(rec[0x174] & 4)) {
-            func_800320B8(rec, rec[0xAC], D_80089A84[idx * 12]);
+            func_800320B8(rec, rec[0xAC], D_80089A84[row * 12]);
         }
-        r = func_80042458(rec);
-        rec[0x104] = r;
-        func_800321C8(rec, rec[0x174] & 3, (u8)r, D_80089A84[idx * 12]);
+        anim = func_80042458(rec);
+        rec[0x104] = anim;
+        func_800321C8(rec, rec[0x174] & 3, (u8)anim, D_80089A84[row * 12]);
         rec[0x178] += 1;
         rec[0x174] |= 0x10;
         break;
     case 2:
         rec[0x174] &= 0xCF;
-        if (D_80089A87[idx * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + idx * 8) > 0 /* the assignment only steers the register choice */) {
+        if (D_80089A87[row * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + row * 8) > 0) {
             u8 cur = rec[0x100];
 
-            if (cur != D_80089A85[idx * 12] + func_80037664(rec, idx)) {
+            if (cur != D_80089A85[row * 12] + func_80037664(rec, row)) {
                 break;
             }
             rec[0x178] += 1;
@@ -67,7 +77,7 @@ void func_80042770(u8 *rec) {
         break;
     case 3:
 case3:
-        if (rec[0x100] == D_80089A86[idx * 12]) {
+        if (rec[0x100] == D_80089A86[row * 12]) {
             rec[0x178] += 1;
         } else if ((*(u16 *)(rec + 0x13C) & held) && (rec[0x175] & 3) == 3) {
             rec[0x174] = 0;
@@ -78,14 +88,14 @@ case3:
         if (*(s8 *)(rec + 0x103) == -1) {
             rec[0x174] = 0;
             rec[0x177] = 0;
-            if (idx != 0) {
+            if (row != 0) {
                 return;
             }
             *(s16 *)(rec + 0x44) = 0;
         }
         break;
     }
-    if (idx == 0) {
+    if (row == 0) {
         if (D_800C1B93[0] == 0) {
             if (*(s32 *)(rec + 0x198) != 0) {
                 *(s16 *)(rec + 0x44) = -0x300;
