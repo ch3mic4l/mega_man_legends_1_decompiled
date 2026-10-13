@@ -686,7 +686,8 @@ extern u16 D_800C1B18; /* Game_work + 8: half the gap between the bars (0 = shut
  * y = D_800C1B18 + 0x77 .. 0xF0, so the gap between them is 2 * D_800C1B18 - 1 lines high and centred on the screen's middle: a
  * value of 0 shuts the screen, 0x78 leaves it almost fully open. D_800C1B18 is the +8 halfword of the record that Game_work (0x800C1B10)
  * is dispatched as, so it is the timer of the state-9 handler func_80016798: its step 0 sets it to 0x78 (open), and its step 1, this
- * function's caller, closes the gap by 2 each frame down to 0. Any other use of the halfword is not traced and stays unknown.
+ * function's caller, subtracts 2 from it each frame, clamped at 0 (so each bar advances 2 lines and the whole gap closes by 4 per
+ * frame). Any other use of the halfword is not traced and stays unknown.
  *
  * The two quads are taken from the primitive buffer at the cursor word of the scratchpad (offset 0x70, a PS1 address), 0x28 bytes
  * apart whatever their size; the cursor is moved on past both. Each is linked into entry 1 (offset 0x74) of the display buffer
