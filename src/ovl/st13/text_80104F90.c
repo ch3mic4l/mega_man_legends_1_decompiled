@@ -1584,23 +1584,25 @@ extern s32 D_800A396C;
 void func_8010B0C4(StgRec *arg0) {
     s32 v[3];
     SVECTOR from;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSub *sub;
 
     arg0->sub.f4 = arg0->f56;
     arg0->sub.f2 = arg0->fAC;
     D_800B51B9 = 0x10;
     D_800B51BA = 0;
-    pl[0] &= 0xFD;
+    pl->f00 &= 0xFD;
     from = *(SVECTOR *)&arg0->pos;
     v[0] = arg0->pos.x;
     v[1] = arg0->pos.y - 0x30;
     v[2] = arg0->pos.z;
-    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl[0x14]), D_800A396C + 0x6C);
+    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     arg0->fAC = func_8010B7DC(arg0->f02);
     sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+    /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0)
+                  ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
+                  : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
     sub->cnt++;
 }
 
@@ -2305,7 +2307,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
 extern u8 D_80118520[];
 
 void func_8010F310(StgRec *arg0) {
-    s16 m; /* narrow copy of the scaled byte: keeps the register allocation of the original */
+    s32 m;
     s32 h;
     s32 t;
     u8 *tab;
@@ -2317,12 +2319,12 @@ void func_8010F310(StgRec *arg0) {
     arg0->f74 = 0;
     *(u8 *)((u8 *)arg0 + 0x75) = 0; /* PS1-layout */
     arg0->f00 |= 2;
-    arg0->f56 = (arg0->f0C << 9) & 0xE00;
+    arg0->f56 = ((u32)(s32)arg0->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)arg0, 0);
     *(u16 *)&arg0->f158 = 0x200;
     *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
     arg0->f15C = 0x200;
-    func_80036478((u8 *)arg0 + 0x388, 3, -0xC8);
+    func_80036478((u8 *)arg0 + 0x388 /* PS1-layout */, 3, -0xC8);
     tab = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02]);
     m = tab[8] << 4;
     arg0->f78 = (s32)PS1_A(D_80118520);
