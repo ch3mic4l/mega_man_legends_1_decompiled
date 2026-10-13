@@ -278,6 +278,7 @@ extern s16 D_801EE818;
 typedef struct {
     s32 w[4];
 } Support_quad;
+PS1_LAYOUT(Support_quad, 0x10);
 #define Support_move_copy() (*(Support_quad *)(D_801DC208 + 0x28) = *(Support_quad *)(D_801DC208 + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
 
 /* The SUPPORT screen's third step (proposed name Support_roll_talk_step: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9r; step 2 starts Roll's talk): a state machine
