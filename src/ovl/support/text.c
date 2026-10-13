@@ -176,7 +176,47 @@ void func_801D8594(void) {
     PS1_FN(SupCmdFn, D_801DC19C[*(u8 *)&D_801EE008])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word D_801EE008 */
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D85D4);
+/* The part of the SUPPORT screen's command record (PS1-layout, partial: the first one is at SUPPORT_CMD_A, the second 0x800 after) that func_801D85D4 writes. */
+typedef struct {
+    u8 pad0[8];
+    u8 f8;                /* 0x08: the step, counted up by the last write of a handler */
+    u8 pad9[0x14 - 9];
+    s16 f14, f16, f18;    /* 0x14 */
+    u8 pad1A[2];
+    s32 f1C, f20, f24;    /* 0x1C */
+    u8 pad28[4];
+    s16 f2C, f2E, f30;    /* 0x2C */
+    u8 pad32[2];
+    s32 f34, f38, f3C;    /* 0x34 */
+    u8 pad40[0x54 - 0x40];
+    s16 f54, f56, f58;    /* 0x54 */
+    u8 pad5A[0x158 - 0x5A];
+    u32 f158, f15C;       /* 0x158 */
+} SupCmd;
+
+void func_8002F9C4(u8 *, u8 *);
+
+/* Sets up the record: two view rectangles' values (-0x30, -0x48, 0x22 in both the halfword and its 16-bit-shifted word copy), the three halfwords at 0x54..0x58 (0, -0x150, 0),
+ * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
+void func_801D85D4(SupCmd *arg0) {
+    arg0->f2C = -0x30;
+    arg0->f14 = -0x30;
+    arg0->f2E = -0x48;
+    arg0->f16 = -0x48;
+    arg0->f30 = 0x22;
+    arg0->f18 = 0x22;
+    arg0->f58 = 0;
+    arg0->f54 = 0;
+    arg0->f56 = -0x150;
+    arg0->f1C = arg0->f34 = arg0->f14 << 16;
+    arg0->f20 = arg0->f38 = arg0->f16 << 16;
+    arg0->f24 = arg0->f3C = arg0->f18 << 16;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    arg0->f15C = 0x42100200;
+    func_800322A8((u8 *)arg0, 1, 0);
+    arg0->f8 += 1;
+}
 
 void func_801D869C(void *arg0) {
     func_80032488(arg0);
@@ -186,7 +226,6 @@ void func_801D86BC(void) {}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D86C4);
 
-void func_8002F9C4(u8 *, u8 *);
 
 void func_801D8704(u8 *arg0) {
     StgMove *m = (StgMove *)arg0;
