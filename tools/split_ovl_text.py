@@ -125,18 +125,20 @@ def block_start(lines, i):
     return i
 
 
-def split(text, files, vram):
+def split(text, files, vram, syms=None):
     """{file name: text} for `files` = [(name, code offset)], from the source of the unit's single `text.c`. A file starts with
-    every declaration (include, macro, type, prototype, extern) that precedes its first function in `text.c`."""
+    every declaration (include, macro, type, prototype, extern) that precedes its first function in `text.c`. The item a file
+    starts at is the one whose function sits at that address: `func_<ADDR>`, or a named function (docs/naming.md) that `syms`
+    ({name: address}, see `line_function`) places there; an `INCLUDE_ASM` or a definition."""
     lines = text.splitlines(keepends=True)
     parts = chunks(lines)
     cuts = []                                           # (index into parts of the item, file index)
     for k, (name, off) in enumerate(files[1:], 1):
-        target = f"func_{vram + off:08X}"
+        target = vram + off
         hits = [x for x, (kind, a, b) in enumerate(parts) if kind == "item"
-                and any((m := INCLUDE_ASM.match(l)) and m.group(2) == target for l in lines[a:b])]
+                and any((f := line_function(l, syms)) and f[1] == target for l in lines[a:b])]
         if len(hits) != 1:
-            raise ValueError(f"{name}: expected one INCLUDE_ASM of {target}, found {len(hits)}")
+            raise ValueError(f"{name}: expected one function at 0x{target:08X} (func_{target:08X} or a name the symbol files give that address), found {len(hits)}")
         cuts.append((hits[0], k))
     if [c for c, _ in cuts] != sorted(c for c, _ in cuts):
         raise ValueError("the cut functions are not in address order in the file")
@@ -310,6 +312,7 @@ def main(argv=None):
             continue
         vram = int(u["vram"], 16)
         folder = ROOT / "src" / "ovl" / u["id"]
+        syms = symfile.functions(symfile.for_unit(u["id"], args.version))
         first = folder / f"{files[0][0]}.c"
         have = [n for n, _ in files if (folder / f"{n}.c").exists()]
         if have == [files[0][0]] and len(files) > 1:
@@ -317,7 +320,7 @@ def main(argv=None):
                 bad.append(f"{u['id']}: not split ({len(files)} files)")
                 continue
             try:
-                out = split(strip_rodata(first.read_text()), files, vram)
+                out = split(strip_rodata(first.read_text()), files, vram, syms)
             except ValueError as e:
                 bad.append(f"{u['id']}: {e}")
                 continue
@@ -336,7 +339,7 @@ def main(argv=None):
             try:
                 for k in missing:
                     host = folder / f"{files[k - 1][0]}.c"
-                    out = split(strip_rodata(host.read_text()), [files[k - 1], files[k]], vram)
+                    out = split(strip_rodata(host.read_text()), [files[k - 1], files[k]], vram, syms)
                     for name, text in out.items():
                         (folder / f"{name}.c").write_text(text)
             except ValueError as e:
@@ -347,7 +350,6 @@ def main(argv=None):
             continue
         try:
             stubs = scratch_stubs(u["id"], args.version, gen.splat_yaml_path(args.version, u["id"]))
-            syms = symfile.functions(symfile.for_unit(u["id"], args.version))
             for name, _ in files:
                 path = folder / f"{name}.c"
                 new = place_rodata(path.read_text(), stubs[name], u["id"], name, syms)
