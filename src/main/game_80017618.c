@@ -20,6 +20,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017668);
 
+/* Copies `count` words from `src` to `dst` (a do-while: at least one). */
 void func_80017684(s32 *src, s32 *dst, s32 count) {
     do {
         *dst++ = *src++;
@@ -170,6 +171,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001786C);
 extern RECT D_80097A28, D_80097A30; /* the two destination rectangles */
 extern u8 D_800B1168[]; /* the image data; the second rectangle's is 0x2000 bytes on */
 
+/* Loads the image data at D_800B1168 into VRAM: the first block into the rectangle D_80097A28, the block 0x2000 bytes on into D_80097A30. */
 void func_800178FC(void) {
     LoadImage(&D_80097A28, D_800B1168);
     LoadImage(&D_80097A30, D_800B1168 + 0x2000);
@@ -199,6 +201,7 @@ void func_80017944(void) {
 
 extern u8 D_800AD168[], D_80098B70[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 
+/* Copies three blocks with func_800176DC (count 8 each): D_800AD168 to D_80098B70, the block 0x100 on of each, and D_800AD168 + 0x1300 to D_80098B70 + 0x200. */
 void func_80017994(void) {
     func_800176DC(D_800AD168, D_80098B70, 8);
     func_800176DC(D_800AD168 + 0x100, D_80098B70 + 0x100, 8);
@@ -390,6 +393,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017C30);
 
 extern u32 D_80082140[]; /* code addresses of the routines the mode D_80098A68 selects */
 
+/* Runs the routine D_80082140[kind] that the mode record D_80098A68 selects. */
 void func_80017E94(void) {
     PS1_FN(ModeFn, D_80082140[D_80098A68.kind])();
 }
@@ -1211,10 +1215,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
 #endif
 
 
-void func_80019F94(s32 arg0) {
-    D_800AD15C[0] = PS1_A(&D_800821F8[arg0]);
+/* Makes entry `index` of the table D_800821F8 the current one (D_800AD15C). */
+void func_80019F94(s32 index) {
+    D_800AD15C[0] = PS1_A(&D_800821F8[index]);
 }
 
+/* Sets bit 0x800 of D_80098958 and calls the stage's hook D_800823A0[Game_stage] with 0 when it has one. */
 void func_80019FB4(void) {
     u32 hook = D_800823A0[Game_stage];
 
@@ -1226,7 +1232,8 @@ void func_80019FB4(void) {
 
 extern u8 D_800BE6D8[];
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2) {
+/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `a` (+4) and `b` (+8); dropped when the queue is full. func_8001A110 runs the queue. */
+void func_8001A008(s16 id, s32 a, s32 b) {
     u8 *p = PS1_P(u8, D_80098938);
     u8 *q;
 
@@ -1235,24 +1242,25 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2) {
     }
     p[0] = 0;
     q = PS1_P(u8, D_80098938);
-    *(s16 *)(q + 2) = arg0;
-    *(s32 *)(q + 4) = arg1;
-    *(s32 *)(q + 8) = arg2;
+    *(s16 *)(q + 2) = id;
+    *(s32 *)(q + 4) = a;
+    *(s32 *)(q + 8) = b;
     q += 0x14;
     D_80098938 = PS1_A(q);
 }
 
-void func_8001A050(s16 arg0, StgPos *arg1) {
+/* Appends a kind-1 command to the sound command queue: command number `id` (+2) and the position `at` (two words, +4 and +8); dropped when the queue is full. */
+void func_8001A050(s16 id, StgPos *at) {
     u8 *p = PS1_P(u8, D_80098938);
     u8 *q;
-    s32 *pos = (s32 *)arg1;
+    s32 *pos = (s32 *)at;
 
     if (p == D_800BE6D8) {
         return;
     }
     p[0] = 1;
     q = PS1_P(u8, D_80098938);
-    *(s16 *)(q + 2) = arg0;
+    *(s16 *)(q + 2) = id;
     *(s32 *)(q + 4) = pos[0];
     *(s32 *)(q + 8) = pos[1];
     q += 0x14;
@@ -1265,6 +1273,7 @@ extern s16 D_80098AF8[];
 extern s8 D_80098AFA[];
 extern u8 D_80098AFC[];
 
+/* The SsIsEos result for the sequence of sound slot `idx` (8-byte slots at D_80098AF8); 0 when the slot is unused. */
 s32 func_8001A0A8(s32 idx) {
     s32 r = 0;
 
@@ -1282,6 +1291,7 @@ extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
 void func_8001AEF0(void);
 
+/* Per-frame sound step: when D_80098958 is nonzero, runs func_8001AEF0, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
 void func_8001A110(void) {
     s32 i;
     s32 off;
@@ -1305,12 +1315,13 @@ void func_8001A110(void) {
 
 extern u8 D_800C1CCA[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
 
-s32 func_8001A1FC(s32 arg0) {
+/* Index (0..4) of the 8-byte record at D_800C1CCA whose first byte is `id`, or -1. */
+s32 func_8001A1FC(s32 id) {
     s32 i;
     s32 off;
 
     for (i = 0, off = 0; i < 5; i++, off += 8) {
-        if (D_800C1CCA[off] == arg0) {
+        if (D_800C1CCA[off] == id) {
             return i;
         }
     }
@@ -1319,12 +1330,13 @@ s32 func_8001A1FC(s32 arg0) {
 
 extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; func_8001A1FC's twin for the bank slots) */
 
-s32 func_8001A238(s32 arg0) {
+/* Index (0..4) of the 8-byte record at D_80098AD0 whose first byte is `id`, or -1. */
+s32 func_8001A238(s32 id) {
     s32 i;
     s32 off;
 
     for (i = 0, off = 0; i < 5; i++, off += 8) {
-        if (D_80098AD0[off] == arg0) {
+        if (D_80098AD0[off] == id) {
             return i;
         }
     }
@@ -1774,8 +1786,9 @@ void func_8001AEF0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AEF0);
 #endif
 
-void func_8001B2F0(s16 arg0) {
-    SsUtKeyOffV(arg0);
+/* Keys off the SPU voice `voice` (SsUtKeyOffV). */
+void func_8001B2F0(s16 voice) {
+    SsUtKeyOffV(voice);
 }
 
 void SpuSetKey(s32 on_off, u32 voice_bit); /* psyq/libspu.h */
@@ -1866,6 +1879,7 @@ void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result);
 void Cd_set_mode(u8 arg0);
 void Cd_set_mix_volume(u8 arg0);
 
+/* Starts the CD-ROM: CdInit until it succeeds, clears the ring write index and the callback and status flags, sets mode 0 (Setmode), empties the 16-record request queue and points the current and tail pointers at its start. */
 void Cd_loader_init(void) {
     s32 i;
 
@@ -1892,11 +1906,13 @@ void Cd_loader_init(void) {
     D_800988D0 = 0;
 }
 
+/* Does nothing. */
 void func_8001B4C4(void) {
 }
 
 
 
+/* State handler of a read-into-buffer request (kind 1: file `file` to the buffer `arg8`): 0 pauses the drive unless it is idle, 1 sets mode 0xA0, 2 waits out D_80098828 ticks, then starts the read (func_8001CC7C), 3 counts polls and ends the request once the ready callback has finished (0x96 polls raise error flag 2). The states fall through into the next one. */
 void Cd_state_read_buffer(void) {
     s32 state = Cd_state;
 
@@ -1942,9 +1958,11 @@ c3:
     }
 }
 
+/* Does nothing. */
 void func_8001B63C(void) {
 }
 
+/* State handler: fades the CD audio out (mix volume 0x7F down to 1), sets bit 15 of D_800AD142[0], pauses the drive, and once it reports paused sets D_80098B42 to 1 and ends the request. Its twin func_8001B6FC stores 2. */
 void func_8001B644(void) {
     s32 i;
 
@@ -1967,6 +1985,7 @@ void func_8001B644(void) {
     }
 }
 
+/* State handler: the same as func_8001B644 but stores 2 in D_80098B42. */
 void func_8001B6FC(void) {
     s32 i;
 
@@ -1992,6 +2011,7 @@ void func_8001B6FC(void) {
 extern u16 D_800AD146;
 extern u16 D_80098994;
 
+/* State handler: fades the CD audio out, sets bit 15 of D_800AD142[0] and toggles a saved level: when D_800988DC is set it clears it and restores D_800AD146 from D_80098994, else it saves D_800AD146 there, zeroes it and sets D_800988DC; then ends the request. */
 void func_8001B7B4(void) {
     s32 i = 0x7F;
 
@@ -2016,6 +2036,7 @@ void func_8001B7B4(void) {
 typedef void CdStateFn(void);
 extern u32 D_80087670[]; /* code addresses (C1) */
 
+/* State handler of a kind-2 request: runs the routine D_80087670[arg8] its argument selects. */
 void Cd_state_dispatch(void) {
     PS1_FN(CdStateFn, D_80087670[CD_CUR()->arg8])();
 }
@@ -2408,12 +2429,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001BB4C);
 #endif
 
 
+/* CdSync callback: moves Cd_state on by one and removes the callback. */
 void Cd_sync_cb_advance(void) {
     Cd_state += 1;
     CdSyncCallback(NULL);
 }
 
 
+/* State handler of a seek request (sector arg8): 0 pauses the drive unless it is idle, 1 starts the seek (command 0x16 at the position CdIntToPos(arg8)) with Cd_sync_cb_advance as the sync callback, 2 waits (error flag 2 after 0x96 polls), 3 ends the request. */
 void Cd_state_seek(void) {
     u8 pos[8];
     s32 state = Cd_state;
@@ -2502,6 +2525,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001C95C);
 #endif
 
 
+/* Ends the request at the head of the queue: every later record moves down one, the state is reset and the tail pointer goes back one record. */
 void Cd_request_finish(void) {
     CdRequest *p = Cd_request_queue;
     CdRequest *tail;
@@ -2524,6 +2548,7 @@ void Cd_request_finish(void) {
 
 
 
+/* Pauses the drive (command 9) with Cd_sync_cb as the sync callback; clears the error flags and the ready callback. */
 void Cd_pause_plain(void) {
     Cd_error_flags = 0;
     CdReadyCallback(NULL);
@@ -2532,6 +2557,7 @@ void Cd_pause_plain(void) {
 }
 
 
+/* Like Cd_pause_plain, but first fades the CD audio out (mix volume 0x7F down to 1) and sets bit 15 of D_800AD142[0]; also clears D_800988D0 and the status byte D_80098AB8[0]. */
 void Cd_pause_drive(void) {
     s32 i = 0x7F;
 
@@ -2549,6 +2575,7 @@ void Cd_pause_drive(void) {
 }
 
 
+/* CdSync callback of a pause: removes itself; on result 2 (complete) sets D_80098964 to 1 and clears D_800988C0, otherwise sets D_800988C0 to 0x80 and error flag 8. */
 void Cd_sync_cb(u8 intr, u8 *result) {
     CdSyncCallback(NULL);
     if (intr == 2) {
@@ -2568,6 +2595,7 @@ extern u32 D_800987A4; /* the PS1 address the sector data goes to (u32: it keeps
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
 
 
+/* CdReady callback of the read into a buffer: each data-ready sector (interrupt 1) is checked against the expected position (error 0x40); whole 0x800-byte sectors go to the destination D_800987A4 (the first word of the first one is checked against the file table's first4, error 0x20), the last partial sector is copied byte by byte, and the drive is paused when the file is done. Any other interrupt is error 4; an error sets D_800988C0 to 0x80 and removes the callback. */
 void Cd_ready_cb_buffer(u8 intr, u8 *result) {
     s32 pos;
     s32 n;
@@ -2656,6 +2684,7 @@ void func_8001CF98(s32 file) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CF98);
 #endif
 
+/* CdReady callback of the ring reader: stores each data-ready sector (checked against the expected position, error 0x40) in the next slot of Cd_sector_ring and marks it in Cd_ring_flags (a slot still full is error 1, another interrupt error 4); when the remaining size D_8009881C is used up, or on an error, it removes the callbacks and pauses the drive. */
 void Cd_ready_cb_ring(u8 intr, u8 *result) {
     s32 pos;
     u8 flags;
@@ -2699,6 +2728,7 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
     }
 }
 
+/* CdControl(cmd, param, result), after waiting for the previous command (CdSync) and repeated until accepted. */
 void Cd_control_retry(u8 cmd, u8 *param, u8 *result) {
     while (CdSync(1, result) == 0) {
     }
@@ -2706,6 +2736,7 @@ void Cd_control_retry(u8 cmd, u8 *param, u8 *result) {
     }
 }
 
+/* CdControlB(cmd, param, result), after waiting for the previous command (CdSync) and repeated until accepted. */
 void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result) {
     while (CdSync(1, result) == 0) {
     }
@@ -2713,13 +2744,14 @@ void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result) {
     }
 }
 
-void Cd_set_mode(u8 arg0) {
+/* Sends Setmode (command 0xE) with `mode` when it differs from Cd_mode; D_80098828 becomes 2 (a 2-tick wait) when the double-speed bit 0x80 changes, else 0. */
+void Cd_set_mode(u8 mode) {
     D_80098828 = 0;
-    if (Cd_mode != arg0) {
-        if ((Cd_mode & 0x80) != (arg0 & 0x80)) {
+    if (Cd_mode != mode) {
+        if ((Cd_mode & 0x80) != (mode & 0x80)) {
             D_80098828 = 2;
         }
-        Cd_mode = arg0;
+        Cd_mode = mode;
         Cd_control_b_retry(0xE, &Cd_mode, &D_80098A98);
     }
 }
@@ -2730,56 +2762,61 @@ extern u8 D_800AD155;
 extern u8 D_800AD156;
 extern u8 D_800AD157;
 
-void Cd_set_mix_volume(u8 arg0) {
+/* Sets the CD audio mix to level `vol` (CdMix): all four volumes when bit 0 of D_800AD142[0] is set (mono), else left to left and right to right only (stereo). */
+void Cd_set_mix_volume(u8 vol) {
     u8 *base = D_800AD140;
 
     if (D_800AD142[0] & 1) {
-        D_800AD154 = arg0;
-        D_800AD155 = arg0;
-        D_800AD156 = arg0;
-        D_800AD157 = arg0;
+        D_800AD154 = vol;
+        D_800AD155 = vol;
+        D_800AD156 = vol;
+        D_800AD157 = vol;
     } else {
-        D_800AD154 = arg0;
+        D_800AD154 = vol;
         D_800AD155 = 0;
-        D_800AD156 = arg0;
+        D_800AD156 = vol;
         D_800AD157 = 0;
     }
     CdMix((CdlATV *)(base + 0x14));
 }
 
-void Cd_enqueue_4(s32 arg0, s32 arg1) {
+/* Appends a kind-4 request: a ranged read of file `file` starting at sector offset `offset` (arg8). */
+void Cd_enqueue_4(s32 file, s32 offset) {
     CdRequest *p = CD_TAIL();
 
     p->kind = 4;
-    p->file = arg0;
-    p->arg8 = arg1;
+    p->file = file;
+    p->arg8 = offset;
     Cd_request_tail = PS1_A(p + 1);
 }
 
-void Cd_enqueue_6(s32 arg0) {
+/* Appends a kind-6 request for file `file`. */
+void Cd_enqueue_6(s32 file) {
     CdRequest *p = CD_TAIL();
 
     p->kind = 6;
-    p->file = arg0;
+    p->file = file;
     Cd_request_tail = PS1_A(p + 1);
 }
 
-void Cd_enqueue_1(s32 arg0, s32 arg1) {
+/* Appends a kind-1 request: read file `file` into the buffer at PS1 address `dest` (arg8). */
+void Cd_enqueue_1(s32 file, s32 dest) {
     CdRequest *p = CD_TAIL();
 
     p->kind = 1;
-    p->file = arg0;
-    p->arg8 = arg1;
+    p->file = file;
+    p->arg8 = dest;
     Cd_request_tail = PS1_A(p + 1);
 }
 
-void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2) {
+/* Appends a kind-2 request (file `file`, state routine index `routine` in arg8, extra word `extra`); when `routine` is 1 the kind-2 requests with routine 1 already queued behind the head are removed first. */
+void Cd_enqueue_2(s32 file, s32 routine, s32 extra) {
     CdRequest *p;
     CdRequest *dst;
     CdRequest *end;
     CdRequest *tail;
 
-    if (arg1 == 1) {
+    if (routine == 1) {
         for (p = &Cd_request_queue[1]; p < CD_TAIL(); p += 1) {
             if (p->kind == 2 && p->arg8 == 1) {
                 end = CD_TAIL();
@@ -2795,9 +2832,9 @@ void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2) {
     }
     tail = CD_TAIL();
     tail->kind = 2;
-    tail->file = arg0;
-    tail->arg8 = arg1;
-    tail->argC = arg2;
+    tail->file = file;
+    tail->arg8 = routine;
+    tail->argC = extra;
     Cd_request_tail = PS1_A(tail + 1);
 }
 
@@ -2811,6 +2848,7 @@ extern u32 D_800989B8;
 extern u32 D_800989BC;
 extern u32 D_800989C0;
 
+/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id in D_800989B8 and the range of the current request in D_800989BC / D_800989C0. */
 void Cd_enqueue_4_id(u32 arg0) {
     /* word accesses, not CdRequest fields: with fields cc1 schedules the D_800989B8/BC/C0 stores differently */
     u32 *node = (u32 *)CD_TAIL();
@@ -2839,20 +2877,22 @@ void Cd_enqueue_4_id(u32 arg0) {
 
 void Cd_enqueue_7(s32 arg0);
 
-void func_8001D648(u32 arg0) {
-    u32 sel = arg0 >> 28;
+/* Looks chunk `id` up as Cd_enqueue_4_id does and appends a kind-7 request for its start sector (the file's first sector plus the low 24 bits of the record's first word). */
+void func_8001D648(u32 id) {
+    u32 sel = id >> 28;
     u32 *p = PS1_P(u32, D_80088F9C[sel]);
     u32 *recs = PS1_P(u32, D_80088EF8[sel]);
-    u32 idx = (arg0 << 4) >> 20;
+    u32 idx = (id << 4) >> 20;
     u32 file;
 
-    arg0 &= 0xFFFF;
+    id &= 0xFFFF;
     file = p[idx];
     p = PS1_P(u32, recs[idx]);
-    Cd_enqueue_7(Cd_file_table[file].lba + (p[arg0 * 2] & 0xFFFFFF));
+    Cd_enqueue_7(Cd_file_table[file].lba + (p[id * 2] & 0xFFFFFF));
 }
 
-void Cd_enqueue_7(s32 arg0) {
+/* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests already queued behind the head. */
+void Cd_enqueue_7(s32 sector) {
     CdRequest *p;
     CdRequest *dst;
     CdRequest *tail;
@@ -2872,34 +2912,39 @@ void Cd_enqueue_7(s32 arg0) {
     }
     tail = CD_TAIL();
     tail->kind = 7;
-    tail->arg8 = arg0;
+    tail->arg8 = sector;
     Cd_request_tail = PS1_A(tail + 1);
 }
 
-void Cd_enqueue_7_file(s32 arg0) {
-    Cd_enqueue_7(Cd_file_table[arg0].lba);
+/* Appends a kind-7 request for the first sector of file `file`. */
+void Cd_enqueue_7_file(s32 file) {
+    Cd_enqueue_7(Cd_file_table[file].lba);
 }
 
 void func_80012E98(s32 arg0);
 
+/* Waits, handing control to the main thread each frame, until the request queue is empty. */
 void Cd_wait_idle(void) {
     while (CD_TAIL() != Cd_request_queue) {
         func_80012E98(1);
     }
 }
 
+/* Nonzero while the request queue is not empty. */
 s32 Cd_is_busy(void) {
     return CD_TAIL() != Cd_request_queue;
 }
 
 extern u8 D_80098788;
 
-void func_8001D854(u8 arg0) {
+/* Sets D_80098788 to `value` unless it is already nonzero. */
+void func_8001D854(u8 value) {
     if (D_80098788 == 0) {
-        D_80098788 = arg0;
+        D_80098788 = value;
     }
 }
 
+/* Bit 0x20 (reading) of the last drive status byte D_80098AB8[0]. */
 s32 func_8001D878(void) {
     return D_80098AB8[0] & 0x20;
 }
@@ -2915,8 +2960,9 @@ extern u8 D_800B6130[];
 void func_80067E18(void);
 void func_80067E4C(void);
 
-void func_8001D8C0(s32 arg0) {
-    if (arg0 == 0) {
+/* mode 0: clears the 64 words of the scene flags Sce_flag and calls func_80067E18 and func_80067E4C; otherwise copies D_800B6130 into Sce_flag (func_800176DC, count 8). */
+void func_8001D8C0(s32 mode) {
+    if (mode == 0) {
         s32 *p = (s32 *)Sce_flag; /* PS1-layout: the 64 words of the flag area */
         s32 n = 0x3F;
 
@@ -2934,11 +2980,12 @@ extern s32 D_800BE438[16];
 extern s32 D_800989F8, D_800989FC, D_80098A00;
 extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-layout); its first word is cleared here */
 
-void func_8001D928(s32 arg0) {
+/* mode 0 also clears the 16 words at D_800BE438; always clears the first word of the record D_800C4C48 and the words D_800989F8, D_800989FC and D_80098A00. */
+void func_8001D928(s32 mode) {
     s32 i;
     s32 *p;
 
-    if (arg0 == 0) {
+    if (mode == 0) {
         p = D_800BE438;
         i = 15;
         do {
@@ -2955,6 +3002,7 @@ void func_8001D928(s32 arg0) {
 
 extern u8 D_800C1B63[]; /* inside Game_work (+0x53) */ /* extent unknown; incomplete array preserves absolute addressing */
 
+/* Adds 1 to the byte Game_work + 0x53. */
 void func_8001D974(void) {
     D_800C1B63[0] += 1;
 }
@@ -2985,10 +3033,11 @@ void func_8001D990(void) {
     }
 }
 
-s32 func_8001DA58(u32 arg0) {
+/* Whether scene flag `n` is set (bit n & 7 from the top of byte n >> 3 of Sce_flag). */
+s32 func_8001DA58(u32 n) {
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
-    s32 bit = arg0 & 7;
-    s32 idx = arg0 >> 3;
+    s32 bit = n & 7;
+    s32 idx = n >> 3;
     s32 mask = 0x80 >> bit;
 
     return (Sce_flag[idx] & mask) != 0;
@@ -3112,7 +3161,8 @@ extern s16 D_800B521E;
 extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
 extern s32 D_800C4C54, D_800C4C58, D_800C4C5C, D_800C4C60, D_800C4C64, D_800C4CEC;
 
-void func_8001DDE4(s32 arg0) {
+/* Unless the halfword D_800B521E is negative: starts a transition of mode `mode` on the record D_800C4C48 (byte 0 = 1, byte 1 = mode, the other fields cleared, a 16-word block cleared). */
+void func_8001DDE4(s32 mode) {
     u8 *q;
     s32 *p;
     s32 i;
@@ -3124,7 +3174,7 @@ void func_8001DDE4(s32 arg0) {
         *q = 1;
         D_800C4C51 = 0;
         D_800C4C50 = 0;
-        D_800C4C49 = arg0;
+        D_800C4C49 = mode;
         D_800C4C58 = 0;
         D_800C4C54 = 0;
         D_800C4C64 = 0;
@@ -3155,6 +3205,7 @@ s32 func_8001DE84(void) {
     return 0;
 }
 
+/* Does nothing. */
 void func_8001DEDC(void) {
 }
 
@@ -3189,17 +3240,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E390);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E3F0);
 
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2) {
-    if (arg1 != 0) {
-        func_8001DA8C(arg0 + 0x7E0);
-        if (arg2 != 0) {
-            func_8001DA8C(arg0 + 0x7C0);
+/* Sets (`on` nonzero) or clears scene flag n + 0x7E0, and sets (`on` and `on2` both nonzero) or clears scene flag n + 0x7C0. */
+void func_8001E460(s32 n, s32 on, s32 on2) {
+    if (on != 0) {
+        func_8001DA8C(n + 0x7E0);
+        if (on2 != 0) {
+            func_8001DA8C(n + 0x7C0);
             return;
         }
     } else {
-        func_8001DCD0(arg0 + 0x7E0);
+        func_8001DCD0(n + 0x7E0);
     }
-    func_8001DCD0(arg0 + 0x7C0);
+    func_8001DCD0(n + 0x7C0);
 }
 
 #ifdef NON_MATCHING
@@ -3329,20 +3381,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E6C0);
 extern s32 D_800BC740;
 extern s32 D_800BC748;
 
-void func_8001E7E4(s32 arg0, s32 arg1, s32 arg2) {
-    D_800BC740 = arg0 << 16;
-    D_800BC744[0] = arg1 << 16;
-    D_800BC748 = arg2 << 16;
+/* Stores x, y and z as the 16.16 fixed-point triple at D_800BC740 / D_800BC744 / D_800BC748. */
+void func_8001E7E4(s32 x, s32 y, s32 z) {
+    D_800BC740 = x << 16;
+    D_800BC744[0] = y << 16;
+    D_800BC748 = z << 16;
 }
 
 extern s32 D_800BC770;
 extern s32 D_800BC774;
 extern s32 D_800BC778;
 
-void func_8001E810(s32 arg0, s32 arg1, s32 arg2) {
-    D_800BC770 = arg0 << 16;
-    D_800BC774 = arg1 << 16;
-    D_800BC778 = arg2 << 16;
+/* Stores x, y and z as the 16.16 fixed-point triple at D_800BC770 / D_800BC774 / D_800BC778. */
+void func_8001E810(s32 x, s32 y, s32 z) {
+    D_800BC770 = x << 16;
+    D_800BC774 = y << 16;
+    D_800BC778 = z << 16;
 }
 
 extern s32 D_800891F0[]; /* the four base angles, 0x800 = half a turn */
