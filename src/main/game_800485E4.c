@@ -5294,7 +5294,13 @@ void func_80057A94(MojiSlot *arg0) {
     arg0->draw = D_8008CBA4[D_80098830];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057AD0);
+/* A MojiCmdFn, the call by index: [cmd, n]. Pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the entry n of the table D_8008CBA4.
+ * Returns 1. */
+s32 func_80057AD0(MojiSlot *arg0) {
+    arg0->stack2[arg0->hC0++] = arg0->w6C + 2;
+    arg0->w6C = D_8008CBA4[PS1_P(u8, arg0->w6C)[1]];
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057B24);
 
