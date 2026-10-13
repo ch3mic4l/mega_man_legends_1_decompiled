@@ -18,8 +18,9 @@ extern u32 D_800BE478[];     /* 24 stored addresses of objects (C1) */
 extern s32 D_80098560, D_80098564, D_80098568; /* three words that func_80033EBC clears with the near-object state */
 extern u8 D_8009A306[], D_8009A31A[], D_8009A32E[], D_8009A342[]; /* the first bytes of four 0x14-byte entries */
 
-/* The object of a near-object id (src/main/game_8003450C.c; a host pointer on the PC), 0 for none. */
-u8 *func_80036294(u8 id);
+/* The object of a near-object id (src/main/game_8003450C.c; a host pointer on the PC), 0 for none. The parameter is an s32 for the callers' sake: the stage
+ * handlers pass a signed byte id as loaded (a u8 or s8 parameter would narrow it again with an andi/sll-sra at the call); the definition narrows it to u8 itself. */
+u8 *func_80036294(s32 id);
 
 /* An unaligned-capable 8-byte copy unit (the source and the object records are copied 8 bytes at a time with lwl/lwr and swl/swr). */
 typedef struct {

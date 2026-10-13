@@ -518,7 +518,6 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010C670);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010C784);
 
-u8 *func_80036294(u8 id);
 extern u32 D_801140F4[];
 
 /* A handler of the table D_801140F4: the record and the object of its near-object id (func_80036294). */
