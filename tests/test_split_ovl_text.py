@@ -169,3 +169,28 @@ def test_check_fails_on_a_duplicated_or_a_stale_rodata_include(unit_tree, capsys
     assert sp.main(["--check"]) == 1 and "stale INCLUDE_RODATA path for D_B" in capsys.readouterr().err
     new.write_text(good + _ro("text_80100060", "D_Z"))                      # a blob the splat stub of the file does not have
     assert sp.main(["--check"]) == 1 and "D_Z is not a blob of this file" in capsys.readouterr().err
+
+
+def test_line_function_reads_a_named_function_through_the_symbols():
+    syms = {"Zz_row": 0x80100020}
+    assert sp.line_function('INCLUDE_ASM("asm/x/nonmatchings/text", func_80100000);') == ("func_80100000", 0x80100000)
+    assert sp.line_function('INCLUDE_ASM("asm/x/nonmatchings/text", Zz_row);', syms) == ("Zz_row", 0x80100020)
+    assert sp.line_function('INCLUDE_ASM("asm/x/nonmatchings/text", Zz_row);') is None            # no address to give
+    assert sp.line_function("void Zz_row(Rec *r) {", syms) == ("Zz_row", 0x80100020)
+    assert sp.line_function("static u8 *Zz_row(int a,", syms) == ("Zz_row", 0x80100020)
+    assert sp.line_function("void func_80100060(Rec *r) {") == ("func_80100060", 0x80100060)
+    assert sp.line_function("int x = 3;", syms) is None
+
+
+def test_place_rodata_finds_a_named_function_in_the_file_and_in_the_stub():
+    src = SRC.replace("func_80100020", "Zz_row").replace("func_80100000", "Zz_first")
+    stub = ('INCLUDE_ASM("asm/x/nonmatchings/text", Zz_first);\n\n'
+            'INCLUDE_RODATA("/tmp/s/asm/us/ovl/st99/nonmatchings/text", D_80100200);\n\n'
+            'INCLUDE_ASM("asm/x/nonmatchings/text", Zz_row);\n')
+    syms = {"Zz_first": 0x80100000, "Zz_row": 0x80100020}
+    out = sp.place_rodata(src, stub, "st99", "text", syms)
+    line = 'INCLUDE_RODATA("asm/us/ovl/st99/nonmatchings/text", D_80100200);'
+    assert out.index(line) < out.index("nonmatchings/text\", Zz_row")             # before the named function that follows, not at the end
+    assert not out.rstrip().endswith(line)
+    with pytest.raises(ValueError, match="Zz_row"):
+        sp.place_rodata(src, stub, "st99", "text", {"Zz_first": 0x80100000})        # the symbol files do not place it
