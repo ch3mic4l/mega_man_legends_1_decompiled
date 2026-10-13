@@ -692,7 +692,21 @@ void func_80041EF4(u8 *rec, s32 a, s32 b) {
         __real_func_80041EF4(rec, a, b);
     }
 }
-FTE_V(FTE_42094, func_80042094, (u8 * rec, s32 a, s32 b, s32 c), (rec, a, b, c), rec, a, b, c)
+/* func_80042094 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
+s32 __real_func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 force);
+s32 func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 force) {
+    if (ft_hook_func_8003EEC0 != NULL) {
+        ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(arg1), FTG_ARG(arg2), FTG_ARG(force));
+        return 0;
+    }
+    return __real_func_80042094(rec, arg1, arg2, force);
+}
+/* func_80042154 (the turn stepping routine of func_80042044 and func_80042094) in the same unit: func_80042094's test replaces it by a hook that records the call and returns a scripted value */
+FtStep *ft_hook_func_80042154;
+s32 __real_func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3);
+s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3) {
+    return ft_hook_func_80042154 != NULL ? ft_hook_func_80042154(rec, a1, a2, a3) : __real_func_80042154(rec, a1, a2, a3);
+}
 FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
 FTE_R(FTE_31268, func_80031268, (void *from, void *to), (from, to), from, to, 0, 0)
 FTE_R(FTE_3129C, func_8003129C, (void *from, void *to), (from, to), from, to, 0, 0)
@@ -701,8 +715,8 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_80039630 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80039630, func_80039630), "__real_func_80039630 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80042094, func_80042094), "__wrap_func_80042094 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042154, func_80042154), "__real_func_80042154 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003F224, func_8003F224), "__real_func_8003F224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003F188, func_8003F188), "__real_func_8003F188 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041DDC, func_80041DDC), "__real_func_80041DDC vs its declaration");
