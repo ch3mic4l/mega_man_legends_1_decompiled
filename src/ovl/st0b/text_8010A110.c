@@ -1748,6 +1748,7 @@ void func_80114E5C(ObjHdr *h) {
         packet = (u32 *)func_8002D464();
         packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
         packet[2] = (u32)r->f1C;
+        /* Matching form: store packet[4] before packet[3] to preserve the original instruction scheduling. */
         packet[4] = r->f20;
         packet[3] = r->f34;
         packet[5] = *(u32 *)&r->f38;
