@@ -345,7 +345,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_80034EB8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003545C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by src/pc/functest/func_800354E0.c. Matches byte for byte at -G0 with a scalar `extern s32 D_80098798` (lui/lw and
+ * lui/sw per access, 40 bytes); this file is -G32, where the scalar is $gp-relative (32 bytes) and the []-declared extern gets one shared address register (36 bytes):
+ * a D1 gate (a new -G0 file for the function), not decided here. Takes one slot out of the near-object mask: clears bit (31 - n) of D_80098798 (the 24 top bits select
+ * near objects, func_800341BC reads the mask), n the signed byte the caller passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits. */
+void func_800354E0(s8 n) {
+    D_80098798[0] &= ~((1u << 31) >> (n & 31));
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_800354E0);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
