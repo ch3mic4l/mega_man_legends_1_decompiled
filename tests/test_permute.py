@@ -748,7 +748,7 @@ def test_real_matching_function_starts_at_score_zero(tmp_path):
 
 
 @needs_game
-@pytest.mark.parametrize("func", ["func_80011194", "func_800118CC"])
+@pytest.mark.parametrize("func", ["Logo_movie_step", "Logo_cd_sync_cb"])
 def test_real_logo_function_prepares_whatever_asm_holds(tmp_path, func):
     """LOGO functions that are C (their asm/ `.s` is a leftover from before their symbols were sized): the target
     comes from `make expected`, and prepare()'s own target.o-vs-expected check passes."""
