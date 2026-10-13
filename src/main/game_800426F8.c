@@ -226,6 +226,11 @@ void func_800433C0(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A0CC[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
 }
 
+/* The first state (record byte +8 = 0, one of the handlers of D_8008A0CC, run by func_800433C0) of a stage effect record, PS1-layout: the byte +0xE takes the low byte of the halfword
+ * +0x1A (a side selector), the object of the near-object id in +0xC (func_80036294) has its word +0x198 cleared, func_800354E0 gets the signed byte +0xD, the action byte +0xB
+ * becomes 0xB, the words +0xC4, +0xC8 and +0x78 are cleared and the state byte +8 goes up by one. The position +0x2C is then copied from one of two 8-byte positions of the
+ * object (+0x400 when the side selector is nonzero, else +0x418) and on to +0x14; func_800435F8 follows and the sound/effect id 0x96 is queued at +0x14 (func_8001A050).
+ * Which effect this is is not known, so the name stays. */
 void func_800433FC(u8 *rec) {
     u8 *obj;
     s32 pad[6]; /* unused: the original frame has 24 bytes of locals here */
