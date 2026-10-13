@@ -2868,21 +2868,50 @@ void func_80129A90(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129ACC);
 
-void func_80129DD4(void);
+void func_80129DD4(u8 *);
 void func_80129E84(StgRec *);
 void func_8012A778(StgRec *);
 
 void func_80129CE4(StgRec *arg0) {
-    func_80129DD4();
+    func_80129DD4((u8 *)arg0);
     func_80129E84(arg0);
     func_8012A778(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129D1C);
+typedef struct {
+    s16 count;
+    s16 pad[3];
+} StgCountEnt; /* 8-byte table entry, count first */
+extern StgCountEnt D_801376EC[];
+extern u32 D_80137FC8[];
+
+void func_80129D1C(StgRec *arg0) {
+    s16 i;
+
+    for (i = 0; i < D_801376EC[((u8 *)arg0)[3]].count; i++) {
+        func_800318D8(PS1_P(u8, D_80137FC8[i]));
+    }
+    func_80031A4C((u8 *)arg0);
+}
 
 void func_80129DCC(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129DD4);
+extern u8 D_80138008[];
+
+void func_80129DD4(u8 *arg0) {
+    s16 i;
+    u32 word;
+
+    word = 0;
+    for (i = 0; i < D_801376EC[arg0[3]].count; i++) {
+        if ((i & 3) == 0) {
+            word = ((u32 *)(arg0 + 0x14))[i >> 2]; /* PS1-layout */
+            D_80138008[i] = word;
+        } else {
+            D_80138008[i] = word >> ((i & 3) * 8);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129E84);
 
