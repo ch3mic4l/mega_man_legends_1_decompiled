@@ -5302,7 +5302,12 @@ s32 func_80057AD0(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057B24);
+/* A MojiDrawFn, the draw-side twin of func_80057AD0: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry n of the table
+ * D_8008CBA4, n being the byte after the command. */
+void func_80057B24(MojiSlot *arg0) {
+    arg0->stack[arg0->hBE++] = arg0->draw + 2;
+    arg0->draw = D_8008CBA4[PS1_P(u8, arg0->draw)[1]];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057B70);
 
