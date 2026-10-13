@@ -1650,6 +1650,7 @@ void func_801115A0(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f78 = 0;
     arg0->fAC = 0;
     arg0->fAD = 0xFF;
+    /* Matching form: offset 2 is cleared before offset 0 (the reverse order changes two listing lines). */
     *(s16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout */
     *(s16 *)((u8 *)arg2 + 0x0) = 0; /* PS1-layout */
     *((u8 *)arg2 + 0x12) = 1; /* PS1-layout */

@@ -516,6 +516,7 @@ typedef struct {
     u8 padBC[0x18];
     u32 fD4;         /* 0xD4 */
 } StgEffObj;
+PS1_LAYOUT(StgEffObj, 0xD8);
 
 typedef struct {
     StgPos pos;      /* 0x00 */
@@ -526,6 +527,7 @@ typedef struct {
     u8 pad9C[0x3C];
     u32 fD8;         /* 0xD8, address of the effect object */
 } StgSub440;
+PS1_LAYOUT(StgSub440, 0xDC);
 
 void func_8011DCD8(StgRec *arg0) {
     StgSub440 *sub;
@@ -668,7 +670,7 @@ StgRec *func_8011F27C(void) {
         ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
         ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
         func_8005D7C0();
-        v = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[8] << 8; /* PS1-layout: entry of the table, byte +8 */
+        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[8] << 8; /* PS1-layout: entry of the table, byte +8 */
         r->f6E = v;
         r->fB0 = v;
         r->fB2 = v;

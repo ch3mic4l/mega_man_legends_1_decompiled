@@ -310,7 +310,7 @@ void func_8010158C(StgRec *arg0) {
 
     if (arg0->f10 == 0) {
         i = 4;
-        mask = ~2; /* the clear mask kept in a register across the loop, as the original does */
+        mask = ~2;
         do {
             u8 *p = PS1_P(u8, ((u32 *)arg0)[9 + i]); /* PS1-layout: the object words from 0x24 */
 
@@ -564,7 +564,7 @@ void func_801020C4(StgRec *arg0) {
 
     if (arg0->f10 == 0) {
         i = 3;
-        mask = ~2;
+        mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*p &= ~2 directly changes four listing lines). */
         c = PS1_P(StgRec, arg0->f28);
         c->pos.x = -0xC0;
         c->pos.z = -0x140;

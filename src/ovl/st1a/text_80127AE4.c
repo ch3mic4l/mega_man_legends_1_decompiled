@@ -609,6 +609,7 @@ void func_80127F3C(void *arg0) {
     *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
     if ((u32)(((StgRec *)arg0)->f03 - 2) < 2U) {
         m1 = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+        /* Matching form: the scale vector is stored z, y, x (x, y, z order swaps two stack-store offsets). */
         sc.vz = 0x600;
         sc.vy = 0x600;
         sc.vx = 0x600;
