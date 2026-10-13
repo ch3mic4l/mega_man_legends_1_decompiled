@@ -18,6 +18,7 @@
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
+#include "nearobj.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
@@ -756,7 +757,97 @@ void func_80108590(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801085CC);
+void func_80047148(void *, void *);
+void func_801085CC(StgRec *arg0) {
+    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    StgFx *fx;
+    u8 *e;
+    s16 i;
+    u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
+    u32 t2;
+    u32 t3;
+    u16 y;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->sub.f4 = 0x40;
+        arg0->f4E = 0x40;
+        arg0->sub.f6 = 0;
+        arg0->f0C = 0;
+        arg0->fAC = 0;
+        arg0->f4C = 0x30;
+        arg0->sub.flags &= 0xFFFD;
+        i = 0;
+        do {
+            fx = (StgFx *)func_80031618();
+            if (fx == NULL) {
+                break;
+            }
+            fx->kind = 3;
+            fx->f2 = 0x83;
+            e = (u8 *)arg0 + i * 8; /* codegen: base-first address of the f180[i] entry */
+            fx->f1C = *(u16 *)(e + 0x180); /* PS1-layout: f180[i].vx */
+            fx->f1E = *(u16 *)(e + 0x182); /* PS1-layout: f180[i].vy */
+            fx->f20 = *(u16 *)(e + 0x184); /* PS1-layout: f180[i].vz */
+            i++;
+        } while (i < 6);
+        *(s8 *)((u8 *)arg0 + 0xFB) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)arg0 + 0x103) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)arg0 + 0x107) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)arg0 + 0x10B) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)arg0 + 0x10F) = -1; /* PS1-layout */
+        func_80047148(arg0, arg0->f180);
+        /* fall through */
+    case 1:
+        t1 = *(u16 *)&sub->f4 - 1;
+        *(u16 *)&sub->f4 = t1;
+        if ((s32)(t1 << 16) <= 0) {
+            arg0->state = 2;
+        } else {
+            arg0->f46 = ((u16)arg0->f4C - (s32)t1) * 2;
+        }
+        /* fall through */
+    case 2:
+        arg0->f00 |= 2;
+        t2 = (*(u16 *)&sub->f6 + 1) & 3;
+        *(u16 *)&sub->f6 = t2;
+        if (arg0->f6E <= 0) {
+            if (t2 == 0) {
+                arg0->f00 &= 0xFD;
+            }
+        }
+        func_8002FEA4((u8 *)arg0, 0, arg0->f46 * 0x10, 0);
+        y = arg0->pos.y - 0x34;
+        *(u16 *)&arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        if (func_8004B414((u8 *)arg0) & 0x1000) {
+            arg0->f0B++;
+            if (arg0->f0B == 3) {
+                sub->f4 = 0x16;
+                arg0->state = 3;
+            } else {
+                arg0->state = 1;
+                arg0->f00 |= 2;
+                arg0->f4C = (s32)((u32)(u16)arg0->f4C << 16) >> 17;
+                arg0->f4E = (s32)((u32)(u16)arg0->f4E << 16) >> 17;
+                sub->f4 = arg0->f4E;
+            }
+        }
+        y = arg0->pos.y + 0x34;
+        *(u16 *)&arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        return;
+    case 3:
+        arg0->f00 ^= 2;
+        t3 = *(u16 *)((u8 *)arg0 + 0x34C) /* PS1-layout: sub.f4 */ - 1;
+        *(u16 *)((u8 *)arg0 + 0x34C) /* PS1-layout: sub.f4 */ = t3;
+        if ((s32)(t3 << 16) < 0) {
+            arg0->sub.flags |= 1;
+        }
+        return;
+    }
+}
 
 void func_80108888(StgRec *arg0) {
     StgSub *sub;
