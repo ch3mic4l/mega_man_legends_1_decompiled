@@ -558,3 +558,36 @@ def test_a_prose_form_of_a_foreign_unit_in_a_doc_is_listed_for_review_not_passed
     assert read(tree, "docs/prose.md") == ("st05's func_80010800 is the main helper this overlay calls.\n"
                                            "logo func_80010800; st05_func_80010800; logo:func_80010800 / logo__func_80010800\n")
     assert "Zz_second" in read(tree, "src/main/game_80010800.c")
+
+
+# ---- rename.py clean (m7-names2): the outputs of a file renamed in another tree and brought in by a merge ---------------------------
+
+def test_clean_removes_the_ignored_outputs_of_stems_no_source_or_segment_names(tree):
+    (tree / ".gitignore").write_text("build/\nexpected/\nasm/\n")
+    gone = ("build/us/main/src/main/game_80010999.c.o", "expected/split/main/asm/game_80010999.s", "expected/us/main/src/main/game_80010999.c.o",
+            "asm/us/main/nonmatchings/game_80010999/func_80010999.s", "build/pc/obj/src/main/game_80010999.o")
+    keep = ("build/us/main/src/main/game_80010400.c.o",                        # its source exists
+            "build/us/main/src/main/zz_cut.c.o",                              # a splat segment names it, though no source is there yet
+            "build/us/ovl/st05/src/ovl/st05/game_80010999.c.o",               # another unit
+            "build/pc/sdl3/CMakeFiles/x.dir/src/main/game_80010999.c.o")      # a third-party build tree
+    for rel in gone + keep:
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tree / rel).write_text("x")
+    (tree / "config/splat.us.main.yaml").write_text(read(tree, "config/splat.us.main.yaml") + "# game_80010999 was the old name\n      - [0x9000, c, zz_cut]\n")
+    _git(tree, "init", "-q")
+    _git(tree, "add", "-A")
+    _git(tree, "commit", "-qm", "x")
+    rc, out = go(tree, "clean", "--unit", "main", "--dry-run")
+    assert rc == 0 and out.count("would remove") == len(gone) and all((tree / rel).exists() for rel in gone), out
+    rc, out = go(tree, "clean", "--unit", "main")
+    assert rc == 0 and f"{len(gone)} stale" in out, out
+    assert not any((tree / rel).exists() for rel in gone) and not (tree / "asm/us/main/nonmatchings/game_80010999").exists()
+    assert all((tree / rel).exists() for rel in keep)
+
+
+def test_clean_leaves_outputs_git_does_not_ignore(tree):
+    _git(tree, "init", "-q")
+    (tree / "expected/split/main/asm").mkdir(parents=True)
+    (tree / "expected/split/main/asm/game_80010999.s").write_text("x")
+    rc, out = go(tree, "clean", "--unit", "main")
+    assert rc == 0 and "0 stale" in out and (tree / "expected/split/main/asm/game_80010999.s").exists()

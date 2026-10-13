@@ -6,6 +6,7 @@
     tools/rename.py data OLD NEW --unit main [--dry-run]
     tools/rename.py file OLD_STEM NEW_STEM --unit main [--dry-run]
     tools/rename.py batch FILE [--dry-run]        (one `func|data|file ...` command per line, `#` comments)
+    tools/rename.py clean [--unit main] [--dry-run]   (the git-ignored outputs of a file stem no source or splat segment names: what a merged file rename leaves)
 
 `func` / `data` ("Renaming a symbol" in docs/naming.md): the unit's symbols file gets the line (a `func_XXXXXXXX` / `D_XXXXXXXX` name
 gets its line added at the address in the name; a name that already has one is renamed in place, attributes kept), and the name
@@ -686,8 +687,11 @@ def stale_outputs(root, unit, old):
         base = root / top
         if not base.is_dir():
             continue
-        for dirpath, _, names in os.walk(base):
+        for dirpath, dirs, names in os.walk(base):
             rel_dir = "/" + Path(dirpath).relative_to(root).as_posix() + "/"
+            if rel_dir.startswith("/build/pc/sdl3/"):    # a third-party build tree has a src/main of its own
+                dirs[:] = []
+                continue
             for n in names:
                 if src_mid in rel_dir and (n == old or n.startswith(old + ".")):
                     out.append(Path(dirpath) / n)
@@ -703,6 +707,33 @@ def stale_outputs(root, unit, old):
                                  capture_output=True, text=True).stdout.split("\0")
         out = [p for p in out if p.relative_to(root).as_posix() in ignored]
     return sorted(out)
+
+
+def orphan_stems(root, unit):
+    """The file stems that generated outputs of this unit still carry but that no source file or splat segment names any more: what a
+    merge leaves behind when it brings in a file rename made in another tree (a rename run in this tree removes its own: stale_outputs)."""
+    root = Path(root)
+    src_mid = f"/{unit.src_dir}/"
+    stems = set()
+    for top in ("build", "expected"):
+        base = root / top
+        if not base.is_dir():
+            continue
+        for dirpath, dirs, names in os.walk(base):
+            rel_dir = "/" + Path(dirpath).relative_to(root).as_posix() + "/"
+            if rel_dir.startswith("/build/pc/sdl3/"):    # a third-party build tree has a src/main of its own
+                dirs[:] = []
+                continue
+            if src_mid in rel_dir:
+                stems.update(n.split(".", 1)[0] for n in names)
+            elif rel_dir == f"/expected/split/{unit.id}/asm/":
+                stems.update(n[:-2] for n in names if n.endswith(".s"))
+    nm = root / "asm" / VERSION / unit.path / "nonmatchings"
+    if nm.is_dir():
+        stems.update(d.name for d in nm.iterdir() if d.is_dir())
+    splat = root / unit.splat
+    yaml_text = re.sub(r"#[^\n]*", "", splat.read_text()) if splat.is_file() else ""     # a comment naming a stem does not keep it
+    return sorted(st for st in stems if st and not (root / unit.src_dir / f"{st}.c").exists() and not re.search(rf"\b{re.escape(st)}\b", yaml_text))
 
 
 # ------------------------------------------------------------------------------------------------------------ driver
@@ -736,10 +767,26 @@ def run(root, argv, out=sys.stdout):
     p.add_argument("new")
     p.add_argument("--unit", action="append", default=[])
     p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("clean", help="remove the git-ignored generated outputs of file stems that no source or splat segment names (left by a merged file rename)")
+    p.add_argument("--unit", action="append", default=[], help="main, logo or an overlay id (default: main and logo)")
+    p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("batch")
     p.add_argument("file")
     p.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "clean":
+        try:
+            units = [Unit(u) for u in (a.unit or ["main", "logo"])]
+        except RenameError as e:
+            print(f"rename.py: {e}", file=out)
+            return 2
+        gone = [p for unit in units for st in orphan_stems(root, unit) for p in stale_outputs(root, unit, st)]
+        for p in gone:
+            print(("  would remove: " if a.dry_run else "  removed: ") + Path(p).relative_to(root).as_posix(), file=out)
+            if not a.dry_run:
+                shutil.rmtree(p) if p.is_dir() else p.unlink()
+        print(f"{len(gone)} stale generated output(s)" + ("" if not a.dry_run else " (dry run: nothing removed)"), file=out)
+        return 0
     if a.cmd == "batch":
         rc = 0
         for line in Path(a.file).read_text().splitlines():
