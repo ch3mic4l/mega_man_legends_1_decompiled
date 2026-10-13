@@ -67,6 +67,16 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 | `0x801D86C4` | `Support_call_handler_b` | func | behaviour: the same for the second buffer (`D_801DC1A8`, `D_801EE808`, `0x801EE800`) |
 | `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `func_801D8564`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
 
+### The SUPPORT screen's steps and the scene view (m7-card-t9r, 2026-10-13)
+`main:func_80023728` (FUNCTIONAL, proposed `Scene_view_draw`, name source: behaviour) takes the camera focus, distance, yaw and pitch (parameters renamed `focus`, `dist`, `yaw`, `pitch` after the roles
+`func_80037FB4` gives them; locals `words`, `block`, `pos`). The SUPPORT overlay's live camera words are `D_801DC214` (the focus: four words), `D_801DC224` (distance), `D_801DC228` (yaw), `D_801DC22C`
+(pitch), interpolated between `D_801DC230..` / `D_801DC240..` and the live words by `func_801D8B68` over `D_801DC212` frames (comment names only; no global renamed, the roles are read from the two callers).
+`func_801D8564` (MATCHING) stays `func_`: it draws the two command buffers through `func_80028F90` (a jointed model record drawer), so the buffers are model records; its role in the screen is not named yet.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80023728` | `Scene_view_draw` | func (proposed) | behaviour: aims the scene camera (focus, distance, yaw, pitch) and runs the scene's model block. FUNCTIONAL, `src/pc/functest/func_80023728.c` |
+
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
 style: lower case, the subsystem's name); a file of mixed subsystems keeps its address name until it is understood well enough to
