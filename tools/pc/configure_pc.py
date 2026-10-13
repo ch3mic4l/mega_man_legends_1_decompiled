@@ -161,7 +161,9 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
                     # func_8003F224 (MATCHING) and func_8003F188 (FUNCTIONAL), callees of func_8003EEC0 in its own unit (m7-userpath26; their hook is ft_hook_func_8003EEC0, wraps.c)
                     ("src/main/game_8003BE40.c", "func_8003F224", "real"), ("src/main/game_8003BE40.c", "func_8003F188", "real"),
                     # the 3 x 3 split of the model-block renderers (func_80023EA8's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_func_8002466C)
-                    ("src/main/game_8001F23C.c", "func_8002466C", "real")]
+                    ("src/main/game_8001F23C.c", "func_8002466C", "real"),
+                    # func_80024E94 (the model block), called by func_80023728 in its own unit (its test records the call: wraps.c, FTG_24E94)
+                    ("src/main/game_8001F23C.c", "func_80024E94", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -170,7 +172,11 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80030058",
                         # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; func_8003F224 and func_8003F188 are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
                         # func_80031268 and func_8003129C are in game_8001F23C.c, func_80039630 in game_80037534.c
-                        "func_80041EF4", "func_80042094", "func_80039630", "func_80031268", "func_8003129C"]
+                        "func_80041EF4", "func_80042094", "func_80039630", "func_80031268", "func_8003129C",
+                        # func_80023728's camera aim (game_80037534.c, cross-object; src/pc/functest/func_80023728.c)
+                        "func_80037FB4",
+                        # func_80023728 itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_func_801D8490.c)
+                        "func_80023728"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)

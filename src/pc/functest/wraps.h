@@ -63,6 +63,16 @@ extern FtSteer *ft_hook_func_80033F04;
 extern FtHitFx *ft_hook_func_80035724;
 extern FtFx47228 *ft_hook_func_80047228;
 
+/* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as func_80023728's test replaces it (src/pc/functest/func_80023728.c):
+ * its own recording hook; NULL (every other test) calls the production function. */
+typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
+extern FtCamAim *ft_hook_func_80037FB4;
+
+/* func_80023728 (the scene set-up, game_8001F23C.c, FUNCTIONAL: its own test is src/pc/functest/func_80023728.c) as the SUPPORT draw's test replaces it (src/pc/functest/support_func_801D8490.c): a
+ * recording stand-in with the same four arguments; NULL (every other test, and func_80023728's own) calls the production function. The caller is in the overlay's object, a different one. */
+typedef void FtSceneSetup(s32 *vec, s32 a1, s32 a2, s32 a3);
+extern FtSceneSetup *ft_hook_func_80023728;
+
 /* st05_func_80103B10.c: the callees of the title controller's state handler func_80103B10, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
  * up to three arguments (a pointer as the host pointer cast to intptr_t, a value sign-extended) and returns the value the callee is to return (void callees: ignored). NULL (every other
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
@@ -80,7 +90,9 @@ enum {
     /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
     FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
     /* func_8001840C.c (a stage-load step that ends its thread): the thread's end */
-    FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918, FTG_N
+    FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918,
+    /* func_80023728.c (the scene set-up): the model block it runs last (C in its own translation unit, a FUNCTEST_DOUBLES entry: FTG_D) */
+    FTG_24E94, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */

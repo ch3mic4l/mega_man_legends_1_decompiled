@@ -3,7 +3,7 @@
  *
  *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564. The first three are C and run for real (Support_call_handler_a and Support_call_handler_b call the
  *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
- *     func_801D8524 calls func_80023728 in main, still asm); func_801D8564 is still asm. The test defines labelled stand-ins for func_80023728 and func_801D8564 and the handlers,
+ *     func_801D8524 calls func_80023728 in main, C and tested on its own); func_801D8564 is still asm. The test defines labelled stand-ins for func_801D8564 and the handlers and replaces func_80023728 by a hook (`ld --wrap`),
  *     which record the call and move the two inputs below, so that reading an input too early is seen. The stand-in for func_80023728 also records its four arguments (the asm of func_801D8524 loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
  *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
@@ -28,6 +28,7 @@
 #include "r4.h"
 #include "runtime.h"
 #include "support.h"
+#include "wraps.h"
 
 #include <stddef.h>
 #include <stdio.h>
@@ -134,13 +135,14 @@ static const Ps1FnEntry r4_e[] = {
 };
 static const char *const r4_n[] = {"h0", "h1", "h2", "h3"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
-/* the callee of func_801D8524, which is C and runs for real (a main function, still asm: a stand-in, with the prototype of gamehelpers.h): it records its pointer and its three scalars */
+/* the callee of func_801D8524, which is C and runs for real (a main function, C since m7-card-t9r: its own test is src/pc/functest/func_80023728.c; here an `ld --wrap` hook, wraps.h, replaces it
+ * so that the call's interface is what this test observes): it records its pointer and its three scalars */
 static struct {
     int n;
     s32 *vec;
     s32 a1, a2, a3;
 } f23728;
-void func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
+static void stand_in_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
     f23728.n++;
     f23728.vec = vec;
     f23728.a1 = a1;
@@ -149,6 +151,8 @@ void func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
     standin(3);
 }
 void support__func_801D8564(void) { standin(4); }
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80023728, func_80023728), "the hook has the shared declaration of func_80023728");
+_Static_assert(FT_SAME_TYPE(stand_in_80023728, func_80023728), "the stand-in has the shared declaration of func_80023728");
 
 /* the asm after the calls, on the image */
 static void asm_model(u8 *img, const u8 *sc, u8 *scout, int early) {
@@ -303,6 +307,7 @@ void functest_support_func_801D8490(void) {
 
     memcpy(keep, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_sc, g_scratch, PS1_SCRATCH_SIZE);
+    ft_hook_func_80023728 = stand_in_80023728;
     for (i = 0; i < PS1_RAM_SIZE; i++)
         base[i] = (u8)(rnd() >> 3);
     /* the real display buffers (0x800C0C48, and the second 0x90 after), the odd addresses, and a spread over the image */
@@ -348,6 +353,7 @@ void functest_support_func_801D8490(void) {
         if (overlap(cases[i].buf, cases[i].db))
             g_overlap++;
     pc_r4_install(NULL);
+    ft_hook_func_80023728 = NULL;
     memcpy(ps1ram, keep, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_sc, PS1_SCRATCH_SIZE);
     if (getenv("FT_COUNTS") != NULL)

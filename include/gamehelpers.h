@@ -32,6 +32,12 @@ ModeFn func_8001840C;
  * the first of three consecutive words (D_801DC214) and three more words (D_801DC224, D_801DC228, D_801DC22C), four arguments, no result */
 void func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3);
 
+/* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; func_80023728 hands it its four arguments on) */
+void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
+
+/* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): func_80023728 runs the one at SCENE_MODEL_BLOCK */
+void func_80024E94(u8 *data, s32 depth);
+
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void func_8003A744(void);
 

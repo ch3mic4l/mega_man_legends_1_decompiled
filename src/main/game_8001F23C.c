@@ -17,6 +17,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "actorhit.h"
+#include "gamehelpers.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -1892,7 +1893,74 @@ void func_8002366C(u8 *arg0) {
     *(s16 *)(arg0 + 0xE) = b;
 }
 
+extern s32 D_80098824;
+extern u16 D_800C0DE6[];
+extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
+
+#define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
+#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_80023728.c); the build keeps the asm. A handwritten function (GTE): the original loads
+ * the matrix with t0/t4-t6 and a 0x28-byte frame, cc1 gives a different register use, a 0x20-byte frame and nops after every load (420 vs 396 bytes, 52 differing lines),
+ * and the permuter cannot take GTE code (docs/hard.md). */
+/* The scene set-up the SUPPORT screen runs every frame (func_801D8524) and the rest of the game's scene draw starts from, unless D_80098824 is set: copies the halfword
+ * D_800C0DE6 to scratchpad byte 0x75 (the mode), aims the camera with func_80037FB4 (its four arguments are this function's), loads the GTE rotation matrix and
+ * translation from the eight scratchpad words at 0x08..0x24, rotates the vector at D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's
+ * word + 0x172 and the word at 0x7C (0x02000000, or 0 while the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to
+ * 0x120, clears the words at 0x140 and 0x144 and runs the model block at SCENE_MODEL_BLOCK with the halfword at scratchpad 4 cleared (set to 1 afterwards). The first part
+ * is func_800238B4's, without its timing. */
+void func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
+    u32 *m;
+    u32 *blk;
+    SVECTOR v;
+
+    if (D_80098824 != 0) {
+        return;
+    }
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = D_800C0DE6[0];
+    func_80037FB4(vec, a1, a2, a3);
+    m = MEMMAP_PTR(SCRATCHPAD(8));
+    gte_ctc2(0, m[0]);
+    gte_ctc2(1, m[1]);
+    gte_ctc2(2, m[2]);
+    gte_ctc2(3, m[3]);
+    gte_ctc2(4, m[4]);
+    gte_ctc2(5, m[5]);
+    gte_ctc2(6, m[6]);
+    gte_ctc2(7, m[7]);
+    v.vx = *(u16 *)D_800B51C4;
+    v.vy = *(u16 *)D_800B51C6;
+    v.vz = *(u16 *)D_800B51C8;
+    gte_lwc2(0, &v, 0);
+    gte_lwc2(1, &v, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    m = MEMMAP_PTR(SCRATCHPAD(0x1B8));
+    gte_swc2(25, m, 0);
+    gte_swc2(26, m, 4);
+    gte_swc2(27, m, 8);
+    if (D_800C4C48[0] != 0) {
+        SP_U32(0x7C) = 0;
+    } else {
+        SP_U32(0x7C) = 0x2000000;
+    }
+    SP_U32(0x1BC) = SP_U32(0x1C0) + 0x172;
+    func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
+    func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
+    SP_U16(4) = 0;
+    blk = MEMMAP_PTR(SCRATCHPAD(0x100));
+    blk[0x40 / 4] = 0;
+    blk[0x44 / 4] = 0;
+    func_80024E94(MEMMAP_PTR(SCENE_MODEL_BLOCK), 0);
+    SP_U16(4) = 1;
+}
+
+#undef SP_U16
+#undef SP_U32
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80023728);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
