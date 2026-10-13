@@ -2,6 +2,7 @@
 #include "gamehelpers.h"
 #include "memmap.h"
 #include "actoranim.h"
+#include "actorhelpers.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
@@ -31,7 +32,54 @@ s16 func_801D816C(void) {
     return D_801DC210;
 }
 
+extern u8 D_801DC209;
+extern u16 Game_stage;
+extern u8 D_80098788;
+extern s8 D_801DC138[];
+extern s32 D_801DC214, D_801DC218, D_801DC21C, D_801DC224, D_801DC228, D_801DC22C;
+extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
+void func_801DBC5C(s32 arg0);
+void func_8001B314(void);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801D81B0.c). Not matched: the original keeps the address of the step
+ * byte in a1 and schedules the increment ahead of the constants (docs/hard.md). One step of the SUPPORT screen's state block, run by the per-frame step while the
+ * index byte D_801DC208 selects it (assumed: entry 0 of the table D_801DC174). The step byte D_801DC209 is 1 only while the step waits. In every other value (0 on
+ * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
+ * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
+ * (func_801DBC5C, given the signed byte of the table D_801DC138 at the stage byte) and calls func_8001B314. In step 1 it waits for the music request word
+ * D_80098788 to clear, then resets the step byte, moves the index byte on by one and requests the sound 0x2B. */
+void func_801D81B0(void) {
+    switch (D_801DC209) {
+    case 1:
+        if (D_80098788 == 0) {
+            D_801DC209 = 0;
+            D_801DC208 += 1;
+            func_8001A008(0x2B, 1, 0);
+        }
+        break;
+    default:
+        D_801DC209 += 1;
+        D_801EE000 = 0x112003;
+        D_801DC224 = 0x180;
+        D_801DC22C = 0x80;
+        D_801DC214 = 0x40;
+        D_801DC218 = -0x96;
+        D_801DC228 = 0;
+        D_801DC21C = 0;
+        D_801EE008 = 0;
+        D_801EE004 = 0x30000;
+        D_801EE808 = 0;
+        D_801EE800 = 0x52003;
+        D_801EE804 = 0x30000;
+        func_801DBC5C(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout: the stage byte of Game_stage */
+        func_8001B314();
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D82DC);
 
@@ -199,7 +247,6 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB8F8);
 
 void func_80053A30(void);
 s32 func_800665FC(s32 mode);
-extern s8 D_801DC209;
 extern u8 D_801DC20A;
 
 void func_801DBBE0(void) {
