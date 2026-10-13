@@ -63,6 +63,10 @@ u32 pc_ps1_fn_addr(void (*fn)(void));
  * that the copy is deterministic; nothing on the PS1 (below), where the residue is what the original has. */
 #define PS1_RESIDUE(lv) ((lv) = 0)
 
+/* A variable shift count whose PS1 instruction (sllv/srlv/srav) uses only the low five bits: the host masks the count so that a count of 32 or more, or a negative one,
+ * has the defined result the original has instead of C's undefined shift; nothing on the PS1 (below), where a mask in the source would add an andi. */
+#define PS1_SHIFT_COUNT(n) ((u32)(n) & 31)
+
 #else
 
 #define PS1_P(T, v) ((T *)(v))
@@ -71,6 +75,7 @@ u32 pc_ps1_fn_addr(void (*fn)(void));
 #define PS1_FN_ADDR(f) ((u32)(f))
 #define PS1_ORDER() ((void)0)
 #define PS1_RESIDUE(lv) ((void)0)
+#define PS1_SHIFT_COUNT(n) (n)
 
 #endif
 
