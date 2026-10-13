@@ -630,6 +630,58 @@ def test_a_unit_keyed_name_is_rewritten_only_in_the_value_of_the_unit_key(tree):
     assert text == (one.replace('"logo": (C, D, "func_80010400")', '"logo": (C, D, "Logo_first")') + hook + pairs + nested), text
 
 
+@pytest.mark.parametrize("q", ['"', "'"])
+def test_an_escaped_quote_does_not_end_a_string_early_in_a_unit_keyed_table(tree, q):
+    """`("a\\"b", "func_X")` holds one string with an escaped quote: main's entry after it is not LOGO's value (r3 review 1)."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    esc = q + "a\\" + q + "b" + q
+    src = f'EXES = {{{q}logo{q}: ({esc}, {q}func_80010400{q}), {q}main{q}: ({q}func_80010400{q},)}}\n'
+    (tree / "tools/pc/probe.py").write_text(src)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and "tools/pc/probe.py" in out, out
+    assert read(tree, "tools/pc/probe.py") == src.replace(f"{q}func_80010400{q}", f"{q}Logo_first{q}", 1), read(tree, "tools/pc/probe.py")
+    # the same text with the escaped quote in the key's own table the other way round: main's entry first, LOGO's after it
+    src = f'EXES = {{{q}main{q}: ({esc}, {q}func_80010400{q}), {q}logo{q}: ({q}func_80010400{q},)}}\n'
+    (tree / "tools/pc/probe.py").write_text(src)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert read(tree, "tools/pc/probe.py") == src.replace(f"{q}logo{q}: ({q}func_80010400{q}", f"{q}logo{q}: ({q}Logo_first{q}"), read(tree, "tools/pc/probe.py")
+
+
+@pytest.mark.parametrize("q", ['"', "'"])
+def test_a_quoted_key_inside_a_string_value_is_no_key(tree, q):
+    """`{"main": ('"logo":', "func_X")}` has no LOGO key: the script stays byte-identical and is listed for review (r3 review 2)."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    other = '"' if q == "'" else "'"
+    src = f'HOOKS = {{{q}main{q}: ({q}{other}logo{other}:{q}, {q}func_80010400{q})}}\n'
+    (tree / "tools/pc/probe.py").write_text(src)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and "tools/pc/probe.py" in out, out
+    assert read(tree, "tools/pc/probe.py") == src
+
+
+def test_a_unit_key_in_a_script_the_parser_cannot_read_is_left_for_review(tree):
+    """A syntax error, a non-Python script and a literal that is not plain (a prefix, an f-string, an implicit concatenation) stay as they are."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    files = {"bad.py": 'X = {"logo": ("func_80010400",), \n',
+             "probe.sh": 'HOOKS={"logo": ("func_80010400",)}\n',
+             "odd.py": 'A = {"logo": (r"func_80010400", f"func_80010400", "func_" "80010400")}\n'}
+    for name, text in files.items():
+        (tree / "tools/pc" / name).write_text(text)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3, out
+    for name, text in files.items():
+        assert read(tree, "tools/pc/" + name) == text and f"tools/pc/{name}" in out, (name, out)
+
+
+def test_a_unit_keyed_value_on_several_lines_and_with_non_ascii_text_moves(tree):
+    """A value that spans lines, a comment after the key, and a column offset in bytes (non-ASCII text before the literal)."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    (tree / "tools/pc/probe.py").write_text('T = {\n    "logo": (  # "main": x\n        "é", "func_80010400",\n    ),\n    "main": ("func_80010400",),\n}\n')
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3, out
+    assert read(tree, "tools/pc/probe.py") == 'T = {\n    "logo": (  # "main": x\n        "é", "Logo_first",\n    ),\n    "main": ("func_80010400",),\n}\n'
+
+
 def test_a_derived_identifier_that_the_rename_would_duplicate_refuses_before_any_write(tree):
     """`__wrap_func_X` becomes `__wrap_Zz_scene`: a second definition of that wrapper is a clash, though `Zz_scene` itself is not used."""
     (tree / "src/main/game_80010400.c").write_text("void func_80010400(void) {}\n")

@@ -46,6 +46,7 @@ lines of a local name or a shared stem need review.
 After a real run: `make`, `make check`, `make expected`, `make pc-check`, `make pc-test`.
 """
 import argparse
+import ast
 import os
 import re
 import shlex
@@ -333,79 +334,59 @@ def qualified_re(uid, name):
 
 
 class UnitKeyed:
-    """A quoted name in the value of the quoted unit id used as a **key** in a script (`tools/`, `tests/`): the Redux probes' hook table
+    """A quoted name in the value of the quoted unit id used as a **key** in a Python script (`tools/`, `tests/`): the Redux probes' hook table
     `"logo": (EXE, ELF, "func_X")`. That value is the unit's own mention of its own symbol, so a LOGO / overlay rename rewrites it (the other
-    qualified forms, `st05:func_X`, are `qualified_re`). Only the value that follows `"id":` up to the next comma or closing bracket of the key's
-    own level is rewritten, and not what sits in a nested `{...}`: another unit's entry on the same line, a line where the id is a value
-    (`"main": ("logo", "func_X")`) or a structure that cannot be attributed stays as it is (the caller lists a file that still holds the old name
-    for review). It has the `sub` of a compiled pattern, for `replace_in_lines`."""
+    qualified forms, `st05:func_X`, are `qualified_re`). The script is parsed (`ast`, with source positions), so a key is a real dict key and a
+    string is a real string constant: an escaped quote, a quoted `"logo":` inside another value, a comment or a line break cannot mislead it.
+    Only the plain literal `"func_X"` / `'func_X'` among the string constants of the key's value is rewritten, and not what sits in a nested
+    dict or set (it has keys of its own: another unit's entry, or the unit's own key, is looked at on its own). A line where the id is a value
+    (`"main": ("logo", "func_X")`), a script that does not parse, a file that is not Python and a literal that is not plain (a prefix, an
+    implicit concatenation, an f-string) stay as they are: the caller lists a file that still holds the old name for review."""
 
-    BRACKETS = {"(": ")", "[": "]", "{": "}"}
+    NESTED = (ast.Dict, ast.Set, ast.DictComp, ast.SetComp)
 
     def __init__(self, unit, old, new):
-        self.key = re.compile(r"([\"'])" + re.escape(unit.id) + r"\1\s*:\s*")
-        self.rx = re.compile(r"([\"'])" + re.escape(old) + r"\1")
-        self.new = new
+        self.id, self.old, self.new = unit.id, old, new
 
-    def value_end(self, line, i):
-        """Index where the value that starts at `i` ends: the first `,` / closing bracket at depth 0, or the end of the line (a string is skipped whole)."""
-        stack = []
-        while i < len(line):
-            c = line[i]
-            if c in "\"'":
-                j = line.find(c, i + 1)
-                if j < 0:
-                    return len(line)
-                i = j
-            elif c in self.BRACKETS:
-                stack.append(self.BRACKETS[c])
-            elif c in ")]}":
-                if not stack:
-                    return i
-                stack.pop()
-            elif c == "," and not stack:
-                return i
-            i += 1
-        return len(line)
+    def _constants(self, node):
+        """The `ast.Constant` strings under `node`, not entering a nested dict / set (`node` itself is the value of a key)."""
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, str):
+                yield node
+            return
+        if isinstance(node, self.NESTED):
+            return
+        for child in ast.iter_child_nodes(node):
+            yield from self._constants(child)
 
-    @staticmethod
-    def outside_braces(value):
-        """[(start, end)] of the parts of `value` that are not inside a nested `{...}` (a dict inside the value has keys of its own)."""
-        parts, depth, start, i = [], 0, 0, 0
-        while i < len(value):
-            c = value[i]
-            if c in "\"'":
-                j = value.find(c, i + 1)
-                i = len(value) if j < 0 else j
-            elif c == "{":
-                if depth == 0:
-                    parts.append((start, i))
-                depth += 1
-            elif c == "}" and depth:
-                depth -= 1
-                if depth == 0:
-                    start = i + 1
-            i += 1
-        if depth == 0:
-            parts.append((start, len(value)))
-        return parts
-
-    def sub(self, _repl, line):
-        out, pos = [], 0
-        for m in self.key.finditer(line):
-            if m.start() < pos:                     # inside a value already taken (the id as a key of a nested dict)
+    def rewrite(self, rel, text):
+        """(new text, [(line number, new line)]) with the plain `"old"` literals in the values of the key `id` renamed; (text, []) when none."""
+        if not rel.endswith(".py"):
+            return text, []
+        try:
+            tree = ast.parse(text)
+        except (SyntaxError, ValueError, RecursionError):
+            return text, []
+        lines = re.findall(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+", text)
+        spots = set()
+        for d in ast.walk(tree):
+            if not isinstance(d, ast.Dict):
                 continue
-            end = self.value_end(line, m.end())
-            value = line[m.end():end]
-            new_value, last = [], 0
-            for a, b in self.outside_braces(value):
-                new_value.append(value[last:a])
-                new_value.append(self.rx.sub(lambda q: q.group(1) + self.new + q.group(1), value[a:b]))
-                last = b
-            new_value.append(value[last:])
-            out.append(line[pos:m.end()] + "".join(new_value))
-            pos = end
-        return "".join(out) + line[pos:]
+            for k, v in zip(d.keys, d.values):
+                if not (isinstance(k, ast.Constant) and k.value == self.id):
+                    continue
+                for c in self._constants(v):
+                    if c.value == self.old and c.lineno == c.end_lineno:
+                        spots.add((c.lineno, c.col_offset, c.end_col_offset))
+        changed = {}
+        for n, a, b in sorted(spots, reverse=True):
+            raw = lines[n - 1].encode()
+            lit = raw[a:b].decode()
+            if lit not in ('"' + self.old + '"', "'" + self.old + "'"):
+                continue
+            lines[n - 1] = (raw[:a] + (lit[0] + self.new + lit[0]).encode() + raw[b:]).decode()
+            changed[n] = lines[n - 1].rstrip("\r\n")
+        return "".join(lines), sorted(changed.items())
 
 
 def parse_symbols(text):
@@ -549,7 +530,7 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
             q = qualified_re(unit.id, old)
             new_text, changed = replace_in_lines(rel, text, q, lambda m: m.group(1) + new)
             if not unit.is_global and rel.startswith(("tools/", "tests/")):
-                new_text, more = replace_in_lines(rel, new_text, UnitKeyed(unit, old, new), None)
+                new_text, more = UnitKeyed(unit, old, new).rewrite(rel, new_text)
                 changed += more
             if not changed:
                 if not unit.is_global and rx.rx.search(text) and rel.startswith(("src/", "include/", "tools/", "tests/", "config/", "docs/")) \
