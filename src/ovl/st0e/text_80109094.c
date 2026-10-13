@@ -15,6 +15,7 @@
 #include "gte.h"
 #include "stagedata.h"
 #include "actorhelpers.h"
+#include "gamehelpers.h"
 s32 func_8003648C(void *, void *);
 void func_80103500(u8 *);
 void func_80107C58(StgRec *arg0);
@@ -713,7 +714,7 @@ void func_8010B7A0(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
 
-void func_8010B9D0(StgRec *);
+void func_8010B9D0(u8 *h);
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
  * stores through a pointer); ORs 6 into the flags byte f00, calls func_8002F9C4(obj, &f03) in stage 0xE (Game_stage[0]) and with &f0C in any other
@@ -767,10 +768,77 @@ void Stg_obj_init_child(StgRec *obj) {
         }
         *(u32 *)((u8 *)obj + 0x48) /* PS1-layout */ = PS1_A(child);
     }
-    func_8010B9D0(obj);
+    func_8010B9D0((u8 *)obj);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B9D0);
+void func_80053A30(void);
+extern u8 D_800B526D;
+void func_8010B9D0(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
+    StgPos sp28;
+    u32 flag;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 *timer = &arg0->f2C; /* codegen: the pointer kept in a saved register, as the original does */
+
+    sp28 = arg0->f38;
+    sp28.y -= 0x96;
+    func_800341BC((u8 *)&sp28, 0x96, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
+    if (arg0->state == 0) {
+        flag = 0x605;
+        if (Game_stage[0] == 0xE) {
+            flag = 0x608;
+        }
+        if (func_8001DA58(flag) != 0) {
+            func_80053A30();
+            func_80053A08(0, 9);
+            arg0->state = 1;
+            D_800B526D |= 0x40;
+        }
+    }
+    flag = 0x608;
+    if (Game_stage[0] == 0xE) {
+        flag = 0x60B;
+    }
+    if (arg0->state == 1 && (s32)D_80098A58 >= 0) {
+        if (func_8001DA58(flag) != 0) {
+            if ((u8)D_80098A58 == 0) {
+                if (arg0->f0B == 0) {
+                    func_8001A050(0x17A, &arg0->f38);
+                    arg0->f0B++;
+                }
+                if (*timer != 0) {
+                    *timer -= 0x40;
+                    return;
+                }
+                arg0->f08 = 2;
+                pl->fBD &= 0xBF;
+                if (Game_stage[0] == 0xE) { /* codegen: one call per arm keeps the second store of 2 from sharing the constant, as the original does */
+                    func_8001DA8C(0x1E);
+                } else {
+                    func_8001DA8C(0x27);
+                }
+                PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x48))->f08 = 2; /* PS1-layout: the word at 0x48 is an object address */
+                func_80017C30(8);
+                return;
+            }
+            pl->fBD &= 0xBF;
+            arg0->state = 0;
+            if (Game_stage[0] == 0xE) {
+                func_8001DCD0(0x608);
+            } else if (Game_stage[0] == 0x14) {
+                func_8001DCD0(0x605);
+            }
+        } else { /* codegen: this arm repeats the one above, as the original does */
+            pl->fBD &= 0xBF;
+            arg0->state = 0;
+            if (Game_stage[0] == 0xE) {
+                func_8001DCD0(0x608);
+            } else if (Game_stage[0] == 0x14) {
+                func_8001DCD0(0x605);
+            }
+        }
+    }
+}
 
 void func_8010BC44(u8 *arg0) {
     func_80031A4C(arg0);
@@ -1020,7 +1088,6 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E8A0);
 s32 func_80053A08(s32, s32);
 s32 func_8010ECB0(void *, void *);
 extern s32 D_80098A58;
-extern u8 D_800B526D;
 extern u8 D_80110C90[];
 extern u8 D_80110CC0[];
 

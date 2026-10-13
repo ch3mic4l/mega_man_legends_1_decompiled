@@ -14,6 +14,8 @@
 #include "gte.h"
 #include "stagedata.h"
 #include "actorhelpers.h"
+#include "nearobj.h"
+#include "gamehelpers.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -596,7 +598,7 @@ void func_80107480(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-void func_80107640(StgRec *);
+void func_80107640(u8 *);
 
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
@@ -652,10 +654,77 @@ void Stg_obj_init_child(u8 *obj_raw) {
         }
         *(u32 *)((u8 *)obj + 0x48) /* PS1-layout */ = PS1_A(child);
     }
-    func_80107640(obj);
+    func_80107640((u8 *)obj);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107640);
+extern u8 D_800B526D;
+
+void func_80107640(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
+    StgPos sp28;
+    u32 flag;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 *timer = &arg0->f2C; /* codegen: the pointer kept in a saved register, as the original does */
+
+    sp28 = arg0->f38;
+    sp28.y -= 0x96;
+    func_800341BC((u8 *)&sp28, 0x96, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
+    if (arg0->state == 0) {
+        flag = 0x605;
+        if (Game_stage[0] == 0xE) {
+            flag = 0x608;
+        }
+        if (func_8001DA58(flag) != 0) {
+            func_80053A30();
+            func_80053A08(0, 9);
+            arg0->state = 1;
+            D_800B526D |= 0x40;
+        }
+    }
+    flag = 0x608;
+    if (Game_stage[0] == 0xE) {
+        flag = 0x60B;
+    }
+    if (arg0->state == 1 && (s32)D_80098A58 >= 0) {
+        if (func_8001DA58(flag) != 0) {
+            if ((u8)D_80098A58 == 0) {
+                if (arg0->f0B == 0) {
+                    func_8001A050(0x17A, &arg0->f38);
+                    arg0->f0B++;
+                }
+                if (*timer != 0) {
+                    *timer -= 0x40;
+                    return;
+                }
+                arg0->f08 = 2;
+                pl->fBD &= 0xBF;
+                if (Game_stage[0] == 0xE) { /* codegen: one call per arm keeps the second store of 2 from sharing the constant, as the original does */
+                    func_8001DA8C(0x1E);
+                } else {
+                    func_8001DA8C(0x27);
+                }
+                PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x48))->f08 = 2; /* PS1-layout: the word at 0x48 is an object address */
+                func_80017C30(8);
+                return;
+            }
+            pl->fBD &= 0xBF;
+            arg0->state = 0;
+            if (Game_stage[0] == 0xE) {
+                func_8001DCD0(0x608);
+            } else if (Game_stage[0] == 0x14) {
+                func_8001DCD0(0x605);
+            }
+        } else { /* codegen: this arm repeats the one above, as the original does */
+            pl->fBD &= 0xBF;
+            arg0->state = 0;
+            if (Game_stage[0] == 0xE) {
+                func_8001DCD0(0x608);
+            } else if (Game_stage[0] == 0x14) {
+                func_8001DCD0(0x605);
+            }
+        }
+    }
+}
 
 void func_801078B4(u8 *arg0) {
     func_80031A4C(arg0);
@@ -1170,7 +1239,50 @@ void func_80109BEC(StgRec *arg0) {
     t->f8 = row[rand() & 0xF];
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109D58);
+void func_80109D58(StgRec *arg0) {
+    StgSubTail *tail;
+
+    tail = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    if (arg0->f362 == 0) {
+        if ((arg0->f35C == 0) && (arg0->f360 == arg0->f366)) {
+            arg0->f56 = arg0->f352;
+            arg0->pos = arg0->f354;
+            goto snap;
+        }
+        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as arg0->f362, so this is always true here); arg0->f362 compiles
+         * differently, and StgSubTail has no f1A field */
+        if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
+            goto step;
+        }
+    }
+    if (tail->f14 == 0) {
+        if (tail->f18 == 1) {
+            arg0->f56 = (tail->fA + 0x800) & 0xFFF;
+            arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
+snap:
+            arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+        }
+    }
+step:
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    tail->f18--;
+    if (tail->f18 == 0) {
+        arg0->f64 = (arg0->f56 + 0x800) & 0xFFF;
+        tail->f16 = 1 - tail->f16;
+        arg0->state = 1;
+    } else {
+        tail->f8--;
+        if (tail->f8 == 0) {
+            arg0->state = 1;
+        } else if (func_8010B87C(arg0, 0x40, 0x64) & 0xFF) {
+            arg0->fAC = func_8010B7DC(arg0->f02);
+            tail->f8 = 0x3C;
+            arg0->state = 6;
+        }
+    }
+}
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
@@ -2684,7 +2796,64 @@ void func_8010FFF8(StgRec *arg0) {
     arg0->f09++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80110070);
+void func_80110070(StgRec *arg0) {
+    StgSub *sub;
+    s16 vx;
+    s16 vz;
+    s32 dx;
+    s32 dz;
+    s16 d;
+    s16 a;
+    s16 b;
+
+    sub = &arg0->sub;
+    if (arg0->f03 != 0) {
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x398) /* PS1-layout */, arg0->f56, 0x100)) & 0xFFF;
+    }
+    if (arg0->fA7 < 0) {
+        vz = 0;
+        if (arg0->f03 != 0) {
+            vx = 0;
+            if ((rsin(arg0->f56 + 0x800) * 6) < 0) {
+                d = -((rsin(arg0->f56 + 0x800) * 6) >> 0xC);
+            } else {
+                d = (u32)(rsin(arg0->f56 + 0x800) * 3) >> 0xB;
+            }
+            if (d != 0) {
+                a = arg0->pos.x;
+                b = *(s16 *)((u8 *)sub + 0x50); /* PS1-layout */
+                dx = a - b;
+                if (dx < 0) {
+                    dx = b - a;
+                }
+                vx = dx / d;
+            }
+            if ((rcos(arg0->f56 + 0x800) * 6) < 0) {
+                d = -((rcos(arg0->f56 + 0x800) * 6) >> 0xC);
+            } else {
+                d = (u32)(rcos(arg0->f56 + 0x800) * 3) >> 0xB;
+            }
+            if (d != 0) {
+                a = arg0->pos.z;
+                b = *(s16 *)((u8 *)sub + 0x54); /* PS1-layout */
+                dz = a - b;
+                if (dz < 0) {
+                    dz = b - a;
+                }
+                vz = dz / d;
+            }
+            if (vx < vz) {
+                sub->f4 = vz;
+            } else {
+                sub->f4 = vx;
+            }
+        } else {
+            arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
+        }
+        arg0->fAC = 8;
+        arg0->f09 = arg0->f09 + 1;
+    }
+}
 
 void func_801102D4(StgRec *r) {
     StgSub *sub;

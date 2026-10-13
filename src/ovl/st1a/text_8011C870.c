@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "stgqueue.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, void *);
@@ -627,7 +628,95 @@ void func_8011FCA4(StgRec *arg0) {
     PS1_FN(StgFn, D_80133090[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FCE0);
+extern u8 D_800B51B0[];
+s32 func_80030254(u8 *, StgRec *);
+s32 func_80049C24(u8 *);
+void func_8011FCE0(StgRec *arg0) {
+    u16 x, y, z;
+    s32 mode;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
+
+    arg0->f88 = 0x3D08000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f10 = 0;
+    arg0->f78 = 0;
+    arg0->f00 |= 0x22;
+    /* the upper halves of the fix words 0x1C/0x20/0x24, read after the flag store (matching order) */
+    x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->pos.x = x;
+    *(u16 *)((u8 *)arg0 + 0x90) = x; /* PS1-layout */
+    arg0->pos.y = y;
+    *(u16 *)((u8 *)arg0 + 0x92) = y; /* PS1-layout */
+    arg0->pos.z = z;
+    *(u16 *)((u8 *)arg0 + 0x94) = z; /* PS1-layout */
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    mode = arg0->f03;
+    *((u8 *)arg0 + 0x96) = 0xE0;
+    *((u8 *)arg0 + 0x97) = 0x20;
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    arg0->f0D = 0x14;
+    *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    switch (mode) {
+    case 3:
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x30; /* PS1-layout */
+        arg0->f8C = 0x2C8080FF;
+        arg0->f0D = 0x28;
+        /* fallthrough */
+    case 0:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0B = 0x78;
+        arg0->f0E = 0;
+        arg0->f44 = (u32)(-rsin(arg0->f64) * 9) >> 10;
+        arg0->f46 = (pl->f3EA - arg0->pos.y) / ((func_80030254((u8 *)arg0, (StgRec *)pl) + 0x24) / 36);
+        arg0->f48 = (u32)(-rcos(arg0->f64) * 9) >> 10;
+        arg0->f4C = 0;
+        arg0->f4E = 0;
+        arg0->f50 = 0;
+        break;
+    case 1:
+        arg0->f08 = 2;
+        arg0->f0B = 0x3C;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0E = 0;
+        arg0->f44 = 0x200;
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+        arg0->f4C = 0;
+        arg0->f4E = 0;
+        arg0->f50 = 0;
+        arg0->f54 = 0;
+        arg0->f58 = 0;
+        arg0->f56 = (u16)arg0->f64;
+        break;
+    case 2:
+        arg0->f08 = 3;
+        arg0->f0B = 0x3C;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0E = 0;
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+        arg0->f4C = 0;
+        arg0->f4E = 0;
+        arg0->f50 = 0;
+        arg0->f54 = 0;
+        arg0->f58 = 0;
+        arg0->f44 = (s32)((u32)(u8)arg0->f0C << 24) >> 20;
+        arg0->f56 = (u16)arg0->f64;
+        break;
+    }
+    if (func_80049C24((u8 *)arg0) != 0) {
+        func_800318D8((u8 *)arg0);
+    }
+    arg0->f9C = 0;
+    func_8001A050(0x1AF, &arg0->pos);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FFAC);
 
