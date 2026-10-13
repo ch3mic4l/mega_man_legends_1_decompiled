@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets, masks and synthetic values only; the rows' numbers are hand-derived). */
-/* Equivalence test of the FUNCTIONAL `func_800364B0` (src/main/game_8003450C.c; asm: asm/us/main/nonmatchings/game_8003450C/func_800364B0.s of the matching build's
+/* Equivalence test of the FUNCTIONAL `func_800364B0` (src/main/game_800358F0.c; asm: asm/us/main/nonmatchings/game_800358F0/func_800364B0.s of the matching build's
  * split, 0x4CC bytes): the per-frame step of a chase record (m7-userpath17). B = the record (bytes +0..+0xF), O = the actor record it follows, P = the player work D_800B51B0
  * (the player's position is the halfwords D_800B51C4/C6/C8 = P+0x14..), ROW = the table D_800899AC (4 bytes per kind = B+6: +0 first timer, +1 reload, +2 limit):
  *   - the limit: the word O+0x80 must be (unsigned) below ROW[kind][2] << 20, else B+7 := 0 and 0 is returned;
