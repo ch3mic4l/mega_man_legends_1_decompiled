@@ -613,6 +613,7 @@ void func_80118D9C(StgRec *arg0) {
     /* f0C/f0D are s8 fields but the original reads them as unsigned bytes (lbu) */
     *((u8 *)arg0 + 0xC) = (u8)(*((u8 *)arg0 + 0xC) + 1); /* PS1-layout */
     *((u8 *)arg0 + 0xD) = (u8)(*((u8 *)arg0 + 0xD) + 4); /* PS1-layout */
+    /* PS1-layout: p points at a model entry; the bytes at offsets 0, 2, 4 and 6 are read and written in the condition and both arms. */
     do {
         p = func_8002D22C(*(u32 *)((u8 *)arg0 + 0x14), i + 0x10000); /* PS1-layout */
         if (moved != 0 || (i == 0 && p[0] >= 0xA0)) {
@@ -763,7 +764,7 @@ void func_801193A4(StgRec *arg0) {
         *(u32 *)&arg0->pos.z = 0x1000;
         arg0->f20 = 0x1000;
         arg0->f28 = 0x1000;
-        *(s16 *)((u8 *)arg0 + 0x20) = (arg0->f0B << 0xC) / 24; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) = (s32)((u32)arg0->f0B << 0xC) / 24; /* PS1-layout */
         RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
         i = 0;
         k = 0;
