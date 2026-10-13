@@ -68,6 +68,31 @@ def test_function_asm_falls_back_to_the_full_disassembly(tmp_path):
     assert families.function_asm(tmp_path, "st01", "func_80100020") == "OWN"
 
 
+def test_function_asm_reads_the_full_disassembly_of_a_descriptively_named_file(tmp_path):
+    """After `tools/rename.py file text stage_core` the C function's only asm is in `stage_core.s`, not `text*.s`."""
+    full = tmp_path / "expected/split/st01/asm"
+    full.mkdir(parents=True)
+    (full / "stage_core.s").write_text("glabel Zz_row\n    /* 0 80100020 00000000 */  jal        func_8001\nendlabel Zz_row\n")
+    (full / "text_80100200.s").write_text("glabel func_80100200\n    /* 0 80100200 00000000 */  nop\nendlabel func_80100200\n")
+    assert "jal" in families.function_asm(tmp_path, "st01", "Zz_row")
+    assert "nop" in families.function_asm(tmp_path, "st01", "func_80100200")
+    assert families.function_asm(tmp_path, "st01", "Zz_missing") is None
+
+
+def test_a_named_matching_member_in_a_renamed_file_stays_in_its_family(tmp_path):
+    _setup(tmp_path)
+    (tmp_path / "src/ovl/st03/text.c").rename(tmp_path / "src/ovl/st03/stage_core.c")
+    (tmp_path / "src/ovl/st03/stage_core.c").write_text("void Zz_row(void) {\n}\n")
+    e = tmp_path / "expected/split/st03/asm"
+    (e / "text.s").rename(e / "stage_core.s")
+    (e / "stage_core.s").write_text((e / "stage_core.s").read_text().replace("func_80100010", "Zz_row"))
+    funcs = [func(u, 0x80100010, 0x20, "h1") for u in ("st01", "st02", "st03")]
+    fams = families.build_families(funcs, families.scan_sources(tmp_path), tmp_path, names={("st03", 0x80100010): "Zz_row"})
+    by_unit = {m["unit"]: m for m in fams[0]["members"]}
+    assert len(fams[0]["members"]) == 3 and by_unit["st03"]["state"] == "MATCHING" and by_unit["st03"]["file"] == "stage_core"
+    assert families.classify(fams[0])["cls"] == "apply"
+
+
 def _setup(tmp_path):
     for unit, d in (("st01", "D_80120364"), ("st02", "D_80115ADC"), ("st03", "D_80120364")):
         (tmp_path / f"src/ovl/{unit}").mkdir(parents=True)

@@ -90,14 +90,14 @@ def scan_sources(root: Path) -> dict:
 
 def function_asm(root: Path, unit: str, name: str, asmdir: str | None = None) -> str | None:
     """The function's asm text: its own .s (the INCLUDE_ASM directory, then any nonmatchings directory), else its body in the full-file disassembly of
-    `make expected` (`expected/split/<unit>/asm/text*.s`, which also holds the functions that are C now)."""
+    `make expected` (`expected/split/<unit>/asm/*.s`, one per C file whatever its name, which also holds the functions that are C now)."""
     root = Path(root)
     cands = [root / asmdir / f"{name}.s"] if asmdir else []
     cands += sorted((root / "asm/us/ovl" / unit / "nonmatchings").glob(f"*/{name}.s"))
     for c in cands:
         if c.is_file():
             return c.read_text()
-    for p in sorted((root / "expected/split" / unit / "asm").glob("text*.s")):
+    for p in sorted((root / "expected/split" / unit / "asm").glob("*.s")):
         m = re.search(r"^glabel %s\n(.*?)^endlabel %s" % (name, name), p.read_text(), re.M | re.S)
         if m:
             return m.group(1)
