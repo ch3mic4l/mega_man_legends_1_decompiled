@@ -224,7 +224,12 @@ void func_801D869C(void *arg0) {
 
 void func_801D86BC(void) {}
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D86C4);
+extern u32 D_801DC1A8[];
+
+/* Like func_801D8594, for the second command buffer: calls the handler the table D_801DC1A8 gives for the byte D_801EE808 (the buffer's +8), with SUPPORT_CMD_B as its argument. */
+void func_801D86C4(void) {
+    PS1_FN(SupCmdFn, D_801DC1A8[*(u8 *)&D_801EE808])(MEMMAP_PTR(SUPPORT_CMD_B)); /* PS1-layout: the low byte of the word D_801EE808 */
+}
 
 
 void func_801D8704(u8 *arg0) {
