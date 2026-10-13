@@ -814,7 +814,25 @@ void func_801038C0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010395C);
+void func_8010395C(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0xC, 0);
+        func_80103BC8(arg0, temp_s1, 6);
+        arg0->state += 1;
+    }
+    switch (D_800C4C58) {
+    case 0x8C:
+    case 5:
+        func_80103BC8(arg0, temp_s1, 7);
+        break;
+    case 0x80:
+        func_80103BC8(arg0, temp_s1, 6);
+        break;
+    }
+}
 
 extern u8 D_800C4C51;
 
