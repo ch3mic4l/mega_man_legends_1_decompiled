@@ -5212,7 +5212,47 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005721C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800572C8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057408);
+/* A MojiCmdFn, the jump: [cmd, ..., entry] (the entry byte is at +2; 0xFF = none). With the command byte 0xD5 the entry is chosen at random: [0xD5, n, entry 0 .. n - 1] (the
+ * entry at +2 + rand() % n) and a missing entry steps the parse position (+0x6C) past the n + 2 bytes; else it steps by 3. A chosen entry is stored in the halfword +0xC2 and selects the
+ * entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes the text start (+0x48)
+ * and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
+s32 func_80057408(MojiSlot *arg0) {
+    u8 *p = PS1_P(u8, arg0->w6C);
+    u8 sel;
+    s32 text, next, pos;
+
+    if (p[0] == 0xD5) {
+        s32 r = rand();
+
+        p = PS1_P(u8, arg0->w6C);
+        sel = p[r % p[1] + 2];
+    } else {
+        sel = p[2];
+    }
+    if (sel == 0xFF) {
+        pos = arg0->w6C;
+        p = PS1_P(u8, pos);
+        if (p[0] == 0xD5) {
+            arg0->w6C = PS1_A(p + (p[1] + 2));
+        } else {
+            arg0->w6C = pos + 3;
+        }
+    } else {
+        text = arg0->w44;
+        arg0->sC2 = sel;
+        if (text != 0) {
+            next = text + *PS1_P(u16, text + sel * 2);
+        } else {
+            next = D_8008CACC[sel];
+        }
+        arg0->w48 = next;
+        arg0->w6C = next;
+        arg0->color = 0;
+        arg0->colorSet = 0;
+        arg0->b72 = 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005753C);
 
