@@ -146,13 +146,9 @@ void func_801D8490(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
 #endif
 
-extern s32 D_801DC214;
-extern s32 D_801DC224;
-extern s32 D_801DC228;
-extern s32 D_801DC22C;
-
 void func_801D8524(void) {
-    func_80023728(&D_801DC214, D_801DC224, D_801DC228, D_801DC22C);
+    func_80023728((s32 *)(D_801DC208 + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
+                  D_801DC224, D_801DC228, D_801DC22C);
 }
 
 /* The last of the four routines of the SUPPORT draw (Support_draw_frame): hands each of the two command buffers (SUPPORT_CMD_A, SUPPORT_CMD_B) to main's func_80028F90, which draws a
