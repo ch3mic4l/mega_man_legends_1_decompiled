@@ -1583,7 +1583,50 @@ void func_80107F78(StgRec *arg0) {
     t->f8 = row[rand() & 0xF];
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801080E4);
+void func_801080E4(StgRec *arg0) {
+    StgSubTail *tail;
+
+    tail = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    if (arg0->f362 == 0) {
+        if ((arg0->f35C == 0) && (arg0->f360 == arg0->f366)) {
+            arg0->f56 = arg0->f352;
+            arg0->pos = arg0->f354;
+            goto snap;
+        }
+        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as arg0->f362, so this is always true here); arg0->f362 compiles
+         * differently, and StgSubTail has no f1A field */
+        if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
+            goto step;
+        }
+    }
+    if (tail->f14 == 0) {
+        if (tail->f18 == 1) {
+            arg0->f56 = (tail->fA + 0x800) & 0xFFF;
+            arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
+snap:
+            arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+        }
+    }
+step:
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    tail->f18--;
+    if (tail->f18 == 0) {
+        arg0->f64 = (arg0->f56 + 0x800) & 0xFFF;
+        tail->f16 = 1 - tail->f16;
+        arg0->state = 1;
+    } else {
+        tail->f8--;
+        if (tail->f8 == 0) {
+            arg0->state = 1;
+        } else if (func_80109C08(arg0, 0x40, 0x64) & 0xFF) {
+            arg0->fAC = func_80109B68(arg0->f02);
+            tail->f8 = 0x3C;
+            arg0->state = 6;
+        }
+    }
+}
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
