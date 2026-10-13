@@ -31,6 +31,10 @@ void func_8005EBE4(void);
 s32 func_8005EC34(void);
 void func_80062490(u8 *player);
 
+/* The two per-frame helpers of the SELECT screen's func_80016528 (src/main/game_800485E4.c): the first runs when the screen opens, the second every frame after it */
+void func_8005DF3C(void);
+void func_8005DF4C(void);
+
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
