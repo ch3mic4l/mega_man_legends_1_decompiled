@@ -265,7 +265,22 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117420);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_8011748C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801175B4);
+extern u8 D_8012123C[];
+void func_80031824(u8 *arg0);
+
+void func_801175B4(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        func_80117BEC(0xC, 0);
+        func_80117BEC(6, 1);
+        D_800BBAC8[0] = 3;
+        D_800BBAF7 = 2;
+        /* matching form: arg0->f24 here hoists the load above the second byte store */
+        func_8003187C(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */));
+        func_80031824(PS1_P(u8, arg0->f28));
+        func_8001EAE8(D_8012123C);
+        func_80117A40(0, 3);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117648);
 
@@ -319,8 +334,6 @@ void func_80117948(StgRec *arg0) {
     }
 }
 
-void func_80031824(u8 *arg0);
-
 void func_801179C0(StgRec *arg0) {
     StgRec *temp_v0;
 
@@ -364,7 +377,33 @@ void func_80118310(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118340);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801184CC);
+void func_801189F0(StgRec *);
+void func_80118BB4(u8 *);
+extern u8 D_800B55F8;
+
+void func_80118B44(s32 arg0);
+void func_80118B7C(s32 arg0);
+
+void func_801184CC(StgRec *arg0) {
+    switch (arg0->f10) {
+    case 0x19:
+        D_800B55F8 = 0x82;
+        func_80118B7C(3);
+        break;
+    case 0x23:
+        func_80118B44(2);
+        func_80118B7C(1);
+        break;
+    case 0x2D:
+        func_80118B7C(3);
+        break;
+    case 0x41:
+        func_80118B7C(1);
+        break;
+    }
+    func_801189F0(arg0);
+    func_80118BB4(D_800B51B0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118578);
 
@@ -374,7 +413,27 @@ void func_80118654(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_8011865C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118818);
+extern u8 D_800C3558[];
+extern u8 D_80121A94[];
+void func_8011896C(u8 *arg0, s32 arg1);
+
+void func_80118818(StgRec *arg0) {
+    PL_WORK *pl;
+    u8 *temp_v1;
+    s32 mask = ~2; /* matching form: keeps -3 in one register for both ANDs (plain &= ~2 compiles to andi 0xFD) */
+
+    if (arg0->f10 == 1) {
+        arg0->f05 = 4;
+        arg0->state = arg0->state & 0x7F;
+        pl = (PL_WORK *)D_800B51B0;
+        pl->f00 &= mask;
+        temp_v1 = PS1_P(u8, arg0->f28);
+        *temp_v1 &= mask;
+        func_8003187C(PS1_P(u8, arg0->f24));
+        func_8001EAE8(D_80121A94);
+        func_8011896C(D_800C3558, 2);
+    }
+}
 
 void func_801188B0(StgRec *arg0) {}
 
