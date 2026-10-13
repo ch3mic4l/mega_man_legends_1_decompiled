@@ -79,7 +79,23 @@ void func_80100E34(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100ED4);
+u8 *func_8001EAE8(u8 *rec);
+extern u8 D_8010CB70[];
+
+void func_80100ED4(StgRec *arg0) {
+    s16 sp10[3];
+    u8 *obj;
+
+    if (arg0->f04 == 0) {
+        obj = func_8001EAE8(D_8010CB70);
+        obj[6] &= 0xDF; /* PS1-layout */
+        sp10[0] = 0xB00;
+        sp10[1] = 0;
+        sp10[2] = 0x900;
+        func_8003AC9C(func_80048C60(sp10), 0xE0100);
+        arg0->f04 = 0xFF;
+    }
+}
 
 void func_8001DF10(void *);
 extern u8 D_8010CB40[];
@@ -102,7 +118,35 @@ void func_80100FAC(StgRec *arg0) {
 
 void func_80100FF8(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101000);
+extern u8 D_8010CBC0[];
+void func_8003786C(s32);
+
+void func_80101000(StgRec *arg0) {
+    s32 s = arg0->f04; /* signed: the asm compares with slti */
+
+    if (s != 1) {
+        /* the compare chain of a two-case switch without a jump table */
+        if (s >= 2) {
+            return;
+        }
+        if (s != 0) {
+            return;
+        }
+        if (func_8001DA58(0x30) == 0) {
+            func_8001DDE4(0x1E);
+            arg0->f04 = arg0->f04 + 1;
+        } else {
+            /* the increment is in both arms, as in the original (the load is repeated in each) */
+            arg0->f04 = arg0->f04 + 1;
+        }
+    } else {
+        if (func_8001DA58(0x30) != 0) {
+            func_8003786C(0x19D);
+            func_8001E4C4((u8 *)&D_8010CB98, D_8010CBC0);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 s32 func_8001DA58(u32 arg0);
 
@@ -112,7 +156,6 @@ void func_801010AC(StgRec *arg0) {
     }
 }
 
-void func_8003786C(s32);
 extern u8 D_8010CB48[];
 
 void func_801010DC(StgRec *arg0) {
@@ -1527,7 +1570,19 @@ void func_80106350(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801063C8);
+extern u32 D_8010D674[];
+
+void func_801063C8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f15E = 0x4210;
+    PS1_FN(StgU8Fn, D_8010D674[arg0->f08])((u8 *)arg0);
+    *(u32 *)((u8 *)arg0 + 0x2F0) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80106478);
 
