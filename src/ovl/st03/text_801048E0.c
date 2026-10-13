@@ -215,7 +215,6 @@ void func_80047148(void *, void *);
 void func_8010593C(StgRec *arg0) {
     StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
-    u8 *e;
     s16 i;
     u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
     u32 t2;
@@ -240,10 +239,9 @@ void func_8010593C(StgRec *arg0) {
             }
             fx->kind = 3;
             fx->f2 = 0x83;
-            e = (u8 *)arg0 + i * 8; /* codegen: base-first address of the f180[i] entry */
-            fx->f1C = *(u16 *)(e + 0x180); /* PS1-layout: f180[i].vx */
-            fx->f1E = *(u16 *)(e + 0x182); /* PS1-layout: f180[i].vy */
-            fx->f20 = *(u16 *)(e + 0x184); /* PS1-layout: f180[i].vz */
+            fx->f1C = (u16)arg0->f180[i].vx;
+            fx->f1E = (u16)arg0->f180[i].vy;
+            fx->f20 = (u16)arg0->f180[i].vz;
             i++;
         } while (i < 6);
         *(s8 *)((u8 *)arg0 + 0xFB) = -1; /* PS1-layout */
