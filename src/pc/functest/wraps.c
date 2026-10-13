@@ -12,6 +12,7 @@
 #include "movecheck.h"
 #include "nearobj.h"
 #include "mojislot.h"
+#include "support.h"
 #include "scene.h"
 
 #include <stdint.h>
@@ -530,6 +531,19 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8005382C, func_8005382C), "__wrap_func_8005382C vs its declaration");
+/* the SUPPORT doubles and stand-ins of the step tests (support.h's types); __real_ is the production body of an overlay double */
+_Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "support__func_801D8490 vs Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D8490, Support_draw_fn), "__real_support__func_801D8490 vs Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8B68, Support_step_fn), "support__func_801D8B68 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D8B68, Support_step_fn), "__real_support__func_801D8B68 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801DBBE0, Support_step_fn), "support__func_801DBBE0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801DBBE0, Support_step_fn), "__real_support__func_801DBBE0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8DC0, Support_step_fn), "support__func_801D8DC0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8E84, Support_step_fn), "support__func_801D8E84 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801DB1E0, Support_step_fn), "support__func_801DB1E0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801DB5B8, Support_step_fn), "support__func_801DB5B8 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80035724, func_80035724), "__real_func_80035724 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042734, func_80042734), "__real_func_80042734 vs its declaration");

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "gamehelpers.h"
 #include "support.h"
+#include "mojislot.h"
 #include "scene.h"
 #include "memmap.h"
 #include "actoranim.h"
@@ -84,7 +85,6 @@ void func_801D81B0(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
 #endif
 
-s32 func_8005382C(s32, u32, s32);
 extern s32 D_80098A58;
 extern s32 D_801DC190[];
 
@@ -279,11 +279,6 @@ typedef struct {
     s32 w[4];
 } Support_quad;
 #define Support_move_copy() (*(Support_quad *)(D_801DC208 + 0x28) = *(Support_quad *)(D_801DC208 + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
-
-void func_801D8DC0(void);
-void func_801D8E84(void);
-void func_801DB1E0(void);
-void func_801DB5B8(void);
 
 /* The SUPPORT screen's third step (proposed name Support_roll_talk_step: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte D_801DC209 (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..

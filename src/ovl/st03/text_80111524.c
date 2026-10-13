@@ -1,4 +1,5 @@
 #include "common.h"
+#include "mojislot.h"
 #include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
@@ -774,7 +775,6 @@ void func_80114104(StgRec *arg0) {
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80043340(s16 arg0, s32 arg1);
-s32 func_8005382C(s32, u32, s32);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
