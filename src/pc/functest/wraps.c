@@ -344,6 +344,8 @@ FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
 FTG_R(FTG_5382C, func_8005382C, (s32 slot, u32 text, s32 entry), (slot, text, entry), slot, text, entry)
 FTG_D(FTG_SUP_8490, support__func_801D8490, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
+/* func_801DB8F8's fourth callee (support_func_801DB8F8.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
+FTG_D(FTG_SUP_BBE0, support__func_801DBBE0, (void), (), 0, 0, 0)
 void support__func_801D8DC0(void) {
     if (ft_gen_hook != NULL)
         ft_gen_hook(FTG_SUP_8DC0, 0, 0, 0);

@@ -279,15 +279,10 @@ extern s16 D_801EE818;
 
 /* The old live camera words (the four words at D_801DC214: the position and one more) are kept at D_801DC230 as the start of a move: word by word, ascending. (A macro: it is not a function of the
  * original, and the words are reached through the state block's array, since D_801DC220 and D_801DC23C have no symbol of their own.) */
-#define Support_move_copy()                                                                        \
-    do {                                                                                           \
-        s32 *from_ = (s32 *)(D_801DC208 + 0xC);  /* PS1-layout: D_801DC214 */                      \
-        s32 *to_ = (s32 *)(D_801DC208 + 0x28);   /* PS1-layout: D_801DC230 */                      \
-        to_[0] = from_[0];                                                                         \
-        to_[1] = from_[1];                                                                         \
-        to_[2] = from_[2];                                                                         \
-        to_[3] = from_[3];                                                                         \
-    } while (0)
+typedef struct {
+    s32 w[4];
+} Support_quad;
+#define Support_move_copy() (*(Support_quad *)(D_801DC208 + 0x28) = *(Support_quad *)(D_801DC208 + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
 
 void func_801D8DC0(void);
 void func_801D8E84(void);
@@ -436,7 +431,89 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB5B8);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
 
+extern s16 D_801EE014;
+extern s16 D_801EE018;
+
+/* The SUPPORT screen's "Talk to Data" step (proposed name Support_data_talk_step; the sibling of func_801D8824, which is Roll's): a state machine on the step byte D_801DC209 (twelve steps).
+ * Step 0 starts a 16-frame camera move (the old live words copied to D_801DC230.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
+ * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; func_801D8B68); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
+ * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens); step 11 puts the word 1
+ * into the state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw). No arguments, no result.
+ * The C is not byte-identical to the original (the same size, but the compiler hoists the loads of steps 0 and 9 into other registers and orders the stores differently; 30 minutes of
+ * permuter, best score 1330, no match). */
+#ifdef NON_MATCHING
+void func_801DB8F8(void) {
+    switch (D_801DC209) {
+    case 0:
+        Support_move_copy();
+        D_801DC250 = -0x96;
+        D_801DC25C = 0x100;
+        D_801DC260 = -0x150;
+        D_801DC264 = -0x20;
+        D_801DC212 = 0x10;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC24C = D_801EE014;
+        D_801DC209 += 1;
+        D_801DC254 = D_801EE018;
+        break;
+    case 2:
+        func_8005382C(0, SUPPORT_TEXT, 0x8F);
+        {
+            u8 *step = &D_801DC209;
+            *step += 1;
+        }
+        break;
+    case 3:
+        if (D_80098A58 >= 0) {
+            switch (D_80098A58 & 0xFF) {
+            case 1:
+                D_801DC209 = 4;
+                break;
+            case 3:
+                D_801DC209 = 9;
+                break;
+            default:
+                D_801DC209 = 2;
+                break;
+            }
+        }
+        break;
+    case 4:
+        func_801DBBE0();
+        break;
+    case 9:
+        Support_move_copy();
+        D_801DC24C = 0x40;
+        D_801DC250 = -0x96;
+        D_801DC25C = 0x180;
+        D_801DC264 = 0x80;
+        D_801DC212 = 0x10;
+        D_801DC254 = 0;
+        D_801DC260 = 0;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC209 += 1;
+        break;
+    case 1:
+    case 10:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC209 += 1;
+        }
+        func_801D8B68();
+        break;
+    case 11:
+        *(s32 *)D_801DC208 = 1; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+    func_801D8490();
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB8F8);
+#endif
 
 void func_80053A30(void);
 s32 func_800665FC(s32 mode);
