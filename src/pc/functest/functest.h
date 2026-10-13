@@ -154,6 +154,7 @@ void functest_st05_func_80103B10(void);
 void functest_st05_func_80118DE0(void);
 void functest_st05_func_80118FF8(void);
 void functest_st05_orb_shift(void);
+void functest_st05_near_obj_register(void);
 void functest_st00_func_80115B64(void);
 void functest_st00_func_80115D38(void);
 void functest_st00_func_801159F8(void);
