@@ -425,7 +425,20 @@ void func_8010C8A0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010C96C);
+void func_8002C8CC(u8 *, s32, s32, s32);
+extern u32 D_80131E10[];
+
+void func_8010C96C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_80131E10[arg0->f03])(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 extern u8 D_80131E38[];
 extern u8 D_80131E2C[];
@@ -1803,7 +1816,36 @@ void func_801130A8(void *arg0, StgRec *arg1, s32 arg2) {
     *(u32 *)&arg1->f04 = D_8013231C[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801130D0);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
+
+/* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
+typedef struct {
+    u8 pad0[4];
+    u32 str;        /* 0x04 */
+    u8 cur;         /* 0x08 */
+    s8 prev;        /* 0x09 */
+    s8 idx;         /* 0x0A */
+} StgTextCur;
+PS1_LAYOUT(StgTextCur, 0xC);
+
+void func_801130D0(StgRec *arg0, StgTextCur *arg1) {
+    s8 idx = arg1->idx;
+    s8 c = PS1_P(s8, arg1->str)[idx + 1];
+
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            arg1->idx = 0;
+        } else {
+            arg1->idx = idx + 1;
+        }
+    }
+    arg1->cur = PS1_P(u8, arg1->str)[arg1->idx];
+    if ((s8)arg1->cur != arg1->prev) {
+        func_8002D320(arg0->f88, 0x80007, func_8002D404((s8)arg1->cur, 0x2D, 0x3C, 5));
+    }
+    arg1->prev = arg1->cur;
+}
 
 extern u32 D_80132370[];
 extern u8 D_800C4C48;
