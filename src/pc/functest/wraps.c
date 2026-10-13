@@ -1,4 +1,5 @@
 /* The `--wrap` entry points of pc_functest and their hooks (wraps.h). */
+#include "functest.h"
 #include "wraps.h"
 #include "bearing.h"
 #include "stgmove.h"
@@ -429,7 +430,6 @@ void __wrap_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
  * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
  * func_80033F04 and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
-#define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 _Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80030628, func_80030628), "__real_func_80030628 vs its declaration");

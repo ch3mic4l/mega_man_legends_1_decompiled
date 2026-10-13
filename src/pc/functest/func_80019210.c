@@ -22,6 +22,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "gamehelpers.h"
 #include "memmap.h"
 #include "psyq/libgpu.h"
 #include "ps1ptr.h"
@@ -30,7 +31,8 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80019210(void);
+_Static_assert(FT_SAME_TYPE(func_80019210, ModeFn), "func_80019210 is a step of the table D_800821BC (ModeFn)");
+
 
 #define OFF_KIND 0x00098A68u  /* D_80098A68: u8 (the first byte of the fade control) */
 #define OFF_A6A 0x00098A6Au   /* D_80098A6A: u8 */

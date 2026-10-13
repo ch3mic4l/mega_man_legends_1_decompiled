@@ -7,7 +7,8 @@
  *     D_800C0C73 = 1; halfwords D_800C0CF6 = 0x100, D_800C0CEE = 0x100, D_800C0CDA = 0; bytes D_800C0D04 = 1, D_800C0D02 = 0, D_800C0D03 = 1; words D_80098810 = 0, D_80098824 = 0;
  *     last the byte D_80098A6B = (the sub-state read at the start, 0) + 1 = 1. A non-zero D_80098824 with b != 0 returns with nothing written;
  *   - sub-state 1: the word D_80098810 = 0, the halfword D_80098A72 = 0, then a call of func_80012ECC (the thread's end; here a recording double of this test: it must be called
- *     exactly once, with the stores before it done), then return.
+ *     exactly once, with the stores before it done: the double copies the memory at the call and the test compares that copy, because the real call ends the thread and
+ *     nothing after it runs), then return.
  *
  * Two independent expectations per call: (1) `construct()`, field by field from the description above; (2) `asm_model()`, the asm's loads and stores in order on a shadow image
  * (the same facts, in the asm's order; the byte value stored at D_80098A6B comes from the sub-state loaded at the start). Neither calls the C. Synthetic data in `ps1ram` at the data
@@ -15,6 +16,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "gamehelpers.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -23,7 +25,8 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8001840C(void);
+_Static_assert(FT_SAME_TYPE(func_8001840C, ModeFn), "func_8001840C is a step of the table D_800821BC (ModeFn)");
+
 
 #define OFF_BUSY 0x00098810u /* D_80098810: s32 */
 #define OFF_FLAG 0x00098824u /* D_80098824: s32 */
@@ -49,13 +52,23 @@ static void wr16(u8 *img, u32 off, u16 v) {
     memcpy(img + off, &v, 2);
 }
 
+/* The thread's end double returns (the production func_80012ECC switches away and the code after it never runs on that thread), so what the test can observe is the memory at the
+ * moment of the call: the hook copies both windows when it is called and the test compares that copy, not the memory after the function has returned. A store moved after the call
+ * is therefore seen. */
 static int ends;
+static u8 at_end_w1[W1_LEN];
+static u8 at_end_w2[W2_LEN];
 static long long hook(int kind, long long a, long long b, long long c) {
     (void)a;
     (void)b;
     (void)c;
-    if (kind == FTG_12ECC)
+    if (kind == FTG_12ECC) {
+        if (ends == 0) {
+            memcpy(at_end_w1, ps1ram + W1_LO, W1_LEN);
+            memcpy(at_end_w2, ps1ram + W2_LO, W2_LEN);
+        }
         ends++;
+    }
     return 0;
 }
 
@@ -154,11 +167,16 @@ static void run_case(u8 sub, u8 buf, u32 flag, u32 tag) {
     FT_CHECK(memcmp(shadow + W1_LO, want + W1_LO, W1_LEN) == 0 && memcmp(shadow + W2_LO, want + W2_LO, W2_LEN) == 0);
 
     ends = 0;
+    memset(at_end_w1, 0xEE, sizeof at_end_w1);
+    memset(at_end_w2, 0xEE, sizeof at_end_w2);
     ft_gen_hook = hook;
     func_8001840C();
     ft_gen_hook = NULL;
 
     ok = memcmp(ps1ram + W1_LO, shadow + W1_LO, W1_LEN) == 0 && memcmp(ps1ram + W2_LO, shadow + W2_LO, W2_LEN) == 0 && ends == want_ends;
+    /* the memory at the moment of the thread's end: the asm's final image (nothing is written after the call) */
+    if (want_ends > 0)
+        ok = ok && memcmp(at_end_w1, shadow + W1_LO, W1_LEN) == 0 && memcmp(at_end_w2, shadow + W2_LO, W2_LEN) == 0;
     if (!ok) {
         for (i = 0; i < W1_LEN; i++)
             if (ps1ram[W1_LO + i] != shadow[W1_LO + i]) {
@@ -171,6 +189,21 @@ static void run_case(u8 sub, u8 buf, u32 flag, u32 tag) {
                     bad = W2_LO + i;
                     break;
                 }
+        if (!bad && want_ends > 0) {
+            for (i = 0; i < W1_LEN; i++)
+                if (at_end_w1[i] != shadow[W1_LO + i]) {
+                    bad = W1_LO + i;
+                    fprintf(stderr, "func_8001840C: at the thread's end 0x%X: got 0x%02X want 0x%02X\n", bad, at_end_w1[i], shadow[bad]);
+                    break;
+                }
+            if (!bad)
+                for (i = 0; i < W2_LEN; i++)
+                    if (at_end_w2[i] != shadow[W2_LO + i]) {
+                        bad = W2_LO + i;
+                        fprintf(stderr, "func_8001840C: at the thread's end 0x%X: got 0x%02X want 0x%02X\n", bad, at_end_w2[i], shadow[bad]);
+                        break;
+                    }
+        }
         fprintf(stderr, "func_8001840C: case %u (sub %u buf %u flag 0x%X): 0x%X: got 0x%02X want 0x%02X, thread ends %d want %d\n", tag, sub, buf, flag, bad, ps1ram[bad],
                 shadow[bad], ends, want_ends);
     }
