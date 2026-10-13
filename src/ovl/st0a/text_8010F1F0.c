@@ -611,7 +611,50 @@ void func_80113174(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801131C4);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801135CC);
+void func_80113888(StgRec *rec, s32 mode);
+void Stg_near_obj_register(StgRec *obj);
+void func_801135CC(StgRec *r) {
+    u16 x;
+    u16 y;
+    u16 z;
+
+    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
+        if (r->f03 & 0x40) {
+            func_800318D8((u8 *)r);
+        } else {
+            func_80031930((u8 *)r);
+        }
+        func_80113888(r, 1);
+        return;
+    }
+    r->f34 = r->f1C;
+    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
+    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
+    r->f40 = r->f28;
+    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    if (r->f0B-- != 0) {
+        r->f1C += r->f44 << 8;
+        r->f20 += r->f46 << 8;
+        r->f24 += r->f48 << 8;
+        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        r->pos.x = x;
+        *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+        r->pos.y = y;
+        r->fAE = y;
+        r->pos.z = z;
+        r->fB0 = z;
+    } else {
+        if (r->f03 & 0x40) {
+            func_800318D8((u8 *)r);
+            return;
+        }
+        func_80031930((u8 *)r);
+        return;
+    }
+    Stg_near_obj_register(r);
+}
 
 extern s8 D_800B5321;
 /* Stg_near_obj_register: registers the stage record (obj) in the near-object table with func_8003430C. The first position is the record's own (+0x14) doubled
