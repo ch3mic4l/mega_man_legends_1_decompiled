@@ -286,7 +286,63 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80102718);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801028D8);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80102B7C);
+/* The request record at D_800C3558 (PS1-layout, the same bytes as st0d's St0dReq). */
+typedef struct {
+    u8 pad00[0x15];
+    s8 b15;      /* 0x15, D_800C356D */
+    u8 pad16[0x2];
+    u8 b18;      /* 0x18, D_800C3570 */
+    u8 b19;      /* 0x19, D_800C3571 */
+} St13Req;
+PS1_LAYOUT(St13Req, 0x1A);
+extern u8 D_800C3558[];
+extern s8 D_800C356C[];
+extern s8 Game_stage[];
+extern s8 D_800C356E[];
+extern s16 D_800C3560[];
+extern s16 D_800C3562[];
+extern s8 D_800C356F[];
+extern s16 D_800C3564[];
+extern s16 D_800C356A[];
+void func_80102B7C(StgRec *arg0) {
+    St13Req *req = (St13Req *)D_800C3558;
+
+    D_800C356C[0] = 1;
+    func_8001A050(0x179, &arg0->f38);
+    if (Game_stage[0] == 0xE) {
+        D_800C356E[0] = 0xC;
+        D_800C3560[0] = 0xBEC;
+        D_800C3562[0] = -1;
+        D_800C356F[0] = 0;
+        D_800C3564[0] = 0x13FD;
+        D_800C356A[0] = 0;
+    } else if (Game_stage[0] == 0x14) {
+        D_800C356E[0] = 0xB;
+        D_800C356F[0] = 2;
+        D_800C3560[0] = -0x200;
+        D_800C3562[0] = -0x101;
+        D_800C3564[0] = -0x271;
+        D_800C356A[0] = 0;
+    } else if ((s8)D_800C1B8B[0] != 0) {
+        D_800C356E[0] = 0x13;
+        D_800C356F[0] = 0xC;
+        D_800C3562[0] = -1;
+        D_800C3564[0] = -0x1C0;
+        D_800C3560[0] = 0;
+        D_800C356A[0] = 0x800;
+    } else {
+        D_800C356E[0] = 0xA;
+        D_800C3560[0] = -0x1A00;
+        D_800C3562[0] = -0x601;
+        D_800C356F[0] = 0;
+        D_800C3564[0] = 0x17E0;
+        D_800C356A[0] = 0;
+    }
+    req->b19 = 0xFF;
+    req->b15 = 0;
+    req->b18 = 2;
+    arg0->f09 = arg0->f09 + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80102D04);
 
@@ -542,7 +598,6 @@ void func_80103950(StgFx *h) {
     ScaleMatrix(m, &scale);
 }
 
-extern s8 Game_stage[];
 void func_80103B10(StgRec *);
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
