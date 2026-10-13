@@ -601,7 +601,35 @@ void func_80118D20(StgRec *r) {
     r->f08 = (u8)(r->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80118D9C);
+u8 *func_8002D22C(u32, u32);
+
+void func_80118D9C(StgRec *arg0) {
+    s32 i;
+    s32 moved;
+    u8 *p;
+
+    moved = 0;
+    i = 0;
+    /* f0C/f0D are s8 fields but the original reads them as unsigned bytes (lbu) */
+    *((u8 *)arg0 + 0xC) = (u8)(*((u8 *)arg0 + 0xC) + 1); /* PS1-layout */
+    *((u8 *)arg0 + 0xD) = (u8)(*((u8 *)arg0 + 0xD) + 4); /* PS1-layout */
+    do {
+        p = func_8002D22C(*(u32 *)((u8 *)arg0 + 0x14), i + 0x10000); /* PS1-layout */
+        if (moved != 0 || (i == 0 && p[0] >= 0xA0)) {
+            moved = 1;
+            p[0] -= 0x1C;
+            p[2] -= 0x1C;
+            p[4] -= 0x1C;
+            p[6] -= 0x1C;
+        } else {
+            p[0] += 4;
+            p[2] += 4;
+            p[4] += 4;
+            p[6] += 4;
+        }
+        i++;
+    } while (i < 0x20);
+}
 
 void func_80118E90(u8 *arg0) {
     func_80031A4C(arg0);
@@ -632,7 +660,6 @@ typedef struct {
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
-u8 *func_8002D22C(u32, u32);
 void func_80118EEC(StgRec *arg0) {
     St05Cube *o = (St05Cube *)arg0;
 
