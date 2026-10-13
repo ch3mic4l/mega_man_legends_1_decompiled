@@ -458,7 +458,53 @@ void func_80108A00(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108BF8);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108F6C);
+void func_80108F6C(StgRec *arg0) {
+    StgSub *s2 = &arg0->sub;
+    s32 hit;
+    s16 d;
+    u8 st;
+    PL_WORK *pl;
+    StgPos *v;
+
+    st = arg0->state;
+    pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
+    if (st != 0) {
+        if (st == 1) {
+            goto steer;
+        }
+        return;
+    }
+    arg0->state = 1;
+    arg0->f44 = 0xC0;
+    arg0->f66 = 0x18;
+    arg0->fAC = 9;
+steer: /* shared tail of the first-call setup and state 1 */
+    v = &pl->pos;
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&arg0->pos, arg0->f56, 0x18)) & 0xFFF;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    hit = func_8004B414((u8 *)arg0);
+    d = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = d;
+    arg0->f20 = (u32)(s32)d << 16;
+    if ((hit & 0xF00) == 0) {
+        if ((s32)(arg0->pos.y - ((StgMove *)arg0)->pos2.y) >= 0) {
+            if ((s32)(arg0->pos.y - ((StgMove *)arg0)->pos2.y) >= 0x11) {
+                goto turn;
+            }
+        } else if ((s32)(((StgMove *)arg0)->pos2.y - arg0->pos.y) >= 0x11) {
+            goto turn;
+        }
+    } else {
+turn: /* shared: snap back to the saved position and half-turn */
+        ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+    }
+    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+        arg0->f09 = 1;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_801090F0);
 
