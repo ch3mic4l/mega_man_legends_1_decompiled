@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800323FC` (src/main/game_800320B8.c): the animation tick of an actor record's second set of fields
+/* Equivalence test of the FUNCTIONAL `func_800323FC` (src/main/actor_anim.c): the animation tick of an actor record's second set of fields
  * (+0xF8 the animation's entry table, +0xFC the current entry, +0x100 the word copied from it whose byte 1 is the hold count, +0x106 a halfword
  * set from the second argument; the third argument is not used). The expectation comes from the original asm, read instruction by instruction
  * (func_800323FC.s of the matching build's split):

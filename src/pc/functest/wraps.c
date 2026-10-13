@@ -36,7 +36,7 @@ s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c) {
     return ft_hook_func_80030628 != NULL ? ft_hook_func_80030628(obj, pl, a, b, c) : __real_func_80030628(obj, pl, a, b, c);
 }
 
-/* func_80033F04 is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_8003450C.c and game_800426F8.c: the functest-only copy of game_800320B8.c has the symbol weakened and the production
+/* func_80033F04 is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_8003450C.c and game_800426F8.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
  * function kept as __real_func_80033F04), so this strong definition is what every caller reaches: the hook when a test sets one, else the production function */
 SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     if (ft_hook_func_80033F04 != NULL) {

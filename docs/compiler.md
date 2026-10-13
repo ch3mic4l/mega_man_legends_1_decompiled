@@ -232,7 +232,7 @@ main, unsigned char) and vary one axis.
     `$gp`-relative (`%gp_rel`); the incomplete-array form builds the address once. All four stopped at that spot at `-G32` (26
     differing lines for `func_80031598`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
   - The block is a clean cut: the four functions were the head of the tail of `src/main/game_8001F23C.c` (from 0x80031418 to the
-    start of `game_800320B8.c`); the cut is `pool_alloc.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
+    start of `actor_anim.c`); the cut is `pool_alloc.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
     0x800320B8, `-G32` as before). The functions after the four have no `$gp` access at all (neither the original instructions of
     0x80031618..0x800320B8 nor the rebuilt object); the second file exists only to keep the approval's scope: the approved `-G0`
     covers the four allocators, the rest of the tail stays at the provisional `-G32` (it was not measured at `-G0`, and any wider
@@ -259,7 +259,7 @@ main, unsigned char) and vary one axis.
   - The boundaries: the block starts at `func_800341BC` and ends before `func_8003450C` (0x8003450C, exclusive; the userpath24 note's 0x80034510 was
     wrong). The two functions are adjacent, with no data between them. The neighbours cannot join the `-G0` file: `func_80033F04` (just before) has
     33 `$gp` word references and `func_8003450C` (just after) has 1, so at `-G0` they would stop matching. The cut is `nearobj_table.c` (-G0)
-    and `game_8003450C.c` (the rest of the old `game_800320B8.c` up to 0x80037534, `-G32` as before); `game_800320B8.c` keeps everything before
+    and `game_8003450C.c` (the rest of the old `actor_anim.c` up to 0x80037534, `-G32` as before); `actor_anim.c` keeps everything before
     0x800341BC. `config/splat.us.main.yaml` has the two segment starts (0x249bc, 0x24d0c); no rodata or data moved (the tail has none of its own
     that sits between), the shift census entries of the old file were split by `tools/absrefs.py --update` (`config/shift_acknowledged.us.yaml`),
     and the shared declarations (`NearRec` and the near-object externs) moved to `include/nearobj.h`.

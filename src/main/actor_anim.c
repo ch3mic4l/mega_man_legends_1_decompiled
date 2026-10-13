@@ -277,7 +277,7 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800323FC);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800323FC);
 #endif
 
 #ifdef NON_MATCHING
@@ -313,7 +313,7 @@ void func_80032488(void *rec) {
     func_8003346C(arg0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032488);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80032488);
 #endif
 
 /* The twin of func_8003234C and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
@@ -455,7 +455,7 @@ void func_800325D4(void *rec) {
     func_8003340C(POSE_MAT);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800325D4);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800325D4);
 #endif
 
 #ifdef NON_MATCHING
@@ -558,7 +558,7 @@ void func_800329D4(void *rec) {
     out1[2] = (s16)(out1[2] << 4) >> 4;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800329D4);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800329D4);
 #endif
 
 extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, in shift-byte steps) */
@@ -641,9 +641,9 @@ void func_800334C4(u8 *arg0) {
     func_80033598(arg0, &m);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033500);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033500);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003354C);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_8003354C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -745,7 +745,7 @@ void func_80033598(u8 *rec, MATRIX *m) {
 }
 #undef SHIFT
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033598);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033598);
 #endif
 
 #ifdef NON_MATCHING
@@ -774,10 +774,10 @@ void func_80033A28(u8 *arg0) {
     out[2] = (s16)(out[2] << 4) >> 4;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033A28);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033A28);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033D80);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033D80);
 
 extern s32 D_800988E0[], D_80098798[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
@@ -796,7 +796,7 @@ void func_80033EBC(void) {
     D_80098568 = 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033EBC);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033EBC);
 #endif
 
 #ifdef NON_MATCHING
@@ -856,5 +856,5 @@ SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     return out;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033F04);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033F04);
 #endif
