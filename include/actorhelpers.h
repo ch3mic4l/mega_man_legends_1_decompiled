@@ -53,7 +53,7 @@ void func_800435F8(u8 *rec);
 void func_80043740(u8 *rec); /* queues an effect record (code 0x84) at the record's position (game_800426F8.c) */
 /* A per-frame step of an actor record (game_800155A4.c): the step byte +1 picks one of seven steps (src/pc/functest/func_80016798.c). */
 void func_80016798(u8 *rec);
-/* The two black bars of the intro (game_800155A4.c, scratchpad primitive cursor, no argument; src/pc/functest/func_80016E90.c). */
+/* The two black screen-curtain quads, closed by func_80016798's step 1 (game_800155A4.c, scratchpad primitive cursor, no argument; src/pc/functest/func_80016E90.c). */
 void func_80016E90(void);
 /* The textured quad of the same step family (game_800155A4.c, no argument). */
 void Game_over_draw(void);

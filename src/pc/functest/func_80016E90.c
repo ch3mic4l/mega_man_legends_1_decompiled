@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80016E90` (src/main/game_800155A4.c, 324 bytes): the two black bars of the intro. The asm is func_80016E90.s of the matching build's split; no argument,
+/* Equivalence test of the FUNCTIONAL `func_80016E90` (src/main/game_800155A4.c, 324 bytes): the two black screen-curtain quads (called by func_80016798's step 1). The asm is func_80016E90.s of the matching build's split; no argument,
  * no callee but the library's AddPrim:
  *
  *   - the primitive cursor is the word at scratchpad 0x70 (s0); the first packet is at s0, the second at s0 + 0x28 (the packets are 0x28 bytes apart, only the first 0x18 are written), the cursor is
@@ -26,6 +26,10 @@
 
 #include <stdint.h>
 #include <stdlib.h>
+
+/* The shared declaration (actorhelpers.h) is the void(void) function the definition and its caller use. */
+#define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
+_Static_assert(FT_SAME_TYPE(func_80016E90, void(void)), "func_80016E90 vs its declaration");
 
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address */
 #define OFF_D 0x000C1B18u   /* D_800C1B18 */
