@@ -515,7 +515,26 @@ void func_8010B8D4(StgRec *arg0, s16 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B914);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BAFC);
+/* arg1 is the attacking record, read through the StgMove view of its mover part (PS1-layout): its word at +0x34 holds the damage
+ * (low 24 bits) and two flag bits (0x18000000). */
+void func_8010BAFC(StgRec *arg0, StgRec *arg1) {
+    s32 dmg;
+
+    dmg = ((StgMove *)arg1)->fix2.x & 0x00FFFFFF;
+    if (dmg != 0) {
+        if (((StgMove *)arg1)->fix2.x & 0x18000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= dmg;
+            if (arg0->f6E <= 0) {
+                *(u16 *)&((StgMove *)arg1)->pos.x = (*(u16 *)&((StgMove *)arg1)->pos.x & 0xFFC9) | 0x801;
+            }
+            func_8001A050(0xA0, &((StgMove *)arg1)->pos2);
+            func_8010B8D4(arg0, 0x7FFF);
+            return;
+        }
+        func_8001A050(0xA3, &((StgMove *)arg1)->pos2);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BBA0);
 
@@ -738,7 +757,31 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D118);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D288);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D494);
+void func_8010D494(StgRec *arg0, StgRec *arg1) {
+    u32 w;
+    s32 dmg;
+    u16 flags;
+
+    w = *(u32 *)&arg1->f38;
+    dmg = w & 0x00FFFFFF;
+    if (dmg != 0) {
+        if (w & 0x18000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= dmg;
+            if (arg0->f6E <= 0) {
+                *(u16 *)&arg1->pos.x = (*(u16 *)&arg1->pos.x & 0xFFC5) | 0x81;
+            }
+            func_8001A050(0xA0, &arg0->pos);
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+        flags = *(u16 *)&arg1->pos.x | 4;
+    } else {
+        flags = *(u16 *)&arg1->pos.x & 0xFFFB;
+    }
+    *(u16 *)&arg1->pos.x = flags;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D558);
 
@@ -1690,18 +1733,41 @@ void func_80114E3C(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114E5C);
+extern u32 D_8011BE20[];
+typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byte pointer (func_80115048 is shared with other files of the overlay) */
 
-void func_80114F1C(StgRec *r) {
-    if (r->f03 == 0) {
-        r->f00 |= 2;
+/* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
+ * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24). */
+void func_80114E5C(ObjHdr *h) {
+    StgRec *r = (StgRec *)h;
+    u32 *packet;
+    u32 w;
+
+    PS1_FN(StgRawFn, D_8011BE20[r->f08])((u8 *)r);
+    if (r->f03 != 0) {
+        packet = (u32 *)func_8002D464();
+        packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
+        packet[2] = (u32)r->f1C;
+        packet[4] = r->f20;
+        packet[3] = r->f34;
+        packet[5] = *(u32 *)&r->f38;
+        w = *(u32 *)((u8 *)r + 0x3C); /* PS1-layout */
+        packet[7] = w & 0xFFFF;
+        packet[9] = w >> 0x10;
+        packet[6] = *(u16 *)&r->f24;
     }
-    *(u16 *)&r->f30 = 0x10;
-    r->f08++;
 }
 
-void func_80114F54(StgRec *r) {
-    u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
+void func_80114F1C(u8 *h) {
+    if (((StgRec *)h)->f03 == 0) {
+        ((StgRec *)h)->f00 |= 2;
+    }
+    *(u16 *)&((StgRec *)h)->f30 = 0x10;
+    ((StgRec *)h)->f08++;
+}
+
+void func_80114F54(u8 *b) {
+    /* PS1-layout: b is the record, viewed as its mover block with offsets from 0x1C */
     u16 temp_v0;
 
     *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28));
