@@ -586,7 +586,7 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 
 **Not measured.** Redux's order of these functions was not captured (no fncov re-run); the order above is the PC's.
 
-**Left for the rest of T9:** `st05:func_80128D44` (164 B, the next stop), `st05:func_8012897C` (104 B), then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
+**Left for the rest of T9:** `st05:func_80128D44` (164 B, the next stop), `st05:Stg_selected_react` (was `func_8012897C`, now MATCHING) (104 B), then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
 
 ### T9h: the Continue-with-save path to its end (m7-card-t9h: `st05:func_80128D44`, `func_80051F08`, `func_800536B0`, `func_80052674`)
 
@@ -711,7 +711,7 @@ The card checks use `tools/pc/savesum_check.py` (new; `tests/test_savesum_check.
 | `st03:func_80110788` | 116 B | MATCHING (`cee436f1`) | `tools/diff.py` MATCH (object mode); a two-case switch (0: state 1, counter +0xC0 = 0x1E, +0x44/+0x46/+0x48 = 0, falls into 1: counter -1, flag bit 0 of +0xBC when it goes negative); the two halfwords through a `/* PS1-layout */` pointer view (a typed `*(u16 *)&fC0` view changes the base register); `tablecheck --unit st03` clean |
 | `st03:func_8010D730` | 148 B | MATCHING, **taken over unchanged from `swarm`** (`221f8349`) | the function was already C on `swarm` (`st03/text_8010CD68.c`); MATCH, tablecheck clean |
 | `st03:func_8010A914` | 148 B | MATCHING, **taken over unchanged from `swarm`** | the twin of `func_8010D730` (in `text_8010A5D0.c`); MATCH, tablecheck clean |
-| `main:func_8001F158` | 132 B | MATCHING (`game_80017618.c`) | MATCH; the advance of `func_8001F070` (`D_800C4CEC` steps 8 bytes on, `D_800C4C60`/`D_800C4C64` reset when the byte +0x08 changes, `D_800C4C64` when +0x09 changes, `D_800C4C58` cleared) without its counter test. Not mml-coder2's current function (it is in `game_80031418.c`) |
+| `main:func_8001F158` | 132 B | MATCHING (`game_80017618.c`) | MATCH; the advance of `func_8001F070` (`D_800C4CEC` steps 8 bytes on, `D_800C4C60`/`D_800C4C64` reset when the byte +0x08 changes, `D_800C4C64` when +0x09 changes, `D_800C4C58` cleared) without its counter test. Not mml-coder2's current function (it is in `pool_alloc.c`) |
 | `st03:func_8010D4C0` | 300 B | MATCHING | MATCH; a four-state handler: state 1 copies the player's position (`PL_WORK` `pos`, +0x14) to +0x354 through the +0x348 base (`/* PS1-layout */`) and turns +0x56 by `func_80031BEC`; 2 waits for bit 0x200000 of `D_80098A58`; 3 steps back when +0xA7 is negative; tablecheck clean |
 
 `make check` was green before every commit (byte-identical, 251 files). The three `swarm` overlaps are recorded in `.team/swarm/work/*.tried` (`func_8010D3E4` and `func_80110788` appended before starting; `func_8010D730` and `func_8010A914` were already there and already C on `swarm`: their text is the swarm's, so the merge of the two branches has nothing to resolve there; `func_8010D4C0` was in `st03.tried` but still `INCLUDE_ASM` on `swarm`, taken anyway).

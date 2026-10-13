@@ -379,7 +379,41 @@ void func_80106F6C(StgRec *arg0) {
     PS1_FN(StgFn, D_80117784[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106FA8);
+extern s16 D_800B5206[];
+s32 func_800302E4(u8 *, u8 *);
+s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
+s32 func_80048D08(s32 arg0, s16 *arg1);
+
+/* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
+ * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
+ * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(func_80048D08(2, offset), key) at a side offset chosen by
+ * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
+void Stg_player_contact(StgRec *obj) {
+    s32 obj_pos16[3];
+    s16 fx_offset[3];
+    u8 *player = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+
+    if (func_800302E4(player + 0x14, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
+        obj_pos16[0] = (s32)obj->f38.x * 0x10000;
+        obj_pos16[1] = (s32)obj->f38.y * 0x10000;
+        obj_pos16[2] = (s32)obj->f38.z * 0x10000;
+        if (func_80031DCC((u8 *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, player + 0x1C, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
+            obj->f09 = 1;
+            if (obj->f0C == 0) {
+                fx_offset[0] = -0x900;
+                fx_offset[1] = -0x12B;
+                fx_offset[2] = -0x2300;
+                func_8003AC9C(func_80048D08(2, fx_offset), 0x60302);
+            } else {
+                fx_offset[0] = -0x1700;
+                fx_offset[1] = -0x2AB;
+                fx_offset[2] = -0x2300;
+                func_8003AC9C(func_80048D08(2, fx_offset), 0x60402);
+            }
+            func_8001A050(0x175, &obj->f38);
+        }
+    }
+}
 
 void func_801070D8(StgRec *arg0) {
     s16 temp_v0;
@@ -508,7 +542,65 @@ void func_80107480(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x18) /* PS1-layout */, &scale);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010750C);
+extern s8 Game_stage[];
+void func_80107640(StgRec *);
+
+/* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
+ * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
+ * stores through a pointer); ORs 6 into the flags byte f00, calls func_8002F9C4(obj, &f03) in stage 0xE (Game_stage[0]) and with &f0C in any other
+ * stage, sets f40 = 0x2E808080, mode 1, sub-mode 0 and state 0, makes a child record with func_80031734 (which clears some of its header fields and sets its byte +6 to 3)
+ * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
+ * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
+ * the overlay's next setup routine is called with obj. What the child is for is not known. */
+void Stg_obj_init_child(u8 *obj_raw) {
+    StgRec *obj = (StgRec *)obj_raw;
+    u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
+    StgRec *child;
+
+    *(u32 *)((u8 *)obj + 0x18) /* PS1-layout */ = 0x1000;
+    obj->f1C = 0;
+    obj->f20 = 0x1000;
+    obj->f24 = 0;
+    obj->f28 = 0x1000;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
+    obj->f00 |= 6;
+    if (Game_stage[0] == 0xE) { /* codegen: one call per arm keeps a0 untouched in the first arm, as the original does */
+        func_8002F9C4((u8 *)obj, &obj->f03);
+    } else {
+        func_8002F9C4((u8 *)obj, &obj->f0C);
+    }
+    obj->f40 = 0x2E808080;
+    obj->f08 = 1;
+    obj->f09 = 0;
+    obj->state = 0;
+    *word_2c = 0x1000;
+    child = (StgRec *)func_80031734();
+    if (child != NULL) {
+        child->f00 = 1;
+        child->f02 = 0x16;
+        child->f03 = 0;
+        child->f0C = 0;
+        child->f0D = 0;
+        child->f0E = 0;
+        child->f0F = 0;
+        child->f08 = 0;
+        child->f09 = 0;
+        child->state = 0;
+        if (Game_stage[0] == 0xE) {
+            child->f38.x = 0x4FE;
+            child->f38.y = -0x256;
+            child->f38.z = 0xB00;
+        } else {
+            child->f38.x = -0x100;
+            child->f38.y = -0xDC;
+            child->f38.z = 0x300;
+        }
+        *(u32 *)((u8 *)obj + 0x48) /* PS1-layout */ = PS1_A(child);
+    }
+    func_80107640(obj);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107640);
 
@@ -1027,7 +1119,37 @@ void func_80109BEC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109D58);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109F2C);
+/* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
+ * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
+ * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
+ * the tail (f8) ends in state 1, or, when func_8010B87C(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_8010B7DC(f02),
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * 0 and 0. What the tail flags and the countdown stand for is not known. */
+void Stg_turn_step(StgRec *obj) {
+    StgSubTail *tail;
+    s16 turn;
+
+    turn = func_80031D5C(obj->f64, obj->f56, (s8)obj->f0F);
+    tail = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    if (obj->f362 == 0 ? turn < 0 : turn > 0) { /* codegen: one combined condition and one negation reproduce the original branch layout; two nested ifs do not */
+        turn = -turn;
+    }
+    if (turn == 0) {
+        tail->f14 = 1 - tail->f14;
+        tail->f18 = tail->f1E;
+        tail->f16 = 1 - tail->f16;
+        obj->state = 1;
+    } else if (--tail->f8 == 0) {
+        obj->state = 1;
+    } else if (func_8010B87C(obj, 0x40, 0x64) & 0xFF) {
+        obj->fAC = func_8010B7DC(obj->f02);
+        tail->f8 = 0x3C;
+        obj->state = 6;
+        return;
+    }
+    obj->f56 = (obj->f56 + turn) & 0xFFF;
+    func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+}
 
 void func_8010A05C(u8 *arg0) {
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
@@ -1696,7 +1818,6 @@ void func_8010D3E8(u8 *arg0) {
 }
 
 void func_80032488(void *rec);
-extern s8 Game_stage[];
 
 void func_8010D408(StgRec *arg0) {
     u8 *temp_s1;
@@ -2253,7 +2374,35 @@ void func_8010FD0C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FE28);
+/* Stg_push_step: per-frame step of a stage record (obj) that is pushed along its heading f354, a mode handler reached through the overlay's handler table.
+ * The frame counter sub.f4 (step) gives the push distance: 0 below 5, 0x15 below 0xB, 0xA below 0xE, 0 from then on. The counter is incremented, and obj's position x and z
+ * move by the push times the sine and cosine (4096 = 1.0) of the heading. When the animation ends (fA7 negative) the mode f08 becomes 2 if f03 is 0, else 6,
+ * and f09 is cleared. What the mode values stand for is not known. */
+void Stg_push_step(StgRec *obj) {
+    s16 step;
+    s16 push;
+
+    step = obj->sub.f4;
+    push = -(step < 0xE) & 0xA;
+    if (step < 0xB) {
+        push = 0x15;
+    }
+    if (step < 5) {
+        push = 0;
+    }
+    obj->sub.f4 = step + 1;
+    obj->pos.x = (u16)obj->pos.x + ((rsin(*(s32 *)&obj->f354) * push) >> 0xC);
+    obj->pos.z = (u16)obj->pos.z + ((rcos(*(s32 *)&obj->f354) * push) >> 0xC);
+    if (obj->fA7 < 0) {
+        /* codegen: the mode is stored in each arm (step shared temporary takes another register) */
+        if (obj->f03 == 0) {
+            obj->f08 = 2;
+        } else {
+            obj->f08 = 6;
+        }
+        obj->f09 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FEF4);
 

@@ -34,46 +34,46 @@ void func_800329D4(void *);
 
 /* ORDER: func_800320B8 must stay before func_800321C8 in this file (their switch jump tables' .rodata order follows the function order);
  * any reorder needs a passing linked `make check`. */
-/* Starts animation arg1 (entry arg2) of an actor record: the table is chosen as in func_800321C8; the entry table, the entry, the number
+/* Starts animation `anim_id` (entry `entry_idx`) of an actor record: the table is chosen as in func_800321C8; the entry table, the entry, the number
  * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and drawn (func_800325D4). Like func_800321C8
  * (ANIM_TABLE_*): tools/diff.py shows only relocation lines (symbols vs numbers), make check the identical bytes. */
-void func_800320B8(void *rec, u32 arg1, s32 arg2) {
+void func_800320B8(void *rec, u32 anim_id, s32 entry_idx) {
     ActAnimSel1 *r = rec;
     u32 anim;
     u32 entry;
 
-    switch (arg1 >> 4) {
+    switch (anim_id >> 4) {
     case 0:
     case 1:
     case 2:
     case 3:
-        anim = ANIM_ENTRY(ANIM_TABLE_0, arg1);
+        anim = ANIM_ENTRY(ANIM_TABLE_0, anim_id);
         break;
     case 4:
     case 5:
         if (r->alt0 != 0) {
-            anim = ANIM_ENTRY(ANIM_TABLE_4B, arg1);
+            anim = ANIM_ENTRY(ANIM_TABLE_4B, anim_id);
         } else {
-            anim = ANIM_ENTRY(ANIM_TABLE_4A, arg1);
+            anim = ANIM_ENTRY(ANIM_TABLE_4A, anim_id);
         }
         break;
     case 6:
     case 7:
         if (r->alt1 != 0) {
-            anim = ANIM_ENTRY(ANIM_TABLE_6B, arg1);
+            anim = ANIM_ENTRY(ANIM_TABLE_6B, anim_id);
         } else {
-            anim = ANIM_ENTRY(ANIM_TABLE_6A, arg1);
+            anim = ANIM_ENTRY(ANIM_TABLE_6A, anim_id);
         }
         break;
     case 8:
     default:
-        anim = ANIM_ENTRY(ANIM_TABLE_8, arg1);
+        anim = ANIM_ENTRY(ANIM_TABLE_8, anim_id);
         break;
     }
-    entry = anim + arg2 * 8;
+    entry = anim + entry_idx * 8;
     r->anim = anim;
     r->entry = entry;
-    r->id = arg1;
+    r->id = anim_id;
     r->first = *PS1_P(u32, entry);
     func_800329D4(r);
     func_800325D4(r);
@@ -91,123 +91,123 @@ typedef struct {
 } ActAnimSel;
 PS1_LAYOUT(ActAnimSel, 0x174);
 
-/* Starts animation arg2 (entry arg3) of an actor record: the animation number's high nibble picks one of the tables (0-3, 4-5 and 6-7
+/* Starts animation `anim_id` (entry `entry_idx`) of an actor record: the animation number's high nibble picks one of the tables (0-3, 4-5 and 6-7
  * with a record flag choosing between two tables each, else the last), and the entry table, the entry, the number and the entry's first
- * word are stored in the record. arg1 is not used. The tables lie outside main's image, so the original addresses them by number
+ * word are stored in the record. `unused` is not used. The tables lie outside main's image, so the original addresses them by number
  * (ANIM_TABLE_*, include/memmap.h; gas then builds `addu at,index,at`, not `addu at,at,index`): tools/diff.py shows 13 lines for the
  * symbols splat gave them (relocation only; the instruction words are the same), the linked bytes are identical (make check). */
-void func_800321C8(void *rec, s32 arg1, u32 arg2, s32 arg3) {
+void func_800321C8(void *rec, s32 unused, u32 anim_id, s32 entry_idx) {
     ActAnimSel *r = rec;
     u32 anim;
     u32 entry;
 
-    switch (arg2 >> 4) {
+    switch (anim_id >> 4) {
     case 0:
     case 1:
     case 2:
     case 3:
-        anim = ANIM_ENTRY(ANIM_TABLE_0, arg2);
+        anim = ANIM_ENTRY(ANIM_TABLE_0, anim_id);
         break;
     case 4:
     case 5:
         if (r->alt0 != 0) {
-            anim = ANIM_ENTRY(ANIM_TABLE_4B, arg2);
+            anim = ANIM_ENTRY(ANIM_TABLE_4B, anim_id);
         } else {
-            anim = ANIM_ENTRY(ANIM_TABLE_4A, arg2);
+            anim = ANIM_ENTRY(ANIM_TABLE_4A, anim_id);
         }
         break;
     case 6:
     case 7:
         if (r->alt1 != 0) {
-            anim = ANIM_ENTRY(ANIM_TABLE_6B, arg2);
+            anim = ANIM_ENTRY(ANIM_TABLE_6B, anim_id);
         } else {
-            anim = ANIM_ENTRY(ANIM_TABLE_6A, arg2);
+            anim = ANIM_ENTRY(ANIM_TABLE_6A, anim_id);
         }
         break;
     case 8:
     default:
-        anim = ANIM_ENTRY(ANIM_TABLE_8, arg2);
+        anim = ANIM_ENTRY(ANIM_TABLE_8, anim_id);
         break;
     }
-    entry = anim + arg3 * 8;
+    entry = anim + entry_idx * 8;
     r->anim = anim;
     r->entry = entry;
-    r->id = arg2;
+    r->id = anim_id;
     r->first = *PS1_P(u32, entry);
 }
 
 typedef struct { u32 w[5]; } B20; /* the 20-byte rotation part of a MATRIX, copied as five words */
-void func_80033A28(u8 *arg0);
-void func_8003346C(u8 *arg0);
+void func_80033A28(u8 *rec);
+void func_8003346C(u8 *rec);
 
-/* Selects animation arg1 of the record and its entry arg2 (8-byte steps), caches their addresses and reloads the pose. */
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2) {
+/* Selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
+void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;
 
-    anim = PS1_P(u32, *(u32 *)(arg0 + 0x90))[arg1]; /* PS1-layout */
-    arg2 = arg2 * 8;
-    arg0[0xAC] = arg1;
-    *(u32 *)(arg0 + 0x94) = anim;
-    entry = anim + arg2;
-    *(u32 *)(arg0 + 0x98) = entry;
-    *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, entry);
-    func_80033A28(arg0);
-    func_8003346C(arg0);
+    anim = PS1_P(u32, *(u32 *)(rec + 0x90))[anim_id]; /* PS1-layout */
+    entry_idx = entry_idx * 8;
+    rec[0xAC] = anim_id;
+    *(u32 *)(rec + 0x94) = anim;
+    entry = anim + entry_idx;
+    *(u32 *)(rec + 0x98) = entry;
+    *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
+    func_80033A28(rec);
+    func_8003346C(rec);
 }
 
-/* The twin of func_800322A8 without the second reload (func_8003346C): selects animation arg1 of the record and its entry arg2 (8-byte steps), caches their addresses and reloads the pose. */
-void func_80032304(u8 *arg0, s32 arg1, s32 arg2) {
+/* The twin of func_800322A8 without the second reload (func_8003346C): selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
+void func_80032304(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;
 
-    anim = PS1_P(u32, *(u32 *)(arg0 + 0x90))[arg1]; /* PS1-layout */
-    arg2 = arg2 * 8;
-    arg0[0xAC] = arg1;
-    *(u32 *)(arg0 + 0x94) = anim;
-    entry = anim + arg2;
-    *(u32 *)(arg0 + 0x98) = entry;
-    *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, entry);
-    func_80033A28(arg0);
+    anim = PS1_P(u32, *(u32 *)(rec + 0x90))[anim_id]; /* PS1-layout */
+    entry_idx = entry_idx * 8;
+    rec[0xAC] = anim_id;
+    *(u32 *)(rec + 0x94) = anim;
+    entry = anim + entry_idx;
+    *(u32 *)(rec + 0x98) = entry;
+    *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
+    func_80033A28(rec);
 }
 
 /* Animation tick of an actor record (PS1-layout; the twin of func_80032488): counts the delay byte +0xA5 down; at 0 reads the control byte (+3) of the entry at +0x98:
  * -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the entry 8 bytes on; the
- * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and draws it (func_800325D4). Its caller passes a second argument (arg1), which is not read; it is declared so the definition and the caller's prototype are one type.
- * The shape of the locals (`op = n; op = op == 0`, `new_var`, `int entry`, the unused pad) is the permuter's result (a second run found the zero-score form). */
-void func_8003234C(u8 *arg0, u8 arg1) {
-    s32 entry = *(u32 *)(arg0 + 0x98);
-    s8 n;
-    s32 idx;
-    s32 op;
+ * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and draws it (func_800325D4). Its caller passes a second argument (`unused`), which is not read; it is declared so the definition and the caller's prototype are one type.
+ * The shape of the locals (`scratch = delay; scratch = scratch == 0`, `word_ptr`, `int entry`, the unused pad; named from the permuter's n, op, new_var) is the permuter's result (a second run found the zero-score form). */
+void func_8003234C(u8 *rec, u8 unused) {
+    s32 entry = *(u32 *)(rec + 0x98);
+    s8 delay;
+    s32 control;
+    s32 scratch;
     u32 next;
-    u8 *new_var;
+    u8 *word_ptr;
     u8 pad[8];
 
-    n = arg0[0xA5] - 1;
-    arg0[0xA5] = n;
-    op = n;
-    op = op == 0;
-    if (op) {
-        idx = *(s8 *)PS1_P(u8, entry + 3);
-        op = idx;
-        new_var = arg0 + 0xA4;
-        if (idx < 0) {
-            if (idx == -1) {
-                arg0[0xA5] = *PS1_P(u8, entry + 1);
+    delay = rec[0xA5] - 1;
+    rec[0xA5] = delay;
+    scratch = delay;
+    scratch = scratch == 0;
+    if (scratch) {
+        control = *(s8 *)PS1_P(u8, entry + 3);
+        scratch = control;
+        word_ptr = rec + 0xA4;
+        if (control < 0) {
+            if (control == -1) {
+                rec[0xA5] = *PS1_P(u8, entry + 1);
             } else {
-                entry = *(u32 *)(arg0 + 0x94) + (op & 0x7F) * 8;
-                *(u32 *)(arg0 + 0x98) = entry;
-                *(u32 *)new_var = *PS1_P(u32, entry);
+                entry = *(u32 *)(rec + 0x94) + (scratch & 0x7F) * 8;
+                *(u32 *)(rec + 0x98) = entry;
+                *(u32 *)word_ptr = *PS1_P(u32, entry);
             }
         } else {
-            next = *(u32 *)(arg0 + 0x98);
-            *(u32 *)(arg0 + 0x98) = next + 8;
-            *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, next + 8);
+            next = *(u32 *)(rec + 0x98);
+            *(u32 *)(rec + 0x98) = next + 8;
+            *(u32 *)(rec + 0xA4) = *PS1_P(u32, next + 8);
         }
     }
-    func_800329D4(arg0);
-    func_800325D4(arg0);
+    func_800329D4(rec);
+    func_800325D4(rec);
 }
 
 /* One 8-byte entry of an animation's table (PS1-layout): the word that is copied to the record's +0x100 (its byte 1 is the frames to hold,
@@ -277,7 +277,7 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800323FC);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800323FC);
 #endif
 
 #ifdef NON_MATCHING
@@ -287,71 +287,71 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800323FC);
 /* Animation tick: counts the record's delay (byte +0xA5) down; at 0 reads the current entry's control byte (+3): negative with the low 7 bits
  * selecting another entry (jump) or -1 (restart this entry's delay from its byte +1), otherwise the next entry (8 bytes on). Then reloads the pose. */
 void func_80032488(void *rec) {
-    u8 *arg0 = rec;
-    u8 *entry = PS1_P(u8, *(u32 *)(arg0 + 0x98)); /* PS1-layout */
+    u8 *r = rec;
+    u8 *entry = PS1_P(u8, *(u32 *)(r + 0x98)); /* PS1-layout */
     s32 op;
     u32 next;
 
-    arg0[0xA5] -= 1;
-    if (arg0[0xA5] == 0) {
+    r[0xA5] -= 1;
+    if (r[0xA5] == 0) {
         op = (s8)entry[3];
         if (op < 0) {
             if (op == -1) {
-                arg0[0xA5] = entry[1];
+                r[0xA5] = entry[1];
             } else {
-                next = *(u32 *)(arg0 + 0x94) + (op & 0x7F) * 8;
-                *(u32 *)(arg0 + 0x98) = next;
-                *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, next);
+                next = *(u32 *)(r + 0x94) + (op & 0x7F) * 8;
+                *(u32 *)(r + 0x98) = next;
+                *(u32 *)(r + 0xA4) = *PS1_P(u32, next);
             }
         } else {
-            entry = PS1_P(u8, *(u32 *)(arg0 + 0x98));
-            *(u32 *)(arg0 + 0x98) = PS1_A(entry) + 8;
-            *(u32 *)(arg0 + 0xA4) = *(u32 *)(entry + 8);
+            entry = PS1_P(u8, *(u32 *)(r + 0x98));
+            *(u32 *)(r + 0x98) = PS1_A(entry) + 8;
+            *(u32 *)(r + 0xA4) = *(u32 *)(entry + 8);
         }
     }
-    func_80033A28(arg0);
-    func_8003346C(arg0);
+    func_80033A28(r);
+    func_8003346C(r);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80032488);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80032488);
 #endif
 
 /* The twin of func_8003234C and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
  * the entry 8 bytes on; the entry's first word becomes +0xA4. */
 void func_80032538(void *rec) {
-    u8 *arg0 = rec;
-    s32 entry = *(u32 *)(arg0 + 0x98);
-    s8 n;
-    s32 idx;
-    s32 op;
+    u8 *r = rec;
+    s32 entry = *(u32 *)(r + 0x98);
+    s8 delay;
+    s32 control;
+    s32 scratch;
     u32 next;
-    u8 *new_var;
+    u8 *word_ptr;
     u8 pad[8];
 
-    n = arg0[0xA5] - 1;
-    arg0[0xA5] = n;
-    op = n;
-    op = op == 0;
-    if (op) {
-        idx = *(s8 *)PS1_P(u8, entry + 3);
-        op = idx;
-        new_var = arg0 + 0xA4;
-        if (idx < 0) {
-            if (idx == -1) {
-                arg0[0xA5] = *PS1_P(u8, entry + 1);
+    delay = r[0xA5] - 1;
+    r[0xA5] = delay;
+    scratch = delay;
+    scratch = scratch == 0;
+    if (scratch) {
+        control = *(s8 *)PS1_P(u8, entry + 3);
+        scratch = control;
+        word_ptr = r + 0xA4;
+        if (control < 0) {
+            if (control == -1) {
+                r[0xA5] = *PS1_P(u8, entry + 1);
             } else {
-                entry = *(u32 *)(arg0 + 0x94) + (op & 0x7F) * 8;
-                *(u32 *)(arg0 + 0x98) = entry;
-                *(u32 *)new_var = *PS1_P(u32, entry);
+                entry = *(u32 *)(r + 0x94) + (scratch & 0x7F) * 8;
+                *(u32 *)(r + 0x98) = entry;
+                *(u32 *)word_ptr = *PS1_P(u32, entry);
             }
         } else {
-            next = *(u32 *)(arg0 + 0x98);
-            *(u32 *)(arg0 + 0x98) = next + 8;
-            *(u32 *)(arg0 + 0xA4) = *PS1_P(u32, next + 8);
+            next = *(u32 *)(r + 0x98);
+            *(u32 *)(r + 0x98) = next + 8;
+            *(u32 *)(r + 0xA4) = *PS1_P(u32, next + 8);
         }
     }
-    func_80033A28(arg0);
+    func_80033A28(r);
 }
 
 /* The pose code (func_800325D4 and its callees): the matrix being built at scratchpad 0xC0 (a MATRIX, translation at +0x14), the two frames' vectors
@@ -455,7 +455,7 @@ void func_800325D4(void *rec) {
     func_8003340C(POSE_MAT);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800325D4);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800325D4);
 #endif
 
 #ifdef NON_MATCHING
@@ -558,51 +558,52 @@ void func_800329D4(void *rec) {
     out1[2] = (s16)(out1[2] << 4) >> 4;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_800329D4);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800329D4);
 #endif
 
 extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, in shift-byte steps) */
 
-/* One bone of the pose: its position (arg3, a vector of 16-bit fields, scaled by the shift byte) is moved by the matrix at scratchpad 0xC0 and
- * added to its translation, the matrix is turned by the rotation arg2 (the two matrices multiplied), and the record gets the bone's matrix
- * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (arg1 * 8, arg1 << 5). */
+/* One bone of the pose: its position (`pos`, a vector of 16-bit fields, scaled by the shift byte) is moved by the matrix at scratchpad 0xC0 and
+ * added to its translation, the matrix is turned by the rotation `rot` (the two matrices multiplied), and the record gets the bone's matrix
+ * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (`bone` * 8, `bone` << 5). */
 /* PS1-layout */
-void func_800331A0(u8 *arg0, s32 arg1, SVECTOR *arg2, SVECTOR *arg3) {
-    VECTOR t;
+void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
+    VECTOR moved;
     VECTOR scale;
-    SVECTOR q; /* not used; it takes the 8 bytes of frame the original has between the scale and the point */
-    SVECTOR p;
-    MATRIX m;
-    u8 *o;
-    s32 b;
+    SVECTOR frame_pad; /* not used; it takes the 8 bytes of frame the original has between the scale and the point */
+    SVECTOR bone_pos;
+    MATRIX rot_matrix;
+    u8 *point_base;
+    s32 matrix_off;
 
-    p.vx = arg3->vx << POSE_SHIFT;
-    p.vy = arg3->vy << POSE_SHIFT;
-    p.vz = arg3->vz << POSE_SHIFT;
-    ApplyMatrix(POSE_MAT, &p, &t);
-    RotMatrix(arg2, &m);
-    MulMatrix(POSE_MAT, &m);
-    o = arg0 + arg1 * 8;
-    POSE_MAT->t[0] += t.vx;
-    POSE_MAT->t[1] += t.vy;
-    POSE_MAT->t[2] += t.vz;
-    b = arg1 << 5;
-    p.vx = *(s16 *)(arg0 + 0x14) << POSE_SHIFT;
-    p.vy = *(s16 *)(arg0 + 0x16) << POSE_SHIFT;
-    p.vz = *(s16 *)(arg0 + 0x18) << POSE_SHIFT;
-    *(s16 *)(o + 0x3A8) = (POSE_MAT->t[0] + p.vx * 7 + 4) >> 3;
-    *(s16 *)(o + 0x3AA) = (POSE_MAT->t[1] + p.vy * 7 + 4) >> 3;
-    *(s16 *)(o + 0x3AC) = (POSE_MAT->t[2] + p.vz * 7 + 4) >> 3;
-    *(MATRIX *)(arg0 + (b + 0x1C8)) = *POSE_MAT;
+    bone_pos.vx = pos->vx << POSE_SHIFT;
+    bone_pos.vy = pos->vy << POSE_SHIFT;
+    bone_pos.vz = pos->vz << POSE_SHIFT;
+    ApplyMatrix(POSE_MAT, &bone_pos, &moved);
+    RotMatrix(rot, &rot_matrix);
+    MulMatrix(POSE_MAT, &rot_matrix);
+    point_base = rec + bone * 8;
+    POSE_MAT->t[0] += moved.vx;
+    POSE_MAT->t[1] += moved.vy;
+    POSE_MAT->t[2] += moved.vz;
+    matrix_off = bone << 5;
+    bone_pos.vx = *(s16 *)(rec + 0x14) << POSE_SHIFT;
+    bone_pos.vy = *(s16 *)(rec + 0x16) << POSE_SHIFT;
+    bone_pos.vz = *(s16 *)(rec + 0x18) << POSE_SHIFT;
+    *(s16 *)(point_base + 0x3A8) = (POSE_MAT->t[0] + bone_pos.vx * 7 + 4) >> 3;
+    *(s16 *)(point_base + 0x3AA) = (POSE_MAT->t[1] + bone_pos.vy * 7 + 4) >> 3;
+    *(s16 *)(point_base + 0x3AC) = (POSE_MAT->t[2] + bone_pos.vz * 7 + 4) >> 3;
+    *(MATRIX *)(rec + (matrix_off + 0x1C8)) = *POSE_MAT;
     scale.vx = D_80097CFC << POSE_SHIFT;
     scale.vy = scale.vx;
     scale.vz = scale.vx;
-    ScaleMatrix((MATRIX *)(arg0 + (b + 0x1C8)), &scale);
+    ScaleMatrix((MATRIX *)(rec + (matrix_off + 0x1C8)), &scale);
 }
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_80098A80; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
 
+/* Resets the matrix stack: its top is set to the address D_800BC728. */
 void func_800333A0(void) {
     D_80098A80 = PS1_A(D_800BC728);
 }
@@ -620,30 +621,31 @@ void func_8003340C(MATRIX *m) {
     D_80098A80 += 0x20;
 }
 
-void func_80033598(u8 *arg0, MATRIX *m);
+void func_80033598(u8 *rec, MATRIX *m);
 
 /* Builds the rotation matrix of the yaw word at +0x56 of the record and hands it on. */
-void func_8003346C(u8 *arg0) {
-    SVECTOR r;
-    MATRIX m;
+void func_8003346C(u8 *rec) {
+    SVECTOR yaw;
+    MATRIX rot_matrix;
 
-    r.vx = 0;
-    r.vy = *(u16 *)(arg0 + 0x56); /* PS1-layout */
-    r.vz = 0;
-    RotMatrix(&r, &m);
-    func_80033598(arg0, &m);
+    yaw.vx = 0;
+    yaw.vy = *(u16 *)(rec + 0x56); /* PS1-layout */
+    yaw.vz = 0;
+    RotMatrix(&yaw, &rot_matrix);
+    func_80033598(rec, &rot_matrix);
 }
 
-void func_800334C4(u8 *arg0) {
-    MATRIX m;
+/* Like func_8003346C but from the record's three angle halfwords at +0x54 (rotated in Y, X, Z order). */
+void func_800334C4(u8 *rec) {
+    MATRIX rot_matrix;
 
-    RotMatrixYXZ((SVECTOR *)(arg0 + 0x54), &m);
-    func_80033598(arg0, &m);
+    RotMatrixYXZ((SVECTOR *)(rec + 0x54), &rot_matrix);
+    func_80033598(rec, &rot_matrix);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033500);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033500);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_8003354C);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_8003354C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -745,7 +747,7 @@ void func_80033598(u8 *rec, MATRIX *m) {
 }
 #undef SHIFT
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033598);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033598);
 #endif
 
 #ifdef NON_MATCHING
@@ -755,29 +757,29 @@ void func_80017684(s32 *src, s32 *dst, s32 count);
 /* Unpacks the animation frame the record selects (the table of tables at +0xA0 indexed by its byte +0xAC, then the entry its byte at +0x98's
  * target picks: 0x20 words, copied to scratchpad 0x180) into 25 vectors of three halfwords and a skipped pad halfword at scratchpad 0x120:
  * the frame is a stream of 75 little-endian 12-bit fields; the first vector (the root) is then sign-extended. */
-void func_80033A28(u8 *arg0) {
-    u32 *tab = PS1_P(u32, *(u32 *)(arg0 + 0xA0)); /* PS1-layout */
-    u32 *frames = PS1_P(u32, tab[arg0[0xAC]]);
-    u8 *in = MEMMAP_PTR(SCRATCHPAD(0x180));
-    u16 *out = MEMMAP_PTR(SCRATCHPAD(0x120));
-    s32 k;
+void func_80033A28(u8 *rec) {
+    u32 *tab = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
+    u32 *frames = PS1_P(u32, tab[rec[0xAC]]);
+    u8 *packed = MEMMAP_PTR(SCRATCHPAD(0x180));
+    u16 *unpacked = MEMMAP_PTR(SCRATCHPAD(0x120));
+    s32 field;
 
-    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(arg0 + 0x98))]), (s32 *)in, 0x20);
-    for (k = 0; k < 75; k++) {
-        u32 bit = k * 12;
-        u32 v = (in[bit >> 3] | (in[(bit >> 3) + 1] << 8)) >> (bit & 7);
+    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), (s32 *)packed, 0x20);
+    for (field = 0; field < 75; field++) {
+        u32 bit = field * 12;
+        u32 bits = (packed[bit >> 3] | (packed[(bit >> 3) + 1] << 8)) >> (bit & 7);
 
-        out[(k / 3) * 4 + k % 3] = v & 0xFFF;
+        unpacked[(field / 3) * 4 + field % 3] = bits & 0xFFF;
     }
-    out[0] = (s16)(out[0] << 4) >> 4;
-    out[1] = (s16)(out[1] << 4) >> 4;
-    out[2] = (s16)(out[2] << 4) >> 4;
+    unpacked[0] = (s16)(unpacked[0] << 4) >> 4;
+    unpacked[1] = (s16)(unpacked[1] << 4) >> 4;
+    unpacked[2] = (s16)(unpacked[2] << 4) >> 4;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033A28);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033A28);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033D80);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033D80);
 
 extern s32 D_800988E0[], D_80098798[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
@@ -796,7 +798,7 @@ void func_80033EBC(void) {
     D_80098568 = 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033EBC);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033EBC);
 #endif
 
 #ifdef NON_MATCHING
@@ -856,5 +858,5 @@ SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     return out;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800320B8", func_80033F04);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033F04);
 #endif

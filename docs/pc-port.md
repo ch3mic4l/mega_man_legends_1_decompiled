@@ -3040,7 +3040,7 @@ stops at `func_80041158` (132 B, `game_8003BE40.c`) with 8 of 21 presses down; t
 `func_80039E18` (asm) is called by the matched `func_80055C1C`; it becomes a stop when the path enters that command.
 
 m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`func_80041158`, `func_800405F4` of `game_8003BE40.c`; `func_8010673C`,
-`func_8010226C`, `func_80102410` of the st00 overlay's `text.c`; `func_80036C50` of `game_800320B8.c`), no FUNCTIONAL function and no new test (145 entries /
+`func_8010226C`, `func_80102410` of the st00 overlay's `text.c`; `func_80036C50` of `game_8003450C.c`), no FUNCTIONAL function and no new test (145 entries /
 23,651,681 checks as before). `func_80036C50` needs `u8` externs for the four id bytes `D_8009A306`... and a local `s8 one = 1`. The play path now stops at
 `st00:func_80102600` (612 B) with 9 of 21 presses down (`UP,80` at pass 5500 is down; the display at the stop is the first corridor with the player, the HUD
 and the yellow target machine); the user, scripted and Continue paths still reach `frames 40000`.
@@ -3095,13 +3095,13 @@ tests (`FUNCTEST_FX_WRAPS` in `tools/pc/configure_pc.py` observes the two helper
 (660 B asm; 13 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: `func_800437F8` (660 B: a near-match attempt, then FUNCTIONAL with a test),
 then the next stop. `func_80031598` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard.md`).
 
-m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/game_80031418.c` at `-G0` holds the four
+m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/pool_alloc.c` at `-G0` holds the four
 pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `func_80031598`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
 at `-G32`; `func_8003430C` FUNCTIONAL with a test (`func_8003430C` and `func_800341BC` match at `-G0`, which needs one more `-G0` file: a D1 gate for the user, `docs/hard.md`).
 The play path now stops at `pc_missing_func: func_80043A8C` (876 B asm, a steering update of a moving record; a hand draft is 21 lines from a match, `docs/hard.md`; 13 of 21 presses down); the
 user, scripted and Continue paths reach `frames 40000`. Next: `func_80043A8C` (the flag argument of `func_80043E00` and the `lhu` order), then the next stop.
 
-m7-userpath25 (decomp lane, r1): the fifth D1 amendment (2026-10-11) is done: `src/main/game_800341BC.c` at `-G0` holds `func_800341BC` and `func_8003430C` (0x800341BC..0x8003450C), both
+m7-userpath25 (decomp lane, r1): the fifth D1 amendment (2026-10-11) is done: `src/main/nearobj_table.c` at `-G0` holds `func_800341BC` and `func_8003430C` (0x800341BC..0x8003450C), both
 now MATCHING with their pc_functest tests kept as equivalence tests (`PS1_ORDER()` barriers and the new `PS1_RESIDUE()` keep the host build's order and the one unwritten halfword); the
 rest of the old `game_800320B8.c` is `game_8003450C.c` at `-G32`. `func_80043A8C` matched (cross-jumped call tails, `docs/hard.md`), then `func_80037694`, `func_80049C24`, `func_80043E00`, `func_80044AEC`
 and `func_80044BA0` (all MATCHING). The play path now stops at `pc_missing_func: func_8003EEC0` (712 B asm; 14 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`.
@@ -3132,7 +3132,7 @@ blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c`
 `-DNON_MATCHING` in that tree). The 149 with a test are 143 FUNCTIONAL functions (134 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `func_80040E9C`, `st00:func_80111CD0` and `st00:func_80102600`, which have native
 tests and are not subtracted below, and the two group entries `card_layer` and `card_pack` (MATCHING card functions, above); no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
-`game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1
+`game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`) 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1
 (`game_80043F34.c` has none left); overlays: `st00` 6, `st01` 5, `st07` 2. Several have other evidence (the boot rungs' RAM comparison, `make nonmatching-check`'s
 smoke), none a per-function equivalence test. The list is the FUNCTIONAL functions of `tools/progress.py`'s per-file classification (`classify_source`, with the
 unit's cpp flags, with and without `-DNON_MATCHING`) minus the names `build/pc/pc_functest --list` prints; the blocks alone are

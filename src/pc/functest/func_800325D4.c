@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800325D4` (src/main/game_800320B8.c): poses an actor record's fifteen bones from the two frames
+/* Equivalence test of the FUNCTIONAL `func_800325D4` (src/main/actor_anim.c): poses an actor record's fifteen bones from the two frames
  * func_800329D4 unpacked into the scratchpad. The expectation comes from the original asm of the function and of its callees func_800331A0,
  * func_800333B4 and func_8003340C (their .s files in the matching build's split), read instruction by instruction:
  *

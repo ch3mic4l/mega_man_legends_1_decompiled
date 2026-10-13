@@ -500,14 +500,14 @@ void func_80012F78(void (*fn)(void)) {
     ChangeTh(TH_HANDLE(0));
 }
 
-/* Sets bit 0x40 of the state halfword of thread slot arg0. */
-void func_80012FA4(s32 arg0) {
-    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[arg0].state |= 0x40;
+/* Sets bit 0x40 of the state halfword of thread slot `slot` (the meaning of the bit is not known; func_80012FC8 clears it). */
+void func_80012FA4(s32 slot) {
+    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot].state |= 0x40;
 }
 
-/* Clears bit 0x40 of the state halfword of thread slot arg0. */
-void func_80012FC8(s32 arg0) {
-    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[arg0].state &= 0xFFBF;
+/* Clears bit 0x40 of the state halfword of thread slot `slot` (the undo of func_80012FA4). */
+void func_80012FC8(s32 slot) {
+    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot].state &= 0xFFBF;
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FEC);
@@ -611,7 +611,8 @@ void func_800133D8(s8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
 #endif
 
-void func_80013418(s8 *arg0) {
+/* Does nothing; the argument is not used. */
+void func_80013418(s8 *unused) {
 }
 
 #ifdef NON_MATCHING
@@ -949,41 +950,44 @@ void func_8001389C(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001389C);
 #endif
 
-/* The title's Continue object (kind 5; step = the byte at +1, the cursor = the signed byte at +0xC): steps 0 and 1 wait for the fade and set the
- * hold timer (u16 at +4) to 0x384, step 2 clears the pad edge words and opens the card screens (func_800665FC(0), the load screen's state
- * machine), step 3 steps them until they are done (the step byte moves by what func_800665FC returns), step 4 leaves for func_800155A4 when
- * D_800C1B92 is 1 and goes back to kind 4 step 0 otherwise. Every call ends in func_80062368. */
+/* The title's Continue object (kind 5; the object is the byte record `obj`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
+ * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs func_80013FB8 and func_8001456C with the cursor), then
+ * starts fade 1 (func_80017C30) and steps on; step 1 runs func_80053A30, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
+ * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update func_800137D4 and steps
+ * on once the fade is done (func_80013F60); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
+ * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
+ * step 0. Every call ends in func_80062368. */
 extern u16 D_800C0C26[], D_800C0C2A[];
 extern s8 D_800C1B92[];
 void func_800155A4(void);
 s32 func_800665FC(s32 arg0);
 void func_80062368(void);
 
-void func_80013CA0(u8 *arg0) {
-    switch ((s8)arg0[1]) {
+void func_80013CA0(u8 *obj) {
+    switch ((s8)obj[1]) {
     case 0:
         if (D_80098A72[0] != 0) {
             func_80013FB8();
-            func_8001456C((s8)arg0[0xC]);
+            func_8001456C((s8)obj[0xC]);
             break;
         }
         func_80017C30(1);
-        arg0[1]++;
+        obj[1]++;
         /* fall through */
     case 1:
         func_80053A30();
-        *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
-        arg0[1]++;
+        *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
+        obj[1]++;
         break;
     case 2:
         D_800C0C2A[0] = 0;
         D_800C0C26[0] = 0;
         func_800665FC(0);
         func_800137D4();
-        func_80013F60(arg0);
+        func_80013F60(obj);
         break;
     case 3:
-        arg0[1] = arg0[1] + func_800665FC(0);
+        obj[1] = obj[1] + func_800665FC(0);
         func_800137D4();
         break;
     case 4:
@@ -994,8 +998,8 @@ void func_80013CA0(u8 *arg0) {
         } else {
             func_80017C30(9);
             func_800137D4();
-            arg0[0] = 4;
-            arg0[1] = 0;
+            obj[0] = 4;
+            obj[1] = 0;
         }
         break;
     }
@@ -1005,17 +1009,18 @@ void func_80013CA0(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013E0C);
 
 extern s16 D_80098A72[];
-void func_80013F60(u8 *arg0) {
+/* Once the fade-in countdown D_80098A72 is 0: on to the next step of the object (the step is the byte at +1). */
+void func_80013F60(u8 *obj) {
     if (D_80098A72[0] == 0) {
-        arg0[1]++;
+        obj[1]++;
     }
 }
 
 /* Once the fade-in countdown D_80098A72 is 0: back to step 0 of the next kind (the kind is the byte at +0, the step the byte at +1). */
-void func_80013F8C(u8 *arg0) {
+void func_80013F8C(u8 *obj) {
     if (D_80098A72[0] == 0) {
-        arg0[1] = 0;
-        arg0[0]++;
+        obj[1] = 0;
+        obj[0]++;
     }
 }
 

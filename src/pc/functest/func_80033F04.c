@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (synthetic vectors; the rows' numbers are hand-derived). */
-/* Equivalence test of the FUNCTIONAL `func_80033F04` (src/main/game_800320B8.c; asm: asm/us/main/nonmatchings/game_800320B8/func_80033F04.s of the matching build's
+/* Equivalence test of the FUNCTIONAL `func_80033F04` (src/main/actor_anim.c; asm: asm/us/main/nonmatchings/actor_anim/func_80033F04.s of the matching build's
  * split, 0x2B8 bytes): func_80033F04(out, dir, cur, a, b) steers the direction dir towards cur (halfword vectors) and returns out. From the asm:
  *   - dot = dir . cur from three halfword multiplies, added in 32 bits, shifted left by 4; **signed** `slt dot, b`: with dot >= b the 8 bytes of dir are copied to out
  *     (the pad halfword too: two word loads lwl/lwr, then two word stores swl/swr, so an out that overlaps dir gets the original dir) and nothing else is touched;

@@ -27,12 +27,12 @@ units:
     asm/us/main/data/data.data.s.o: {abs-sym.bss: 8, word.bss: 46, word.data: 47, word.rodata: 85, word.text: 13}
     asm/us/main/psyq_crt0.s.o: {jump.text: 1}
     asm/us/main/psyq_text.s.o: {abs-sym.bss: 366, abs-sym.data: 122}
+    src/main/actor_anim.c.o: {abs-sym.bss: 14}
     src/main/game.c.o: {abs-sym.bss: 96, abs-sym.data: 4}
     src/main/game_80014AC0.c.o: {abs-sym.bss: 4}
     src/main/game_800155A4.c.o: {abs-sym.bss: 58, lui.bss: 2}
     src/main/game_80017618.c.o: {abs-sym.bss: 416, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
     src/main/game_8001F23C.c.o: {abs-sym.bss: 161, lui.bss: 3}
-    src/main/game_800320B8.c.o: {abs-sym.bss: 14}
     src/main/game_8003450C.c.o: {abs-sym.bss: 66, abs-sym.data: 14, abs-sym.sdata: 4}
     src/main/game_80037534.c.o: {abs-sym.bss: 233}
     src/main/game_8003BE40.c.o: {abs-sym.bss: 80, abs-sym.data: 8}

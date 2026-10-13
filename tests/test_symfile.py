@@ -37,3 +37,28 @@ def test_for_unit_reads_the_real_unit_files():
     """main's splat yaml lists the Psy-Q file and the game file: both a Psy-Q name and a game name are functions."""
     syms = symfile.functions(symfile.for_unit("main"))
     assert syms.get("__SN_ENTRY_POINT") == 0x80068000
+
+
+def test_data_names_are_the_entries_without_type_func(tmp_path):
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "symbols.us.main.txt").write_text("Zz_data = 0x80090000;\nZz_fn = 0x80010400; // type:func\n")
+    (cfg / "symbols.us.logo.txt").write_text("Zz_logo_data = 0x80050000; // size:0x4\n")
+    (cfg / "symbols.us.ovl.st05.txt").write_text("Zz_ovl = 0x80120000;\n")
+    (cfg / "symbols.us.main.psyq.txt").write_text("Zz_lib = 0x80091000;\n")
+    assert symfile.data_names(tmp_path) == {"Zz_data", "Zz_logo_data", "Zz_ovl"}
+
+
+def test_jump_tables_are_scoped_to_the_units_visible_symbol_files(tmp_path):
+    """`type:jtbl` of the unit's own files and of the files it links against (main's, for an overlay), not of an unrelated unit."""
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "symbols.us.main.txt").write_text("Zz_main_tbl = 0x80090000; // type:jtbl\nZz_same = 0x80090100;\n")
+    (cfg / "symbols.us.logo.txt").write_text("Zz_logo_tbl = 0x80050000; // type:jtbl\nZz_same = 0x80050100; // type:jtbl\n")
+    (cfg / "symbols.us.ovl.st03.txt").write_text("Zz_st03_tbl = 0x80120000; // type:jtbl size:0x10\n")
+    (cfg / "symbols.us.ovl.st04.txt").write_text("Zz_st04_tbl = 0x80120000; // type:jtbl\nZz_same = 0x80120100; // type:jtbl\n")
+    assert symfile.jump_tables(tmp_path, "main") == {"Zz_main_tbl"}
+    assert symfile.jump_tables(tmp_path, "logo") == {"Zz_logo_tbl", "Zz_same"}
+    assert symfile.jump_tables(tmp_path, "st03") == {"Zz_main_tbl", "Zz_st03_tbl"}
+    assert "Zz_same" not in symfile.jump_tables(tmp_path, "st03") and "Zz_st03_tbl" not in symfile.jump_tables(tmp_path, "st04")
+    assert symfile.jump_tables(tmp_path, "no_such_unit") == set()

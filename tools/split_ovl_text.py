@@ -26,6 +26,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_ovl_yaml as gen  # noqa: E402
+import symfile  # noqa: E402
 
 def c_files(cfg):
     """[(file name, code offset)] of the `c` subsegments of a unit's splat yaml, in order."""
@@ -124,18 +125,20 @@ def block_start(lines, i):
     return i
 
 
-def split(text, files, vram):
+def split(text, files, vram, syms=None):
     """{file name: text} for `files` = [(name, code offset)], from the source of the unit's single `text.c`. A file starts with
-    every declaration (include, macro, type, prototype, extern) that precedes its first function in `text.c`."""
+    every declaration (include, macro, type, prototype, extern) that precedes its first function in `text.c`. The item a file
+    starts at is the one whose function sits at that address: `func_<ADDR>`, or a named function (docs/naming.md) that `syms`
+    ({name: address}, see `line_function`) places there; an `INCLUDE_ASM` or a definition."""
     lines = text.splitlines(keepends=True)
     parts = chunks(lines)
     cuts = []                                           # (index into parts of the item, file index)
     for k, (name, off) in enumerate(files[1:], 1):
-        target = f"func_{vram + off:08X}"
+        target = vram + off
         hits = [x for x, (kind, a, b) in enumerate(parts) if kind == "item"
-                and any((m := INCLUDE_ASM.match(l)) and m.group(2) == target for l in lines[a:b])]
+                and any((f := line_function(l, syms)) and f[1] == target for l in lines[a:b])]
         if len(hits) != 1:
-            raise ValueError(f"{name}: expected one INCLUDE_ASM of {target}, found {len(hits)}")
+            raise ValueError(f"{name}: expected one function at 0x{target:08X} (func_{target:08X} or a name the symbol files give that address), found {len(hits)}")
         cuts.append((hits[0], k))
     if [c for c, _ in cuts] != sorted(c for c, _ in cuts):
         raise ValueError("the cut functions are not in address order in the file")
@@ -176,6 +179,26 @@ def split(text, files, vram):
 
 
 FUNC_NAME = re.compile(r"\bfunc_([0-9A-F]{8})\b")
+HEAD_NAME = re.compile(r"([A-Za-z_]\w*)\s*\(")
+
+
+def line_function(line, syms=None):
+    """(name, address) of the function an `INCLUDE_ASM` line or a definition's first line names: `func_<ADDR>` carries its address, a
+    named function (docs/naming.md) has it in `syms`, {name: address} of the unit's symbol files (`symfile.functions`); None if neither."""
+    m = INCLUDE_ASM.match(line)
+    if m:
+        name = m.group(2)
+    elif DEF_HEAD.match(line):
+        idents = HEAD_NAME.findall(line.split("(")[0] + "(")
+        name = idents[-1] if idents else None
+    else:
+        name = None
+    if name is None:
+        return None
+    a = FUNC_NAME.fullmatch(name)
+    if a:
+        return name, int(a.group(1), 16)
+    return (name, syms[name]) if syms and name in syms else None
 INCLUDE_RODATA = re.compile(r'^INCLUDE_RODATA\("[^"]*/nonmatchings/(\w+)",\s*(\w+)\)')
 
 
@@ -198,9 +221,10 @@ def scratch_stubs(uid, version, cfg_path):
         return {f.stem: f.read_text() for f in sorted(src.glob("*.c"))}
 
 
-def place_rodata(text, stub, uid, name):
+def place_rodata(text, stub, uid, name, syms=None):
     """`text` (one translation unit's C file) with the INCLUDE_RODATA lines of `stub` (splat's stub of the same file) that it lacks,
-    each before the item of the function that follows it in the stub, or at the end if none does."""
+    each before the item of the function that follows it in the stub, or at the end if none does. `syms` names the functions that are not
+    `func_<ADDR>` ({name: address}, see `line_function`)."""
     lines = text.splitlines(keepends=True)
     have = {m.group(2) for ln in lines if (m := INCLUDE_RODATA.match(ln))}
     parts = chunks(lines)
@@ -208,8 +232,8 @@ def place_rodata(text, stub, uid, name):
     for kind, a, b in parts:
         if kind == "item":
             for ln in lines[a:b]:
-                if (m := FUNC_NAME.search(ln)) and (INCLUDE_ASM.match(ln) or DEF_HEAD.match(ln)):
-                    where.setdefault(int(m.group(1), 16), block_start(lines, a))
+                if f := line_function(ln, syms):
+                    where.setdefault(f[1], block_start(lines, a))
                     break
     stub_lines = stub.splitlines()
     inserts = {}                                        # line index (or len(lines)) -> [lines]
@@ -217,10 +241,10 @@ def place_rodata(text, stub, uid, name):
         m = INCLUDE_RODATA.match(ln)
         if not m or m.group(2) in have:
             continue
-        nxt = next((FUNC_NAME.search(x) for x in stub_lines[n + 1:] if INCLUDE_ASM.match(x)), None)
-        at = where.get(int(nxt.group(1), 16)) if nxt else None
+        nxt = next(((line_function(x, syms) or (INCLUDE_ASM.match(x).group(2), None)) for x in stub_lines[n + 1:] if INCLUDE_ASM.match(x)), None)
+        at = where.get(nxt[1]) if nxt and nxt[1] is not None else None
         if nxt and at is None:
-            raise ValueError(f"{uid}/{name}: {m.group(2)} goes before func_{nxt.group(1)}, which is not in the file")
+            raise ValueError(f"{uid}/{name}: {m.group(2)} goes before {nxt[0]}, which is {"not in the file" if nxt[1] is not None else "not placed by the symbol files"}")
         entry = f'INCLUDE_RODATA("asm/us/ovl/{uid}/nonmatchings/{name}", {m.group(2)});\n\n'
         inserts.setdefault(len(lines) if at is None else at, []).append(entry)
     if not inserts:
@@ -288,6 +312,7 @@ def main(argv=None):
             continue
         vram = int(u["vram"], 16)
         folder = ROOT / "src" / "ovl" / u["id"]
+        syms = symfile.functions(symfile.for_unit(u["id"], args.version))
         first = folder / f"{files[0][0]}.c"
         have = [n for n, _ in files if (folder / f"{n}.c").exists()]
         if have == [files[0][0]] and len(files) > 1:
@@ -295,7 +320,7 @@ def main(argv=None):
                 bad.append(f"{u['id']}: not split ({len(files)} files)")
                 continue
             try:
-                out = split(strip_rodata(first.read_text()), files, vram)
+                out = split(strip_rodata(first.read_text()), files, vram, syms)
             except ValueError as e:
                 bad.append(f"{u['id']}: {e}")
                 continue
@@ -314,7 +339,7 @@ def main(argv=None):
             try:
                 for k in missing:
                     host = folder / f"{files[k - 1][0]}.c"
-                    out = split(strip_rodata(host.read_text()), [files[k - 1], files[k]], vram)
+                    out = split(strip_rodata(host.read_text()), [files[k - 1], files[k]], vram, syms)
                     for name, text in out.items():
                         (folder / f"{name}.c").write_text(text)
             except ValueError as e:
@@ -327,7 +352,7 @@ def main(argv=None):
             stubs = scratch_stubs(u["id"], args.version, gen.splat_yaml_path(args.version, u["id"]))
             for name, _ in files:
                 path = folder / f"{name}.c"
-                new = place_rodata(path.read_text(), stubs[name], u["id"], name)
+                new = place_rodata(path.read_text(), stubs[name], u["id"], name, syms)
                 if new != path.read_text():
                     if args.check:
                         bad.append(f"{u['id']}/{name}: INCLUDE_RODATA lines missing")

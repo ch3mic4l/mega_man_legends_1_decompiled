@@ -75,7 +75,7 @@ file's tables return to 0 mod 8.
 | `game_800155A4.c` | ..`0x80017618` | ..`0x800101e4` | 0 | 32 | 6 | medium-high |
 | `game_80017618.c` | ..`0x8001f23c` | ..`0x800102b0` | 4 | 139 | 4 | medium-low |
 | `game_8001F23C.c` | ..`0x800320b8` | ..`0x80010a94` (with the blob `D_800102B0`) | 0 | 176 | 6 | medium |
-| `game_800320B8.c` | ..`0x80037534` | ..`0x80010b30` | 4 | 53 | 4 | medium-low |
+| `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`) | ..`0x80037534` | ..`0x80010b30` | 4 | 53 | 4 | medium-low | <!-- rename:keep -->
 | `game_80037534.c` | ..`0x8003be40` | ..`0x80010b6c` | 0 | 77 | 2 | low |
 | `game_8003BE40.c` | ..`0x800426f8` | ..`0x80010cd0` | 4 | 100 | 11 | low-medium |
 | `game_800426F8.c` | ..`0x80043f34` | ..`0x80010d14` | 0 | 23 | 3 | medium |
@@ -116,7 +116,7 @@ vram of their first function (the CLAUDE.md default style); rename one in a `[sy
 What it does to the rules that used to block functions:
 
 1. **Jump tables at 4 mod 8 now match** in their own file: the 33 functions that were blocked (36 tables) are in
-   `game_80014AC0.c`, `game_80017618.c`, `game_800320B8.c`, `game_8003BE40.c`, `game_80043F34.c` and
+   `game_80014AC0.c`, `game_80017618.c`, `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`), `game_8003BE40.c`, `game_80043F34.c` and
    `game_800485E4.c`, and all 58 functions with a jump table can become C. `next.py` reads the parity from each
    function's own `.s` relative to the file's `.rodata`, so it needed no change. A table in a wrong place shows up in
    `make check` as one 4 bytes off (measured before the split: `func_80040E9C` moved its table from 0x80010C54 to

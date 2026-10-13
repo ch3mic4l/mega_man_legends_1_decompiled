@@ -1289,7 +1289,46 @@ void func_80122E74(StgRec *arg0) {
     *(u8 *)arg0 |= 2; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122E88);
+/* Stg_move_hit_step: per-frame movement step of a stage record (obj), a mode handler reached through the overlay's handler table. In state 0 it first sets state 1,
+ * f66 = 0x400 and bit 1 of the flags byte f00. Each frame adds the three accelerations f4C/f4E/f50 to the three speeds f44/f46/f48, adds each speed shifted left by
+ * 8 to the matching fixed-point position word (+0x1C..+0x24), rounds the 16-bit position with func_80030150 and asks func_8004B414 for the hit mask; when its
+ * bit 0x1000 is set: bit 0 of fBC is set if f66 is 0, the accelerations f4C and f50 are cleared, the speeds f44 and f48 are halved, the heading f56 advances by f66
+ * (modulo 0x1000), f66 drops by 0x20 and bit 1 of fBC is set. What f66 and fBC stand for is not known. */
+void Stg_move_hit_step(StgRec *obj) {
+    s32 state;
+
+    state = obj->state;
+    if (state != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (mode 1 first, then the range, then mode 0) */
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        obj->state = 1;
+        obj->f66 = 0x400;
+        obj->f00 |= 2;
+    }
+    obj->f44 = (s16)((u16)obj->f44 + (u16)obj->f4C);
+    obj->f46 = (s16)((u16)obj->f46 + (u16)obj->f4E);
+    obj->f48 = (s16)((u16)obj->f48 + (u16)obj->f50);
+    ((StgMove *)obj)->fix.x = ((StgMove *)obj)->fix.x + (s32)((u32)obj->f44 << 8);
+    ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix.y + (s32)((u32)obj->f46 << 8);
+    ((StgMove *)obj)->fix.z = ((StgMove *)obj)->fix.z + (s32)((u32)obj->f48 << 8);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)&((StgMove *)obj)->pos);
+    if (func_8004B414((u8 *)obj) & 0x1000) {
+        if (obj->f66 == 0) {
+            obj->fBC = obj->fBC | 1;
+        }
+        obj->f4C = 0;
+        obj->f50 = 0;
+        obj->f44 = (s16)(obj->f44 >> 1);
+        obj->f48 = (s16)(obj->f48 >> 1);
+        obj->f56 = (obj->f56 + (u16)obj->f66) & 0xFFF;
+        obj->f66 = (u16)obj->f66 - 0x20;
+        obj->fBC = obj->fBC | 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122FE4);
 
@@ -1483,7 +1522,48 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124060);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801241A8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124260);
+extern u16 D_800B5206;
+extern s8 D_800C1B91;
+/* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
+ * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
+ * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, func_80063BC8 is called for
+ * the player record (0, 0, 0xD2) and the state becomes 1. When the state is nonzero (whether or not obj is still the selection) and bit 27 of D_80098A58 is clear, the low byte of D_80098A58: 0 sets D_800C1B91 = 1 and state 0;
+ * 1 just sets state 0 (no other value changes anything). In every other stage: if obj is the selection, the selection is cleared and the same heading test sets D_800C1B91 = 1. What
+ * D_800B5334, D_80098A58 bit 27 and D_800C1B91 stand for is not known. */
+void Stg_facing_check(StgRec *obj) {
+    /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
+    s32 flags_lo;
+
+    if (*(s8 *)&Game_stage == 0x1B) {
+        if (obj->state == 0) {
+            if (D_800B5334 == PS1_A(obj)) {
+                D_800B5334 = 0;
+                if ((((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
+                    func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    obj->state = 1;
+                }
+            }
+        } else {
+            if (!(D_80098A58 & 0x08000000)) {
+                flags_lo = D_80098A58 & 0xFF;
+                if (flags_lo == 0) {
+                    D_800C1B91 = 1;
+                    obj->state = 0;
+                    return;
+                }
+                if (flags_lo == 1) {
+                    obj->state = 0;
+                    return;
+                }
+            }
+        }
+    } else if (D_800B5334 == PS1_A(obj)) {
+        D_800B5334 = 0;
+        if (((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) { /* PS1-layout */
+            D_800C1B91 = 1;
+        }
+    }
+}
 
 void func_801243B8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1916,7 +1996,31 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80126990);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80126D98);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80126F10);
+/* Stg_near_obj_register: registers the stage record (obj) in the near-object table with func_8003430C. The first position is the record's own (+0x14) doubled
+ * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag
+ * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
+ * value (func_800375D4(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
+ * 0x80. Called directly by other functions of the overlay. */
+void Stg_near_obj_register(StgRec *obj) {
+    s16 rel_pos[4]; /* func_8003430C copies 8 bytes from its first argument: the fourth halfword is never written (stack residue on the PS1) */
+    s32 player_val;
+
+    PS1_RESIDUE(rel_pos[3]);
+    player_val = func_800375D4(D_800B51B0, 2);
+    rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
+    rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
+    rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */
+    if (D_800B5321[0] == 0) {
+        player_val = 0x1000;
+    }
+    if (obj->f03 & 0x40) {
+        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4, 0x08000005, 0, 0x80);
+    } else if (obj->f0C != 0) {
+        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
+    } else {
+        func_8003430C((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4, player_val | 0x08000000, 0, 0x80);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127054);
 
@@ -2289,16 +2393,16 @@ void func_80127D08(StgRec *arg0) {
 }
 
 u8 func_80128930(StgRec *, StgRec *);
-s32 func_8012897C(StgRec *);
+s32 Stg_selected_react(StgRec *);
 
 /* The word at +0x48 (the s16 pair f48/f4A read together; PS1-layout, taken from the whole record's bytes, not from the two-byte field). */
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 
-/* A stage object's hit test: when func_80128930 reports the player (D_800B51B0) in reach, func_8012897C may advance the state (+8); then the word at +0x48 with bit 29 set
+/* A stage object's hit test: when func_80128930 reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void func_80127E64(StgRec *arg0) {
     if (func_80128930(arg0, (StgRec *)D_800B51B0) != 0) {
-        if (func_8012897C(arg0) != 0) {
+        if (Stg_selected_react(arg0) != 0) {
             arg0->f08 = arg0->f08 + 1;
         }
         if ((W48(arg0) & 0x20000000) != 0) {
@@ -2332,7 +2436,31 @@ u8 func_80128930(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012897C);
+/* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
+ * else it returns 0. Bit 1 of f0C gives f09 = 0 and f0B = 0xCB; otherwise bit 0 gives f09 = 1 and f0B = 0xCA; otherwise f09 = 2 and f0B = 0xCC. What f09 and the
+ * 0xCA..0xCC values in f0B stand for is not known. */
+s32 Stg_selected_react(StgRec *obj) {
+    u8 cflags;
+    s32 selected;
+
+    /* codegen: the selection test goes through a local; written inline the compiler reuses the loaded address for the later field accesses */
+    selected = D_800B5334 == PS1_A(obj);
+    if (selected) {
+        cflags = obj->f0C;
+        if (cflags & 2) {
+            obj->f09 = 0;
+            obj->f0B = 0xCB;
+        } else if (cflags & 1) {
+            obj->f09 = 1;
+            obj->f0B = 0xCA;
+        } else {
+            obj->f09 = 2;
+            obj->f0B = 0xCC;
+        }
+        return 1;
+    }
+    return 0;
+}
 
 void func_8001E390(u32 arg0);
 

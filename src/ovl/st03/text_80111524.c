@@ -344,7 +344,48 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80111B64);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80111CAC);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80111D64);
+extern u16 D_800B5206;
+extern s8 D_800C1B91;
+/* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
+ * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
+ * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, func_80063BC8 is called for
+ * the player record (0, 0, 0xD2) and the state becomes 1. When the state is nonzero (whether or not obj is still the selection) and bit 27 of D_80098A58 is clear, the low byte of D_80098A58: 0 sets D_800C1B91 = 1 and state 0;
+ * 1 just sets state 0 (no other value changes anything). In every other stage: if obj is the selection, the selection is cleared and the same heading test sets D_800C1B91 = 1. What
+ * D_800B5334, D_80098A58 bit 27 and D_800C1B91 stand for is not known. */
+void Stg_facing_check(StgRec *obj) {
+    /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
+    s32 flags_lo;
+
+    if (*(s8 *)&Game_stage == 0x1B) {
+        if (obj->state == 0) {
+            if (D_800B5334 == PS1_A(obj)) {
+                D_800B5334 = 0;
+                if ((((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
+                    func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    obj->state = 1;
+                }
+            }
+        } else {
+            if (!(D_80098A58 & 0x08000000)) {
+                flags_lo = D_80098A58 & 0xFF;
+                if (flags_lo == 0) {
+                    D_800C1B91 = 1;
+                    obj->state = 0;
+                    return;
+                }
+                if (flags_lo == 1) {
+                    obj->state = 0;
+                    return;
+                }
+            }
+        }
+    } else if (D_800B5334 == PS1_A(obj)) {
+        D_800B5334 = 0;
+        if (((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) { /* PS1-layout */
+            D_800C1B91 = 1;
+        }
+    }
+}
 
 void func_80111EBC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

@@ -7,47 +7,47 @@
 extern u32 D_800820E0[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 D_800979FC[];  /* a block whose address is stored at +0x78 (extent unknown) */
 void func_800150E0(u8 *rec, u8 *sub);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_8002F9C4(u8 *rec, u8 *arg1);
 
 /* Sets up a stage object record: marks it live (bit 1 of byte 0), loads the stage bank, clears the position/velocity words and looks
  * up the record's data pointer in the table of its kind (s8 at +0xC) by its index (+3). A record without data goes straight to step 2;
  * otherwise the flag group is cleared and the record steps to 1 and runs func_800150E0. */
-void func_80014AC0(u8 *arg0, u8 *arg1) {
-    u32 *row;
-    u32 data;
+void func_80014AC0(u8 *rec, u8 *sub) {
+    u32 *script_row;
+    u32 script;
 
-    arg0[0] |= 2;
-    func_8002F9C4(arg0, 0);
-    *(u32 *)(arg0 + 0x158) = 0x4000400; /* PS1-layout */
-    *(u32 *)(arg0 + 0x15C) = 0x42100400;
-    *(u32 *)(arg0 + 0x78) = PS1_A(D_800979FC);
-    *(s16 *)(arg0 + 0x54) = 0;
-    *(s16 *)(arg0 + 0x58) = 0;
-    *(s32 *)(arg0 + 0x64) = 0;
-    *(s32 *)(arg0 + 0x44) = 0;
-    *(s32 *)(arg0 + 0x48) = 0;
-    *(s32 *)(arg0 + 0x4C) = 0;
-    *(s32 *)(arg0 + 0x50) = 0;
-    *(s32 *)(arg0 + 0x54) = 0;
-    *(s32 *)(arg0 + 0x58) = 0;
-    *(s32 *)(arg0 + 0x10) = 0;
-    row = PS1_P(u32, D_800820E0[(s8)arg0[0xC]]);
-    data = row[arg0[3]];
-    *(u32 *)arg1 = data;
-    if (data == 0) {
-        arg0[8] = 2;
+    rec[0] |= 2;
+    func_8002F9C4(rec, 0);
+    *(u32 *)(rec + 0x158) = 0x4000400; /* PS1-layout */
+    *(u32 *)(rec + 0x15C) = 0x42100400;
+    *(u32 *)(rec + 0x78) = PS1_A(D_800979FC);
+    *(s16 *)(rec + 0x54) = 0;
+    *(s16 *)(rec + 0x58) = 0;
+    *(s32 *)(rec + 0x64) = 0;
+    *(s32 *)(rec + 0x44) = 0;
+    *(s32 *)(rec + 0x48) = 0;
+    *(s32 *)(rec + 0x4C) = 0;
+    *(s32 *)(rec + 0x50) = 0;
+    *(s32 *)(rec + 0x54) = 0;
+    *(s32 *)(rec + 0x58) = 0;
+    *(s32 *)(rec + 0x10) = 0;
+    script_row = PS1_P(u32, D_800820E0[(s8)rec[0xC]]);
+    script = script_row[rec[3]];
+    *(u32 *)sub = script;
+    if (script == 0) {
+        rec[8] = 2;
     } else {
-        *(s16 *)(arg1 + 4) = 0;
-        *(s16 *)(arg1 + 6) = 0;
-        *(s16 *)(arg1 + 8) = 0;
-        arg1[0x12] = 0;
-        arg0[0xAC] = 0xFF;
-        arg1[0x13] = 0xFF;
-        *(s16 *)(arg1 + 0xA) = 0;
-        *(s16 *)(arg1 + 0xC) = 0;
-        *(s16 *)(arg1 + 0xE) = 0;
-        arg0[8]++;
-        func_800150E0(arg0, arg1);
+        *(s16 *)(sub + 4) = 0;
+        *(s16 *)(sub + 6) = 0;
+        *(s16 *)(sub + 8) = 0;
+        sub[0x12] = 0;
+        rec[0xAC] = 0xFF;
+        sub[0x13] = 0xFF;
+        *(s16 *)(sub + 0xA) = 0;
+        *(s16 *)(sub + 0xC) = 0;
+        *(s16 *)(sub + 0xE) = 0;
+        rec[8]++;
+        func_800150E0(rec, sub);
     }
 }
 
@@ -291,10 +291,11 @@ void func_800150E0(u8 *rec, u8 *sub) {
     }
 }
 
-void func_80031824(u8 *arg0);
+void func_80031824(u8 *rec);
 
-void func_800153CC(u8 *arg0, u8 *arg1) {
-    func_80031824(arg0);
+/* A stage-object handler that only frees the record's slot of the 0x3C0-byte pool (func_80031824); the flag group `sub` is not used. */
+void func_800153CC(u8 *rec, u8 *sub) {
+    func_80031824(rec);
 }
 
 typedef void ActFn(u8 *rec, u8 *sub);

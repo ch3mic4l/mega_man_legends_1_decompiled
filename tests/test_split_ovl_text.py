@@ -66,7 +66,7 @@ def test_split_moves_a_comment_that_sits_right_above_the_cut():
 
 
 def test_split_refuses_a_cut_function_it_cannot_find_once():
-    with pytest.raises(ValueError, match="expected one INCLUDE_ASM"):
+    with pytest.raises(ValueError, match="expected one function at 0x80100999"):
         sp.split(SRC, [("text", 0), ("text_80100999", 0x999)], VRAM)
 
 
@@ -169,3 +169,41 @@ def test_check_fails_on_a_duplicated_or_a_stale_rodata_include(unit_tree, capsys
     assert sp.main(["--check"]) == 1 and "stale INCLUDE_RODATA path for D_B" in capsys.readouterr().err
     new.write_text(good + _ro("text_80100060", "D_Z"))                      # a blob the splat stub of the file does not have
     assert sp.main(["--check"]) == 1 and "D_Z is not a blob of this file" in capsys.readouterr().err
+
+
+def test_line_function_reads_a_named_function_through_the_symbols():
+    syms = {"Zz_row": 0x80100020}
+    assert sp.line_function('INCLUDE_ASM("asm/x/nonmatchings/text", func_80100000);') == ("func_80100000", 0x80100000)
+    assert sp.line_function('INCLUDE_ASM("asm/x/nonmatchings/text", Zz_row);', syms) == ("Zz_row", 0x80100020)
+    assert sp.line_function('INCLUDE_ASM("asm/x/nonmatchings/text", Zz_row);') is None            # no address to give
+    assert sp.line_function("void Zz_row(Rec *r) {", syms) == ("Zz_row", 0x80100020)
+    assert sp.line_function("static u8 *Zz_row(int a,", syms) == ("Zz_row", 0x80100020)
+    assert sp.line_function("void func_80100060(Rec *r) {") == ("func_80100060", 0x80100060)
+    assert sp.line_function("int x = 3;", syms) is None
+
+
+def test_place_rodata_finds_a_named_function_in_the_file_and_in_the_stub():
+    src = SRC.replace("func_80100020", "Zz_row").replace("func_80100000", "Zz_first")
+    stub = ('INCLUDE_ASM("asm/x/nonmatchings/text", Zz_first);\n\n'
+            'INCLUDE_RODATA("/tmp/s/asm/us/ovl/st99/nonmatchings/text", D_80100200);\n\n'
+            'INCLUDE_ASM("asm/x/nonmatchings/text", Zz_row);\n')
+    syms = {"Zz_first": 0x80100000, "Zz_row": 0x80100020}
+    out = sp.place_rodata(src, stub, "st99", "text", syms)
+    line = 'INCLUDE_RODATA("asm/us/ovl/st99/nonmatchings/text", D_80100200);'
+    assert out.index(line) < out.index("nonmatchings/text\", Zz_row")             # before the named function that follows, not at the end
+    assert not out.rstrip().endswith(line)
+    with pytest.raises(ValueError, match="Zz_row"):
+        sp.place_rodata(src, stub, "st99", "text", {"Zz_first": 0x80100000})        # the symbol files do not place it
+
+
+def test_split_cuts_at_a_named_function_found_by_address():
+    """A cut function with a name of its own (docs/naming.md): an INCLUDE_ASM or a definition, placed by the symbol files."""
+    syms = {"Zz_asm": 0x80100020, "Zz_c": 0x80100060}
+    src = SRC.replace("func_80100020", "Zz_asm").replace("func_80100060", "Zz_c")
+    with pytest.raises(ValueError, match="expected one function at 0x80100020"):
+        sp.split(src, [("text", 0), ("text_80100020", 0x20)], VRAM)                    # without the names nothing sits there
+    out = sp.split(src, [("text", 0), ("text_80100020", 0x20), ("text_80100060", 0x60)], VRAM, syms)
+    assert "void func_80100000(Rec *r) {" in out["text"] and "Zz_asm" not in out["text"].replace("void Zz_asm(Rec *);", "")
+    assert '"asm/us/ovl/st99/nonmatchings/text_80100020", Zz_asm' in out["text_80100020"]
+    assert out["text_80100060"].index("void Zz_c(Rec *r) {") > out["text_80100060"].index("#include")
+    assert "Zz_c(Rec *r) {" not in out["text_80100020"]

@@ -11,6 +11,8 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actoranim.h"
+#include "nearobj.h"
+#include "actorhelpers.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
@@ -422,7 +424,69 @@ void func_801082BC(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80108334);
+u8 *func_80031418(void);
+/* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
+ * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
+ * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
+ * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
+ * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
+ * are cleared; the bytes +8..+15 are not written here. Returns the new record. Its callers and the reader of the table are not
+ * identified yet, so the name says only what it builds. */
+u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
+    u8 *rec;
+    u8 *table;
+    u8 *row_ptr;
+    u8 *entry;
+    u32 row_count;
+    u8 owner_byte1;
+    s32 row_idx;
+    u32 entry_idx;
+
+    rec = func_80031418();
+    row_count = (u8)count_arg;
+    if (rec == NULL) {
+        return NULL;
+    }
+    if (row_count == 0 || row_count >= 7) {
+        func_80031824(rec);
+        return NULL;
+    }
+    rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
+    rec[2] = 0x12;
+    rec[3] = 2;
+    rec[0x88] = 3; /* PS1-layout */
+    rec[4] = 0;
+    *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+    *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
+    rec[0x89] = 0x3F; /* PS1-layout */
+    rec[6] |= 0x20;
+    owner_byte1 = owner->f01;
+    table = rec + 0x88; /* PS1-layout */
+    rec[0x8B] = count_arg; /* PS1-layout */
+    rec[0x93] = 0; /* PS1-layout */
+    *(u32 *)(rec + 0x98) = 0x2E808080; /* PS1-layout */
+    *(u32 *)(rec + 0x94) = 0; /* PS1-layout */
+    rec[0x8A] = owner_byte1; /* PS1-layout */
+    row_idx = 0;
+    if (row_count != 0) {
+        do {
+            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; codegen: the index added to the base first gives the target's addu operand order */
+            entry_idx = 0;
+            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
+            do {
+                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry_idx += 1;
+                *(s32 *)entry = first_word; /* PS1-layout */
+                entry[4] = 0;
+                entry[5] = 0;
+                *(s16 *)(entry + 6) = 0;
+            } while ((entry_idx & 0xFF) < 8);
+            row_idx += 1;
+            first_word += 8;
+        } while ((row_idx & 0xFF) < row_count);
+    }
+    return rec;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80108478);
 
