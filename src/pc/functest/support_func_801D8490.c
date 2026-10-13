@@ -1,0 +1,246 @@
+/* Equivalence test of the FUNCTIONAL `func_801D8490` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D8490): the SUPPORT
+ * screen's draw. The expectation comes from the original asm, read instruction by instruction (func_801D8490.s of the matching build's split):
+ *
+ *   - four calls in this order: func_801D8594, func_801D86C4, func_801D8524, func_801D8564 (func_801D8524 is C and runs for real; its only call, func_80023728 in main, the other
+ *     three are still asm: the test defines labelled stand-ins for these, which record the call and move the two inputs below, so that reading an input too early is seen);
+ *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
+ *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
+ *     then the word at D + 0x80 is read AGAIN and keeps its top byte and takes the low 24 bits of H ([D + 0x80] = v0 & 0xFF000000 | H & 0xFFFFFF).
+ *     That is `addPrims(entry, H, O)`: the first word of the buffer takes over the entry's old link and the entry now links to the buffer's last word.
+ *
+ * Two independent expectations per case: (1) `construct()` for the cases whose words do not overlap: the link fields by name (the old link of the entry moved into
+ * O's tag, the entry's tag now H, every top byte and every other word unchanged); (2) `asm_model()`, the asm's loads and stores in order on a shadow image of the whole
+ * of ps1ram, also for the overlapping cases (the entry is O itself or H itself, the buffer pointer variable is the entry). Neither calls the C. The whole RAM image
+ * and the scratchpad are compared. The stand-ins' effects: each one writes a different (valid) buffer number and display buffer address, the last one writes the
+ * case's; the C must use those. 8 model-only controls (a wrong shift, a wrong offset, a lost top byte, a wrong entry, the input read before the last call, a wrong order)
+ * are each rejected by the cases. */
+#include "functest.h"
+
+#include "common.h"
+#include "memmap.h"
+#include "ps1ptr.h"
+#include "psyq/libgpu.h"
+#include "runtime.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void support__func_801D8490(void);
+void support__func_801D8594(void);
+void support__func_801D86C4(void);
+void func_80023728();
+void support__func_801D8564(void);
+
+#define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address (a PS1 address) */
+#define OFF_BIG 0x000A4D40u /* D_800A4D40: the big ordering tables, 0x4000 bytes a buffer */
+#define ENTRY 0x80u         /* the display buffer's entry 4 (its ordering table starts at 0x70) */
+#define HEAD 0x3FFCu
+
+static u8 base[PS1_RAM_SIZE];
+static u8 shadow[PS1_RAM_SIZE];
+static u8 sc_before[PS1_SCRATCH_SIZE];
+static u8 sc_want[PS1_SCRATCH_SIZE];
+
+static u32 rd32(const u8 *img, u32 off) {
+    u32 v;
+    memcpy(&v, img + off, 4);
+    return v;
+}
+static void wr32(u8 *img, u32 off, u32 v) {
+    memcpy(img + off, &v, 4);
+}
+
+static unsigned g_wrong; /* the model-only controls: 0 = the asm */
+
+typedef struct {
+    u32 tag;
+    u8 buf;     /* the scratchpad byte after the last stand-in */
+    u32 db;     /* the buffer address (an offset into ps1ram) after the last stand-in */
+    u32 words[2]; /* the entry's word and the first word of the table: random fixtures */
+} Case;
+
+/* what the stand-ins do: they log their number and write poison (a different, valid buffer and display buffer); the last one writes the case's values */
+static const Case *cur;
+static int log_n;
+static int log_v[8];
+static const u8 POISON_BUF[3] = {5, 2, 7};
+static const u32 POISON_DB[3] = {0x00190000u, 0x001A0000u, 0x001B0000u};
+
+static void put_inputs(u8 b, u32 db) {
+    g_scratch[0] = b;
+    wr32(ps1ram, OFF_PTR, PS1_KSEG0_BASE | db);
+}
+static void standin(int k) {
+    log_v[log_n++] = k;
+    if (k < 4)
+        put_inputs(POISON_BUF[k - 1], POISON_DB[k - 1]);
+    else
+        put_inputs(cur->buf, cur->db);
+}
+void support__func_801D8594(void) { standin(1); }
+void support__func_801D86C4(void) { standin(2); }
+void func_80023728() { standin(3); } /* the callee of func_801D8524, which is C and runs for real (a main function, still asm: a stand-in) */
+void support__func_801D8564(void) { standin(4); }
+
+/* the asm after the calls, on the image */
+static void asm_model(u8 *img, const u8 *sc, u8 *scout, int early) {
+    u32 b = sc[0], d, o, h, v1, v0;
+
+    (void)scout;
+    if (g_wrong == 5 && early)
+        b = POISON_BUF[2]; /* the input read after the third stand-in only */
+    d = rd32(img, OFF_PTR) & 0x1FFFFFFFu;
+    o = OFF_BIG + (b << (g_wrong == 1 ? 13 : 14));
+    h = o + (g_wrong == 2 ? 0x3FF8u : HEAD);
+    v1 = rd32(img, o);
+    v0 = rd32(img, d + (g_wrong == 4 ? 0x7Cu : ENTRY));
+    wr32(img, o, (g_wrong == 3 ? 0 : (v1 & ~(u32)PSX_TAG_ADDR_MASK)) | (v0 & (u32)PSX_TAG_ADDR_MASK));
+    v0 = rd32(img, d + ENTRY);
+    wr32(img, d + ENTRY, (v0 & ~(u32)PSX_TAG_ADDR_MASK) | (h & (u32)PSX_TAG_ADDR_MASK));
+}
+
+/* the same effect by the description, for the cases whose words do not overlap */
+static void construct(u8 *img, u8 b, u32 d) {
+    u32 o = OFF_BIG + ((u32)b << 14), h = o + 0x3FFC;
+    u32 old_link = rd32(img, d + ENTRY) & (u32)PSX_TAG_ADDR_MASK;
+    u32 tag_top = rd32(img, o) & ~(u32)PSX_TAG_ADDR_MASK, entry_top = rd32(img, d + ENTRY) & ~(u32)PSX_TAG_ADDR_MASK;
+
+    wr32(img, o, tag_top | old_link);
+    wr32(img, d + ENTRY, entry_top | h);
+}
+
+static int overlap(u8 b, u32 d) {
+    u32 o = OFF_BIG + ((u32)b << 14), h = o + HEAD, e = d + ENTRY;
+
+    return e == o || e == h || OFF_PTR == o || OFF_PTR == e || OFF_PTR == h || (o >= OFF_PTR - 3 && o <= OFF_PTR + 3) || (e >= OFF_PTR - 3 && e <= OFF_PTR + 3) ||
+           (h >= OFF_PTR - 3 && h <= OFF_PTR + 3) || (e + 3 >= o && e <= o + 3) || (e + 3 >= h && e <= h + 3);
+}
+
+static unsigned g_cases, g_overlap, g_constructed;
+
+static int run_case(const Case *c, int controls) {
+    u32 o = OFF_BIG + ((u32)c->buf << 14), h = o + HEAD;
+    u8 mid_sc[PS1_SCRATCH_SIZE];
+    int ok = 1, k;
+
+    memcpy(ps1ram, base, PS1_RAM_SIZE);
+    memset(g_scratch, 0x5A, PS1_SCRATCH_SIZE);
+    g_scratch[PS1_SCRATCH_SIZE - 1] = (u8)c->tag;
+    wr32(ps1ram, c->db + ENTRY, c->words[0]);
+    wr32(ps1ram, o, c->words[1]);
+    wr32(ps1ram, h, c->words[1] ^ 0x5A5A5A5Au);
+    put_inputs(POISON_BUF[0], POISON_DB[0]);
+    memcpy(sc_before, g_scratch, PS1_SCRATCH_SIZE);
+
+    /* the model: the stand-ins' final inputs on the image, then the asm */
+    memcpy(shadow, ps1ram, PS1_RAM_SIZE);
+    memcpy(mid_sc, g_scratch, PS1_SCRATCH_SIZE);
+    mid_sc[0] = c->buf;
+    wr32(shadow, OFF_PTR, PS1_KSEG0_BASE | c->db);
+    asm_model(shadow, mid_sc, sc_want, controls);
+    memcpy(sc_want, mid_sc, PS1_SCRATCH_SIZE);
+
+    if (!controls && !overlap(c->buf, c->db)) {
+        static u8 img2[PS1_RAM_SIZE];
+
+        memcpy(img2, ps1ram, PS1_RAM_SIZE);
+        wr32(img2, OFF_PTR, PS1_KSEG0_BASE | c->db);
+        construct(img2, c->buf, c->db);
+        if (memcmp(img2, shadow, PS1_RAM_SIZE) != 0) {
+            fprintf(stderr, "support func_801D8490: case %u: the construction and the asm model differ\n", c->tag);
+            ok = 0;
+        }
+        g_constructed++;
+    }
+
+    cur = c;
+    log_n = 0;
+    support__func_801D8490();
+    if (log_n != 4)
+        ok = 0;
+    for (k = 0; k < log_n && k < 4; k++)
+        if (log_v[k] != (g_wrong == 6 && k < 2 ? 2 - k : k + 1))
+            ok = 0;
+    if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, sc_want, PS1_SCRATCH_SIZE) != 0)
+        ok = 0;
+    if (!ok && !controls)
+        fprintf(stderr, "support func_801D8490: case %u (buf %u db 0x%X): failed\n", c->tag, c->buf, c->db);
+    return ok;
+}
+
+#define MAXCASE 4000
+static Case cases[MAXCASE];
+static unsigned ncase;
+static u32 seed = 0x12345u;
+static u32 rnd(void) {
+    seed = seed * 1664525u + 1013904223u;
+    return seed >> 8;
+}
+
+static void add(u8 buf, u32 db) {
+    Case *c = &cases[ncase];
+
+    c->buf = buf;
+    c->db = db;
+    c->words[0] = (rnd() << 8) ^ rnd();
+    c->words[1] = (rnd() << 8) ^ rnd();
+    c->tag = ++ncase;
+}
+
+void functest_support_func_801D8490(void) {
+    static const u8 BUFS[] = {0, 1, 2, 3, 5, 7, 0x10, 0x55}; /* the tables reach 0x4000 bytes a buffer: 0x55 is the last that lies in the 2 MB image */
+    static u8 keep[PS1_RAM_SIZE], keep_sc[PS1_SCRATCH_SIZE];
+    unsigned i, j, w, bad = 0;
+
+    memcpy(keep, ps1ram, PS1_RAM_SIZE);
+    memcpy(keep_sc, g_scratch, PS1_SCRATCH_SIZE);
+    for (i = 0; i < PS1_RAM_SIZE; i++)
+        base[i] = (u8)(rnd() >> 3);
+    /* the real display buffers (0x800C0C48, and the second 0x90 after), the odd addresses, and a spread over the image */
+    for (i = 0; i < sizeof(BUFS); i++) {
+        add(BUFS[i], 0x000C0C48u);
+        add(BUFS[i], 0x000C0C48u + 0x90u);
+        for (j = 0; j < 40; j++)
+            add(BUFS[i], 0x00100000u + (rnd() & 0x7FFF0u));
+    }
+    /* the overlapping words: the entry is the table's first word or last word, the buffer pointer variable is the entry, the table or the head sits on the variable */
+    for (i = 0; i < 4; i++) {
+        u32 o = OFF_BIG + ((u32)BUFS[i] << 14);
+
+        add(BUFS[i], o - ENTRY);
+        add(BUFS[i], o + HEAD - ENTRY);
+        add(BUFS[i], OFF_PTR - ENTRY);
+        add(BUFS[i], o - ENTRY + 4u);
+        add(BUFS[i], o + HEAD - ENTRY - 4u);
+    }
+    FT_CHECK(ncase <= MAXCASE);
+
+    for (w = 1; w <= 6; w++) {
+        unsigned rejected = 0;
+
+        for (i = 0; i < ncase && !rejected; i++) {
+            g_wrong = w;
+            if (!run_case(&cases[i], 1))
+                rejected++;
+            g_wrong = 0;
+        }
+        if (rejected == 0)
+            fprintf(stderr, "support func_801D8490: the wrong model %u is not rejected\n", w);
+        FT_CHECK(rejected > 0);
+    }
+    for (i = 0; i < ncase; i++) {
+        g_cases++;
+        if (!run_case(&cases[i], 0))
+            bad++;
+    }
+    FT_CHECK(bad == 0);
+    for (i = 0; i < ncase; i++)
+        if (overlap(cases[i].buf, cases[i].db))
+            g_overlap++;
+    memcpy(ps1ram, keep, PS1_RAM_SIZE);
+    memcpy(g_scratch, keep_sc, PS1_SCRATCH_SIZE);
+    if (getenv("FT_COUNTS") != NULL)
+        fprintf(stderr, "support func_801D8490: %u cases (%u constructed, %u overlapping)\n", g_cases, g_constructed, g_overlap);
+    FT_CHECK(g_constructed > 300 && g_overlap > 10);
+}

@@ -7,6 +7,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
+#include "psyq/libgpu.h"
 
 void func_801D9C74(void);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -122,7 +123,38 @@ void func_801D8448(void) {
     func_801D8490();
 }
 
+void func_801D8524(void);
+void func_801D8564(void);
+void func_801D8594(void);
+void func_801D86C4(void);
+extern u32 D_800A4D40[];
+extern u32 D_80098934[];
+
+/* The display buffer D_80098934 points at (PS1-layout, partial; main's GameDB): the eight-entry ordering table starts at 0x70. */
+typedef struct {
+    u8 pad0[0x70];
+    u32 ot[8];
+} SupDB;
+
+/* The SUPPORT screen's draw: runs the four routines that build its primitives (func_801D8594, func_801D86C4, func_801D8524, func_801D8564), then links the current buffer
+ * of the big ordering table (scratchpad byte 0 selects it, 0x4000 bytes each; its last word is the chain's head, its first the tail) into entry 4 of the display
+ * buffer's own table, as main's func_800137D4 does. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by tests (src/pc/functest/support_func_801D8490.c); the build keeps the asm. Register allocation and the order of the
+ * ordering-table address math only (the closest source shape differs in 8 lines of the asm). */
+void func_801D8490(void) {
+    SupDB *db;
+
+    func_801D8594();
+    func_801D86C4();
+    func_801D8524();
+    func_801D8564();
+    db = PS1_P(SupDB, D_80098934[0]);
+    addPrims(&db->ot[4], D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12) + 0xFFF, D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12));
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
+#endif
 
 void func_80023728();
 extern s32 D_801DC214;
