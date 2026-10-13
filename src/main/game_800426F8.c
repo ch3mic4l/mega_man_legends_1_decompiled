@@ -254,6 +254,10 @@ void func_800433FC(u8 *rec) {
     func_8001A050(0x96, (StgPos *)(rec + 0x14));
 }
 
+/* The per-frame step of the stage effect that func_800433FC starts (PS1-layout): the position +0x2C follows the position +0x14 of the near-object of id +0xC (func_80036294,
+ * which the original calls twice: the first result is kept for the end), the countdown byte +0xB goes down by one, and at 0 the record is freed (func_80031930). While it runs:
+ * func_80037694 (the hit test of the record, flag 0) hit: func_80043740 queues the code-0x84 effect at the record's position, the state byte +8 goes up by one and the
+ * object's word +0x198 is set to 1; no hit: func_800435F8 (the queue entry). Which effect this is is not known, so the name stays. */
 void func_800434F0(u8 *rec) {
     u8 *obj = func_80036294(rec[0xC]);
     u8 *src = func_80036294(rec[0xC]);
