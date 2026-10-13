@@ -673,7 +673,7 @@ void func_80104DF8(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, 0);
     func_80036478((u8 *)arg0 + 0x348 /* PS1-layout */, 9, -0x60);
     arg0->f78 = PS1_A(D_801103A4);
-    m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
+    m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4; /* PS1-layout: model record byte */
     *(s16 *)((u8 *)arg0 + 0x16) = -0x200; /* PS1-layout */
     arg0->f74 = 1;
     *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
@@ -862,7 +862,7 @@ void func_80105580(StgRec *arg0) {
         var_v1 = 1;
     }
     if (var_v1 != 0) {
-        *(u32 *)((u8 *)arg0 + 0x370) = 0; /* PS1-layout */
+        *(u32 *)&arg0->f370 = 0;
         func_801056B8(arg0);
     }
 }
@@ -1458,7 +1458,7 @@ void func_8010753C(StgRec *arg0, s32 arg1) {
         }
     }
     PS1_FN(StgFn, D_8011048C[arg0->f09])(arg0);
-    func_800341BC((u8 *)arg0 + 0x14, 0x20, 0, 0x8000, arg0->f01, s + 0x1C, 0x04080000, 0x800000, 0); /* PS1-layout */
+    func_800341BC((u8 *)arg0 + 0x14 /* PS1-layout */, 0x20, 0, 0x8000, arg0->f01, s + 0x1C, 0x04080000, 0x800000, 0); /* PS1-layout */
     *(u32 *)(s + 0x1C) = 0; /* PS1-layout */
 }
 
