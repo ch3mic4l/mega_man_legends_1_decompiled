@@ -3095,7 +3095,7 @@ tests (`FUNCTEST_FX_WRAPS` in `tools/pc/configure_pc.py` observes the two helper
 (660 B asm; 13 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: `func_800437F8` (660 B: a near-match attempt, then FUNCTIONAL with a test),
 then the next stop. `func_80031598` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard.md`).
 
-m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/game_80031418.c` at `-G0` holds the four
+m7-userpath24 (decomp lane, r2 + r3): `func_800437F8` and `func_80043E78` matched; the D1 amendment (2026-10-11) is done: `src/main/pool_alloc.c` at `-G0` holds the four
 pool allocators `func_80031418`, `func_80031498`, `func_80031518` and `func_80031598`, all MATCHING (their tests stay), the rest of the cut-out block is `game_80031618.c`
 at `-G32`; `func_8003430C` FUNCTIONAL with a test (`func_8003430C` and `func_800341BC` match at `-G0`, which needs one more `-G0` file: a D1 gate for the user, `docs/hard.md`).
 The play path now stops at `pc_missing_func: func_80043A8C` (876 B asm, a steering update of a moving record; a hand draft is 21 lines from a match, `docs/hard.md`; 13 of 21 presses down); the

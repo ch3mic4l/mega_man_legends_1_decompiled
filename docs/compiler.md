@@ -3,7 +3,7 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/game_80031418.c` and `src/main/game_800341BC.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c` and `src/main/game_800341BC.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
 D1 amendments 2026-09-30, 2026-10-02 and 2026-10-11 (twice); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
@@ -25,7 +25,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/game_80031418.c` and `src/main/game_800341BC.c` **0** (amendments 2026-09-30, 2026-10-02 and 2026-10-11 (twice), "-G for the main EXE") |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c` and `src/main/game_800341BC.c` **0** (amendments 2026-09-30, 2026-10-02 and 2026-10-11 (twice), "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
 
@@ -224,7 +224,7 @@ main, unsigned char) and vary one axis.
     "32 provisional, 0 for the Z blocks" and not a settled map; the exact cut positions of the tails; `func_8006259C`
     (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
 
-- *D1 amendment, 2026-10-11: `src/main/game_80031418.c` (the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`
+- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`
   and `func_80031598`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
   user (the decision gate put to them after m7-userpath23), adopted in m7-userpath24. Evidence, measured on the binary and the C:
   - Each allocator reaches its in-use word (`D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989F0`) by `lui`/`lw` for the test
@@ -232,7 +232,7 @@ main, unsigned char) and vary one axis.
     `$gp`-relative (`%gp_rel`); the incomplete-array form builds the address once. All four stopped at that spot at `-G32` (26
     differing lines for `func_80031598`, 24 at `-G0` with the old C), and match at `-G0` (`make check` byte-identical).
   - The block is a clean cut: the four functions were the head of the tail of `src/main/game_8001F23C.c` (from 0x80031418 to the
-    start of `game_800320B8.c`); the cut is `game_80031418.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
+    start of `game_800320B8.c`); the cut is `pool_alloc.c` (0x80031418..0x80031618, `-G0`) and `game_80031618.c` (0x80031618..
     0x800320B8, `-G32` as before). The functions after the four have no `$gp` access at all (neither the original instructions of
     0x80031618..0x800320B8 nor the rebuilt object); the second file exists only to keep the approval's scope: the approved `-G0`
     covers the four allocators, the rest of the tail stays at the provisional `-G32` (it was not measured at `-G0`, and any wider
@@ -240,7 +240,7 @@ main, unsigned char) and vary one axis.
     `config/splat.us.main.yaml` has the two segment starts (0x21c18, 0x21e18); no rodata or data moved (the tail has none), and `game_8001F23C.c` keeps everything before 0x80031418. The tail's `extern` lines the moved
     functions need were copied into `game_80031618.c` (the four allocators' into the new `-G0` file); the PC lint's one
     `0x80000000` site moved with its function (`config/pc_lint_acknowledged.yaml`).
-  - Mechanism: `units.main.files: {src/main/game_80031418.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as
+  - Mechanism: `units.main.files: {src/main/pool_alloc.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as
     "own -G, not probed".
   - The register choice of the matching C came from the scheduler, not from `-G`: with raw `*(u32 *)(slot + 0x10)` stores the
     stores to the slot and the load of the in-use word stay in source order (cc1's alias test), and the local allocator then gives

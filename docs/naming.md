@@ -58,6 +58,16 @@ name. A rename is its own commit, done between batches (no lane editing the file
 Then `grep -rn '<old stem>' --exclude-dir={asm,build,expected,extract,assets,disks,bin,.venv} .` must find only history
 (handoffs, past task files), and `make check`, `make pc-check`, `make pc-test` and the pytest suite must pass.
 
+Done with `tools/rename.py file OLD NEW --unit main` (names1 r1, 2026-10-12; `docs/commands.md`), one `[sym]` commit each:
+
+| Old | New | Why |
+|---|---|---|
+| `src/main/game_80031418.c` | `src/main/pool_alloc.c` | the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`, `func_80031598`: each takes the first free slot of a fixed pool (in-use bits in a global word), clears its header and returns it; the file is the `-G0` cut (D1 amendment, `docs/compiler.md`) | <!-- rename:keep -->
+| `src/main/game_800341BC.c` | `src/main/nearobj_table.c` | `func_800341BC` and `func_8003430C`: append one or two records to the near-object table `D_800A2F48` (`include/nearobj.h`); the second `-G0` cut | <!-- rename:keep -->
+| `src/main/game_800320B8.c` | `src/main/actor_anim.c` | an actor record's animation and pose: choose an animation and entry (`func_800320B8`, `func_800321C8`, `func_800322A8`), step it (`func_8003234C`, `func_80032488`, `func_80032538`, `func_800323FC`), build the pose with the matrix stack (`func_800325D4`, `func_800329D4`, `func_800331A0`, `func_800333A0`..`func_80033598`) | <!-- rename:keep -->
+
+Kept (address names, reasons in the names1 r1 report): `game_80014AC0.c` (stage-object set-up, motion script, handler dispatch and the scene start object: two subsystems), `game_80031618.c` (pool allocators and frees for six pools, then the bit-set clean-up and angle/vector maths), `game_80047318.c` (handler dispatchers and small handlers of several objects; most functions are asm), `game_80043F34.c`, `game.c` and `game_envelope.c` (already named), `game_8001F23C.c`, `game_80064060.c`, and the files a lane edits (`game_800155A4.c`, `game_80017618.c` (the CD loader: renamed when the decomp lane has finished with it), `game_8003450C.c`, `game_80037534.c`, `game_8003BE40.c`, `game_800426F8.c`, `game_800485E4.c`). LOGO's `src/logo/main.c` is the whole LOGO executable (pad, CD, SPU set-up and the logo screen): kept.
+
 ## Where names live
 `config/symbols.us.main.txt` (splat's `symbol_addrs_path` for the main EXE; `symbols.us.logo.txt` for LOGO), one line
 `name = 0x8XXXXXXX; // type:func` (data: no attribute). The overlay splat configs list the main file too, so overlay asm
