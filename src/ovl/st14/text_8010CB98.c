@@ -12,6 +12,7 @@
 #include "gte.h"
 #include "stgturn.h"
 #include "psyq/libc.h"
+#include "playerpos.h"
 s32 func_8003648C(void *, void *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -875,7 +876,29 @@ void func_80112DAC(u8 *arg0) {
     func_800319F4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80112DCC);
+extern u32 D_800C1C84[];
+extern u32 D_80116208[];
+typedef s32 Stg14CheckFn(StgRec *);
+
+void func_80112DCC(StgRec *arg0) {
+    s8 i = 0;
+
+    if (*(u16 *)D_800C1C84 /* PS1-layout */ == 0x6F) {
+        arg0->f08 = 2;
+        return;
+    }
+    arg0->f0C = -1;
+    ((StgMove *)arg0)->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 16) >> 25;
+    ((StgMove *)arg0)->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 16) >> 25;
+    for (; i < 7; i++) {
+        arg0->f0C = i;
+        if (PS1_FN(Stg14CheckFn, D_80116208[i])(arg0) != 0 && ((*(u16 *)D_800C1C84 /* PS1-layout */ >> arg0->f0C) & 1) == 0) {
+            arg0->f09 = 1;
+            arg0->state = 0;
+            return;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80112ECC);
 
@@ -884,8 +907,8 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80113084);
 s32 func_80113084(void *, u8 *);
 extern u8 D_80116224[];
 
-s32 func_80113110(void *arg0) {
-    s8 idx = *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */;
+s32 func_80113110(StgRec *arg0) {
+    s8 idx = arg0->f0C;
     return func_80113084(arg0, &D_80116224[idx * 5]) != 0;
 }
 
@@ -899,9 +922,9 @@ s32 func_80113148(StgRec *arg0) {
     return 0;
 }
 
-s32 func_801131A4(void *arg0) {
+s32 func_801131A4(StgRec *arg0) {
     s32 var_v0;
-    s8 idx = *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */;
+    s8 idx = arg0->f0C;
 
     if (func_80113084(arg0, &D_80116224[idx * 5]) != 0) {
         func_8001DA8C(0x5DU);
@@ -912,9 +935,9 @@ s32 func_801131A4(void *arg0) {
     return var_v0;
 }
 
-s32 func_801131F0(void *arg0) {
+s32 func_801131F0(StgRec *arg0) {
     s32 var_v0;
-    s8 idx = *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */;
+    s8 idx = arg0->f0C;
 
     if (func_80113084(arg0, &D_80116224[idx * 5]) != 0) {
         func_8001DA8C(0x6EU);
