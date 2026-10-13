@@ -1129,7 +1129,47 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D2B4);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D4AC);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D720);
+/* Two tables of 4-byte rows (halfword pairs, f0F rows each; PS1-layout: D_8012B692 and D_8012B6AA are the second column of D_8012B690 and
+ * D_8012B6A8, named apart because the original code addresses them as separate symbols: the index f0F * 2 walks the rows of the real table). */
+extern u16 D_8012B690[];
+extern u16 D_8012B692[];
+extern u16 D_8012B6A8[];
+extern u16 D_8012B6AA[];
+void func_8011DF9C(StgRec *arg0, StgFx *arg1);
+
+void func_8011D720(StgRec *arg0) {
+    u16 x;
+    u16 y;
+    u16 z;
+    StgFx *fx;
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
+
+    x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->pos.x = x;
+    *(u16 *)((u8 *)arg0 + 0x90) = x; /* PS1-layout */
+    arg0->pos.y = y;
+    *(u16 *)((u8 *)arg0 + 0x92) = y; /* PS1-layout */
+    arg0->pos.z = z;
+    *(u16 *)((u8 *)arg0 + 0x94) = z; /* PS1-layout */
+    if (arg0->f03 & 0x80) {
+        *(u8 *)((u8 *)arg0 + 0x96) = D_8012B6A8[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = D_8012B6AA[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *(u8 *)((u8 *)arg0 + 0x96) = D_8012B690[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = D_8012B692[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        func_8011DF9C(arg0, fx);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D82C);
 
@@ -1347,7 +1387,31 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011ED24);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011EEBC);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011F1B4);
+extern u16 D_8012B7E4[];
+extern VECTOR D_80100474;
+
+void func_8011F1B4(StgRec *arg0) {
+    VECTOR scale;
+    MATRIX *temp_s0;
+
+    scale = D_80100474;
+    if (arg0->state != 0) {
+        arg0->f58 = D_8012B7E4[(u8)((u8)arg0->f0D % 36)];
+        arg0->f0D = (u8)arg0->f0D + 1;
+    }
+    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    arg0->f8C = 0x1000;
+    arg0->f90 = 0;
+    arg0->f94 = 0x1000;
+    arg0->f98 = 0;
+    arg0->f9C = 0x1000;
+    arg0->fA0 = 0;
+    *(s32 *)((u8 *)arg0 + 0xA4) = 0; /* PS1-layout */
+    arg0->fA8 = 0;
+    ScaleMatrix(temp_s0, &scale);
+    RotMatrixY(arg0->f56, temp_s0);
+    RotMatrixZ(arg0->f58, temp_s0);
+}
 
 extern u32 D_8012B82C[];
 
