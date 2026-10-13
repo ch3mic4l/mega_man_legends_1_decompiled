@@ -341,12 +341,15 @@ class UnitKeyed:
     Only the plain literal `"func_X"` / `'func_X'` among the string constants of the key's value is rewritten, and not what sits in a nested
     dict or set (it has keys of its own: another unit's entry, or the unit's own key, is looked at on its own). A line where the id is a value
     (`"main": ("logo", "func_X")`), a script that does not parse, a file that is not Python and a literal that is not plain (a prefix, an
-    implicit concatenation, an f-string) stay as they are: the caller lists a file that still holds the old name for review."""
+    implicit concatenation, an f-string) stay as they are: the caller lists a file that still holds the old name for review. A constant that
+    evaluates to the old name but cannot be rewritten (it spans lines, or its spelling is not the plain literal: `"func_" "X"`, `"\\x66unc_X"`)
+    sets `unresolved`, which lists the file for review whether or not the raw text still matches the name."""
 
     NESTED = (ast.Dict, ast.Set, ast.DictComp, ast.SetComp)
 
     def __init__(self, unit, old, new):
         self.id, self.old, self.new = unit.id, old, new
+        self.unresolved = False
 
     def _constants(self, node):
         """The `ast.Constant` strings under `node`, not entering a nested dict / set (`node` itself is the value of a key)."""
@@ -376,13 +379,18 @@ class UnitKeyed:
                 if not (isinstance(k, ast.Constant) and k.value == self.id):
                     continue
                 for c in self._constants(v):
-                    if c.value == self.old and c.lineno == c.end_lineno:
+                    if c.value != self.old:
+                        continue
+                    if c.lineno == c.end_lineno:
                         spots.add((c.lineno, c.col_offset, c.end_col_offset))
+                    else:
+                        self.unresolved = True
         changed = {}
         for n, a, b in sorted(spots, reverse=True):
             raw = lines[n - 1].encode()
             lit = raw[a:b].decode()
             if lit not in ('"' + self.old + '"', "'" + self.old + "'"):
+                self.unresolved = True
                 continue
             lines[n - 1] = (raw[:a] + (lit[0] + self.new + lit[0]).encode() + raw[b:]).decode()
             changed[n] = lines[n - 1].rstrip("\r\n")
@@ -530,8 +538,11 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
             q = qualified_re(unit.id, old)
             new_text, changed = replace_in_lines(rel, text, q, lambda m: m.group(1) + new)
             if not unit.is_global and rel.startswith(("tools/", "tests/")):
-                new_text, more = UnitKeyed(unit, old, new).rewrite(rel, new_text)
+                keyed = UnitKeyed(unit, old, new)
+                new_text, more = keyed.rewrite(rel, new_text)
                 changed += more
+                if keyed.unresolved:
+                    report.review.append(rel)
             if not changed:
                 if not unit.is_global and rx.rx.search(text) and rel.startswith(("src/", "include/", "tools/", "tests/", "config/", "docs/")) \
                         and not rel.startswith(("src/ovl/", "config/symbols")):

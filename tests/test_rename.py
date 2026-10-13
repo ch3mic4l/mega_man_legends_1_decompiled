@@ -673,6 +673,20 @@ def test_a_unit_key_in_a_script_the_parser_cannot_read_is_left_for_review(tree):
         assert read(tree, "tools/pc/" + name) == text and f"tools/pc/{name}" in out, (name, out)
 
 
+@pytest.mark.parametrize("name,text", [
+    ("concat.py", 'HOOKS = {"logo": ("func_" "80010400",)}\n'),
+    ("escaped.py", 'HOOKS = {"logo": ("\\x66unc_80010400",)}\n'),
+    ("multiline.py", 'HOOKS = {"logo": ("func_"\n    "80010400",)}\n'),
+])
+def test_a_literal_that_evaluates_to_the_old_name_but_cannot_be_rewritten_is_listed_for_review(tree, name, text):
+    """No other old-name literal in the file: only the AST knows the constant is the old name, and it must not return a false clean."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    (tree / "tools/pc" / name).write_text(text)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and f"tools/pc/{name}" in out, out
+    assert read(tree, "tools/pc/" + name) == text
+
+
 def test_a_unit_keyed_value_on_several_lines_and_with_non_ascii_text_moves(tree):
     """A value that spans lines, a comment after the key, and a column offset in bytes (non-ASCII text before the literal)."""
     (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
