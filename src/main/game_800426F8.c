@@ -258,6 +258,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800434F0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800435BC);
 
+/* The second step of the stage effect that func_800433FC starts (PS1-layout): the position +0x14 is copied from one of the two 8-byte positions of the near-object
+ * of id +0xC (func_80036294): +0x400 when the signed byte +0xE is nonzero, else +0x418. The record is then added to the near-object table with func_8003430C (the two-record
+ * variant: this record's position +0x14 and its copy +0x2C, both 0x20, the sizes 0x200, the class 0x6000 when the id is nonzero and 0x4000 when it is 0, the byte +1, the
+ * words +0xC4, then 0x28000008, 0 and 0x80), and the position +0x14 is copied to +0x2C. Which effect this is is not known, so the name stays. The source repeats the call in
+ * both copy branches (cc1 tail-duplicates the id test into each, as the original does): a macro keeps the four call sites in one place. */
 #define QUEUE_CALL(d) func_8003430C((u8 *)(rec + 0x14), 0x20, rec + 0x2C, 0x20, 0x200, d, rec[1], rec + 0xC4, 0x28000008, 0, 0x80)
 void func_800435F8(u8 *rec) {
     s32 id = *(s8 *)(rec + 0xC);
