@@ -591,3 +591,25 @@ def test_clean_leaves_outputs_git_does_not_ignore(tree):
     (tree / "expected/split/main/asm/game_80010999.s").write_text("x")
     rc, out = go(tree, "clean", "--unit", "main")
     assert rc == 0 and "0 stale" in out and (tree / "expected/split/main/asm/game_80010999.s").exists()
+
+
+def test_a_unit_keyed_quoted_name_in_a_script_moves_with_a_local_rename(tree):
+    """The Redux probes' hook table `"logo": (EXE, ELF, "func_X")` names the unit's own symbol: a LOGO rename rewrites that line (and no other
+    quoted mention of the name) and leaves another unit's line of the same spelling alone."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    (tree / "tools/pc/probe.py").write_text('EXES = {"main": (A, B, "func_80010400"),\n'
+                                            '        "logo": (C, D, "func_80010400"),\n'
+                                            '        "st05": (E, F, "func_80010400")}\n')
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc in (0, 3), out
+    text = read(tree, "tools/pc/probe.py")
+    assert '"logo": (C, D, "Logo_first")' in text, text
+    assert '"main": (A, B, "func_80010400")' in text and '"st05": (E, F, "func_80010400")' in text, text
+
+
+def test_a_new_name_that_is_only_the_start_of_another_identifier_does_not_block_the_rename(tree):
+    """`Logo_scene` for D_80059C50 while `Logo_scene_step` exists: an underscore continues an identifier, so the new name is free."""
+    (tree / "src/logo/main.c").write_text("extern unsigned char Zz_scene_step;\nvoid func_80010400(void) { Zz_scene_step = 1; }\n")
+    rc, out = go(tree, "func", "func_80010400", "Zz_scene", "--unit", "logo")
+    assert rc in (0, 3), out
+    assert "void Zz_scene(void)" in read(tree, "src/logo/main.c") and "Zz_scene_step = 1" in read(tree, "src/logo/main.c")

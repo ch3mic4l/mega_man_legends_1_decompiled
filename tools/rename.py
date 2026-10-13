@@ -332,6 +332,20 @@ def qualified_re(uid, name):
     return re.compile(r"(?<![A-Za-z0-9])(" + re.escape(uid) + r"(?:'s |[:_ ]{1,2}))" + re.escape(name) + r"(?![A-Za-z0-9])")
 
 
+class UnitKeyed:
+    """A quoted name on a line of a script (`tools/`, `tests/`) that also holds the quoted id of the unit that owns it: the Redux probes' hook table
+    `"logo": (EXE, ELF, "func_X")`. Such a line is the unit's own mention of its own symbol, so a LOGO / overlay rename rewrites it (the other
+    qualified forms, `st05:func_X`, are `qualified_re`). It has the `sub` of a compiled pattern, for `replace_in_lines`."""
+
+    def __init__(self, unit, old, new):
+        self.key = re.compile(r"[\"']" + re.escape(unit.id) + r"[\"']")
+        self.rx = re.compile(r"([\"'])" + re.escape(old) + r"\1")
+        self.new = new
+
+    def sub(self, _repl, line):
+        return self.rx.sub(lambda m: m.group(1) + self.new + m.group(1), line) if self.key.search(line) else line
+
+
 def parse_symbols(text):
     """{name: (address int, line text)} of a symbols file's text."""
     out = {}
@@ -427,7 +441,9 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
     scope_files = unit_c if not unit.is_global else [f for f in tree.files() if f.startswith(("src/", "include/")) and not is_logo_path(f)
                                                      and f.endswith((".c", ".h"))]
     # a name used in a comment or a string (a proposed name, docs/naming.md) is no identifier: only the code collides
-    clash = [f for f in scope_files if tree.read(f) and newrx.search(strip_c(tree.read(f)))]
+    # (an identifier that merely begins with NEW, `Logo_scene_step` for `Logo_scene`, is another name: an underscore is part of one here)
+    strict = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(new) + r"(?![A-Za-z0-9_])")
+    clash = [f for f in scope_files if tree.read(f) and strict.search(strip_c(tree.read(f)))]
     sym_text = tree.read(unit.symbols) or ""
     if clash and not (new in parse_symbols(sym_text)):
         raise RenameError(f"`{new}` is already used in {clash[0]}" + (f" (+{len(clash) - 1} more)" if len(clash) > 1 else ""))
@@ -461,12 +477,15 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
             new_text, changed = replace_in_lines(rel, text, mine, new)
         else:
             q = qualified_re(unit.id, old)
-            if not q.search(text):
+            new_text, changed = replace_in_lines(rel, text, q, lambda m: m.group(1) + new)
+            if not unit.is_global and rel.startswith(("tools/", "tests/")):
+                new_text, more = replace_in_lines(rel, new_text, UnitKeyed(unit, old, new), None)
+                changed += more
+            if not changed:
                 if not unit.is_global and rx.rx.search(text) and rel.startswith(("src/", "include/", "tools/", "tests/", "config/", "docs/")) \
                         and not rel.startswith(("src/ovl/", "config/symbols")):
                     report.review.append(rel)
                 continue
-            new_text, changed = replace_in_lines(rel, text, q, lambda m: m.group(1) + new)
             if not unit.is_global and rx.rx.search(new_text) and not rel.startswith("src/ovl/"):
                 report.review.append(rel)
         tree.set(rel, new_text)
