@@ -1585,7 +1585,28 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801110B4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8011146C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801115A0);
+void func_80111BF0(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80111C18(void *arg0, StgInitB *arg1, s32 arg2);
+
+void func_801115A0(StgRec *arg0, void *arg1, void *arg2) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    arg0->f78 = 0;
+    arg0->fAC = 0;
+    arg0->fAD = 0xFF;
+    *(s16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg2 + 0x0) = 0; /* PS1-layout */
+    *((u8 *)arg2 + 0x12) = 1; /* PS1-layout */
+    func_80111BF0(arg0, arg2, 1);
+    func_80111C18(arg0, (StgInitB *)arg2, 1);
+    arg0->f0C = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111658);
 
@@ -1607,7 +1628,24 @@ void func_80111C18(void *arg0, StgInitB *arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111C40);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111D88);
+extern u16 D_80132130[];
+extern u16 D_80132132[]; /* PS1-layout: the y and z columns of the 8-byte rows of D_80132130, symbols of their own */
+extern u16 D_80132134[];
+
+void func_80111D88(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x41;
+        fx->f0D = 3;
+        fx->f38.x = (u16)((StgMove *)arg0)->pos.x + D_80132130[arg0->f0C * 4];
+        fx->f38.y = (u16)((StgMove *)arg0)->pos.y + D_80132132[arg0->f0C * 4];
+        fx->f38.z = (u16)((StgMove *)arg0)->pos.z + D_80132134[arg0->f0C * 4];
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111E44);
 
