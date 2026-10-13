@@ -258,7 +258,29 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800434F0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800435BC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800435F8);
+#define QUEUE_CALL(d) func_8003430C((u8 *)(rec + 0x14), 0x20, rec + 0x2C, 0x20, 0x200, d, rec[1], rec + 0xC4, 0x28000008, 0, 0x80)
+void func_800435F8(u8 *rec) {
+    s32 id = *(s8 *)(rec + 0xC);
+    u8 *obj = func_80036294(id & 0xFF);
+
+    if (*(s8 *)(rec + 0xE) != 0) {
+        *(StgPos *)(rec + 0x14) = *(StgPos *)(obj + 0x400);
+        if (id != 0) {
+            QUEUE_CALL(0x6000);
+        } else {
+            QUEUE_CALL(0x4000);
+        }
+    } else {
+        *(StgPos *)(rec + 0x14) = *(StgPos *)(obj + 0x418);
+        if (id != 0) {
+            QUEUE_CALL(0x6000);
+        } else {
+            QUEUE_CALL(0x4000);
+        }
+    }
+    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
+}
+#undef QUEUE_CALL
 
 u8 *func_80031618(void);
 
