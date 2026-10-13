@@ -703,7 +703,39 @@ void func_80101EFC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80101FBC);
+void func_80101FBC(StgRec *arg0) {
+    StgRec *t;
+
+    if (arg0->f10 == 0) {
+        t = PS1_P(StgRec, arg0->f28);
+        t->f09 = 3;
+        t->state = 0;
+        t = PS1_P(StgRec, arg0->f2C);
+        t->f09 = 6;
+        t->state = 0;
+        t->f0D = 1;
+        t = PS1_P(StgRec, arg0->f34);
+        t->f09 = 5;
+        t->state = 0;
+        t->f0D = 1;
+    }
+    if (arg0->f10 == 0x20) {
+        t = PS1_P(StgRec, arg0->f2C);
+        t->f0D = 0;
+    }
+    if (arg0->f10 == 0x34) {
+        t = PS1_P(StgRec, arg0->f34);
+        t->f0D = 0;
+    }
+    if (arg0->f10 == 0x6E) {
+        t = PS1_P(StgRec, *(u32 *)&arg0->f38); /* PS1-layout: the word at 0x38 is an object address here */
+        t->f09 = 1;
+        t->state = 0;
+    }
+    if (arg0->f10 == 0xAF) {
+        func_80017C30(0xA);
+    }
+}
 
 void func_80017C30(u32);
 void func_8003187C(u8 *arg0);
@@ -2218,7 +2250,25 @@ void func_80106498(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801064E4);
+extern u32 D_8010E768[];
+extern u8 D_8010E724[];
+extern u8 D_8010E764[];
+
+void func_801064E4(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010E768[arg0->f09])(arg0);
+    if (arg0->f0D == 0) {
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+        func_80032488(arg0);
+    }
+    if (arg0->f0C != 0) {
+        u8 *tab = D_8010E724;
+
+        arg0->f0F = (arg0->f0F + 1) & 0x1F;
+        arg0->fFC = *(tab + ((u32)(s32)(s8)arg0->f0E << 5) + arg0->f0F);
+        return;
+    }
+    arg0->fFC = D_8010E764[(s8)arg0->f0E];
+}
 
 void func_80106228(StgRec *);
 void func_801064E4(StgRec *);
@@ -3374,7 +3424,32 @@ void func_8010B8A0(ObjHdr *h) {
     PS1_FN(StgFn, temp_v1[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B8E8);
+void func_800319F4(u8 *);
+extern s32 D_80113BF0[];
+extern u32 D_80113CAC[];
+
+void func_8010B8E8(StgRec *arg0) {
+    s32 temp_v0;
+    u8 *p;
+
+    temp_v0 = func_8003AC24(D_80113BF0[arg0->f03]);
+    arg0->f20 = temp_v0;
+    if (temp_v0 == 0) {
+        func_800319F4((u8 *)arg0);
+        return;
+    }
+    if (arg0->f03 == 0) {
+        arg0->f0C = 0;
+    } else if (arg0->f03 == 2) {
+        arg0->f0C = 3;
+    } else {
+        arg0->f0C = 1;
+    }
+    arg0->f0D = 0;
+    p = PS1_P(u8, D_80113CAC[arg0->f0C]);
+    arg0->f0E = *p;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_8010B998(StgRec *arg0) {
     if (func_8001DA58(0x60DU) != 0) {
