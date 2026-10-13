@@ -204,10 +204,19 @@ def data_dir(folder):
 
 
 RODATA_SYM = re.compile(r"\b(?:jtbl|D)_[0-9A-Fa-f]+\b")
+OPERAND_SYM = re.compile(r"%(?:hi|lo|gp_rel|got)\((\w+)")
 
 
 def defined_labels(text):
     return set(re.findall(r"^\s*(?:dlabel|glabel|jlabel)\s+(\w+)", text, re.M))
+
+
+def referenced_data(root, text):
+    """The data symbols `text` (a function's `.s`) refers to: `jtbl_<ADDR>` / `D_<ADDR>`, and a global that was named (docs/naming.md) is
+    found by its symbols-file entry (a `%hi/%lo` operand that the unit's symbol files list without `type:func`)."""
+    import symfile
+    named = symfile.data_names(root)
+    return set(RODATA_SYM.findall(text)) | {n for n in OPERAND_SYM.findall(text) if n in named}
 
 
 def is_function_s(path):
@@ -226,7 +235,7 @@ def asm_inputs(root, folder, func):
     if not fn_s.is_file():
         raise DecompError(f"{fn_s.relative_to(root)} is missing: run `make` (splat writes it)")
     text = fn_s.read_text()
-    need = set(RODATA_SYM.findall(text)) - defined_labels(text)
+    need = referenced_data(root, text) - defined_labels(text)
     files = [fn_s]
     if not need:
         return files

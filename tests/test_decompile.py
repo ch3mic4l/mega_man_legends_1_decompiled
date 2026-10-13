@@ -704,3 +704,20 @@ def test_asm_inputs_do_not_mistake_a_named_function_s_for_rodata(tmp_path):
     assert not decompile.is_function_s(fdir / "D_300.s")
     (tmp_path / "asm/us/main/data").mkdir(parents=True)
     assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "func_A")] == ["func_A.s", "D_300.s"]      # not Zz_named.s
+
+
+def test_asm_inputs_find_the_blob_of_a_named_data_symbol(tmp_path):
+    """A global with a name (docs/naming.md): its `%hi/%lo` operand is found through the symbols file, and the `INCLUDE_RODATA` blob named after it is picked."""
+    fdir = tmp_path / FOLDER
+    fdir.mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.main.txt").write_text("Zz_func = 0x80010400; // type:func\nLoading_message = 0x80010800;\nOther_data = 0x80010900;\n")
+    (fdir / "Zz_func.s").write_text("glabel Zz_func\n/* 0 80010400 00000000 */  lui $a0, %hi(Loading_message)\n"
+                                    "/* 4 80010404 00000000 */  addiu $a0, $a0, %lo(Loading_message)\n/* 8 80010408 00000000 */  jal Zz_func\n")
+    (fdir / "Loading_message.s").write_text("dlabel Loading_message\n.asciz \"hi\"\n")
+    (fdir / "Other_data.s").write_text("dlabel Other_data\n.word 1\n")                  # not used by the function
+    (fdir / "Zz_other.s").write_text("glabel Zz_other\n")                               # a function's file, never a blob
+    got = [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "Zz_func")]
+    assert got == ["Zz_func.s", "Loading_message.s"]
+    (tmp_path / "config/symbols.us.main.txt").write_text("Zz_func = 0x80010400; // type:func\n")      # not listed as data: no way to know it is one
+    assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "Zz_func")] == ["Zz_func.s"]
