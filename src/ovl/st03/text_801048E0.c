@@ -357,7 +357,63 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010758C);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80107878);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80107978);
+extern u32 D_80098844;
+extern SVECTOR D_80100244;
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+
+s32 func_80107978(StgRec *arg0) {
+    SVECTOR sp10 = D_80100244;
+    u32 flags = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: a word over f35C and f35E */
+    u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    u8 *s2 = (u8 *)arg0 + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
+    u16 n;
+    s32 a;
+    s16 m; /* narrow copy of the bearing, kept for the match (a separate register) */
+
+    if (step != 0) {
+        if (flags & 0x38000000) {
+            if (arg0->f6E <= 0) {
+                arg0->sub.flags = (arg0->sub.flags & 0xFFFB) | 8;
+                step = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9];
+            }
+            if (arg0->sub.flags & 8) {
+                n = arg0->f352 + step;
+                arg0->f352 = n;
+                if ((*(u32 *)((u8 *)arg0 + 0x35C) & 0x20000000) /* PS1-layout */
+                    || (s16)n >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]
+                    || arg0->pos.y != func_80048E6C((u8 *)arg0)) {
+                    if (*(u16 *)(s2 + 0x22) & 1) { /* PS1-layout */
+                        a = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
+                        m = a;
+                        if ((((arg0->f56 - (s16)a) + 0x400) & 0xFFF) < 0x800) {
+                            arg0->f09 = 0xB;
+                            arg0->f56 = m;
+                        } else {
+                            arg0->f09 = 0xA;
+                            arg0->f56 = (a + 0x800) & 0xFFF;
+                        }
+                    } else {
+                        a = func_80031198(&sp10, (SVECTOR *)(s2 + 0x1C)); /* PS1-layout */
+                        m = a;
+                        if (((((s16)a - arg0->f56) + 0x400) & 0xFFF) < 0x800) {
+                            arg0->f09 = 0xA;
+                            arg0->f56 = m;
+                        } else {
+                            arg0->f09 = 0xB;
+                            arg0->f56 = (a + 0x800) & 0xFFF;
+                        }
+                    }
+                    ((StgSubTail *)s2)->fA = 0; /* PS1-layout */
+                } else {
+                    arg0->f09 = 9;
+                }
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+            }
+            arg0->f15E = 0x7FFF;
+        }
+    }
+    return 1;
+}
 
 extern u32 D_80116E28[];
 
@@ -1184,7 +1240,6 @@ void func_80109CF8(StgRec *arg0) {
 
 extern u8 D_800B51BA;
 void func_80039FAC(s32 *, s32, s32, s32);
-s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void func_80109D34(StgRec *arg0) {
     s32 v[3];
