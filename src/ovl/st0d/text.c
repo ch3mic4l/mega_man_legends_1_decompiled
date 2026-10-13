@@ -953,7 +953,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103EDC);
 
 extern s16 D_800BBCF8[];
 void func_80103FF4(StgRec *r, s32 *h) {
-    u8 *scene = D_800C4C48;
+    u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
     u16 base_y;
 
     switch (r->f09) {
