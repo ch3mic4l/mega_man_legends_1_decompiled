@@ -10,9 +10,11 @@ typedef void ObjFn(u8 *rec);
 
 extern u32 D_8008A08C[]; /* per signed record byte +0x170: PS1 code address of its handler */
 
-/* Runs the handler D_8008A08C[+0x170] (a signed byte) on the record. */
-void func_800426F8(u8 *arg0) {
-    PS1_FN(ObjFn, D_8008A08C[*(s8 *)(arg0 + 0x170)])(arg0); /* PS1-layout: byte 0x170 of the record */
+/* A table dispatch on a player record: runs the handler D_8008A08C[mode] on it, where mode is the signed byte at +0x170 of the record (the table has one
+ * entry per mode value, no bounds check). Called by the player's per-frame step func_8003C88C when the record's flag byte +0x174 has bit 6 or bit 7 set
+ * and the value is not 0x80 (0x80 goes to func_80042734, the same dispatch by the byte +0x171). What the mode byte means is not known, so the name stays. */
+void func_800426F8(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A08C[*(s8 *)(rec + 0x170)])(rec); /* PS1-layout: byte 0x170 of the record */
 }
 
 extern u32 D_8008A0C4[]; /* per signed record byte +0x171, PS1 code address of its handler */
