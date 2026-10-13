@@ -513,9 +513,9 @@ void func_8010B3A4(StgRec *r) {
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
-        r->f1C += r->f44 << 8;
-        r->f20 += r->f46 << 8;
-        r->f24 += r->f48 << 8;
+        r->f1C += (u32)(s32)r->f44 << 8;
+        r->f20 += (u32)(s32)r->f46 << 8;
+        r->f24 += (u32)(s32)r->f48 << 8;
         x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
