@@ -262,7 +262,7 @@ void func_8010F944(StgRec *h) {
     s8 temp_v1;
     s32 pos;
 
-    temp_v1 = (s8) ((u8 *)h)[0xC];
+    temp_v1 = (s8) ((u8 *)h)[0xC]; /* PS1-layout */
     if (temp_v1 == 1) {
         pos = *(u16 *)((u8 *)h + 0x14) + 0x6E; /* PS1-layout */
         pos = pos - (((D_800C4C58 - 0x186) / 20) * 0xF);

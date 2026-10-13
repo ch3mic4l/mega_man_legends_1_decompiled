@@ -539,18 +539,18 @@ void func_8010CB1C(void *arg0) {
     base = rec + 0x440; /* PS1-layout: words at +0x528, +0x4C0, +0x4C4 sit in StgRec padding */
     p = base;
     do {
-        v = *(u32 *)(p + 0xE8);
+        v = *(u32 *)(p + 0xE8); /* PS1-layout */
         if (v != 0) {
             *PS1_P(u8, v + 0xA) = k;
         }
         i += 1;
         p += 4;
     } while (i < 2);
-    w = *(u32 *)(base + 0x80);
+    w = *(u32 *)(base + 0x80); /* PS1-layout */
     if (w != 0) {
         func_800318D8(PS1_P(u8, w));
     }
-    x = *(u32 *)(base + 0x84);
+    x = *(u32 *)(base + 0x84); /* PS1-layout */
     if (x != 0) {
         func_800318D8(PS1_P(u8, x));
     }
