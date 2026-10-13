@@ -1307,8 +1307,8 @@ void func_8011E75C(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
 
     r->fB4 = 0x808080;
-    PS1_FN(StgFn2, D_8012B7CC[r->f08])(r, &r->fCC);
-    func_800341BC((u8 *)r + 0x14, 0x200, 0, 0x8000, r->f01, (u8 *)r + 0xDC /* PS1-layout */, 0x04880000, 0, 0x80);
+    PS1_FN(StgFn2, D_8012B7CC[r->f08])(r, (s32 *)((u8 *)r + 0xCC) /* PS1-layout */);
+    func_800341BC((u8 *)r + 0x14 /* PS1-layout */, 0x200, 0, 0x8000, r->f01, (u8 *)r + 0xDC /* PS1-layout */, 0x04880000, 0, 0x80);
     *(u32 *)((u8 *)r + 0xDC) = 0; /* PS1-layout */
 }
 
