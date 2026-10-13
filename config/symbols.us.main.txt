@@ -44,3 +44,6 @@ Game_over_draw = 0x80016DAC; // type:func
 Support_screen_state = 0x80016160; // type:func
 Load_screen_begin_step = 0x800181D4; // type:func
 Support_init = 0x801D8130; // type:func
+Math_distance_3s16 = 0x80047BF8; // type:func
+Actor_anim_start = 0x800320B8; // type:func
+Actor_anim_select = 0x800321C8; // type:func

@@ -36,7 +36,7 @@ void func_80047BD8(u8 *rec) {
 }
 
 /* The distance between two points of three halfwords each: SquareRoot0 of the sum of the squared differences. */
-s32 func_80047BF8(s16 *a, s16 *b) {
+s32 Math_distance_3s16(s16 *a, s16 *b) {
     s32 dx = a[0] - b[0];
     s32 dy = a[1] - b[1];
     s32 dz = a[2] - b[2];
