@@ -460,7 +460,6 @@ void func_800358E8(void) {
 extern u8 D_80097D00[], D_8009A300[];
 s32 func_80036D40(u8 *blk);
 void func_80036C50(u32 id, u32 addr);
-u8 *func_80036294(u8 id); /* the object of a near-object id (host pointer on the PC), 0 for none */
 
 /* Picks the record of the near-object table closest to the actor's position (the SVECTOR at pl +0x14): first runs func_80036D40 on the four
  * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D00[2 + (pl[1] != 0)] shifted by

@@ -226,7 +226,28 @@ void func_800433C0(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A0CC[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800433FC);
+void func_800433FC(u8 *rec) {
+    u8 *obj;
+    s32 pad[6]; /* unused: the original frame has 24 bytes of locals here */
+
+    rec[0xE] = *(u16 *)(rec + 0x1A);
+    obj = func_80036294(rec[0xC]);
+    *(s32 *)(obj + 0x198) = 0;
+    func_800354E0(*(s8 *)(rec + 0xD));
+    rec[0xB] = 0xB;
+    *(s32 *)(rec + 0xC4) = 0;
+    *(s32 *)(rec + 0xC8) = 0;
+    *(s32 *)(rec + 0x78) = 0;
+    rec[8] += 1;
+    if (*(s8 *)(rec + 0xE) != 0) {
+        *(StgPos *)(rec + 0x2C) = *(StgPos *)(obj + 0x400);
+    } else {
+        *(StgPos *)(rec + 0x2C) = *(StgPos *)(obj + 0x418);
+    }
+    *(StgPos *)(rec + 0x14) = *(StgPos *)(rec + 0x2C);
+    func_800435F8(rec);
+    func_8001A050(0x96, (StgPos *)(rec + 0x14));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800434F0);
 
