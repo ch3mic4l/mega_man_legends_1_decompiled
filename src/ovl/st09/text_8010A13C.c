@@ -1279,7 +1279,64 @@ void func_8010F4A4(StgRec *arg0) {
     arg0->f09++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F51C);
+void func_8010F51C(StgRec *arg0) {
+    StgSub *sub;
+    s16 vx;
+    s16 vz;
+    s32 dx;
+    s32 dz;
+    s16 d;
+    s16 a;
+    s16 b;
+
+    sub = &arg0->sub;
+    if (arg0->f03 != 0) {
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x398) /* PS1-layout */, arg0->f56, 0x100)) & 0xFFF;
+    }
+    if (arg0->fA7 < 0) {
+        vz = 0;
+        if (arg0->f03 != 0) {
+            vx = 0;
+            if ((rsin(arg0->f56 + 0x800) * 6) < 0) {
+                d = -((rsin(arg0->f56 + 0x800) * 6) >> 0xC);
+            } else {
+                d = (u32)(rsin(arg0->f56 + 0x800) * 3) >> 0xB;
+            }
+            if (d != 0) {
+                a = arg0->pos.x;
+                b = *(s16 *)((u8 *)sub + 0x50); /* PS1-layout */
+                dx = a - b;
+                if (dx < 0) {
+                    dx = b - a;
+                }
+                vx = dx / d;
+            }
+            if ((rcos(arg0->f56 + 0x800) * 6) < 0) {
+                d = -((rcos(arg0->f56 + 0x800) * 6) >> 0xC);
+            } else {
+                d = (u32)(rcos(arg0->f56 + 0x800) * 3) >> 0xB;
+            }
+            if (d != 0) {
+                a = arg0->pos.z;
+                b = *(s16 *)((u8 *)sub + 0x54); /* PS1-layout */
+                dz = a - b;
+                if (dz < 0) {
+                    dz = b - a;
+                }
+                vz = dz / d;
+            }
+            if (vx < vz) {
+                sub->f4 = vz;
+            } else {
+                sub->f4 = vx;
+            }
+        } else {
+            arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
+        }
+        arg0->fAC = 8;
+        arg0->f09 = arg0->f09 + 1;
+    }
+}
 
 void func_8010F780(StgRec *r) {
     StgSub *sub;
