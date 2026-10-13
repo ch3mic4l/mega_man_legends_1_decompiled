@@ -59,11 +59,11 @@ void func_80016E90(void);
 void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
- * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; func_800354E0 game_8003545C.c;
+ * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
  * func_80031930 game_80031618.c (asm); func_8003081C game_8001F23C.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
 s32 func_80039B80(void);
 void func_8005D97C(void);
-void func_800354E0(s8);
+void Nearobj_mask_clear(s8);
 void func_80031930(u8 *rec);
 s16 func_8005EBD4(void);
 void func_8005D4C0(void);

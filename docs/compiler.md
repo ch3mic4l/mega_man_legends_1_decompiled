@@ -265,10 +265,10 @@ main, unsigned char) and vary one axis.
     and the shared declarations (`NearRec` and the near-object externs) moved to `include/nearobj.h`.
   - Mechanism: `units.main.files: {src/main/nearobj_table.c: {g: 0}}`, no code change; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-12 (sixth): `src/main/game_8003545C.c` (`func_8003545C`, `func_800354E0`, `func_80035508`, `func_800355F0`, `func_80035724`, `func_800358E8`,
+- *D1 amendment, 2026-10-12 (sixth): `src/main/game_8003545C.c` (`func_8003545C`, `Nearobj_mask_clear`, `func_80035508`, `func_800355F0`, `func_80035724`, `func_800358E8`,
   0x8003545C..0x800358F0) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user (the gate put to them after m7-userpath29),
   adopted in m7-userpath30. Evidence, measured on the binary and the C:
-  - `func_800354E0` (`D_80098798 &= ~(0x80000000 >> n)`, 40 bytes) reads and writes the near-object mask by `lui`/`lw` and `lui at`/`sw`. At `-G32` a scalar `extern s32` is
+  - `Nearobj_mask_clear` (`D_80098798 &= ~(0x80000000 >> n)`, 40 bytes) reads and writes the near-object mask by `lui`/`lw` and `lui at`/`sw`. At `-G32` a scalar `extern s32` is
     `$gp`-relative (32 bytes), the `[]` form shares one address register (36 bytes), a wide-struct extern is 36 too; at `-G0` the scalar compiles to the original's 40 bytes and
     the function is MATCHING (the shift needs no mask: `srlv` takes the low 5 bits, as the pool allocators' `(1u << 31) >> i`).
   - The boundaries: the block is every function between the two nearest neighbours that do use `$gp`. `func_80034EB8` (just before, ends at 0x8003545C) has 2 `$gp` word

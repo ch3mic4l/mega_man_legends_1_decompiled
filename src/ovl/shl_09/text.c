@@ -37,7 +37,7 @@ void func_800D8884(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
     arg0->f00 |= 6;
     arg0->f06 |= 0x20;
-    func_800354E0(arg0->f0D);
+    Nearobj_mask_clear(arg0->f0D);
     func_800D9570(arg0);
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;

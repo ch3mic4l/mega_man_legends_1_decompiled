@@ -149,7 +149,7 @@ static const struct {
     {"func_8003D6DC", functest_func_8003D6DC},
     {"func_800394AC", functest_func_800394AC},
     {"func_80016E90", functest_func_80016E90},
-    {"func_800354E0", functest_func_800354E0},
+    {"Nearobj_mask_clear", functest_Nearobj_mask_clear},
     {"func_8004AC8C", functest_func_8004AC8C},
     {"func_80035724", functest_func_80035724},
     {"func_80031598", functest_func_80031598},

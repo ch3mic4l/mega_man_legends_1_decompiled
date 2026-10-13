@@ -16,12 +16,12 @@ extern s32 D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relati
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_8003545C);
 
-/* Takes one slot out of the near-object mask: clears bit (31 - n) of D_80098798 (the 24 top bits select near objects, func_800341BC reads the mask), n the signed byte the caller
+/* Takes one slot out of the near-object mask: clears bit (31 - id) of D_80098798 (the 24 top bits select near objects, func_800341BC reads the mask), id the signed byte the caller
  * passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits (the PS1 instruction; a count of
  * 32 or more or a negative one is undefined in C, as in the pool allocators, and the test covers all 256 byte values). MATCHING at -G0 (lui/lw and lui/sw per access; at -G32 the scalar
  * would be $gp-relative); its pc_functest test stays as the equivalence test. */
-void func_800354E0(s8 n) {
-    D_80098798 &= ~((1u << 31) >> n);
+void Nearobj_mask_clear(s8 id) {
+    D_80098798 &= ~((1u << 31) >> id);
 }
 
 #ifdef NON_MATCHING
