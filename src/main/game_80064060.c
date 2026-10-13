@@ -24,18 +24,18 @@ extern u32 D_8008DD64[]; /* per kind: PS1 code address of the handler */
 
 /* Unless D_80098824 is set, runs the handler D_8008DD64[kind] on each of the four records at D_800C3528 whose active byte is nonzero. */
 void func_80064060(void) {
-    KindRec *r;
+    KindRec *rec;
     s32 i;
 
     if (D_80098824[0] == 0) {
-        r = D_800C3528;
+        rec = D_800C3528;
         i = 0;
         do {
-            if (r->active != 0) {
-                PS1_FN(KindFn, D_8008DD64[r->kind])(r);
+            if (rec->active != 0) {
+                PS1_FN(KindFn, D_8008DD64[rec->kind])(rec);
             }
             i++;
-            r++;
+            rec++;
         } while (i < 4);
     }
 }

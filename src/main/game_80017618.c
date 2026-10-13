@@ -1232,39 +1232,39 @@ void func_80019FB4(void) {
 
 extern u8 D_800BE6D8[];
 
-/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `a` (+4) and `b` (+8); dropped when the queue is full. func_8001A110 runs the queue. */
-void func_8001A008(s16 id, s32 a, s32 b) {
-    u8 *p = PS1_P(u8, D_80098938);
-    u8 *q;
+/* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. func_8001A110 runs the queue. */
+void func_8001A008(s16 id, s32 word_a, s32 word_b) {
+    u8 *queue_tail = PS1_P(u8, D_80098938);
+    u8 *rec;
 
-    if (p == D_800BE6D8) {
+    if (queue_tail == D_800BE6D8) {
         return;
     }
-    p[0] = 0;
-    q = PS1_P(u8, D_80098938);
-    *(s16 *)(q + 2) = id;
-    *(s32 *)(q + 4) = a;
-    *(s32 *)(q + 8) = b;
-    q += 0x14;
-    D_80098938 = PS1_A(q);
+    queue_tail[0] = 0;
+    rec = PS1_P(u8, D_80098938);
+    *(s16 *)(rec + 2) = id;
+    *(s32 *)(rec + 4) = word_a;
+    *(s32 *)(rec + 8) = word_b;
+    rec += 0x14;
+    D_80098938 = PS1_A(rec);
 }
 
 /* Appends a kind-1 command to the sound command queue: command number `id` (+2) and the position `at` (two words, +4 and +8); dropped when the queue is full. */
 void func_8001A050(s16 id, StgPos *at) {
-    u8 *p = PS1_P(u8, D_80098938);
-    u8 *q;
+    u8 *queue_tail = PS1_P(u8, D_80098938);
+    u8 *rec;
     s32 *pos = (s32 *)at;
 
-    if (p == D_800BE6D8) {
+    if (queue_tail == D_800BE6D8) {
         return;
     }
-    p[0] = 1;
-    q = PS1_P(u8, D_80098938);
-    *(s16 *)(q + 2) = id;
-    *(s32 *)(q + 4) = pos[0];
-    *(s32 *)(q + 8) = pos[1];
-    q += 0x14;
-    D_80098938 = PS1_A(q);
+    queue_tail[0] = 1;
+    rec = PS1_P(u8, D_80098938);
+    *(s16 *)(rec + 2) = id;
+    *(s32 *)(rec + 4) = pos[0];
+    *(s32 *)(rec + 8) = pos[1];
+    rec += 0x14;
+    D_80098938 = PS1_A(rec);
 }
 
 /* 8-byte sequence slots (PS1-layout), reached through three symbols: access number (s16), a byte that is -1 when the
@@ -1275,14 +1275,14 @@ extern u8 D_80098AFC[];
 
 /* The SsIsEos result for the sequence of sound slot `idx` (8-byte slots at D_80098AF8); 0 when the slot is unused. */
 s32 func_8001A0A8(s32 idx) {
-    s32 r = 0;
+    s32 eos = 0;
 
     if (D_80098AFA[idx * 8] != -1) {
         if (D_80098AF8[idx * 4] != -1) {
-            r = SsIsEos(D_80098AF8[idx * 4], D_80098AFC[idx * 8]);
+            eos = SsIsEos(D_80098AF8[idx * 4], D_80098AFC[idx * 8]);
         }
     }
-    return (s16)r;
+    return (s16)eos;
 }
 
 extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
@@ -1964,15 +1964,15 @@ void func_8001B63C(void) {
 
 /* State handler: fades the CD audio out (mix volume 0x7F down to 1), sets bit 15 of D_800AD142[0], pauses the drive, and once it reports paused sets D_80098B42 to 1 and ends the request. Its twin func_8001B6FC stores 2. */
 void func_8001B644(void) {
-    s32 i;
+    s32 volume;
 
     switch (Cd_state) {
     case 0:
-        i = 0x7F;
+        volume = 0x7F;
         do {
-            Cd_set_mix_volume(i);
-            i--;
-        } while (i > 0);
+            Cd_set_mix_volume(volume);
+            volume--;
+        } while (volume > 0);
         D_800AD142[0] |= 0x8000;
         Cd_pause_drive();
         D_800988D0 = 1;
@@ -1987,15 +1987,15 @@ void func_8001B644(void) {
 
 /* State handler: the same as func_8001B644 but stores 2 in D_80098B42. */
 void func_8001B6FC(void) {
-    s32 i;
+    s32 volume;
 
     switch (Cd_state) {
     case 0:
-        i = 0x7F;
+        volume = 0x7F;
         do {
-            Cd_set_mix_volume(i);
-            i--;
-        } while (i > 0);
+            Cd_set_mix_volume(volume);
+            volume--;
+        } while (volume > 0);
         D_800AD142[0] |= 0x8000;
         Cd_pause_drive();
         D_800988D0 = 1;
@@ -2013,22 +2013,22 @@ extern u16 D_80098994;
 
 /* State handler: fades the CD audio out, sets bit 15 of D_800AD142[0] and toggles a saved level: when D_800988DC is set it clears it and restores D_800AD146 from D_80098994, else it saves D_800AD146 there, zeroes it and sets D_800988DC; then ends the request. */
 void func_8001B7B4(void) {
-    s32 i = 0x7F;
+    s32 volume = 0x7F;
 
     do {
-        Cd_set_mix_volume(i);
-        i--;
-    } while (i > 0);
+        Cd_set_mix_volume(volume);
+        volume--;
+    } while (volume > 0);
     D_800AD142[0] |= 0x8000;
     if (D_800988DC != 0) {
         D_800988DC = 0;
         D_800AD146 = D_80098994;
     } else {
-        u16 tmp = D_800AD146;
+        u16 saved_level = D_800AD146;
 
         D_800AD146 = 0;
         D_800988DC = 1;
-        D_80098994 = tmp;
+        D_80098994 = saved_level;
     }
     Cd_request_finish();
 }
@@ -2489,7 +2489,7 @@ c3:
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 D_80087680[]; /* per request kind: code address of its state handler */
 extern u32 D_800989D8, D_800989B8, D_800989C0;
-void Cd_enqueue_4_id(u32 arg0);
+void Cd_enqueue_4_id(u32 id);
 
 void func_8001C95C(void) {
     if (Cd_error_flags != 0) {
@@ -2527,19 +2527,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001C95C);
 
 /* Ends the request at the head of the queue: every later record moves down one, the state is reset and the tail pointer goes back one record. */
 void Cd_request_finish(void) {
-    CdRequest *p = Cd_request_queue;
+    CdRequest *rec = Cd_request_queue;
     CdRequest *tail;
 
     PC_HOOK(checkpoint);
-    while (p->kind != 0) {
-        p->kind = p[1].kind;
-        p->file = p[1].file;
-        p->arg8 = p[1].arg8;
-        p->argC = p[1].argC;
-        p += 1;
+    while (rec->kind != 0) {
+        rec->kind = rec[1].kind;
+        rec->file = rec[1].file;
+        rec->arg8 = rec[1].arg8;
+        rec->argC = rec[1].argC;
+        rec += 1;
     }
     tail = CD_TAIL();
-    p->kind = 0;
+    rec->kind = 0;
     D_800989C8 = 0;
     Cd_state = 0;
     Cd_request_tail = PS1_A(tail - 1);
@@ -2559,12 +2559,12 @@ void Cd_pause_plain(void) {
 
 /* Like Cd_pause_plain, but first fades the CD audio out (mix volume 0x7F down to 1) and sets bit 15 of D_800AD142[0]; also clears D_800988D0 and the status byte D_80098AB8[0]. */
 void Cd_pause_drive(void) {
-    s32 i = 0x7F;
+    s32 volume = 0x7F;
 
     do {
-        Cd_set_mix_volume(i);
-        i--;
-    } while (i > 0);
+        Cd_set_mix_volume(volume);
+        volume--;
+    } while (volume > 0);
     Cd_error_flags = 0;
     D_800AD142[0] |= 0x8000;
     CdReadyCallback(NULL);
@@ -2598,7 +2598,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
 /* CdReady callback of the read into a buffer: each data-ready sector (interrupt 1) is checked against the expected position (error 0x40); whole 0x800-byte sectors go to the destination D_800987A4 (the first word of the first one is checked against the file table's first4, error 0x20), the last partial sector is copied byte by byte, and the drive is paused when the file is done. Any other interrupt is error 4; an error sets D_800988C0 to 0x80 and removes the callback. */
 void Cd_ready_cb_buffer(u8 intr, u8 *result) {
     s32 pos;
-    s32 n;
+    s32 bytes_left;
     u8 *src;
     u8 flags;
 
@@ -2631,7 +2631,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
         } else {
             CdGetSector(Cd_sector_ring[0].data, 0x200);
             src = Cd_sector_ring[0].data;
-            for (n = D_8009881C; n != 0; n--) {
+            for (bytes_left = D_8009881C; bytes_left != 0; bytes_left--) {
                 *PS1_P(u8, D_800987A4) = *src++;
                 D_800987A4 += 1;
             }
@@ -2782,45 +2782,45 @@ void Cd_set_mix_volume(u8 vol) {
 
 /* Appends a kind-4 request: a ranged read of file `file` starting at sector offset `offset` (arg8). */
 void Cd_enqueue_4(s32 file, s32 offset) {
-    CdRequest *p = CD_TAIL();
+    CdRequest *rec = CD_TAIL();
 
-    p->kind = 4;
-    p->file = file;
-    p->arg8 = offset;
-    Cd_request_tail = PS1_A(p + 1);
+    rec->kind = 4;
+    rec->file = file;
+    rec->arg8 = offset;
+    Cd_request_tail = PS1_A(rec + 1);
 }
 
 /* Appends a kind-6 request for file `file`. */
 void Cd_enqueue_6(s32 file) {
-    CdRequest *p = CD_TAIL();
+    CdRequest *rec = CD_TAIL();
 
-    p->kind = 6;
-    p->file = file;
-    Cd_request_tail = PS1_A(p + 1);
+    rec->kind = 6;
+    rec->file = file;
+    Cd_request_tail = PS1_A(rec + 1);
 }
 
 /* Appends a kind-1 request: read file `file` into the buffer at PS1 address `dest` (arg8). */
 void Cd_enqueue_1(s32 file, s32 dest) {
-    CdRequest *p = CD_TAIL();
+    CdRequest *rec = CD_TAIL();
 
-    p->kind = 1;
-    p->file = file;
-    p->arg8 = dest;
-    Cd_request_tail = PS1_A(p + 1);
+    rec->kind = 1;
+    rec->file = file;
+    rec->arg8 = dest;
+    Cd_request_tail = PS1_A(rec + 1);
 }
 
-/* Appends a kind-2 request (file `file`, state routine index `routine` in arg8, extra word `extra`); when `routine` is 1 the kind-2 requests with routine 1 already queued behind the head are removed first. */
+/* Appends a kind-2 request (file `file`, state routine index `routine` in arg8, extra word `extra`); when `routine` is 1 the kind-2 requests with routine 1 queued behind the head are removed first, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a match directly after another match stays queued. */
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra) {
-    CdRequest *p;
+    CdRequest *rec;
     CdRequest *dst;
     CdRequest *end;
     CdRequest *tail;
 
     if (routine == 1) {
-        for (p = &Cd_request_queue[1]; p < CD_TAIL(); p += 1) {
-            if (p->kind == 2 && p->arg8 == 1) {
+        for (rec = &Cd_request_queue[1]; rec < CD_TAIL(); rec += 1) {
+            if (rec->kind == 2 && rec->arg8 == 1) {
                 end = CD_TAIL();
-                for (dst = p; dst + 1 < end; dst += 1) {
+                for (dst = rec; dst + 1 < end; dst += 1) {
                     dst->kind = dst[1].kind;
                     dst->file = dst[1].file;
                     dst->arg8 = dst[1].arg8;
@@ -2849,29 +2849,29 @@ extern u32 D_800989BC;
 extern u32 D_800989C0;
 
 /* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id in D_800989B8 and the range of the current request in D_800989BC / D_800989C0. */
-void Cd_enqueue_4_id(u32 arg0) {
+void Cd_enqueue_4_id(u32 id) {
     /* word accesses, not CdRequest fields: with fields cc1 schedules the D_800989B8/BC/C0 stores differently */
     u32 *node = (u32 *)CD_TAIL();
-    u32 sel = (arg0 >> 28) & 3;
-    u32 idx = (arg0 << 4) >> 20;
-    u32 flag = arg0 & 0x40000000;
-    u32 *p;
-    u32 a;
-    u32 b;
+    u32 sel = (id >> 28) & 3;
+    u32 idx = (id << 4) >> 20;
+    u32 flag = id & 0x40000000;
+    u32 *words;
+    u32 current_range_start;
+    u32 current_range_end;
 
-    D_800989B8 = arg0;
+    D_800989B8 = id;
     node[0] = 4;
-    arg0 &= 0xFFFF;
-    p = PS1_P(u32, D_80088F9C[sel]);
-    node[1] = p[idx];
-    p = PS1_P(u32, PS1_P(u32, D_80088EF8[sel])[idx]);
-    node[2] = p[arg0 * 2];
-    node[3] = p[arg0 * 2 + 1] | flag;
-    a = *(u32 *)((u8 *)CD_CUR() + 8);
-    D_800989BC = a;
-    b = *(u32 *)((u8 *)CD_CUR() + 12);
+    id &= 0xFFFF;
+    words = PS1_P(u32, D_80088F9C[sel]);
+    node[1] = words[idx];
+    words = PS1_P(u32, PS1_P(u32, D_80088EF8[sel])[idx]);
+    node[2] = words[id * 2];
+    node[3] = words[id * 2 + 1] | flag;
+    current_range_start = *(u32 *)((u8 *)CD_CUR() + 8);
+    D_800989BC = current_range_start;
+    current_range_end = *(u32 *)((u8 *)CD_CUR() + 12);
     Cd_request_tail = PS1_A(node + 4);
-    D_800989C0 = b;
+    D_800989C0 = current_range_end;
 }
 
 
@@ -2880,27 +2880,27 @@ void Cd_enqueue_7(s32 arg0);
 /* Looks chunk `id` up as Cd_enqueue_4_id does and appends a kind-7 request for its start sector (the file's first sector plus the low 24 bits of the record's first word). */
 void func_8001D648(u32 id) {
     u32 sel = id >> 28;
-    u32 *p = PS1_P(u32, D_80088F9C[sel]);
+    u32 *words = PS1_P(u32, D_80088F9C[sel]);
     u32 *recs = PS1_P(u32, D_80088EF8[sel]);
     u32 idx = (id << 4) >> 20;
     u32 file;
 
     id &= 0xFFFF;
-    file = p[idx];
-    p = PS1_P(u32, recs[idx]);
-    Cd_enqueue_7(Cd_file_table[file].lba + (p[id * 2] & 0xFFFFFF));
+    file = words[idx];
+    words = PS1_P(u32, recs[idx]);
+    Cd_enqueue_7(Cd_file_table[file].lba + (words[id * 2] & 0xFFFFFF));
 }
 
-/* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests already queued behind the head. */
+/* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests queued behind the head, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a kind-7 request directly after another one stays queued. */
 void Cd_enqueue_7(s32 sector) {
-    CdRequest *p;
+    CdRequest *rec;
     CdRequest *dst;
     CdRequest *tail;
     s32 zero;
 
-    for (p = &Cd_request_queue[1]; p < CD_TAIL(); p += 1) {
-        if (p->kind == 7) {
-            for (dst = p; dst + 1 < CD_TAIL(); dst += 1) {
+    for (rec = &Cd_request_queue[1]; rec < CD_TAIL(); rec += 1) {
+        if (rec->kind == 7) {
+            for (dst = rec; dst + 1 < CD_TAIL(); dst += 1) {
                 zero = 0;
                 (&dst->kind)[zero] = dst[1].kind;
                 dst->file = dst[1].file;
@@ -2963,12 +2963,12 @@ void func_80067E4C(void);
 /* mode 0: clears the 64 words of the scene flags Sce_flag and calls func_80067E18 and func_80067E4C; otherwise copies D_800B6130 into Sce_flag (func_800176DC, count 8). */
 void func_8001D8C0(s32 mode) {
     if (mode == 0) {
-        s32 *p = (s32 *)Sce_flag; /* PS1-layout: the 64 words of the flag area */
-        s32 n = 0x3F;
+        s32 *flag_word = (s32 *)Sce_flag; /* PS1-layout: the 64 words of the flag area */
+        s32 words_left = 0x3F;
 
         do {
-            *p++ = 0;
-        } while (--n >= 0);
+            *flag_word++ = 0;
+        } while (--words_left >= 0);
         func_80067E18();
         func_80067E4C();
     } else {
@@ -2983,15 +2983,15 @@ extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-la
 /* mode 0 also clears the 16 words at D_800BE438; always clears the first word of the record D_800C4C48 and the words D_800989F8, D_800989FC and D_80098A00. */
 void func_8001D928(s32 mode) {
     s32 i;
-    s32 *p;
+    s32 *word;
 
     if (mode == 0) {
-        p = D_800BE438;
+        word = D_800BE438;
         i = 15;
         do {
-            *p = 0;
+            *word = 0;
             i--;
-            p++;
+            word++;
         } while (i >= 0);
     }
     *(s32 *)D_800C4C48 = 0;
@@ -3033,11 +3033,11 @@ void func_8001D990(void) {
     }
 }
 
-/* Whether scene flag `n` is set (bit n & 7 from the top of byte n >> 3 of Sce_flag). */
-s32 func_8001DA58(u32 n) {
+/* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
+s32 func_8001DA58(u32 flag) {
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
-    s32 bit = n & 7;
-    s32 idx = n >> 3;
+    s32 bit = flag & 7;
+    s32 idx = flag >> 3;
     s32 mask = 0x80 >> bit;
 
     return (Sce_flag[idx] & mask) != 0;
@@ -3163,15 +3163,15 @@ extern s32 D_800C4C54, D_800C4C58, D_800C4C5C, D_800C4C60, D_800C4C64, D_800C4CE
 
 /* Unless the halfword D_800B521E is negative: starts a transition of mode `mode` on the record D_800C4C48 (byte 0 = 1, byte 1 = mode, the other fields cleared, a 16-word block cleared). */
 void func_8001DDE4(s32 mode) {
-    u8 *q;
-    s32 *p;
+    u8 *rec;
+    s32 *clear_word;
     s32 i;
 
     if (D_800B521E >= 0) {
         i = 15;
-        q = D_800C4C48;
-        p = (s32 *)(q + 0x3C);
-        *q = 1;
+        rec = D_800C4C48;
+        clear_word = (s32 *)(rec + 0x3C);
+        *rec = 1;
         D_800C4C51 = 0;
         D_800C4C50 = 0;
         D_800C4C49 = mode;
@@ -3185,9 +3185,9 @@ void func_8001DDE4(s32 mode) {
         D_800C4C52 = 0;
         D_800C4CEC = 0;
         do {
-            p[9] = 0;
+            clear_word[9] = 0;
             i--;
-            p--;
+            clear_word--;
         } while (i >= 0);
     }
 }
@@ -3240,18 +3240,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E390);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001E3F0);
 
-/* Sets (`on` nonzero) or clears scene flag n + 0x7E0, and sets (`on` and `on2` both nonzero) or clears scene flag n + 0x7C0. */
-void func_8001E460(s32 n, s32 on, s32 on2) {
-    if (on != 0) {
-        func_8001DA8C(n + 0x7E0);
-        if (on2 != 0) {
-            func_8001DA8C(n + 0x7C0);
+/* Sets (`set` nonzero) or clears scene flag slot + 0x7E0, and sets (`set` and `set_both` both nonzero) or clears scene flag slot + 0x7C0. */
+void func_8001E460(s32 slot, s32 set, s32 set_both) {
+    if (set != 0) {
+        func_8001DA8C(slot + 0x7E0);
+        if (set_both != 0) {
+            func_8001DA8C(slot + 0x7C0);
             return;
         }
     } else {
-        func_8001DCD0(n + 0x7E0);
+        func_8001DCD0(slot + 0x7E0);
     }
-    func_8001DCD0(n + 0x7C0);
+    func_8001DCD0(slot + 0x7C0);
 }
 
 #ifdef NON_MATCHING

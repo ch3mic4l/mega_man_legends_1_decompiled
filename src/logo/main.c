@@ -203,31 +203,31 @@ void Logo_buf_reset(LogoBuf *buf) {
 /* Updates one pad's state from its receive buffer: the controller type, the buttons down now (`now`, inverted from the raw bits), the buttons
  * that went down (`edge.half[1]`) and up (`released`) since last frame, and the analog bytes (`data2`). A buffer whose status is 0xFF (no pad answered)
  * clears them all. Bit 1 of `flags` takes over bit 0, and the config byte 2 follows those two bits (1 sets it, 2 clears it). */
-void Logo_pad_update(LogoPad *p) {
-    if (p->id == 0xFF) {
-        p->type = 0xFF;
-        p->flags = 0;
-        p->now = 0;
-        p->data2 = 0;
-        p->edge.clear = 0;
+void Logo_pad_update(LogoPad *pad) {
+    if (pad->id == 0xFF) {
+        pad->type = 0xFF;
+        pad->flags = 0;
+        pad->now = 0;
+        pad->data2 = 0;
+        pad->edge.clear = 0;
         return;
     }
-    p->type = p->info >> 4;
-    p->edge.half[0] = p->now;
-    p->data2 = p->data;
-    p->now = ~p->raw;
-    p->edge.half[1] = p->now & ~p->edge.half[0];
-    p->released = p->edge.half[0] & ~p->now;
-    if ((p->flags & 3) == 1) {
-        p->config.byte[2] = 1;
+    pad->type = pad->info >> 4;
+    pad->edge.half[0] = pad->now;
+    pad->data2 = pad->data;
+    pad->now = ~pad->raw;
+    pad->edge.half[1] = pad->now & ~pad->edge.half[0];
+    pad->released = pad->edge.half[0] & ~pad->now;
+    if ((pad->flags & 3) == 1) {
+        pad->config.byte[2] = 1;
     }
-    if ((p->flags & 3) == 2) {
-        p->config.byte[2] = 0;
+    if ((pad->flags & 3) == 2) {
+        pad->config.byte[2] = 0;
     }
     {
-        u32 previous_flag_bit = (p->flags & 1) << 1;
+        u32 previous_flag_bit = (pad->flags & 1) << 1;
 
-        p->flags = (p->flags & 0xFD) | previous_flag_bit;
+        pad->flags = (pad->flags & 0xFD) | previous_flag_bit;
     }
 }
 
