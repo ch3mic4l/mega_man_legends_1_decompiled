@@ -459,15 +459,24 @@ def test_stale_outputs_that_git_does_not_ignore_are_left(tree):
 def test_a_c_file_rename_leaves_a_same_stem_header_script_and_their_references_alone(tree):
     """Only the C file moves: its same-stem header, the `#include` of it and a path-qualified mention of it are other files."""
     (tree / "src/main/game_80010400.h").write_text("void func_80010400(void);\n")
-    (tree / "src/main/game_80010400.c").write_text(read(tree, "src/main/game_80010400.c") + '#include "game_80010400.h"\n')
+    (tree / "src/main/game_80010400.c.inc").write_text("int inc;\n")
+    (tree / "src/main/game_80010400.c").write_text(read(tree, "src/main/game_80010400.c")
+                                                   + '#include "game_80010400.h"\n#include "game_80010400.c.inc"\n')
     (tree / "docs/hdr.md").write_text("the header src/main/game_80010400.h and main/game_80010400.h and game_80010400.h and tools/game_80010400.py\n"
-                                      "the source src/main/game_80010400.c and its object game_80010400.c.o\n")
+                                      "the source src/main/game_80010400.c and its object game_80010400.c.o\n"
+                                      "the include src/main/game_80010400.c.inc and game_80010400.c.inc; the pieces game_80010400.rodata.s, "
+                                      "game_80010400.c.d and game_80010400.asmproc.d.\n")
     rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
     assert rc == 0, out
     assert (tree / "src/main/game_80010400.h").exists() and not (tree / "src/main/zz_loader.h").exists()
     assert '#include "game_80010400.h"' in read(tree, "src/main/zz_loader.c")
+    # an independent multi-extension file is not the moved file's: it stays, and so does the include of it
+    assert (tree / "src/main/game_80010400.c.inc").exists() and not (tree / "src/main/zz_loader.c.inc").exists()
+    assert '#include "game_80010400.c.inc"' in read(tree, "src/main/zz_loader.c")
     assert read(tree, "docs/hdr.md") == ("the header src/main/game_80010400.h and main/game_80010400.h and game_80010400.h and tools/game_80010400.py\n"
-                                         "the source src/main/zz_loader.c and its object zz_loader.c.o\n")
+                                         "the source src/main/zz_loader.c and its object zz_loader.c.o\n"
+                                         "the include src/main/game_80010400.c.inc and game_80010400.c.inc; the pieces zz_loader.rodata.s, "
+                                         "zz_loader.c.d and zz_loader.asmproc.d.\n")
 
 
 def test_a_nul_bearing_source_header_or_script_makes_the_run_refuse(tree):
@@ -517,9 +526,35 @@ def test_a_main_rename_leaves_explicit_logo_references_in_shared_files(tree):
     (tree / "docs/mixed.md").write_text("main's func_80010400 and logo func_80010400; logo:func_80010400 / main:func_80010400\n"
                                         "LOGO's func_80010400 stays, st05's func_80010400 too\n")
     rc, out = go(tree, "func", "func_80010400", "Zz_first", "--unit", "main")
-    assert rc == 0, out
+    assert rc == 3 and "docs/mixed.md" in out.split("review:")[1], out               # the prose forms (`LOGO's`, `st05's`, `logo `) are for review
     assert read(tree, "tests/test_list.py") == 'FUNCTIONS = ["main:Zz_first", "logo:func_80010400"]\nOTHER = "Zz_first"\n'
     assert read(tree, "docs/mixed.md") == ("main's Zz_first and logo func_80010400; logo:func_80010400 / main:Zz_first\n"
                                            "LOGO's func_80010400 stays, st05's func_80010400 too\n")
-    # validation uses the same ownership: the LOGO mentions that stay are no leftovers of the main name
+    # validation uses the same ownership: the mentions that stay are no leftovers of the main name (the prose ones are in the review list)
     assert rename.leftovers_symbol(rename.Tree(tree), "func_80010400", rename.Unit("main")) == []
+
+
+def test_a_c_label_or_typedef_named_like_a_unit_does_not_exempt_the_main_identifier_after_it(tree):
+    """`st05:` before a call is a C label and `st05` a return type: in C, headers and asm every mention of a main name is main's."""
+    (tree / "src/main/game_80010800.c").write_text(read(tree, "src/main/game_80010800.c")
+                                                   + "void caller(void) { st05:func_80010800(); }\nst05 func_80010800(void);\n")
+    (tree / "include/lbl.h").write_text("typedef int st05;\nst05 func_80010800(void);\n")
+    (tree / "asm_hook.s").write_text("st05: jal func_80010800\n")
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+    assert rc == 0, out
+    for rel in ("src/main/game_80010800.c", "include/lbl.h", "asm_hook.s"):
+        assert "func_80010800" not in read(tree, rel), rel
+    assert "st05:Zz_second();" in read(tree, "src/main/game_80010800.c") and "st05 Zz_second(void);" in read(tree, "include/lbl.h")
+
+
+def test_a_prose_form_of_a_foreign_unit_in_a_doc_is_listed_for_review_not_passed_silently(tree):
+    """`st05's func_X` may mean the overlay's function or main's helper that the overlay calls: the tool cannot tell, so it asks."""
+    (tree / "docs/prose.md").write_text("st05's func_80010800 is the main helper this overlay calls.\nlogo func_80010800; st05_func_80010800; logo:func_80010800 / logo__func_80010800\n")
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main", "--dry-run")           # a dry run lists it too
+    assert "docs/prose.md" in out.split("review (")[1], out
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+    assert rc == 3 and "docs/prose.md" in out.split("review:")[1], out
+    # nothing in the prose line is rewritten: the qualified forms are LOGO's, the prose forms wait for a human
+    assert read(tree, "docs/prose.md") == ("st05's func_80010800 is the main helper this overlay calls.\n"
+                                           "logo func_80010800; st05_func_80010800; logo:func_80010800 / logo__func_80010800\n")
+    assert "Zz_second" in read(tree, "src/main/game_80010800.c")

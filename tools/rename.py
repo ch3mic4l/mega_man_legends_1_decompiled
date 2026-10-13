@@ -273,25 +273,57 @@ def name_re(name):
     return re.compile(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])")
 
 
-FOREIGN_UNIT = re.compile(r"(?<![A-Za-z0-9])(?:logo|st[0-9a-f]{2}|shl_[0-9a-f]{2})(?:'s |[:_ ]{1,2})$|(?<![A-Za-z0-9])support(?:'s |[:_]{1,2})$", re.I)
+UNIT_ID = r"(?:logo|st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)"
+# the one form that names a foreign unit unambiguously: `logo:func_X`, `st05__func_X` (a prefix, then the name)
+FOREIGN_QUALIFIED = re.compile(r"(?<![A-Za-z0-9])" + UNIT_ID + r"(?::|__)$", re.I)
+# the prose forms that probably do, but may be a sentence about this unit: `st05's func_X`, `logo func_X`, `st05_func_X`, `LOGO: func_X`
+FOREIGN_PROSE = re.compile(r"(?<![A-Za-z0-9])(?:logo|st[0-9a-f]{2}|shl_[0-9a-f]{2})(?:'s |[:_ ]{1,2})$|(?<![A-Za-z0-9])support(?:'s |[:_]{1,2})$", re.I)
+CODE_EXT = (".c", ".h", ".s", ".S", ".inc", ".cc", ".cpp", ".hpp")
+
+
+def is_code(rel):
+    """C, headers, asm: a file whose identifiers are the compiler's or assembler's, so a unit-id-looking prefix there is never a qualifier
+    (`st05:` is a C label, `st05` may be a typedef)."""
+    return rel.endswith(CODE_EXT) or rel.startswith(("src/", "include/", "asm/"))
 
 
 class Mentions:
-    """`name_re(old)` for the unit's own files, minus the mentions another unit's id explicitly owns: a MAIN rename leaves `logo:func_X`,
-    `LOGO's func_X`, `st05__func_X` as they are (LOGO and the overlays have their own symbols of that spelling). A LOGO / overlay rename
-    is not narrowed (its own files are the unit's). The same object decides the rewrite and the leftover search."""
+    """`name_re(old)` for the unit's own files, minus the mentions another unit's id explicitly owns. A MAIN rename leaves the unambiguous
+    qualified forms `logo:func_X`, `st05__func_X` as they are (LOGO and the overlays have their own symbols of that spelling), but only in
+    docs and other shared files: in C, headers and asm every mention is main's. A prose form (`st05's func_X`, `logo func_X`, `st05_func_X`)
+    is left alone and listed for review (`review`), never passed silently. A LOGO / overlay rename is not narrowed (its own files are the
+    unit's). The same object decides the rewrite, the leftover search and the review list."""
 
     def __init__(self, unit, rx):
         self.unit, self.rx = unit, rx
 
-    def _mine(self, text, m):
-        return not (self.unit.is_global and FOREIGN_UNIT.search(text[max(0, m.start() - 12):m.start()]))
+    def at(self, rel):
+        return FileMentions(self, rel)
+
+
+class FileMentions:
+    """`Mentions` for one file: `search` / `sub` are what `re.Pattern` has, narrowed by the file's kind."""
+
+    def __init__(self, m, rel):
+        self.rx, self.narrow = m.rx, m.unit.is_global and not is_code(rel)
+
+    def _kind(self, text, m):
+        """'mine', 'foreign' (qualified by another unit's id) or 'prose' (a prose form of one: for review)."""
+        if not self.narrow:
+            return "mine"
+        before = text[max(0, m.start() - 12):m.start()]
+        if FOREIGN_QUALIFIED.search(before):
+            return "foreign"
+        return "prose" if FOREIGN_PROSE.search(before) else "mine"
 
     def search(self, text):
-        return any(self._mine(text, m) for m in self.rx.finditer(text))
+        return any(self._kind(text, m) == "mine" for m in self.rx.finditer(text))
+
+    def review(self, text):
+        return any(self._kind(text, m) == "prose" for m in self.rx.finditer(text))
 
     def sub(self, repl, line):
-        return self.rx.sub(lambda m: repl if self._mine(line, m) else m.group(0), line)
+        return self.rx.sub(lambda m: repl if self._kind(line, m) == "mine" else m.group(0), line)
 
 
 def qualified_re(uid, name):
@@ -420,18 +452,21 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
         if text is None:
             continue
         if unit.owns_symbol_file(rel):
-            if not rx.search(text):
+            mine = rx.at(rel)
+            if mine.review(text):
+                report.review.append(rel)
+            if not mine.search(text):
                 continue
-            new_text, changed = replace_in_lines(rel, text, rx, new)
+            new_text, changed = replace_in_lines(rel, text, mine, new)
         else:
             q = qualified_re(unit.id, old)
             if not q.search(text):
-                if not unit.is_global and rx.search(text) and rel.startswith(("src/", "include/", "tools/", "tests/", "config/", "docs/")) \
+                if not unit.is_global and rx.rx.search(text) and rel.startswith(("src/", "include/", "tools/", "tests/", "config/", "docs/")) \
                         and not rel.startswith(("src/ovl/", "config/symbols")):
                     report.review.append(rel)
                 continue
             new_text, changed = replace_in_lines(rel, text, q, lambda m: m.group(1) + new)
-            if not unit.is_global and rx.search(new_text) and not rel.startswith("src/ovl/"):
+            if not unit.is_global and rx.rx.search(new_text) and not rel.startswith("src/ovl/"):
                 report.review.append(rel)
         tree.set(rel, new_text)
         report.edit(rel, changed)
@@ -454,7 +489,7 @@ def leftovers_symbol(tree, old, unit):
         text = tree.read(rel)
         if text is None:
             continue
-        pat = rx if unit.owns_symbol_file(rel) else q
+        pat = rx.at(rel) if unit.owns_symbol_file(rel) else q
         found += [f"{rel}:{n}" for n, line in enumerate(text.split("\n"), 1) if pat.search(line) and not kept(rel, line)]
     return found
 
@@ -466,9 +501,12 @@ class StemRules:
     rewritten in every file; the `bare` form is rewritten in the unit's own source directory, and elsewhere only when no other unit has
     a file or a splat row of that stem (`unique`). A bare mention elsewhere of a shared stem is for review."""
 
-    # after the stem: no word character, and no extension of another file (`OLD.h`, `OLD.py`): only the C file and its known forms (`.c`,
-    # `.c.o`, `.o`, `.s`, `.d`, `.rodata`, `.asmproc.d`, `.dbl.o`) are the moved file's
-    NB = r"(?![A-Za-z0-9_])(?!\.(?!(?:c|o|s|d|rodata|asmproc|dbl)(?![A-Za-z0-9_]))[A-Za-z0-9_])"
+    # after the stem: no word character, and no extension of another file (`OLD.h`, `OLD.py`, `OLD.c.inc`): only the C file and its complete
+    # known forms (`.c`, `.c.o`, `.o`, `.s`, `.d`, `.rodata`, `.rodata.s`, `.asmproc.d`, `.dbl.o`, ...) are the moved file's, and nothing
+    # may follow such a form but a non-filename character
+    SUFFIX = r"(?:c(?:\.(?:o|d))?|o|s|d|rodata(?:\.(?:s|o|d))?|asmproc(?:\.d)?|dbl(?:\.(?:o|d|c(?:\.o)?))?)"
+    END = r"(?![A-Za-z0-9_]|\.[A-Za-z0-9_])"
+    NB = r"(?![A-Za-z0-9_])(?!\.(?!" + SUFFIX + END + r")[A-Za-z0-9_])"
 
     def __init__(self, tree, unit, old, new):
         self.unit, self.old, self.new = unit, old, new
@@ -482,7 +520,7 @@ class StemRules:
         ]
         lead = r"(?<![A-Za-z0-9_/.])"
         if GENERIC_STEM.match(old):                      # `text`, `main`: only as the stem of a file name
-            self.bare = re.compile(lead + q + r"(?=\.(?:c|o|s|rodata)" + nb + ")")
+            self.bare = re.compile(lead + q + r"(?=\.(?:c(?:\.(?:o|d))?|o|s|rodata(?:\.(?:s|o|d))?)" + self.END + ")")
         else:
             self.bare = re.compile(lead + q + nb)
         src_old = f"{unit.src_dir}/{old}.c"
