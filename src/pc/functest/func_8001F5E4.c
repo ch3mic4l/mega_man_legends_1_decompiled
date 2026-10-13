@@ -24,6 +24,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "gamehelpers.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -31,7 +32,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8001F5E4(void);
+_Static_assert(FT_SAME_TYPE(func_8001F5E4, void(void)), "func_8001F5E4 vs its declaration");
 
 #define T_OFF 0x00089100u /* the table window: D_80089200 - 0x100 .. */
 #define T_LEN 0x220u

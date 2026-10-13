@@ -6628,6 +6628,7 @@ void Map_view_update(void) {
         D_80098034 = 6;
         w = 0x140 / (u32)D_80098034;
         h = 0xF0 / (u32)D_80098034;
+        /* PS1-layout: the stage table rows are 12 bytes; D_8008D19E / D_8008D19F are the width and height fields of the row 0 and are indexed by the row's byte offset */
         size.x = D_8008D19E[D_80098794 * 12];
         size.y = D_8008D19F[D_80098794 * 12];
         delta.x = 0;
@@ -6948,6 +6949,7 @@ typedef struct {
     u32 c2;
     u32 c3;
 } BandColors;
+PS1_LAYOUT(BandColors, 16);
 extern BandColors Map_backdrop_colors[]; /* two rows, the upper and the lower band */
 
 /* Draws the map's backdrop: two Gouraud quads (POLY_G4, code 0x38) that cover the 320 x 240 screen, the upper band from y 0 to 120 and the lower from 120 to 240, with the corner colours of the band's four words
@@ -7023,7 +7025,6 @@ void func_8005EBE4(void) {
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 typedef s32 StateStepFn(u32 *state_word);
-void func_80062368(void);
 
 /* The step of main state 4's step 2 (func_80015FE8 adds its answer to the step number): runs func_80062368 (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
  * byte of the state word D_800A38F0 (the routine gets the word's address), returning its answer. Which routines the table holds is not known (the screen is not identified), so the name stays. */
@@ -7242,7 +7243,6 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
-void func_80053A30(void);
 
 /* Steps the two-phase request in the block D_800987B0 (PS1-layout bytes: +0 active, +1 flags, +2 phase 0..3, +4 and +5 the arguments for
  * func_80053A08), applied to the first player's record. Phases 0 and 2 start the request: phase 0 also sets the record's state bytes (+9 = 0x10,

@@ -7,6 +7,7 @@
 #include "scene.h"
 #include "mojislot.h"
 #include "plwork.h"
+#include "gamehelpers.h"
 
 
 /* Four 12-byte records: an active byte at +0 and a handler index byte at +2 (PS1-layout). */
@@ -861,7 +862,6 @@ s32 func_80066750(u8 *arg0) {
     return 1;
 }
 
-void func_80053A30(void);
 extern u8 D_80098A48;
 extern s32 D_80098A58[];
 

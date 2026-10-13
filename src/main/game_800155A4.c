@@ -468,7 +468,7 @@ extern s32 D_80098810;
 extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
 
 /* Main state 4 (D_80082114[4]; the play path's START press in the first corridor reaches it): a five-step handler on the state record, step in the signed byte +1. 0 waits for the
- * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs func_80053A30 and func_80063EF0, plays 0x10, 0x16 and 0x17,
+ * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs func_80053A30 and func_80063EF0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
  * starts the fade 0 and steps on; 1 clears D_80098810, runs func_8005EBE4, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds func_8005EC34's answer to the step; 3 sets D_80098810 to 1,
  * clears D_80098864, runs func_8001F5E4 and steps on; 4 waits for the CD, clears D_80098810, runs func_80062490 on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (func_80053A30, func_80063F28(-1)) and returns to state 3, step 1. What the screen shows is not known, so the name stays. MATCHING at -G0 (the globals are reached by lui/sw). */
@@ -660,7 +660,7 @@ void func_800164B4(GameRec *rec) {
 }
 
 /* Main state 7 (D_80082114[7]; the play path's SELECT press in the first corridor reaches it): a two-step handler on the state record, step in the signed byte +1, the sibling of func_80015FE8.
- * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs func_80053A30 and func_80063EF0, starts the fade 0, plays 0x10, 0x16 and 0x17 and steps on; 1 runs Map_view_update and, when
+ * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs func_80053A30 and func_80063EF0, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0) and steps on; 1 runs Map_view_update and, when
  * the pad word D_800C0C2A has bit 0 or bit 12, runs func_80062490 on the player, clears bit 0x40 of the flag byte, restarts the fade (func_80053A30, func_80063F28(-1)) and returns to state 3,
  * step 1. What the screen shows is not known (the two pad bits close it), so the name stays. */
 void func_80016528(GameRec *rec) {
