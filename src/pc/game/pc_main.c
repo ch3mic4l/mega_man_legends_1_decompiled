@@ -79,12 +79,13 @@
  *
  * --support-at MOMENT (once; src/pc/runtime/support_at.h; docs/pc-card.md, "T9q") is the narrow harness for the SUPPORT screen: at the moment it writes the
  * value 1 in the request byte of the game record (D_800C1B91, what nine stage objects do) and nothing else, and only while the game is in state 3; the
- * game's own state-3 handler then takes it to state 5. In another state nothing is written and the program ends with `pc_game: setup error: ...`, exit 2.
+ * game's own state-3 handler then takes it to state 5. In another state nothing is written and the program ends with `pc_game: setup error: ...`, exit 2. A moment the
+ * run ended before (the frame bound came first) is exit 1: `pc_game: --support-at MOMENT: the run ended at pass P` and a line saying the request was never written.
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
  * not writable: one `pc_game: setup error: ...` line on stderr); a runtime fatal (`ps1: ...`, a closure stub, a later checkpoint that
- * cannot be written) is an abort. */
+ * cannot be written) is an abort. Exit 1: the frame bound ended the run before a requested dump or the --support-at moment was reached. */
 #include "card_host.h"
 #include "kernel.h"
 #include "pc_card.h"
@@ -147,11 +148,23 @@ static int setup_error(const char *what, const char *why) {
     return 2;
 }
 
-/* the frame bound is met: say so and end the program normally */
+/* --support-at: the stage objects' request for the SUPPORT screen (the game record's request byte set to 1) at a moment, once, in state 3 only */
+static PcSupportAt support_at;
+static const char *support_at_text; /* the moment as given */
+static int have_support_at, support_at_done;
+
+/* the frame bound is met: say so and end the program; exit 1 when a requested dump or the --support-at request was never reached (a recipe whose poke never ran must not look successful) */
 static void on_frames_reached(void) {
+    int failed = pc_frontend_missed_dumps(frontend) != 0;
+
     printf("pc_game: frames %u reached\n", frame_limit);
     fflush(stdout);
-    exit(pc_frontend_missed_dumps(frontend) != 0 ? 1 : 0);
+    if (have_support_at && !support_at_done) {
+        fprintf(stderr, "pc_game: --support-at %s: the run ended at pass %u\n", support_at_text, pc_hooks_frames_completed());
+        fprintf(stderr, "pc_game: --support-at: the moment was not reached, so the request was never written and the SUPPORT screen was never entered\n");
+        failed = 1;
+    }
+    exit(failed ? 1 : 0);
 }
 
 static int parse_count(const char *s, int *out) {
@@ -198,10 +211,6 @@ static PcStateAt state_at;
 static int have_state_at, state_at_done;
 extern u8 D_800C1B10[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
 extern u8 D_80098910[];                  /* the card screens' record */
-
-/* --support-at: the stage objects' request for the SUPPORT screen (the game record's request byte set to 1) at a moment, once, in state 3 only */
-static PcSupportAt support_at;
-static int have_support_at, support_at_done;
 
 /* --save-at: the game's save code, on the state of the moment. Up to PC_SAVE_MAX saves, each its own --save-at (the card then holds
  * several files), done in the order given: the next moment is looked at once the one before it has been saved. */
@@ -510,6 +519,7 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             have_support_at = 1;
+            support_at_text = argv[i + 1];
             i += 1;
         } else if (strcmp(argv[i], "--gpu-lead") == 0 && i + 1 < argc) {
             if (pc_frontend_set_gpu_lead(&fe_opts, argv[++i], err, sizeof(err)) != 0) {

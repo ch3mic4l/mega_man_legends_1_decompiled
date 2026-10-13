@@ -53,7 +53,8 @@ so a `--press` walks the screen.
 
 SUPPORT request (docs/pc-card.md, "T9q"): `--support-at MOMENT` is the program's own option, passed on and nothing more: at the moment the request byte
 of the game record is set to 1 (what nine stage objects do), only while the game is in state 3 (in a stage); the game's own state-3 handler takes it to
-state 5, the SUPPORT screen, and a `--press` walks it. In another state nothing is written and the run is a setup error, exit 2.
+state 5, the SUPPORT screen, and a `--press` walks it. In another state nothing is written and the run is a setup error, exit 2; a moment the frame bound
+cut off is the program's exit 1 (`pc_game: --support-at MOMENT: the run ended at pass P`), this script's FAIL.
 
 Memory cards (docs/pc-card.md, "Memory card", "T4: host side"): **an automated run never touches the user's card.** Unless ARG ... or an own
 option names card 1 (`--card1`, `--no-card1`, `--card1-scratch`), the program gets `--card1 build/pc/cards/game_run.mcd --card1-scratch`
@@ -95,7 +96,7 @@ STOP_RE = re.compile(r"^pc_missing_(?:func|lib): ")
 FRAMES_RE = re.compile(r"^pc_game: frames \d+ reached$", re.M)
 FATAL_RE = re.compile(r"^(ps1: .*)$", re.M)
 MISSED_DUMP_RE = re.compile(r"^pc_game: --dump-frame (\d+): the run ended at vblank (\d+)$", re.M)
-MISSED_MOMENT_RE = re.compile(r"^pc_game: (--dump(?:-gpu)?-at) (\S+): the run ended at pass (\d+)$", re.M)
+MISSED_MOMENT_RE = re.compile(r"^pc_game: (--dump(?:-gpu)?-at|--support-at) (\S+): the run ended at pass (\d+)$", re.M)
 DUMPED_RE = re.compile(r"^pc_game: dumped vblank (\d+) ", re.M)
 DUMP_DIR = "build/pc/frames"
 SETUP_RE = re.compile(r"^pc_game: setup error: .*$", re.M)
