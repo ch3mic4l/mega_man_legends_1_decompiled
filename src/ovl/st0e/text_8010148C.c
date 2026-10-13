@@ -1400,7 +1400,31 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010714C);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107450);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010753C);
+s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
+extern u32 D_8011048C[];
+
+void func_8010753C(StgRec *arg0, s32 arg1) {
+    u32 flags = arg0->fE8;
+    u8 *s = (u8 *)arg0 + 0xCC; /* PS1-layout */
+
+    if (flags != 0) {
+        if (flags & 0x20000000) {
+            arg0->f0C = 1;
+            arg0->f09 = 2;
+            arg0->f66 = func_8001E83C(0, 0, *(s16 *)&arg0->fF0, *(s16 *)&arg0->fF4);
+        }
+        if (arg0->fE8 & 0x02000000) {
+            arg0->f09 = 2;
+        }
+        flags = arg0->fE8;
+        if ((flags & 0x08000000) && (flags & 0x00FFFFFF)) {
+            arg0->f09 = 2;
+        }
+    }
+    PS1_FN(StgFn, D_8011048C[arg0->f09])(arg0);
+    func_800341BC((u8 *)arg0 + 0x14, 0x20, 0, 0x8000, arg0->f01, s + 0x1C, 0x04080000, 0x800000, 0); /* PS1-layout */
+    *(u32 *)(s + 0x1C) = 0; /* PS1-layout */
+}
 
 void func_8010764C(StgRec *arg0, s32 arg1) {
     func_800318D8((u8 *)arg0);
@@ -1463,7 +1487,35 @@ void func_8010766C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801077E8);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801078A8);
+void func_801078A8(StgRec *arg0) {
+    s32 sp10[4];
+    MATRIX *m;
+    u8 t;
+
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(s32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(s32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, m);
+    sp10[0] = 0x1000;
+    sp10[1] = 0x1000;
+    sp10[2] = 0x1000;
+    ScaleMatrix(m, (VECTOR *)sp10);
+    arg0->f08 = 1;
+    arg0->fB4 = 0x808080;
+    arg0->f78 = 0;
+    *((u8 *)arg0 + 0x73) = PS1_P(StgRec, PS1_P(u32, D_80098928)[arg0->f02])->state; /* PS1-layout */
+    t = PS1_P(StgRec, PS1_P(u32, D_80098928)[arg0->f02])->f08; /* read before the fD4 store: kept for the match */
+    arg0->fD4 = 0;
+    arg0->f6E = t;
+}
 
 
 void func_801079BC(StgRec *arg0) {
