@@ -478,22 +478,13 @@ void func_801189F0(StgRec *);
 void func_80118BB4(u8 *);
 void func_80118B44(s32 arg0);
 void func_80118B7C(s32 arg0);
-/* Player_work's kind (+8), f09 (+9) and fBD (+0xBD), reached by their own symbols as the original does */
-extern s8 D_800B51B8;
-extern u8 D_800B51B9;
-extern u8 D_800B526D;
-extern u8 D_800B55F8;
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern s32 D_800B55E0;
 extern u16 D_800B55E8;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
-extern s16 D_800B55F0;
 extern u16 D_800B55F2;
-extern s16 D_800B55F4;
 
 void func_80118340(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *a;
     StgRec *b;
     s32 t;
@@ -511,19 +502,19 @@ void func_80118340(StgRec *arg0) {
         a->f56 = 0;
         a->f58 = 0;
         a->f08 = 3;
-        D_800B51B9 = 1;
-        *(s16 *)&D_800B55EA = -0x5C1; /* signed halfword store: the original loads it with addiu -0x5C1, not 0xFA3F */
-        *(s16 *)&D_800B55EC = -0x100; /* signed halfword store, as above */
-        D_800B55DC = 0xFA3F0000;
-        D_800B55E0 = -0x1000000;
-        D_800B55F2 = 0x400;
-        D_800B51B8 = 3;
-        D_800B55E8 = 0;
-        D_800B55D8 = 0;
-        D_800B55F4 = 0;
-        D_800B55F0 = 0;
-        D_800B55F8 = 0x81;
-        D_800B526D |= 0x10;
+        pl->f09 = 1;
+        pl->savedPos.y = -0x5C1;
+        pl->savedPos.z = -0x100;
+        pl->savedFix.y = 0xFA3F0000;
+        pl->savedFix.z = -0x1000000;
+        pl->savedRot.y = 0x400;
+        pl->kind = 3;
+        pl->savedPos.x = 0;
+        pl->savedFix.x = 0;
+        pl->savedRot.z = 0;
+        pl->savedRot.x = 0;
+        pl->f448 = 0x81;
+        pl->fBD |= 0x10;
         func_80118B44(0);
         func_80118B7C(0);
         b = PS1_P(StgRec, arg0->f24);
@@ -551,7 +542,7 @@ void func_80118340(StgRec *arg0) {
 void func_801184CC(StgRec *arg0) {
     switch (arg0->f10) {
     case 0x19:
-        D_800B55F8 = 0x82;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
         func_80118B7C(3);
         break;
     case 0x23:
@@ -667,12 +658,14 @@ void func_801189F0(StgRec *arg0) {
     tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     setlen(tile, 3);
     tile->code = 0x60;
+    /* Matching form: the width, y, x, height stores keep the original order (swapping x/y, or grouping width/height before x/y, changes the listing). */
     tile->w = 0x140;
     tile->y0 = 0;
     tile->x0 = 0;
     tile->h = 0xF0;
     tile->code |= 2;
     lvl = arg0->f0B;
+    /* Matching form: the B/G/R stores are written in both arms (R/G/B order, or one set of stores after the branch, changes the listing). */
     if (lvl < 0x1E) {
         tile->b0 = lvl;
         tile->g0 = lvl;

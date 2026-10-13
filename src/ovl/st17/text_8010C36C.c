@@ -966,7 +966,6 @@ void func_80114AA0(StgRec *arg0) {
     s32 sp18[4];
     u8 temp_v0;
     u8 temp_v0_2;
-    s8 temp_v0_3;
 
     func_8002DC84(sp18, arg0->f1C, 0, 6);
     func_8002DD1C(sp10, sp18[2], 0);
@@ -980,10 +979,9 @@ void func_80114AA0(StgRec *arg0) {
         }
     }
     temp_v0_2 = D_8011C5B8[arg0->f0D * 2] * 0x30;
-    temp_v0_3 = temp_v0_2; /* narrow copy of the base: matches the original move into the second register */
-    sp10[0] = temp_v0_3;
+    sp10[0] = temp_v0_2;
     sp10[2] = temp_v0_2 + 0x2F;
-    sp10[4] = temp_v0_3;
+    sp10[4] = temp_v0_2;
     sp10[6] = temp_v0_2 + 0x2F;
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
@@ -1054,17 +1052,17 @@ void func_8001B2F0(s16 arg0);
 void func_800423A0(u8 *);
 void func_80053AA4(s32);
 extern u32 D_80098A58;
-extern s8 D_800B5325;
-extern s8 D_800B55F9;
 extern s8 D_800C1B10;
 extern s8 D_800C1B11;
 
 void func_80114F00(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
     switch (arg0->f09) {
     case 0:
-        func_800423A0((u8 *)D_800B51B0);
-        D_800B55F9 = 1;
-        D_800B5325 = 0;
+        func_800423A0((u8 *)pl);
+        pl->f449 = 1;
+        *((u8 *)pl + 0x175) = 0; /* PS1-layout */
         func_8001D854(0x10);
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);
