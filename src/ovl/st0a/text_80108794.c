@@ -12,6 +12,7 @@
 #include "plwork.h"
 #include "actoranim.h"
 #include "actorhelpers.h"
+#include "stgqueue.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
@@ -598,7 +599,31 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DC08);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DD20);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E164);
+s32 func_80031DCC(s32, s32, s32, s32, s32, s32);
+extern s16 D_800B5206;
+
+void func_8010E164(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        if (func_80031DCC((s32)PS1_A(&((StgMove *)arg0)->fix), (arg0->f56 + 0x400) & 0xFFF, 0x400, (s32)PS1_A(&pl->fix), D_800B5206, 0x800) != 0) {
+            arg0->fAC = 6;
+            arg0->f440 = (u16)((arg0->f440 | 0x40) & 0xFFDF);
+        } else {
+            arg0->fAC = 7;
+            arg0->f440 = (u16)((arg0->f440 | 0x20) & 0xFFBF);
+        }
+        func_8001A050(0xFC, &arg0->pos);
+        return;
+    case 1:
+        if (arg0->fA7 < 0) {
+            arg0->f440 = (u16)((arg0->f440 | 1) & 0xFE9F);
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E254);
 
@@ -608,8 +633,6 @@ void func_8010E584(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E590);
 
-s32 func_80031DCC(s32, s32, s32, s32, s32, s32);
-extern s16 D_800B5206;
 extern s8 D_800B5226;
 extern s32 D_800B5270;
 
