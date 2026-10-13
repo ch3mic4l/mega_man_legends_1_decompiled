@@ -1,4 +1,6 @@
 #include "common.h"
+#include "psyq/libgte.h"
+#include "psyq/libgpu.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
@@ -117,7 +119,60 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115A24);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115C24);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_8011606C);
+u8 *func_80031418(void);
+extern u32 D_80122B54[];
+
+void func_8011606C(StgRec *arg0) {
+    StgRec *r;
+    s8 i;
+
+    i = 0;
+    do {
+        r = (StgRec *)func_80031418();
+        if (r != NULL) {
+            r->f00 = 1;
+            r->f02 = 0x32;
+            r->f04 = 3;
+            r->f0E = 5;
+            r->f03 = 0;
+            r->f0C = i;
+            r->f0D = i;
+            r->f0F = 0;
+            switch (i) {
+            case 3:
+                r->pos.x = -0x400;
+                r->pos.z = 0x2600;
+                break;
+            case 1:
+                r->pos.x = -0x200;
+                r->pos.z = 0x2300;
+                break;
+            case 0:
+                r->pos.x = 0;
+                r->pos.z = 0x2000;
+                break;
+            case 2:
+                r->pos.x = 0x200;
+                r->pos.z = 0x2300;
+                break;
+            case 4:
+                r->pos.x = 0x400;
+                r->pos.z = 0x2600;
+                break;
+            }
+            r->pos.y = -0x880;
+            r->f58 = 0;
+            r->f56 = 0;
+            r->f54 = 0;
+            *(u32 *)((u8 *)r + 0x308) = PS1_A(arg0); /* PS1-layout */
+            r->f1C = (u32)(s32)r->pos.x << 16;
+            r->f20 = (u32)(s32)r->pos.y << 16;
+            r->f24 = (u32)(s32)r->pos.z << 16;
+            D_80122B54[i] = PS1_A(r);
+        }
+        i += 1;
+    } while (i < 5);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801161C8);
 
@@ -419,14 +474,79 @@ void func_80118310(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118340);
-
 void func_801189F0(StgRec *);
 void func_80118BB4(u8 *);
-extern u8 D_800B55F8;
-
 void func_80118B44(s32 arg0);
 void func_80118B7C(s32 arg0);
+/* Player_work's kind (+8), f09 (+9) and fBD (+0xBD), reached by their own symbols as the original does */
+extern s8 D_800B51B8;
+extern u8 D_800B51B9;
+extern u8 D_800B526D;
+extern u8 D_800B55F8;
+extern s32 D_800B55D8;
+extern s32 D_800B55DC;
+extern s32 D_800B55E0;
+extern u16 D_800B55E8;
+extern u16 D_800B55EA;
+extern u16 D_800B55EC;
+extern s16 D_800B55F0;
+extern u16 D_800B55F2;
+extern s16 D_800B55F4;
+
+void func_80118340(StgRec *arg0) {
+    StgRec *a;
+    StgRec *b;
+    s32 t;
+
+    t = arg0->f10;
+    if (t == 0) {
+        a = PS1_P(StgRec, arg0->f28);
+        a->pos.y = -0x400;
+        a->f20 = 0xFC000000;
+        a->pos.x = 0;
+        a->pos.z = 0;
+        a->f1C = 0;
+        a->f24 = 0;
+        a->f54 = 0;
+        a->f56 = 0;
+        a->f58 = 0;
+        a->f08 = 3;
+        D_800B51B9 = 1;
+        *(s16 *)&D_800B55EA = -0x5C1; /* signed halfword store: the original loads it with addiu -0x5C1, not 0xFA3F */
+        *(s16 *)&D_800B55EC = -0x100; /* signed halfword store, as above */
+        D_800B55DC = 0xFA3F0000;
+        D_800B55E0 = -0x1000000;
+        D_800B55F2 = 0x400;
+        D_800B51B8 = 3;
+        D_800B55E8 = 0;
+        D_800B55D8 = 0;
+        D_800B55F4 = 0;
+        D_800B55F0 = 0;
+        D_800B55F8 = 0x81;
+        D_800B526D |= 0x10;
+        func_80118B44(0);
+        func_80118B7C(0);
+        b = PS1_P(StgRec, arg0->f24);
+        b->pos.x = -0x1000;
+        b->pos.y = -0x1400;
+        b->pos.z = 0x1000;
+        b->f1C = 0xF0000000;
+        b->f20 = 0xEC000000;
+        b->f24 = 0x10000000;
+        b->f54 = 0;
+        b->f56 = 0;
+        b->f58 = 0;
+        b->f09 = 0;
+        arg0->f0B = 0;
+        arg0->f06 = 0;
+    } else if (t == 0x1E) {
+        func_80118B44(2);
+        func_80118B7C(2);
+    }
+    func_801189F0(arg0);
+    func_80118BB4(D_800B51B0);
+}
+
 
 void func_801184CC(StgRec *arg0) {
     switch (arg0->f10) {
@@ -511,13 +631,9 @@ extern s8 D_800C356D[];
 extern u8 D_800C3571[];
 extern u8 D_800C3570[];
 extern s16 D_800C3560[];
-extern u16 D_800B55E8;
 extern s16 D_800C3562[];
-extern u16 D_800B55EA;
 extern s16 D_800C3564[];
-extern u16 D_800B55EC;
 extern s16 D_800C356A[];
-extern u16 D_800B55F2;
 void func_8011896C(u8 *arg0, s32 arg1) {
     D_800C356F[0] = (s8) arg1;
     D_800C356C[0] = -1;
@@ -531,7 +647,51 @@ void func_8011896C(u8 *arg0, s32 arg1) {
     D_800C356A[0] = (s16) D_800B55F2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801189F0);
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot;
+} StgDB;
+PS1_LAYOUT(StgDB, 0x78);
+extern u32 D_80098934[];
+
+/* A full-screen tile (TILE, 0x10 bytes) whose grey level is the fade counter f0B (counts up to 0x1E), and the draw-mode word
+ * (DR_MODE) at +0x28, both linked into the display buffer's ordering-table head (0x74) with addPrim. */
+void func_801189F0(StgRec *arg0) {
+    TILE *tile;
+    DR_MODE *dm;
+    StgDB *db;
+    u8 lvl;
+    u8 *base;
+
+    tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    setlen(tile, 3);
+    tile->code = 0x60;
+    tile->w = 0x140;
+    tile->y0 = 0;
+    tile->x0 = 0;
+    tile->h = 0xF0;
+    tile->code |= 2;
+    lvl = arg0->f0B;
+    if (lvl < 0x1E) {
+        tile->b0 = lvl;
+        tile->g0 = lvl;
+        tile->r0 = lvl;
+        arg0->f0B += 1;
+    } else {
+        tile->b0 = 0x1E;
+        tile->g0 = 0x1E;
+        tile->r0 = 0x1E;
+    }
+    base = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    dm = (DR_MODE *)(base + 0x28); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(dm);
+    SetDrawMode(dm, 0, 0, 0x4F, 0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+    db = PS1_P(StgDB, D_80098934[0]);
+    addPrim(&db->ot, tile);
+    addPrim(&db->ot, dm);
+}
 
 extern u8 D_80122B82;
 extern u8 D_80122B81;
