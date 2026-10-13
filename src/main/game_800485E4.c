@@ -6473,21 +6473,21 @@ void func_8005DE28(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
 #endif
 
-extern s16 D_800986F8;
-extern s16 D_800986FC;
+extern s16 Map_pan_x; /* the map view's pan, in pixels, kept within +-0x20 (Map_view_update: the D-pad moves it by 2 a frame) */
+extern s16 Map_pan_y;
 extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
 void func_8005EAA8(RectU16 *arg0);
 
-/* Clears the halfwords D_800986F8 and D_800986FC. */
-void func_8005DF3C(void) {
-    D_800986F8 = 0;
-    D_800986FC = 0;
+/* Centres the map view: clears the pan offsets Map_pan_x and Map_pan_y (the SELECT screen's step 0 calls it, then Map_view_update runs every frame). */
+void Map_view_reset(void) {
+    Map_pan_x = 0;
+    Map_pan_y = 0;
 }
 
-/* The per-frame step of the SELECT screen (func_80016528 step 1; the map: the gate is bit 1 of D_80098004, the bit func_8005DE28 draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
- * 0x80 left, 0x20 right) pans the view offsets D_800986F8 / D_800986FC by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row D_80098794 at
+/* The map view of the SELECT screen, one frame (func_80016528 step 1; the map: the gate is bit 1 of D_80098004, the bit func_8005DE28 draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
+ * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row D_80098794 at
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle func_8005E144 draws (clip: the whole screen, func_8005EAA8). */
-void func_8005DF4C(void) {
+void Map_view_update(void) {
     RectU16 pos, size, delta, frame;
     u16 pad;
     u32 w, h, ox, oy;
@@ -6495,28 +6495,28 @@ void func_8005DF4C(void) {
     if (D_80098004 & 2) {
         pad = D_800C0C26[0];
         if (pad & 0x10) {
-            D_800986FC -= 2;
+            Map_pan_y -= 2;
         }
         if (pad & 0x40) {
-            D_800986FC += 2;
+            Map_pan_y += 2;
         }
         if (pad & 0x80) {
-            D_800986F8 -= 2;
+            Map_pan_x -= 2;
         }
         if (pad & 0x20) {
-            D_800986F8 += 2;
+            Map_pan_x += 2;
         }
-        if (D_800986F8 < -0x20) {
-            D_800986F8 = -0x20;
+        if (Map_pan_x < -0x20) {
+            Map_pan_x = -0x20;
         }
-        if (D_800986F8 > 0x20) {
-            D_800986F8 = 0x20;
+        if (Map_pan_x > 0x20) {
+            Map_pan_x = 0x20;
         }
-        if (D_800986FC < -0x20) {
-            D_800986FC = -0x20;
+        if (Map_pan_y < -0x20) {
+            Map_pan_y = -0x20;
         }
-        if (D_800986FC > 0x20) {
-            D_800986FC = 0x20;
+        if (Map_pan_y > 0x20) {
+            Map_pan_y = 0x20;
         }
         D_80098034 = 6;
         w = 0x140 / (u32)D_80098034;
@@ -6531,8 +6531,8 @@ void func_8005DF4C(void) {
         frame.h = 0xF0;
         ox = (((w - size.x) * D_80098034) >> 1) + 1;
         oy = (((h - size.y) * D_80098034) >> 1) - 0xF0;
-        pos.x = D_800986F8 + ox;
-        pos.y = D_800986FC - oy;
+        pos.x = Map_pan_x + ox;
+        pos.y = Map_pan_y - oy;
         func_8005E144(&pos, &size, &delta, &frame);
         func_8005EAA8(&frame);
     }

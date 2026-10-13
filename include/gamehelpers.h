@@ -32,8 +32,8 @@ s32 func_8005EC34(void);
 void func_80062490(u8 *player);
 
 /* The two per-frame helpers of the SELECT screen's func_80016528 (src/main/game_800485E4.c): the first runs when the screen opens, the second every frame after it */
-void func_8005DF3C(void);
-void func_8005DF4C(void);
+void Map_view_reset(void);
+void Map_view_update(void);
 
 /* The message-window helpers (src/main/game_800485E4.c; asm except func_8005382C): func_80053A30 closes the message windows, func_8005382C (declared where it is defined) starts the text
  * request `text` (a PS1 address of message data) in a slot, func_80063FC0 is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */

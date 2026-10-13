@@ -660,7 +660,7 @@ void func_800164B4(GameRec *rec) {
 }
 
 /* Main state 7 (D_80082114[7]; the play path's SELECT press in the first corridor reaches it): a two-step handler on the state record, step in the signed byte +1, the sibling of func_80015FE8.
- * 0 runs func_8005DF3C, sets bit 0x40 of the player's flag byte +0xBD, runs func_80053A30 and func_80063EF0, starts the fade 0, plays 0x10, 0x16 and 0x17 and steps on; 1 runs func_8005DF4C and, when
+ * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs func_80053A30 and func_80063EF0, starts the fade 0, plays 0x10, 0x16 and 0x17 and steps on; 1 runs Map_view_update and, when
  * the pad word D_800C0C2A has bit 0 or bit 12, runs func_80062490 on the player, clears bit 0x40 of the flag byte, restarts the fade (func_80053A30, func_80063F28(-1)) and returns to state 3,
  * step 1. What the screen shows is not known (the two pad bits close it), so the name stays. */
 void func_80016528(GameRec *rec) {
@@ -668,7 +668,7 @@ void func_80016528(GameRec *rec) {
 
     switch (rec->sub) {
     case 0:
-        func_8005DF3C();
+        Map_view_reset();
         pl->fBD |= 0x40;
         func_80053A30();
         func_80063EF0();
@@ -679,7 +679,7 @@ void func_80016528(GameRec *rec) {
         rec->sub = (u8)rec->sub + 1;
         break;
     case 1:
-        func_8005DF4C();
+        Map_view_update();
         if ((D_800C0C2A & 1) || (D_800C0C2A & 0x1000)) {
             func_80062490((u8 *)pl);
             pl->fBD &= 0xBF;

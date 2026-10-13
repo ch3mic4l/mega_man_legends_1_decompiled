@@ -120,3 +120,7 @@ Card_file_write = 0x80064D74; // type:func
 Card_file_read = 0x80064EA4; // type:func
 Card_format = 0x80064F8C; // type:func
 Save_image_build = 0x80065064; // type:func
+Map_view_reset = 0x8005DF3C; // type:func
+Map_view_update = 0x8005DF4C; // type:func
+Map_pan_x = 0x800986F8; // halfword, the map view's horizontal pan (+-0x20), Map_view_update / Map_view_reset
+Map_pan_y = 0x800986FC; // halfword, the map view's vertical pan (+-0x20)

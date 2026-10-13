@@ -41,6 +41,19 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
 - Haiku swarm workers do not name: a Sonnet pass names their functions.
 - The reviewer checks each name and comment against the code.
 
+### The map view (m7-userpath31, 2026-10-13)
+The SELECT screen of the play path (main state 7, `func_80016528`) shows the stage map: step 0 centres the view, step 1 runs the per-frame step. The name rests on the code: the function is gated by bit 1 of
+`D_80098004` (the bit `func_8005DE28` draws "the stage marker on the map overlay" for), it takes the map's width and height in cells from the stage table row (`D_8008D19C` rows, +2 / +3, the same row
+`func_8005DCDC` uses to mark visited cells in a bitmap), and it pans by the D-pad within +-0x20 pixels. Two halfwords named with it; `D_80098004`, `D_80098034` (the scale, also read by `func_8005E144`) and
+`D_80098794` (the row index) have other users and keep their names.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8005DF3C` | `Map_view_reset` | func | behaviour: clears the two pan halfwords; step 0 of main state 7 calls it |
+| `0x8005DF4C` | `Map_view_update` | func | behaviour: main state 7 step 1, every frame while `D_80098004` has bit 1: D-pad pans `Map_pan_x` / `Map_pan_y` by 2, clamps them to +-0x20, sets the scale `D_80098034` = 6, draws the map's rectangle (the map size in cells times 6, centred plus the pan) through `func_8005E144` and `func_8005EAA8`. MATCHING |
+| `0x800986F8` | `Map_pan_x` | data | behaviour: halfword, only users are the two functions above |
+| `0x800986FC` | `Map_pan_y` | data | behaviour: halfword, as `Map_pan_x` |
+
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
 get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes
