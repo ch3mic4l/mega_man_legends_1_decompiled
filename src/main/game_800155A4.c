@@ -2,6 +2,7 @@
 #include "actorhelpers.h"
 #include "cdqueue.h"
 #include "gamehelpers.h"
+#include "support.h"
 #include "memmap.h"
 #include "objhdr.h"
 #include "plwork.h"
@@ -71,7 +72,6 @@ extern s16 D_80098A70, D_80098AA8;
 void func_80053A30(void);
 void func_80063BA8(void);
 void func_800665E8(void);
-void func_8001DCD0(s32);
 void func_80013420(void);
 void func_80012F78(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
@@ -465,7 +465,121 @@ void func_80015EE8(PL_WORK *a, SpawnRec *b, s32 arg2) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015FE8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016160);
+void func_80016434(s32 arg0);
+extern u16 Game_stage;
+extern s32 D_80098810;
+
+/* Main state 5, the SUPPORT screen (the request byte +0x81 = 1 sends func_800158F0 here; nine stage-overlay functions write the 1; that they are the support car's terminal is a hypothesis, untraced). Step 0 sets
+ * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the
+ * frame; 1 runs the frame until D_80098810 is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
+ * overlay (Support_init, func_8003A744); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (func_801D816C): a positive answer is the destination
+ * (file 0x17, func_80016434, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
+ * and returns to state 3 (step 1, or step 6 when D_800C356C is set). */
+void Support_screen_state(GameRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 dest;
+    s32 file;
+
+    switch (rec->sub) {
+    case 0:
+        pl->fBD |= 0x40;
+        if (D_80098788 == 0) {
+            if (Game_stage == 0x603 || Game_stage == 0xB13 || Game_stage == 0x61B) {
+                file = 0xCF;
+            } else {
+                file = 0xCE;
+            }
+            Cd_enqueue_7_file(file);
+            func_80017C30(0x17);
+            func_8001D854(0x10);
+            rec->sub = (u8)rec->sub + 1;
+        }
+        func_80015DB4();
+        break;
+    case 1:
+        if (D_80098810 == 0) {
+            func_80015DB4();
+            break;
+        }
+        rec->sub = (u8)rec->sub + 1;
+        break;
+    case 2:
+        if (D_80098788 == 0) {
+            func_8001B33C();
+            func_8001B314();
+            func_80053A30();
+            func_80063EF0();
+            file = 0xCF;
+            if (Game_stage != 0x603 && Game_stage != 0xB13) {
+                file = 0xCE;
+                if (Game_stage == 0x61B) {
+                    file = 0xCF;
+                }
+            }
+            Cd_enqueue_6(file);
+            rec->sub = (u8)rec->sub + 1;
+        }
+        break;
+    case 3:
+        if (Cd_is_busy() == 0) {
+#ifdef VERSION_PC
+            PC_HOOK(support_init);
+#else
+            Support_init();
+#endif
+            func_8003A744();
+            rec->sub = (u8)rec->sub + 1;
+        }
+        break;
+    case 4:
+        if (D_80098A72 == 0) {
+            func_80017C30(1);
+            rec->sub = (u8)rec->sub + 1;
+            /* fall through */
+    case 5:
+#ifdef VERSION_PC
+            dest = PC_HOOK(support_frame);
+#else
+            dest = func_801D816C();
+#endif
+            if (dest != 0) {
+                if (dest > 0) {
+                    Cd_enqueue_7_file(0x17);
+                    func_80016434(dest);
+                    func_8001D854(0x10);
+                    func_80017C30(0x15);
+                    rec->sub = (u8)rec->sub + 1;
+                } else {
+                    rec->sub = 2;
+                }
+            }
+        }
+        break;
+    case 6:
+        if (D_80098788 == 0) {
+            func_80053A30();
+            func_80063F28(-1);
+            Cd_enqueue_6(0x17);
+            rec->sub = (u8)rec->sub + 1;
+        }
+        break;
+    case 7:
+        if (D_80098A72 == 0 && Cd_is_busy() == 0) {
+            pl->fBD &= 0xBF;
+            func_80038648();
+            if (D_800C356C == 0) {
+                func_80017C30(1);
+                rec->state = 3;
+                rec->sub = 1;
+                func_80019D18();
+            } else {
+                rec->state = 3;
+                rec->sub = 6;
+            }
+        }
+        break;
+    }
+}
 
 void func_80016434(s32 arg0) {
     if (arg0 == 2) {

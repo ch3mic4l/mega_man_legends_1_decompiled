@@ -21,6 +21,7 @@
 #include "pad_script.h"
 #include "runtime.h"
 #include "state_at.h"
+#include "support_at.h"
 
 #include <errno.h>
 #include <setjmp.h>
@@ -1620,6 +1621,59 @@ static void test_state_at(void) {
     }
 }
 
+/* `pc_game --support-at MOMENT` (src/pc/runtime/support_at.c): the moment's grammar, and the one byte it writes in state 3 only, on a scratch record */
+static void test_support_at(void) {
+    char err[200];
+    PcSupportAt at, keep;
+    static const char *const bad[] = {"pass:0", "vblank:5", "9000", "", "pass:", "cd:9", "pass:-1", " pass:5"};
+    u8 game[0x210], game0[0x210];
+    size_t i, j;
+    unsigned st, sub;
+
+    CHECK(pc_support_at_parse("pass:5", &at, err, sizeof(err)) == 0 && !at.moment.after_cd && at.moment.pass == 5);
+    CHECK(pc_support_at_parse("cd:9+400", &at, err, sizeof(err)) == 0 && at.moment.after_cd && at.moment.cd == 9 && at.moment.since == 400);
+    CHECK(pc_support_at_parse("pass:5", &at, NULL, 0) == 0);
+    for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        at.moment.pass = 77;
+        keep = at;
+        err[0] = 0;
+        CHECK(pc_support_at_parse(bad[i], &at, err, sizeof(err)) == -1);
+        CHECK(strncmp(err, "--support-at: ", 14) == 0 && at.moment.pass == keep.moment.pass);                       /* a message; *out untouched */
+        CHECK(pc_support_at_parse(bad[i], &at, NULL, 0) == -1);
+    }
+
+    /* the write: in state 3 (any sub) the request byte is 1 and every other byte, the neighbours either side included, is as it was */
+    for (st = 0; st < 256; st++) {
+        for (sub = 0; sub < 256; sub += 51) {
+            for (j = 0; j < sizeof(game); j++) {
+                game[j] = game0[j] = (u8)(0xA0 + j);
+            }
+            game[0] = game0[0] = (u8)st;
+            game[1] = game0[1] = (u8)sub;
+            err[0] = 0;
+            if (st == PC_SUPPORT_AT_STATE) {
+                CHECK(pc_support_at_apply(game, err, sizeof(err)) == 0 && err[0] == 0);
+                CHECK(game[PC_SUPPORT_AT_REQUEST] == 1);
+                for (j = 0; j < sizeof(game); j++) {
+                    CHECK(j == PC_SUPPORT_AT_REQUEST || game[j] == game0[j]);
+                }
+            } else {
+                CHECK(pc_support_at_apply(game, err, sizeof(err)) == -1);                                            /* refused: nothing written */
+                CHECK(memcmp(game, game0, sizeof(game)) == 0);
+                CHECK(strncmp(err, "--support-at: the game is in state ", 35) == 0 && strstr(err, "not in state 3") != NULL);
+                CHECK(pc_support_at_apply(game, NULL, 0) == -1 && memcmp(game, game0, sizeof(game)) == 0);
+            }
+        }
+    }
+    /* a request byte already set stays 1, one holding another value becomes 1 */
+    for (j = 0; j < sizeof(game); j++) {
+        game[j] = 0;
+    }
+    game[0] = PC_SUPPORT_AT_STATE;
+    game[PC_SUPPORT_AT_REQUEST] = 2;
+    CHECK(pc_support_at_apply(game, err, sizeof(err)) == 0 && game[PC_SUPPORT_AT_REQUEST] == 1);
+}
+
 int main(int argc, char **argv) {
     const char *dir = argc > 1 ? argv[1] : "build/pc/padtest-work";
     struct stat st;
@@ -1652,6 +1706,7 @@ int main(int argc, char **argv) {
     test_matrix_trans_zero();
     test_pad_script();
     test_state_at();
+    test_support_at();
 
     if (n_failed != 0) {
         printf("pc-padtest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

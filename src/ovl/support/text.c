@@ -1,35 +1,119 @@
 #include "common.h"
+#include "gamehelpers.h"
+#include "support.h"
+#include "scene.h"
+#include "memmap.h"
 #include "actoranim.h"
+#include "actorhelpers.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
+#include "psyq/libgpu.h"
 
 void func_801D9C74(void);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 typedef void SupFn(void);
 extern u32 D_801DC174[];
-extern u8 D_801DC208;
+extern u8 D_801DC208[0xA4]; /* the state block (SUPPORT_STATE_FIRST..): [0] the handler index, [1] the step byte (also D_801DC209); the other fields are the externs below */
 extern s16 D_801DC210;
 extern s16 D_801DC29C;
 
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8130);
+/* The SUPPORT screen's start-up (hypothesis, untraced: the support car's terminal; entry point of the SUPPORT overlay, loaded at 0x801D8000): clears the overlay's 4 KB work area at the top of its
+ * window and then the state block that starts at D_801DC208 (0xA4 bytes: its first byte is the index the per-frame step func_801D816C uses to pick the screen's handler from the
+ * table D_801DC174). No arguments, no result. Main's state 5 (Support_screen_state, sub-state 3) calls it once, when the overlay has been read from the disc.
+ * Name source: behaviour (it only clears the overlay's own memory before the first frame). */
+void Support_init(void) {
+    func_800177CC(MEMMAP_PTR(SUPPORT_WORK_FIRST), MEMMAP_PTR(SUPPORT_WORK_LAST));
+    func_800177CC(D_801DC208, D_801DC208 + (SUPPORT_STATE_LAST - SUPPORT_STATE_FIRST));
+}
 
 /* Calls the handler the table D_801DC174 gives for the index byte D_801DC208 (no arguments), then returns the halfword D_801DC210. */
-s16 func_801D816C(void) {
-    PS1_FN(SupFn, D_801DC174[D_801DC208])();
+s32 func_801D816C(void) {
+    PS1_FN(SupFn, D_801DC174[D_801DC208[0]])();
     return D_801DC210;
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
+extern u8 D_801DC209;
+extern u16 Game_stage;
+extern u8 D_80098788;
+extern s8 D_801DC138[];
+extern s32 D_801DC214, D_801DC218, D_801DC21C, D_801DC224, D_801DC228, D_801DC22C;
+extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
+void func_801DBC5C(s32 arg0);
+void func_8001B314(void);
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D82DC);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801D81B0.c). Not matched: the original keeps the address of the step
+ * byte in a1 and schedules the increment ahead of the constants (docs/hard.md). One step of the SUPPORT screen's state block, run by the per-frame step while the
+ * index byte D_801DC208 selects it (assumed: entry 0 of the table D_801DC174). The step byte D_801DC209 is 1 only while the step waits. In every other value (0 on
+ * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
+ * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
+ * (func_801DBC5C, given the signed byte of the table D_801DC138 at the stage byte) and calls func_8001B314. In step 1 it waits for the music request word
+ * D_80098788 to clear, then resets the step byte, moves the index byte on by one and requests the sound 0x2B. */
+void func_801D81B0(void) {
+    switch (D_801DC209) {
+    case 1:
+        if (D_80098788 == 0) {
+            D_801DC209 = 0;
+            D_801DC208[0] += 1;
+            func_8001A008(0x2B, 1, 0);
+        }
+        break;
+    default:
+        D_801DC209 += 1;
+        D_801EE000 = 0x112003;
+        D_801DC224 = 0x180;
+        D_801DC22C = 0x80;
+        D_801DC214 = 0x40;
+        D_801DC218 = -0x96;
+        D_801DC228 = 0;
+        D_801DC21C = 0;
+        D_801EE008 = 0;
+        D_801EE004 = 0x30000;
+        D_801EE808 = 0;
+        D_801EE800 = 0x52003;
+        D_801EE804 = 0x30000;
+        func_801DBC5C(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout: the stage byte of Game_stage */
+        func_8001B314();
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
+#endif
+
+s32 func_8005382C(s32, u32, s32);
+extern s32 D_80098A58;
+extern s32 D_801DC190[];
+
+/* The SUPPORT screen's second step (assumed: the handler of another index of the table D_801DC174). The state block's first word
+ * (D_801DC208: the index byte and the step byte after it) is written as a word here. Step 0: when scene flag 0x24 is set, the word becomes 5 (index 5, step 0) and
+ * the flag is cleared; else the step byte counts up and the text at SUPPORT_TEXT is started in slot 0 (entry 1). Then, for step 0 with the flag clear and for every
+ * other step, while the text state D_80098A58 is not negative, the word becomes the entry of the table D_801DC190 at the low byte of D_80098A58. In all cases it ends
+ * with func_801D8490. */
+void func_801D82DC(void) {
+    u8 *step = &D_801DC209;
+
+    if (*step == 0) {
+        if (func_8001DA58(0x24) != 0) {
+            *(s32 *)D_801DC208 = 5; /* PS1-layout: the index and the step bytes as one word */
+            func_8001DCD0(0x24);
+            goto end;
+        }
+        *step += 1;
+        func_8005382C(0, SUPPORT_TEXT, 1);
+    }
+    if (D_80098A58 >= 0) {
+        *(s32 *)D_801DC208 = D_801DC190[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
+    }
+end:
+    func_801D8490();
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8390);
 
-void func_801D8490();
-extern s32 D_80098A58;
 extern u8 D_801DC2A8;
 
 void func_801D8448(void) {
@@ -39,9 +123,29 @@ void func_801D8448(void) {
     func_801D8490();
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
+extern u32 D_800A4D40[];
+extern u32 D_80098934[];
 
-void func_80023728();
+/* The SUPPORT screen's draw (proposed name Support_draw_frame; it is the tail of the screen's steps func_801D82DC and func_801D8448): runs the four routines that build its primitives (Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564), then links the current buffer
+ * of the big ordering table (scratchpad byte 0 selects it, 0x4000 bytes each; its last word is the chain's head, its first the tail) into entry 4 of the display
+ * buffer's own table, as main's func_800137D4 does. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by tests (src/pc/functest/support_func_801D8490.c); the build keeps the asm. Register allocation and the order of the
+ * ordering-table address math only (the closest source shape differs in 8 lines of the asm). */
+void func_801D8490(void) {
+    SupDB *db;
+
+    Support_call_handler_a();
+    Support_call_handler_b();
+    func_801D8524();
+    func_801D8564();
+    db = PS1_P(SupDB, D_80098934[0]);
+    addPrims(&db->ot[4], D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12) + 0xFFF, D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12));
+}
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
+#endif
+
 extern s32 D_801DC214;
 extern s32 D_801DC224;
 extern s32 D_801DC228;
@@ -53,21 +157,56 @@ void func_801D8524(void) {
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8564);
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8594);
+extern u32 D_801DC19C[];
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D85D4);
+/* Calls the handler the table D_801DC19C gives for the byte at +8 of the first command buffer (SUPPORT_CMD_A; the byte is the low byte of the word D_801EE008), with the buffer's
+ * address as its one argument. It is the first of the four routines the screen's draw (func_801D8490) runs every frame. Name source: behaviour. */
+void Support_call_handler_a(void) {
+    PS1_FN(SupCmdFn, D_801DC19C[*(u8 *)&D_801EE008])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word D_801EE008 */
+}
+
+void func_8002F9C4(u8 *, u8 *);
+
+/* A handler for the command record (assumed: an entry of the tables D_801DC19C / D_801DC1A8, which Support_call_handler_a and _b call with SUPPORT_CMD_A / _B; which entry is
+ * not identified, so the name stays func_): sets up the record: two view rectangles' values (-0x30, -0x48, 0x22 in both the halfword and its 16-bit-shifted word copy), the three halfwords at 0x54..0x58 (0, -0x150, 0),
+ * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
+void func_801D85D4(void *arg0) {
+    SupCmd *rec = arg0;
+
+    rec->f2C = -0x30;
+    rec->f14 = -0x30;
+    rec->f2E = -0x48;
+    rec->f16 = -0x48;
+    rec->f30 = 0x22;
+    rec->f18 = 0x22;
+    rec->f58 = 0;
+    rec->f54 = 0;
+    rec->f56 = -0x150;
+    rec->f1C = rec->f34 = rec->f14 << 16;
+    rec->f20 = rec->f38 = rec->f16 << 16;
+    rec->f24 = rec->f3C = rec->f18 << 16;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    rec->f15C = 0x42100200;
+    func_800322A8((u8 *)rec, 1, 0);
+    rec->f8 += 1;
+}
 
 void func_801D869C(void *arg0) {
     func_80032488(arg0);
 }
 
-void func_801D86BC(void) {}
+void func_801D86BC(void *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D86C4);
+extern u32 D_801DC1A8[];
 
-void func_8002F9C4(u8 *, u8 *);
+/* Like Support_call_handler_a (the second of the draw's four routines), for the second command buffer: calls the handler the table D_801DC1A8 gives for the byte D_801EE808 (the buffer's +8), with SUPPORT_CMD_B as its argument. */
+void Support_call_handler_b(void) {
+    PS1_FN(SupCmdFn, D_801DC1A8[*(u8 *)&D_801EE808])(MEMMAP_PTR(SUPPORT_CMD_B)); /* PS1-layout: the low byte of the word D_801EE808 */
+}
 
-void func_801D8704(u8 *arg0) {
+
+void func_801D8704(void *arg0) {
     StgMove *m = (StgMove *)arg0;
     s32 temp_v0;
     s32 temp_v1;
@@ -112,7 +251,7 @@ void func_801D87CC(void *arg0) {
     func_80032488(arg0);
 }
 
-void func_801D881C(void) {}
+void func_801D881C(void *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8824);
 
@@ -190,7 +329,6 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB8F8);
 
 void func_80053A30(void);
 s32 func_800665FC(s32 mode);
-extern s8 D_801DC209;
 extern u8 D_801DC20A;
 
 void func_801DBBE0(void) {
