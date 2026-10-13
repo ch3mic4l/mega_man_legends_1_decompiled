@@ -4,7 +4,8 @@
  *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564. The first three are C and run for real (Support_call_handler_a and Support_call_handler_b call the
  *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
  *     func_801D8524 calls func_80023728 in main, still asm); func_801D8564 is still asm. The test defines labelled stand-ins for func_80023728 and func_801D8564 and the handlers,
- *     which record the call and move the two inputs below, so that reading an input too early is seen;
+ *     which record the call and move the two inputs below, so that reading an input too early is seen. The stand-in for func_80023728 also records its four arguments (the asm of func_801D8524 loads
+ *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
  *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
  *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
  *     then the word at D + 0x80 is read AGAIN and keeps its top byte and takes the low 24 bits of H ([D + 0x80] = v0 & 0xFF000000 | H & 0xFFFFFF).
@@ -14,34 +15,52 @@
  * O's tag, the entry's tag now H, every top byte and every other word unchanged); (2) `asm_model()`, the asm's loads and stores in order on a shadow image of the whole
  * of ps1ram, also for the overlapping cases (the entry is O itself or H itself, the buffer pointer variable is the entry). Neither calls the C. The whole RAM image
  * and the scratchpad are compared. The stand-ins' effects: each one writes a different (valid) buffer number and display buffer address, the last one writes the
- * case's; the C must use those. 8 model-only controls (a wrong shift, a wrong offset, a lost top byte, a wrong entry, the input read before the last call, a wrong order, a wrong handler in either dispatch)
+ * case's; the C must use those. 11 model-only controls (a wrong shift, a wrong offset, a lost top byte, a wrong entry, the input read before the last call, a wrong order, a wrong handler in either dispatch, and
+ * func_80023728's arguments: the pointer from the wrong word, two scalars swapped, the last one zero)
  * are each rejected by the cases. */
 #include "functest.h"
 
 #include "common.h"
+#include "gamehelpers.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "r4.h"
 #include "runtime.h"
+#include "support.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+/* the entry under test and the stand-in for the asm routine are what the overlay's header declares for func_801D8490 / func_801D8564 (the PC build prefixes the overlay's symbols) */
 void support__func_801D8490(void);
-void func_80023728();
 void support__func_801D8564(void);
+_Static_assert(FT_SAME_TYPE(support__func_801D8490, func_801D8490), "the draw: Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8564, func_801D8564), "the asm routine the draw runs last: Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "Support_draw_fn");
 
 #define OFF_TAB 0x001DC19Cu /* D_801DC19C: the handler table Support_call_handler_a reads (code addresses, one per value of the byte below) */
 #define OFF_HSEL 0x001EE008u /* D_801EE008: its low byte selects the entry */
 #define OFF_TABB 0x001DC1A8u /* D_801DC1A8: the table Support_call_handler_b reads: 12 bytes after the first one, so the two overlap (entry j of this one is entry j + 3 of the first) */
 #define OFF_HSELB 0x001EE808u /* D_801EE808: its low byte selects the entry */
 #define NTAB 262
+#define OFF_VEC 0x001DC214u /* D_801DC214: the first of the three words func_801D8524 hands func_80023728 by address (D_801DC218, D_801DC21C follow) */
+#define OFF_A1 0x001DC224u  /* D_801DC224, D_801DC228, D_801DC22C: the three words it hands by value (the asm loads a1, a2, a3 from them) */
+#define OFF_A2 0x001DC228u
+#define OFF_A3 0x001DC22Cu
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address (a PS1 address) */
 #define OFF_BIG 0x000A4D40u /* D_800A4D40: the big ordering tables, 0x4000 bytes a buffer */
 #define ENTRY 0x80u         /* the display buffer's entry 4 (its ordering table starts at 0x70) */
 #define HEAD 0x3FFCu
+
+/* the layouts the C overlays on ps1ram (the PS1 build checks them in support.h; the PC build cannot take that form of offsetof as a constant, so here): the draw's ordering table
+ * and the command record's fields (the records are the two command buffers at 0x801EE000 and 0x801EE800) */
+_Static_assert(sizeof(SupDB) == 0x90 && offsetof(SupDB, ot) == 0x70 && offsetof(SupDB, ot[4]) == ENTRY, "SupDB: the display buffer's ordering table");
+_Static_assert(sizeof(SupCmd) == 0x160 && offsetof(SupCmd, f8) == 0x08 && offsetof(SupCmd, f14) == 0x14 && offsetof(SupCmd, f1C) == 0x1C && offsetof(SupCmd, f2C) == 0x2C &&
+                   offsetof(SupCmd, f34) == 0x34 && offsetof(SupCmd, f54) == 0x54 && offsetof(SupCmd, f158) == 0x158 && offsetof(SupCmd, f15C) == 0x15C,
+               "SupCmd: the command record");
 
 static u8 base[PS1_RAM_SIZE];
 static u8 shadow[PS1_RAM_SIZE];
@@ -92,28 +111,43 @@ static void standin(int k) {
 static int bad_arg;
 static int hid[2]; /* which handler ran in the first and in the second dispatch: 0..3, or -1 */
 static int hn;
-static void handler(int k, u32 *cmd) {
-    if (cmd != (u32 *)(ps1ram + (hn == 0 ? 0x1EE000u : 0x1EE800u)))
+static void handler(int k, void *cmd) {
+    if (cmd != (void *)(ps1ram + (hn == 0 ? 0x1EE000u : 0x1EE800u)))
         bad_arg++;
     if (hn < 2)
         hid[hn] = k;
     hn++;
     standin(hn);
 }
-static void h0(u32 *c) { handler(0, c); }
-static void h1(u32 *c) { handler(1, c); }
-static void h2(u32 *c) { handler(2, c); }
-static void h3(u32 *c) { handler(3, c); }
+/* the registered handlers have exactly the tables' call type, which the overlay calls through (SupCmdFn, support.h) */
+static void h0(void *c) { handler(0, c); }
+static void h1(void *c) { handler(1, c); }
+static void h2(void *c) { handler(2, c); }
+static void h3(void *c) { handler(3, c); }
+_Static_assert(FT_SAME_TYPE(h0, SupCmdFn) && FT_SAME_TYPE(h1, SupCmdFn) && FT_SAME_TYPE(h2, SupCmdFn) && FT_SAME_TYPE(h3, SupCmdFn), "the registered handlers: SupCmdFn");
 #define HADDR(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
 static const Ps1FnEntry r4_e[] = {
-    {HADDR(0), (void (*)(void))h0},
+    {HADDR(0), (void (*)(void))h0}, /* the R4 table stores every entry as void(void): the call goes through SupCmdFn again (PS1_FN) */
     {HADDR(1), (void (*)(void))h1},
     {HADDR(2), (void (*)(void))h2},
     {HADDR(3), (void (*)(void))h3},
 };
 static const char *const r4_n[] = {"h0", "h1", "h2", "h3"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
-void func_80023728() { standin(3); } /* the callee of func_801D8524, which is C and runs for real (a main function, still asm: a stand-in) */
+/* the callee of func_801D8524, which is C and runs for real (a main function, still asm: a stand-in, with the prototype of gamehelpers.h): it records its pointer and its three scalars */
+static struct {
+    int n;
+    s32 *vec;
+    s32 a1, a2, a3;
+} f23728;
+void func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
+    f23728.n++;
+    f23728.vec = vec;
+    f23728.a1 = a1;
+    f23728.a2 = a2;
+    f23728.a3 = a3;
+    standin(3);
+}
 void support__func_801D8564(void) { standin(4); }
 
 /* the asm after the calls, on the image */
@@ -153,6 +187,10 @@ static int overlap(u8 b, u32 d) {
 static unsigned g_cases, g_overlap, g_constructed;
 static int tabidx[NTAB];
 
+static u32 fixture(const Case *c, int k) {
+    return 0xC0DE0000u + (c->tag << 4) + (u32)k;
+}
+
 static int run_case(const Case *c, int controls) {
     u32 o = OFF_BIG + ((u32)c->buf << 14), h = o + HEAD;
     u8 mid_sc[PS1_SCRATCH_SIZE];
@@ -172,6 +210,10 @@ static int run_case(const Case *c, int controls) {
         wr32(ps1ram, OFF_TAB + 4u * (u32)k, HADDR((u32)tabidx[k]));
     wr32(ps1ram, OFF_HSEL, 0xA5A5A500u | c->sel);
     wr32(ps1ram, OFF_HSELB, 0x5A5A5A00u | c->selb);
+    /* func_80023728's inputs: the words D_801DC214 ... D_801DC22C, all different from each other and from case to case. They lie inside the handler table (entries 30..36): add() keeps the
+     * selectors away from those entries, and these words are written after the table */
+    for (k = 0; k < 7; k++)
+        wr32(ps1ram, OFF_VEC + 4u * (u32)k, fixture(c, k));
     put_inputs(POISON_BUF[0], POISON_DB[0]);
     memcpy(sc_before, g_scratch, PS1_SCRATCH_SIZE);
 
@@ -201,9 +243,19 @@ static int run_case(const Case *c, int controls) {
     hid[0] = hid[1] = -1;
     hn = 0;
     bad_arg = 0;
+    memset(&f23728, 0, sizeof(f23728));
     support__func_801D8490();
     if (log_n != 4 || bad_arg != 0 || hid[0] != tabidx[c->sel + (g_wrong == 7 ? 1 : 0)] || hid[1] != tabidx[c->selb + 3 + (g_wrong == 8 ? 1 : 0)])
         ok = 0;
+    /* func_80023728's arguments, from the asm of func_801D8524: a0 = the address 0x801DC214, a1, a2, a3 = the words at 0x801DC224, 0x801DC228, 0x801DC22C (as the fixtures above set them).
+     * The controls are expectations of the wrong shape: the pointer taken from D_801DC224, a1 and a2 swapped, a3 zero. */
+    {
+        u32 exp_a1 = fixture(c, g_wrong == 10 ? 5 : 4), exp_a2 = fixture(c, g_wrong == 10 ? 4 : 5), exp_a3 = g_wrong == 11 ? 0 : fixture(c, 6);
+        const s32 *exp_vec = (const s32 *)(ps1ram + (g_wrong == 9 ? OFF_A1 : OFF_VEC));
+
+        if (f23728.n != 1 || f23728.vec != exp_vec || (u32)f23728.a1 != exp_a1 || (u32)f23728.a2 != exp_a2 || (u32)f23728.a3 != exp_a3)
+            ok = 0;
+    }
     for (k = 0; k < log_n && k < 4; k++)
         if (log_v[k] != (g_wrong == 6 && k < 2 ? 2 - k : k + 1))
             ok = 0;
@@ -232,7 +284,11 @@ static void add(u8 buf, u32 db) {
     c->words[1] = (rnd() << 8) ^ rnd();
     c->sel = (u8)rnd();
     c->selb = (u8)rnd();
-    if ((c->tag & 7u) == 0 && c->sel >= 3)
+    if (c->sel >= 30 && c->sel <= 36)
+        c->sel = (u8)(c->sel + 10); /* entries 30..36 of the table are func_80023728's input words */
+    if (c->selb + 3 >= 30 && c->selb + 3 <= 36)
+        c->selb = (u8)(c->selb + 10);
+    if (((ncase + 1) & 7u) == 0 && c->sel >= 3)
         c->selb = (u8)(c->sel - 3); /* the same table entry for both */
     c->rot = (u8)rnd();
     c->ha = (u8)rnd();
@@ -269,7 +325,7 @@ void functest_support_func_801D8490(void) {
     FT_CHECK(ncase <= MAXCASE);
 
     pc_r4_install(&r4_t);
-    for (w = 1; w <= 8; w++) {
+    for (w = 1; w <= 11; w++) {
         unsigned rejected = 0;
 
         for (i = 0; i < ncase && !rejected; i++) {

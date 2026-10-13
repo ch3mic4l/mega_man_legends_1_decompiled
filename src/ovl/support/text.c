@@ -85,7 +85,6 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
 #endif
 
 s32 func_8005382C(s32, u32, s32);
-void func_801D8490(void);
 extern s32 D_80098A58;
 extern s32 D_801DC190[];
 
@@ -124,18 +123,8 @@ void func_801D8448(void) {
     func_801D8490();
 }
 
-void func_801D8524(void);
-void func_801D8564(void);
-void Support_call_handler_a(void);
-void Support_call_handler_b(void);
 extern u32 D_800A4D40[];
 extern u32 D_80098934[];
-
-/* The display buffer D_80098934 points at (PS1-layout, partial; main's GameDB): the eight-entry ordering table starts at 0x70. */
-typedef struct {
-    u8 pad0[0x70];
-    u32 ot[8];
-} SupDB;
 
 /* The SUPPORT screen's draw (proposed name Support_draw_frame; it is the tail of the screen's steps func_801D82DC and func_801D8448): runs the four routines that build its primitives (Support_call_handler_a, Support_call_handler_b, func_801D8524, func_801D8564), then links the current buffer
  * of the big ordering table (scratchpad byte 0 selects it, 0x4000 bytes each; its last word is the chain's head, its first the tail) into entry 4 of the display
@@ -157,7 +146,6 @@ void func_801D8490(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
 #endif
 
-void func_80023728();
 extern s32 D_801DC214;
 extern s32 D_801DC224;
 extern s32 D_801DC228;
@@ -169,7 +157,6 @@ void func_801D8524(void) {
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8564);
 
-typedef void SupCmdFn(void *cmd); /* the tables' call type: every handler in them takes the record's address (tools/tablecheck.py) */
 extern u32 D_801DC19C[];
 
 /* Calls the handler the table D_801DC19C gives for the byte at +8 of the first command buffer (SUPPORT_CMD_A; the byte is the low byte of the word D_801EE008), with the buffer's
@@ -177,24 +164,6 @@ extern u32 D_801DC19C[];
 void Support_call_handler_a(void) {
     PS1_FN(SupCmdFn, D_801DC19C[*(u8 *)&D_801EE008])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word D_801EE008 */
 }
-
-/* The part of the SUPPORT screen's command record (PS1-layout, partial: the first one is at SUPPORT_CMD_A, the second 0x800 after) that func_801D85D4 writes. */
-typedef struct {
-    u8 pad0[8];
-    u8 f8;                /* 0x08: the step, counted up by the last write of a handler */
-    u8 pad9[0x14 - 9];
-    s16 f14, f16, f18;    /* 0x14 */
-    u8 pad1A[2];
-    s32 f1C, f20, f24;    /* 0x1C */
-    u8 pad28[4];
-    s16 f2C, f2E, f30;    /* 0x2C */
-    u8 pad32[2];
-    s32 f34, f38, f3C;    /* 0x34 */
-    u8 pad40[0x54 - 0x40];
-    s16 f54, f56, f58;    /* 0x54 */
-    u8 pad5A[0x158 - 0x5A];
-    u32 f158, f15C;       /* 0x158 */
-} SupCmd;
 
 void func_8002F9C4(u8 *, u8 *);
 

@@ -28,6 +28,10 @@ typedef void ModeFn(void);
 ModeFn func_80019210;
 ModeFn func_8001840C;
 
+/* The view set-up the SUPPORT screen's func_801D8524 calls every frame (src/main/game_8001F23C.c, still asm, handwritten; its test double is in src/pc/functest/support_func_801D8490.c): a pointer to
+ * the first of three consecutive words (D_801DC214) and three more words (D_801DC224, D_801DC228, D_801DC22C), four arguments, no result */
+void func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3);
+
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void func_8003A744(void);
 
