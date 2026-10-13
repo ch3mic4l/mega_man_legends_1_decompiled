@@ -29,13 +29,16 @@ A file rename rewrites only what is the unit's own: a path that names the unit (
 `st05/OLD`, `expected/split/st05/asm/OLD.s`), and the bare `OLD.c` / `OLD` only inside the unit's own source directory or, for a stem that no
 other unit has (`game_80010400`, never `text`), anywhere. A bare mention of a stem several units share, outside the unit, is listed for review.
 The inventory is every file git knows (tracked, and untracked but not ignored) outside the generated directories and the tool submodules,
-`include/psyq` and the extensionless scripts included; a file that cannot be read as UTF-8 text (or is too large) makes the command refuse.
+`include/psyq` and the extensionless scripts included; a file that cannot be read as UTF-8 text, is too large, or holds a NUL byte (GCC ignores one, so a header or script with a NUL can hold a live
+consumer; only established binary artifacts, `BINARY_EXT`, are skipped silently) makes the command refuse.
 
 Nothing is written before the whole result is validated: the pending files are searched for the old name / stem (history excluded:
 `handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`), and a live consumer left refuses the rename. `rename:keep` is honoured in exactly
 one form, a markdown table row of a `docs/` file that ends with `<!-- rename:keep -->` (a doc row recording an old name); on any other
 line (C, headers, configuration, a prose line) it means nothing. A main name is not rewritten in LOGO's files (`src/logo/`, any file whose name
-carries a `logo` word, such as `config/symbols.us.logo.txt`): LOGO is its own link unit with its own symbols.
+carries a `logo` word, such as `config/symbols.us.logo.txt`): LOGO is its own link unit with its own symbols; nor where another unit's id
+explicitly owns the mention in a shared file (`logo:func_X`, `LOGO's func_X`, `st05__func_X`), in the rewrite and in the leftover search alike.
+A file rename follows the C file only: a same-stem header or script (`OLD.h`, `OLD.py`) and the mentions of it stay.
 A real `file` rename then removes the old name's generated leftovers (`build/`, `expected/`, `asm/` outputs; only paths git ignores).
 Exit 0 done (or dry run), 1 refused: the result would leave a live consumer (nothing written), 2 refused (nothing written), 3 done but
 lines of a local name or a shared stem need review.
