@@ -12,7 +12,7 @@ in order, with equal symbols in equal positions. Members with the very same symb
 need the symbols renamed position by position (a copy of `D_8011DE98` in one overlay is `D_80115ADC` in another).
 
 State of a member (from `src/ovl/<unit>/*.c`): `ASM` (an `INCLUDE_ASM` line), `FUNCTIONAL` (INCLUDE_ASM in the `#else` of `#ifdef NON_MATCHING`), `MATCHING`
-(a C definition), `MAIN` (main or LOGO: not scanned), `UNKNOWN` (a piece that no `func_<ADDR>` of the source names).
+(a C definition), `MAIN` (main or LOGO: not scanned), `UNKNOWN` (a piece that no function of the source names: `func_<ADDR>`, or the name in the unit's symbols file).
 
 Usage:
     tools/families.py [--summary] [--json FILE] [--exclude UNIT,...] [--min-copies N]
@@ -33,9 +33,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 SYM = re.compile(r"(?:%hi|%lo)\((\w+)\)|\bjal\s+(\w+)|\b(jtbl_\w+)")
-ASM_LINE = re.compile(r'^INCLUDE_ASM\("([^"]*)",\s*(func_[0-9A-Fa-f]+)\);')
-C_DEF = re.compile(r"^[A-Za-z][^;{}\n=]*?\b(func_[0-9A-Fa-f]+)\([^;{}]*\)\s*\{", re.M)
-HEADER = re.compile(r"^nonmatching (func_[0-9A-Fa-f]+), 0x([0-9A-Fa-f]+)", re.M)
+# a function is `func_<ADDR>` until it is named (docs/naming.md): every pattern takes any identifier, the address comes from the symbol files
+ASM_LINE = re.compile(r'^INCLUDE_ASM\("([^"]*)",\s*([A-Za-z_]\w*)\);')
+C_DEF = re.compile(r"^[A-Za-z][^;{}\n=]*?\b([A-Za-z_]\w*)\([^;{}]*\)\s*\{", re.M)
+NOT_A_NAME = {"if", "for", "while", "switch", "return", "sizeof", "else", "do"}
+HEADER = re.compile(r"^nonmatching ([A-Za-z_]\w*), 0x([0-9A-Fa-f]+)", re.M)
 SIZE_BUCKETS = (("<128", 128), ("128-255", 256), ("256-599", 600), ("600-999", 1000), ("1000+", 1 << 30))
 # (label, exclusive upper limit): a count n falls in the first row with n < limit
 COPY_BUCKETS = (("1", 2), ("2", 3), ("3", 4), ("4-5", 6), ("6-9", 10), ("10+", 1 << 30))
@@ -56,7 +58,24 @@ def scan_source(text: str) -> dict:
         if m:
             out[m.group(2)] = ("FUNCTIONAL" if "NM_else" in stack else "ASM", m.group(1))
     for m in C_DEF.finditer(text):
-        out.setdefault(m.group(1), ("MATCHING", None))
+        if m.group(1) not in NOT_A_NAME:
+            out.setdefault(m.group(1), ("MATCHING", None))
+    return out
+
+
+def unit_names(root: Path) -> dict:
+    """{(unit, address): name} of the functions the unit's own symbols file names (`config/symbols.us.ovl.<unit>.txt`, `type:func`); an
+    unnamed function is `func_<ADDR>`. main and LOGO have their files too (`main`, `logo`)."""
+    import symfile
+    out = {}
+    for p in sorted(Path(root).glob("config/symbols.us.*.txt")):
+        parts = p.name[len("symbols.us."):-len(".txt")].split(".")
+        if "psyq" in parts:
+            continue
+        unit = parts[1] if parts[0] == "ovl" and len(parts) == 2 else parts[0]
+        for name, (addr, is_func) in symfile.parse(p.read_text()).items():
+            if is_func:
+                out[(unit, addr)] = name
     return out
 
 
@@ -106,9 +125,11 @@ def asm_size(asm: str, name: str) -> int | None:
     return int(m.group(2), 16) if m and m.group(1) == name else None
 
 
-def build_families(funcs: list, sources: dict, root: Path, asm_of=function_asm) -> list:
+def build_families(funcs: list, sources: dict, root: Path, asm_of=function_asm, names: dict | None = None) -> list:
     """Families (>= 2 non-trivial members with equal masked-asm hashes) from dupes.Func pieces. Each is {"size", "members": [{unit, name, state, file, size,
-    syms, jtbl}]}. Sorted by (copies desc, size desc). `asm_of(root, unit, name, asmdir)` is injectable for tests."""
+    syms, jtbl}]}. Sorted by (copies desc, size desc). `asm_of(root, unit, name, asmdir)` is injectable for tests; `names` is `unit_names`
+    ({(unit, address): name}): a piece whose function has a name in its symbols file is looked up under that name, else as `func_<ADDR>`."""
+    names = names or {}
     by_hash = collections.defaultdict(list)
     for f in funcs:
         if f.trivial or (not f.certain and set(f.uncertain_reasons) != {"indirect_dispatch"}):
@@ -120,7 +141,7 @@ def build_families(funcs: list, sources: dict, root: Path, asm_of=function_asm) 
             continue
         ms = []
         for f in members:
-            name = f"func_{f.start:08X}"
+            name = names.get((f.unit, f.start), f"func_{f.start:08X}")
             if f.unit in ("main", "logo"):
                 ms.append({"unit": f.unit, "name": name, "state": "MAIN", "file": None, "size": f.size, "syms": None, "jtbl": False})
                 continue
@@ -191,7 +212,7 @@ def main(argv=None):
     blobs, _ = dupes.gather_blobs("us")
     funcs = dupes.build_functions(blobs)
     exclude = tuple(u for u in args.exclude.split(",") if u)
-    fams = [classify(f, exclude) for f in build_families(funcs, scan_sources(ROOT), ROOT)]
+    fams = [classify(f, exclude) for f in build_families(funcs, scan_sources(ROOT), ROOT, names=unit_names(ROOT))]
     if args.json:
         Path(args.json).write_text(json.dumps(fams, indent=0))
         print(f"wrote {args.json}: {len(fams)} families")

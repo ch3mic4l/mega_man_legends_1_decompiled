@@ -141,3 +141,44 @@ def test_summary_rows_by_copy_count():
     rows = _rows(families.summary([fam(1, True)]), "with a MATCHING member (apply)")
     assert rows["1"] == "1/1/100" and [k for k, v in rows.items() if v != "0/0/0"] == ["1"]
     assert "1" not in _rows(families.summary([fam(3, False)]), "all ASM (match one, apply the rest)")   # no empty one-copy row there
+
+
+def test_named_functions_are_read_as_members(tmp_path):
+    """A function with a name of its own (docs/naming.md) is a C definition, an INCLUDE_ASM or a header like `func_<ADDR>` was."""
+    src = ('INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", Zz_named_asm);\n'
+           "void Zz_named_c(StgRec *arg0) {\n    arg0->f00 = 1;\n}\n"
+           "void func_80100050(void) {}\n"
+           "static void helper(int x)\n{\n    if (x) {\n    }\n}\n")
+    got = families.scan_source(src)
+    assert got["Zz_named_asm"] == ("ASM", "asm/us/ovl/st01/nonmatchings/text")
+    assert got["Zz_named_c"] == ("MATCHING", None) and got["func_80100050"] == ("MATCHING", None) and got["helper"] == ("MATCHING", None)
+    assert "if" not in got
+    assert families.asm_size(ASM.format(name="Zz_named_asm", size=0x20, addr=0x80100010, d="D_1", c="c"), "Zz_named_asm") == 0x20
+
+
+def test_unit_names_reads_the_symbols_files(tmp_path):
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "symbols.us.ovl.st03.txt").write_text("Zz_row = 0x80100010; // type:func\nD_80100100 = 0x80100100;\n")
+    (cfg / "symbols.us.main.txt").write_text("Zz_main = 0x80010400; // type:func size:0x10\n")
+    (cfg / "symbols.us.main.psyq.txt").write_text("Zz_lib = 0x80068100; // type:func\n")
+    assert families.unit_names(tmp_path) == {("st03", 0x80100010): "Zz_row", ("main", 0x80010400): "Zz_main"}
+
+
+def test_a_family_whose_members_are_named_in_their_symbols_files(tmp_path):
+    """The members of a named family are found under their names: C in st03, ASM in st01 and st02 (those stay func_)."""
+    _setup(tmp_path)
+    (tmp_path / "src/ovl/st03/text.c").write_text("void Zz_row(void) {\n}\n")
+    (tmp_path / "asm/us/ovl/st03").mkdir(parents=True, exist_ok=True)
+    e = tmp_path / "expected/split/st03/asm/text.s"
+    e.write_text(e.read_text().replace("func_80100010", "Zz_row"))
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.ovl.st03.txt").write_text("Zz_row = 0x80100010; // type:func\n")
+    funcs = [func(u, 0x80100010, 0x20, "h1") for u in ("st01", "st02", "st03")]
+    sources = families.scan_sources(tmp_path)
+    assert families.build_families(funcs, sources, tmp_path)[0]["members"][-1]["state"] == "UNKNOWN"      # without the names: a piece no source names
+    fams = families.build_families(funcs, sources, tmp_path, names=families.unit_names(tmp_path))
+    by_unit = {m["unit"]: m for m in fams[0]["members"]}
+    assert by_unit["st03"]["name"] == "Zz_row" and by_unit["st03"]["state"] == "MATCHING"
+    assert by_unit["st01"]["name"] == "func_80100010" and by_unit["st01"]["state"] == "ASM"
+    assert families.classify(fams[0])["cls"] == "apply" and len(fams[0]["targets"]) == 2
