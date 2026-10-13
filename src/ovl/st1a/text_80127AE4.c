@@ -592,7 +592,39 @@ void func_80127F1C(StgRec *h) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80127F3C);
+void func_80127F3C(void *arg0) {
+    VECTOR sc;
+    MATRIX *m1;
+    MATRIX *m2;
+
+    /* PS1-layout: the MATRIX at 0x18 of the record, set to a word-wise identity. The two arms each hold their own matrix pointer and their own
+     * RotMatrixY call (one shared call or one pointer local compiles to other registers). */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    if ((u32)(((StgRec *)arg0)->f03 - 2) < 2U) {
+        m1 = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+        sc.vz = 0x600;
+        sc.vy = 0x600;
+        sc.vx = 0x600;
+        sc.pad = 0;
+        ScaleMatrix(m1, &sc);
+        RotMatrixY(*(s32 *)((u8 *)arg0 + 0x48) /* PS1-layout */, m1);
+    } else {
+        m2 = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+        sc.vx = (u32)(s32)(s8)((StgRec *)arg0)->f0E << 7;
+        sc.vy = 0x1000;
+        sc.vz = 0x1000;
+        sc.pad = 0;
+        ScaleMatrix(m2, &sc);
+        RotMatrixY((u32)(((StgRec *)arg0)->f0D != 0) << 0xB, m2);
+    }
+}
 
 void func_8012800C(StgRec *arg0) {
     arg0->f00 |= 6;
@@ -993,7 +1025,24 @@ void func_80129D28(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129D64);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129DCC);
+void func_80129EC4(u8 *);
+
+void func_80129DCC(StgRec *h) {
+    StgRec *obj;
+
+    obj = (StgRec *)func_80036294(h->f0C);
+    func_80129EC4((u8 *)h);
+    ((StgFx *)h)->f0F++;
+    if (((StgFx *)h)->f0F >= 3) {
+        ((StgFx *)h)->f0F = 0;
+    }
+    if (!(obj->f00 & 1)) {
+        func_80031988((u8 *)h);
+    }
+    if (obj->f38.y != 0) {
+        h->f08 = 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129E68);
 
@@ -1069,7 +1118,24 @@ void func_8012B284(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B320);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B440);
+StgFx *func_8012B440(s16 arg0, s16 arg1, s8 arg2, s16 arg3, s32 arg4, s32 arg5) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x21;
+        fx->f3 = 2;
+        fx->f0C = arg2;
+        fx->f1C = arg0;
+        fx->f1E = arg1;
+        fx->f26 = 0;
+        fx->f28 = arg3;
+        fx->f2C = (s16)arg4;
+        fx->f30 = (s16)arg5;
+    }
+    return fx;
+}
 
 extern u32 D_801396BC[];
 
