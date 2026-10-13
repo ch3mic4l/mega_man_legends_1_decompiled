@@ -340,7 +340,42 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C0F4);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C144);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C20C);
+s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
+extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
+extern s16 D_800B5206[];
+void func_8010C37C(u8 *);
+extern u32 D_80098844;
+void func_8010C4A4(u8 *);
+void func_8010C20C(StgRec *arg0) {
+    if ((func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
+        if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
+            arg0->f09 = 5;
+            arg0->state = 0;
+            arg0->fAC = 6;
+            func_800322A8((u8 *)arg0, 6, 0);
+            arg0->fCA |= 0x40;
+            return;
+        }
+        arg0->state = 3;
+        arg0->f385 = 0x14;
+        arg0->padCB[0] = 0;
+        arg0->fCA |= 0x80;
+        func_8010C37C((u8 *)arg0);
+        return;
+    }
+    arg0->f1DE--;
+    if ((u32)arg0->f80 <= 0x1387F) {
+        arg0->fAC = 4;
+        arg0->f09 = 2;
+        arg0->fCA |= 2;
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        func_8001A050(0x15B, &arg0->pos);
+        *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
+        func_8010C4A4((u8 *)arg0);
+        return;
+    }
+    func_8010BED8(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C37C);
 
@@ -659,9 +694,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DD00);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DD90);
 
-s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
 void func_8010E3FC(StgRec *);
-extern s16 D_800B5206[];
 
 void func_8010DDF4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -686,7 +719,6 @@ void func_8010DED8(StgRec *arg0) {
     PS1_FN(StgFn, D_8011E0D8[arg0->state])(arg0);
 }
 
-extern u32 D_80098844;
 
 void func_8010DF14(StgRec *arg0) {
     s32 var_a1;

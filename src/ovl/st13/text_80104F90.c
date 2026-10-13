@@ -1943,7 +1943,41 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DB44);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DB94);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DC5C);
+void func_8010D928(u8 *);
+void func_8010DDCC(u8 *);
+void func_8010DEF4(u8 *);
+extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
+
+void func_8010DC5C(StgRec *arg0) {
+    if ((func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
+        if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
+            arg0->f09 = 5;
+            arg0->state = 0;
+            arg0->fAC = 6;
+            func_800322A8((u8 *)arg0, 6, 0);
+            arg0->fCA |= 0x40;
+            return;
+        }
+        arg0->state = 3;
+        arg0->f385 = 0x14;
+        arg0->padCB[0] = 0;
+        arg0->fCA |= 0x80;
+        func_8010DDCC((u8 *)arg0);
+        return;
+    }
+    arg0->f1DE--;
+    if ((u32)arg0->f80 <= 0x1387F) {
+        arg0->fAC = 4;
+        arg0->f09 = 2;
+        arg0->fCA |= 2;
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        func_8001A050(0x15B, &arg0->pos);
+        *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
+        func_8010DEF4((u8 *)arg0);
+        return;
+    }
+    func_8010D928((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DDCC);
 
