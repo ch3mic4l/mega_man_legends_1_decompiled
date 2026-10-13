@@ -408,9 +408,64 @@ void func_801026E4(StgHdlRec *arg0) {
     func_8001F158();
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80102704);
+s32 *func_80030058(s32 *, s32, s32, s32, s32);
+extern s16 D_8012034C;
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801027F4);
+void func_80102704(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 sp18[4];
+    StgPos sp28;
+    StgRec *o;
+
+    o = PS1_P(StgRec, arg0->f24);
+    switch (arg0->f06) {
+    case 0:
+        if (D_8012034C < 0xC9) {
+            if (arg0->f10 >= 0x74) {
+                arg0->f06 = arg0->f06 + 1;
+            }
+        } else {
+            D_8012034C = D_8012034C - 8;
+        }
+        break;
+    case 1:
+        if (D_8012034C < 0x3C0) {
+            D_8012034C = D_8012034C + 0x10;
+        }
+        break;
+    }
+    func_80030058(sp18, o->f56, D_8012034C, 0, 0);
+    func_80030150(sp18, (s16 *)&sp28);
+    o->pos.x = o->pos.x + sp28.x;
+    o->pos.z = o->pos.z + sp28.z;
+}
+
+void func_801027F4(StgHdlRec *h) {
+    s32 sp18[4];
+    StgPos sp28;
+    StgRec *o;
+
+    o = PS1_P(StgRec, ((StgRec *)h)->f24);
+    switch (((StgRec *)h)->f06) {
+    case 0:
+    case 1:
+        ((StgRec *)h)->f06 = ((StgRec *)h)->f06 + 1;
+        break;
+    case 2:
+        func_80017C30(0xA);
+        ((StgRec *)h)->f06 = ((StgRec *)h)->f06 + 1;
+        break;
+    case 3:
+        if (D_80098A72 == 0) {
+            func_8001F158();
+        }
+        break;
+    }
+    func_80030058(sp18, o->f56, D_8012034C, 0, 0);
+    func_80030150(sp18, (s16 *)&sp28);
+    o->pos.x = o->pos.x + sp28.x;
+    o->pos.z = o->pos.z + sp28.z;
+}
 
 void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
@@ -650,7 +705,28 @@ void func_801030BC(StgRec *arg0) {
     arg0->f0D = (u8) (arg0->f0D + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80103144);
+void func_80103144(StgRec *arg0) {
+    u8 *temp_s1;
+
+    temp_s1 = arg0->f4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 2, 0);
+        func_801033C8(arg0, temp_s1, 2);
+        arg0->state = arg0->state + 1;
+    }
+    switch (D_800C4C58) {
+    case 0x2D:
+    case 0x96:
+    case 0xA:
+        func_801033C8(arg0, temp_s1, 3);
+        break;
+    case 0xC0:
+    case 0x87:
+    case 0x1E:
+        func_801033C8(arg0, temp_s1, 0xB);
+        break;
+    }
+}
 
 void func_80103238(StgRec *arg0) {}
 
