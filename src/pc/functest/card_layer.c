@@ -1,6 +1,6 @@
 /* The interim end-to-end check of the card layer in C (docs/pc-card.md, "T7: card layer in C"; design note 5 item 4): the game's own call sequences on
- * the real HLE, once through the production C of src/main/game_80064060.c (func_8006479C the boot, Group A: func_80064A7C ready, func_80064B60
- * present?, func_80064C08 free blocks, func_80064D74 save, func_80064EA4 load, func_80064F8C format, func_80064CB8 the save header frame) and once
+ * the real HLE, once through the production C of src/main/game_80064060.c (Card_init the boot, Group A: func_80064A7C ready, Card_probe
+ * present?, func_80064C08 free blocks, Card_file_write save, Card_file_read load, Card_format format, Save_header_build the save header frame) and once
  * through the model (cardfix.c: the same functions written from the asm as a client of the BIOS calls; the counterpart of the test-only client of
  * pc_cardtest part 2, `src/pc/cardtest/model_test.c`, which stays the independent reference of the HLE's rows). It lives in pc_functest and not in
  * pc_cardtest because the C card layer is in libgame.a, which pc_functest links and pc_cardtest does not (it links libpcrt.a only).
@@ -16,7 +16,7 @@
  *   6 the NEW branch inside a save (the card swapped between two calls) and a stale software TIMEOUT before present?
  *   7 the edges of save and load: the block count of the sizes 1, 0x2000, 0x2001, 0x4000, 0x6001 (rounded up to 8 KiB), a read past the end of the
  *     file (3, the descriptor left open), a write past it (-1, the descriptor left open), a name the card refuses (-1 with room left)
- * and the save header frame (func_80064CB8) against its layout by formula. */
+ * and the save header frame (Save_header_build) against its layout by formula. */
 #include "functest.h"
 
 #include <stdio.h>
@@ -28,7 +28,7 @@
 #include "psyq/libcard.h"
 #include "runtime.h"
 
-void func_80064CB8(u8 *buf, u8 *title);
+void Save_header_build(u8 *buf, u8 *title);
 
 static void name_of(char *dst, size_t n, int idx) {
     snprintf(dst, n, "BASLUS-00603-DASH%02d", idx);
@@ -361,7 +361,7 @@ static void sc(const CfLayer *L, CfObs *o, unsigned arg) {
 
 static CfObs obs_c, obs_m;
 
-/* the save header frame (func_80064CB8), against its layout: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the palette (0x20 bytes) at +0x60,
+/* the save header frame (Save_header_build), against its layout: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the palette (0x20 bytes) at +0x60,
  * the icon (0x80 bytes) at +0x80; nothing beyond +0x100, nothing before +0 touched */
 static void header_frame(void) {
     static u8 frame[0x120], title[0x40], want[0x120];
@@ -385,7 +385,7 @@ static void header_frame(void) {
     for (i = 0; i < 0x80; i++) {
         want[0x80 + i] = (u8)(i * 5 + 3);
     }
-    func_80064CB8(frame, title);
+    Save_header_build(frame, title);
     FT_CHECK(memcmp(frame, want, sizeof(want)) == 0);
 }
 

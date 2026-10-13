@@ -6,6 +6,7 @@
     tools/rename.py data OLD NEW --unit main [--dry-run]
     tools/rename.py file OLD_STEM NEW_STEM --unit main [--dry-run]
     tools/rename.py batch FILE [--dry-run]        (one `func|data|file ...` command per line, `#` comments)
+    tools/rename.py clean [--unit main] [--dry-run]   (the git-ignored outputs of a file stem no source or splat segment names: what a merged file rename leaves)
 
 `func` / `data` ("Renaming a symbol" in docs/naming.md): the unit's symbols file gets the line (a `func_XXXXXXXX` / `D_XXXXXXXX` name
 gets its line added at the address in the name; a name that already has one is renamed in place, attributes kept), and the name
@@ -45,6 +46,7 @@ lines of a local name or a shared stem need review.
 After a real run: `make`, `make check`, `make expected`, `make pc-check`, `make pc-test`.
 """
 import argparse
+import ast
 import os
 import re
 import shlex
@@ -331,6 +333,70 @@ def qualified_re(uid, name):
     return re.compile(r"(?<![A-Za-z0-9])(" + re.escape(uid) + r"(?:'s |[:_ ]{1,2}))" + re.escape(name) + r"(?![A-Za-z0-9])")
 
 
+class UnitKeyed:
+    """A quoted name in the value of the quoted unit id used as a **key** in a Python script (`tools/`, `tests/`): the Redux probes' hook table
+    `"logo": (EXE, ELF, "func_X")`. That value is the unit's own mention of its own symbol, so a LOGO / overlay rename rewrites it (the other
+    qualified forms, `st05:func_X`, are `qualified_re`). The script is parsed (`ast`, with source positions), so a key is a real dict key and a
+    string is a real string constant: an escaped quote, a quoted `"logo":` inside another value, a comment or a line break cannot mislead it.
+    Only the plain literal `"func_X"` / `'func_X'` among the string constants of the key's value is rewritten, and not what sits in a nested
+    dict or set (it has keys of its own: another unit's entry, or the unit's own key, is looked at on its own). A line where the id is a value
+    (`"main": ("logo", "func_X")`), a script that does not parse, a file that is not Python and a literal that is not plain (a prefix, an
+    implicit concatenation, an f-string) stay as they are: the caller lists a file that still holds the old name for review. A constant that
+    evaluates to the old name but cannot be rewritten (it spans lines, or its spelling is not the plain literal: `"func_" "X"`, `"\\x66unc_X"`)
+    sets `unresolved`, which lists the file for review whether or not the raw text still matches the name."""
+
+    NESTED = (ast.Dict, ast.Set, ast.DictComp, ast.SetComp)
+
+    def __init__(self, unit, old, new):
+        self.id, self.old, self.new = unit.id, old, new
+        self.unresolved = False
+
+    def _constants(self, node):
+        """The `ast.Constant` strings under `node`, not entering a nested dict / set (`node` itself is the value of a key)."""
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, str):
+                yield node
+            return
+        if isinstance(node, self.NESTED):
+            return
+        for child in ast.iter_child_nodes(node):
+            yield from self._constants(child)
+
+    def rewrite(self, rel, text):
+        """(new text, [(line number, new line)]) with the plain `"old"` literals in the values of the key `id` renamed; (text, []) when none."""
+        if not rel.endswith(".py"):
+            return text, []
+        try:
+            tree = ast.parse(text)
+        except (SyntaxError, ValueError, RecursionError):
+            return text, []
+        lines = re.findall(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+", text)
+        spots = set()
+        for d in ast.walk(tree):
+            if not isinstance(d, ast.Dict):
+                continue
+            for k, v in zip(d.keys, d.values):
+                if not (isinstance(k, ast.Constant) and k.value == self.id):
+                    continue
+                for c in self._constants(v):
+                    if c.value != self.old:
+                        continue
+                    if c.lineno == c.end_lineno:
+                        spots.add((c.lineno, c.col_offset, c.end_col_offset))
+                    else:
+                        self.unresolved = True
+        changed = {}
+        for n, a, b in sorted(spots, reverse=True):
+            raw = lines[n - 1].encode()
+            lit = raw[a:b].decode()
+            if lit not in ('"' + self.old + '"', "'" + self.old + "'"):
+                self.unresolved = True
+                continue
+            lines[n - 1] = (raw[:a] + (lit[0] + self.new + lit[0]).encode() + raw[b:]).decode()
+            changed[n] = lines[n - 1].rstrip("\r\n")
+        return "".join(lines), sorted(changed.items())
+
+
 def parse_symbols(text):
     """{name: (address int, line text)} of a symbols file's text."""
     out = {}
@@ -426,10 +492,20 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
     scope_files = unit_c if not unit.is_global else [f for f in tree.files() if f.startswith(("src/", "include/")) and not is_logo_path(f)
                                                      and f.endswith((".c", ".h"))]
     # a name used in a comment or a string (a proposed name, docs/naming.md) is no identifier: only the code collides
-    clash = [f for f in scope_files if tree.read(f) and newrx.search(strip_c(tree.read(f)))]
+    # (an identifier that merely begins with NEW, `Logo_scene_step` for `Logo_scene`, is another name: an underscore is part of one here)
+    strict = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(new) + r"(?![A-Za-z0-9_])")
+    clash = [f for f in scope_files if tree.read(f) and strict.search(strip_c(tree.read(f)))]
     sym_text = tree.read(unit.symbols) or ""
     if clash and not (new in parse_symbols(sym_text)):
         raise RenameError(f"`{new}` is already used in {clash[0]}" + (f" (+{len(clash) - 1} more)" if len(clash) > 1 else ""))
+    # the identifiers the rewrite derives from the old name (`__wrap_OLD`, `__real_OLD`, `ft_x_OLD`, `OLD_dbl`) become `__wrap_NEW`, ...: none may exist
+    code = {f: strip_c(tree.read(f)) for f in scope_files if tree.read(f)}
+    old_rx, ident = name_re(old), re.compile(r"[A-Za-z_]\w*")
+    derived = {old_rx.sub(new, i): i for text in code.values() for i in set(ident.findall(text)) if i != old and old_rx.search(i)}
+    for f, text in code.items():
+        taken = [d for d in set(ident.findall(text)) & derived.keys() if d != new]
+        if taken:
+            raise RenameError(f"`{derived[taken[0]]}` would become `{taken[0]}`, which is already used in {f}")
     present = [f for f in unit_c if tree.read(f) and name_re(old).search(tree.read(f))]
     if not present:
         report.note(f"  note: `{old}` does not occur in the C of {unit.id}: only the symbols file changes")
@@ -460,12 +536,18 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
             new_text, changed = replace_in_lines(rel, text, mine, new)
         else:
             q = qualified_re(unit.id, old)
-            if not q.search(text):
+            new_text, changed = replace_in_lines(rel, text, q, lambda m: m.group(1) + new)
+            if not unit.is_global and rel.startswith(("tools/", "tests/")):
+                keyed = UnitKeyed(unit, old, new)
+                new_text, more = keyed.rewrite(rel, new_text)
+                changed += more
+                if keyed.unresolved:
+                    report.review.append(rel)
+            if not changed:
                 if not unit.is_global and rx.rx.search(text) and rel.startswith(("src/", "include/", "tools/", "tests/", "config/", "docs/")) \
                         and not rel.startswith(("src/ovl/", "config/symbols")):
                     report.review.append(rel)
                 continue
-            new_text, changed = replace_in_lines(rel, text, q, lambda m: m.group(1) + new)
             if not unit.is_global and rx.rx.search(new_text) and not rel.startswith("src/ovl/"):
                 report.review.append(rel)
         tree.set(rel, new_text)
@@ -686,8 +768,11 @@ def stale_outputs(root, unit, old):
         base = root / top
         if not base.is_dir():
             continue
-        for dirpath, _, names in os.walk(base):
+        for dirpath, dirs, names in os.walk(base):
             rel_dir = "/" + Path(dirpath).relative_to(root).as_posix() + "/"
+            if rel_dir.startswith("/build/pc/sdl3/"):    # a third-party build tree has a src/main of its own
+                dirs[:] = []
+                continue
             for n in names:
                 if src_mid in rel_dir and (n == old or n.startswith(old + ".")):
                     out.append(Path(dirpath) / n)
@@ -703,6 +788,33 @@ def stale_outputs(root, unit, old):
                                  capture_output=True, text=True).stdout.split("\0")
         out = [p for p in out if p.relative_to(root).as_posix() in ignored]
     return sorted(out)
+
+
+def orphan_stems(root, unit):
+    """The file stems that generated outputs of this unit still carry but that no source file or splat segment names any more: what a
+    merge leaves behind when it brings in a file rename made in another tree (a rename run in this tree removes its own: stale_outputs)."""
+    root = Path(root)
+    src_mid = f"/{unit.src_dir}/"
+    stems = set()
+    for top in ("build", "expected"):
+        base = root / top
+        if not base.is_dir():
+            continue
+        for dirpath, dirs, names in os.walk(base):
+            rel_dir = "/" + Path(dirpath).relative_to(root).as_posix() + "/"
+            if rel_dir.startswith("/build/pc/sdl3/"):    # a third-party build tree has a src/main of its own
+                dirs[:] = []
+                continue
+            if src_mid in rel_dir:
+                stems.update(n.split(".", 1)[0] for n in names)
+            elif rel_dir == f"/expected/split/{unit.id}/asm/":
+                stems.update(n[:-2] for n in names if n.endswith(".s"))
+    nm = root / "asm" / VERSION / unit.path / "nonmatchings"
+    if nm.is_dir():
+        stems.update(d.name for d in nm.iterdir() if d.is_dir())
+    splat = root / unit.splat
+    yaml_text = re.sub(r"#[^\n]*", "", splat.read_text()) if splat.is_file() else ""     # a comment naming a stem does not keep it
+    return sorted(st for st in stems if st and not (root / unit.src_dir / f"{st}.c").exists() and not re.search(rf"\b{re.escape(st)}\b", yaml_text))
 
 
 # ------------------------------------------------------------------------------------------------------------ driver
@@ -736,10 +848,26 @@ def run(root, argv, out=sys.stdout):
     p.add_argument("new")
     p.add_argument("--unit", action="append", default=[])
     p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("clean", help="remove the git-ignored generated outputs of file stems that no source or splat segment names (left by a merged file rename)")
+    p.add_argument("--unit", action="append", default=[], help="main, logo or an overlay id (default: main and logo)")
+    p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("batch")
     p.add_argument("file")
     p.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "clean":
+        try:
+            units = [Unit(u) for u in (a.unit or ["main", "logo"])]
+        except RenameError as e:
+            print(f"rename.py: {e}", file=out)
+            return 2
+        gone = [p for unit in units for st in orphan_stems(root, unit) for p in stale_outputs(root, unit, st)]
+        for p in gone:
+            print(("  would remove: " if a.dry_run else "  removed: ") + Path(p).relative_to(root).as_posix(), file=out)
+            if not a.dry_run:
+                shutil.rmtree(p) if p.is_dir() else p.unlink()
+        print(f"{len(gone)} stale generated output(s)" + ("" if not a.dry_run else " (dry run: nothing removed)"), file=out)
+        return 0
     if a.cmd == "batch":
         rc = 0
         for line in Path(a.file).read_text().splitlines():

@@ -558,3 +558,149 @@ def test_a_prose_form_of_a_foreign_unit_in_a_doc_is_listed_for_review_not_passed
     assert read(tree, "docs/prose.md") == ("st05's func_80010800 is the main helper this overlay calls.\n"
                                            "logo func_80010800; st05_func_80010800; logo:func_80010800 / logo__func_80010800\n")
     assert "Zz_second" in read(tree, "src/main/game_80010800.c")
+
+
+# ---- rename.py clean (m7-names2): the outputs of a file renamed in another tree and brought in by a merge ---------------------------
+
+def test_clean_removes_the_ignored_outputs_of_stems_no_source_or_segment_names(tree):
+    (tree / ".gitignore").write_text("build/\nexpected/\nasm/\n")
+    gone = ("build/us/main/src/main/game_80010999.c.o", "expected/split/main/asm/game_80010999.s", "expected/us/main/src/main/game_80010999.c.o",
+            "asm/us/main/nonmatchings/game_80010999/func_80010999.s", "build/pc/obj/src/main/game_80010999.o")
+    keep = ("build/us/main/src/main/game_80010400.c.o",                        # its source exists
+            "build/us/main/src/main/zz_cut.c.o",                              # a splat segment names it, though no source is there yet
+            "build/us/ovl/st05/src/ovl/st05/game_80010999.c.o",               # another unit
+            "build/pc/sdl3/CMakeFiles/x.dir/src/main/game_80010999.c.o")      # a third-party build tree
+    for rel in gone + keep:
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tree / rel).write_text("x")
+    (tree / "config/splat.us.main.yaml").write_text(read(tree, "config/splat.us.main.yaml") + "# game_80010999 was the old name\n      - [0x9000, c, zz_cut]\n")
+    _git(tree, "init", "-q")
+    _git(tree, "add", "-A")
+    _git(tree, "commit", "-qm", "x")
+    rc, out = go(tree, "clean", "--unit", "main", "--dry-run")
+    assert rc == 0 and out.count("would remove") == len(gone) and all((tree / rel).exists() for rel in gone), out
+    rc, out = go(tree, "clean", "--unit", "main")
+    assert rc == 0 and f"{len(gone)} stale" in out, out
+    assert not any((tree / rel).exists() for rel in gone) and not (tree / "asm/us/main/nonmatchings/game_80010999").exists()
+    assert all((tree / rel).exists() for rel in keep)
+
+
+def test_clean_leaves_outputs_git_does_not_ignore(tree):
+    _git(tree, "init", "-q")
+    (tree / "expected/split/main/asm").mkdir(parents=True)
+    (tree / "expected/split/main/asm/game_80010999.s").write_text("x")
+    rc, out = go(tree, "clean", "--unit", "main")
+    assert rc == 0 and "0 stale" in out and (tree / "expected/split/main/asm/game_80010999.s").exists()
+
+
+def test_a_unit_keyed_quoted_name_in_a_script_moves_with_a_local_rename(tree):
+    """The Redux probes' hook table `"logo": (EXE, ELF, "func_X")` names the unit's own symbol: a LOGO rename rewrites that line (and no other
+    quoted mention of the name) and leaves another unit's line of the same spelling alone."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    (tree / "tools/pc/probe.py").write_text('EXES = {"main": (A, B, "func_80010400"),\n'
+                                            '        "logo": (C, D, "func_80010400"),\n'
+                                            '        "st05": (E, F, "func_80010400")}\n')
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc in (0, 3), out
+    text = read(tree, "tools/pc/probe.py")
+    assert '"logo": (C, D, "Logo_first")' in text, text
+    assert '"main": (A, B, "func_80010400")' in text and '"st05": (E, F, "func_80010400")' in text, text
+
+
+def test_a_new_name_that_is_only_the_start_of_another_identifier_does_not_block_the_rename(tree):
+    """`Logo_scene` for D_80059C50 while `Logo_scene_step` exists: an underscore continues an identifier, so the new name is free."""
+    (tree / "src/logo/main.c").write_text("extern unsigned char Zz_scene_step;\nvoid func_80010400(void) { Zz_scene_step = 1; }\n")
+    rc, out = go(tree, "func", "func_80010400", "Zz_scene", "--unit", "logo")
+    assert rc in (0, 3), out
+    assert "void Zz_scene(void)" in read(tree, "src/logo/main.c") and "Zz_scene_step = 1" in read(tree, "src/logo/main.c")
+
+
+def test_a_unit_keyed_name_is_rewritten_only_in_the_value_of_the_unit_key(tree):
+    """Several unit entries on one line, an id that is a value (not a key) and a nested dict: only the renamed unit's own value moves; what cannot be
+    attributed stays and the file is listed for review (exit 3)."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    one = 'EXES = {"main": (A, B, "func_80010400"), "logo": (C, D, "func_80010400"), "st05": (E, F, "func_80010400")}\n'
+    hook = 'HOOKS = {"main": ("logo", "func_80010400")}\n'
+    pairs = 'PAIRS = [("logo", "func_80010400")]\n'
+    nested = 'N = {"logo": {"st05": "func_80010400"}, "st06": ("logo", "func_80010400")}\n'
+    (tree / "tools/pc/probe.py").write_text(one + hook + pairs + nested)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and "tools/pc/probe.py" in out, out
+    text = read(tree, "tools/pc/probe.py")
+    assert text == (one.replace('"logo": (C, D, "func_80010400")', '"logo": (C, D, "Logo_first")') + hook + pairs + nested), text
+
+
+@pytest.mark.parametrize("q", ['"', "'"])
+def test_an_escaped_quote_does_not_end_a_string_early_in_a_unit_keyed_table(tree, q):
+    """`("a\\"b", "func_X")` holds one string with an escaped quote: main's entry after it is not LOGO's value (r3 review 1)."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    esc = q + "a\\" + q + "b" + q
+    src = f'EXES = {{{q}logo{q}: ({esc}, {q}func_80010400{q}), {q}main{q}: ({q}func_80010400{q},)}}\n'
+    (tree / "tools/pc/probe.py").write_text(src)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and "tools/pc/probe.py" in out, out
+    assert read(tree, "tools/pc/probe.py") == src.replace(f"{q}func_80010400{q}", f"{q}Logo_first{q}", 1), read(tree, "tools/pc/probe.py")
+    # the same text with the escaped quote in the key's own table the other way round: main's entry first, LOGO's after it
+    src = f'EXES = {{{q}main{q}: ({esc}, {q}func_80010400{q}), {q}logo{q}: ({q}func_80010400{q},)}}\n'
+    (tree / "tools/pc/probe.py").write_text(src)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert read(tree, "tools/pc/probe.py") == src.replace(f"{q}logo{q}: ({q}func_80010400{q}", f"{q}logo{q}: ({q}Logo_first{q}"), read(tree, "tools/pc/probe.py")
+
+
+@pytest.mark.parametrize("q", ['"', "'"])
+def test_a_quoted_key_inside_a_string_value_is_no_key(tree, q):
+    """`{"main": ('"logo":', "func_X")}` has no LOGO key: the script stays byte-identical and is listed for review (r3 review 2)."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    other = '"' if q == "'" else "'"
+    src = f'HOOKS = {{{q}main{q}: ({q}{other}logo{other}:{q}, {q}func_80010400{q})}}\n'
+    (tree / "tools/pc/probe.py").write_text(src)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and "tools/pc/probe.py" in out, out
+    assert read(tree, "tools/pc/probe.py") == src
+
+
+def test_a_unit_key_in_a_script_the_parser_cannot_read_is_left_for_review(tree):
+    """A syntax error, a non-Python script and a literal that is not plain (a prefix, an f-string, an implicit concatenation) stay as they are."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    files = {"bad.py": 'X = {"logo": ("func_80010400",), \n',
+             "probe.sh": 'HOOKS={"logo": ("func_80010400",)}\n',
+             "odd.py": 'A = {"logo": (r"func_80010400", f"func_80010400", "func_" "80010400")}\n'}
+    for name, text in files.items():
+        (tree / "tools/pc" / name).write_text(text)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3, out
+    for name, text in files.items():
+        assert read(tree, "tools/pc/" + name) == text and f"tools/pc/{name}" in out, (name, out)
+
+
+@pytest.mark.parametrize("name,text", [
+    ("concat.py", 'HOOKS = {"logo": ("func_" "80010400",)}\n'),
+    ("escaped.py", 'HOOKS = {"logo": ("\\x66unc_80010400",)}\n'),
+    ("multiline.py", 'HOOKS = {"logo": ("func_"\n    "80010400",)}\n'),
+])
+def test_a_literal_that_evaluates_to_the_old_name_but_cannot_be_rewritten_is_listed_for_review(tree, name, text):
+    """No other old-name literal in the file: only the AST knows the constant is the old name, and it must not return a false clean."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    (tree / "tools/pc" / name).write_text(text)
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and f"tools/pc/{name}" in out, out
+    assert read(tree, "tools/pc/" + name) == text
+
+
+def test_a_unit_keyed_value_on_several_lines_and_with_non_ascii_text_moves(tree):
+    """A value that spans lines, a comment after the key, and a column offset in bytes (non-ASCII text before the literal)."""
+    (tree / "tools/pc").mkdir(parents=True, exist_ok=True)
+    (tree / "tools/pc/probe.py").write_text('T = {\n    "logo": (  # "main": x\n        "é", "func_80010400",\n    ),\n    "main": ("func_80010400",),\n}\n')
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3, out
+    assert read(tree, "tools/pc/probe.py") == 'T = {\n    "logo": (  # "main": x\n        "é", "Logo_first",\n    ),\n    "main": ("func_80010400",),\n}\n'
+
+
+def test_a_derived_identifier_that_the_rename_would_duplicate_refuses_before_any_write(tree):
+    """`__wrap_func_X` becomes `__wrap_Zz_scene`: a second definition of that wrapper is a clash, though `Zz_scene` itself is not used."""
+    (tree / "src/main/game_80010400.c").write_text("void func_80010400(void) {}\n")
+    (tree / "src/main/wrap_zz.c").write_text("void __wrap_Zz_scene(void) {}\nvoid __wrap_func_80010400(void) {}\n")
+    before = {p: p.read_text() for p in tree.rglob("*") if p.is_file()}
+    rc, out = go(tree, "func", "func_80010400", "Zz_scene", "--unit", "main")
+    assert rc == 2 and "__wrap_Zz_scene" in out, out
+    assert {p: p.read_text() for p in tree.rglob("*") if p.is_file()} == before

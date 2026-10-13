@@ -62,8 +62,8 @@
  * --save-at MOMENT INDEX --save-card NAME (INDEX 0..4; NAME one plain file name, the new card file in this repository's build/pc/cards/: opened from the
  * root one directory at a time without following a link and made relative to that descriptor, card_host.h pc_cardhost_plan_new; an existing name, a
  * name with a "/" and any --card1 option are refused, exit 2) is the generator of a card with a save file (docs/pc-card.md, "T9a"): at
- * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer func_80065064 builds the
- * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and func_80064D74 writes it to slot 0 as the file named
+ * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer Save_image_build builds the
+ * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and Card_file_write writes it to slot 0 as the file named
  * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (func_80067174, step 3); then the program ends (exit 0,
  * `pc_game: saved ...`, and the card file written back as at any exit). --save-stage N (0..127) sets Game_stage to N just before the packer runs,
  * so the save is of stage N (the load screen names the stage from that byte; the opening scene the scripted New Game path stays in is stage 0,
@@ -225,9 +225,9 @@ static int nsaves;                       /* --save-at count */
 static int saves_done;                   /* saved so far */
 extern u8 Cd_sector_ring[];              /* the save image's buffer */
 extern u32 D_800980AC[];                 /* the PS1 addresses of the five save files' names */
-void func_80065064(void);                /* the packer */
+void Save_image_build(void);                /* the packer */
 void func_80065384(void);                /* the checksums */
-s32 func_80064D74(s32 slot, const char *name, void *buf, s32 n);
+s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n);
 
 static void save_now(const PcPassEvent *ev) {
     const PcSave *sv = &saves[saves_done];
@@ -238,9 +238,9 @@ static void save_now(const PcPassEvent *ev) {
     if (sv->stage >= 0) {
         Game_stage = (s8)sv->stage;
     }
-    func_80065064();
+    Save_image_build();
     func_80065384();
-    r = func_80064D74(0, name, Cd_sector_ring, 0x1F00);
+    r = Card_file_write(0, name, Cd_sector_ring, 0x1F00);
     printf("pc_game: saved %s on card 1 at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x: result %d\n", name, ev->pass, ev->cd,
            ev->since, pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW), (int)r);
     fflush(stdout);

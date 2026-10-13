@@ -18,12 +18,12 @@
 #
 # The routines of ours:
 #   r_setup_events   EnterCriticalSection, 8 x OpenEvent(class, spec, 0x2000, 0), ExitCriticalSection, 8 x EnableEvent, the way
-#                    func_8006479C does; the handles go to mailbox.handles. Returns the first handle.
+#                    Card_init does; the handles go to mailbox.handles. Returns the first handle.
 #   r_wait_all       a0 = budget (rounds), a1 = quiet (rounds to go on after the first event is seen), a2 = the events to test (bit i =
 #                    event i; 0 = all 8, the earlier steps' form): each round calls TestEvent on those handles in index order; a hit
 #                    sets the bit in mailbox.mask and is appended to mailbox.seen. Returns the mask. r_wait_all(1, 0) is the flush
-#                    (one round); a2 = 0x0F / 0xF0 is the game's software / hardware wait or flush (func_8006491C / func_80064984
-#                    and func_800649EC / func_80064A34 test one class only; they return on the first hit, this one tests the whole
+#                    (one round); a2 = 0x0F / 0xF0 is the game's software / hardware wait or flush (Card_wait_sw_event / Card_wait_hw_event
+#                    and Card_flush_sw_events / Card_flush_hw_events test one class only; they return on the first hit, this one tests the whole
 #                    round first).
 #   r_spin           a0 = iterations of a counting loop (a pause with no library call).
 
@@ -57,7 +57,7 @@ mailbox:
         .space  16                      # +70 seen[16]: the event indices in the order the hits came
         .space  0x20
 
-# the 8 events: the game's func_8006479C opens class 0xF4000001 and then 0xF0000011, each with specs 4, 0x8000, 0x100, 0x2000
+# the 8 events: the game's Card_init opens class 0xF4000001 and then 0xF0000011, each with specs 4, 0x8000, 0x100, 0x2000
 ev_table:
         .word   0xF4000001, 0x0004
         .word   0xF4000001, 0x8000

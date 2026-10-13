@@ -275,8 +275,8 @@ void func_800323FC(void *, s32, s32);
 s32 func_8004324C(void *rec);
 
 /* Runs the record's mode handler, then the animation bookkeeping: with func_8004324C returning 0 the wanted animation (fAC) and phase
- * (fA4) replace the current ones (f104, f100); a changed f104 starts it (func_800321C8) and is remembered in f105, else the running one is
- * stepped (func_800323FC); likewise fAC against fAD (func_800320B8 / func_8003234C). */
+ * (fA4) replace the current ones (f104, f100); a changed f104 starts it (Actor_anim_select) and is remembered in f105, else the running one is
+ * stepped (func_800323FC); likewise fAC against fAD (Actor_anim_start / func_8003234C). */
 void func_8003C418(void *rec) {
     ActRec *r = rec;
 
@@ -286,13 +286,13 @@ void func_8003C418(void *rec) {
         r->f100 = r->fA4;
     }
     if (r->f104 != r->f105) {
-        func_800321C8(r, r->f174 & 3, r->f104, r->f100);
+        Actor_anim_select(r, r->f174 & 3, r->f104, r->f100);
         r->f105 = r->f104;
     } else {
         func_800323FC(r, r->f174 & 3, r->f104);
     }
     if (r->fAC != r->fAD) {
-        func_800320B8(r, r->fAC, r->fA4);
+        Actor_anim_start(r, r->fAC, r->fA4);
     } else {
         func_8003234C((u8 *)r, r->fAC);
     }
@@ -425,7 +425,7 @@ typedef struct {
 PS1_LAYOUT(ActReset, 0x44C);
 
 /* Puts an actor record into mode 1 with its motion, timers and animation state cleared (f175 = 7), sets the two low flag bits, selects
- * animation 0 through func_80041DDC and starts animation 5 phase 0 (func_800321C8). */
+ * animation 0 through func_80041DDC and starts animation 5 phase 0 (Actor_anim_select). */
 void func_8003C7B0(void *rec) {
     ActReset *r = rec;
 
@@ -462,7 +462,7 @@ void func_8003C7B0(void *rec) {
     r->f184 = 0;
     r->flags |= 3;
     func_80041DDC(r, 0, 0, 1);
-    func_800321C8(r, 0, 5, 0);
+    Actor_anim_select(r, 0, 5, 0);
 }
 
 #ifdef NON_MATCHING

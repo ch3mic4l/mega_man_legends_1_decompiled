@@ -2,9 +2,9 @@
  * (src/pc/psyq/libcard.c over card_model.c and the image core mcd.c, formula images, no game data). The expectation is the asm's sequence, read
  * from func_80064A7C.s of the matching build's split block by block:
  *
- *   VSync(0); a3c: func_800649EC (the four software events flushed), _card_info(slot << 4), the software wait func_8006491C (0 IOE, 1 TIMEOUT,
- *   2 NEW, 3 ERROR): 3 returns 3, 1 returns 1, 2 runs the NEW branch (func_80064A34 the hardware flush, _card_clear, a result other than 1 starts
- *   again at a3c, func_80064984 the hardware wait whose nonzero result returns 3), anything else falls to aa4: func_800649EC, _card_load(slot << 4),
+ *   VSync(0); a3c: Card_flush_sw_events (the four software events flushed), _card_info(slot << 4), the software wait Card_wait_sw_event (0 IOE, 1 TIMEOUT,
+ *   2 NEW, 3 ERROR): 3 returns 3, 1 returns 1, 2 runs the NEW branch (Card_flush_hw_events the hardware flush, _card_clear, a result other than 1 starts
+ *   again at a3c, Card_wait_hw_event the hardware wait whose nonzero result returns 3), anything else falls to aa4: Card_flush_sw_events, _card_load(slot << 4),
  *   VSync(72), the software wait again: NEW (2) returns 4, IOE (0) returns 0, TIMEOUT or ERROR returns 3. The returns of _card_info and _card_load
  *   are not read.
  *

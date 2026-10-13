@@ -993,8 +993,8 @@ static void test_aliases(void) {
 /* ---- the game's own call sequences, from a client written against the BIOS calls ----------------------------------------------------- */
 
 /* The card layer of the game (docs/pc-card.md, "Memory card"; design note 1.1, 1.3, 3.2) as test-only C, call by call from the asm of
- * func_8006479C (boot), func_8006491C / func_80064984 (the waits), func_800649EC / func_80064A34 (the flushes), func_80064A7C (ready),
- * func_80064B60 (present?), func_80064C08 (free blocks), func_80064D74 (save), func_80064EA4 (load) and func_80064F8C (format). The waits test
+ * Card_init (boot), Card_wait_sw_event / Card_wait_hw_event (the waits), Card_flush_sw_events / Card_flush_hw_events (the flushes), func_80064A7C (ready),
+ * Card_probe (present?), func_80064C08 (free blocks), Card_file_write (save), Card_file_read (load) and Card_format (format). The waits test
  * their four events in a fixed order and return on the first hit (a hit consumes it), bounded here so a wait that cannot end is a failure and
  * not a hang; the flushes are one TestEvent per event. Every card call goes through a wrapper that checks the clock did not move: the only
  * time that passes is the game's own VSync calls. Nothing drains the events between helpers, so what one helper leaves ready is what the
@@ -1034,19 +1034,19 @@ static int g_wait(const int order[4]) {
     return -1;
 }
 
-static int g_wait_sw(void) {                     /* func_8006491C: IOE, TIMEOUT, NEW, ERROR -> 0, 1, 2, 3 */
+static int g_wait_sw(void) {                     /* Card_wait_sw_event: IOE, TIMEOUT, NEW, ERROR -> 0, 1, 2, 3 */
     static const int order[4] = {0, 3, 2, 1};
 
     return g_wait(order);
 }
 
-static int g_wait_hw(void) {                     /* func_80064984: IOE, TIMEOUT, ERROR, NEW -> 0, 1, 2, 3 */
+static int g_wait_hw(void) {                     /* Card_wait_hw_event: IOE, TIMEOUT, ERROR, NEW -> 0, 1, 2, 3 */
     static const int order[4] = {4, 7, 5, 6};
 
     return g_wait(order);
 }
 
-static void g_flush(int base_idx) {              /* func_800649EC / func_80064A34: IOE, TIMEOUT, ERROR, NEW within a class */
+static void g_flush(int base_idx) {              /* Card_flush_sw_events / Card_flush_hw_events: IOE, TIMEOUT, ERROR, NEW within a class */
     static const int off[4] = {0, 3, 1, 2};
     int i;
 
@@ -1054,10 +1054,10 @@ static void g_flush(int base_idx) {              /* func_800649EC / func_80064A3
         TestEvent(ev[base_idx + off[i]]);
     }
 }
-static void g_flush_sw(void) { g_flush(0); }     /* func_800649EC */
-static void g_flush_hw(void) { g_flush(4); }     /* func_80064A34 */
+static void g_flush_sw(void) { g_flush(0); }     /* Card_flush_sw_events */
+static void g_flush_hw(void) { g_flush(4); }     /* Card_flush_hw_events */
 
-/* func_8006479C: the boot function's card part (the events are opened by base()); the calls return 0 / 1 and the clock stays */
+/* Card_init: the boot function's card part (the events are opened by base()); the calls return 0 / 1 and the clock stays */
 static void g_boot(void) {
     uint64_t t = pc_clock_now();
 
@@ -1106,7 +1106,7 @@ static int g_ready(int slot) {
     return -2;
 }
 
-/* func_80064B60(slot): _card_info then the SW wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1 */
+/* Card_probe(slot): _card_info then the SW wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1 */
 static int g_present(int slot) {
     int r;
 
@@ -1135,7 +1135,7 @@ static void save_name(char *path, size_t n, int slot, int idx) {
     snprintf(path, n, "%sBASLUS-00603-DASH%02d", prefix[slot], idx);        /* the table D_8008FA5C's prefix + one of the five names */
 }
 
-/* func_80064D74(slot, name, buf, n): 0, -1, 2 card full, or ready's code */
+/* Card_file_write(slot, name, buf, n): 0, -1, 2 card full, or ready's code */
 static int g_save(int slot, int idx, void *buf, int n) {
     char path[40];
     int r, fd;
@@ -1169,7 +1169,7 @@ static int g_save(int slot, int idx, void *buf, int n) {
     return 0;
 }
 
-/* func_80064EA4(slot, name, buf, n): 0, -1, 2 (missing and no room), 3, or ready's code */
+/* Card_file_read(slot, name, buf, n): 0, -1, 2 (missing and no room), 3, or ready's code */
 static int g_load(int slot, int idx, void *buf, int n) {
     char path[40];
     int r, fd;
@@ -1193,7 +1193,7 @@ static int g_load(int slot, int idx, void *buf, int n) {
     return 0;
 }
 
-/* func_80064F8C(slot): -1 for no card, else format and ready again: 0 unless that says no card */
+/* Card_format(slot): -1 for no card, else format and ready again: 0 unless that says no card */
 static int g_format(int slot) {
     if (g_ready(slot) == 1) {
         return -1;

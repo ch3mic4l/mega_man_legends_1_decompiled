@@ -738,7 +738,7 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 (48 + 10 and 170 calls), none in LIVE: the stage code links with open-coded math. **`ClearOTagR`, all 7 sites:** `func_80011C90`
 (the frame loop) clears the small OT (`D_80098934` + `0x70`, n = 8), the big OT (`0x800A4D40` + (scratch byte << 14), n = 4096) and both
 512-entry tables (`0x8009BF88` and `0x8009AE48` + (scratch byte << 11), n = 512); `func_8001246C` (the alternate loop) the small and
-big OT; `func_8001215C` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTag`:** `func_80011C90` and `func_8001246C`, both
+big OT; `Game_buf_reset` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTag`:** `func_80011C90` and `func_8001246C`, both
 `D_80098934` + `0x8C`. Alternate loop `func_8001246C` has no direct `jal` caller and was never entered in the measured run.
 
 **The 44 overlays never call the library**: they link primitives into the display state's small OT by open-coded link math (mask
@@ -752,7 +752,7 @@ Library functions are linked objects, not game code; every game function named h
 | **Small OT** in the display state | `D_80098934` + `0x70` (`0x800C0CB8`, `0x800C0D48`) | 8 | reverse | double (two states of `0x90` bytes at `0x800C0C48`, `0x800C0CD8`; index = scratch byte `0x1F800000`) | `func_80011C90` each frame | `DrawOTag(db + 0x8C)` (the head, entry 7: `0x800C0D64`, `0x800C0CD4`); `AddPrim` links into entries 1, 2, 6, 7 (table above), open-coded math into every entry but 5 | [M][S] |
 | **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`func_800137D4`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`func_80013FB8`); other tables are spliced into it (next row) | [M][S] |
 | **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `func_80011C90` | spliced into the big OT by `func_80027F78`, filled by `func_80027BE0`/`func_80027D94` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
-| Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `func_800107E8`, `func_80010AC4` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
+| Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `Logo_main`, `Logo_buf_reset` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
 
 **Consumer flow of the 512-entry OTs ([S]).** `func_80027678` (a per-frame routine that also reads `VSync` around five other
 routines, apparently a timing harness) does nothing if `D_80098824` (a four-byte word of main's data) is non-zero. Otherwise, for two work records (`Player_work`,
@@ -1450,7 +1450,7 @@ Static counts at call sites of the matching build's code (game code, not the lib
   in main) that the main loop spins on. **The spin is a plain load loop, not a call: it can only end if the loop reaches the clock through an idle hook (`PC_HOOK(idle)`, task 12);** nothing in this layer can make it end.
 * **`ResetCallback`:** 2 sites in main (start-up, and after the card pass), 1 in LOGO. **`StopCallback`:** 1 (before the card pass). **`SetVideoMode`:** 1 in main and 1 in LOGO, both `SetVideoMode(0)`.
 * **`InitPAD`:** 1 in main, 1 in LOGO, both `InitPAD(buf1, 8, buf2, 8)` (two 8-byte buffers, in main's and LOGO's data). `StartPAD` 1 + 1, `StopPAD` 1 (LOGO), `SendPAD` 1 (LOGO), **`ChangeClearPAD(0)`** 1 + 1.
-* **Pad bytes:** the game's reader (`func_800121AC`) takes byte 0, byte 1 >> 4 (the id), the halfword at +2 complemented, and **the word at +4** (copied to a work field): bytes 4 to 7 of the buffer are read, so the HLE fills them (zeros [A]).
+* **Pad bytes:** the game's reader (`Pad_update`) takes byte 0, byte 1 >> 4 (the id), the halfword at +2 complemented, and **the word at +4** (copied to a work field): bytes 4 to 7 of the buffer are read, so the HLE fills them (zeros [A]).
 
 ### The model
 
@@ -1603,7 +1603,7 @@ the tests; an `ExitCriticalSection` without an `Enter` makes it negative and is 
 
 A table of `PC_KERNEL_EVENTS` (32) [A: the game keeps at most 9 open] entries, no timing. Each entry is in one of psx-spx's EvCB states ("BIOS Event Functions", "Control Blocks"): **disabled** (0x1000: just opened, or after `DisableEvent`), **busy** (0x2000: enabled, waiting) or **ready** (0x4000: a delivery happened, `TestEvent` has not taken it).
 `OpenEvent(class, spec, mode, func)` returns `0xF1000000 + lowest free index` (disabled); `EnableEvent` makes the event busy (a delivery that was ready is forgotten), `DisableEvent` makes it disabled, `CloseEvent` frees it, all return 1; `TestEvent` returns 1 and makes a *ready* event busy again, 0 for every other state (a disabled event reports nothing); a handle that is not open is
-a loud failure. `UnDeliverEvent(class, spec)` (T3 of `docs/pc-card.md`) is the opposite: every *ready* flag-mode event of that class and spec becomes busy again (psx-spx: "undelivers all events that are enabled/ready, and that have mode=2000h, and that have the specified class and spec values"; no return value is documented), a busy, disabled, closed or callback-mode one is left; the card HLE makes these calls itself, through the vector for the software class and as `pc_kernel_undeliver_internal` (the same routine) for the hardware class ("T3: operation model and HLE"). `DeliverEvent(class, spec)` reaches every *busy* event of that class and spec: in callback mode (`0x1000`) the function is called if there is one and the event stays busy (a callback event is never ready; with a NULL function nothing happens); in flag mode (`0x2000`) it becomes ready; another mode value does nothing [A]. A disabled or ready event is left as it is. [A: the game does not exercise delivery before the memory-card screens.] With libspu stubbed nothing but the card HLE delivers, and on the boot rung the only delivery is `_bu_init`'s (the C boot function `func_8006479C` calls `InitCARD`,
+a loud failure. `UnDeliverEvent(class, spec)` (T3 of `docs/pc-card.md`) is the opposite: every *ready* flag-mode event of that class and spec becomes busy again (psx-spx: "undelivers all events that are enabled/ready, and that have mode=2000h, and that have the specified class and spec values"; no return value is documented), a busy, disabled, closed or callback-mode one is left; the card HLE makes these calls itself, through the vector for the software class and as `pc_kernel_undeliver_internal` (the same routine) for the hardware class ("T3: operation model and HLE"). `DeliverEvent(class, spec)` reaches every *busy* event of that class and spec: in callback mode (`0x1000`) the function is called if there is one and the event stays busy (a callback event is never ready; with a NULL function nothing happens); in flag mode (`0x2000`) it becomes ready; another mode value does nothing [A]. A disabled or ready event is left as it is. [A: the game does not exercise delivery before the memory-card screens.] With libspu stubbed nothing but the card HLE delivers, and on the boot rung the only delivery is `_bu_init`'s (the C boot function `Card_init` calls `InitCARD`,
 `StartCARD` and `_bu_init`, which leave HW TIMEOUT or HW IOE ready in this table); no boot-rung code tests an event, so every `TestEvent` the game makes there returns 0 and the exception callback never runs: exactly what the boot rung needs. The memory-card HLE (`libcard.c`, T3) calls `DeliverEvent` and `UnDeliverEvent` inside each card call, at the tick of the call (instant timing: the clock is not moved and `TestEvent` needs no clock movement); the class/spec values are measured by `redux_libcard.py` ("Memory card", "Measured record").
 
 ### The kernel block
@@ -2098,7 +2098,7 @@ by its first address.
 **Idle hook and frame bound** (M7 task 12). `func_80011C90`'s frame loop (`src/main/game.c`) starts every pass by waiting until the VSync callback has raised
 `Frame_vsync_count` to `scratchpad[1]` (2 at boot: one pass per two vblanks): `do { PC_HOOK(idle, Frame_vsync_count[0] < lim); } while (Frame_vsync_count[0] < lim);`. Nothing in that loop is a
 library call, so without the hook the wait reads the same word forever (`make pc-game` was `FAIL (no exit within 20 s: hang)`).
-- **The callback** that raises the counter is `func_800123FC` (installed by `VSyncCallback` in `func_80011F04`, and again by the scheduler's restart path in
+- **The callback** that raises the counter is `func_800123FC` (installed by `VSyncCallback` in `Game_system_init`, and again by the scheduler's restart path in
   `func_80012C80`): it *adds* 1 to `Frame_vsync_count` and returns it (the design report's D.2 said "decremented"; the C and the PS1 asm say adds, and the loop
   compares with `<`). The libetc HLE hands it to the clock (`pc_clock_set_vblank_fn`), which calls it at each vblank after the counter and the pad refresh.
 - **`pc_hook_idle(waiting)`** (`src/pc/runtime/hooks.c`, no handler to install) is `if (waiting) pc_clock_advance(pc_clock_ticks_to_vblank())`, `waiting` being the loop's own
@@ -2724,7 +2724,7 @@ the advanced primitive pointer, a KSEG1 pointer coming back as KSEG0; 4,885). Fi
 the block lies inside array A (the asm stores through the new word). The C now reads it after loop A, and translates each array only when its count is not 0 (the asm dereferences nothing otherwise); the alias case runs in every default run (its `PC_FUNCTEST_PROBE_ALIAS=1` probe is removed), and moving the read back before loop A (test unchanged) fails 1 of 1,722 checks. The only caller, `func_8002D004`, passes the two fixed blocks, and
 whether array A can ever contain one is not settled: the shipped HEAD00/HEAD01 chunks that hold them load with their arrays clear of both blocks (functest5 review), but a write through a pointer elsewhere is not excluded. (2) `func_80022FD4` and `func_8005D298` keep a KSEG1 pointer as it is in the asm; the PC build's `PS1_A` answers KSEG0, which the tests expect.
 (3) Two mutations of the C are equivalent mutants (no input shows them): the sign extension of the halfword fields of `func_8005D298` (only the low 16 bits are stored) and of `func_80022FD4`'s `h1C << 16`.
-Callers by a script over `asm/us/**` (`jal` and data words naming the function): `func_80012BC4` 1 (`func_80011F04`), `func_8005D298` 21 `jal`, `func_80022FD4` 25 (all in overlays), `func_8002D004` 2, `func_8002D0D0`
+Callers by a script over `asm/us/**` (`jal` and data words naming the function): `func_80012BC4` 1 (`Game_system_init`), `func_8005D298` 21 `jal`, `func_80022FD4` 25 (all in overlays), `func_8002D004` 2, `func_8002D0D0`
 2 (both in `func_8002D004`), `func_80017B24` 1 (`func_80011C90`); the arguments they pass were not audited, so no input bound is claimed.
 The stage rung's second test, `func_80044C94` (m7-stage15; the effect record's set-up by its kind byte: every value 0..255 of the byte, the three source bytes at
 their symbols' offsets, guard bytes around the record, an asm model in the asm's branch order and a table by construction; 8,192 checks; task ptrfix r1 added cases with the record lying on `D_80097DE4` and r2 removed them again: that layout was misaligned, so no valid input distinguishes the two read orders and the C's order is pinned by `PS1_ORDER()` alone, the header says so).
@@ -2950,9 +2950,9 @@ the pattern symbols and subtracts and shifts as the asm does (0..15 files, absen
 words that wrap or have the high bit set; no row with a non-zero terminator, which leaves the pattern unterminated), and 3,000 seeded directories (one in eight
 with an odd size word) against the model and the construction; three flawed models rejected (pattern literal, signed shift, tail literal); 10 of 13 mutants
 killed (survivors: the pattern's terminator byte on either slot, zero in the real data, and an equivalent `firstfile` test). `card_layer` (not a function: the
-end-to-end check of Group A and `func_8006479C`; 8,408 checks): ready, present?, free blocks, save/load of 0x1F00 bytes under DASH00-04 on both cards, list ×5,
+end-to-end check of Group A and `Card_init`; 8,408 checks): ready, present?, free blocks, save/load of 0x1F00 bytes under DASH00-04 on both cards, list ×5,
 format, the NEW branch, a full card, size edges with the left-open descriptors' fields checked absolutely, the save header frame, and 374 controls of the
-observation itself (`cf_obs_selftest`); C == model in every scenario. `card_pack` (6,934 checks): the save-data packer `func_80065064` and its callees
+observation itself (`cf_obs_selftest`); C == model in every scenario. `card_pack` (6,934 checks): the save-data packer `Save_image_build` and its callees
 `func_80067D10`, `func_8003B420`, `func_8003BD0C`, `func_8003BDC0` (all MATCHING, tested because the card layer's save path runs through them) against models of
 the asm's load/store order and a by-construction image, on 480 seeded worlds over the whole `ps1ram`, hand rows for stages 5 and 6, 11 flawed-model controls,
 37 selected mutants killed; and the packer's 0x1F00 bytes saved through the C card layer into the HLE image and loaded back in four scenarios, C against model,
@@ -2982,13 +2982,13 @@ by running the original asm on synthetic formula data; `func_80066764` runs both
 only the packed ring from the packer (pinned by a literal hash), every off-ring effect an explicit delta, and its step-10 rows load a literal image and its
 refusals. Capped mutation runs (2 GiB, 60 s CPU, 90 s) on all six. The scripted path still stops at `main:func_800346AC`.
 m7-card-t8f (lane 3, r1-r4): the Continue path past `func_80062368`. `func_80062368` (the Continue screen's sprite grid) and the message-window
-handlers `func_800546B0`, `func_80054798`, `func_80054ADC`, `func_80054B4C` matched (no test); `func_8005AB78` (the message-window frame draw handler,
+handlers `Moji_cmd_8A_speed`, `Moji_cmd_8C_window_rect`, `Moji_cmd_93_sub`, `Moji_draw_93_sub` matched (no test); `func_8005AB78` (the message-window frame draw handler,
 `MojiDrawFn`) FUNCTIONAL, 64,321 checks: 8 literal rows against complete images of all of `ps1ram` and of the scratchpad, a model transcribed from the asm in
 its load/store order and checked against every literal row, 8,000 seeded cases with path counters, 9 flawed models, stray-store controls inside the slot,
 outside every window and in the scratchpad, each through the real comparison and required to return the injected byte's exact offset; 43 rerun and 11 new
 mutants of its C rejected, plus 4 of the shared comparison (`docs/pc-card.md`, "T8 follow-up"). The shared screen fixture (`screenfix.h`) now compares the
 scratchpad too, and `func_80066764`'s literal rows compare it against a pre-image taken before each call: that test is 382,951 checks now. The Continue path
-(START, DOWN, CROSS on the title) stops at `main:func_800555F4`; the scripted path still stops at `main:func_800346AC`.
+(START, DOWN, CROSS on the title) stops at `main:Moji_draw_A0_advance_x`; the scripted path still stops at `main:func_800346AC`.
 m7-userpath11 (decomp lane, r1-r2): `main:func_800346AC` (2,060 bytes of asm, listed FUNCTIONAL-first by the user) FUNCTIONAL, 89,969 checks. The original
 keeps one endpoint in its stack slots +8..+0xE from one call to the next of a `func_8003450C` pass (no callee in between); the C carries it as a third
 parameter owned by the caller, zeroed at the pass start (the first call's stack residue is not reproduced; the measured paths never take the branch that
@@ -3019,7 +3019,7 @@ collision probe in `game_800485E4.c`, which the two lanes now share by function)
 m7-userpath14 (decomp lane, r1-r2): six functions of `game_800485E4.c` (the file is shared with lane 3 by function). FUNCTIONAL with their own
 tests: `main:func_80049C54` (1,036 bytes, the collision probe that stopped the play path; 4,642 checks), `func_8005A874` (772 bytes; 138,764 checks, the
 selected mutation set of 75, 70 rejected, 5 argued equivalent), `func_800557B8` (65,712 checks, 28 of 28 mutants rejected) and `func_800545C8` (96,313
-checks, 37 of 37); `func_80053A08` and `func_800548C4` matched. The play path now stops at `func_8005ACA8` (lane 3's, FUNCTIONAL on `lane3`, not yet
+checks, 37 of 37); `func_80053A08` and `Moji_cmd_8F_cd_load` matched. The play path now stops at `func_8005ACA8` (lane 3's, FUNCTIONAL on `lane3`, not yet
 merged); the user and scripted paths reach 40,000 passes.
 
 m7-card-t8h r3 (lane 3): `master` merged into `lane3` (the decomp lane's m7-userpath14 and the card work share `game_800485E4.c` by function). The one interaction:
@@ -3028,16 +3028,16 @@ loads +0x8A and +0x92 with `lh` for the `slt` of states 1 and 2, every other acc
 only feed halfword stores, where the signedness does not show. `quad` is `s16` again (the asm semantics of every user are the same; `make check` unchanged,
 no matching function touches it); the other repurposed fields (`w74`, `b79`..`b7B`, `prim[7]`) are used by no function of the other lane. Merged tree:
 145 test entries, 23,651,681 checks in all (`pc-functest: PASS`), 258 FUNCTIONAL functions (236 in main), 255 `#ifdef NON_MATCHING` blocks, 118 untested.
-The play path now stops at `main:func_80055344` (100 bytes, called from `func_80053B40`, after pass 4700, during the `UP,100` walk); the Continue path (with and
+The play path now stops at `main:Moji_cmd_99_text_request` (100 bytes, called from `func_80053B40`, after pass 4700, during the `UP,100` walk); the Continue path (with and
 without the second CROSS), the user path and the scripted path reach 20,000 / 40,000 / 9,000 passes without a stop. `make pc-san-test` needed its
 `pc_functest` timeout raised: sanitized, the 145 functions take about 15 minutes (the old 900 s per program fired; the whole run passes in 1,038 s); `san_test.py` gives it four times the
 per-program timeout.
 
-m7-userpath15 (decomp lane, r1): the play path's stops from `func_80055344` on, six functions matched (`func_80055344`, `func_80054694`, `func_80055C1C`,
-`func_80054450` of `game_800485E4.c`; `func_800402C4`, `func_80040630` of `game_8003BE40.c`), no FUNCTIONAL function and no new test (145 entries /
-23,651,681 checks as before). `func_80055C1C` needs its callee `func_80039E18` declared with a result to match (the permuter found it). The play path now
+m7-userpath15 (decomp lane, r1): the play path's stops from `Moji_cmd_99_text_request` on, six functions matched (`Moji_cmd_99_text_request`, `Moji_draw_89_color`, `Moji_cmd_A9_clear_bit16`,
+`Moji_cmd_84_wait_stop` of `game_800485E4.c`; `func_800402C4`, `func_80040630` of `game_8003BE40.c`), no FUNCTIONAL function and no new test (145 entries /
+23,651,681 checks as before). `Moji_cmd_A9_clear_bit16` needs its callee `func_80039E18` declared with a result to match (the permuter found it). The play path now
 stops at `func_80041158` (132 B, `game_8003BE40.c`) with 8 of 21 presses down; the user, scripted and Continue paths still reach `frames 40000`.
-`func_80039E18` (asm) is called by the matched `func_80055C1C`; it becomes a stop when the path enters that command.
+`func_80039E18` (asm) is called by the matched `Moji_cmd_A9_clear_bit16`; it becomes a stop when the path enters that command.
 
 m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`func_80041158`, `func_800405F4` of `game_8003BE40.c`; `func_8010673C`,
 `func_8010226C`, `func_80102410` of the st00 overlay's `text.c`; `func_80036C50` of `game_8003450C.c`), no FUNCTIONAL function and no new test (145 entries /
@@ -3126,7 +3126,7 @@ Next: `func_80040224`, then the next stops.
 M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --save-card NAME [--save-stage N]` makes a card with one save in
 `build/pc/cards/` by running the game's own packer, sealer and card writer on the live state of a moment (only the stage byte forced); the Continue path on
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
-`func_80058AEC`, `func_80058D64`, `func_80037594`, `func_80019918` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
+`Moji_cmd_D9_choice_answer`, `Moji_draw_DB_glyph_pos`, `func_80037594`, `func_80019918` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
 doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
 `docs/pc-card.md` 'T9a' has the recipe, the Redux order and the tiers.
 

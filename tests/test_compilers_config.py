@@ -82,13 +82,16 @@ def test_pipeline_docs_pass_unit_g_to_maspsx_and_keep_final_as_at_g0():
 
 LOADER = "src/main/game_80017618.c"
 ZONE = "src/main/game_800155A4.c"          # D1 amendment 2026-10-02 (docs/compiler.md, "Current settings")
+POOL = "src/main/pool_alloc.c"             # D1 amendment 2026-10-11 (the 0x80031418 block)
+NEAROBJ = "src/main/nearobj_table.c"       # D1 amendment 2026-10-11, fifth (the 800341BC..8003430C block)
 
 
-def test_the_loader_and_zone_files_are_the_only_overrides_and_only_set_g():
-    assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}}
+def test_the_g0_files_are_the_only_overrides_and_only_set_g():
+    """Every -G0 file is a D1 amendment the user approved (docs/compiler.md): a new one is added here with its date."""
+    assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}, POOL: {"g": 0}, NEAROBJ: {"g": 0}}
     for name in ("overlays", "logo"):
         assert "files" not in CONFIG["units"][name]
-    assert (ROOT / LOADER).is_file() and (ROOT / ZONE).is_file()
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():

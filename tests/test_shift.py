@@ -1058,12 +1058,24 @@ def refused(fn, *args):
 needs_real_yaml = pytest.mark.skipif(not REAL_YAML.exists(), reason="no yaml")
 
 
+def main_c_files():
+    """The C files of the real main yaml: each one is an input of the TEXT, RODATA, DATA and BSS pairs of the link, so the counts
+    the tests predict follow it (14 files when they were written, then the files cut out of game.c and the later splits)."""
+    import yaml
+    segs = yaml.safe_load(REAL_YAML.read_text())["segments"] if REAL_YAML.exists() else []
+    return sum(1 for s in segs if isinstance(s, dict) for sub in s.get("subsegments", []) if isinstance(sub, list) and len(sub) > 1 and sub[1] == "c")
+
+
+C = main_c_files()
+PLAIN = {"rodata": C + 3, "text": C + 2, "data": C + 4, "sdata": 1, "bss": C + 4}   # the plain real yaml's input counts
+
+
 @needs_real_yaml
 @pytest.mark.parametrize("option,counts", [
-    ("", {"rodata": 17, "text": 16, "data": 18, "sdata": 1, "bss": 18}),
-    ("  auto_link_sections: [.data]\n", {"rodata": 15, "text": 16, "data": 18, "sdata": 1, "bss": 1}),
-    ("  auto_link_sections: []\n", {"rodata": 15, "text": 16, "data": 1, "sdata": 1, "bss": 1}),
-    ("  ld_bss_contains_common: True\n", {"rodata": 17, "text": 16, "data": 18, "sdata": 1, "bss": 18}),
+    ("", PLAIN),
+    ("  auto_link_sections: [.data]\n", {"rodata": 15, "text": C + 2, "data": C + 4, "sdata": 1, "bss": 1}),
+    ("  auto_link_sections: []\n", {"rodata": 15, "text": C + 2, "data": 1, "sdata": 1, "bss": 1}),
+    ("  ld_bss_contains_common: True\n", PLAIN),
 ])
 def test_the_real_yaml_through_splats_writer_is_accepted_and_its_counts_are_the_predicted_ones(tmp_path, option, counts):
     script, yaml_path = splat_script(tmp_path, real_yaml(option=option))
@@ -1139,13 +1151,13 @@ def test_an_option_that_agrees_with_the_type_is_accepted_and_the_counts_follow_s
 @needs_real_yaml
 def test_a_rodata_subsegment_saying_rdata_is_refused_though_splat_links_it_as_rodata(tmp_path):
     # splat's `section_order_type` reads .rdata as .rodata, but `_insert_all_auto_sections` compares the raw value and adds
-    # an extra .rodata input (18 inputs in the script, 17 predicted): refused, and the counts would have caught it
+    # an extra .rodata input (one more in the script than the yaml predicts): refused, and the counts would have caught it
     text = REAL_YAML.read_text()
     row = "      - [0x1cb8, rodata, psyq_rodata]"
     assert row in text
     script, yaml_path = splat_script(tmp_path, text.replace(
         row, "      - { start: 0x1cb8, type: rodata, name: psyq_rodata, linker_section_order: .rdata }"))
-    assert shift.scan_main(script.splitlines()).counts["rodata"] == 18
+    assert shift.scan_main(script.splitlines()).counts["rodata"] == PLAIN["rodata"] + 1
     assert "linker_section_order: .rdata" in refused(shift.yaml_markers, yaml_path, 0xC8800)
 
 
@@ -1191,11 +1203,11 @@ def test_the_counts_catch_an_input_moved_between_pairs_even_if_the_key_were_not_
     script, yaml_path = splat_script(tmp_path, text.replace(
         row, "      - { start: 0x1ca0, type: .rodata, name: game_envelope, linker_section_order: .data }"))
     counts = shift.scan_main(script.splitlines()).counts
-    assert (counts["rodata"], counts["data"]) == (16, 19), counts
+    assert (counts["rodata"], counts["data"]) == (PLAIN["rodata"] - 1, PLAIN["data"] + 1), counts
     assert "linker_section_order: .data" in refused(shift.yaml_markers, yaml_path, 0xC8800)
-    plain = {"rodata": 17, "text": 16, "data": 18, "sdata": 1, "bss": 18}
-    assert "rodata 16 in the script, 17 from the yaml, data 19 in the script, 18 from the yaml" in \
-        refused(shift.check_input_counts, {"input_counts": counts}, plain, "m")
+    msg = (f"rodata {PLAIN['rodata'] - 1} in the script, {PLAIN['rodata']} from the yaml, "
+           f"data {PLAIN['data'] + 1} in the script, {PLAIN['data']} from the yaml")
+    assert msg in refused(shift.check_input_counts, {"input_counts": counts}, PLAIN, "m")
 
 
 @needs_real_yaml

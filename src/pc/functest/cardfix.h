@@ -1,6 +1,6 @@
 /* The fixture of the memory-card layer tests (card_layer.c, func_80064A7C.c, func_80064C08.c; docs/pc-card.md, "T7: card layer in C"): a fresh
  * program with the kernel, the clock and the card HLE on formula images, the game's eight events opened by the production boot function
- * `func_8006479C`, and a recording sink that sees every delivery and every reset the HLE makes. A "layer" is the game's card functions behind
+ * `Card_init`, and a recording sink that sees every delivery and every reset the HLE makes. A "layer" is the game's card functions behind
  * one table, once as the production C (Group A of src/main/game_80064060.c) and once as the model: the asm's call sequences written as a
  * client of the BIOS calls (card_model.c, the same one cardtest's part 2 uses, written again here from the asm and not from the C). A scenario
  * runs against both from the same fresh world; what is compared is every return, every event record, the clock, the model's state, the card
@@ -33,7 +33,7 @@ extern uint8_t cf_img0[MCD_SIZE], cf_img1[MCD_SIZE];
 #define CF_HW(x) ((unsigned)(x) << 4)
 
 /* A fresh world: ps1ram zero, the kernel and the clock reset, the card HLE reset with the recording sink, the cards attached (a fresh formatted
- * image per slot that has one), the production `func_8006479C` run (it opens and enables the eight events and runs InitCARD/StartCARD/_bu_init),
+ * image per slot that has one), the production `Card_init` run (it opens and enables the eight events and runs InitCARD/StartCARD/_bu_init),
  * the records cleared. The ready events it left are as the game finds them. */
 void cf_world(int slot0, int slot1);
 
@@ -48,7 +48,7 @@ void cf_fault_set(int from_ev, int to_ev);
 /* a second delivery: whenever (cls, spec) of event `from_ev` is delivered, the event `extra_ev` of the same class is delivered after it */
 void cf_fault_dup(int from_ev, int extra_ev);
 
-/* the 8 events' game handles (the words func_8006479C stored) by event index */
+/* the 8 events' game handles (the words Card_init stored) by event index */
 int32_t cf_handle(int ev);
 
 /* ---- layers ------------------------------------------------------------------------------------------------------------------------- */
@@ -63,7 +63,7 @@ typedef struct {
     int (*format)(int slot);
 } CfLayer;
 
-extern const CfLayer cf_layer_c;        /* the production C: func_80064A7C, func_80064B60, func_80064C08, func_80064D74, func_80064EA4, func_80064F8C */
+extern const CfLayer cf_layer_c;        /* the production C: func_80064A7C, Card_probe, func_80064C08, Card_file_write, Card_file_read, Card_format */
 extern const CfLayer cf_layer_model;    /* the asm, written as a client of the BIOS calls */
 
 /* how often each branch of the model's ready ran (reset by the test that counts) */

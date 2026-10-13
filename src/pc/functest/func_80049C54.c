@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
  * func_80036D40 and func_80037534). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
- * func_80048C60, func_8004B1E0, func_8004B3C0, func_8002FE74, func_80048CEC, func_80048BEC, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
+ * func_80048C60, func_8004B1E0, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
  * counters). S is the scratchpad, R the record table at S+0x4C:
@@ -13,7 +13,7 @@
  *   - n = func_8004B1E0(S+0xC0, 1) (mode 1: every corner cell is listed, the tile 0 ones too, except a positive tile equal to one already listed); func_8004B3C0(vec) (the three
  *     words S+0x124, 0x128, 0x12C, zeros for NULL); flip = 0x8000 when func_8002FE74(arg3) is 0. n == 0 is unreachable (the first corner is the point's own cell, which func_80048C60
  *     found inside the grid). The cells are walked from the last listed to the first;
- *   - a cell with tile = func_80048CEC(cell) <= 0 (a floor): when cell == func_80048BEC(S+0xC0) (the point's own cell), base = -((tile & 0x1F00) >> 1): the result is tile & 0xFFFF
+ *   - a cell with tile = Map_tile_by_index(cell) <= 0 (a floor): when cell == Map_cell_index(S+0xC0) (the point's own cell), base = -((tile & 0x1F00) >> 1): the result is tile & 0xFFFF
  *     when base - 1 - [S+0x12E] < [S+0xC2] (halfwords, signed), or, when tile & 0x6000 is non-zero, [S+0xC2] < base - 0x180 * ((tile & 0x6000) >> 13) + 1 - [S+0x12C]; else on to
  *     the next cell;
  *   - a positive tile selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the word at +8: its low 24 bits address a chain block whose word +4 (when
@@ -57,8 +57,8 @@
 
 s32 func_80048C60(s16 *arg0);
 s32 func_8004B1E0(SVECTOR *, s32);
-s16 func_80048CEC(s32 arg0);
-s32 func_80048BEC(s16 *arg0);
+s16 Map_tile_by_index(s32 arg0);
+s32 Map_cell_index(s16 *arg0);
 s32 func_8002FE74(u32 arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
@@ -360,7 +360,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
         s32 idx = model_wrong == 8 ? n0 - 1 - s7 : s7;
         s32 cell = rd16s(sc + 0x118 + idx * 2);
 
-        s6 = func_80048CEC(cell);
+        s6 = Map_tile_by_index(cell);
         st->cells++;
         if (s6 > 0) {
             u32 a1 = rd32(sc + 0x4C) + (u32)s6 * (model_wrong == 24 ? 16u : 12u);
@@ -442,7 +442,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
             }
         } else {
             s32 s0 = rd16s(sc + 0x118 + idx * 2);
-            s32 here = func_80048BEC((s16 *)(sc + 0xC0));
+            s32 here = Map_cell_index((s16 *)(sc + 0xC0));
 
             if (s0 == here || model_wrong == 13) {
                 s32 a0 = -((s6 & 0x1F00) >> 1), a1, off;

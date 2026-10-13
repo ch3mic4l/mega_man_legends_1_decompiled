@@ -34,45 +34,47 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A40);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A9C);
 
+/* Does nothing. */
 void func_80048BE4(void) {
 }
 
 /* The cell index of the point (halfwords x at 0 and z at 4, in 512-unit cells after an offset of 0x8000): relative to the map's origin
  * cell (bytes 0x40 and 0x41 of the scratchpad) and inside its size (halfwords 0x44 and 0x46), the cell number x + z * width; else 0. */
-s32 func_80048BEC(s16 *arg0) {
-    u32 x = ((arg0[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
-    u32 z;
+s32 Map_cell_index(s16 *point) {
+    u32 cell_x = ((point[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+    u32 cell_z;
 
-    if (x < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
-        z = ((arg0[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
-        if (z < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
+    if (cell_x < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
+        cell_z = ((point[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        if (cell_z < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
             goto inside;
         }
     }
     return 0;
 inside:
-    return x + z * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
+    return cell_x + cell_z * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
 }
 
-/* The tile (halfword) of the map cell of the point (halfwords x at 0 and z at 4, as func_80048BEC takes them) from the table whose address is
+/* The tile (halfword) of the map cell of the point (halfwords x at 0 and z at 4, as Map_cell_index takes them) from the table whose address is
  * stored at scratchpad 0x48, indexed by the cell number x + z * width; 0 when the point lies outside the map. */
-s32 func_80048C60(s16 *arg0) {
-    u32 x = ((arg0[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
-    u32 z;
+s32 func_80048C60(s16 *point) {
+    u32 cell_x = ((point[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+    u32 cell_z;
 
-    if (x < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
-        z = ((arg0[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
-        if (z < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
+    if (cell_x < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
+        cell_z = ((point[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        if (cell_z < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
             goto inside;
         }
     }
     return 0;
 inside:
-    return (PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48))) + x)[z * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))];
+    return (PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48))) + cell_x)[cell_z * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))];
 }
 
-s16 func_80048CEC(s32 arg0) {
-    return PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[arg0];
+/* The halfword `cell` of the map tile table (the table whose address is stored at scratchpad 0x48). */
+s16 Map_tile_by_index(s32 cell) {
+    return PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[cell];
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048D08);
@@ -109,7 +111,7 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
 
 /* The height probe: finds the highest floor under the point pos (8 bytes, copied to scratchpad 0xC0) that is not above `ceil`: for each cell
  * func_8004B1E0 lists, either the cell's own height (a negative tile: from its bits 8..12, relative to the offset at 0x12E, when the cell is the
- * one func_80048BEC names) or the box lists of the cell's record (table at scratchpad 0x4C, 12-byte records, positions at +0..+4, list at +8):
+ * one Map_cell_index names) or the box lists of the cell's record (table at scratchpad 0x4C, 12-byte records, positions at +0..+4, list at +8):
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind arg3 masks out, is cut by
  * func_8004A060 and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; arg2 >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
@@ -132,10 +134,10 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
         prev = best;
         for (k = n - 1; n != 0 && k >= 0; k--) {
             s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
-            s32 tile = func_80048CEC(cell);
+            s32 tile = Map_tile_by_index(cell);
 
             if (tile <= 0) {
-                if (cell == func_80048BEC(MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
+                if (cell == Map_cell_index(MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
                     s32 h = ~((tile & 0x1F00) >> 1) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
                     if (h < best) {
                         best = h;
@@ -286,15 +288,15 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3);
 /* The wall probe of the record: func_800497CC for the position at +0x14, the vector whose address is stored at +0x78 (0 = none, which PS1_P keeps),
  * the direction ((+0x56 - ceiling + 0x200) >> 10) & 3 and the byte at +1, where the ceiling is the halfword +0x116 unless func_8002FE74 of that
  * byte is non-zero (then 0). */
-s32 func_8004976C(u8 *arg0) {
+s32 func_8004976C(u8 *rec) {
     s32 ceil;
 
-    if (func_8002FE74(arg0[1]) != 0) {
+    if (func_8002FE74(rec[1]) != 0) {
         ceil = 0;
     } else {
-        ceil = *(s16 *)(arg0 + 0x116);
+        ceil = *(s16 *)(rec + 0x116);
     }
-    return func_800497CC(arg0 + 0x14, PS1_P(s32, *(u32 *)(arg0 + 0x78)), ((*(s16 *)(arg0 + 0x56) - ceil + 0x200) >> 10) & 3, arg0[1]);
+    return func_800497CC(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - ceil + 0x200) >> 10) & 3, rec[1]);
 }
 
 #ifdef NON_MATCHING
@@ -328,7 +330,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3) {
     k = n - 1;
     do {
         s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
-        s32 tile = func_80048CEC(cell);
+        s32 tile = Map_tile_by_index(cell);
 
         if (tile > 0) {
             u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
@@ -488,11 +490,11 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
     k = n - 1;
     do {
         s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
-        s32 tile = func_80048CEC(cell);
+        s32 tile = Map_tile_by_index(cell);
 
         if (tile <= 0) {
             s16 again = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]; /* the asm loads the cell again after the call */
-            s32 here = func_80048BEC(MEMMAP_PTR(SCRATCHPAD(0xC0)));
+            s32 here = Map_cell_index(MEMMAP_PTR(SCRATCHPAD(0xC0)));
 
             if (again == here) {
                 s32 base = -((tile & 0x1F00) >> 1);
@@ -917,12 +919,12 @@ s32 func_8004AF28(SVECTOR *pos) {
         return 0;
     }
     for (k = n - 1;; k--) {
-        s32 tile = func_80048CEC(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]);
+        s32 tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]);
 
         if (tile <= 0) {
             s32 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
 
-            if (cell == func_80048BEC((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) &&
+            if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) &&
                 *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) == ~((tile & 0x1F00) >> 1) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E))) {
                 return 0;
             }
@@ -981,7 +983,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B1E0.c (pc_functest: the cell and tile read at every edge of the 0x101 window and the 16-bit grid sizes, the signed duplicate scan and the stored low 16 bits); the title-rung RAM compare (M7) is pending. */
 /* Collects the cells of the collision grid that the square around the point (vx, vz) of `pos` touches, into the halfword list at scratchpad
  * 0x118 (cell = x + z * the grid width, with the grid origin bytes at 0x40 / 0x41 and its size halfwords at 0x44 / 0x46): the four corners
- * (0x7E00 or 0x8200 away in each axis depending on bit 8 of the coordinate) are tried in turn; a cell is added when it holds something (func_80048CEC
+ * (0x7E00 or 0x8200 away in each axis depending on bit 8 of the coordinate) are tried in turn; a cell is added when it holds something (Map_tile_by_index
  * nonzero) or arg1 is set, unless an entry already in the list has the same positive value. A corner outside the grid ends the scan.
  * Returns the number of cells listed. */
 s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
@@ -1013,11 +1015,11 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
             return count;
         }
         cell = cx + cz * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
-        tile = func_80048CEC(cell);
+        tile = Map_tile_by_index(cell);
         if (tile != 0 || arg1 != 0) {
             dup = 0;
             for (j = 0; j < count; j++) {
-                if (tile > 0 && tile == func_80048CEC(list[j])) {
+                if (tile > 0 && tile == Map_tile_by_index(list[j])) {
                     dup = 1;
                     break;
                 }
@@ -1035,14 +1037,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B1E0);
 #endif
 
 
-void func_8004B3C0(Vec3i *arg0) {
-    if (arg0 != NULL) {
-        s32 x = arg0->x;
-        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = x;
-        x = arg0->y;
-        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = x;
-        x = arg0->z;
-        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = x;
+/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and func_800497CC read as halfwords;
+ * with NULL they are cleared. */
+void func_8004B3C0(Vec3i *vec) {
+    if (vec != NULL) {
+        s32 component = vec->x;
+        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = component;
+        component = vec->y;
+        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = component;
+        component = vec->z;
+        *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = component;
         return;
     }
     *(s32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
@@ -1133,10 +1137,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B5CC);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, func_80048CEC, func_80048BEC and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (func_8004B1E0 lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
- * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell func_80048BEC names for the point) lowers y to the
+ * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
  * ceiling it encodes (bits 8..12, relative to the offset at 0x12E; resets the byte at 0xF6 when the move was upward, i.e. the delta at 0xD2 is
  * positive) or raises it above the floor its bits 13..14 add (relative to 0x12C), and ends the pass; a cell with a record (tile > 0) walks its boxes
  * (as func_80048EA4 does; `flag` bit 15 set lets every part through, clear skips the parts whose halfword +6 has bit 15): a part of type < 0x100
@@ -1188,10 +1192,10 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                 SPAD16(0xD2) = SPAD16(0xC2) - SPAD16(0xCA);
                 SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
                 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
-                tile = func_80048CEC(cell);
+                tile = Map_tile_by_index(cell);
                 if (tile <= 0) {
                     moved = 0;
-                    if (cell == func_80048BEC((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
+                    if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
                         s32 top = -((tile & 0x1F00) >> 1);
                         s32 lim = top - 1 - SPAD16S(0x12E);
                         s32 y = SPAD16S(0xC2);
@@ -1889,6 +1893,7 @@ s32 func_8004E304(s16 *box, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E304);
 #endif
 
+/* Returns 0. */
 int func_8004E488(void) {
     return 0;
 }
@@ -2749,197 +2754,201 @@ s32 func_80050400(s16 *arg0, s16 *arg1, s32 arg2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050400);
 #endif
 
-/* Side test, x: nonzero when the halfword S+0xD0 is nonzero with |S+0xD0| >= |arg0[0]|, and the flag byte S+0xFF has bit 1 clear when arg0[0] > 0, bit 0 clear otherwise. */
-s32 func_80050808(s16 *arg0) {
-    s32 d = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0));
+/* Side test, x: nonzero when the halfword S+0xD0 is nonzero with |S+0xD0| >= |move[0]|, and the flag byte S+0xFF has bit 1 clear when move[0] > 0, bit 0 clear otherwise. */
+s32 func_80050808(s16 *move) {
+    s32 contact = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0));
     s32 bad = 0;
-    s32 r;
-    s32 v;
+    s32 result;
+    s32 step;
 
-    if (d == 0 || (v = arg0[0], (d < 0 ? -d : d) < (v < 0 ? -v : v))) {
+    if (contact == 0 || (step = move[0], (contact < 0 ? -contact : contact) < (step < 0 ? -step : step))) {
         bad = 1;
     }
-    r = bad ^ 1;
-    if (r != 0) {
-        if (arg0[0] > 0) {
+    result = bad ^ 1;
+    if (result != 0) {
+        if (move[0] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 2)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         } else {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 1)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         }
     }
-    return r;
+    return result;
 }
 
 
-/* The same for z: S+0xD4, arg0[2], bits 3 / 2 of S+0xFF. */
-s32 func_800508BC(s16 *arg0) {
-    s32 d = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4));
+/* The same for z: S+0xD4, move[2], bits 3 / 2 of S+0xFF. */
+s32 func_800508BC(s16 *move) {
+    s32 contact = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4));
     s32 bad = 0;
-    s32 r;
-    s32 v;
+    s32 result;
+    s32 step;
 
-    if (d == 0 || (v = arg0[2], (d < 0 ? -d : d) < (v < 0 ? -v : v))) {
+    if (contact == 0 || (step = move[2], (contact < 0 ? -contact : contact) < (step < 0 ? -step : step))) {
         bad = 1;
     }
-    r = bad ^ 1;
-    if (r != 0) {
-        if (arg0[2] > 0) {
+    result = bad ^ 1;
+    if (result != 0) {
+        if (move[2] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 8)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         } else {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 4)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         }
     }
-    return r;
+    return result;
 }
 
 
-/* The same for y: S+0xD2, arg0[1], bits 5 / 4 of S+0xFF. */
-s32 func_80050970(s16 *arg0) {
-    s32 d = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2));
+/* The same for y: S+0xD2, move[1], bits 5 / 4 of S+0xFF. */
+s32 func_80050970(s16 *move) {
+    s32 contact = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2));
     s32 bad = 0;
-    s32 r;
-    s32 v;
+    s32 result;
+    s32 step;
 
-    if (d == 0 || (v = arg0[1], (d < 0 ? -d : d) < (v < 0 ? -v : v))) {
+    if (contact == 0 || (step = move[1], (contact < 0 ? -contact : contact) < (step < 0 ? -step : step))) {
         bad = 1;
     }
-    r = bad ^ 1;
-    if (r != 0) {
-        if (arg0[1] > 0) {
+    result = bad ^ 1;
+    if (result != 0) {
+        if (move[1] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x20)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         } else {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x10)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         }
     }
-    return r;
+    return result;
 }
 
 
-/* Side test without the length condition, x: S+0xD0 nonzero and S+0xFF bit 1 (arg0[0] > 0) or bit 0 clear. */
-s32 func_80050A24(s16 *arg0) {
-    s32 r = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) != 0;
+/* Side test without the length condition, x: S+0xD0 nonzero and S+0xFF bit 1 (move[0] > 0) or bit 0 clear. */
+s32 func_80050A24(s16 *move) {
+    s32 result = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) != 0;
 
-    if (r != 0) {
-        if (arg0[0] > 0) {
+    if (result != 0) {
+        if (move[0] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 2)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         } else {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 1)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         }
     }
-    return r;
+    return result;
 }
 
 
-/* As func_80050A24 for z: S+0xD4, arg0[2], bits 3 / 2. */
-s32 func_80050A90(s16 *arg0) {
-    s32 r = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4)) != 0;
+/* As func_80050A24 for z: S+0xD4, move[2], bits 3 / 2. */
+s32 func_80050A90(s16 *move) {
+    s32 result = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4)) != 0;
 
-    if (r != 0) {
-        if (arg0[2] > 0) {
+    if (result != 0) {
+        if (move[2] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 8)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         } else {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 4)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         }
     }
-    return r;
+    return result;
 }
 
 
-/* As func_80050A24 for y: S+0xD2, arg0[1], bits 5 / 4. */
-s32 func_80050AFC(s16 *arg0) {
-    s32 r = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0;
+/* As func_80050A24 for y: S+0xD2, move[1], bits 5 / 4. */
+s32 func_80050AFC(s16 *move) {
+    s32 result = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0;
 
-    if (r != 0) {
-        if (arg0[1] > 0) {
+    if (result != 0) {
+        if (move[1] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x20)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         } else {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x10)) {
-                r &= 1;
+                result &= 1;
             } else {
-                r = 0;
+                result = 0;
             }
         }
     }
-    return r;
+    return result;
 }
 
 
-s32 func_80050B68(s16 *arg0) {
-    return arg0[1] != 0;
+/* Y-move test: nonzero when move[1] is not zero. */
+s32 func_80050B68(s16 *move) {
+    return move[1] != 0;
 }
 
-void func_80050B74(s16 *arg0) {
-    u8 *p = MEMMAP_PTR(SCRATCHPAD(0xFF));
+/* Records an x move: when S+0xFF has bit 0 or 1 set the halfword S+0x106 is cleared; S+0xFF becomes 1 when move[0] > 0, else 2. */
+void func_80050B74(s16 *move) {
+    u8 *flag_byte = MEMMAP_PTR(SCRATCHPAD(0xFF));
 
-    if (*p & 0x3) {
+    if (*flag_byte & 0x3) {
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x106)) = 0;
     }
-    if (*arg0 > 0) {
-        *p = 1;
+    if (*move > 0) {
+        *flag_byte = 1;
     } else {
-        *p = 2;
+        *flag_byte = 2;
     }
 }
 
-void func_80050BB4(s16 *arg0) {
-    u8 *p = MEMMAP_PTR(SCRATCHPAD(0xFF));
+/* Records a z move: when S+0xFF has bit 2 or 3 set the halfword S+0x10A is cleared; S+0xFF becomes 4 when move[2] > 0, else 8. */
+void func_80050BB4(s16 *move) {
+    u8 *flag_byte = MEMMAP_PTR(SCRATCHPAD(0xFF));
 
-    if (*p & 0xC) {
+    if (*flag_byte & 0xC) {
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10A)) = 0;
     }
-    if (arg0[2] > 0) {
-        *p = 4;
+    if (move[2] > 0) {
+        *flag_byte = 4;
     } else {
-        *p = 8;
+        *flag_byte = 8;
     }
 }
 
-s32 func_80050BF4(s16 *arg0) {
-    if (arg0[1] > 0) {
+/* Records a y move: S+0xFF becomes 0x10 and the result 0 when move[1] > 0, else S+0xFF becomes 0x20 and the result 1. */
+s32 func_80050BF4(s16 *move) {
+    if (move[1] > 0) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x10;
         return 0;
     }
@@ -3320,7 +3329,7 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
         u8 *cell, *ent;
 
         n--;
-        tile = func_80048CEC(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
+        tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
         if (tile <= 0) {
             continue;
         }
@@ -3389,15 +3398,15 @@ s32 func_8004324C(s8 *arg0);
 
 /* The gate of an actor record's trigger: 1 when the record exists, its word at +0x184 is clear, its state byte at +9 is 0, 1 or 4, its halfword at
  * +0x11E shares a bit with the one at +0x136 and func_8004324C (the busy test) says no; else 0 (PS1-layout offsets). */
-s32 func_80051970(u8 *arg0) {
-    if (arg0 != NULL) {
-        u32 state = arg0[9];
-        u16 mask = *(u16 *)(arg0 + 0x11E);
+s32 func_80051970(u8 *rec) {
+    if (rec != NULL) {
+        u32 state = rec[9];
+        u16 mask = *(u16 *)(rec + 0x11E);
 
-        if (*(s32 *)(arg0 + 0x184) == 0) {
+        if (*(s32 *)(rec + 0x184) == 0) {
             if (state < 2 || state == 4) {
-                if ((*(u16 *)(arg0 + 0x136) & mask) != 0) {
-                    if (func_8004324C((s8 *)arg0) == 0) {
+                if ((*(u16 *)(rec + 0x136) & mask) != 0) {
+                    if (func_8004324C((s8 *)rec) == 0) {
                         return 1;
                     }
                 }
@@ -3830,11 +3839,11 @@ void func_80052528(s32 arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052528);
 #endif
 
-/* If the record arg1 has its flag byte (+0x76) set and the word at +0xC0 equals arg0, clears both. */
-void func_80052644(s32 arg0, s8 *arg1) {
-    if (arg1[0x76] != 0 && arg0 == *(s32 *)(arg1 + 0xC0)) { /* PS1-layout */
-        arg1[0x76] = 0;
-        *(s32 *)(arg1 + 0xC0) = 0; /* PS1-layout */
+/* If the record rec has its flag byte (+0x76) set and the word at +0xC0 equals key, clears both. */
+void func_80052644(s32 key, s8 *rec) {
+    if (rec[0x76] != 0 && key == *(s32 *)(rec + 0xC0)) { /* PS1-layout */
+        rec[0x76] = 0;
+        *(s32 *)(rec + 0xC0) = 0; /* PS1-layout */
     }
 }
 
@@ -4182,21 +4191,23 @@ PS1_LAYOUT(SlotWord, 0xC4);
 extern SlotHalf D_800BB6BE[]; /* = D_800BB6B8 + 6 */
 extern SlotWord D_800BB700[]; /* = D_800BB6B8 + 0x48 */
 
-void func_80053788(void) {
-    s16 i;
-    MojiSlot *p;
+/* Resets the five text windows of Moji_work: enqueues the CD command 6 (0x1E) and waits for the queue to drain, then for each window clears its flags and parse position,
+ * sets its index (+6) to its number and its word at +0x48 to 0; D_80098B2C, D_80098A58 and D_80098960 are cleared. */
+void Moji_work_reset(void) {
+    s16 win_no;
+    MojiSlot *win;
 
     Cd_enqueue_6(0x1E);
     Cd_wait_idle();
-    i = 0;
+    win_no = 0;
     do {
-        p = &D_800BB6B8[i];
-        D_800BB6B8[i].flags = 0;
-        p->w6C = 0;
-        D_800BB6BE[i].v = i;
-        D_800BB700[i].v = 0;
-        i++;
-    } while (i < 5);
+        win = &D_800BB6B8[win_no];
+        D_800BB6B8[win_no].flags = 0;
+        win->w6C = 0;
+        D_800BB6BE[win_no].v = win_no;
+        D_800BB700[win_no].v = 0;
+        win_no++;
+    } while (win_no < 5);
     D_80098B2C = 0;
     D_80098A58 = 0;
     D_80098960 = 0;
@@ -4285,15 +4296,17 @@ s32 func_80053A08(s32 slot, s32 entry) {
 }
 
 
+/* Stops all five text windows: each window's flags are cleared and its halfword +0xC2 set to 0xFF; if any window had flag 0x40000 (a text still running on the CD side) it is
+ * stopped with Cd_enqueue_2(0, 1, 0); D_80098A58 is cleared. */
 void func_80053A30(void) {
-    MojiSlot *p;
+    MojiSlot *win;
     u32 acc = 0;
 
-    for (p = D_800BB6B8; p < D_800BB6B8 + 5; p++) {
-        u32 f = p->flags;
-        p->flags = 0;
-        p->sC2 = 0xFF;
-        acc |= f;
+    for (win = D_800BB6B8; win < D_800BB6B8 + 5; win++) {
+        u32 old_flags = win->flags;
+        win->flags = 0;
+        win->sC2 = 0xFF;
+        acc |= old_flags;
     }
     if (acc & 0x40000) {
         Cd_enqueue_2(0, 1, 0);
@@ -4466,80 +4479,82 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053B40);
 #endif
 
 /* A MojiDrawFn: steps the draw position by 1. */
-void func_800542FC(MojiSlot *arg0) {
-    arg0->draw += 1;
+void Moji_draw_skip1(MojiSlot *slot) {
+    slot->draw += 1;
 }
 
 /* A MojiDrawFn: steps the draw position by 2. */
-void func_80054310(MojiSlot *arg0) {
-    arg0->draw += 2;
+void Moji_draw_skip2(MojiSlot *slot) {
+    slot->draw += 2;
 }
 
 /* A MojiDrawFn: steps the draw position by 3. */
-void func_80054324(MojiSlot *arg0) {
-    arg0->draw += 3;
+void Moji_draw_skip3(MojiSlot *slot) {
+    slot->draw += 3;
 }
 
 /* A MojiDrawFn: steps the draw position by 4. */
-void func_80054338(MojiSlot *arg0) {
-    arg0->draw += 4;
+void Moji_draw_skip4(MojiSlot *slot) {
+    slot->draw += 4;
 }
 
 /* A MojiDrawFn: steps the draw position by 5. */
-void func_8005434C(MojiSlot *arg0) {
-    arg0->draw += 5;
+void Moji_draw_skip5(MojiSlot *slot) {
+    slot->draw += 5;
 }
 
 /* Steps the draw position by 6: the sibling of the MojiDrawFns above and below (it is not in D_8008AAC4). */
-void func_80054360(MojiSlot *arg0) {
-    arg0->draw += 6;
+void Moji_draw_skip6(MojiSlot *slot) {
+    slot->draw += 6;
 }
 
 /* A MojiDrawFn: steps the draw position by 7. */
-void func_80054374(MojiSlot *arg0) {
-    arg0->draw += 7;
+void Moji_draw_skip7(MojiSlot *slot) {
+    slot->draw += 7;
 }
 
 /* A MojiDrawFn: steps the draw position by 9. */
-void func_80054388(MojiSlot *arg0) {
-    arg0->draw += 9;
+void Moji_draw_skip9(MojiSlot *slot) {
+    slot->draw += 9;
 }
 
 /* A MojiDrawFn: steps the draw position by 11. */
-void func_8005439C(MojiSlot *arg0) {
-    arg0->draw += 11;
+void Moji_draw_skip11(MojiSlot *slot) {
+    slot->draw += 11;
 }
 
 /* A MojiCmdFn: steps the parse position by 1. */
-s32 func_800543B0(MojiSlot *arg0) {
-    arg0->w6C += 1;
+s32 Moji_cmd_skip1(MojiSlot *slot) {
+    slot->w6C += 1;
     return 1;
 }
 
 /* A MojiCmdFn: steps the parse position by 2. */
-s32 func_800543C8(MojiSlot *arg0) {
-    arg0->w6C += 2;
+s32 Moji_cmd_skip2(MojiSlot *slot) {
+    slot->w6C += 2;
     return 1;
 }
 
 /* A MojiCmdFn: steps the parse position by 3. */
-s32 func_800543E0(MojiSlot *arg0) {
-    arg0->w6C += 3;
+s32 Moji_cmd_skip3(MojiSlot *slot) {
+    slot->w6C += 3;
     return 1;
 }
 
 /* A MojiCmdFn: steps the parse position by 5. */
-s32 func_800543F8(MojiSlot *arg0) {
-    arg0->w6C += 5;
+s32 Moji_cmd_skip5(MojiSlot *slot) {
+    slot->w6C += 5;
     return 1;
 }
 
-s32 func_80054410(u8 *arg0) {
-    return arg0[0] | (arg0[1] << 8);
+/* Reads the little-endian halfword at `bytes` (bytes[0] low, bytes[1] high). */
+s32 Moji_read_u16(u8 *bytes) {
+    return bytes[0] | (bytes[1] << 8);
 }
 
-u32 func_80054424(u8 *arg0) {
-    return (u32)arg0[0] + ((u32)arg0[1] << 8) + ((u32)arg0[2] << 16) + ((u32)arg0[3] << 24);
+/* Reads the little-endian word at `bytes` (bytes[0] lowest). */
+u32 Moji_read_u32(u8 *bytes) {
+    return (u32)bytes[0] + ((u32)bytes[1] << 8) + ((u32)bytes[2] << 16) + ((u32)bytes[3] << 24);
 }
 
 extern u32 D_8008AAC0[]; /* the draw handlers (D_8008AAC4), indexed from 1 by the sub-opcode */
@@ -4549,49 +4564,49 @@ extern u32 D_8008AAC0[]; /* the draw handlers (D_8008AAC4), indexed from 1 by th
  * 0x4000000, flag 0x100000 too and the draw handler D_8008AAC0 holds for the sub-opcode +0x7C is called (returns 0, the window stays on the
  * command); else the flags 0x80000000, 0x1000000 and 0x20000 are cleared, the parse position steps by 3, a text still running on the CD side
  * (flag 0x40000) is stopped with Cd_enqueue_2(0, 1, 0), the halfword +0xC2 becomes 0xFF and flag 0x40000 is cleared. Returns 0. */
-s32 func_80054450(MojiSlot *arg0) {
-    if (!(arg0->flags & 0x1000000)) {
-        arg0->flags |= 0x1000000;
-        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+s32 Moji_cmd_84_wait_stop(MojiSlot *slot) {
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags |= 0x1000000;
+        slot->cnt = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
     }
-    arg0->flags |= 0x10000000;
-    if (arg0->cnt <= 0) {
-        arg0->flags |= 0x20000;
-        if (arg0->flags & 0x4000000) {
-            arg0->flags |= 0x100000;
-            PS1_FN(MojiDrawFn, D_8008AAC0[arg0->endIdx])(arg0);
+    slot->flags |= 0x10000000;
+    if (slot->cnt <= 0) {
+        slot->flags |= 0x20000;
+        if (slot->flags & 0x4000000) {
+            slot->flags |= 0x100000;
+            PS1_FN(MojiDrawFn, D_8008AAC0[slot->endIdx])(slot);
             return 0;
         }
-        arg0->flags &= 0xFFFDFFFF;
-        arg0->flags &= 0x7EFFFFFF;
-        arg0->w6C += 3;
-        if (arg0->flags & 0x40000) {
+        slot->flags &= 0xFFFDFFFF;
+        slot->flags &= 0x7EFFFFFF;
+        slot->w6C += 3;
+        if (slot->flags & 0x40000) {
             Cd_enqueue_2(0, 1, 0);
         }
-        arg0->sC2 = 0xFF;
-        arg0->flags &= 0xFFFBFFFF;
+        slot->sC2 = 0xFF;
+        slot->flags &= 0xFFFBFFFF;
     } else {
-        arg0->cnt--;
+        slot->cnt--;
     }
     return 0;
 }
 
 /* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 1. */
-s32 func_8005457C(MojiSlot *arg0) {
-    arg0->b3B++;
-    arg0->w6C++;
+s32 Moji_cmd_86_newline(MojiSlot *slot) {
+    slot->b3B++;
+    slot->w6C++;
     return 1;
 }
 
 /* A text-script command: restarts the glyph column at the window origin, takes the colour from +0x70, steps the draw position by 1 and the glyph row by 12. */
-void func_8005459C(MojiSlot *arg0) {
-    u8 c = arg0->color70;
-    s32 d = arg0->draw;
+void Moji_draw_86_newline(MojiSlot *slot) {
+    u8 restored_color = slot->color70;
+    s32 draw_pos = slot->draw;
 
-    arg0->cx = arg0->x;
-    arg0->cy += 0xC;
-    arg0->color = c;
-    arg0->draw = d + 1;
+    slot->cx = slot->x;
+    slot->cy += 0xC;
+    slot->color = restored_color;
+    slot->draw = draw_pos + 1;
 }
 
 #ifdef NON_MATCHING
@@ -4602,7 +4617,7 @@ void func_8005459C(MojiSlot *arg0) {
 s32 func_800545C8(MojiSlot *arg0) {
     if ((arg0->flags & 0x1000000) == 0) {
         arg0->flags |= 0x1000000;
-        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+        arg0->cnt = Moji_read_u16(PS1_P(u8, arg0->w6C + 1));
     }
     arg0->flags |= 0x10000000;
     if (arg0->cnt > 0) {
@@ -4625,47 +4640,47 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800545C8);
 #endif
 
 /* A MojiDrawFn: the colour (+0x3E) becomes the byte after the command byte at the draw position (+0x14), which steps by 2. */
-void func_80054694(MojiSlot *arg0) {
-    arg0->color = PS1_P(u8, arg0->draw)[1];
-    arg0->draw += 2;
+void Moji_draw_89_color(MojiSlot *slot) {
+    slot->color = PS1_P(u8, slot->draw)[1];
+    slot->draw += 2;
 }
 
 /* A MojiCmdFn: the speed (byte +0x3F) and the delay counter (+4) become the byte after the command byte (read as a halfword, kept in 8 bits
  * for the counter), and the parse position steps by 3. */
-s32 func_800546B0(MojiSlot *arg0) {
-    s32 v = func_80054410(PS1_P(u8, arg0->w6C + 1));
+s32 Moji_cmd_8A_speed(MojiSlot *slot) {
+    s32 speed_value = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
 
-    arg0->speed = v;
-    arg0->cnt = v & 0xFF;
-    arg0->w6C += 3;
+    slot->speed = speed_value;
+    slot->cnt = speed_value & 0xFF;
+    slot->w6C += 3;
     return 1;
 }
 
 /* A MojiCmdFn, the wait command: on the first entry (flag 0x1000000) the delay counter (+4) is loaded from the byte after the command; flag 0x10000000 is set;
  * the counter runs down by 1 a call, and when it is spent the flag 0x1000000 is cleared and the parse position steps by 3. Returns 0 (the window stays on the command until then). */
-s32 func_80054700(MojiSlot *arg0) {
-    if (!(arg0->flags & 0x1000000)) {
-        arg0->flags |= 0x1000000;
-        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+s32 Moji_cmd_8B_wait(MojiSlot *slot) {
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags |= 0x1000000;
+        slot->cnt = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
     }
-    arg0->flags |= 0x10000000;
-    if (arg0->cnt <= 0) {
-        arg0->flags &= 0xFEFFFFFF;
-        arg0->w6C += 3;
+    slot->flags |= 0x10000000;
+    if (slot->cnt <= 0) {
+        slot->flags &= 0xFEFFFFFF;
+        slot->w6C += 3;
     } else {
-        arg0->cnt--;
+        slot->cnt--;
     }
     return 0;
 }
 
 /* A MojiCmdFn: the window origin x and y (+8, +0xA) are the halfwords after the command byte, the window size in cells (+0x7E, +0x7F) the two
  * bytes after them, and the parse position steps by 7. */
-s32 func_80054798(MojiSlot *arg0) {
-    arg0->x = func_80054410(PS1_P(u8, arg0->w6C + 1));
-    arg0->y = func_80054410(PS1_P(u8, arg0->w6C + 3));
-    arg0->wcells = PS1_P(u8, arg0->w6C)[5];
-    arg0->hcells = PS1_P(u8, arg0->w6C)[6];
-    arg0->w6C += 7;
+s32 Moji_cmd_8C_window_rect(MojiSlot *slot) {
+    slot->x = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
+    slot->y = Moji_read_u16(PS1_P(u8, slot->w6C + 3));
+    slot->wcells = PS1_P(u8, slot->w6C)[5];
+    slot->hcells = PS1_P(u8, slot->w6C)[6];
+    slot->w6C += 7;
     return 1;
 }
 
@@ -4674,20 +4689,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054804);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054874);
 
 /* A MojiCmdFn (a wait-for-CD command): the first call sets flag 0x01000000 and enqueues the 4-byte id at the parse position + 1; later calls, once func_8001D878
- * reports the load done, set the delay counter to 5, D_80098A58 |= 0x100000, flags |= 0x40000 and &= ~0x01000000, and step the parse position by 5. Every call
+ * reports the drive reading (status bit 0x20: the load has started, not finished), set the delay counter to 5, D_80098A58 |= 0x100000, flags |= 0x40000 and &= ~0x01000000, and step the parse position by 5. Every call
  * sets flag 0x10000000; returns 0. */
-void Cd_enqueue_4_id(u32 arg0);
-s32 func_800548C4(MojiSlot *arg0) {
-    if ((arg0->flags & 0x1000000) == 0) {
-        arg0->flags |= 0x1000000;
-        Cd_enqueue_4_id(func_80054424(PS1_P(u8, arg0->w6C + 1)));
+void Cd_enqueue_4_id(u32 id);
+s32 Moji_cmd_8F_cd_load(MojiSlot *slot) {
+    if ((slot->flags & 0x1000000) == 0) {
+        slot->flags |= 0x1000000;
+        Cd_enqueue_4_id(Moji_read_u32(PS1_P(u8, slot->w6C + 1)));
     } else if (func_8001D878()) {
-        arg0->cnt = 5;
+        slot->cnt = 5;
         D_80098A58 |= 0x100000;
-        arg0->flags = (arg0->flags | 0x40000) & 0xFEFFFFFF;
-        arg0->w6C += 5;
+        slot->flags = (slot->flags | 0x40000) & 0xFEFFFFFF;
+        slot->w6C += 5;
     }
-    arg0->flags |= 0x10000000;
+    slot->flags |= 0x10000000;
     return 0;
 }
 
@@ -4697,49 +4712,49 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A04);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A84);
 
-/* Pops the slot's saved draw position (the reverse of func_80057708). */
-void func_80054AB4(MojiSlot *arg0) {
-    arg0->hBE--;
-    arg0->draw = arg0->stack[arg0->hBE];
+/* Pops the slot's saved draw position (the reverse of Moji_draw_C1_call). */
+void Moji_draw_91_return(MojiSlot *slot) {
+    slot->hBE--;
+    slot->draw = slot->stack[slot->hBE];
 }
 
 /* A MojiCmdFn: drops the flag bit 0x02000000 (clearing +0x7D with it), keeps the byte after the command byte at +0x7C and calls the draw
  * handler it indexes in D_8008AAC0; never ends the stretch. */
-s32 func_80054ADC(MojiSlot *arg0) {
-    if (arg0->flags & 0x02000000) {
-        arg0->flags &= 0xFDFFFFFF;
-        arg0->b7D = 0;
+s32 Moji_cmd_93_sub(MojiSlot *slot) {
+    if (slot->flags & 0x02000000) {
+        slot->flags &= 0xFDFFFFFF;
+        slot->b7D = 0;
     }
-    arg0->endIdx = PS1_P(u8, arg0->w6C)[1];
-    PS1_FN(MojiDrawFn, D_8008AAC0[arg0->endIdx])(arg0);
+    slot->endIdx = PS1_P(u8, slot->w6C)[1];
+    PS1_FN(MojiDrawFn, D_8008AAC0[slot->endIdx])(slot);
     return 0;
 }
 
-extern u32 D_8008AB08[]; /* the step-by-n draw handlers (func_80054324 ...), indexed by the sub-opcode kept at +0x7C */
+extern u32 D_8008AB08[]; /* the step-by-n draw handlers (Moji_draw_skip3 ...), indexed by the sub-opcode kept at +0x7C */
 
-/* A MojiDrawFn: calls the handler D_8008AB08 holds for the sub-opcode func_80054ADC kept in +0x7C. */
-void func_80054B4C(MojiSlot *arg0) {
-    PS1_FN(MojiDrawFn, D_8008AB08[arg0->endIdx])(arg0);
+/* A MojiDrawFn: calls the handler D_8008AB08 holds for the sub-opcode Moji_cmd_93_sub kept in +0x7C. */
+void Moji_draw_93_sub(MojiSlot *slot) {
+    PS1_FN(MojiDrawFn, D_8008AB08[slot->endIdx])(slot);
 }
 
 /* A MojiCmdFn: sets flag bits 0x08000000 and steps the parse position by 1. */
-s32 func_80054B88(MojiSlot *arg0) {
-    arg0->flags |= 0x08000000;
-    arg0->w6C++;
+s32 Moji_cmd_94_set_bit27(MojiSlot *slot) {
+    slot->flags |= 0x08000000;
+    slot->w6C++;
     return 1;
 }
 
 /* A MojiCmdFn that does nothing. */
-int func_80054BAC(MojiSlot *arg0) {
+int Moji_cmd_nop(MojiSlot *slot) {
     return 0;
 }
 
 /* A MojiCmdFn: sets flag bits 0x400800, clears the halfword +0xBC, bumps the byte at +0x72 and steps the parse position by 3. */
-s32 func_80054BB4(MojiSlot *arg0) {
-    arg0->flags |= 0x400800;
-    arg0->hBC = 0;
-    arg0->b72++;
-    arg0->w6C += 3;
+s32 Moji_cmd_96_choice(MojiSlot *slot) {
+    slot->flags |= 0x400800;
+    slot->hBC = 0;
+    slot->b72++;
+    slot->w6C += 3;
     return 1;
 }
 
@@ -4747,76 +4762,76 @@ s32 func_80054BB4(MojiSlot *arg0) {
  * bytes at +1 and +2, high nibble for one direction and low for the other); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and
  * the held word (+0xB8, with the edge half in its upper 16 bits) repeats it after 13 passes (the counter +0xBC). Writes the draw byte +3 (0xED, then 0x60),
  * sets flag bit 0x800000 and, when the cursor moved, plays sound 0x81. Ends with the draw position stepping by 3. */
-void func_80054BEC(MojiSlot *arg0) {
+void Moji_draw_96_choice_cursor(MojiSlot *slot) {
     s16 old;
     s32 cur;
     u32 held;
     u16 edge;
-    u32 v;
+    u32 unused;
 
-    PS1_P(u8, arg0->draw)[3] = 0xED;
-    cur = arg0->b71;
-    arg0->shade = 0;
-    if (cur == (s8)arg0->b73 && (arg0->flags & 0xC00000) == 0) {
+    PS1_P(u8, slot->draw)[3] = 0xED;
+    cur = slot->b71;
+    slot->shade = 0;
+    if (cur == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
         old = cur;
-        edge = arg0->hBA;
+        edge = slot->hBA;
         if (!(edge & 0x4000)) {
             if (edge & 0x10) {
-                arg0->b71 = PS1_P(u8, arg0->draw)[2] >> 4;
-                arg0->hBC = 0;
+                slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
+                slot->hBC = 0;
             } else {
-                held = *(u32 *)&arg0->hB8; /* PS1-layout: +0xB8 word */
+                held = *(u32 *)&slot->hB8; /* PS1-layout: +0xB8 word */
                 if ((held & 0x100010) == 0x10) {
-                    if (arg0->hBC >= 13) {
-                        arg0->b71 = PS1_P(u8, arg0->draw)[2] >> 4;
-                        arg0->hBC = 12;
+                    if (slot->hBC >= 13) {
+                        slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
+                        slot->hBC = 12;
                     } else {
-                        arg0->hBC++;
+                        slot->hBC++;
                     }
                 } else if (edge & 0x40) {
-                    arg0->b71 = PS1_P(u8, arg0->draw)[2] & 0xF;
-                    arg0->hBC = 0;
+                    slot->b71 = PS1_P(u8, slot->draw)[2] & 0xF;
+                    slot->hBC = 0;
                 } else if ((held & 0x400040) == 0x40) {
-                    if (arg0->hBC >= 13) {
-                        arg0->b71 = PS1_P(u8, arg0->draw)[2] & 0xF;
-                        arg0->hBC = 12;
+                    if (slot->hBC >= 13) {
+                        slot->b71 = PS1_P(u8, slot->draw)[2] & 0xF;
+                        slot->hBC = 12;
                     } else {
-                        arg0->hBC++;
+                        slot->hBC++;
                     }
                 } else if (edge & 0x80) {
-                    arg0->b71 = PS1_P(u8, arg0->draw)[1] >> 4;
-                    arg0->hBC = 0;
+                    slot->b71 = PS1_P(u8, slot->draw)[1] >> 4;
+                    slot->hBC = 0;
                 } else if ((held & 0x800080) == 0x80) {
-                    if (arg0->hBC >= 13) {
-                        arg0->b71 = PS1_P(u8, arg0->draw)[1] >> 4;
-                        arg0->hBC = 12;
+                    if (slot->hBC >= 13) {
+                        slot->b71 = PS1_P(u8, slot->draw)[1] >> 4;
+                        slot->hBC = 12;
                     } else {
-                        arg0->hBC++;
+                        slot->hBC++;
                     }
                 } else if (edge & 0x20) {
-                    arg0->b71 = PS1_P(u8, arg0->draw)[1] & 0xF;
-                    arg0->hBC = 0;
+                    slot->b71 = PS1_P(u8, slot->draw)[1] & 0xF;
+                    slot->hBC = 0;
                 } else if ((held & 0x200020) == 0x20) {
-                    if (arg0->hBC >= 13) {
-                        arg0->b71 = PS1_P(u8, arg0->draw)[1] & 0xF;
-                        arg0->hBC = 12;
+                    if (slot->hBC >= 13) {
+                        slot->b71 = PS1_P(u8, slot->draw)[1] & 0xF;
+                        slot->hBC = 12;
                     } else {
-                        arg0->hBC++;
+                        slot->hBC++;
                     }
                 }
             }
         }
-        PS1_P(u8, arg0->draw)[3] = 0x60;
-        arg0->shade += 0x30;
-        arg0->w74 = arg0->draw + 3;
-        arg0->flags |= 0x800000;
-        if (old != arg0->b71) {
+        PS1_P(u8, slot->draw)[3] = 0x60;
+        slot->shade += 0x30;
+        slot->w74 = slot->draw + 3;
+        slot->flags |= 0x800000;
+        if (old != slot->b71) {
             func_8001A008(0x81, 1, 0);
         }
     }
-    arg0->shade += 0x50;
-    arg0->b73++;
-    arg0->draw += 3;
+    slot->shade += 0x50;
+    slot->b73++;
+    slot->draw += 3;
 }
 
 #ifdef NON_MATCHING
@@ -4969,42 +4984,42 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
 #endif
 
 /* A text-script command: steps the draw position by the signed byte at +0x72 plus 2. */
-void func_80055304(MojiSlot *arg0) {
-    s32 t = (s8)arg0->b72 + 2;
-    arg0->draw += t;
+void Moji_draw_97_skip_choice(MojiSlot *slot) {
+    s32 step = (s8)slot->b72 + 2;
+    slot->draw += step;
 }
 
 /* A MojiCmdFn: clears flag bit 0x08000000 and steps the parse position by 1. */
-s32 func_8005531C(MojiSlot *arg0) {
-    arg0->flags &= 0xF7FFFFFF;
-    arg0->w6C++;
+s32 Moji_cmd_98_clear_bit27(MojiSlot *slot) {
+    slot->flags &= 0xF7FFFFFF;
+    slot->w6C++;
     return 1;
 }
 
 extern u32 D_8008CACC[];
 
-/* A MojiCmdFn: the text request command [cmd, slot, entry]. Starts the message in slot (a signed byte) with func_8005382C: with the window's text
+/* A MojiCmdFn: the text request command [cmd, slot_no, entry]. Starts the message in slot_no (a signed byte) with func_8005382C: with the window's text
  * start (+0x44) set, that text and the entry byte; else the entry-th text of the table D_8008CACC and entry 0xFF (the text itself). The parse position
  * steps by 3. */
-s32 func_80055344(MojiSlot *arg0) {
-    s32 pos = arg0->w6C;
-    u8 *p = PS1_P(u8, pos);
-    u8 slot = p[1];
-    u8 entry = p[2];
-    u32 text = arg0->w44;
-    arg0->w6C = pos + 3;
+s32 Moji_cmd_99_text_request(MojiSlot *slot) {
+    s32 pos = slot->w6C;
+    u8 *script = PS1_P(u8, pos);
+    u8 slot_no = script[1];
+    u8 entry = script[2];
+    u32 text = slot->w44;
+    slot->w6C = pos + 3;
     if (text != 0) {
-        func_8005382C((s8)slot, text, entry);
+        func_8005382C((s8)slot_no, text, entry);
     } else {
-        func_8005382C((s8)slot, D_8008CACC[entry], 0xFF);
+        func_8005382C((s8)slot_no, D_8008CACC[entry], 0xFF);
     }
     return 1;
 }
 
 /* A MojiCmdFn: sets the scene flag whose number is the halfword after the command byte; the parse position steps by 3. Returns 1. */
-s32 func_800553A8(MojiSlot *arg0) {
-    func_8001DA8C((u16)func_80054410(PS1_P(u8, arg0->w6C + 1)));
-    arg0->w6C += 3;
+s32 Moji_cmd_9A_sce_flag_set(MojiSlot *slot) {
+    func_8001DA8C((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
+    slot->w6C += 3;
     return 1;
 }
 
@@ -5013,21 +5028,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800553F0);
 /* A MojiCmdFn, the branch on a scene flag: [cmd, flag lo, flag hi, entry if set, entry if clear]. The flag is the halfword after the command byte; the entry
  * byte (0xFF = none) of the matching case either steps the parse position by 5, or is stored in the halfword +0xC2 and selects the entry-th offset of the
  * halfword table at the window's text start (+0x44), which becomes the parse position (and +0x48). Returns 1. */
-s32 func_80055438(MojiSlot *arg0) {
+s32 Moji_cmd_9C_sce_flag_branch(MojiSlot *slot) {
     u8 sel;
     u32 text;
-    if (func_8001DA58((u16)func_80054410(PS1_P(u8, arg0->w6C + 1))) != 0) {
-        sel = PS1_P(u8, arg0->w6C)[3];
+    if (func_8001DA58((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1))) != 0) {
+        sel = PS1_P(u8, slot->w6C)[3];
     } else {
-        sel = PS1_P(u8, arg0->w6C)[4];
+        sel = PS1_P(u8, slot->w6C)[4];
     }
     if (sel == 0xFF) {
-        arg0->w6C += 5;
+        slot->w6C += 5;
     } else {
-        text = arg0->w44;
-        arg0->sC2 = sel;
-        arg0->w6C = text + *PS1_P(u16, text + sel * 2);
-        arg0->w48 = arg0->w6C;
+        text = slot->w44;
+        slot->sC2 = sel;
+        slot->w6C = text + *PS1_P(u16, text + sel * 2);
+        slot->w48 = slot->w6C;
     }
     return 1;
 }
@@ -5035,22 +5050,22 @@ s32 func_80055438(MojiSlot *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
 
 /* A MojiDrawFn: the glyph cursor x (+0x10) advances by the halfword after the command byte at the draw position (+0x14), which steps by 3. */
-void func_800555F4(MojiSlot *arg0) {
-    arg0->cx += func_80054410(PS1_P(u8, arg0->draw + 1));
-    arg0->draw += 3;
+void Moji_draw_A0_advance_x(MojiSlot *slot) {
+    slot->cx += Moji_read_u16(PS1_P(u8, slot->draw + 1));
+    slot->draw += 3;
 }
 
 /* A MojiCmdFn: sets flag bits 0x20000000 and steps the parse position by 1. */
-s32 func_8005563C(MojiSlot *arg0) {
-    arg0->flags |= 0x20000000;
-    arg0->w6C++;
+s32 Moji_cmd_A1_set_bit29(MojiSlot *slot) {
+    slot->flags |= 0x20000000;
+    slot->w6C++;
     return 1;
 }
 
 /* A MojiCmdFn: clears flag bit 0x20000000 and steps the parse position by 1. */
-s32 func_80055660(MojiSlot *arg0) {
-    arg0->flags &= 0xDFFFFFFF;
-    arg0->w6C++;
+s32 Moji_cmd_A2_clear_bit29(MojiSlot *slot) {
+    slot->flags &= 0xDFFFFFFF;
+    slot->w6C++;
     return 1;
 }
 
@@ -5061,25 +5076,25 @@ extern u8 D_80097F60[]; /* unsized: its address is an argument */
  * when spent, with flag 0x40000 or a button of the mask 0xF000 in the pad word at +0xB8: D_80098A58 gets 0x80000, the flag 0x1000000 is cleared and the parse position steps by 1;
  * otherwise, if the low nibble of D_80098960 is under 8, D_800987D4 is cleared and func_8001FE38 gets the window's origin (x and y less 4, 12-pixel cells
  * added) packed as x | (y << 9) and D_80097F60. Returns 0. */
-s32 func_80055688(MojiSlot *arg0) {
-    if (!(arg0->flags & 0x1000000)) {
-        arg0->flags |= 0x1000000;
-        arg0->cnt = 0xA;
+s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags |= 0x1000000;
+        slot->cnt = 0xA;
     }
-    arg0->flags |= 0x10000000;
-    if (arg0->cnt <= 0) {
-        if (!(arg0->flags & 0x40000) && !(arg0->hB8 & 0xF000)) {
+    slot->flags |= 0x10000000;
+    if (slot->cnt <= 0) {
+        if (!(slot->flags & 0x40000) && !(slot->hB8 & 0xF000)) {
             if ((D_80098960 & 0xF) < 8U) {
                 D_800987D4[0] = 0;
-                func_8001FE38(((s16)arg0->x + arg0->wcells * 0xC - 4) | (((s16)arg0->y + arg0->hcells * 0xC - 4) << 9), D_80097F60);
+                func_8001FE38(((s16)slot->x + slot->wcells * 0xC - 4) | (((s16)slot->y + slot->hcells * 0xC - 4) << 9), D_80097F60);
             }
         } else {
             D_80098A58 |= 0x80000;
-            arg0->flags &= 0xFEFFFFFF;
-            arg0->w6C += 1;
+            slot->flags &= 0xFEFFFFFF;
+            slot->w6C += 1;
         }
     } else {
-        arg0->cnt--;
+        slot->cnt--;
     }
     return 0;
 }
@@ -5091,7 +5106,7 @@ s32 func_80055688(MojiSlot *arg0) {
 s32 func_800557B8(MojiSlot *arg0) {
     if ((arg0->flags & 0x1000000) == 0) {
         arg0->flags |= 0x1000000;
-        arg0->cnt = func_80054410(PS1_P(u8, arg0->w6C + 1));
+        arg0->cnt = Moji_read_u16(PS1_P(u8, arg0->w6C + 1));
     }
     arg0->flags |= 0x10000000;
     if (arg0->cnt > 0 && (arg0->flags & 0x40000) != 0) {
@@ -5118,12 +5133,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055BB0);
 s32 func_80039E18(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 
 /* A MojiCmdFn: if flag 0x10000 is set, calls func_80039E18 and clears it; the parse position steps by 1. */
-s32 func_80055C1C(MojiSlot *arg0) {
-    if (arg0->flags & 0x10000) {
+s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
+    if (slot->flags & 0x10000) {
         func_80039E18();
-        arg0->flags &= 0xFFFEFFFF;
+        slot->flags &= 0xFFFEFFFF;
     }
-    arg0->w6C = arg0->w6C + 1;
+    slot->w6C = slot->w6C + 1;
     return 1;
 }
 
@@ -5136,27 +5151,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055CFC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800560D0);
 
 /* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 2. */
-s32 func_80056128(MojiSlot *arg0) {
-    arg0->b3B++;
-    arg0->w6C += 2;
+s32 Moji_cmd_AF_newline_n(MojiSlot *slot) {
+    slot->b3B++;
+    slot->w6C += 2;
     return 1;
 }
 
 /* A text-script command: restarts the glyph column at the window origin, takes the colour from +0x70, adds the byte after the command to the glyph row and steps the draw position by 2. */
-void func_80056148(MojiSlot *arg0) {
-    u32 t;
+void Moji_draw_AF_newline_n(MojiSlot *slot) {
+    u32 rows;
 
-    arg0->cx = arg0->x;
-    t = PS1_P(u8, arg0->draw)[1];
-    arg0->color = arg0->color70;
-    arg0->cy += t;
-    arg0->draw += 2;
+    slot->cx = slot->x;
+    rows = PS1_P(u8, slot->draw)[1];
+    slot->color = slot->color70;
+    slot->cy += rows;
+    slot->draw += 2;
 }
 
 /* A text-script command: takes the shade from the byte after the command and steps the draw position by 2. */
-void func_80056180(MojiSlot *arg0) {
-    arg0->shade = PS1_P(u8, arg0->draw)[1];
-    arg0->draw += 2;
+void Moji_draw_B0_shade(MojiSlot *slot) {
+    slot->shade = PS1_P(u8, slot->draw)[1];
+    slot->draw += 2;
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005619C);
@@ -5188,14 +5203,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800570B0);
 extern s32 D_800C1B2C[]; /* inside Game_work (+0x1C) */
 
 /* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
-s32 func_80057124(MojiSlot *arg0) {
-    s32 t;
-    s32 v;
+s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
+    s32 pos;
+    s32 word;
 
-    t = arg0->w6C;
-    v = D_800C1B2C[0];
-    arg0->w6C = t + 1;
-    arg0->w40 = v;
+    pos = slot->w6C;
+    word = D_800C1B2C[0];
+    slot->w6C = pos + 1;
+    slot->w40 = word;
     return 1;
 }
 
@@ -5219,9 +5234,9 @@ extern u8 D_80098830;
 extern s32 D_8008CBA4[]; /* per D_80098830: the PS1 address of a text */
 
 /* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
-void func_80057708(MojiSlot *arg0) {
-    arg0->stack[arg0->hBE++] = arg0->draw + 1;
-    arg0->draw = D_8008CBA4[D_80098830];
+void Moji_draw_C1_call(MojiSlot *slot) {
+    slot->stack[slot->hBE++] = slot->draw + 1;
+    slot->draw = D_8008CBA4[D_80098830];
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057744);
@@ -5235,9 +5250,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800579D8);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A24);
 
 /* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
-void func_80057A94(MojiSlot *arg0) {
-    arg0->stack[arg0->hBE++] = arg0->draw + 1;
-    arg0->draw = D_8008CBA4[D_80098830];
+void Moji_draw_C7_call(MojiSlot *slot) {
+    slot->stack[slot->hBE++] = slot->draw + 1;
+    slot->draw = D_8008CBA4[D_80098830];
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057AD0);
@@ -5277,48 +5292,48 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800587F8);
 /* A MojiCmdFn (the choice with an answer): the first call sets flag 0x01000000 (clearing 0x8000) and loads the delay counter with 5; every call
  * clears flag 0x400000 and copies "a window is waiting for the answer" (D_80098A58 bit 27) to bit 17. Once the counter has run out, the slot's
  * buttons (hBA) decide: 0x4000 stores the byte at +0x71 in the answer field of D_80098A58 (low byte) with bit 30 set, 0x1000 the byte at +0x72 less
- * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. Matched with the permuter (the temporaries `new_var`, `new_var2` and the
- * split of `v` are its result: they steer the register allocation, the original keeps the slot pointer in a1 and the answer in v0). */
-s32 func_80058AEC(MojiSlot *arg0) {
-    s8 new_var2;
-    int new_var;
-    s32 v;
+ * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. Matched with the permuter (the temporaries `status_word`, `choice_count` and the
+ * split of `answer_word` are its result: they steer the register allocation, the original keeps the slot pointer in a1 and the answer in v0). */
+s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
+    s8 choice_count;
+    int status_word;
+    s32 answer_word;
 
-    if (!(arg0->flags & 0x1000000)) {
-        arg0->flags = (arg0->flags | 0x1000000) & 0xFFFF7FFF;
-        arg0->cnt = 5;
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
+        slot->cnt = 5;
     }
-    arg0->flags &= 0xFFBFFFFF;
+    slot->flags &= 0xFFBFFFFF;
     if (D_80098A58 & 0x8000000) {
         D_80098A58 |= 0x20000;
     } else {
         D_80098A58 &= 0xFFFDFFFF;
     }
-    if (arg0->cnt <= 0) {
-        if (arg0->hBA & 0x4000) {
-            v = D_80098A58 & ~0xFF;
-            D_80098A58 = v;
-            v = v | 0x40000000;
-            D_80098A58 = v | ((u8)arg0->b71);
-        } else if (arg0->hBA & 0x1000) {
-            new_var = D_80098A58 & ~0xFF;
-            v = new_var;
-            D_80098A58 = v;
-            new_var2 = (s8)arg0->b72;
-            new_var = v | 0x20000000;
-            D_80098A58 = new_var | ((new_var2 - 1) & 0xFF);
+    if (slot->cnt <= 0) {
+        if (slot->hBA & 0x4000) {
+            answer_word = D_80098A58 & ~0xFF;
+            D_80098A58 = answer_word;
+            answer_word = answer_word | 0x40000000;
+            D_80098A58 = answer_word | ((u8)slot->b71);
+        } else if (slot->hBA & 0x1000) {
+            status_word = D_80098A58 & ~0xFF;
+            answer_word = status_word;
+            D_80098A58 = answer_word;
+            choice_count = (s8)slot->b72;
+            status_word = answer_word | 0x20000000;
+            D_80098A58 = status_word | ((choice_count - 1) & 0xFF);
         }
     } else {
-        arg0->cnt--;
+        slot->cnt--;
     }
-    arg0->shade = 0x80;
+    slot->shade = 0x80;
     return 0;
 }
 
 /* A MojiCmdFn: takes the layer from the byte after the command and steps the parse position by 2. */
-s32 func_80058C08(MojiSlot *arg0) {
-    arg0->layer = PS1_P(u8, arg0->w6C)[1];
-    arg0->w6C += 2;
+s32 Moji_cmd_D8_layer(MojiSlot *slot) {
+    slot->layer = PS1_P(u8, slot->w6C)[1];
+    slot->w6C += 2;
     return 1;
 }
 
@@ -5327,10 +5342,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058C28);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058CC8);
 
 /* A MojiDrawFn: the glyph cursor (+0x10, +0x12) is the two halfwords after the command byte, and the draw position steps by 5. */
-void func_80058D64(MojiSlot *arg0) {
-    arg0->cx = func_80054410(PS1_P(u8, arg0->draw + 1));
-    arg0->cy = func_80054410(PS1_P(u8, arg0->draw + 3));
-    arg0->draw += 5;
+void Moji_draw_DB_glyph_pos(MojiSlot *slot) {
+    slot->cx = Moji_read_u16(PS1_P(u8, slot->draw + 1));
+    slot->cy = Moji_read_u16(PS1_P(u8, slot->draw + 3));
+    slot->draw += 5;
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058DB4);
@@ -5368,9 +5383,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A598);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A634);
 
 /* A text-script command: steps the glyph column by 12 and the draw position by 1. */
-void func_8005A858(MojiSlot *arg0) {
-    arg0->cx += 0xC;
-    arg0->draw++;
+void Moji_draw_ED_advance12(MojiSlot *slot) {
+    slot->cx += 0xC;
+    slot->draw++;
 }
 
 /* The message window's open/close animation step (b7D = the phase 0..2): phase 0 saves bit 27 of the flags at +0x80, sets the step (+0x85) to 8 and the frame
@@ -5584,14 +5599,14 @@ extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argumen
 
 /* Draws the stretch of text of a slot (func_8005ACA8) with the end index (+0x7C) set to 0 when the card screens' mode is 1 and to 4 otherwise, and
  * leaves it at 7. */
-void func_8005BC90(MojiSlot *arg0) {
+void func_8005BC90(MojiSlot *slot) {
     if (D_80098912[0] == 1) {
-        arg0->endIdx = 0;
+        slot->endIdx = 0;
     } else {
-        arg0->endIdx = 4;
+        slot->endIdx = 4;
     }
-    func_8005ACA8(arg0);
-    arg0->endIdx = 7;
+    func_8005ACA8(slot);
+    slot->endIdx = 7;
 }
 
 #ifdef NON_MATCHING
@@ -5662,37 +5677,44 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C0E4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C150);
 
-void func_8005C218(s8 arg0) {
-    D_80098830 = arg0;
+/* Sets the byte D_80098830. */
+void func_8005C218(s8 value) {
+    D_80098830 = value;
 }
 
 extern s32 D_80098AF4;
 
-void func_8005C224(s32 arg0) {
-    D_80098AF4 = arg0;
+/* Sets the word D_80098AF4. */
+void func_8005C224(s32 value) {
+    D_80098AF4 = value;
 }
 
 extern s32 D_800989E0;
 
-void func_8005C230(s32 arg0) {
-    D_800989E0 = arg0;
+/* Sets the word D_800989E0. */
+void func_8005C230(s32 value) {
+    D_800989E0 = value;
 }
 
 extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_8005C23C(s32 arg0) {
-    D_800989EC[0] = arg0;
+/* Sets the word D_800989EC. */
+void func_8005C23C(s32 value) {
+    D_800989EC[0] = value;
 }
 
 extern s8 D_800989D4;
 
-void func_8005C24C(s8 arg0) {
-    D_800989D4 = arg0;
+/* Sets the byte D_800989D4. */
+void func_8005C24C(s8 value) {
+    D_800989D4 = value;
 }
 
 extern u8 D_800BBD78[], D_800BBD9C[], D_800C4C48[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
 
+/* Resets a state block: clears the range D_800BBD78 .. +0xD4 (func_800177CC), sets the bytes D_800BBD78[0] and D_800BBD9C[0] to 3 and D_8009800C to 5, and
+ * zeroes D_80098AF0, the first byte of Scene_work, D_80098008 and D_8009801C. */
 void func_8005C258(void) {
     func_800177CC(D_800BBD78, D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
     D_800BBD78[0] = 3;
@@ -5865,47 +5887,51 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C2B8);
 extern u32 D_8008D7B4[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 typedef void RecFn(u8 *);
 
-void func_8005C720(u8 *arg0) {
-    PS1_FN(RecFn, D_8008D7B4[arg0[4]])(arg0);
+/* Calls the handler that D_8008D7B4 holds for the record's state byte (+4), with the record. */
+void func_8005C720(u8 *rec) {
+    PS1_FN(RecFn, D_8008D7B4[rec[4]])(rec);
 }
 
-/* Idle timer of the actor record arg0 (menu cursor): while its flag byte +0xF is clear and its kind (+0xD) is 1 or 2, counts the frames (u16 at
+/* Idle timer of the actor record rec (menu cursor): while its flag byte +0xF is clear and its kind (+0xD) is 1 or 2, counts the frames (u16 at
  * +0x18), the frames the control is held (+0xA, reset when the byte +0xC is 0) and the frames Player_work's two position pairs stay equal
  * (+0xB); past 0x96 frames, 0x5A frames still, or 0x3C of both, it runs func_8005D528 (which takes no argument). */
-void func_8005C75C(u8 *arg0) {
-    u8 *pw;
+void func_8005C75C(u8 *rec) {
+    u8 *player;
 
-    if (arg0[0xF] == 0) {
-        pw = D_800B51B0;
-        if ((u32)(arg0[0xD] - 1) < 2) {
-            *(u16 *)(arg0 + 0x18) += 1; /* PS1-layout */
-            if (arg0[0xC] != 0) {
-                arg0[0xA]++;
+    if (rec[0xF] == 0) {
+        player = D_800B51B0;
+        if ((u32)(rec[0xD] - 1) < 2) {
+            *(u16 *)(rec + 0x18) += 1; /* PS1-layout */
+            if (rec[0xC] != 0) {
+                rec[0xA]++;
             } else {
-                arg0[0xA] = 0;
+                rec[0xA] = 0;
             }
-            if (*(s32 *)(pw + 0x14) == *(s32 *)(pw + 0x2C) && *(s16 *)(pw + 0x18) == *(s16 *)(pw + 0x30)) {
-                arg0[0xB]++;
+            if (*(s32 *)(player + 0x14) == *(s32 *)(player + 0x2C) && *(s16 *)(player + 0x18) == *(s16 *)(player + 0x30)) {
+                rec[0xB]++;
             } else {
-                arg0[0xB] = 0;
+                rec[0xB] = 0;
             }
         }
-        if (*(s16 *)(arg0 + 0x18) >= 0x96 || (s8)arg0[0xB] >= 0x5A || ((s8)arg0[0xA] >= 0x3C && (s8)arg0[0xB] >= 0x3C)) {
+        if (*(s16 *)(rec + 0x18) >= 0x96 || (s8)rec[0xB] >= 0x5A || ((s8)rec[0xA] >= 0x3C && (s8)rec[0xB] >= 0x3C)) {
             func_8005D528();
         }
     }
 }
 
-void func_8005C858(u8 *arg0) {
+/* Does nothing. */
+void func_8005C858(u8 *rec) {
 }
 
-void func_8005C860(u8 *arg0) {
+/* Does nothing. */
+void func_8005C860(u8 *rec) {
 }
 
 extern u32 D_8008D7C0[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 
-void func_8005C868(u8 *arg0) {
-    PS1_FN(RecFn, D_8008D7C0[arg0[4]])(arg0);
+/* Calls the handler that D_8008D7C0 holds for the record's state byte (+4), with the record. */
+void func_8005C868(u8 *rec) {
+    PS1_FN(RecFn, D_8008D7C0[rec[4]])(rec);
 }
 
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
@@ -5948,6 +5974,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C8A4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C978);
 
+/* Does nothing. */
 void func_8005C9B4(void) {
 }
 
@@ -6163,20 +6190,24 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
 
 extern u8 D_800BBD84[]; /* extent unknown; incomplete array preserves absolute addressing */
 
+/* Sets the byte D_800BBD84 to 1. */
 void func_8005D4C0(void) {
     D_800BBD84[0] = 1;
 }
 
+/* Sets the byte D_800BBD84 to 2. */
 void func_8005D4D4(void) {
     D_800BBD84[0] = 2;
 }
 
+/* Clears the byte D_800BBD84. */
 void func_8005D4E8(void) {
     D_800BBD84[0] = 0;
 }
 
 extern u8 D_800BBD81[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 
+/* If D_800BBD85 is 0, sets it to 2 and D_800BBD81 to 0x1C. */
 void func_8005D4F8(void) {
     if (D_800BBD85[0] == 0) {
         D_800BBD85[0] = 2;
@@ -6215,18 +6246,20 @@ extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute 
 extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s16 D_800BBD90[];
 
-s32 func_8005D8C4(s32 arg0) {
-    u8 v;
+/* Returns 0 while the halfword D_800BBD94 is positive and 1 when D_800BBD85 is neither 0 nor 3; else, with force clear, 0; otherwise runs func_8005D4F8,
+ * clears D_800BBD82, D_800BBD83 and the halfword D_800BBD90, and returns 1. */
+s32 func_8005D8C4(s32 force) {
+    u8 state;
 
     if (D_800BBD94[0] > 0) {
         return 0;
     }
     do {
-        v = D_800BBD85[0];
-        if (v != 0 && v != 3) {
+        state = D_800BBD85[0];
+        if (state != 0 && state != 3) {
             return 1;
         }
-        if (arg0 == 0) {
+        if (force == 0) {
             return 0;
         }
     } while (0);
@@ -6237,6 +6270,7 @@ s32 func_8005D8C4(s32 arg0) {
     return 1;
 }
 
+/* Returns 0 while the halfword D_800BBD94 is positive, else the byte D_800BBD87. */
 s32 func_8005D938(void) {
     if (D_800BBD94[0] > 0) {
         return 0;
@@ -6244,22 +6278,27 @@ s32 func_8005D938(void) {
     return D_800BBD87[0];
 }
 
+/* Returns the byte D_800BBD87. */
 u8 func_8005D95C(void) {
     return D_800BBD87[0];
 }
 
+/* Does nothing. */
 void func_8005D96C(void) {
 }
 
+/* Does nothing. */
 void func_8005D974(void) {
 }
 
 extern u8 D_800BBDAB[]; /* extent unknown; incomplete array preserves absolute addressing */
 
+/* Clears the byte D_800BBDAB. */
 void func_8005D97C(void) {
     D_800BBDAB[0] = 0;
 }
 
+/* Unless the halfword D_800BBD94 is positive, sets D_800BBD87 to 1 and runs func_8005D4F8. */
 void func_8005D98C(void) {
     if (D_800BBD94[0] <= 0) {
         D_800BBD87[0] = 1;
@@ -6279,18 +6318,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DAEC);
 
 extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at D_800BD3B8; extents unknown */
 
-void func_8005DBB4(s32 arg0) {
-    s32 *p;
-    s32 n;
+/* mode 0 fills the 0x280 words that end at D_800BD3B4 with -1; any other mode copies with func_800176DC(D_800B7030, D_800BC9B8, 0x50). */
+void func_8005DBB4(s32 mode) {
+    s32 *dst;
+    s32 count;
 
-    if (arg0 == 0) {
+    if (mode == 0) {
         s32 fill = -1;
 
-        n = 0x27F;
-        p = D_800BD3B4;
+        count = 0x27F;
+        dst = D_800BD3B4;
         do {
-            *p-- = fill;
-        } while (--n >= 0);
+            *dst-- = fill;
+        } while (--count >= 0);
     } else {
         func_800176DC(D_800B7030, D_800BC9B8, 0x50);
     }
@@ -6344,6 +6384,7 @@ typedef struct {
 void func_8005DCDC(void);
 void func_8005DE28(void);
 
+/* Runs func_8005DCDC and then func_8005DE28. */
 void func_8005DCB4(void) {
     func_8005DCDC();
     func_8005DE28();
@@ -6435,6 +6476,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
 extern s16 D_800986F8;
 extern s16 D_800986FC;
 
+/* Clears the halfwords D_800986F8 and D_800986FC. */
 void func_8005DF3C(void) {
     D_800986F8 = 0;
     D_800986FC = 0;
@@ -6722,39 +6764,43 @@ typedef struct {
 
 /* draws a semi-transparent grey rectangle: a POLY_F4 from the scratchpad primitive pointer (+0x70), linked into the
  * ordering table of D_80098934's DispBuf */
-void func_8005E9F8(RectU16 *arg0) {
-    PolyF4 *p = PS1_P(PolyF4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+void func_8005E9F8(RectU16 *rect) {
+    PolyF4 *poly = PS1_P(PolyF4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     DispBuf *buf;
     u32 *disp; /* the extern's address in a local: found with the permuter, it decides where cc1 puts the load */
 
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x05000000;
-    *(u32 *)&p->r0 = 0x2A808080;
-    p->x0 = p->x2 = arg0->x;
-    p->x1 = p->x3 = arg0->x + arg0->w;
-    p->y0 = p->y1 = arg0->y;
-    p->y2 = p->y3 = arg0->y + arg0->h;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(poly + 1);
+    *(u32 *)poly = 0x05000000;
+    *(u32 *)&poly->r0 = 0x2A808080;
+    poly->x0 = poly->x2 = rect->x;
+    poly->x1 = poly->x3 = rect->x + rect->w;
+    poly->y0 = poly->y1 = rect->y;
+    poly->y2 = poly->y3 = rect->y + rect->h;
     disp = D_80098934;
     buf = PS1_P(DispBuf, disp[0]);
-    addPrim(&buf->ot, p);
+    addPrim(&buf->ot, poly);
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EAA8);
 
 extern s16 D_800BBD96[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_8005EBA4(s16 arg0) {
-    D_800BBD94[0] = arg0;
+/* Sets the halfword D_800BBD94. */
+void func_8005EBA4(s16 value) {
+    D_800BBD94[0] = value;
 }
 
-void func_8005EBB4(s16 arg0) {
-    D_800BBD96[0] = arg0;
+/* Sets the halfword D_800BBD96. */
+void func_8005EBB4(s16 value) {
+    D_800BBD96[0] = value;
 }
 
+/* Returns the halfword D_800BBD94. */
 s16 func_8005EBC4(void) {
     return D_800BBD94[0];
 }
 
+/* Returns the halfword D_800BBD96. */
 s16 func_8005EBD4(void) {
     return D_800BBD96[0];
 }
@@ -6839,13 +6885,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061144);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061224);
 
-void func_80061304(u8 *arg0, s32 arg1, s32 arg2) {
-    u8 *a = arg0 + arg1;
-    u8 *b = arg0 + arg2;
-    u8 tmp = a[0x454];
+/* Swaps the bytes base[0x454 + i] and base[0x454 + j]. */
+void func_80061304(u8 *base, s32 i, s32 j) {
+    u8 *elem_i = base + i;
+    u8 *elem_j = base + j;
+    u8 saved = elem_i[0x454];
 
-    a[0x454] = b[0x454];
-    b[0x454] = tmp;
+    elem_i[0x454] = elem_j[0x454];
+    elem_j[0x454] = saved;
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061320);
@@ -6924,6 +6971,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062880);
 
 extern s32 D_800C4C10[]; /* extent unknown; incomplete array preserves absolute addressing */
 
+/* Clears the word D_800C4C10. */
 void func_800629E0(void) {
     D_800C4C10[0] = 0;
 }
@@ -6950,6 +6998,7 @@ extern s32 D_800987B0[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800987B4[];
 extern s32 D_800987B8[];
 
+/* Clears the three words of the 12-byte request record at D_800987B0. */
 void func_80063BA8(void) {
     D_800987B0[0] = 0;
     D_800987B4[0] = 0;
@@ -6960,25 +7009,25 @@ extern s8 D_800C1B10[]; /* Game_work: the state byte */
 extern u8 D_800987B1[];
 extern s16 D_800987B2[];
 
-/* Posts a request into the 12-byte record at D_800987B0 while the state byte of Game_work is 3: the flag byte at +1 is a1, bit 1 of it sets the
- * halfword at +2 to 2 (else 0), a2 and a3 go to the bytes at +4 and +5, a0 to the word at +8 (PS1-layout). */
-void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3) {
-    u8 *p = (u8 *)D_800987B0;
+/* Posts a request into the 12-byte record at D_800987B0 while the state byte of Game_work is 3: the flag byte at +1 is flags, bit 1 of it sets the
+ * halfword at +2 to 2 (else 0), arg_a and arg_b go to the bytes at +4 and +5, value to the word at +8 (PS1-layout). */
+void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
+    u8 *rec = (u8 *)D_800987B0;
 
     if (D_800C1B10[0] == 3) {
-        /* the byte at D_800987B0, written absolute as the original does: written as D_800987B0[0] cc1 reuses the register p holds (a different object
+        /* the byte at D_800987B0, written absolute as the original does: written as D_800987B0[0] cc1 reuses the register rec holds (a different object
          * code); the object's relocation names D_800987B1-1 for it (tools/diff.py: 2 lines, relocation names only), the linked bytes are the original's */
         D_800987B1[-1] = 1;
-        D_800987B1[0] = a1;
-        if (a1 & 2) {
+        D_800987B1[0] = flags;
+        if (flags & 2) {
             D_800987B2[0] = 2;
         } else {
             D_800987B2[0] = 0;
         }
-        p[4] = a2;
-        p[5] = a3;
-        *(s16 *)(p + 6) = 0;
-        *(s32 *)(p + 8) = a0;
+        rec[4] = arg_a;
+        rec[5] = arg_b;
+        *(s16 *)(rec + 6) = 0;
+        *(s32 *)(rec + 8) = value;
     }
 }
 
@@ -7064,16 +7113,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80063C30);
 
 extern s32 D_800C3528[]; /* extent unknown; incomplete array preserves absolute addressing */
 
+/* Clears the four 12-byte records at D_800C3528. */
 void func_80063EF0(void) {
-    s32 *p = D_800C3528;
+    s32 *rec = D_800C3528;
     s32 i = 0; /* the first update through an index, as the original schedules it */
 
     do {
         i++;
-        p[0] = 0;
-        p[1] = 0;
-        p[2] = 0;
-        p += 3;
+        rec[0] = 0;
+        rec[1] = 0;
+        rec[2] = 0;
+        rec += 3;
     } while (i < 4);
 }
 
@@ -7081,17 +7131,17 @@ void func_8002EE90(s32 a, s32 b);
 
 /* The 12-byte records at D_800C3528: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
  * calls func_8002EE90 and func_80063EF0; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
-void func_80063F28(s32 arg0) {
-    s8 *p;
+void func_80063F28(s32 idx) {
+    s8 *rec;
     s32 i;
 
-    if (arg0 < 0) {
-        p = (s8 *)D_800C3528;
+    if (idx < 0) {
+        rec = (s8 *)D_800C3528;
         i = 0;
         do {
-            i |= p[1];
+            i |= rec[1];
             i++;
-            p += 12;
+            rec += 12;
         } while (i < 4);
         if (i != 0) {
             func_8002EE90(0x3FF, 2);
@@ -7099,9 +7149,9 @@ void func_80063F28(s32 arg0) {
         func_80063EF0();
         return;
     }
-    p = (s8 *)D_800C3528 + arg0 * 12;
-    p[0] = 0;
-    if (p[1] != 0) {
+    rec = (s8 *)D_800C3528 + idx * 12;
+    rec[0] = 0;
+    if (rec[1] != 0) {
         func_8002EE90(0x3FF, 2);
     }
 }

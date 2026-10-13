@@ -1,15 +1,61 @@
 // Game symbols for SLUS_006.03 (LOGO). Format: name = 0x8XXXXXXX; // type:func size:0x..
 // Psy-Q library symbols live in symbols.us.logo.psyq.txt (generated; do not hand-edit).
-D_80059C51 = 0x80059C51; // size:0x1
+Logo_scene = 0x80059C50; // size:0x1
+Logo_scene_step = 0x80059C51; // size:0x1
 D_80059C55 = 0x80059C55; // size:0x1
 // The game's RAM objects past the image (0x8005A000; splat.us.logo.yaml `global_vram_end`), sized as the C
 // declares them, so splat prints `D_8005B570+0x34` for a reference into one rather than inventing a symbol
 // per accessed address (the expected objects then relocate against the same symbol as ours).
 D_8005A970 = 0x8005A970; // size:0x28 (LogoPoly[2])
-D_8005B570 = 0x8005B570; // size:0x38 (pad buffer 0)
-D_8005B5A8 = 0x8005B5A8; // size:0x120 (LogoBuf[2])
-D_8005B6C8 = 0x8005B6C8; // size:0x38 (pad buffer 1)
+Logo_pad0 = 0x8005B570; // size:0x38 (pad buffer 0)
+Logo_bufs = 0x8005B5A8; // size:0x120 (LogoBuf[2])
+Logo_pad1 = 0x8005B6C8; // size:0x38 (pad buffer 1)
 // Fixed buffers the C addresses by constant (LOGO_SECTOR_BUF, LOGO_FRAME_BUF): `ignore` makes splat print the
 // address as an immediate, the same as our object, instead of a relocation against D_<address>.
 D_800F0000 = 0x800F0000; // size:0x800 ignore:True
 D_80141E00 = 0x80141E00; // ignore:True
+Logo_main = 0x800107E8; // type:func
+Logo_system_init = 0x800108EC; // type:func
+Logo_display_setup = 0x800109F8; // type:func
+Logo_buf_reset = 0x80010AC4; // type:func
+Logo_pad_update = 0x80010B14; // type:func
+Logo_pads_update = 0x80010BE0; // type:func
+Logo_vsync_cb = 0x80010C18; // type:func
+Logo_debug_scroll_view = 0x80010C40; // type:func
+Logo_cd_init = 0x80011004; // type:func
+Logo_strip_release = 0x8001115C; // type:func
+Logo_movie_step = 0x80011194; // type:func
+Logo_slice_done_cb = 0x80011614; // type:func
+Logo_movie_upload = 0x80011680; // type:func
+Logo_cd_step = 0x80011730; // type:func
+Logo_cmd_pop = 0x800117AC; // type:func
+Logo_cd_set_volume = 0x80011830; // type:func
+Logo_cd_stop = 0x80011860; // type:func
+Logo_cd_sync_cb = 0x800118CC; // type:func
+Logo_cd_ready_cb = 0x80011A64; // type:func
+Logo_cd_control = 0x80011C1C; // type:func
+Logo_cd_control_b = 0x80011C84; // type:func
+Logo_cd_set_mode = 0x80011CEC; // type:func
+Logo_cmd_enqueue_movie = 0x80011D5C; // type:func
+Logo_cmd_pending = 0x80011D8C; // type:func
+Logo_fade_draw = 0x80011F88; // type:func
+Logo_scene_fade = 0x80012094; // type:func
+Logo_scene_wait = 0x800121D8; // type:func
+Logo_scene_movie = 0x80012264; // type:func
+Logo_scene_launch = 0x80012300; // type:func
+Logo_scene_run = 0x800125E8; // type:func
+Logo_vsync_count = 0x80059BC0;
+Logo_cur_buf = 0x80059BCC;
+Logo_cmd_queue = 0x8005B348;
+Logo_cmd_head = 0x80059C38;
+Logo_cmd_tail = 0x80059C08;
+Logo_scene_table = 0x8001DF94;
+Logo_cmd_handlers = 0x8001DF7C;
+Logo_movie_state = 0x80059C20;
+Logo_strip_ready = 0x80059BD0;
+Logo_strip_read_idx = 0x80059C04;
+Logo_strip_write_idx = 0x80059C58;
+Logo_slice_rects = 0x8005AC30;
+Logo_cd_mode = 0x80059BCB;
+Logo_cd_errors = 0x80059BDC;
+Logo_width_table = 0x8001D3D8;

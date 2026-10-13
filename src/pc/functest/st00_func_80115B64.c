@@ -2,7 +2,7 @@
  * stage-object state handler (an entry of the handler table at D_8011CCE8). The expectation comes from the original asm, read instruction by instruction
  * (func_80115B64.s of the matching build's split):
  *
- *   - `func_8001DA58(0x607)` (the scene flag 0x607: byte 0xC0 of D_800BE378, mask 0x80 >> 7 = 1) is zero: nothing at all happens;
+ *   - `func_8001DA58(0x607)` (the scene flag 0x607: byte 0xC0 of Sce_flag, mask 0x80 >> 7 = 1) is zero: nothing at all happens;
  *   - otherwise: byte +0x0B = 8; byte +0x08 += 1 (wraps at 0x100); `func_8001A050(0x119, record + 0x38)`, which, unless the write pointer D_80098938
  *     is the sentinel D_800BE6D8, stores byte 1 at the pointer, the halfword 0x119 at +2, the words at record+0x38 and record+0x3C at +4 and +8, and
  *     advances the pointer by 0x14; then the word at record+0x30 is stored in the IDX table at 0x8015C008 + 12 * (the signed word at record+0x44)
@@ -30,7 +30,7 @@
 
 void st00__func_80115B64(StgRec *a);
 
-#define FLAG_OFF 0x000BE438u /* D_800BE378 + 0xC0: the byte of the scene flag 0x607 */
+#define FLAG_OFF 0x000BE438u /* Sce_flag + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
 #define QBASE 0x000BE4F8u    /* D_800BE4F8: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel */

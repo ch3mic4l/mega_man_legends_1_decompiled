@@ -46,7 +46,7 @@ void st00__func_80111CD0(StgRec *rec);
 #define REC 0x001F0000u
 #define HDR 0x001F1000u
 #define LST 0x001F2000u
-#define FLG 0x000BE378u  /* D_800BE378 */
+#define FLG 0x000BE378u  /* Sce_flag */
 #define PAIR 0x001224ECu /* D_801224EC */
 
 typedef struct {

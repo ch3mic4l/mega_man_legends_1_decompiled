@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_800497CC` (src/main/game_800485E4.c): the wall probe of a point (the callee of func_8004976C, which func_80040818
- * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: func_8004B1E0, func_80048CEC, func_8004B3C0,
+ * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: func_8004B1E0, Map_tile_by_index, func_8004B3C0,
  * func_8002FE74 and func_8004A060, all C. The asm is read from func_800497CC.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the best starts at -0x7FFF, or 0x7FFF when `dir` has the bit 2; the 8 bytes at the first argument are copied to S+0xC0 (both words loaded before either is
  *     stored); n = func_8004B1E0(S+0xC0, 0); func_8004B3C0(vec) puts the vector's three words at S+0x124, 0x128, 0x12C (zeros for NULL); flip = 0x8000 when
  *     func_8002FE74(arg3) is 0, else 0; n == 0 returns the best at once; the cells are walked from the last listed to the first;
- *   - a cell with tile = func_80048CEC(cell) <= 0 is skipped; a positive tile selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the
+ *   - a cell with tile = Map_tile_by_index(cell) <= 0 is skipped; a positive tile selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the
  *     word at +8: its low 24 bits address a chain block whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box list); boxes are 0x10 bytes
  *     (halfwords x0 x1 z0 z1, the part list address at +8, the count at +0xC), the list ends at a box whose +8 is zero (a list with none is skipped);
  *   - per box: box[0] = record x + x0 - [S+0x126], box[1] = record x + x1 - [S+0x124], box[2] = record z + z0 - [S+0x12A], box[3] = record z + z1 - [S+0x128]
@@ -50,7 +50,7 @@
 
 s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3);
 s32 func_8004B1E0(SVECTOR *, s32);
-s16 func_80048CEC(s32 arg0);
+s16 Map_tile_by_index(s32 arg0);
 s32 func_8002FE74(u32 arg0);
 
 #define SP_LO 0x30u
@@ -151,7 +151,7 @@ static s32 model(const u8 *src, const s32 *vec, s32 s3, u8 arg3, Stat *st) {
     s7 -= 1;
     for (;;) {
         s16 cell = (s16)rd16s(sc + 0x118 + (model_wrong == 7 ? n - 1 - s7 : s7) * 2);
-        s32 v1 = func_80048CEC(cell);
+        s32 v1 = Map_tile_by_index(cell);
 
         st->cells++;
         if (v1 > 0) {

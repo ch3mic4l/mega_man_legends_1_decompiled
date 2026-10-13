@@ -55,7 +55,7 @@
 #define DRAW_LIST_FIRST 0x801F6048
 #define PS1_STAGE_WINDOW 0x80100000
 
-/* The animation tables func_800321C8 indexes by animation number (a word each, the PS1 address of that animation's entry table); the
+/* The animation tables Actor_anim_select indexes by animation number (a word each, the PS1 address of that animation's entry table); the
  * number's high nibble picks the table: 0-3, 4-5 (two tables, chosen by a record flag), 6-7 (same), else the last. Names tentative. */
 #define ANIM_TABLE_0 0x800D9D00
 #define ANIM_TABLE_4A 0x800DC300
