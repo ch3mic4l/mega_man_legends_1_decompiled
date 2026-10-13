@@ -635,7 +635,6 @@ void func_800155A4(void);
 void func_8005C258(void);
 void func_8001D888(s32 arg0);
 void func_80019FB4(void);
-void func_80053A30(void);
 void func_80063BA8(void);
 void func_80017994(void);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
@@ -736,7 +735,6 @@ void func_800135DC(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800135DC);
 #endif
 
-void func_80053A30(void);
 void func_80013FB8(void);
 void func_80014394(void);
 void func_80013F8C(u8 *arg0);
@@ -969,7 +967,6 @@ extern u16 D_800C0C26[], D_800C0C2A[];
 extern s8 D_800C1B92[];
 void func_800155A4(void);
 s32 func_800665FC(s32 arg0);
-void func_80062368(void);
 
 void func_80013CA0(u8 *obj) {
     switch ((s8)obj[1]) {

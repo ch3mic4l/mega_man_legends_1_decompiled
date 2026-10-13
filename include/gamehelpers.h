@@ -12,14 +12,37 @@ void func_80017C30(u32 arg0);
 /* Zeroes the words from `first` up to and including `last` (src/main/game_80017618.c; docs/hard.md) */
 void func_800177CC(void *first, void *last);
 
-/* Clears the four 12-byte records at D_800C3528 (src/main/game_800485E4.c) */
+/* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
+
+/* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
+void func_8001B2F0(s16 voice);
 
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
 void func_80012ECC(void);
 
 /* One item of the lit-model lists (src/main/game_80037534.c; func_8003A538 and func_8003A744 hand it each eight-byte entry) */
 void func_8003A918(u8 *item);
+
+/* The pause and map screens' helpers (src/main/game_8001F23C.c and src/main/game_800485E4.c, asm except func_8001F5E4): func_8001F5E4 and func_8005EBE4 take nothing, func_8005EC34 returns
+ * the step to add to the screen's sub-state (a count, read whole), func_80062490 takes the player's record (D_800B51B0; a host pointer on the PC). */
+void func_8001F5E4(void);
+void func_8005EBE4(void);
+s32 func_8005EC34(void);
+void func_80062490(u8 *player);
+
+/* The two per-frame helpers of the SELECT screen's func_80016528 (src/main/game_800485E4.c): the first runs when the screen opens, the second every frame after it */
+void Map_view_reset(void);
+void Map_view_update(void);
+
+/* The message-window helpers (src/main/game_800485E4.c; func_80053A30 and Screen_fx_start are C there, func_8005382C and func_80061E0C asm): func_80053A30 closes the message windows, func_8005382C (declared where it is defined) starts the text
+ * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
+void func_80053A30(void);
+void Screen_fx_start(s32 slot, s32 preset_mode);
+void func_80061E0C(void);
+
+/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; func_80013CA0 and func_8005EC34 call it */
+void func_80062368(void);
 
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);

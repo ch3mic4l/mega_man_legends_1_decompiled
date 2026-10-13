@@ -7,6 +7,7 @@
 #include "scene.h"
 #include "mojislot.h"
 #include "plwork.h"
+#include "gamehelpers.h"
 
 
 /* Four 12-byte records: an active byte at +0 and a handler index byte at +2 (PS1-layout). */
@@ -20,16 +21,16 @@ PS1_LAYOUT(KindRec, 12);
 typedef void KindFn(KindRec *r);
 
 extern u32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
-extern KindRec D_800C3528[];
+extern KindRec Screen_fx_slot[];
 extern u32 D_8008DD64[]; /* per kind: PS1 code address of the handler */
 
-/* Unless D_80098824 is set, runs the handler D_8008DD64[kind] on each of the four records at D_800C3528 whose active byte is nonzero. */
+/* Unless D_80098824 is set, runs the handler D_8008DD64[kind] on each of the four records at Screen_fx_slot whose active byte is nonzero. */
 void func_80064060(void) {
     KindRec *rec;
     s32 i;
 
     if (D_80098824[0] == 0) {
-        rec = D_800C3528;
+        rec = Screen_fx_slot;
         i = 0;
         do {
             if (rec->active != 0) {
@@ -861,7 +862,6 @@ s32 func_80066750(u8 *arg0) {
     return 1;
 }
 
-void func_80053A30(void);
 extern u8 D_80098A48;
 extern s32 D_80098A58[];
 

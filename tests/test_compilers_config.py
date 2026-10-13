@@ -84,14 +84,16 @@ LOADER = "src/main/game_80017618.c"
 ZONE = "src/main/game_800155A4.c"          # D1 amendment 2026-10-02 (docs/compiler.md, "Current settings")
 POOL = "src/main/pool_alloc.c"             # D1 amendment 2026-10-11 (the 0x80031418 block)
 NEAROBJ = "src/main/nearobj_table.c"       # D1 amendment 2026-10-11, fifth (the 800341BC..8003430C block)
+NEARMASK = "src/main/game_8003545C.c"      # D1 amendment 2026-10-12, sixth (the block around Nearobj_mask_clear)
 
 
 def test_the_g0_files_are_the_only_overrides_and_only_set_g():
     """Every -G0 file is a D1 amendment the user approved (docs/compiler.md): a new one is added here with its date."""
-    assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}, POOL: {"g": 0}, NEAROBJ: {"g": 0}}
+    assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}, POOL: {"g": 0}, NEAROBJ: {"g": 0},
+                                                  NEARMASK: {"g": 0}}
     for name in ("overlays", "logo"):
         assert "files" not in CONFIG["units"][name]
-    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ))
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():

@@ -59,7 +59,7 @@ s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c) {
     return ft_hook_func_80030628 != NULL ? ft_hook_func_80030628(obj, pl, a, b, c) : __real_func_80030628(obj, pl, a, b, c);
 }
 
-/* func_80033F04 is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_8003450C.c and game_800426F8.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
+/* func_80033F04 is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_800358F0.c and game_800426F8.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
  * function kept as __real_func_80033F04), so this strong definition is what every caller reaches: the hook when a test sets one, else the production function */
 SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     if (ft_hook_func_80033F04 != NULL) {
@@ -757,8 +757,30 @@ void func_8003F188(u8 *rec, s32 a, s32 b) {
         __real_func_8003F188(rec, a, b);
     }
 }
-FTE_V(FTE_41EF4, func_80041EF4, (u8 * rec, s32 a, s32 b), (rec, a, b), rec, a, b, 0)
-FTE_V(FTE_42094, func_80042094, (u8 * rec, s32 a, s32 b, s32 c), (rec, a, b, c), rec, a, b, c)
+/* func_80041EF4 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES) */
+void __real_func_80041EF4(u8 *rec, s32 a, s32 b);
+void func_80041EF4(u8 *rec, s32 a, s32 b) {
+    if (ft_hook_func_8003EEC0 != NULL) {
+        ft_hook_func_8003EEC0(FTE_41EF4, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
+    } else {
+        __real_func_80041EF4(rec, a, b);
+    }
+}
+/* func_80042094 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
+s32 __real_func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
+s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
+    if (ft_hook_func_8003EEC0 != NULL) {
+        ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
+        return 0;
+    }
+    return __real_func_80042094(rec, turn_step, turn_limit, force);
+}
+/* func_80042154 (the turn stepping routine of func_80042044 and func_80042094) in the same unit: func_80042094's test replaces it by a hook that records the call and returns a scripted value */
+FtStep *ft_hook_func_80042154;
+s32 __real_func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3);
+s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3) {
+    return ft_hook_func_80042154 != NULL ? ft_hook_func_80042154(rec, a1, a2, a3) : __real_func_80042154(rec, a1, a2, a3);
+}
 FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
 FTE_R(FTE_31268, func_80031268, (void *from, void *to), (from, to), from, to, 0, 0)
 FTE_R(FTE_3129C, func_8003129C, (void *from, void *to), (from, to), from, to, 0, 0)
@@ -766,10 +788,9 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80031268, func_80031268), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_80039630 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80039630, func_80039630), "__real_func_80039630 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80041EF4, func_80041EF4), "__wrap_func_80041EF4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80042094, func_80042094), "__wrap_func_80042094 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80042154, func_80042154), "__real_func_80042154 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003F224, func_8003F224), "__real_func_8003F224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003F188, func_8003F188), "__real_func_8003F188 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041DDC, func_80041DDC), "__real_func_80041DDC vs its declaration");

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "nearobj.h"
+#include "gamehelpers.h"
 #include "stgmove.h"
 #include "memmap.h"
 #include "ps1ptr.h"
@@ -1093,7 +1094,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
 void func_800423A0(u8 *rec);
-void func_8001B2F0(s16 arg0);
 void func_800395E8(void);
 
 /* The step of an actor record's phase byte +0xA (0 starts animation 0x20/0x21 by the side +0xB and the speed +0x44, 1 and 2 ramp it by 0x40, 3 waits for +0xA7). PS1-layout: raw byte offsets. */
@@ -2741,11 +2741,23 @@ void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3) {
     *(u16 *)(rec + 0x56) += *(u16 *)(rec + 0x116);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041EF4);
+extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
+
+/* The R2 step of an actor record (PS1-layout): when the record's pad word +0x11C meets either of the two halfwords +0x124 / +0x126 (the pad words of a button pair) in some bit, it hands the
+ * halfword to func_80041F54 as the selector, +0x124 when the byte D_800C1B65 is zero and +0x126 otherwise (accel_step and speed_limit pass through as they came: the increment of the signed halfword +0x10C and its magnitude limit); with no common bit it clears the halfword +0x10C.
+ * What D_800C1B65 selects (the pad layout of the two players?) is not known, so the name stays. */
+void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
+    u16 first = *(u16 *)(rec + 0x124); /* PS1-layout */
+    u16 second = *(u16 *)(rec + 0x126);
+
+    if (*(u16 *)(rec + 0x11C) & (first | second)) {
+        func_80041F54(rec, accel_step, speed_limit, D_800C1B65[0] == 0 ? first : second);
+    } else {
+        *(u16 *)(rec + 0x10C) = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041F54);
-
-s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3);
 
 /* The turn step: with the buttons +0x11C meeting the word pair +0x128 / +0x12A in some but not all of its bits func_80042154 steps +0xB4 by a1 up to a2 (returns 1 or 2), else +0xB4 = 0
  * (returns 0). */
@@ -2763,7 +2775,33 @@ s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
     return ret;
 }
 
+#ifdef NON_MATCHING /* FUNCTIONAL: the original keeps the buttons +0x11C in a saved register across the calls, stores a zero in the else branch and has a 0x28 frame (192 B): no source form found that keeps both (the best was 1 line off); equiv: src/pc/functest/func_80042094.c */
+/* The turn step of the R2 (aim) mode: with the buttons +0x11C meeting the word pair +0x12A | +0x12E (the right turn) in some bits and the word pair +0x128 | +0x12C (the left turn)
+ * in none, or the other way round, func_80042154 steps +0xB4 by turn_step up to turn_limit (the right turn's word is its fourth argument) and its result (1 or 2) is returned; otherwise +0xB4 = 0
+ * (returns 0). With `force` set it also starts the animation 0xD (turning) in the first case and the animation 0 (standing) in the second. */
+/* PS1-layout */
+s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
+    u16 held = *(u16 *)(rec + 0x11C);
+    u32 right = *(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E);
+    u32 left = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12C);
+    s32 result = 0;
+
+    if (((held & right) == 0) != ((held & left) == 0)) {
+        result = func_80042154(rec, turn_step, turn_limit, right);
+        if (force != 0) {
+            func_80041DDC(rec, 0xD, 0, 0);
+        }
+    } else {
+        if (force != 0) {
+            func_80041DDC(rec, 0, 0, 0);
+        }
+        *(u16 *)(rec + 0xB4) = 0;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042094);
+#endif
 
 /* Steps the turn +0xB4 by a1 (clamped to +-a2): with the buttons meeting a3 it grows (cleared when it was negative), else it shrinks (cleared when it was positive); +0xB6 = the signed step; the angle +0x56
  * then adds +0xB4 (mod 0x1000). Returns 1 (growing) or 2. */

@@ -34,7 +34,7 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
  * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
 s32 func_80037664(u8 *arg0, s32 arg1);
-/* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_8003450C.c). */
+/* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_800358F0.c). */
 s32 func_8002FE74(u32 arg0);
 /* The same table halfword at +2 of the row chosen by the byte +0x4F6 (func_80043A8C compares a counter with it): an int return for the same reason. */
 s32 func_80037634(u8 *arg0, s32 arg1);
@@ -59,11 +59,11 @@ void func_80016E90(void);
 void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
- * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; func_800354E0 game_8003450C.c (asm);
+ * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
  * func_80031930 game_80031618.c (asm); func_8003081C game_8001F23C.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
 s32 func_80039B80(void);
 void func_8005D97C(void);
-void func_800354E0(s8);
+void Nearobj_mask_clear(s8);
 void func_80031930(u8 *rec);
 s16 func_8005EBD4(void);
 void func_8005D4C0(void);
@@ -76,15 +76,17 @@ void func_80039630(s32 arg0, s32 arg1); /* game_80037534.c, asm */
 void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
- * included by the definer, the tests and the wrapping unit. func_80041EF4 and func_80042094 are asm there; the others are C. */
+ * included by the definer, the tests and the wrapping unit. func_80042094 and func_80041F54 are asm there; the others are C. */
 void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
 void func_8003F188(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
 s32 func_8003F224(u8 *rec, s32 arg1);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
 s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
-void func_80041EF4(u8 *rec, s32 arg1, s32 arg2);
-void func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 arg3);
+void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit);
+void func_80041F54(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step func_80041EF4 calls (asm): the selector is one of the two pad halfwords */
+s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: func_80042154 or +0xB4 = 0, with the animation when `force` */
+s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
 s32 func_80041044(u8 *rec);
 s32 func_80041158(u8 *rec);
 
