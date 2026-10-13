@@ -10,8 +10,7 @@
 #include "psyq/libgpu.h"
 
 void func_800322A8(u8 *, s32, s32);
-/* unprototyped on purpose: Stg_obj_init_links passes a signed byte as it is (lb), a u8 or s8 prototype would add a conversion at the other callers or here */
-u8 *func_80036294();
+u8 *func_80036294(s32 id); /* codegen: an s32 parameter passes the signed byte ids of Stg_obj_init_links as loaded (a u8 or s8 parameter narrows them again) */
 
 void func_8010E068(u8 *);
 
