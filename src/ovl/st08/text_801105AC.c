@@ -289,7 +289,6 @@ void func_8010BD3C(StgRec *arg0);
 extern u32 D_801140C0[];
 void func_8010C37C(ObjHdr *h);
 void func_8010C4AC(StgRec *arg0);
-u8 *func_80036294(u8 id);
 extern u32 D_801140F4[];
 typedef void StgObjFn(StgRec *, u8 *);
 void func_8010CB24(ObjHdr *h);

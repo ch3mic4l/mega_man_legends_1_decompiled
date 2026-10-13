@@ -47,8 +47,16 @@ void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3);
 s32 func_800423DC(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void func_80042734(u8 *arg0);
+s32 func_80042458(u8 *arg0);
+void func_800426F8(u8 *rec); /* the same dispatch by the byte +0x170 through D_8008A08C */
+void func_800435F8(u8 *rec);
+void func_80043740(u8 *rec); /* queues an effect record (code 0x84) at the record's position (game_800426F8.c) */
 /* A per-frame step of an actor record (game_800155A4.c): the step byte +1 picks one of seven steps (src/pc/functest/func_80016798.c). */
 void func_80016798(u8 *rec);
+/* The two black screen-curtain quads, closed by func_80016798's step 1 (game_800155A4.c, scratchpad primitive cursor, no argument; src/pc/functest/func_80016E90.c). */
+void func_80016E90(void);
+/* The textured quad of the same step family (game_800155A4.c, no argument). */
+void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; func_800354E0 game_8003450C.c (asm);

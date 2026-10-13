@@ -345,7 +345,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_80034EB8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003545C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by src/pc/functest/func_800354E0.c. Matches byte for byte at -G0 with a scalar `extern s32 D_80098798` (lui/lw and
+ * lui/sw per access, 40 bytes); this file is -G32, where the scalar is $gp-relative (32 bytes) and the []-declared extern gets one shared address register (36 bytes):
+ * a D1 gate (a new -G0 file for the function), not decided here. Takes one slot out of the near-object mask: clears bit (31 - n) of D_80098798 (the 24 top bits select
+ * near objects, func_800341BC reads the mask), n the signed byte the caller passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits. */
+void func_800354E0(s8 n) {
+    D_80098798[0] &= ~((1u << 31) >> (n & 31));
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_800354E0);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
@@ -460,7 +470,6 @@ void func_800358E8(void) {
 extern u8 D_80097D00[], D_8009A300[];
 s32 func_80036D40(u8 *blk);
 void func_80036C50(u32 id, u32 addr);
-u8 *func_80036294(u8 id); /* the object of a near-object id (host pointer on the PC), 0 for none */
 
 /* Picks the record of the near-object table closest to the actor's position (the SVECTOR at pl +0x14): first runs func_80036D40 on the four
  * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D00[2 + (pl[1] != 0)] shifted by
@@ -606,7 +615,9 @@ extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], 
 /* The object of a near-object id: the class func_8002FE74 gives the id selects the pool and the id's low bits the slot (the stride is the pool's
  * record size); 0 for an id of no pool. Classes: 0x00 Player_work (0x5F4), 0x10 D_800BFB20 (0x10C), 0x20 D_8009F108 (0x3C0), 0x40 D_800C3580 (0x5A4),
  * 0x60 D_8009CF88 (0x10C), 0x80 D_800A3B40 (0x48), 0xC0 D_800A2D08 (0x24), 0xE0 D_800BF118 (0x50). */
-u8 *func_80036294(u8 id) {
+u8 *func_80036294(s32 arg) {
+    u8 id = arg;
+
     switch (func_8002FE74(id)) {
     case 0:
         return D_800B51B0 + (id & 0xF) * 0x5F4;

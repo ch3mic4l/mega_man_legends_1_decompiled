@@ -730,7 +730,7 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 | `func_80013FB8` | 2 | `D_80098934` + `0x88` | small OT entry 6 |
 | `func_80014394` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
 | `func_8001456C` | 5 | `D_80098934` + `0x78` | small OT entry 2 |
-| `func_80016DAC` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
+| `Game_over_draw` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
 | `func_80016E90` | 2 | `D_80098934` + `0x74` | small OT entry 1 |
 | `func_800627D8`, `func_80062880` | 1 + 1 | `D_80098934` + `0x78` | small OT entry 2 |
 
@@ -3111,6 +3111,9 @@ m7-userpath27 (decomp lane, r1): six more stops on the play path, from `func_800
 `func_8003D6DC` (248 B, FUNCTIONAL, test `func_8003D6DC.c`; `func_80042044` is now a `FUNCTEST_DOUBLES` entry with `ft_skip_func_80042044`), `func_8003FE1C`, `func_80041AB0` and
 `func_80016798` (MATCHING). The play path now stops at `pc_missing_func: func_80016E90` (324 B asm; all 21 presses down); the user, scripted and Continue paths reach `frames 40000`.
 Next: `func_80016E90`, then the next stops.
+m7-userpath28 (decomp lane, r1): two stops on the play path, from `func_80016E90`: `func_80016E90` (324 B, FUNCTIONAL after the time box, test `func_80016E90.c`: 6 rows + 4000 cases, far-store controls, 18 flawed models; proposed name `Screen_curtain_draw`) and `func_80016DAC` (228 B, MATCHING by the permuter, renamed `Game_over_draw`: it draws the GAME OVER lettering). The play path now has no stop: all 21 presses down, `frames 40000` reached with no `pc_missing_func`; the last frames are a static GAME OVER screen. A proposed extension (START at pass 7000, CROSS at 7500 and 8000) restarts the stage's first corridor, and one more press at pass 20000 stops at `func_800426F8` (TRIANGLE, 60 B) or `func_80015FE8` (START, 376 B).
+m7-userpath29 (decomp lane, r1): the extended play path (the 21 presses plus START at pass 7000 and CROSS at 7500 and 8000, which leave the GAME OVER screen: `docs/hard.md`, "The extended play path and its two variants") and its two variants from the idle first corridor (one press at pass 20000). The TRIANGLE variant: six stops converted, `func_800426F8`, `func_80042770`, `func_800433FC`, `func_800435F8`, `func_800434F0` MATCHING and `func_800354E0` (40 B) FUNCTIONAL with `src/pc/functest/func_800354E0.c` (it matches only at `-G0`: an open D1 gate, a new `-G0` file), and the variant now reaches `frames 30000` clean. The START variant stops at `func_80015FE8` (376 B, `game_800155A4.c`, `-G0`). Next stops after more presses: `R2` -> `func_80041EF4` (96 B), `SELECT` -> `func_80016528` (276 B).
+Next: extend the press list as proposed in `docs/hard.md`, then `func_800426F8` and `func_80015FE8`.
 m7-userpath26 (decomp lane, r1): six more stops on the play path, from `func_8003EEC0`: `func_8003EEC0` (712 B, one line off a match: FUNCTIONAL with `func_8003EEC0.c`; its seven callees are doubles
 with one hook, `ft_hook_func_8003EEC0`, two of them as `FUNCTEST_DOUBLES` now that they are C in the caller's unit), `func_8003F224` (MATCHING), `func_80031268` and `func_8003129C` (MATCHING),
 `func_8003F188` (FUNCTIONAL, 8 lines off, test `func_8003F188.c`; `ft_skip_func_80041DDC` lets its test run the observed `func_80041DDC` without the production body) and `func_80039630` (440 B,

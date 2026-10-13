@@ -33,6 +33,7 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
+#include "nearobj.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -47,7 +48,6 @@
 
 void st00__func_80111810(StgRec *rec);
 s32 func_8002FE74(u32 arg0);
-u8 *func_80036294(u8 id);
 void func_8001DA8C(u32 n);
 
 #define NA 3     /* target areas */

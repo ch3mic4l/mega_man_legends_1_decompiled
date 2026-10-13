@@ -8,7 +8,14 @@
 
 typedef void ObjFn(u8 *rec);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800426F8);
+extern u32 D_8008A08C[]; /* per signed record byte +0x170: PS1 code address of its handler */
+
+/* A table dispatch on a player record: runs the handler D_8008A08C[mode] on it, where mode is the signed byte at +0x170 of the record (the table has one
+ * entry per mode value, no bounds check). Called by the player's per-frame step func_8003C88C when (flag byte +0x174 & 0xC0) is 0x40 or 0xC0
+ * (the masked value 0x80 goes to func_80042734, the same dispatch by the byte +0x171). What the mode byte means is not known, so the name stays. */
+void func_800426F8(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A08C[*(s8 *)(rec + 0x170)])(rec); /* PS1-layout: byte 0x170 of the record */
+}
 
 extern u32 D_8008A0C4[]; /* per signed record byte +0x171, PS1 code address of its handler */
 
@@ -17,7 +24,94 @@ void func_80042734(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A0C4[*(s8 *)(arg0 + 0x171)])(arg0); /* PS1-layout: byte 0x171 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042770);
+extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
+extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
+
+/* One per-frame step of a timed action on a player record, the sibling of func_80042F78 (that one is keyed on the signed byte +0x171, this on +0x170, and the
+ * two differ in the flag bit they raise, the pad mask and the result code; see D_8008A08C / func_800426F8 for how this byte is used). PS1-layout: the phase is the signed
+ * byte +0x178, the row the signed byte +0x170 into the 12-byte rows of D_80089A84 (bytes +0..+3 are animation-frame thresholds compared with the animation byte +0x100;
+ * +3 is a flag). Phase 0: the animation reaches row byte +0; the phase goes up by 2 and bit 4 of +0x174 is set. Phase 1: func_800320B8 unless +0x174 has bit 2, then
+ * func_80042458 gives the animation +0x104 and func_800321C8 starts it; the phase goes up by 1 and bit 4 is set. Phase 2: bits 4 and 5 of +0x174 are cleared; with row byte +3 set
+ * and the slot halfword at +0x4FA + 8 * row above 0 the phase goes up by 1 once the animation reaches row byte +1 plus func_80037664 and phase 3's test runs, else it goes up
+ * by 2. Phase 3: the animation reaches row byte +2, the phase goes up by 1; otherwise, if the pad word +0x13C meets the held word +0x11C and +0x175 has bits 0 and 1,
+ * +0x174 = 0 and +0x177 = 2. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 ends there, row 0 sets the turn +0x44 = 0). For row 0 every step ends with the turn +0x44:
+ * D_800C1B93 set clears it; otherwise -0x300 when +0x198 is set (it is not cleared), else +0x80 up to at most 0; func_80041E90 gets it. What the action is is not known
+ * (the row table holds no names), so the name stays. */
+void func_80042770(u8 *rec) {
+    s32 phase = *(s8 *)(rec + 0x178);
+    s32 row = *(s8 *)(rec + 0x170);
+    u16 held = *(u16 *)(rec + 0x11C);
+    s32 anim;
+    u8 *slots; /* only steers the register choice */
+
+    switch (phase) {
+    case 0:
+        if (rec[0x100] == D_80089A84[row * 12]) {
+            rec[0x178] += 2;
+            rec[0x174] |= 0x10;
+        }
+        break;
+    case 1:
+        if (!(rec[0x174] & 4)) {
+            func_800320B8(rec, rec[0xAC], D_80089A84[row * 12]);
+        }
+        anim = func_80042458(rec);
+        rec[0x104] = anim;
+        func_800321C8(rec, rec[0x174] & 3, (u8)anim, D_80089A84[row * 12]);
+        rec[0x178] += 1;
+        rec[0x174] |= 0x10;
+        break;
+    case 2:
+        rec[0x174] &= 0xCF;
+        if (D_80089A87[row * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + row * 8) > 0) {
+            u8 cur = rec[0x100];
+
+            if (cur != D_80089A85[row * 12] + func_80037664(rec, row)) {
+                break;
+            }
+            rec[0x178] += 1;
+            goto case3;
+        } else {
+            rec[0x178] += 2;
+        }
+        break;
+    case 3:
+case3:
+        if (rec[0x100] == D_80089A86[row * 12]) {
+            rec[0x178] += 1;
+        } else if ((*(u16 *)(rec + 0x13C) & held) && (rec[0x175] & 3) == 3) {
+            rec[0x174] = 0;
+            rec[0x177] = 2;
+        }
+        break;
+    case 4:
+        if (*(s8 *)(rec + 0x103) == -1) {
+            rec[0x174] = 0;
+            rec[0x177] = 0;
+            if (row != 0) {
+                return;
+            }
+            *(s16 *)(rec + 0x44) = 0;
+        }
+        break;
+    }
+    if (row == 0) {
+        if (D_800C1B93[0] == 0) {
+            if (*(s32 *)(rec + 0x198) != 0) {
+                *(s16 *)(rec + 0x44) = -0x300;
+            } else {
+                *(s16 *)(rec + 0x44) += 0x80;
+                if (*(s16 *)(rec + 0x44) > 0) {
+                    *(s16 *)(rec + 0x44) = 0;
+                }
+            }
+            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+        } else {
+            *(s16 *)(rec + 0x44) = 0;
+        }
+    }
+}
+
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042A40);
 
@@ -32,8 +126,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042DF8);
  * plus func_80037664, else up by 2. Phase 3: at row byte +2 the phase goes up by 1; else, if the edge word +0x13A meets the held word +0x11C and +0x175 has bits 0
  * and 2, +0x174 = 0 and +0x177 = 1. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 stops there, row 0 sets +0x44 = 0). For row 0 every step ends
  * with the turn +0x44: D_800C1B93 set clears it; else -0x300 when +0x198 was set (which it clears), or +0x80 up to at most 0; func_80041E90 gets it. */
-extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x171: the bytes +0..+3 */
-extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
 void func_80042F78(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178);
@@ -134,26 +226,100 @@ void func_800433C0(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A0CC[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800433FC);
+/* The first state (record byte +8 = 0, one of the handlers of D_8008A0CC, run by func_800433C0) of a stage effect record, PS1-layout: the byte +0xE takes the low byte of the halfword
+ * +0x1A (a side selector), the object of the near-object id in +0xC (func_80036294) has its word +0x198 cleared, func_800354E0 gets the signed byte +0xD, the action byte +0xB
+ * becomes 0xB, the words +0xC4, +0xC8 and +0x78 are cleared and the state byte +8 goes up by one. The position +0x2C is then copied from one of two 8-byte positions of the
+ * object (+0x400 when the side selector is nonzero, else +0x418) and on to +0x14; func_800435F8 follows and the sound/effect id 0x96 is queued at +0x14 (func_8001A050).
+ * Which effect this is is not known, so the name stays. */
+void func_800433FC(u8 *rec) {
+    u8 *obj;
+    s32 pad[6]; /* unused: the original frame has 24 bytes of locals here */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800434F0);
+    rec[0xE] = *(u16 *)(rec + 0x1A);
+    obj = func_80036294(rec[0xC]);
+    *(s32 *)(obj + 0x198) = 0;
+    func_800354E0(*(s8 *)(rec + 0xD));
+    rec[0xB] = 0xB;
+    *(s32 *)(rec + 0xC4) = 0;
+    *(s32 *)(rec + 0xC8) = 0;
+    *(s32 *)(rec + 0x78) = 0;
+    rec[8] += 1;
+    if (*(s8 *)(rec + 0xE) != 0) {
+        *(StgPos *)(rec + 0x2C) = *(StgPos *)(obj + 0x400);
+    } else {
+        *(StgPos *)(rec + 0x2C) = *(StgPos *)(obj + 0x418);
+    }
+    *(StgPos *)(rec + 0x14) = *(StgPos *)(rec + 0x2C);
+    func_800435F8(rec);
+    func_8001A050(0x96, (StgPos *)(rec + 0x14));
+}
+
+/* The per-frame step of the stage effect that func_800433FC starts (PS1-layout): the position +0x2C follows the position +0x14 of the near-object of id +0xC (func_80036294,
+ * which the original calls twice: the first result is kept for the end), the countdown byte +0xB goes down by one, and at 0 the record is freed (func_80031930). While it runs:
+ * func_80037694 (the hit test of the record, flag 0) hit: func_80043740 queues the code-0x84 effect at the record's position, the state byte +8 goes up by one and the
+ * object's word +0x198 is set to 1; no hit: func_800435F8 (the queue entry). Which effect this is is not known, so the name stays. */
+void func_800434F0(u8 *rec) {
+    u8 *obj = func_80036294(rec[0xC]);
+    u8 *src = func_80036294(rec[0xC]);
+
+    *(StgPos *)(rec + 0x2C) = *(StgPos *)(src + 0x14);
+    rec[0xB] -= 1;
+    if (rec[0xB] == 0) {
+        func_80031930(rec);
+        return;
+    }
+    if (func_80037694(rec, 0) != 0) {
+        func_80043740(rec);
+        rec[8] += 1;
+        *(s32 *)(obj + 0x198) = 1;
+        return;
+    }
+    func_800435F8(rec);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800435BC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800435F8);
+/* The second step of the stage effect that func_800433FC starts (PS1-layout): the position +0x14 is copied from one of the two 8-byte positions of the near-object
+ * of id +0xC (func_80036294): +0x400 when the signed byte +0xE is nonzero, else +0x418. The record is then added to the near-object table with func_8003430C (the two-record
+ * variant: this record's position +0x14 and its copy +0x2C, both 0x20, the sizes 0x200, the class 0x6000 when the id is nonzero and 0x4000 when it is 0, the byte +1, the
+ * words +0xC4, then 0x28000008, 0 and 0x80), and the position +0x14 is copied to +0x2C. Which effect this is is not known, so the name stays. The source repeats the call in
+ * both copy branches (cc1 tail-duplicates the id test into each, as the original does): a macro keeps the four call sites in one place. */
+#define QUEUE_CALL(d) func_8003430C((u8 *)(rec + 0x14), 0x20, rec + 0x2C, 0x20, 0x200, d, rec[1], rec + 0xC4, 0x28000008, 0, 0x80)
+void func_800435F8(u8 *rec) {
+    s32 id = *(s8 *)(rec + 0xC);
+    u8 *obj = func_80036294(id & 0xFF);
+
+    if (*(s8 *)(rec + 0xE) != 0) {
+        *(StgPos *)(rec + 0x14) = *(StgPos *)(obj + 0x400);
+        if (id != 0) {
+            QUEUE_CALL(0x6000);
+        } else {
+            QUEUE_CALL(0x4000);
+        }
+    } else {
+        *(StgPos *)(rec + 0x14) = *(StgPos *)(obj + 0x418);
+        if (id != 0) {
+            QUEUE_CALL(0x6000);
+        } else {
+            QUEUE_CALL(0x4000);
+        }
+    }
+    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
+}
+#undef QUEUE_CALL
 
 u8 *func_80031618(void);
 
-void func_80043740(u8 *arg0) {
+void func_80043740(u8 *rec) {
     u8 *p = func_80031618();
 
     if (p != NULL) {
         p[0] = 1;
         p[2] = 0x84;
         p[3] = 0;
-        *(u16 *)(p + 0x1C) = *(u16 *)(arg0 + 0x14);
-        *(u16 *)(p + 0x1E) = *(u16 *)(arg0 + 0x16);
-        *(u16 *)(p + 0x20) = *(u16 *)(arg0 + 0x18);
+        *(u16 *)(p + 0x1C) = *(u16 *)(rec + 0x14);
+        *(u16 *)(p + 0x1E) = *(u16 *)(rec + 0x16);
+        *(u16 *)(p + 0x20) = *(u16 *)(rec + 0x18);
     }
 }
 

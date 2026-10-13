@@ -7,7 +7,7 @@
  *   - a nonzero answer: R+9 = 0xA, R+0xA = 0, R+0xB = the low byte; a zero answer with the 24 bits at R+8..0xA (bytes 9, 0xA) equal to 0xA00: R+0xA = 1;
  *   - R+0x449 (signed byte) zero: R+0x110 (signed) zero: R+6 |= 3 then func_8004174C(R) (asm); positive: R+0x111 is decremented and stored; negative result:
  *     R+0x71 = 0, R+0x110 = 0, R+6 |= 3; else bit 1 of the new value set: R+6 &= 0xFD, clear: R+6 |= 3; R+0x110 negative: R+6 |= 3; R+0x449 nonzero: R+6 |= 3;
- *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 func_80042734(R), another nonzero value func_800426F8(R) (asm both);
+ *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 func_80042734(R), another nonzero value func_800426F8(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
  *   - unless R+0xBD (signed) has bit 7: the word D_80089FF8[R+9] called with R, then (R+9 loaded again) D_80089FA4[R+9] called with R;
  *   - func_8004B414(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: func_80041DDC(R, 0x15,
  *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last func_80051BAC(R) (the list, real).
@@ -29,9 +29,9 @@
  *     logs its R+9 and, when R+0x5F0 has bit 0, sets R+9 to R+0x5F1 % 21, so the second table read, which loads R+9 again, takes a different entry. This covers the
  *     dispatch (the byte read twice, the entry by the byte) with changing actions that no production handler provides; it replaces production handlers by test code and says
  *     nothing about them.
- * The two direct asm callees (func_800426F8, func_80042734; func_8004174C is production C since m7-userpath2, see run_case) are the closure's stubs, which the test reaches in a child
+ * The two direct callees (func_800426F8, func_80042734, C since m7-userpath29 / m7-userpath23: the test replaces both by effect-less stand-ins through `ld --wrap` hooks, as the asm stubs were; func_8004174C is production C since m7-userpath2, see run_case) are stand-ins, which the test reaches in a child
  * process with MML_PC_MISSING=log (they print their name once on stderr and return): the child's stderr file must name exactly those the rows have reached so far, in
- * the row where each is first reached (the stubs have no effect to compare, so the effects of the asm callees are not covered; their calls are only seen as a set).
+ * the row where each is first reached (the stubs have no effect to compare, so the effects of these two callees are not covered here: func_800426F8 and func_80042734 have their own code; their calls are only seen as a set).
  *
  * Two independent expectations: (1) the literal rows `fixtures`: a record built by hand, the expected bytes = the copies (by construction) plus per-row
  * patches, the handler log as text, the stub names reached, the queue; scenes: empty (the probe and the position update do nothing), one that makes the probe
@@ -1066,6 +1066,16 @@ static void run_case(void) {
 }
 
 /* the stand-in of func_80042734 (production C since m7-userpath23): what the asm stub did, one line on the child's stderr and no effect */
+static void stub_426F8(u8 *arg0) {
+    static int said;
+
+    (void)arg0;
+    if (!said) {
+        said = 1;
+        fprintf(stderr, "pc_missing_func: func_800426F8 (stand-in of this test: no effect)\n");
+    }
+}
+
 static void stub_42734(u8 *arg0) {
     static int said;
 
@@ -1080,6 +1090,7 @@ static int body(void) {
     int i;
 
     ft_hook_func_80042734 = stub_42734;
+    ft_hook_func_800426F8 = stub_426F8;
     r4_build();
     pc_r4_install(&r4_t);
     seen_calls = 0;

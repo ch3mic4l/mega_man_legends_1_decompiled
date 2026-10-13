@@ -614,12 +614,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016528);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_8001663C);
 
-void func_80016DAC(void);
-void func_80016E90(void);
-
 /* A per-frame step of an actor record (PS1-layout; step byte +1, the halfwords +6 and +8 a timer): 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
- * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after func_80016DAC); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
- * func_80053A30, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs func_80016DAC and
+ * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after Game_over_draw); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
+ * func_80053A30, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
  * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
  * func_80012F78(func_80013420)). Every other step byte does nothing. */
 void func_80016798(u8 *rec) {
@@ -661,11 +658,11 @@ void func_80016798(u8 *rec) {
         func_80017C30(2);
         break;
     case 3:
-        func_80016DAC();
+        Game_over_draw();
         func_80016D0C(rec);
         break;
     case 4:
-        func_80016DAC();
+        Game_over_draw();
         if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
             rec[1]++;
             func_8001D854(0x10);
@@ -673,7 +670,7 @@ void func_80016798(u8 *rec) {
         }
         break;
     case 5:
-        func_80016DAC();
+        Game_over_draw();
 wait:
         if (D_80098A72 == 0 && D_80098788 == 0) {
             rec[1]++;
@@ -744,9 +741,119 @@ void func_80016D64(void) {
     func_8001B314();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016DAC);
+typedef struct {
+    u8 pad0[0x78];
+    u32 ot2; /* 0x78: the third ordering-table entry of the buffer's eight-entry table */
+} QuadDB;
+PS1_LAYOUT(QuadDB, 0x7C); /* the view's extent (up to the entry used), not the size of the display buffer */
 
+/* Draws the GAME OVER lettering: one gray-modulated (0x80) textured quad over x 0x20..0x11F, y 0x38..0xB8 (256 x 128 texels, texture
+ * page (0x140, 0x100), CLUT (0, 0x1F0)), linked into the third entry of the current display buffer's small ordering table. Takes the next 0x28
+ * bytes of the primitive buffer through the scratchpad cursor (+0x70). Called every frame by steps 3, 4 and 5 of the actor record handler
+ * (func_80016798), the game-over scene. Evidence for the name: on the PC build with this function made a no-op the frame stays black where
+ * the red GAME OVER lettering was (2026-10-12). Matched with the permuter: the `quad_fill` and `quad_link` copies of the quad pointer and
+ * the `disp_buf_slot` temporary are codegen scaffolding that reproduce the original's register copies. */
+void Game_over_draw(void) {
+    u32 *disp_buf_slot;
+    u32 prim_addr = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    POLY_FT4 *quad = PS1_P(POLY_FT4, prim_addr);
+    POLY_FT4 *quad_fill;
+    POLY_FT4 *quad_link;
+    QuadDB *disp_buf;
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = prim_addr + 0x28;
+    setlen(quad, 9);
+    setcode(quad, 0x2C);
+    quad->tpage = GetTPage(0, 0, 0x140, (short)0x100);
+    quad->clut = GetClut(0, 0x1F0);
+    quad_fill = quad;
+    quad_fill->x0 = 0x20;
+    quad_fill->y0 = 0x38;
+    quad_fill->y1 = 0x38;
+    quad_fill->x1 = 0x11F;
+    quad_fill->x2 = 0x20;
+    quad_fill->u0 = 0, quad_fill->v0 = 0, quad_fill->u1 = 0xFF, quad_fill->v1 = 0, quad_fill->u2 = 0, quad_fill->v2 = 0x80, quad_fill->u3 = 0xFF, quad_fill->v3 = 0x80;
+    disp_buf_slot = &D_80098934[0];
+    quad_fill->r0 = 0x80;
+    quad_fill->g0 = 0x80;
+    quad_fill->b0 = 0x80;
+    quad_link = quad_fill;
+    quad_link->y2 = 0xB8;
+    quad_fill->x3 = 0x11F;
+    quad_fill->y3 = 0xB8;
+    disp_buf = PS1_P(QuadDB, *disp_buf_slot);
+    AddPrim(&disp_buf->ot2, quad_fill);
+}
+
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot1; /* 0x74: the second ordering-table entry of the buffer's eight-entry table */
+} BarDB;
+PS1_LAYOUT(BarDB, 0x78); /* the view's extent (up to the entry used), not the size of the display buffer */
+
+extern u16 D_800C1B18; /* Game_work + 8: half the gap between the bars (0 = shut); the top bar ends at 0x78 - this, the bottom one starts at this + 0x77 */
+
+/* Draws two black bars across the screen, one down from the top edge and one up from the bottom edge, into the current frame's
+ * ordering table. It takes no argument and returns nothing; proposed name: Screen_curtain_draw.
+ *
+ * Both bars are flat black quads, 0x140 (the screen width) wide. The top bar covers y = 0 .. 0x78 - D_800C1B18 and the bottom bar
+ * y = D_800C1B18 + 0x77 .. 0xF0, so the gap between them is 2 * D_800C1B18 - 1 lines high and centred on the screen's middle: a
+ * value of 0 shuts the screen, 0x78 leaves it almost fully open. D_800C1B18 is the +8 halfword of the record that Game_work (0x800C1B10)
+ * is dispatched as, so it is the timer of the state-9 handler func_80016798: its step 0 sets it to 0x78 (open), and its step 1, this
+ * function's caller, subtracts 2 from it each frame, clamped at 0 (so each bar advances 2 lines and the whole gap closes by 4 per
+ * frame). Any other use of the halfword is not traced and stays unknown.
+ *
+ * The two quads are taken from the primitive buffer at the cursor word of the scratchpad (offset 0x70, a PS1 address), 0x28 bytes
+ * apart whatever their size; the cursor is moved on past both. Each is linked into entry 1 (offset 0x74) of the display buffer
+ * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of func_80016798's record handler (the step
+ * that also counts its timer +8 down by 2), after func_80015DB4.
+ *
+ * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/func_80016E90.c) against the asm. Not matched: 52 differing
+ * lines after the time box, all scheduling (the compiler reads D_80098934 early into a spare register where the original loads
+ * it last and fills the call's delay slot with the entry offset; the stores of the corner halfwords come in another order);
+ * see docs/hard.md. */
+#ifdef NON_MATCHING
+void func_80016E90(void) {
+    u32 prim_addr = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)); /* a PS1 address, advanced as it is: the second packet ends at the last byte of RAM at the most */
+    POLY_F4 *bar = PS1_P(POLY_F4, prim_addr);
+    BarDB *disp_buf;
+
+    setlen(bar, 5);
+    setcode(bar, 0x28);
+    bar->x0 = 0;
+    bar->y0 = 0;
+    bar->x1 = 0x140;
+    bar->y1 = 0;
+    bar->x2 = 0;
+    bar->x3 = 0x140;
+    bar->y2 = 0x78 - D_800C1B18;
+    setRGB0(bar, 0, 0, 0);
+    setSemiTrans(bar, 0);
+    bar->y3 = 0x78 - D_800C1B18;
+    disp_buf = PS1_P(BarDB, D_80098934[0]);
+    AddPrim(&disp_buf->ot1, bar);
+    bar = PS1_P(POLY_F4, prim_addr + 0x28); /* the packets are 0x28 bytes apart whatever their size */
+
+    setlen(bar, 5);
+    setcode(bar, 0x28);
+    bar->x0 = 0;
+    bar->x1 = 0x140;
+    bar->y0 = D_800C1B18 + 0x77;
+    setSemiTrans(bar, 0);
+    bar->x2 = 0;
+    bar->y2 = 0xF0;
+    bar->x3 = 0x140;
+    bar->y3 = 0xF0;
+    setRGB0(bar, 0, 0, 0);
+    bar->y1 = D_800C1B18 + 0x77;
+    disp_buf = PS1_P(BarDB, D_80098934[0]);
+    AddPrim(&disp_buf->ot1, bar);
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = prim_addr + 0x50;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016E90);
+#endif
 
 void func_80016FD4(void) {
     /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, an ObjHdr at +0; the cursor D_80098820 holds a slot's address */

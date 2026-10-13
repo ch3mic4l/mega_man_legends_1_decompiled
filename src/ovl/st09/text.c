@@ -122,7 +122,6 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100DF4);
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
-u8 *func_80036294(s8);
 extern u8 D_8011DE20[]; /* the overlay table whose address f78 holds */
 
 /* Stg_obj_init_links: first-mode handler of a stage record (obj). Clears the halfwords f54 and f58 and the words +0x64, +0x44 and +0x48, ORs 2 into the flags byte f00, calls
