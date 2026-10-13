@@ -543,7 +543,68 @@ void func_80102DE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80102E44);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_8010306C);
+void func_8010306C(StgRec *arg0) {
+    StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    /* matching form: separate narrow locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
+    s16 lo;
+    s16 half;
+    s16 cur;
+    s16 lo2;
+    s16 half2;
+    s16 cur2;
+
+    if (func_80104470(arg0, 0x40, 0x64) & 0xFF) {
+        if (arg0->f02 == 0x2A) {
+            u8 old = arg0->state;
+
+            arg0->state = 6;
+            arg0->f360 = old;
+            arg0->f362 = (u8)arg0->fAC;
+            return;
+        }
+        arg0->state = 1;
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    lo = arg0->f354.x;
+    half = arg0->f35C;
+    cur = arg0->pos.x;
+    if ((lo + half) < cur) {
+        arg0->pos.x = lo + half;
+        arg0->state = 5;
+        arg0->f366 = 2;
+        arg0->f64 = 0x1000 - arg0->f56;
+        arg0->f350 = arg0->f350 + 0xA;
+    } else if (cur < (lo - half)) {
+        arg0->pos.x = lo - half;
+        arg0->state = 5;
+        arg0->f366 = 2;
+        arg0->f64 = 0x1000 - arg0->f56;
+        arg0->f350 = arg0->f350 + 0xA;
+    }
+    lo2 = *(s16 *)((u8 *)t + 0x10); /* PS1-layout: halfword at 0x358 */
+    half2 = t->f16;
+    cur2 = arg0->pos.z;
+    if ((lo2 + half2) < cur2) {
+        arg0->pos.z = lo2 + half2;
+        arg0->state = 5;
+        arg0->f64 = (0x800 - arg0->f56) & 0xFFF;
+        t->f1E = 2;
+        t->f8 = t->f8 + 0xA;
+    } else if (cur2 < (lo2 - half2)) {
+        arg0->pos.z = lo2 - half2;
+        arg0->state = 5;
+        arg0->f64 = (0x800 - arg0->f56) & 0xFFF;
+        t->f1E = 2;
+        t->f8 = t->f8 + 0xA;
+    }
+    arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
+    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+    if (--t->f8 == 0) {
+        arg0->state = 1;
+    }
+}
 
 void func_8010320C(u8 *arg0) {
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
