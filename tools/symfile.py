@@ -65,3 +65,11 @@ def data_names(root=ROOT):
         if "psyq" not in p.name:
             out |= {n for n, (_, is_func) in parse(p.read_text()).items() if not is_func}
     return out
+
+
+def jump_tables(root=ROOT):
+    """The names the symbols files of the game list as jump tables (`type:jtbl`): the one explicit provenance of a table whose name says nothing."""
+    out = set()
+    for p in sorted(Path(root).glob("config/symbols.*.txt")):
+        out |= {m["name"] for l in p.read_text().splitlines() if (m := LINE.match(l)) and re.search(r"\btype:jtbl\b", m["rest"])}
+    return out

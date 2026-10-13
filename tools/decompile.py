@@ -16,8 +16,9 @@ function's `.s`, every other `.s` that defines a rodata symbol (`jtbl_*`, `D_*`)
 unit's `*.rodata.s`, plus, for a `jtbl_*`, any data `.s` that defines it (overlays keep their jump tables in
 `data`). Splat wrote those tables as raw words (`.word 0x801016DC`), which m2c cannot read (it dies on "jtbl list
 must not be empty"): `relabel_jump_tables` gives m2c scratch copies in which the words of a table the function uses
-that point into the function are `.word .L<ADDR>` and the case targets carry their `.L<ADDR>:` label; the files on disk
-are not changed. LOGO and main migrate rodata into the function files (`migrate_rodata_to_functions: True`), so their
+that point into the function are `.word .L<ADDR>` and the case targets carry their `.L<ADDR>:` label; a table that was named
+since (docs/naming.md) is taken only with switch evidence (its word feeds the function's `jr`, or the symbols files list it as
+`type:jtbl`) and gets the m2c-readable alias `jtbl_<ADDR>` in the copies; the files on disk are not changed. LOGO and main migrate rodata into the function files (`migrate_rodata_to_functions: True`), so their
 `switch` tables and single-use strings are already in the function's own `.s`; a symbol several functions share is
 an `INCLUDE_RODATA` file. `%gp_rel(sym)($gp)` accesses in main need nothing extra: m2c reads them as accesses to `sym`.
 
@@ -255,7 +256,7 @@ def asm_inputs(root, folder, func):
                 continue
             ftext = f.read_text()
             here = missing & defined_labels(ftext)
-            if here and (here & table_names(text, [ftext])):
+            if here and (here & table_names(text, [ftext], symfile.jump_tables(root))):
                 files.append(f)
     return files
 
@@ -265,7 +266,7 @@ def foreign_jtbls(root, folder, func):
     the tables that were named since, found by the structure of their block (`table_names`)."""
     text = (Path(root) / folder / f"{func}.s").read_text()
     others = [f.read_text() for f in asm_inputs(root, folder, func)[1:]]
-    return sorted(table_names(text, others) - defined_labels(text))
+    return sorted(table_names(text, others, symfile.jump_tables(root)) - defined_labels(text))
 
 
 INSN_ADDR = re.compile(r"^\s*/\*\s*\S+\s+([0-9A-Fa-f]{8})\s+[0-9A-Fa-f]{8}\s*\*/")
@@ -278,19 +279,56 @@ CASE_WORD = re.compile(r"^\s*(?:/\*.*?\*/\s*)?\.word\s+(?:\.L(?P<lab>[0-9A-Fa-f]
 SECTION_DIRECTIVE = re.compile(r"^\s*(?:\.section\b|\.text\b|\.data\b|\.rdata\b|\.rodata\b)")
 
 
-def table_names(fn_text, other_texts=()):
+INSN_LINE = re.compile(r"^\s*(?:/\*.*?\*/\s*)?(?P<op>[a-z][a-z0-9.]*)\b\s*(?P<args>[^#/\n]*?)\s*$")
+NOT_INSN = frozenset("glabel dlabel jlabel endlabel enddlabel nonmatching".split())
+TABLE_LOAD = re.compile(r"^(\$\w+)\s*,\s*%(?:lo|gp_rel)\((\w+)\)\((\$\w+)\)$")
+NO_RESULT = frozenset("sw sh sb swl swr beq bne beqz bnez bgez bgtz blez bltz j jr jal jalr".split())
+
+
+def switch_tables(fn_text):
+    """The symbols the function's `.s` loads a word of that then feeds a `jr`: the usual switch, `sll` / `addu` of the index onto the table's
+    base, `lw $r, %lo(SYM)($base)`, `jr $r` within a few instructions (a `nop` or a delay slot between). Ordinary data a function loads
+    and returns, even a word that happens to be an address of the function, is not one."""
+    ins = []
+    for l in fn_text.split("\n"):
+        m = INSN_LINE.match(l)
+        if m and m["op"] not in NOT_INSN:
+            ins.append((m["op"], [a.strip() for a in m["args"].split(",")]))
+    found = set()
+    for i, (op, args) in enumerate(ins):
+        m = TABLE_LOAD.match(", ".join(args)) if op == "lw" else None
+        if not m or m[1] == "$ra":
+            continue
+        rt, sym, base = m.groups()
+        # the base register was built from the scaled index
+        built = any(o == "addu" and a[0] == base for o, a in ins[max(0, i - 6):i])
+        scaled = any(o == "sll" for o, a in ins[max(0, i - 10):i])
+        for o, a in ins[i + 1:i + 5]:
+            if o == "jr" and a == [rt]:
+                if built and scaled:
+                    found.add(sym)
+                break
+            if a and a[0] == rt and o not in NO_RESULT:      # overwritten before the jump
+                break
+    return found
+
+
+def table_names(fn_text, other_texts=(), listed=frozenset()):
     """The jump tables the function (`fn_text`, one function's `.s`) uses, among the texts (its own and `other_texts`): a symbol the function
-    takes the address of (`%hi/%lo/%gp_rel` operand, or a `jtbl_*` / `D_*` token) that is a `jtbl_*`, or whose block (from its `dlabel` to
-    the next label or section) is made only of case-target words: `.word .L<ADDR>`, or a raw `.word 0x<ADDR>` that is the address of an
-    instruction of this function. A table that was named (docs/naming.md) keeps being one, as splat wrote it."""
+    takes the address of (`%hi/%lo/%gp_rel` operand, or a `jtbl_*` / `D_*` token) that is a `jtbl_*`, or, once the table was named
+    (docs/naming.md), whose block (from its `dlabel` to the next label or section) is made only of case-target words (`.word .L<ADDR>`, or a
+    raw `.word 0x<ADDR>` that is the address of an instruction of this function) AND that is shown to be a table: the loaded word feeds a
+    `jr` (`switch_tables`), or the symbols files list it as a jump table (`listed`, `type:jtbl`). Case-target contents alone are not
+    enough: ordinary data may hold such an address."""
     insn = {int(m.group(1), 16) for l in fn_text.split("\n") if (m := INSN_ADDR.match(l))}
     used = set(OPERAND_SYM.findall(fn_text)) | set(RODATA_SYM.findall(fn_text))
     found = {n for n in used if n.startswith("jtbl_")}
+    evidence = switch_tables(fn_text) | (set(listed) & used)
     for text in [fn_text, *other_texts]:
         cur, words, ok = None, 0, True
 
         def close():
-            if cur in used and words and ok:
+            if cur in used and cur in evidence and words and ok:
                 found.add(cur)
         for l in text.split("\n"):
             m = BLOCK_LABEL.match(l)
@@ -309,22 +347,27 @@ def table_names(fn_text, other_texts=()):
     return found
 
 
-def relabel_jump_tables(fn_text, other_texts=()):
+M2C_TABLE_PREFIX = re.compile(r"^(?:jtbl|jpt_|lbl_|jumptable_)")
+
+
+def relabel_jump_tables(fn_text, other_texts=(), listed=frozenset()):
     """(fn_text, other_texts) with the jump tables the function uses made readable for m2c. Splat's overlay
     `data` files hold a table as raw words (`.word 0x801016DC`) when the table was not recognised before the data
     was written, and the function's `.s` has no `.L` label at such a case target (only at branch targets): m2c reads
     a jump table only as `.word .L<addr>` entries and dies on an empty one ("jtbl list must not be empty"). Every
-    word of a `jtbl_*` block the function uses whose value is the address of an instruction of the function becomes
-    `.word .L<ADDR>` (the form splat writes), and the function gets the `.L<ADDR>:` label that is missing. Nothing else
-    changes; the files on disk are not touched. `other_texts`: the data files' texts, returned in the same order."""
+    word of a table block the function uses whose value is the address of an instruction of the function becomes
+    `.word .L<ADDR>` (the form splat writes), and the function gets the `.L<ADDR>:` label that is missing. m2c also
+    finds a table only under a `jtbl` / `jpt_` / `lbl_` / `jumptable_` name: a table that was named (docs/naming.md) gets the alias
+    `jtbl_<ADDR>` (its definition and every operand, consistently). Nothing else changes; the files on disk are not touched.
+    `other_texts`: the data files' texts, returned in the same order. `listed`: see `table_names`."""
     insn = {}
     lines = fn_text.split("\n")
     for i, l in enumerate(lines):
         m = INSN_ADDR.match(l)
         if m:
             insn[int(m.group(1), 16)] = i
-    used = table_names(fn_text, other_texts)
-    targets = set()
+    used = table_names(fn_text, other_texts, listed)
+    targets, address = set(), {}
     new_others = []
     for text in [fn_text, *other_texts]:
         out, cur = [], None
@@ -334,6 +377,8 @@ def relabel_jump_tables(fn_text, other_texts=()):
                 cur = m[2] if m[1] in ("dlabel", "glabel", "jlabel") and m[2] in used else None
             elif l.lstrip().startswith(".section"):
                 cur = None
+            elif cur and cur not in address and (a := INSN_ADDR.match(l)):
+                address[cur] = a.group(1).upper()
             w = RAW_WORD.match(l) if cur else None
             if w and (v := int(w["val"], 16)) in insn:
                 targets.add(v)
@@ -349,14 +394,22 @@ def relabel_jump_tables(fn_text, other_texts=()):
             if f".L{v:08X}" not in have:
                 lines.insert(insn[v], f".L{v:08X}:")
         fn_new = "\n".join(lines)
-    return fn_new, new_others[1:]
+    texts = [fn_new, *new_others[1:]]
+    taken = set().union(*(set(re.findall(r"\bjtbl_\w+", t)) for t in texts))
+    for name in sorted(used):
+        if not M2C_TABLE_PREFIX.match(name):
+            alias = f"jtbl_{address[name]}" if name in address and f"jtbl_{address[name]}" not in taken else f"jtbl_{name}"
+            taken.add(alias)
+            rx = re.compile(r"(?<![\w.])" + re.escape(name) + r"(?!\w)")
+            texts = [rx.sub(alias, t) for t in texts]
+    return texts[0], texts[1:]
 
 
-def patched_inputs(files, tmpdir):
+def patched_inputs(files, tmpdir, listed=frozenset()):
     """`files` (`asm_inputs`' list: the function's `.s` first) as the files m2c should read: the same, with the
-    jump tables relabelled (`relabel_jump_tables`) in copies under `tmpdir` when any needs it."""
+    jump tables relabelled and aliased (`relabel_jump_tables`) in copies under `tmpdir` when any needs it."""
     texts = [Path(f).read_text() for f in files]
-    fn_new, others = relabel_jump_tables(texts[0], texts[1:])
+    fn_new, others = relabel_jump_tables(texts[0], texts[1:], listed)
     if [fn_new, *others] == texts:
         return list(files)
     out = []
@@ -548,7 +601,7 @@ def decompile(root, func, unit_name=None, write=False, extra=(), version="us"):
     except (m2ctx.CtxError, ValueError) as e:
         raise DecompError(str(e)) from e
     with tempfile.TemporaryDirectory() as tmp:
-        out = run_m2c(root, func, patched_inputs(files, tmp), ctx, extra)
+        out = run_m2c(root, func, patched_inputs(files, tmp, symfile.jump_tables(root)), ctx, extra)
     decls, body = split_output(out)
     funcs = set(symfile.functions(symfile.for_unit(unit["name"].partition("/")[0], version)))
     decls = new_declarations(decls, context_identifiers(ctx.read_text()), funcs)

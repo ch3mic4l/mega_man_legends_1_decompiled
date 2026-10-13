@@ -453,6 +453,97 @@ def test_decompile_takes_a_switch_whose_table_is_raw_words(project, capsys):
     assert (project / "asm/us/main/data/data.data.s").read_text() == SWITCH_DATA
 
 
+def named_project(project, func_s, data_s, symbols):
+    """`project` with a switch function, its data `.s` and a symbols file naming the table (a table renamed from `jtbl_<ADDR>`)."""
+    (project / FOLDER / "func_80001200.s").write_text(func_s)
+    (project / "asm/us/main/data").mkdir(exist_ok=True)
+    (project / "asm/us/main/data/data.data.s").write_text(data_s)
+    (project / "config").mkdir(exist_ok=True)
+    (project / "config/symbols.us.main.txt").write_text(symbols)
+    with (project / "src/main/game.c").open("a") as f:
+        f.write(f"\n{line('func_80001200')}\n")
+    src = project / "expected2.s"
+    src.write_text(".set noreorder\n.text\n"
+                   ".globl func_80001000\n.type func_80001000,@function\nfunc_80001000:\nnop\n.size func_80001000,.-func_80001000\n"
+                   ".globl func_80001200\n.type func_80001200,@function\nfunc_80001200:\nnop\n.size func_80001200,.-func_80001200\n")
+    subprocess.run([AS, "-march=r3000", "-o", str(project / "expected/us/main/game.c.o"), str(src)], check=True)
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_takes_a_switch_whose_raw_word_table_was_named(project, capsys):
+    """m2c reads a table only under a `jtbl`/`jpt_`/`lbl_`/`jumptable_` name: the descriptive one gets a `jtbl_<ADDR>` alias in the scratch inputs
+    (definition and every operand); the repository files keep the name. Without the alias m2c dies with "Unable to determine jump table"."""
+    named_project(project, SWITCH_S.replace("jtbl_80100030", "Named_cases"), SWITCH_DATA.replace("jtbl_80100030", "Named_cases"),
+                  "Named_cases = 0x80100030;\n")
+    # the alias itself: definition and operands consistent, address-based, the named symbol gone from the copies
+    fn, (data,) = decompile.relabel_jump_tables(SWITCH_S.replace("jtbl_80100030", "Named_cases"), [SWITCH_DATA.replace("jtbl_80100030", "Named_cases")])
+    assert "Named_cases" not in fn + data and fn.count("jtbl_80100030") == 2 and "dlabel jtbl_80100030" in data and "nonmatching jtbl_80100030" in data
+    assert decompile.main(["func_80001200"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "switch (" in out and "case 0:" in out and "case 1:" in out
+    assert "Named_cases" in (project / FOLDER / "func_80001200.s").read_text() and "jtbl_80100030" not in (project / FOLDER / "func_80001200.s").read_text()
+    assert "Named_cases" in (project / "asm/us/main/data/data.data.s").read_text()
+
+
+# an invented ordinary data block that holds an address inside the function, which the function only loads and returns
+KNOWN_CODES_S = """\
+nonmatching func_80001200, 0x10
+
+glabel func_80001200
+    /* 0 80001200 00000000 */  lui        $v0, %hi(Known_codes)
+    /* 4 80001204 00000000 */  lw         $v0, %lo(Known_codes)($v0)
+    /* 8 80001208 00000000 */  jr         $ra
+    /* C 8000120C 00000000 */   nop
+endlabel func_80001200
+"""
+
+KNOWN_CODES_DATA = """\
+.section .data, "wa"
+
+nonmatching Known_codes
+
+dlabel Known_codes
+    /* 0 80100000 00000000 */ .word 0x80001208
+"""
+
+
+def test_ordinary_data_holding_an_address_of_the_function_is_no_jump_table(tmp_path):
+    """The structure of the block (one in-function address) is not evidence: nothing feeds a `jr` from it."""
+    folder = "asm/us/main/nonmatchings/game"
+    (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "asm/us/main/data").mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.main.txt").write_text("Known_codes = 0x80100000;\n")
+    (tmp_path / folder / "func_80001200.s").write_text(KNOWN_CODES_S)
+    (tmp_path / "asm/us/main/data/data.data.s").write_text(KNOWN_CODES_DATA)
+    assert decompile.table_names(KNOWN_CODES_S, [KNOWN_CODES_DATA]) == set()
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == []
+    assert decompile.relabel_jump_tables(KNOWN_CODES_S, [KNOWN_CODES_DATA]) == (KNOWN_CODES_S, [KNOWN_CODES_DATA])
+    # a symbols-file `type:jtbl` is explicit provenance: then it is one
+    assert decompile.table_names(KNOWN_CODES_S, [KNOWN_CODES_DATA], {"Known_codes"}) == {"Known_codes"}
+    (tmp_path / "config/symbols.us.main.txt").write_text("Known_codes = 0x80100000; // type:jtbl\n")
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == ["Known_codes"]
+    # evidence needs the shape: a loaded word that is overwritten before the `jr`, or an index that was never scaled, is no switch
+    over = KNOWN_CODES_S.replace("jr         $ra", "jr         $v1")
+    assert decompile.switch_tables(over) == set()
+    assert decompile.switch_tables(SWITCH_S.replace("jtbl_80100030", "Named_cases")) == {"Named_cases"}
+    assert decompile.switch_tables(SWITCH_S.replace("addu       $at, $at, $v0\n", "").replace("jtbl_80100030", "Named_cases")) == set()
+    assert decompile.switch_tables(SWITCH_S.replace("lw         $v0, %lo(jtbl_80100030)($at)", "lw         $v1, %lo(jtbl_80100030)($at)")) == set()
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_keeps_ordinary_data_numeric(project, capsys):
+    """Before: the data was taken for a table and its word became `.L80001208` (an unknown pointer type with an invalid C identifier in m2c's
+    output). Now the data stays a numeric `s32` global that the function returns."""
+    named_project(project, KNOWN_CODES_S, KNOWN_CODES_DATA, "Known_codes = 0x80100000;\n")
+    assert decompile.main(["func_80001200"], root=project) == 0
+    cap = capsys.readouterr()
+    assert ".L8" not in cap.out and "switch" not in cap.out
+    assert "s32 func_80001200(void) {\n    return Known_codes;\n}" in cap.out and "extern s32 Known_codes;" in cap.out
+
+
 # --- m2ctx: the context ----------------------------------------------------------------------------------
 
 def test_strip_function_bodies_keeps_types_and_initialisers():
