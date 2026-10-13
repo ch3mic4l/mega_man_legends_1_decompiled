@@ -4670,7 +4670,20 @@ s32 func_80054798(MojiSlot *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054804);
+/* A MojiCmdFn, wait for another window: sets the flag 0x10000000 of this slot and looks at the flags of the slot the byte after the command names. While that slot's flag bit 31 is
+ * set and its bit 0x20000 is clear it returns 0 (the stretch ends, the command runs again); else it steps the parse position by 2 and returns 1. */
+s32 func_80054804(MojiSlot *arg0) {
+    s32 pos = arg0->w6C;
+    u32 other;
+
+    arg0->flags |= 0x10000000;
+    other = D_800BB6B8[PS1_P(u8, pos)[1]].flags;
+    if ((s32)other >= 0 || (other & 0x20000) != 0) {
+        arg0->w6C = pos + 2;
+        return 1;
+    }
+    return 0;
+}
 
 /* A MojiCmdFn: requests the sound whose id is the halfword after the command byte (func_8001A008, no further arguments); the parse position steps by 3. Returns 1. */
 s32 func_80054874(MojiSlot *arg0) {
