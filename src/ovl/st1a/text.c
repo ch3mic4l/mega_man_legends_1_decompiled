@@ -165,7 +165,39 @@ void func_80100CC4(StgRec *arg0) {}
 
 void func_80100CCC(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100CD4);
+void func_8001D854(u8);
+
+void func_80100CD4(StgRec *arg0) {
+    switch (arg0->f04) {
+    case 0:
+        if (func_8001DA58(0x58U) != 0) {
+            if (func_8001DA58(0x6CU) == 0) {
+                arg0->f04 = 2;
+            } else {
+                arg0->f04 = 0xFF;
+            }
+        } else {
+            arg0->f04 = 1;
+        }
+        return;
+    case 1:
+        if (func_8001DA58(0x58U) != 0) {
+            func_8001DA8C(0x58U);
+            func_8001DDE4(0x45);
+            arg0->f04 = 0xFF;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0x6CU) != 0) {
+            func_8001DA8C(0x6CU);
+            func_8001D854(0x10);
+            func_80017C30(0xEU);
+            func_8001DDE4(0x46);
+            arg0->f04 = 0xFF;
+        }
+        break;
+    }
+}
 
 void func_80100DB8(StgRec *arg0) {}
 
@@ -243,7 +275,34 @@ void func_80101494(void) {}
 
 void func_8010149C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801014A4);
+u8 *func_80031618(void);
+
+void func_801014A4(StgRec *arg0) {
+    s8 i;
+    s8 j;
+    StgRec *rec;
+
+    i = 0;
+    if (arg0->f10 == 0) {
+        do {
+            rec = (StgRec *)func_80031618();
+            if (rec != NULL) {
+                rec->f00 = 1;
+                rec->f02 = 0x1C;
+                rec->f03 = 1;
+                rec->f0C = 0;
+                rec->f0D = i;
+            }
+            i++;
+        } while (i < 0x20);
+        PS1_P(StgRec, arg0->f30)->f00 &= 0xFD;
+        j = 0xB;
+        do {
+            func_8001EAE8(D_8012E958 + j * 0x14);
+            j++;
+        } while (j < 0xE);
+    }
+}
 
 void func_8010158C(StgRec *arg0) {
     s8 i;
@@ -251,7 +310,7 @@ void func_8010158C(StgRec *arg0) {
 
     if (arg0->f10 == 0) {
         i = 4;
-        mask = ~2;
+        mask = ~2; /* the clear mask kept in a register across the loop, as the original does */
         do {
             u8 *p = PS1_P(u8, ((u32 *)arg0)[9 + i]); /* PS1-layout: the object words from 0x24 */
 
@@ -498,7 +557,41 @@ void func_80102030(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801020C4);
+void func_801020C4(StgRec *arg0) {
+    s8 i;
+    StgRec *c;
+    s32 mask;
+
+    if (arg0->f10 == 0) {
+        i = 3;
+        mask = ~2;
+        c = PS1_P(StgRec, arg0->f28);
+        c->pos.x = -0xC0;
+        c->pos.z = -0x140;
+        c->f1C = 0xFF400000;
+        c->f24 = 0xFEC00000;
+        c->pos.y = -1;
+        c->f20 = 0xFFFF0000;
+        c->f58 = 0;
+        c->f54 = 0;
+        c->f56 = 0xE00;
+        c = PS1_P(StgRec, arg0->f2C);
+        c->pos.x = 0x3C;
+        c->pos.z = -0x200;
+        c->f1C = 0x3C0000;
+        c->f24 = 0xFE000000;
+        c->pos.y = -1;
+        c->f20 = 0xFFFF0000;
+        c->f58 = 0;
+        c->f54 = 0;
+        c->f56 = 0x800;
+        do {
+            u8 *p = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x24 + i * 4)) /* PS1-layout */;
+            i++;
+            *p &= mask;
+        } while (i < 7);
+    }
+}
 
 void func_80102198(void) {}
 
@@ -615,7 +708,6 @@ void func_80102590(s32 arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801025F4);
 
-u8 *func_80031618(void);
 void func_8010282C(StgRec *arg0, s32 arg1) {
     u8 *temp_v0;
 
