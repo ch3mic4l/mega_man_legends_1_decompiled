@@ -40,10 +40,12 @@ extern s8 D_800C356F[]; /* extent unknown; incomplete array preserves absolute a
 extern u8 D_800C3570[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u8 D_800C3571[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_800680BC(s8 arg0) {
+/* Resets the small block at D_800C3560..D_800C3571 (eight halfword/byte fields and two 0xFF bytes) and stores `value` in the byte at D_800C356F. The
+ * block's meaning is not known yet; the state handlers below call this (func_80068244 with 0) when they put the record in its start state. */
+void func_800680BC(s8 value) {
     D_800C356C[0] = -1;
     D_800C356E[0] = 0x18;
-    D_800C356F[0] = arg0;
+    D_800C356F[0] = value;
     D_800C3560[0] = 0;
     D_800C3562[0] = 0;
     D_800C3564[0] = 0;
@@ -56,11 +58,11 @@ void func_800680BC(s8 arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068120);
 
 /* Clears the sub-record at +0x24 to state 0 and sets its flag bit 1, while the record is idle; then calls func_800680BC(0). */
-void func_80068244(StateRec *arg0) {
+void func_80068244(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub24);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub24);
         sub->b9 = 0;
         sub->bA = 0;
         sub->b0 |= 2;
@@ -70,11 +72,13 @@ void func_80068244(StateRec *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068290);
 
-void func_80068344(StateRec *arg0) {
+/* While the record is idle: the sub-record at +0x2C gets state 1 (state byte +0xA cleared, flag bit 1 set), its halfword at +0x56 = 0x800 and
+ * its word at +0x1C = 0xFEA20000. Same state as func_80068728 sets, with these extra values. */
+void func_80068344(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub2C);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub2C);
         sub->b9 = 1;
         sub->h56 = 0x800;
         sub->b0 |= 2;
@@ -87,16 +91,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068388);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006849C);
 
-/* The halfword at +0x186 of the 8-byte entry arg1 of the table at arg0 (PS1-layout): it counts up by 0x421 towards 0x4210 and stops there. */
-void func_80068508(u8 *arg0, s32 arg1) {
-    s16 *h = (s16 *)(arg0 + arg1 * 8 + 0x186);
-    s16 temp_v0 = *h;
-    s16 temp_v0_2;
+/* The halfword at +0x186 of the 8-byte entry `index` of the table at `table` (PS1-layout): it counts up by 0x421 towards 0x4210 and stops there. */
+void func_80068508(u8 *table, s32 index) {
+    s16 *h = (s16 *)(table + index * 8 + 0x186);
+    s16 count = *h;
+    s16 next;
 
-    if (temp_v0 != 0x4210) {
-        temp_v0_2 = temp_v0 + 0x421;
-        *h = temp_v0_2;
-        if (temp_v0_2 == 0x4210) {
+    if (count != 0x4210) {
+        next = count + 0x421;
+        *h = next;
+        if (next == 0x4210) {
             *h = 0x4210;
         }
     }
@@ -106,36 +110,36 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006854C);
 
 /* While the record is idle: the sub-record at +0x2C gets state 1, the record's word at +0x64 is cleared and the byte at +0xE of the
  * sub-record at +0x30 is set to -0x80. */
-void func_80068728(StateRec *arg0) {
+void func_80068728(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub2C);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub2C);
         sub->b9 = 1;
         sub->bA = 0;
-        arg0->word64 = 0;
-        *(s8 *)(PS1_P(u8, arg0->sub30) + 0xE) = -0x80;
+        rec->word64 = 0;
+        *(s8 *)(PS1_P(u8, rec->sub30) + 0xE) = -0x80;
     }
 }
 
 /* The sub-records at +0x2C and +0x28 get their states while the record is idle; at busy 0x11 the one at +0x2C is cleared. */
-void func_80068760(StateRec *arg0) {
+void func_80068760(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub2C);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub2C);
         sub->b9 = 2;
         sub->w1C = 0xFECC0000;
         sub->bA = 0;
         sub->w24 = 0xFE840000;
-        sub = PS1_P(StateSub, arg0->sub28);
+        sub = PS1_P(StateSub, rec->sub28);
         sub->b9 = 0xC;
         sub->bA = 0;
         sub->w1C = 0xFE5C0000;
         sub->h56 = 0;
     }
-    if (arg0->busy == 0x11) {
-        sub = PS1_P(StateSub, arg0->sub2C);
+    if (rec->busy == 0x11) {
+        sub = PS1_P(StateSub, rec->sub2C);
         sub->b9 = 0;
         sub->bA = 0;
         sub->h56 = 0;
@@ -144,11 +148,11 @@ void func_80068760(StateRec *arg0) {
 
 /* The sub-record at +0x28 gets state 6 while the record is idle; at busy 0x3C its flag at +0xD is cleared, and at busy 0x66 the one at +0x2C
  * becomes state 3 with its halfword at +0x56 = 0x800. */
-void func_800687D8(StateRec *arg0) {
+void func_800687D8(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub28);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub28);
         sub->b9 = 6;
         sub->bD = 1;
         sub->bA = 0;
@@ -156,12 +160,12 @@ void func_800687D8(StateRec *arg0) {
         sub->w24 = 0xFF380000;
         sub->h56 = 0;
     }
-    if (arg0->busy == 0x3C) {
-        sub = PS1_P(StateSub, arg0->sub28);
+    if (rec->busy == 0x3C) {
+        sub = PS1_P(StateSub, rec->sub28);
         sub->bD = 0;
     }
-    if (arg0->busy == 0x66) {
-        sub = PS1_P(StateSub, arg0->sub2C);
+    if (rec->busy == 0x66) {
+        sub = PS1_P(StateSub, rec->sub2C);
         sub->b9 = 3;
         sub->bA = 0;
         sub->h56 = 0x800;
@@ -169,11 +173,11 @@ void func_800687D8(StateRec *arg0) {
 }
 
 /* Sets the sub-record at +0x2C to state 4 with its halfword at +0x56 = 0x800, while the record is idle. */
-void func_8006885C(StateRec *arg0) {
+void func_8006885C(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub2C);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub2C);
         sub->b9 = 4;
         sub->bA = 0;
         sub->h56 = 0x800;
@@ -183,22 +187,22 @@ void func_8006885C(StateRec *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006888C);
 
 /* Sets the sub-record at +0x2C to state 5, while the record is idle. */
-void func_800688BC(StateRec *arg0) {
+void func_800688BC(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub2C);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub2C);
         sub->b9 = 5;
         sub->bA = 0;
     }
 }
 
 /* Sets the sub-record at +0x28 to state 7, while the record is idle. */
-void func_800688E4(StateRec *arg0) {
+void func_800688E4(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub28);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub28);
         sub->b9 = 7;
         sub->bA = 0;
     }
@@ -215,20 +219,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068AB0);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068B3C);
 
 /* Sets the state byte +0xA of the sub-record at +0x24 to 2, while the record is idle. */
-void func_80068BC0(StateRec *arg0) {
-    if (arg0->busy == 0) {
-        PS1_P(StateSub, arg0->sub24)->bA = 2;
+void func_80068BC0(StateRec *rec) {
+    if (rec->busy == 0) {
+        PS1_P(StateSub, rec->sub24)->bA = 2;
     }
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068BE4);
 
 /* Sets the sub-record at +0x2C to state 7, while the record is idle. */
-void func_80068CB8(StateRec *arg0) {
+void func_80068CB8(StateRec *rec) {
     StateSub *sub;
 
-    if (arg0->busy == 0) {
-        sub = PS1_P(StateSub, arg0->sub2C);
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub2C);
         sub->b9 = 7;
         sub->bA = 0;
     }
@@ -239,14 +243,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068CE0);
 typedef void ObjFn(StateRec *rec);
 
 /* Calls the handler whose PS1 code address is the word at +4 of the record at +0xA4, while byte 8 is not 0xFF (PS1-layout: the address is followed with PS1_P). */
-void func_80068D64(u8 *arg0) {
-    if (arg0[8] != 0xFF) {
-        u32 *p = PS1_P(u32, *(u32 *)(arg0 + 0xA4));
+void func_80068D64(u8 *rec) {
+    if (rec[8] != 0xFF) {
+        u32 *p = PS1_P(u32, *(u32 *)(rec + 0xA4));
 
-        PS1_FN(ObjFn, p[1])((StateRec *)arg0);
+        PS1_FN(ObjFn, p[1])((StateRec *)rec);
     }
 }
 
+/* Does nothing (an empty handler slot). */
 void func_80068DA4(void) {
 }
 
