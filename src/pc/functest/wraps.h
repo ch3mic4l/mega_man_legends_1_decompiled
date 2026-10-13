@@ -94,7 +94,9 @@ enum {
     /* func_80023728.c (the scene set-up): the model block it runs last (C in its own translation unit, a FUNCTEST_DOUBLES entry: FTG_D) */
     FTG_24E94,
     /* support_func_801D8490.c: the SUPPORT draw's last routine (func_801D8564, C) hands each command buffer to this one */
-    FTG_28F90, FTG_N
+    FTG_28F90,
+    /* support_func_801D8824.c (the SUPPORT screen's third step): the text starter, the two C functions of its own overlay (FTG_D) and the four asm step routines (strong stand-ins in wraps.c) */
+    FTG_5382C, FTG_SUP_8490, FTG_SUP_8B68, FTG_SUP_8DC0, FTG_SUP_8E84, FTG_SUP_B1E0, FTG_SUP_B5B8, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */

@@ -258,8 +258,6 @@ void func_801D87CC(void *arg0) {
 
 void func_801D881C(void *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8824);
-
 extern s16 D_801DC212;
 extern s32 D_801DC218;
 extern s32 D_801DC21C;
@@ -275,6 +273,114 @@ extern s32 D_801DC254;
 extern s32 D_801DC25C;
 extern s32 D_801DC260;
 extern s32 D_801DC264;
+extern s16 D_801EE814;
+extern s16 D_801EE816;
+extern s16 D_801EE818;
+
+/* The old live camera words (the four words at D_801DC214: the position and one more) are kept at D_801DC230 as the start of a move: word by word, ascending. (A macro: it is not a function of the
+ * original, and the words are reached through the state block's array, since D_801DC220 and D_801DC23C have no symbol of their own.) */
+#define Support_move_copy()                                                                        \
+    do {                                                                                           \
+        s32 *from_ = (s32 *)(D_801DC208 + 0xC);  /* PS1-layout: D_801DC214 */                      \
+        s32 *to_ = (s32 *)(D_801DC208 + 0x28);   /* PS1-layout: D_801DC230 */                      \
+        to_[0] = from_[0];                                                                         \
+        to_[1] = from_[1];                                                                         \
+        to_[2] = from_[2];                                                                         \
+        to_[3] = from_[3];                                                                         \
+    } while (0)
+
+void func_801D8DC0(void);
+void func_801D8E84(void);
+void func_801DB1E0(void);
+void func_801DB5B8(void);
+
+/* The SUPPORT screen's third step (hypothesis, untraced: "Talk to Roll", the handler Support_init's table gives the screen after the first menu choice; its name is open): a state machine
+ * on the step byte D_801DC209 (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..
+ * to the live D_801DC214.. / D_801DC224.., func_801D8B68, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
+ * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
+ * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword D_801DC29C = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
+ * next step; steps 4, 5, 6 call func_801D8DC0, func_801D8E84, func_801DB1E0; step 7 skips two steps when the stage word is 0xB13, else calls func_801DB5B8; step 11 puts the word 1 into the
+ * state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw) runs when the halfword D_801DC210 is not negative. No arguments, no result.
+ * The C is not byte-identical to the original (4 bytes shorter: the compiler schedules the stores of step 0 differently, permuter 30 minutes without a match). */
+#ifdef NON_MATCHING
+void func_801D8824(void) {
+    switch (D_801DC209) {
+    case 0:
+        Support_move_copy();
+        D_801DC25C = 0x100;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC209 += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 2:
+        func_8005382C(0, SUPPORT_TEXT, 5);
+        D_801DC29C = 8;
+        D_801DC209 += 1;
+        break;
+    case 3:
+        if (D_80098A58 >= 0) {
+            D_801DC209 = D_80098A58 + 4;
+        }
+        break;
+    case 4:
+        func_801D8DC0();
+        break;
+    case 5:
+        func_801D8E84();
+        break;
+    case 6:
+        func_801DB1E0();
+        break;
+    case 7:
+        if (Game_stage == 0xB13) {
+            D_801DC209 += 2;
+        } else {
+            func_801DB5B8();
+        }
+        break;
+    default:
+        D_801DC209 += 1;
+        break;
+    case 9:
+        Support_move_copy();
+        D_801DC24C = 0x40;
+        D_801DC250 = -0x96;
+        D_801DC25C = 0x180;
+        D_801DC264 = 0x80;
+        D_801DC212 = 0x10;
+        D_801DC254 = 0;
+        D_801DC260 = 0;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC209 += 1;
+        break;
+    case 1:
+    case 10:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC209 += 1;
+        }
+        func_801D8B68();
+        break;
+    case 11:
+        *(s32 *)D_801DC208 = 1; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+    if (D_801DC210 >= 0) {
+        func_801D8490();
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8824);
+#endif
 
 void func_801D8B68(void) {
     s32 temp_a0;

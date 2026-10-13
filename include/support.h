@@ -26,6 +26,11 @@ Support_draw_fn Support_call_handler_b;
 Support_draw_fn func_801D8524;
 Support_draw_fn func_801D8564;
 
+/* Step functions of the screen (handlers of the table D_801DC174 and the interpolation they call): nothing in, nothing out */
+typedef void Support_step_fn(void);
+Support_step_fn func_801D8824;
+Support_step_fn func_801D8B68;
+
 #ifndef STG_OFF
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
 #endif

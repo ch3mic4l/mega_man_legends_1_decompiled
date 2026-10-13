@@ -39,6 +39,8 @@
 
 /* the entry under test and the stand-in for the asm routine are what the overlay's header declares for func_801D8490 / func_801D8564 (the PC build prefixes the overlay's symbols) */
 void support__func_801D8490(void);
+/* the production body: support__func_801D8490 itself is a double now (FUNCTEST_OVL_DOUBLES, wraps.c) that calls the generic hook, which this test sets for its callees' events */
+void __real_support__func_801D8490(void);
 void support__func_801D8564(void);
 _Static_assert(FT_SAME_TYPE(support__func_801D8490, func_801D8490), "the draw: Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801D8564, func_801D8564), "the draw's last routine: Support_draw_fn");
@@ -266,7 +268,7 @@ static int run_case(const Case *c, int controls) {
     bad_arg = 0;
     memset(&f23728, 0, sizeof(f23728));
     ft_gen_hook = gen_hook;
-    support__func_801D8490();
+    __real_support__func_801D8490();
     ft_gen_hook = NULL;
     if (log_n != 5 || hook_n != 2 || bad_arg != 0 || hid[0] != tabidx[c->sel + (g_wrong == 7 ? 1 : 0)] || hid[1] != tabidx[c->selb + 3 + (g_wrong == 8 ? 1 : 0)])
         ok = 0;
