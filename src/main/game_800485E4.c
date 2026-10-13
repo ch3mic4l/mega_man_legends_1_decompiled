@@ -4229,14 +4229,14 @@ extern s32 D_800BB9C8[]; /* slot 4's flags word under its own symbol (PS1-layout
  * Cd_enqueue_2(0, 1, 0); for slots other than 4 slot 4's flags word and D_800BBA8A are reset too. Returns 0 and does nothing while
  * D_80098A58 holds bit 22 or D_80098824 is set, else 1. */
 s32 func_8005382C(s32 slot, u32 text, s32 entry) {
-    MojiSlot *m;
-    s32 e;
+    MojiSlot *record;
+    s32 entry_byte;
 
     if ((D_80098A58 & 0x400000) || D_80098824 != 0) {
         return 0;
     }
-    m = &D_800BB6B8[slot];
-    if (m->flags & 0x40000) {
+    record = &D_800BB6B8[slot];
+    if (record->flags & 0x40000) {
         Cd_enqueue_2(0, 1, 0);
     }
     if (slot != 4) {
@@ -4246,44 +4246,44 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
         D_800BB9C8[0] = 0;
         D_800BBA8A[0] = 0xFF;
     }
-    m->flags = 1u << 31;
-    m->speed = 1;
-    m->color = 0;
-    m->sC2 = entry & 0xFF;
-    m->cnt = 0;
-    m->x = 0;
-    m->y = 0;
-    m->wC = 0;
-    m->wE = 0;
-    m->colorSet = m->color;
-    e = entry & 0xFF;
-    if (e != 0xFF) {
-        u32 a = PS1_P(u16, text)[e] + text;
+    record->flags = 1u << 31;
+    record->speed = 1;
+    record->color = 0;
+    record->sC2 = entry & 0xFF;
+    record->cnt = 0;
+    record->x = 0;
+    record->y = 0;
+    record->wC = 0;
+    record->wE = 0;
+    record->colorSet = record->color;
+    entry_byte = entry & 0xFF;
+    if (entry_byte != 0xFF) {
+        u32 text_pos = PS1_P(u16, text)[entry_byte] + text;
 
-        m->w44 = text;
-        m->w48 = a;
-        m->w6C = a;
+        record->w44 = text;
+        record->w48 = text_pos;
+        record->w6C = text_pos;
     } else {
-        m->w48 = text;
-        m->w6C = text;
-        m->w44 = 0;
+        record->w48 = text;
+        record->w6C = text;
+        record->w44 = 0;
     }
-    m->b3A = 2;
-    m->layer = 3;
-    m->b71 = 0;
-    m->b72 = 0;
-    m->b73 = 0;
-    m->b7D = 0;
-    m->wcells = 0;
-    m->hcells = 0;
-    m->b3B = 0;
-    m->shade = 0x80;
-    m->color70 = m->color;
-    m->hC0 = 0;
-    m->hBE = 0;
-    m->lineh = 0;
-    m->hBC = 0;
-    m->draw = m->w6C;
+    record->b3A = 2;
+    record->layer = 3;
+    record->b71 = 0;
+    record->b72 = 0;
+    record->b73 = 0;
+    record->b7D = 0;
+    record->wcells = 0;
+    record->hcells = 0;
+    record->b3B = 0;
+    record->shade = 0x80;
+    record->color70 = record->color;
+    record->hC0 = 0;
+    record->hBE = 0;
+    record->lineh = 0;
+    record->hBC = 0;
+    record->draw = record->w6C;
     D_80098A58 |= (1u << 31) | (0x08000000 >> slot);
     return 1;
 }
