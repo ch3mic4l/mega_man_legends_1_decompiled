@@ -25,13 +25,24 @@ the unit's block stays sorted, as their generators write it), `tools/pc/configur
 the object, the unit (`main/OLD`) or, for a stem with a digit or an underscore, the bare stem; the docs. `docs/naming.md` rows
 are written by hand.
 
-`--dry-run` prints every edit and writes nothing. A real run ends with a search for the old name / stem over the tracked files
-(history excluded: `handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`; a line that holds `rename:keep`, a doc row recording an old
-name, is never rewritten and never counted); a live consumer left is an error.
-Exit 0 done (or dry run), 1 a consumer was left, 2 refused (nothing written), 3 done but lines of a local name need review.
+A file rename rewrites only what is the unit's own: a path that names the unit (`src/ovl/st05/OLD.c`, `asm/us/ovl/st05/nonmatchings/OLD`,
+`st05/OLD`, `expected/split/st05/asm/OLD.s`), and the bare `OLD.c` / `OLD` only inside the unit's own source directory or, for a stem that no
+other unit has (`game_80010400`, never `text`), anywhere. A bare mention of a stem several units share, outside the unit, is listed for review.
+The inventory is every file git knows (tracked, and untracked but not ignored) outside the generated directories and the tool submodules,
+`include/psyq` and the extensionless scripts included; a file that cannot be read as UTF-8 text (or is too large) makes the command refuse.
+
+Nothing is written before the whole result is validated: the pending files are searched for the old name / stem (history excluded:
+`handoffs/`, `.team/`, `HANDOFF.md`, `docs/progress.csv`), and a live consumer left refuses the rename. `rename:keep` is honoured in exactly
+one form, a markdown table row of a `docs/` file that ends with `<!-- rename:keep -->` (a doc row recording an old name); on any other
+line (C, headers, configuration, a prose line) it means nothing. A main name is not rewritten in LOGO's files (`src/logo/`, any file whose name
+carries a `logo` word, such as `config/symbols.us.logo.txt`): LOGO is its own link unit with its own symbols.
+A real `file` rename then removes the old name's generated leftovers (`build/`, `expected/`, `asm/` outputs; only paths git ignores).
+Exit 0 done (or dry run), 1 refused: the result would leave a live consumer (nothing written), 2 refused (nothing written), 3 done but
+lines of a local name or a shared stem need review.
 After a real run: `make`, `make check`, `make expected`, `make pc-check`, `make pc-test`.
 """
 import argparse
+import os
 import re
 import shlex
 import shutil
@@ -42,36 +53,61 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "us"
 
-KEEP = "rename:keep"        # a line holding this marker (a doc table row that records an old name) is never rewritten and never a leftover
+KEEP = "rename:keep"
+# the one place the marker means anything: a markdown table row of a docs/ file that records an old name (docs/naming.md's file table)
+KEEP_ROW = re.compile(r"^\s*\|.*\|\s*<!--\s*rename:keep\s*-->\s*$")
 HISTORY = ("handoffs/", ".team/", "HANDOFF.md", "docs/progress.csv")
-TEXT_SUFFIXES = {".c", ".h", ".py", ".yaml", ".yml", ".md", ".txt", ".lua", ".sh", ".s", ".ld", ".json", ".cfg", ".toml", ".ini", ".in"}
-SKIP_DIRS = {".git", "asm", "build", "expected", "extract", "assets", "disks", "bin", ".venv", "__pycache__", ".pytest_cache", "asm-differ",
-             "decomp-permuter", "maspsx", "mkpsxiso", "psyq", "node_modules"}
+OWN = ("tools/rename.py", "tests/test_rename.py")        # the tool and its tests hold invented names as fixtures: a real rename never touches them
+SKIP_TOP = {".git", "asm", "build", "expected", "extract", "assets", "disks", "bin", ".venv"}     # generated or private, at the top level only
+SKIP_ANY = {"__pycache__", ".pytest_cache", "node_modules"}
+SUBMODULES = ("tools/maspsx", "tools/asm-differ", "tools/decomp-permuter", "tools/mkpsxiso")        # pinned third-party trees (.gitmodules)
+MAX_BYTES = 8_000_000
 OVERLAY_ID = re.compile(r"^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)$")
 SYMLINE = re.compile(r"^(?P<lead>\s*)(?P<name>\w+)(?P<mid>\s*=\s*)(?P<addr>0[xX][0-9A-Fa-f]+)(?P<rest>\s*;.*)$")
 AUTONAME = re.compile(r"^(?:func|D)_([0-9A-F]{8})$")
 GENERIC_STEM = re.compile(r"^[A-Za-z]+$")        # `text`, `main`, `game`: never replaced as a bare token
+LOGO_PATH = re.compile(r"(?:^|[/_.-])logo(?:[/_.-]|$)")
+C_NOISE = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
 
 
 class RenameError(Exception):
     """A precondition failed: nothing has been written."""
 
 
+class Leftover(RenameError):
+    """The pending result would still name the old name in a live file: nothing has been written (exit 1)."""
+
+
+def kept(rel, line):
+    """True for a line the rename must leave alone: a docs table row that records an old name (`KEEP_ROW`); never C, headers or configuration."""
+    return rel.startswith("docs/") and rel.endswith(".md") and KEEP_ROW.match(line) is not None
+
+
+def strip_c(text):
+    """C/header text with comments, string and character literals blanked (newlines kept): what the compiler sees as identifiers."""
+    return C_NOISE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+
+
+def is_logo_path(rel):
+    """A file of LOGO's own link unit (its sources, its symbols and splat files, anything named after it)."""
+    return rel.startswith("src/logo/") or LOGO_PATH.search(rel) is not None
+
+
 class Unit:
     def __init__(self, uid):
         self.id = uid
         if uid == "main":
-            self.kind, self.src_dir = "main", "src/main"
+            self.kind, self.src_dir, self.path = "main", "src/main", "main"
             self.symbols = f"config/symbols.{VERSION}.main.txt"
             self.psyq = f"config/symbols.{VERSION}.main.psyq.txt"
             self.splat = f"config/splat.{VERSION}.main.yaml"
         elif uid == "logo":
-            self.kind, self.src_dir = "logo", "src/logo"
+            self.kind, self.src_dir, self.path = "logo", "src/logo", "logo"
             self.symbols = f"config/symbols.{VERSION}.logo.txt"
             self.psyq = f"config/symbols.{VERSION}.logo.psyq.txt"
             self.splat = f"config/splat.{VERSION}.logo.yaml"
         elif OVERLAY_ID.match(uid):
-            self.kind, self.src_dir = "ovl", f"src/ovl/{uid}"
+            self.kind, self.src_dir, self.path = "ovl", f"src/ovl/{uid}", f"ovl/{uid}"
             self.symbols = f"config/symbols.{VERSION}.ovl.{uid}.txt"
             self.psyq = None
             self.splat = f"config/splat.{VERSION}.ovl.{uid}.yaml"
@@ -92,55 +128,91 @@ class Unit:
         files.append(self.symbols)
         return files
 
+    def owns_symbol_file(self, rel):
+        """Is `rel` a file whose names are this unit's (so a rename of the unit's symbol rewrites it)?"""
+        if self.is_global:
+            return not is_logo_path(rel)
+        return rel.startswith(self.src_dir + "/") or (rel.startswith("src/pc/") and rel.rsplit("/", 1)[-1].startswith(self.id + "_"))
+
 
 # ---------------------------------------------------------------------------------------------------- the file system
 
 class Tree:
-    """The repository under `root`: tracked text files (git when there is a repository, else a walk) and the pending edits."""
+    """The repository under `root`: every file git knows (tracked, and untracked but not ignored; else a walk) outside the generated
+    directories and the tool submodules, and the pending edits. A file that cannot be read as text is recorded in `uninspected`."""
 
     def __init__(self, root):
         self.root = Path(root)
         self.edits = {}         # rel path -> new text
         self.moves = []         # (old rel, new rel)
+        self.uninspected = []   # "rel (why)": a file the tool could not read as UTF-8 text
+        self.binary = 0
         self._files = None
         self._text = {}
+
+    def submodules(self):
+        gm = self.root / ".gitmodules"
+        if gm.is_file():
+            return tuple(m.group(1) for m in re.finditer(r"^\s*path\s*=\s*(\S+)", gm.read_text(), re.M))
+        return ()
+
+    def excluded(self, rel):
+        parts = rel.split("/")
+        return parts[0] in SKIP_TOP or bool(set(parts[:-1]) & SKIP_ANY) or any(rel.startswith(m + "/") for m in self.submodules())
 
     def files(self):
         if self._files is None:
             out = None
             if (self.root / ".git").exists():
-                r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z"], capture_output=True)
+                r = subprocess.run(["git", "-C", str(self.root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True)
                 if r.returncode == 0:
-                    out = [p for p in r.stdout.decode().split("\0") if p]
+                    out = sorted({p for p in r.stdout.decode().split("\0") if p})
             if out is None:
-                out = []
-                for p in sorted(self.root.rglob("*")):
-                    rel = p.relative_to(self.root)
-                    if p.is_file() and not (set(rel.parts[:-1]) & SKIP_DIRS):
-                        out.append(rel.as_posix())
-            self._files = [p for p in out if (self.root / p).is_file() and not (set(Path(p).parts[:-1]) & SKIP_DIRS)]
+                out = [p.relative_to(self.root).as_posix() for p in sorted(self.root.rglob("*")) if p.is_file()]
+            self._files = [p for p in out if (self.root / p).is_file() and not self.excluded(p)]
         return self._files
 
     def read(self, rel):
-        """The text of `rel` (the pending edit if any), or None for a binary / unreadable / large file."""
+        """The text of `rel` (the pending edit if any); None for a binary file, or for one that cannot be read as UTF-8 text / is too large
+        (those are listed in `uninspected`)."""
         if rel in self.edits:
             return self.edits[rel]
         if rel not in self._text:
             p = self.root / rel
             text = None
-            if (p.suffix in TEXT_SUFFIXES or p.name in ("Makefile", "pytest.ini")) and p.stat().st_size < 4_000_000:
-                try:
-                    text = p.read_text()
-                except (UnicodeDecodeError, OSError):
-                    text = None
+            try:
+                if p.stat().st_size > MAX_BYTES:
+                    self.uninspected.append(f"{rel} (larger than {MAX_BYTES // 1_000_000} MB)")
+                else:
+                    data = p.read_bytes()
+                    if b"\0" in data[:8192]:
+                        self.binary += 1
+                    else:
+                        try:
+                            text = data.decode()
+                        except UnicodeDecodeError:
+                            self.uninspected.append(f"{rel} (not UTF-8 text)")
+            except OSError as e:
+                self.uninspected.append(f"{rel} ({e.strerror or e})")
             self._text[rel] = text
         return self._text[rel]
+
+    def inspect(self):
+        """Read every non-history file; refuse when one cannot be read as text (a consumer there would go unseen)."""
+        for rel in self.files():
+            if not self.is_history(rel):
+                self.read(rel)
+        bad = [u for u in self.uninspected if not self.is_history(u.split(" (")[0])]
+        if bad:
+            raise RenameError("cannot inspect these files as text, so a consumer in them would go unseen: " + "; ".join(bad[:10])
+                              + (f" (+{len(bad) - 10} more)" if len(bad) > 10 else ""))
 
     def set(self, rel, text):
         self.edits[rel] = text
 
     def is_history(self, rel):
-        return rel.startswith(HISTORY) or rel in HISTORY
+        """History (never rewritten, never a leftover) and the tool's own files."""
+        return rel.startswith(HISTORY) or rel in HISTORY or rel in OWN
 
     def apply(self):
         for old, new in self.moves:
@@ -157,11 +229,11 @@ class Tree:
             (self.root / moved.get(rel, rel)).write_text(text)
 
 
-def replace_in_lines(text, pattern, repl):
-    """(new text, [(line number, new line)]) of `pattern.sub(repl, line)` per line."""
+def replace_in_lines(rel, text, pattern, repl):
+    """(new text, [(line number, new line)]) of `pattern.sub(repl, line)` per line, but the lines `kept(rel, line)` marks."""
     out, changed = [], []
     for n, line in enumerate(text.split("\n"), 1):
-        new = line if KEEP in line else pattern.sub(repl, line)
+        new = line if kept(rel, line) else pattern.sub(repl, line)
         if new != line:
             changed.append((n, new))
         out.append(new)
@@ -285,12 +357,14 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
     # the C of the unit: the definition and the INCLUDE_ASM check
     unit_c = [f for f in tree.files() if f.startswith(src_prefix) and f.endswith((".c", ".h"))]
     inc = re.compile(r"INCLUDE_ASM\(\s*\"[^\"]*\"\s*,\s*" + re.escape(old) + r"\s*\)")
-    asm_in = [f for f in unit_c if (tree.read(f) and inc.search(tree.read(f)))]
+    asm_in = [f for f in unit_c if (tree.read(f) and inc.search(strip_c_keep_strings(tree.read(f))))]
     if kind == "func" and asm_in and not allow_asm:
         raise RenameError(f"`{old}` is still INCLUDE_ASM in {asm_in[0]}: it keeps its func_ name until it is C (docs/naming.md); --allow-asm to override")
     newrx = name_re(new)
-    scope_files = unit_c if not unit.is_global else [f for f in tree.files() if f.startswith(("src/", "include/")) and not f.startswith("src/logo/")]
-    clash = [f for f in scope_files if tree.read(f) and newrx.search(tree.read(f))]
+    scope_files = unit_c if not unit.is_global else [f for f in tree.files() if f.startswith(("src/", "include/")) and not is_logo_path(f)
+                                                     and f.endswith((".c", ".h"))]
+    # a name used in a comment or a string (a proposed name, docs/naming.md) is no identifier: only the code collides
+    clash = [f for f in scope_files if tree.read(f) and newrx.search(strip_c(tree.read(f)))]
     sym_text = tree.read(unit.symbols) or ""
     if clash and not (new in parse_symbols(sym_text)):
         raise RenameError(f"`{new}` is already used in {clash[0]}" + (f" (+{len(clash) - 1} more)" if len(clash) > 1 else ""))
@@ -310,20 +384,15 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
             continue
         if rel == "docs/naming.md":
             continue
+        if rel == unit.psyq:
+            continue
         text = tree.read(rel)
         if text is None:
             continue
-        in_unit = rel.startswith(src_prefix)
-        if unit.is_global:
-            in_scope = not rel.startswith("src/logo/")        # LOGO is its own link unit with its own symbols
-        else:
-            in_scope = in_unit or (rel.startswith("src/pc/") and rel.rsplit("/", 1)[-1].startswith(unit.id + "_"))
-        if rel in (unit.psyq,):
-            continue
-        if in_scope:
+        if unit.owns_symbol_file(rel):
             if not rx.search(text):
                 continue
-            new_text, changed = replace_in_lines(text, rx, new)
+            new_text, changed = replace_in_lines(rel, text, rx, new)
         else:
             q = qualified_re(unit.id, old)
             if not q.search(text):
@@ -331,7 +400,7 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
                         and not rel.startswith(("src/ovl/", "config/symbols")):
                     report.review.append(rel)
                 continue
-            new_text, changed = replace_in_lines(text, q, lambda m: m.group(1) + new)
+            new_text, changed = replace_in_lines(rel, text, q, lambda m: m.group(1) + new)
             if not unit.is_global and rx.search(new_text) and not rel.startswith("src/ovl/"):
                 report.review.append(rel)
         tree.set(rel, new_text)
@@ -339,58 +408,80 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
     return address
 
 
+def strip_c_keep_strings(text):
+    """C text with the comments blanked (strings kept: an `INCLUDE_ASM` line has its folder in one)."""
+    return re.sub(r"//[^\n]*|/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+
+
 def leftovers_symbol(tree, old, unit):
     """Files / lines that still hold the old name after the edits (the live consumers)."""
     rx = name_re(old)
+    q = qualified_re(unit.id, old)
     found = []
     for rel in tree.files():
         if tree.is_history(rel) or rel == "docs/naming.md" or rel == unit.psyq:
             continue
-        in_scope = (unit.is_global and not rel.startswith("src/logo/")) or rel.startswith(unit.src_dir + "/") or (
-            rel.startswith("src/pc/") and rel.rsplit("/", 1)[-1].startswith(unit.id + "_"))
         text = tree.read(rel)
         if text is None:
             continue
-        if in_scope:
-            hits = [n for n, line in enumerate(text.split("\n"), 1) if rx.search(line) and KEEP not in line]
-        else:
-            q = qualified_re(unit.id, old)
-            hits = [n for n, line in enumerate(text.split("\n"), 1) if q.search(line) and KEEP not in line]
-        found += [f"{rel}:{n}" for n in hits]
+        pat = rx if unit.owns_symbol_file(rel) else q
+        found += [f"{rel}:{n}" for n, line in enumerate(text.split("\n"), 1) if pat.search(line) and not kept(rel, line)]
     return found
 
 
 # ---------------------------------------------------------------------------------------------------------- file stems
 
-def stem_patterns(unit, stem):
-    """[(regex, replacement-builder)] of the forms that name the C file `stem` (see the module docstring)."""
-    q = re.escape(stem)
-    pats = [
-        (re.compile(r"(?<![A-Za-z0-9_])" + q + r"\.(?:c|o|s|rodata)(?![A-Za-z0-9_])"), "{new}.{ext}"),
-        (re.compile(r"(?<=nonmatchings/)" + q + r"(?![A-Za-z0-9_])"), "{new}"),
-        (re.compile(r"(?<![A-Za-z0-9_])((?:main|logo|st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/)" + q + r"(?![A-Za-z0-9_])"), "{pre}{new}"),
-        (re.compile(r"(?<=\.rodata )" + q + r"(?![A-Za-z0-9_])"), "{new}"),
-    ]
-    if not GENERIC_STEM.match(stem):
-        pats.append((re.compile(r"(?<![A-Za-z0-9_])" + q + r"(?![A-Za-z0-9_])"), "{new}"))
-    return pats
+class StemRules:
+    """Where the stem `old` of the unit's C file is named (see the module docstring). `qualified` forms carry the unit in the path and are
+    rewritten in every file; the `bare` form is rewritten in the unit's own source directory, and elsewhere only when no other unit has
+    a file or a splat row of that stem (`unique`). A bare mention elsewhere of a shared stem is for review."""
 
+    NB = r"(?![A-Za-z0-9_])"
 
-def sub_stem(line, unit, old, new):
-    if KEEP in line:
+    def __init__(self, tree, unit, old, new):
+        self.unit, self.old, self.new = unit, old, new
+        q, uid, nb = re.escape(old), re.escape(unit.id), self.NB
+        unit_path = r"(?:ovl/)?" + uid if unit.kind == "ovl" else uid
+        self.qualified = [
+            re.compile(r"(?<![A-Za-z0-9_])(" + re.escape(unit.src_dir) + r"/)" + q + nb),             # src/ovl/st05/OLD.c, build/.../src/main/OLD.c.o
+            re.compile(r"(?<![A-Za-z0-9_])(" + unit_path + r"/nonmatchings/)" + q + nb),                # asm/us/ovl/st05/nonmatchings/OLD
+            re.compile(r"(?<![A-Za-z0-9_])(" + uid + r"/asm/)" + q + nb),                                # expected/split/st05/asm/OLD.s
+            re.compile(r"(?<![A-Za-z0-9_/])(" + uid + r"/)" + q + nb),                                   # st05/OLD, main/OLD (unit/stem)
+        ]
+        lead = r"(?<![A-Za-z0-9_/.])"
+        if GENERIC_STEM.match(old):                      # `text`, `main`: only as the stem of a file name
+            self.bare = re.compile(lead + q + r"(?=\.(?:c|o|s|rodata)" + nb + ")")
+        else:
+            self.bare = re.compile(lead + q + nb)
+        src_old = f"{unit.src_dir}/{old}.c"
+        others = [f for f in tree.files() if f.startswith("src/") and f.endswith(f"/{old}.c") and f != src_old]
+        for rel in tree.files():
+            if rel.startswith("config/splat.") and rel.endswith(".yaml") and rel != unit.splat and (tree.read(rel) or ""):
+                if splat_rows(tree.read(rel), old, old + "\0")[1]:
+                    others.append(rel)
+        self.unique = not others
+
+    def bare_owned(self, rel):
+        return rel.startswith(self.unit.src_dir + "/") or self.unique
+
+    def rewrite(self, rel, line):
+        if kept(rel, line):
+            return line
+        for rx in self.qualified:
+            line = rx.sub(lambda m: m.group(1) + self.new, line)
+        if self.bare_owned(rel):
+            line = self.bare.sub(self.new, line)
         return line
-    pats = stem_patterns(unit, old)
 
-    def go(m):
-        s = m.group(0)
-        if m.re is pats[0][0]:
-            return new + s[len(old):]
-        if m.re is pats[2][0]:
-            return m.group(1) + new
-        return new
-    for rx, _ in pats:
-        line = rx.sub(go, line)
-    return line
+    def left_in(self, rel, line):
+        """Does `line` still name the old file as this unit's?"""
+        if kept(rel, line):
+            return False
+        return any(rx.search(line) for rx in self.qualified) or (self.bare_owned(rel) and self.bare.search(line) is not None)
+
+    def ambiguous(self, rel, text):
+        """A bare mention of a stem several units share, in a file outside the unit: it may be another unit's file."""
+        return not self.bare_owned(rel) and any(self.bare.search(l) and not kept(rel, l) for l in text.split("\n"))
 
 
 def splat_rows(text, old, new):
@@ -408,18 +499,20 @@ def splat_rows(text, old, new):
 
 
 def ack_rename(text, unit, old_path, new_path, shift):
-    """Rename a key of an acknowledgement list and keep the unit's block sorted (as the generators write it)."""
+    """Rename a key of an acknowledgement list and keep the unit's block sorted (as the generators write it). Every entry with the key moves
+    (a lint file lists a path once per rule); the number of keys must be the same after, else the rename is refused."""
     lines = text.split("\n")
     key = re.compile(r"^(\s+)" + re.escape(old_path) + r"(:.*)$")
     idx = [i for i, l in enumerate(lines) if key.match(l)]
     if not idx:
         return text, []
+    new_key = re.compile(r"^\s+" + re.escape(new_path) + r":")
     if shift:
         # `units:` -> `<unit>:` block -> `    <object>: {...}` lines; find the block that holds the line and sort its entries
         unit_hdr = re.compile(r"^  " + re.escape(unit.id) + r":\s*$")
         start = next((i for i, l in enumerate(lines) if unit_hdr.match(l)), None)
         if start is None:
-            return text, []
+            raise RenameError(f"the acknowledgement list has `{old_path}` but no block for `{unit.id}`")
         end = start + 1
         while end < len(lines) and (lines[end].startswith("    ") or not lines[end].strip()):
             end += 1
@@ -429,22 +522,33 @@ def ack_rename(text, unit, old_path, new_path, shift):
         blanks = [l for l in block if not l.strip()]
         entries.sort(key=lambda l: l.strip().split(":", 1)[0])
         lines[start + 1:end] = entries + blanks
-        return "\n".join(lines), [(start + 1, f"{new_path} (block sorted)")]
-    i = idx[0]
-    lines[i] = key.sub(lambda m: m.group(1) + new_path + m.group(2), lines[i])
-    # rules: block lines `    <file>: {...}`; keep the run of entries of the same rule sorted by file
-    j = i
-    while j > 0 and re.match(r"^    \S", lines[j - 1]):
-        j -= 1
-    k = i
-    while k + 1 < len(lines) and re.match(r"^    \S", lines[k + 1]):
-        k += 1
-    run = sorted(lines[j:k + 1], key=lambda l: l.strip().split(":", 1)[0])
-    lines[j:k + 1] = run
-    return "\n".join(lines), [(i + 1, f"{new_path} (entries sorted)")]
+        changed = [(start + 1, f"{new_path} (block sorted)")]
+    else:
+        for i in idx:
+            lines[i] = key.sub(lambda m: m.group(1) + new_path + m.group(2), lines[i])
+        # rules: block lines `    <file>: {...}`; keep each run of entries of the same rule sorted by file
+        runs = set()
+        for i in idx:
+            j = i
+            while j > 0 and re.match(r"^    \S", lines[j - 1]):
+                j -= 1
+            k = i
+            while k + 1 < len(lines) and re.match(r"^    \S", lines[k + 1]):
+                k += 1
+            runs.add((j, k))
+        for j, k in sorted(runs):
+            lines[j:k + 1] = sorted(lines[j:k + 1], key=lambda l: l.strip().split(":", 1)[0])
+        changed = [(i + 1, f"{new_path} (entries sorted)") for i in idx]
+    after_new = sum(1 for l in lines if new_key.match(l))
+    after_old = sum(1 for l in lines if key.match(l))
+    if after_new != len(idx) or after_old:
+        raise RenameError(f"the acknowledgement list for `{old_path}` is not preserved by the rename ({len(idx)} entries before, {after_new} after, "
+                          f"{after_old} still on the old key): regenerate it with its own tool instead")
+    return "\n".join(lines), changed
 
 
 def rename_file(tree, unit, old, new, report):
+    """Rename the C file; returns the StemRules, which also say what a leftover is."""
     if not re.fullmatch(r"[A-Za-z][\w]*", new):
         raise RenameError(f"`{new}` is not a file stem")
     src_old, src_new = f"{unit.src_dir}/{old}.c", f"{unit.src_dir}/{new}.c"
@@ -452,7 +556,6 @@ def rename_file(tree, unit, old, new, report):
         raise RenameError(f"{src_old} does not exist")
     if (tree.root / src_new).exists():
         raise RenameError(f"{src_new} exists already")
-    others = [f for f in tree.files() if f.startswith(unit.src_dir + "/") and f.endswith(".c") and f != src_old]
     # the splat rows of the unit must name the stem
     splat = tree.read(unit.splat)
     if splat is None:
@@ -460,6 +563,7 @@ def rename_file(tree, unit, old, new, report):
     new_splat, changed = splat_rows(splat, old, new)
     if not changed:
         raise RenameError(f"{unit.splat} has no segment row for `{old}`")
+    rules = StemRules(tree, unit, old, new)
     tree.set(unit.splat, new_splat)
     report.note(f"  git mv {src_old} {src_new}")
     tree.moves.append((src_old, src_new))
@@ -475,33 +579,60 @@ def rename_file(tree, unit, old, new, report):
         elif rel == "config/pc_lint_acknowledged.yaml":
             new_text, changed = ack_rename(text, unit, src_old, src_new, False)
         else:
-            new_text, changed = text, []
-            outl, ch = [], []
+            outl, changed = [], []
             for n, line in enumerate(text.split("\n"), 1):
-                nl = sub_stem(line, unit, old, new)
+                nl = rules.rewrite(rel, line)
                 if nl != line:
-                    ch.append((n, nl))
+                    changed.append((n, nl))
                 outl.append(nl)
-            new_text, changed = "\n".join(outl), ch
+            new_text = "\n".join(outl)
+            if rules.ambiguous(rel, new_text):
+                report.review.append(rel)
         if changed:
             tree.set(rel, new_text)
             report.edit(rel, changed)
-    return src_new
+    return rules
 
 
-def leftovers_stem(tree, unit, old):
+def leftovers_stem(tree, unit, rules):
     found = []
-    pats = [rx for rx, _ in stem_patterns(unit, old)]
     for rel in tree.files():
         if tree.is_history(rel) or rel == unit.splat:
             continue
         text = tree.read(rel)
         if text is None:
             continue
-        for n, line in enumerate(text.split("\n"), 1):
-            if KEEP not in line and any(rx.search(line) for rx in pats):
-                found.append(f"{rel}:{n}")
+        found += [f"{rel}:{n}" for n, line in enumerate(text.split("\n"), 1) if rules.left_in(rel, line)]
     return found
+
+
+def stale_outputs(root, unit, old):
+    """The generated leftovers of the old file name that git ignores (an `expected/` object, a `build/` object, an `asm/` folder): [Path].
+    A path git does not ignore is never listed."""
+    root = Path(root)
+    src_mid = f"/{unit.src_dir}/"
+    out = []
+    for top in ("build", "expected"):
+        base = root / top
+        if not base.is_dir():
+            continue
+        for dirpath, _, names in os.walk(base):
+            rel_dir = "/" + Path(dirpath).relative_to(root).as_posix() + "/"
+            for n in names:
+                if src_mid in rel_dir and (n == old or n.startswith(old + ".")):
+                    out.append(Path(dirpath) / n)
+                elif rel_dir == f"/expected/split/{unit.id}/asm/" and n == f"{old}.s":
+                    out.append(Path(dirpath) / n)
+                elif unit.is_global and rel_dir.endswith("/functest/") and (n.startswith(old + ".") and n.endswith(".o")):
+                    out.append(Path(dirpath) / n)
+    nm = root / "asm" / VERSION / unit.path / "nonmatchings" / old
+    if nm.is_dir():
+        out.append(nm)
+    if (root / ".git").exists() and out:
+        ignored = subprocess.run(["git", "-C", str(root), "check-ignore", "--stdin", "-z"], input="\0".join(p.relative_to(root).as_posix() for p in out) + "\0",
+                                 capture_output=True, text=True).stdout.split("\0")
+        out = [p for p in out if p.relative_to(root).as_posix() in ignored]
+    return sorted(out)
 
 
 # ------------------------------------------------------------------------------------------------------------ driver
@@ -549,6 +680,7 @@ def run(root, argv, out=sys.stdout):
     tree = Tree(root)
     report = Report()
     try:
+        tree.inspect()
         units = parse_units(a.unit, a.old)
         if a.cmd == "file" and len(units) != 1:
             raise RenameError("file takes exactly one --unit")
@@ -556,36 +688,53 @@ def run(root, argv, out=sys.stdout):
         for unit, old in units:
             report.note(f"{a.cmd} {old} -> {a.new} ({unit.id})")
             if a.cmd == "file":
-                rename_file(tree, unit, old, a.new, report)
+                rules = rename_file(tree, unit, old, a.new, report)
+                done.append((unit, old, rules))
             else:
                 rename_symbol(tree, a.cmd, old, a.new, unit, a.address, a.allow_asm, report)
-            done.append((unit, old))
+                done.append((unit, old, None))
+        # the pending result is searched before anything is written: a live consumer of the old name refuses the rename
+        left = []
+        for unit, old, rules in done:
+            left += leftovers_stem(tree, unit, rules) if a.cmd == "file" else leftovers_symbol(tree, old, unit)
+        if left:
+            raise Leftover("the rename would leave the old name in live files (nothing written):\n" + "\n".join("  " + x for x in left[:60]))
+    except Leftover as e:
+        print(f"rename.py: {e}", file=out)
+        return 1
     except RenameError as e:
         print(f"rename.py: {e}", file=out)
         return 2
     report.flush(out)
+    stale = [p for unit, old, _ in done for p in stale_outputs(root, unit, old)] if a.cmd == "file" else []
     if a.dry_run:
         print(f"dry run: {len(tree.edits)} file(s) would change, {len(tree.moves)} move(s); nothing written", file=out)
+        for p in stale:
+            print(f"  stale output that a real run removes: {Path(p).relative_to(root).as_posix()}", file=out)
         if report.review:
             print("review (mention the name without the unit):", ", ".join(sorted(set(report.review))), file=out)
         return 0
     tree.apply()
-    # the search for what is left runs on the files as written
+    for p in stale:
+        shutil.rmtree(p) if p.is_dir() else p.unlink()
+    # the same search on the files as written
     check = Tree(root)
     left = []
-    for unit, old in done:
-        left += leftovers_stem(check, unit, old) if a.cmd == "file" else leftovers_symbol(check, old, unit)
-    print(f"wrote {len(tree.edits)} file(s), {len(tree.moves)} move(s)", file=out)
+    for unit, old, rules in done:
+        left += leftovers_stem(check, unit, rules) if a.cmd == "file" else leftovers_symbol(check, old, unit)
+    print(f"wrote {len(tree.edits)} file(s), {len(tree.moves)} move(s)" + (f", removed {len(stale)} stale generated output(s)" if stale else ""), file=out)
     if left:
         print("rename.py: the old name is still named by live files:", file=out)
         for s in left[:60]:
             print("  " + s, file=out)
         return 1
     if report.review:
-        print("review: these files mention the old local name without the unit; check by hand (another overlay's function of the same "
-              "address, or this one):", file=out)
-        for s in sorted(set(report.review)):
+        print("review: these files mention the old name without the unit; check by hand (another unit's file or function of the same "
+              "name or address, or this one):", file=out)
+        for s in sorted(set(report.review))[:40]:
             print("  " + s, file=out)
+        if len(set(report.review)) > 40:
+            print(f"  ... and {len(set(report.review)) - 40} more", file=out)
         return 3
     print("next: make; make check; make expected; make pc-check; make pc-test", file=out)
     return 0
