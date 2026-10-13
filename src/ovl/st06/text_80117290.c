@@ -744,7 +744,44 @@ void func_80119338(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801193A4);
+extern u8 D_80125904[];
+extern u8 D_80125905[];
+extern u8 D_80125906[];
+extern u8 D_80125907[];
+
+void func_801193A4(StgRec *arg0) {
+    s32 i;
+    s32 k;
+    s32 o;
+    u8 *e;
+    s32 pad[4]; /* unused: the original frame is 16 bytes larger */
+
+    if (arg0->f0B < 0x18U) {
+        arg0->f0B++;
+        arg0->f1C = 0;
+        arg0->f24 = 0;
+        *(u32 *)&arg0->pos.z = 0x1000;
+        arg0->f20 = 0x1000;
+        arg0->f28 = 0x1000;
+        *(s16 *)((u8 *)arg0 + 0x20) = (arg0->f0B << 0xC) / 24; /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        i = 0;
+        k = 0;
+        o = 0;
+        do {
+            e = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44)) + o; /* PS1-layout */
+            e[1] = e[1] - D_80125904[k]; /* PS1-layout */
+            i++;
+            e[3] = e[3] - D_80125905[k]; /* PS1-layout */
+            o += 0xC;
+            e[5] = e[5] - D_80125906[k]; /* PS1-layout */
+            e[7] = e[7] - D_80125907[k]; /* PS1-layout */
+            k += 4;
+        } while (i < 4);
+        return;
+    }
+    arg0->f08 = 1;
+}
 
 void func_801194C8(void) {}
 
