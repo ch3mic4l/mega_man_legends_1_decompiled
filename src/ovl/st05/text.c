@@ -213,7 +213,29 @@ void func_80100D90(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80100E08);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010105C);
+/* The title's first frames (f10 counts them): the player is flagged and f448 set, the object at +0x24 is nudged by -0x80 in x and its f56 rotated by 0xB4 per
+ * frame until frame 10, when it is reset; the player's savedRot.y is the bearing of the player to that object. The record pointers are re-read from
+ * arg0->f24 and D_80137DA0 at every use (the original reloads them; a local would be shared by cc1). */
+void func_8010105C(TitleCtl *arg0) {
+    if (arg0->f10 == 0) {
+        PS1_P(PL_WORK, D_80137DA0)->f00 |= 2;
+        PS1_P(PL_WORK, D_80137DA0)->f448 = 0x30;
+        ((StgMove *)PS1_P(StgRec, arg0->obj))->pos.x -= 0x80; /* PS1-layout */
+        ((StgMove *)PS1_P(StgRec, arg0->obj))->fix.x = (s32)((u32)((StgMove *)PS1_P(StgRec, arg0->obj))->pos.x << 0x10);
+        ((StgMove *)PS1_P(StgRec, arg0->obj))->fix.y = (s32)((u32)((StgMove *)PS1_P(StgRec, arg0->obj))->pos.y << 0x10);
+        ((StgMove *)PS1_P(StgRec, arg0->obj))->fix.z = (s32)((u32)((StgMove *)PS1_P(StgRec, arg0->obj))->pos.z << 0x10);
+    }
+    if (arg0->f10 < 0xA) {
+        PS1_P(StgRec, arg0->obj)->f56 += 0xB4;
+    }
+    if (arg0->f10 == 0xA) {
+        PS1_P(StgRec, arg0->obj)->f56 = 0x708;
+        PS1_P(StgRec, arg0->obj)->f08 = 3;
+        PS1_P(StgRec, arg0->obj)->f0D = 0;
+        PS1_P(StgRec, arg0->obj)->f0F = 0;
+    }
+    PS1_P(PL_WORK, D_80137DA0)->savedRot.y = func_80031198((SVECTOR *)&PS1_P(PL_WORK, D_80137DA0)->pos, (SVECTOR *)&((StgMove *)PS1_P(StgRec, arg0->obj))->pos);
+}
 
 void func_8003187C(u8 *rec);
 
@@ -814,7 +836,46 @@ void func_80102A6C(StgRec *arg0) {
     PS1_FN(StgFn, D_8012EF08[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102AA8);
+void func_8002EE90(s32 a, s32 b);
+extern u8 D_8012EF50[];
+extern u8 D_8012F144[];
+
+void func_80102AA8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        func_8002EE90(8, 0x80);
+        arg0->f05 += 1;
+        /* fallthrough */
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            func_8001E6C0(0, 0, 0);
+            D_800BC7F0 = PS1_A(D_8012EF50);
+            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
+            *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedPos.x = 0x400;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = 0x1900;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->f448 = 0;
+            pl->fBD |= 0x10;
+            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
+            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
+            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+            arg0->f05 = 0;
+            arg0->f07 = 0;
+            arg0->f04 += 1;
+            func_8001EC0C();
+            func_8001F070();
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102BDC);
 
@@ -1341,10 +1402,6 @@ void func_80105C18(s32 arg0) {
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105D08);
-
-s32 func_8002FE74(u32 arg0);
-extern u32 D_8012F454;
-extern u32 D_80138038[];
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105E2C);
 
