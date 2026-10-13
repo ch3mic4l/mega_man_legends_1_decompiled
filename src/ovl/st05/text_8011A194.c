@@ -863,9 +863,9 @@ void func_8011D044(StgRec *arg0, s32 arg1) {
         *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
         fx->f3 = 3;
     }
-    fx->f1C = *(u16 *)&((StgMove *)arg0)->pos.x;
-    fx->f1E = *(u16 *)&((StgMove *)arg0)->pos.y;
-    fx->f20 = *(u16 *)&((StgMove *)arg0)->pos.z;
+    fx->f1C = *(u16 *)&arg0->pos.x;
+    fx->f1E = *(u16 *)&arg0->pos.y;
+    fx->f20 = *(u16 *)&arg0->pos.z;
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D0E8);
@@ -949,13 +949,49 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EC1C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EFF8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011F5A0);
+extern u32 D_80137F84;
+extern u32 D_80137F8C;
+
+/* the animation block at 0x500 of the record (PS1-layout) */
+typedef struct {
+    u16 f00;
+    u16 f02;
+    u8 pad04[0x6];
+    u16 f0A;
+    u8 pad0C[0x4];
+    u16 f10;
+} StgAnimBlk;
+
+void func_8011F5A0(StgRec *arg0) {
+    StgAnimBlk *q = (StgAnimBlk *)((u8 *)arg0 + 0x500); /* PS1-layout */
+    if ((D_80137F84 != D_80137F8C) || ((q->f00 ^ q->f02) & 4)) {
+        q->f0A = 0;
+    }
+    if (q->f00 & 4) {
+        s16 n = q->f0A;
+        if (n % 3 == 0) {
+            q->f10 = PS1_P(u16, D_80137F84)[n / 3];
+        }
+        q->f0A = (q->f0A + 1) & 0xF;
+    }
+}
 
 void func_80120120(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
+typedef void StgTabFn(StgRec *, void *); /* how the D_80131B9C handlers are defined */
 extern u32 D_80131B9C[];
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011F660);
+void func_8011F660(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTabRec *temp_s1;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    temp_s1 = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    PS1_FN(StgTabFn, D_80131B9C[arg0->f08])(arg0, temp_s1);
+    func_80120120(arg0, temp_s1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011F720);
 
@@ -1788,14 +1824,14 @@ void func_80124E88(StgRec *arg0) {
     s32 temp_v0_3;
 
     arg0->f00 |= 6;
-    temp_v0 = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
+    temp_v0 = (s32)((u32)arg0->pos.x << 16);
     ((StgMove *)arg0)->fix2.x = temp_v0;
     ((StgMove *)arg0)->fix.x = temp_v0;
-    temp_v1 = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
+    temp_v1 = (s32)((u32)arg0->pos.z << 16);
     ((StgMove *)arg0)->fix2.z = temp_v1;
     ((StgMove *)arg0)->fix.z = temp_v1;
     temp_v0_2 = func_80048E6C((u8 *)arg0);
-    ((StgMove *)arg0)->pos.y = (s16)temp_v0_2;
+    arg0->pos.y = (s16)temp_v0_2;
     temp_v0_3 = (s32)((u32)temp_v0_2 << 16);
     ((StgMove *)arg0)->fix2.y = temp_v0_3;
     ((StgMove *)arg0)->fix.y = temp_v0_3;
@@ -2060,7 +2096,29 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80126508);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012656C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801266F0);
+extern s32 D_800BC740[];
+extern s32 D_800BC744[];
+extern s32 D_800BC748[];
+extern s32 D_800BC770[];
+extern s32 D_800BC774[];
+extern s32 D_800BC778[];
+
+/* The camera triple at D_800BC740 and the one at D_800BC770 are declared as arrays and written through [0], as main does for D_800BC744: that keeps
+ * the loads from the record behind the earlier stores, as in the original. */
+void func_801266F0(StgRec *arg0) {
+    s32 yaw;
+    if (arg0->f0B >= 4U) {
+        func_8001E6C0(0, 0, 0);
+        D_800BC740[0] = (u32)(s32)arg0->pos.x << 0x10;
+        D_800BC744[0] = (u32)(s32)(arg0->pos.y - 0x12C) << 0x10;
+        D_800BC748[0] = (u32)(s32)arg0->pos.z << 0x10;
+        yaw = arg0->f56 + 0x600; /* read before the two constant stores, as in the original */
+        D_800BC774[0] = 0x01000000;
+        D_800BC778[0] = 0x03000000;
+        D_800BC770[0] = (u32)yaw << 0x10;
+        *(u8 *)&arg0->f0C += 1; /* f0C is s8 in StgRec, the original reads it unsigned (lbu) */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801267B0);
 
