@@ -24,7 +24,84 @@ void func_80042734(u8 *arg0) {
     PS1_FN(ObjFn, D_8008A0C4[*(s8 *)(arg0 + 0x171)])(arg0); /* PS1-layout: byte 0x171 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042770);
+extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x171: the bytes +0..+3 */
+extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
+
+void func_80042770(u8 *rec) {
+    s32 phase = *(s8 *)(rec + 0x178);
+    s32 idx = *(s8 *)(rec + 0x170);
+    u16 held = *(u16 *)(rec + 0x11C);
+    s32 r;
+    u8 *slots;
+
+    switch (phase) {
+    case 0:
+        if (rec[0x100] == D_80089A84[idx * 12]) {
+            rec[0x178] += 2;
+            rec[0x174] |= 0x10;
+        }
+        break;
+    case 1:
+        if (!(rec[0x174] & 4)) {
+            func_800320B8(rec, rec[0xAC], D_80089A84[idx * 12]);
+        }
+        r = func_80042458(rec);
+        rec[0x104] = r;
+        func_800321C8(rec, rec[0x174] & 3, (u8)r, D_80089A84[idx * 12]);
+        rec[0x178] += 1;
+        rec[0x174] |= 0x10;
+        break;
+    case 2:
+        rec[0x174] &= 0xCF;
+        if (D_80089A87[idx * 12] != 0 && *(s16 *)((slots = rec + 0x4FA) + idx * 8) > 0 /* the assignment only steers the register choice */) {
+            u8 cur = rec[0x100];
+
+            if (cur != D_80089A85[idx * 12] + func_80037664(rec, idx)) {
+                break;
+            }
+            rec[0x178] += 1;
+            goto case3;
+        } else {
+            rec[0x178] += 2;
+        }
+        break;
+    case 3:
+case3:
+        if (rec[0x100] == D_80089A86[idx * 12]) {
+            rec[0x178] += 1;
+        } else if ((*(u16 *)(rec + 0x13C) & held) && (rec[0x175] & 3) == 3) {
+            rec[0x174] = 0;
+            rec[0x177] = 2;
+        }
+        break;
+    case 4:
+        if (*(s8 *)(rec + 0x103) == -1) {
+            rec[0x174] = 0;
+            rec[0x177] = 0;
+            if (idx != 0) {
+                return;
+            }
+            *(s16 *)(rec + 0x44) = 0;
+        }
+        break;
+    }
+    if (idx == 0) {
+        if (D_800C1B93[0] == 0) {
+            if (*(s32 *)(rec + 0x198) != 0) {
+                *(s16 *)(rec + 0x44) = -0x300;
+            } else {
+                *(s16 *)(rec + 0x44) += 0x80;
+                if (*(s16 *)(rec + 0x44) > 0) {
+                    *(s16 *)(rec + 0x44) = 0;
+                }
+            }
+            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+        } else {
+            *(s16 *)(rec + 0x44) = 0;
+        }
+    }
+}
+
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042A40);
 
@@ -39,8 +116,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042DF8);
  * plus func_80037664, else up by 2. Phase 3: at row byte +2 the phase goes up by 1; else, if the edge word +0x13A meets the held word +0x11C and +0x175 has bits 0
  * and 2, +0x174 = 0 and +0x177 = 1. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 stops there, row 0 sets +0x44 = 0). For row 0 every step ends
  * with the turn +0x44: D_800C1B93 set clears it; else -0x300 when +0x198 was set (which it clears), or +0x80 up to at most 0; func_80041E90 gets it. */
-extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x171: the bytes +0..+3 */
-extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
 void func_80042F78(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178);

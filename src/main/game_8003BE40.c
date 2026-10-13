@@ -2195,7 +2195,6 @@ s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
     }
 }
 
-s32 func_80042458(u8 *arg0);
 
 /* Matching; the native test src/pc/functest/func_80040E9C.c (pc_functest, over the real func_800423DC / func_80042458 / func_80041DDC) pins it too. Of an actor record: the selector sel (a halfword, 0..7) picks the state byte +0x174: 0 -> 0x86, 1 -> 0x82, 2 -> 0x45,
  * 3 -> 0x41 and returns; 4 and 5 store 0x86 / 0x82 and the byte +0x104 = func_800423DC(rec); 6 and 7 store 0x45 / 0x41 and +0x104 = func_80042458(rec). Any other selector (and
