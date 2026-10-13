@@ -405,7 +405,7 @@ void func_8010AC10(s32 arg0, s32 arg1) {
     s32 drift;
 
     base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
-    packet = (u32 *)func_8002D464();
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = arg1 - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
@@ -428,7 +428,7 @@ void func_8010ACE0(s32 arg0, s32 arg1) {
 
     if (p->phase < 2) {
         base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = arg1 - p->step * 0x10101;
         packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
         drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */

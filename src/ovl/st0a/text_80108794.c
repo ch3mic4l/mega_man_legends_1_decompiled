@@ -349,7 +349,7 @@ void func_80109364(StgSpark *arg0, s32 arg1) {
 
     if (arg0->phase < 2U) {
         temp_s0 = D_80116174[(s32)((u32)(u16)arg0->life << 0x10) >> 0x12];
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = arg1 - arg0->step * 0x10101;
         packet[2] = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
         fe = arg0->fE; /* read early into a local: the match keeps this load before the packet stores */
