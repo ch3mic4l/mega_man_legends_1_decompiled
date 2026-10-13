@@ -1142,9 +1142,39 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106278);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106550);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106838);
+void func_80106838(StgRec *arg0) {
+    StgFx *temp_v0;
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801068C8);
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        temp_v0->kind = 5;
+        temp_v0->f2 = 0x80;
+        temp_v0->f3 = 0x42;
+        temp_v0->f0C = 1;
+        temp_v0->f0D = 2;
+        temp_v0->f38 = *(StgPos *)((u8 *)arg0 + 0x1A0); /* PS1-layout */
+    }
+    *(s8 *)((u8 *)arg0 + 0x107) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x10B) = -1; /* PS1-layout */
+    *(u8 *)&arg0->f0D += 1;
+}
+
+void func_801068C8(StgRec *arg0) {
+    StgFx *temp_v0;
+
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        temp_v0->kind = 5;
+        temp_v0->f2 = 0x80;
+        temp_v0->f3 = 0x42;
+        temp_v0->f0C = 1;
+        temp_v0->f0D = 2;
+        temp_v0->f38 = *(StgPos *)((u8 *)arg0 + 0x1B0); /* PS1-layout */
+    }
+    *(s8 *)((u8 *)arg0 + 0x10F) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x113) = -1; /* PS1-layout */
+    *(u8 *)&arg0->f0D += 1;
+}
 
 void func_80106958(StgRec *arg0) {
     StgFx *temp_v0;
@@ -1178,7 +1208,21 @@ void func_801069E4(StgRec *arg0) {
     *(u8 *)&arg0->f0D += 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106A70);
+void func_80106A70(StgRec *arg0) {
+    StgFx *temp_v0;
+
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        temp_v0->kind = 5;
+        temp_v0->f2 = 0x80;
+        temp_v0->f3 = 0x42;
+        temp_v0->f0C = 1;
+        temp_v0->f0D = 2;
+        /* PS1-layout: the word at +0x450 of the record is the address of another record (PS1_P) */
+        temp_v0->f38 = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x450))->pos;
+    }
+    PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x450))->f00 &= 0xFD; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106B08);
 
