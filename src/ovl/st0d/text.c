@@ -951,7 +951,43 @@ void func_80103DB0(StgRec *arg0, s32 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103EDC);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103FF4);
+extern s16 D_800BBCF8[];
+void func_80103FF4(StgRec *r, s32 *h) {
+    u8 *scene = D_800C4C48;
+    u16 base_y;
+
+    switch (r->f09) {
+    case 0:
+        ((StgMove *)r)->pos.y = ((u16 *)h)[1] + ((D_800BBCF8[((u16 *)h)[0] & 0x3F] * 5) >> 12);
+        ((u16 *)h)[0] = ((u16 *)h)[0] + 1;
+        ((StgMove *)r)->fix.y = (u32)((StgMove *)r)->pos.y << 16;
+        break;
+    case 1:
+        r->f0C = 1;
+        base_y = ((u16 *)h)[1];
+        ((StgMove *)r)->pos.y = base_y;
+        ((StgMove *)r)->fix.y = (u32)base_y << 16;
+        r->f09++;
+        /* fall through */
+    case 2:
+        if (r->f44 < 0x190) {
+            r->f44 += 8;
+        }
+        if ((u32)(*(s32 *)&scene[0x10] - 0x14) < 0x64) {
+            r->f56 += 8;
+        } else if (*(s32 *)&scene[0x10] == 0x78) {
+            r->f09++;
+        }
+        break;
+    case 3:
+        if (r->f44 < 0x300) {
+            r->f44 += 0x10;
+        }
+        break;
+    }
+    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+}
 
 void func_8010494C(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
