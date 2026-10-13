@@ -16,8 +16,9 @@ executable carries just the symbols the linked code uses, and an object that def
 
 Which symbols (all four must hold):
   * global, a C identifier (no `.`: `.L` labels and the `.NON_MATCHING` twins of the matching build are out);
-  * data: an ELF `OBJECT` symbol (cc1/splat objects with a size), or an absolute `NOTYPE` symbol named `D_xxxxxxxx`
-    (splat's undefined-symbol list: an address that code reads or writes and no object defines);
+  * data: an ELF `OBJECT` symbol (cc1/splat objects with a size), or an absolute `NOTYPE` symbol named `D_xxxxxxxx` or named in
+    the symbol files without `type:func` (splat's undefined-symbol list: an address that code reads or writes and no object defines;
+    a global given a name keeps its slot, docs/naming.md);
     function symbols (`FUNC`, and the labels around them) are never emitted: the PC binary holds only C, and a
     reference to a function that is not C yet stays an undefined-reference error at link (later: a stub, M7);
   * not a `jtbl_` jump table (a `switch` compiled by the host compiler has its own table);
@@ -46,6 +47,8 @@ from elftools.common.exceptions import ELFError
 from elftools.elf.elffile import ELFFile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import symfile  # noqa: E402
 
 # the PS1 address windows (include/memmap.h is the source of truth; the generator runs without a compiler)
 RAM_BASE = 0x80000000
@@ -94,8 +97,18 @@ def place(addr):
     return None
 
 
-def classify(name, value, bind, typ, shndx):
-    """('data', expr) for a symbol that gets a slot, else ('skip', reason)."""
+def named_data(root=ROOT):
+    """The data names of the symbol files (`config/symbols.us.main.txt` and the overlays': an entry without `type:func`). An absolute `NOTYPE`
+    symbol of such a name is data like a `D_xxxxxxxx` one: a global that was named (docs/naming.md) keeps the address splat gave it."""
+    out = set()
+    for p in sorted(Path(root).glob("config/symbols.us.*.txt")):
+        if "psyq" not in p.name:
+            out |= {n for n, (_, is_func) in symfile.parse(p.read_text()).items() if not is_func}
+    return out
+
+
+def classify(name, value, bind, typ, shndx, named=()):
+    """('data', expr) for a symbol that gets a slot, else ('skip', reason). `named`: see `named_data`."""
     if bind != "STB_GLOBAL":
         return "skip", "not global"
     if not IDENT.match(name):
@@ -106,7 +119,7 @@ def classify(name, value, bind, typ, shndx):
         return "skip", "function"
     if typ == "STT_OBJECT":
         pass
-    elif typ == "STT_NOTYPE" and shndx == "SHN_ABS" and SPLAT_ADDR_NAME.match(name):
+    elif typ == "STT_NOTYPE" and shndx == "SHN_ABS" and (SPLAT_ADDR_NAME.match(name) or name in named):
         pass
     else:
         return "skip", "not a data symbol"
@@ -116,13 +129,13 @@ def classify(name, value, bind, typ, shndx):
     return "data", expr
 
 
-def data_symbols(elf_path):
+def data_symbols(elf_path, named=()):
     """({name: (address, expr)} of the data symbols of an ELF (main's, or an overlay's), Counter of the skip reasons)."""
     out, skipped = {}, Counter()
     for name, value, bind, typ, shndx in symbols(open_elf(elf_path)):
         if not name:
             continue
-        kind, what = classify(name, value, bind, typ, shndx)
+        kind, what = classify(name, value, bind, typ, shndx, named)
         if kind == "skip":
             skipped[what] += 1
             continue
@@ -132,12 +145,12 @@ def data_symbols(elf_path):
     return out, skipped
 
 
-def add_overlay_symbols(syms, overlay_elfs):
+def add_overlay_symbols(syms, overlay_elfs, named=()):
     """Adds to `syms` ({name: (address, expr)}) the data symbols of the overlay ELFs that it does not have; returns how many. A name at two
     addresses (in `syms` or between two overlay ELFs) is a GenError."""
     added = {}
     for path in overlay_elfs:
-        data, _skipped = data_symbols(path)
+        data, _skipped = data_symbols(path, named)
         for name, (addr, expr) in data.items():
             known = syms.get(name) or added.get(name)
             if known is not None:
@@ -206,8 +219,9 @@ def main(argv=None):
     ap.add_argument("objects", nargs="*", help="the PC objects: a symbol one of them defines is not emitted")
     args = ap.parse_args(argv)
     try:
-        syms, skipped = data_symbols(args.elf)
-        from_overlays = add_overlay_symbols(syms, args.overlay_elf)
+        named = named_data()
+        syms, skipped = data_symbols(args.elf, named)
+        from_overlays = add_overlay_symbols(syms, args.overlay_elf, named)
         c_defined = defined_by(args.objects)
         dropped = sorted(n for n in syms if n in c_defined)
         for n in dropped:

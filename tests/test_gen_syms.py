@@ -75,6 +75,23 @@ def test_classify_table():
     assert c("Foo", 0x80000000, "STB_GLOBAL", "STT_OBJECT", "SHN_ABS") == ("data", "ps1ram + 0x0")
 
 
+def test_classify_accepts_a_named_absolute_data_symbol():
+    """A D_ global that was renamed (docs/naming.md) is still an absolute NOTYPE symbol of splat's undefined list: its name is in the symbol files."""
+    c = gen_syms.classify
+    assert c("Zz_named", 0x8015D556, "STB_GLOBAL", "STT_NOTYPE", "SHN_ABS", {"Zz_named"}) == ("data", "ps1ram + 0x15D556")
+    assert c("main_ROM_START", 0x800, "STB_GLOBAL", "STT_NOTYPE", "SHN_ABS", {"Zz_named"})[0] == "skip"     # linker-script boilerplate stays out
+    assert c("Zz_named", 0x8015D556, "STB_GLOBAL", "STT_NOTYPE", "SHN_ABS")[0] == "skip"
+
+
+def test_named_data_reads_the_symbol_files_without_functions(tmp_path):
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "symbols.us.main.txt").write_text("Zz_data = 0x80090000;\nZz_fn = 0x80010400; // type:func\nZz_sized = 0x80090010; // size:0x4\n")
+    (cfg / "symbols.us.ovl.st05.txt").write_text("Zz_ovl_data = 0x80120000;\n")
+    (cfg / "symbols.us.main.psyq.txt").write_text("Zz_lib_data = 0x80091000;\n")
+    assert gen_syms.named_data(tmp_path) == {"Zz_data", "Zz_sized", "Zz_ovl_data"}
+
+
 def test_data_symbols_of_a_main_elf(tmp_path):
     syms, skipped = gen_syms.data_symbols(main_elf(tmp_path))
     assert {n: e for n, (_, e) in syms.items()} == {
