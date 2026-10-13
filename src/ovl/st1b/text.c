@@ -3098,7 +3098,29 @@ void func_80109BF0(StgFx *arg0) {
     PS1_FN(StgFxFn, D_8010EA5C[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80109C2C);
+extern u32 D_8010EA64[];
+typedef void St1bStepFn(StgRec *);
+
+void func_80109C2C(StgFx *arg0) {
+    s32 sp10[3];
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(St1bStepFn, D_8010EA64[((StgRec *)arg0)->f08])((StgRec *)arg0);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */);
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    if (((StgRec *)arg0)->f00 & 1) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000008U);
+    }
+    if (((StgRec *)arg0)->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    }
+}
 
 extern u8 D_8010EB0C[];
 extern u8 D_8010EB18[];
@@ -3142,8 +3164,8 @@ void func_80109D74(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80109E8C);
 
-void func_8010A054(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8010A054(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010A074);
@@ -3448,7 +3470,62 @@ void func_8010B56C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B5D8);
+/* one table of 4 x 4 bytes; the original reaches its byte columns through four separate symbols, kept so the code matches */
+extern u8 D_8010EB40[];
+extern u8 D_8010EB41[];
+extern u8 D_8010EB42[];
+extern u8 D_8010EB43[];
+
+typedef struct {
+    u8 pad00[8];
+    u8 f08;
+    u8 pad09[2];
+    u8 f0B;
+    s8 f0C;
+    u8 pad0D[0xB];
+    u32 f18, f1C, f20, f24, f28;
+    u8 pad2C[0x44 - 0x2C];
+    u32 f44;
+} St1bFade;
+PS1_LAYOUT(St1bFade, 0x48);
+
+/* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down. */
+void func_8010B5D8(StgRec *arg0) {
+    s32 i;
+    s32 k;
+    s32 off;
+    u8 *q;
+    MATRIX *mat;
+    s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
+
+    if (((St1bFade *)arg0)->f0B != 0) {
+        ((St1bFade *)arg0)->f0B--;
+        ((St1bFade *)arg0)->f1C = 0;
+        ((St1bFade *)arg0)->f24 = 0;
+        ((St1bFade *)arg0)->f18 = 0x1000;
+        ((St1bFade *)arg0)->f20 = 0x1000;
+        ((St1bFade *)arg0)->f28 = 0x1000;
+        *(s16 *)&((St1bFade *)arg0)->f20 = (((St1bFade *)arg0)->f0B << 12) / 24;
+        mat = (MATRIX *)&((St1bFade *)arg0)->f18; /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)((St1bFade *)arg0)->f0C << 10), mat);
+        i = 0;
+        k = 0;
+        off = 0;
+        do {
+            /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
+            q = PS1_P(u8, ((St1bFade *)arg0)->f44) + off;
+            q[1] = q[1] + D_8010EB40[k];
+            i++;
+            q[3] = q[3] + D_8010EB41[k];
+            off += 0xC;
+            q[5] = q[5] + D_8010EB42[k];
+            q[7] = q[7] + D_8010EB43[k];
+            k += 4;
+        } while (i < 4);
+        return;
+    }
+    ((St1bFade *)arg0)->f08++;
+}
 
 s32 func_80048C60(s16 *arg0);
 
@@ -3462,7 +3539,43 @@ void func_8010B700(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B76C);
+/* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps. */
+void func_8010B76C(StgRec *arg0) {
+    s32 i;
+    s32 k;
+    s32 off;
+    u8 *q;
+    MATRIX *mat;
+    s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
+
+    if (((St1bFade *)arg0)->f0B < 0x18U) {
+        ((St1bFade *)arg0)->f0B++;
+        ((St1bFade *)arg0)->f1C = 0;
+        ((St1bFade *)arg0)->f24 = 0;
+        ((St1bFade *)arg0)->f18 = 0x1000;
+        ((St1bFade *)arg0)->f20 = 0x1000;
+        ((St1bFade *)arg0)->f28 = 0x1000;
+        *(s16 *)&((St1bFade *)arg0)->f20 = (((St1bFade *)arg0)->f0B << 12) / 24;
+        mat = (MATRIX *)&((St1bFade *)arg0)->f18; /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)((St1bFade *)arg0)->f0C << 10), mat);
+        i = 0;
+        k = 0;
+        off = 0;
+        do {
+            /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
+            q = PS1_P(u8, ((St1bFade *)arg0)->f44) + off;
+            q[1] = q[1] - D_8010EB40[k];
+            i++;
+            q[3] = q[3] - D_8010EB41[k];
+            off += 0xC;
+            q[5] = q[5] - D_8010EB42[k];
+            q[7] = q[7] - D_8010EB43[k];
+            k += 4;
+        } while (i < 4);
+        return;
+    }
+    ((St1bFade *)arg0)->f08 = 1;
+}
 
 void func_8010B890(void) {}
 
