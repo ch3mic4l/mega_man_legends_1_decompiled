@@ -1062,7 +1062,26 @@ void func_80120348(StgRec *arg0) {
     } while (var_s1 < 8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120434);
+void func_80120434(StgRec *arg0) {
+    StgRec *temp_v0;
+    s32 dx;
+    s32 dz;
+
+    temp_v0 = (StgRec *)func_80031618();
+    if (temp_v0 != NULL) {
+        temp_v0->f00 = 1;
+        temp_v0->f02 = 0xB;
+        temp_v0->f03 = 0;
+        temp_v0->f0C = 0;
+        temp_v0->f0D = 0;
+        dx = (rand() & 1) - 8;
+        *(s16 *)&temp_v0->f1C = (s16)(*(u16 *)&arg0->pos.x + dx); /* PS1-layout */
+        *(s16 *)((u8 *)&temp_v0->f1C + 2) = -0x84; /* PS1-layout */
+        dz = (rand() & 1) - 0xF;
+        *(s16 *)&temp_v0->f20 = (s16)(*(u16 *)&arg0->pos.z + dz); /* PS1-layout */
+        temp_v0->f09 = 0; /* store order (this byte after the +0x20 halfword) kept for the match */
+    }
+}
 
 extern u32 D_80131CDC[];
 void func_801204C4(StgRec *arg0) {
@@ -2670,7 +2689,25 @@ void func_8012916C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129244);
+extern u16 D_801376C0[];
+
+void func_80129244(StgRec *arg0) {
+    MATRIX *m;
+    u32 k;
+
+    k = arg0->f0B & 7; /* read before the matrix stores, for the match */
+    m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0;
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000;
+    *(u32 *)((u8 *)arg0 + 0x24) = 0;
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000;
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0;
+    *(u32 *)((u8 *)arg0 + 0x30) = 0;
+    *(u32 *)((u8 *)arg0 + 0x34) = 0;
+    RotMatrixZ((s16)D_801376C0[k] >> 2, m);
+    RotMatrixY((s32)((u32)arg0->f0B << 6), m);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801292D0);
 
