@@ -13,9 +13,9 @@
  *     at o reaches D_801DC214..: a case with a = 0x25 / 0x26 reads words the function has just written).
  *
  * Two independent expectations per case: (1) `construct()`, field by field from the description; (2) `asm_model()`, the asm's loads and stores in order on a shadow image.
- * Neither calls the C. The two recording doubles (func_8001A008 and func_8001B314, wraps.c) record their calls; the B314 double also snapshots the windows at that moment, so
- * the order of the stores and the callee's effects against the call is checked. Synthetic data in `ps1ram` at the data symbols' offsets; every byte of the windows is a
- * sentinel from a seeded generator. 17 model-only controls (a wrong compare, a dropped store, a wrong constant, a wrong width or sign, a dropped special case of the callee)
+ * Neither calls the C. The two recording doubles (func_8001A008 and func_8001B314, wraps.c) record their calls; the A008 and B314 doubles also snapshot the windows at their call, so
+ * the order of the stores and the callee's effects against each call is checked (the step and index writes before the sound request). Synthetic data in `ps1ram` at the data symbols' offsets; every byte of the windows is a
+ * sentinel from a seeded generator. 18 model-only controls (a wrong compare, a dropped store, a wrong constant, a wrong width or sign, a dropped special case of the callee, the sound requested before the step and index writes)
  * are each rejected by the cases. */
 #include "functest.h"
 
@@ -54,6 +54,8 @@ static u8 shadow[PS1_RAM_SIZE];
 static u8 want[PS1_RAM_SIZE];
 static u8 snap_model[PS1_RAM_SIZE]; /* the shadow at the model's call of func_8001B314 */
 static u8 snap_got[PS1_RAM_SIZE];   /* ps1ram at the C's call of it */
+static u8 snap_model_a[PS1_RAM_SIZE]; /* the shadow at the model's call of func_8001A008 (the sound) */
+static u8 snap_got_a[PS1_RAM_SIZE];   /* ps1ram at the C's call of it */
 
 static u32 rd16(const u8 *img, u32 off) {
     u16 v;
@@ -104,6 +106,8 @@ static long long hook(int kind, long long a, long long b, long long c) {
         got.sa = a;
         got.sb = b;
         got.sc = c;
+        if (snapshot_on)
+            copy_win(snap_got_a, ps1ram);
     } else if (kind == FTG_B314) {
         got.b314++;
         if (snapshot_on)
@@ -160,8 +164,13 @@ static void asm_model(u8 *img) {
     memset(&model_calls, 0, sizeof(model_calls));
     if (g_wrong == 1 ? step >= 1 && step <= 2 : step == 1) {
         if (g_wrong == 2 ? 1 : g_wrong == 3 ? img[OFF_MUSIC] != 0 : img[OFF_MUSIC] == 0) {
+            /* the retail order: the step is cleared and the index counted up BEFORE the sound is requested; control 18 has the sound first */
+            if (g_wrong == 18 && snapshot_on)
+                copy_win(snap_model_a, img);
             img[OFF_STEP] = g_wrong == 4 ? img[OFF_STEP] : 0;
             img[OFF_INDEX] = (u8)(img[OFF_INDEX] + (g_wrong == 5 ? 2 : 1));
+            if (g_wrong != 18 && snapshot_on)
+                copy_win(snap_model_a, img);
             model_calls.sounds = 1;
             model_calls.sa = g_wrong == 6 ? 0x2C : 0x2B;
             model_calls.sb = 1;
@@ -283,6 +292,8 @@ static int run_case(const Case *c, int controls) {
         ok = 0;
     if (ok && model_calls.b314 && diff_win(snap_got, snap_model) != 0)
         ok = 0;
+    if (ok && model_calls.sounds && diff_win(snap_got_a, snap_model_a) != 0) /* the memory at the sound request: the writes before it are done */
+        ok = 0;
     if (!ok && !controls) {
         fprintf(stderr, "support func_801D81B0: case %u (step %u music %u stage %u hi %u tab %u): 0x%X: got 0x%02X want 0x%02X, sounds %d want %d, B314 %d want %d\n", c->tag, c->step,
                 c->music, c->stage, c->stagehi, c->tab, bad, ps1ram[bad], shadow[bad], got.sounds, want_sounds, got.b314, model_calls.b314);
@@ -369,7 +380,7 @@ void functest_support_func_801D81B0(void) {
         ps1ram[0xB5200] ^= 0x10;
         FT_CHECK(diff_win(ps1ram, shadow) != 0);
 
-        for (w = 1; w <= 17; w++) {
+        for (w = 1; w <= 18; w++) {
             unsigned rejected = 0;
 
             for (i = 0; i < ncase && !rejected; i++) {
