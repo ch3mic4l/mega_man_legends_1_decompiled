@@ -16,7 +16,7 @@ void func_800177CC(void *first, void *last);
 void func_80063EF0(void);
 
 /* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
-void func_8001B2F0(s16 arg0);
+void func_8001B2F0(s16 voice);
 
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
 void func_80012ECC(void);
@@ -38,7 +38,7 @@ void Map_view_update(void);
 /* The message-window helpers (src/main/game_800485E4.c; func_80053A30 and Screen_fx_start are C there, func_8005382C and func_80061E0C asm): func_80053A30 closes the message windows, func_8005382C (declared where it is defined) starts the text
  * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
 void func_80053A30(void);
-void Screen_fx_start(s32 slot, s32 arg);
+void Screen_fx_start(s32 slot, s32 preset_mode);
 void func_80061E0C(void);
 
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; func_80013CA0 and func_8005EC34 call it */

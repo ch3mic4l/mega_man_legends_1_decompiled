@@ -83,9 +83,9 @@ void func_8003F188(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towa
 s32 func_8003F224(u8 *rec, s32 arg1);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
 s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
-void func_80041EF4(u8 *rec, s32 arg1, s32 arg2);
-void func_80041F54(u8 *rec, s32 arg1, s32 arg2, u32 sel); /* the button step func_80041EF4 calls (asm): the selector is one of the two pad halfwords */
-s32 func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 force); /* the R2 turn step: func_80042154 or +0xB4 = 0, with the animation when `force` */
+void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit);
+void func_80041F54(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step func_80041EF4 calls (asm): the selector is one of the two pad halfwords */
+s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: func_80042154 or +0xB4 = 0, with the animation when `force` */
 s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
 s32 func_80041044(u8 *rec);
 s32 func_80041158(u8 *rec);

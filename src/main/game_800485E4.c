@@ -6583,7 +6583,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
 extern s16 Map_pan_x; /* the map view's pan, in pixels, kept within +-0x20 (Map_view_update: the D-pad moves it by 2 a frame) */
 extern s16 Map_pan_y;
 extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
-void Map_backdrop_draw(RectU16 *arg0);
+void Map_backdrop_draw(RectU16 *unused);
 
 /* Centres the map view: clears the pan offsets Map_pan_x and Map_pan_y (the SELECT screen's step 0 calls it, then Map_view_update runs every frame). */
 void Map_view_reset(void) {
@@ -7011,15 +7011,15 @@ extern u32 D_800A38F0[];
  * into D_800A38F8..D_800A38FB: the three scenario-flag list bytes D_800B5600..D_800B5602 and the mode byte D_800B5320. What the copy is for is not known (a snapshot of the world
  * the screen reads), so the name stays. */
 void func_8005EBE4(void) {
-    u8 b0 = D_800B5600[0];
-    u8 b1 = D_800B5600[1];
-    u8 b2 = D_800B5600[2];
+    u8 scene_flags0 = D_800B5600[0];
+    u8 scene_flags1 = D_800B5600[1];
+    u8 scene_flags2 = D_800B5600[2];
     u8 mode = D_800B5320[0];
 
     D_800A38F0[0] = 0;
-    D_800A38F8[0] = b0;
-    D_800A38F8[1] = b1;
-    D_800A38F8[2] = b2;
+    D_800A38F8[0] = scene_flags0;
+    D_800A38F8[1] = scene_flags1;
+    D_800A38F8[2] = scene_flags2;
     D_800A38F8[3] = mode;
 }
 
@@ -7380,19 +7380,19 @@ typedef struct {
 } EffectRec;
 PS1_LAYOUT(EffectRec, 12);
 
-/* Starts the screen effect `slot` (0..3) from the preset `arg & 0xFF` of the table D_8008ECDC: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `arg >> 16`.
- * With a non-negative `arg` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `arg` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
+/* Starts the screen effect `slot` (0..3) from the preset `preset_mode & 0xFF` of the table D_8008ECDC: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `preset_mode >> 16`.
+ * With a non-negative `preset_mode` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `preset_mode` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
 /* PS1-layout: the preset row is addressed by its byte offset */
-void Screen_fx_start(s32 slot, s32 arg) {
+void Screen_fx_start(s32 slot, s32 preset_mode) {
     EffectRec *rec = (EffectRec *)Screen_fx_slot + slot;
-    u32 off = (arg & 0xFF) * 8;
+    u32 off = (preset_mode & 0xFF) * 8;
 
     rec->active = 1;
-    rec->mode = arg >> 16;
+    rec->mode = preset_mode >> 16;
     rec->param = *(u16 *)(D_8008ECDE + off);
     rec->kind = *(u16 *)(D_8008ECDC + off);
     rec->word = *(s32 *)(D_8008ECE0 + off);
-    if (arg >= 0) {
+    if (preset_mode >= 0) {
         rec->started = 1;
         func_8002EE90(0x3FF, 1);
     } else {

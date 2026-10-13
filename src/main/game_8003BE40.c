@@ -2744,14 +2744,14 @@ void func_80041E90(u8 *rec, s16 a1, s16 a2, s16 a3) {
 extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
 
 /* The R2 step of an actor record (PS1-layout): when the record's pad word +0x11C meets either of the two halfwords +0x124 / +0x126 (the pad words of a button pair) in some bit, it hands the
- * halfword to func_80041F54 as the selector, +0x124 when the byte D_800C1B65 is zero and +0x126 otherwise (arg1 and arg2 pass through as they came); with no common bit it clears the halfword +0x10C.
+ * halfword to func_80041F54 as the selector, +0x124 when the byte D_800C1B65 is zero and +0x126 otherwise (accel_step and speed_limit pass through as they came: the increment of the signed halfword +0x10C and its magnitude limit); with no common bit it clears the halfword +0x10C.
  * What D_800C1B65 selects (the pad layout of the two players?) is not known, so the name stays. */
-void func_80041EF4(u8 *rec, s32 arg1, s32 arg2) {
+void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
     u16 first = *(u16 *)(rec + 0x124); /* PS1-layout */
     u16 second = *(u16 *)(rec + 0x126);
 
     if (*(u16 *)(rec + 0x11C) & (first | second)) {
-        func_80041F54(rec, arg1, arg2, D_800C1B65[0] == 0 ? first : second);
+        func_80041F54(rec, accel_step, speed_limit, D_800C1B65[0] == 0 ? first : second);
     } else {
         *(u16 *)(rec + 0x10C) = 0;
     }
@@ -2777,17 +2777,17 @@ s32 func_80042044(u8 *rec, s32 a1, s32 a2) {
 
 #ifdef NON_MATCHING /* FUNCTIONAL: the original keeps the buttons +0x11C in a saved register across the calls, stores a zero in the else branch and has a 0x28 frame (192 B): no source form found that keeps both (the best was 1 line off); equiv: src/pc/functest/func_80042094.c */
 /* The turn step of the R2 (aim) mode: with the buttons +0x11C meeting the word pair +0x12A | +0x12E (the right turn) in some bits and the word pair +0x128 | +0x12C (the left turn)
- * in none, or the other way round, func_80042154 steps +0xB4 by arg1 up to arg2 (the right turn's word is its fourth argument) and its result (1 or 2) is returned; otherwise +0xB4 = 0
+ * in none, or the other way round, func_80042154 steps +0xB4 by turn_step up to turn_limit (the right turn's word is its fourth argument) and its result (1 or 2) is returned; otherwise +0xB4 = 0
  * (returns 0). With `force` set it also starts the animation 0xD (turning) in the first case and the animation 0 (standing) in the second. */
 /* PS1-layout */
-s32 func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 force) {
+s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     u16 held = *(u16 *)(rec + 0x11C);
     u32 right = *(u16 *)(rec + 0x12A) | *(u16 *)(rec + 0x12E);
     u32 left = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12C);
     s32 result = 0;
 
     if (((held & right) == 0) != ((held & left) == 0)) {
-        result = func_80042154(rec, arg1, arg2, right);
+        result = func_80042154(rec, turn_step, turn_limit, right);
         if (force != 0) {
             func_80041DDC(rec, 0xD, 0, 0);
         }

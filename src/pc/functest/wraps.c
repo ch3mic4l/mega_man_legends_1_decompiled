@@ -767,13 +767,13 @@ void func_80041EF4(u8 *rec, s32 a, s32 b) {
     }
 }
 /* func_80042094 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
-s32 __real_func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 force);
-s32 func_80042094(u8 *rec, s32 arg1, s32 arg2, s32 force) {
+s32 __real_func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force);
+s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     if (ft_hook_func_8003EEC0 != NULL) {
-        ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(arg1), FTG_ARG(arg2), FTG_ARG(force));
+        ft_hook_func_8003EEC0(FTE_42094, FTG_ARG(rec), FTG_ARG(turn_step), FTG_ARG(turn_limit), FTG_ARG(force));
         return 0;
     }
-    return __real_func_80042094(rec, arg1, arg2, force);
+    return __real_func_80042094(rec, turn_step, turn_limit, force);
 }
 /* func_80042154 (the turn stepping routine of func_80042044 and func_80042094) in the same unit: func_80042094's test replaces it by a hook that records the call and returns a scripted value */
 FtStep *ft_hook_func_80042154;
