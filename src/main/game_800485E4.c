@@ -6834,7 +6834,44 @@ void func_8005E9F8(RectU16 *rect) {
     addPrim(&buf->ot, poly);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005EAA8);
+/* the corner colours of one band: four words (the symbols D_80098070, D_80098074 and D_80098078 are the fields of the first row) */
+typedef struct {
+    u32 c0;
+    u32 c1;
+    u32 c2;
+    u32 c3;
+} BandColors;
+extern BandColors D_8009806C[]; /* two rows, the upper and the lower band */
+
+/* Draws the map's backdrop: two Gouraud quads (POLY_G4, code 0x38) that cover the 320 x 240 screen, the upper band from y 0 to 120 and the lower from 120 to 240, with the corner colours of the band's four words
+ * in the row of D_8009806C (the first corner's word gets the code byte), linked into the ordering table of D_80098934's DispBuf. The argument (Map_view_update passes its screen rectangle)
+ * is not used. */
+void func_8005EAA8(RectU16 *unused) {
+    s32 i = 0;
+    u32 *spp = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+
+    for (; i < 2; i++) {
+        POLY_G4 *quad = PS1_P(POLY_G4, *spp);
+        u32 corner3;
+        u32 dbp;
+
+        *spp = PS1_A(quad + 1);
+        *(u32 *)quad = 0x08000000;
+        *(u32 *)&quad->r0 = D_8009806C[i].c0;
+        *(u32 *)&quad->r0 = *(u32 *)&quad->r0 | 0x38000000;
+        *(u32 *)&quad->r1 = D_8009806C[i].c1;
+        *(u32 *)&quad->r2 = D_8009806C[i].c2;
+        corner3 = D_8009806C[i].c3;
+        dbp = D_80098934[0];
+        quad->x0 = quad->x2 = 0;
+        quad->x1 = quad->x3 = 0x140;
+        quad->y0 = quad->y1 = 60 * (2 * i);
+        quad->y2 = quad->y3 = (i + 1) * 120;
+        *(u32 *)&quad->r3 = corner3;
+        PS1_ORDER();
+        addPrim(&PS1_P(DispBuf, dbp)->ot, quad);
+    }
+}
 
 extern s16 D_800BBD96[]; /* extent unknown; incomplete array preserves absolute addressing */
 
