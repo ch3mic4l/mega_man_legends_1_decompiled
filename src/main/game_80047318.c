@@ -6,8 +6,10 @@ typedef void ObjFn(u8 *rec);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
-void func_80047318(u8 *arg0) {
-    PS1_FN(ObjFn, D_8008A708[arg0[8]])(arg0); /* PS1-layout: the byte 8 of the record */
+/* Calls the handler for the record's kind: byte 8 of the record indexes the table D_8008A708 of PS1 code addresses. One of three such
+ * dispatchers (this one, func_80047D9C with D_8008A724, func_80048354 with D_8008A76C), one per state of the same object type. */
+void func_80047318(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A708[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047354);
@@ -16,51 +18,58 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800476A4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800477A0);
 
+/* Does nothing (an empty handler slot). */
 void func_80047BC8(void) {
 }
 
+/* Does nothing (an empty handler slot). */
 void func_80047BD0(void) {
 }
 
-void func_80031988(u8 *arg0);
+void func_80031988(u8 *rec);
 
-void func_80047BD8(u8 *arg0) {
-    func_80031988(arg0);
+/* Handler that frees its record: calls func_80031988 (returns the record to its 0x48-byte pool). */
+void func_80047BD8(u8 *rec) {
+    func_80031988(rec);
 }
 
 /* The distance between two points of three halfwords each: SquareRoot0 of the sum of the squared differences. */
-s32 func_80047BF8(s16 *arg0, s16 *arg1) {
-    s32 dx = arg0[0] - arg1[0];
-    s32 dy = arg0[1] - arg1[1];
-    s32 dz = arg0[2] - arg1[2];
+s32 func_80047BF8(s16 *a, s16 *b) {
+    s32 dx = a[0] - b[0];
+    s32 dy = a[1] - b[1];
+    s32 dz = a[2] - b[2];
 
     return SquareRoot0(dx * dx + dy * dy + dz * dz);
 }
 
-void func_80047CD8(u8 *arg0);
+void func_80047CD8(u8 *rec);
 
-void func_80047C64(u8 *arg0) {
-    func_80047CD8(arg0);
+/* Handler that only forwards its record to func_80047CD8 (asm). */
+void func_80047C64(u8 *rec) {
+    func_80047CD8(rec);
 }
 
 extern u8 D_8008A6CC[], D_8008A6CD[], D_8008A6CE[], D_8008A6CF[]; /* not $gp in the asm: [] */
 extern u32 D_8008A6C8[];
 
-void func_80047C84(u8 *arg0) {
-    arg0[9] = 0;
-    arg0[0xA] = D_8008A6CD[0];
-    *(u32 *)(arg0 + 0x14) = D_8008A6C8[0];
-    arg0[0x22] = D_8008A6CE[0];
-    arg0[0x23] = D_8008A6CF[0];
-    *(u16 *)(arg0 + 0x24) = D_8008A6CC[0];
+/* Sets a record's start state: byte 9 = 0, and from the five initial values at D_8008A6C8..D_8008A6CF: the word at +0x14, bytes +0xA, +0x22, +0x23
+ * and the halfword at +0x24 (the one from the byte D_8008A6CC). What the values mean is not known. */
+void func_80047C84(u8 *rec) {
+    rec[9] = 0;
+    rec[0xA] = D_8008A6CD[0];
+    *(u32 *)(rec + 0x14) = D_8008A6C8[0];
+    rec[0x22] = D_8008A6CE[0];
+    rec[0x23] = D_8008A6CF[0];
+    *(u16 *)(rec + 0x24) = D_8008A6CC[0];
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047CD8);
 
 extern u32 D_8008A724[]; /* per record byte, PS1 code address of its handler */
 
-void func_80047D9C(u8 *arg0) {
-    PS1_FN(ObjFn, D_8008A724[arg0[8]])(arg0); /* PS1-layout: the byte 8 of the record */
+/* The dispatcher of func_80047318 for the table D_8008A724. */
+void func_80047D9C(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A724[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047DD8);
@@ -69,24 +78,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047EC8);
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
-void func_80048268(u8 *arg0) {
+/* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
+void func_80048268(u8 *rec) {
     func_8001A008(0x8F, 0, 0);
-    arg0[0] = 0;
-    func_80031988(arg0);
+    rec[0] = 0;
+    func_80031988(rec);
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800482A8);
 
 extern u32 D_8008A76C[]; /* per record byte, PS1 code address of its handler */
 
-void func_80048354(u8 *arg0) {
-    PS1_FN(ObjFn, D_8008A76C[arg0[8]])(arg0); /* PS1-layout: the byte 8 of the record */
+/* The dispatcher of func_80047318 for the table D_8008A76C. */
+void func_80048354(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A76C[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80048390);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80048484);
 
-void func_800485C4(u8 *arg0) {
-    func_80031988(arg0);
+/* Handler that frees its record: calls func_80031988. */
+void func_800485C4(u8 *rec) {
+    func_80031988(rec);
 }
