@@ -419,11 +419,22 @@ def replay(tmp_path_factory):
         pytest.skip("needs the host gcc")
     d = tmp_path_factory.mktemp("replay")
     exe = d / "pc_gtetest"
-    srcs = [ROOT / "src/pc/gtetest/gtetest.c", ROOT / "src/pc/gtetest/replay.c", ROOT / "src/pc/gte/gte.c"]
-    rt = sorted((ROOT / "src/pc/runtime").glob("*.c"))
-    cmd = ["gcc", "-m64", "-O1", "-fwrapv", "-fno-pie", "-no-pie", "-DVERSION_PC", "-I" + str(ROOT / "include"), "-I" + str(ROOT / "src/pc/runtime"),
-           "-I" + str(ROOT / "src/pc/gte"), "-o", str(exe)] + [str(s) for s in srcs + rt] + ["-T", str(ROOT / "src/pc/runtime/arena.ld"), "-lm"]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    # as the real build does (tools/pc/configure_pc.py): the runtime sources in an archive, so only the members the program needs are linked
+    # (missing.c, which wants the generated stub table, stays out); the include path is RUNTIME_INCLUDES
+    import configure_pc
+    runtime = [ROOT / s for s in configure_pc.pc_sources(ROOT)[1]]
+    incs = ["-I" + str(ROOT / i[2:]) for i in configure_pc.RUNTIME_INCLUDES]
+    flags = ["-m64", "-O1", "-fwrapv", "-fno-pie", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing"] + incs
+    objs = d / "obj"
+    objs.mkdir()
+    r = subprocess.run(["gcc", "-c"] + flags + [str(s) for s in runtime] + [str(ROOT / "src/pc/gtetest/gtetest.c"), str(ROOT / "src/pc/gtetest/replay.c")],
+                       capture_output=True, text=True, cwd=objs)
+    if r.returncode == 0:
+        lib = d / "libpcrt.a"
+        r = subprocess.run(["ar", "rcs", str(lib)] + sorted(str(o) for o in objs.glob("*.o") if o.name not in ("gtetest.o", "replay.o")), capture_output=True, text=True)
+    if r.returncode == 0:
+        r = subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), str(objs / "gtetest.o"), str(objs / "replay.o"), str(lib), "-T", str(ROOT / "src/pc/runtime/arena.ld"), "-lm"],
+                           capture_output=True, text=True)
     if r.returncode != 0:
         pytest.skip("cannot build the replay program standalone: " + r.stderr[-300:])
     return exe
