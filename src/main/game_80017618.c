@@ -1864,7 +1864,7 @@ extern s32 D_800989C8;
 extern s32 Cd_state;
 extern u8 D_800988D0;
 extern u8 Cd_error_flags;
-extern u8 D_80098A98;
+extern u8 D_80098A98[8]; /* the 8-byte result buffer every CdControl / CdSync of the loader fills; byte 0 is the status */
 extern u8 D_80098AB8[];
 extern CdFileEntry Cd_file_table[];
 extern CdSector Cd_sector_ring[10]; /* read ahead by Cd_ready_cb_ring; Cd_ready_cb_buffer uses slot 0 as scratch */
@@ -1892,7 +1892,7 @@ void Cd_loader_init(void) {
     Cd_mode = 0;
     D_80098AA0 = 0;
     D_800988DC = 0;
-    Cd_control_b_retry(0xE, &Cd_mode, &D_80098A98);
+    Cd_control_b_retry(0xE, &Cd_mode, D_80098A98);
     D_80098964 = 1;
     for (i = 0xF; i >= 0; i--) {
         Cd_request_queue[i].kind = 0;
@@ -2086,11 +2086,11 @@ void func_8001B89C(void) {
             /* the offsets are the low 24 bits of +8 and +C: masked, so never negative */
             D_800989B0 = lba + (req->argC & 0xFFFFFF);
             CdIntToPos(lba + (req->arg8 & 0xFFFFFF), pos);
-            Cd_control_b_retry(0xD, filter, &D_80098A98);
-            Cd_control_b_retry(2, pos, &D_80098A98);
-            Cd_control_b_retry(0x1B, NULL, &D_80098A98);
+            Cd_control_b_retry(0xD, filter, D_80098A98);
+            Cd_control_b_retry(2, pos, D_80098A98);
+            Cd_control_b_retry(0x1B, NULL, D_80098A98);
             D_80098828 = 0;
-            D_80098AB8[0] = D_80098A98;
+            D_80098AB8[0] = D_80098A98[0];
         }
         Cd_state += 1;
         /* fall through */
@@ -2466,7 +2466,7 @@ c1:
     D_800988D0 = 0;
     CdSyncCallback((CdlCB)Cd_sync_cb_advance);
     CdIntToPos(CD_CUR()->arg8, pos);
-    Cd_control_retry(0x16, pos, &D_80098A98);
+    Cd_control_retry(0x16, pos, D_80098A98);
     D_80098828 = 0;
     Cd_state += 1;
 c2:
@@ -2504,10 +2504,10 @@ void func_8001C95C(void) {
         }
     }
     if (D_800988D0 == 2) {
-        Cd_control_b_retry(1, NULL, &D_80098A98);
-        D_80098AB8[0] = D_80098A98;
-        if (D_80098A98 & 0x20) {
-            Cd_control_b_retry(0x11, NULL, &D_80098A98);
+        Cd_control_b_retry(1, NULL, D_80098A98);
+        D_80098AB8[0] = D_80098A98[0];
+        if (D_80098A98[0] & 0x20) {
+            Cd_control_b_retry(0x11, NULL, D_80098A98);
             D_800989D8 = CdPosToInt(D_80098A9D);
             if (D_800989D8 >= D_800989B0) {
                 if (D_800989C0 & 0x40000000) {
@@ -2553,7 +2553,7 @@ void Cd_pause_plain(void) {
     Cd_error_flags = 0;
     CdReadyCallback(NULL);
     CdSyncCallback(Cd_sync_cb);
-    Cd_control_retry(9, NULL, &D_80098A98);
+    Cd_control_retry(9, NULL, D_80098A98);
 }
 
 
@@ -2569,7 +2569,7 @@ void Cd_pause_drive(void) {
     D_800AD142[0] |= 0x8000;
     CdReadyCallback(NULL);
     CdSyncCallback(Cd_sync_cb);
-    Cd_control_retry(9, NULL, &D_80098A98);
+    Cd_control_retry(9, NULL, D_80098A98);
     D_800988D0 = 0;
     D_80098AB8[0] = 0;
 }
@@ -2624,7 +2624,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
             if (D_8009881C == 0) {
                 CdReadyCallback(NULL);
                 CdSyncCallback(Cd_sync_cb);
-                Cd_control_retry(9, NULL, &D_80098A98);
+                Cd_control_retry(9, NULL, D_80098A98);
             } else {
                 D_800987A4 += 0x800;
             }
@@ -2636,7 +2636,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
                 D_800987A4 += 1;
             }
             CdSyncCallback(Cd_sync_cb);
-            Cd_control_retry(9, NULL, &D_80098A98);
+            Cd_control_retry(9, NULL, D_80098A98);
             goto ready;
         }
     } else {
@@ -2678,7 +2678,7 @@ void func_8001CF98(s32 file) {
     CdIntToPos(lba, D_80098814);
     D_8009881C = Cd_file_table[file].size;
     CdReadyCallback(Cd_ready_cb_ring);
-    Cd_control_b_retry(6, D_80098814, &D_80098A98);
+    Cd_control_b_retry(6, D_80098814, D_80098A98);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CF98);
@@ -2708,7 +2708,7 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
             D_8009881C -= 0x800;
             if (D_8009881C <= 0) {
                 CdReadyCallback(NULL);
-                Cd_control_retry(9, NULL, &D_80098A98);
+                Cd_control_retry(9, NULL, D_80098A98);
                 CdSyncCallback(Cd_sync_cb);
             }
         } else {
@@ -2724,7 +2724,7 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
     done:
         CdReadyCallback(NULL);
         CdSyncCallback(Cd_sync_cb);
-        Cd_control_retry(9, NULL, &D_80098A98);
+        Cd_control_retry(9, NULL, D_80098A98);
     }
 }
 
@@ -2752,7 +2752,7 @@ void Cd_set_mode(u8 mode) {
             D_80098828 = 2;
         }
         Cd_mode = mode;
-        Cd_control_b_retry(0xE, &Cd_mode, &D_80098A98);
+        Cd_control_b_retry(0xE, &Cd_mode, D_80098A98);
     }
 }
 

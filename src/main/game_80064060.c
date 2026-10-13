@@ -194,7 +194,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A7C);
 s32 Card_probe(s32 slot) {
     s32 r;
 
-    _card_info(slot << 4);
+    _card_info((u32)slot << 4);
     r = Card_wait_sw_event();
     if (r == 1) {
         return 0;

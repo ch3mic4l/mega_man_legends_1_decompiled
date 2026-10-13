@@ -552,7 +552,7 @@ extern s16 D_800C1B28[], D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[],
 extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[], D_800C1B6B[];
 void Moji_work_reset(void);
 void func_800665E8(void);
-void Cd_enqueue_6(s32 arg0);
+void Cd_enqueue_6(s32 file);
 
 /* The first stage's task entry: build the two full-screen black TILE packets (and the draw-mode packets before them),
  * clear the stage state, queue the first CD request and step the task record's state byte. */
@@ -638,7 +638,6 @@ void func_80019FB4(void);
 void func_80053A30(void);
 void func_80063BA8(void);
 void func_80017994(void);
-void Cd_enqueue_6(s32 arg0);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_80031AA4(void);
 
