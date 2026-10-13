@@ -6,6 +6,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "memmap.h"
 #include "ovl/stganim.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
@@ -263,10 +264,38 @@ void func_801173C4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117420);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_8011748C);
+extern s32 D_800BC7D4;
+extern u8 D_801212F0[];
+extern s16 D_80121978[4];
+void func_80031824(u8 *arg0);
+
+void func_8011748C(StgRec *arg0) {
+    switch (arg0->f10) {
+    case 0x0:
+        D_800BBAC8[0] = 0;
+        func_80117BEC(3, 0);
+        D_800BBA90 = 3;
+        D_800BBABF = 6;
+        /* the raw word read keeps the load after the stores (arg0->f24 hoists it above them), as in func_801172F4 */
+        func_80031824(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */));
+        func_8001EAE8(D_801212F0);
+        func_8001EAE8(D_801212F0 + 0x14);
+        func_80117A40(0, 1);
+        break;
+    case 0x1E:
+        arg0->f06 += 1;
+        break;
+    case 0x50:
+        arg0->f06 = 0;
+        D_800BC7D4 = 0;
+        break;
+    }
+    if (arg0->f06 != 0) {
+        D_800BC7D4 = (u32)(s32)D_80121978[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16;
+    }
+}
 
 extern u8 D_8012123C[];
-void func_80031824(u8 *arg0);
 
 void func_801175B4(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -299,7 +328,22 @@ void func_801176A8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117740);
+void func_80117740(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        func_80117BEC(8, 0);
+        D_800BBA90 = 3;
+        D_800BBABF = 2;
+        func_80117BEC(9, 1);
+        D_800BBAC8[0] = 3;
+        D_800BBAF7 = 6;
+        /* the raw word read keeps the load after the stores (arg0->f28 hoists it above them), as in func_801172F4 */
+        func_8003187C(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x28) /* PS1-layout */));
+        func_8001EAE8(D_8012123C);
+    }
+    if (arg0->f10 == 0x7C) {
+        D_800BBABF = 6;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801177F0);
 
@@ -537,7 +581,30 @@ void func_801192BC(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801192C4);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80119398);
+void func_80119838(u8 *arg0, s32 arg1);
+
+void func_80119398(StgRec *arg0) {
+    u8 *obj;
+    u8 *other;
+    u8 count;
+    PL_WORK *pl;
+
+    obj = PS1_P(u8, arg0->f24);
+    if (arg0->f10 == 0) {
+        pl = (PL_WORK *)D_800B51B0;
+        pl->f00 |= 2;
+        count = obj[8] + 1; /* read first and stored last: kept for the match (plain obj[8] += 1 stores in the other order) */ /* PS1-layout */
+        obj[0] |= 2; /* PS1-layout */
+        obj[8] = count; /* PS1-layout */
+        other = PS1_P(u8, arg0->f28);
+        other[0] |= 2; /* PS1-layout */
+        func_8003187C(PS1_P(u8, arg0->f2C));
+        func_80031824(PS1_P(u8, arg0->f30));
+        arg0->f2C = 0;
+        arg0->f30 = 0;
+        func_80119838(D_800C3558, 3);
+    }
+}
 
 void func_80119444(StgRec *arg0) {
     if (arg0->f10 == 0) {
