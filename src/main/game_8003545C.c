@@ -16,16 +16,13 @@ extern s32 D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relati
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_8003545C);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by src/pc/functest/func_800354E0.c. Matches byte for byte at -G0 with a scalar `extern s32 D_80098798` (lui/lw and
- * lui/sw per access, 40 bytes); the -G0 file around it is the D1 amendment 2026-10-12 (docs/compiler.md). Takes one slot out of the near-object mask: clears bit (31 - n) of D_80098798 (the 24 top bits select
- * near objects, func_800341BC reads the mask), n the signed byte the caller passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits. */
+/* Takes one slot out of the near-object mask: clears bit (31 - n) of D_80098798 (the 24 top bits select near objects, func_800341BC reads the mask), n the signed byte the caller
+ * passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits (the PS1 instruction; a count of
+ * 32 or more or a negative one is undefined in C, as in the pool allocators, and the test covers all 256 byte values). MATCHING at -G0 (lui/lw and lui/sw per access; at -G32 the scalar
+ * would be $gp-relative); its pc_functest test stays as the equivalence test. */
 void func_800354E0(s8 n) {
-    D_80098798 &= ~((1u << 31) >> (n & 31));
+    D_80098798 &= ~((1u << 31) >> n);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_800354E0);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
