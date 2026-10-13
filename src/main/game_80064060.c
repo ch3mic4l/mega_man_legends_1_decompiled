@@ -376,7 +376,7 @@ extern u8 D_80097FD4[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
 extern u8 D_800C1B10[]; /* Game_work (func_800664BC views it as a ResetWork) */
-extern u8 D_800BE378[], D_800BD3B8[], D_800BC9B8[];
+extern u8 Sce_flag[], D_800BD3B8[], D_800BC9B8[];
 typedef struct {
     u8 b[8];
 } Raw8;
@@ -461,7 +461,7 @@ void func_80065064(void) {
     func_800176DC(pw + 0x454, sv + 0x20C, 1);
     func_800176DC(pw + 0x474, sv + 0x1C80, 4);
     func_800176DC(pw + 0x4F4, sv + 0x22C, 8);
-    func_800176DC(D_800BE378, sv + 0x380, 8);
+    func_800176DC(Sce_flag, sv + 0x380, 8);
     func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
     func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);
     func_800176A4(gw + 0x84, sv + 0x1D40, 0xF);

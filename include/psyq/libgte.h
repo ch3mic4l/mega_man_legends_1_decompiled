@@ -5,7 +5,7 @@
 
 /* Psy-Q LIBGTE: the GTE set-up and the sine/cosine table calls. Written for this project from observed usage
  * (docs/legal.md; the names and addresses are in docs/psyq.md, the argument and result registers are read off the call
- * sites in func_80011F04); only what the C code calls is declared. The GTE itself is only ever reached through
+ * sites in Game_system_init); only what the C code calls is declared. The GTE itself is only ever reached through
  * include/gte.h. rsin/rcos take an angle where 0x1000 is a full turn and return a 4.12 fixed-point value. */
 
 /* The two library types the rotation calls take (public layouts): a vector of three halfwords plus padding, and a 3x3

@@ -3,7 +3,7 @@
  * func_8001DCD0.c) and the function itself, recursively.
  * The expectation comes from the original asm, read instruction by instruction (func_8001DA8C.s of the matching build's split), n the argument:
  *
- *   - the flag byte is D_800BE378 + (n >> 3) (logical shift of the whole 32-bit argument), the bit 0x80 shifted right (arithmetic, a positive value) by
+ *   - the flag byte is Sce_flag + (n >> 3) (logical shift of the whole 32-bit argument), the bit 0x80 shifted right (arithmetic, a positive value) by
  *     n & 7: it is or'ed in and the byte stored back; no other flag byte is touched here;
  *   - n - 0x500 as an unsigned compare against 0x20: exactly 0x500..0x51F: the 32-byte list D_800B5604 is scanned from its first byte; the first zero
  *     byte gets the low byte of n + 1 and the scan ends; a full list is left as it is (the loop ends at 32, no store);
@@ -18,7 +18,7 @@
  *   - the 0x2A/0x51 tests: n == 0x2A calls itself with 0x580, 0x581, 0x5C3; n == 0x51 with 0x5BA, 0x588, 0x589.
  *
  * Two independent expectations per case: (1) by construction (`ref_set`): the dependants are listed as sets by their meaning; (2) `asm_model()`, the asm's
- * branch order with the labels as gotos. Neither calls the C. Synthetic data in `ps1ram`: the flag area (0x400 bytes around D_800BE378, which covers the byte
+ * branch order with the labels as gotos. Neither calls the C. Synthetic data in `ps1ram`: the flag area (0x400 bytes around Sce_flag, which covers the byte
  * of every argument up to 0xFFF), the two lists D_800B5600 (3) and D_800B5604 (32) with margins, the byte D_800B531C with margins; filled with zeros, ones,
  * a pattern or random bytes, the list with a number of used places that puts the free place first, in the middle, last or nowhere (full), the sum byte
  * 0, 1, 2, 3, 0x7F, 0x80, 0xFF. The full windows are compared. Arguments: every value 0..0xFFF in four state mixes, every special value in all states,
@@ -35,7 +35,7 @@
 #include <string.h>
 #include "scene.h"
 
-#define FLAG_OFF 0x000BE378u  /* D_800BE378 */
+#define FLAG_OFF 0x000BE378u  /* Sce_flag */
 #define LIST3_OFF 0x000B5600u /* D_800B5600: 3 bytes */
 #define LIST32_OFF 0x000B5604u /* D_800B5604: 32 bytes */
 #define SUM_OFF 0x000B531Cu   /* D_800B531C */

@@ -5,7 +5,7 @@
  *   - the handler is the code address D_8011C928[byte +8] (a table of u32 at 0x8011C928), called with the record; it may change any field, and everything below reads the
  *     record after it;
  *   - the signed byte +0xD == 0xA: byte +0 &= 0xFD, and the word at 0x8015C008 + 12 * (word +0x44) (the node of an IDX entry) = the word +0x30; then, with the event
- *     0x606 set (bit 0x02 of the byte 0xC0 of the flag array D_800BE378) and the signed byte +0xD == 0x17: byte +0 &= 0xFD;
+ *     0x606 set (bit 0x02 of the byte 0xC0 of the flag array Sce_flag) and the signed byte +0xD == 0x17: byte +0 &= 0xFD;
  *   - with the event 0x7B0 set (bit 0x80 of the byte 0xF6): the word +0x40 = 0x808080 and nothing else (the GTE is untouched);
  *   - else a rotated offset: m = identity, RotMatrixY((signed byte +0xC << 10) + (byte +3 << 11) + 0x800, m), sv = (0x100, 0, 0), ApplyMatrix(m, sv, out), out += the
  *     halfwords +0x38, +0x3A, +0x3C, and sv = the low halves of out (the second point; the record's own halfwords at +0x38 are the third). The camera is loaded from the scratchpad: the
@@ -57,7 +57,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's 
 #define REC_LEN 0x80u
 #define IDX_OFF 0x0015C000u   /* the IDX chunk: 12-byte entries, the node word at +8 */
 #define IDX_LEN 0xC40u        /* entries 0..0xFF and a margin */
-#define FLG_OFF 0x000BE378u   /* D_800BE378: the event flags */
+#define FLG_OFF 0x000BE378u   /* Sce_flag: the event flags */
 #define FLG_LEN 0x100u
 #define PL_OFF 0x000B51C4u    /* D_800B51C4: the player's position halfwords */
 #define PL_LEN 0x10u

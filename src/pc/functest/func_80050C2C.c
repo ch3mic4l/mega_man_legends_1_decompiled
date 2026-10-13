@@ -84,7 +84,7 @@ extern s16 D_80092348[1025];
 u16 func_80050C2C(u8 *rec);
 s32 func_8004E304(s16 *box, s32 arg1);
 
-extern u8 D_800C3558[], D_800987B0[], D_800BE378[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
+extern u8 D_800C3558[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
 extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], D_800C1B78[], D_800C1B7A[], D_800B521E[], Game_stage[];
 extern u32 Cd_request_tail;
 extern u8 D_800987E8[], D_80098B20[], D_800987CC[], D_80098838[], D_8009CF88[];
@@ -193,7 +193,7 @@ static void load_img(Img *m) {
 
     memcpy(m->req, D_800C3558, sizeof(m->req));
     memcpy(m->q7b0, D_800987B0, sizeof(m->q7b0));
-    memcpy(m->fl, D_800BE378, sizeof(m->fl));
+    memcpy(m->fl, Sce_flag, sizeof(m->fl));
     memcpy(m->c84, D_800C1C84, 4);
     memcpy(m->c8a, D_800C1C8A, 2);
     memcpy(m->rec, ps1ram + REC, REC_LEN);
@@ -911,7 +911,7 @@ static void run_case(void) {
     }
     /* the globals */
     for (k = 0; k < 0x100; k++)
-        D_800BE378[k] = (u8)rng();
+        Sce_flag[k] = (u8)rng();
     for (k = 0; k < 0x80; k++)
         D_8008AA44[k] = (u8)rng();
     memcpy(in.tab, D_8008AA44, 0x80);
@@ -1286,9 +1286,9 @@ static void fx_run(const Fx *x) {
     p16(D_800C1B78, 0, (u16)x->b1b78);
     p16(D_800C1B7A, 0, (u16)x->b1b7a);
     /* the globals */
-    memset(D_800BE378, 0, 0x100);
+    memset(Sce_flag, 0, 0x100);
     for (k = 0; k < x->nflags; k++)
-        D_800BE378[x->flags[k] >> 3] |= (u8)(0x80u >> (x->flags[k] & 7));
+        Sce_flag[x->flags[k] >> 3] |= (u8)(0x80u >> (x->flags[k] & 7));
     for (k = 0; k < 0x80; k++)
         D_8008AA44[k] = (u8)(7 * k + 3);
     D_800C1B10[0] = x->b1e0;
@@ -1406,7 +1406,7 @@ void functest_func_80050C2C(void) {
     keep(ps1ram + REC, REC_LEN);
     keep(D_800C3558, 0x20);
     keep(D_800987B0, 0x10);
-    keep(D_800BE378, 0x100);
+    keep(Sce_flag, 0x100);
     keep(D_800C1C84, 4);
     keep(D_800C1C8A, 2);
     keep(Cd_request_queue, 0x20);

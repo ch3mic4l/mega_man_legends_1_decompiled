@@ -2,7 +2,7 @@
  * stage-object state handler (the caller is func_8011216C). The expectation comes from the original asm, read instruction by instruction
  * (func_80112568.s of the matching build's split):
  *
- *   (1) scene flag 0x7B1 (byte 0xF6 of D_800BE378, mask 0x40) set: `func_80048C60(D_800B51C4)` (the map tile of the player's point, see tile_model); then the
+ *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `func_80048C60(D_800B51C4)` (the map tile of the player's point, see tile_model); then the
  *       signed word at record+0x44 is loaded (after the call) and must equal it; then the scene flag 0x7E0 + (signed byte record+0xD) must be clear. If all
  *       hold, in this order: byte +8 = 2, byte +0xB = 0x10, `func_8001DA8C(0x7B2)` (sets the bit 0x20 of byte 0xF6: 0x7B2 is outside every range the function
  *       follows), `func_8001A050(0x105, record + 0x38)` (the queue write: unless the write pointer D_80098938 is the sentinel D_800BE6D8, byte 1 at the
@@ -39,7 +39,7 @@
 
 void st00__func_80112568(StgRec *a);
 
-#define FLAGS 0x000BE378u    /* D_800BE378: the scene flags */
+#define FLAGS 0x000BE378u    /* Sce_flag: the scene flags */
 #define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
 #define QBASE 0x000BE4F8u    /* D_800BE4F8: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel and the effect list */

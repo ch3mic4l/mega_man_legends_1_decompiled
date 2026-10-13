@@ -126,6 +126,21 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80048BEC` | `Map_cell_index` | func | behaviour: the cell number of a point (halfwords x, z; 512-unit cells from the map origin at scratchpad 0x40) or 0 outside the map |
 | `0x80048CEC` | `Map_tile_by_index` | func | behaviour: the halfword `cell` of the table at scratchpad 0x48 |
 
+### The main program's pad and display start-up (m7-names2, 2026-10-13)
+
+`src/main/game.c` holds the same pad and display code as the LOGO program (the LOGO names were chosen first); the main-program names follow them.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80011F04` | `Game_system_init` | func | behaviour: resets callbacks and the CD loader, GPU reset and video mode 0, GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (`InitPAD`, `StartPAD`), sets up the display buffers and thread slots, installs the VSync callback, fills the 64-entry cosine and sine tables; the twin of `Logo_system_init` |
+| `0x800120A8` | `Game_display_setup` | func | behaviour: `SetDefDrawEnv` / `SetDefDispEnv` for the two 320 x 240 buffers (draw y 0 / show y 0x100 and the reverse), then `Game_buf_reset` on each |
+| `0x8001215C` | `Game_buf_reset` | func | behaviour: empties the buffer's ordering table, display y 0 and a clear-to-black drawing environment; `Logo_buf_reset` is the same code |
+| `0x800121AC` | `Pad_update` | func | behaviour: derives type, `now`, pressed, released, `data2` from a pad's receive buffer and runs the double-tap bookkeeping; `Logo_pad_update` is the same code |
+| `0x80012298` | `Pads_update` | func | behaviour: `Pad_update` on both pad records; `Logo_pads_update` is the same code |
+| `0x800122D0` | `Pad_double_tap_update` | func | behaviour: runs `Pad_double_tap_button` for the masks 0x10, 0x40, 0x80, 0x20, 0x400, 0x800 as slots 0..5 |
+| `0x80012350` | `Pad_double_tap_button` | func | behaviour: first press starts a frame count, a second press within 6 frames sets the button's bit in `held` for a frame (state 0 / 1 / 2) |
+| `0x800BE378` | `Sce_flag` | data | behaviour: the 0x100-byte scene flag area (the 64 words `func_8001D8C0` clears; the bit n is `0x80 >> (n & 7)` of byte `n >> 3`, tested by `func_8001DA58`, set by `func_8001DA8C`); CLAUDE.md lists the name as a key fact |
+
 ### The LOGO executable (m7-names2, 2026-10-13)
 The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
 the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: all 30 plain-C ones that have a one-line behaviour; `func_800110E4` (empty) and the three asm ones (`func_800110EC`, `func_80011940`,

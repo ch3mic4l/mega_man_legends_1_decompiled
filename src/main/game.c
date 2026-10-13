@@ -36,7 +36,7 @@ typedef struct {
 PS1_LAYOUT(Tcb, 0xC0);
 
 /* One pad's state (PS1-layout; the two instances at 0x800C0C00 and 0x800C0D68 are 0x168 apart, taken as the size). The
- * raw read is at +0..+7; func_800121AC derives the rest each frame. */
+ * raw read is at +0..+7; Pad_update derives the rest each frame. */
 typedef struct {
     u8 id;           /* 0x00, 0xFF = no pad */
     u8 info;         /* 0x01, high nibble = pad type */
@@ -54,7 +54,7 @@ typedef struct {
         u32 clear;       /* the no-pad path clears both with one word store */
     } edge;
     u16 released;    /* 0x2C, went up this frame */
-    u16 held;        /* 0x2E, buttons counted as held (func_80012350) */
+    u16 held;        /* 0x2E, buttons counted as held (Pad_double_tap_button) */
     u32 data2;       /* 0x30 */
     u8 pad34[2];
     u8 flag36;       /* 0x36 */
@@ -80,9 +80,9 @@ STATIC_ASSERT(sizeof(DISPENV) == 0x14, dispenv_is_draw_offset);
 extern u8 D_800C0C5C[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
 
 extern u8 D_800C0C00[], D_800C0D68[]; /* two PadState; incomplete arrays keep absolute addressing */
-void func_800122D0(PadState *pad);
+void Pad_double_tap_update(PadState *pad);
 
-void func_80012350(PadState *pad, s32 mask, s32 i);
+void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 
 extern s32 D_800979D8;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
@@ -117,8 +117,8 @@ void func_80053B40(void);
 void func_80064060(void);
 void func_80017B24(void);
 void func_800178FC(void);
-void func_80011F04(void);
-void func_80012298(void);
+void Game_system_init(void);
+void Pads_update(void);
 
 void func_80011C90(void) {
     GameDB *db;
@@ -132,7 +132,7 @@ void func_80011C90(void) {
     if (D_80097864 == 0) {
         func_80012938();
     }
-    func_80011F04();
+    Game_system_init();
     func_80012E10(0, func_800131FC);
     sp1 = (u8 *)MEMMAP_PTR(SCRATCHPAD(1));
     sp0 = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -156,7 +156,7 @@ void func_80011C90(void) {
         if (D_80098810[0] == 0) {
             DrawOTag(&PS1_P(GameDB, D_80098934[0])->ot[7]);
         }
-        func_80012298();
+        Pads_update();
         /* flip the buffer: the other display buffer and ordering tables are cleared and become current */
         buf = *sp0 ^ 1;
         db = &D_800C0C48[buf];
@@ -195,13 +195,14 @@ extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables, f
 void Cd_loader_init(void);
 void func_8006479C(void);
 void func_80019DE0(void);
-void func_800120A8(void);
+void Game_display_setup(void);
 void func_80012BC4(void);
 s32 func_800123FC(void);
 void func_8002037C(void);
 
-void func_80011F04(void) {
-    s32 a;
+/* The program's one-time start-up (Logo_system_init is its twin in the LOGO program): resets callbacks and starts the CD loader, resets the GPU and sets video mode 0 and the GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (InitPAD, StartPAD), sets up the display buffers and the thread slots, installs the VSync callback and fills the 64-entry cosine and sine tables D_800BAEB0 / D_800BBCF8 (angle step 0x40 of 0x1000). */
+void Game_system_init(void) {
+    s32 angle;
 
     ResetCallback();
     Cd_loader_init();
@@ -217,12 +218,12 @@ void func_80011F04(void) {
     InitPAD(D_800C0C00, 8, D_800C0D68, 8);
     D_800C0C34[0] = 0x4001;
     D_800C0D9C[0] = 0x4001;
-    a = 0;
+    angle = 0;
     StartPAD();
     func_8006479C();
     func_80019DE0();
     ChangeClearPAD(0);
-    func_800120A8();
+    Game_display_setup();
     func_80012BC4();
     D_80098934[0] = PS1_A(D_800C0C48);
     D_800D9B00[0] = 0;
@@ -232,16 +233,17 @@ void func_80011F04(void) {
     D_80098824[0] = 0;
     D_80098864[0] = 0;
     do {
-        D_800BAEB0[a >> 6] = rcos(a);
-        D_800BBCF8[a >> 6] = rsin(a);
-        a += 0x40;
-    } while (a < 0x1000);
+        D_800BAEB0[angle >> 6] = rcos(angle);
+        D_800BBCF8[angle >> 6] = rsin(angle);
+        angle += 0x40;
+    } while (angle < 0x1000);
     func_8002037C();
 }
 
-void func_8001215C(GameDB *db);
+void Game_buf_reset(GameDB *db);
 
-void func_800120A8(void) {
+/* Sets up the two 320 x 240 display buffers: buffer 0 draws at y 0 and shows y 0x100, buffer 1 the reverse, then resets each (Game_buf_reset). */
+void Game_display_setup(void) {
     GameDB *db0;
     GameDB *db1;
 
@@ -251,11 +253,12 @@ void func_800120A8(void) {
     SetDefDrawEnv(D_800C0C5C + sizeof(GameDB), 0, 0x100, 0x140, 0xF0); /* PS1-layout: db1->draw */
     db1 = db0 + 1;
     SetDefDispEnv(db1, 0, 0, 0x140, 0xF0);
-    func_8001215C(db0);
-    func_8001215C(db1);
+    Game_buf_reset(db0);
+    Game_buf_reset(db1);
 }
 
-void func_8001215C(GameDB *db) {
+/* Empties the buffer's 8-entry ordering table, sets its display y to 0 and its drawing environment to clear to black (isbg 1, colour 0, dtd and dfe 0). */
+void Game_buf_reset(GameDB *db) {
     ClearOTagR(db->ot, 8);
     db->disp.screen.y = 0;
     db->draw.dtd = 0;
@@ -266,8 +269,9 @@ void func_8001215C(GameDB *db) {
     db->draw.b0 = 0;
 }
 
-void func_800121AC(PadState *pad) {
-    u16 t; /* a u16 temporary is what steers the register choice */
+/* Once a frame, derives a pad's state from its receive buffer: `type`, `now` (pressed buttons), `edge.e.pressed`, `released` and `data2`, then the double-tap bookkeeping (Pad_double_tap_update); a pad with id 0xFF (none) is cleared. Logo_pad_update is the same code. */
+void Pad_update(PadState *pad) {
+    u16 flag_bits; /* a u16 temporary is what steers the register choice */
 
     if (pad->id == 0xFF) {
         pad->type = 0xFF;
@@ -283,43 +287,46 @@ void func_800121AC(PadState *pad) {
     pad->now = ~pad->raw;
     pad->edge.e.pressed = pad->now & ~pad->edge.e.prev;
     pad->released = pad->edge.e.prev & ~pad->now;
-    func_800122D0(pad);
+    Pad_double_tap_update(pad);
     if ((pad->flags & 3) == 1) {
         pad->flag36 = 1;
     }
     if ((pad->flags & 3) == 2) {
         pad->flag36 = 0;
     }
-    t = ((pad->flags & 1) * 2) | (pad->flags & 0xFD);
-    pad->flags = t;
+    flag_bits = ((pad->flags & 1) * 2) | (pad->flags & 0xFD);
+    pad->flags = flag_bits;
 }
 
-void func_80012298(void) {
-    func_800121AC((PadState *)D_800C0C00);
-    func_800121AC((PadState *)D_800C0D68);
+/* Updates both pads (Pad_update). */
+void Pads_update(void) {
+    Pad_update((PadState *)D_800C0C00);
+    Pad_update((PadState *)D_800C0D68);
 }
 
-void func_800122D0(PadState *pad) {
-    func_80012350(pad, 0x10, 0);
-    func_80012350(pad, 0x40, 1);
-    func_80012350(pad, 0x80, 2);
-    func_80012350(pad, 0x20, 3);
-    func_80012350(pad, 0x400, 4);
-    func_80012350(pad, 0x800, 5);
+/* Runs the double-tap detection for six buttons: the masks 0x10, 0x40, 0x80, 0x20, 0x400 and 0x800 as slots 0..5. */
+void Pad_double_tap_update(PadState *pad) {
+    Pad_double_tap_button(pad, 0x10, 0);
+    Pad_double_tap_button(pad, 0x40, 1);
+    Pad_double_tap_button(pad, 0x80, 2);
+    Pad_double_tap_button(pad, 0x20, 3);
+    Pad_double_tap_button(pad, 0x400, 4);
+    Pad_double_tap_button(pad, 0x800, 5);
 }
 
-void func_80012350(PadState *pad, s32 mask, s32 i) {
+/* Double-tap detection for the button `mask`, tracked in `slot`: a first press (state 0 to 1) starts the frame count; a second press (while it counts) sets state 2 and the button's bit in `held`; the next frame, or when the count passes 6 without a second press, the state returns to 0 and `held` loses the bit. */
+void Pad_double_tap_button(PadState *pad, s32 mask, s32 slot) {
     if (!(pad->held & mask) && (pad->edge.e.pressed & mask) == mask) {
-        pad->count[i] = 0;
-        if (pad->state[i] == 0) {
-            pad->state[i] = 1;
+        pad->count[slot] = 0;
+        if (pad->state[slot] == 0) {
+            pad->state[slot] = 1;
             return;
         }
-        pad->state[i] = 2;
+        pad->state[slot] = 2;
         pad->held |= mask;
-    } else if (pad->state[i] != 0) {
-        if (pad->state[i] == 2 || pad->count[i]++ >= 6) {
-            pad->state[i] = 0;
+    } else if (pad->state[slot] != 0) {
+        if (pad->state[slot] == 2 || pad->count[slot]++ >= 6) {
+            pad->state[slot] = 0;
             pad->held &= ~mask;
         }
     }
@@ -472,6 +479,7 @@ void func_80012E10(s32 idx, void (*fn)(void)) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012E10);
 #endif
 
+/* Hands `val` to the scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
 void func_80012E98(s16 val) {
     ThreadSlot *msg = PS1_P(ThreadSlot, D_801F8300[0]);
 
@@ -493,6 +501,7 @@ void func_80012ECC(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012F24);
 
+/* Asks the scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
 void func_80012F78(void (*fn)(void)) {
     D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
     D_800979D8 = 1;
@@ -812,9 +821,10 @@ void func_800137D4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800137D4);
 #endif
 
-void func_80013890(u8* p) {
-    p[0] = 0;
-    p[1] = 0;
+/* Clears the first two bytes (kind and step) of an object record. */
+void func_80013890(u8* rec) {
+    rec[0] = 0;
+    rec[1] = 0;
 }
 
 #ifdef NON_MATCHING

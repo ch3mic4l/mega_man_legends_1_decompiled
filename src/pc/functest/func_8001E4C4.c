@@ -7,7 +7,7 @@
  *     not a skip) before B[i] is read; else b = B[i] (unsigned); b == 0xFF skips the call; else func_8001E460(a, b & 1, (b >> 1) & 1) is called; then A, B and i advance and the
  *     loop runs while i < 8 (a ninth pair is never read);
  *   - func_8001E460(a, p, q), p = bit 0 of b, q = bit 1: p != 0: set the flag 0x7E0 + a, then q != 0: set the flag 0x7C0 + a, q == 0: clear 0x7C0 + a;
- *     p == 0: clear 0x7E0 + a and clear 0x7C0 + a (q is not looked at). Setting a flag is the bit 0x80 >> (n & 7) of byte n >> 3 of D_800BE378 ORed in, clearing it
+ *     p == 0: clear 0x7E0 + a and clear 0x7C0 + a (q is not looked at). Setting a flag is the bit 0x80 >> (n & 7) of byte n >> 3 of Sce_flag ORed in, clearing it
  *     ANDs the complement; for these flag numbers (0x7C0..0x8BF) func_8001DA8C and func_8001DCD0 do nothing else (their lists and the sum are for the flags 0x500..0x57F
  *     and 0x2A / 0x51). The rows are applied in order: the flags of one row can overlap (a + 0x20 of one pair is the 0x7C0 + a of the next one's neighbour).
  *
@@ -34,7 +34,7 @@
 #define TAB_A_SEP 0x001F4000u /* the default places of the two tables (any RAM place: the function takes pointers) */
 #define TAB_B_SEP 0x001F4100u
 #define TAB_LEN 0x20u
-#define FLAG_BASE 0x000BE378u /* D_800BE378 */
+#define FLAG_BASE 0x000BE378u /* Sce_flag */
 #define FLAG_LO (FLAG_BASE + 0xE0u)
 #define FLAG_LEN 0x60u /* flag bytes 0xE0..0x13F: flags 0x700..0x9FF, covers 0x7C0..0x8BF */
 #define LST_LO 0x000B5300u
@@ -251,7 +251,7 @@ static void run_case(const u8 *a, const u8 *b) {
     FT_CHECK(ok);
 }
 
-/* a hand-derived row: the pairs, and the changes to the flag bytes as (byte index from D_800BE378, mask, 1 = OR / 0 = AND NOT) applied to the same initial image */
+/* a hand-derived row: the pairs, and the changes to the flag bytes as (byte index from Sce_flag, mask, 1 = OR / 0 = AND NOT) applied to the same initial image */
 typedef struct {
     u8 a[8], b[8];
     int n;
@@ -261,7 +261,7 @@ typedef struct {
         int set;
     } ch[16];
     int nch;
-    u32 ta, tb;          /* the tables' places as byte offsets from D_800BE378 (0 = the default separate places) */
+    u32 ta, tb;          /* the tables' places as byte offsets from Sce_flag (0 = the default separate places) */
     int rejects_preload; /* the flawed preloading models must end in another image than the literal one */
 } Lit;
 
@@ -339,7 +339,7 @@ static void gen_row(u8 *a, u8 *b) {
 }
 
 void functest_func_8001E4C4(void) {
-    /* flag n: byte n >> 3 of D_800BE378, mask 0x80 >> (n & 7): 0x7C0 = byte 0xF8, 0x7E0 = byte 0xFC, 0x800 = byte 0x100 */
+    /* flag n: byte n >> 3 of Sce_flag, mask 0x80 >> (n & 7): 0x7C0 = byte 0xF8, 0x7E0 = byte 0xFC, 0x800 = byte 0x100 */
     static const Lit lits[] = {
         /* (5,3): set 0x7E5 (byte 0xFC bit 0x04) and 0x7C5 (byte 0xF8 bit 0x04); (6,1): set 0x7E6 (byte 0xFC, 0x02), clear 0x7C6 (byte 0xF8, 0x02); then id 0 stops */
         {{5, 6, 0, 9, 9, 9, 9, 9}, {3, 1, 3, 3, 3, 3, 3, 3}, 8, {{0xFC, 0x04, 1}, {0xF8, 0x04, 1}, {0xFC, 0x02, 1}, {0xF8, 0x02, 0}}, 4, 0, 0, 0},

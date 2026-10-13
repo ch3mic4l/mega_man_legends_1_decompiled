@@ -2910,14 +2910,14 @@ void func_8001D888(s32 arg0) { /* the one caller passes 1; unused */
     }
 }
 
-extern u8 D_800BE378[]; /* the scenario flag bits, 0x100 bytes */
+extern u8 Sce_flag[]; /* the scenario flag bits, 0x100 bytes */
 extern u8 D_800B6130[];
 void func_80067E18(void);
 void func_80067E4C(void);
 
 void func_8001D8C0(s32 arg0) {
     if (arg0 == 0) {
-        s32 *p = (s32 *)D_800BE378; /* PS1-layout: the 64 words of the flag area */
+        s32 *p = (s32 *)Sce_flag; /* PS1-layout: the 64 words of the flag area */
         s32 n = 0x3F;
 
         do {
@@ -2926,7 +2926,7 @@ void func_8001D8C0(s32 arg0) {
         func_80067E18();
         func_80067E4C();
     } else {
-        func_800176DC(D_800B6130, D_800BE378, 8);
+        func_800176DC(D_800B6130, Sce_flag, 8);
     }
 }
 
@@ -2991,7 +2991,7 @@ s32 func_8001DA58(u32 arg0) {
     s32 idx = arg0 >> 3;
     s32 mask = 0x80 >> bit;
 
-    return (D_800BE378[idx] & mask) != 0;
+    return (Sce_flag[idx] & mask) != 0;
 }
 
 #ifdef NON_MATCHING
@@ -3009,7 +3009,7 @@ void func_8001DA8C(u32 n) {
     u32 v;
     s8 *sum;
 
-    D_800BE378[n >> 3] |= 0x80 >> (n & 7);
+    Sce_flag[n >> 3] |= 0x80 >> (n & 7);
     if ((n - 0x500) < 0x20) {
         for (i = 0; i < 0x20; i++) {
             if (D_800B5604[i] == 0) {
@@ -3082,7 +3082,7 @@ extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
  * (0x20 bytes) and D_800B5600 (3 bytes). */
 void func_8001DCD0(u32 arg0) {
     s32 i;
-    u8 *flag = &D_800BE378[arg0 >> 3];
+    u8 *flag = &Sce_flag[arg0 >> 3];
 
     *flag &= ~(0x80 >> (arg0 & 7));
     if (arg0 - 0x500 < 0x20) {

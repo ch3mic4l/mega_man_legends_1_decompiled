@@ -8,7 +8,7 @@
  *   - the stage byte, unsigned compared with 0x1E (sltiu), picks one of the 30 slots of the jump table jtbl_8010027C (head data of the overlay; the slots decoded
  *     from the .word list and the target blocks, a throw-away script, not from the C): slot 0 -> event 0x630, 9 and 14 -> 0x610, 19 -> 0x620, 20 -> 0x609,
  *     26 -> 0x605, 29 -> 0x604, every other slot (so also 25 and 28) and every other value (30 and above, negative) none; an event goes to func_8001DCD0
- *     (clears the bit 0x80 >> (event & 7) of the byte D_800BE378[event >> 3]; the events here are below 0x640, so the lists it also keeps are not touched);
+ *     (clears the bit 0x80 >> (event & 7) of the byte Sce_flag[event >> 3]; the events here are below 0x640, so the lists it also keeps are not touched);
  *   - byte +8 = 1, then func_80111810(record), the real C callee (its own test: st00_func_80111810.c). With the record just reset (R's key +0x1C = 0xFF, D_801224ED = 0xFF) the
  *     callee does only this to the image: each entry of the list the word +0x14 addresses whose key is not -1 and whose box holds the player's cell sets R's word +0x18 =
  *     the entry's address (the last such entry wins) and R's byte +8 = 2; at the end the four pad words are copied to D_801224E0 / DC / E4 / E8. An entry with the key -1
@@ -47,7 +47,7 @@ void st00__func_80111810(StgRec *rec);
 
 #define REC_OFF 0x001F0000u
 #define REC_LEN 0x40u
-#define FLG_OFF 0x000BE378u /* D_800BE378 */
+#define FLG_OFF 0x000BE378u /* Sce_flag */
 #define FLG_LEN 0x100u
 #define FB_OFF 0x001224D0u /* the pad copies D_801224DC.. (0xC..0x1B), D_801224EC, D_801224ED (0x1C, 0x1D) and the pair array after them */
 #define FB_LEN 0x30u

@@ -110,7 +110,7 @@ static void buffers(const u8 *rec) {
 }
 
 /* The packer (func_80065064) copies its fields from the player work (D_800B51B0, 0x5F4 bytes), the game work (D_800C1B10, 0x210), eight bytes D_80097FD4 and three
- * blocks (D_800BE378 0x100, D_800BD3B8 0xE00, D_800BC9B8 0xA00); build_world leaves them zero, where a wrong source offset or a wrong count would copy the same zeros.
+ * blocks (Sce_flag 0x100, D_800BD3B8 0xE00, D_800BC9B8 0xA00); build_world leaves them zero, where a wrong source offset or a wrong count would copy the same zeros.
  * Here each byte is a formula of its address, nonzero, so every field of the saved image has a distinct value and a shifted or short copy shows. */
 static void fill_packer_sources(void) {
     static const struct {

@@ -1,8 +1,8 @@
-/* Equivalence test of the FUNCTIONAL `func_8001DCD0` (src/main/game_80017618.c): clears scenario flag `arg0` in the bit area D_800BE378 and, for
+/* Equivalence test of the FUNCTIONAL `func_8001DCD0` (src/main/game_80017618.c): clears scenario flag `arg0` in the bit area Sce_flag and, for
  * the flags 0x500..0x51F, removes its entry (arg0 - 0x4FF) from the two lists D_800B5604 (32 bytes) and D_800B5600 (3 bytes).
  * The expectation comes from the original asm, read instruction by instruction (func_8001DCD0.s of the matching build's split):
  *
- *   - the flag byte is D_800BE378 + (arg0 >> 3) (logical shift of the whole 32-bit argument); the bit is 0x80 shifted right by arg0 & 7
+ *   - the flag byte is Sce_flag + (arg0 >> 3) (logical shift of the whole 32-bit argument); the bit is 0x80 shifted right by arg0 & 7
  *     (arithmetic variable shift of the positive 0x80: bit 7 - (arg0 & 7), the flag 8k is the byte's top bit); the byte is loaded, and'ed with
  *     the complement of the bit and stored back as a byte; no other byte is written by this step;
  *   - the range test is an unsigned compare of arg0 - 0x500 against 0x20: exactly 0x500..0x51F (0x4FF and below wrap to huge values, 0x520 is
@@ -19,9 +19,9 @@
  * data in `ps1ram` at the symbols' offsets: the flag bytes are filled with ones (a clear shows) or a pattern, the lists with bytes above 0x40
  * (never an entry), then the value that must be found is planted at positions that depend on the argument and a case number: in the first and the
  * last place of each list, twice in a list (the first only goes), in one list only, in both, in neither, and just outside each list's ends. The
- * full images of both areas are compared, so a stray store shows. Arguments: every value 0..0xFFF (the game's flag area D_800BE378 is 0x100
+ * full images of both areas are compared, so a stray store shows. Arguments: every value 0..0xFFF (the game's flag area Sce_flag is 0x100
  * bytes: the flags are 0..0x7FF; 0x800..0xFFF are tested as the plain arithmetic on the next bytes) and random ones. Not called: arguments
- * whose byte address (arg0 >> 3) leaves the 2 MiB of RAM (arg0 >= 0xA0E440): the function indexes D_800BE378 directly (syms.ld binds it to
+ * whose byte address (arg0 >> 3) leaves the 2 MiB of RAM (arg0 >= 0xA0E440): the function indexes Sce_flag directly (syms.ld binds it to
  * ps1ram + 0xBE378), no translation or bound check runs there, so such an argument is an unchecked (undefined) access in C, not a controlled stop.
  * Reachability, from the callers' asm: every immediate argument is <= 0x7E0; the register callers (func_8001E390 loop 0x2E0..0x2EB, func_8001E460
  * from an unsigned byte + 0x7C0/0x7E0, func_8003B8B0 flag constants 0x23E..0x240, byte + 0x500/0x243/0x54B/0x318 in the others, loops 0x621..0x63A)
@@ -39,7 +39,7 @@
 
 void func_8001DCD0(u32 arg0);
 
-#define FLAG_OFF 0x000BE378u   /* D_800BE378: the flag bits */
+#define FLAG_OFF 0x000BE378u   /* Sce_flag: the flag bits */
 #define LIST3_OFF 0x000B5600u  /* D_800B5600: 3 bytes */
 #define LIST32_OFF 0x000B5604u /* D_800B5604: 32 bytes (the short list's bytes are +0..+2, +3 is not part of it) */
 #define AREA_F 0x000BE300u     /* the flag area with margins; covers the byte of every argument up to 0xFFF */
