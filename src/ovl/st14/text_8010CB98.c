@@ -219,11 +219,11 @@ extern u32 D_80098844;
 /* The call is written in each arm: one shared call (flags in a local) takes the argument registers differently. */
 s32 func_8010DDD0(StgRec *r) {
     if ((*(u32 *)((u8 *)r + 8) /* PS1-layout */ & 0xFF00FF00) == 0x01000600) {
-        r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB];
+        r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB]; /* PS1-layout: model record byte */
         *(StgPos *)((u8 *)r + 0x338) /* PS1-layout */ = *(StgPos *)&r->f180[8];
         func_800341BC((u8 *)r + 0x338 /* PS1-layout */, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout */, (u16)r->f334 | 0x05880000, 0x800000, 0);
     } else {
-        r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];
+        r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA]; /* PS1-layout: model record byte */
         *(StgPos *)((u8 *)r + 0x338) /* PS1-layout */ = *(StgPos *)&r->f180[0];
         func_800341BC((u8 *)r + 0x338 /* PS1-layout */, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout */, (u16)r->f334 | 0x04880000, 0x800000, 0);
     }
@@ -257,7 +257,7 @@ s32 func_8010DEF8(StgRec *arg0) {
         if (*(u16 *)(grp + 4) & 4) { /* PS1-layout */
             n = *(u16 *)(grp + 0xE) + step; /* PS1-layout */
             *(u16 *)(grp + 0xE) = n; /* PS1-layout */
-            if ((s16)n >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9] * 4) {
+            if ((s16)n >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9] * 4) { /* PS1-layout: model record byte */
                 *(u16 *)(grp + 0xE) = 0; /* PS1-layout */
                 *(u16 *)(grp + 4) |= 0x201; /* PS1-layout */
             }
@@ -657,7 +657,7 @@ extern u32 D_80115E60[];
 
 void func_8010FA90(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    StgPos pos; /* w is never written: the source is read as 8 bytes */
+    StgPos pos; /* w is never written: the source is read as 8 bytes (stack residue on the PS1, PS1_RESIDUE below) */
 
     PS1_FN(StgFn, D_80115E60[r->f08])(r);
     if (!(r->f03 & 1)) {
@@ -669,7 +669,9 @@ void func_8010FA90(ObjHdr *h) {
     pos.x = *(u16 *)&r->f90;
     pos.y = *(u16 *)((u8 *)r + 0x92) /* PS1-layout */;
     pos.z = *(u16 *)&r->f94;
+    PS1_RESIDUE(pos.w);
     if (!(r->f03 & 1)) {
+        /* Matching form: the call is duplicated per arm, differing in the 0x4000 / 0x8000 argument; one call with a conditional argument changes codegen. */
         if (r->state != 0) {
             func_800341BC((u8 *)&pos, 0x20, 0, 0x4000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
         } else {
@@ -733,7 +735,7 @@ void func_801103C4(StgRec *arg0) {
     arg0->f8C = 0x2C808080;
     arg0->f7C = 0;
     *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, &arg0->pos.x);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout: the callee writes three halfwords, the whole position */);
     *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
@@ -1088,10 +1090,6 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80063BC8(s32, s32, s32, s32);
 extern s8 D_800987B0;
-extern s8 D_800B51B8;
-extern u8 D_800B51B9;
-extern s32 D_800B51BC;
-extern u8 D_800B55F8;
 
 void func_80111E7C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1099,9 +1097,9 @@ void func_80111E7C(StgRec *arg0) {
     switch (arg0->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            D_800B51B8 = 3;
-            D_800B51B9 = 0;
-            D_800B51BC = 0;
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word over bytes 0x0C..0x0F */
             func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0xA);
             D_800B5334 = 0;
             arg0->f09 = arg0->f09 + 1;
@@ -1109,7 +1107,7 @@ void func_80111E7C(StgRec *arg0) {
         }
         return;
     case 1:
-        D_800B55F8 = 0x30;
+        pl->f448 = 0x30;
         arg0->f09 = arg0->f09 + 1;
         return;
     case 2:
