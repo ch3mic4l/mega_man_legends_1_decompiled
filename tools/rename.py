@@ -62,6 +62,9 @@ SKIP_TOP = {".git", "asm", "build", "expected", "extract", "assets", "disks", "b
 SKIP_ANY = {"__pycache__", ".pytest_cache", "node_modules"}
 SUBMODULES = ("tools/maspsx", "tools/asm-differ", "tools/decomp-permuter", "tools/mkpsxiso")        # pinned third-party trees (.gitmodules)
 MAX_BYTES = 8_000_000
+# established non-consumer artifacts: a file with these extensions that holds a NUL is skipped silently; any other NUL-bearing file (a header, a
+# source, a script, an extensionless script, ...) may hold a live consumer (GCC ignores a NUL) and is refused as uninspectable
+BINARY_EXT = frozenset("bin dat tim png jpg jpeg gif bmp ico pdf wav vag xa mcd mcr mcs sav state iso chd cue o a so elf exe pyc zip gz xz 7z ttf ram dump".split())
 OVERLAY_ID = re.compile(r"^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)$")
 SYMLINE = re.compile(r"^(?P<lead>\s*)(?P<name>\w+)(?P<mid>\s*=\s*)(?P<addr>0[xX][0-9A-Fa-f]+)(?P<rest>\s*;.*)$")
 AUTONAME = re.compile(r"^(?:func|D)_([0-9A-F]{8})$")
@@ -173,8 +176,8 @@ class Tree:
         return self._files
 
     def read(self, rel):
-        """The text of `rel` (the pending edit if any); None for a binary file, or for one that cannot be read as UTF-8 text / is too large
-        (those are listed in `uninspected`)."""
+        """The text of `rel` (the pending edit if any); None for an established binary artifact (`BINARY_EXT`), or for one that cannot be read
+        as UTF-8 text, holds a NUL outside those, or is too large (those are listed in `uninspected`)."""
         if rel in self.edits:
             return self.edits[rel]
         if rel not in self._text:
@@ -186,7 +189,10 @@ class Tree:
                 else:
                     data = p.read_bytes()
                     if b"\0" in data[:8192]:
-                        self.binary += 1
+                        if rel.rsplit(".", 1)[-1].lower() in BINARY_EXT and "." in rel.rsplit("/", 1)[-1]:
+                            self.binary += 1
+                        else:
+                            self.uninspected.append(f"{rel} (contains NUL bytes)")
                     else:
                         try:
                             text = data.decode()
@@ -262,6 +268,27 @@ class Report:
 def name_re(name):
     """`name` wherever no letter or digit touches it (an underscore may: `__wrap_func_X`, `ft_hook_func_X`, `func_X_dbl`)."""
     return re.compile(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])")
+
+
+FOREIGN_UNIT = re.compile(r"(?<![A-Za-z0-9])(?:logo|st[0-9a-f]{2}|shl_[0-9a-f]{2})(?:'s |[:_ ]{1,2})$|(?<![A-Za-z0-9])support(?:'s |[:_]{1,2})$", re.I)
+
+
+class Mentions:
+    """`name_re(old)` for the unit's own files, minus the mentions another unit's id explicitly owns: a MAIN rename leaves `logo:func_X`,
+    `LOGO's func_X`, `st05__func_X` as they are (LOGO and the overlays have their own symbols of that spelling). A LOGO / overlay rename
+    is not narrowed (its own files are the unit's). The same object decides the rewrite and the leftover search."""
+
+    def __init__(self, unit, rx):
+        self.unit, self.rx = unit, rx
+
+    def _mine(self, text, m):
+        return not (self.unit.is_global and FOREIGN_UNIT.search(text[max(0, m.start() - 12):m.start()]))
+
+    def search(self, text):
+        return any(self._mine(text, m) for m in self.rx.finditer(text))
+
+    def sub(self, repl, line):
+        return self.rx.sub(lambda m: repl if self._mine(line, m) else m.group(0), line)
 
 
 def qualified_re(uid, name):
@@ -378,7 +405,7 @@ def rename_symbol(tree, kind, old, new, unit, address, allow_asm, report):
         if old in vis and ("type:func" in vis[old][1]) is False and not AUTONAME.match(old) and kind == "func":
             report.note(f"  note: `{old}` has no type:func in {unit.symbols}")
     functest_moves(tree, unit, old, new, report)
-    rx = name_re(old)
+    rx = Mentions(unit, name_re(old))
     for rel in tree.files():
         if rel == unit.symbols or tree.is_history(rel):
             continue
@@ -415,7 +442,7 @@ def strip_c_keep_strings(text):
 
 def leftovers_symbol(tree, old, unit):
     """Files / lines that still hold the old name after the edits (the live consumers)."""
-    rx = name_re(old)
+    rx = Mentions(unit, name_re(old))
     q = qualified_re(unit.id, old)
     found = []
     for rel in tree.files():
@@ -436,7 +463,9 @@ class StemRules:
     rewritten in every file; the `bare` form is rewritten in the unit's own source directory, and elsewhere only when no other unit has
     a file or a splat row of that stem (`unique`). A bare mention elsewhere of a shared stem is for review."""
 
-    NB = r"(?![A-Za-z0-9_])"
+    # after the stem: no word character, and no extension of another file (`OLD.h`, `OLD.py`): only the C file and its known forms (`.c`,
+    # `.c.o`, `.o`, `.s`, `.d`, `.rodata`, `.asmproc.d`, `.dbl.o`) are the moved file's
+    NB = r"(?![A-Za-z0-9_])(?!\.(?!(?:c|o|s|d|rodata|asmproc|dbl)(?![A-Za-z0-9_]))[A-Za-z0-9_])"
 
     def __init__(self, tree, unit, old, new):
         self.unit, self.old, self.new = unit, old, new

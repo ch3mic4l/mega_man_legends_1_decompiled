@@ -22,7 +22,7 @@ FILES = {
                                   "      - [0x2500, c, game_80010800]\n"
                                   "      - { start: 0x1ca0, type: .rodata, name: game_zz, linker_section_order: .data }\n"
                                   "      - [0x2600, c, game_zz]\n"),
-    "config/splat.us.ovl.st05.yaml": "segments:\n  - subsegments:\n      - [0x4, .rodata, text]\n      - [0x88c, c, text]\n      - [0x60d4, c, text_801060D4]\n",
+    "config/splat.us.ovl.st05.yaml": "segments:\n  - subsegments:\n      - [0x4, .rodata, text]\n      - [0x88c, c, text]\n      - [0x60d4, c, zzstage_801060D4]\n",
     "config/splat.us.logo.yaml": "segments:\n  - subsegments:\n      - [0x800, .rodata, main]\n      - [0xfe8, c, main]\n",
     "config/compilers.yaml": ("units:\n  main:\n    files:\n      src/main/game_80010400.c: {g: 0}\n"
                               "  st06:\n    files:\n      src/ovl/st06/text.c: {g: 0}\n"),
@@ -216,12 +216,12 @@ def test_file_rename_dict_row_and_overlay_unit(tree):
     assert rc == 0, out
     y = read(tree, "config/splat.us.main.yaml")
     assert "name: zz_other, linker_section_order: .data }" in y and "[0x2600, c, zz_other]" in y
-    rc, out = go(tree, "file", "text_801060D4", "stage_tail", "--unit", "st05")
+    rc, out = go(tree, "file", "zzstage_801060D4", "stage_tail", "--unit", "st05")
     assert rc == 2 and "does not exist" in out                                 # no such C file in the fixture
     rc, out = go(tree, "file", "text", "stage_core", "--unit", "st05")
     assert rc == 3, out                                                        # docs/layout.md mentions a bare `text.c`: for review
     assert "[0x88c, c, stage_core]" in read(tree, "config/splat.us.ovl.st05.yaml")
-    assert "[0x60d4, c, text_801060D4]" in read(tree, "config/splat.us.ovl.st05.yaml")
+    assert "[0x60d4, c, zzstage_801060D4]" in read(tree, "config/splat.us.ovl.st05.yaml")
     assert 'nonmatchings/stage_core", func_80100020' in read(tree, "src/ovl/st05/stage_core.c")
     assert "src/ovl/st05/stage_core.c.o" in read(tree, "config/shift_acknowledged.us.yaml")
 
@@ -257,10 +257,18 @@ def test_git_mv_is_used_in_a_repository(tree):
     assert "game_80010400.c" in read(tree, "handoffs/H.md")
 
 
+def real_main_stem(root):
+    """A main C file that exists now, taken from the splat rows (so no live name is written in this file): the smoke test must stay valid
+    after the real rename of any file."""
+    rows = re.findall(r"\[\s*0x[0-9a-fA-F]+,\s*c,\s*(\w+)\s*\]", (Path(root) / "config/splat.us.main.yaml").read_text())
+    return next(r for r in rows if (Path(root) / f"src/main/{r}.c").is_file() and not rename.GENERIC_STEM.match(r))
+
+
 def test_the_real_tree_dry_run_works():
-    """A smoke run on the repository itself: a rename that is refused and one that only lists edits."""
-    rc, out = go(ROOT, "file", "game_80031618", "zz_pool", "--unit", "main", "--dry-run")
-    assert rc == 0 and "git mv src/main/game_80031618.c src/main/zz_pool.c" in out and "config/splat.us.main.yaml" in out
+    """A smoke run on the repository itself: a rename that only lists edits."""
+    stem = real_main_stem(ROOT)
+    rc, out = go(ROOT, "file", stem, "zz_pool", "--unit", "main", "--dry-run")
+    assert rc == 0 and f"git mv src/main/{stem}.c src/main/zz_pool.c" in out and "config/splat.us.main.yaml" in out
 
 
 def test_a_line_marked_rename_keep_is_neither_rewritten_nor_a_leftover(tree):
@@ -444,3 +452,74 @@ def test_stale_outputs_that_git_does_not_ignore_are_left(tree):
     (tree / "expected/split/main/asm/game_80010400.s").write_text("x")          # no .gitignore: it is not a generated file as far as git knows
     rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
     assert rc == 0 and (tree / "expected/split/main/asm/game_80010400.s").exists()
+
+
+# ---- review fixes (m7-names1 r3) -------------------------------------------------------------------------------------------------
+
+def test_a_c_file_rename_leaves_a_same_stem_header_script_and_their_references_alone(tree):
+    """Only the C file moves: its same-stem header, the `#include` of it and a path-qualified mention of it are other files."""
+    (tree / "src/main/game_80010400.h").write_text("void func_80010400(void);\n")
+    (tree / "src/main/game_80010400.c").write_text(read(tree, "src/main/game_80010400.c") + '#include "game_80010400.h"\n')
+    (tree / "docs/hdr.md").write_text("the header src/main/game_80010400.h and main/game_80010400.h and game_80010400.h and tools/game_80010400.py\n"
+                                      "the source src/main/game_80010400.c and its object game_80010400.c.o\n")
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    assert (tree / "src/main/game_80010400.h").exists() and not (tree / "src/main/zz_loader.h").exists()
+    assert '#include "game_80010400.h"' in read(tree, "src/main/zz_loader.c")
+    assert read(tree, "docs/hdr.md") == ("the header src/main/game_80010400.h and main/game_80010400.h and game_80010400.h and tools/game_80010400.py\n"
+                                         "the source src/main/zz_loader.c and its object zz_loader.c.o\n")
+
+
+def test_a_nul_bearing_source_header_or_script_makes_the_run_refuse(tree):
+    """GCC ignores a NUL: a declaration after it is live. Refuse before writing; only established binary artifacts are skipped silently."""
+    before = {rel: read(tree, rel) for rel in FILES}
+    for rel in ("include/nul.h", "src/main/nul.c", "tools/nul.sh", "tools/nulscript"):
+        (tree / rel).write_bytes(b"\0void func_80010800(void);\n")
+        rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+        assert rc == 2 and f"{rel} (contains NUL bytes)" in out, (rel, out)
+        assert {r: read(tree, r) for r in FILES} == before, rel
+        (tree / rel).unlink()
+    (tree / "assets.bin").write_bytes(b"\0\1\2 func_80010800")                                 # an established binary artifact: not a consumer
+    (tree / "assets.TIM").write_bytes(b"\0\1\2 func_80010800")
+    assert go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")[0] == 0
+
+
+def test_a_real_file_rename_leaves_the_smoke_test_valid(tmp_path):
+    """Apply a rename of the real main C file the smoke test picks, in a copy of the tracked tree: the test file is untouched (it names no
+    live file) and the smoke test, run again on the copy, picks an existing file and passes."""
+    tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
+    for rel in filter(None, tracked):
+        src = ROOT / rel
+        if src.is_file() and not rel.startswith(rename.SUBMODULES):
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / rel).write_bytes(src.read_bytes())
+    stem = real_main_stem(tmp_path)
+    before = (tmp_path / "tests/test_rename.py").read_text()
+    rc, out = go(tmp_path, "file", stem, "zz_pool", "--unit", "main")
+    assert rc in (0, 3), out
+    assert (tmp_path / "src/main/zz_pool.c").is_file() and (tmp_path / "tests/test_rename.py").read_text() == before
+    again = real_main_stem(tmp_path)
+    assert again != stem
+    rc, out = go(tmp_path, "file", again, "zz_pool2", "--unit", "main", "--dry-run")
+    assert rc == 0 and f"git mv src/main/{again}.c src/main/zz_pool2.c" in out
+
+
+def test_this_file_names_no_live_main_source_file():
+    """The fixtures above are invented: a real source stem written here would be a live consumer the tool exempts (`OWN`)."""
+    live = {p.stem for p in (ROOT / "src").rglob("*.c") if not rename.GENERIC_STEM.match(p.stem)}
+    text = Path(__file__).read_text()
+    assert not {s for s in live if re.search(r"(?<![A-Za-z0-9_])" + re.escape(s) + r"(?![A-Za-z0-9_])", text)}
+
+
+def test_a_main_rename_leaves_explicit_logo_references_in_shared_files(tree):
+    """`logo:func_X` in a test list and a mixed main/LOGO docs line: the main function is renamed, LOGO's of the same name is not."""
+    (tree / "tests/test_list.py").write_text('FUNCTIONS = ["main:func_80010400", "logo:func_80010400"]\nOTHER = "func_80010400"\n')
+    (tree / "docs/mixed.md").write_text("main's func_80010400 and logo func_80010400; logo:func_80010400 / main:func_80010400\n"
+                                        "LOGO's func_80010400 stays, st05's func_80010400 too\n")
+    rc, out = go(tree, "func", "func_80010400", "Zz_first", "--unit", "main")
+    assert rc == 0, out
+    assert read(tree, "tests/test_list.py") == 'FUNCTIONS = ["main:Zz_first", "logo:func_80010400"]\nOTHER = "Zz_first"\n'
+    assert read(tree, "docs/mixed.md") == ("main's Zz_first and logo func_80010400; logo:func_80010400 / main:Zz_first\n"
+                                           "LOGO's func_80010400 stays, st05's func_80010400 too\n")
+    # validation uses the same ownership: the LOGO mentions that stay are no leftovers of the main name
+    assert rename.leftovers_symbol(rename.Tree(tree), "func_80010400", rename.Unit("main")) == []
