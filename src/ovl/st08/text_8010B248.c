@@ -390,7 +390,47 @@ void func_8010B888(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010B9D0);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010BA88);
+extern s8 D_800C1B91;
+/* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
+ * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
+ * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, func_80063BC8 is called for
+ * the player record (0, 0, 0xD2) and the state becomes 1. When the state is nonzero (whether or not obj is still the selection) and bit 27 of D_80098A58 is clear, the low byte of D_80098A58: 0 sets D_800C1B91 = 1 and state 0;
+ * 1 just sets state 0 (no other value changes anything). In every other stage: if obj is the selection, the selection is cleared and the same heading test sets D_800C1B91 = 1. What
+ * D_800B5334, D_80098A58 bit 27 and D_800C1B91 stand for is not known. */
+void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: the handler table calls it with a second argument */
+    /* codegen: the heading is read through a plain halfword view (not the struct member), so it is loaded after the store to D_800B5334 as in the original */
+    s32 flags_lo;
+
+    if (*(s8 *)&Game_stage == 0x1B) {
+        if (obj->state == 0) {
+            if (D_800B5334 == PS1_A(obj)) {
+                D_800B5334 = 0;
+                if ((((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
+                    func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    obj->state = 1;
+                }
+            }
+        } else {
+            if (!(D_80098A58 & 0x08000000)) {
+                flags_lo = D_80098A58 & 0xFF;
+                if (flags_lo == 0) {
+                    D_800C1B91 = 1;
+                    obj->state = 0;
+                    return;
+                }
+                if (flags_lo == 1) {
+                    obj->state = 0;
+                    return;
+                }
+            }
+        }
+    } else if (D_800B5334 == PS1_A(obj)) {
+        D_800B5334 = 0;
+        if (((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) { /* PS1-layout */
+            D_800C1B91 = 1;
+        }
+    }
+}
 
 void func_8010BBE0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -691,10 +731,10 @@ void func_8010D260(StgRec *arg0) {
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 u8 func_8010DE88(StgRec *arg0, StgRec *pl);
-s32 func_8010DED4(StgRec *);
+s32 Stg_selected_react(StgRec *arg0);
 void func_8010D3BC(StgRec *arg0) {
     if (func_8010DE88(arg0, (StgRec *)D_800B51B0) != 0) {
-        if (func_8010DED4(arg0) != 0) {
+        if (Stg_selected_react(arg0) != 0) {
             arg0->f08 = arg0->f08 + 1;
         }
         if ((W48(arg0) & 0x20000000) != 0) {
@@ -729,7 +769,31 @@ u8 func_8010DE88(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010DED4);
+/* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
+ * else it returns 0. Bit 1 of f0C gives f09 = 0 and f0B = 0xCB; otherwise bit 0 gives f09 = 1 and f0B = 0xCA; otherwise f09 = 2 and f0B = 0xCC. What f09 and the
+ * 0xCA..0xCC values in f0B stand for is not known. */
+s32 Stg_selected_react(StgRec *obj) {
+    u8 cflags;
+    s32 selected;
+
+    /* codegen: the selection test goes through a local; written inline the compiler reuses the loaded address for the later field accesses */
+    selected = D_800B5334 == PS1_A(obj);
+    if (selected) {
+        cflags = obj->f0C;
+        if (cflags & 2) {
+            obj->f09 = 0;
+            obj->f0B = 0xCB;
+        } else if (cflags & 1) {
+            obj->f09 = 1;
+            obj->f0B = 0xCA;
+        } else {
+            obj->f09 = 2;
+            obj->f0B = 0xCC;
+        }
+        return 1;
+    }
+    return 0;
+}
 
 void func_8001E390(u32 arg0);
 void func_8010DF3C(void) {

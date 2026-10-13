@@ -114,7 +114,6 @@ void func_80051B40(void);
 void func_80033EBC(void);
 void func_800629E0(void);
 void func_800179FC(void);
-void func_8001DCD0(u32 arg0);
 
 /* The stage main step of the second kind (as func_8001F23C, without the frame counters): unless D_800C356C is -1 it queues the stage's
  * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and

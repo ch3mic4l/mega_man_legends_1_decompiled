@@ -206,19 +206,22 @@ extern u8 D_800A3B40[]; /* extent unknown; incomplete array preserves absolute a
 extern s32 D_800988C8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_80098838[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_80031988(u8 *arg0) {
-    s32 off;
-    s32 *p;
-    s32 v;
-    u32 bit;
+/* Returns record `rec` of the 0x48-byte record pool at D_800A3B40 (the one func_80031618 hands out; two banks of 32): its bit goes into the
+ * pending word of its bank (D_800988C8 + 4 * bank), which is then masked by the bank's in-use word (D_80098838 + 4 * bank), and the record's
+ * first byte is cleared. */
+void func_80031988(u8 *rec) {
+    s32 bank_off;
+    s32 *pending;
+    s32 bits;
+    u32 index;
 
-    bit = (u32)(arg0 - D_800A3B40) / 72;
-    off = ((u32)(arg0 - D_800A3B40) / 2304) * 4;
-    p = (s32 *)((u8 *)D_800988C8 + off);
-    v = *p | (0x80000000U >> (bit & 0x1F));
-    *p = v;
-    *p = v & *(s32 *)((u8 *)D_80098838 + off);
-    *arg0 = 0;
+    index = (u32)(rec - D_800A3B40) / 72;
+    bank_off = ((u32)(rec - D_800A3B40) / 2304) * 4;
+    pending = (s32 *)((u8 *)D_800988C8 + bank_off);
+    bits = *pending | (0x80000000U >> (index & 0x1F));
+    *pending = bits;
+    *pending = bits & *(s32 *)((u8 *)D_80098838 + bank_off);
+    *rec = 0;
 }
 
 

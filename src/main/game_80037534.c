@@ -4,6 +4,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "memmap.h"
+#include "gamehelpers.h"
 #include "playerpos.h"
 #include "stagedata.h"
 #include "movecheck.h"
@@ -231,7 +232,6 @@ extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3
     D_80097D54;
 extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
 extern u8 D_80097D58[];
-void func_800177CC(void *first, void *last);
 void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3);
 void func_80039A38(s32 arg0);
 void func_800397E8(void);
@@ -1102,7 +1102,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A480);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-void func_8003A918(u8 *arg0);
 
 /* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
  * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
@@ -1152,7 +1151,61 @@ void func_8003A538(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
 #endif
 
+/* Lights the models of one fixed list: the same set-up as func_8003A538 (the GTE back colour from D_80098900.., the light matrix from the halfwords at D_80098870.. and the
+ * colour matrix from the bytes at D_80098858.., each colour byte times 16), then for each of the six header words at DRAW_LIST_FIRST: the header (a size byte, the item count in
+ * bits 8..13) and its eight-byte items, each handed to func_8003A918 (which lights one item's primitives). No arguments, no result. Called once by the SUPPORT screen's state
+ * (Support_screen_state, sub-state 3) right after the overlay's start-up; who writes the six list words is not traced.
+ * Proposed name `Light_fixed_models` (behaviour: sets the light and walks the fixed list's items through the lighting function); its twin func_8003A538 would be `Light_stage_models`.
+ * The rename waits for a match. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8003A744.c (pc_functest: the calls it makes, in order, with their
+ * arguments, on random data; the list's words and headers). Not matched: 34 differing lines at the best form (score 552; the permuter's best 235 in 30 minutes is not a usable
+ * source): the order the colour matrix's nine stores are scheduled in, and the registers of the loop's counter and pointer (docs/hard.md). */
+void func_8003A744(void) {
+    MATRIX matrix;
+    u32 list_no;
+    u32 *list_word;
+
+    SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
+    matrix.m[0][0] = (u16)D_80098870;
+    matrix.m[0][1] = (u16)D_80098872[0];
+    matrix.m[0][2] = (u16)D_80098874[0];
+    matrix.m[1][0] = (u16)D_80098878[0];
+    matrix.m[1][1] = (u16)D_8009887A[0];
+    matrix.m[1][2] = (u16)D_8009887C[0];
+    matrix.m[2][0] = (u16)D_80098880[0];
+    matrix.m[2][1] = (u16)D_80098882[0];
+    matrix.m[2][2] = (u16)D_80098884[0];
+    SetLightMatrix(&matrix);
+    matrix.m[0][0] = (u8)D_80098858 << 4;
+    matrix.m[0][1] = (u8)D_8009885C[0] << 4;
+    matrix.m[0][2] = (u8)D_80098860[0] << 4;
+    matrix.m[1][0] = (u8)D_80098859[0] << 4;
+    matrix.m[1][1] = (u8)D_8009885D[0] << 4;
+    matrix.m[1][2] = (u8)D_80098861[0] << 4;
+    matrix.m[2][0] = (u8)D_8009885A[0] << 4;
+    matrix.m[2][1] = (u8)D_8009885E[0] << 4;
+    matrix.m[2][2] = (u8)D_80098862[0] << 4;
+    SetColorMatrix(&matrix);
+    list_word = MEMMAP_PTR(DRAW_LIST_FIRST);
+    for (list_no = 6; list_no < 12; list_no++, list_word++) {
+        u32 *header = PS1_KUSEG_P(u32, *list_word & PSX_TAG_ADDR_MASK);
+        u32 header_word = header[0];
+        u32 twice_count;
+        u8 *item;
+        u32 item_no;
+
+        twice_count = (header_word & 0x3F00) >> 7;
+        item = (u8 *)header + ((header_word & 0xFF) * 4 + 4); /* PS1-layout: the header's size byte counts words, the items follow it */
+
+        for (item_no = 0; item_no < twice_count; item_no += 2, item += 8) { /* PS1-layout: eight-byte items */
+            func_8003A918(item);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A744);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */

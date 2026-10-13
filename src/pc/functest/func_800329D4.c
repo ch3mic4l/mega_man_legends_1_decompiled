@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800329D4` (src/main/game_800320B8.c): unpacks the two packed animation frames an actor record selects into
+/* Equivalence test of the FUNCTIONAL `func_800329D4` (src/main/actor_anim.c): unpacks the two packed animation frames an actor record selects into
  * the scratchpad. The expectation comes from the original asm, read instruction by instruction (func_800329D4.s of the matching build's split):
  *
  *   - the frame address: the animation number (byte +0xAC for the first frame, +0x104 for the second) picks a table by its high nibble taken as a signed

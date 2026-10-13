@@ -55,3 +55,28 @@ def for_unit(link, version="us"):
 def functions(syms):
     """{name: address} of the `type:func` entries of `load`'s result."""
     return {n: a for n, (a, is_func) in syms.items() if is_func}
+
+
+def data_names(root=ROOT):
+    """The data names of every symbols file of the game (`config/symbols.us.*.txt` but the Psy-Q lists): an entry without `type:func`. A
+    global that was named (docs/naming.md) is no longer `D_<ADDR>`, so a tool that picks data symbols by that prefix asks this set too."""
+    out = set()
+    for p in sorted(Path(root).glob("config/symbols.*.txt")):
+        if "psyq" not in p.name:
+            out |= {n for n, (_, is_func) in parse(p.read_text()).items() if not is_func}
+    return out
+
+
+def jump_tables(root, link):
+    """The names the symbols files visible to link unit `link` (`unit_files`: its own, and the ones it links against, e.g. main's for an overlay)
+    list as jump tables (`type:jtbl`): the one explicit provenance of a table whose name says nothing. The files are read under `root`. A
+    same-named entry of an unrelated unit (another overlay, LOGO) is no provenance for this unit's datum, so it is not looked at. An unknown
+    unit has none."""
+    import os
+    import configure
+    out = set()
+    for p in unit_files(link):
+        p = Path(root) / os.path.relpath(p, configure.ROOT)
+        if p.is_file():
+            out |= {m["name"] for l in p.read_text().splitlines() if (m := LINE.match(l)) and re.search(r"\btype:jtbl\b", m["rest"])}
+    return out

@@ -10,6 +10,9 @@ void functest_check(int ok, const char *what, const char *file, int line);
 
 #define FT_CHECK(cond) functest_check((cond) != 0, #cond, __FILE__, __LINE__)
 
+/* compile-time: the two expressions have compatible types (a function and the type it is called through, a wrapper and its declaration) */
+#define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
+
 void functest_func_8002D22C(void);
 void functest_func_800176DC(void);
 void functest_func_80017734(void);
@@ -40,6 +43,9 @@ void functest_func_80022FD4(void);
 void functest_func_8002D0D0(void);
 void functest_func_8002D004(void);
 void functest_func_80017B24(void);
+void functest_func_80019210(void);
+void functest_func_8001840C(void);
+void functest_func_8003A744(void);
 void functest_func_80012BC4(void);
 void functest_func_8005D298(void);
 void functest_func_80044C94(void);
@@ -156,9 +162,12 @@ void functest_st05_func_80103B10(void);
 void functest_st05_func_80118DE0(void);
 void functest_st05_func_80118FF8(void);
 void functest_st05_orb_shift(void);
+void functest_st05_near_obj_register(void);
 void functest_st00_func_80115B64(void);
 void functest_st00_func_80115D38(void);
 void functest_st00_func_801159F8(void);
+void functest_support_func_801D81B0(void);
+void functest_support_func_801D8490(void);
 void functest_st00_func_80112568(void);
 void functest_func_80064A7C(void);
 void functest_func_80064C08(void);

@@ -190,7 +190,31 @@ u8 func_8010CA70(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010CABC);
+/* Stg_selected_react: if obj (a stage record) is the player's current selection (D_800B5334 holds its address) it picks a reaction from the flag byte f0C and returns 1,
+ * else it returns 0. Bit 1 of f0C gives f09 = 0 and f0B = 0xCB; otherwise bit 0 gives f09 = 1 and f0B = 0xCA; otherwise f09 = 2 and f0B = 0xCC. What f09 and the
+ * 0xCA..0xCC values in f0B stand for is not known. */
+s32 Stg_selected_react(StgRec *obj) {
+    u8 cflags;
+    s32 selected;
+
+    /* codegen: the selection test goes through a local; written inline the compiler reuses the loaded address for the later field accesses */
+    selected = D_800B5334 == PS1_A(obj);
+    if (selected) {
+        cflags = obj->f0C;
+        if (cflags & 2) {
+            obj->f09 = 0;
+            obj->f0B = 0xCB;
+        } else if (cflags & 1) {
+            obj->f09 = 1;
+            obj->f0B = 0xCA;
+        } else {
+            obj->f09 = 2;
+            obj->f0B = 0xCC;
+        }
+        return 1;
+    }
+    return 0;
+}
 
 void func_8001DCD0(u32 n);
 void func_8001E390(u32 arg0);

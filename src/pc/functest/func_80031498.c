@@ -1,4 +1,4 @@
-/* Equivalence test of `func_80031498` (src/main/game_80031418.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free record of the 4-record pool D_800C3580 (records of
+/* Equivalence test of `func_80031498` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free record of the 4-record pool D_800C3580 (records of
  * 0x5A4 bytes), in-use word D_80098B20: the first record whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 4 are in use.
  * The expectation comes from the original asm, read instruction by instruction (func_80031498.s of the matching build's split):

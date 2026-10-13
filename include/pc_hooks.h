@@ -26,4 +26,10 @@ void pc_hook_matrix_trans_zero(void *m);
  * call (cmd, 0, 0): see src/pc/runtime/hooks.c for why 0 and 0. */
 void pc_hook_sound_request(int cmd);
 
+/* Main calls the SUPPORT overlay's entries by name on the PS1 (Support_screen_state, main state 5: the overlay's start-up Support_init and its per-frame func_801D816C, which
+ * returns the destination the screen chose). The window is loaded when the state runs; the PC build reaches an overlay function only through its address and the R4
+ * lookup (PS1_FN), so each call is a hook that does that (src/pc/runtime/hooks.c). */
+void pc_hook_support_init(void);
+int pc_hook_support_frame(void);
+
 #endif /* PC_HOOKS_H */

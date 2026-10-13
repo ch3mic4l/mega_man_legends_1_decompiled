@@ -78,7 +78,9 @@ enum {
     /* st03_func_80100524.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
     FTG_ST03_7B4,
     /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
-    FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30, FTG_N
+    FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
+    /* func_8001840C.c (a stage-load step that ends its thread): the thread's end */
+    FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */

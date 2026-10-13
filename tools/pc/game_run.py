@@ -51,6 +51,11 @@ State harness (docs/pc-card.md, "T9l"): `--state-at MOMENT STATE SUB` is the pro
 state and sub bytes of the game record are written (STATE, SUB 0..255) and, for STATE 6 (the card screens), the screen record is zeroed; the run goes on,
 so a `--press` walks the screen.
 
+SUPPORT request (docs/pc-card.md, "T9q"): `--support-at MOMENT` is the program's own option, passed on and nothing more: at the moment the request byte
+of the game record is set to 1 (what nine stage objects do), only while the game is in state 3 (in a stage); the game's own state-3 handler takes it to
+state 5, the SUPPORT screen, and a `--press` walks it. In another state nothing is written and the run is a setup error, exit 2; a moment the frame bound
+cut off is the program's exit 1 (`pc_game: --support-at MOMENT: the run ended at pass P`), this script's FAIL.
+
 Memory cards (docs/pc-card.md, "Memory card", "T4: host side"): **an automated run never touches the user's card.** Unless ARG ... or an own
 option names card 1 (`--card1`, `--no-card1`, `--card1-scratch`), the program gets `--card1 build/pc/cards/game_run.mcd --card1-scratch`
 (`card_args`; the tools that start the program themselves do the same with their own file name): card 1 is played from memory, a blank
@@ -91,7 +96,7 @@ STOP_RE = re.compile(r"^pc_missing_(?:func|lib): ")
 FRAMES_RE = re.compile(r"^pc_game: frames \d+ reached$", re.M)
 FATAL_RE = re.compile(r"^(ps1: .*)$", re.M)
 MISSED_DUMP_RE = re.compile(r"^pc_game: --dump-frame (\d+): the run ended at vblank (\d+)$", re.M)
-MISSED_MOMENT_RE = re.compile(r"^pc_game: (--dump(?:-gpu)?-at) (\S+): the run ended at pass (\d+)$", re.M)
+MISSED_MOMENT_RE = re.compile(r"^pc_game: (--dump(?:-gpu)?-at|--support-at) (\S+): the run ended at pass (\d+)$", re.M)
 DUMPED_RE = re.compile(r"^pc_game: dumped vblank (\d+) ", re.M)
 DUMP_DIR = "build/pc/frames"
 SETUP_RE = re.compile(r"^pc_game: setup error: .*$", re.M)
@@ -373,6 +378,9 @@ def main(argv=None):
     ap.add_argument("--state-at", nargs=3, metavar=("MOMENT", "STATE", "SUB"),
                     help="the program's own --state-at MOMENT STATE SUB (docs/pc-card.md \"T9l\"): writes the game record's state and sub bytes at a moment "
                     "(and zeroes the card screens' record for STATE 6); the run goes on")
+    ap.add_argument("--support-at", metavar="MOMENT",
+                    help="the program's own --support-at MOMENT (docs/pc-card.md \"T9q\"): sets the game record's request byte to 1 at a moment, in state 3 only "
+                    "(else a setup error, exit 2); the game takes it to the SUPPORT screen")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)
     program, log = (ROOT / a.program), (ROOT / a.log).resolve()
@@ -398,6 +406,7 @@ def main(argv=None):
         saves = [*[w for pair in (a.save_at or []) for w in ("--save-at", *pair)], *(["--save-card", a.save_card] if a.save_card is not None else []),
                  *[w for n in (a.save_stage or []) for w in ("--save-stage", n)]]
         presses += ["--state-at", *a.state_at] if a.state_at else []
+        presses += ["--support-at", a.support_at] if a.support_at else []
         extra = [*a.args, *dumps, *presses, *saves, *more, *disc_args(a.cue, a.args), *cards, *([] if saves or any(o in a.args for o in ("--save-at", "--save-card")) else card_args([*a.args, *cards], "game_run")),
                  *frames_args(frames, a.args)]
         if a.dump:

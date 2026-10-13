@@ -1,0 +1,73 @@
+#ifndef SUPPORT_H
+#define SUPPORT_H
+
+#include "common.h"
+#include "ps1ptr.h"
+
+/* The two entries of the SUPPORT overlay (src/ovl/support/text.c) that main's state 5 (Support_screen_state, src/main/game_800155A4.c) calls: one declaration of each type, included by
+ * the overlay's definitions, by main's callers and by the PC hooks (src/pc/runtime/hooks.c, which call the overlay through the addresses SUPPORT_INIT_FN / SUPPORT_FRAME_FN in memmap.h).
+ * The per-frame step returns the destination the screen chose (positive: a destination, negative: back, 0: stay); the type is s32 so that main's call needs no sign extension
+ * (the overlay's value is the sign-extended halfword D_801DC210). */
+typedef void Support_init_fn(void);
+typedef s32 Support_frame_fn(void);
+
+Support_init_fn Support_init;
+Support_frame_fn func_801D816C;
+
+/* The call type of the command tables D_801DC19C / D_801DC1A8 (src/ovl/support/text.c, called through PS1_FN; tools/tablecheck.py): every handler takes the record's address and returns nothing. The
+ * registered handlers of the tests (src/pc/functest/support_func_801D8490.c) are checked against this type. */
+typedef void SupCmdFn(void *cmd);
+
+/* The screen's draw and the four routines it runs every frame, in this order: all take nothing and return nothing (the second and third dispatch through SupCmdFn) */
+typedef void Support_draw_fn(void);
+Support_draw_fn func_801D8490;
+Support_draw_fn Support_call_handler_a;
+Support_draw_fn Support_call_handler_b;
+Support_draw_fn func_801D8524;
+Support_draw_fn func_801D8564;
+
+#ifndef STG_OFF
+#define STG_OFF(T, f) ((long)&((T *)0)->f)
+#endif
+
+/* The display buffer D_80098934 points at (PS1-layout, partial; main's GameDB): the eight-entry ordering table starts at 0x70. */
+typedef struct {
+    u8 pad0[0x70];
+    u32 ot[8];
+} SupDB;
+PS1_LAYOUT(SupDB, 0x90);
+#ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h (the PC build cannot take this form of offsetof as a constant; the draw's test checks offsetof on the PC side) */
+STATIC_ASSERT(STG_OFF(SupDB, ot) == 0x70, supdb_off_ot);
+STATIC_ASSERT(STG_OFF(SupDB, ot[4]) == 0x80, supdb_off_ot4);
+#endif
+
+/* The part of the SUPPORT screen's command record (PS1-layout, partial: the first one is at SUPPORT_CMD_A, the second 0x800 after) that func_801D85D4 writes. */
+typedef struct {
+    u8 pad0[8];
+    u8 f8;                /* 0x08: the step, counted up by the last write of a handler */
+    u8 pad9[0x14 - 9];
+    s16 f14, f16, f18;    /* 0x14 */
+    u8 pad1A[2];
+    s32 f1C, f20, f24;    /* 0x1C */
+    u8 pad28[4];
+    s16 f2C, f2E, f30;    /* 0x2C */
+    u8 pad32[2];
+    s32 f34, f38, f3C;    /* 0x34 */
+    u8 pad40[0x54 - 0x40];
+    s16 f54, f56, f58;    /* 0x54 */
+    u8 pad5A[0x158 - 0x5A];
+    u32 f158, f15C;       /* 0x158 */
+} SupCmd;
+PS1_LAYOUT(SupCmd, 0x160);
+#ifndef VERSION_PC /* as above */
+STATIC_ASSERT(STG_OFF(SupCmd, f8) == 0x08, supcmd_off_f8);
+STATIC_ASSERT(STG_OFF(SupCmd, f14) == 0x14, supcmd_off_f14);
+STATIC_ASSERT(STG_OFF(SupCmd, f1C) == 0x1C, supcmd_off_f1C);
+STATIC_ASSERT(STG_OFF(SupCmd, f2C) == 0x2C, supcmd_off_f2C);
+STATIC_ASSERT(STG_OFF(SupCmd, f34) == 0x34, supcmd_off_f34);
+STATIC_ASSERT(STG_OFF(SupCmd, f54) == 0x54, supcmd_off_f54);
+STATIC_ASSERT(STG_OFF(SupCmd, f158) == 0x158, supcmd_off_f158);
+STATIC_ASSERT(STG_OFF(SupCmd, f15C) == 0x15C, supcmd_off_f15C);
+#endif
+
+#endif

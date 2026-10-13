@@ -8,7 +8,7 @@
 #include "psyq/libc.h"
 #include "plwork.h"
 void func_800322A8(u8 *, s32, s32);
-u8 *func_80036294(u8 id);
+u8 *func_80036294(s32 id);
 void func_8010E068(u8 *);
 void func_8010944C(u8 *);
 void func_80031988(u8 *arg0);

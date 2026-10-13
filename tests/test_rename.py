@@ -1,0 +1,560 @@
+"""tools/rename.py: function / global / file renames through every consumer (a made-up tree in tmp_path, not the repository)."""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import rename  # noqa: E402
+
+FILES = {
+    "config/symbols.us.main.psyq.txt": "Zz_lib = 0x80068100; // type:func\n",
+    "config/symbols.us.main.txt": "// main\nZz_known = 0x80010500; // type:func size:0x10\nZz_data = 0x80090000;\n",
+    "config/symbols.us.logo.txt": "func_80010400 = 0x80010400; // type:func\n",
+    "config/symbols.us.ovl.st05.txt": "Zz_ovl = 0x80100090; // type:func\n",
+    "config/symbols.us.ovl.st06.txt": "",
+    "config/splat.us.main.yaml": ("segments:\n  - name: main\n    subsegments:\n"
+                                  "      - [0x800, .rodata, game_80010400]   # keep game_80010400 in this comment\n"
+                                  "      - [0x2490, c, game_80010400]\n"
+                                  "      - [0x2500, c, game_80010800]\n"
+                                  "      - { start: 0x1ca0, type: .rodata, name: game_zz, linker_section_order: .data }\n"
+                                  "      - [0x2600, c, game_zz]\n"),
+    "config/splat.us.ovl.st05.yaml": "segments:\n  - subsegments:\n      - [0x4, .rodata, text]\n      - [0x88c, c, text]\n      - [0x60d4, c, zzstage_801060D4]\n",
+    "config/splat.us.logo.yaml": "segments:\n  - subsegments:\n      - [0x800, .rodata, main]\n      - [0xfe8, c, main]\n",
+    "config/compilers.yaml": ("units:\n  main:\n    files:\n      src/main/game_80010400.c: {g: 0}\n"
+                              "  st06:\n    files:\n      src/ovl/st06/text.c: {g: 0}\n"),
+    "config/splat.us.ovl.st06.yaml": "segments:\n  - subsegments:\n      - [0x4, .rodata, text]\n      - [0x88c, c, text]\n",
+    "config/shift_acknowledged.us.yaml": ("units:\n  main:\n    src/main/game_80010400.c.o: {abs-sym.bss: 8}\n"
+                                          "    src/main/game_80010800.c.o: {abs-sym.bss: 4}\n"
+                                          "    src/main/game_zz.c.o: {abs-sym.bss: 2}\n  st05:\n    src/ovl/st05/text.c.o: {abs-sym.bss: 4}\n"
+                                          "  st06:\n    src/ovl/st06/text.c.o: {abs-sym.bss: 5}\n"),
+    "config/pc_lint_acknowledged.yaml": ("rules:\n  addr:\n    src/main/game_80010400.c: {\"0x80000000\": 1}\n"
+                                         "    src/main/game_80010800.c: {\"0x80000000\": 2}\n    src/ovl/st06/text.c: {\"0x80000000\": 3}\n"
+                                         "  otmask:\n    src/main/game_80010400.c: {\"0xFFFFFF\": 1}\n    src/main/game_80010800.c: {\"0xFFFFFF\": 4}\n"),
+    "config/pc_native_data.yaml": "externs:\n  D_80090004: pointer table defined in src/pc/\n",
+    "src/main/game_80010400.c": ('#include "x.h"\nINCLUDE_ASM("asm/us/main/nonmatchings/game_80010400", func_80010404);\n'
+                                 "void func_80010400(void) { func_80010800(); D_80090004[0] = 1; }\n"
+                                 "/* func_80010400 is called from game_80010800.c */\n"),
+    "src/main/game_80010800.c": "void func_80010800(void) { func_80010400(); }\nint v = Zz_data;\n",
+    "src/main/game_zz.c": "int zz;\n",
+    "src/ovl/st05/text.c": ('INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80100020);\n'
+                            "void func_80100010(void) { func_80010400(); }\nvoid func_80100030(void) { func_80100010(); }\n"),
+    "src/ovl/st06/text.c": ('INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80100050);\n'
+                            'INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80100070);\n'
+                            "void func_80100010(void) { func_80010400(); }\n"),
+    "tests/test_ovl.py": ('P6 = "src/ovl/st06/text.c"\nU6 = "st06/text"\nA6 = "asm/us/ovl/st06/nonmatchings/text"\nE6 = "expected/split/st06/asm/text.s"\n'
+                          'P5 = "src/ovl/st05/text.c"\nU5 = "st05/text"\n'),
+    "docs/layout.md": "st05/text and st06/text are separate files; so are src/ovl/st06/text.c and src/ovl/st05/text.c\nmore on text.c in general\n",
+    "src/logo/main.c": "void func_80010400(void) {}\n",
+    "include/x.h": "void func_80010400(void);\nextern int D_80090004[];\n",
+    "src/pc/functest/func_80010400.c": "/* test of func_80010400 */\nvoid __wrap_func_80010400(void) { __real_func_80010400(); }\n",
+    "src/pc/functest/st05_func_80100010.c": "void t(void) { func_80100010(); }\n",
+    "src/pc/functest/wraps.c": "void st05__func_80100010(void); void st06__func_80100010(void); void other(void) { func_80100010(); }\n",
+    "tools/pc/configure_pc.py": 'DOUBLES = [("src/main/game_80010400.c", "func_80010400", "real"), ("src/main/game_80010800.c", "func_80010800")]\n',
+    "tests/test_real.py": 'PATH = "src/main/game_80010400.c"\nUNIT = "main/game_80010400"\n',
+    "docs/commands.md": "see `src/main/game_80010400.c` and func_80010400 and game_zz.c\n",
+    "docs/naming.md": "| `0x80010500` | `Zz_known` | func | behaviour: x |\nfunc_80010400 stays here\n",
+    "docs/progress.csv": "func_80010400,1\n",
+    "handoffs/H.md": "func_80010400 game_80010400.c\n",
+    ".team/t.md": "func_80010400\n",
+}
+
+
+@pytest.fixture
+def tree(tmp_path):
+    for rel, text in FILES.items():
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    return tmp_path
+
+
+def go(root, *argv):
+    import io
+    out = io.StringIO()
+    rc = rename.run(root, list(argv), out)
+    return rc, out.getvalue()
+
+
+def read(root, rel):
+    return (Path(root) / rel).read_text()
+
+
+def test_func_refuses_an_include_asm_function(tree):
+    rc, out = go(tree, "func", "func_80010404", "Zz_new", "--unit", "main")
+    assert rc == 2 and "INCLUDE_ASM" in out
+    assert read(tree, "config/symbols.us.main.txt") == FILES["config/symbols.us.main.txt"]
+
+
+def test_func_main_reaches_every_consumer(tree):
+    rc, out = go(tree, "func", "func_80010400", "Zz_first", "--unit", "main")
+    assert rc == 0, out
+    for rel in ("src/main/game_80010400.c", "src/main/game_80010800.c", "src/ovl/st05/text.c", "src/ovl/st06/text.c", "include/x.h",
+                "tools/pc/configure_pc.py", "docs/commands.md"):
+        assert "func_80010400" not in read(tree, rel), rel
+        assert "Zz_first" in read(tree, rel), rel
+    assert "func_80010400" in read(tree, "src/logo/main.c")                  # LOGO has its own symbol space
+    assert "func_80010400" in read(tree, "docs/naming.md")                    # rows are written by hand
+    for rel in ("docs/progress.csv", "handoffs/H.md", ".team/t.md"):          # history
+        assert "func_80010400" in read(tree, rel)
+    # the test file moves with the function and its derived identifiers follow
+    assert not (tree / "src/pc/functest/func_80010400.c").exists()
+    t = read(tree, "src/pc/functest/Zz_first.c")
+    assert "__wrap_Zz_first" in t and "__real_Zz_first" in t
+    # the symbols file: a name with no line gets one at the address in the name
+    assert "Zz_first = 0x80010400; // type:func" in read(tree, "config/symbols.us.main.txt")
+
+
+def test_func_with_a_symbols_line_is_renamed_in_place_and_keeps_its_attributes(tree):
+    rc, out = go(tree, "func", "Zz_known", "Zz_renamed", "--unit", "main")
+    assert rc == 0, out
+    assert "Zz_renamed = 0x80010500; // type:func size:0x10" in read(tree, "config/symbols.us.main.txt")
+    assert "Zz_known" not in read(tree, "config/symbols.us.main.txt")
+
+
+def test_func_local_name_changes_only_its_overlay(tree):
+    rc, out = go(tree, "func", "func_80100010", "Stg_zz", "--unit", "st05")
+    assert rc == 3, out                                                     # wraps.c mentions the bare name once: review
+    assert "Stg_zz" in read(tree, "src/ovl/st05/text.c") and "func_80100010" not in read(tree, "src/ovl/st05/text.c")
+    assert "func_80100010" in read(tree, "src/ovl/st06/text.c")             # another overlay's function of that address
+    w = read(tree, "src/pc/functest/wraps.c")
+    assert "st05__Stg_zz" in w and "st06__func_80100010" in w and "other(void) { func_80100010" in w
+    assert (tree / "src/pc/functest/st05_Stg_zz.c").exists()
+    assert "Stg_zz = 0x80100010; // type:func" in read(tree, "config/symbols.us.ovl.st05.txt")
+    assert "Stg_zz" not in read(tree, "config/symbols.us.ovl.st06.txt")
+    assert "wraps.c" in out
+
+
+def test_func_family_one_name_an_old_name_per_unit(tree):
+    rc, out = go(tree, "func", "func_80100010", "Stg_fam", "--unit", "st05:func_80100010", "--unit", "st06:func_80100010")
+    assert rc == 3, out
+    assert "Stg_fam" in read(tree, "src/ovl/st06/text.c") and "Stg_fam" in read(tree, "src/ovl/st05/text.c")
+    assert "Stg_fam = 0x80100010; // type:func" in read(tree, "config/symbols.us.ovl.st06.txt")
+
+
+def test_func_refuses_a_new_name_that_exists_or_an_occupied_address(tree):
+    rc, out = go(tree, "func", "func_80010800", "Zz_known", "--unit", "main")
+    assert rc == 2 and "already" in out
+    rc, out = go(tree, "func", "func_80010500", "Zz_other", "--unit", "main")      # Zz_known holds this address
+    assert rc == 2 and "Zz_known" in out
+    rc, out = go(tree, "func", "func_80010800", "func_80010400", "--unit", "main")
+    assert rc == 2
+    assert read(tree, "src/main/game_80010800.c") == FILES["src/main/game_80010800.c"]
+
+
+def test_func_dry_run_writes_nothing_and_lists_the_edits(tree):
+    before = {rel: read(tree, rel) for rel in FILES}
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main", "--dry-run")
+    assert rc == 0 and "dry run" in out and "src/main/game_80010400.c:3" in out and "config/symbols.us.main.txt" in out
+    assert {rel: read(tree, rel) for rel in FILES} == before
+
+
+def test_func_is_rerunnable_after_a_merge(tree):
+    assert go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")[0] == 0
+    (tree / "src/main/game_zz.c").write_text("void f(void) { func_80010800(); }\n")        # a branch that still uses the old name
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+    assert rc == 0, out
+    assert "Zz_second" in read(tree, "src/main/game_zz.c") and "func_80010800" not in read(tree, "src/main/game_zz.c")
+    assert read(tree, "config/symbols.us.main.txt").count("Zz_second") == 1
+
+
+def test_data_rename_reaches_config_keys_and_has_no_func_attribute(tree):
+    rc, out = go(tree, "data", "D_80090004", "Zz_table", "--unit", "main")
+    assert rc == 0, out
+    assert "Zz_table = 0x80090004;" in read(tree, "config/symbols.us.main.txt")
+    assert "type:func" not in [l for l in read(tree, "config/symbols.us.main.txt").splitlines() if "Zz_table" in l][0]
+    assert "Zz_table:" in read(tree, "config/pc_native_data.yaml")
+    assert "Zz_table[0]" in read(tree, "src/main/game_80010400.c") and "Zz_table[]" in read(tree, "include/x.h")
+
+
+def test_file_rename_moves_every_consumer(tree):
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    assert (tree / "src/main/zz_loader.c").exists() and not (tree / "src/main/game_80010400.c").exists()
+    y = read(tree, "config/splat.us.main.yaml")
+    assert "[0x800, .rodata, zz_loader]" in y and "[0x2490, c, zz_loader]" in y
+    assert "# keep game_80010400 in this comment" in y                       # comments are history
+    assert "[0x2500, c, game_80010800]" in y
+    assert 'INCLUDE_ASM("asm/us/main/nonmatchings/zz_loader", func_80010404)' in read(tree, "src/main/zz_loader.c")
+    assert "src/main/zz_loader.c: {g: 0}" in read(tree, "config/compilers.yaml")
+    assert 'PATH = "src/main/zz_loader.c"' in read(tree, "tests/test_real.py") and '"main/zz_loader"' in read(tree, "tests/test_real.py")
+    assert '("src/main/zz_loader.c", "func_80010400"' in read(tree, "tools/pc/configure_pc.py")
+    assert "src/main/zz_loader.c" in read(tree, "docs/commands.md") and "game_80010400" not in read(tree, "docs/commands.md")
+    assert "game_80010400.c" in read(tree, "handoffs/H.md")
+    assert "game_80010400" not in read(tree, "src/main/game_80010800.c")
+
+
+def test_file_rename_keeps_the_acknowledgement_blocks_sorted(tree):
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    shift = read(tree, "config/shift_acknowledged.us.yaml").splitlines()
+    keys = [l.split(":")[0].strip() for l in shift if l.startswith("    src/main/")]
+    assert keys == sorted(keys) and "src/main/zz_loader.c.o" in keys
+    assert "src/ovl/st05/text.c.o" in read(tree, "config/shift_acknowledged.us.yaml")
+    lint = read(tree, "config/pc_lint_acknowledged.yaml")
+    assert "game_80010400" not in lint                                           # both rules (addr and otmask) moved the key
+    for rule in re.split(r"\n(?=  \S)", lint)[1:]:
+        keys = [l.split(":")[0].strip() for l in rule.splitlines()[1:] if l.startswith("    src/main/")]
+        assert keys == sorted(keys), rule
+        assert rule.strip().startswith(("addr:", "otmask:")) and "src/main/zz_loader.c" in keys
+
+
+def test_file_rename_of_a_plain_word_stem_touches_only_path_forms(tree):
+    rc, out = go(tree, "file", "main", "logo_main", "--unit", "logo")
+    assert rc == 0, out
+    assert (tree / "src/logo/logo_main.c").exists()
+    y = read(tree, "config/splat.us.logo.yaml")
+    assert ".rodata, logo_main]" in y and "c, logo_main]" in y
+    assert "[0x2490, c, game_80010400]" in read(tree, "config/splat.us.main.yaml")
+
+
+def test_file_rename_dict_row_and_overlay_unit(tree):
+    rc, out = go(tree, "file", "game_zz", "zz_other", "--unit", "main")
+    assert rc == 0, out
+    y = read(tree, "config/splat.us.main.yaml")
+    assert "name: zz_other, linker_section_order: .data }" in y and "[0x2600, c, zz_other]" in y
+    rc, out = go(tree, "file", "zzstage_801060D4", "stage_tail", "--unit", "st05")
+    assert rc == 2 and "does not exist" in out                                 # no such C file in the fixture
+    rc, out = go(tree, "file", "text", "stage_core", "--unit", "st05")
+    assert rc == 3, out                                                        # docs/layout.md mentions a bare `text.c`: for review
+    assert "[0x88c, c, stage_core]" in read(tree, "config/splat.us.ovl.st05.yaml")
+    assert "[0x60d4, c, zzstage_801060D4]" in read(tree, "config/splat.us.ovl.st05.yaml")
+    assert 'nonmatchings/stage_core", func_80100020' in read(tree, "src/ovl/st05/stage_core.c")
+    assert "src/ovl/st05/stage_core.c.o" in read(tree, "config/shift_acknowledged.us.yaml")
+
+
+def test_file_refuses_existing_target_and_missing_row(tree):
+    assert go(tree, "file", "game_80010400", "game_80010800", "--unit", "main")[0] == 2
+    (tree / "src/main/game_nope.c").write_text("")
+    rc, out = go(tree, "file", "game_nope", "zz", "--unit", "main")
+    assert rc == 2 and "no segment row" in out
+
+
+def test_batch_runs_each_line(tree):
+    f = tree / "b.txt"
+    f.write_text("# renames\nfunc func_80010800 Zz_second --unit main\n\ndata D_80090004 Zz_table --unit main  # trailing\n")
+    assert rename.run(tree, ["batch", str(f)], __import__("io").StringIO()) == 0
+    assert "Zz_second" in read(tree, "src/main/game_80010400.c") and "Zz_table" in read(tree, "include/x.h")
+
+
+def test_unknown_unit_and_bad_identifier(tree):
+    assert go(tree, "func", "func_80010800", "Zz_x", "--unit", "nope")[0] == 2
+    assert go(tree, "func", "func_80010800", "1bad", "--unit", "main")[0] == 2
+
+
+def test_git_mv_is_used_in_a_repository(tree):
+    subprocess.run(["git", "init", "-q"], cwd=tree, check=True)
+    subprocess.run(["git", "-c", "user.email=a@b", "-c", "user.name=t", "add", "-A"], cwd=tree, check=True)
+    subprocess.run(["git", "-c", "user.email=a@b", "-c", "user.name=t", "commit", "-qm", "x"], cwd=tree, check=True)
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    st = subprocess.run(["git", "status", "--porcelain"], cwd=tree, capture_output=True, text=True).stdout
+    assert "src/main/game_80010400.c -> src/main/zz_loader.c" in st and st.count("R") >= 1
+    # history files stay as committed
+    assert "game_80010400.c" in read(tree, "handoffs/H.md")
+
+
+def real_main_stem(root):
+    """A main C file that exists now, taken from the splat rows (so no live name is written in this file): the smoke test must stay valid
+    after the real rename of any file."""
+    rows = re.findall(r"\[\s*0x[0-9a-fA-F]+,\s*c,\s*(\w+)\s*\]", (Path(root) / "config/splat.us.main.yaml").read_text())
+    return next(r for r in rows if (Path(root) / f"src/main/{r}.c").is_file() and not rename.GENERIC_STEM.match(r))
+
+
+def test_the_real_tree_dry_run_works():
+    """A smoke run on the repository itself: a rename that only lists edits."""
+    stem = real_main_stem(ROOT)
+    rc, out = go(ROOT, "file", stem, "zz_pool", "--unit", "main", "--dry-run")
+    assert rc == 0 and f"git mv src/main/{stem}.c src/main/zz_pool.c" in out and "config/splat.us.main.yaml" in out
+
+
+def test_a_line_marked_rename_keep_is_neither_rewritten_nor_a_leftover(tree):
+    """A doc row that records the old name (docs/naming.md's file table) carries `rename:keep`: a later rename skips it."""
+    doc = tree / "docs/naming.md"
+    doc.write_text(doc.read_text() + "| `src/main/game_80010400.c` | old row | <!-- rename:keep -->\nlive mention game_80010400\n")
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    text = doc.read_text()
+    assert "| `src/main/game_80010400.c` | old row | <!-- rename:keep -->" in text and "live mention zz_loader" in text
+
+
+# ---- review fixes (m7-names1 r2) -------------------------------------------------------------------------------------------------
+
+def test_file_rename_in_one_overlay_leaves_the_other_overlay_alone(tree):
+    """Two overlays both have `text.c`: renaming st05's rewrites nothing that belongs to st06 (C, splat, acknowledgements, harness, docs)."""
+    before = {rel: read(tree, rel) for rel in FILES}
+    rc, out = go(tree, "file", "text", "stage_core", "--unit", "st05")
+    assert rc == 3, out                                                        # the bare `text.c` of docs/layout.md is for review
+    assert "docs/layout.md" in out
+    for rel in ("src/ovl/st06/text.c", "config/splat.us.ovl.st06.yaml", "config/compilers.yaml", "config/symbols.us.ovl.st06.txt"):
+        assert read(tree, rel) == before[rel], rel
+    shift = read(tree, "config/shift_acknowledged.us.yaml")
+    assert "src/ovl/st06/text.c.o: {abs-sym.bss: 5}" in shift and "src/ovl/st05/stage_core.c.o" in shift and "src/ovl/st05/text.c.o" not in shift
+    assert 'src/ovl/st06/text.c: {"0x80000000": 3}' in read(tree, "config/pc_lint_acknowledged.yaml")
+    t = read(tree, "tests/test_ovl.py")
+    assert 'P6 = "src/ovl/st06/text.c"' in t and 'U6 = "st06/text"' in t and 'A6 = "asm/us/ovl/st06/nonmatchings/text"' in t and 'E6 = "expected/split/st06/asm/text.s"' in t
+    assert 'P5 = "src/ovl/st05/stage_core.c"' in t and 'U5 = "st05/stage_core"' in t
+    assert read(tree, "docs/layout.md").startswith("st05/stage_core and st06/text are separate files; so are src/ovl/st06/text.c and src/ovl/st05/stage_core.c\n")
+    assert read(tree, "src/ovl/st05/stage_core.c").count("nonmatchings/stage_core") == 1
+
+
+def test_a_stem_only_one_unit_has_is_rewritten_bare_everywhere(tree):
+    (tree / "docs/x.md").write_text("see game_80010400 and game_80010400.c and the unit main/game_80010400\n")
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    assert read(tree, "docs/x.md") == "see zz_loader and zz_loader.c and the unit main/zz_loader\n"
+
+
+def test_a_rewrite_that_would_leave_a_consumer_refuses_before_writing(tree, monkeypatch):
+    """The pending result is searched before anything is written (here a rewrite that misses a file stands for any bug of it)."""
+    orig = rename.StemRules.rewrite
+    monkeypatch.setattr(rename.StemRules, "rewrite", lambda self, rel, line: line if rel == "tests/test_real.py" else orig(self, rel, line))
+    before = {rel: read(tree, rel) for rel in FILES}
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 1 and "tests/test_real.py:1" in out and "nothing written" in out
+    assert {rel: read(tree, rel) for rel in FILES} == before and (tree / "src/main/game_80010400.c").exists() and not (tree / "src/main/zz_loader.c").exists()
+
+
+MARKED_C = "void func_80010800(void) {} /* rename:keep */\n"
+
+
+def test_rename_keep_means_nothing_outside_a_docs_table_row(tree):
+    (tree / "src/main/marked.c").write_text(MARKED_C)
+    (tree / "config/wrapper_sigs.yaml").write_text("  func_80010800: {ret: void}  # rename:keep\n")
+    (tree / "docs/rows.md").write_text("| `func_80010800` | old row | <!-- rename:keep -->\nprose func_80010800 rename:keep\n"
+                                       "| `func_80010800` | a live row |\n")
+    unit = rename.Unit("main")
+    assert any(x.startswith("src/main/marked.c") for x in rename.leftovers_symbol(rename.Tree(tree), "func_80010800", unit))   # never a false clean
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+    assert rc == 0, out
+    assert read(tree, "src/main/marked.c") == "void Zz_second(void) {} /* rename:keep */\n"
+    assert read(tree, "config/wrapper_sigs.yaml") == "  Zz_second: {ret: void}  # rename:keep\n"
+    assert read(tree, "docs/rows.md") == ("| `func_80010800` | old row | <!-- rename:keep -->\nprose Zz_second rename:keep\n"
+                                          "| `Zz_second` | a live row |\n")
+    assert rename.leftovers_symbol(rename.Tree(tree), "func_80010800", unit) == []                # the kept row is no leftover
+
+
+def test_rename_keep_is_the_same_rule_for_a_file_rename(tree):
+    (tree / "src/main/marked.c").write_text('const char *p = "src/main/game_80010400.c"; /* rename:keep */\n')
+    (tree / "docs/rows.md").write_text("| `src/main/game_80010400.c` | old | <!-- rename:keep -->\n- src/main/game_80010400.c rename:keep\n")
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    assert read(tree, "src/main/marked.c") == 'const char *p = "src/main/zz_loader.c"; /* rename:keep */\n'
+    assert read(tree, "docs/rows.md") == "| `src/main/game_80010400.c` | old | <!-- rename:keep -->\n- src/main/zz_loader.c rename:keep\n"
+
+
+def _git(tree, *args):
+    subprocess.run(["git", "-c", "user.email=a@b", "-c", "user.name=t", *args], cwd=tree, check=True, capture_output=True)
+
+
+def test_untracked_files_psyq_headers_and_scripts_are_consumers_too(tree):
+    (tree / "include/psyq").mkdir(parents=True)
+    (tree / "include/psyq/zz.h").write_text("void func_80010800(void);\n")
+    (tree / ".githooks").mkdir()
+    (tree / ".githooks/pre-commit").write_text("#!/bin/sh\n# func_80010800 is checked here\n")
+    _git(tree, "init", "-q")
+    _git(tree, "add", "-A")
+    _git(tree, "commit", "-qm", "x")
+    (tree / "src/main/newcaller.c").write_text("void f(void) { func_80010800(); }\n")           # untracked, not ignored
+    (tree / ".gitignore").write_text("junk/\n")
+    (tree / "junk").mkdir()
+    (tree / "junk/skip.c").write_text("func_80010800\n")
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+    assert rc == 0, out
+    assert read(tree, "src/main/newcaller.c") == "void f(void) { Zz_second(); }\n"
+    assert read(tree, "include/psyq/zz.h") == "void Zz_second(void);\n"
+    assert "Zz_second" in read(tree, ".githooks/pre-commit")
+    assert "func_80010800" in read(tree, "junk/skip.c")                                       # ignored: not ours
+
+
+def test_a_file_that_cannot_be_read_as_text_makes_the_rename_refuse(tree):
+    (tree / "src/main/latin.c").write_bytes(b"/* \xe9 */ void f(void) { func_80010800(); }\n")
+    (tree / "assets.bin").write_bytes(b"\0\1\2 func_80010800")                                  # binary: not text, not refused
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+    assert rc == 2 and "src/main/latin.c (not UTF-8 text)" in out
+    assert read(tree, "src/main/game_80010400.c") == FILES["src/main/game_80010400.c"]
+    (tree / "src/main/latin.c").unlink()
+    assert go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")[0] == 0
+
+
+def test_a_main_rename_does_not_cross_into_logo(tree):
+    """LOGO is its own link unit: the same explicit name in its symbols file, and its docs/config, stay as they are."""
+    (tree / "config/symbols.us.logo.txt").write_text("func_80010400 = 0x80010400; // type:func\n")
+    (tree / "docs/logo.md").write_text("LOGO's func_80010400 is its own\n")
+    rc, out = go(tree, "func", "func_80010400", "Zz_first", "--unit", "main")
+    assert rc == 0, out
+    assert read(tree, "config/symbols.us.logo.txt") == "func_80010400 = 0x80010400; // type:func\n"
+    assert read(tree, "docs/logo.md") == "LOGO's func_80010400 is its own\n" and "func_80010400" in read(tree, "src/logo/main.c")
+    assert "Zz_first = 0x80010400" in read(tree, "config/symbols.us.main.txt")
+    # and the LOGO unit's own rename reaches only LOGO
+    rc, out = go(tree, "func", "func_80010400", "Logo_first", "--unit", "logo")
+    assert rc == 3 and "docs/logo.md" in out, out                                               # the doc line is for review, not rewritten
+    assert "Logo_first" in read(tree, "src/logo/main.c") and "Logo_first = 0x80010400" in read(tree, "config/symbols.us.logo.txt")
+
+
+def test_a_proposed_name_in_a_comment_does_not_block_the_rename(tree):
+    (tree / "src/main/game_80010800.c").write_text("/* Proposed name `Zz_prop`; rename when it matches (\"Zz_prop\") */\nvoid func_80010800(void) { func_80010400(); }\n")
+    rc, out = go(tree, "func", "func_80010800", "Zz_prop", "--unit", "main")
+    assert rc == 0, out
+    assert "void Zz_prop(void)" in read(tree, "src/main/game_80010800.c")
+
+
+def test_a_declaration_or_definition_of_the_new_name_still_blocks_it(tree):
+    (tree / "include/x.h").write_text(read(tree, "include/x.h") + "void Zz_decl(void);\n")
+    (tree / "src/main/game_zz.c").write_text("/* comment */\nint Zz_def(void) { return 0; }\n")
+    for new in ("Zz_decl", "Zz_def"):
+        rc, out = go(tree, "func", "func_80010800", new, "--unit", "main")
+        assert rc == 2 and "already used" in out, (new, out)
+    assert read(tree, "src/main/game_80010800.c") == FILES["src/main/game_80010800.c"]
+
+
+def test_file_rename_moves_the_keys_of_every_lint_rule_and_checks_the_count(tree):
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    lint = read(tree, "config/pc_lint_acknowledged.yaml")
+    assert lint.count("src/main/zz_loader.c:") == 2 and "game_80010400" not in lint
+    # a key line the shape of which the tool does not know is refused rather than half moved
+    (tree / "config/pc_lint_acknowledged.yaml").write_text("rules:\n  addr:\n    src/main/game_80010800.c: {}\n")
+    unit = rename.Unit("main")
+    text, changed = rename.ack_rename("rules:\n  addr:\n    src/main/zz.c: {}\n  otmask:\n    src/main/zz.c: {}\n", unit, "src/main/zz.c", "src/main/yy.c", False)
+    assert text.count("src/main/yy.c") == 2 and len(changed) == 2
+
+
+def test_a_file_rename_removes_the_old_names_generated_outputs_only_when_git_ignores_them(tree):
+    (tree / ".gitignore").write_text("build/\nexpected/\nasm/\n")
+    for rel in ("build/us/main/src/main/game_80010400.c.o", "build/us/main/src/main/game_80010400.asmproc.d", "build/pc/obj/src/main/game_80010400.o",
+                "build/pc/functest/game_80010400.dbl.o", "expected/split/main/asm/game_80010400.s", "expected/us/main/src/main/game_80010400.c.o",
+                "asm/us/main/nonmatchings/game_80010400/func_80010404.s"):
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tree / rel).write_text("x")
+    keep = ("build/us/main/src/main/game_80010800.c.o", "build/us/ovl/st05/src/ovl/st05/game_80010400.c.o", "asm/us/ovl/st05/nonmatchings/game_80010400/f.s")
+    for rel in keep:
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tree / rel).write_text("x")
+    _git(tree, "init", "-q")
+    _git(tree, "add", "-A")
+    _git(tree, "commit", "-qm", "x")
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main", "--dry-run")
+    assert rc == 0 and out.count("stale output") == 7 and (tree / "build/us/main/src/main/game_80010400.c.o").exists()
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0 and "removed 7 stale" in out, out
+    assert not (tree / "build/us/main/src/main/game_80010400.c.o").exists() and not (tree / "asm/us/main/nonmatchings/game_80010400").exists()
+    assert not (tree / "expected/split/main/asm/game_80010400.s").exists() and not (tree / "build/pc/functest/game_80010400.dbl.o").exists()
+    assert all((tree / rel).exists() for rel in keep)
+
+
+def test_stale_outputs_that_git_does_not_ignore_are_left(tree):
+    _git(tree, "init", "-q")
+    (tree / "expected/split/main/asm").mkdir(parents=True)
+    (tree / "expected/split/main/asm/game_80010400.s").write_text("x")          # no .gitignore: it is not a generated file as far as git knows
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0 and (tree / "expected/split/main/asm/game_80010400.s").exists()
+
+
+# ---- review fixes (m7-names1 r3) -------------------------------------------------------------------------------------------------
+
+def test_a_c_file_rename_leaves_a_same_stem_header_script_and_their_references_alone(tree):
+    """Only the C file moves: its same-stem header, the `#include` of it and a path-qualified mention of it are other files."""
+    (tree / "src/main/game_80010400.h").write_text("void func_80010400(void);\n")
+    (tree / "src/main/game_80010400.c.inc").write_text("int inc;\n")
+    (tree / "src/main/game_80010400.c").write_text(read(tree, "src/main/game_80010400.c")
+                                                   + '#include "game_80010400.h"\n#include "game_80010400.c.inc"\n')
+    (tree / "docs/hdr.md").write_text("the header src/main/game_80010400.h and main/game_80010400.h and game_80010400.h and tools/game_80010400.py\n"
+                                      "the source src/main/game_80010400.c and its object game_80010400.c.o\n"
+                                      "the include src/main/game_80010400.c.inc and game_80010400.c.inc; the pieces game_80010400.rodata.s, "
+                                      "game_80010400.c.d and game_80010400.asmproc.d.\n")
+    rc, out = go(tree, "file", "game_80010400", "zz_loader", "--unit", "main")
+    assert rc == 0, out
+    assert (tree / "src/main/game_80010400.h").exists() and not (tree / "src/main/zz_loader.h").exists()
+    assert '#include "game_80010400.h"' in read(tree, "src/main/zz_loader.c")
+    # an independent multi-extension file is not the moved file's: it stays, and so does the include of it
+    assert (tree / "src/main/game_80010400.c.inc").exists() and not (tree / "src/main/zz_loader.c.inc").exists()
+    assert '#include "game_80010400.c.inc"' in read(tree, "src/main/zz_loader.c")
+    assert read(tree, "docs/hdr.md") == ("the header src/main/game_80010400.h and main/game_80010400.h and game_80010400.h and tools/game_80010400.py\n"
+                                         "the source src/main/zz_loader.c and its object zz_loader.c.o\n"
+                                         "the include src/main/game_80010400.c.inc and game_80010400.c.inc; the pieces zz_loader.rodata.s, "
+                                         "zz_loader.c.d and zz_loader.asmproc.d.\n")
+
+
+def test_a_nul_bearing_source_header_or_script_makes_the_run_refuse(tree):
+    """GCC ignores a NUL: a declaration after it is live. Refuse before writing; only established binary artifacts are skipped silently."""
+    before = {rel: read(tree, rel) for rel in FILES}
+    for rel in ("include/nul.h", "src/main/nul.c", "tools/nul.sh", "tools/nulscript"):
+        (tree / rel).write_bytes(b"\0void func_80010800(void);\n")
+        rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+        assert rc == 2 and f"{rel} (contains NUL bytes)" in out, (rel, out)
+        assert {r: read(tree, r) for r in FILES} == before, rel
+        (tree / rel).unlink()
+    (tree / "assets.bin").write_bytes(b"\0\1\2 func_80010800")                                 # an established binary artifact: not a consumer
+    (tree / "assets.TIM").write_bytes(b"\0\1\2 func_80010800")
+    assert go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")[0] == 0
+
+
+def test_a_real_file_rename_leaves_the_smoke_test_valid(tmp_path):
+    """Apply a rename of the real main C file the smoke test picks, in a copy of the tracked tree: the test file is untouched (it names no
+    live file) and the smoke test, run again on the copy, picks an existing file and passes."""
+    tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
+    for rel in filter(None, tracked):
+        src = ROOT / rel
+        if src.is_file() and not rel.startswith(rename.SUBMODULES):
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / rel).write_bytes(src.read_bytes())
+    stem = real_main_stem(tmp_path)
+    before = (tmp_path / "tests/test_rename.py").read_text()
+    rc, out = go(tmp_path, "file", stem, "zz_pool", "--unit", "main")
+    assert rc in (0, 3), out
+    assert (tmp_path / "src/main/zz_pool.c").is_file() and (tmp_path / "tests/test_rename.py").read_text() == before
+    again = real_main_stem(tmp_path)
+    assert again != stem
+    rc, out = go(tmp_path, "file", again, "zz_pool2", "--unit", "main", "--dry-run")
+    assert rc == 0 and f"git mv src/main/{again}.c src/main/zz_pool2.c" in out
+
+
+def test_this_file_names_no_live_main_source_file():
+    """The fixtures above are invented: a real source stem written here would be a live consumer the tool exempts (`OWN`)."""
+    live = {p.stem for p in (ROOT / "src").rglob("*.c") if not rename.GENERIC_STEM.match(p.stem)}
+    text = Path(__file__).read_text()
+    assert not {s for s in live if re.search(r"(?<![A-Za-z0-9_])" + re.escape(s) + r"(?![A-Za-z0-9_])", text)}
+
+
+def test_a_main_rename_leaves_explicit_logo_references_in_shared_files(tree):
+    """`logo:func_X` in a test list and a mixed main/LOGO docs line: the main function is renamed, LOGO's of the same name is not."""
+    (tree / "tests/test_list.py").write_text('FUNCTIONS = ["main:func_80010400", "logo:func_80010400"]\nOTHER = "func_80010400"\n')
+    (tree / "docs/mixed.md").write_text("main's func_80010400 and logo func_80010400; logo:func_80010400 / main:func_80010400\n"
+                                        "LOGO's func_80010400 stays, st05's func_80010400 too\n")
+    rc, out = go(tree, "func", "func_80010400", "Zz_first", "--unit", "main")
+    assert rc == 3 and "docs/mixed.md" in out.split("review:")[1], out               # the prose forms (`LOGO's`, `st05's`, `logo `) are for review
+    assert read(tree, "tests/test_list.py") == 'FUNCTIONS = ["main:Zz_first", "logo:func_80010400"]\nOTHER = "Zz_first"\n'
+    assert read(tree, "docs/mixed.md") == ("main's Zz_first and logo func_80010400; logo:func_80010400 / main:Zz_first\n"
+                                           "LOGO's func_80010400 stays, st05's func_80010400 too\n")
+    # validation uses the same ownership: the mentions that stay are no leftovers of the main name (the prose ones are in the review list)
+    assert rename.leftovers_symbol(rename.Tree(tree), "func_80010400", rename.Unit("main")) == []
+
+
+def test_a_c_label_or_typedef_named_like_a_unit_does_not_exempt_the_main_identifier_after_it(tree):
+    """`st05:` before a call is a C label and `st05` a return type: in C, headers and asm every mention of a main name is main's."""
+    (tree / "src/main/game_80010800.c").write_text(read(tree, "src/main/game_80010800.c")
+                                                   + "void caller(void) { st05:func_80010800(); }\nst05 func_80010800(void);\n")
+    (tree / "include/lbl.h").write_text("typedef int st05;\nst05 func_80010800(void);\n")
+    (tree / "asm_hook.s").write_text("st05: jal func_80010800\n")
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+    assert rc == 0, out
+    for rel in ("src/main/game_80010800.c", "include/lbl.h", "asm_hook.s"):
+        assert "func_80010800" not in read(tree, rel), rel
+    assert "st05:Zz_second();" in read(tree, "src/main/game_80010800.c") and "st05 Zz_second(void);" in read(tree, "include/lbl.h")
+
+
+def test_a_prose_form_of_a_foreign_unit_in_a_doc_is_listed_for_review_not_passed_silently(tree):
+    """`st05's func_X` may mean the overlay's function or main's helper that the overlay calls: the tool cannot tell, so it asks."""
+    (tree / "docs/prose.md").write_text("st05's func_80010800 is the main helper this overlay calls.\nlogo func_80010800; st05_func_80010800; logo:func_80010800 / logo__func_80010800\n")
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main", "--dry-run")           # a dry run lists it too
+    assert "docs/prose.md" in out.split("review (")[1], out
+    rc, out = go(tree, "func", "func_80010800", "Zz_second", "--unit", "main")
+    assert rc == 3 and "docs/prose.md" in out.split("review:")[1], out
+    # nothing in the prose line is rewritten: the qualified forms are LOGO's, the prose forms wait for a human
+    assert read(tree, "docs/prose.md") == ("st05's func_80010800 is the main helper this overlay calls.\n"
+                                           "logo func_80010800; st05_func_80010800; logo:func_80010800 / logo__func_80010800\n")
+    assert "Zz_second" in read(tree, "src/main/game_80010800.c")

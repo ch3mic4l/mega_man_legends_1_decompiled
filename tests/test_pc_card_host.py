@@ -548,6 +548,35 @@ def test_state_at_reports_what_it_wrote_once_and_the_run_goes_on(home):
     assert files(home) == []
 
 
+# ---- T9q: `--support-at MOMENT` ----------------------------------------------------------------------------------------------------------
+
+@needs_game
+def test_support_at_refuses_bad_words_and_a_state_other_than_3(home):
+    """a bad moment, a second --support-at, a missing word: exit 2, one message; and a run that is not in state 3 at the moment (the first passes are the
+    boot, state 0) is a setup error that names the state and writes nothing; a moment the frame bound cuts off is exit 1 with a message that the request was never written"""
+    before = outside_state()
+    cases = [(["--support-at", "pass:0"], "--support-at: the moment"), (["--support-at", "9000"], "--support-at: the moment"),
+             (["--support-at", "pass:5", "--support-at", "pass:6"], "--support-at once"), (["--frames", "1", "--support-at"], "unknown or incomplete")]
+    for args, text in cases:
+        p = run(home, "--no-card1", *args, *([] if args[0] == "--frames" else ["--frames", "1"]))
+        assert p.returncode == 2 and text in p.stderr and "setup error" in p.stderr, (args, p.returncode, p.stderr)
+    p = run(home, "--no-card1", "--support-at", "pass:3", "--frames", "6")
+    assert p.returncode == 2 and "pc_game: setup error: --support-at: the game is in state " in p.stderr and "not in state 3" in p.stderr, (p.stdout, p.stderr)
+    assert "support-at request" not in p.stdout
+    p = run(home, "--no-card1", "--support-at", "pass:50", "--frames", "6")                         # a moment the run ends before: never written, and said so (exit 1)
+    assert p.returncode == 1 and "pc_game: frames 6 reached" in p.stdout and "support-at request" not in p.stdout, (p.returncode, p.stdout, p.stderr)
+    assert "pc_game: --support-at pass:50: the run ended at pass 6\n" in p.stderr, p.stderr
+    assert "the request was never written and the SUPPORT screen was never entered" in p.stderr, p.stderr
+    assert outside_state() == before and files(home) == []
+
+
+def test_the_wrapper_passes_support_at_on_and_adds_the_default_card(monkeypatch):
+    extra, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--support-at", "pass:9000"])
+    i = extra.index("--support-at")
+    assert extra[i:i + 2] == ["--support-at", "pass:9000"] and extra.count("--support-at") == 1
+    assert "--card1-scratch" in extra
+
+
 def test_the_wrapper_passes_state_at_on_and_adds_the_default_card(monkeypatch):
     extra, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--state-at", "pass:9000", "6", "0"])
     i = extra.index("--state-at")

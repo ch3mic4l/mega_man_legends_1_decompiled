@@ -12,6 +12,7 @@
 #include "playerpos.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 
 extern u16 Game_stage;
 
@@ -615,7 +616,37 @@ void func_80101B4C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80101CB8);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80101E8C);
+/* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
+ * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
+ * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
+ * the tail (f8) ends in state 1, or, when func_801037DC(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_8010373C(f02),
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * 0 and 0. What the tail flags and the countdown stand for is not known. */
+void Stg_turn_step(StgRec *obj) {
+    StgSubTail *tail;
+    s16 turn;
+
+    turn = func_80031D5C(obj->f64, obj->f56, (s8)obj->f0F);
+    tail = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    if (obj->f362 == 0 ? turn < 0 : turn > 0) { /* codegen: one combined condition and one negation reproduce the original branch layout; two nested ifs do not */
+        turn = -turn;
+    }
+    if (turn == 0) {
+        tail->f14 = 1 - tail->f14;
+        tail->f18 = tail->f1E;
+        tail->f16 = 1 - tail->f16;
+        obj->state = 1;
+    } else if (--tail->f8 == 0) {
+        obj->state = 1;
+    } else if (func_801037DC(obj, 0x40, 0x64) & 0xFF) {
+        obj->fAC = func_8010373C(obj->f02);
+        tail->f8 = 0x3C;
+        obj->state = 6;
+        return;
+    }
+    obj->f56 = (obj->f56 + turn) & 0xFFF;
+    func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+}
 
 void func_80101FBC(u8 *arg0) {
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */

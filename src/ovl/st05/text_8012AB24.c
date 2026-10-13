@@ -815,9 +815,9 @@ extern u8 D_80137674[];
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
 void func_80127D08(StgRec *arg0);
 u8 func_80128930(StgRec *, StgRec *);
-s32 func_8012897C(StgRec *);
+s32 Stg_selected_react(StgRec *);
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-/* A stage object's hit test: when func_80128930 reports the player (D_800B51B0) in reach, func_8012897C may advance the state (+8); then the word at +0x48 with bit 29 set
+/* A stage object's hit test: when func_80128930 reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void func_80127E64(StgRec *arg0);
 extern u32 D_80137664[];

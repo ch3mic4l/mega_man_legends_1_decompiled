@@ -9,7 +9,30 @@
 /* Starts a fade (src/main/game_80017618.c): the request number is unsigned (the definition's type; the overlay units include this header or declare it `u32` themselves) */
 void func_80017C30(u32 arg0);
 
+/* Zeroes the words from `first` up to and including `last` (src/main/game_80017618.c; docs/hard.md) */
+void func_800177CC(void *first, void *last);
+
 /* Clears the four 12-byte records at D_800C3528 (src/main/game_800485E4.c) */
 void func_80063EF0(void);
+
+/* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
+void func_80012ECC(void);
+
+/* One item of the lit-model lists (src/main/game_80037534.c; func_8003A538 and func_8003A744 hand it each eight-byte entry) */
+void func_8003A918(u8 *item);
+
+/* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
+typedef void ModeFn(void);
+
+/* Two loading-screen steps (entries 5 and 8 of D_800821BC; src/main/game_80017618.c, FUNCTIONAL; their tests include this header and compare the types) */
+ModeFn func_80019210;
+ModeFn func_8001840C;
+
+/* The view set-up the SUPPORT screen's func_801D8524 calls every frame (src/main/game_8001F23C.c, still asm, handwritten; its test double is in src/pc/functest/support_func_801D8490.c): a pointer to
+ * the first of three consecutive words (D_801DC214) and three more words (D_801DC224, D_801DC228, D_801DC22C), four arguments, no result */
+void func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3);
+
+/* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
+void func_8003A744(void);
 
 #endif

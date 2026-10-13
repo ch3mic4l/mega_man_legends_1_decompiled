@@ -41,6 +41,32 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
 - Haiku swarm workers do not name: a Sonnet pass names their functions.
 - The reviewer checks each name and comment against the code.
 
+### The save screen's real caller path (m7-card-t9p, 2026-10-12)
+The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
+get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes
+(`func_80017C30`), so their meaning is not certain; the flag words `D_80098788`, `D_80098810`, `D_80098A72` have many users in the overlays.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80016160` | `Support_screen_state` | func | behaviour: main state 5 (`D_80082114[5]`; `func_800158F0` maps the request byte `Game_work+0x81 == 1` to it): loads the SUPPORT overlay (file 0xCE or 0xCF by stage), starts it (`Support_init`), runs its per-frame step until it answers with a destination, then returns to state 3. The stage objects that write the request byte are nine overlay functions (`docs/pc-card.md` T9p) |
+| `0x801D8130` | `Support_init` | func | behaviour: the SUPPORT overlay's first entry (main calls it once): clears the overlay's 4 KB work area and the 0xA4-byte state block at `D_801DC208` through `func_800177CC` |
+| `0x800181D4` | `Load_screen_begin_step` | func | behaviour: entry 7 of the loading task's step table: after the frame's buffer byte turns non-zero it clears the two display records' offsets and flags, sets three busy flags and builds the loading screen's primitives (`func_800196A0`); sub-state 1 advances the step. Same code as entry 0 `func_800180D4`, which gets the name when it matches |
+| `0x80019210` | `Load_screen_bands_close` | func (proposed) | behaviour: entry 5 of the step table: two grey bands (POLY_G4) close from the top and bottom of the screen over 60 frames (`D_80098A6C` counts down), then the fade overlay is turned on and the step advances. FUNCTIONAL, `src/pc/functest/func_80019210.c` |
+| `0x8001840C` | `Load_screen_end_step` | func (proposed) | behaviour: entry 8, the last step: waits for the buffer byte, resets the two display records' offsets and clip flags, clears the busy flags and ends the loading task (`func_80012ECC`). FUNCTIONAL, `src/pc/functest/func_8001840C.c` |
+| `0x8003A744` | `Light_fixed_models` | func (proposed) | behaviour: sets the GTE back colour, light matrix and colour matrix from the lighting globals, then hands every eight-byte item of the six headers at `DRAW_LIST_FIRST` (0x801F6048) to `func_8003A918`; the twin of `func_8003A538` (the stage's list at `D_8013A004`, would be `Light_stage_models`). FUNCTIONAL, `src/pc/functest/func_8003A744.c` |
+
+### The card screens' route through the SUPPORT overlay (m7-card-t9q, 2026-10-12)
+The six stops of the `--support-at` path in the SUPPORT overlay (`docs/pc-card.md` T9q). Two MATCHING functions are renamed; `func_801D85D4`, `func_801D82DC` stay `func_` (the entry of
+the tables or the step of the screen they are is not identified); the two FUNCTIONAL ones carry no name yet (`func_801D8490` a proposed one). No global was named: the buffers at `0x801EE000` /
+`0x801EE800` are called "command buffers" in comments only (their words 0x112003 / 0x52003 look like commands, but no reader of them was traced), and the constants `SUPPORT_CMD_A`, `SUPPORT_CMD_B`,
+`SUPPORT_TEXT` in `include/memmap.h` are tentative.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x801D8594` | `Support_call_handler_a` | func | behaviour: calls the handler the table `D_801DC19C` gives for the low byte of `D_801EE008` (the first buffer's +8) with the buffer's address; the first of the four routines of `func_801D8490` |
+| `0x801D86C4` | `Support_call_handler_b` | func | behaviour: the same for the second buffer (`D_801DC1A8`, `D_801EE808`, `0x801EE800`) |
+| `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `func_801D8564`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
+
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
 style: lower case, the subsystem's name); a file of mixed subsystems keeps its address name until it is understood well enough to
@@ -57,6 +83,16 @@ name. A rename is its own commit, done between batches (no lane editing the file
 
 Then `grep -rn '<old stem>' --exclude-dir={asm,build,expected,extract,assets,disks,bin,.venv} .` must find only history
 (handoffs, past task files), and `make check`, `make pc-check`, `make pc-test` and the pytest suite must pass.
+
+Done with `tools/rename.py file OLD NEW --unit main` (names1 r1, 2026-10-12; `docs/commands.md`), one `[sym]` commit each:
+
+| Old | New | Why |
+|---|---|---|
+| `src/main/game_80031418.c` | `src/main/pool_alloc.c` | the four pool allocators `func_80031418`, `func_80031498`, `func_80031518`, `func_80031598`: each takes the first free slot of a fixed pool (in-use bits in a global word), clears its header and returns it; the file is the `-G0` cut (D1 amendment, `docs/compiler.md`) | <!-- rename:keep -->
+| `src/main/game_800341BC.c` | `src/main/nearobj_table.c` | `func_800341BC` and `func_8003430C`: append one or two records to the near-object table `D_800A2F48` (`include/nearobj.h`); the second `-G0` cut | <!-- rename:keep -->
+| `src/main/game_800320B8.c` | `src/main/actor_anim.c` | an actor record's animation and pose: choose an animation and entry (`func_800320B8`, `func_800321C8`, `func_800322A8`), step it (`func_8003234C`, `func_80032488`, `func_80032538`, `func_800323FC`), build the pose with the matrix stack (`func_800325D4`, `func_800329D4`, `func_800331A0`, `func_800333A0`..`func_80033598`) | <!-- rename:keep -->
+
+Kept (address names, reasons in the names1 r1 report): `game_80014AC0.c` (stage-object set-up, motion script, handler dispatch and the scene start object: two subsystems), `game_80031618.c` (pool allocators and frees for six pools, then the bit-set clean-up and angle/vector maths), `game_80047318.c` (handler dispatchers and small handlers of several objects; most functions are asm), `game_80043F34.c` (the stage effect records' dispatchers and handlers: several different objects, only their dispatch shape in common), `game.c` and `game_envelope.c` (already named), `game_8001F23C.c`, `game_80064060.c`, and the files a lane edits (`game_800155A4.c`, `game_80017618.c` (the CD loader: renamed when the decomp lane has finished with it), `game_8003450C.c`, `game_80037534.c`, `game_8003BE40.c`, `game_800426F8.c`, `game_800485E4.c`). LOGO's `src/logo/main.c` is the whole LOGO executable (pad, CD, SPU set-up and the logo screen): kept.
 
 ## Where names live
 `config/symbols.us.main.txt` (splat's `symbol_addrs_path` for the main EXE; `symbols.us.logo.txt` for LOGO), one line
@@ -158,3 +194,14 @@ Three globals named in M5 that are not CD-loader names (their users are other un
 | `0x80016E90` | `Screen_curtain_draw` | func | proposed (FUNCTIONAL, `func_80016E90`): behaviour: two black flat quads across the screen, the top one over y 0..0x78 - `D_800C1B18`, the bottom one over `D_800C1B18` + 0x77..0xF0, linked into entry 1 of the display buffer; no rename until it matches |
 | `0x80016DAC` | `Game_over_draw` | func | behaviour: one gray-modulated textured quad (256 x 128 texels from texture page (0x140, 0x100), CLUT (0, 0x1F0)) over x 0x20..0x11F, y 0x38..0xB8, linked into the current display buffer's small-OT entry 2; run every frame by steps 3-5 of the game-over actor handler `func_80016798`. Evidence: a PC run with it made a no-op leaves the frame black where the red GAME OVER lettering is (2026-10-12) |
 | `0x800354E0` | `Nearobj_mask_clear` | func | proposed (FUNCTIONAL, `func_800354E0`): behaviour: clears bit (31 - n) of the near-object mask word `D_80098798` (n the signed byte it is given, low 5 bits used); func_800341BC reads that mask to pick the objects it joins, and the stage-effect start-up `func_800433FC` and `func_800437F8` call it with the record's byte +0xD; no rename until it matches (it matches only at -G0: a D1 gate) |
+| `st0d 0x80108468`, `st0a 0x80108334`, `st0b 0x80109CB0`, `st17 0x80101A14` | `Stg_rowtab_create` | func | behaviour: allocates a record with `func_80031418`, initialises it as a table of 1..6 rows: a contiguous tag-byte array (record + 0x8C + row) and, 0x80 bytes apart from record + 0x9C, eight 0x10-byte entries per row whose bytes +0..+7 are written (the table's reader is not identified), returns it or NULL |
+| `st1b 0x801034FC`, `st03 0x80108B9C`, `st04 0x80103174`, `st05 0x8010E418`, `st06 0x8010A360`, `st08 0x80103BAC`, `st0a 0x80105A30`, `st0b 0x801082B8`, `st0c 0x80103CD0`, `st0d 0x801063E4`, `st0f 0x80101F8C`, `st10 0x80103350`, `st11 0x8010260C`, `st12 0x80102B20`, `st13 0x80109F2C`, `st19 0x80101E8C`, `st1a 0x8010A558`, `st1c 0x80101400` | `Stg_turn_step` | func | behaviour: mode handler that turns the record's heading f56 by the signed turn `func_80031D5C` returns (sign set by f362), flips the tail flags and ends in state 1 when the turn is 0 or a countdown runs out, or starts state 6 when the overlay's hit-test helper (called with `obj, 0x40, 0x64`; `func_80104E4C` in the st1b representative, a different address in each overlay, named in that copy's comment) reports a hit; reached through the overlay's handler table |
+| `st0e 0x8010B338`, `st13 0x80106FA8`, `st14 0x80103478` | `Stg_player_contact` | func | behaviour: contact test of the object with the player (`func_800302E4` within 0x384, then `func_80031DCC`); on a hit sets f09 = 1, starts an effect at a side offset chosen by f0C and plays sound 0x175 |
+| `st0e 0x8010B89C`, `st13 0x8010750C`, `st14 0x801039DC` | `Stg_obj_init_child` | func | behaviour: mode handler that sets the words +0x18..+0x34 (0x1000 at +0x18, +0x20, +0x28 and +0x2C, 0 at the others), flags |= 6, f40 = 0x2E808080, creates a child record (type 0x16; only its header fields, mode, state and position are written) at a position chosen by `Game_stage`, links it at +0x48 and calls the overlay's next setup routine |
+| `st05 0x80126F10`, `st0a 0x80113744`, `st0c 0x8010AB60`, `st10 0x8010B51C`, `st11 0x80107C78`, `st17 0x80112E44`, `shl_02 0x800D8DC4` | `Stg_near_obj_register` | func | behaviour: registers the record in the near-object table (`func_8003430C`) with its position doubled minus the copy at +0x2C, flag 0xA000 / 0x6000 / 0x4000 chosen by bit 6 of +3 and the signed byte +0xC, and the player's table value as tag |
+| `st09 0x8010116C`, `st1d 0x8010329C` | `Stg_obj_init_links` | func | behaviour: mode handler that clears the halfwords f54, f58 and the words +0x44, +0x48, +0x64, sets its constants, looks up three linked records with `func_80036294` (addresses at +0x368, +0x36C, +0x370), points f78 at an overlay table and calls `func_800322A8` |
+| `st1b 0x8010AD68`, `st03 0x80111D64`, `st05 0x80124260`, `st06 0x8012067C`, `st08 0x8010BA88`, `st0c 0x8010A35C`, `st12 0x80107910`, `st19 0x8010C034` | `Stg_facing_check` | func | behaviour: handler for the record that is the player's selection (`D_800B5334`): clears the selection and, when the player's heading `D_800B5206` is within 0x180 of the record's f56, starts `func_80063BC8` (stage 0x1B, state 0 to 1) or sets `D_800C1B91` (any other stage) |
+| `st05 0x80122E88`, `st0e 0x80105D94` | `Stg_move_hit_step` | func | behaviour: per-frame step: adds acceleration to speed and speed to the fixed-point position, rounds it (`func_80030150`), and on a hit (`func_8004B414` & 0x1000) halves two speeds, turns the heading by f66 and sets flags in fBC |
+| `st09 0x8010F2D4`, `st13 0x8010FE28`, `st1a 0x8010F4FC` | `Stg_push_step` | func | behaviour: pushes the record along its heading (distance ramps 0, 0x15, 0xA, 0 by frame count) and, when the animation ends, sets mode 2 or 6 |
+| `st05 0x8012897C`, `st08 0x8010DED4`, `st10 0x8010CABC`, `st19 0x8010D5C4` | `Stg_selected_react` | func | behaviour: when the record is the player's selection (`D_800B5334`), picks f09 and f0B (0xCA..0xCC) from the flag byte f0C and returns 1, else returns 0 |
+| `st0a 0x80110A0C`, `st0b 0x801101EC`, `st17 0x8011142C`, `st19 0x8010A86C` | `Stg_row_prims_emit` | func | behaviour: allocates six packets with func_8002D464 and fills each from fixed words plus two words of the record's table at +0xD4 (stride 8) and a step of 0x18 in the word at +0x18 |

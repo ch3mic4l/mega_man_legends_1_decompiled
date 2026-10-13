@@ -39,7 +39,20 @@
 /* The overlay windows: the SHL arm-weapon overlays load at 0x800D8800, the stage overlays at 0x80100000, SUPPORT at 0x801D8000. An
  * address from here to the end of RAM names overlay code (or data), not main's: pc_ps1_fn's table covers main only (R4). */
 #define PS1_OVL_WINDOW_FIRST 0x800D8800
+/* The two entries of the SUPPORT overlay that main's state 5 (Support_screen_state) calls: its start-up and its per-frame step (the answer in the s16 it returns). */
+#define SUPPORT_INIT_FN 0x801D8130
+#define SUPPORT_FRAME_FN 0x801D816C
+/* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (Support_init) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
+#define SUPPORT_WORK_FIRST 0x801EF000
+#define SUPPORT_WORK_LAST 0x801EFFFC
+/* The SUPPORT overlay's state block (0xA4 bytes in the overlay's data, 0x801DC208..0x801DC2AB): its start-up zeroes the words from SUPPORT_STATE_FIRST to SUPPORT_STATE_LAST inclusive.
+ * The block's first byte is the handler index (D_801DC208), the halfword at +8 the per-frame step's answer (D_801DC210) the halfword at +0x94 (D_801DC29C) and the byte at +0xA0 (D_801DC2A8) are other fields of it. */
+#define SUPPORT_STATE_FIRST 0x801DC208
+#define SUPPORT_STATE_LAST 0x801DC2A8
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
+/* Six words at the stage's fixed draw list (the +0x18 words of the record at 0x801F6030): each the address of a header (size byte, then the count in units of two and
+ * the eight-byte items) that func_8003A744 lights. Who writes the words is not traced. */
+#define DRAW_LIST_FIRST 0x801F6048
 #define PS1_STAGE_WINDOW 0x80100000
 
 /* The animation tables func_800321C8 indexes by animation number (a word each, the PS1 address of that animation's entry table); the
@@ -94,6 +107,14 @@
 /* The message data in the stage window that the stage overlays' request wrapper func_80053A08 hands to the text starter func_8005382C
  * (contents not identified). Name tentative. */
 #define STAGE_MSG_DATA 0x80153000
+
+/* The text the SUPPORT screen's first step hands to the text starter func_8005382C (the address is in the window of the SUPPORT overlay's data; what it holds
+ * is not identified). Name tentative. */
+#define SUPPORT_TEXT 0x801E4000
+/* The SUPPORT screen's first command buffer (its word at +0 is a command, the byte at +8 selects a handler; the second buffer is 0x801EE800). Name tentative. */
+#define SUPPORT_CMD_A 0x801EE000
+/* The second one (same layout as the first). Name tentative. */
+#define SUPPORT_CMD_B 0x801EE800
 
 /* The 0x400-byte block just below it that the actor pool reset (func_8002E7A8) clears (contents not identified). */
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00

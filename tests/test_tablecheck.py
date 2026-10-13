@@ -18,6 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import tablecheck  # noqa: E402
+import symfile  # noqa: E402
 
 pytestmark = pytest.mark.skipif(shutil.which("mipsel-linux-gnu-cpp") is None, reason="needs the MIPS cpp")
 
@@ -497,3 +498,31 @@ void drive(Hdr *r) { PS1_FN(HdrFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->flag]
     assert code == 1
     assert "func_80100008 (definition void (Hdr *)) is called through D_80100100 as void (Hdr *)" in out
     assert "func_80100000" not in out and "func_80100010" not in out
+
+
+class FakeElf:
+    """The two attributes Facts reads: sections (name, addr, size, flags, bytes) and symbols (name, value, size, type, bind, shndx)."""
+
+    def __init__(self, symbols):
+        self.sections = [(".data", BASE + 0x100, 8, 3, bytes(8))]
+        self.symbols = symbols
+
+
+def test_facts_takes_a_named_absolute_symbol_as_a_data_container():
+    """splat's undefined-symbol list defines an address no object owns as an absolute NOTYPE symbol; once it is named it no longer starts with `D_`."""
+    syms = [("D_80100100", BASE + 0x100, 0, 0, 1, 0xFFF1), ("Zz_named", BASE + 0x104, 0, 0, 1, 0xFFF1), ("main_ROM_START", 0x800, 0, 0, 1, 0xFFF1)]
+    plain = tablecheck.Facts(FakeElf(syms))
+    assert set(plain.name_addr) == {"D_80100100"}
+    named = tablecheck.Facts(FakeElf(syms), {"Zz_named"})
+    assert named.name_addr == {"D_80100100": BASE + 0x100, "Zz_named": BASE + 0x104}
+
+
+def test_unit_check_asks_the_symbol_files_for_the_data_names(tmp_path):
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "symbols.us.main.txt").write_text("Zz_named = 0x80100104;\nZz_fn = 0x80100000; // type:func\n")
+    assert symfile.data_names(tmp_path) == {"Zz_named"}
+    elf = tmp_path / "u.elf"
+    write_elf(elf, [JR_RA, NOP], [0, 0], {"func_80100000": (BASE, 8)}, {})
+    uc = tablecheck.UnitCheck(tree(tmp_path, "void func_80100000(void) {}\n"), "stzz", elf, [])
+    assert uc.facts.name_addr == {}

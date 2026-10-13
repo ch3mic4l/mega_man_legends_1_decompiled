@@ -105,6 +105,7 @@ from pathlib import Path, PureWindowsPath
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import mmlarc  # noqa: E402
+import symfile  # noqa: E402
 
 RAM_BASE = 0x80000000
 RAM_SIZE = 0x200000
@@ -806,9 +807,10 @@ def default_elfs(build_dir=None):
     return [main] + [b.with_suffix(".elf") for b in bins]
 
 
-def load_symbols(paths):
+def load_symbols(paths, named=()):
     """Symbols of ELF files: ({function entry address: names} from FUNC symbols and `func_*` names, {address of a
-    main data symbol (`D_*`, `jtbl_*`) in the resident image: names}). A file that is missing, not an ELF or without
+    main data symbol (`D_*`, `jtbl_*`, or a name in `named`: the data names of the symbol files, `symfile.data_names`; a global
+    that was named is no longer `D_<ADDR>`) in the resident image: names}). A file that is missing, not an ELF or without
     a usable symbol table is a SetupError."""
     from elftools.common.exceptions import ELFError
     from elftools.elf.elffile import ELFFile
@@ -829,7 +831,7 @@ def load_symbols(paths):
                     if sym["st_info"]["type"] == "STT_FUNC" or name.startswith("func_"):
                         funcs[addr].add(name)
                         n += 1
-                    elif name.startswith(("D_", "jtbl_")) and "." not in name and MAIN_LO <= addr < MAIN_HI:
+                    elif (name.startswith(("D_", "jtbl_")) or name in named) and "." not in name and MAIN_LO <= addr < MAIN_HI:
                         data[addr].add(name)
                         n += 1
                 if not n:
@@ -881,7 +883,7 @@ def scan_forms(data, target_sets, skip=lambda addr: False):
 
 
 def callbacks(archives, out, elfs, coverage):
-    funcs, data = load_symbols(elfs)
+    funcs, data = load_symbols(elfs, symfile.data_names(ROOT))
     in_main = {a for a in funcs if MAIN_LO <= a < MAIN_HI}
     print("callbacks: %d function entry addresses (%d in the resident image) and %d main data symbols from %d ELF files; "
           "coverage: %s" % (len(funcs), len(in_main), len(data), len(elfs), coverage), file=out)

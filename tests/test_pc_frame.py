@@ -897,6 +897,8 @@ def test_game_run_knows_the_new_end_lines():
     assert ok and msg == "pc-game: exited with status 0 (pc_game: dumps done)"
     ok, msg = game_run.classify(1, "pc_game: --dump-at cd:7+3: the run ended at pass 12\n")
     assert not ok and msg == "pc-game: FAIL (--dump-at cd:7+3: the run ended at pass 12)"
+    ok, msg = game_run.classify(1, "pc_game: frames 6 reached\npc_game: --support-at pass:50: the run ended at pass 6\npc_game: --support-at: the moment was not reached, so the request was never written and the SUPPORT screen was never entered\n")
+    assert not ok and msg == "pc-game: FAIL (--support-at pass:50: the run ended at pass 6)"
 
 
 # --- the probe, statically --------------------------------------------------------------------------------------------------

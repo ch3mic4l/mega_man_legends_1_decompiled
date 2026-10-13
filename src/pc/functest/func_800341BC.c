@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, masks and expected words derived by hand from the asm. */
-/* Equivalence test of the MATCHING `func_800341BC` (src/main/game_800341BC.c): appends one record to the near-object table D_800A2F48 (12 bytes each, the count
+/* Equivalence test of the MATCHING `func_800341BC` (src/main/nearobj_table.c): appends one record to the near-object table D_800A2F48 (12 bytes each, the count
  * D_800988E0, at most 0x40) and marks objects. The asm is func_800341BC.s of the matching build's split. With A the source (a0), f the record (the sixth argument,
  * stack +0x14), n the count:
  *

@@ -50,6 +50,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))            # configure.py
 sys.path.insert(0, str(ROOT / "tools"))  # m2ctx.py
+import symfile  # noqa: E402
 
 CPP_EXTRA = ["-DM2CTX", "-DNON_MATCHING"]
 SLOT_ADDR = re.compile(r"0[xX]1[fF]80[0-9a-fA-F]{4}")
@@ -101,12 +102,14 @@ class Elf:
 
 
 STT_OBJECT, STT_FUNC = 1, 2
+SHN_ABS = 0xFFF1
 
 
 class Facts:
     """What the ELF says about one unit: functions, data containers, data words, and stores of addresses."""
 
-    def __init__(self, elf):
+    def __init__(self, elf, named=()):
+        """`named`: the data names of the symbol files (`symfile.data_names`): a global that was named is no longer `D_<ADDR>`."""
         self.funcs = {}                          # name -> (addr, size)
         self.func_at = {}                        # addr -> name
         self.sym_value = {name: value for name, value, _, _, _, _ in elf.symbols if "." not in name}
@@ -128,7 +131,7 @@ class Facts:
                 continue
             if typ == STT_FUNC or self.in_code(value):
                 continue
-            if typ == STT_OBJECT or name.startswith(("D_", "jtbl_")):
+            if typ == STT_OBJECT or name.startswith(("D_", "jtbl_")) or (shndx == SHN_ABS and name in named):
                 if value not in cont or (typ == STT_OBJECT and cont[value][2] == 0):
                     cont[value] = (name, value, size if typ == STT_OBJECT else 0)
         self.containers = sorted(cont.values(), key=lambda c: c[1])
@@ -919,7 +922,7 @@ class UnitCheck:
     def __init__(self, root, unit, elf_path, main_sites):
         self.root, self.unit = Path(root), unit
         self.elf = Elf(elf_path)
-        self.facts = Facts(self.elf)
+        self.facts = Facts(self.elf, symfile.data_names(self.root))
         self.envs = []
         srcdir = self.root / "src" / "ovl" / unit
         files = sorted(srcdir.glob("*.c"))

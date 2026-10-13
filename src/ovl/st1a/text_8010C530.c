@@ -1157,7 +1157,35 @@ void func_8010F3E0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F4FC);
+/* Stg_push_step: per-frame step of a stage record (obj) that is pushed along its heading f354, a mode handler reached through the overlay's handler table.
+ * The frame counter sub.f4 (step) gives the push distance: 0 below 5, 0x15 below 0xB, 0xA below 0xE, 0 from then on. The counter is incremented, and obj's position x and z
+ * move by the push times the sine and cosine (4096 = 1.0) of the heading. When the animation ends (fA7 negative) the mode f08 becomes 2 if f03 is 0, else 6,
+ * and f09 is cleared. What the mode values stand for is not known. */
+void Stg_push_step(StgRec *obj) {
+    s16 step;
+    s16 push;
+
+    step = obj->sub.f4;
+    push = -(step < 0xE) & 0xA;
+    if (step < 0xB) {
+        push = 0x15;
+    }
+    if (step < 5) {
+        push = 0;
+    }
+    obj->sub.f4 = step + 1;
+    obj->pos.x = (u16)obj->pos.x + ((rsin(*(s32 *)&obj->f354) * push) >> 0xC);
+    obj->pos.z = (u16)obj->pos.z + ((rcos(*(s32 *)&obj->f354) * push) >> 0xC);
+    if (obj->fA7 < 0) {
+        /* codegen: the mode is stored in each arm (step shared temporary takes another register) */
+        if (obj->f03 == 0) {
+            obj->f08 = 2;
+        } else {
+            obj->f08 = 6;
+        }
+        obj->f09 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F5C8);
 

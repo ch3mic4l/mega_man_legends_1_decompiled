@@ -405,6 +405,33 @@ def test_patched_inputs_only_copies_what_changed(tmp_path):
     assert decompile.patched_inputs([plain], scratch) == [plain]
 
 
+def test_a_descriptively_named_overlay_jump_table_in_a_data_s_is_still_found(tmp_path):
+    """A table renamed from `jtbl_<ADDR>` (the symbols file lists it as data): found by the structure of its block, not by its spelling.
+    The data `.s` is selected, the table is reported foreign and its raw targets become `.L` labels."""
+    folder = "asm/us/ovl/st05/nonmatchings/text"
+    fdir = tmp_path / folder
+    fdir.mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.ovl.st05.txt").write_text("Named_cases = 0x80100030;\nPlain_data = 0x80100040;\n")
+    (fdir / "func_80001200.s").write_text(SWITCH_S.replace("jtbl_80100030", "Named_cases"))
+    data = tmp_path / "asm/us/ovl/st05/data"
+    data.mkdir(parents=True)
+    (data / "text.data.s").write_text(SWITCH_DATA.replace("jtbl_80100030", "Named_cases"))
+    (data / "unrelated.data.s").write_text("dlabel Unrelated\n.word 0x80001224\n")
+    assert [f.name for f in decompile.asm_inputs(tmp_path, folder, "func_80001200")] == ["func_80001200.s", "text.data.s"]
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == ["Named_cases"]
+    fn = (fdir / "func_80001200.s").read_text()
+    new_fn, (new_data,) = decompile.relabel_jump_tables(fn, [(data / "text.data.s").read_text()])
+    assert "/* 30 80100030 00000000 */ .word .L80001224\n" in new_data and ".word .L8000122C\n" in new_data
+    assert "/* 40 80100040 00000000 */ .word 0x80001224" in new_data                       # not the function's table: untouched
+    assert new_fn.count(".L8000122C:") == 1
+    # a data symbol that is no table (words that are not the function's instruction addresses) is not taken
+    (fdir / "func_80001300.s").write_text("/* 0 80001300 00000000 */  lw $v0, %lo(Plain_data)($at)\n")
+    (data / "text.data.s").write_text("dlabel Plain_data\n.word 0x80009999\n.word 0x00000003\n")
+    assert [f.name for f in decompile.asm_inputs(tmp_path, folder, "func_80001300")] == ["func_80001300.s"]
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001300") == []
+
+
 @needs_tools
 @needs_m2c
 def test_decompile_takes_a_switch_whose_table_is_raw_words(project, capsys):
@@ -424,6 +451,180 @@ def test_decompile_takes_a_switch_whose_table_is_raw_words(project, capsys):
     assert "switch (" in out and "case 0:" in out and "case 1:" in out
     assert ".L80001224:" not in (project / FOLDER / "func_80001200.s").read_text()     # the files on disk are untouched
     assert (project / "asm/us/main/data/data.data.s").read_text() == SWITCH_DATA
+
+
+def named_project(project, func_s, data_s, symbols):
+    """`project` with a switch function, its data `.s` and a symbols file naming the table (a table renamed from `jtbl_<ADDR>`)."""
+    (project / FOLDER / "func_80001200.s").write_text(func_s)
+    (project / "asm/us/main/data").mkdir(exist_ok=True)
+    (project / "asm/us/main/data/data.data.s").write_text(data_s)
+    (project / "config").mkdir(exist_ok=True)
+    (project / "config/symbols.us.main.txt").write_text(symbols)
+    with (project / "src/main/game.c").open("a") as f:
+        f.write(f"\n{line('func_80001200')}\n")
+    src = project / "expected2.s"
+    src.write_text(".set noreorder\n.text\n"
+                   ".globl func_80001000\n.type func_80001000,@function\nfunc_80001000:\nnop\n.size func_80001000,.-func_80001000\n"
+                   ".globl func_80001200\n.type func_80001200,@function\nfunc_80001200:\nnop\n.size func_80001200,.-func_80001200\n")
+    subprocess.run([AS, "-march=r3000", "-o", str(project / "expected/us/main/game.c.o"), str(src)], check=True)
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_takes_a_switch_whose_raw_word_table_was_named(project, capsys):
+    """m2c reads a table only under a `jtbl`/`jpt_`/`lbl_`/`jumptable_` name: the descriptive one gets a `jtbl_<ADDR>` alias in the scratch inputs
+    (definition and every operand); the repository files keep the name. Without the alias m2c dies with "Unable to determine jump table"."""
+    named_project(project, SWITCH_S.replace("jtbl_80100030", "Named_cases"), SWITCH_DATA.replace("jtbl_80100030", "Named_cases"),
+                  "Named_cases = 0x80100030;\n")
+    # the alias itself: definition and operands consistent, address-based, the named symbol gone from the copies
+    fn, (data,) = decompile.relabel_jump_tables(SWITCH_S.replace("jtbl_80100030", "Named_cases"), [SWITCH_DATA.replace("jtbl_80100030", "Named_cases")])
+    assert "Named_cases" not in fn + data and fn.count("jtbl_80100030") == 2 and "dlabel jtbl_80100030" in data and "nonmatching jtbl_80100030" in data
+    assert decompile.main(["func_80001200"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "switch (" in out and "case 0:" in out and "case 1:" in out
+    assert "Named_cases" in (project / FOLDER / "func_80001200.s").read_text() and "jtbl_80100030" not in (project / FOLDER / "func_80001200.s").read_text()
+    assert "Named_cases" in (project / "asm/us/main/data/data.data.s").read_text()
+
+
+# an invented ordinary data block that holds an address inside the function, which the function only loads and returns
+KNOWN_CODES_S = """\
+nonmatching func_80001200, 0x10
+
+glabel func_80001200
+    /* 0 80001200 00000000 */  lui        $v0, %hi(Known_codes)
+    /* 4 80001204 00000000 */  lw         $v0, %lo(Known_codes)($v0)
+    /* 8 80001208 00000000 */  jr         $ra
+    /* C 8000120C 00000000 */   nop
+endlabel func_80001200
+"""
+
+KNOWN_CODES_DATA = """\
+.section .data, "wa"
+
+nonmatching Known_codes
+
+dlabel Known_codes
+    /* 0 80100000 00000000 */ .word 0x80001208
+"""
+
+
+def test_ordinary_data_holding_an_address_of_the_function_is_no_jump_table(tmp_path):
+    """The structure of the block (one in-function address) is not evidence: nothing feeds a `jr` from it."""
+    folder = "asm/us/main/nonmatchings/game"
+    (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "asm/us/main/data").mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.main.txt").write_text("Known_codes = 0x80100000;\n")
+    (tmp_path / folder / "func_80001200.s").write_text(KNOWN_CODES_S)
+    (tmp_path / "asm/us/main/data/data.data.s").write_text(KNOWN_CODES_DATA)
+    assert decompile.table_names(KNOWN_CODES_S, [KNOWN_CODES_DATA]) == set()
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == []
+    assert decompile.relabel_jump_tables(KNOWN_CODES_S, [KNOWN_CODES_DATA]) == (KNOWN_CODES_S, [KNOWN_CODES_DATA])
+    # a symbols-file `type:jtbl` is explicit provenance: then it is one
+    assert decompile.table_names(KNOWN_CODES_S, [KNOWN_CODES_DATA], {"Known_codes"}) == {"Known_codes"}
+    (tmp_path / "config/symbols.us.main.txt").write_text("Known_codes = 0x80100000; // type:jtbl\n")
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == ["Known_codes"]
+    # evidence needs the shape: a loaded word that is overwritten before the `jr`, or an index that was never scaled, is no switch
+    over = KNOWN_CODES_S.replace("jr         $ra", "jr         $v1")
+    assert decompile.switch_tables(over) == set()
+    assert decompile.switch_tables(SWITCH_S.replace("jtbl_80100030", "Named_cases")) == {"Named_cases"}
+    assert decompile.switch_tables(SWITCH_S.replace("addu       $at, $at, $v0\n", "").replace("jtbl_80100030", "Named_cases")) == set()
+    assert decompile.switch_tables(SWITCH_S.replace("lw         $v0, %lo(jtbl_80100030)($at)", "lw         $v1, %lo(jtbl_80100030)($at)")) == set()
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_keeps_ordinary_data_numeric(project, capsys):
+    """Before: the data was taken for a table and its word became `.L80001208` (an unknown pointer type with an invalid C identifier in m2c's
+    output). Now the data stays a numeric `s32` global that the function returns."""
+    named_project(project, KNOWN_CODES_S, KNOWN_CODES_DATA, "Known_codes = 0x80100000;\n")
+    assert decompile.main(["func_80001200"], root=project) == 0
+    cap = capsys.readouterr()
+    assert ".L8" not in cap.out and "switch" not in cap.out
+    assert "s32 func_80001200(void) {\n    return Known_codes;\n}" in cap.out and "extern s32 Known_codes;" in cap.out
+
+
+
+# --- a table block ends with zero alignment padding (splat emits it) ----------------------------------------
+
+PADDED_DATA = SWITCH_DATA.replace("    /* 38 80100038 00000000 */ .word 0x80001234\n",
+                                  "    /* 38 80100038 00000000 */ .word 0x80001234\n    /* 3C 8010003C 00000000 */ .word 0x00000000\n")
+NAMED_PADDED_S = SWITCH_S.replace("jtbl_80100030", "Named_cases")
+NAMED_PADDED_DATA = PADDED_DATA.replace("jtbl_80100030", "Named_cases")
+
+
+def test_a_padded_descriptively_named_table_is_classified_aliased_and_listed(tmp_path):
+    assert "0x00000000" in NAMED_PADDED_DATA
+    # classification: trailing zero words after the case entries are part of the block; the evidence (the `jr` shape) is still needed
+    assert decompile.table_names(NAMED_PADDED_S, [NAMED_PADDED_DATA]) == {"Named_cases"}
+    for pad in ("0x0", "0", "0x00000000\n    .word 0x00000000"):
+        data = NAMED_PADDED_DATA.replace(".word 0x00000000\n", f".word {pad}\n", 1)
+        assert decompile.table_names(NAMED_PADDED_S, [data]) == {"Named_cases"}, pad
+    # padding is not a case entry: nothing but padding, padding before an entry, or a non-target word after the entries is no table
+    only_pad = NAMED_PADDED_DATA.replace("0x80001224", "0x00000000").replace("0x8000122C", "0x00000000").replace("0x80001234", "0x00000000")
+    assert decompile.table_names(NAMED_PADDED_S, [only_pad]) == set()
+    before = NAMED_PADDED_DATA.replace("0x80001224", "0x00000000", 1)
+    assert decompile.table_names(NAMED_PADDED_S, [before]) == set()
+    other = NAMED_PADDED_DATA.replace(".word 0x00000000\n", ".word 0x00000003\n", 1)
+    assert decompile.table_names(NAMED_PADDED_S, [other]) == set()
+    # no switch / `type:jtbl` evidence: padded ordinary data holding an address of the function is still data
+    assert decompile.table_names(KNOWN_CODES_S, [KNOWN_CODES_DATA + "    .word 0x00000000\n"]) == set()
+    assert decompile.table_names(KNOWN_CODES_S, [KNOWN_CODES_DATA + "    .word 0x00000000\n"], {"Known_codes"}) == {"Known_codes"}
+    # aliasing: definition and operands consistent, the padding word kept
+    fn, (data,) = decompile.relabel_jump_tables(NAMED_PADDED_S, [NAMED_PADDED_DATA])
+    assert "Named_cases" not in fn + data and fn.count("jtbl_80100030") == 2 and "dlabel jtbl_80100030" in data
+    assert ".word 0x00000000" in data and ".word .L80001234" in data
+    # the unpadded table is unchanged
+    assert decompile.table_names(SWITCH_S.replace("jtbl_80100030", "Named_cases"), [SWITCH_DATA.replace("jtbl_80100030", "Named_cases")]) == {"Named_cases"}
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_takes_a_padded_named_switch_table(project, capsys):
+    """m2c produced "Unable to determine jump table" (rc 1) for a descriptive name with a trailing padding word, with and without `type:jtbl`."""
+    named_project(project, NAMED_PADDED_S, NAMED_PADDED_DATA, "Named_cases = 0x80100030;\n")
+    assert decompile.main(["func_80001200"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "switch (" in out and "case 0:" in out and "case 1:" in out
+    assert "Named_cases" in (project / "asm/us/main/data/data.data.s").read_text()
+
+
+@needs_tools
+@needs_m2c
+def test_decompile_takes_a_padded_switch_table_listed_as_type_jtbl(project, capsys):
+    """The `type:jtbl` route: a switch the `jr` shape does not recognise (the index scaled by `sllv`, not `sll`) is a table once the symbols file says so."""
+    odd = NAMED_PADDED_S.replace("sll       $v0, $a0, 2", "sllv      $v0, $a0, $a2")
+    assert decompile.switch_tables(odd) == set()
+    assert decompile.table_names(odd, [NAMED_PADDED_DATA]) == set()
+    assert decompile.table_names(odd, [NAMED_PADDED_DATA], {"Named_cases"}) == {"Named_cases"}
+    named_project(project, odd, NAMED_PADDED_DATA, "Named_cases = 0x80100030; // type:jtbl\n")
+    assert decompile.main(["func_80001200"], root=project) == 0
+    out = capsys.readouterr().out
+    assert "switch (" in out and "case 0:" in out
+
+
+def test_link_of_a_nonmatchings_folder():
+    assert decompile.link_of("asm/us/main/nonmatchings/game") == "main"
+    assert decompile.link_of("asm/us/ovl/st03/nonmatchings/text") == "st03"
+    assert decompile.link_of("asm/us/logo/nonmatchings/logo") == "logo"
+
+
+def test_type_jtbl_of_another_unit_is_no_provenance_here(tmp_path):
+    """A LOGO or overlay `type:jtbl` entry of the same name as an ordinary main datum must not turn the datum into a table."""
+    folder = "asm/us/main/nonmatchings/game"
+    (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "asm/us/main/data").mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.main.txt").write_text("Known_codes = 0x80100000;\n")
+    (tmp_path / "config/symbols.us.logo.txt").write_text("Known_codes = 0x80200000; // type:jtbl\n")
+    (tmp_path / "config/symbols.us.ovl.st03.txt").write_text("Known_codes = 0x80300000; // type:jtbl\n")
+    (tmp_path / folder / "func_80001200.s").write_text(KNOWN_CODES_S)
+    (tmp_path / "asm/us/main/data/data.data.s").write_text(KNOWN_CODES_DATA)
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == []
+    assert decompile.relabel_jump_tables(KNOWN_CODES_S, [KNOWN_CODES_DATA]) == (KNOWN_CODES_S, [KNOWN_CODES_DATA])
+    # main's own entry is provenance in main, and an overlay sees main's too
+    (tmp_path / "config/symbols.us.main.txt").write_text("Known_codes = 0x80100000; // type:jtbl\n")
+    assert decompile.foreign_jtbls(tmp_path, folder, "func_80001200") == ["Known_codes"]
 
 
 # --- m2ctx: the context ----------------------------------------------------------------------------------
@@ -691,3 +892,33 @@ def test_real_main_shared_rodata_comes_from_an_include_rodata_file():
         pytest.skip("no main asm (splat writes a function's .s only while it is INCLUDE_ASM'd)")
     files = decompile.asm_inputs(ROOT, folder, "func_8001246C")
     assert [f.name for f in files] == ["func_8001246C.s", "D_80010000.s"]
+
+
+def test_asm_inputs_do_not_mistake_a_named_function_s_for_rodata(tmp_path):
+    """A function with a name (docs/naming.md) has `<Name>.s` in the folder: its `glabel` line says it is a function, not an INCLUDE_RODATA blob."""
+    (tmp_path / FOLDER).mkdir(parents=True)
+    fdir = tmp_path / FOLDER
+    (fdir / "func_A.s").write_text("la $a0, D_300\n")
+    (fdir / "Zz_named.s").write_text("glabel Zz_named\n.section .rodata\ndlabel D_300\n.word 1\n")      # migrated rodata inside a named function
+    (fdir / "D_300.s").write_text("dlabel D_300\n.word 1\n")
+    assert decompile.is_function_s(fdir / "Zz_named.s") and decompile.is_function_s(fdir / "func_A.s")
+    assert not decompile.is_function_s(fdir / "D_300.s")
+    (tmp_path / "asm/us/main/data").mkdir(parents=True)
+    assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "func_A")] == ["func_A.s", "D_300.s"]      # not Zz_named.s
+
+
+def test_asm_inputs_find_the_blob_of_a_named_data_symbol(tmp_path):
+    """A global with a name (docs/naming.md): its `%hi/%lo` operand is found through the symbols file, and the `INCLUDE_RODATA` blob named after it is picked."""
+    fdir = tmp_path / FOLDER
+    fdir.mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.main.txt").write_text("Zz_func = 0x80010400; // type:func\nLoading_message = 0x80010800;\nOther_data = 0x80010900;\n")
+    (fdir / "Zz_func.s").write_text("glabel Zz_func\n/* 0 80010400 00000000 */  lui $a0, %hi(Loading_message)\n"
+                                    "/* 4 80010404 00000000 */  addiu $a0, $a0, %lo(Loading_message)\n/* 8 80010408 00000000 */  jal Zz_func\n")
+    (fdir / "Loading_message.s").write_text("dlabel Loading_message\n.asciz \"hi\"\n")
+    (fdir / "Other_data.s").write_text("dlabel Other_data\n.word 1\n")                  # not used by the function
+    (fdir / "Zz_other.s").write_text("glabel Zz_other\n")                               # a function's file, never a blob
+    got = [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "Zz_func")]
+    assert got == ["Zz_func.s", "Loading_message.s"]
+    (tmp_path / "config/symbols.us.main.txt").write_text("Zz_func = 0x80010400; // type:func\n")      # not listed as data: no way to know it is one
+    assert [f.name for f in decompile.asm_inputs(tmp_path, FOLDER, "Zz_func")] == ["Zz_func.s"]
