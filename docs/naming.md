@@ -67,6 +67,57 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 | `0x801D86C4` | `Support_call_handler_b` | func | behaviour: the same for the second buffer (`D_801DC1A8`, `D_801EE808`, `0x801EE800`) |
 | `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `func_801D8564`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
 
+### The LOGO executable (m7-names2, 2026-10-13)
+The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
+the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: all 30 plain-C ones that have a one-line behaviour; `func_800110E4` (empty) and the three asm ones (`func_800110EC`, `func_80011940`,
+`func_80011DA8`) keep their names.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800107E8` | `Logo_main` | func | behaviour: the program's main loop after `__main`: set-up, then once per game frame waits for the vsync count, shows the finished buffer, draws its ordering table, polls the pads, swaps buffers and runs the scene and the CD command step |
+| `0x800108EC` | `Logo_system_init` | func | behaviour: callbacks, CD state, `SsInit`, GPU and MDEC reset, `InitPAD` on `Logo_pad0`/`Logo_pad1`, the two display buffers, frames-per-update 2, `VSyncCallback(Logo_vsync_cb)`, serial volume 0x7F |
+| `0x800109F8` | `Logo_display_setup` | func | behaviour: sets both buffers' display and draw environments for the width `Logo_width_table[width_idx]` by 240 (draw y 0 / show y 0x100 and the reverse) and resets them |
+| `0x80010AC4` | `Logo_buf_reset` | func | behaviour: empties the buffer's ordering table, DRAWENV `isbg` 1 with colour 0, `dtd` and `dfe` 0, DISPENV `screen.y` 0 (the offsets are `DISPENV`/`DRAWENV` fields, `include/psyq/libgpu.h`) |
+| `0x80010B14` | `Logo_pad_update` | func | behaviour: derives type, `now`, `edge.e.pressed`, `released`, `data2` from a pad's receive buffer; the main program's `func_800121AC` is the same code |
+| `0x80010BE0` | `Logo_pads_update` | func | behaviour: `Logo_pad_update` on both pad records |
+| `0x80010C18` | `Logo_vsync_cb` | func | behaviour: adds 1 to `Logo_vsync_count` and returns it; installed with `VSyncCallback` |
+| `0x80010C40` | `Logo_debug_scroll_view` | func | behaviour: not called from the C of this program: scrolls the display with pad 2's direction buttons until Start or R2 goes down, then restores both pad records |
+| `0x80011004` | `Logo_cd_init` | func | behaviour: `CdInit` until it succeeds, clears the CD flags, sends CdlSetmode with mode 0 and empties `Logo_cmd_queue` (16 records of 16 bytes) |
+| `0x8001115C` | `Logo_strip_release` | func | behaviour: clears `Logo_strip_ready[Logo_strip_read_idx]` and advances the read index modulo 4; `Logo_cd_ready_cb` sets the flags in the same order |
+| `0x80011194` | `Logo_movie_step` | func | behaviour: the code-5 handler of `Logo_cmd_handlers`: state machine on `Logo_movie_state` (0..5) that clears the screen, waits for the drive, starts the read, and per frame decodes the next strip with the MDEC in twenty 16-pixel slices; ends at the command's last frame, on a skip button or on an error |
+| `0x80011614` | `Logo_slice_done_cb` | func | behaviour: `DecDCToutCallback`: counts decoded slices, requests the next `DecDCTout` of 0x780 words until twenty are done, then clears the busy flag and removes itself |
+| `0x80011680` | `Logo_movie_upload` | func | behaviour: while the movie is on, `LoadImage` of the twenty slice rectangles of the current buffer from the decoded frame |
+| `0x80011730` | `Logo_cd_step` | func | behaviour: on an error flag drops the CD callbacks and resets the drive, then calls `Logo_cmd_handlers[head code]` |
+| `0x800117AC` | `Logo_cmd_pop` | func | behaviour: removes the head record of `Logo_cmd_queue` (later ones shift down), steps the tail back and resets the movie state |
+| `0x80011830` | `Logo_cd_set_volume` | func | behaviour: `CdMix` with left to left and right to right at the given volume |
+| `0x80011860` | `Logo_cd_stop` | func | behaviour: fades the CD volume from 0x7F to 1, clears the error flags, installs `Logo_cd_sync_cb` and issues CdlPause (9) |
+| `0x800118CC` | `Logo_cd_sync_cb` | func | behaviour: CdSync callback: result 2 marks the drive idle, any other sets status 0x80 and error flag 8 |
+| `0x80011A64` | `Logo_cd_ready_cb` | func | behaviour: CdReady callback: copies each movie sector into the strip buffer being filled (header 0x20 bytes into a table by sector number, 0x7E0 data bytes behind it), marks the buffer ready on its last sector; anything but result 1 sets status 0x80 and error flag 4 |
+| `0x80011C1C` | `Logo_cd_control` | func | behaviour: waits for `CdSync(1)`, then repeats `CdControl` until accepted (the main program's `Cd_control_retry`) |
+| `0x80011C84` | `Logo_cd_control_b` | func | behaviour: the same with `CdControlB` |
+| `0x80011CEC` | `Logo_cd_set_mode` | func | behaviour: sends CdlSetmode when the mode byte changes; wait counter 2 when bit 0x80 changed |
+| `0x80011D5C` | `Logo_cmd_enqueue_movie` | func | behaviour: appends the record {5, src, last_frame, skip_mask} |
+| `0x80011D8C` | `Logo_cmd_pending` | func | behaviour: nonzero while the command queue holds a record |
+| `0x80011F88` | `Logo_fade_draw` | func | behaviour: sets the colour of the logo's 80 polygons (this buffer's set) to the grey level and adds them and the five draw-mode packets to the ordering table |
+| `0x80012094` | `Logo_scene_fade` | func | behaviour: scene 0: grey level up by 4 a frame to 0x80, held 100 frames, down by 4 to below 0, drawing the logo each frame; then the next scene |
+| `0x800121D8` | `Logo_scene_wait` | func | behaviour: scene 1: display set-up for width index 0, then waits until `Logo_cmd_pending` is false |
+| `0x80012264` | `Logo_scene_movie` | func | behaviour: scene 2: display set-up, queues the movie (source 0xD0, last frame 0x91, skip mask 0x2008), waits until the queue is empty |
+| `0x80012300` | `Logo_scene_launch` | func | behaviour: scene 3: loads two small images and builds the sprite and draw-mode packets, then shuts the pad down and starts the main executable with `LoadExec` |
+| `0x800125E8` | `Logo_scene_run` | func | behaviour: calls `Logo_scene_table[Logo_scene]` |
+| `0x80059BC0` | `Logo_vsync_count` | data | behaviour: vsyncs since the last game frame; `Logo_vsync_cb` adds 1, `Logo_main` waits for it to reach the frames-per-update byte and zeroes it |
+| `0x80059BCC` | `Logo_cur_buf` | data | behaviour: pointer to the display buffer being drawn (`Logo_bufs[scratchpad byte 0]`) |
+| `0x8005B5A8` | `Logo_bufs` | data | behaviour: the two display buffers (DISPENV, DRAWENV and an eight-entry ordering table each) |
+| `0x8005B570`, `0x8005B6C8` | `Logo_pad0`, `Logo_pad1` | data | behaviour: the two pad records, passed to `InitPAD` as receive buffers and updated by `Logo_pad_update` |
+| `0x8005B348` | `Logo_cmd_queue` | data | behaviour: 16 records of 16 bytes: the command queue (`Logo_cmd_enqueue_movie` appends at `Logo_cmd_tail`, `Logo_cmd_pop` removes the head) |
+| `0x80059C38`, `0x80059C08` | `Logo_cmd_head`, `Logo_cmd_tail` | data | behaviour: pointers to the first record (being run) and past the last record of `Logo_cmd_queue` |
+| `0x80059C50`, `0x80059C51` | `Logo_scene`, `Logo_scene_step` | data | behaviour: the index into `Logo_scene_table` and the current scene's own step counter (both 0 at the start of each scene) |
+| `0x8001DF94`, `0x8001DF7C` | `Logo_scene_table`, `Logo_cmd_handlers` | data | behaviour: the four scene functions; the six command handlers by code (0..4 `func_800110E4`, which does nothing; 5 `Logo_movie_step`) |
+| `0x80059C20` | `Logo_movie_state` | data | behaviour: the step of `Logo_movie_step` (0..5) |
+| `0x80059BD0`, `0x80059C04`, `0x80059C58` | `Logo_strip_ready`, `Logo_strip_read_idx`, `Logo_strip_write_idx` | data | behaviour: ready flags of the four 0x8000-byte strip buffers at `LOGO_STRIP_BUF`, the one the decoder reads next, the one the CD callback fills |
+| `0x8005AC30` | `Logo_slice_rects` | data | behaviour: two sets of twenty 16-wide slice rectangles of the movie frame (the second set 0x100 lines down) |
+| `0x80059BCB`, `0x80059BDC` | `Logo_cd_mode`, `Logo_cd_errors` | data | behaviour: the CdlSetmode byte last sent; the error bits the CD callbacks and `Logo_movie_step` set (4 ready, 8 sync, 0x10 no strip) |
+| `0x8001D3D8` | `Logo_width_table` | data | behaviour: the display widths 0x140 and 0x280 selected by `Logo_display_setup` |
+
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
 style: lower case, the subsystem's name); a file of mixed subsystems keeps its address name until it is understood well enough to

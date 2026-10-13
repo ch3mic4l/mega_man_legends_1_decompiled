@@ -7,75 +7,86 @@
 #include "psyq/libpress.h"
 #include "psyq/libsnd.h"
 
+/* One record of the command queue Logo_cmd_queue (16 bytes each, a zero code ends the list). The only code in use is 5, the movie player (table Logo_cmd_handlers),
+ * filled in by Logo_cmd_enqueue_movie: `src` is passed to func_80011940 (asm; it starts the CD read of the movie), `last_frame` is the frame number
+ * after which the movie is over, `skip_mask` the pad buttons that cut it short. */
 typedef struct {
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    u16 unkC;
+    s32 code;
+    s32 src;
+    s32 last_frame;
+    u16 skip_mask;
 } LogoCmd;
 
-extern volatile s32 D_80059BC0;
-extern u8 D_80059BD0[4];
-extern s32 D_80059C04;
-extern LogoCmd *D_80059C08;
-extern u8 D_8005B348[];
+extern volatile s32 Logo_vsync_count;
+extern u8 Logo_strip_ready[4];
+extern s32 Logo_strip_read_idx;
+extern LogoCmd *Logo_cmd_tail;
+extern u8 Logo_cmd_queue[];
 
 extern volatile u8 D_80059BC8;
 extern u8 D_80059BD4;
-extern u8 D_80059BDC;
+extern u8 Logo_cd_errors;
 
-extern u8 D_80059BCB;
+extern u8 Logo_cd_mode;
 extern u8 D_80059C40[8];
 extern s32 D_80059BB4;
 extern s32 D_80059BD8;
-extern s32 *D_80059C38;
+extern s32 *Logo_cmd_head;
 
-void func_800118CC(u8 intr, u8 *result);
-void func_80011C1C(u8 cmd, u8 *param, u8 *result);
-void func_80011C84(u8 cmd, u8 *param, u8 *result);
+void Logo_cd_sync_cb(u8 intr, u8 *result);
+void Logo_cd_control(u8 cmd, u8 *param, u8 *result);
+void Logo_cd_control_b(u8 cmd, u8 *param, u8 *result);
 
-extern s32 D_80059C20;
+extern s32 Logo_movie_state;
 extern s32 D_80059C24;
 
+/* One of the two display buffers: a DISPENV at +0 and a DRAWENV at +0x14 (psyq/libgpu.h) followed by its 8-entry ordering table. The fields named
+ * here are the ones Logo_buf_reset stores (DISPENV screen.y, DRAWENV dtd, dfe, isbg, r0, g0, b0). */
 typedef struct {
     u8 pad0[0xA];
-    u16 unkA;
+    u16 screen_y;
     u8 padC[0x1E];
-    u8 unk2A;
-    u8 unk2B;
-    u8 unk2C;
-    u8 unk2D;
-    u8 unk2E;
-    u8 unk2F;
+    u8 dtd;
+    u8 dfe;
+    u8 isbg;
+    u8 bg_r;
+    u8 bg_g;
+    u8 bg_b;
     u8 pad30[0x40];
-    u32 unk70[8];
+    u32 ot[8];
 } LogoBuf;
 
-void func_80010AC4(LogoBuf *buf);
+void Logo_buf_reset(LogoBuf *buf);
 
-extern LogoBuf *D_80059BCC;
-extern LogoBuf D_8005B5A8[2];
+extern LogoBuf *Logo_cur_buf;
+extern LogoBuf Logo_bufs[2];
 
+/* A pad's 8-byte receive buffer (InitPAD) at +0, then what Logo_pad_update derives from it every frame; the same layout and names as the main
+ * program's PadState (game.c), cut to what this program uses. Buttons are the PS1 bits (0x8 Start, 0x10 Up, 0x20 Right, 0x40 Down, 0x80 Left,
+ * 0x200 R2). */
 typedef struct {
-    u8 unk0;
-    u8 unk1;
-    u16 unk2;
-    u32 unk4;
+    u8 id;            /* receive buffer byte 0: 0xFF when no pad answered */
+    u8 info;          /* byte 1: the controller type in its high nibble */
+    u16 raw;          /* bytes 2-3: the button bits, 0 = pressed */
+    u32 data;         /* bytes 4-7: the analog bytes */
     u8 pad8[0x1C];
-    u8 unk24;
-    u8 unk25;
-    u16 unk26;
+    u8 type;          /* info >> 4, or 0xFF when no pad answered */
+    u8 flags;         /* bit 1 takes the value bit 0 had last frame */
+    u16 now;          /* the buttons down now (bit set = pressed) */
     union {
-        u32 word;
-        u16 half[2];
-    } unk28;
-    u16 unk2C;
+        struct {
+            u16 prev;    /* `now` of the previous frame */
+            u16 pressed; /* the buttons that went down this frame */
+        } e;
+        u32 clear;       /* the no-pad path clears both with one word store */
+    } edge;
+    u16 released;     /* the buttons that went up this frame */
     u8 pad2E[2];
-    u32 unk30;
+    u32 data2;        /* `data` as of the call */
     union {
-        s32 word;
+        s32 word;     /* 0x4001 after InitPAD */
         u8 byte[4];
-    } unk34;
+    } config;         /* byte 2 (PadState's flag36) follows flags bits 0-1: set when they read 1, cleared when 2 */
 } LogoPad;
 
 /* the pad buffers are also copied as plain bytes (align 1, so the copy is an unaligned block move) */
@@ -88,172 +99,192 @@ typedef union {
     LogoPadRaw raw;
 } LogoPadBuf;
 
-extern LogoPadBuf D_8005B570;
-extern LogoPadBuf D_8005B6C8;
+extern LogoPadBuf Logo_pad0;
+extern LogoPadBuf Logo_pad1;
 extern RECT D_80059B1C;
 extern s32 D_80059BBC;
 
-void func_80011004(void);
-void func_800109F8(s32 idx);
-s32 func_80010C18(void);
+void Logo_cd_init(void);
+void Logo_display_setup(s32 idx);
+s32 Logo_vsync_cb(void);
 void __main(void);
-void func_800108EC(void);
-void func_80010BE0(void);
-void func_80011680(void);
-void func_80011730(void);
+void Logo_system_init(void);
+void Logo_pads_update(void);
+void Logo_movie_upload(void);
+void Logo_cd_step(void);
 void func_80011DA8(void);
-void func_800125E8(void);
+void Logo_scene_run(void);
 
-void func_800107E8(void) {
+/* The LOGO executable's entry (after __main): sets the system up (Logo_system_init), then loops once per game frame. Each pass waits until the
+ * vsync counter Logo_vsync_count reaches the frames-per-update byte (scratchpad byte 1), puts the display and draw environments of the buffer that was
+ * filled last, uploads the movie slices (Logo_movie_upload), draws its ordering table, polls both pads, swaps the buffer (scratchpad byte 0 toggles
+ * between Logo_bufs[0] and [1]) and clears its ordering table; then runs the current scene (Logo_scene_run) and the CD command step
+ * (Logo_cd_step) and waits for the GPU. The scenes end by starting the main executable (Logo_scene_launch). */
+void Logo_main(void) {
     __main();
-    func_800108EC();
+    Logo_system_init();
     VSync(0);
     SetDispMask(1);
     func_80011DA8();
     while (1) {
-        while ((u32)D_80059BC0 < *(u8 *)MEMMAP_PTR(SCRATCHPAD(1))) {
+        while ((u32)Logo_vsync_count < *(u8 *)MEMMAP_PTR(SCRATCHPAD(1))) {
         }
-        D_80059BC0 = 0;
-        PutDispEnv(D_80059BCC);
-        PutDrawEnv((u8 *)D_80059BCC + 0x14);
-        func_80011680();
-        DrawOTag(D_80059BCC->unk70);
-        func_80010BE0();
+        Logo_vsync_count = 0;
+        PutDispEnv(Logo_cur_buf);
+        PutDrawEnv((u8 *)Logo_cur_buf + 0x14);
+        Logo_movie_upload();
+        DrawOTag(Logo_cur_buf->ot);
+        Logo_pads_update();
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) ^= 1;
-        D_80059BCC = &D_8005B5A8[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
-        ClearOTag(D_80059BCC->unk70, 8);
-        func_800125E8();
-        func_80011730();
+        Logo_cur_buf = &Logo_bufs[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
+        ClearOTag(Logo_cur_buf->ot, 8);
+        Logo_scene_run();
+        Logo_cd_step();
         DrawSync(0);
     }
 }
 
-void func_800108EC(void) {
+/* One-time set-up of the LOGO program: callbacks, the CD driver state (Logo_cd_init), the sound system, the GPU and the MDEC, NTSC video mode,
+ * both pads (receive buffers Logo_pad0 and Logo_pad1, config word 0x4001), a cleared frame buffer, the two display buffers (Logo_display_setup with
+ * width index 1), the buffer parity and frames-per-update (2) in the scratchpad, the vsync callback Logo_vsync_cb and serial (CD audio) volume
+ * 0x7F on both channels. */
+void Logo_system_init(void) {
     ResetCallback();
-    func_80011004();
+    Logo_cd_init();
     SsInit();
     VSync(0);
     ResetGraph(0);
     DecDCTReset(0);
     SetVideoMode(0);
-    InitPAD(&D_8005B570.pad, 8, &D_8005B6C8.pad, 8);
-    D_8005B570.pad.unk34.word = 0x4001;
-    D_8005B6C8.pad.unk34.word = 0x4001;
+    InitPAD(&Logo_pad0.pad, 8, &Logo_pad1.pad, 8);
+    Logo_pad0.pad.config.word = 0x4001;
+    Logo_pad1.pad.config.word = 0x4001;
     StartPAD();
     ChangeClearPAD(0);
     ClearImage(&D_80059B1C, 0, 0, 0);
-    func_800109F8(1);
-    D_80059BCC = D_8005B5A8;
+    Logo_display_setup(1);
+    Logo_cur_buf = Logo_bufs;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-    VSyncCallback(func_80010C18);
+    VSyncCallback(Logo_vsync_cb);
     D_80059BBC = 0;
     SsSetSerialAttr(0, 0, 1);
     SsSetSerialVol(0, 0x7F, 0x7F);
 }
 
-extern s16 D_8001D3D8[];
+extern s16 Logo_width_table[];
 
-void func_800109F8(s32 idx) {
+/* Sets up both display buffers for the width Logo_width_table[width_idx] (0x140 or 0x280) by 0xF0: buffer 0 draws at y 0 and shows y 0x100, buffer 1
+ * the other way round (double buffering), then resets both (Logo_buf_reset). */
+void Logo_display_setup(s32 width_idx) {
     LogoBuf *disp0;
     LogoBuf *disp1;
 
-    SetDefDrawEnv((u8 *)&D_8005B5A8[0] + 0x14, 0, 0, D_8001D3D8[idx], 0xF0);
-    disp0 = &D_8005B5A8[0];
-    SetDefDispEnv(disp0, 0, 0x100, D_8001D3D8[idx], 0xF0);
-    SetDefDrawEnv((u8 *)&D_8005B5A8[1] + 0x14, 0, 0x100, D_8001D3D8[idx], 0xF0);
-    disp1 = &D_8005B5A8[1];
-    SetDefDispEnv(disp1, 0, 0, D_8001D3D8[idx], 0xF0);
-    func_80010AC4(disp0);
-    func_80010AC4(disp1);
+    SetDefDrawEnv((u8 *)&Logo_bufs[0] + 0x14, 0, 0, Logo_width_table[width_idx], 0xF0);
+    disp0 = &Logo_bufs[0];
+    SetDefDispEnv(disp0, 0, 0x100, Logo_width_table[width_idx], 0xF0);
+    SetDefDrawEnv((u8 *)&Logo_bufs[1] + 0x14, 0, 0x100, Logo_width_table[width_idx], 0xF0);
+    disp1 = &Logo_bufs[1];
+    SetDefDispEnv(disp1, 0, 0, Logo_width_table[width_idx], 0xF0);
+    Logo_buf_reset(disp0);
+    Logo_buf_reset(disp1);
 }
 
-void func_80010AC4(LogoBuf *buf) {
-    ClearOTag(buf->unk70, 8);
-    buf->unkA = 0;
-    buf->unk2A = 0;
-    buf->unk2B = 0;
-    buf->unk2C = 1;
-    buf->unk2D = 0;
-    buf->unk2E = 0;
-    buf->unk2F = 0;
+/* Empties the buffer's ordering table and sets the draw environment to clear the screen to black (isbg 1, colour 0, dither and drawing-to-display
+ * flags off) and the display's screen y to 0. */
+void Logo_buf_reset(LogoBuf *buf) {
+    ClearOTag(buf->ot, 8);
+    buf->screen_y = 0;
+    buf->dtd = 0;
+    buf->dfe = 0;
+    buf->isbg = 1;
+    buf->bg_r = 0;
+    buf->bg_g = 0;
+    buf->bg_b = 0;
 }
 
-void func_80010B14(LogoPad *p) {
-    if (p->unk0 == 0xFF) {
-        p->unk24 = 0xFF;
-        p->unk25 = 0;
-        p->unk26 = 0;
-        p->unk30 = 0;
-        p->unk28.word = 0;
+/* Updates one pad's state from its receive buffer: the controller type, the buttons down now (`now`, inverted from the raw bits), the buttons
+ * that went down (`edge.e.pressed`) and up (`released`) since last frame, and the analog bytes (`data2`). A buffer whose status is 0xFF (no pad answered)
+ * clears them all. Bit 1 of `flags` takes over bit 0, and the config byte 2 follows those two bits (1 sets it, 2 clears it). */
+void Logo_pad_update(LogoPad *p) {
+    if (p->id == 0xFF) {
+        p->type = 0xFF;
+        p->flags = 0;
+        p->now = 0;
+        p->data2 = 0;
+        p->edge.clear = 0;
         return;
     }
-    p->unk24 = p->unk1 >> 4;
-    p->unk28.half[0] = p->unk26;
-    p->unk30 = p->unk4;
-    p->unk26 = ~p->unk2;
-    p->unk28.half[1] = p->unk26 & ~p->unk28.half[0];
-    p->unk2C = p->unk28.half[0] & ~p->unk26;
-    if ((p->unk25 & 3) == 1) {
-        p->unk34.byte[2] = 1;
+    p->type = p->info >> 4;
+    p->edge.e.prev = p->now;
+    p->data2 = p->data;
+    p->now = ~p->raw;
+    p->edge.e.pressed = p->now & ~p->edge.e.prev;
+    p->released = p->edge.e.prev & ~p->now;
+    if ((p->flags & 3) == 1) {
+        p->config.byte[2] = 1;
     }
-    if ((p->unk25 & 3) == 2) {
-        p->unk34.byte[2] = 0;
+    if ((p->flags & 3) == 2) {
+        p->config.byte[2] = 0;
     }
     {
-        u32 t = (p->unk25 & 1) << 1;
+        u32 t = (p->flags & 1) << 1;
 
-        p->unk25 = (p->unk25 & 0xFD) | t;
+        p->flags = (p->flags & 0xFD) | t;
     }
 }
 
-void func_80010BE0(void) {
-    func_80010B14(&D_8005B570.pad);
-    func_80010B14(&D_8005B6C8.pad);
+/* Updates both pads. */
+void Logo_pads_update(void) {
+    Logo_pad_update(&Logo_pad0.pad);
+    Logo_pad_update(&Logo_pad1.pad);
 }
 
-s32 func_80010C18(void) {
-    D_80059BC0 += 1;
-    return D_80059BC0;
+/* The vsync callback: counts vsyncs in Logo_vsync_count (the main loop zeroes it each game frame) and returns the count. */
+s32 Logo_vsync_cb(void) {
+    Logo_vsync_count += 1;
+    return Logo_vsync_count;
 }
 
-void func_80010C40(void) {
+/* A debug viewer, not called from the LOGO program's scenes: scrolls the display with pad 2's direction buttons (8 pixels per frame) until Start
+ * or R2 goes down, then puts both pad records back as they were. */
+void Logo_debug_scroll_view(void) {
     u8 env[0x14];
-    LogoPadRaw a;
-    LogoPadRaw b;
-    s32 x;
-    s32 y;
+    LogoPadRaw saved_pad0;
+    LogoPadRaw saved_pad1;
+    s32 scroll_x;
+    s32 scroll_y;
 
-    a = D_8005B570.raw;
-    b = D_8005B6C8.raw;
-    y = 0;
-    x = 0;
+    saved_pad0 = Logo_pad0.raw;
+    saved_pad1 = Logo_pad1.raw;
+    scroll_y = 0;
+    scroll_x = 0;
     while (1) {
-        func_80010BE0();
-        if (D_8005B6C8.pad.unk26 & 0x10) {
-            y -= 8;
+        Logo_pads_update();
+        if (Logo_pad1.pad.now & 0x10) {
+            scroll_y -= 8;
         }
-        if (D_8005B6C8.pad.unk26 & 0x40) {
-            y += 8;
+        if (Logo_pad1.pad.now & 0x40) {
+            scroll_y += 8;
         }
-        if (D_8005B6C8.pad.unk26 & 0x20) {
-            x += 8;
+        if (Logo_pad1.pad.now & 0x20) {
+            scroll_x += 8;
         }
-        if (D_8005B6C8.pad.unk26 & 0x80) {
-            x -= 8;
+        if (Logo_pad1.pad.now & 0x80) {
+            scroll_x -= 8;
         }
-        if (D_8005B6C8.pad.unk28.half[1] & 8) {
+        if (Logo_pad1.pad.edge.e.pressed & 8) {
             break;
         }
-        if (D_8005B6C8.pad.unk28.half[1] & 0x200) {
+        if (Logo_pad1.pad.edge.e.pressed & 0x200) {
             break;
         }
-        SetDefDispEnv(env, x, y, 0x140, 0xF0);
+        SetDefDispEnv(env, scroll_x, scroll_y, 0x140, 0xF0);
         VSync(0);
         PutDispEnv(env);
     }
-    D_8005B570.raw = a;
-    D_8005B6C8.raw = b;
+    Logo_pad0.raw = saved_pad0;
+    Logo_pad1.raw = saved_pad1;
 }
 
 extern u8 D_80059BC9;
@@ -262,7 +293,9 @@ extern s32 D_80059C00;
 extern u8 D_80059C48;
 extern u8 D_80059C74;
 
-void func_80011004(void) {
+/* Initialises the CD side: waits for CdInit, clears the loader's flags, sends CdlSetmode (0xE, mode byte Logo_cd_mode = 0) and empties the command
+ * queue Logo_cmd_queue (16 records of 16 bytes); head Logo_cmd_head and tail Logo_cmd_tail both point at its start. */
+void Logo_cd_init(void) {
     s32 i;
 
     while (CdInit() == 0) {
@@ -271,20 +304,20 @@ void func_80011004(void) {
     D_80059C00 = 0;
     D_80059BC8 = 0;
     D_80059C74 = 7;
-    D_80059BCB = 0;
+    Logo_cd_mode = 0;
     D_80059C48 = 0;
     D_80059BCA = 0;
-    func_80011C84(0xE, &D_80059BCB, D_80059C40);
+    Logo_cd_control_b(0xE, &Logo_cd_mode, D_80059C40);
     D_80059BD4 = 1;
     for (i = 0xF0; i >= 0; i -= 0x10) {
-        *(s32 *)(D_8005B348 + i) = 0;
+        *(s32 *)(Logo_cmd_queue + i) = 0;
     }
-    D_80059C38 = (s32 *)D_8005B348;
-    D_80059C08 = (LogoCmd *)D_8005B348;
+    Logo_cmd_head = (s32 *)Logo_cmd_queue;
+    Logo_cmd_tail = (LogoCmd *)Logo_cmd_queue;
     D_80059BB4 = 0;
     D_80059BD8 = 0;
     D_80059C24 = 0;
-    D_80059C20 = 0;
+    Logo_movie_state = 0;
     D_80059BC9 = 0;
 }
 
@@ -293,69 +326,79 @@ void func_800110E4(void) {
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800110EC);
 
-void func_8001115C(void) {
-    D_80059BD0[D_80059C04] = 0;
-    D_80059C04 = (D_80059C04 + 1) & 3;
+/* Gives the current strip buffer back: clears its ready flag Logo_strip_ready[Logo_strip_read_idx] and moves on to the next of the four (Logo_strip_read_idx wraps at 4).
+ * The ready callback Logo_cd_ready_cb fills them in the same order. */
+void Logo_strip_release(void) {
+    Logo_strip_ready[Logo_strip_read_idx] = 0;
+    Logo_strip_read_idx = (Logo_strip_read_idx + 1) & 3;
 }
 
 extern u32 D_80059BA0;
 extern u8 *D_80059BB8;
 extern volatile s32 D_80059C2C;
-extern RECT D_8005AC30[];
+extern RECT Logo_slice_rects[];
 extern s32 D_80059C3C;
 extern s32 D_80059BB0;
 extern s32 D_80059BA4;
-void func_80011614(void);
-void func_80011860(void);
-void func_80011830(u8 vol);
+void Logo_slice_done_cb(void);
+void Logo_cd_stop(void);
+void Logo_cd_set_volume(u8 vol);
 void func_80011940(s32 idx);
-void func_80011CEC(u8 arg0);
-void func_800117AC(void);
+void Logo_cd_set_mode(u8 arg0);
+void Logo_cmd_pop(void);
 s32 func_800110EC(s32 *a, s32 **b);
-void func_8001115C(void);
+void Logo_strip_release(void);
 
-void func_80011194(void) {
-    RECT r;
-    s32 sp18;
-    s32 *sp1C;
+/* The movie player, the handler of command code 5 (table Logo_cmd_handlers), run every frame from Logo_cd_step. Logo_movie_state is its state:
+ * 0 stops any CD audio (Logo_cd_stop if the drive is not idle), clears the screen and fills the slice rectangle tables Logo_slice_rects (two sets of 20
+ * 16x240 slices, the second 0x100 lines down); 1 waits for the drive and sets the CD mode 0xC8 (Logo_cd_set_mode); 2 waits out the mode-change delay D_80059BB4, then starts the read of the
+ * movie (func_80011940), the CD volume up (Logo_cd_set_volume) and hands the first strip to the MDEC (DecDCTvlc); 3 per frame: takes the next strip
+ * (func_800110EC), moves to state 4 when the frame number reaches `last_frame` or a button of `skip_mask` was pressed or an error flag (Logo_cd_errors) or D_80059BA4 is set,
+ * and decodes it twenty slices at a time (Logo_slice_done_cb is the MDEC output callback, D_80059C3C the buffer parity); 4 turns the callback off and
+ * stops the drive; 5 ends the command (Logo_cmd_pop) and puts the frames-per-update back to 2. A strip that never arrives within 0x3FFFFF tries sets
+ * the error bit 0x10, resets the CD and stores 0xFF (`invalid_mode`) in the CD mode byte so that the next mode request is sent. */
+void Logo_movie_step(void) {
+    RECT clear_rect;
+    s32 strip;
+    s32 *header;
     s32 i;
-    u32 n;
-    s32 ok;
-    s32 ff;
-    u32 lim;
-    RECT *a;
-    RECT *b;
+    u32 tries;
+    s32 got_strip;
+    s32 invalid_mode;
+    u32 max_tries;
+    RECT *rect_a;
+    RECT *rect_b;
 
-    switch (D_80059C20) {
+    switch (Logo_movie_state) {
     case 0:
         if (D_80059BD4 == 0) {
-            func_80011860();
+            Logo_cd_stop();
         }
-        r.w = 0x140;
-        r.x = 0;
-        r.y = 0;
-        r.h = 0x1E0;
-        D_80059C20 += 1;
-        ClearImage(&r, 0, 0, 0);
+        clear_rect.w = 0x140;
+        clear_rect.x = 0;
+        clear_rect.y = 0;
+        clear_rect.h = 0x1E0;
+        Logo_movie_state += 1;
+        ClearImage(&clear_rect, 0, 0, 0);
         DrawSync(0);
-        a = D_8005AC30;
-        b = D_8005AC30 + 20;
+        rect_a = Logo_slice_rects;
+        rect_b = Logo_slice_rects + 20;
         for (i = 0; i < 20; i++) {
-            b->x = i * 16;
-            a->x = i * 16;
-            a->y = 0;
-            b->y = 0x100;
-            b->w = 0x10;
-            a->w = 0x10;
-            b->h = 0xF0;
-            a->h = 0xF0;
-            a++;
-            b++;
+            rect_b->x = i * 16;
+            rect_a->x = i * 16;
+            rect_a->y = 0;
+            rect_b->y = 0x100;
+            rect_b->w = 0x10;
+            rect_a->w = 0x10;
+            rect_b->h = 0xF0;
+            rect_a->h = 0xF0;
+            rect_a++;
+            rect_b++;
         }
     case 1:
         if (D_80059BD4 != 0) {
-            func_80011CEC(0xC8);
-            D_80059C20 += 1;
+            Logo_cd_set_mode(0xC8);
+            Logo_movie_state += 1;
     case 2:
             if (D_80059BB4 != 0) {
                 D_80059BB4 -= 1;
@@ -363,82 +406,84 @@ void func_80011194(void) {
             }
             D_80059BB4 = 0xFF;
             DecDCTReset(1);
-            n = 0;
+            tries = 0;
             i = 0;
-            func_80011940(((LogoCmd *)D_80059C38)->unk4);
+            func_80011940(((LogoCmd *)Logo_cmd_head)->src);
             D_80059BC9 = 3;
             D_80059BD8 = 1;
-            D_80059C04 = 0;
+            Logo_strip_read_idx = 0;
             *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 1;
-            D_80059BB0 = ((LogoCmd *)D_80059C38)->unk8;
+            D_80059BB0 = ((LogoCmd *)Logo_cmd_head)->last_frame;
             do {
-                func_80011830(i & 0xFF);
+                Logo_cd_set_volume(i & 0xFF);
                 i++;
             } while (i < 0x7F);
-            ff = 0xFF;
+            invalid_mode = 0xFF;
             do {
-                ok = func_800110EC(&sp18, &sp1C);
-                n++;
-                if (ok != 0) {
+                got_strip = func_800110EC(&strip, &header);
+                tries++;
+                if (got_strip != 0) {
                     goto found1;
                 }
-            } while (n <= 0x3FFFFF);
+            } while (tries <= 0x3FFFFF);
             goto fail;
 found1:
-            DecDCTvlc((s32 *)sp18, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)));
-            func_8001115C();
-            D_80059C20 += 1;
+            DecDCTvlc((s32 *)strip, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)));
+            Logo_strip_release();
+            Logo_movie_state += 1;
     case 3:
-            n = 0;
-            lim = 0x3FFFFF;
-            ff = 0xFF;
+            tries = 0;
+            max_tries = 0x3FFFFF;
+            invalid_mode = 0xFF;
             do {
-                ok = func_800110EC(&sp18, &sp1C);
-                n++;
-                if (ok != 0) {
+                got_strip = func_800110EC(&strip, &header);
+                tries++;
+                if (got_strip != 0) {
                     goto found2;
                 }
-            } while (n <= lim);
+            } while (tries <= max_tries);
 fail:
-            D_80059BDC |= 0x10;
+            Logo_cd_errors |= 0x10;
             CdReadyCallback(NULL);
             CdReset(0);
-            D_80059BCB = ff;
-            D_80059C20 = 0;
+            Logo_cd_mode = invalid_mode;
+            Logo_movie_state = 0;
             return;
 found2:
-            if ((((LogoCmd *)D_80059C38)->unkC & D_8005B570.pad.unk28.half[1]) ||
-                sp1C[2] == D_80059BB0 || (D_80059BDC | D_80059BA4) != 0) {
-                D_80059C20 += 1;
+            if ((((LogoCmd *)Logo_cmd_head)->skip_mask & Logo_pad0.pad.edge.e.pressed) ||
+                header[2] == D_80059BB0 || (Logo_cd_errors | D_80059BA4) != 0) {
+                Logo_movie_state += 1;
             }
             D_80059C2C = 1;
             DecDCTReset(1);
-            DecDCToutCallback(func_80011614);
+            DecDCToutCallback(Logo_slice_done_cb);
             D_80059BA0 = 0;
             D_80059BB8 = (u8 *)MEMMAP_PTR(D_80059C3C * 0x25800 + LOGO_FRAME_BUF);
             DecDCTin((u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)), 0);
             DecDCTout(D_80059BB8, 0x780);
             D_80059C3C ^= 1;
-            DecDCTvlc((s32 *)sp18, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)));
-            func_8001115C();
+            DecDCTvlc((s32 *)strip, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)));
+            Logo_strip_release();
             while (D_80059C2C != 0) {
             }
         }
         break;
     case 4:
         DecDCToutCallback(NULL);
-        func_80011860();
-        D_80059C20 += 1;
+        Logo_cd_stop();
+        Logo_movie_state += 1;
         break;
     case 5:
         D_80059BD8 = 0;
-        func_800117AC();
+        Logo_cmd_pop();
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         break;
     }
 }
 
-void func_80011614(void) {
+/* The MDEC output callback: one slice of the frame has been decoded (D_80059BA0 counts them); the next one is requested until all twenty are in,
+ * then D_80059C2C (the busy flag the movie player waits on) is cleared and the callback removed. */
+void Logo_slice_done_cb(void) {
     D_80059BA0 += 1;
     D_80059BB8 += 0x1E00;
     if (D_80059BA0 < 0x14) {
@@ -449,57 +494,64 @@ void func_80011614(void) {
     }
 }
 
-void func_80011680(void) {
-    u32 src;
+/* Uploads the decoded movie frame to VRAM: when the movie is on (D_80059BD8), the twenty 16-pixel-wide slices from the frame buffer
+ * (LOGO_FRAME_BUF, two frames, the older one by the parity D_80059C3C) to the rectangles of the current display buffer's set in Logo_slice_rects. */
+void Logo_movie_upload(void) {
+    u32 slice_src;
     s32 i;
     s32 one;
-    RECT *rect;
+    RECT *slice_rect;
 
     if (D_80059BD8 != 0) {
         i = 0;
         one = 1;
-        rect = D_8005AC30 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 20;
-        src = LOGO_FRAME_BUF;
+        slice_rect = Logo_slice_rects + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 20;
+        slice_src = LOGO_FRAME_BUF;
         do {
-            LoadImage(rect++, (u8 *)MEMMAP_PTR((one - D_80059C3C) * 0x25800 + src));
+            LoadImage(slice_rect++, (u8 *)MEMMAP_PTR((one - D_80059C3C) * 0x25800 + slice_src));
             i++;
-            src += 0x1E00;
+            slice_src += 0x1E00;
         } while (i < 20);
     }
 }
 
-extern void (*D_8001DF7C[])(void);
+extern void (*Logo_cmd_handlers[])(void);
 
-void func_80011730(void) {
-    if (D_80059BDC != 0) {
-        func_800117AC();
+/* The CD command step, once per frame: if an error flag is set (Logo_cd_errors) it drops the current command, the CD callbacks and resets the drive;
+ * then runs the handler of the head command, Logo_cmd_handlers[code]. */
+void Logo_cd_step(void) {
+    if (Logo_cd_errors != 0) {
+        Logo_cmd_pop();
         CdSyncCallback(NULL);
         CdReadyCallback(NULL);
         while (CdReset(0) == 0) {
         }
     }
-    D_8001DF7C[*D_80059C38]();
+    Logo_cmd_handlers[*Logo_cmd_head]();
 }
 
-void func_800117AC(void) {
-    s32 *p = (s32 *)D_8005B348;
+/* Removes the head command of the queue Logo_cmd_queue: shifts the later records down one, ends the list, steps the tail back and resets the movie
+ * player's state (Logo_movie_state) and the second flag D_80059C24. */
+void Logo_cmd_pop(void) {
+    s32 *rec = (s32 *)Logo_cmd_queue;
 
-    if (*p != 0) {
+    if (*rec != 0) {
         do {
-            p[0] = p[4];
-            p[1] = p[5];
-            p[2] = p[6];
-            p[3] = p[7];
-            p += 4;
-        } while (*p != 0);
+            rec[0] = rec[4];
+            rec[1] = rec[5];
+            rec[2] = rec[6];
+            rec[3] = rec[7];
+            rec += 4;
+        } while (*rec != 0);
     }
-    p[4] = 0;
+    rec[4] = 0;
     D_80059C24 = 0;
-    D_80059C20 = 0;
-    D_80059C08 -= 1;
+    Logo_movie_state = 0;
+    Logo_cmd_tail -= 1;
 }
 
-void func_80011830(u8 vol) {
+/* Sets the CD audio mixer so that both channels carry the CD at volume `vol` (left to left, right to right; no cross-feed). */
+void Logo_cd_set_volume(u8 vol) {
     CdlATV atv;
 
     atv.val0 = vol;
@@ -509,116 +561,132 @@ void func_80011830(u8 vol) {
     CdMix(&atv);
 }
 
-void func_80011860(void) {
-    s32 i;
+/* Stops the CD: fades its volume from 0x7F to 1 (Logo_cd_set_volume), clears the error flags and the ready callback, installs Logo_cd_sync_cb as the sync
+ * callback and issues CdlPause. */
+void Logo_cd_stop(void) {
+    s32 vol;
 
-    i = 0x7F;
+    vol = 0x7F;
     do {
-        func_80011830(i);
-        i -= 1;
-    } while (i > 0);
-    D_80059BDC = 0;
+        Logo_cd_set_volume(vol);
+        vol -= 1;
+    } while (vol > 0);
+    Logo_cd_errors = 0;
     CdReadyCallback(0);
-    CdSyncCallback(func_800118CC);
-    func_80011C1C(9, NULL, D_80059C40);
+    CdSyncCallback(Logo_cd_sync_cb);
+    Logo_cd_control(9, NULL, D_80059C40);
 }
 
-void func_800118CC(u8 intr, u8 *result) {
+/* The CdSync callback that Logo_cd_stop installs: removes itself; when the pause completed (result 2) the drive is marked idle (D_80059BD4 = 1,
+ * status D_80059BC8 = 0), otherwise the status byte becomes 0x80 and error flag 8 is set. */
+void Logo_cd_sync_cb(u8 result_code, u8 *result) {
     CdSyncCallback(0);
-    if (intr == 2) {
+    if (result_code == 2) {
         D_80059BD4 = 1;
         D_80059BC8 = 0;
         return;
     }
     D_80059BC8 = 0x80;
-    D_80059BDC |= 8;
+    Logo_cd_errors |= 8;
 }
 
 extern s32 D_80059B90;
 extern u32 D_80059BA8;
-extern s32 D_80059C58;
+extern s32 Logo_strip_write_idx;
 
-void func_80011A64(u8 intr, u8 *result);
+void Logo_cd_ready_cb(u8 intr, u8 *result);
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011940);
 
-void func_80011A64(u8 intr, u8 *result) {
-    u32 *src;
-    u32 *dst;
-    u16 *hdr;
-    s32 i;
+/* The CdReady callback of the movie read: copies each sector (0x800 bytes) of a movie strip into the strip buffer being filled (LOGO_STRIP_BUF,
+ * four buffers of 0x8000 bytes, Logo_strip_write_idx the one being filled, D_80059BA8 its address): the 0x20-byte header goes to a table at the start of the
+ * buffer indexed by the sector's number, the 0x7E0 data bytes behind it. When the last sector of the strip is in, the buffer's ready flag
+ * Logo_strip_ready is set and the next buffer is started. A buffer still marked ready makes it wait (D_80059B90 set); a result other than
+ * 1 (data ready) sets the status 0x80, error flag 4 and removes the callback. */
+void Logo_cd_ready_cb(u8 result_code, u8 *result) {
+    u32 *sector;
+    u32 *out;
+    u16 *sector_hdr;
+    s32 word;
 
     D_80059BB4 = 0x80;
-    if (intr == 1) {
+    if (result_code == 1) {
         CdGetSector(MEMMAP_PTR(LOGO_SECTOR_BUF), 0x200);
-        hdr = (u16 *)MEMMAP_PTR(LOGO_SECTOR_BUF);
+        sector_hdr = (u16 *)MEMMAP_PTR(LOGO_SECTOR_BUF);
         if (D_80059B90 != 0) {
-            if (hdr[2] != 0) {
+            if (sector_hdr[2] != 0) {
                 return;
             }
             D_80059B90 = 0;
         }
-        if (D_80059BD0[D_80059C58] != 0) {
-            D_80059B90 = intr;
+        if (Logo_strip_ready[Logo_strip_write_idx] != 0) {
+            D_80059B90 = result_code;
             return;
         }
-        src = (u32 *)MEMMAP_PTR(LOGO_SECTOR_BUF);
-        dst = (u32 *)MEMMAP_PTR(D_80059BA8 + (hdr[2] << 5));
-        for (i = 0; i < 8; i++) {
-            *dst++ = *src++;
+        sector = (u32 *)MEMMAP_PTR(LOGO_SECTOR_BUF);
+        out = (u32 *)MEMMAP_PTR(D_80059BA8 + (sector_hdr[2] << 5));
+        for (word = 0; word < 8; word++) {
+            *out++ = *sector++;
         }
-        src = (u32 *)MEMMAP_PTR(LOGO_SECTOR_BUF + 0x20);
-        dst = (u32 *)MEMMAP_PTR(D_80059BA8 + (hdr[3] << 5) + hdr[2] * 0x7E0);
-        for (i = 0; i < 0x1F8; i++) {
-            *dst++ = *src++;
+        sector = (u32 *)MEMMAP_PTR(LOGO_SECTOR_BUF + 0x20);
+        out = (u32 *)MEMMAP_PTR(D_80059BA8 + (sector_hdr[3] << 5) + sector_hdr[2] * 0x7E0);
+        for (word = 0; word < 0x1F8; word++) {
+            *out++ = *sector++;
         }
-        if ((hdr[3] & 0xFFFF) == hdr[2] + 1) {
-            D_80059BD0[D_80059C58] = 1;
-            D_80059C58 = (D_80059C58 + 1) & 3;
-            D_80059BA8 = LOGO_STRIP_BUF + (D_80059C58 << 15);
+        if ((sector_hdr[3] & 0xFFFF) == sector_hdr[2] + 1) {
+            Logo_strip_ready[Logo_strip_write_idx] = 1;
+            Logo_strip_write_idx = (Logo_strip_write_idx + 1) & 3;
+            D_80059BA8 = LOGO_STRIP_BUF + (Logo_strip_write_idx << 15);
         }
     } else {
         D_80059BC8 = 0x80;
-        D_80059BDC |= 4;
+        Logo_cd_errors |= 4;
         CdReadyCallback(NULL);
     }
 }
 
-void func_80011C1C(u8 cmd, u8 *param, u8 *result) {
+/* Waits until CdSync reports the last command done, then repeats CdControl until the drive accepts command `cmd`. */
+void Logo_cd_control(u8 cmd, u8 *param, u8 *result) {
     while (CdSync(1, result) == 0) {
     }
     while (CdControl(cmd, param, result) == 0) {
     }
 }
 
-void func_80011C84(u8 cmd, u8 *param, u8 *result) {
+/* The same with CdControlB. */
+void Logo_cd_control_b(u8 cmd, u8 *param, u8 *result) {
     while (CdSync(1, result) == 0) {
     }
     while (CdControlB(cmd, param, result) == 0) {
     }
 }
 
-void func_80011CEC(u8 arg0) {
+/* Sets the CD mode byte Logo_cd_mode to `mode` and sends CdlSetmode (0xE) when it differs from the current one; wait counter D_80059BB4 is 2 when
+ * bit 0x80 of the mode changed, else 0. */
+void Logo_cd_set_mode(u8 mode) {
     D_80059BB4 = 0;
-    if (D_80059BCB != arg0) {
-        if ((D_80059BCB & 0x80) != (arg0 & 0x80)) {
+    if (Logo_cd_mode != mode) {
+        if ((Logo_cd_mode & 0x80) != (mode & 0x80)) {
             D_80059BB4 = 2;
         }
-        D_80059BCB = arg0;
-        func_80011C84(0xE, &D_80059BCB, D_80059C40);
+        Logo_cd_mode = mode;
+        Logo_cd_control_b(0xE, &Logo_cd_mode, D_80059C40);
     }
 }
 
-void func_80011D5C(s32 arg0, s32 arg1, s16 arg2) {
-    D_80059C08->unk0 = 5;
-    D_80059C08->unk4 = arg0;
-    D_80059C08->unk8 = arg1;
-    D_80059C08->unkC = arg2;
-    D_80059C08 += 1;
+/* Appends a movie command (code 5) to the queue Logo_cmd_queue: `src` is the movie's source for func_80011940, `last_frame` the number of its last
+ * frame, `skip_mask` the pad buttons that cut it short. */
+void Logo_cmd_enqueue_movie(s32 src, s32 last_frame, s16 skip_mask) {
+    Logo_cmd_tail->code = 5;
+    Logo_cmd_tail->src = src;
+    Logo_cmd_tail->last_frame = last_frame;
+    Logo_cmd_tail->skip_mask = skip_mask;
+    Logo_cmd_tail += 1;
 }
 
-s32 func_80011D8C(void) {
-    return D_80059C08 != (LogoCmd *)D_8005B348;
+/* Nonzero while the command queue holds a command. */
+s32 Logo_cmd_pending(void) {
+    return Logo_cmd_tail != (LogoCmd *)Logo_cmd_queue;
 }
 
 typedef struct {
@@ -637,7 +705,7 @@ typedef struct {
 } LogoPoly;
 
 extern u8 D_80059C50;
-extern u8 D_80059C51;
+extern u8 Logo_scene_step;
 extern u8 D_80059C54;
 extern u8 D_80059C55;
 extern LogoPoly D_80059C78[];
@@ -645,88 +713,96 @@ extern u8 D_8005A8F8[];
 
 INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_80011DA8);
 
-void func_80011F88(u8 val) {
-    LogoPoly *a;
-    u8 *b;
-    s32 i;
-    s32 j;
+/* Draws the logo with every polygon at grey level `val`: for the current buffer's set of 5 rows, adds 16 polygons (D_80059C78, 80 per
+ * buffer) after setting their colour, then the row's draw-mode packet (D_8005A8F8, 12 bytes each), to the first ordering table entry. */
+void Logo_fade_draw(u8 val) {
+    LogoPoly *prim;
+    u8 *mode_pkt;
+    s32 row;
+    s32 col;
 
-    a = D_80059C78 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 80;
-    b = D_8005A8F8 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 0x3C;
-    for (i = 0; i < 5; i++) {
-        for (j = 0; j < 16; j++) {
-            a->b0 = val;
-            a->g0 = val;
-            a->r0 = val;
-            addPrim((u32 *)D_80059BCC->unk70[0], a);
-            a++;
+    prim = D_80059C78 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 80;
+    mode_pkt = D_8005A8F8 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 0x3C;
+    for (row = 0; row < 5; row++) {
+        for (col = 0; col < 16; col++) {
+            prim->b0 = val;
+            prim->g0 = val;
+            prim->r0 = val;
+            addPrim((u32 *)Logo_cur_buf->ot[0], prim);
+            prim++;
         }
-        addPrim((u32 *)D_80059BCC->unk70[0], b);
-        b += 0xC;
+        addPrim((u32 *)Logo_cur_buf->ot[0], mode_pkt);
+        mode_pkt += 0xC;
     }
 }
 
-void func_80012094(void) {
-    switch (D_80059C51) {
+/* Scene 0, the logo fade: Logo_scene_step is its step. Step 0 raises the grey level D_80059C54 by 4 a frame to 0x80, step 1 holds it 100 frames
+ * (D_80059C55), step 2 lowers it by 4 a frame to below 0; each frame draws the logo at that level (Logo_fade_draw). After the fade the scene
+ * number D_80059C50 moves on. */
+void Logo_scene_fade(void) {
+    switch (Logo_scene_step) {
     case 0:
         D_80059C54 += 4;
         if (D_80059C54 >= 0x80) {
-            D_80059C51 += 1;
+            Logo_scene_step += 1;
             D_80059C54 = 0x80;
         }
-        func_80011F88(D_80059C54);
+        Logo_fade_draw(D_80059C54);
         break;
     case 1:
         D_80059C55 += 1;
         if (D_80059C55 == 0x64) {
-            u8 n = D_80059C51 + 1;
+            u8 n = Logo_scene_step + 1;
             D_80059C54 = 0x80;
             D_80059C55 = 0;
-            D_80059C51 = n;
+            Logo_scene_step = n;
         }
-        func_80011F88(0x80);
+        Logo_fade_draw(0x80);
         break;
     case 2:
         D_80059C54 -= 4;
         if (D_80059C54 >= 0x80) {
-            D_80059C51 = 0;
+            Logo_scene_step = 0;
             D_80059C54 = 0;
             D_80059C50 += 1;
         }
-        func_80011F88(D_80059C54);
+        Logo_fade_draw(D_80059C54);
         break;
     }
 }
 
-void func_800121D8(void) {
+/* Scene 1: sets the display up for width index 0 (320 wide) and waits until the command queue is empty, then moves to the next scene. */
+void Logo_scene_wait(void) {
     s32 pad[2];
 
-    switch (D_80059C51) {
+    switch (Logo_scene_step) {
     case 0:
-        func_800109F8(0);
-        D_80059C51 += 1;
+        Logo_display_setup(0);
+        Logo_scene_step += 1;
         break;
     case 1:
-        if (func_80011D8C() == 0) {
-            D_80059C51 = 0;
+        if (Logo_cmd_pending() == 0) {
+            Logo_scene_step = 0;
             D_80059C50 += 1;
         }
         break;
     }
 }
 
-void func_80012264(void) {
+/* Scene 2: sets the display up for width index 0 and queues the movie (Logo_cmd_enqueue_movie with source 0xD0, last frame 0x91, skip buttons 0x2008),
+ * then waits until the queue is empty and moves to the next scene. */
+void Logo_scene_movie(void) {
     s32 pad[2];
 
-    switch (D_80059C51) {
+    switch (Logo_scene_step) {
     case 0:
-        func_800109F8(0);
-        func_80011D5C(0xD0, 0x91, 0x2008);
-        D_80059C51 += 1;
+        Logo_display_setup(0);
+        Logo_cmd_enqueue_movie(0xD0, 0x91, 0x2008);
+        Logo_scene_step += 1;
         break;
     case 1:
-        if (func_80011D8C() == 0) {
-            D_80059C51 = 0;
+        if (Logo_cmd_pending() == 0) {
+            Logo_scene_step = 0;
             D_80059C50 += 1;
         }
         break;
@@ -744,25 +820,29 @@ extern LogoPoly D_8005A970[2];
 extern LogoDrMode D_80059B40[2];
 extern LogoDrMode D_80059B4C;
 
-void func_80012300(void) {
+/* Scene 3, the last: step 0 sets the display up and loads the two small images (the CLUT at (0, 0xF1) and the 0x24 x 0x20 patch at (0x280, 0x100))
+ * and builds the two sprite packets and draw-mode packets (D_8005A970, D_80059B40, D_80059B4C); step 1 waits a frame; step 2 shuts the pad
+ * and sound down and starts the main executable with LoadExec (path string D_80059B24, stack 0x801FFF00). Every frame it adds the sprite and the
+ * draw mode of the current buffer to the ordering table. */
+void Logo_scene_launch(void) {
     RECT rect;
-    u8 *img;
-    s32 idx;
+    u8 *image;
+    s32 buf_idx;
 
-    switch (D_80059C51) {
+    switch (Logo_scene_step) {
     case 0:
-        func_800109F8(0);
-        img = D_800461C4;
+        Logo_display_setup(0);
+        image = D_800461C4;
         rect.x = 0;
         rect.y = 0xF1;
         rect.w = 0x10;
         rect.h = 1;
-        LoadImage(&rect, img + 0x14);
+        LoadImage(&rect, image + 0x14);
         rect.x = 0x280;
         rect.y = 0x100;
         rect.w = 0x24;
         rect.h = 0x20;
-        LoadImage(&rect, img + 0x40);
+        LoadImage(&rect, image + 0x40);
         D_8005A970[0].tag.len = 4;
         D_8005A970[0].code = 0x64;
         D_8005A970[1].tag.len = 4;
@@ -789,10 +869,10 @@ void func_80012300(void) {
         D_8005A970[0].v0 = 0;
         SetDrawMode(&D_80059B40[0], 0, 0, 0x1A, NULL);
         SetDrawMode(&D_80059B4C, 0, 0, 0x1A, NULL);
-        D_80059C51 += 1;
+        Logo_scene_step += 1;
         break;
     case 1:
-        D_80059C51 += 1;
+        Logo_scene_step += 1;
         break;
     case 2:
         DrawSync(0);
@@ -802,12 +882,13 @@ void func_80012300(void) {
         LoadExec(D_80059B24, 0x801FFF00, 0);
         break;
     }
-    idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    addPrim(D_80059BCC->unk70, &D_8005A970[idx]);
-    addPrim(D_80059BCC->unk70, &D_80059B40[idx]);
+    buf_idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    addPrim(Logo_cur_buf->ot, &D_8005A970[buf_idx]);
+    addPrim(Logo_cur_buf->ot, &D_80059B40[buf_idx]);
 }
 
-extern void (*D_8001DF94[])(void);
-void func_800125E8(void) {
-    D_8001DF94[D_80059C50]();
+extern void (*Logo_scene_table[])(void);
+/* Runs the current scene: calls Logo_scene_table[D_80059C50] (the logo fade, two waiting scenes and the one that starts the main program). */
+void Logo_scene_run(void) {
+    Logo_scene_table[D_80059C50]();
 }
