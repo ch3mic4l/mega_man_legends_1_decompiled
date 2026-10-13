@@ -1074,7 +1074,35 @@ void func_8012A6F4(StgRec *arg0) {
     PS1_FN(StgFn, D_80138F3C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A730);
+/* PS1-layout: one table of 6-byte entries (halfword, halfword, ...) whose columns have their own symbols D_80138F00 / D_80138F02 and D_80138F18 / D_80138F1A */
+extern u16 D_80138F00[];
+extern u16 D_80138F02[];
+extern u8 D_80138F04;
+extern u16 D_80138F18[];
+extern u16 D_80138F1A[];
+extern u8 D_80138F1C;
+
+void func_8012A730(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+
+    arg0->f24 = 0x20;
+    *(s8 *)&arg0->f0C = -0x80; /* signed store: the constant is -0x80, not 0x80 (f0C is declared u8) */
+    arg0->f14 = 0x3D48002C; /* f14 before f18 only to get the original register and store order */
+    arg0->f18 = 0x2EC06060;
+    arg0->f0D = 0;
+    arg0->kind |= 0x22;
+    if (arg0->f3 != 0) {
+        arg0->f0E = D_80138F1C;
+        arg0->f22 = D_80138F18[(s8)arg0->f0D * 3];
+        arg0->f23 = D_80138F1A[(s8)arg0->f0D * 3];
+    } else {
+        arg0->f0E = D_80138F04;
+        arg0->f22 = D_80138F00[(s8)arg0->f0D * 3];
+        arg0->f23 = D_80138F02[(s8)arg0->f0D * 3];
+    }
+    arg0->f08 = 1;
+    arg0->f0B = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A824);
 
