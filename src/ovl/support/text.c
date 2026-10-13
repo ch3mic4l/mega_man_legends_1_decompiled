@@ -168,7 +168,7 @@ void func_801D8524(void) {
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8564);
 
-typedef void SupCmdFn(u32 *cmd);
+typedef void SupCmdFn(void *cmd); /* the tables' call type: every handler in them takes the record's address (tools/tablecheck.py) */
 extern u32 D_801DC19C[];
 
 /* Calls the handler the table D_801DC19C gives for the byte at +8 of the first command buffer (SUPPORT_CMD_A; the byte is the low byte of the word D_801EE008), with the buffer's
@@ -200,7 +200,9 @@ void func_8002F9C4(u8 *, u8 *);
 /* A handler for the command record (assumed: an entry of the tables D_801DC19C / D_801DC1A8, which Support_call_handler_a and _b call with SUPPORT_CMD_A / _B; which entry is
  * not identified, so the name stays func_): sets up the record: two view rectangles' values (-0x30, -0x48, 0x22 in both the halfword and its 16-bit-shifted word copy), the three halfwords at 0x54..0x58 (0, -0x150, 0),
  * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
-void func_801D85D4(SupCmd *rec) {
+void func_801D85D4(void *arg0) {
+    SupCmd *rec = arg0;
+
     rec->f2C = -0x30;
     rec->f14 = -0x30;
     rec->f2E = -0x48;
@@ -224,7 +226,7 @@ void func_801D869C(void *arg0) {
     func_80032488(arg0);
 }
 
-void func_801D86BC(void) {}
+void func_801D86BC(void *arg0) {}
 
 extern u32 D_801DC1A8[];
 
@@ -234,7 +236,7 @@ void Support_call_handler_b(void) {
 }
 
 
-void func_801D8704(u8 *arg0) {
+void func_801D8704(void *arg0) {
     StgMove *m = (StgMove *)arg0;
     s32 temp_v0;
     s32 temp_v1;
@@ -279,7 +281,7 @@ void func_801D87CC(void *arg0) {
     func_80032488(arg0);
 }
 
-void func_801D881C(void) {}
+void func_801D881C(void *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8824);
 
