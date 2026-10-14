@@ -1402,9 +1402,56 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109204);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109324);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801093C8);
+u8 *func_8002D464(void);
+extern u8 D_8010E4C0[];
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109498);
+void func_801093C8(StgPos *rec, s32 arg1) {
+    StgSpark *arg0 = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
+    s32 temp_s1;
+    s32 temp_a0;
+    s32 temp_a1;
+    u8 *temp_v0;
+
+    temp_s1 = D_8010E4C0[arg0->life >> 2];
+    temp_v0 = func_8002D464();
+    /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
+    *(s32 *)(temp_v0 + 4) = arg1 - arg0->step * 0x10101;
+    *(s32 *)(temp_v0 + 8) = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
+    temp_a1 = arg0->fE; /* matching form: the load is read here, stored after the 0x24 word (the plain store did not match) */
+    temp_a0 = temp_s1 + 0x1F;
+    *(s32 *)(temp_v0 + 0xC) = temp_s1 | 0x3D480000;
+    *(s32 *)(temp_v0 + 0x14) = temp_a0 | 0x4E0000;
+    *(s32 *)(temp_v0 + 0x1C) = temp_s1 | 0x1F00;
+    *(s32 *)(temp_v0 + 0x24) = temp_a0 | 0x1F00;
+    *(s32 *)(temp_v0 + 0x10) = temp_a1;
+    *(s32 *)(temp_v0 + 0x18) = (u16)arg0->f8; /* matching form: stored before the constant 8 so the scheduler orders them as the original */
+    *(s32 *)(temp_v0 + 0x20) = 8;
+}
+
+void func_80109498(StgPos *rec, s32 arg1) {
+    StgSpark *arg0 = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
+    s32 temp_s0;
+    s32 temp_a0;
+    s32 temp_a1;
+    u8 *temp_v0;
+
+    if (arg0->phase < 2U) {
+        temp_s0 = D_8010E4C0[arg0->life >> 2];
+        temp_v0 = func_8002D464();
+        /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
+        *(s32 *)(temp_v0 + 4) = arg1 - arg0->step * 0x10101;
+        *(s32 *)(temp_v0 + 8) = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
+        temp_a1 = arg0->fE; /* matching form: read here, stored after the 0x24 word (the plain store did not match) */
+        temp_a0 = temp_s0 + 0x1F;
+        *(s32 *)(temp_v0 + 0xC) = temp_s0 | 0x3D480000;
+        *(s32 *)(temp_v0 + 0x14) = temp_a0 | 0x2E0000;
+        *(s32 *)(temp_v0 + 0x1C) = temp_s0 | 0x1F00;
+        *(s32 *)(temp_v0 + 0x24) = temp_a0 | 0x1F00;
+        *(s32 *)(temp_v0 + 0x10) = temp_a1;
+        *(s32 *)(temp_v0 + 0x18) = (u16)arg0->f8; /* matching form: stored before the constant 8 so the scheduler orders them as the original */
+        *(s32 *)(temp_v0 + 0x20) = 8;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010957C);
 
@@ -1599,7 +1646,20 @@ void func_8010A010(StgRec *arg0) {
     ORB->f08 = ORB->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A0C0);
+extern u32 D_80112458[];
+
+void func_8010A0C0(StgRec *arg0) {
+    StgPos p;
+
+    PS1_FN(StgFn, D_80112458[arg0->f03])(arg0);
+    if (arg0->f03 != 2) {
+        func_80051B68((u8 *)arg0, 7, 0, 0U);
+        p = arg0->f38;
+        p.y -= 0x2D;
+        func_800341BC((u8 *)&p, 0x28, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    }
+}
 
 void func_80031A4C(u8 *);
 void func_8010A190(StgRec *arg0) {
