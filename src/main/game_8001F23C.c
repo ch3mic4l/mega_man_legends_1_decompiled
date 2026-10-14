@@ -5708,7 +5708,17 @@ void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     func_80030150((s32 *)(arg0 + 0x1C), (s16 *)(arg0 + 0x14));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FF34);
+/* The player's per-frame step of a scripted move: like func_8002FEA4 on the player's record, but the offset (a1, a2, a3) turned by the heading at +0x56 is added to the saved fixed-point position
+ * at +0x428 and that is rounded into the saved position at +0x438 (the record's own position is not touched here). */
+void func_8002FF34(PL_WORK *pl, s32 a1, s32 a2, s32 a3) {
+    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+
+    func_80030058(off, pl->rot.y, (s16)a1, (s16)a2, (s16)a3);
+    pl->savedFix.x += off[0];
+    pl->savedFix.y += off[1];
+    pl->savedFix.z += off[2];
+    func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+}
 
 /* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (func_80030058) and refreshes the
  * 16-bit position at pos. */
