@@ -16,8 +16,8 @@
 #include "stagedata.h"
 #include "actorhelpers.h"
 #include "gamehelpers.h"
-s32 func_8003648C(void *, void *);
-void func_80103500(u8 *);
+s32 func_8003648C(void *, u8 *);
+void func_80103500(StgRec *);
 void func_80107C58(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -78,7 +78,7 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_80110294[];
 void func_80101224(ObjHdr *h);
-void func_80101D00(u8 *arg0);
+void func_80101D00(StgRec *);
 typedef void StgFn3(StgRec *, s32, s32);
 extern u32 D_801102E0[];
 void func_80102064(ObjHdr *h);
@@ -95,7 +95,7 @@ void func_80103F14(StgRec *arg0);
 void func_80103F30(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
 void func_801044D0(StgRec *arg0);
-void func_80104B34(u8 *arg0);
+void func_80104B34(StgRec *);
 extern u32 D_80110398[];
 void func_80104DBC(StgRec *arg0);
 void func_801050A0(StgRec *arg0);
@@ -123,11 +123,11 @@ extern u16 D_80110504;
 void func_801057C4(StgRec *h);
 extern u32 D_801103D8[];
 void func_80105AB0(StgRec *arg0);
-void func_80105B40(u8 *arg0);
+void func_80105B40(StgRec *);
 void func_80105D6C(StgRec *arg0);
 extern u32 D_801103FC[];
 void func_80105FF4(StgRec *arg0);
-void func_801060DC(void *);
+void func_801060DC(StgRec *);
 extern u16 D_80110470[];
 void func_80106288(StgRec *arg0);
 void func_80106630(StgRec *);
@@ -407,13 +407,13 @@ void func_80109DB0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109DEC);
 
-void func_80051B68(StgRec *, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
 
 extern u32 D_80110630[];
 
 void func_8010A228(StgRec *arg0) {
     PS1_FN(StgFn, D_80110630[arg0->f09])(arg0);
-    func_80051B68(arg0, 5, -1, 0);
+    func_80051B68((u8 *)arg0, 5, -1, 0);
 }
 
 void func_8010A284(u8 *arg0) {
@@ -549,7 +549,7 @@ void func_8010ADA4(StgRec *arg0) {
             arg0->f0D = 0x1E;
         }
     }
-    func_80051B68(arg0, 5, -1, 0);
+    func_80051B68((u8 *)arg0, 5, -1, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010AE2C);

@@ -13,9 +13,9 @@
 #include "plwork.h"
 #include "gte.h"
 
-s32 func_8003648C(void *, void *);
+s32 func_8003648C(void *, u8 *);
 
-void func_80103500(u8 *);
+void func_80103500(StgRec *);
 
 
 void func_80107C58(StgRec *arg0);

@@ -1953,7 +1953,18 @@ void func_8012563C(ObjHdr *h) {
 extern u32 D_801323AC[];
 typedef void StgFnA(StgRec *, u32);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125678);
+void func_80125678(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
+    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
+    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
+    arg0->f40 = arg0->f28;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_801323AC[arg0->f08])(arg0);
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fBE */
+}
 
 u16 func_8004920C(void *);
 extern u16 D_8013231C[];
@@ -2002,12 +2013,12 @@ void func_80125724(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125880);
 
-void func_80125C54(u8 *arg0) {
+void func_80125C54(StgRec *arg0) {
     func_80052528(PS1_A(arg0));
-    func_800318D8(arg0);
+    func_800318D8((u8 *)arg0);
 }
 
-void func_80125C84(void) {}
+void func_80125C84(StgRec *arg0) {}
 
 void func_80125C8C(StgRec *arg0) {
     StgPos p;

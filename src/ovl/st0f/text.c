@@ -58,16 +58,15 @@ typedef void StgArgFn(s32 *);
 /* The handlers of D_80104E24 return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
 typedef s32 StgArgFnR(s32 *);
 extern s32 D_800989F8;
-extern s8 D_800C1B61;
 extern u32 D_80104DE4[];
 extern u32 D_80104E24[];
 
 void func_8010025C(void) {
     if (func_8001DA58(0x1FF) == 0) {
-        PS1_FN(StgArgFnR, D_80104E24[D_800C1B61])(&D_800989F8);
+        PS1_FN(StgArgFnR, D_80104E24[D_800C1B61[0]])(&D_800989F8);
     }
     if (func_8001DA58(0x1FF) != 0) {
-        PS1_FN(StgArgFn, PS1_P(u32, D_80104DE4[D_800C1B62])[D_800C1B61])(&D_800989F8);
+        PS1_FN(StgArgFn, PS1_P(u32, D_80104DE4[D_800C1B62])[D_800C1B61[0]])(&D_800989F8);
     }
 }
 

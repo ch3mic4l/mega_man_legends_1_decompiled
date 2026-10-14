@@ -64,7 +64,6 @@ void func_80100DE8(void) {
 extern u8 D_800989F8[];
 extern u32 D_8010C848[];
 extern u32 D_8010C888[];
-extern s8 D_800C1B61;
 s32 func_8001DA58(u32 arg0);
 
 /* The handlers of D_8010C888 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
@@ -72,10 +71,10 @@ typedef s32 StgFnR(StgRec *);
 
 void func_80100E34(void) {
     if (func_8001DA58(0x1FF) == 0) {
-        PS1_FN(StgFnR, D_8010C888[D_800C1B61])((StgRec *)D_800989F8);
+        PS1_FN(StgFnR, D_8010C888[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (func_8001DA58(0x1FF) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_8010C848[D_800C1B62])[D_800C1B61])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, D_8010C848[D_800C1B62])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 

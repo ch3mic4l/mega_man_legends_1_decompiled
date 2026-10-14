@@ -4861,10 +4861,11 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-#ifdef NON_MATCHING
-extern s8 D_800C1B10[]; /* Game_work: the state byte */
 extern u8 D_800BE2F8[];
 extern u32 D_8008CACC[];
+
+#ifdef NON_MATCHING
+extern s8 D_800C1B10[]; /* Game_work: the state byte */
 extern u8 D_800988F4, D_8009899C;
 void func_80060F84(u8 *arg0);
 void func_80061064(u8 *arg0);
@@ -5023,8 +5024,6 @@ s32 Moji_cmd_98_clear_bit27(MojiSlot *slot) {
     return 1;
 }
 
-extern u32 D_8008CACC[];
-
 /* A MojiCmdFn: the text request command [cmd, slot_no, entry]. Starts the message in slot_no (a signed byte) with func_8005382C: with the window's text
  * start (+0x44) set, that text and the entry byte; else the entry-th text of the table D_8008CACC and entry 0xFF (the text itself). The parse position
  * steps by 3. */
@@ -5156,7 +5155,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055868);
 
-extern s8 D_800C1B61[]; /* Game_stage + 1, the sub-number (unsized: outside the gp window) */
 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
@@ -5231,13 +5229,66 @@ void Moji_draw_B0_shade(MojiSlot *slot) {
     slot->draw += 2;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005619C);
+s32 Player_life_charge(s32 arg);
+
+/* A MojiCmdFn (opcode 0xB2): the wait for the life charge of Data's "Energy Charge" (seen on screen: the message "Life Gauge fully charged." follows). Each frame it asks Player_life_charge(1) to add to the
+ * player's life; while that says "not full yet" it returns 0 (the parse position stays, the command runs again next frame); once it is full it steps the parse position past the opcode byte and returns 1. */
+s32 Moji_cmd_B2_wait_life_charge(MojiSlot *slot) {
+    if (Player_life_charge(1) != 0) {
+        slot->w6C = slot->w6C + 1;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800561E8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056234);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056280);
+s32 func_8005DA1C(s32 arg);
+s32 func_8005DAEC(s32 arg);
+
+/* A MojiCmdFn (opcode 0xB5), the jump on two conditions: [cmd, entry if neither, entry if the second only, entry if the first only, entry if both] (the entry bytes at +1 .. +4; 0xFF = none: the parse
+ * position steps past the 5 bytes). The conditions are the low bytes of func_8005DA1C(0) (the byte D_800BBD87 is clear) and func_8005DAEC(0) (the player slot's halfword at +0x4FA equals the table step
+ * func_80037604 gives); what they mean for the player is not settled, so the name says only what it does. It is the first stop of Data's "Energy Charge" (docs/pc-card.md T9t). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
+ * +0xC2 and selects the entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes
+ * the text start (+0x48) and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
+s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
+    s32 first = func_8005DA1C(0);
+    s32 second = func_8005DAEC(0);
+    u8 entry;
+    s32 text_base, text_pos;
+
+    if ((first & 0xFF) == 0) {
+        if ((second & 0xFF) == 0) {
+            entry = PS1_P(u8, slot->w6C)[1];
+        } else {
+            entry = PS1_P(u8, slot->w6C)[2];
+        }
+    } else if ((second & 0xFF) == 0) {
+        entry = PS1_P(u8, slot->w6C)[3];
+    } else {
+        entry = PS1_P(u8, slot->w6C)[4];
+    }
+    slot->cnt = 5;
+    if (entry == 0xFF) {
+        slot->w6C = slot->w6C + 5;
+    } else {
+        text_base = slot->w44;
+        slot->sC2 = entry;
+        if (text_base != 0) {
+            text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+        } else {
+            text_pos = D_8008CACC[entry];
+        }
+        slot->w48 = text_pos;
+        slot->w6C = text_pos;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800563A8);
 
@@ -5403,7 +5454,50 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BB4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BFC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057C2C);
+extern u8 D_800BE3DB[];
+
+/* A MojiCmdFn (opcode 0xCA, index 0x46 of the command table): the jump by the number of set flags of the byte D_800BE3DB (the scene flags 0x318..0x31F, bit 0x80 first: the SUPPORT screen's Support Car
+ * destinations). It writes the numbers of the set flags into the list D_800BE2F8 followed by 8 (the list of the cursor menu, whose answer D_800BE2F8[b71] the menu command reads), then takes the entry byte at
+ * the parse position + the count (index 0 is the opcode itself when no flag is set; the command is 9 bytes long): 0xFF steps past the 9 bytes, else the entry-th text (through the text start +0x44 or the
+ * table D_8008CACC, as Moji_cmd_B5_jump_2cond does) becomes the new text start and parse position, the colour and its set and the byte at +0x72 are cleared and the entry is kept in +0xC2. Returns 1.
+ * Name source: behaviour (docs/naming.md, m7-card-t9u). */
+s32 Moji_cmd_CA_flag_count_jump(MojiSlot *slot) {
+    u8 *flags = D_800BE3DB;
+    u32 count = 0;
+    u32 i = 0;
+    s32 mask = 0x80;
+    u8 *list = D_800BE2F8;
+    u8 *pos;
+    u8 entry;
+    s32 text_base, text_pos;
+
+    for (; i < 8; i++) {
+        if (*flags & (mask >> i)) {
+            *list++ = i;
+            count++;
+        }
+    }
+    D_800BE2F8[count] = 8;
+    pos = PS1_P(u8, slot->w6C);
+    entry = pos[count];
+    if (entry == 0xFF) {
+        slot->w6C = slot->w6C + 9;
+    } else {
+        slot->sC2 = entry;
+        text_base = slot->w44;
+        if (text_base != 0) {
+            text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+        } else {
+            text_pos = D_8008CACC[entry];
+        }
+        slot->w48 = text_pos;
+        slot->w6C = text_pos;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057D00);
 
@@ -6103,7 +6197,6 @@ void func_8005C868(u8 *rec) {
 
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
 extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] keeps lui addressing) */
-s16 func_80037604(u8 *rec, s32 arg1);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005C8A4.c (pc_functest: the player gate, the limit byte 7, both H cases, the byte counter wrap and the step lookup); the title-rung RAM compare (M7) is pending.
@@ -6477,11 +6570,63 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9C4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9EC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DA1C);
+/* The first condition of Moji_cmd_B5_jump_2cond. With `reset` nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 (the cursor state of func_8005D528) and returns 0;
+ * otherwise returns 1 when D_800BBD87 is clear, else 0. What D_800BBD87 stands for is not settled, so the function keeps its address name. */
+s32 func_8005DA1C(s32 reset) {
+    if (reset != 0 && D_800BBD87[0] != 0) {
+        D_800BBD87[0] = 0;
+        D_800BBD85[0] = 3;
+        D_800BBD81[0] = 6;
+        return 0;
+    }
+    return D_800BBD87[0] == 0;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DA78);
+extern s16 D_800B521E[]; /* Player_work halfwords (outside the gp window: []) */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DAEC);
+/* The player's life: the halfword D_800B521E (Player_work + 0x6E; negative in func_80051A78 when the player is out, so it is the life) against its maximum PL_WORK.fB0 (Player_work + 0xB0).
+ * With `charge` nonzero it adds 2 to the life (set to the maximum instead when 2 would reach it) and returns 1 once the life is at the maximum, else 0; with `charge` zero it only returns 1 when the life
+ * equals the maximum. Called by Moji_cmd_B2_wait_life_charge once per frame during Data's "Energy Charge". */
+s32 Player_life_charge(s32 charge) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (charge != 0) {
+        if (D_800B521E[0] + 2 >= pl->fB0) {
+            D_800B521E[0] = pl->fB0;
+            return 1;
+        }
+        D_800B521E[0] += 2;
+        return 0;
+    }
+    return D_800B521E[0] == pl->fB0;
+}
+
+extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp window: []) */
+
+/* The second condition of Moji_cmd_B5_jump_2cond: step = func_80037604(Player_work, slot) for the player slot D_800B5322; 1 when step is 0x7FFF (no limit). Otherwise, with `charge` zero: 1 when the slot's
+ * halfword at +0x4FA (8 bytes per slot) equals step; with `charge` nonzero, the halfword climbs by 0x10 a call and the result is 1 once it reaches step (it is then set to step), else 0. What the halfword and
+ * the step stand for is not settled (it is charged like the life of Player_life_charge, in steps of 0x10), so the function keeps its address name. */
+s32 func_8005DAEC(s32 charge) {
+    s32 step = func_80037604(D_800B51B0, D_800B5322[0]);
+    u8 *row;
+    s16 level;
+    u32 level_off = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */
+
+    if (step == 0x7FFF) {
+        return 1;
+    }
+    if (charge != 0) {
+        row = D_800B51B0 + Player_row_offset(D_800B5322[0]); /* PS1-layout: per-player words 8 bytes apart */
+        level = *(s16 *)(row + 0x4FA);
+        if (level + 0x10 >= step) {
+            *(s16 *)(row + 0x4FA) = step;
+            return 1;
+        }
+        *(s16 *)(row + 0x4FA) = level + 0x10;
+        return 0;
+    }
+    return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + level_off) == step; /* PS1-layout */
+}
 
 extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at D_800BD3B8; extents unknown */
 

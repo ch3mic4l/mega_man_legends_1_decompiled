@@ -10,8 +10,8 @@
  *     then func_801D8B68 is called.
  *   - 2: func_8005382C(0, 0x801E4000, 5); then D_801DC29C (halfword) = 8 and the byte D_801DC209 (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, D_801DC209 = its low byte + 4.
- *   - 4: func_801D8DC0(). 5: func_801D8E84(). 6: func_801DB1E0().
- *   - 7: when the unsigned halfword Game_stage is 0xB13, D_801DC209 += 2, else func_801DB5B8().
+ *   - 4: Support_roll_menu_talk(). 5: Support_roll_weapons_menu(). 6: Support_roll_item_menu().
+ *   - 7: when the unsigned halfword Game_stage is 0xB13, D_801DC209 += 2, else Support_roll_car_menu().
  *   - 9: the quad copy as in step 0; the reads B = D_801DC224, C = D_801DC228, S' = D_801DC209, D = D_801DC22C; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80,
  *     D_801DC212 = 0x10, D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = B, D_801DC244 = C, D_801DC248 = D, D_801DC209 = S' + 1.
  *   - 11: the WORD D_801DC208 = 1.
