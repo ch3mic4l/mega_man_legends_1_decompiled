@@ -143,6 +143,7 @@ typedef struct {
     u16 x, y, z;
     s16 w;
 } StgOfs;
+PS1_LAYOUT(StgOfs, 8);
 extern StgOfs D_8011BE40[];
 /* PS1-layout: D_8011BE42/44/46 are the fields at +2, +4 and +6 of the entries of the table D_8011BE40 (the asm names them separately); the 16 entries
  * are read only through their own halfword, so every address formed stays inside the 0x80 bytes of D_8011BE40. */
@@ -157,6 +158,7 @@ typedef struct {
     u8 padA0[0x30];
     StgEnt8 links[12];
 } StgPoints;
+PS1_LAYOUT(StgPoints, 0x130);
 
 void func_8010E514(StgRec *arg0, StgPoints *arg1) {
     s16 i;
@@ -283,6 +285,7 @@ typedef struct {
     u8 f13D;        /* 0x13D */
     u8 f13E;        /* 0x13E */
 } StgCounters;
+PS1_LAYOUT(StgCounters, 0x140);
 
 void func_8010ECD4(StgRec *arg0, StgCounters *arg1) {
     /* the counter comparisons are written as "a <= b" (the not-less arm first): that is the load and branch order of the original */
@@ -802,7 +805,7 @@ void func_80112748(StgRec *arg0, u8 *arg1) {
     if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x0A000000) { /* PS1-layout: a word over fBC and fBE */
         arg1[0] = arg1[0] | 1; /* PS1-layout */
     } else {
-        shape_flag = (*(s8 *)&arg0->f0E != 0) << 7;
+        shape_flag = (u32)(*(s8 *)&arg0->f0E != 0) << 7;
         temp_v1 = arg0->f03;
         if (temp_v1 >= 0) { /* nested, not `>= 0 && < 2`: cc1 would fold the range test into one unsigned compare */
             if (temp_v1 < 2) {
