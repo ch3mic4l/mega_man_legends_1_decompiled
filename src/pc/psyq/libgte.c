@@ -754,3 +754,8 @@ s32 ccos(s32 a) {
 MATRIX *MulMatrix(MATRIX *m0, MATRIX *m1) {
     return MulMatrix0(m0, m1, m0);
 }
+
+/* [M] MulMatrix2: m1 = m0 * m1 (MulMatrix's code with the product stored over m1; returns m1) */
+MATRIX *MulMatrix2(MATRIX *m0, MATRIX *m1) {
+    return MulMatrix0(m0, m1, m1);
+}
