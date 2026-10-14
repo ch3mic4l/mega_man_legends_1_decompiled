@@ -970,7 +970,73 @@ void func_8010ED3C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010EE48);
+extern u32 D_80114EC4[];
+s32 func_8004B414(u8 *);
+s32 func_80048E6C(u8 *);
+
+void func_8010EE48(StgRec *r) {
+    u8 *s1;
+    u8 *c0;
+    u8 *c1;
+    u8 *c2;
+    s8 t;
+    s32 ang;
+
+    s1 = (u8 *)r + 0xC4; /* PS1-layout */
+    PS1_FN(StgFn, D_80114EC4[r->state])(r);
+    if (r->f03 == 2) {
+        c0 = (u8 *)&r->f64;
+        c1 = c0 + 1; /* PS1-layout */
+        c2 = (u8 *)&r->f66;
+        t = *c2;
+        if (t == 0) {
+            *(s16 *)&r->f15E = -0x8000;
+            *c2 = 0;
+            *c1 = 0;
+            *c0 = 0;
+        } else {
+            r->f15E = (*c0 & 0x1F) | ((*c1 & 0x1F) << 5) | ((t & 0x1F) << 10);
+            *c0 -= 4;
+            *c1 -= 4;
+            if ((s8)*c0 < 0) {
+                *c0 = 0;
+                *c1 = 0;
+                r->f15E |= 0x8000;
+            }
+            if ((s16)r->f15E & 0x8000) {
+                t = *c2 - 1;
+                *c2 = t;
+                if (t < 0) {
+                    *c2 = 0;
+                }
+            }
+        }
+    }
+    func_80032488(r);
+    *(s32 *)s1 = func_8004B414((u8 *)r);
+    ang = func_80048E6C((u8 *)r);
+    if (!(s1[6] & 0x40)) { /* PS1-layout */
+        if (ang - ((StgMove *)r)->pos2.y >= 0x10) {
+            if (r->f09 != 5) {
+                r->f09 = 5;
+                r->state = 0;
+                r->fAC = 6;
+                func_800322A8((u8 *)r, 6, 0);
+            }
+        } else {
+            if (r->f09 == 5) {
+                if (r->state != 2) {
+                    r->state = 2;
+                    r->fAC = 7;
+                    func_800322A8((u8 *)r, 7, 0);
+                    r->f74 = 0;
+                }
+                }
+            ((StgMove *)r)->pos.y = ang;
+            r->f20 = (u32)ang << 16;
+        }
+    }
+}
 
 void func_8010F02C(StgRec *arg0) {
     if (arg0->fA6 == 1) {
@@ -995,7 +1061,8 @@ void func_8010F074(StgRec *arg0) {
     }
 }
 
-void func_8010F110(u8 *arg0) {
+void func_8010F110(StgRec *rec) {
+    u8 *arg0 = (u8 *)rec; /* PS1-layout byte view */
     /* PS1-layout: bytes at +0x09, +0x0A, +0x0F, +0x384, +0x385, +0xAC, +0xCA and a sign-tested byte at +0xA7, a halfword at +0x44 */
     if ((s8)arg0[0xA7] == -1) {
         arg0[0xAC] = 1;
