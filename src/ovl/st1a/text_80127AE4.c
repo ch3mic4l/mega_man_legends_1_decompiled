@@ -991,7 +991,33 @@ void func_80129810(StgRec *arg0) {
     PS1_FN(StgFn, D_80138DA4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012984C);
+extern u16 D_80138D48[];
+extern u16 D_80138D4A[];
+extern u16 D_80138D4C[];
+extern u16 D_80138D54[];
+extern u8 D_80138D56[];
+
+void func_8012984C(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    StgRec *obj;
+
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->f0A = 0;
+    arg0->f0B = 0;
+    arg0->kind |= 2;
+    arg0->f0E = D_80138D56[*(s8 *)&arg0->f0D * 4];
+    arg0->f0F = 0; /* stored after f0E: store order kept for the match */
+    obj = (StgRec *)func_80036294(*(s8 *)&arg0->f0C);
+    arg0->f1C = obj->pos.x + D_80138D48[*(s8 *)&arg0->f0D * 3];
+    arg0->f1E = obj->pos.y + D_80138D4A[*(s8 *)&arg0->f0D * 3];
+    arg0->f20 = obj->pos.z + D_80138D4C[*(s8 *)&arg0->f0D * 3];
+    arg0->f22 = D_80138D5C[arg0->f0F * 2];
+    arg0->f23 = D_80138D5D[arg0->f0F * 2];
+    arg0->f18 = 0x2E808080;
+    arg0->f14 = 0x3DC00029;
+    arg0->f24 = D_80138D54[*(s8 *)&arg0->f0D * 2];
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129990);
 
