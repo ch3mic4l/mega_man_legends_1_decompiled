@@ -974,66 +974,73 @@ extern u32 D_80114EC4[];
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);
 
-void func_8010EE48(StgRec *r) {
-    u8 *s1;
-    u8 *c0;
-    u8 *c1;
-    u8 *c2;
-    s8 t;
-    s32 ang;
+/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80114EC4 indexed by the state byte +0xA): runs the state
+ * handler, then for a record of type 2 (byte +3) fades its colour halfword f15E: three bytes at +0x64..+0x66 hold the 5-bit red, green and blue levels, the colour is
+ * built from them and red and green drop by 4 per frame; when red goes negative both are cleared and bit 15 of the colour is set, which counts blue down by one per frame.
+ * With blue at zero the colour is the bare bit 15 and the three bytes are cleared. Then the animation is ticked (func_80032488), the word at +0xC4 receives the
+ * result of func_8004B414 and `ground_y` the height probe (func_80048E6C). Unless bit 6 of the byte +0xCA is set: `ground_y` exceeding the previous y (pos2.y) by 0x10 or more
+ * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 it
+ * moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
+void func_8010EE48(StgRec *obj) {
+    u8 *hit;
+    u8 *red;
+    u8 *green;
+    u8 *blue;
+    s8 blue_level;
+    s32 ground_y;
 
-    s1 = (u8 *)r + 0xC4; /* PS1-layout */
-    PS1_FN(StgFn, D_80114EC4[r->state])(r);
-    if (r->f03 == 2) {
-        c0 = (u8 *)&r->f64;
-        c1 = c0 + 1; /* PS1-layout */
-        c2 = (u8 *)&r->f66;
-        t = *c2;
-        if (t == 0) {
-            *(s16 *)&r->f15E = -0x8000;
-            *c2 = 0;
-            *c1 = 0;
-            *c0 = 0;
+    hit = (u8 *)obj + 0xC4; /* PS1-layout */
+    PS1_FN(StgFn, D_80114EC4[obj->state])(obj);
+    if (obj->f03 == 2) {
+        red = (u8 *)&obj->f64;
+        green = red + 1; /* PS1-layout */
+        blue = (u8 *)&obj->f66;
+        blue_level = *blue;
+        if (blue_level == 0) {
+            *(s16 *)&obj->f15E = -0x8000;
+            *blue = 0;
+            *green = 0;
+            *red = 0;
         } else {
-            r->f15E = (*c0 & 0x1F) | ((*c1 & 0x1F) << 5) | ((t & 0x1F) << 10);
-            *c0 -= 4;
-            *c1 -= 4;
-            if ((s8)*c0 < 0) {
-                *c0 = 0;
-                *c1 = 0;
-                r->f15E |= 0x8000;
+            obj->f15E = (*red & 0x1F) | ((*green & 0x1F) << 5) | ((blue_level & 0x1F) << 10);
+            *red -= 4;
+            *green -= 4;
+            if ((s8)*red < 0) {
+                *red = 0;
+                *green = 0;
+                obj->f15E |= 0x8000;
             }
-            if ((s16)r->f15E & 0x8000) {
-                t = *c2 - 1;
-                *c2 = t;
-                if (t < 0) {
-                    *c2 = 0;
+            if ((s16)obj->f15E & 0x8000) {
+                blue_level = *blue - 1;
+                *blue = blue_level;
+                if (blue_level < 0) {
+                    *blue = 0;
                 }
             }
         }
     }
-    func_80032488(r);
-    *(s32 *)s1 = func_8004B414((u8 *)r);
-    ang = func_80048E6C((u8 *)r);
-    if (!(s1[6] & 0x40)) { /* PS1-layout */
-        if (ang - ((StgMove *)r)->pos2.y >= 0x10) {
-            if (r->f09 != 5) {
-                r->f09 = 5;
-                r->state = 0;
-                r->fAC = 6;
-                func_800322A8((u8 *)r, 6, 0);
+    func_80032488(obj);
+    *(s32 *)hit = func_8004B414((u8 *)obj);
+    ground_y = func_80048E6C((u8 *)obj);
+    if (!(hit[6] & 0x40)) { /* PS1-layout */
+        if (ground_y - ((StgMove *)obj)->pos2.y >= 0x10) {
+            if (obj->f09 != 5) {
+                obj->f09 = 5;
+                obj->state = 0;
+                obj->fAC = 6;
+                func_800322A8((u8 *)obj, 6, 0);
             }
         } else {
-            if (r->f09 == 5) {
-                if (r->state != 2) {
-                    r->state = 2;
-                    r->fAC = 7;
-                    func_800322A8((u8 *)r, 7, 0);
-                    r->f74 = 0;
+            if (obj->f09 == 5) {
+                if (obj->state != 2) {
+                    obj->state = 2;
+                    obj->fAC = 7;
+                    func_800322A8((u8 *)obj, 7, 0);
+                    obj->f74 = 0;
                 }
                 }
-            ((StgMove *)r)->pos.y = ang;
-            r->f20 = (u32)ang << 16;
+            ((StgMove *)obj)->pos.y = ground_y;
+            obj->f20 = (u32)ground_y << 16;
         }
     }
 }
