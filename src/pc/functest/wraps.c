@@ -349,18 +349,10 @@ FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_BBE0, support__func_801DBBE0, (void), (), 0, 0, 0)
 /* Support_roll_menu_talk (step 4) is C since m7-card-t9t: a FUNCTEST_OVL_DOUBLES entry like func_801D8B68 */
 FTG_D(FTG_SUP_8DC0, support__Support_roll_menu_talk, (void), (), 0, 0, 0)
-void support__func_801D8E84(void) {
-    if (ft_gen_hook != NULL)
-        ft_gen_hook(FTG_SUP_8E84, 0, 0, 0);
-}
-void support__func_801DB1E0(void) {
-    if (ft_gen_hook != NULL)
-        ft_gen_hook(FTG_SUP_B1E0, 0, 0, 0);
-}
-void support__func_801DB5B8(void) {
-    if (ft_gen_hook != NULL)
-        ft_gen_hook(FTG_SUP_B5B8, 0, 0, 0);
-}
+/* Support_roll_weapons_menu, Support_roll_item_menu, Support_roll_car_menu (steps 5, 6, 7) are C since m7-card-t9u: FUNCTEST_OVL_DOUBLES entries as well */
+FTG_D(FTG_SUP_8E84, support__Support_roll_weapons_menu, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_B1E0, support__Support_roll_item_menu, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_B5B8, support__Support_roll_car_menu, (void), (), 0, 0, 0)
 
 /* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
 FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
@@ -539,9 +531,9 @@ _Static_assert(FT_SAME_TYPE(__real_support__func_801D8B68, Support_step_fn), "__
 _Static_assert(FT_SAME_TYPE(support__func_801DBBE0, Support_step_fn), "support__func_801DBBE0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DBBE0, Support_step_fn), "__real_support__func_801DBBE0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_menu_talk, Support_step_fn), "support__Support_roll_menu_talk vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8E84, Support_step_fn), "support__func_801D8E84 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801DB1E0, Support_step_fn), "support__func_801DB1E0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801DB5B8, Support_step_fn), "support__func_801DB5B8 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_weapons_menu, Support_step_fn), "support__Support_roll_weapons_menu vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_item_menu, Support_step_fn), "support__Support_roll_item_menu vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_car_menu, Support_step_fn), "support__Support_roll_car_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80035724, func_80035724), "__real_func_80035724 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042734, func_80042734), "__real_func_80042734 vs its declaration");

@@ -29,19 +29,19 @@ Support_draw_fn Support_draw_models;
 /* Step functions of the screen (handlers of the table D_801DC174 and the interpolation they call): nothing in, nothing out */
 typedef void Support_step_fn(void);
 Support_step_fn func_801D8824;
-Support_step_fn func_801D8390;
+Support_step_fn Support_leave;
 Support_step_fn func_801DB8F8;
 Support_step_fn func_801D8B68;
 Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step func_801DB8F8) */
-/* The four asm step routines of the "Talk to Roll" step func_801D8824 (steps 4, 5, 6 and 7), also nothing in, nothing out */
+/* The four step routines of the "Talk to Roll" step func_801D8824 (steps 4, 5, 6 and 7: her menu's choices), also nothing in, nothing out; func_801D8F68, func_801DAB58, func_801DB2AC and func_801DB800 are the asm steps under them */
 Support_step_fn Support_roll_menu_talk;
-Support_step_fn func_801D8E84;
-Support_step_fn func_801D8F68; /* steps 2 and 3 of func_801D8E84 ("Special Weapons") */
+Support_step_fn Support_roll_weapons_menu;
+Support_step_fn func_801D8F68; /* steps 2 and 3 of Support_roll_weapons_menu ("Special Weapons") */
 Support_step_fn func_801DAB58;
-Support_step_fn func_801DB1E0;
-Support_step_fn func_801DB2AC; /* step 2 of func_801DB1E0 ("Item Development") */
-Support_step_fn func_801DB5B8;
-Support_step_fn func_801DB800; /* step 2 of func_801DB5B8 ("Support Car"): after the stage word is set */
+Support_step_fn Support_roll_item_menu;
+Support_step_fn func_801DB2AC; /* step 2 of Support_roll_item_menu ("Item Development") */
+Support_step_fn Support_roll_car_menu;
+Support_step_fn func_801DB800; /* step 2 of Support_roll_car_menu ("Support Car"): after the stage word is set */
 
 #ifndef STG_OFF
 #define STG_OFF(T, f) ((long)&((T *)0)->f)

@@ -112,7 +112,12 @@ end:
     func_801D8490();
 }
 
-void func_801D8390(void) {
+/* The "Leave" choice of the support car's menu (the third entry of "Talk to Roll / Talk to Data / Leave"; reached through the table D_801DC174 when the menu's result selects it): a step of the SUPPORT screen on the step byte D_801DC209.
+ * Step 0 starts the text at SUPPORT_TEXT (slot 0, entry 0x1C: on the PC build no message window is shown, the screen just fades to black, so the entry is assumed to be a script of commands and no words);
+ * step 1 waits until the text state D_80098A58 is not negative (the script is over) and counts the step up; step 2 sets the halfword D_801DC210 to 1, which func_801D816C returns to main's
+ * state-5 handler (the screen's result: leave, back to the stage; assumed from the PC run, where the stage is drawn again right after). Every step ends with func_801D8490 (the draw).
+ * No arguments, no result. Name source: behaviour (docs/naming.md, m7-card-t9u). */
+void Support_leave(void) {
     u8 *step = &D_801DC209;
     u8 current = *step;
 
@@ -305,7 +310,7 @@ PS1_LAYOUT(Support_quad, 0x10);
  * to the live D_801DC214.. / D_801DC224.., func_801D8B68, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
  * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword D_801DC29C = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
- * next step; steps 4, 5, 6 call Support_roll_menu_talk, func_801D8E84, func_801DB1E0; step 7 skips two steps when the stage word is 0xB13, else calls func_801DB5B8; step 11 puts the word 1 into the
+ * next step; steps 4, 5, 6 call Support_roll_menu_talk, Support_roll_weapons_menu, Support_roll_item_menu; step 7 skips two steps when the stage word is 0xB13, else calls Support_roll_car_menu; step 11 puts the word 1 into the
  * state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw) runs when the halfword D_801DC210 is not negative. No arguments, no result.
  * The C is not byte-identical to the original (4 bytes shorter: the compiler schedules the stores of step 0 differently, permuter 30 minutes without a match). */
 #ifdef NON_MATCHING
@@ -339,16 +344,16 @@ void func_801D8824(void) {
         Support_roll_menu_talk();
         break;
     case 5:
-        func_801D8E84();
+        Support_roll_weapons_menu();
         break;
     case 6:
-        func_801DB1E0();
+        Support_roll_item_menu();
         break;
     case 7:
         if (Game_stage == 0xB13) {
             D_801DC209 += 2;
         } else {
-            func_801DB5B8();
+            Support_roll_car_menu();
         }
         break;
     default:
@@ -430,7 +435,11 @@ void Support_roll_menu_talk(void) {
     }
 }
 
-void func_801D8E84(void) {
+/* The "Special Weapons" choice of Roll's menu (step 5 of func_801D8824): a state machine on the sub-step byte D_801DC20A. Sub-step 0 starts two texts at SUPPORT_TEXT (slot 0, entry 0xF, her line, and slot 1,
+ * entry 0x10, the menu "Change Weapon / Enhance Weapon / Never Mind" seen on screen in the PC build) and sets the halfword D_801DC29C to 8; sub-step 1 waits until the text state D_80098A58 is not
+ * negative (the menu's result 0, 1 or 2) and takes 2 + it as the next sub-step: 2 runs func_801D8F68 ("Change Weapon"), 3 runs func_801DAB58 ("Enhance Weapon"), 4 puts the word 0x203 into the state block's
+ * first word (back to Roll's menu: "Never Mind"). No arguments, no result. Name source: behaviour (docs/naming.md, m7-card-t9u). */
+void Support_roll_weapons_menu(void) {
     switch (D_801DC20A) {
     case 0:
         func_8005382C(0, SUPPORT_TEXT, 0xF);
@@ -481,7 +490,11 @@ void func_801DB1C0(void) {
     func_801D9C74();
 }
 
-void func_801DB1E0(void) {
+/* The "Item Development" choice of Roll's menu (step 6 of func_801D8824): a state machine on the sub-step byte D_801DC20A. Sub-step 0 starts the text at SUPPORT_TEXT (slot 0, entry 0x14: "OK, I'll take a
+ * look, all right?" with the menu "OK / Never Mind", seen on screen in the PC build) and sets the halfword D_801DC29C to 8; sub-step 1 waits until the text state D_80098A58 is not negative and takes 2 + it as
+ * the next sub-step (2: "OK", which runs func_801DB2AC every frame; 3: "Never Mind", the word 0x203 goes into the state block's first word, back to Roll's menu). No arguments, no result.
+ * Name source: behaviour (docs/naming.md, m7-card-t9u). */
+void Support_roll_item_menu(void) {
     u8 *sub_step = &D_801DC20A;
 
     switch (*sub_step) {
@@ -504,12 +517,17 @@ void func_801DB1E0(void) {
     }
 }
 
-extern u8 D_801DC20B;
-extern s8 D_801DC2A9;
+extern u8 D_801DC20B; /* the second sub-step byte of the Item Development choice (state block + 3) */
+extern s8 D_801DC2A9; /* the 0x3C-frame counter of its "OK" (state block + 0xA1) */
 extern s8 D_801DC2AA;
 extern s16 D_80098A72;
 s32 func_801DB43C(void);
 
+/* The "OK" of Roll's Item Development choice (Support_roll_item_menu's sub-step 2, run every frame): a state machine on the second sub-step byte D_801DC20B (state block + 3, written here through the block's array).
+ * 0 and 1: func_80017C30(9), then (when the halfword D_80098A72 is 0) a counter D_801DC2A9 (state block + 0xA1) is set to 0x3C; 2 counts it down to 0; 3 stores func_801DB43C's answer in D_801DC2AA and runs
+ * func_80017C30(1); 4 waits for D_80098A72 to be 0; 5 starts the text at SUPPORT_TEXT (slot 0, entry 0x15 when D_801DC2AA is not 0, else 0x17) and sets D_801DC29C to 8; 6 waits for the text state D_80098A58; 7 puts the
+ * word 0x203 into the state block's first word (back to Roll's menu). What func_80017C30 and func_801DB43C stand for is not known (the PC run stops at func_801DB43C), so this function keeps its name.
+ * No arguments, no result. */
 void func_801DB2AC(void) {
     switch (D_801DC20B) {
     case 0:
@@ -563,7 +581,15 @@ extern u32 D_801DC268;
 extern u8 D_800C1B61;
 void func_8003B140(void);
 
-void func_801DB5B8(void) {
+/* The "Support Car" choice of Roll's menu (step 7 of func_801D8824): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte D_801DC20A. Sub-step 0 sets the scene flags
+ * 0x318..0x31A (func_8001DA8C), clears the one of the current stage (the signed byte of the table D_801DC138 at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
+ * text at SUPPORT_TEXT (slot 0, entry 0x19: the list of destinations; its text command Moji_cmd_CA_flag_count_jump builds the list from the set flags 0x318..0x31F); sub-step 1 waits for the text state D_80098A58 (not negative),
+ * sets the current stage's flag again, keeps the answer (its low byte) in D_801DC268 and goes to sub-step 3 when it is 8 ("Never Mind"), else runs func_8003B140 and goes on; sub-step 2 maps the answer 0..7 to a
+ * stage and an entry point (Game_stage's low byte and D_800C1B61: answer 0 gives stage 3, or 0x1B when scene flag 0x55 is set, entry 1; 1: stage 5; 2: stage 6; 3: stage 8; 4: stage 0xC; 5: stage 0x19 entry 3;
+ * 6: stage 0x19 entry 2; 7: stage 0x12; entry 0 where not given), copies both into the bytes D_800C1B89 / D_800C1B8A and runs func_801DB800; sub-step 3 puts the word 0x203 into the state block's first word
+ * (back to Roll's menu). The stage numbers are read from the code, not seen on screen (the PC run stops at func_80057D00 after the destination list is built). No arguments, no result.
+ * Name source: behaviour (docs/naming.md, m7-card-t9u). */
+void Support_roll_car_menu(void) {
     u8 *sub_step = &D_801DC20A;
 
     switch (*sub_step) {

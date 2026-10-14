@@ -5429,7 +5429,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BFC);
 extern u8 D_800BE2F8[], D_800BE3DB[];
 extern u32 D_8008CACC[];
 
-s32 func_80057C2C(MojiSlot *slot) {
+/* A MojiCmdFn (opcode 0xCA, index 0x46 of the command table): the jump by the number of set flags of the byte D_800BE3DB (the scene flags 0x318..0x31F, bit 0x80 first: the SUPPORT screen's Support Car
+ * destinations). It writes the numbers of the set flags into the list D_800BE2F8 followed by 8 (the list of the cursor menu, whose answer D_800BE2F8[b71] the menu command reads), then takes the entry byte at
+ * the parse position + the count (index 0 is the opcode itself when no flag is set; the command is 9 bytes long): 0xFF steps past the 9 bytes, else the entry-th text (through the text start +0x44 or the
+ * table D_8008CACC, as Moji_cmd_B5_jump_2cond does) becomes the new text start and parse position, the colour and its set and the byte at +0x72 are cleared and the entry is kept in +0xC2. Returns 1.
+ * Name source: behaviour (docs/naming.md, m7-card-t9u). */
+s32 Moji_cmd_CA_flag_count_jump(MojiSlot *slot) {
     u8 *flags = D_800BE3DB;
     u32 count = 0;
     u32 i = 0;

@@ -139,3 +139,4 @@ Moji_draw_D0_call = 0x80057B24; // type:func
 Moji_cmd_B5_jump_2cond = 0x80056280; // type:func
 Moji_cmd_B2_wait_life_charge = 0x8005619C; // type:func
 Player_life_charge = 0x8005DA78; // type:func
+Moji_cmd_CA_flag_count_jump = 0x80057C2C; // type:func
