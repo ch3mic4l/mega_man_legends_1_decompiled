@@ -277,7 +277,13 @@ void func_800434F0(u8 *rec) {
     func_800435F8(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800435BC);
+/* State 2 (entry 2 of D_8008A0CC, run by func_800433C0) of the stage effect record that func_800433FC sets up (PS1-layout): clears the word +0x198 of the near-object of id +0xC (func_80036294) and frees the record (func_80031930). */
+void func_800435BC(u8 *rec) {
+    u8 *obj = func_80036294(rec[0xC]);
+
+    *(s32 *)(obj + 0x198) = 0;
+    func_80031930(rec);
+}
 
 /* The second step of the stage effect that func_800433FC starts (PS1-layout): the position +0x14 is copied from one of the two 8-byte positions of the near-object
  * of id +0xC (func_80036294): +0x400 when the signed byte +0xE is nonzero, else +0x418. The record is then added to the near-object table with func_8003430C (the two-record
