@@ -1161,7 +1161,99 @@ void func_8003E068(u8 *rec, s16 idx) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
+void func_8003E224(u8 *rec) {
+    int new_var2;
+    s8 new_var;
+
+    switch (rec[0xA]) {
+    case 0:
+        *(s8 *)(rec + 0x110) = -1;
+        if (*(s8 *)(rec + 0xA7) != -1) {
+            return;
+        }
+        rec[0x74] = 1;
+        *(s16 *)(rec + 0x44) = 0;
+        *(s16 *)(rec + 0x46) = 0;
+        rec[0xA] += 1;
+        if (rec[0xB] != 0) {
+            *(s16 *)(rec + 0x48) = -0x200;
+            func_80041DDC(rec, 0x18, 0, 1);
+        } else {
+            *(s16 *)(rec + 0x48) = 0x200;
+            func_80041DDC(rec, 0x19, 0, 1);
+        }
+        func_8001A008(0x92, 0, 0);
+        return;
+    case 1:
+        new_var = *(s8 *)(rec + 0xA7);
+        if (new_var == -1) {
+            *(s16 *)(rec + 0x44) = 0x200;
+            *(s16 *)(rec + 0x46) = -0x80;
+            *(s16 *)(rec + 0x48) = 0;
+            rec[0xA] += 1;
+            if (rec[0xB] != 0) {
+                rec[0x112] = 3;
+                *(s16 *)(rec + 0x116) = -0x400;
+            } else {
+                rec[0x112] = 1;
+                *(s16 *)(rec + 0x116) = 0x400;
+            }
+            new_var2 = 1;
+            func_80041DDC(rec, 0x1A, 0, new_var2);
+        }
+        rec[0x74] = 1;
+        break;
+    case 2:
+        *(u16 *)(rec + 0x46) += 0x30;
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            rec[0x110] = 0;
+            if (*(s8 *)(rec + 0x74) != 0) {
+                rec[0xA] += 1;
+                func_80041DDC(rec, 0x1C, 0, 1);
+            } else {
+                *(s16 *)(rec + 0x46) = 0;
+                rec[0xA] += 2;
+                func_80041DDC(rec, 0x1B, 0, 1);
+            }
+        } else {
+            rec[0x74] = 1;
+        }
+        break;
+    case 3:
+        *(u16 *)(rec + 0x46) += 0x30;
+        if (*(s8 *)(rec + 0x74) == 0) {
+            rec[0xA] += 1;
+            *(s16 *)(rec + 0x46) = 0;
+            func_80041DDC(rec, 0x1B, rec[0xA4], 1);
+        } else if (*(s8 *)(rec + 0xA7) == -1) {
+            func_80041DDC(rec, 0x12, 0, 1);
+            rec[9] = 7;
+            rec[0xA] = 5;
+        }
+        break;
+    case 4:
+        if (*(s8 *)(rec + 0xA6) == 1) {
+            s32 turn;
+
+            turn = rec[0xB] != 0;
+            if (turn) {
+                turn = 0xC0;
+            } else {
+                turn = -0xC0;
+            }
+            /* the do-while moves the sh before the call's delay slot fill, as the original has it (a permuter find) */
+            do {
+                *(s16 *)(rec + 0x48) = turn;
+            } while (0);
+            func_8001A008(0x93, 0, 0);
+            rec[9] = 8;
+            rec[0xA] = 6;
+            return;
+        }
+        break;
+    }
+    func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
