@@ -2670,7 +2670,6 @@ extern u16 D_8010E818[];
 
 void func_80107820(StgRec *arg0) {
     u16 temp_v1;
-    s32 kind;
 
     arg0->f54 = 0;
     arg0->f56 = 0;
@@ -2679,6 +2678,7 @@ void func_80107820(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     temp_v1 = D_8010E818[*(s8 *)&arg0->f0E];
+    /* matching form: f15E, f78, then f15C/0x15A/0x158 descending (normalizing this block changes six lines) */
     arg0->f15E = 0x4210;
     arg0->f78 = PS1_A(D_8010E80C);
     arg0->f15C = temp_v1;
@@ -2704,10 +2704,8 @@ void func_80107820(StgRec *arg0) {
     arg0->sub.flags = 0;
     *(u32 *)&arg0->f354.x = 0;
     *(u32 *)&arg0->f354.z = 0;
-    /* the kind byte is read just before the 0x350 store, which keeps the load behind it as in the original */
-    kind = arg0->f03;
     *(s32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
-    switch (kind) {
+    switch (arg0->f03) {
     case 0: /* its own label on the default arm (matching form: gives the extra "kind < 2" test) */
     default:
         func_800322A8((u8 *)arg0, 1, 0);
@@ -3667,13 +3665,14 @@ void func_8010B5D8(StgRec *arg0) {
 
     if (((St1bFade *)arg0)->f0B != 0) {
         ((St1bFade *)arg0)->f0B--;
+        /* matching form: the identity matrix is initialized word by word (ordinary MATRIX component stores change 14 lines) */
         ((St1bFade *)arg0)->f1C = 0;
         ((St1bFade *)arg0)->f24 = 0;
         ((St1bFade *)arg0)->f18 = 0x1000;
         ((St1bFade *)arg0)->f20 = 0x1000;
         ((St1bFade *)arg0)->f28 = 0x1000;
-        *(s16 *)&((St1bFade *)arg0)->f20 = (((St1bFade *)arg0)->f0B << 12) / 24;
-        mat = (MATRIX *)&((St1bFade *)arg0)->f18; /* PS1-layout */
+        *(s16 *)&((St1bFade *)arg0)->f20 = (s32)((u32)((St1bFade *)arg0)->f0B << 12) / 24;
+        mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
         RotMatrixY((s32)((u32)(s32)((St1bFade *)arg0)->f0C << 10), mat);
         i = 0;
         k = 0;
@@ -3717,13 +3716,14 @@ void func_8010B76C(StgRec *arg0) {
 
     if (((St1bFade *)arg0)->f0B < 0x18U) {
         ((St1bFade *)arg0)->f0B++;
+        /* matching form: the identity matrix is initialized word by word (ordinary MATRIX component stores change 14 lines) */
         ((St1bFade *)arg0)->f1C = 0;
         ((St1bFade *)arg0)->f24 = 0;
         ((St1bFade *)arg0)->f18 = 0x1000;
         ((St1bFade *)arg0)->f20 = 0x1000;
         ((St1bFade *)arg0)->f28 = 0x1000;
-        *(s16 *)&((St1bFade *)arg0)->f20 = (((St1bFade *)arg0)->f0B << 12) / 24;
-        mat = (MATRIX *)&((St1bFade *)arg0)->f18; /* PS1-layout */
+        *(s16 *)&((St1bFade *)arg0)->f20 = (s32)((u32)((St1bFade *)arg0)->f0B << 12) / 24;
+        mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
         RotMatrixY((s32)((u32)(s32)((St1bFade *)arg0)->f0C << 10), mat);
         i = 0;
         k = 0;
