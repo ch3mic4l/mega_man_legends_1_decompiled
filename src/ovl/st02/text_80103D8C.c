@@ -645,6 +645,7 @@ void func_80105AB8(ObjHdr *arg0) {
         *(s32 *)((u8 *)arg0 + 0x44) = -0x100000; /* PS1-layout */
         ((StgFx *)arg0)->f08 = ((StgFx *)arg0)->f08 + 1;
     }
+    /* matching form: the matrix is initialised with word stores (halfword stores, padding included, change the code) */
     *(s32 *)&m = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)&m + 0x4) = 0; /* PS1-layout */
     *(s32 *)((u8 *)&m + 0x8) = 0x1000; /* PS1-layout */
@@ -655,6 +656,7 @@ void func_80105AB8(ObjHdr *arg0) {
     m.t[2] = 0;
     RotMatrixZ(*(s16 *)((u8 *)arg0 + 0x10), &m); /* PS1-layout */
     RotMatrixY(*(s16 *)((u8 *)arg0 + 0xE), &m); /* PS1-layout */
+    /* matching form: the scale is stored z, y, x (x, y, z order changes the code) */
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
