@@ -270,7 +270,52 @@ void func_8010E924(StgRec *arg0, StgSubTail *arg1) {
     arg0->f50 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010EA58);
+void func_8010EA58(StgRec *arg0, s32 *arg1) {
+    s16 t = *(s16 *)((u8 *)arg1 + 0x18); /* PS1-layout */
+
+    if (t < 0xB0) {
+        switch (t) {
+        case 0x0:
+            *(u8 *)((u8 *)arg1 + 0x140) = *(u8 *)((u8 *)arg1 + 0x140) | 0x20; /* PS1-layout */
+            arg0->f4E = 1;
+            arg0->f50 = 1;
+            break;
+        case 0x10:
+            arg0->f4E = 0;
+            arg0->f50 = 0;
+            break;
+        case 0x30:
+            arg0->f50 = 0;
+            break;
+        case 0x20:
+            arg0->f50 = -1;
+            break;
+        case 0xA0:
+            arg0->f4E = -1;
+            break;
+        }
+        *(s16 *)((u8 *)arg1 + 0x18) = (u16)*(s16 *)((u8 *)arg1 + 0x18) + 1; /* PS1-layout */
+    } else {
+        *(s16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)arg1 + 0x14) = *(u16 *)((u8 *)arg1 + 0x14) | 0x84; /* PS1-layout */
+        arg0->f4E = 0;
+        arg0->f50 = 0;
+        arg0->state = arg0->state + 1;
+    }
+    arg0->f46 = (u16)arg0->f46 + (u16)arg0->f4E;
+    arg0->f48 = (u16)arg0->f48 + (u16)arg0->f50;
+    arg0->pos.y = (u16)arg0->pos.y + (u16)arg0->f46;
+    arg0->pos.z = (u16)arg0->pos.z + (u16)arg0->f48;
+    if (*(u16 *)((u8 *)arg1 + 0x14) & 4) { /* PS1-layout */
+        arg0->pos.x = 0;
+        *(s16 *)((u8 *)arg1 + 0x1C) = -0x200; /* PS1-layout */
+        arg0->pos.y = -0x200;
+        arg0->pos.z = 0x1A00;
+        *(u16 *)((u8 *)arg1 + 0x14) = *(u16 *)((u8 *)arg1 + 0x14) & 0xFFFB; /* PS1-layout */
+    }
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010EBC0);
 
@@ -494,7 +539,44 @@ void func_8010F724(ObjHdr *h) {
     func_800334C4((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F7DC);
+typedef struct {
+    StgPos p[3];
+} StgPos3;
+PS1_LAYOUT(StgPos3, 0x18);
+extern StgPos3 D_801003C0;
+extern u8 D_800C4C50;
+
+void func_8010F7DC(StgRec *arg0) {
+    StgPos3 tbl;
+    s32 mode;
+
+    tbl = D_801003C0;
+    arg0->f00 |= 2;
+    mode = 0;
+    switch (D_800C4C50) {
+    case 0:
+        arg0->f56 = -0x30;
+        arg0->f58 = 0x40;
+        arg0->f0C = 0;
+        break;
+    case 9:
+        mode = 1;
+        break;
+    case 0xA:
+        mode = 2;
+        arg0->f58 = 0x30;
+        break;
+    }
+    arg0->pos.x = tbl.p[mode].x;
+    arg0->pos.y = tbl.p[mode].y;
+    arg0->pos.z = tbl.p[mode].z;
+    arg0->f09 = mode + 1;
+    func_8002F9EC((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    arg0->f158 = 0x0C000C00;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top */
+    arg0->f15E = 0x4210;
+    func_800322A8((u8 *)arg0, 0, 0);
+}
 
 extern s32 D_800C4C58;
 
@@ -915,7 +997,41 @@ void func_80113088(StgFx *arg0) {
     PS1_FN(StgFxFn, D_8011C250[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801130C4);
+extern u8 D_8011C264[12]; /* 6 pairs of bytes; D_8011C265 is the second byte of the first pair */
+extern u8 D_8011C265[11];
+
+/* Effect handler: initialises the record on its first call, then for 12 frames steps f22/f23 through a 6-pair table and moves/fades it; afterwards calls func_80031988. */
+void func_801130C4(StgFx *arg0) {
+    s8 v;
+    s8 m;
+
+    if (arg0->f08 == 0) {
+        arg0->f14 = 0x3D48000E;
+        arg0->f18 = 0x2E808080;
+        arg0->kind |= 2;
+        arg0->f22 = D_8011C264[0];
+        arg0->f23 = D_8011C265[0];
+        arg0->f24 = 0x60;
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        arg0->f08++;
+    }
+    if ((s8)arg0->f0C < 0xC) {
+        v = (s8)arg0->f0C >> 1;
+        m = v % 6;
+        arg0->f0D = m;
+        arg0->f22 = D_8011C264[m * 2];
+        arg0->f23 = D_8011C265[(s8)arg0->f0D * 2];
+        /* the u16 views of f1E and f20 are matching forms (unsigned halfword operand) */
+        arg0->f1E = ((u16)arg0->f1E - 6) - (rand() & 7);
+        arg0->f20 = (u16)arg0->f20 + 0xC + (rand() & 7);
+        arg0->f0C++;
+        arg0->f24 += 2;
+        arg0->f18 += 0xFFF7F7F8;
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
 
