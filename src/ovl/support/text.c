@@ -587,7 +587,72 @@ void func_801D8F68(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8F68);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
+typedef struct {
+    u8 b[8];
+} SupBytes8;
+/* One of the forty records at SUPPORT_WORK_FIRST (PS1-layout, partial, 0x50 bytes; func_801D9388 fills them) */
+typedef struct {
+    u8 b0, b1, b2, b3;
+    u8 pad4[4];
+    union {
+        u32 word;
+        u8 step;
+    } w8; /* cleared as a word, then the low byte counts up */
+    u8 padC[0x18 - 0xC];
+    s32 w18, w1C, w20, w24, w28;
+    u8 pad2C[0x38 - 0x2C];
+    SupBytes8 copy; /* 0x38: eight bytes of the table D_801DBF48 */
+    u32 w40;
+    u8 pad44[0x50 - 0x44];
+} SupWorkRec;
+PS1_LAYOUT(SupWorkRec, 0x50);
+extern SupBytes8 D_801DBF48[];
+extern u16 D_801DBF4E[][4];
+extern u16 D_801DC0AE[], D_801DC0A4[];
+extern s8 D_800B5322[];
+extern s16 D_801DC29A;
+extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and func_801DB800 read it) */
+/* main's asm (game_8001F23C.c): a record and the address of its byte 3 */
+void func_8002FA10(void *rec, void *rec3);
+
+/* The set-up of the weapon list the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps run (sub-step 2 of both): fills the forty 0x50-byte records at SUPPORT_WORK_FIRST (byte 0 = 7,
+ * byte 1 = 0xE0, byte 2 = 0x11, byte 3 = the low byte of the halfword that D_801DBF4E gives it, 5 for the records 13..25 whose scene flag 0x4C0 + D_801DC0AE[i] is clear; the word at +8 cleared; the eight
+ * bytes of the table row D_801DBF48[i] copied to +0x38; the word 0x808080 at +0x40; the words 0x200, 0, 0x200, 0, 0x200 at +0x18..+0x28), hands each to func_8002FA10 (record, record + 3) and counts the
+ * byte at +8 up; then clears the halfwords D_801DC212 and D_801DC29A and sets D_801DC268 to D_801DC0A4[D_800B5322[0]]. No arguments, no result. Name: unknown. MATCHING (the 0x200 is a variable
+ * assigned at the top of the loop, the records are indexed, not walked by a pointer: both steer the register allocation). */
+void func_801D9388(void) {
+    SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
+    s32 i;
+    s32 len;
+
+    for (i = 0; i < 40; i++) {
+        SupWorkRec *rec = &recs[i];
+        len = 0x200;
+
+        rec->b0 = 7;
+        rec->b1 = 0xE0;
+        rec->b2 = 0x11;
+        rec->b3 = D_801DBF4E[i][0];
+        if ((u32)(i - 13) < 13u && func_8001DA58(D_801DC0AE[i] + 0x4C0) == 0) {
+            rec->b3 = 5;
+        } else {
+            rec->b3 = D_801DBF4E[i][0];
+        }
+        rec->w8.word = 0;
+        rec->copy = D_801DBF48[i];
+        rec->w40 = 0x808080;
+        rec->w18 = 0x200;
+        rec->w1C = 0;
+        rec->w20 = 0x200;
+        rec->w24 = 0;
+        rec->w28 = len;
+        func_8002FA10(rec, &rec->b3);
+        rec->w8.step += 1;
+    }
+    D_801DC212 = 0;
+    D_801DC29A = 0;
+    D_801DC268 = D_801DC0A4[D_800B5322[0]];
+}
 
 void func_801D9504(void) {
     func_801D9C74();
@@ -605,7 +670,6 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);
 
-extern u32 D_801DC268; /* the weapon list's chosen entry (the answer of the text menu; func_801DB800 sets it too) */
 extern s32 D_801DC2A0;
 extern s16 D_801DC29E, D_801DC2A4;
 extern u16 D_801DC0C8[];
