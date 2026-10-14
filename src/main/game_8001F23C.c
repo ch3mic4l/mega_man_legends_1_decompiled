@@ -1747,7 +1747,7 @@ u32 func_80022A94(void) {
     gte_swc2(13, &screen_xy[8], 0);
     clut_fog = SW(0x1C0) | SW(0x138);
     first_quad = 0;
-    for (idx = SPAD(0x1D0); idx < (u8 *)SPAD(0x1E0); idx += 4) {
+    for (idx = SPAD(0x1D0); idx < (u8 *)SPAD(0x1E0); idx += 4) { /* PS1-layout: four-byte index records of the scratchpad */
         fourth_quad = SW(0x70);
         prim = PS1_P(u32, fourth_quad);
         last_prim = prim;
@@ -1767,7 +1767,7 @@ u32 func_80022A94(void) {
         prim[7] = uv_pair[idx[2]];
         prim[9] = uv_pair[idx[3]];
     }
-    for (idx = SPAD(0x1E0); idx < (u8 *)SPAD(0x1EC); idx += 3) {
+    for (idx = SPAD(0x1E0); idx < (u8 *)SPAD(0x1EC); idx += 3) { /* PS1-layout: three-byte index records of the scratchpad */
         u32 sxy_a = screen_xy[idx[0]], sxy_b = screen_xy[idx[1]], sxy_c = screen_xy[idx[2]];
 
         gte_mtc2(12, sxy_a);

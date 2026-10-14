@@ -617,6 +617,31 @@ _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_8
 _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
 
+/* the doubles, wrappers and real aliases of the weapon tests (support_func_801D8F68.c, support_func_801DAB58.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
+ * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */
+_Static_assert(FT_SAME_TYPE(support__func_801D9388, Support_step_fn), "support__func_801D9388 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D9388, Support_step_fn), "__real_support__func_801D9388 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D9504, Support_step_fn), "support__func_801D9504 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D9504, Support_step_fn), "__real_support__func_801D9504 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801DB1C0, Support_step_fn), "support__func_801DB1C0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801DB1C0, Support_step_fn), "__real_support__func_801DB1C0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__wrap_support__func_801D952C, Support_step_fn), "__wrap_support__func_801D952C vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D952C, Support_step_fn), "__real_support__func_801D952C vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__wrap_support__func_801D9794, Support_step_fn), "__wrap_support__func_801D9794 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D9794, Support_step_fn), "__real_support__func_801D9794 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__wrap_support__func_801D99CC, Support_step_fn), "__wrap_support__func_801D99CC vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D99CC, Support_step_fn), "__real_support__func_801D99CC vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_Cd_is_busy, Cd_is_busy), "__real_Cd_is_busy vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Cd_is_busy, Cd_is_busy), "__wrap_Cd_is_busy vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005C24C, func_8005C24C), "__real_func_8005C24C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8005C24C, func_8005C24C), "__wrap_func_8005C24C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80053AA4, func_80053AA4), "__real_func_80053AA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80053AA4, func_80053AA4), "__wrap_func_80053AA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80043294, func_80043294), "__real_func_80043294 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80043294, func_80043294), "__wrap_func_80043294 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80037594, func_80037594), "__real_func_80037594 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80037594, func_80037594), "__wrap_func_80037594 vs its declaration");
+
 /* func_8003DC5C's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and func_8003E068's own, the observer around the production body (wraps.h) */
 void __real_func_800423A0(u8 *rec);

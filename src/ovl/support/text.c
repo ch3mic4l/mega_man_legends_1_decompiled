@@ -590,6 +590,7 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8F68);
 typedef struct {
     u8 b[8];
 } SupBytes8;
+PS1_LAYOUT(SupBytes8, 8);
 /* One of the forty records at SUPPORT_WORK_FIRST (PS1-layout, partial, 0x50 bytes; func_801D9388 fills them) */
 typedef struct {
     u8 b0, b1, b2, b3;
@@ -932,6 +933,7 @@ next:
 typedef struct {
     u32 word, other;
 } SupFlagRec;
+PS1_LAYOUT(SupFlagRec, 8);
 extern SupFlagRec D_801DBE90[]; /* the flag words */
 extern SupFlagRec D_801DBE94[]; /* the reward words */
 

@@ -5496,7 +5496,7 @@ s32 Moji_cmd_CA_flag_count_jump(MojiSlot *slot) {
     return 1;
 }
 
-extern s32 D_8008CE10[]; /* per answer: the PS1 address of a text */
+extern u32 D_8008CE10[]; /* per answer: the PS1 address of a text */
 
 /* A MojiCmdFn, the call by the cursor menu's answer: [cmd, n]. Like Moji_cmd_D0_call it pushes the parse position + 2 on the slot's second stack (index hC0), but the entry of the table D_8008CE10 it
  * jumps to is the one the answer D_800BE2F8[n] (a number of the list of the cursor menu) picks. Returns 1. */
