@@ -15,6 +15,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "ovl/titlectl.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 extern u8 D_80130610[];
@@ -424,7 +425,48 @@ void func_8010189C(StgRec *arg0) {
 
 void func_8010194C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101954);
+void func_80101954(StgRec *arg0) {
+    u8 i;
+    u8 *fx;
+    u8 *child;
+
+    if (arg0->f10 == 0) {
+        i = 0;
+        do {
+            child = PS1_P(u8, *(u32 *)((u8 *)arg0 + (i << 2) + 0x5C) /* PS1-layout */);
+            fx = func_80031618();
+            if (fx != NULL) {
+                fx[0] = 1; /* PS1-layout */
+                fx[2] = 0x1C; /* PS1-layout */
+                fx[3] = 3; /* PS1-layout */
+                fx[0xC] = child[1]; /* PS1-layout */
+                fx[0xD] = 0; /* PS1-layout */
+            }
+            fx = func_80031618();
+            if (fx != NULL) {
+                fx[0] = 1; /* PS1-layout */
+                fx[2] = 0x1C; /* PS1-layout */
+                fx[3] = 4; /* PS1-layout */
+                fx[0xC] = child[1]; /* PS1-layout */
+                fx[0xD] = i; /* PS1-layout */
+                fx[0xE] = 0; /* PS1-layout */
+            }
+            fx = func_80031618();
+            if (fx != NULL) {
+                fx[0] = 1; /* PS1-layout */
+                fx[2] = 0x1C; /* PS1-layout */
+                fx[3] = 4; /* PS1-layout */
+                fx[0xC] = child[1]; /* PS1-layout */
+                fx[0xD] = i; /* PS1-layout */
+                fx[0xE] = 1; /* PS1-layout */
+            }
+            i++;
+        } while (i < 4);
+    }
+    if (arg0->f10 >= 5) {
+        func_801022DC((s32)PS1_A(arg0), 0);
+    }
+}
 
 void func_80101A8C(StgRec *arg0) {
     if (arg0->f10 >= 5) {
@@ -989,7 +1031,53 @@ void func_801033FC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80103448);
+void func_8001E6C0(s32, s32, s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8001F1DC(void);
+s32 func_80042238(u8 *);
+void func_8001A008(s16, s32, s32);
+extern u32 D_800BC7F0;
+extern u8 D_8012F7A4[0x14]; /* a 0x14-byte spawn record */
+extern u8 D_8012F894[];
+extern u8 D_8012FE48[];
+extern s32 D_801396FC;
+
+void func_80103448(StgRec *h) {
+    TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->sub) {
+    case 0:
+        func_8001A008(0x2E, 1, 0);
+        pl->f00 &= 0xFD;
+        func_8002EE90(0x17E, 0x80);
+        func_8001E6C0(0, 0, 0);
+        func_80102590(2);
+        func_8001F1DC();
+        D_800BC7F0 = PS1_A(D_8012F894);
+        arg0->cb = PS1_A(D_8012FE48);
+        arg0->f0C = 0;
+        func_8001EAE8(D_8012F7A4);
+        arg0->sub++;
+        break;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            func_8002EE90(0x100, 0x80);
+            arg0->sub++;
+        }
+        break;
+    case 2:
+        D_801396FC = 0;
+        arg0->sub = 0;
+        arg0->f06 = 0;
+        *((u8 *)arg0 + 7) = 0; /* PS1-layout: the byte after f06 */
+        arg0->state++;
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010358C);
 
