@@ -4,6 +4,7 @@
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "stgspawn.h"
+#include "stgmove.h"
 #include "actoranim.h"
 #include "plwork.h"
 #include "psyq/libc.h"
@@ -362,7 +363,77 @@ void func_8010A4F4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011BCD4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A530);
+void func_8005D4D4(void);
+extern u32 D_8009884C;
+/* A table of eight 8-byte entries at 0x80122AC8 (64 bytes) whose two words the data split cuts into D_80122AC8 and D_80122ACC (the original clears both
+ * words of each entry through its own symbol): the loop below stays inside the 64 bytes. */
+extern u8 D_80122AC8[0x40];
+extern u8 D_80122ACC[0x3C];
+
+/* The sub-record at 0x4E0 as func_8010A530 fills it (PS1-layout: offsets in the comments): three halfwords, then a position pair and its copy. */
+typedef struct {
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    StgPos pos;     /* 0x08 */
+    StgPos pos2;    /* 0x10 */
+} StgSpawnCur;
+PS1_LAYOUT(StgSpawnCur, 0x18);
+
+void func_8010A530(StgRec *arg0) {
+    StgSpawnCur *c;
+    u32 i;
+    s16 h;
+
+    *(u16 *)&arg0->f158 = 0x200; /* PS1-layout: halfword at the low half of the word */
+    *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
+    arg0->f15C = 0x200;
+    arg0->f15E = 0x4210;
+    arg0->f54 = 0;
+    arg0->f56 = 0x400;
+    arg0->f58 = 0;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f50 = 0;
+    arg0->f4E = 0;
+    arg0->f4C = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    c = (StgSpawnCur *)arg0->f4E0; /* PS1-layout */
+    func_8005D4D4();
+    arg0->f0C = 0;
+    arg0->f78 = 0;
+    h = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] << 4; /* PS1-layout: entry of the table, byte +8 */
+    arg0->fB2 = 0;
+    arg0->f74 = 1;
+    c->pos.x = 0;
+    c->pos.y = 0;
+    c->pos.z = 0;
+    arg0->fB0 = h;
+    arg0->f6E = h;
+    c->pos2 = c->pos;
+    c->f00 = (u16)arg0->f56 + 0x400;
+    arg0->pos.x = (u16)c->pos.x;
+    arg0->pos.z = (u16)c->pos.z - 0xE00;
+    arg0->pos.y = (u16)c->pos.y - 0x800;
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    for (i = 0; i < 0x40; i += 8) {
+        *(u32 *)(D_80122AC8 + i) = 0;
+        *(u32 *)(D_80122ACC + i) = 0;
+    }
+    c->f02 = 0x80;
+    c->f04 = 0x3C;
+    c->f06 = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 void func_8010A7E4(StgRec *);
 void func_8010A884(StgRec *);
@@ -448,7 +519,48 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AC6C);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AE0C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AF08);
+/* The sub-record at 0x4E0 as func_8010AF08 walks it (PS1-layout: offsets in the comments): a countdown at 0x02, a position pair at 0x1A and the yaw at 0x22. */
+typedef struct {
+    u8 pad0[0x2];
+    s16 f02;        /* 0x02 */
+    u8 pad4[0x16];
+    StgPos pos;     /* 0x1A */
+    s16 f22;        /* 0x22 */
+} StgCursor;
+PS1_LAYOUT(StgCursor, 0x24);
+
+void func_8010AF08(StgRec *arg0) {
+    StgCursor *c = (StgCursor *)arg0->f4E0; /* PS1-layout */
+    StgPos sp18;
+    StgPos32 sp20;
+
+    if ((u8)arg0->fAC == 1 && arg0->fA7 != 0) {
+        arg0->fAC = 3;
+    }
+    if (c->f02 == 0x14) {
+        arg0->fAC = 2;
+    }
+    if ((u8)arg0->fAC == 2 && arg0->fA7 != 0) {
+        arg0->fAC = 0;
+    }
+    if (c->f02 == 0) {
+        arg0->fAC = 0;
+        c->f02 = 0x18;
+        arg0->state = arg0->state + 1;
+        return;
+    }
+    sp18 = c->pos;
+    sp20.x = (u32)(s32)sp18.x << 0x10;
+    sp20.y = (u32)(s32)sp18.y << 0x10;
+    sp20.z = (u32)(s32)sp18.z << 0x10;
+    PS1_RESIDUE(sp20.w);
+    func_8002FFC4(&sp18.x, &sp20.x, c->f22, 0x7000, 0, 0);
+    c->f22 = (c->f22 - 0x20) & 0xFFF;
+    ((StgMove *)arg0)->pos = sp18;
+    ((StgMove *)arg0)->fix = sp20;
+    arg0->f56 = (arg0->f56 - 0x20) & 0xFFF;
+    c->f02 = c->f02 - 1;
+}
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 void func_8010B520(StgRec *arg0);
@@ -674,9 +786,44 @@ void func_8010BC00(StgRec *arg0) {
     tab->f04 -= 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BC84);
-
+s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 u8 *func_80031518(void);
+/* One table of eight (x, y) halfword pairs at 0x8011BD74 (32 bytes) that the data split cuts into D_8011BD74 (the first halfword) and D_8011BD76
+ * (the other 15; the original addresses the y of pair v through the second symbol): v is 0..7, so both reads stay inside the table. */
+extern s16 D_8011BD74[16];
+extern s16 D_8011BD76[15];
+extern u16 D_8011BD94[4];
+extern s16 D_8011BD9C[8];
+extern u16 D_8011BDAC[8];
+
+void func_8010BC84(StgRec *r, s32 v) {
+    s32 sp18[4];
+    u16 sp28[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */
+    StgRec *o;
+
+    func_80030058(sp18, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
+    func_80030150(sp18, (s16 *)sp28);
+    o = (StgRec *)func_80031518();
+    if (o != NULL) {
+        o->f00 = 3;
+        o->f02 = 1;
+        o->f04 = 0;
+        o->f0F = 4;
+        o->pos.x = r->f180[5].vx;
+        o->pos.y = r->f180[5].vy - D_8011BD94[v & 3];
+        o->pos.z = r->f180[5].vz;
+        o->f1C = (u32)(s32)o->pos.x << 0x10;
+        o->f20 = (u32)(s32)o->pos.y << 0x10;
+        o->f24 = (u32)(s32)o->pos.z << 0x10;
+        func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, r->f56, D_8011BD74[v * 2], 0, D_8011BD76[v * 2]);
+        o->f44 = (u32)sp28[0] << 8;
+        o->f46 = D_8011BDAC[rand() & 7];
+        o->f48 = (u32)sp28[2] << 8;
+        o->f4C = 0;
+        o->f4E = 0;
+        o->f50 = 0;
+    }
+}
 
 void func_8010BE04(StgRec *arg0) {
     VECTOR sp10;
