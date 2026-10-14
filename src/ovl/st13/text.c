@@ -842,16 +842,18 @@ s32 func_801029E0(StgRec *arg0);
 
 void func_80102280(StgRec *arg0) {
     StgFx *fx;
+    s16 *yaw;
     u32 flags;
     u8 life; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
     s32 sp10[6]; /* unused: the original frame is larger (matching form) */
 
     flags = arg0->f9C;
     if (flags & 0x20000000) {
-        /* the alias D_800B5206 (Player_work rot.y): through PL_WORK the address no longer sits in s0 across the calls */
-        arg0->f44 = (-rsin(D_800B5206[0]) * 0x20) >> 4;
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
+        arg0->f44 = (-rsin(*yaw) * 0x20) >> 4;
         arg0->f46 = -0x1000;
-        arg0->f48 = (-rcos(D_800B5206[0]) * 0x20) >> 4;
+        arg0->f48 = (-rcos(*yaw) * 0x20) >> 4;
         arg0->state = 1;
         arg0->f9C = 0;
         goto step;
@@ -948,6 +950,7 @@ void func_801024F4(StgRec *arg0) {
 
 void func_80102600(StgRec *arg0) {
     StgFx *fx;
+    s16 *yaw;
     u32 flags;
     s32 life;
     s16 mask; /* halfword mask: the original sign-extends it (sll/sra 16) before the AND (matching form) */
@@ -956,10 +959,11 @@ void func_80102600(StgRec *arg0) {
 
     flags = arg0->f9C;
     if (flags & 0x20000000) {
-        /* the alias D_800B5206 (Player_work rot.y): through PL_WORK the address no longer sits in s0 across the calls */
-        arg0->f44 = (-rsin(D_800B5206[0]) * 0x20) >> 4;
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
+        arg0->f44 = (-rsin(*yaw) * 0x20) >> 4;
         arg0->f46 = -0x1000;
-        arg0->f48 = (-rcos(D_800B5206[0]) * 0x20) >> 4;
+        arg0->f48 = (-rcos(*yaw) * 0x20) >> 4;
         arg0->state = 1;
         arg0->f08 = 1;
         arg0->f4C = 0;
@@ -1379,7 +1383,7 @@ void func_801038A0(StgRec *arg0) {
     arg0->fB4 = 0x808080;
     arg0->pad75[0] = arg0->f74;
     func_80103B44(arg0);
-    arg0->fE8 = func_8003648C(arg0->padD8, (u8 *)arg0);
+    arg0->fE8 = func_8003648C((u8 *)arg0 + 0xD8 /* PS1-layout */, (u8 *)arg0);
     PS1_FN(StgFn, D_801175C4[arg0->f09])(arg0);
     if (arg0->f08 != 2) {
         *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
@@ -1746,7 +1750,7 @@ void func_80104654(StgRec *arg0) {
         h->f09 = 1;
         h->f22 = 0x40;
         h->f23 = 0x20;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
         switch (c) {
         case 0:
             h->f18 = 0x2E000080;
@@ -1770,7 +1774,7 @@ void func_80104654(StgRec *arg0) {
         h->f23 = 0x20;
         h->f08 = 3;
         h->f26 = 0x10;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
         h->f24 = 0x28;
         h->f09 = h->f3;
         return;
@@ -1780,7 +1784,7 @@ void func_80104654(StgRec *arg0) {
         h->f23 = 0x60;
         h->f08 = 4;
         h->f09 = 0xC;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
         h->f18 = 0x2E808080;
         h->f26 = 0;
         {
@@ -1800,7 +1804,7 @@ void func_80104654(StgRec *arg0) {
         h->f08 = 3;
         h->f18 = 0x2E000080;
         h->f09 = 0;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
         h->f26 = 0;
         h->f24 = 0x28;
         h->kind |= 0x20;
