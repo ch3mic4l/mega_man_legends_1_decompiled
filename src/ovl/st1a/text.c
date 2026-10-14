@@ -244,9 +244,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801010E8);
 void Cd_enqueue_4_id(u32);
 s32 Cd_is_busy(void);
 s32 func_8001D878(void);
-void func_8001F158();
 
 void func_8001F158(void);
+extern s32 D_801396FC;
 
 void func_80101304(StgRec *arg0) {
     switch (arg0->f06) {
@@ -790,7 +790,41 @@ void func_8010282C(StgRec *arg0, s32 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010288C);
+void Cd_enqueue_6(s32);
+
+void func_8010288C(StgRec *arg0) {
+    switch (arg0->f06) {
+    case 0:
+        Cd_enqueue_6(0x13);
+        D_801396FC |= 0x80;
+        arg0->f05 = arg0->f05 + 1;
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    case 1:
+        if (Cd_is_busy() == 0) {
+            D_801396FC &= ~0x80;
+            arg0->f05 = arg0->f05 + 1;
+            arg0->f06 = arg0->f06 + 1;
+        }
+        return;
+    case 2:
+        if (arg0->f10 >= 0xB4) {
+            Cd_enqueue_4_id(0x2001001F);
+            D_801396FC |= 0x80;
+            arg0->f05 = arg0->f05 - 1;
+            arg0->f06 = arg0->f06 + 1;
+        }
+        break;
+    case 3:
+        if (func_8001D878() != 0) {
+            D_801396FC &= ~0x80;
+            arg0->f06 = 0;
+            arg0->f05 = arg0->f05 + 1;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 void func_801029E8(StgRec *arg0) {
     switch (arg0->f10) {
@@ -1041,7 +1075,6 @@ extern u32 D_800BC7F0;
 extern u8 D_8012F7A4[0x14]; /* a 0x14-byte spawn record */
 extern u8 D_8012F894[];
 extern u8 D_8012FE48[];
-extern s32 D_801396FC;
 
 void func_80103448(StgRec *h) {
     TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
