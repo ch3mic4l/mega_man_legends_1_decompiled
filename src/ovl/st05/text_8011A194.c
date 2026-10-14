@@ -1143,7 +1143,7 @@ void func_8011FEC8(StgRec *arg0, void *arg1) {
         func_801200DC(arg1, 6);
         func_800322A8((u8 *)arg0, (s32)D_80131BBC[arg0->f08], 0);
         *((u8 *)arg1 + 0x15) = 0;
-        *((u8 *)arg1 + 0x16) = 0; /* PS1-layout */
+        *((u8 *)arg1 + 0x16) = 0;
         arg0->f09 = (u8)(arg0->f09 + 1);
         return;
     }
@@ -2079,7 +2079,7 @@ void func_80125400(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
     pl->f00 &= 0xFD;
-    m->pos = *(StgPos *)D_800B51C4; /* PS1-layout: the player position (x, y, z, pad), 8 bytes copied whole through its own symbol */
+    m->pos = pl->pos;
     arg0->f00 |= 6;
     *(StgPos *)((u8 *)arg0 + 0xAC) = m->pos; /* PS1-layout: fAC..fB2 as one position */
     m->rot.x = 0;
@@ -2662,7 +2662,7 @@ void func_801277A4(StgRec *arg0) {
         *(u32 *)&arg0->pos.z = 0x1000; /* PS1-layout: matrix word at +0x18 */
         arg0->f20 = 0x1000;
         arg0->f28 = 0x1000;
-        *(s16 *)&arg0->f20 = (arg0->f0B << 0xC) / 24;
+        *(s16 *)&arg0->f20 = (s32)((u32)arg0->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
         for (i = 0, k = 0; i < 4; i++, k += 4) {
             u8 *e = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
