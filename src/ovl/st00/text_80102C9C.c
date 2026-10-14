@@ -400,7 +400,7 @@ void func_80103554(StgRec *rec) {
             rec->f46 = 0xA - *(s16 *)(grp + 4);
         }
     case 2:
-        func_8002FEA4((u8 *)rec, 0, rec->f46 << 7, 0);
+        func_8002FEA4((u8 *)rec, 0, rec->f46 * 128, 0);
         if (func_8004B414((u8 *)rec) & 0x1000) {
             if (*(s16 *)(grp + 4) < 0) {
                 *(u16 *)grp |= 1;
