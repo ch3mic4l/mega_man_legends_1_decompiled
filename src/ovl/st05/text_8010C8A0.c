@@ -1436,34 +1436,37 @@ void func_8010FF58(StgRec *arg0);
 /* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/st05_func_8010FE4C.c; the build keeps the asm. Not matched in the time box: the original keeps the address
  * of the sub-record at +0x368 in a register across the call (frame 0x30) and passes a 16-byte copy of the position words +0x1C..+0x28 in the outgoing-argument area of func_800322A8, whose
  * declaration in main takes three arguments; the closest source differs in about 50 lines of the asm. The copy is not reproduced: func_800322A8 reads three arguments. */
-void func_8010FE4C(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0x368; /* PS1-layout */
+/* The first step (entry 0 of the table D_80131320, which func_8010FE10 dispatches on the record's byte +8) of a stage object: marks the record live (bit 1 of the first byte),
+ * looks its entry up with func_8002F9C4 (the address of byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0),
+ * starts animation 2 (func_800322A8) and runs one frame of it (func_8010FF58). Name: unknown (which object it drives was not seen). */
+void func_8010FE4C(StgRec *obj) {
+    u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record (flag halfword, word, a position and a size) */
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, arg0->f03 != 0 ? &arg0->f03 : 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
-    arg0->f15E = 0x4210;
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, obj->f03 != 0 ? &obj->f03 : 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)&obj->f15C = 0x200; /* PS1-layout */
+    obj->f15E = 0x4210;
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0;
     *(s16 *)(sub + 0xC) = -0xDFC;
     *(s16 *)(sub + 0x10) = 0x190;
     *(s16 *)(sub + 0xE) = 0;
     *(s16 *)(sub + 0xA) = 0;
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)&arg0->f44 = 0; /* PS1-layout: the words over f44/f46 and f48/f4A */
-    *(u32 *)&arg0->f48 = 0; /* PS1-layout */
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f78 = 0;
-    arg0->f10 = 0;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
-    func_800322A8((u8 *)arg0, 2, 0);
-    func_8010FF58(arg0);
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)&obj->f44 = 0; /* PS1-layout: the words over f44/f46 and f48/f4A */
+    *(u32 *)&obj->f48 = 0; /* PS1-layout */
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f78 = 0;
+    obj->f10 = 0;
+    obj->f08 = 1;
+    obj->f09 = 0;
+    *(u16 *)&obj->state = 0; /* PS1-layout: the halfword over state and f0B */
+    func_800322A8((u8 *)obj, 2, 0);
+    func_8010FF58(obj);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010FE4C);
