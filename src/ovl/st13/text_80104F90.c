@@ -2217,29 +2217,36 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010BB8C);
 s32 func_8003648C(void *, u8 *);
 extern u32 D_80118448[];
 
-void func_8010BFC4(StgRec *arg0) {
-    u8 *t;
+/* Per-frame step of a stage object of this overlay (an entry of the object table, run for the kinds that use the mode table D_80118448):
+ * remembers the animation number (fAC into fAD), sets the colour halfword f15E to 0x4210, and for a nonzero mode asks func_8003648C
+ * about the chase record at +0x328 and sets or clears bit 0 of the flag halfword at +0x308 from its answer. Then it runs the mode
+ * handler D_80118448[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
+ * +0x310 (func_800341BC, from the halfword +0x31E, the byte +1, the word at +0x30C and the address of the word at +0x320). If the animation number did
+ * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308. What the
+ * object is is not known, so the function keeps its address name. */
+void func_8010BFC4(StgRec *obj) {
+    u8 *ext;
 
-    arg0->fAD = arg0->fAC;
-    t = (u8 *)arg0 + 0x308; /* PS1-layout */
-    arg0->f15E = 0x4210;
-    if (arg0->f08 != 0) {
-        if (func_8003648C((u8 *)arg0 + 0x328 /* PS1-layout */, (u8 *)arg0)) {
-            arg0->f308 = arg0->f308 | 1;
+    obj->fAD = obj->fAC;
+    ext = (u8 *)obj + 0x308; /* PS1-layout */
+    obj->f15E = 0x4210;
+    if (obj->f08 != 0) {
+        if (func_8003648C((u8 *)obj + 0x328 /* PS1-layout */, (u8 *)obj)) {
+            obj->f308 = obj->f308 | 1;
         } else {
-            arg0->f308 = arg0->f308 & 0xFFFE;
+            obj->f308 = obj->f308 & 0xFFFE;
         }
     }
-    PS1_FN(StgFn, D_80118448[arg0->f08])(arg0);
-    if (arg0->f08 == 0) {
-        func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
+    PS1_FN(StgFn, D_80118448[obj->f08])(obj);
+    if (obj->f08 == 0) {
+        func_80051B68((u8 *)obj, 1, -1, 0x01000000);
     } else {
-        func_800341BC(t + 8 /* PS1-layout */, *(s16 *)(t + 0x16) /* PS1-layout */, 0, 0x8000, arg0->f01, t + 0x18 /* PS1-layout */, *(s32 *)(t + 4) /* PS1-layout */, 0, 0);
+        func_800341BC(ext + 8 /* PS1-layout */, *(s16 *)(ext + 0x16) /* PS1-layout */, 0, 0x8000, obj->f01, ext + 0x18 /* PS1-layout */, *(s32 *)(ext + 4) /* PS1-layout */, 0, 0);
     }
-    if (arg0->fAD == (u8)arg0->fAC) {
-        func_80032488(arg0);
+    if (obj->fAD == (u8)obj->fAC) {
+        func_80032488(obj);
     }
-    *(s32 *)(t + 0x18) = 0; /* PS1-layout */
+    *(s32 *)(ext + 0x18) = 0; /* PS1-layout */
 }
 
 s32 func_8010C46C(StgRec *);
@@ -2408,50 +2415,57 @@ s32 func_8010C64C(StgRec *arg0) {
 
 extern u32 D_80118480[];
 
+/* Per-frame step of a stage object of this overlay (an entry of the object table, mode table D_80118480): the position, fixed-point position
+ * and rotation are copied to their "previous" slots (pos2, fix2, rot2), the colour halfword f15E is set to 0x4210 and f1DA to a random
+ * number. A record of type 2 (byte +3) in a nonzero mode gets bit 1 of its flag byte set before the mode handler D_80118480[mode] runs
+ * (byte +8) and may have it cleared afterwards. For such a record the signed byte at +0x64 (`flash[0]`) drives two sounds: 0x191 at the
+ * record's position when it turns positive and 0x190 when it is back to zero, the byte at +0x67 remembering which one was played. If the colour has bit 15
+ * set and the byte at +0x66 is zero, the flag bit is cleared again. A nonzero low 24 bits of the word at +0x350 force the colour to 0x7FFF. The word
+ * at +0x350 is cleared last. `ext` is the group at +0x348. The object is not known, so the function keeps its address name. */
 void func_8010C764(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h; /* table handler type */
-    s8 *s1;
-    u8 *s2;
+    StgRec *obj = (StgRec *)h; /* table handler type */
+    s8 *flash;
+    u8 *ext;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
-    arg0->f1DA = rand();
-    s1 = (s8 *)arg0 + 0x64; /* PS1-layout */
-    if (arg0->f03 == 2) {
-        if (arg0->f08 != 0) {
-            arg0->f00 |= 2;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    ext = (u8 *)obj + 0x348; /* PS1-layout */
+    obj->f1DA = rand();
+    flash = (s8 *)obj + 0x64; /* PS1-layout */
+    if (obj->f03 == 2) {
+        if (obj->f08 != 0) {
+            obj->f00 |= 2;
         }
     }
-    PS1_FN(StgFn, D_80118480[arg0->f08])(arg0);
-    if (arg0->f03 == 2) {
-        if (arg0->f08 != 0) {
-            if (s1[3] != 0) { /* PS1-layout */
-                if (s1[0] == 0) { /* PS1-layout */
-                    func_8001A050(0x190, &((StgMove *)arg0)->pos);
-                    s1[3] = 0; /* PS1-layout */
+    PS1_FN(StgFn, D_80118480[obj->f08])(obj);
+    if (obj->f03 == 2) {
+        if (obj->f08 != 0) {
+            if (flash[3] != 0) { /* PS1-layout */
+                if (flash[0] == 0) { /* PS1-layout */
+                    func_8001A050(0x190, &((StgMove *)obj)->pos);
+                    flash[3] = 0; /* PS1-layout */
                 }
-                if (s1[3] == 0) { /* PS1-layout */
+                if (flash[3] == 0) { /* PS1-layout */
                     goto lo;
                 }
             } else {
             lo:
-                if (s1[0] > 0) { /* PS1-layout */
-                    func_8001A050(0x191, &((StgMove *)arg0)->pos);
-                    s1[3] = 1; /* PS1-layout */
+                if (flash[0] > 0) { /* PS1-layout */
+                    func_8001A050(0x191, &((StgMove *)obj)->pos);
+                    flash[3] = 1; /* PS1-layout */
                 }
             }
-            if (((s16)arg0->f15E & 0x8000) && s1[2] == 0) { /* PS1-layout */
-                arg0->f00 &= 0xFD;
+            if (((s16)obj->f15E & 0x8000) && flash[2] == 0) { /* PS1-layout */
+                obj->f00 &= 0xFD;
             }
         }
-        if (arg0->f03 == 2 && (*(s32 *)(s2 + 8) & 16777215)) { /* PS1-layout */
-            arg0->f15E = 0x7FFF;
+        if (obj->f03 == 2 && (*(s32 *)(ext + 8) & 16777215)) { /* PS1-layout */
+            obj->f15E = 0x7FFF;
         }
     }
-    *(s32 *)(s2 + 8) = 0; /* PS1-layout */
+    *(s32 *)(ext + 8) = 0; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C93C);
@@ -3398,32 +3412,38 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_801105BC);
 
 extern u32 D_80118590[];
 
+/* Per-frame step of a stage object of this overlay (mode table D_80118590): copies the position, fixed-point position and rotation to their
+ * "previous" slots, remembers the animation number (fAC into fAD), runs the mode handler D_80118590[mode] (byte +8), then ticks the animation
+ * (func_80032488) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
+ * the draw pass (func_8002C8CC, 0x30, 0x200); except in mode 7 it queues a hit test (func_80051B68); in mode 1 it copies the position to +0x35C and lowers
+ * the second halfword of that copy (+0x35E) by 0x1E. The word at +0x354 is cleared last. `ext` is the group at +0x348. The object is not known, so the function
+ * keeps its address name. */
 void func_8011070C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h; /* table handler type */
-    u8 *t;
+    StgRec *obj = (StgRec *)h; /* table handler type */
+    u8 *ext;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fAD = arg0->fAC;
-    PS1_FN(StgFn, D_80118590[arg0->f08])(arg0);
-    t = (u8 *)arg0 + 0x348; /* PS1-layout */
-    if (arg0->f0B != 0) {
-        func_80032488(arg0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->fAD = obj->fAC;
+    PS1_FN(StgFn, D_80118590[obj->f08])(obj);
+    ext = (u8 *)obj + 0x348; /* PS1-layout */
+    if (obj->f0B != 0) {
+        func_80032488(obj);
     } else {
-        arg0->f0B = arg0->f0B + 1;
+        obj->f0B = obj->f0B + 1;
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    if (arg0->f08 != 7) {
-        func_80051B68((u8 *)arg0, 2, -1, 0);
+    if (obj->f08 != 7) {
+        func_80051B68((u8 *)obj, 2, -1, 0);
     }
-    if (arg0->f08 == 1) {
-        *(StgPos *)(t + 0x14) = ((StgMove *)arg0)->pos; /* PS1-layout */
-        *(u16 *)(t + 0x16) = *(u16 *)(t + 0x16) - 0x1E; /* PS1-layout */
+    if (obj->f08 == 1) {
+        *(StgPos *)(ext + 0x14) = ((StgMove *)obj)->pos; /* PS1-layout */
+        *(u16 *)(ext + 0x16) = *(u16 *)(ext + 0x16) - 0x1E; /* PS1-layout */
     }
-    *(s32 *)(t + 0xC) = 0; /* PS1-layout */
+    *(s32 *)(ext + 0xC) = 0; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80110870);
