@@ -696,6 +696,58 @@ def test_a_twin_excuses_a_ps1_fn_call_not_an_explicit_cast(tmp_path, capsys):
     assert code == 1 and "1 mismatch" in out
 
 
+LOCAL_UNITS = {
+    "initializer": "void run(Rec *r) { RecFn *f = PS1_FN(RecFn, D_80100100[r->f08]); f(r); }",
+    "assignment": "void run(Rec *r) { RecFn *f; f = PS1_FN(RecFn, D_80100100[r->f08]); f(r); }",
+}
+LOCAL_HEAD = """
+typedef void OtherFn(u8 *);
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+"""
+
+
+def local_case(tmp_path, capsys, run_src, twins):
+    """The table called through `run_src` (a local holding the PS1_FN result), main's handler of another type: (code, output);
+    with `twins` the supported twin of the call type is registered."""
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n", LOCAL_HEAD + run_src)
+    if twins:
+        write_twins(tmp_path, TWIN_FILE)
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    return code, out
+
+
+def test_a_ps1_fn_result_through_a_local_is_still_resolved(tmp_path, capsys):
+    """RecFn *f = PS1_FN(...); f(r) and f = PS1_FN(...); f(r) read the same table as the direct call: an incompatible handler is a finding."""
+    for i, (how, src) in enumerate(LOCAL_UNITS.items()):
+        d = tmp_path / how
+        d.mkdir()
+        code, out = local_case(d, capsys, src, twins=False)
+        assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out, how
+
+
+def test_a_supported_twin_excuses_a_ps1_fn_call_through_a_local(tmp_path, capsys):
+    for how, src in LOCAL_UNITS.items():
+        d = tmp_path / how
+        d.mkdir()
+        code, out = local_case(d, capsys, src, twins=True)
+        assert code == 0, (how, out)
+
+
+def test_a_mixed_local_excuses_only_the_ps1_fn_path(tmp_path, capsys):
+    """One local assigned by PS1_FN and by a plain cast of the same table: the cast path stays a finding, twin or not."""
+    mixed = "void run(Rec *r) { RecFn *f; f = PS1_FN(RecFn, D_80100100[r->f08]); if (r->f08 == 1) { f = (RecFn *)D_80100100[1]; } f(r); }"
+    code, out = local_case(tmp_path, capsys, mixed, twins=True)
+    assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    # a PS1_FN of another type through a local of the call type selects another twin: no excuse for this call type
+    other = tmp_path / "o"
+    other.mkdir()
+    wrong = "void run(Rec *r) { RecFn *f = (RecFn *)PS1_FN(OtherFn, D_80100100[r->f08]); f(r); }"
+    code, out = local_case(other, capsys, wrong, twins=True)
+    assert code == 1 and "func_8001DEDC" in out
+
+
 def compile_twin(tmp_path, twin_type):
     """gcc -fsyntax-only of a pc_fn_twins registration of a twin of `twin_type`, with the real headers: (exit code, stderr)."""
     src = tmp_path / "t.c"
