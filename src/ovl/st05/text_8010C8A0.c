@@ -1539,6 +1539,24 @@ void func_801100FC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_80110154);
+void func_80110154(StgRec *arg0) {
+    u8 st = arg0->state;
+
+    switch (st) {
+    case 0:
+        arg0->state = st + 1;
+        arg0->fAC = 0x11;
+        break;
+    case 1:
+        if (arg0->fA7 < 0) {
+            arg0->state = st + 1;
+            arg0->fAC = 0;
+            func_8001DA8C(0x61F);
+        }
+        break;
+    case 2: /* nothing to do in step 2; the empty case is also what gives the original's dispatch (a search tree, not a chain) */
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_801101C0);
