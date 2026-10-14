@@ -98,6 +98,10 @@ ModeFn func_8001840C;
  * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
 void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
+/* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80022A94.c): draws the quad that func_8002235C left in
+ * scratchpad as a 3 x 3 grid (four quads, up to four triangles) and returns the fourth quad's address (a PS1 address, as the write pointer held it) */
+u32 func_80022A94(void);
+
 /* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; func_80023728 hands it its four arguments on) */
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 

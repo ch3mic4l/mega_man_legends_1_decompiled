@@ -21,7 +21,7 @@
 #define RT_SP 0x40000000u /* region / image address marker: a scratchpad offset */
 #define RT_MAXREG 12
 #define RT_IMG_MAX 0x4000u
-#define RT_MAXMUT 40
+#define RT_MAXMUT 64
 #define RT_MUT_OLD 1
 
 typedef struct {

@@ -1394,8 +1394,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
  * The original keeps the head's address in a callee-saved register that the caller left as it was; here the head is a PS1 address in a local, a chained face
  * with no head is dropped (a host pointer cannot go into a 4-byte slot), and scratchpad 0x178 gets the OT slot's / head's PS1 address as in the original. The
  * scratchpad layout from its base 0x130: clut / page words at 0x1C0 / 0x1C4, the subdivision's uv words at 0x180 / 0x184, the screen positions at 0x150..0x15C. */
-u32 func_80022A94(void);
-
 static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
     extern u32 D_800BADB0[];
     u32 w0 = *(u32 *)arg0;
@@ -1675,7 +1673,132 @@ void func_8002235C(u8 *arg0, SVECTOR *pos, u32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002235C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand; the native test src/pc/functest/func_80022A94.c (pc_functest: literal rows, the asm as a model, random scenes, controls). */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+#define SW(o) (*(u32 *)SPAD(o))
+
+/* The subdividing tile draw's second half (called by func_8002235C's face loop for a face with flags bit 7, after Tile_faces has put the face in scratchpad): splits the
+ * quad (corners at 0x1A0, 8 bytes each, uv bytes at 0x180) into a 3 x 3 grid. The five new points are the midpoints M01, M02, M13, M23 and the centre C (halved sums
+ * of the corners' halfwords, the uv bytes the same: C.u from M01 and M23 but C.v from M02 and M13, as the original does); two RTPTs project them (the screen words go to
+ * 0x160 M01, 0x164 M02, 0x168 C, 0x16C M13, 0x170 M23, next to the corners' at 0x150..0x15C; the uv bytes to 0x188..0x191). Then four POLY_FT4 (0x28 bytes, the quads
+ * of the index list at 0x1D0, four indices a quad into the nine points, colour word 0x144) and up to four POLY_FT3 (0x20 bytes, the triangle list at 0x1E0, three indices
+ * each, colour word 0x140 = 0x144 without bit 27, drawn only when NCLIP says front) come off the write pointer at 0x70, the clut and tpage words from 0x1C0 / 0x1C4 / 0x138.
+ * The primitives are chained one to the next; the chain's last (a triangle, else the fourth quad) takes the old link of the word at the address in 0x178 (a slot or the
+ * head primitive Tile_faces chains behind), and that word then links the first quad. Returns the fourth quad's address (which heads a chained face). */
+u32 func_80022A94(void) {
+    SVECTOR *V = SPAD(0x1A0);
+    SVECTOR m[3];
+    u8 *uv = SPAD(0x180);
+    u16 *uvh = SPAD(0x180);
+    u32 *sxy = SPAD(0x150);
+    u8 *q;
+    u32 *p, *first, *tail, *slot;
+    u32 t7, last;
+
+    SW(0x140) = SW(0x144) & 0xF7FFFFFF;
+    m[0].vx = (V[0].vx + V[1].vx) >> 1; /* M01 */
+    m[0].vy = (V[0].vy + V[1].vy) >> 1;
+    m[0].vz = (V[0].vz + V[1].vz) >> 1;
+    m[1].vx = (V[0].vx + V[2].vx) >> 1; /* M02 */
+    m[1].vy = (V[0].vy + V[2].vy) >> 1;
+    m[1].vz = (V[0].vz + V[2].vz) >> 1;
+    m[2].vx = (V[3].vx + V[1].vx) >> 1; /* M13 */
+    m[2].vy = (V[3].vy + V[1].vy) >> 1;
+    m[2].vz = (V[3].vz + V[1].vz) >> 1;
+    gte_lwc2(0, &m[0], 0);
+    gte_lwc2(1, &m[0], 4);
+    gte_lwc2(2, &m[1], 0);
+    gte_lwc2(3, &m[1], 4);
+    gte_lwc2(4, &m[2], 0);
+    gte_lwc2(5, &m[2], 4);
+    gte_ld_wait();
+    gte_rtpt();
+    /* the second RTPT's three points: the centre, M23 and M13 again (m[2] stays) */
+    m[0].vx = (m[1].vx + m[2].vx) >> 1;
+    m[0].vy = (m[1].vy + m[2].vy) >> 1;
+    m[0].vz = (m[1].vz + m[2].vz) >> 1;
+    m[1].vx = (V[3].vx + V[2].vx) >> 1;
+    m[1].vy = (V[3].vy + V[2].vy) >> 1;
+    m[1].vz = (V[3].vz + V[2].vz) >> 1;
+    gte_swc2(12, &sxy[4], 0);
+    gte_swc2(13, &sxy[5], 0);
+    gte_swc2(14, &sxy[7], 0);
+    gte_lwc2(0, &m[0], 0);
+    gte_lwc2(1, &m[0], 4);
+    gte_lwc2(2, &m[1], 0);
+    gte_lwc2(3, &m[1], 4);
+    gte_lwc2(4, &m[2], 0);
+    gte_lwc2(5, &m[2], 4);
+    gte_ld_wait();
+    gte_rtpt();
+    uv[8] = (uv[0] + uv[2]) >> 1; /* M01 */
+    uv[9] = (uv[1] + uv[3]) >> 1;
+    uv[0xA] = (uv[0] + uv[4]) >> 1; /* M02 */
+    uv[0xB] = (uv[1] + uv[5]) >> 1;
+    uv[0xE] = (uv[2] + uv[6]) >> 1; /* M13 */
+    uv[0xF] = (uv[3] + uv[7]) >> 1;
+    uv[0x10] = (uv[4] + uv[6]) >> 1; /* M23 */
+    uv[0x11] = (uv[5] + uv[7]) >> 1;
+    uv[0xC] = (uv[8] + uv[0x10]) >> 1; /* C */
+    uv[0xD] = (uv[0xB] + uv[0xF]) >> 1;
+    gte_swc2(12, &sxy[6], 0);
+    gte_swc2(13, &sxy[8], 0);
+    t7 = SW(0x1C0) | SW(0x138);
+    first = 0;
+    for (q = SPAD(0x1D0); q < (u8 *)SPAD(0x1E0); q += 4) {
+        last = SW(0x70);
+        p = PS1_P(u32, last);
+        tail = p;
+        SW(0x70) += 0x28;
+        if (first == 0) {
+            first = p;
+        }
+        catPrim(p, p + 10);
+        setlen(p, 9);
+        p[2] = sxy[q[0]];
+        p[4] = sxy[q[1]];
+        p[6] = sxy[q[2]];
+        p[8] = sxy[q[3]];
+        p[1] = SW(0x144);
+        p[3] = uvh[q[0]] | t7;
+        p[5] = uvh[q[1]] | SW(0x1C4);
+        p[7] = uvh[q[2]];
+        p[9] = uvh[q[3]];
+    }
+    for (q = SPAD(0x1E0); q < (u8 *)SPAD(0x1EC); q += 3) {
+        u32 a = sxy[q[0]], b = sxy[q[1]], c = sxy[q[2]];
+
+        gte_mtc2(12, a);
+        gte_mtc2(14, c);
+        gte_mtc2(13, b);
+        gte_nclip();
+        if ((s32)gte_mfc2(24) > 0) {
+            p = PS1_P(u32, SW(0x70));
+            tail = p;
+            SW(0x70) += 0x20;
+            catPrim(p, p + 8);
+            setlen(p, 7);
+            p[2] = a;
+            p[4] = b;
+            p[6] = c;
+            p[1] = SW(0x140);
+            p[3] = uvh[q[0]] | t7;
+            p[5] = uvh[q[1]] | SW(0x1C4);
+            p[7] = uvh[q[2]];
+        }
+    }
+    slot = PS1_P(u32, SW(0x178));
+    setaddr(tail, getaddr(slot));
+    slot = PS1_P(u32, SW(0x178));
+    catPrim(slot, first);
+    return last;
+}
+#undef SW
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022A94);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80022FD4.c (pc_functest: the guard bytes, the zeroed words, all eleven records' fields, the flag-byte branch, KSEG1 sources). */
