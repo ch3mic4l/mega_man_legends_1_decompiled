@@ -726,7 +726,12 @@ STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3
 /* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801D9C74.c; the build keeps the asm. Not matched in the time box: the closest source (the globals read as
  * members of the state block, the primitive written through halfword and byte accesses) still differs in about 560 lines of the asm: the original allocates the primitive pointer to s0 in
  * every block and keeps the registers of its three record loops differently (a frame of 0x40 against 0x80). */
-/* The per-frame draw and update of the weapon list of the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps (func_801D9504 calls it; D_801DC268 is the selected entry). */
+/* The per-frame draw and update of the weapon list of the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps (func_801D9504 and func_801DB1C0 call it). `sel` is the chosen entry
+ * D_801DC268; D_801DC212 counts the scroll (it moves one step to 0 each frame, a sound plays when it gets there), D_801DC26C/26E is the panel's top left corner. In order: the cursor
+ * quad (steps 5..9 of the weapon steps), the text lines of the chosen entry (func_801DA7DC: five lines and the highlighted one), three panel quads, the three groups of 13 work records (the
+ * chosen entry's record gets a colour, a turn and a scale; the others a fixed matrix and an offset from the scroll counter and their distance from the chosen entry), the forty records' scale
+ * and model draw (func_8002A160, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
+ * screen. */
 void func_801D9C74(void) {
     s32 sel = SUPSCR->sel;
     SupWorkRec *work = MEMMAP_PTR(SUPPORT_WORK_FIRST);
