@@ -245,7 +245,68 @@ void func_80106568(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801065FC);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801067A8);
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844;
+extern u8 D_8010CA64[];
+extern u8 D_8010CA70[];
+
+void func_801067A8(StgRec *arg0) {
+    s32 temp_v1;
+    u8 *desc;
+    u32 *tab;
+    u8 idx;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word store over f64 and f66 */
+    arg0->f00 |= 2;
+    arg0->f56 = (u32)arg0->f0C << 9 & 0xE00;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->sub.flags = 0x1E;
+    *(u32 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout: word over sub.f4 and sub.f6 */
+    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout */
+    func_80036478((u8 *)arg0 + 0x36C, 0, -0x60); /* PS1-layout */
+    idx = arg0->f02; /* read before the table pointer: fixes the lbu/lui/lw order of the original */
+    tab = PS1_P(u32, D_80098844); /* table pointer held in a local so the two halfword stores follow its load */
+    *(u16 *)((u8 *)arg0 + 0x384) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x386) = 0; /* PS1-layout */
+    desc = PS1_P(u8, tab[idx]);
+    temp_v1 = desc[8]; /* PS1-layout: descriptor byte +8 */
+    arg0->f78 = PS1_A(D_8010CA64);
+    arg0->f10 = PS1_A(D_8010CA70);
+    arg0->f6E = temp_v1;
+    arg0->fB0 = temp_v1;
+    arg0->fB2 = temp_v1;
+    switch (arg0->f03) {
+    case 0:
+        arg0->f08 = 1;
+        arg0->f09 = 2;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f15E = 0x4210;
+        break;
+    case 1:
+        arg0->f08 = 5;
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f15E = 0x4210;
+        break;
+    case 2:
+        arg0->f08 = 4;
+        arg0->f09 = 3;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f15E = 0x4210;
+        break;
+    default:
+        arg0->f15E = 0x4210;
+        break;
+    }
+}
 
 extern u32 D_8010CA4C[];
 void func_80107850(void);
@@ -408,7 +469,50 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106F90);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_8010754C);
+extern u16 D_8010CA7C[];
+extern u16 D_8010CA7E[];
+extern u16 D_8010CA80[];
+extern u16 D_8010CA82[];
+
+void func_8010754C(StgRec *arg0) {
+    StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    SVECTOR *pos;
+    SVECTOR *target;
+    s32 turn;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        if (arg0->f03 == 0) {
+            arg0->f37C = D_8010CA7C[*(u16 *)((u8 *)arg0 + 0x384) * 4] + ((s16)D_8010CA80[*(u16 *)((u8 *)arg0 + 0x384) * 4] >> 1); /* PS1-layout */
+            arg0->f37E = 0; /* store position kept for the match (between the two table reads) */
+            arg0->f380 = D_8010CA7E[*(u16 *)((u8 *)arg0 + 0x384) * 4] + ((s16)D_8010CA82[*(u16 *)((u8 *)arg0 + 0x384) * 4] >> 1); /* PS1-layout */
+        } else {
+            arg0->f37E = 0;
+            arg0->f37C = arg0->pos.x;
+            arg0->f380 = arg0->pos.z - 0x100;
+        }
+        pos = (SVECTOR *)&arg0->pos;
+        target = (SVECTOR *)((u8 *)t + 0x34); /* PS1-layout */
+        /* |turn|: the call is repeated in each arm, as in the original (a shared call folds differently) */
+        if (func_80031BEC(pos, target, arg0->f56, 0x800) < 0) {
+            turn = -func_80031BEC(pos, target, arg0->f56, 0x800);
+        } else {
+            turn = func_80031BEC(pos, target, arg0->f56, 0x800);
+        }
+        arg0->f64 = (u32)turn >> 3;
+        t->f4 = 8;
+        *(s16 *)((u8 *)t + 8) = 0; /* PS1-layout */
+    case 1:
+        t->f4--;
+        if (t->f4 <= 0) {
+            t->flags |= 1;
+        }
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)t + 0x34), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
+        break;
+    }
+}
 
 extern u8 D_8010CA9C[];
 
