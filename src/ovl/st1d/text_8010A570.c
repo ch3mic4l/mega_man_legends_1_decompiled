@@ -213,12 +213,12 @@ void func_8010ADCC(u8 *h) {
     arg0->fAC = 0;
     func_80032304((u8 *)arg0, 0, 0);
     obj = func_80036294(arg0->f0D);
-    src = obj + (arg0->f03 << 5);
+    src = obj + ((u32)arg0->f03 << 5); /* PS1-layout: obj is the record at the pointer func_80036294 returns; its 0x20-byte rows start at +0x208 */
     arg0->f160 = *(MATRIX *)(src + 0x208); /* PS1-layout */
-    func_80033598((u8 *)arg0, (MATRIX *)(obj + ((arg0->f03 << 5) + 0x208))); /* PS1-layout */
+    func_80033598((u8 *)arg0, (MATRIX *)(obj + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
-    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 6;
+    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 6; /* PS1-layout: byte +8 of the translated per-kind record */
     arg0->f6E = v;
     arg0->fB0 = v;
     arg0->fB2 = v;
@@ -591,7 +591,7 @@ void func_8010D27C(u8 *h) {
     *((u8 *)arg0 + 0x67) = 0; /* PS1-layout */
     arg0->fCA = 0;
     func_80036478((u8 *)arg0 + 0x368, 5, -0x60U); /* PS1-layout */
-    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
+    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
     sub = (u8 *)arg0 + 0x348; /* PS1-layout */
     arg0->f6E = v;
     arg0->fB0 = v;
@@ -823,13 +823,11 @@ void func_8010E4E4(StgRec *arg0) {
 }
 
 s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
-extern s16 D_800B5206[];
-extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 void func_8010E838(u8 *);
 void func_8010E710(StgRec *arg0);
 
 void func_8010E5AC(StgRec *arg0) {
-    if ((func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
+    if ((func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, (u8 *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
             arg0->state = 0;
