@@ -15,6 +15,8 @@ void func_800177CC(void *first, void *last);
 
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
+void func_80063BA8(void);
+void func_80063F28(s32 idx); /* stops the screen effect slot idx, or all four with a negative idx (src/main/game_8006259C.c, MATCHING) */
 
 /* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
 void func_8001B2F0(s16 voice);

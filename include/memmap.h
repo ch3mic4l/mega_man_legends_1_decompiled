@@ -129,6 +129,10 @@
 /* The same lookup's table for the wrapper func_8002FA10, whose only callers are the SUPPORT overlay's weapon-list set-up. Name tentative. */
 #define ENTRY_TABLE_SUPPORT 0x801F2000
 
+/* The message data the START screen's second step hands to the text starter func_8005382C (entry 0x1D) right after it has queued the read of file 0x16 of the file table
+ * (func_800600CC; the address is the one the SUPPORT table above uses, so it is most likely where the file lands; contents not identified). Name tentative. */
+#define START_TEXT 0x801F2000
+
 /* Two 16-byte blocks (a header word and two data pointers, read by func_8002D0D0; the fourth word is not used there) that func_8002D004
  * hands to func_8002D0D0 with a packed offset (rows of 0x3300, columns of 0x2A). What they describe is not identified. Names tentative. */
 #define SHIFT_BLOCK_A 0x800F7820

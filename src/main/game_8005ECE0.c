@@ -16,6 +16,8 @@
 #include "actorhit.h"
 #include "stgmove.h"
 #include "startscr.h"
+#include "cdqueue.h"
+#include "sndseq.h"
 
 /* The second step of the START screen's main state 4 step 2 (entry 1 of D_8008DBB0; the state word 1 the first step sets): draws the status strip (func_80061E0C), then chooses the next
  * step by what the player does and stores it in the state word, or leaves the word as it is (the answer is 0 in every case: no step is added). When a message window has an answer
@@ -70,7 +72,61 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FDE4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FFBC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_800600CC);
+extern u32 D_80098B30;
+void func_80060248(u32 *state_word);
+void func_800605DC(void);
+void func_80060EC0(u32 *state_word);
+
+s32 func_800600CC(u32 *state_word) {
+    u8 *state = (u8 *)state_word;
+
+    switch ((s8)state[1]) {
+    case 0:
+        func_80053A30();
+        func_80063F28(-1);
+        Cd_enqueue_6(0xCD);
+        state[1]++;
+        break;
+    case 1:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_7_file(0x16);
+            func_8005382C(0, START_TEXT, 0x1D);
+            Screen_fx_start(2, 0x20007);
+            func_800605DC();
+            state[1]++;
+        }
+        break;
+    case 2:
+        if ((D_80098A58 & 0x480000FF) == 0x48000002) {
+            Cd_enqueue_6(0x16);
+            state[1]++;
+        } else {
+            if (!(D_80098A58 & 0x08000000)) {
+                u32 pad = D_80098B30;
+                u32 mask = pad & 0x10000; /* the bit test and the mask share one variable: that gives the original's register */
+
+                if (mask == 0) {
+                    mask = 0x80000;
+                } else {
+                    mask = 0x40000;
+                }
+
+                if (pad & mask) {
+                    func_80060248(state_word);
+                }
+            }
+            func_800605DC();
+            func_80060EC0(state_word);
+        }
+        break;
+    case 3:
+        if (Cd_is_busy() == 0) {
+            *state_word = 0;
+        }
+        break;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060248);
 
@@ -82,7 +138,58 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060B00);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060C70);
+extern u32 D_8008CE78;
+extern u32 D_8008CE84;
+extern s16 D_80098AA8;
+void func_80013420(void);
+void func_80012F78(void (*fn)(void));
+void func_8001B314(void);
+void func_800665E8(void);
+void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
+
+s32 func_80060C70(u32 *state_word) {
+    u8 *state = (u8 *)state_word;
+    s32 flags;
+
+    func_80061E0C();
+    switch ((s8)state[1]) {
+    case 0:
+        func_8005382C(0, D_8008CE78, -1);
+        state[1]++;
+        break;
+    case 1:
+        flags = D_80098A58;
+        if (flags & 0x40000000) {
+            if ((flags & 0xFF) == 0) {
+                func_8005382C(0, D_8008CE84, -1);
+                state[1]++;
+            } else {
+                *state_word = 0;
+            }
+        }
+        break;
+    case 2:
+        flags = D_80098A58;
+        if (flags & 0x40000000) {
+            if ((flags & 0xFF) != 0) {
+                *state_word = 0;
+            } else {
+                func_80053A30();
+                func_80063BA8();
+                func_80063EF0();
+                func_800665E8();
+                func_8001B314();
+                func_8001B33C();
+                Cd_enqueue_2(0, 1, 0);
+                func_8001DCD0(0x1FE);
+                D_80098AA8 = 1;
+                func_80012F78(func_80013420);
+            }
+        }
+        break;
+    }
+    return 0;
+}
 
 /* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
  * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs func_800423A0 and func_800423C8 on the player, asks for func_8002EE90(8, 0x80)
