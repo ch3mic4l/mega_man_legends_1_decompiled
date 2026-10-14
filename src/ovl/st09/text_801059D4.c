@@ -236,7 +236,7 @@ void func_801067E4(StgRec *arg0) {
 #include "stgturn.h"
 
 void func_80106904(StgRec *arg0) {
-    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the sub-record, and the halfword 0x44 past it */
+    Stg09Tail *sub = (Stg09Tail *)((u8 *)arg0 + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
     s32 diff;
 
@@ -249,12 +249,12 @@ void func_80106904(StgRec *arg0) {
         /* fallthrough */
     case 1:
         func_8005D4C0();
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 0x20)) & 0xFFF;
         func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
         mask = func_8004B414((u8 *)arg0);
         arg0->pos.y = func_80048E6C((u8 *)arg0);
         arg0->f20 = (u32)(s32)arg0->pos.y << 16;
-        *(s16 *)((u8 *)sub + 0x44) = 0; /* PS1-layout: 0x38C, based on the sub-record pointer as the original does */
+        sub->f44 = 0; /* based on the sub-record pointer as the original does */
         diff = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
         if (diff >= 0x21) {
             arg0->f09 = 6;
@@ -280,7 +280,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80106AFC);
 
 void func_80106B78(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    s16 step;
+    s16 step; /* the result stays narrowed to a halfword like the original: a plain s32 changes four lines and shrinks the function */
 
     switch (arg0->state) {
     case 0:
@@ -288,7 +288,7 @@ void func_80106B78(StgRec *arg0) {
         arg0->fAC = 1;
         arg0->f350 = 0;
     case 1:
-        step = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20);
+        step = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 0x20);
         arg0->f56 = (arg0->f56 + step) & 0xFFF;
         if (step >= 0 ? step < 0x20 : -step < 0x20) {
             sub->flags |= 1;
@@ -433,6 +433,7 @@ extern u8 D_8011DF58[];
 typedef struct {
     s32 w[4];
 } Q16;
+PS1_LAYOUT(Q16, 0x10);
 
 void func_80107D28(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout: the flag group, reached as bytes past its 8 */
@@ -571,7 +572,7 @@ void func_80108A8C(u8 *h) {
     PS1_FN(StgFn, D_8011DF94[arg0->f09])(arg0);
     if (s->flags & 1) {
         switch (arg0->f09) {
-        case 4:
+        case 4: /* cases 4 and 5 keep separate identical bodies: sharing the labels changes 18 lines and the size */
             arg0->f09 = 3;
             break;
         case 5:

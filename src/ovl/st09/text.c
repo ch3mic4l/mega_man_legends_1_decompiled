@@ -293,7 +293,7 @@ void func_80101580(StgRec *arg0) {
             func_80031988(PS1_P(u8, g->f44));
             func_80031988(PS1_P(u8, g->f48));
             pos = (StgPos *)arg0->f180;
-            PS1_P(u8, g->f40)[0xF] |= 2;
+            PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
             func_80047228(arg0, pos, 1);
             func_8001A050(0xA1, pos);
         }
@@ -461,8 +461,9 @@ typedef struct {
     u8 pad0A[2];
     P8 fC;        /* 0x0C */
     u32 f14;      /* 0x14 */
+    u32 f18;      /* 0x18: the near-object flags word that func_800341BC reads and writes at its sixth argument + 4 */
 } Stg02Timer;
-PS1_LAYOUT(Stg02Timer, 0x18);
+PS1_LAYOUT(Stg02Timer, 0x1C);
 
 void func_801024C0(StgRec *arg0) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
