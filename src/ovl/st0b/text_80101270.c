@@ -1394,8 +1394,8 @@ void func_801060F8(StgRec *arg0) {
         if (*(u16 *)(sub + 0xC) == 0) { /* PS1-layout */
             g[1] += 1; /* PS1-layout */
             g[3] = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[0] + 1; /* PS1-layout */
-            *(u16 *)(g + 4 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1];
-            *(u16 *)(g + 6 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1];
+            *(u16 *)(g + 4 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1]; /* PS1-layout */
+            *(u16 *)(g + 6 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1]; /* PS1-layout */
         }
         break;
     case 2:

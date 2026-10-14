@@ -1213,7 +1213,7 @@ extern u32 D_8011B758[];
 
 void func_8011083C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    u16 sp28[3];
+    u16 sp28[4];
 
     PS1_FN(StgFn, D_8011B758[arg0->f08])(arg0);
     if (!(arg0->f03 & 1)) {
@@ -1225,6 +1225,7 @@ void func_8011083C(ObjHdr *h) {
     sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
     sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
     sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
+    PS1_RESIDUE(sp28[3]); /* Original PS1 stack residue; zero on the host. */
     if (!(arg0->f03 & 1)) {
         if (arg0->state != 0) { /* the call is written in each arm: matching form (cc1 cross-jumps the tails) */
             func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
@@ -1939,7 +1940,7 @@ void func_80114C94(StgRec *arg0) {
     temp_a0 = arg0->f03 - 2;
     switch (temp_a0) {
     case 0:
-        *(s16 *)((u8 *)arg0 + 0x28) = 0x300; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x28) = 0x300; /* PS1-layout; matching form: the +0x28 scale halfword is stored before +0x18 in every arm (reversed pairs change the codegen) */
         *(s16 *)((u8 *)arg0 + 0x18) = 0x300; /* PS1-layout */
         *(s16 *)((u8 *)arg0 + 0x20) = temp_a2 * 0xC; /* PS1-layout */
         break;
@@ -1962,7 +1963,7 @@ void func_80114C94(StgRec *arg0) {
         *(s16 *)((u8 *)arg0 + 0x20) = D_8011BD30[arg0->f09] * 0x10; /* PS1-layout */
         break;
     }
-    RotMatrixY(arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+    RotMatrixY((u32)arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114DAC);
