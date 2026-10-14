@@ -1983,6 +1983,32 @@ mean what they did: no table is registered, so every address must fail.
 **Not here yet.** Callers of `PS1_FN` that read the table before `pc_game` installs it (there are none: `main`
 installs it before `pc_kernel_init`). The table is a plain array in `.rodata`: no relocations beyond the function pointers, nothing the loader writes.
 
+### Typed twins
+
+[S] A handler address in disc or overlay data is called through `PS1_FN(T, v)`, and `tools/tablecheck.py` checks that the C definition of the handler has exactly the type `T`
+(a call through another function type is undefined on the host, an empty body or not). One function can be reached by dispatchers of different types:
+`func_8001DEDC` (`src/main/game_80017618.c`, empty, no C caller) is the filler entry of 95 handler tables in 23 overlays, called as `void(StgRec *)` (51 tables, 17 overlays),
+`void(TitleCtl *)` (38 tables, 5 overlays: st03, st05, st06, st07, st13) and `void(s32 *)` (6 tables, st0f). Every overlay has one dispatcher type for it. The PS1 passes whatever
+a0 holds, so one definition serves all; the PC has **one definition per type**:
+
+- `func_8001DEDC(TitleCtl *)` stays the main function (the R4 table maps the address to it), and `src/pc/runtime/fntwins.c` defines the twins `func_8001DEDC_stg(StgRec *)` and
+  `func_8001DEDC_s32(s32 *)` and the table `pc_fn_twins` (`PS1_FN_TWIN(fn, twin)`: a function, its twin; the kind of a twin is its own type).
+- `PS1_FN(T, v)` is `pc_ps1_fn_as(v, PS1_FN_KIND(T))` (`include/ps1ptr.h`): the kind of a call type is 1 for `void(StgRec *)`, 2 for `void(s32 *)` and 0 for any other type (decided at compile time by
+  `_Generic` on `(T *)0`; `struct StgRec` is the tag of `StgRec`). `pc_ps1_fn_as` (`src/pc/runtime/r4.c`) is `pc_ps1_fn`, then, for a kind other than 0, the installed twin of that function for that
+  kind, if there is one; with no twins installed (`pc_r4_install_twins`, which `pc_game`'s `main` calls after the R4 tables) or no twin for the pair it is `pc_ps1_fn`. The cost is a scan of two entries on
+  the calls of those two types. The PS1 `PS1_FN` is unchanged (`((T *)(v))`, `make check`).
+- `tools/pc/pc_check.py`'s parse pass reads C99 only, so it preprocesses with `-DPS1_NO_GENERIC` (kind 0); its compile pass has the real macro.
+- `tools/tablecheck.py` reads the `PS1_FN_TWIN` lines and the twins' parameter types from `fntwins.c`: a main function reached through a call type that one of its twins has is not a finding (the 57
+  findings of the title-typed definition are gone; every other finding is unchanged, and a new dispatcher type that reaches the filler is a finding again until it has a twin).
+- Test: `src/pc/functest/fntwins.c` (`pc_functest`, name `fntwins`): a private R4 table with the filler's address and the real twins installed; each of the three types gets its own function and the call runs
+  (the argument is a null pointer: nothing is read), another type (`void(u8 *)`) and another address get the table's function, no twins installed gives the table's function for every type, the types of
+  the three definitions are the types of `TitleFn`, `StgFn` and `void(s32 *)`.
+
+**Why this and not the others.** A dispatcher-side guard (`PC_HOOK` skipping the call when the target is the filler) would edit 18 overlay dispatchers (several are being converted in parallel) and
+a PC-side `if` in each; a per-overlay twin table in the overlay's R4 table cannot work, because `pc_ps1_fn` does not know the caller and two overlays of different types are loaded at once (a stage and a
+SHL); a tablecheck exception without twins would leave the PC calling the title definition through the other types, which is the undefined call the tool exists to remove. The kinds are the call types of
+`StgRec` and `s32`; a function that needs a twin for another type adds a case to `PS1_FN_KIND_OF`, a definition and a line in `fntwins.c`.
+
 ### Overlays
 
 [S] All 44 overlays are linked into `pc_game` (M7 task 14, D-M7 item 2); no code is loaded into a window. What exists:
