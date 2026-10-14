@@ -430,7 +430,30 @@ void Support_roll_menu_talk(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8E84);
+void func_801D8E84(void) {
+    switch (D_801DC20A) {
+    case 0:
+        func_8005382C(0, SUPPORT_TEXT, 0xF);
+        func_8005382C(1, SUPPORT_TEXT, 0x10);
+        D_801DC29C = 8;
+        D_801DC20A += 1;
+        break;
+    case 1:
+        if (D_80098A58 >= 0) {
+            D_801DC20A = D_80098A58 + 2;
+        }
+        break;
+    case 2:
+        func_801D8F68();
+        break;
+    case 3:
+        func_801DAB58();
+        break;
+    case 4:
+        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8F68);
 
@@ -458,13 +481,110 @@ void func_801DB1C0(void) {
     func_801D9C74();
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB1E0);
+void func_801DB1E0(void) {
+    u8 *sub_step = &D_801DC20A;
+
+    switch (*sub_step) {
+    case 0:
+        func_8005382C(0, SUPPORT_TEXT, 0x14);
+        D_801DC29C = 8;
+        *sub_step += 1;
+        break;
+    case 1:
+        if (D_80098A58 >= 0) {
+            *sub_step = D_80098A58 + 2;
+        }
+        break;
+    case 2:
+        func_801DB2AC();
+        break;
+    case 3:
+        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB2AC);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB43C);
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB5B8);
+extern u32 D_801DC268;
+extern u8 D_800C1B61;
+void func_8003B140(void);
+
+void func_801DB5B8(void) {
+    u8 *sub_step = &D_801DC20A;
+
+    switch (*sub_step) {
+    case 0:
+        func_8001DA8C(0x318);
+        func_8001DA8C(0x319);
+        func_8001DA8C(0x31A);
+        func_8001DCD0(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+        func_8005382C(0, SUPPORT_TEXT, 0x19);
+        D_801DC29C = 8;
+        *sub_step += 1;
+        break;
+    case 1:
+        if (D_80098A58 >= 0) {
+            func_8001DA8C(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+            D_801DC268 = (u8) D_80098A58;
+            if (D_801DC268 == 8) {
+                *sub_step = 3;
+            } else {
+                func_8003B140();
+                *sub_step += 1;
+            }
+        }
+        break;
+    case 2:
+        switch (D_801DC268) {
+        case 0:
+            if (func_8001DA58(0x55) != 0) {
+                *(u8 *)&Game_stage = 0x1B; /* PS1-layout: the stage byte of Game_stage */
+            } else {
+                *(u8 *)&Game_stage = 3; /* PS1-layout */
+            }
+            D_800C1B61 = 1;
+            break;
+        case 1:
+            *(u8 *)&Game_stage = 5; /* PS1-layout */
+            D_800C1B61 = 0;
+            break;
+        case 2:
+            *(u8 *)&Game_stage = 6; /* PS1-layout */
+            D_800C1B61 = 0;
+            break;
+        case 3:
+            *(u8 *)&Game_stage = 8; /* PS1-layout */
+            D_800C1B61 = 0;
+            break;
+        case 4:
+            *(u8 *)&Game_stage = 0xC; /* PS1-layout */
+            D_800C1B61 = 0;
+            break;
+        case 5:
+            *(u8 *)&Game_stage = 0x19; /* PS1-layout */
+            D_800C1B61 = 3;
+            break;
+        case 6:
+            *(u8 *)&Game_stage = 0x19; /* PS1-layout */
+            D_800C1B61 = 2;
+            break;
+        case 7:
+            *(u8 *)&Game_stage = 0x12; /* PS1-layout */
+            D_800C1B61 = 0;
+            break;
+        }
+        D_800C1B89[0] = *(u8 *)&Game_stage; /* PS1-layout */
+        D_800C1B8A[0] = D_800C1B61;
+        func_801DB800();
+        break;
+    case 3:
+        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
 

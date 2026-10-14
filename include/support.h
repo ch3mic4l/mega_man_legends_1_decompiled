@@ -36,8 +36,12 @@ Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to
 /* The four asm step routines of the "Talk to Roll" step func_801D8824 (steps 4, 5, 6 and 7), also nothing in, nothing out */
 Support_step_fn Support_roll_menu_talk;
 Support_step_fn func_801D8E84;
+Support_step_fn func_801D8F68; /* steps 2 and 3 of func_801D8E84 ("Special Weapons") */
+Support_step_fn func_801DAB58;
 Support_step_fn func_801DB1E0;
+Support_step_fn func_801DB2AC; /* step 2 of func_801DB1E0 ("Item Development") */
 Support_step_fn func_801DB5B8;
+Support_step_fn func_801DB800; /* step 2 of func_801DB5B8 ("Support Car"): after the stage word is set */
 
 #ifndef STG_OFF
 #define STG_OFF(T, f) ((long)&((T *)0)->f)
