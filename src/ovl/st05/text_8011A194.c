@@ -1024,7 +1024,24 @@ void func_8011F988(StgRec *arg0, void *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FA7C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FBA4);
+void func_8011FBA4(StgRec *arg0, void *arg1) {
+    if (D_800C4C4F == 3) {
+        arg0->f09 = (u8)(arg0->f09 + 1);
+        D_800C4C4F += 1;
+    }
+    if (arg0->f09 == 0) {
+        func_801200DC(arg1, 3);
+        func_800322A8((u8 *)arg0, (s32)D_80131BBC[arg0->f08], 0);
+    } else {
+        if (arg0->fA7 == -1) {
+            arg0->f09 = 0;
+            arg0->f56 += 0x80;
+            arg0->f08++;
+        }
+        func_80032488(arg0);
+    }
+    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FC88);
 
@@ -1905,7 +1922,20 @@ void func_801253EC(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125400);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012551C);
+void func_8012551C(StgRec *rec) {
+    u8 *arg0 = (u8 *)rec;
+    StgMove *m = (StgMove *)rec;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    m->rot = pl->rot;
+    m->pos = pl->pos;
+    func_80124E28(arg0, 0x100);
+    m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 16;
+    m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 16;
+    m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 16;
+    *(StgPos *)(arg0 + 0xAC) = m->pos; /* PS1-layout */
+    func_8002C8CC(arg0, 0x30, 0x200, 0);
+}
 
 extern u32 D_801322B8[];
 
@@ -1979,17 +2009,51 @@ void func_80125C54(u8 *arg0) {
 
 void func_80125C84(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125C8C);
+void func_80125C8C(StgRec *arg0) {
+    StgPos p;
+    s16 h;
+    s32 t;
+
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+    h = arg0->f56;
+    p = arg0->pos;
+    p.y -= 0x50;
+    rsin(h);
+    t = p.x;
+    p.x = t; /* the original writes x and z back to the stack copy; via an s32 local so they load signed (the plain p.x = p.x loads lhu) */
+    rcos(h);
+    t = p.z;
+    p.z = t;
+    func_800341BC((u8 *)&p, 0x80, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08880000, 0, 0x80);
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fBE together */
+}
 
 void func_80125D5C(StgRec *arg0) {
     arg0->f09 = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125D68);
-
+s32 func_80125F34(void *);
 extern u8 D_801322CC[];
 extern u8 D_801322CD[];
 extern u8 D_801322E4[];
+
+void func_80125D68(StgRec *arg0) {
+    SVECTOR v;
+    u8 *e;
+
+    arg0->f44 += arg0->f4C;
+    if (arg0->f44 > 0x300) {
+        arg0->f44 = 0x300;
+    }
+    e = D_801322E4 + arg0->state * 4;
+    v.vx = (u32)D_801322CC[*e * 2] << 8;
+    v.vz = (u32)D_801322CD[*e * 2] << 8;
+    v.vy = arg0->pos.y;
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, &v, arg0->f56, arg0->f64)) & 0xFFF;
+    if ((s16)func_80125F34(arg0) != 0) {
+        arg0->f09 = 2;
+    }
+}
 
 void func_80125E58(StgRec *arg0) {
     SVECTOR sp;
@@ -2432,10 +2496,36 @@ void func_801279D0(StgRec *arg0) {
     PS1_FN(StgFn, D_8013764C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127A0C);
-
 extern u8 D_80137FA0[];
 extern u16 D_80137FB0;
+extern s32 D_80137FA4;
+extern s32 D_80137FA8;
+
+void func_80127A0C(StgRec *arg0) {
+    if ((s8)arg0->f0F != 0) {
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        arg0->f20 = 0x1000;
+        arg0->f28 = 0x1000;
+        arg0->f1C = 0;
+        arg0->f24 = 0;
+        arg0->f2C = 0;
+        arg0->f30 = 0;
+        arg0->f34 = 0;
+        arg0->f00 |= 6;
+        /* matching form: the scale is stored z, y, x (forward order changes four lines) */
+        D_80137FA8 = 0x400;
+        D_80137FA4 = 0x400;
+        *(s32 *)D_80137FA0 = 0x400;
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), (VECTOR *)D_80137FA0); /* PS1-layout */
+        func_8002F9C4((u8 *)arg0, NULL);
+        D_80137FB0 = 0;
+        arg0->f40 = 0x808080;
+        arg0->f0E = 0x10;
+        arg0->f0F = 0;
+        arg0->f09 = 0;
+        arg0->f08++;
+    }
+}
 
 void func_80127AD0(StgRec *arg0) {
     MATRIX *temp_s0;
@@ -2890,7 +2980,20 @@ void func_80129550(StgRec *arg0) {
     } while ((u32) (var_s0 & 0xFF) < 3U);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129618);
+extern u32 D_801376D0[];
+
+/* Same shape as func_80127C48: the kind handler D_801376D0[+8], then the effect func_800341BC at the +0x38 position lowered by 0x2D (a local copy). */
+void func_80129618(ObjHdr *h) {
+    St05Fx *rec = (St05Fx *)h;
+    StgPos p;
+
+    func_80051B68((u8 *)rec, 7, 0, 0);
+    PS1_FN(StgFn, D_801376D0[rec->f08])((StgRec *)rec);
+    p = rec->f38;
+    p.y -= 0x2D;
+    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48 /* PS1-layout */, 0x4000000, 0, 0x80);
+    rec->f48 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801296D8);
 
@@ -2982,7 +3085,18 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A3A8);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A5E0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A778);
+/* The 32-slot record pool (0x10C bytes a slot) starting at D_8009CF88. */
+extern u8 D_8009CF88[];
+
+void func_8012A83C(StgRec *);
+
+void func_8012A778(StgRec *arg0) {
+    s16 i;
+
+    for (i = 0; i < D_801376EC[arg0->f03].count; i++) {
+        func_8012A83C((StgRec *)(D_8009CF88 + D_80138008[i] * 0x10C /* PS1-layout */));
+    }
+}
 
 void func_8012A83C(StgRec *arg0) {
     u8 a = PS1_P(u8, arg0->fCC + arg0->fDA * 8)[2]; /* PS1-layout */
@@ -3030,7 +3144,36 @@ void func_8012A920(ObjHdr *h) {
     *(u32 *)&arg0->f48 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A96C);
+extern u8 D_80137760[];
+
+void func_8012A96C(StgRec *arg0) {
+    VECTOR sc;
+    s32 h;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    arg0->f20 = 0x1000;
+    arg0->f28 = 0x1000;
+    arg0->f1C = 0;
+    arg0->f24 = 0;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    /* matching form: the scale is stored z, y, x (forward order swaps two stack-store offsets) */
+    sc.vz = 0x400;
+    sc.vy = 0x400;
+    sc.vx = 0x400;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc); /* PS1-layout */
+    h = func_80048EA4((u8 *)arg0 + 0x38 /* PS1-layout */, NULL, 0, arg0->f01);
+    arg0->f40 = 0x808080;
+    arg0->f38.y = h - 0xA;
+    arg0->f10 = PS1_A(D_80137760);
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: f48 and f4A together */
+    *(u32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout: f4C and f4E together */
+    arg0->f09 = 0;
+    arg0->f08++;
+}
 
 
 void func_8012AA30(StgRec *arg0) {
