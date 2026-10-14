@@ -868,7 +868,7 @@ void func_80102894(StgRec *arg0) {
     arg0->f8C = 0x2C808080;
     arg0->f7C = 0;
     arg0->pad75[1] = 0;
-    func_80030150(&m->fix.x, &m->pos.x);
+    func_80030150((s32 *)&m->fix, (s16 *)&m->pos);
     *(u16 *)((u8 *)arg0 + 0x90) = m->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x92) = m->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x94) = m->pos.z; /* PS1-layout */

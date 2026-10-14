@@ -116,7 +116,7 @@ void func_80104F90(StgRec *arg0) {
     case 0:
         func_8001DCD0(0x630);
         break;
-    case 9:
+    case 9: /* cases 9 and 14 keep separate identical bodies: grouping the labels changes the switch code and table */
         func_8001DCD0(0x610);
         break;
     case 14:
@@ -776,10 +776,11 @@ void func_801078B4(u8 *arg0) {
 
 extern u32 D_801177FC[];
 
-/* Walks a table of 10-byte entries (x, z, half-width, half-height, ..., next mode at +9; -1 ends it) and takes the first one the player stands in. */
+/* Walks a table of 10-byte entries (x, z, half-width, half-height, ..., next mode at +9; -1 ends it) and takes the first one the player stands in.
+   PS1-layout: the entry's halfwords sit at +0, +2, +4, +6 and its mode byte at +9. */
 void func_801078D4(StgRec *arg0) {
     u8 *e;
-    s8 i;
+    s32 i;
     s16 dx;
     s16 dz;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2903,7 +2904,7 @@ void func_8010FEF4(StgRec *arg0) {
                 arg0->sub.flags &= 0xFFFD;
                 return;
             }
-        } else if ((s32)((u32)func_8011043C(arg0) << 0x18) < 0) {
+        } else if ((s8)func_8011043C(arg0) < 0) {
             arg0->f08 = 5;
             arg0->f09 = 0;
             return;
