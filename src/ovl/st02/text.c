@@ -775,7 +775,18 @@ void func_80102080(StgRec *r) {
     r->state = (u8)(r->state + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801020B0);
+void func_801020B0(StgRec *r) {
+    StgMove *m = (StgMove *)r;
+
+    m->fix.x = (s32)((double)m->fix.x + -233016.888918016);
+    m->ang.x = (s32)((double)m->ang.x + 36408.88918016);
+    m->ang.y = (s32)((double)m->ang.y + 279620.26622976);
+    m->ang.z = (s32)((double)m->ang.z + -93206.755540992);
+    r->f0C = r->f0C - 1;
+    if (r->f0C == 0) {
+        r->state = (u8)(r->state + 1);
+    }
+}
 
 void func_801021D0(StgRec *arg0) {}
 
