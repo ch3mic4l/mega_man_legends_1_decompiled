@@ -443,7 +443,7 @@ extern u8 D_8010CEB4[4];
 s32 func_80102A60(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 s2;
-    s16 i;
+    s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */
     u16 nw;
     StgFx *fx;
     s32 r;
@@ -459,7 +459,7 @@ s32 func_80102A60(StgRec *arg0) {
                 arg0->f6E = -1;
                 arg0->sub.flags = arg0->sub.flags & 0xFFF3;
                 i = 0;
-                s2 = PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19];
+                s2 = PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19]; /* PS1-layout */
                 do {
                     fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
@@ -478,7 +478,7 @@ s32 func_80102A60(StgRec *arg0) {
             }
             if (((StgSub *)t)->flags & 8) {
                 t->fA = t->fA + s2;
-                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19])) {
+                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &arg0->pos);
                     r = func_80031F84(&arg0->pos, (u8 *)t + 0x1C /* PS1-layout */, arg0->f56, 0);
                     arg0->f56 = r + 0x800;
@@ -611,6 +611,7 @@ void func_80102EB4(StgRec *arg0) {
         if (arg0->f00 & 2) {
             func_8002C8CC((u8 *)arg0, ent[0], ent[1], ent[2]);
         }
+        /* matching form: the call is written in each arm (one call with a conditional second argument changes six lines) */
         if (sub->flags & 2) {
             func_80051B68((u8 *)arg0, 1, -1, 0);
         } else {
@@ -1982,7 +1983,7 @@ void func_80108EA0(StgRec *arg0) {
         arg0->f1C = arg0->f1C + (s32)((u32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + (s32)((u32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + (s32)((u32)arg0->f48 << 8);
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, &arg0->pos.x);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
@@ -2073,7 +2074,7 @@ void func_80109368(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     *(u8 *)((u8 *)arg0 + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
     sp10[0] = 0x200;
     sp10[1] = 0x200;
     sp10[2] = 0x200;
@@ -2093,8 +2094,6 @@ void func_80109368(StgRec *arg0) {
 }
 
 s32 func_80042238(u8 *);
-extern s16 D_800B521E[];
-extern u16 D_800B5260[];
 extern u8 D_8010D7A8[];
 extern u32 D_8010D714[];
 
@@ -2106,7 +2105,7 @@ void func_80109480(StgRec *arg0) {
     if (arg0->f0C == 0) {
         func_8010A0B4(arg0);
         PS1_FN(StgFn, D_8010D714[arg0->f09])(arg0);
-        if ((u8)arg0->fF0 == 0 && D_800B521E[0] < (s16)D_800B5260[0] / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&arg0->fF0 = 1;
         }
