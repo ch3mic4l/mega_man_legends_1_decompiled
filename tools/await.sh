@@ -15,14 +15,15 @@
 # agent wait is never treated as success, since printing the report then would tell the caller the
 # worker is done when it may still be editing.
 #
-# With [agent], the wait also gives up early when the agent sits idle/done for AWAIT_IDLE_POLLS
-# consecutive polls (default 8, about 2 min; 0 turns it off) before the file matches: a prompt that
-# failed at once (a model at capacity, a refused tool) otherwise costs the whole deadline.
+# With [agent] and AWAIT_IDLE_POLLS=N (default 0, off), the wait also gives up early when the agent sits
+# idle/done for N consecutive polls (8 is about 2 min) before the file matches: a prompt that failed at
+# once (a Codex model at capacity) otherwise costs the whole deadline. Use it for Codex reviewers only:
+# a Claude coder waiting on its own background job shows idle/done between turns.
 set -euo pipefail
 
 POLL_SECONDS=15
 TIMEOUT_SECONDS="${AWAIT_TIMEOUT_SECONDS:-7200}"
-IDLE_POLLS="${AWAIT_IDLE_POLLS:-8}"
+IDLE_POLLS="${AWAIT_IDLE_POLLS:-0}"
 
 die() {
   echo "await: $*" >&2
