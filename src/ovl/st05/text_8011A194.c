@@ -670,33 +670,38 @@ void func_8005D4C0(void);
 void func_8011D1E0(StgRec *arg0);
 void func_8011DA0C(StgRec *arg0);
 
-void func_8011AFA0(StgRec *arg0) {
-    s32 i;
-    u8 *p;
+/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
+ * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls func_8011DA0C; then the
+ * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls func_8011D1E0, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
+ * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. The object is not known, so the function keeps
+ * its address name. */
+void func_8011AFA0(StgRec *obj) {
+    s32 left;
+    u8 *row;
 
-    if (*(u32 *)((u8 *)arg0 + 0x520) /* PS1-layout */ <= 0x1800) {
+    if (*(u32 *)((u8 *)obj + 0x520) /* PS1-layout */ <= 0x1800) {
         func_8005D4C0();
     }
-    if (arg0->f440 & 2) {
-        func_8011DA0C(arg0);
+    if (obj->f440 & 2) {
+        func_8011DA0C(obj);
     }
-    PS1_FN(StgFn, D_80131998[arg0->f09])(arg0);
-    if (arg0->f440 & 1) {
-        func_8011D1E0(arg0);
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state (0x0A) and f0B */
-        arg0->f440 &= 0xFFFE;
+    PS1_FN(StgFn, D_80131998[obj->f09])(obj);
+    if (obj->f440 & 1) {
+        func_8011D1E0(obj);
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state (0x0A) and f0B */
+        obj->f440 &= 0xFFFE;
     }
-    if (*(s16 *)((u8 *)arg0 + 0x44A) /* PS1-layout */ != 0) {
-        *(s16 *)((u8 *)arg0 + 0x44A) /* PS1-layout */ -= 1;
+    if (*(s16 *)((u8 *)obj + 0x44A) /* PS1-layout */ != 0) {
+        *(s16 *)((u8 *)obj + 0x44A) /* PS1-layout */ -= 1;
     }
-    func_80051B68((u8 *)arg0, 1, 0, 0x01000008);
-    i = 8;
-    p = (u8 *)arg0 + 0x4C0; /* PS1-layout */
+    func_80051B68((u8 *)obj, 1, 0, 0x01000008);
+    left = 8;
+    row = (u8 *)obj + 0x4C0; /* PS1-layout */
     do {
-        *(s32 *)(p + 0x10) /* PS1-layout */ = 0;
-        i -= 1;
-        p -= 0x10;
-    } while (i >= 0);
+        *(s32 *)(row + 0x10) /* PS1-layout */ = 0;
+        left -= 1;
+        row -= 0x10;
+    } while (left >= 0);
 }
 
 void func_8011B094(u8 *arg0) {
@@ -940,24 +945,28 @@ extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own sy
 extern u8 D_800B5558[];
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
-s32 func_8011D0E8(StgRec *arg0, s32 arg1, s32 arg2) {
-    s32 r;
+/* Adjusts the record's heading by the answer of func_80030418 (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
+ * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls func_80030418 with the record, the player record, the halfwords at +0x508
+ * and the words at +0x510. Unless bit 1 of its result is set, the heading f56 (12 bits) goes down by turn_step when bit 0 is set and up otherwise (kept to 12 bits). Returns the result. What
+ * func_80030418 computes is not known, so the function keeps its address name; query_value is only known to be passed through. */
+s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
+    s32 result;
 
     D_800B5274 = *(StgPos *)D_800B5558;
-    *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x50A) = 9; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x508) = arg1; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x50C) = 4; /* PS1-layout */
-    r = func_80030418((u8 *)arg0, D_800B51B0, (s16 *)((u8 *)arg0 + 0x508) /* PS1-layout */, (s32 *)((u8 *)arg0 + 0x510) /* PS1-layout */);
-    if (!(r & 2)) {
-        if (r & 1) {
-            arg0->f56 = arg0->f56 - arg2;
+    *(StgPos *)((u8 *)obj + 0xC4) = *(StgPos *)((u8 *)obj + 0x180); /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x508) = query_value; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
+    result = func_80030418((u8 *)obj, D_800B51B0, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
+    if (!(result & 2)) {
+        if (result & 1) {
+            obj->f56 = obj->f56 - turn_step;
         } else {
-            arg0->f56 = arg0->f56 + arg2;
+            obj->f56 = obj->f56 + turn_step;
         }
-        arg0->f56 = arg0->f56 & 0xFFF;
+        obj->f56 = obj->f56 & 0xFFF;
     }
-    return r;
+    return result;
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D1E0);
