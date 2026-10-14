@@ -412,9 +412,9 @@ void func_801055C8(StgRec *arg0) {
 
     if (func_80107D34(arg0, 0, arg0->f368) & 0xFF) {
         arg0->fAD = arg0->fAC;
-        *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+        m->pos2 = m->pos;
         m->fix2 = m->fix;
-        *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+        m->rot2 = m->rot;
         arg0->f15E = 0x4210;
         if (sub->flags & 2) {
             func_80107B8C(arg0);
@@ -433,6 +433,7 @@ void func_801055C8(StgRec *arg0) {
         if (arg0->f00 & 2) {
             func_8002C8CC((u8 *)arg0, row[0], row[1], row[2]);
         }
+        /* the two calls stay in separate arms: one call with a selected second argument changes six lines */
         if (sub->flags & 2) {
             func_80051B68((u8 *)arg0, 1, -1, 0);
         } else {
@@ -1531,8 +1532,8 @@ void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2);
 
 void func_801088C8(StgRec *arg0, s32 *arg1) {
     s32 bit;
-    s32 i;
-    s32 j;
+    u8 i;
+    u8 j;
     u32 n;
     u32 lim;
     u8 *cnt;
@@ -1544,12 +1545,12 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
     bit = 0;
     i = 0;
     do {
-        if ((u32)(i & 0xFF) >= 3U) {
+        if (i >= 3U) {
             ((StgRec *)arg1)->f00 = 2;
         } else {
             ((StgRec *)arg1)->f00 = 1;
         }
-        switch (i & 0xFF) {
+        switch (i) {
         case 0:
             bit = (u8)arg0->f0C & 1;
             break;
@@ -1571,44 +1572,44 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
         }
         /* PS1-layout: byte counters at 4 + i, rows of 0x80 bytes of 0x10-byte entries from 0x14 */
         if (bit & 0xFF) {
-            n = ((u8 *)arg1 + (i & 0xFF))[4] >> 3;
+            n = ((u8 *)arg1 + i)[4] >> 3;
             j = 0;
             if (n != 0) {
                 lim = n; /* loop bound copied into its own register, as the original */
                 do {
-                    func_80108D10((StgRec *)arg1, i & 0xFF, j & 0xFF);
+                    func_80108D10((StgRec *)arg1, i, j);
                     j += 1;
-                } while ((u32)(j & 0xFF) < lim);
+                } while (j < lim);
             }
-            cnt = (u8 *)arg1 + (i & 0xFF);
+            cnt = (u8 *)arg1 + i;
             t = cnt[4]; /* PS1-layout */
             if (t < 0x40U) {
                 cnt[4] = t + 1; /* PS1-layout */
             }
         } else {
             /* second pointer variable for this arm: with one shared, cc1 swaps the pointer and value registers */
-            cnt2 = (u8 *)arg1 + (i & 0xFF);
+            cnt2 = (u8 *)arg1 + i;
             if (cnt2[4] >= 8U) { /* PS1-layout */
                 cnt2[4] = 7; /* PS1-layout */
                 j = 0;
-                row = (u8 *)arg1 + (((u32)(i & 0xFF) << 7) + 0x14);
+                row = (u8 *)arg1 + (((u32)i << 7) + 0x14);
                 do {
-                    e = row + (j & 0xFF) * 0x10;
+                    e = row + j * 0x10;
                     j += 1;
                     e[4] = 0; /* PS1-layout */
                     e[5] = 0; /* PS1-layout */
                     *(u16 *)(e + 6) = 0; /* PS1-layout */
-                } while ((u32)(j & 0xFF) < 8U);
+                } while (j < 8U);
             }
         }
         i += 1;
-    } while ((u32)(i & 0xFF) < 6U);
+    } while (i < 6U);
 }
 
 void func_80108A8C(StgRec *arg0, s32 *arg1) {
     s32 bit;
-    s32 i;
-    s32 j;
+    u8 i;
+    u8 j;
     u32 n;
     u32 lim;
     u8 *cnt;
@@ -1621,7 +1622,7 @@ void func_80108A8C(StgRec *arg0, s32 *arg1) {
     i = 0;
     if (((StgRec *)arg1)->f03 != 0) {
         do {
-            switch (i & 0xFF) {
+            switch (i) {
             case 0:
                 bit = (u8)arg0->f0C & 1;
                 break;
@@ -1643,38 +1644,38 @@ void func_80108A8C(StgRec *arg0, s32 *arg1) {
             }
             /* PS1-layout: byte counters at 4 + i, rows of 0x80 bytes of 0x10-byte entries from 0x14 */
             if (bit & 0xFF) {
-                n = ((u8 *)arg1 + (i & 0xFF))[4] >> 3;
+                n = ((u8 *)arg1 + i)[4] >> 3;
                 j = 0;
                 if (n != 0) {
                     lim = n; /* loop bound copied into its own register, as the original */
                     do {
-                        func_80108D10((StgRec *)arg1, i & 0xFF, j & 0xFF);
+                        func_80108D10((StgRec *)arg1, i, j);
                         j += 1;
-                    } while ((u32)(j & 0xFF) < lim);
+                    } while (j < lim);
                 }
-                cnt = (u8 *)arg1 + (i & 0xFF);
+                cnt = (u8 *)arg1 + i;
                 t = cnt[4]; /* PS1-layout */
                 if (t < 0x40U) {
                     cnt[4] = t + 1; /* PS1-layout */
                 }
             } else {
                 /* second pointer variable for this arm: with one shared, cc1 swaps the pointer and value registers */
-                cnt2 = (u8 *)arg1 + (i & 0xFF);
+                cnt2 = (u8 *)arg1 + i;
                 if (cnt2[4] >= 8U) { /* PS1-layout */
                     cnt2[4] = 7; /* PS1-layout */
                     j = 0;
-                    row = (u8 *)arg1 + (((u32)(i & 0xFF) << 7) + 0x14);
+                    row = (u8 *)arg1 + (((u32)i << 7) + 0x14);
                     do {
-                        e = row + (j & 0xFF) * 0x10;
+                        e = row + j * 0x10;
                         j += 1;
                         e[4] = 0; /* PS1-layout */
                         e[5] = 0; /* PS1-layout */
                         *(u16 *)(e + 6) = 0; /* PS1-layout */
-                    } while ((u32)(j & 0xFF) < 8U);
+                    } while (j < 8U);
                 }
             }
             i += 1;
-        } while ((u32)(i & 0xFF) < ((StgRec *)arg1)->f03);
+        } while (i < ((StgRec *)arg1)->f03);
     }
 }
 
@@ -2161,7 +2162,9 @@ void func_8010A4CC(StgRec *arg0) {
         /* fallthrough */
     case 2:
         if ((s8)arg0->f0F != arg0->f0B) {
-            *(u32 *)&arg0->pos.z = 0x1000; /* word over pos.z and pos.w: identity matrix start, as in func_8010A748 */
+            /* word over pos.z and pos.w: identity matrix start, as in func_8010A748; the word-wise initialization is kept for
+               matching, typed halfword stores (clearing the padding halfword and translation words too) change 18 lines */
+            *(u32 *)&arg0->pos.z = 0x1000;
             arg0->f1C = 0;
             arg0->f20 = 0x1000;
             arg0->f24 = 0;
