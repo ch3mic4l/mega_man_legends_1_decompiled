@@ -276,7 +276,88 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102050);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102288);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801024C0);
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
+
+/* The group at 0x328 of the record as the actor slots of this file see it (PS1-layout, offsets from 0x328): flags, a countdown at +4, a halfword at +8,
+ * the 8 bytes at +0xC and the word at +0x14 (the object func_800341BC is started on). */
+typedef struct {
+    u16 flags;    /* 0x00 */
+    u8 pad02[2];
+    u16 timer;    /* 0x04 */
+    u8 pad06[2];
+    u16 f08;      /* 0x08 */
+    u8 pad0A[2];
+    P8 fC;        /* 0x0C */
+    u32 f14;      /* 0x14 */
+} Stg02Timer;
+PS1_LAYOUT(Stg02Timer, 0x18);
+
+void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+s32 func_8004B414(u8 *rec);
+s32 func_80048E6C(u8 *rec);
+
+void func_801024C0(StgRec *arg0) {
+    Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s16 y;
+    s16 y2;
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x1C;
+        g->timer = 7;
+        g->f08 = 0;
+        /* fallthrough */
+    case 1:
+        g->timer--;
+        if ((s16)g->timer >= 0) {
+            return;
+        }
+        arg0->state = 2;
+        g->timer = 6;
+        /* fallthrough */
+    case 2:
+        g->timer--;
+        if ((s16)g->timer >= 0) {
+            return;
+        }
+        arg0->state = 3;
+        g->timer = 0xA;
+        /* fallthrough */
+    case 3:
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            arg0->state = 4;
+            g->timer = 7;
+        } else {
+            func_8002FEA4((u8 *)arg0, 0xF0, 0, 0);
+            func_8004B414((u8 *)arg0);
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            y = arg0->pos.y;
+            y2 = ((StgMove *)arg0)->pos2.y;
+            d = y - y2;
+            if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
+                arg0->f09 = 0xA;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+                arg0->f20 = ((StgMove *)arg0)->fix2.y;
+            }
+            return;
+        }
+        /* fallthrough */
+    case 4:
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            g->flags |= 0x21;
+        }
+        break;
+    default:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_8010265C);
 
@@ -305,11 +386,39 @@ s32 func_80103170(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801031E8);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80103450);
+extern u32 D_8011DE3C[];
+typedef void StgU8Fn(u8 *);
+
+void func_80103450(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    Stg02Timer *g;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    arg0->f32A = rand();
+    PS1_FN(StgU8Fn, D_8011DE3C[arg0->f08])((u8 *)arg0);
+    g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
+        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (g->flags & 4)) {
+        g->fC = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)g + 0xC /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, (u8 *)g + 0x14 /* PS1-layout */, g->f08 | 0x4880000, 0x800000, 0);
+    }
+    g->f14 = 0;
+}
 
 extern u8 D_8011DE74[];
-s32 func_80048E6C(u8 *);
-void func_801035F4(StgRec *arg0) {
+void func_801035F4(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 *s;
     s32 v;
     s32 y;
