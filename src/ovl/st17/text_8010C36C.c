@@ -143,6 +143,7 @@ typedef struct {
     u16 x, y, z;
     s16 w;
 } StgOfs;
+PS1_LAYOUT(StgOfs, 8);
 extern StgOfs D_8011BE40[];
 /* PS1-layout: D_8011BE42/44/46 are the fields at +2, +4 and +6 of the entries of the table D_8011BE40 (the asm names them separately); the 16 entries
  * are read only through their own halfword, so every address formed stays inside the 0x80 bytes of D_8011BE40. */
@@ -157,6 +158,7 @@ typedef struct {
     u8 padA0[0x30];
     StgEnt8 links[12];
 } StgPoints;
+PS1_LAYOUT(StgPoints, 0x130);
 
 void func_8010E514(StgRec *arg0, StgPoints *arg1) {
     s16 i;
@@ -283,6 +285,7 @@ typedef struct {
     u8 f13D;        /* 0x13D */
     u8 f13E;        /* 0x13E */
 } StgCounters;
+PS1_LAYOUT(StgCounters, 0x140);
 
 void func_8010ECD4(StgRec *arg0, StgCounters *arg1) {
     /* the counter comparisons are written as "a <= b" (the not-less arm first): that is the load and branch order of the original */
@@ -499,7 +502,7 @@ void func_8010F944(StgRec *h) {
     s8 temp_v1;
     s32 pos;
 
-    temp_v1 = (s8) ((u8 *)h)[0xC];
+    temp_v1 = (s8) ((u8 *)h)[0xC]; /* PS1-layout */
     if (temp_v1 == 1) {
         pos = *(u16 *)((u8 *)h + 0x14) + 0x6E; /* PS1-layout */
         pos = pos - (((D_800C4C58 - 0x186) / 20) * 0xF);
@@ -802,7 +805,7 @@ void func_80112748(StgRec *arg0, u8 *arg1) {
     if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x0A000000) { /* PS1-layout: a word over fBC and fBE */
         arg1[0] = arg1[0] | 1; /* PS1-layout */
     } else {
-        shape_flag = (*(s8 *)&arg0->f0E != 0) << 7;
+        shape_flag = (u32)(*(s8 *)&arg0->f0E != 0) << 7;
         temp_v1 = arg0->f03;
         if (temp_v1 >= 0) { /* nested, not `>= 0 && < 2`: cc1 would fold the range test into one unsigned compare */
             if (temp_v1 < 2) {
@@ -854,9 +857,9 @@ void func_80112CCC(StgRec *r) {
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
-        r->f1C += r->f44 << 8;
-        r->f20 += r->f46 << 8;
-        r->f24 += r->f48 << 8;
+        r->f1C += (u32)(s32)r->f44 << 8;
+        r->f20 += (u32)(s32)r->f46 << 8;
+        r->f24 += (u32)(s32)r->f48 << 8;
         x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
@@ -1182,7 +1185,6 @@ void func_80114AA0(StgRec *arg0) {
     s32 sp18[4];
     u8 temp_v0;
     u8 temp_v0_2;
-    s8 temp_v0_3;
 
     func_8002DC84(sp18, arg0->f1C, 0, 6);
     func_8002DD1C(sp10, sp18[2], 0);
@@ -1196,10 +1198,9 @@ void func_80114AA0(StgRec *arg0) {
         }
     }
     temp_v0_2 = D_8011C5B8[arg0->f0D * 2] * 0x30;
-    temp_v0_3 = temp_v0_2; /* narrow copy of the base: matches the original move into the second register */
-    sp10[0] = temp_v0_3;
+    sp10[0] = temp_v0_2;
     sp10[2] = temp_v0_2 + 0x2F;
-    sp10[4] = temp_v0_3;
+    sp10[4] = temp_v0_2;
     sp10[6] = temp_v0_2 + 0x2F;
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
@@ -1270,17 +1271,17 @@ void func_8001B2F0(s16 arg0);
 void func_800423A0(u8 *);
 void func_80053AA4(s32);
 extern u32 D_80098A58;
-extern s8 D_800B5325;
-extern s8 D_800B55F9;
 extern s8 D_800C1B10;
 extern s8 D_800C1B11;
 
 void func_80114F00(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
     switch (arg0->f09) {
     case 0:
-        func_800423A0((u8 *)D_800B51B0);
-        D_800B55F9 = 1;
-        D_800B5325 = 0;
+        func_800423A0((u8 *)pl);
+        pl->f449 = 1;
+        *((u8 *)pl + 0x175) = 0; /* PS1-layout */
         func_8001D854(0x10);
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);

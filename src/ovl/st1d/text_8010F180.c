@@ -209,7 +209,6 @@ void func_8010FEBC(StgRec *arg0) {
     PS1_FN(StgFn, D_80114F08[arg0->f08])(arg0);
 }
 
-extern u8 D_800B51B0[];
 s32 func_80030254(u8 *, StgRec *);
 s32 func_80049C24(u8 *);
 void func_8010FEF8(StgRec *arg0) {
@@ -235,8 +234,8 @@ void func_8010FEF8(StgRec *arg0) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     mode = arg0->f03;
-    *((u8 *)arg0 + 0x96) = 0xE0;
-    *((u8 *)arg0 + 0x97) = 0x20;
+    *((u8 *)arg0 + 0x96) = 0xE0; /* PS1-layout */
+    *((u8 *)arg0 + 0x97) = 0x20; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f0D = 0x14;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */

@@ -388,7 +388,7 @@ void func_801130A0(void);
 extern u32 D_8013231C[];
 void func_801130A8(void *arg0, StgRec *arg1, s32 arg2);
 extern u32 D_80132370[];
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 typedef void StgFnArgs(StgRec *, void *, void *);
 void func_8011318C(ObjHdr *h);
 extern u32 D_8013258C[];
@@ -477,7 +477,7 @@ void func_8011C870(StgRec *arg0) {
             *(s16 *)(o + 0x16) = 0xC8; /* PS1-layout */
             *(s16 *)(o + 0x18) = 0xC8; /* PS1-layout */
             *(s16 *)(o + 0x1A) = 0x700; /* PS1-layout */
-            o[0xB] = 0x20; /* PS1-layout */
+            o[0xB] = 0x20; /* PS1-layout; matching form: byte +0xB is stored before +0xA (forward order changes two lines) */
             o[0xA] = 0; /* PS1-layout */
         }
         func_8001A008(0x20C, 0, 0);
@@ -494,7 +494,7 @@ void func_8011C870(StgRec *arg0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = *(StgPos *)&arg0->f180[i];
+                fx->f38 = *(StgPos *)((u8 *)arg0 + 0x180 + i * 8); /* PS1-layout */
                 fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
                 fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF));
                 fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));
@@ -547,6 +547,7 @@ void func_8011CAB4(StgRec *arg0) {
     if ((temp_v1 == 0) || (temp_v1 != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
         temp_v0 = func_80031518();
         if (temp_v0 != NULL) {
+            /* PS1-layout: initialize the allocated record at offsets 0, 2, 3, 0xA, 0xB, 0x14, 0x16, 0x18 and 0x1A. */
             temp_v0[0] = 1;
             temp_v0[2] = 0x33;
             temp_v0[3] = 0xFC;
@@ -594,6 +595,7 @@ typedef struct {
     u8 padBC[0x18];
     u32 fD4;         /* 0xD4 */
 } StgEffObj;
+PS1_LAYOUT(StgEffObj, 0xD8);
 
 typedef struct {
     StgPos pos;      /* 0x00 */
@@ -604,6 +606,7 @@ typedef struct {
     u8 pad9C[0x3C];
     u32 fD8;         /* 0xD8, address of the effect object */
 } StgSub440;
+PS1_LAYOUT(StgSub440, 0xDC);
 
 s32 func_8011F150(StgRec *, s32);
 extern s8 D_80132F3C[28];
@@ -623,7 +626,7 @@ void func_8011DA38(StgRec *arg0) {
     switch (st) {
     case 0:
     default:
-        sub->pos = *(StgPos *)D_800B51C4;
+        sub->pos = ((PL_WORK *)D_800B51B0)->pos;
         arg0->state = arg0->state + 1;
         return;
     case 1:
@@ -639,7 +642,7 @@ void func_8011DA38(StgRec *arg0) {
         arg0->state = arg0->state + 1;
         return;
     case 2:
-        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56 & 0xFFF, 0x80);
+        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x80);
         y = arg0->pos.y + D_80132F3C[arg0->fA4];
         arg0->pos.y = y;
         arg0->f20 = (u32)(s32)y << 0x10;
@@ -844,7 +847,7 @@ StgRec *func_8011F27C(void) {
         ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
         ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
         func_8005D7C0();
-        v = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[8] << 8; /* PS1-layout: entry of the table, byte +8 */
+        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[8] << 8; /* PS1-layout: entry of the table, byte +8 */
         r->f6E = v;
         r->fB0 = v;
         r->fB2 = v;
@@ -942,7 +945,7 @@ void func_8011F73C(StgRec *arg0) {
         arg0->f1C = arg0->f1C + (s32)((u32)(s32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + (s32)((u32)(s32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + (s32)((u32)(s32)arg0->f48 << 8);
-        func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
@@ -1032,7 +1035,6 @@ void func_8011FCA4(StgRec *arg0) {
     PS1_FN(StgFn, D_80133090[arg0->f08])(arg0);
 }
 
-extern u8 D_800B51B0[];
 s32 func_80030254(u8 *, StgRec *);
 void func_8011FCE0(StgRec *arg0) {
     u16 x, y, z;
@@ -1057,8 +1059,8 @@ void func_8011FCE0(StgRec *arg0) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     mode = arg0->f03;
-    *((u8 *)arg0 + 0x96) = 0xE0;
-    *((u8 *)arg0 + 0x97) = 0x20;
+    *((u8 *)arg0 + 0x96) = 0xE0; /* PS1-layout */
+    *((u8 *)arg0 + 0x97) = 0x20; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f0D = 0x14;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
@@ -1219,7 +1221,7 @@ void func_80120D40(StgRec *arg0) {
         }
     }
     PS1_FN(StgFn, D_801330B8[arg0->f09])(arg0);
-    func_800341BC((u8 *)arg0 + 0x14, 0x20, 0, 0x8000, arg0->f01, temp_s1 + 0x1C, 0x04080000, 0x800000, 0);
+    func_800341BC((u8 *)arg0 + 0x14 /* PS1-layout */, 0x20, 0, 0x8000, arg0->f01, temp_s1 + 0x1C /* PS1-layout */, 0x04080000, 0x800000, 0);
     *(u32 *)(temp_s1 + 0x1C) = 0; /* PS1-layout */
 }
 

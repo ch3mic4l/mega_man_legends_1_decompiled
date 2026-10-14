@@ -227,7 +227,7 @@ void func_800433C0(u8 *arg0) {
 }
 
 /* The first state (record byte +8 = 0, one of the handlers of D_8008A0CC, run by func_800433C0) of a stage effect record, PS1-layout: the byte +0xE takes the low byte of the halfword
- * +0x1A (a side selector), the object of the near-object id in +0xC (func_80036294) has its word +0x198 cleared, func_800354E0 gets the signed byte +0xD, the action byte +0xB
+ * +0x1A (a side selector), the object of the near-object id in +0xC (func_80036294) has its word +0x198 cleared, Nearobj_mask_clear gets the signed byte +0xD, the action byte +0xB
  * becomes 0xB, the words +0xC4, +0xC8 and +0x78 are cleared and the state byte +8 goes up by one. The position +0x2C is then copied from one of two 8-byte positions of the
  * object (+0x400 when the side selector is nonzero, else +0x418) and on to +0x14; func_800435F8 follows and the sound/effect id 0x96 is queued at +0x14 (func_8001A050).
  * Which effect this is is not known, so the name stays. */
@@ -238,7 +238,7 @@ void func_800433FC(u8 *rec) {
     rec[0xE] = *(u16 *)(rec + 0x1A);
     obj = func_80036294(rec[0xC]);
     *(s32 *)(obj + 0x198) = 0;
-    func_800354E0(*(s8 *)(rec + 0xD));
+    Nearobj_mask_clear(*(s8 *)(rec + 0xD));
     rec[0xB] = 0xB;
     *(s32 *)(rec + 0xC4) = 0;
     *(s32 *)(rec + 0xC8) = 0;
@@ -406,7 +406,7 @@ void func_800437F8(u8 *rec) {
         *(u16 *)(rec + 0x32) = 0x4208;
     }
     if (rec[3] >= 0x80 && (*(s32 *)(rec + 0xBC) | *(s32 *)(rec + 0xC0)) == 0) {
-        func_800354E0(*(s8 *)(rec + 0xD));
+        Nearobj_mask_clear(*(s8 *)(rec + 0xD));
         rec[3] = 0;
     }
     func_80043E78(rec);
@@ -432,7 +432,7 @@ void func_80043A8C(u8 *rec) {
         }
         func_80031930(rec);
         if (rec[3] >= 0x80) {
-            func_800354E0(*(s8 *)(rec + 0xD));
+            Nearobj_mask_clear(*(s8 *)(rec + 0xD));
         }
         return;
     }
@@ -456,7 +456,7 @@ void func_80043A8C(u8 *rec) {
                     func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x8F, 0x0FFD813C);
                 } else {
                     func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x47, 0x0FFF604C);
-                    func_800354E0(*(s8 *)(rec + 0xD));
+                    Nearobj_mask_clear(*(s8 *)(rec + 0xD));
                     rec[3] = 0;
                 }
                 *(StgPos *)(rec + 0xA4) = *(StgPos *)&a;
@@ -465,7 +465,7 @@ void func_80043A8C(u8 *rec) {
                 *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
                 *(s16 *)(rec + 0x48) = (a.vz * k) >> 4;
             } else {
-                func_800354E0(*(s8 *)(rec + 0xD));
+                Nearobj_mask_clear(*(s8 *)(rec + 0xD));
                 rec[3] = 0;
             }
         }
@@ -479,7 +479,7 @@ void func_80043A8C(u8 *rec) {
     } else {
         func_80031930(rec);
         if (rec[3] >= 0x80) {
-            func_800354E0(*(s8 *)(rec + 0xD));
+            Nearobj_mask_clear(*(s8 *)(rec + 0xD));
         }
         return;
     }

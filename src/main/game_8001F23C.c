@@ -107,7 +107,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F23C);
 extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
 extern u8 D_800C4C48[];
 extern u32 D_80089790[]; /* per stage: PS1 code address of the stage's step */
-void func_8001F5E4(void);
 void func_8002EE90(s32 a, s32 b);
 void func_80031AA4(void);
 void func_8002CFA4(void);

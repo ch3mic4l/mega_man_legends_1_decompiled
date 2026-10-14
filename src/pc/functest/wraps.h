@@ -162,8 +162,11 @@ extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
 extern int ft_skip_func_80041DDC; /* nonzero: func_80041DDC runs only the observers (func_8003F188's and func_8003D6DC's tests) */
 extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observers (func_8003D6DC's test) */
+/* func_80042154 (src/main/game_8003BE40.c): when set, func_80042094's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
+typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
+extern FtStep *ft_hook_func_80042154;
 
-/* func_80035724 (src/main/game_8003450C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup func_8003545C, as recording
+/* func_80035724 (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup func_8003545C, as recording
  * doubles of src/pc/functest/func_80035724.c (each hook is NULL in every other test, so the wrapper calls the production function). */
 typedef u8 *FtFxAlloc(void);
 typedef s8 FtFxLookup(u8 *fx, s32 addr);

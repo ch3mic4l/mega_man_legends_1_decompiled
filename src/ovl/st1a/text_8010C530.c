@@ -1030,7 +1030,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E6A8);
 
 extern u8 D_80131E8C[];
 void func_8010E9E4(StgRec *arg0) {
-    s16 m; /* narrow copy of the scaled byte: keeps the register allocation of the original */
+    s32 m;
     s32 h;
     s32 t;
     u8 *tab;
@@ -1042,12 +1042,12 @@ void func_8010E9E4(StgRec *arg0) {
     arg0->f74 = 0;
     *(u8 *)((u8 *)arg0 + 0x75) = 0; /* PS1-layout */
     arg0->f00 |= 2;
-    arg0->f56 = (arg0->f0C << 9) & 0xE00;
+    arg0->f56 = ((u32)(s32)arg0->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)arg0, 0);
     *(u16 *)&arg0->f158 = 0x200;
     *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
     arg0->f15C = 0x200;
-    func_80036478((u8 *)arg0 + 0x388, 3, -0xC8);
+    func_80036478((u8 *)arg0 + 0x388 /* PS1-layout */, 3, -0xC8);
     tab = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02]);
     m = tab[8] << 4;
     arg0->f78 = (s32)PS1_A(D_80131E8C);
@@ -1432,8 +1432,18 @@ void func_8010F6CC(StgRec *arg0) {
     arg0->f09++;
 }
 
+/* The record's tail from the counters at 0x348 to the target position at 0x398/0x39C (PS1-layout: StgRec has only pad bytes there). */
+typedef struct {
+    StgSub counters;
+    u8 pad8[0x48];
+    s16 x;          /* 0x50 */
+    s16 pad52;
+    s16 z;          /* 0x54 */
+} SeekTail;
+PS1_LAYOUT(SeekTail, 0x56);
+
 void func_8010F744(StgRec *arg0) {
-    StgSub *sub;
+    SeekTail *sub;
     s16 vx;
     s16 vz;
     s32 dx;
@@ -1442,7 +1452,7 @@ void func_8010F744(StgRec *arg0) {
     s16 a;
     s16 b;
 
-    sub = &arg0->sub;
+    sub = (SeekTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
     if (arg0->f03 != 0) {
         arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x398) /* PS1-layout */, arg0->f56, 0x100)) & 0xFFF;
     }
@@ -1450,6 +1460,7 @@ void func_8010F744(StgRec *arg0) {
         vz = 0;
         if (arg0->f03 != 0) {
             vx = 0;
+            /* The rsin call is repeated in the condition and in each arm: the repeats reproduce the original call sequence (one shared result changes the code). */
             if ((rsin(arg0->f56 + 0x800) * 6) < 0) {
                 d = -((rsin(arg0->f56 + 0x800) * 6) >> 0xC);
             } else {
@@ -1457,13 +1468,14 @@ void func_8010F744(StgRec *arg0) {
             }
             if (d != 0) {
                 a = arg0->pos.x;
-                b = *(s16 *)((u8 *)sub + 0x50); /* PS1-layout */
+                b = sub->x;
                 dx = a - b;
                 if (dx < 0) {
                     dx = b - a;
                 }
                 vx = dx / d;
             }
+            /* The rcos call is repeated in the condition and in each arm: the repeats reproduce the original call sequence (one shared result changes the code). */
             if ((rcos(arg0->f56 + 0x800) * 6) < 0) {
                 d = -((rcos(arg0->f56 + 0x800) * 6) >> 0xC);
             } else {
@@ -1471,7 +1483,7 @@ void func_8010F744(StgRec *arg0) {
             }
             if (d != 0) {
                 a = arg0->pos.z;
-                b = *(s16 *)((u8 *)sub + 0x54); /* PS1-layout */
+                b = sub->z;
                 dz = a - b;
                 if (dz < 0) {
                     dz = b - a;
@@ -1479,9 +1491,9 @@ void func_8010F744(StgRec *arg0) {
                 vz = dz / d;
             }
             if (vx < vz) {
-                sub->f4 = vz;
+                sub->counters.f4 = vz;
             } else {
-                sub->f4 = vx;
+                sub->counters.f4 = vx;
             }
         } else {
             arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
@@ -1694,7 +1706,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801110B4);
 
 void func_80111C40(StgRec *, u8 *);
 extern u32 D_80131F80[];
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 
 typedef void StgFnArgs(StgRec *, void *, void *);
 
@@ -1708,7 +1720,7 @@ void func_8011146C(ObjHdr *h) {
     m->rot2 = m->rot;
     arg0->fAD = arg0->fAC;
     s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
-    PS1_FN(StgFnArgs, D_80131F80[arg0->f08])(arg0, &D_800C4C48, s1);
+    PS1_FN(StgFnArgs, D_80131F80[arg0->f08])(arg0, D_800C4C48, s1);
     func_80111C40(arg0, s1);
     if ((u8)arg0->fAC != arg0->fAD) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, *(s16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */);
@@ -1731,6 +1743,7 @@ void func_801115A0(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f78 = 0;
     arg0->fAC = 0;
     arg0->fAD = 0xFF;
+    /* Matching form: offset 2 is cleared before offset 0 (the reverse order changes two listing lines). */
     *(s16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout */
     *(s16 *)((u8 *)arg2 + 0x0) = 0; /* PS1-layout */
     *((u8 *)arg2 + 0x12) = 1; /* PS1-layout */
@@ -2000,7 +2013,7 @@ void func_801130D0(StgRec *arg0, StgTextCur *arg1) {
 extern u32 D_80132370[];
 void func_8011318C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFnArgs, PS1_P(u32, D_80132370[arg0->f03])[arg0->f08])(arg0, &D_800C4C48, (u8 *)arg0 + 0x4E0);
+    PS1_FN(StgFnArgs, PS1_P(u32, D_80132370[arg0->f03])[arg0->f08])(arg0, D_800C4C48, (u8 *)arg0 + 0x4E0 /* PS1-layout */);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801131DC);

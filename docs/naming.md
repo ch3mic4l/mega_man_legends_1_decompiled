@@ -41,6 +41,30 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
 - Haiku swarm workers do not name: a Sonnet pass names their functions.
 - The reviewer checks each name and comment against the code.
 
+### The map view (m7-userpath31, 2026-10-13)
+The SELECT screen of the play path (main state 7, `func_80016528`) shows the stage map: step 0 centres the view, step 1 runs the per-frame step. The name rests on the code: the function is gated by bit 1 of
+`D_80098004` (the bit `func_8005DE28` draws "the stage marker on the map overlay" for), it takes the map's width and height in cells from the stage table row (`D_8008D19C` rows, +2 / +3, the same row
+`func_8005DCDC` uses to mark visited cells in a bitmap), and it pans by the D-pad within +-0x20 pixels. Two halfwords named with it; `D_80098004`, `D_80098034` (the scale, also read by `func_8005E144`) and
+`D_80098794` (the row index) have other users and keep their names.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8005DF3C` | `Map_view_reset` | func | behaviour: clears the two pan halfwords; step 0 of main state 7 calls it |
+| `0x8005DF4C` | `Map_view_update` | func | behaviour: main state 7 step 1, every frame while `D_80098004` has bit 1: D-pad pans `Map_pan_x` / `Map_pan_y` by 2, clamps them to +-0x20, sets the scale `D_80098034` = 6, draws the map's rectangle (the map size in cells times 6, centred plus the pan) through `func_8005E144` and `func_8005EAA8`. MATCHING |
+| `0x800986F8` | `Map_pan_x` | data | behaviour: halfword, only users are the two functions above |
+| `0x800986FC` | `Map_pan_y` | data | behaviour: halfword, as `Map_pan_x` |
+| `0x8005EAA8` | `Map_backdrop_draw` | func | behaviour: `Map_view_update` calls it for the map screen's backdrop: two Gouraud quads (code 0x38) covering the 320 x 240 screen in two bands (y 0..120, 120..240), linked into the display buffer's ordering table. MATCHING (the permuter found the order of the code byte's OR) |
+| `0x8009806C` | `Map_backdrop_colors` | data | behaviour: two rows of four words, the corner colours of the bands; the asm reads each of the four words through its own symbol (`D_8009806C`, `D_80098070`, `D_80098074`, `D_80098078`: one array of two rows) |
+
+### The screen effects (m7-userpath31, 2026-10-13)
+The START screen's first step (main state 4, step 2, `func_8005EC80`) starts an effect through the record writer, and `func_80064060` steps the four 12-byte records every frame by the handler `D_8008DD64[kind]`
+(its own comment). The names say what the code does with them: the writer fills a record from a preset row (`D_8008ECDC`, 8 bytes a row) and marks it active and, for a non-negative argument, started.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80063FC0` | `Screen_fx_start` | func | behaviour: fills slot `slot` of `Screen_fx_slot` from preset row `arg & 0xFF` and sets its mode byte from `arg >> 16`; with `arg >= 0` marks it started and calls `func_8002EE90(0x3FF, 1)`. MATCHING. The caller `func_8005EC80` passes (0, 0x20006) |
+| `0x800C3528` | `Screen_fx_slot` | data | behaviour: the four records `func_80063EF0` clears, `func_80063F28` ends and `func_80064060` steps (`KindRec` there: active byte +0, kind +2) |
+
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
 get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes
@@ -362,7 +386,7 @@ Three globals named in M5 that are not CD-loader names (their users are other un
 | `0x800321C8` | `Actor_anim_select` | func | behaviour: the same choice of table and entry as `Actor_anim_start` (stores table, entry, number and the entry's first word in the record) without the pose rebuild; the second parameter is unused |
 | `0x80016E90` | `Screen_curtain_draw` | func | proposed (FUNCTIONAL, `func_80016E90`): behaviour: two black flat quads across the screen, the top one over y 0..0x78 - `D_800C1B18`, the bottom one over `D_800C1B18` + 0x77..0xF0, linked into entry 1 of the display buffer; no rename until it matches |
 | `0x80016DAC` | `Game_over_draw` | func | behaviour: one gray-modulated textured quad (256 x 128 texels from texture page (0x140, 0x100), CLUT (0, 0x1F0)) over x 0x20..0x11F, y 0x38..0xB8, linked into the current display buffer's small-OT entry 2; run every frame by steps 3-5 of the game-over actor handler `func_80016798`. Evidence: a PC run with it made a no-op leaves the frame black where the red GAME OVER lettering is (2026-10-12) |
-| `0x800354E0` | `Nearobj_mask_clear` | func | proposed (FUNCTIONAL, `func_800354E0`): behaviour: clears bit (31 - n) of the near-object mask word `D_80098798` (n the signed byte it is given, low 5 bits used); func_800341BC reads that mask to pick the objects it joins, and the stage-effect start-up `func_800433FC` and `func_800437F8` call it with the record's byte +0xD; no rename until it matches (it matches only at -G0: a D1 gate) |
+| `0x800354E0` | `Nearobj_mask_clear` | func | behaviour (MATCHING since the -G0 cut of m7-userpath30, renamed): clears bit (31 - n) of the near-object mask word `D_80098798` (n the signed byte it is given, low 5 bits used); func_800341BC reads that mask to pick the objects it joins, and the stage-effect start-up `func_800433FC` and `func_800437F8` call it with the record's byte +0xD; it matches only at -G0, in `game_8003545C.c` |
 | `st0d 0x80108468`, `st0a 0x80108334`, `st0b 0x80109CB0`, `st17 0x80101A14` | `Stg_rowtab_create` | func | behaviour: allocates a record with `func_80031418`, initialises it as a table of 1..6 rows: a contiguous tag-byte array (record + 0x8C + row) and, 0x80 bytes apart from record + 0x9C, eight 0x10-byte entries per row whose bytes +0..+7 are written (the table's reader is not identified), returns it or NULL |
 | `st1b 0x801034FC`, `st03 0x80108B9C`, `st04 0x80103174`, `st05 0x8010E418`, `st06 0x8010A360`, `st08 0x80103BAC`, `st0a 0x80105A30`, `st0b 0x801082B8`, `st0c 0x80103CD0`, `st0d 0x801063E4`, `st0f 0x80101F8C`, `st10 0x80103350`, `st11 0x8010260C`, `st12 0x80102B20`, `st13 0x80109F2C`, `st19 0x80101E8C`, `st1a 0x8010A558`, `st1c 0x80101400` | `Stg_turn_step` | func | behaviour: mode handler that turns the record's heading f56 by the signed turn `func_80031D5C` returns (sign set by f362), flips the tail flags and ends in state 1 when the turn is 0 or a countdown runs out, or starts state 6 when the overlay's hit-test helper (called with `obj, 0x40, 0x64`; `func_80104E4C` in the st1b representative, a different address in each overlay, named in that copy's comment) reports a hit; reached through the overlay's handler table |
 | `st0e 0x8010B338`, `st13 0x80106FA8`, `st14 0x80103478` | `Stg_player_contact` | func | behaviour: contact test of the object with the player (`func_800302E4` within 0x384, then `func_80031DCC`); on a hit sets f09 = 1, starts an effect at a side offset chosen by f0C and plays sound 0x175 |

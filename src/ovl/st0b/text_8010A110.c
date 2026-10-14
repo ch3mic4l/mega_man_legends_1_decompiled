@@ -405,7 +405,7 @@ void func_8010AC10(s32 arg0, s32 arg1) {
     s32 drift;
 
     base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
-    packet = (u32 *)func_8002D464();
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = arg1 - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
@@ -428,7 +428,7 @@ void func_8010ACE0(s32 arg0, s32 arg1) {
 
     if (p->phase < 2) {
         base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = arg1 - p->step * 0x10101;
         packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
         drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
@@ -1213,7 +1213,7 @@ extern u32 D_8011B758[];
 
 void func_8011083C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    u16 sp28[3];
+    u16 sp28[4];
 
     PS1_FN(StgFn, D_8011B758[arg0->f08])(arg0);
     if (!(arg0->f03 & 1)) {
@@ -1225,6 +1225,7 @@ void func_8011083C(ObjHdr *h) {
     sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
     sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
     sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
+    PS1_RESIDUE(sp28[3]); /* Original PS1 stack residue; zero on the host. */
     if (!(arg0->f03 & 1)) {
         if (arg0->state != 0) { /* the call is written in each arm: matching form (cc1 cross-jumps the tails) */
             func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
@@ -1453,7 +1454,7 @@ void func_80111970(StgRec *arg0, s32 *arg1) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111A9C);
 
 void func_80111BB4(StgRec *r, s32 *h) {
-    u8 *scene = D_800C4C48;
+    u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
     u16 base_y;
 
     switch (r->f09) {
@@ -1939,7 +1940,7 @@ void func_80114C94(StgRec *arg0) {
     temp_a0 = arg0->f03 - 2;
     switch (temp_a0) {
     case 0:
-        *(s16 *)((u8 *)arg0 + 0x28) = 0x300; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x28) = 0x300; /* PS1-layout; matching form: the +0x28 scale halfword is stored before +0x18 in every arm (reversed pairs change the codegen) */
         *(s16 *)((u8 *)arg0 + 0x18) = 0x300; /* PS1-layout */
         *(s16 *)((u8 *)arg0 + 0x20) = temp_a2 * 0xC; /* PS1-layout */
         break;
@@ -1962,7 +1963,7 @@ void func_80114C94(StgRec *arg0) {
         *(s16 *)((u8 *)arg0 + 0x20) = D_8011BD30[arg0->f09] * 0x10; /* PS1-layout */
         break;
     }
-    RotMatrixY(arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+    RotMatrixY((u32)arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114DAC);
@@ -1986,6 +1987,7 @@ void func_80114E5C(ObjHdr *h) {
         packet = (u32 *)func_8002D464();
         packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
         packet[2] = (u32)r->f1C;
+        /* Matching form: store packet[4] before packet[3] to preserve the original instruction scheduling. */
         packet[4] = r->f20;
         packet[3] = r->f34;
         packet[5] = *(u32 *)&r->f38;

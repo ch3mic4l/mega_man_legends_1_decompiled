@@ -215,7 +215,6 @@ void func_80047148(void *, void *);
 void func_8010593C(StgRec *arg0) {
     StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
-    u8 *e;
     s16 i;
     u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
     u32 t2;
@@ -240,10 +239,9 @@ void func_8010593C(StgRec *arg0) {
             }
             fx->kind = 3;
             fx->f2 = 0x83;
-            e = (u8 *)arg0 + i * 8; /* codegen: base-first address of the f180[i] entry */
-            fx->f1C = *(u16 *)(e + 0x180); /* PS1-layout: f180[i].vx */
-            fx->f1E = *(u16 *)(e + 0x182); /* PS1-layout: f180[i].vy */
-            fx->f20 = *(u16 *)(e + 0x184); /* PS1-layout: f180[i].vz */
+            fx->f1C = (u16)arg0->f180[i].vx;
+            fx->f1E = (u16)arg0->f180[i].vy;
+            fx->f20 = (u16)arg0->f180[i].vz;
             i++;
         } while (i < 6);
         *(s8 *)((u8 *)arg0 + 0xFB) = -1; /* PS1-layout */
@@ -1378,23 +1376,25 @@ extern s32 D_800A396C;
 void func_80109D34(StgRec *arg0) {
     s32 v[3];
     SVECTOR from;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSub *sub;
 
     arg0->sub.f4 = arg0->f56;
     arg0->sub.f2 = arg0->fAC;
     D_800B51B9 = 0x10;
     D_800B51BA = 0;
-    pl[0] &= 0xFD;
+    pl->f00 &= 0xFD;
     from = *(SVECTOR *)&arg0->pos;
     v[0] = arg0->pos.x;
     v[1] = arg0->pos.y - 0x30;
     v[2] = arg0->pos.z;
-    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl[0x14]), D_800A396C + 0x6C);
+    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     arg0->fAC = func_8010A44C(arg0->f02);
     sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+    /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0)
+                  ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
+                  : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
     sub->cnt++;
 }
 

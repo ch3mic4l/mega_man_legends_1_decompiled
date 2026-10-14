@@ -450,7 +450,7 @@ void func_80109364(StgSpark *arg0, s32 arg1) {
 
     if (arg0->phase < 2U) {
         temp_s0 = D_80116174[(s32)((u32)(u16)arg0->life << 0x10) >> 0x12];
-        packet = (u32 *)func_8002D464();
+        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = arg1 - arg0->step * 0x10101;
         packet[2] = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
         fe = arg0->fE; /* read early into a local: the match keeps this load before the packet stores */
@@ -722,6 +722,7 @@ extern u32 D_8009884C;
 void func_8010BECC(StgRec *arg0) {
     u8 *b = (u8 *)arg0 + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *p;
+    u32 brightp; /* the brightness loop's cursor is a PS1 address: it ends 8 bytes before the record */
     s32 i;
     s16 v;
     u16 w;
@@ -733,8 +734,8 @@ void func_8010BECC(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x280; /* PS1-layout */
     arg0->f15E = 0;
     k = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
-    for (i = 0xE, p = (u8 *)arg0 + 0x70; i >= 0; i--, p -= 8) { /* PS1-layout */
-        *(u16 *)(p + 0x186) = k; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
+    for (i = 0xE, brightp = PS1_A(arg0) + 0x70; i >= 0; i--, brightp -= 8) {
+        *PS1_P(u16, brightp + 0x186) = k; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
     }
     *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout; matching form: the word clear is kept before the halfword store, as the original does */
     arg0->f64 = 0xC;
@@ -769,11 +770,11 @@ void func_8010BECC(StgRec *arg0) {
     func_80036478(b + 0x24, 0, -0x320); /* PS1-layout */
     *(u16 *)(b + 0x42) = 0xC00; /* PS1-layout */
     *(u16 *)(b + 0x44) = (u16)(arg0->f56 + 0xC00) & 0xFFF; /* PS1-layout */
-    v = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
+    v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
     *(u16 *)(b + 0xF0) = 0; /* PS1-layout */
     *(u16 *)(b + 0xF4) = v; /* PS1-layout */
     *(u16 *)(b + 0x46) = v; /* PS1-layout */
-    w = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] << 5; /* PS1-layout: entry of the table, byte +8 */
+    w = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] << 5; /* PS1-layout: entry of the table, byte +8 */
     arg0->f6E = w;
     arg0->f78 = 0;
     arg0->f10 = 0;
@@ -804,18 +805,18 @@ void func_8010CB1C(void *arg0) {
     base = rec + 0x440; /* PS1-layout: words at +0x528, +0x4C0, +0x4C4 sit in StgRec padding */
     p = base;
     do {
-        v = *(u32 *)(p + 0xE8);
+        v = *(u32 *)(p + 0xE8); /* PS1-layout */
         if (v != 0) {
             *PS1_P(u8, v + 0xA) = k;
         }
         i += 1;
         p += 4;
     } while (i < 2);
-    w = *(u32 *)(base + 0x80);
+    w = *(u32 *)(base + 0x80); /* PS1-layout */
     if (w != 0) {
         func_800318D8(PS1_P(u8, w));
     }
-    x = *(u32 *)(base + 0x84);
+    x = *(u32 *)(base + 0x84); /* PS1-layout */
     if (x != 0) {
         func_800318D8(PS1_P(u8, x));
     }
@@ -838,7 +839,7 @@ void func_800398F8(s32, s32, s32, u8 *);
 
 void func_8010DAA8(StgRec *arg0) {
     s16 bright;
-    u8 *p;
+    u32 p;
     s32 i;
 
     switch (arg0->state) {
@@ -866,9 +867,9 @@ void func_8010DAA8(StgRec *arg0) {
         }
         bright = 0x7FFF; /* kept in a local so the constant loads before the loop counter, as in the original */
         i = 0xE;
-        p = (u8 *)arg0 + 0x70; /* PS1-layout */
+        p = PS1_A(arg0) + 0x70; /* PS1-layout: an integer cursor, so the final p -= 8 never forms a pointer before the record */
         do {
-            *(s16 *)(p + 0x186) = bright; /* PS1-layout: the pad halfwords of f180[] and the words after it */
+            *PS1_P(s16, p + 0x186) = bright; /* PS1-layout: the pad halfwords of f180[] and the words after it */
             i--;
             p -= 8;
         } while (i >= 0);
@@ -1000,7 +1001,7 @@ void func_8010E9C8(StgRec *arg0, s32 arg1) {
             *(u16 *)(p + 2) = *(u16 *)(p + 2) - 0x58; /* PS1-layout */
             p = PS1_P(u8, *(u32 *)(s1 + 0x34)); /* PS1-layout */
             p[5] = p[5] + 4; /* PS1-layout */
-            p = PS1_P(u8, *(u32 *)(s1 + 0x34)); /* PS1-layout */
+            p = PS1_P(u8, *(u32 *)(s1 + 0x34)); /* PS1-layout; matching form: the model pointer is reloaded before the +7 store (keeping the loaded one changes codegen) */
             p[7] = p[7] + 4; /* PS1-layout */
         } else {
             p = PS1_P(u8, *(u32 *)(s1 + 0x38)); /* PS1-layout */
@@ -1009,7 +1010,7 @@ void func_8010E9C8(StgRec *arg0, s32 arg1) {
             *(u16 *)(p + 2) = *(u16 *)(p + 2) + 0x58; /* PS1-layout */
             p = PS1_P(u8, *(u32 *)(s1 + 0x34)); /* PS1-layout */
             p[5] = p[5] - 4; /* PS1-layout */
-            p = PS1_P(u8, *(u32 *)(s1 + 0x34)); /* PS1-layout */
+            p = PS1_P(u8, *(u32 *)(s1 + 0x34)); /* PS1-layout; matching form: the model pointer is reloaded before the +7 store (keeping the loaded one changes codegen) */
             p[7] = p[7] - 4; /* PS1-layout */
         }
         i = i + 1;
@@ -1053,7 +1054,7 @@ s32 func_8010EBE8(StgRec *arg0) {
     u32 flags = *(u32 *)(s2 + 0x14); /* PS1-layout */
     u32 s1 = flags & ((1u << 24) - 1);
     s32 i;
-    s16 *p;
+    u32 brightp; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
     s16 bright; /* the loop's constant in a local: the plain 0x7FFF in the loop body schedules differently */
 
     if (s1 != 0) {
@@ -1066,7 +1067,7 @@ s32 func_8010EBE8(StgRec *arg0) {
                     if (func_80042208() != 0) {
                         arg0->f440 = arg0->f440 & 0xFFF3;
                         arg0->f6E = 0;
-                        s1 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9];
+                        s1 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9]; /* PS1-layout */
                         arg0->f09 = 8;
                         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
                     } else {
@@ -1084,8 +1085,8 @@ s32 func_8010EBE8(StgRec *arg0) {
                     func_8001A050(0xA0, &arg0->pos);
                 }
                 bright = 0x7FFF;
-                for (i = 0xE, p = (s16 *)((u8 *)arg0 + 0x70); i >= 0; i--, p -= 4) { /* PS1-layout */
-                    p[0xC3] = bright;
+                for (i = 0xE, brightp = PS1_A(arg0) + 0x70; i >= 0; i--, brightp -= 8) {
+                    *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
                 }
                 *(u16 *)(s2 + 0xF8) = arg0->f6E; /* PS1-layout */
             } else {
@@ -1142,7 +1143,7 @@ s32 func_8010EF3C(StgRec *arg0) {
         if (mask & 0x38000000) {
             *(s16 *)(s2 + 0x46) = *(s16 *)(s2 + 0x46) - sum; /* PS1-layout */
             if (*(s16 *)(s2 + 0x46) <= 0) { /* PS1-layout */
-                if (*(u16 *)s2 & 0x2000) {
+                if (*(u16 *)s2 & 0x2000) { /* PS1-layout: the flag halfword at 0x440 */
                     *(s16 *)(s2 + 0x46) = 1; /* PS1-layout */
                 } else {
 
@@ -1150,7 +1151,7 @@ s32 func_8010EF3C(StgRec *arg0) {
 
                     i = 0;
                     *(s16 *)(s2 + 0x46) = 0; /* PS1-layout */
-                    *(u16 *)s2 = (*(u16 *)s2 | 0x8000) & 0xEFFF;
+                    *(u16 *)s2 = (*(u16 *)s2 | 0x8000) & 0xEFFF; /* PS1-layout */
                     arg0->f64 = arg0->f64 >> 1;
                     do {
                         *(u32 *)(s2 + 0xE8 + i * 4) = PS1_A(func_80113C4C((u16 *)((u8 *)arg0 + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
@@ -1160,7 +1161,7 @@ s32 func_8010EF3C(StgRec *arg0) {
                     *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
                     func_80053A08(4, 7);
                     *(u16 *)(s2 + 0xF2) |= 0xE; /* PS1-layout */
-                    *(u16 *)s2 |= 0x4000;
+                    *(u16 *)s2 |= 0x4000; /* PS1-layout */
                 }
             }
             func_8001A050(0xA2, &arg0->pos);

@@ -20,7 +20,7 @@
 void func_8001DEE4(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
-extern s32 D_8010CB98;
+extern u8 D_8010CB98[8];
 extern StgEnt8 D_8010CBA0[];
 
 void func_80108B10(StgRec *);
@@ -57,7 +57,7 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100C18);
 
 void func_80100DE8(void) {
     func_8001DEE4();
-    func_8001E4C4((u8 *)&D_8010CB98, (u8 *)&D_8010CBA0[D_800C1B62]);
+    func_8001E4C4(D_8010CB98, (u8 *)&D_8010CBA0[D_800C1B62]);
     D_800989FC = 0;
 }
 
@@ -142,7 +142,7 @@ void func_80101000(StgRec *arg0) {
     } else {
         if (func_8001DA58(0x30) != 0) {
             func_8003786C(0x19D);
-            func_8001E4C4((u8 *)&D_8010CB98, D_8010CBC0);
+            func_8001E4C4(D_8010CB98, D_8010CBC0);
             arg0->f04 = 0xFF;
         }
     }
@@ -443,7 +443,7 @@ extern u8 D_8010CEB4[4];
 s32 func_80102A60(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 s2;
-    s16 i;
+    s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */
     u16 nw;
     StgFx *fx;
     s32 r;
@@ -459,7 +459,7 @@ s32 func_80102A60(StgRec *arg0) {
                 arg0->f6E = -1;
                 arg0->sub.flags = arg0->sub.flags & 0xFFF3;
                 i = 0;
-                s2 = PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19];
+                s2 = PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19]; /* PS1-layout */
                 do {
                     fx = (StgFx *)func_80031618();
                     if (fx == NULL) {
@@ -478,7 +478,7 @@ s32 func_80102A60(StgRec *arg0) {
             }
             if (((StgSub *)t)->flags & 8) {
                 t->fA = t->fA + s2;
-                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19])) {
+                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &arg0->pos);
                     r = func_80031F84(&arg0->pos, (u8 *)t + 0x1C /* PS1-layout */, arg0->f56, 0);
                     arg0->f56 = r + 0x800;
@@ -611,6 +611,7 @@ void func_80102EB4(StgRec *arg0) {
         if (arg0->f00 & 2) {
             func_8002C8CC((u8 *)arg0, ent[0], ent[1], ent[2]);
         }
+        /* matching form: the call is written in each arm (one call with a conditional second argument changes six lines) */
         if (sub->flags & 2) {
             func_80051B68((u8 *)arg0, 1, -1, 0);
         } else {
@@ -1367,23 +1368,25 @@ extern s32 D_800A396C;
 void func_80104E68(StgRec *arg0) {
     s32 v[3];
     SVECTOR from;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSub *sub;
 
     arg0->sub.f4 = arg0->f56;
     arg0->sub.f2 = arg0->fAC;
     D_800B51B9 = 0x10;
     D_800B51BA = 0;
-    pl[0] &= 0xFD;
+    pl->f00 &= 0xFD;
     from = *(SVECTOR *)&arg0->pos;
     v[0] = arg0->pos.x;
     v[1] = arg0->pos.y - 0x30;
     v[2] = arg0->pos.z;
-    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl[0x14]), D_800A396C + 0x6C);
+    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     arg0->fAC = func_80105580(arg0->f02);
     sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+    /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0)
+                  ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
+                  : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
     sub->cnt++;
 }
 
@@ -1980,7 +1983,7 @@ void func_80108EA0(StgRec *arg0) {
         arg0->f1C = arg0->f1C + (s32)((u32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + (s32)((u32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + (s32)((u32)arg0->f48 << 8);
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, &arg0->pos.x);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
@@ -2071,7 +2074,7 @@ void func_80109368(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     *(u8 *)((u8 *)arg0 + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
     sp10[0] = 0x200;
     sp10[1] = 0x200;
     sp10[2] = 0x200;
@@ -2091,8 +2094,6 @@ void func_80109368(StgRec *arg0) {
 }
 
 s32 func_80042238(u8 *);
-extern s16 D_800B521E[];
-extern u16 D_800B5260[];
 extern u8 D_8010D7A8[];
 extern u32 D_8010D714[];
 
@@ -2104,7 +2105,7 @@ void func_80109480(StgRec *arg0) {
     if (arg0->f0C == 0) {
         func_8010A0B4(arg0);
         PS1_FN(StgFn, D_8010D714[arg0->f09])(arg0);
-        if ((u8)arg0->fF0 == 0 && D_800B521E[0] < (s16)D_800B5260[0] / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&arg0->fF0 = 1;
         }
@@ -2394,9 +2395,9 @@ void func_8010A9E8(StgRec *r) {
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
-        r->f1C += r->f44 << 8;
-        r->f20 += r->f46 << 8;
-        r->f24 += r->f48 << 8;
+        r->f1C += (u32)(s32)r->f44 << 8;
+        r->f20 += (u32)(s32)r->f46 << 8;
+        r->f24 += (u32)(s32)r->f48 << 8;
         x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
@@ -2675,10 +2676,12 @@ void func_8010B6D8(ObjHdr *arg0) {
     *(u32 *)(mat + 0x14) = 0; /* PS1-layout */
     *(u32 *)(mat + 0x18) = 0; /* PS1-layout */
     *(u32 *)(mat + 0x1C) = 0; /* PS1-layout */
+    /* Matching form: the scale vector is stored z, y, x (x, y, z order swaps two stack-store offsets). */
     sv.vz = 0x1000;
     sv.vy = 0x1000;
     sv.vx = 0x1000;
     ScaleMatrix((MATRIX *)mat, &sv);
+    /* Matching form: initialize the matrix with word stores; typed MATRIX halfword initialization changes 44 listing lines. */
     rm[0] = 0x1000;
     rm[2] = 0x1000;
     rm[4] = 0x1000;

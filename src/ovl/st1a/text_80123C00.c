@@ -387,7 +387,7 @@ void func_801130A0(void);
 extern u32 D_8013231C[];
 void func_801130A8(void *arg0, StgRec *arg1, s32 arg2);
 extern u32 D_80132370[];
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 typedef void StgFnArgs(StgRec *, void *, void *);
 void func_8011318C(ObjHdr *h);
 extern u32 D_8013258C[];

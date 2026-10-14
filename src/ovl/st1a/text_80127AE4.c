@@ -388,7 +388,7 @@ void func_801130A0(void);
 extern u32 D_8013231C[];
 void func_801130A8(void *arg0, StgRec *arg1, s32 arg2);
 extern u32 D_80132370[];
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 typedef void StgFnArgs(StgRec *, void *, void *);
 void func_8011318C(ObjHdr *h);
 extern u32 D_8013258C[];
@@ -609,6 +609,7 @@ void func_80127F3C(void *arg0) {
     *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
     if ((u32)(((StgRec *)arg0)->f03 - 2) < 2U) {
         m1 = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+        /* Matching form: the scale vector is stored z, y, x (x, y, z order swaps two stack-store offsets). */
         sc.vz = 0x600;
         sc.vy = 0x600;
         sc.vx = 0x600;
@@ -733,11 +734,11 @@ void func_801281F8(ObjHdr *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128310);
 
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 extern u32 D_801336C0[];
 
 void func_8012838C(StgRec *arg0) {
-    PS1_FN(StgFn2, D_801336C0[arg0->f09])(arg0, (s32 *)&D_800C4C48);
+    PS1_FN(StgFn2, D_801336C0[arg0->f09])(arg0, (s32 *)D_800C4C48);
 }
 
 void func_801283CC(StgRec *arg0, s32 *arg1) {
@@ -924,7 +925,7 @@ void func_8012941C(StgRec *h) {
     arg0->f20 = obj->f38.z + D_80138D28[*(s8 *)&arg0->f0D * 3];
     arg0->f22 = D_80138D5C[arg0->f0F * 2];
     arg0->f23 = D_80138D5D[arg0->f0F * 2]; /* stored before the constants: store order kept for the match */
-    arg0->f18 = 0x2E808080;
+    arg0->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
     arg0->f14 = 0x3D080029;
     arg0->f24 = 0x10;
 }
@@ -1014,7 +1015,7 @@ void func_8012984C(StgRec *h) {
     arg0->f20 = obj->pos.z + D_80138D4C[*(s8 *)&arg0->f0D * 3];
     arg0->f22 = D_80138D5C[arg0->f0F * 2];
     arg0->f23 = D_80138D5D[arg0->f0F * 2];
-    arg0->f18 = 0x2E808080;
+    arg0->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
     arg0->f14 = 0x3DC00029;
     arg0->f24 = D_80138D54[*(s8 *)&arg0->f0D * 2];
 }
@@ -1159,8 +1160,8 @@ void func_8012A730(StgRec *h) {
 
 void func_8012A824(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
-    u8 n; /* narrow copies of f0E / f0D kept for the match: the asm tests the shifted byte and sign-extends the stepped index */
-    u8 i;
+    u32 n;
+    u8 i; /* narrow copy of f0D kept for the match: the asm sign-extends the stepped index (a wider i changes 12 lines); the timer test below is shifted for the same reason */
 
     n = arg0->f0E - 1;
     arg0->f0E = n;

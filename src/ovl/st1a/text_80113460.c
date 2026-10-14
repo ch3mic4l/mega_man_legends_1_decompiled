@@ -387,7 +387,7 @@ void func_801130A0(void);
 extern u32 D_8013231C[];
 void func_801130A8(void *arg0, StgRec *arg1, s32 arg2);
 extern u32 D_80132370[];
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 typedef void StgFnArgs(StgRec *, void *, void *);
 void func_8011318C(ObjHdr *h);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80113460);
@@ -498,7 +498,7 @@ void func_80115970(ObjHdr *h) {
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fAD = arg0->fAC;
     temp_s1 = (u8 *)arg0 + 0x4E0;
-    PS1_FN(StgFnArgs, D_80132870[arg0->f08])(arg0, &D_800C4C48, temp_s1);
+    PS1_FN(StgFnArgs, D_80132870[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_801165FC(arg0, temp_s1);
     temp_a1 = arg0->fAC;
     if (temp_a1 != arg0->fAD) {
@@ -754,7 +754,6 @@ void func_80116E50(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
 }
 
-extern u8 D_800B51B0[];
 s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 extern s16 D_800B5206[];
 void func_80117820(StgRec *arg0);

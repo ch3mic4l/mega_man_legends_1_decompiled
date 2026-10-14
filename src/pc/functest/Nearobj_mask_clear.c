@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_800354E0` (src/main/game_8003450C.c): takes one object out of the near-object mask, D_80098798 &= ~(0x80000000 >> n).
- * From the original asm (func_800354E0.s of the matching build's split), read instruction by instruction: v0 = 0x80000000 >> a0 (`srlv`: the shift count is the **low five
+/* Equivalence test of `Nearobj_mask_clear` (FUNCTIONAL until m7-userpath30, MATCHING since the -G0 cut; the test stays) (src/main/game_8003545C.c): takes one object out of the near-object mask, D_80098798 &= ~(0x80000000 >> n).
+ * From the original asm (Nearobj_mask_clear.s of the matching build's split), read instruction by instruction: v0 = 0x80000000 >> a0 (`srlv`: the shift count is the **low five
  * bits** of the register, so a byte count of 32 shifts by 0 and a negative one by (n & 31)), v1 = the word D_80098798, v1 &= ~v0, the word is stored back. Nothing else is
  * read or written, no register but v0 / v1 / at survives, nothing is called.
  *
@@ -50,16 +50,16 @@ static int run(u32 mask, s32 n) {
     w = asm_model(mask, n, 0);
     memcpy(want + 0x20, &w, 4);
 
-    func_800354E0((s8)n);
+    Nearobj_mask_clear((s8)n);
 
     ok = memcmp(ps1ram + WIN_LO, want, WIN_LEN) == 0;
     if (!ok)
-        fprintf(stderr, "func_800354E0(%d) on 0x%08X: got 0x%08X want 0x%08X\n", (int)n, (unsigned)mask, (unsigned)*(u32 *)(ps1ram + MASK_P), (unsigned)w);
+        fprintf(stderr, "Nearobj_mask_clear(%d) on 0x%08X: got 0x%08X want 0x%08X\n", (int)n, (unsigned)mask, (unsigned)*(u32 *)(ps1ram + MASK_P), (unsigned)w);
     FT_CHECK(ok);
     return ok;
 }
 
-void functest_func_800354E0(void) {
+void functest_Nearobj_mask_clear(void) {
     static const u32 masks[] = {0u, 0xFFFFFFFFu, 0x00FF00FFu, ((1u << 31) | 1u)};
     static const s32 rows[] = {0, 1, 7, 15, 24, 30, 31, 32, 33, 63, 127, -1, -2, -32, -33, -128};
     unsigned seen[6] = {0}, i, j;

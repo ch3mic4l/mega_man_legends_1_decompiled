@@ -153,7 +153,7 @@ void func_80115A24(StgFx *h) {
         return;
     case 2:
         func_80116510(arg0);
-        if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC) == 1) {
+        if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
             if (func_80116900() != 0) {
                 pl->fBD = pl->fBD | 0x40;
                 arg0->f09 += 1;
@@ -359,20 +359,10 @@ skip_reset:
 
 extern u8 D_800BBA90;
 extern s8 D_800BBAC8[];
-extern u8 D_800B55F8;
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern s32 D_800B55E0;
 extern u16 D_800B55E8;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
-extern s16 D_800B55F0;
 extern u16 D_800B55F2;
-extern s16 D_800B55F4;
-/* Player_work's kind (+8), f09 (+9) and fBD (+0xBD), reached by their own symbols as the original does */
-extern s8 D_800B51B8;
-extern u8 D_800B51B9;
-extern u8 D_800B526D;
 extern s8 D_800C356F[];
 extern s8 D_800C356C[];
 extern s8 D_800C356E[];
@@ -388,9 +378,6 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
-extern s8 D_800B5226;
-extern s8 D_800B5318;
-extern s8 D_800B5319;
 
 void func_80116E28(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -401,21 +388,21 @@ void func_80116E28(StgRec *arg0) {
             D_800BBA90 = 0;
             D_800BBAC8[0] = 0;
             func_8002EE90(0x5E, 0x80);
-            D_800B51B8 = 3;
-            D_800B51B9 = 1; /* stored here, ahead of the 55xx words, so the constant 1 is loaded first as in the original */
-            *(s16 *)&D_800B55EA = -0x5C1; /* signed halfword store: the original loads it with addiu -0x5C1, not 0xFA3F */
-            D_800B55DC = 0xFA3F0000;
-            D_800B55E8 = 0;
-            D_800B55EC = 0;
-            D_800B55D8 = 0;
-            D_800B55E0 = 0;
-            D_800B55F4 = 0;
-            D_800B55F0 = 0;
-            D_800B55F2 = 0x800;
-            D_800B55F8 = 0;
-            D_800B5318 = 0;
-            D_800B5319 = 0;
-            D_800B526D |= 0x10;
+            pl->kind = 3;
+            pl->f09 = 1; /* stored here, ahead of the 55xx words, so the constant 1 is loaded first as in the original */
+            pl->savedPos.y = -0x5C1;
+            pl->savedFix.y = 0xFA3F0000;
+            pl->savedPos.x = 0;
+            pl->savedPos.z = 0;
+            pl->savedFix.x = 0;
+            pl->savedFix.z = 0;
+            pl->savedRot.z = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->f448 = 0;
+            pl->f168 = 0;
+            pl->f169 = 0;
+            pl->fBD |= 0x10;
             Cd_enqueue_2(0, 1, 0);
             func_8003697C();
             D_800A395C = 1;
@@ -425,8 +412,8 @@ void func_80116E28(StgRec *arg0) {
         break;
     case 1:
         func_80042314((u8 *)pl);
-        D_800B5226 = 0;
-        D_800B526D |= 0x40;
+        pl->f76 = 0;
+        pl->fBD |= 0x40;
         pl->f00 &= 0xFC;
         arg0->f05 += 1;
         break;
@@ -489,16 +476,16 @@ void func_801170D4(StgRec *arg0) {
         /* the raw word read keeps the load after the stores (arg0->f24 hoists it above them), as in func_8011748C */
         func_80031824(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */));
         func_8003187C(PS1_P(u8, arg0->f28));
-        D_800B55F8 = 0x80;
-        *(s16 *)&D_800B55E8 = -0x1A4; /* signed halfword store: the original loads it with addiu -0x1A4, not 0xFE5C */
-        D_800B55EA = 0x14;
-        *(s16 *)&D_800B55EC = -0x12C; /* signed halfword store */
-        D_800B55D8 = -0x01A40000;
-        D_800B55DC = 0x140000;
-        D_800B55E0 = -0x012C0000;
-        D_800B55F0 = 0;
-        D_800B55F2 = 0x400;
-        D_800B55F4 = 0;
+        pl->f448 = 0x80;
+        pl->savedPos.x = -0x1A4;
+        pl->savedPos.y = 0x14;
+        pl->savedPos.z = -0x12C;
+        pl->savedFix.x = -0x01A40000;
+        pl->savedFix.y = 0x140000;
+        pl->savedFix.z = -0x012C0000;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0x400;
+        pl->savedRot.z = 0;
         pl->f00 |= 2;
         func_80117AA4(0);
         break;
@@ -741,9 +728,8 @@ void func_80117EFC(StgRec *r) {
         break;
     case 1:
         if (D_80098A72 == 0) {
-            u8 next = r->f05 + 1; /* read before the state byte, as the original loads them */
             r->state = r->state & 0x7F;
-            r->f05 = next;
+            r->f05++;
         }
         /* fall through */
     case 2:
@@ -798,6 +784,7 @@ void func_80118B44(s32 arg0);
 void func_80118B7C(s32 arg0);
 
 void func_80118340(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *a;
     StgRec *b;
     s32 t;
@@ -815,19 +802,19 @@ void func_80118340(StgRec *arg0) {
         a->f56 = 0;
         a->f58 = 0;
         a->f08 = 3;
-        D_800B51B9 = 1;
-        *(s16 *)&D_800B55EA = -0x5C1; /* signed halfword store: the original loads it with addiu -0x5C1, not 0xFA3F */
-        *(s16 *)&D_800B55EC = -0x100; /* signed halfword store, as above */
-        D_800B55DC = 0xFA3F0000;
-        D_800B55E0 = -0x1000000;
-        D_800B55F2 = 0x400;
-        D_800B51B8 = 3;
-        D_800B55E8 = 0;
-        D_800B55D8 = 0;
-        D_800B55F4 = 0;
-        D_800B55F0 = 0;
-        D_800B55F8 = 0x81;
-        D_800B526D |= 0x10;
+        pl->f09 = 1;
+        pl->savedPos.y = -0x5C1;
+        pl->savedPos.z = -0x100;
+        pl->savedFix.y = 0xFA3F0000;
+        pl->savedFix.z = -0x1000000;
+        pl->savedRot.y = 0x400;
+        pl->kind = 3;
+        pl->savedPos.x = 0;
+        pl->savedFix.x = 0;
+        pl->savedRot.z = 0;
+        pl->savedRot.x = 0;
+        pl->f448 = 0x81;
+        pl->fBD |= 0x10;
         func_80118B44(0);
         func_80118B7C(0);
         b = PS1_P(StgRec, arg0->f24);
@@ -855,7 +842,7 @@ void func_80118340(StgRec *arg0) {
 void func_801184CC(StgRec *arg0) {
     switch (arg0->f10) {
     case 0x19:
-        D_800B55F8 = 0x82;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
         func_80118B7C(3);
         break;
     case 0x23:
@@ -1017,12 +1004,14 @@ void func_801189F0(StgRec *arg0) {
     tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     setlen(tile, 3);
     tile->code = 0x60;
+    /* Matching form: the width, y, x, height stores keep the original order (swapping x/y, or grouping width/height before x/y, changes the listing). */
     tile->w = 0x140;
     tile->y0 = 0;
     tile->x0 = 0;
     tile->h = 0xF0;
     tile->code |= 2;
     lvl = arg0->f0B;
+    /* Matching form: the B/G/R stores are written in both arms (R/G/B order, or one set of stores after the branch, changes the listing). */
     if (lvl < 0x1E) {
         tile->b0 = lvl;
         tile->g0 = lvl;
@@ -1112,6 +1101,7 @@ void func_80118CD0(StgRec *r) {
             pl->fBD = pl->fBD | 0x10;
             pl->f00 = pl->f00 | 3;
             pl->fC0 = r->f24;
+            /* matching form: the saved vectors are stored interleaved, nonzero components before the zero ones (grouping them by vector changes 12 lines) */
             pl->savedPos.y = -0x29C1;
             pl->savedPos.z = -0x100;
             pl->savedFix.y = 0xD63F0000;

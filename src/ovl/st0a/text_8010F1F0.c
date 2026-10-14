@@ -588,7 +588,6 @@ void func_801127C0(StgRec *arg0) {
     PS1_FN(StgFn, D_80116544[arg0->f08])(arg0);
 }
 
-extern u8 D_800B51B0[];
 s32 func_80030254(u8 *, StgRec *);
 s32 func_80049C24(u8 *);
 void func_801127FC(StgRec *arg0) {
@@ -614,8 +613,8 @@ void func_801127FC(StgRec *arg0) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     mode = arg0->f03;
-    *((u8 *)arg0 + 0x96) = 0xE0;
-    *((u8 *)arg0 + 0x97) = 0x20;
+    *((u8 *)arg0 + 0x96) = 0xE0; /* PS1-layout */
+    *((u8 *)arg0 + 0x97) = 0x20; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f0D = 0x14;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
@@ -721,9 +720,9 @@ void func_801135CC(StgRec *r) {
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
-        r->f1C += r->f44 << 8;
-        r->f20 += r->f46 << 8;
-        r->f24 += r->f48 << 8;
+        r->f1C += (u32)(s32)r->f44 << 8;
+        r->f20 += (u32)(s32)r->f46 << 8;
+        r->f24 += (u32)(s32)r->f48 << 8;
         x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */

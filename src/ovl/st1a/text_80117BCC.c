@@ -386,7 +386,7 @@ void func_801130A0(void);
 extern u32 D_8013231C[];
 void func_801130A8(void *arg0, StgRec *arg1, s32 arg2);
 extern u32 D_80132370[];
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 typedef void StgFnArgs(StgRec *, void *, void *);
 void func_8011318C(ObjHdr *h);
 extern u32 D_8013258C[];
@@ -554,7 +554,7 @@ void func_80118440(ObjHdr *h) {
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fAD = arg0->fAC;
     temp_s1 = (u8 *)arg0 + 0x4E0;
-    PS1_FN(StgFnArgs, D_80132C30[arg0->f08])(arg0, &D_800C4C48, temp_s1);
+    PS1_FN(StgFnArgs, D_80132C30[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_80119114(arg0, temp_s1);
     temp_a1 = arg0->fAC;
     if (temp_a1 != arg0->fAD) {

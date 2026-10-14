@@ -1696,23 +1696,25 @@ extern s32 D_800A396C;
 void func_8010B0C4(StgRec *arg0) {
     s32 v[3];
     SVECTOR from;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSub *sub;
 
     arg0->sub.f4 = arg0->f56;
     arg0->sub.f2 = arg0->fAC;
     D_800B51B9 = 0x10;
     D_800B51BA = 0;
-    pl[0] &= 0xFD;
+    pl->f00 &= 0xFD;
     from = *(SVECTOR *)&arg0->pos;
     v[0] = arg0->pos.x;
     v[1] = arg0->pos.y - 0x30;
     v[2] = arg0->pos.z;
-    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl[0x14]), D_800A396C + 0x6C);
+    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     arg0->fAC = func_8010B7DC(arg0->f02);
     sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+    /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0)
+                  ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
+                  : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
     sub->cnt++;
 }
 
@@ -2417,7 +2419,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
 extern u8 D_80118520[];
 
 void func_8010F310(StgRec *arg0) {
-    s16 m; /* narrow copy of the scaled byte: keeps the register allocation of the original */
+    s32 m;
     s32 h;
     s32 t;
     u8 *tab;
@@ -2429,12 +2431,12 @@ void func_8010F310(StgRec *arg0) {
     arg0->f74 = 0;
     *(u8 *)((u8 *)arg0 + 0x75) = 0; /* PS1-layout */
     arg0->f00 |= 2;
-    arg0->f56 = (arg0->f0C << 9) & 0xE00;
+    arg0->f56 = ((u32)(s32)arg0->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)arg0, 0);
     *(u16 *)&arg0->f158 = 0x200;
     *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
     arg0->f15C = 0x200;
-    func_80036478((u8 *)arg0 + 0x388, 3, -0xC8);
+    func_80036478((u8 *)arg0 + 0x388 /* PS1-layout */, 3, -0xC8);
     tab = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02]);
     m = tab[8] << 4;
     arg0->f78 = (s32)PS1_A(D_80118520);
@@ -2794,8 +2796,18 @@ void func_8010FFF8(StgRec *arg0) {
     arg0->f09++;
 }
 
+/* The record's tail from the counters at 0x348 to the target position at 0x398/0x39C (PS1-layout: StgRec has only pad bytes there). */
+typedef struct {
+    StgSub counters;
+    u8 pad8[0x48];
+    s16 x;          /* 0x50 */
+    s16 pad52;
+    s16 z;          /* 0x54 */
+} SeekTail;
+PS1_LAYOUT(SeekTail, 0x56);
+
 void func_80110070(StgRec *arg0) {
-    StgSub *sub;
+    SeekTail *sub;
     s16 vx;
     s16 vz;
     s32 dx;
@@ -2804,7 +2816,7 @@ void func_80110070(StgRec *arg0) {
     s16 a;
     s16 b;
 
-    sub = &arg0->sub;
+    sub = (SeekTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
     if (arg0->f03 != 0) {
         arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x398) /* PS1-layout */, arg0->f56, 0x100)) & 0xFFF;
     }
@@ -2812,6 +2824,7 @@ void func_80110070(StgRec *arg0) {
         vz = 0;
         if (arg0->f03 != 0) {
             vx = 0;
+            /* The rsin call is repeated in the condition and in each arm: the repeats reproduce the original call sequence (one shared result changes the code). */
             if ((rsin(arg0->f56 + 0x800) * 6) < 0) {
                 d = -((rsin(arg0->f56 + 0x800) * 6) >> 0xC);
             } else {
@@ -2819,13 +2832,14 @@ void func_80110070(StgRec *arg0) {
             }
             if (d != 0) {
                 a = arg0->pos.x;
-                b = *(s16 *)((u8 *)sub + 0x50); /* PS1-layout */
+                b = sub->x;
                 dx = a - b;
                 if (dx < 0) {
                     dx = b - a;
                 }
                 vx = dx / d;
             }
+            /* The rcos call is repeated in the condition and in each arm: the repeats reproduce the original call sequence (one shared result changes the code). */
             if ((rcos(arg0->f56 + 0x800) * 6) < 0) {
                 d = -((rcos(arg0->f56 + 0x800) * 6) >> 0xC);
             } else {
@@ -2833,7 +2847,7 @@ void func_80110070(StgRec *arg0) {
             }
             if (d != 0) {
                 a = arg0->pos.z;
-                b = *(s16 *)((u8 *)sub + 0x54); /* PS1-layout */
+                b = sub->z;
                 dz = a - b;
                 if (dz < 0) {
                     dz = b - a;
@@ -2841,9 +2855,9 @@ void func_80110070(StgRec *arg0) {
                 vz = dz / d;
             }
             if (vx < vz) {
-                sub->f4 = vz;
+                sub->counters.f4 = vz;
             } else {
-                sub->f4 = vx;
+                sub->counters.f4 = vx;
             }
         } else {
             arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
