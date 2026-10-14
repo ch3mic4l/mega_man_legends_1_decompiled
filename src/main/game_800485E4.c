@@ -5426,7 +5426,46 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BB4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BFC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057C2C);
+extern u8 D_800BE2F8[], D_800BE3DB[];
+extern u32 D_8008CACC[];
+
+s32 func_80057C2C(MojiSlot *slot) {
+    u8 *flags = D_800BE3DB;
+    u32 count = 0;
+    u32 i = 0;
+    s32 mask = 0x80;
+    u8 *list = D_800BE2F8;
+    u8 *pos;
+    u8 entry;
+    s32 text_base, text_pos;
+
+    for (; i < 8; i++) {
+        if (*flags & (mask >> i)) {
+            *list++ = i;
+            count++;
+        }
+    }
+    D_800BE2F8[count] = 8;
+    pos = PS1_P(u8, slot->w6C);
+    entry = pos[count];
+    if (entry == 0xFF) {
+        slot->w6C = slot->w6C + 9;
+    } else {
+        slot->sC2 = entry;
+        text_base = slot->w44;
+        if (text_base != 0) {
+            text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+        } else {
+            text_pos = D_8008CACC[entry];
+        }
+        slot->w48 = text_pos;
+        slot->w6C = text_pos;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057D00);
 
