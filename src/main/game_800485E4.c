@@ -6527,21 +6527,22 @@ s32 func_8005DA1C(s32 reset) {
 }
 
 extern s16 D_800B521E[]; /* Player_work halfwords (outside the gp window: []) */
-extern u16 D_800B5260[]; /* the same declaration as in the NON_MATCHING block above; read signed here (the casts) */
 
-/* The player's life: the halfword D_800B521E (Player_work + 0x6E; negative in func_80051A78 when the player is out, so it is the life) against its maximum D_800B5260 (Player_work + 0xB0, PL_WORK.fB0).
+/* The player's life: the halfword D_800B521E (Player_work + 0x6E; negative in func_80051A78 when the player is out, so it is the life) against its maximum PL_WORK.fB0 (Player_work + 0xB0).
  * With `charge` nonzero it adds 2 to the life (set to the maximum instead when 2 would reach it) and returns 1 once the life is at the maximum, else 0; with `charge` zero it only returns 1 when the life
  * equals the maximum. Called by Moji_cmd_B2_wait_life_charge once per frame during Data's "Energy Charge". */
 s32 Player_life_charge(s32 charge) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
     if (charge != 0) {
-        if (D_800B521E[0] + 2 >= (s16)D_800B5260[0]) {
-            D_800B521E[0] = (s16)D_800B5260[0];
+        if (D_800B521E[0] + 2 >= pl->fB0) {
+            D_800B521E[0] = pl->fB0;
             return 1;
         }
         D_800B521E[0] += 2;
         return 0;
     }
-    return D_800B521E[0] == (s16)D_800B5260[0];
+    return D_800B521E[0] == pl->fB0;
 }
 
 extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp window: []) */
