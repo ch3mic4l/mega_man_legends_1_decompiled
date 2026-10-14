@@ -112,7 +112,26 @@ end:
     func_801D8490();
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8390);
+void func_801D8390(void) {
+    u8 *step = &D_801DC209;
+    u8 current = *step;
+
+    switch (current) {
+    case 0:
+        func_8005382C(0, SUPPORT_TEXT, 0x1C);
+        *step += 1;
+        break;
+    case 1:
+        if (D_80098A58 >= 0) {
+            *step = current + 1;
+        }
+        break;
+    case 2:
+        D_801DC210 = 1;
+        break;
+    }
+    func_801D8490();
+}
 
 extern u8 D_801DC2A8;
 

@@ -29,6 +29,7 @@ Support_draw_fn Support_draw_models;
 /* Step functions of the screen (handlers of the table D_801DC174 and the interpolation they call): nothing in, nothing out */
 typedef void Support_step_fn(void);
 Support_step_fn func_801D8824;
+Support_step_fn func_801D8390;
 Support_step_fn func_801DB8F8;
 Support_step_fn func_801D8B68;
 Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step func_801DB8F8) */
