@@ -8,6 +8,7 @@
 #include "psyq/libc.h"
 #include "scene.h"
 #include "plwork.h"
+#include "psyq/libgte.h"
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
 void func_80105250(StgRec *);
@@ -357,7 +358,48 @@ u8 *func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     return p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104550);
+/* A table of ten 8-byte entries (PS1-layout); the word stores below name the words by their own symbols, as the original references them. */
+extern u8 D_8010A628[0x50];
+extern u32 D_8010A62C;
+extern u32 D_8010A630;
+extern u32 D_8010A634;
+extern u32 D_8010A638;
+extern u32 D_8010A63C;
+extern u32 D_8010A640;
+extern u32 D_8010A644;
+extern u32 D_8010A648;
+extern u32 D_8010A64C;
+extern u32 D_8010A650;
+extern u32 D_8010A654;
+extern u32 D_8010A658;
+extern u32 D_8010A65C;
+extern u32 D_8010A660;
+extern u32 D_8010A664;
+
+void func_80104550(StgRec *arg0) {
+    s32 i;
+
+    for (i = 0x48; i >= 0; i -= 8) {
+        D_8010A628[i] = 0;
+    }
+    *(u32 *)D_8010A628 = 0x500201; /* PS1-layout */
+    D_8010A62C = 0x20204028;
+    D_8010A630 = 0x1E0101;
+    D_8010A634 = 0x28283808;
+    D_8010A638 = 0xFFEC0101;
+    D_8010A63C = 0x10101004;
+    D_8010A640 = 0xFFE20201;
+    D_8010A644 = 0x38383808;
+    D_8010A648 = 0xFFCE0101;
+    D_8010A64C = 0x4040400A;
+    D_8010A650 = 0xFF9C0201;
+    D_8010A654 = 0x20203012;
+    D_8010A658 = 0xFF7E0101;
+    D_8010A65C = 0x1010101A;
+    D_8010A660 = 0xFF6A0201;
+    D_8010A664 = 0x28282824;
+    arg0->f08 += 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010469C);
 
@@ -584,7 +626,49 @@ void func_80105A48(s16 arg0, s16 arg1, s16 arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);
+void func_8002CA10(StgPos *, s32, s32, s32);
+
+void func_80105AB8(ObjHdr *arg0) {
+    VECTOR scale;
+    s32 padA[2]; /* unused frame local, see padB */
+    MATRIX m;
+    s32 padB[16]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses */
+    u8 sp88;
+    s32 ang; /* the new 16.16 angle, loaded and stored once as the original does */
+
+    if (((StgFx *)arg0)->f08 == 0) {
+        ((StgFx *)arg0)->kind |= 6;
+        sp88 = 0;
+        func_8002F9C4((u8 *)arg0, &sp88);
+        *(s16 *)((u8 *)arg0 + 0xE) = 0x800; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x10) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x44) = -0x100000; /* PS1-layout */
+        ((StgFx *)arg0)->f08 = ((StgFx *)arg0)->f08 + 1;
+    }
+    *(s32 *)&m = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0xC) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x10) = 0x1000; /* PS1-layout */
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
+    RotMatrixZ(*(s16 *)((u8 *)arg0 + 0x10), &m); /* PS1-layout */
+    RotMatrixY(*(s16 *)((u8 *)arg0 + 0xE), &m); /* PS1-layout */
+    scale.vz = 0x200;
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    ScaleMatrix(&m, &scale);
+    *(MATRIX *)((u8 *)arg0 + 0x18) = m; /* PS1-layout */
+    ang = *(s32 *)((u8 *)arg0 + 0x44) + 0x53A0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x44) = ang; /* PS1-layout */
+    ((StgFx *)arg0)->f38.x = ((StgFx *)arg0)->f38.x - 0x17;
+    ((StgFx *)arg0)->f38.y = ((StgFx *)arg0)->f38.y + (ang >> 16);
+    ((StgFx *)arg0)->f38.z = ((StgFx *)arg0)->f38.z - 0x34;
+    *(s16 *)((u8 *)arg0 + 0xE) = *(u16 *)((u8 *)arg0 + 0xE) + 0x40; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x10) = *(u16 *)((u8 *)arg0 + 0x10) - 0x28; /* PS1-layout */
+    func_8002CA10(&((StgFx *)arg0)->f38, 0x1F4, 0x200, 0);
+}
 
 u8 *func_80031734(void);
 
