@@ -1022,7 +1022,26 @@ void func_8011F988(StgRec *arg0, void *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FA7C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FBA4);
+void func_8011FBA4(StgRec *arg0, void *arg1) {
+    if (D_800C4C4F == 3) {
+        arg0->f09 = (u8)(arg0->f09 + 1);
+        D_800C4C4F += 1;
+    }
+    if (arg0->f09 == 0) {
+        func_801200DC(arg1, 3);
+        func_800322A8((u8 *)arg0, (s32)D_80131BBC[arg0->f08], 0);
+    } else {
+        if (arg0->fA7 == -1) {
+            u8 next = arg0->f08 + 1; /* read first, stored last: the original order */
+
+            arg0->f09 = 0;
+            arg0->f56 += 0x80;
+            arg0->f08 = next;
+        }
+        func_80032488(arg0);
+    }
+    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FC88);
 
@@ -1903,7 +1922,21 @@ void func_801253EC(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125400);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012551C);
+extern StgPos D_800B5204; /* PS1-layout: the player's rot (PL_WORK 0x54), its own symbol here */
+
+void func_8012551C(StgRec *rec) {
+    u8 *arg0 = (u8 *)rec;
+    StgMove *m = (StgMove *)rec;
+
+    m->rot = D_800B5204;
+    m->pos = *(StgPos *)D_800B51C4; /* PS1-layout: D_800B51C4 is the player's pos */
+    func_80124E28(arg0, 0x100);
+    m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 16;
+    m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 16;
+    m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 16;
+    *(StgPos *)(arg0 + 0xAC) = m->pos; /* PS1-layout */
+    func_8002C8CC(arg0, 0x30, 0x200, 0);
+}
 
 extern u32 D_801322B8[];
 
@@ -2000,11 +2033,28 @@ void func_80125D5C(StgRec *arg0) {
     arg0->f09 = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125D68);
-
+s32 func_80125F34(void *);
 extern u8 D_801322CC[];
 extern u8 D_801322CD[];
 extern u8 D_801322E4[];
+
+void func_80125D68(StgRec *arg0) {
+    s16 v[3]; /* an SVECTOR (x, y, z) laid out by hand: a real SVECTOR makes the frame 8 bytes bigger */
+    u8 *e;
+
+    arg0->f44 += arg0->f4C;
+    if (arg0->f44 > 0x300) {
+        arg0->f44 = 0x300;
+    }
+    e = D_801322E4 + arg0->state * 4;
+    v[0] = D_801322CC[*e * 2] << 8;
+    v[2] = D_801322CD[*e * 2] << 8;
+    v[1] = arg0->pos.y;
+    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)v, arg0->f56, arg0->f64)) & 0xFFF;
+    if ((s16)func_80125F34(arg0) != 0) {
+        arg0->f09 = 2;
+    }
+}
 
 void func_80125E58(StgRec *arg0) {
     SVECTOR sp;
