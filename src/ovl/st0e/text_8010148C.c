@@ -610,11 +610,12 @@ void func_801042EC(StgRec *arg0) {
         temp_v0 = *(s8 *)((u8 *)arg0 + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
         if (temp_v0 == 0) {
             *(s16 *)((u8 *)arg0 + 0x15E) = -0x8000; /* PS1-layout */
+            /* matching form: the +0x66, +0x65, +0x64 bytes are cleared in this order (forward order changes six lines) */
             *((u8 *)arg0 + 0x66) = 0; /* PS1-layout */
             *((u8 *)arg0 + 0x65) = 0; /* PS1-layout */
             *((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
         } else {
-            arg0->f15E = (u16)((*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA)); /* PS1-layout */
+            arg0->f15E = (u16)((*((u8 *)arg0 + 0x64) & 0x1F) | (((u32)*((u8 *)arg0 + 0x65) & 0x1F) << 5) | (((u32)temp_v0 & 0x1F) << 0xA)); /* PS1-layout */
             *((u8 *)arg0 + 0x64) = (u8)(*((u8 *)arg0 + 0x64) - 4); /* PS1-layout */
             *((u8 *)arg0 + 0x65) = (u8)(*((u8 *)arg0 + 0x65) - 4); /* PS1-layout */
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) { /* PS1-layout */
@@ -1883,7 +1884,7 @@ void func_80108A44(StgRec *src);
 void func_80108AE4(StgRec *arg0);
 
 void func_80108694(StgRec *arg0) {
-    s32 sp28[3];
+    VECTOR sp28;
     MATRIX *m;
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -1900,10 +1901,10 @@ void func_80108694(StgRec *arg0) {
         *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
         m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
         RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), m); /* PS1-layout */
-        sp28[0] = 0x200;
-        sp28[1] = 0x200;
-        sp28[2] = 0x200;
-        ScaleMatrix(m, (VECTOR *)sp28);
+        sp28.vx = 0x200;
+        sp28.vy = 0x200;
+        sp28.vz = 0x200;
+        ScaleMatrix(m, &sp28);
         if (arg0->f00 & 2) {
             func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
         }
