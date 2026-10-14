@@ -667,10 +667,16 @@ extern s8 D_800B55FE;
 extern u8 D_800B55FF;
 extern u8 D_800B5320;
 
+/* The cursor step of the weapon list of Roll's "Change Weapon" / "Enhance Weapon" screens (the Support_step_fn that func_801D8F68's step 4 runs when the CD is idle and D_801DC298 is neither 1 nor 2). Only while the
+ * scroll counter D_801DC212 is 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1, which moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position
+ * (D_801DC0C8[position]) is not owned (scene flag 0x4C0 + it clear) the scroll counter is just set to 16 * direction; otherwise, on a move, the counter is set the same way, the direction is cleared, the sound
+ * func_80053AA4(0) plays, the line's text starts (slot 0, entry D_801DC088[position] low byte) and the view angles D_801DC290..294 are cleared. Then the pad halfword D_800C0C2A: bit 0x1000 sets D_801DC298 = 2 (sound
+ * 0); bits 0x4008 take the weapon: sound 0, text entry 0x65, sound 0x88, D_801DC29C = 8, D_801DC298 = 1, the player's weapon byte D_800B5322 = the entry, func_80037594, and, when D_800B55FE is positive, func_8002EE90(8, 0x80),
+ * D_800B5320 = the weapon byte and D_800B55FF = 1 if that byte is positive, else 0, then func_8001F5E4. No result. The name stays `func_` (the screen's other steps have none either). */
 void func_801D952C(void) {
-    u16 *cur; /* the locals' types and order are the ones that match (permuter) */
+    u16 *weapon_ptr; /* the locals' types and order are the ones that match (permuter) */
     int pad;
-    u32 w;
+    u32 position;
 
     if (D_801DC212[0] == 0) {
         pad = D_800C0C26;
@@ -708,10 +714,10 @@ void func_801D952C(void) {
                 func_8005382C(0, SUPPORT_TEXT, 0x65);
                 func_8001A008(0x88, 0, 0);
                 D_801DC29C = 8;
-                w = D_801DC268;
-                cur = &D_801DC0C8[w];
+                position = D_801DC268;
+                weapon_ptr = &D_801DC0C8[position];
                 D_801DC298 = 1;
-                D_800B5322[0] = *cur;
+                D_800B5322[0] = *weapon_ptr;
                 func_80037594();
                 if (D_800B55FE > 0) {
                     func_8002EE90(8, 0x80);

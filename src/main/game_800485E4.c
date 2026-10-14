@@ -5519,26 +5519,31 @@ extern u8 D_80097FE2[];
 extern u8 D_80097FE4[];
 extern u8 D_80097FEC[];
 
+/* A MojiCmdFn (opcode 0xD1, entry 8 after Moji_cmd_C9_call_by_answer in the command table): [cmd, entry], then 8 bytes that this command overwrites. It rewrites the 8 bytes that follow the command in the
+ * message script with one of three 8-byte templates, then steps the parse position past the two command bytes (so the next command reads the patched bytes). Which template depends on the byte D_800989D4
+ * (the bank, 0 or not) and on the entry byte: the rows of D_8008D8EC (4 halfwords per entry, 5 entries per bank) and the byte picked from D_800B56A4 (bank 0) or D_800B56AC + 8 * bank (the SUPPORT screen's
+ * weapon rows) say whether the slot holds anything: row[0] == 0 gives the template at D_80097FEC, a zero halfword at row[picked byte] the one at D_80097FE4, otherwise the one at D_80097FDC, whose seventh byte (D_80097FE2) is first
+ * set from D_8008D029[picked byte]. Returns 1. What the three templates say as text was not read, so the opcode name stays unknown (`func_` kept; naming rows in docs/naming.md). */
 s32 func_8005851C(MojiSlot *slot) {
-    u8 a = D_800989D4;
-    u8 n = PS1_P(u8, slot->w6C)[1];
-    u16 *row = (u16 *)((u8 *)D_8008D8EC + a * 40 + n * 8);
-    s8 *idx;
+    u8 bank = D_800989D4;
+    u8 entry = PS1_P(u8, slot->w6C)[1];
+    u16 *row = (u16 *)((u8 *)D_8008D8EC + bank * 40 + entry * 8);
+    s8 *pick;
     u8 *src;
     s32 i;
 
-    if (a != 0) {
-        idx = (s8 *)(D_800B56AC + a * 8 + n);
+    if (bank != 0) {
+        pick = (s8 *)(D_800B56AC + bank * 8 + entry);
     } else {
-        idx = (s8 *)(D_800B56A4 + n);
+        pick = (s8 *)(D_800B56A4 + entry);
     }
     if (row[0] == 0) {
         src = D_80097FEC;
-    } else if (row[*idx] == 0) {
+    } else if (row[*pick] == 0) {
         src = D_80097FE4;
     } else {
         src = D_80097FDC;
-        D_80097FE2[0] = D_8008D029[*idx];
+        D_80097FE2[0] = D_8008D029[*pick];
     }
     for (i = 0; i < 8; i++) {
         PS1_P(u8, slot->w6C)[2 + i] = src[i];

@@ -5708,12 +5708,13 @@ void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     func_80030150((s32 *)(arg0 + 0x1C), (s16 *)(arg0 + 0x14));
 }
 
-/* The player's per-frame step of a scripted move: like func_8002FEA4 on the player's record, but the offset (a1, a2, a3) turned by the heading at +0x56 is added to the saved fixed-point position
- * at +0x428 and that is rounded into the saved position at +0x438 (the record's own position is not touched here). */
-void func_8002FF34(PL_WORK *pl, s32 a1, s32 a2, s32 a3) {
+/* The player's step of a scripted move (the stage objects' cut-scene handlers call it with 0x50 or 0x200 and two zeros): like func_8002FEA4, but on the player's saved position. The offset (forward, up,
+ * side) is turned by the heading in pl->rot.y by func_80030058 (arguments narrowed to halfwords), added to the saved fixed-point position (savedFix, +0x428) and that is rounded into the saved 16-bit
+ * position (savedPos, +0x438) by func_80030150; the record's own position (+0x14) is not touched here. No result. What the saved position is for was not read (the name stays `func_`). */
+void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
     s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
 
-    func_80030058(off, pl->rot.y, (s16)a1, (s16)a2, (s16)a3);
+    func_80030058(off, pl->rot.y, (s16)forward, (s16)up, (s16)side);
     pl->savedFix.x += off[0];
     pl->savedFix.y += off[1];
     pl->savedFix.z += off[2];
