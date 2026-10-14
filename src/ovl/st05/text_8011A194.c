@@ -1963,7 +1963,7 @@ void func_80125678(ObjHdr *h) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFn, D_801323AC[arg0->f08])(arg0);
-    *(u32 *)&arg0->fBC = 0; /* PS1-layout: fBC and fBE */
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fBE */
 }
 
 u16 func_8004920C(void *);

@@ -566,7 +566,7 @@ void func_8010D00C(StgRec *arg0) {
     temp_s1 = (u8 *)arg0 + 0x308; /* PS1-layout */
     arg0->f15E = 0x4210;
     if (arg0->f08 != 0) {
-        if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) {
+        if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) { /* PS1-layout */
             *(u16 *)temp_s1 = *(u16 *)temp_s1 | 1;
         } else {
             *(u16 *)temp_s1 = *(u16 *)temp_s1 & 0xFFFE;
@@ -576,12 +576,12 @@ void func_8010D00C(StgRec *arg0) {
     if (arg0->f08 == 0) {
         func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
     } else {
-        func_800341BC(temp_s1 + 8, *(s16 *)(temp_s1 + 0x16), 0, 0x8000, arg0->f01, temp_s1 + 0x18, *(s32 *)(temp_s1 + 4), 0, 0);
+        func_800341BC(temp_s1 + 8 /* PS1-layout */, *(s16 *)(temp_s1 + 0x16 /* PS1-layout */), 0, 0x8000, arg0->f01, temp_s1 + 0x18 /* PS1-layout */, *(s32 *)(temp_s1 + 4 /* PS1-layout */), 0, 0);
     }
     if (arg0->fAD == (u8)arg0->fAC) {
         func_80032488(arg0);
     }
-    *(s32 *)(temp_s1 + 0x18) = 0;
+    *(s32 *)(temp_s1 + 0x18) = 0; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D124);
@@ -1933,11 +1933,10 @@ void func_80112494(StgRec *arg0, StgRec *arg1) {
     func_80032488(arg0);
 }
 
-extern u8 D_800C4C51;
 extern u32 D_801321D0[];
 
 void func_801124D0(StgRec *arg0, StgRec *arg1) {
-    u8 *p51 = &D_800C4C51;
+    u8 *p51 = &D_800C4C48[9]; /* D_800C4C51, the scene record's byte +9 */
     u32 *tbl = D_801321D0;
 
     if (tbl[*p51] != 0) {

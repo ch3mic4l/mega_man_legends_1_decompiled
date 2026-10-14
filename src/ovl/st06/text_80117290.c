@@ -1266,7 +1266,7 @@ void func_8011C478(StgRec *arg0) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     fx = ((StgMove *)arg0)->fix.x;
     fy = ((StgMove *)arg0)->fix.y;
     fz = ((StgMove *)arg0)->fix.z;
@@ -1275,16 +1275,16 @@ void func_8011C478(StgRec *arg0) {
     ((StgMove *)arg0)->fix2.y = fy;
     ((StgMove *)arg0)->fix2.z = fz;
     arg0->f40 = temp_a1;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54);
+    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
     arg0->f58 = 0;
     arg0->f54 = 0;
     PS1_FN(StgFnPA, D_8012B684[arg0->f09])(arg0, temp_a1);
-    ((StgMove *)arg0)->pos.y = func_8004920C((s16 *)((u8 *)arg0 + 0x14));
+    ((StgMove *)arg0)->pos.y = func_8004920C((s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
     func_8011CEB4(arg0, 0x100);
-    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C);
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -1744,7 +1744,7 @@ void func_8011F540(StgRec *arg0) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     fx = ((StgMove *)arg0)->fix.x;
     fy = ((StgMove *)arg0)->fix.y;
     fz = ((StgMove *)arg0)->fix.z;
@@ -1753,15 +1753,15 @@ void func_8011F540(StgRec *arg0) {
     ((StgMove *)arg0)->fix2.y = fy;
     ((StgMove *)arg0)->fix2.z = fz;
     arg0->f40 = temp_a1;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54);
+    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
     PS1_FN(StgFn, D_8012B850[arg0->f08])(arg0);
-    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C);
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1);
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1); /* PS1-layout */
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(temp_s1, &scale);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     if (arg0->f00 & 1) {
         func_80051B68((u8 *)arg0, 1, -1, 0x01000008U);
     }
