@@ -114,7 +114,7 @@ void func_801023C0(StgRec *arg0);
 void func_801023F4(StgRec *arg0);
 void func_80102450(StgRec *);
 void func_80102514(StgRec *arg0);
-void func_80105C28();
+void func_80105C28(StgRec *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80102538(StgRec *arg0);
 void func_8010262C(StgRec *arg0);
 void func_801026E0(StgRec *arg0);
@@ -586,7 +586,38 @@ void func_80105A48(s16 arg0, s16 arg1, s16 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105C28);
+u8 *func_80031734(void);
+
+void func_80105C28(StgRec *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    StgFx *fx;
+    s32 mtx[8]; /* declared before in: the matrix sits below the vector in the frame */
+    StgPos in;
+    s32 ang;
+
+    fx = (StgFx *)func_80031734();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0xD;
+        in.x = arg1;
+        in.y = arg2;
+        in.z = arg3;
+        mtx[1] = 0; /* mtx[0] is stored last, as in the original */
+        mtx[2] = 0x1000;
+        mtx[3] = 0;
+        mtx[4] = 0x1000;
+        mtx[5] = 0;
+        mtx[6] = 0;
+        mtx[7] = 0;
+        ang = arg0->f56; /* read into a local before the last matrix store: keeps the original order of the load and the store */
+        mtx[0] = 0x1000;
+        RotMatrixY(ang, (MATRIX *)mtx);
+        ApplyMatrixSV((MATRIX *)mtx, (SVECTOR *)&in, (SVECTOR *)&fx->f38);
+        fx->f38.x += ((StgMove *)arg0)->fix.x >> 16;
+        fx->f38.y += ((StgMove *)arg0)->fix.y >> 16;
+        fx->f38.z += ((StgMove *)arg0)->fix.z >> 16;
+        fx->f40 = 0x808080;
+    }
+}
 
 extern u32 D_80107E1C[];
 
