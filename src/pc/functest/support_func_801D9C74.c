@@ -78,7 +78,7 @@ static const struct {
     {0x001DC0C0u, 0x40u},   /* the table D_801DC0C8 (16 entries) */
     {0x001DC150u, 0x40u},   /* D_801DC158 / D_801DC159 */
     {0x000B5680u, 0x200u},  /* the byte rows of D_800B56A4 */
-    {0x0008D700u, 0x300u},  /* D_8008D7E8 / D_8008D7E9 */
+    {0x0008D700u, 0x400u},  /* D_8008D7E8 / D_8008D7E9 (the highlight adds an unsigned byte to an index up to 316) */
     {0x000BBCF0u, 0x50u},   /* D_800BBCF8 */
     {0x00098930u, 0x08u},   /* D_80098934 */
     {0x001F8070u, 0x20u},   /* ot[0..7] of the buffer */
