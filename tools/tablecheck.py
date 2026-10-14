@@ -823,16 +823,19 @@ class Resolver:
 
     def _local(self, name, site, depth, seen, fn):
         key = (id(site.fdef), name)
-        if key in seen:
+        if key in seen:                           # `seen` is the recursion path: a local met again on its own path is a cycle
             return []
-        seen.add(key)
         exprs = site.assigns.get(name)
         if not exprs:
             raise Unsupported(f"unassigned {name}")
-        out = []
-        for x in exprs:
-            out += fn(x, site, depth + 1, seen)
-        return out
+        seen.add(key)
+        try:
+            out = []
+            for x in exprs:
+                out += fn(x, site, depth + 1, seen)
+            return out
+        finally:
+            seen.discard(key)                     # another path to the same local resolves it again, with its own refs and stamp
 
     def _pick(self, name, off, subscript):
         """The (address, value) words of table `name` at byte `off`: the one at a constant index, else all."""

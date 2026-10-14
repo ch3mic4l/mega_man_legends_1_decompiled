@@ -748,6 +748,50 @@ def test_a_mixed_local_excuses_only_the_ps1_fn_path(tmp_path, capsys):
     assert code == 1 and "func_8001DEDC" in out
 
 
+SHARED_ADDR = {
+    # the plain-cast initializer, then a PS1_FN assignment of the same address local (the r3 review's body)
+    "cast first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; RecFn *f = (RecFn *)addr; if (r->f08) { f = PS1_FN(RecFn, addr); } f(r); }",
+    # the PS1_FN assignment first, the plain cast after it
+    "ps1fn first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; RecFn *f; f = PS1_FN(RecFn, addr); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    # the same through an alias local between the address and the cast
+    "alias, cast first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; u32 a2 = addr; RecFn *f = (RecFn *)a2; if (r->f08) { f = PS1_FN(RecFn, addr); } f(r); }",
+    "alias, ps1fn first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; u32 a2 = addr; RecFn *f; f = PS1_FN(RecFn, a2); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    "alias on both": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; u32 a2 = addr; RecFn *f = (RecFn *)a2; if (r->f08) { f = PS1_FN(RecFn, a2); } f(r); }",
+}
+
+
+def test_a_shared_address_local_keeps_the_plain_cast_path(tmp_path, capsys):
+    """One u32 local feeding both a plain-cast path and a PS1_FN path of the call: the plain path is a finding in either assignment
+    order, directly or through an alias local, with the supported twin registered (the exemption is per path, not per local)."""
+    for how, src in SHARED_ADDR.items():
+        d = tmp_path / how.replace(", ", "_").replace(" ", "_")
+        d.mkdir()
+        code, out = local_case(d, capsys, src, twins=True)
+        assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out, how
+
+
+def test_a_shared_table_pointer_local_keeps_the_plain_cast_path(tmp_path, capsys):
+    """The same collapse through a table pointer local (tables(), not just the address word): the pointer feeds a plain-cast path and a
+    PS1_FN path, in either order, with the supported twin registered."""
+    cases = {
+        "cast first": "void run(Rec *r) { u32 *t = (u32 *)D_80100100; RecFn *f = (RecFn *)t[r->f08]; if (r->f08) { f = PS1_FN(RecFn, t[1]); } f(r); }",
+        "ps1fn first": "void run(Rec *r) { u32 *t = (u32 *)D_80100100; RecFn *f; f = PS1_FN(RecFn, t[1]); if (r->f08) { f = (RecFn *)t[r->f08]; } f(r); }",
+    }
+    for how, src in cases.items():
+        d = tmp_path / how.replace(" ", "_")
+        d.mkdir()
+        code, out = local_case(d, capsys, src, twins=True)
+        assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out, how
+
+
+def test_a_shared_address_local_with_only_ps1_fn_paths_is_excused(tmp_path, capsys):
+    """The same shared local when every path is a PS1_FN of the call type: clean with the twin (the fix removes no exemption)."""
+    both = ("void run(Rec *r) { u32 addr = D_80100100[r->f08]; u32 a2 = addr; RecFn *f = PS1_FN(RecFn, a2); "
+            "if (r->f08) { f = PS1_FN(RecFn, addr); } f(r); }")
+    code, out = local_case(tmp_path, capsys, both, twins=True)
+    assert code == 0, out
+
+
 def compile_twin(tmp_path, twin_type):
     """gcc -fsyntax-only of a pc_fn_twins registration of a twin of `twin_type`, with the real headers: (exit code, stderr)."""
     src = tmp_path / "t.c"
