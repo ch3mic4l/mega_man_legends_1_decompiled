@@ -166,15 +166,48 @@ void func_8010B5B4(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B5D4);
+void func_80032304(u8 *, s32, s32);
+
+/* The store-and-compare tail is written out in each arm (the constant differs per arm); cc1 cross-jumps it back, and a shared temporary does not match. */
+void func_8010B5D4(StgRec *arg0) {
+    if (!(func_80036294(arg0->f0C)[0xC] /* PS1-layout */ & 1)) {
+        arg0->fAC = 1;
+        if (arg0->fAD != 1) {
+            arg0->fAD = 1;
+            func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    } else if (arg0->f0E & 4) {
+        arg0->fAC = 0;
+        if (arg0->fAD != 0) {
+            arg0->fAD = 0;
+            func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    } else if (arg0->f0E & 8) {
+        arg0->fAC = 3;
+        if (arg0->fAD != 3) {
+            arg0->fAD = 3;
+            func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    } else if (arg0->f0E & 0x10) {
+        arg0->fAC = 4;
+        if (arg0->fAD != 4) {
+            arg0->fAD = 4;
+            func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    } else if (arg0->f0E & 0x20) {
+        arg0->fAC = 5;
+        if (arg0->fAD != 5) {
+            arg0->fAD = 5;
+            func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    }
+}
 
 extern u32 D_80114D68[];
 
 void func_8010B6BC(StgRec *arg0) {
     PS1_FN(StgFn, D_80114D68[arg0->state])(arg0);
 }
-
-void func_80032304(u8 *, s32, s32);
 
 void func_8010B6F8(StgRec *arg0) {
     if (!(arg0->f0E & 4)) {
@@ -627,7 +660,36 @@ void func_8010E4E4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E5AC);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E710);
+void func_8010E710(StgRec *arg0) {
+    s16 turned;
+
+    if (arg0->fC4 & 0xF00) {
+        arg0->f44 = 0x80;
+        arg0->state = 5;
+        arg0->f09 = 0;
+        turned = (arg0->f56 + 0x800) & 0xFFF;
+        arg0->f380 = turned;
+        if (turned >= arg0->f56) {
+            arg0->fAC = 0xD;
+        } else {
+            arg0->fAC = 0xE;
+        }
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        func_8010E1DC((u8 *)arg0);
+        return;
+    }
+    if (arg0->f385 != 0) {
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        arg0->f385 = arg0->f385 - 1;
+        return;
+    }
+    if (arg0->fA6 != 1) {
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        return;
+    }
+    arg0->f09 = 0;
+    arg0->f44 = 0x80;
+}
 
 void func_8010E804(StgRec *arg0) {
     if (arg0->f385 != 0) {
