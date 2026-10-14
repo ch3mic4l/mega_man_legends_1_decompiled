@@ -2161,7 +2161,71 @@ void func_801147FC(StgRec *arg0) {
     PS1_FN(StgFn, D_8011BD50[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114838);
+extern u16 D_8011BCD0[3][4];
+extern u16 D_8011BCE8[3][4];
+extern u16 D_8011BD00[12];
+extern u16 D_8011BD18[3][4];
+
+void func_80114838(StgRec *arg0) {
+    s32 sp10;
+    s32 k;
+
+    arg0->f00 |= 2;
+    if (arg0->f03 >= 2) {
+        arg0->f08 = 3;
+        k = arg0->f03 - 2;
+        PS1_RESIDUE(sp10); /* Original PS1 stack residue (no case above 3 stores it); zero on the host. */
+        switch (k) {
+        case 0:
+        case 1:
+            sp10 = 0;
+            break;
+        case 2:
+            sp10 = 1;
+            break;
+        case 3:
+            sp10 = 0;
+            arg0->f08 = 4;
+            break;
+        }
+        func_8002F9C4((u8 *)arg0, (u8 *)&sp10);
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        /* The three scale words are stored as 0x1000 and then their low halves as 0: both stores stay for the match. */
+        *(u16 *)((u8 *)arg0 + 0x28) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x20) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+        arg0->f40 = 0x02808080;
+        return;
+    }
+    ((StgMove *)arg0)->pos2.z = 0;
+    ((StgMove *)arg0)->pos2.x = D_8011BCD0[arg0->f03][arg0->f0C];
+    ((StgMove *)arg0)->pos2.y = D_8011BCE8[arg0->f03][arg0->f0C];
+    if (arg0->f03 == 0) {
+        ((StgMove *)arg0)->pos2.w = D_8011BD00[arg0->f0C];
+        *(u16 *)((u8 *)arg0 + 0x34) = D_8011BD18[arg0->f03][arg0->f0C]; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x36) = 0; /* PS1-layout */
+        func_8001A050(0x14F, &arg0->f38);
+    }
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    arg0->f40 = 0x02808080;
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    /* Low halves cleared after the 0x1000 word stores; both stores stay for the match. */
+    *(u16 *)((u8 *)arg0 + 0x28) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x20) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0x20;
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114A14);
 
@@ -2309,7 +2373,63 @@ void func_80115530(StgRec *arg0) {
     } while (i < 0x10U);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115570);
+void func_80115780(StgRec *arg0, s32 arg1, s8 arg2);
+extern s32 D_8011BE30[];
+extern s32 D_8011BE40[];
+
+/* A 2-byte entry of the table at 0x28 of the record (PS1-layout, 6 entries): a flag byte and a step counter. */
+typedef struct {
+    u8 flags;       /* 0x00 */
+    s8 step;        /* 0x01 */
+} Stg115570Slot;
+PS1_LAYOUT(Stg115570Slot, 2);
+
+void func_80115570(StgRec *arg0) {
+    StgMove *t;
+    Stg115570Slot *base;
+    s32 k;
+    u32 i;
+    s8 f0F;
+    s8 d;
+
+    t = (StgMove *)func_80036294(arg0->f0C);
+    base = (Stg115570Slot *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    d = arg0->f0D;
+    /* The step-and-return is written in both arms (the original tests once after the two reads; only this form matches). */
+    if (d == 0) {
+        if (!(*(u8 *)t & 1)) {
+            arg0->f08++;
+            return;
+        }
+    } else if (d == 1) {
+        if (*(s16 *)((u8 *)t + 0x44) == 0) { /* PS1-layout */
+            arg0->f08++;
+            return;
+        }
+    }
+    f0F = arg0->f0F;
+    if (f0F < 0x40) {
+        arg0->f0F = f0F + 1;
+    }
+    *(u16 *)((u8 *)arg0 + 0x1C) = *(u16 *)&t->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x1E) = *(u16 *)&t->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x20) = *(u16 *)&t->pos.z; /* PS1-layout */
+    k = D_8011BE30[arg0->f0D];
+    *(u16 *)((u8 *)arg0 + 0x1C) += (u32)(rsin((t->rot.y + 0x800) & 0xFFF) * k) >> 12; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x20) += (u32)(rcos((t->rot.y + 0x800) & 0xFFF) * k) >> 12; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x1E) -= D_8011BE40[arg0->f0D]; /* PS1-layout */
+    for (i = 0; i < 6; i++) {
+        if (base[i].flags & 1) {
+            func_80115780(arg0, ((u16)t->rot.y + 0x800) & 0xFFF, base[i].step);
+            base[i].step += 1;
+            if (base[i].step >= 0x19) {
+                base[i].step = 0;
+            }
+        } else if (i < (u32)((s32)((u32)(u8)arg0->f0F << 0x18) >> 0x1A)) { /* unsigned byte load, then sign-extended shift: a plain (s8)f0F >> 2 loads with lb and differs */
+            base[i].flags |= 1;
+        }
+    }
+}
 
 void func_80115760(u8 *arg0) {
     func_80031988(arg0);
