@@ -286,7 +286,7 @@ PS1_LAYOUT(Support_quad, 0x10);
  * to the live D_801DC214.. / D_801DC224.., func_801D8B68, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
  * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword D_801DC29C = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
- * next step; steps 4, 5, 6 call func_801D8DC0, func_801D8E84, func_801DB1E0; step 7 skips two steps when the stage word is 0xB13, else calls func_801DB5B8; step 11 puts the word 1 into the
+ * next step; steps 4, 5, 6 call Support_roll_menu_talk, func_801D8E84, func_801DB1E0; step 7 skips two steps when the stage word is 0xB13, else calls func_801DB5B8; step 11 puts the word 1 into the
  * state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw) runs when the halfword D_801DC210 is not negative. No arguments, no result.
  * The C is not byte-identical to the original (4 bytes shorter: the compiler schedules the stores of step 0 differently, permuter 30 minutes without a match). */
 #ifdef NON_MATCHING
@@ -317,7 +317,7 @@ void func_801D8824(void) {
         }
         break;
     case 4:
-        func_801D8DC0();
+        Support_roll_menu_talk();
         break;
     case 5:
         func_801D8E84();
@@ -385,23 +385,24 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
 
 extern u8 D_801DC20A;
 
-/* The SUPPORT screen's Roll step 4 (called by func_801D8824 while its step byte is 4): a small state machine on the sub-step byte D_801DC20A. Sub-step 0 starts the text at 0x801E4000 (slot 0, entry 10) and
- * D_801DC29C = 8, then counts up; sub-step 1 waits for the text state D_80098A58 (not negative) and counts up; 2 counts up; 3 puts the word 0x203 into the state block's first word (the next screen handler, step 3).
- * No arguments, no result. */
-void func_801D8DC0(void) {
-    u8 *step = &D_801DC20A;
-    u8 sub = *step;
+/* The "Talk" choice of Roll's menu in the support car screen (seen on screen in the PC build with pc_game --support-at: the first press on Roll's menu lands here and her talk text appears; docs/pc-card.md T9r, T9t).
+ * func_801D8824 calls it as its step 4 (the menu result 0 selects step 4, 5, 6 ...), once per frame, with no arguments and no result. A small state machine on the sub-step byte D_801DC20A: sub-step 0 starts
+ * Roll's talk (the text at 0x801E4000, entry 10, in message slot 0) and sets the halfword D_801DC29C to 8, then counts up; sub-step 1 waits until the text state D_80098A58 is not negative (the text is over)
+ * and counts up; sub-step 2 counts up; sub-step 3 puts the word 0x203 into the state block's first word (index 2, step 3: back to Roll's menu). */
+void Support_roll_menu_talk(void) {
+    u8 *sub_step = &D_801DC20A;
+    u8 current = *sub_step;
 
-    switch (sub) {
+    switch (current) {
     case 0:
         func_8005382C(0, 0x801E4000, 10);
         D_801DC29C = 8;
-        *step += 1;
+        *sub_step += 1;
         break;
     case 1:
         if (D_80098A58 >= 0) {
     case 2:
-            *step = sub + 1;
+            *sub_step = current + 1;
         }
         break;
     case 3:

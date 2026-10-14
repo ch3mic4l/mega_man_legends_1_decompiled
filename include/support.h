@@ -33,7 +33,7 @@ Support_step_fn func_801DB8F8;
 Support_step_fn func_801D8B68;
 Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step func_801DB8F8) */
 /* The four asm step routines of the "Talk to Roll" step func_801D8824 (steps 4, 5, 6 and 7), also nothing in, nothing out */
-Support_step_fn func_801D8DC0;
+Support_step_fn Support_roll_menu_talk;
 Support_step_fn func_801D8E84;
 Support_step_fn func_801DB1E0;
 Support_step_fn func_801DB5B8;

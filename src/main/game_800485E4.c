@@ -5231,11 +5231,12 @@ void Moji_draw_B0_shade(MojiSlot *slot) {
     slot->draw += 2;
 }
 
-s32 func_8005DA78(s32 arg);
+s32 Player_life_charge(s32 arg);
 
-/* A MojiCmdFn, the wait for the cursor menu: returns 0 (the parse position stays, the command runs again next frame) until func_8005DA78(1) is nonzero, then steps the parse position by 1 and returns 1. */
-s32 func_8005619C(MojiSlot *slot) {
-    if (func_8005DA78(1) != 0) {
+/* A MojiCmdFn (opcode 0xB2): the wait for the life charge of Data's "Energy Charge" (seen on screen: the message "Life Gauge fully charged." follows). Each frame it asks Player_life_charge(1) to add to the
+ * player's life; while that says "not full yet" it returns 0 (the parse position stays, the command runs again next frame); once it is full it steps the parse position past the opcode byte and returns 1. */
+s32 Moji_cmd_B2_wait_life_charge(MojiSlot *slot) {
+    if (Player_life_charge(1) != 0) {
         slot->w6C = slot->w6C + 1;
         return 1;
     }
@@ -5249,11 +5250,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056234);
 s32 func_8005DA1C(s32 arg);
 s32 func_8005DAEC(s32 arg);
 
-/* A MojiCmdFn, the jump on two conditions: [cmd, entry if neither, entry if the second only, entry if the first only, entry if both] (the entry bytes at +1 .. +4; 0xFF = none: the parse
- * position steps past the 5 bytes). The conditions are the low bytes of func_8005DA1C(0) and func_8005DAEC(0). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
+/* A MojiCmdFn (opcode 0xB5), the jump on two conditions: [cmd, entry if neither, entry if the second only, entry if the first only, entry if both] (the entry bytes at +1 .. +4; 0xFF = none: the parse
+ * position steps past the 5 bytes). The conditions are the low bytes of func_8005DA1C(0) (the byte D_800BBD87 is clear) and func_8005DAEC(0) (the player slot's halfword at +0x4FA equals the table step
+ * func_80037604 gives); what they mean for the player is not settled, so the name says only what it does. It is the first stop of Data's "Energy Charge" (docs/pc-card.md T9t). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
  * +0xC2 and selects the entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes
  * the text start (+0x48) and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
-s32 func_80056280(MojiSlot *slot) {
+s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
     s32 first = func_8005DA1C(0);
     s32 second = func_8005DAEC(0);
     u8 entry;
@@ -6468,9 +6470,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9C4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9EC);
 
-/* With arg nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 and returns 0; otherwise returns 1 when D_800BBD87 is clear, else 0. */
-s32 func_8005DA1C(s32 arg) {
-    if (arg != 0 && D_800BBD87[0] != 0) {
+/* The first condition of Moji_cmd_B5_jump_2cond. With `reset` nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 (the cursor state of func_8005D528) and returns 0;
+ * otherwise returns 1 when D_800BBD87 is clear, else 0. What D_800BBD87 stands for is not settled, so the function keeps its address name. */
+s32 func_8005DA1C(s32 reset) {
+    if (reset != 0 && D_800BBD87[0] != 0) {
         D_800BBD87[0] = 0;
         D_800BBD85[0] = 3;
         D_800BBD81[0] = 6;
@@ -6482,9 +6485,11 @@ s32 func_8005DA1C(s32 arg) {
 extern s16 D_800B521E[]; /* Player_work halfwords (outside the gp window: []) */
 extern u16 D_800B5260[]; /* the same declaration as in the NON_MATCHING block above; read signed here (the casts) */
 
-/* With arg nonzero: the halfword D_800B521E climbs by 2 a call towards D_800B5260 and the result is 1 once it reaches it (it is then set to D_800B5260), else 0. With arg zero: 1 when the two are equal. */
-s32 func_8005DA78(s32 arg) {
-    if (arg != 0) {
+/* The player's life: the halfword D_800B521E (Player_work + 0x6E; negative in func_80051A78 when the player is out, so it is the life) against its maximum D_800B5260 (Player_work + 0xB0, PL_WORK.fB0).
+ * With `charge` nonzero it adds 2 to the life (set to the maximum instead when 2 would reach it) and returns 1 once the life is at the maximum, else 0; with `charge` zero it only returns 1 when the life
+ * equals the maximum. Called by Moji_cmd_B2_wait_life_charge once per frame during Data's "Energy Charge". */
+s32 Player_life_charge(s32 charge) {
+    if (charge != 0) {
         if (D_800B521E[0] + 2 >= (s16)D_800B5260[0]) {
             D_800B521E[0] = (s16)D_800B5260[0];
             return 1;
@@ -6497,25 +6502,26 @@ s32 func_8005DA78(s32 arg) {
 
 extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp window: []) */
 
-/* The second condition of the two-way text jump: step = func_80037604(Player_work, slot); 1 when step is 0x7FFF (no limit). Otherwise, with arg zero: 1 when the slot's
- * halfword at +0x4FA (8 bytes per slot) equals step; with arg nonzero, the halfword climbs by 0x10 a call and the result is 1 once it reaches step (it is then set to step), else 0. */
-s32 func_8005DAEC(s32 arg) {
+/* The second condition of Moji_cmd_B5_jump_2cond: step = func_80037604(Player_work, slot) for the player slot D_800B5322; 1 when step is 0x7FFF (no limit). Otherwise, with `charge` zero: 1 when the slot's
+ * halfword at +0x4FA (8 bytes per slot) equals step; with `charge` nonzero, the halfword climbs by 0x10 a call and the result is 1 once it reaches step (it is then set to step), else 0. What the halfword and
+ * the step stand for is not settled (it is charged like the life of Player_life_charge, in steps of 0x10), so the function keeps its address name. */
+s32 func_8005DAEC(s32 charge) {
     s32 step = func_80037604(D_800B51B0, D_800B5322[0]);
     u8 *row;
-    s16 old;
+    s16 level;
     u32 level_off = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */
 
     if (step == 0x7FFF) {
         return 1;
     }
-    if (arg != 0) {
+    if (charge != 0) {
         row = D_800B51B0 + Player_row_offset(D_800B5322[0]); /* PS1-layout: per-player words 8 bytes apart */
-        old = *(s16 *)(row + 0x4FA);
-        if (old + 0x10 >= step) {
+        level = *(s16 *)(row + 0x4FA);
+        if (level + 0x10 >= step) {
             *(s16 *)(row + 0x4FA) = step;
             return 1;
         }
-        *(s16 *)(row + 0x4FA) = old + 0x10;
+        *(s16 *)(row + 0x4FA) = level + 0x10;
         return 0;
     }
     return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + level_off) == step; /* PS1-layout */

@@ -347,8 +347,8 @@ FTG_D(FTG_SUP_8490, support__func_801D8490, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
 /* func_801DB8F8's fourth callee (support_func_801DB8F8.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
 FTG_D(FTG_SUP_BBE0, support__func_801DBBE0, (void), (), 0, 0, 0)
-/* func_801D8DC0 (step 4) is C since m7-card-t9t: a FUNCTEST_OVL_DOUBLES entry like func_801D8B68 */
-FTG_D(FTG_SUP_8DC0, support__func_801D8DC0, (void), (), 0, 0, 0)
+/* Support_roll_menu_talk (step 4) is C since m7-card-t9t: a FUNCTEST_OVL_DOUBLES entry like func_801D8B68 */
+FTG_D(FTG_SUP_8DC0, support__Support_roll_menu_talk, (void), (), 0, 0, 0)
 void support__func_801D8E84(void) {
     if (ft_gen_hook != NULL)
         ft_gen_hook(FTG_SUP_8E84, 0, 0, 0);
@@ -538,7 +538,7 @@ _Static_assert(FT_SAME_TYPE(support__func_801D8B68, Support_step_fn), "support__
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D8B68, Support_step_fn), "__real_support__func_801D8B68 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801DBBE0, Support_step_fn), "support__func_801DBBE0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DBBE0, Support_step_fn), "__real_support__func_801DBBE0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8DC0, Support_step_fn), "support__func_801D8DC0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_menu_talk, Support_step_fn), "support__Support_roll_menu_talk vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801D8E84, Support_step_fn), "support__func_801D8E84 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801DB1E0, Support_step_fn), "support__func_801DB1E0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801DB5B8, Support_step_fn), "support__func_801DB5B8 vs Support_step_fn");
