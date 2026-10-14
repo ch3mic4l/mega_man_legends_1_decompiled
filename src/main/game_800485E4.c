@@ -5231,7 +5231,16 @@ void Moji_draw_B0_shade(MojiSlot *slot) {
     slot->draw += 2;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005619C);
+s32 func_8005DA78(s32 arg);
+
+/* A MojiCmdFn, the wait for the cursor menu: returns 0 (the parse position stays, the command runs again next frame) until func_8005DA78(1) is nonzero, then steps the parse position by 1 and returns 1. */
+s32 func_8005619C(MojiSlot *slot) {
+    if (func_8005DA78(1) != 0) {
+        slot->w6C = slot->w6C + 1;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800561E8);
 
