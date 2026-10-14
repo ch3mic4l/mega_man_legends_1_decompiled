@@ -1081,7 +1081,87 @@ void func_8010D118(StgRec *arg0, s32 *h) {
     arg0->fB2 = v;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D288);
+void func_8010D494(StgRec *, StgRec *);
+void func_8010D8D0(StgRec *, u8 *);
+void func_8010DA20(StgRec *, u8 *);
+void func_8010D558(StgRec *, StgRec *);
+typedef void StgFnSub(StgRec *, u8 *); /* the handlers of D_8011B448 take the sub-record at +0x308 as bytes */
+extern u32 D_8011B448[];
+
+/* A state handler of the table D_8011B43C (StgFn2): h is the record's sub-record at +0x308, whose halfword of flag bits at +0x14 steers it.
+ * It runs the helpers for the flags, advances the mode byte fAC (0 -> 1 -> 2 -> 3), calls the handler of the sub-state f09 and, when flag bit 1 is set,
+ * moves f09 on (0 -> 1 or 2, 1 -> 0 or 2, 2 -> 0 with f08 = 2) and clears that bit. */
+void func_8010D288(StgRec *arg0, s32 *h) {
+    u16 flags;
+
+    if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
+        func_8010D494(arg0, (StgRec *)h);
+    }
+    if (!(*(u16 *)((u8 *)h + 0x14) & 0x80)) { /* PS1-layout */
+        func_8010D558(arg0, (StgRec *)h);
+        func_8010D8D0(arg0, (u8 *)h);
+        func_8010DA20(arg0, (u8 *)h);
+    }
+    switch ((u8)arg0->fAC) {
+    case 0:
+        if (*(u16 *)((u8 *)h + 0x14) & 4) { /* PS1-layout */
+            arg0->fAC = 1;
+        }
+        if (*(u16 *)((u8 *)h + 0x14) & 0x100) { /* PS1-layout */
+            arg0->fAC = 2;
+        }
+        break;
+    case 1:
+        if (arg0->fA7 == -1) {
+            if (*(u16 *)((u8 *)h + 0x14) & 4) { /* PS1-layout */
+                arg0->fAC = 1;
+                arg0->fAD = 0xFF;
+            } else {
+                arg0->fAC = 0;
+            }
+        }
+        if (*(u16 *)((u8 *)h + 0x14) & 0x100) { /* PS1-layout */
+            arg0->fAC = 2;
+        }
+        break;
+    case 2:
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 3;
+        }
+        break;
+    }
+    PS1_FN(StgFnSub, D_8011B448[arg0->f09])(arg0, (u8 *)h);
+    flags = *(u16 *)((u8 *)h + 0x14); /* PS1-layout */
+    if (flags & 1) {
+        switch (arg0->f09) {
+        case 0:
+            if (flags & 0x80) {
+                goto set_mode_2;
+            }
+            arg0->f09 = 1;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared as one halfword */
+            break;
+        case 1:
+            if (!(flags & 0x80)) {
+                goto clear_mode;
+            }
+set_mode_2:
+            arg0->f09 = 2;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            break;
+        case 2:
+            arg0->f08 = 2;
+clear_mode:
+            arg0->f09 = 0;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            break;
+        default:
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            break;
+        }
+        *(u16 *)((u8 *)h + 0x14) = *(u16 *)((u8 *)h + 0x14) & 0xFFFE; /* PS1-layout */
+    }
+}
 
 void func_8010D494(StgRec *arg0, StgRec *arg1) {
     u32 w;
