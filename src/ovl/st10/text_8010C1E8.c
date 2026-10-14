@@ -574,5 +574,5 @@ void func_8010DECC(StgRec *h) {
             func_8010E248(arg0);
         }
     }
-    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, arg0->pad1, (u8 *)arg0 + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
+    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, arg0->pad1, (u8 *)(StgRec *)arg0 + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
 }
