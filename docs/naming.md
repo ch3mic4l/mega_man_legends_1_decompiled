@@ -479,3 +479,10 @@ the uses fixes a meaning beyond what the comments say (e.g. `f15E` is a colour h
 | `st0b 0x8010C060`, `st0b 0x8010C1EC` | same | func | kept: `D_8011B410` state handlers; `func_8010C1EC` continues in asm (`func_8010C264`, `func_8010C3B0`), `func_8010C060` does not |
 | `st1d 0x8010EE48`, `st1a 0x801125F8`, `st05 0x8011AFA0`, `st19 0x801064A0` | same | func | kept: per-frame steps / state handlers of unknown objects |
 | `st05 0x8011D0E8` | same | func | kept: its core, `func_80030418`, is asm and unread |
+
+### The headers-pass-6 conversion (m7-headers6 r1, 2026-10-14): name kept
+One function converted to C by m7-headers6, `st0b 0x8010B914`, got its comment and readable parameters (`obj`, `grp`; "The naming pass" above). **It is not renamed**: it is a state step of a stage object whose kind the code does not show (it tests the flags 0x02/0x40/0x04/0x800/0x200/0x400/0x01 of the object and steps its `f09` state machine, then calls `func_8010BBA0`/`func_8010BAFC`; neither callee is read yet). The two stores shared by case 1's and case 2's arms are written as `goto` labels (`set3`, `set4`), the only spelling that kept the shared `sb v0,9` tail (the C is MATCHING, `make check` byte-identical); `make pc-check` and `make hygiene` accept them.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x8010B914` | same | func | kept: the state step of a stage object of unknown kind (flags 0x02/0x40/0x04/0x800/0x200/0x400/0x01 and the `f09` state machine); the callees `func_8010BBA0`, `func_8010BAFC` are unread |
