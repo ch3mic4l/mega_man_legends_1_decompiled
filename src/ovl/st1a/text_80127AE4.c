@@ -789,11 +789,92 @@ void func_801284A4(StgRec *arg0) {
 
 INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_801006AC);
+void func_801284E0(StgRec *arg0) {
+    StgFx *h = (StgFx *)arg0;
+    s32 c;
 
-INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_801006B0);
+    h->kind |= 2;
+    switch (h->f3) {
+    case 0:
+        h->f14 = 0x3D48000E;
+        h->f22 = 0x40;
+        h->f23 = 0x20;
+        h->f24 = 0x30;
+        h->f08 = 1;
+        h->f18 = 0x2E808080;
+        h->f0B = 3;
+        return;
+    case 1:
+        /* Matching form: the sign-extended f0C is read into an s32 local first, then f24 and f14 are stored (the store order is kept for the
+         * match; reading it in the switch or after f14 schedules the load elsewhere). */
+        c = *(s8 *)&h->f0C;
+        h->f24 = 1;
+        h->f14 = 0x3D48000E;
+        h->f08 = 2;
+        h->f09 = 1;
+        h->f22 = 0x40;
+        h->f23 = 0x20;
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        switch (c) {
+        case 0:
+            h->f18 = 0x2E000080;
+            h->f26 = 8;
+            return;
+        case 1:
+            h->f18 = 0x2E008000;
+            h->f26 = 0x800;
+            return;
+        case 2:
+            h->f18 = 0x2E008080;
+            h->f26 = 0x808;
+            return;
+        }
+        break;
+    case 2:
+        /* Matching form: f22 is stored between f14 and f18 (the store order is kept for the match). */
+        h->f14 = 0x3D48000E;
+        h->f22 = 0x40;
+        h->f18 = 0x2E000080;
+        h->f23 = 0x20;
+        h->f08 = 3;
+        h->f26 = 0x10;
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        h->f24 = 0x28;
+        h->f09 = h->f3;
+        return;
+    case 3:
+        h->f14 = 0x3D48002E;
+        h->f22 = 0xE0;
+        h->f23 = 0x60;
+        h->f08 = 4;
+        h->f09 = 0xC;
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        h->f18 = 0x2E808080;
+        h->f26 = 0;
+        {
+            /* the two lookup tables are initialised from .rodata at this point of the case, after the stores above */
+            u8 a[3] = {0x20, 0x20, 0x08};
+            u8 b[3] = {0x08, 0x08, 0x02};
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801284E0);
+            h->f24 = a[*(s8 *)&h->f0C];
+            h->f0C = b[*(s8 *)&h->f0C];
+            h->kind |= 0x20;
+        }
+        return;
+    case 4:
+        h->f14 = 0x3D08000E;
+        h->f22 = 0xE0;
+        h->f23 = 0x20;
+        h->f08 = 3;
+        h->f18 = 0x2E000080;
+        h->f09 = 0;
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        h->f26 = 0;
+        h->f24 = 0x28;
+        h->kind |= 0x20;
+        return;
+    }
+}
 
 void func_80128770(StgRec *arg0) {
     arg0->f0B--;
