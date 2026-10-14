@@ -6086,7 +6086,6 @@ void func_8005C868(u8 *rec) {
 
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
 extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] keeps lui addressing) */
-s16 func_80037604(u8 *rec, s32 arg1);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005C8A4.c (pc_functest: the player gate, the limit byte 7, both H cases, the byte counter wrap and the step lookup); the title-rung RAM compare (M7) is pending.
@@ -6473,7 +6472,31 @@ s32 func_8005DA1C(s32 arg) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DA78);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DAEC);
+extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp window: []) */
+
+/* The second condition of the two-way text jump: step = func_80037604(Player_work, slot); 1 when step is 0x7FFF (no limit). Otherwise, with arg zero: 1 when the slot's
+ * halfword at +0x4FA (8 bytes per slot) equals step; with arg nonzero, the halfword climbs by 0x10 a call and the result is 1 once it reaches step (it is then set to step), else 0. */
+s32 func_8005DAEC(s32 arg) {
+    s32 step = func_80037604(D_800B51B0, D_800B5322[0]);
+    u8 *row;
+    s16 old;
+    u32 level_off = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */
+
+    if (step == 0x7FFF) {
+        return 1;
+    }
+    if (arg != 0) {
+        row = D_800B51B0 + Player_row_offset(D_800B5322[0]); /* PS1-layout: per-player words 8 bytes apart */
+        old = *(s16 *)(row + 0x4FA);
+        if (old + 0x10 >= step) {
+            *(s16 *)(row + 0x4FA) = step;
+            return 1;
+        }
+        *(s16 *)(row + 0x4FA) = old + 0x10;
+        return 0;
+    }
+    return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + level_off) == step; /* PS1-layout */
+}
 
 extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at D_800BD3B8; extents unknown */
 

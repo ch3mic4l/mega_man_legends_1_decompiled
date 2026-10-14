@@ -38,6 +38,14 @@ s32 func_80037664(u8 *arg0, s32 arg1);
 s32 func_8002FE74(u32 arg0);
 /* The same table halfword at +2 of the row chosen by the byte +0x4F6 (func_80043A8C compares a counter with it): an int return for the same reason. */
 s32 func_80037634(u8 *arg0, s32 arg1);
+/* The same table halfword at +1 of the row chosen by the byte +0x4F5 (func_8005C8A4 and func_8005DAEC compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension
+ * after the call is not in the original). */
+s32 func_80037604(u8 *arg0, s32 arg1);
+/* The offset of a player slot's row in the per-player words of Player_work (+0x4F4.., 8 bytes per slot). A function, not a macro: the original's code for func_8005DAEC reads the slot byte afresh
+ * for it, which only the inline expansion gives (tools/progress.py leaves a header's inline helpers out of the function census). */
+static inline s32 Player_row_offset(s8 slot) {
+    return slot * 8;
+}
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (func_80043E78 ORs it with 0x08000000): an int return for the same reason. */
 s32 func_800375D4(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
