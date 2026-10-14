@@ -51,7 +51,21 @@ u32 ps1_arena_off(const void *p);
  * that is not in it). */
 void (*pc_ps1_fn(u32 addr))(void);
 u32 pc_ps1_fn_addr(void (*fn)(void));
-#define PS1_FN(T, v) ((T *)pc_ps1_fn((u32)(v)))
+
+/* A function that several dispatchers call through different types (func_8001DEDC, the empty filler of 95 handler tables, called as
+ * void(StgRec *), void(TitleCtl *) and void(s32 *)) has one native definition per type, a *twin*: the call type picks it. The kind of a
+ * call type is PS1_FN_KIND(T): 1 for void(StgRec *), 2 for void(s32 *), 0 for every other type, which takes the table's function as it is.
+ * pc_ps1_fn_as(addr, kind) is pc_ps1_fn, then the twin of that function for the kind, if the entry program installed one
+ * (pc_r4_install_twins; src/pc/runtime/fntwins.c, docs/pc-port.md, "Typed twins"). A twin's own kind is PS1_FN_KIND_OF(&twin): its type. */
+struct StgRec;
+#ifdef PS1_NO_GENERIC /* tools/pc/pc_check.py's parse pass: its C parser reads C99 and has no _Generic; the kind does not matter to what it looks for */
+#define PS1_FN_KIND_OF(p) ((void)(p), 0u)
+#else
+#define PS1_FN_KIND_OF(p) _Generic((p), void (*)(struct StgRec *): 1u, void (*)(s32 *): 2u, default: 0u)
+#endif
+#define PS1_FN_KIND(T) PS1_FN_KIND_OF((T *)0)
+void (*pc_ps1_fn_as(u32 addr, u32 kind))(void);
+#define PS1_FN(T, v) ((T *)pc_ps1_fn_as((u32)(v), PS1_FN_KIND(T)))
 #define PS1_FN_ADDR(f) pc_ps1_fn_addr((void (*)(void))(f))
 
 /* A compiler barrier for FUNCTIONAL code that must keep the asm's order of two accesses one of which goes through a pointer from PS1_P: the host

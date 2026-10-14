@@ -11,6 +11,8 @@
 
 static const Ps1FnTable *table;
 static const Ps1OvlSet *overlays;
+static const Ps1FnTwin *twins;
+static u32 ntwins;
 
 void pc_r4_install(const Ps1FnTable *t) {
     table = t;
@@ -164,6 +166,25 @@ void (*pc_ps1_fn(u32 addr))(void) {
 
         ps1_fatal("pc_ps1_fn: R4: 0x%08X is not a function entry (nearest: %s below, %s above)", addr, below, above);
     }
+}
+
+void pc_r4_install_twins(const Ps1FnTwin *t, u32 count) {
+    twins = t;
+    ntwins = t != NULL ? count : 0;
+}
+
+void (*pc_ps1_fn_as(u32 addr, u32 kind))(void) {
+    void (*fn)(void) = pc_ps1_fn(addr);
+    u32 i;
+
+    if (kind != 0) {
+        for (i = 0; i < ntwins; i++) {
+            if (twins[i].fn == fn && twins[i].kind == kind) {
+                return twins[i].twin;
+            }
+        }
+    }
+    return fn;
 }
 
 static long find_fn(const Ps1FnTable *t, void (*fn)(void)) {

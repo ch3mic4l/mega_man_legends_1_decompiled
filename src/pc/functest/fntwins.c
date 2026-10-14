@@ -1,0 +1,60 @@
+/* The typed twins of func_8001DEDC (src/pc/runtime/fntwins.c, docs/pc-port.md, "Typed twins"): the dispatchers call the one filler address through
+ * void(StgRec *), void(TitleCtl *) and void(s32 *), and PS1_FN gives each call type the definition of that type. Checked here against the real
+ * table: a private R4 table with the filler's address (PS1_KSEG0_BASE + 0x1DEDC), the twins installed as pc_game installs them. Each call type gets its own function
+ * and the call runs (nothing is read or written: the argument is a bad pointer on purpose), a type that has no twin (ObjCall) and an address that
+ * has none (another function) get the table's function, and no twins installed gives the table's function for every type. */
+#include "functest.h"
+
+#include "common.h"
+#include "memmap.h"
+#include "fntwins.h"
+#include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
+#include "ps1ptr.h"
+#include "r4.h"
+
+void func_8001DEDC(TitleCtl *arg0);
+void func_8001DEDC_stg(StgRec *arg0);
+void func_8001DEDC_s32(s32 *arg0);
+
+typedef void S32Fn(s32 *);
+typedef void OtherFn(u8 *);
+
+#define FILLER (PS1_KSEG0_BASE + 0x1DEDCu)
+#define OTHER (PS1_KSEG0_BASE + 0x17618u)
+
+static void other_fn(void) {}
+
+typedef void (*Fn)(void);
+
+void functest_fntwins(void) {
+    static const Ps1FnEntry e[] = {{OTHER, other_fn}, {FILLER, (Fn)func_8001DEDC}};
+    static const char *const n[] = {"other_fn", "func_8001DEDC"};
+    static const Ps1FnTable t = {e, n, 2, NULL, 0};
+
+    FT_CHECK(FT_SAME_TYPE(func_8001DEDC, TitleFn));
+    FT_CHECK(FT_SAME_TYPE(func_8001DEDC_stg, StgFn));
+    FT_CHECK(FT_SAME_TYPE(func_8001DEDC_s32, S32Fn));
+    FT_CHECK(pc_fn_twins_count == 2);
+    pc_r4_install(&t);
+
+    /* no twins installed: the table's function for every type */
+    pc_r4_install_twins(NULL, 0);
+    FT_CHECK((Fn)PS1_FN(StgFn, FILLER) == (Fn)func_8001DEDC);
+    FT_CHECK((Fn)PS1_FN(S32Fn, FILLER) == (Fn)func_8001DEDC);
+
+    pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
+    FT_CHECK((Fn)PS1_FN(StgFn, FILLER) == (Fn)func_8001DEDC_stg);
+    FT_CHECK((Fn)PS1_FN(S32Fn, FILLER) == (Fn)func_8001DEDC_s32);
+    FT_CHECK((Fn)PS1_FN(TitleFn, FILLER) == (Fn)func_8001DEDC);
+    FT_CHECK((Fn)PS1_FN(OtherFn, FILLER) == (Fn)func_8001DEDC);
+    FT_CHECK((Fn)PS1_FN(StgFn, OTHER) == (Fn)other_fn);
+    FT_CHECK((Fn)PS1_FN(S32Fn, OTHER) == (Fn)other_fn);
+    /* each runs, through the type it is defined as */
+    PS1_FN(StgFn, FILLER)((StgRec *)0);
+    PS1_FN(S32Fn, FILLER)((s32 *)0);
+    PS1_FN(TitleFn, FILLER)((TitleCtl *)0);
+
+    pc_r4_install_twins(NULL, 0);
+    pc_r4_install(NULL);
+}
