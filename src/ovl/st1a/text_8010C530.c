@@ -2227,23 +2227,63 @@ void func_8011259C(ObjHdr *h) {
     func_80111F80(arg0, temp_s1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801125F8);
+typedef struct {
+    u8 pad0[4];
+    u32 str;        /* 0x04 */
+    u8 cur;         /* 0x08 */
+    s8 prev;        /* 0x09 */
+    s8 idx;         /* 0x0A */
+} StgTextCur;
+PS1_LAYOUT(StgTextCur, 0xC);
+
+extern u32 D_80132200[];
+void func_801130D0(StgRec *arg0, StgTextCur *arg1);
+void func_8002CA10(void *, s32, s32, s32);
+
+void func_801125F8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+    u8 *s1;
+    StgPos sp10;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->fAD = arg0->fAC;
+    s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    PS1_FN(StgFnRec3, D_80132200[arg0->f08])(arg0, (StgRec *)D_800C4C48, (StgRec *)s1);
+    func_801130D0(arg0, (StgTextCur *)s1);
+    if ((u8)arg0->fAC != arg0->fAD) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, *(s16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        if (s1[0xB] /* PS1-layout */ == 1) {
+            func_8002C8CC((u8 *)arg0, 0x24, 0x200, 0);
+        } else if (s1[0xB] /* PS1-layout */ == 2) {
+            sp10 = ((StgMove *)arg0)->pos;
+            sp10.z -= 0x70;
+            func_8002CA10(&sp10, 0x24, 0x200, 0);
+        }
+    }
+}
 
 void func_801130A8(void *, StgRec *, s32);
 
-void func_8011277C(StgRec *arg0, s32 arg1, StgRec *arg2) {
+void func_8011277C(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     u32 temp_v1;
 
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     temp_v1 = 0x2000200;
-    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
     arg0->f158 = temp_v1;
     arg0->f78 = 0;
     arg0->fAC = 1;
     arg0->fAD = 0xFF;
-    *(u16 *)&arg2->f02 = 0; /* PS1-layout */
-    *(u16 *)&arg2->f00 = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout: the halfword over f02 and f03 */
+    *(u16 *)((u8 *)arg2 + 0x0) = 0; /* PS1-layout: the halfword over f00 and f01 */
     arg2->f0B = 1;
     func_801130A8(arg0, arg2, 1);
     arg0->f08 = 1;
@@ -2467,15 +2507,6 @@ s32 func_8002D404(u32, s32, s32, u32);
 
 
 /* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
-typedef struct {
-    u8 pad0[4];
-    u32 str;        /* 0x04 */
-    u8 cur;         /* 0x08 */
-    s8 prev;        /* 0x09 */
-    s8 idx;         /* 0x0A */
-} StgTextCur;
-PS1_LAYOUT(StgTextCur, 0xC);
-
 void func_801130D0(StgRec *arg0, StgTextCur *arg1) {
     s8 idx = arg1->idx;
     s8 c = PS1_P(s8, arg1->str)[idx + 1];
