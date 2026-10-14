@@ -289,7 +289,7 @@ main, unsigned char) and vary one axis.
     it) cannot join. The block is every function from `func_8005ECE0` to `func_80062490`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
     nothing. `func_8005E9F8`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `func_8005E144` and the block; they stay in the `-G32` file because nothing proves the
     original unit boundary is before `func_8005ECE0` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
-    (`func_8005ECE0` and `func_80061E0C` and `func_80062028` FUNCTIONAL, `func_80060DB8`, `func_80061304`, `func_80062368`, `func_80062490` MATCHING); the rest are asm.
+    (`func_80061E0C` and `func_80062028` FUNCTIONAL, `func_8005ECE0` (MATCHING since the cut: its 14 differing lines were this boundary), `func_80060DB8`, `func_80061304`, `func_80062368`, `func_80062490` MATCHING); the rest are asm.
   - The cut is three files: `game_800485E4.c` (0x800485E4..0x8005ECE0, `-G32`), `game_8005ECE0.c` (the block, `-G0`) and `game_8006259C.c` (0x8006259C..0x80064060, `-G32`), named by their
     first function. `config/splat.us.main.yaml` has the code starts 0x4f4e0 and 0x52d9c and the two `.rodata` starts 0x1a4c and 0x1b6c (the block owns the six jump tables
     `jtbl_8001124C`..`jtbl_8001134C`, 0x8001124C..0x8001136C; `jtbl_8001136C` goes with the tail), the shift-census entries were split by `tools/absrefs.py --update` (bss 269 + 68 + 76

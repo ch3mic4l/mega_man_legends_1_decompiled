@@ -83,7 +83,7 @@ void func_80062368(void);
 /* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);
 
-/* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, FUNCTIONAL; its test is src/pc/functest/func_8005ECE0.c, which asserts the type): draws the status strip, then
+/* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/func_8005ECE0.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
 StateStepFn func_8005ECE0;
 

@@ -17,7 +17,6 @@
 #include "stgmove.h"
 #include "startscr.h"
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 14 lines differ, all from one fact: the original reads D_80098A58 with lui/lw here and with $gp in the rest of this file (two translation units, one split in the middle of ours); equiv: src/pc/functest/func_8005ECE0.c */
 /* The second step of the START screen's main state 4 step 2 (entry 1 of D_8008DBB0; the state word 1 the first step sets): draws the status strip (func_80061E0C), then chooses the next
  * step by what the player does and stores it in the state word, or leaves the word as it is (the answer is 0 in every case: no step is added). When a message window has an answer
  * (D_80098A58 bit 30) the answer in the low byte picks the step: 0 to 4 give 2 to 6 and 5 gives 8, any other leaves the state; with no answer waiting, button bit 0 of the pad halfword
@@ -52,9 +51,6 @@ s32 func_8005ECE0(u32 *state_word) {
     *state_word = next;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005ECE0);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005ED9C);
 
