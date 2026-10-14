@@ -504,7 +504,58 @@ void func_801DB1E0(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB2AC);
+extern u8 D_801DC20B;
+extern s8 D_801DC2A9;
+extern s8 D_801DC2AA;
+extern s16 D_80098A72;
+s32 func_801DB43C(void);
+
+void func_801DB2AC(void) {
+    switch (D_801DC20B) {
+    case 0:
+        func_80017C30(9);
+        goto next;
+    case 1:
+        if (D_80098A72 == 0) {
+            D_801DC2A9 = 0x3C;
+            D_801DC208[3] += 1;
+        }
+        break;
+    case 2:
+        D_801DC208[0xA1] -= 1;
+        if ((s8) D_801DC208[0xA1] == 0) {
+            D_801DC20B += 1;
+        }
+        break;
+    case 3:
+        D_801DC2AA = func_801DB43C();
+        func_80017C30(1);
+        D_801DC20B += 1;
+        break;
+    case 4:
+        if (D_80098A72 == 0) {
+            goto next;
+        }
+        break;
+    case 5:
+        if (D_801DC2AA != 0) {
+            func_8005382C(0, SUPPORT_TEXT, 0x15);
+        } else {
+            func_8005382C(0, SUPPORT_TEXT, 0x17);
+        }
+        D_801DC29C = 8;
+        goto next;
+    case 6:
+        if (D_80098A58 >= 0) {
+next:
+            D_801DC208[3] += 1;
+        }
+        break;
+    case 7:
+        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB43C);
 
