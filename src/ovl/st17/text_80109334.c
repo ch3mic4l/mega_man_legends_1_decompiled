@@ -262,7 +262,27 @@ void func_8010A4F4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A530);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A6D0);
+void func_8010A7E4(StgRec *);
+void func_8010A884(StgRec *);
+extern u32 D_8011BCE0[];
+
+void func_8010A6D0(StgRec *arg0) {
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    arg0->fAD = arg0->fAC;
+    func_8010A7E4(arg0);
+    PS1_FN(StgFn, D_8011BCE0[arg0->f09])(arg0);
+    if ((u8)arg0->fAC != arg0->fAD) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if ((arg0->f08 != 2) && (arg0->f09 != 3)) {
+        func_8010A884(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
 
