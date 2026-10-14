@@ -380,7 +380,7 @@ extern u32 D_801321F8[];
 typedef void StgFnRecArg(StgRec *, void *);
 void func_8011259C(ObjHdr *h);
 void func_801130A8(void *, StgRec *, s32);
-void func_8011277C(StgRec *arg0, s32 arg1, StgRec *arg2);
+void func_8011277C(StgRec *arg0, StgRec *arg1, StgRec *arg2);
 extern u32 D_80132208[];
 void func_80112818(StgRec *, StgRec *, StgRec *);
 void func_801130A0(StgRec *, StgRec *, StgRec *);

@@ -1682,7 +1682,68 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010601C);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80106238);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801064A0);
+u8 *func_80031618(void);
+extern u8 D_800B5558[];
+void func_80032304(u8 *, s32, s32);
+
+/* A state handler of this overlay's object table (the sibling of func_80106ADC): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (func_80032304 starts it, entry 0), fAD
+ * to 0xFF, moves byte +9 on by one and plays sound 0x1B2 at the record's position. Then for each of two of its f180 vectors (the third vector of each group of three, y lowered by 0x50) it
+ * allocates a record from the 0x10C-byte pool (func_80031518): type 5, flag 1, byte +2 = 0, address D_800B5558 in fB8, positioned at that vector, moved by func_8002FFC4
+ * using heading obj->f56 and movement arguments (0xA30, 0, +-0xB0), and given a random rotation (x 0..-0x3FF, y 0..0xFFF) in its matrix at +0x8C, scaled to 0x200 on every axis. A short effect record from the
+ * other pool (func_80031618, kind 3) is placed at the same spot. `scratch` is the group at +0x2E8 used as working storage for the SVECTOR at +0x30C and the VECTOR at +0x2F4. The object is not known, so the
+ * function keeps its address name. */
+void func_801064A0(StgRec *obj) {
+    StgRec *piece;
+    StgFx *effect;
+    s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
+    u8 *scratch = (u8 *)obj + 0x2E8; /* PS1-layout: st19's scratch-record */
+
+    if (obj->fA7 == -1) {
+        obj->fAD = 0xFF;
+        obj->fAC = 1;
+        obj->f09 = obj->f09 + 1;
+        func_80032304((u8 *)obj, 1, 0);
+        func_8001A050(0x1B2, &obj->pos);
+        for (i = 0; i < 2; i++) {
+            piece = (StgRec *)func_80031518();
+            if (piece != NULL) {
+                piece->f03 = 5;
+                piece->f00 = 1;
+                piece->f02 = 0;
+                piece->fB8 = PS1_A(D_800B5558);
+                piece->pos.x = obj->f180[i * 3 + 2].vx;
+                piece->pos.y = obj->f180[i * 3 + 2].vy - 0x50;
+                piece->pos.z = obj->f180[i * 3 + 2].vz;
+                ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
+                ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
+                ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
+                if (i == 0) { /* the call is repeated in both arms: the last argument is a constant in each */
+                    func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, obj->f56 & 0xFFF, 0xA30, 0, 0xB0);
+                } else {
+                    func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, obj->f56 & 0xFFF, 0xA30, 0, -0xB0);
+                }
+                ((SVECTOR *)(scratch + 0x24))->vz = 0; /* PS1-layout */
+                ((SVECTOR *)(scratch + 0x24))->vx = -(rand() & 0x3FF); /* PS1-layout */
+                ((SVECTOR *)(scratch + 0x24))->vy = rand() & 0xFFF; /* PS1-layout */
+                RotMatrixYXZ((SVECTOR *)(scratch + 0x24) /* PS1-layout */, (MATRIX *)((u8 *)piece + 0x8C) /* PS1-layout */);
+                ((VECTOR *)(scratch + 0xC))->vz = 0x200; /* PS1-layout */
+                ((VECTOR *)(scratch + 0xC))->vy = 0x200; /* PS1-layout */
+                ((VECTOR *)(scratch + 0xC))->vx = 0x200; /* PS1-layout */
+                ScaleMatrix((MATRIX *)((u8 *)piece + 0x8C) /* PS1-layout */, (VECTOR *)(scratch + 0xC) /* PS1-layout */);
+            }
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 3;
+                effect->f2 = 0xF;
+                effect->f3 = 3;
+                effect->f0C = 1;
+                effect->f1C = piece->pos.x;
+                effect->f1E = piece->pos.y;
+                effect->f20 = piece->pos.z;
+            }
+        }
+    }
+}
 
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
@@ -1719,17 +1780,15 @@ void func_801066C0(StgRec *arg0) {
     }
 }
 
-void func_80032304(StgRec *, s32, s32);
-
 void func_801067D0(StgRec *arg0) {
     if (arg0->fA6 & 0x10) {
         arg0->fAC = 5;
-        func_80032304(arg0, 5, 0);
+        func_80032304((u8 *)arg0, 5, 0);
         arg0->f09 += 1;
     }
     if ((u8) arg0->fA6 & 0x20) {
         arg0->fAC = 4;
-        func_80032304(arg0, 4, 0);
+        func_80032304((u8 *)arg0, 4, 0);
         arg0->f09 += 1;
     }
 }
@@ -1754,9 +1813,6 @@ void func_80106AC0(StgRec *arg0) {
         arg0->f09 = 0;
     }
 }
-
-u8 *func_80031618(void);
-extern u8 D_800B5558[];
 
 void func_80106ADC(StgRec *arg0) {
     StgRec *e;
@@ -1819,12 +1875,11 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107040);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107090);
 
-void func_80032304(StgRec *, s32, s32);
 void func_8001A050(s16, StgPos *);
 
 void func_801070FC(StgRec *arg0) {
     arg0->fAC = 6;
-    func_80032304(arg0, 6, 0);
+    func_80032304((u8 *)arg0, 6, 0);
     arg0->f09 = (u8) (arg0->f09 + 1);
     func_8001A050(0x1B4, &arg0->pos);
 }

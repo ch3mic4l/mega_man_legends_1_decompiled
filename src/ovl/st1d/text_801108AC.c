@@ -119,7 +119,7 @@ void func_8010EA70(StgRec *arg0);
 void func_8010EA8C(StgRec *arg0);
 void func_8010EAB4(StgRec *arg0);
 void func_8010F02C(StgRec *arg0);
-void func_8010F110(u8 *arg0);
+void func_8010F110(StgRec *arg0);
 void func_8010F690(u8 *arg0);
 void func_8010F6D0(u8 *arg0);
 extern u32 D_80114EFC[];

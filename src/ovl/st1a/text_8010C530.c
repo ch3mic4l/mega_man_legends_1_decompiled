@@ -2227,23 +2227,68 @@ void func_8011259C(ObjHdr *h) {
     func_80111F80(arg0, temp_s1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801125F8);
+typedef struct {
+    u8 pad0[4];
+    u32 str;        /* 0x04 */
+    u8 cur;         /* 0x08 */
+    s8 prev;        /* 0x09 */
+    s8 idx;         /* 0x0A */
+} StgTextCur;
+PS1_LAYOUT(StgTextCur, 0xC);
+
+extern u32 D_80132200[];
+void func_801130D0(StgRec *arg0, StgTextCur *arg1);
+void func_8002CA10(void *, s32, s32, s32);
+
+/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80132200 indexed by the mode byte +8): the position, fixed-point
+ * position and rotation are copied to their "previous" slots, the animation number (fAC into fAD) is remembered, and the mode handler runs with the record, the scene
+ * record D_800C4C48 and the group at +0x348 (StgFnRec3). The group at +0x348 is also a scrolling-text cursor (StgTextCur) that func_801130D0 advances. If the animation number
+ * changed, the new animation is started with the entry halfword at +0x34A (func_800322A8), else it is ticked (func_80032488). With bit 1 of the flag byte f00 set: byte +0x353 = 1 queues a record
+ * for the draw pass (func_8002C8CC, 0x24, 0x200) and = 2 queues one for the position 0x70 lower in z (func_8002CA10). The object is not known, so the function keeps its address name. */
+void func_801125F8(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    StgMove *mover = (StgMove *)obj;
+    u8 *text;
+    StgPos draw_pos;
+
+    mover->pos2 = mover->pos;
+    mover->fix2 = mover->fix;
+    mover->rot2 = mover->rot;
+    obj->fAD = obj->fAC;
+    text = (u8 *)obj + 0x348; /* PS1-layout */
+    PS1_FN(StgFnRec3, D_80132200[obj->f08])(obj, (StgRec *)D_800C4C48, (StgRec *)text);
+    func_801130D0(obj, (StgTextCur *)text);
+    if ((u8)obj->fAC != obj->fAD) {
+        func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)obj + 0x34A) /* PS1-layout */);
+    } else {
+        func_80032488(obj);
+    }
+    if (obj->f00 & 2) {
+        if (text[0xB] /* PS1-layout */ == 1) {
+            func_8002C8CC((u8 *)obj, 0x24, 0x200, 0);
+        } else if (text[0xB] /* PS1-layout */ == 2) {
+            draw_pos = ((StgMove *)obj)->pos;
+            draw_pos.z -= 0x70;
+            func_8002CA10(&draw_pos, 0x24, 0x200, 0);
+        }
+    }
+}
 
 void func_801130A8(void *, StgRec *, s32);
 
-void func_8011277C(StgRec *arg0, s32 arg1, StgRec *arg2) {
+void func_8011277C(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     u32 temp_v1;
 
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     temp_v1 = 0x2000200;
-    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
     arg0->f158 = temp_v1;
     arg0->f78 = 0;
     arg0->fAC = 1;
     arg0->fAD = 0xFF;
-    *(u16 *)&arg2->f02 = 0; /* PS1-layout */
-    *(u16 *)&arg2->f00 = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout: the halfword over f02 and f03 */
+    *(u16 *)((u8 *)arg2 + 0x0) = 0; /* PS1-layout: the halfword over f00 and f01 */
     arg2->f0B = 1;
     func_801130A8(arg0, arg2, 1);
     arg0->f08 = 1;
@@ -2467,15 +2512,6 @@ s32 func_8002D404(u32, s32, s32, u32);
 
 
 /* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
-typedef struct {
-    u8 pad0[4];
-    u32 str;        /* 0x04 */
-    u8 cur;         /* 0x08 */
-    s8 prev;        /* 0x09 */
-    s8 idx;         /* 0x0A */
-} StgTextCur;
-PS1_LAYOUT(StgTextCur, 0xC);
-
 void func_801130D0(StgRec *arg0, StgTextCur *arg1) {
     s8 idx = arg1->idx;
     s8 c = PS1_P(s8, arg1->str)[idx + 1];

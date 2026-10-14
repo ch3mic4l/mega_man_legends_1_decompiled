@@ -435,3 +435,17 @@ Three globals named in M5 that are not CD-loader names (their users are other un
 | `st09 0x8010F2D4`, `st13 0x8010FE28`, `st1a 0x8010F4FC` | `Stg_push_step` | func | behaviour: pushes the record along its heading (distance ramps 0, 0x15, 0xA, 0 by frame count) and, when the animation ends, sets mode 2 or 6 |
 | `st05 0x8012897C`, `st08 0x8010DED4`, `st10 0x8010CABC`, `st19 0x8010D5C4` | `Stg_selected_react` | func | behaviour: when the record is the player's selection (`D_800B5334`), picks f09 and f0B (0xCA..0xCC) from the flag byte f0C and returns 1, else returns 0 |
 | `st0a 0x80110A0C`, `st0b 0x801101EC`, `st17 0x8011142C`, `st19 0x8010A86C` | `Stg_row_prims_emit` | func | behaviour: allocates six packets with func_8002D464 and fills each from fixed words plus two words of the record's table at +0xD4 (stride 8) and a step of 0x18 in the word at +0x18 |
+
+### The headers-pass-5 conversions (m7-headers5 r2, 2026-10-14): names kept
+Eleven functions converted to C by m7-headers5 got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: each is a per-frame step or state handler of a stage object whose kind the code does not
+show (the mode handlers they call through `D_80118448`, `D_80118590`, `D_80118480`, `D_8011B410`, `D_80114EC4`, `D_80132200`, `D_80131998` were not read in this pass; the groups at +0x308 (st13 `func_8010BFC4`, the st0b state handlers) and +0x348 (the two st13 steps) have no known purpose, while st1a's +0x348 is a scrolling-text cursor and st19's +0x2E8 is working storage for rotation and scale vectors, which still does not say what the object is), so any `Subsys_verb_noun` would
+be a guess; the one-line behaviour is in each function's comment. Their tables and the other globals they use keep `D_` for the same reason (the tables are shared by handlers whose behaviour is not read yet). Fields keep their offset names: none of
+the uses fixes a meaning beyond what the comments say (e.g. `f15E` is a colour halfword, written by the colour routines `func_8010BFC4`, `func_8010C764` and `func_8010EE48` among these eleven, `f56` is a 12-bit heading, `fAC`/`fAD` the animation number and its previous value).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st13 0x8010BFC4`, `st13 0x8011070C`, `st13 0x8010C764` | same | func | kept: per-frame steps of three stage objects (mode tables `D_80118448`, `D_80118590`, `D_80118480`); the objects are unknown |
+| `st0b 0x80116444` | same | func | kept: the animation slot's image-word step (blend or copy into `D_800AD168`); an honest name needs the meaning of the image-word table, which main's loader code only shows as pages of 0x200 bytes |
+| `st0b 0x8010C060`, `st0b 0x8010C1EC` | same | func | kept: `D_8011B410` state handlers; `func_8010C1EC` continues in asm (`func_8010C264`, `func_8010C3B0`), `func_8010C060` does not |
+| `st1d 0x8010EE48`, `st1a 0x801125F8`, `st05 0x8011AFA0`, `st19 0x801064A0` | same | func | kept: per-frame steps / state handlers of unknown objects |
+| `st05 0x8011D0E8` | same | func | kept: its core, `func_80030418`, is asm and unread |
