@@ -46,6 +46,12 @@ extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtSound *ft_hook_func_8001A050;
 extern FtAlloc *ft_hook_func_80031518;
 
+/* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
+typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+typedef void FtFree(u8 *rec);
+extern FtTurn *ft_hook_func_80031BEC;
+extern FtFree *ft_hook_func_80031824;
+
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
 typedef s32 FtLookup(s32 key);

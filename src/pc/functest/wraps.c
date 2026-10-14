@@ -5,6 +5,7 @@
 #include "stgmove.h"
 #include "actorhit.h"
 #include "stgqueue.h"
+#include "stgturn.h"
 #include "actorhelpers.h"
 #include "cdqueue.h"
 #include "gamehelpers.h"
@@ -231,6 +232,25 @@ void __wrap_func_8001A050(s16 id, StgPos *pos) {
         ft_hook_func_8001A050(id, pos);
     } else {
         __real_func_8001A050(id, pos);
+    }
+}
+
+/* the callees of st00's func_80102C9C: same rule */
+FtTurn *ft_hook_func_80031BEC;
+FtFree *ft_hook_func_80031824;
+
+s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+void __real_func_80031824(u8 *rec);
+
+s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+    return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
+}
+
+void __wrap_func_80031824(u8 *rec) {
+    if (ft_hook_func_80031824 != NULL) {
+        ft_hook_func_80031824(rec);
+    } else {
+        __real_func_80031824(rec);
     }
 }
 
@@ -530,6 +550,10 @@ _Static_assert(FT_SAME_TYPE(__real_func_80048E6C, func_80048E6C), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031824, void(u8 *)), "__real_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031824, void(u8 *)), "__wrap_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
