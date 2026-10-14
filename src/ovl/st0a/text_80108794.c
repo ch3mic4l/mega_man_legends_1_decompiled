@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "nearobj.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
@@ -514,7 +515,40 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A6C0);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A8B8);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010AAD8);
+void func_80017684(s32 *src, s32 *dst, s32 count);
+void func_8003346C(u8 *);
+extern u32 D_801161BC[];
+
+void func_8010AAD8(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x308; /* PS1-layout */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = *(StgPos *)((u8 *)arg0 + 0x320); /* PS1-layout */
+    arg0->f15E = 0x4210;
+    PS1_FN(StgFn, D_801161BC[arg0->f08])(arg0);
+    func_80017684((s32 *)((u8 *)arg0 + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
+    func_8003346C((u8 *)arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x50, 0x200, 0);
+    }
+    if (*(u8 *)&arg0->f36A & 8) {
+        if (*(s32 *)((u8 *)arg0 + 0x5C) != *(s32 *)&arg0->f320) { /* PS1-layout */
+            if (*(s8 *)&arg0->f370 == 0) {
+                func_8001A050(0x147, &arg0->pos);
+                *(s8 *)&arg0->f370 = 0xA;
+            } else {
+                *(s8 *)&arg0->f370 = *(s8 *)&arg0->f370 - 1;
+            }
+        } else {
+            *(s8 *)&arg0->f370 = 0;
+        }
+        *(StgPos *)s = *(StgPos *)((u8 *)arg0 + 0x190); /* PS1-layout */
+        func_800341BC(s, 0xA0, 0, 0x8000, arg0->f01, s + 0x28 /* PS1-layout */,
+                     *(u16 *)(s + 0x5C) /* PS1-layout */ | 0x4080000, 0, 0);
+    }
+    *(u32 *)(s + 0x28) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010AC9C);
 
