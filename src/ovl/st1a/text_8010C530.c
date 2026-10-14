@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "mojislot.h"
 #include "stgqueue.h"
 #include "gte.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
@@ -584,7 +585,53 @@ void func_8010D00C(StgRec *arg0) {
     *(s32 *)(temp_s1 + 0x18) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D124);
+s32 func_8010D4B4(StgRec *);
+extern u32 D_8008CE74;
+
+void func_8010D124(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout: the sub-record, its address is formed before the switch as in the original */
+
+    switch (arg0->f09) {
+    case 0:
+        func_8010CA38(arg0);
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f09++;
+        break;
+    case 1:
+        if (pl->f184 == PS1_A(arg0)) {
+            if (func_8010D4B4(arg0) & 0xFF) {
+                arg0->f09++;
+            } else {
+                pl->f184 = 0;
+            }
+        }
+        break;
+    case 2:
+        arg0->f09++;
+        break;
+    case 3:
+        func_8005382C(4, D_8008CE74, -1);
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_8001A050(0x103, &arg0->pos);
+        arg0->f09++;
+        /* fallthrough */
+    case 4:
+        pl->f184 = 0;
+        arg0->state = 1;
+        arg0->f09++;
+        break;
+    case 5:
+        arg0->state--;
+        if (arg0->state == 0) {
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->state = 0x2D;
+            *(u32 *)(sub + 4) = 0x048C0002; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D284);
 
@@ -1757,7 +1804,47 @@ void func_80110EB8(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80110F54);
+extern u8 D_80131F44[16]; /* 8 pairs (u8, u8): D_80131F45 is the second byte of each pair */
+extern u8 D_80131F45[15];
+
+void func_80110F54(StgRec *arg0) {
+    StgFx *fx;
+    u8 idx;
+    u8 *sub = (u8 *)arg0 + 0x1D8; /* PS1-layout: the sub-record at 0x1D8 (halfword timer, byte at +5 is f1DD) */
+
+    if (arg0->f1D8 == 0) {
+        if (arg0->f1DD == 8) {
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x40;
+                fx->f0D = 3;
+                fx->f38.x = arg0->f180[0].vx;
+                fx->f38.y = arg0->f180[0].vy;
+                fx->f38.z = arg0->f180[0].vz;
+            }
+            func_80047148(arg0, &arg0->f180[0]);
+            arg0->f08 = 2;
+        } else {
+            idx = D_80131F44[arg0->f1DD * 2];
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x40;
+                fx->f0D = D_80131F45[arg0->f1DD * 2];
+                fx->f38.x = arg0->f180[idx].vx;
+                fx->f38.y = arg0->f180[idx].vy;
+                fx->f38.z = arg0->f180[idx].vz;
+            }
+        }
+        *(s16 *)sub = 4;
+        sub[5]++; /* PS1-layout */
+        return;
+    }
+    arg0->f1D8--;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801110B4);
 
@@ -2133,7 +2220,47 @@ void func_80112DF0(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80112F48);
+void func_80112F48(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
+    switch (arg0->state) {
+    case 0:
+        if (arg1->f10 == 0x3F) {
+            arg0->fAC = 7;
+            *(u16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 1:
+        if (arg0->fA4 == 0xD) {
+            arg0->fAC = 7;
+            *(u16 *)((u8 *)arg2 + 0x2) = 0xD; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 2:
+        arg0->fAD = 0xFF;
+        switch (arg1->f10) {
+        case 0x50:
+            func_801130A8(arg0, arg2, 0xE);
+            break;
+        case 0x7D:
+            func_801130A8(arg0, arg2, 5);
+            break;
+        case 0x8C:
+            func_801130A8(arg0, arg2, 0xF);
+            break;
+        case 0xA4:
+            arg0->state++;
+            break;
+        }
+        break;
+    case 3:
+        if (arg1->f09 == 0x22 && arg1->f10 == 1) {
+            arg0->f09 = 7;
+            arg0->state = 0;
+        }
+        break;
+    }
+}
 
 void func_801130A0(StgRec *arg0, StgRec *arg1, StgRec *arg2) {}
 
