@@ -479,13 +479,41 @@ void func_8010AEBC(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80118164[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010AEF8);
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void func_8002C8CC(u8 *, s32, s32, s32);
+extern u32 D_8011816C[];
+/* The state handlers of this table are declared on a bare record pointer (func_8010B320 takes u8 *). */
+typedef void StgRawFn(u8 *);
+
+void func_8010AEF8(StgFx *h) {
+    s32 sp10[3];
+    MATRIX *m;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgRawFn, D_8011816C[((StgRec *)h)->f08])((u8 *)h);
+    m = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)h)->rot, m);
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix(m, (VECTOR *)sp10);
+    *(StgPos *)((u8 *)h + 0xAC) = ((StgRec *)h)->pos; /* PS1-layout */
+    if (((StgRec *)h)->f00 & 1) {
+        func_80051B68((u8 *)h, 1, -1, 0x01000008);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+    }
+}
 
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80118214[];
 extern u8 D_80118220[];
 void func_8010B158(u8 *);
-void func_8010B040(StgRec *arg0) {
+void func_8010B040(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
     s32 sp10[3];
 
     *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
