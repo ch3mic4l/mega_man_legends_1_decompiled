@@ -255,6 +255,33 @@ void drive(Rec *r) { PS1_FN(RecFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->f08])
     assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *)" in out
 
 
+def test_a_main_site_with_an_unsupported_call_type_keeps_the_other_main_sites(tmp_path, capsys, monkeypatch):
+    """A main slot call site whose call type has no canonical form drops only itself: a later site of the same file still reports."""
+    install = [lui(2, 0x8010), addiu(2, 2, 0x100), lui(3, 0x1F80), sw(2, 0x5C, 3), JR_RA, NOP]
+    tree(tmp_path, """
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+""", main="""
+#define SCRATCHPAD(off) (0x1F800000u + (off))
+void drive_bad(Rec *r) { PS1_FN(RecFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->f08])(r); }
+void drive(Rec *r) { PS1_FN(RecFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->f08])(r); }
+""")
+    real = tablecheck.MainSite
+
+    class Picky(real):
+        def __init__(self, env, site):
+            if site.caller == "drive_bad":
+                raise tablecheck.Unsupported("type")
+            super().__init__(env, site)
+
+    monkeypatch.setattr(tablecheck, "MainSite", Picky)
+    elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 24)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+
+
 def test_anonymous_record_typedefs_of_two_translation_units_compare_by_members(tmp_path, capsys):
     # main and the unit each declare `typedef struct {...} Hdr;` (no tag): the same members are the same type, another member list is not
     install = [lui(2, 0x8010), addiu(2, 2, 0x100), lui(3, 0x1F80), sw(2, 0x5C, 3), JR_RA, NOP]
@@ -790,6 +817,45 @@ def test_a_shared_address_local_with_only_ps1_fn_paths_is_excused(tmp_path, caps
             "if (r->f08) { f = PS1_FN(RecFn, addr); } f(r); }")
     code, out = local_case(tmp_path, capsys, both, twins=True)
     assert code == 0, out
+
+
+CHAIN = "u32 a1 = addr; u32 a2 = a1; u32 a3 = a2; u32 a4 = a3; u32 a5 = a4; u32 a6 = a5; u32 a7 = a6; u32 a8 = a7; "
+UNSUPPORTED_SIBLING = {
+    # the r4 review's body: a short plain-cast assignment, and a PS1_FN one whose alias chain exceeds the resolver's depth
+    "over-depth, cast first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; " + CHAIN +
+                              "RecFn *f = (RecFn *)addr; if (r->f08) { f = PS1_FN(RecFn, a8); } f(r); }",
+    "over-depth, cast last": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; " + CHAIN +
+                             "RecFn *f = PS1_FN(RecFn, a8); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    "over-depth, assigned first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; " + CHAIN +
+                                  "RecFn *f; f = (RecFn *)addr; if (r->f08) { f = PS1_FN(RecFn, a8); } f(r); }",
+    "over-depth in the initializer": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; " + CHAIN +
+                                     "RecFn *f = PS1_FN(RecFn, a8); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    # the sibling is an expression the resolver does not support at all
+    "unsupported expression": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; RecFn *f = (RecFn *)addr; if (r->f08) { f = (RecFn *)(addr + 4); } f(r); }",
+    "unsupported expression first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; RecFn *f = (RecFn *)(addr + 4); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    # the same on the address local itself: one alternative of `addr` is unsupported, the other reads the table
+    "unsupported address alternative": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; if (r->f08) { addr = (u32)(r + 1); } RecFn *f = (RecFn *)addr; f(r); }",
+    # and on a table pointer local (tables())
+    "unsupported table alternative": "void run(Rec *r) { u32 *t = (u32 *)D_80100100; if (r->f08) { t = (u32 *)(r + 1); } RecFn *f = (RecFn *)t[1]; f(r); }",
+}
+
+
+def test_an_unsupported_alternative_keeps_the_resolved_siblings(tmp_path, capsys):
+    """One alternative assignment the resolver cannot follow (over the depth limit, or an expression it does not support) drops only
+    its own path: a resolvable plain-cast sibling is still a finding, in either order, with and without a registered twin."""
+    for twins in (False, True):
+        for how, src in UNSUPPORTED_SIBLING.items():
+            d = tmp_path / f"{int(twins)}{how.replace(' ', '_').replace(',', '')}"
+            d.mkdir()
+            code, out = local_case(d, capsys, src, twins=twins)
+            assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out, (how, twins, out)
+
+
+def test_a_local_with_only_unsupported_alternatives_stays_unresolved(tmp_path, capsys):
+    """Every alternative unsupported: the site resolves nothing (no finding), the function stays in the unresolved list."""
+    src = "void run(Rec *r) { u32 addr = (u32)(r + 1); RecFn *f = (RecFn *)addr; if (r->f08) { f = (RecFn *)(addr + 4); } f(r); }"
+    code, out = local_case(tmp_path, capsys, src, twins=False)
+    assert code == 0 and "func_8001DEDC (definition" not in out, out
 
 
 def compile_twin(tmp_path, twin_type):

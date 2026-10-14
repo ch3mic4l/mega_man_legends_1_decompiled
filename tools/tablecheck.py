@@ -830,9 +830,14 @@ class Resolver:
             raise Unsupported(f"unassigned {name}")
         seen.add(key)
         try:
-            out = []
+            out, failed = [], None
             for x in exprs:
-                out += fn(x, site, depth + 1, seen)
+                try:
+                    out += fn(x, site, depth + 1, seen)
+                except Unsupported as e:          # one unsupported alternative leaves the others' refs; it only stays unresolved
+                    failed = failed or e
+            if failed and not out:
+                raise failed                      # nothing resolved: the whole local is unsupported, as before
             return out
         finally:
             seen.discard(key)                     # another path to the same local resolves it again, with its own refs and stamp
@@ -1239,7 +1244,12 @@ def main_slot_sites(root):
                 text = strip_bodies(preprocess(root, rel, cpp_flags(root, rel)),
                                     lambda body: SLOT_ADDR.search(body) is not None)
                 env = Env(parse(text, str(rel)), str(rel))
-                sites += [MainSite(env, s) for s in Walker(env).sites() if SLOT_ADDR.search(_expr_text(env, s.expr))]
+                for s in Walker(env).sites():
+                    if SLOT_ADDR.search(_expr_text(env, s.expr)):
+                        try:
+                            sites.append(MainSite(env, s))
+                        except Unsupported:   # a call type the canon form cannot express: that site only (run() skips such a site too)
+                            pass
         cache.append(sites)
         try:
             if not use_cache:
