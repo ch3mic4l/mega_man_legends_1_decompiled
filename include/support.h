@@ -47,8 +47,8 @@ Support_step_fn func_801D952C;
 Support_step_fn func_801D9794;
 Support_step_fn func_801D99CC;
 Support_step_fn func_801DB1C0;
-/* The draw of one line of the weapon list (asm): the byte is the line's text entry, the offset the line's y step, the flag 1 for the highlighted line (func_801D9C74 calls it five times with 0 and once with 1). */
-void func_801DA7DC(u8 id, s32 off, s32 flag);
+/* The draw of one line of the weapon list (C on the PC build only): the id is the line's text entry (0xFF: the full-width line with a box; the original compares the whole register), the offset the line's y step, the flag 1 for the highlighted line (func_801D9C74 calls it five times with 0 and once with 1). */
+void func_801DA7DC(s32 id, s32 off, s32 flag);
 Support_step_fn Support_roll_item_menu;
 Support_step_fn func_801DB2AC; /* step 2 of Support_roll_item_menu ("Item Development") */
 Support_step_fn Support_roll_car_menu;

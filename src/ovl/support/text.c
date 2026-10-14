@@ -722,6 +722,10 @@ STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3
 #define PH(p, f) (((s16 *)(p))[FT4_##f / 2])
 #define PB(p, f) (((u8 *)(p))[FT4_##f])
 
+/* the scratchpad word at +0x70: the next free primitive; at +0x3C: the head of the last quad's list */
+#define SUP_POOL ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+#define SUP_HEAD ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))
+
 #ifdef NON_MATCHING
 /* The draw below follows the original's loads and stores one by one, in its order: the pool pointer is a free word, so a primitive can lie over the state block, a table or the ordering table,
  * and a load that moves across a store into the primitive reads something else (the test's overlap rows aim the pool there). PS1_ORDER keeps the host compiler from moving any access across another. */
@@ -774,9 +778,6 @@ static inline void sup_st32(u32 *p, u32 v) {
 }
 #define SH(p, f, v) sup_st16(&PH(p, f), v)
 #define SB(p, f, v) sup_st8(&PB(p, f), v)
-/* the scratchpad word at +0x70: the next free primitive; at +0x3C: the head of the last quad's list */
-#define SUP_POOL ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
-#define SUP_HEAD ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))
 /* a table entry at a PS1 address: the table's address plus a displacement that may be negative (a wrapping u32 sum, as the original's register) */
 #define SUP_AT(table, disp) PS1_P(u8, PS1_A(table) + (u32)(disp))
 
@@ -1117,7 +1118,97 @@ void func_801D9C74(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801DA7DC.c; the build keeps the asm. Not matched in the time box (45 min by hand + 30 min permuter, best
+ * permuter score 3410 of a 892-byte function): the closest source differs in about 140 lines of the asm: the original keeps the pool address, the constants 0x2C808080, 0x9000000, 0xFFFFFF and the
+ * address of the state block's X halfword in registers (s0..s2, t2, t3, a3) across the two bar quads and uses a frame of 0x10; the C reloads or recomputes them. */
+void func_801DA7DC(s32 id, s32 off, s32 flag) {
+    POLY_FT4 *p;
+    s32 h, v, k;
+    u32 x, y, y2, tagw, e, db;
+
+    if (id == 0xFF) {
+        if (sup_ld16s(&SUPSCR->f0A) == 0 && flag == 0) {
+            p = sup_prim_new();
+            sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+            x = sup_ld16u((u16 *)&SUPSCR->x) + 0x4E;
+            SH(p, x2, x);
+            SH(p, x0, x);
+            x = sup_ld16u((u16 *)&SUPSCR->x) + 0x76;
+            SH(p, x3, x);
+            SH(p, x1, x);
+            y = sup_ld16u((u16 *)&SUPSCR->y);
+            tagw = sup_ld32((u32 *)p);
+            y = y + (u32)(off + 0x60);
+            SH(p, y1, y);
+            SH(p, y0, y);
+            y2 = sup_ld16u((u16 *)&SUPSCR->y);
+            SB(p, u3, 0x28);
+            SB(p, u1, 0x28);
+            SB(p, v1, 0xE8);
+            SB(p, v0, 0xE8);
+            SB(p, v3, 0xF0);
+            SB(p, v2, 0xF0);
+            SH(p, clut, 0x3D09);
+            SB(p, u2, 0);
+            SB(p, u0, 0);
+            SH(p, tpage, 0xC);
+            y2 = y2 + (u32)(off + 0x60) + 8;
+            SH(p, y3, y2);
+            SH(p, y2, y2);
+            db = sup_ld32(&D_80098934[0]);
+            sup_link(p, tagw, SUP_OT(db));
+        }
+        id = 0x58;
+    }
+    v = sup_ld16s(&SUPSCR->f0A);
+    v = v >= 0 ? 16 - v : v + 16;
+    h = (s32)((u32)id * (u32)v);
+    h = h >= 0 ? h >> 4 : (h + 0xF) >> 4;
+    if (h < 4) {
+        return;
+    }
+    e = (u32)h + 0x36;
+    for (k = 0; k < 2; k++) {
+        u32 xl = k == 0 ? 0x36 : e - 2;
+        u32 xr = k == 0 ? e - 2 : e;
+        u32 ul = k == 0 ? 0x88 : 0xB8;
+        u32 ur = k == 0 ? 0xB8 : 0xBA;
+
+        p = sup_prim_new();
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        x = sup_ld16u((u16 *)&SUPSCR->x) + xl;
+        SH(p, x2, x);
+        SH(p, x0, x);
+        x = sup_ld16u((u16 *)&SUPSCR->x) + xr;
+        SH(p, x3, x);
+        SH(p, x1, x);
+        y = sup_ld16u((u16 *)&SUPSCR->y);
+        tagw = sup_ld32((u32 *)p);
+        y = y + (u32)(off + 0x60);
+        SH(p, y1, y);
+        SH(p, y0, y);
+        y2 = sup_ld16u((u16 *)&SUPSCR->y);
+        SB(p, u2, ul);
+        SB(p, u0, ul);
+        SB(p, u3, ur);
+        SB(p, u1, ur);
+        SB(p, v1, (u32)flag << 3);
+        SB(p, v0, (u32)flag << 3);
+        SB(p, v3, ((u32)flag << 3) + 8);
+        SB(p, v2, ((u32)flag << 3) + 8);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, clut, 0x3D09);
+        SH(p, tpage, 0xC);
+        y2 = y2 + (u32)(off + 0x60) + 8;
+        SH(p, y3, y2);
+        SH(p, y2, y2);
+        sup_link(p, tagw, SUP_OT(db));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);
+#endif
 
 extern s32 D_801DC2A0;
 extern s16 D_801DC2A4;
