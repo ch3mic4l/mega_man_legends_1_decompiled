@@ -943,14 +943,12 @@ extern u16 D_80115E32[];
 extern u16 D_80115E48[];
 extern u16 D_80115E4A[];
 
-extern s16 D_800B5206[];
-
 void func_8010FDB0(StgRec *arg0) {
     s16 *yaw;
     s32 sp10[6]; /* unused: the original frame is 0x18 bytes larger (matching form) */
 
     if (arg0->f9C & 0x20000000) {
-        yaw = D_800B5206; /* the player yaw by its own symbol: reached through PL_WORK (pl->rot.y) cc1 reloads the address for each call instead of holding it in s0 */
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
         arg0->f44 = (-rsin(*yaw) * 0x20) >> 4;
         arg0->f46 = -0x1000;
         arg0->f48 = (-rcos(*yaw) * 0x20) >> 4;
@@ -1633,7 +1631,7 @@ void func_80112568(StgRec *arg0) {
                 bl = ba + ((((b & 0x7C00) >> 10) - ba) * t) / d;
                 idx = start + i;
                 i++;
-                *(u16 *)((idx * 2) + D_800AD168) = r | ((g << 5) | ~0x7FFF) | ((u32)bl << 10);
+                *(u16 *)((idx * 2) + D_800AD168) = r | (((s32)((u32)g << 5)) /* unsigned operand for the shift; the outer s32 keeps the signed OR's code, a bare (u32)g << 5 changes it */ | ~0x7FFF) | ((u32)bl << 10);
             } while (i < count);
         }
     } else {
@@ -1643,7 +1641,6 @@ void func_80112568(StgRec *arg0) {
     }
 }
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8011275C(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->f20);
