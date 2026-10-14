@@ -64,9 +64,120 @@ void func_80104B34(s16 *arg0) {
     temp_v0[8] = 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104BBC);
+/* The record handed to func_80104BBC as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+typedef struct {
+    u8 pad0[0x4];
+    u16 f4;         /* 0x04, flag bits */
+    u8 pad6[0x8];
+    s16 fE;         /* 0x0E, step counter */
+    u8 pad10[0x2];
+    s16 f12;        /* 0x12 */
+    s16 f14;        /* 0x14 */
+    s16 f16;        /* 0x16 */
+} StgStepRec;
+PS1_LAYOUT(StgStepRec, 0x18);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104D78);
+void func_80104BBC(StgRec *arg0, s32 *arg1) {
+    if (((StgStepRec *)arg1)->fE < 0x8A) {
+        switch (((StgStepRec *)arg1)->fE) {
+        case 0x0:
+            ((StgStepRec *)arg1)->f12 = 0;
+            ((StgStepRec *)arg1)->f14 = 0;
+            ((StgStepRec *)arg1)->f16 = -4;
+            break;
+        case 0x15:
+            ((StgStepRec *)arg1)->f16 = 0;
+            break;
+        case 0x30:
+            ((StgStepRec *)arg1)->f16 = 4;
+            ((StgStepRec *)arg1)->f4 |= 8;
+            break;
+        case 0x5A:
+            ((StgStepRec *)arg1)->f16 = 0;
+            ((StgStepRec *)arg1)->f4 &= 0xFFF7;
+            ((StgStepRec *)arg1)->f14 = arg0->pos.x < 0 ? 1 : -1;
+            break;
+        case 0x75:
+            ((StgStepRec *)arg1)->f16 = -4;
+            break;
+        case 0x31:
+            ((StgStepRec *)arg1)->f12 = arg0->pos.x < 0 ? 4 : -4;
+            break;
+        case 0x49:
+            ((StgStepRec *)arg1)->f12 = arg0->pos.x > 0 ? -4 : 4;
+            break;
+        case 0x41:
+        case 0x59:
+            ((StgStepRec *)arg1)->f12 = 0;
+            break;
+        case 0x6A:
+            ((StgStepRec *)arg1)->f14 = 0;
+            break;
+        case 0x7A:
+            ((StgStepRec *)arg1)->f14 = arg0->pos.x < 0 ? -1 : 1;
+            break;
+        }
+        ((StgStepRec *)arg1)->fE++;
+        return;
+    }
+    ((StgStepRec *)arg1)->f12 = 0;
+    ((StgStepRec *)arg1)->f14 = 0;
+    ((StgStepRec *)arg1)->f16 = 0;
+    ((StgStepRec *)arg1)->fE = 0;
+    ((StgStepRec *)arg1)->f4 |= 0x40;
+    arg0->f0B++;
+}
+
+void func_80104D78(StgRec *arg0, s32 *arg1) {
+    if (((StgStepRec *)arg1)->fE < 0x8A) {
+        switch (((StgStepRec *)arg1)->fE) {
+        case 0x0:
+            ((StgStepRec *)arg1)->f12 = 0;
+            ((StgStepRec *)arg1)->f14 = 0;
+            ((StgStepRec *)arg1)->f16 = -3;
+            break;
+        case 0x20:
+            ((StgStepRec *)arg1)->f16 = 0;
+            break;
+        case 0x25:
+            ((StgStepRec *)arg1)->f16 = 3;
+            ((StgStepRec *)arg1)->f4 |= 8;
+            break;
+        case 0x65:
+            ((StgStepRec *)arg1)->f16 = 0;
+            ((StgStepRec *)arg1)->f4 &= 0xFFF7;
+            break;
+        case 0x6A:
+            ((StgStepRec *)arg1)->f14 = 0;
+            ((StgStepRec *)arg1)->f16 = -3;
+            break;
+        case 0x31:
+            ((StgStepRec *)arg1)->f12 = arg0->pos.x < 0 ? 4 : -4;
+            break;
+        case 0x49:
+            ((StgStepRec *)arg1)->f12 = arg0->pos.x > 0 ? -4 : 4;
+            break;
+        case 0x59:
+        case 0x41:
+            ((StgStepRec *)arg1)->f12 = 0;
+            break;
+        case 0x5A:
+            ((StgStepRec *)arg1)->f14 = arg0->pos.x < 0 ? 1 : -1;
+            break;
+        case 0x7A:
+            ((StgStepRec *)arg1)->f14 = arg0->pos.x < 0 ? -1 : 1;
+            break;
+        }
+        ((StgStepRec *)arg1)->fE++;
+        return;
+    }
+    ((StgStepRec *)arg1)->f12 = 0;
+    ((StgStepRec *)arg1)->f14 = 0;
+    ((StgStepRec *)arg1)->f16 = 0;
+    ((StgStepRec *)arg1)->fE = 0;
+    ((StgStepRec *)arg1)->f4 |= 0x40;
+    arg0->f0B++;
+}
 
 extern u32 D_8011B0A8[];
 
@@ -79,7 +190,47 @@ void func_80104F38(ObjHdr *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104F98);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_801050C8);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+
+void func_801050C8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    if (arg0->f08 == 0) {
+        arg0->f00 |= 0x42;
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x0C000C00;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: a word over f15C and f15E */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->fAC = 0;
+        arg0->fAD = 0xFF;
+        arg0->f48 = 0;
+        arg0->f09 = 0;
+        arg0->f08++;
+    }
+    if (arg0->f0C < 5) {
+        if (arg0->pos.z > arg0->f0C * 0x3B0 + 0x1E00) {
+            arg0->f48 = -((5 - arg0->f0C) * 4);
+        } else if (arg0->f48 < 0) {
+            arg0->f48 += 8;
+            if (arg0->f48 > 0) {
+                arg0->f48 = 0;
+            }
+        }
+    }
+    arg0->pos.z += arg0->f48;
+    ((StgMove *)arg0)->fix.z = (u32)arg0->pos.z << 0x10;
+    if ((u8)arg0->fAC != arg0->fAD) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 void func_8010526C(StgRec *arg0) {
     StgRec *parent = PS1_P(StgRec, arg0->f2C);
