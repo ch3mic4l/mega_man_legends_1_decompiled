@@ -586,3 +586,42 @@ void run(Rec *r) { PS1_FN(RecFn, r->fA4)(r); }
     code, out, _ = run(tmp_path, capsys, tmp_path / "stzz.elf", "--main-elf", str(main_elf))
     assert code == 1, out
     assert "func_8001DEDC (definition void (void))" in out and "field +0xA4" in out
+
+
+def write_twins(tmp_path, text):
+    d = tmp_path / "src" / "pc" / "runtime"
+    d.mkdir(parents=True)
+    (d / "fntwins.c").write_text(text)
+
+
+TWIN_FILE = """void func_8001DEDC_rec(Rec *arg0) {
+}
+
+#define PS1_FN_TWIN(fn, twin) {(void (*)(void))(fn), PS1_FN_KIND_OF(&twin), (void (*)(void))(twin)}
+const Ps1FnTwin pc_fn_twins[] = {
+    PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_rec),
+};
+"""
+
+
+def test_a_typed_twin_of_the_call_type_excuses_a_main_handler(tmp_path, capsys):
+    """src/pc/runtime/fntwins.c: a PS1_FN_TWIN(main function, twin) whose twin is defined with the call type is the PC definition of that call."""
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n")
+    write_twins(tmp_path, TWIN_FILE)
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    assert code == 0, out
+
+
+def test_a_typed_twin_of_another_type_or_function_excuses_nothing(tmp_path, capsys):
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n")
+    write_twins(tmp_path, TWIN_FILE.replace("func_8001DEDC_rec(Rec *arg0)", "func_8001DEDC_rec(s32 *arg0)"))
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    write_twins_other = TWIN_FILE.replace("PS1_FN_TWIN(func_8001DEDC,", "PS1_FN_TWIN(func_80017618,")
+    (tmp_path / "src" / "pc" / "runtime" / "fntwins.c").write_text(write_twins_other)
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    assert code == 1 and "func_8001DEDC" in out
+    # the macro's own definition line is not a twin
+    (tmp_path / "src" / "pc" / "runtime" / "fntwins.c").write_text(TWIN_FILE.replace("    PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_rec),\n", ""))
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    assert code == 1

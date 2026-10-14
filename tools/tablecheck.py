@@ -29,7 +29,9 @@ For one overlay unit (`src/ovl/<ID>/*.c`, `build/us/ovl/<ID>.elf`) the tool
 
 A table entry (or a record's handler word) may also be a function of main's executable (`build/us/main.elf`, found in the
 unit's ELF as an absolute symbol): its definition is looked up in `src/main/*.c` and compared like an overlay's
-(`--main-elf` names main's ELF, `--no-main-targets` leaves these out).
+(`--main-elf` names main's ELF, `--no-main-targets` leaves these out). A main function that dispatchers call through several types has
+a typed twin per other type on the PC (`PS1_FN_TWIN(fn, twin)` in `src/pc/runtime/fntwins.c`, chosen by `PS1_FN` from the call type):
+a call of that type is not a finding.
 
 A table whose dispatch is still asm, or is reached only from asm and scene scripts, is *unresolved* (`--verbose`
 lists it; not a failure). Only the unit's own C and main's slot calls are call sites: a table called from another
@@ -941,6 +943,24 @@ class MainDefs:
         self.text = None                          # {file: source text}
         self.envs = {}                            # file -> Env
         self.found = {}                           # function name -> (Env, FuncDef) or None
+        self._twins = None                        # function name -> {call type text} of its typed twins
+
+    def twin_types(self, name):
+        """The call types (as rendered, "void (StgRec *)") that the PC build serves with a typed twin of main's function `name`: the
+        `PS1_FN_TWIN(name, twin)` lines of src/pc/runtime/fntwins.c, each twin's type read from its definition line there (the
+        build derives the kind of a twin from its real type, so the text is only the tool's view of it)."""
+        if self._twins is None:
+            self._twins = {}
+            p = self.root / "src" / "pc" / "runtime" / "fntwins.c"
+            txt = p.read_text(errors="replace") if p.is_file() else ""
+            for fn, twin in re.findall(r"^\s*PS1_FN_TWIN\(\s*(\w+)\s*,\s*(\w+)\s*\)", txt, re.M):
+                m = re.search(r"^void\s+" + re.escape(twin) + r"\s*\(([^)]*)\)\s*\{", txt, re.M)
+                if m is None:
+                    continue
+                params = [re.sub(r"\s*\b\w+\s*$", "", x.strip()) if " " in x.strip() else x.strip() for x in m.group(1).split(",")]
+                params = [re.sub(r"\s*\*\s*$", " *", x) for x in params]
+                self._twins.setdefault(fn, set()).add(f"void ({', '.join(params)})")
+        return self._twins.get(name, set())
 
     def _files(self):
         if self.text is None:
@@ -1042,6 +1062,8 @@ class UnitCheck:
                     continue
                 if same_type(dtype, ctype):
                     continue
+                if r.func in main_c and ctext in self.main_defs.twin_types(r.func):
+                    continue                  # the PC build calls the twin of this type (src/pc/runtime/fntwins.c)
                 # --funcs selects a finding by its handler or by the function holding the call (a converted dispatcher
                 # that calls existing handlers). An unselected site is dropped before the dedup, so it cannot hide a selected one.
                 by_handler = only_funcs is None or r.func in only_funcs
