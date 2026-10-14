@@ -5826,25 +5826,67 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B5D8);
 /* The frame command's step (b7D = 0 then 2): at 0 it reads the half-size from the text (the byte after the command), skips the 3 bytes, sets the frame's half-width and half-height (+0xB4,
  * +0xB6), marks D_80098A58 (bit 0x200000) and fills the frame's four corners around the origin, the width and height in 12-pixel cells (+0x7E/+0x7F) past it; at 2 it changes the flags
  * word (sets 0x10000000, clears 0x06000000). Proposed name: Moji_frame_step.
- * FUNCTIONAL: 40 lines off (the original keeps the slot in a1 and reads b7D and w6C twice; src/pc/functest/func_8005B85C.c). */
+ * FUNCTIONAL: 40 lines off (the original keeps the slot in a1 and reads b7D and w6C twice; src/pc/functest/func_8005B85C.c). The accesses are in the asm's order, every read at the
+ * asm's load point (D_80098A58 is read once before the half-size stores and stored after them; the half-widths and heights are read again, with the cell counts, between the corner stores),
+ * so that a slot placed over D_80098A58 behaves as in the original. */
 #ifdef NON_MATCHING
 void func_8005B85C(MojiSlot *slot) {
     switch (slot->b7D) {
-    case 0:
+    case 0: {
+        u32 t, gp;
+        s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
+
         slot->b7D += 2;
         slot->flags |= 0x06000000;
-        slot->hB4 = slot->hB6 = PS1_P(u8, slot->w6C)[2];
+        PS1_ORDER();
+        t = PS1_P(u8, slot->w6C)[2];
+        PS1_ORDER();
         slot->w6C += 3;
-        D_80098A58 |= 0x200000;
-        slot->quad[0] = -slot->hB4;
-        slot->quad[1] = -slot->hB6;
-        slot->quad[2] = slot->hB4 + slot->wcells * 0xC;
-        slot->quad[3] = -slot->hB6;
-        slot->quad[4] = -slot->hB4;
-        slot->quad[5] = slot->hB6 + slot->hcells * 0xC;
-        slot->quad[6] = slot->hB4 + slot->wcells * 0xC;
-        slot->quad[7] = slot->hB6 + slot->hcells * 0xC;
+        PS1_ORDER();
+        gp = D_80098A58;
+        PS1_ORDER();
+        slot->hB6 = t;
+        slot->hB4 = t;
+        PS1_ORDER();
+        hw0 = slot->hB4;
+        PS1_ORDER();
+        D_80098A58 = gp | 0x200000;
+        PS1_ORDER();
+        hh0 = slot->hB6;
+        wc0 = slot->wcells;
+        PS1_ORDER();
+        slot->quad[0] = -hw0;
+        PS1_ORDER();
+        slot->quad[1] = -hh0;
+        PS1_ORDER();
+        hw1 = slot->hB4;
+        hh1 = slot->hB6;
+        PS1_ORDER();
+        slot->quad[2] = hw1 + wc0 * 0xC;
+        PS1_ORDER();
+        hw2 = slot->hB4;
+        PS1_ORDER();
+        slot->quad[3] = -hh1;
+        PS1_ORDER();
+        hc0 = slot->hcells;
+        PS1_ORDER();
+        slot->quad[4] = -hw2;
+        PS1_ORDER();
+        hh2 = slot->hB6;
+        wc1 = slot->wcells;
+        PS1_ORDER();
+        slot->quad[5] = hh2 + hc0 * 0xC;
+        PS1_ORDER();
+        hw3 = slot->hB4;
+        hc1 = slot->hcells;
+        PS1_ORDER();
+        slot->quad[6] = hw3 + wc1 * 0xC;
+        PS1_ORDER();
+        hh3 = slot->hB6;
+        PS1_ORDER();
+        slot->quad[7] = hh3 + hc1 * 0xC;
         return;
+    }
     case 2:
         slot->flags = (slot->flags | 0x10000000) & 0xF9FFFFFF;
         return;
