@@ -6460,7 +6460,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9C4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9EC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DA1C);
+/* With arg nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 and returns 0; otherwise returns 1 when D_800BBD87 is clear, else 0. */
+s32 func_8005DA1C(s32 arg) {
+    if (arg != 0 && D_800BBD87[0] != 0) {
+        D_800BBD87[0] = 0;
+        D_800BBD85[0] = 3;
+        D_800BBD81[0] = 6;
+        return 0;
+    }
+    return D_800BBD87[0] == 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DA78);
 
