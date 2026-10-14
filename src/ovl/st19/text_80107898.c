@@ -275,7 +275,7 @@ void func_80108374(StgRec *arg0) {
         arg0->f46 = -0x21C;
         arg0->f48 = 0x5A;
         arg0->fAC = 5;
-        arg0->f56 = (u16)arg0->f56 + temp_v0;
+        arg0->f56 = arg0->f56 + temp_v0;
         if (*(u8 *)((u8 *)arg0 + 0x35D) != 0) { /* PS1-layout */
             *(u8 *)((u8 *)arg0 + 0x35D) -= 1; /* PS1-layout */
         }
@@ -283,7 +283,7 @@ void func_80108374(StgRec *arg0) {
         return;
     case 1:
         arg0->state++;
-        arg0->pos.y = (u16)arg0->pos.y - 1;
+        arg0->pos.y = arg0->pos.y - 1;
         arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
         arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
         arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
@@ -307,7 +307,7 @@ void func_80108374(StgRec *arg0) {
         arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
         arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
         arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
-        arg0->f46 = (u16)arg0->f46 + (u16)arg0->f48;
+        arg0->f46 = arg0->f46 + arg0->f48;
         return;
     case 3:
         arg0->pos.y = func_80048E6C((u8 *)arg0);
@@ -404,6 +404,7 @@ void func_80108F5C(StgRec *arg0) {
     arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    /* each slot is copied from the one before it, not all from arg0->pos: that changes 12 lines */
     *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
     *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
@@ -534,13 +535,13 @@ void func_80109D78(StgRec *arg0) {
         func_8002CA10(&arg0->pos, 0x30, 0x200, 0);
     }
     if ((arg0->f0B != 0) && (arg0->pos.y < 0)) {
-        arg0->f44 = (u16)arg0->f44 + (u16)arg0->f4C;
-        arg0->f46 = (u16)arg0->f46 + (u16)arg0->f4E;
-        arg0->f48 = (u16)arg0->f48 + (u16)arg0->f50;
+        arg0->f44 = arg0->f44 + arg0->f4C;
+        arg0->f46 = arg0->f46 + arg0->f4E;
+        arg0->f48 = arg0->f48 + arg0->f50;
         ((StgMove *)arg0)->fix.x += (u32)(s32)arg0->f44 << 8;
         ((StgMove *)arg0)->fix.y += (u32)(s32)arg0->f46 << 8;
         ((StgMove *)arg0)->fix.z += (u32)(s32)arg0->f48 << 8;
-        func_80030150(&((StgMove *)arg0)->fix.x, &((StgMove *)arg0)->pos.x);
+        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
