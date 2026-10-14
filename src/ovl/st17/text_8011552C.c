@@ -8,6 +8,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "cdqueue.h"
 #include "memmap.h"
 #include "ovl/stganim.h"
 extern u8 D_80122060[];
@@ -567,7 +568,70 @@ void func_80117CB0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117CEC);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117EFC);
+extern s16 D_80098A72;
+extern u8 D_80121B18[];
+extern u8 D_80121F08[];
+s32 func_8001D878(void);
+void func_8001F1DC(void);
+extern u32 D_800BC7F0;
+
+void func_80117EFC(StgRec *r) {
+    u8 st;
+
+    switch (r->f05) {
+    case 0:
+        func_8001EC0C();
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_80121B18);
+            ((StgHdlRec *)r)->fA4 = PS1_A(D_80121F08);
+            func_80017C30(1);
+            r->f05 = 1;
+        }
+        break;
+    case 1:
+        if (D_80098A72 == 0) {
+            u8 next = r->f05 + 1; /* read before the state byte, as the original loads them */
+            r->state = r->state & 0x7F;
+            r->f05 = next;
+        }
+        /* fall through */
+    case 2:
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+        st = r->state;
+        if (!(st & 0x80) && (st & 1)) {
+            r->state = st | 2;
+            func_80017C30(8);
+            r->f05 = 0;
+            r->f04 = (u8) (r->f04 + 1);
+        }
+        func_8001EC0C();
+        break;
+    case 3:
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+        func_8001EC0C();
+        break;
+    case 4:
+        if (r->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+            st = r->state;
+            if (!(st & 0x80) && (st & 1)) {
+                func_80017C30(8);
+                r->f05 = 0;
+                r->f04 = (u8) (r->f04 + 1);
+            }
+        } else {
+            r->f05 = 0;
+            r->f04 = (u8) (r->f04 + 1);
+        }
+        func_8001EC0C();
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        r->state = r->state | 1;
+    }
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801180B4);
 
@@ -669,11 +733,68 @@ void func_8011864C(StgRec *arg0) {}
 
 void func_80118654(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_8011865C);
-
-extern u8 D_800C3558[];
-extern u8 D_80121A94[];
+void Cd_enqueue_4_id(u32);
+void func_8001F158(void);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_8011896C(u8 *arg0, s32 arg1);
+extern u8 D_800C3558[];
+
+void func_8011865C(StgRec *r) {
+    PL_WORK *pl;
+    u8 *obj;
+
+    if (r->f10 == 0) {
+        r->f06 = 0;
+    }
+    switch (r->f06) {
+    case 0:
+        pl = (PL_WORK *)D_800B51B0;
+        pl->f00 |= 2;
+        obj = PS1_P(u8, r->f28);
+        *obj |= 2;
+        PS1_P(u8, r->f28)[8] = 4; /* PS1-layout */
+        obj = PS1_P(u8, r->f24);
+        *obj |= 2;
+        func_8003187C(PS1_P(u8, r->f2C));
+        func_80031824(PS1_P(u8, r->f30));
+        r->f2C = 0;
+        r->f30 = 0;
+        func_8011896C(D_800C3558, 3);
+        r->state = r->state | 0x80;
+        func_8001A008(0x181, 0, 0);
+        func_8001A008(0x183, 0, 0);
+        r->f06 = r->f06 + 1;
+        break;
+    case 1:
+        if (r->f10 == 0x14) {
+            Cd_enqueue_6(0xB0);
+            r->f05 = 3;
+            r->f06 = r->f06 + 1;
+        }
+        break;
+    case 2:
+        if (r->f10 == 0x5A) {
+            r->f06 = r->f06 + 1;
+        }
+        break;
+    case 3:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_4_id(0x20010004);
+            r->f06 = r->f06 + 1;
+        }
+        break;
+    case 4:
+        if (func_8001D878() != 0) {
+            func_8001A008(0x182, 0, 0);
+            func_8001A008(0x184, 0, 0);
+            r->f06 = 0;
+            func_8001F158();
+        }
+        break;
+    }
+}
+
+extern u8 D_80121A94[];
 
 void func_80118818(StgRec *arg0) {
     PL_WORK *pl;
@@ -823,11 +944,72 @@ void func_80118C94(StgRec *arg0) {
     PS1_FN(StgFn, D_80121FDC[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118CD0);
+void func_8001E6C0(s32, s32, s32);
+void func_8002EE90(s32 a, s32 b);
+s32 func_80042238(u8 *);
+extern u8 D_80121FE8[];
+extern u8 D_80121FFC[];
+extern u8 D_80122088[];
+extern u8 D_801220D4[];
 
-s32 func_8001D878(void);
-void func_8001F1DC(void);
-extern u32 D_800BC7F0;
+void func_80118CD0(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (r->f05) {
+    case 0:
+        func_8002EE90(0x5E, 0x80);
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80122088);
+        ((StgHdlRec *)r)->fA4 = PS1_A(D_801220D4);
+        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+        func_8001EAE8(D_80121FE8);
+        r->state = 0x80;
+        r->f05 = r->f05 + 1;
+        break;
+    case 1:
+        func_8001EAE8(D_80121FFC);
+        r->f05 = r->f05 + 1;
+        /* fall through */
+    case 2:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->f76 = 1;
+            pl->f74 = 0;
+            pl->fBD = pl->fBD | 0x10;
+            pl->f00 = pl->f00 | 3;
+            pl->fC0 = r->f24;
+            pl->savedPos.y = -0x29C1;
+            pl->savedPos.z = -0x100;
+            pl->savedFix.y = 0xD63F0000;
+            pl->savedFix.z = (u32)0xFF << 0x18;
+            pl->savedRot.y = 0x400;
+            pl->savedPos.x = 0;
+            pl->savedFix.x = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->f448 = 0x30;
+            func_80017C30(1);
+            r->f05 = r->f05 + 1;
+        }
+        break;
+    case 3:
+        if (D_80098A72 == 0) {
+            Cd_enqueue_4_id(0x20010006);
+            r->f05 = 0;
+            r->f06 = 0;
+            r->f07 = 0;
+            r->f04 = (u8) (r->f04 + 1);
+        }
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        r->state = r->state | 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
+
 extern u8 D_801220E4[];
 extern u8 D_80122628[];
 
