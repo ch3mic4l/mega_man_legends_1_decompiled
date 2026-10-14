@@ -803,7 +803,7 @@ void func_8003D6DC(u8 *rec) {
         *(s16 *)(rec + 0xB6) = 0;
         rec[0x44D] = 0;
     }
-    if ((*(u16 *)(rec + 0x134) & held) != 0) {
+    if ((held & *(u16 *)(rec + 0x134)) != 0) {
         a = 2;
         b = 0x20;
     } else {
@@ -1848,7 +1848,28 @@ pad:
 void func_8003FFA8(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FFB0);
+/* The idle check of an actor record (PS1-layout; the START-RIGHT variant of the play path reaches it): when none of the held buttons (+0x11C) is one of the button masks at
+ * +0x124..+0x13C, or func_80040B68(rec, 0) answers 0, and no action starter answers (func_800406A8, func_800402C4, func_8004030C, func_800404FC) and the held buttons are not
+ * exactly the pair at +0x130/+0x132 while one of +0x134's is held, it ends the move: +9 = 0 and the halfword +0xA = 0. Any answer or held button that keeps the action leaves them. */
+void func_8003FFB0(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+
+    if ((held & ((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
+                 (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132)))) != 0 &&
+        func_80040B68(rec, 0) == 0) {
+        u16 both;
+
+        if (func_800406A8(rec) != 0 || func_800402C4(rec) != 0 || func_8004030C(rec, 0) != 0 || func_800404FC(rec, 0) != 0) {
+            return;
+        }
+        both = *(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132);
+        if ((held & both) != both && (held & *(u16 *)(rec + 0x134)) != 0) {
+            return;
+        }
+    }
+    rec[9] = 0;
+    *(s16 *)(rec + 0xA) = 0;
+}
 
 s32 func_80040818(u8 *rec);
 s32 func_80040710(u8 *rec);
