@@ -809,9 +809,26 @@ void func_801023F4(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0x4C) = *(s32 *)((u8 *)arg0 + 0x4C) + 0x111111;
 }
 
-void func_80102450(void) {}
+void func_80102450(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102458);
+extern u32 D_801074E4[];
+void func_80030150(s32 *fix, s16 *pos);
+
+void func_80102458(StgRec *arg0) {
+    s32 a, b, c; /* s32 temporaries keep the signed halfword loads */
+    PS1_FN(StgFn, D_801074E4[arg0->state])(arg0);
+    a = arg0->f46;
+    b = arg0->f4A;
+    c = arg0->f4E;
+    arg0->f54 = a;
+    arg0->f56 = b;
+    arg0->f58 = c;
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
+        func_80105724(PS1_A(arg0), 0x190, -0x64, 0, 1);
+        func_80105724(PS1_A(arg0), -0x190, -0x64, 0xC8, 1);
+    }
+}
 
 void func_80102514(StgRec *arg0) {
     *(u32 *)&arg0->f44 = 0; /* PS1-layout */
