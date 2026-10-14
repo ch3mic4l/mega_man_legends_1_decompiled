@@ -97,21 +97,21 @@ void func_8010A8CC(StgRec *arg0) {
     PS1_FN(StgFn, D_80114D3C[arg0->state])(arg0);
     v = *(s8 *)&arg0->f387;
     if (v == 0) {
-        r = c[0] & 0x1F;
-        g = c[1] & 0x1F;
-        b = c[2] & 0x1F;
-        arg0->f15E = r | (g << 5) | (b << 10);
-        c[0] -= 4;
-        c[1] -= 4;
-        if ((s8)c[0] < 0) {
-            c[0] = 0;
-            c[1] = 0;
+        r = c[0] & 0x1F; /* PS1-layout */
+        g = c[1] & 0x1F; /* PS1-layout */
+        b = c[2] & 0x1F; /* PS1-layout */
+        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+        c[0] -= 4; /* PS1-layout */
+        c[1] -= 4; /* PS1-layout */
+        if ((s8)c[0] < 0) { /* PS1-layout */
+            c[0] = 0; /* PS1-layout */
+            c[1] = 0; /* PS1-layout */
             arg0->f15E |= 0x8000;
         }
         if ((s16)arg0->f15E & 0x8000) {
-            c[2]--;
-            if ((s8)c[2] < 0) {
-                c[2] = 0;
+            c[2]--; /* PS1-layout */
+            if ((s8)c[2] < 0) { /* PS1-layout */
+                c[2] = 0; /* PS1-layout */
             }
         }
     } else {
@@ -149,9 +149,9 @@ void func_8010AA80(StgRec *arg0) {
 
     func_8010944C((u8 *)arg0);
     arg0->f387 = 1;
-    c[0] = 0x10;
-    c[1] = 0x10;
-    c[2] = 0x10;
+    c[0] = 0x10; /* PS1-layout */
+    c[1] = 0x10; /* PS1-layout */
+    c[2] = 0x10; /* PS1-layout */
 }
 
 void func_8010AAC0(StgRec *arg0) {

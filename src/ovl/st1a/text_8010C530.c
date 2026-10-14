@@ -2121,10 +2121,10 @@ void func_80112DF0(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
             arg2->f0B = 0;
         } else if (arg1->f09 == 0x21 && arg1->f10 == 1) {
             arg0->f158 = 0x01990199;
-            *(u32 *)&arg0->f15C = 0x42100199; /* PS1-layout: the word over f15C and f15E */
+            *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100199; /* PS1-layout: the word over f15C and f15E */
             arg0->fAC = 6;
             arg0->fAD = 0xFF;
-            *(u16 *)&arg2->f02 = 0; /* PS1-layout */
+            *(u16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout */
             func_801130A8(arg0, arg2, 5);
             arg0->f09 = 6;
             arg0->state = 0;

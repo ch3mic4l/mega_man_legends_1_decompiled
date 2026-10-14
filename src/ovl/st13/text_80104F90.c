@@ -576,7 +576,7 @@ extern u32 D_8011779C[];
 
 void func_80107248(StgRec *arg0) {
     StgPos sp28;
-    s32 *tail = (s32 *)&arg0->f48; /* PS1-layout: the word over f48 and the next halfword */
+    s32 *tail = (s32 *)((u8 *)arg0 + 0x48); /* PS1-layout: the word over f48 and the next halfword */
 
     if (*tail != 0) {
         arg0->f09 = 1;
@@ -586,7 +586,7 @@ void func_80107248(StgRec *arg0) {
     sp28.z -= 0x80;
     func_800341BC((u8 *)&sp28, 0x3C, 0, 0xC000, arg0->f01, (u8 *)tail, 0x04000000, 0, 0x80);
     PS1_FN(StgFn, D_8011779C[arg0->f09])(arg0);
-    *(s32 *)&arg0->f48 = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
 }
 
 void func_80107318(StgRec *arg0) {
