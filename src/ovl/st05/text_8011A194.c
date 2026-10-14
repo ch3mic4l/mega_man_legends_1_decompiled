@@ -2002,12 +2002,12 @@ void func_80125724(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125880);
 
-void func_80125C54(u8 *arg0) {
+void func_80125C54(StgRec *arg0) {
     func_80052528(PS1_A(arg0));
-    func_800318D8(arg0);
+    func_800318D8((u8 *)arg0);
 }
 
-void func_80125C84(void) {}
+void func_80125C84(StgRec *arg0) {}
 
 void func_80125C8C(StgRec *arg0) {
     StgPos p;
