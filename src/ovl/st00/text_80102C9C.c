@@ -377,7 +377,125 @@ move:
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102FC0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_8010324C.c (pc_functest). A match attempt stays 15 differing lines short
+ * (764 B against 776 B, the permuter found nothing better), docs/hard.md.
+ *
+ * A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; group +0x4 is a counter, +0x8 a descriptor byte, +0x14 a flag word, +0x48 the last
+ * hit mask): bit 25 of the word at +0x14 clears the +0x8. Phase 0 sets the animation +0xAC = 4, the speeds +0x44 / +0x48 from the turn +0x56 (-rsin, -rcos, >> 7), +0x46 = 0x20,
+ * +0x4E = 0x10, the counter 0x73 and the descriptor byte (a table entry picked by +0x2 and group +0x6), and falls into phase 1: sound 0xB5 while +0xA6 is 1, the counter counts
+ * down; below 0 or with bit 25 the state is 2 and the counter 2; with +0x6E <= 0 the group flags get 1 and it leaves; below 0x64 the record is moved by the speeds (+0x1C, +0x24,
+ * and +0x20 with the fall speed +0x46 += +0x4E unless the height func_80048E6C equals +0x16) and func_8004B414's hit mask is kept in group +0x48: a hit of 0x100 / 0x200 (else-if)
+ * bounces +0x44 and of 0x400 / 0x800 (else-if) bounces +0x48, with the sound 0xDE. Phase 2 counts the counter down; below 0 it clears +0x6E and group +0x38 and sets the flags 0x41. */
+void func_8010324C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s32 hit;
+    s32 hit2;
+    s32 hit3;
+    s32 c;
+    s32 y;
+    s32 v;
+    s32 v3;
+    s32 v4;
+    s32 v5;
+
+    if (arg0->f33C & 0x02000000) {
+        arg0->f330 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 4;
+        arg0->f44 = (u32)-rsin(arg0->f56) >> 7;
+        arg0->f46 = 0x20;
+        arg0->f4E = 0x10;
+        arg0->f48 = (u32)-rcos(arg0->f56) >> 7;
+        arg0->f32C = 0x73;
+        arg0->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[(s16)arg0->f32E * 16 + 0xA];
+        arg0->f328 &= 0xFFF7;
+    case 1:
+        if (arg0->fA6 == 1) {
+            func_8001A050(0xB5, &arg0->pos);
+        }
+        *(u16 *)(s + 4) -= 1;
+        c = (s16)*(u16 *)(s + 4);
+        if (c < 0 || (*(u32 *)(s + 0x14) & 0x02000000)) {
+            *(s16 *)(s + 8) = 0;
+            arg0->state = 2;
+            *(s16 *)(s + 4) = 2;
+            goto phase2;
+        }
+        if (arg0->f6E <= 0) {
+            *(u16 *)s |= 1;
+            break;
+        }
+        if (c < 0x64) {
+            y = arg0->pos.y;
+            arg0->f1C = arg0->f1C + (arg0->f44 << 16);
+            if (y != func_80048E6C((u8 *)arg0)) {
+                arg0->f20 = arg0->f20 + (arg0->f46 << 16);
+                arg0->f46 = (u16)arg0->f46 + arg0->f4E;
+            } else {
+                arg0->f46 = 0x20;
+            }
+            arg0->f24 = arg0->f24 + (arg0->f48 << 16);
+            func_80030150(&arg0->f1C, &arg0->pos.x);
+        }
+        hit = func_8004B414((u8 *)arg0);
+        *(s32 *)(s + 0x48) = hit;
+        if (hit == 0) {
+            break;
+        }
+        if (hit & 0xF00) {
+            func_8001A050(0xDE, &arg0->pos);
+        }
+        hit2 = *(s32 *)(s + 0x48);
+        if (hit2 & 0x100) {
+            v = arg0->f44;
+            if (v < 0) {
+                v = -v;
+            }
+            v3 = -v;
+            goto store44;
+        }
+        hit3 = hit2 & 0x200;
+        if (hit3) {
+            v3 = arg0->f44;
+            if (v3 < 0) {
+                v3 = -v3;
+            }
+        store44:
+            arg0->f44 = v3;
+        }
+        hit3 = *(s32 *)(s + 0x48);
+        if (hit3 & 0x400) {
+            v4 = arg0->f48;
+            if (v4 < 0) {
+                v4 = -v4;
+            }
+            arg0->f48 = -v4;
+        } else if (hit3 & 0x800) {
+            v5 = arg0->f48;
+            if (v5 < 0) {
+                v5 = -v5;
+            }
+            arg0->f48 = v5;
+        }
+        break;
+    case 2:
+    phase2:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) < 0) {
+            arg0->f6E = 0;
+            *(s16 *)(s + 0x38) = 0;
+            *(u16 *)s |= 0x41;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010324C);
+#endif
 
 /* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA; the group's +0x4 is a counter, +0x0 its flags; the sibling of
  * func_8010388C). Phase 0 sets the animation +0xAC = 6, the counter to 10 and the group's +0x8 to 0, and falls into phase 1: the counter counts down; while it is still >= 0, +0x46 =
