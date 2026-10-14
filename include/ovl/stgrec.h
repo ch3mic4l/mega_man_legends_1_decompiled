@@ -441,6 +441,21 @@ typedef struct {
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
+/* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st10 func_801020E0 keeps its own copy of this view). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 */
+    u16 fA;         /* 0x0A */
+    u8 padC[0x8];
+    s16 f14;        /* 0x14 */
+    s16 f16;        /* 0x16 */
+    s16 f18;        /* 0x18 */
+    u8 pad1A[0x4];
+    u16 f1E;        /* 0x1E */
+    u32 tail20;     /* 0x20 */
+} StgDamageTail;
+STATIC_ASSERT(sizeof(StgDamageTail) == 0x24, stgdamagetail_size);
+
 /* The whole tail of the record from +0x348 to its end (PS1-layout, 0x3C bytes: record offsets 0x348..0x383): the StgSub group at the start and, at +0x38, the
  * address of the linked object (a StgRec), where StgRec has the halfwords f380 and f382. The countdown handlers reach the address through this view. */
 typedef struct {
