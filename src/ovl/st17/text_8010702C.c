@@ -437,7 +437,84 @@ void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107EF8);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108040);
+void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
+void func_8010837C(u8 *, StgTabRec *);
+
+void func_80108040(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTabRec *t;
+    u8 *sc;
+    u8 a;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    sc = D_800C4C48;
+    arg0->fAD = *(u8 *)&arg0->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
+    t = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        arg0->f15E = 0x4210;
+        arg0->fAC = 1;
+        arg0->f78 = 0;
+        arg0->fAD = 0xFF;
+        t->f02 = 0;
+        func_8010832C(arg0, (StgInitA *)t, 1);
+        func_80108354(arg0, (StgInitB *)t, 0);
+        arg0->f08 += 1;
+        break;
+    case 1:
+        arg0->fAD = 0xFF;
+        if (D_800C4C51 == 3) {
+            if (D_800C4C58 == 0x37) {
+                func_8010832C(arg0, (StgInitA *)t, 3);
+            } else if (D_800C4C58 == 0x41) {
+                func_80108354(arg0, (StgInitB *)t, 2);
+                arg0->f08 += 1;
+            }
+        }
+        break;
+    case 2:
+        if (D_800C4C51 == 3 && D_800C4C58 == 0x73) {
+            func_80108354(arg0, (StgInitB *)t, 0);
+        } else if (sc[9] == 4) {
+            if (*(u32 *)(sc + 0x10) == 1) { /* PS1-layout */
+                arg0->fAC = 2;
+                func_8010832C(arg0, (StgInitA *)t, 1);
+                func_80108354(arg0, (StgInitB *)t, 1);
+                arg0->f08 += 1;
+            }
+        }
+        break;
+    case 3:
+        switch (D_800C4C58) {
+        case 0x28:
+        case 0xA:
+            func_80108354(arg0, (StgInitB *)t, 3);
+            break;
+        case 0x4B:
+        case 0x1E:
+            func_80108354(arg0, (StgInitB *)t, 1);
+            break;
+        case 0x5A:
+            func_8010832C(arg0, (StgInitA *)t, 3);
+            break;
+        }
+        break;
+    }
+    func_8010837C((u8 *)arg0, t);
+    a = *(u8 *)&arg0->fAC;
+    if (a != arg0->fAD) {
+        func_800322A8((u8 *)arg0, a, t->f02);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 extern u32 D_8011B7F4[];
 void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2) {
