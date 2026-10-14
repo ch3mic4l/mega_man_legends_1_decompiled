@@ -187,4 +187,9 @@ typedef long long FtEecHook(int fn, long long a, long long b, long long c, long 
 extern FtEecHook *ft_hook_func_8003EEC0;
 enum { FTE_3F224 = 1, FTE_3F188, FTE_41EF4, FTE_42094, FTE_39630, FTE_31268, FTE_3129C };
 
+/* func_80062028 (the number drawer, asm in src/main/game_800485E4.c; include/gamehelpers.h) as func_80061E0C's test replaces it (src/pc/functest/func_80061E0C.c): a recording stand-in that takes
+ * the primitive address and returns the one after the digits it "drew"; NULL (every other test) calls the production function. */
+typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
+extern FtNumDraw *ft_hook_func_80062028;
+
 #endif

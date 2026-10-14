@@ -65,6 +65,17 @@ The START screen's first step (main state 4, step 2, `func_8005EC80`) starts an 
 | `0x80063FC0` | `Screen_fx_start` | func | behaviour: fills slot `slot` of `Screen_fx_slot` from preset row `arg & 0xFF` and sets its mode byte from `arg >> 16`; with `arg >= 0` marks it started and calls `func_8002EE90(0x3FF, 1)`. MATCHING. The caller `func_8005EC80` passes (0, 0x20006) |
 | `0x800C3528` | `Screen_fx_slot` | data | behaviour: the four records `func_80063EF0` clears, `func_80063F28` ends and `func_80064060` steps (`KindRec` there: active byte +0, kind +2) |
 
+### The START screen's strip and the message window's commands (m7-userpath32, 2026-10-13)
+FUNCTIONAL functions keep their `func_` names (the `INCLUDE_ASM` side and the test harness would both move); the proposed names are in the function comments. The names say what the code does.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80061E0C` | `Status_strip_draw` | func (proposed) | behaviour: the START screen's strip: a draw-mode packet, one 8 x 8 sprite per 16 of the gauge `D_800B5260` (full / part-filled / empty texture by `D_800B521E`), then three numbers by `func_80062028` (the Zenny `D_800C1B2C`, the hours and the minutes of the play time `D_800C1B1C`), linked into the display buffer's ordering table. FUNCTIONAL, `src/pc/functest/func_80061E0C.c` |
+| `0x80062028` | `Number_draw` | func (proposed) | behaviour: `(flags & 0xFF)` digit sprites from the right, bit 0x100 leaves the leading zeros out (0x200 the units digit of a zero too); returns the address after the last primitive. FUNCTIONAL, `src/pc/functest/func_80062028.c` |
+| `0x8005B85C` | `Moji_frame_step` | func (proposed) | behaviour: the message window's frame command: state 0 reads the half-size from the text, sets the four corners around the origin (`quad`) and marks `D_80098A58`; state 2 sets 0x10000000 and clears 0x06000000 in the flags. FUNCTIONAL, `src/pc/functest/func_8005B85C.c` |
+| `0x800564C8` | `Moji_draw_text_request` | func (proposed) | behaviour: the draw-side twin of `Moji_cmd_99_text_request`: starts the text of the slot named by the command's byte 1 with `func_8005382C` (the message data word +0x44 with the entry, else `D_8008CACC[...]`), steps the draw position by 3. FUNCTIONAL, `src/pc/functest/func_800564C8.c` |
+| `0x800640F0` | `Fx_strip_draw` | func (proposed) | behaviour: the effect handler `func_80064060` calls through `D_8008DD64[kind]` for a `Screen_fx_slot` record (the START screen's `Screen_fx_start(0, 0x20006)`): a draw-mode packet (`0xE1000000 \| param`) and one `0x64808080` sprite per kept 16-byte entry of the record's table (modes 1, 2, 3 skip or widen it), linked into the ordering table slot `[0x70 + 4 * mode]`. FUNCTIONAL, `src/pc/functest/func_800640F0.c`; the record type is `EffectRec` (`include/gamehelpers.h`) |
+
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
 get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes

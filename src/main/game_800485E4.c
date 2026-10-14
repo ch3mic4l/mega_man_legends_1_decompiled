@@ -4317,9 +4317,6 @@ void func_80053A30(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
 
-typedef s32 MojiCmdFn(MojiSlot *); /* a command handler: returns nonzero to end the stretch */
-typedef void MojiDrawFn(MojiSlot *);
-
 extern u16 D_800C0C26[], D_800C0C2A[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
@@ -5292,7 +5289,37 @@ s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800563A8);
 
+/* A text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data
+ * with the entry (the byte at +2 plus the signed byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71] with no entry (0xFF). Steps the draw position by 3. Proposed name: Moji_draw_text_request.
+ * FUNCTIONAL: 7 lines off, register numbering of the second branch (the original keeps the draw pointer in v0 and the signed byte in a1; src/pc/functest/func_800564C8.c). */
+#ifdef NON_MATCHING
+void func_800564C8(MojiSlot *slot) {
+    u8 *cmd;
+    u8 *cmd2;
+    u32 text;
+    s32 entry;
+    u8 num;
+
+    text = slot->w44;
+    if (text != 0) {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        entry = cmd[2];
+        entry += (u8)slot->b71;
+        entry &= 0xFF;
+    } else {
+        text = slot->draw;
+        cmd2 = PS1_P(u8, text);
+        num = cmd2[1];
+        text = D_8008CACC[cmd2[2] + slot->b71];
+        do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
+    }
+    func_8005382C(num, text, entry);
+    slot->draw += 3;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800564C8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056558);
 
@@ -5793,7 +5820,78 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B454);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B5D8);
 
+/* The frame command's step (b7D = 0 then 2): at 0 it reads the half-size from the text (the byte after the command), skips the 3 bytes, sets the frame's half-width and half-height (+0xB4,
+ * +0xB6), marks D_80098A58 (bit 0x200000) and fills the frame's four corners around the origin, the width and height in 12-pixel cells (+0x7E/+0x7F) past it; at 2 it changes the flags
+ * word (sets 0x10000000, clears 0x06000000). Proposed name: Moji_frame_step.
+ * FUNCTIONAL: 40 lines off (the original keeps the slot in a1 and reads b7D and w6C twice; src/pc/functest/func_8005B85C.c). The accesses are in the asm's order, every read at the
+ * asm's load point (D_80098A58 is read once before the half-size stores and stored after them; the half-widths and heights are read again, with the cell counts, between the corner stores),
+ * so that a slot placed over D_80098A58 behaves as in the original. */
+#ifdef NON_MATCHING
+void func_8005B85C(MojiSlot *slot) {
+    switch (slot->b7D) {
+    case 0: {
+        u32 t, gp;
+        s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
+
+        slot->b7D += 2;
+        slot->flags |= 0x06000000;
+        PS1_ORDER();
+        t = PS1_P(u8, slot->w6C)[2];
+        PS1_ORDER();
+        slot->w6C += 3;
+        PS1_ORDER();
+        gp = D_80098A58;
+        PS1_ORDER();
+        slot->hB6 = t;
+        slot->hB4 = t;
+        PS1_ORDER();
+        hw0 = slot->hB4;
+        PS1_ORDER();
+        D_80098A58 = gp | 0x200000;
+        PS1_ORDER();
+        hh0 = slot->hB6;
+        wc0 = slot->wcells;
+        PS1_ORDER();
+        slot->quad[0] = -hw0;
+        PS1_ORDER();
+        slot->quad[1] = -hh0;
+        PS1_ORDER();
+        hw1 = slot->hB4;
+        hh1 = slot->hB6;
+        PS1_ORDER();
+        slot->quad[2] = hw1 + wc0 * 0xC;
+        PS1_ORDER();
+        hw2 = slot->hB4;
+        PS1_ORDER();
+        slot->quad[3] = -hh1;
+        PS1_ORDER();
+        hc0 = slot->hcells;
+        PS1_ORDER();
+        slot->quad[4] = -hw2;
+        PS1_ORDER();
+        hh2 = slot->hB6;
+        wc1 = slot->wcells;
+        PS1_ORDER();
+        slot->quad[5] = hh2 + hc0 * 0xC;
+        PS1_ORDER();
+        hw3 = slot->hB4;
+        hc1 = slot->hcells;
+        PS1_ORDER();
+        slot->quad[6] = hw3 + wc1 * 0xC;
+        PS1_ORDER();
+        hh3 = slot->hB6;
+        PS1_ORDER();
+        slot->quad[7] = hh3 + hc1 * 0xC;
+        return;
+    }
+    case 2:
+        slot->flags = (slot->flags | 0x10000000) & 0xF9FFFFFF;
+        return;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B98C);
 
@@ -7169,7 +7267,6 @@ void func_8005EBE4(void) {
 }
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
-typedef s32 StateStepFn(u32 *state_word);
 
 /* The step of main state 4's step 2 (func_80015FE8 adds its answer to the step number): runs func_80062368 (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
  * byte of the state word D_800A38F0 (the routine gets the word's address), returning its answer. Which routines the table holds is not known (the screen is not identified), so the name stays. */
@@ -7191,7 +7288,44 @@ s32 func_8005EC80(u32 *state_word) {
     return 0;
 }
 
+#ifdef NON_MATCHING /* FUNCTIONAL: 14 lines differ, all from one fact: the original reads D_80098A58 with lui/lw here and with $gp in the rest of this file (two translation units, one split in the middle of ours); equiv: src/pc/functest/func_8005ECE0.c */
+/* The second step of the START screen's main state 4 step 2 (entry 1 of D_8008DBB0; the state word 1 the first step sets): draws the status strip (func_80061E0C), then chooses the next
+ * step by what the player does and stores it in the state word, or leaves the word as it is (the answer is 0 in every case: no step is added). When a message window has an answer
+ * (D_80098A58 bit 30) the answer in the low byte picks the step: 0 to 4 give 2 to 6 and 5 gives 8, any other leaves the state; with no answer waiting, button bit 0 of the pad halfword
+ * D_800C0C2A gives 7 and else button bit 3 gives 8. The screen is not identified, so the name stays. */
+s32 func_8005ECE0(u32 *state_word) {
+    s32 next;
+    s32 flags;
+
+    func_80061E0C();
+    flags = D_80098A58;
+    if (flags & 0x40000000) {
+        switch (flags & 0xFF) {
+        case 0: next = 2; break;
+        case 1: next = 3; break;
+        case 2: next = 4; break;
+        case 3: next = 5; break;
+        case 4: next = 6; break;
+        case 5: next = 8; break;
+        default: return 0;
+        }
+    } else {
+        u32 pad = D_800C0C2A[0];
+
+        if (pad & 1) {
+            next = 7;
+        } else if (pad & 8) {
+            next = 8;
+        } else {
+            return 0;
+        }
+    }
+    *state_word = next;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ECE0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ED9C);
 
@@ -7263,9 +7397,102 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061A2C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061C50);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061E0C);
+#ifdef NON_MATCHING /* FUNCTIONAL: 25 differing lines of the asm (size 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
+extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
+/* Draws the START screen's status strip as one primitive chain, from the scratchpad's primitive pointer (0x1F800070), and links it into the ordering table of the display buffer D_80098934
+ * points at: a draw-mode packet (0xE100000D), then one 8 x 8 sprite (code 0x64) a 16 units of the gauge maximum D_800B5260 (x = 0x31 + 5 a sprite, y = 0x24; the texture word picks the full,
+ * the part-filled or the empty cell by the current value D_800B521E), then three numbers from the asm func_80062028 (the Zenny D_800C1B2C, 6 digits at (0xA4, 0x24), the hours and the
+ * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number. Proposed name: Status_strip_draw.
+ * The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the last tag word is read before D_80098934, the table's word is read twice (the link copied into the
+ * last tag, then the table's own link set to the head). */
+void func_80061E0C(void) {
+    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *prim = start;
+    s32 last_cell = ((s16)D_800B5260[0] - 1) >> 4;
+    s32 life = D_800B521E[0];
+    s32 i = 0;
+    u32 buf, last_tag, ot_tag;
+    P_TAG *ot;
 
+    prim[1] = 0xE100000D;
+    setaddr(prim, 0);
+    setlen(prim, 2);
+    prim[2] = 0;
+    catPrim(prim, prim + 5);
+    prim += 5;
+    if (last_cell >= 0) {
+        s32 x = 0x31;
+
+        do {
+            s32 fill_from = i * 16;
+            u32 uv;
+
+            catPrim(prim, prim + 5);
+            setlen(prim, 4);
+            prim[2] = x | 0x240000;
+            prim[1] = 0x64808080;
+            prim[4] = 0x80008;
+            if (fill_from < life) {
+                if (fill_from < life - 0x10 || (life & 0xF) == 0) {
+                    uv = 0x3E75B870;
+                } else {
+                    uv = 0x3E75B878;
+                }
+            } else {
+                uv = 0x3E75B880;
+            }
+            prim[3] = uv;
+            prim += 5;
+            i++;
+            x += 5;
+        } while (i <= last_cell);
+    }
+    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
+    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
+    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
+    last_tag = prim[-5];
+    buf = D_80098934[0];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
+    ot = &PS1_P(DispBuf, buf)->ot;
+    setaddr(&last_tag, getaddr(ot));
+    prim[-5] = last_tag;
+    ot_tag = *(u32 *)ot;
+    catPrim(&ot_tag, start);
+    *(u32 *)ot = ot_tag;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061E0C);
+#endif
+
+/* Draws the decimal digits of value as number sprites (5-word primitives, texture word 0x3E75B000 | digit * 8 + 0x60), (flags & 0xFF) places wide, the digit i from the left at xy + 7 * i; the
+ * digits are made from the right. Bit 0x100 of flags leaves out the leading zeros (the units digit stays), bit 0x200 the last one too when the value is zero. Returns the PS1 address after the
+ * last primitive. Proposed name: Number_draw.
+ * FUNCTIONAL: 63 lines off, gcc keeps the constants of the loop in registers where the original loads them each time and spends a stack frame on it (src/pc/functest/func_80062028.c). */
+#ifdef NON_MATCHING
+u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
+    u32 *p = PS1_P(u32, prim);
+    s32 n = (flags & 0xFF) - 1;
+    s32 i;
+
+    for (i = n; i >= 0; i--) {
+        s32 digit = value % 10;
+
+        if (!((i != n || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
+            catPrim(p, p + 5);
+            setlen(p, 4);
+            p[1] = 0x64808080;
+            p[2] = xy + i * 7;
+            p[4] = 0x80008;
+            p[3] = (digit * 8 + 0x60) | 0x3E75B000;
+            p += 5;
+        }
+        value /= 10;
+    }
+    return PS1_A(p);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062028);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062118);
 
@@ -7511,19 +7738,6 @@ void func_80063F28(s32 idx) {
 
 /* The table of effect presets, 8 bytes a row: the handler kind and a parameter as halfwords, then a word (three symbols, one per field: the code adds the row offset to each) */
 extern u8 D_8008ECDC[], D_8008ECDE[], D_8008ECE0[];
-
-/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
-typedef struct {
-    s8 active;
-    s8 started;
-    s8 kind;
-    s8 pad3;
-    s8 param;
-    s8 mode;
-    s8 pad6[2];
-    s32 word;
-} EffectRec;
-PS1_LAYOUT(EffectRec, 12);
 
 /* Starts the screen effect `slot` (0..3) from the preset `preset_mode & 0xFF` of the table D_8008ECDC: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `preset_mode >> 16`.
  * With a non-negative `preset_mode` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `preset_mode` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */

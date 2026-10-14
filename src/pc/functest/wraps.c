@@ -342,7 +342,11 @@ FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
 
 /* func_801D8824's callees (support_func_801D8824.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
-FTG_R(FTG_5382C, func_8005382C, (s32 slot, u32 text, s32 entry), (slot, text, entry), slot, text, entry)
+/* func_8005382C (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of func_800564C8, whose test records the call, and called from the overlays too */
+s32 __real_func_8005382C(s32 slot, u32 text, s32 entry);
+s32 func_8005382C(s32 slot, u32 text, s32 entry) {
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_func_8005382C(slot, text, entry);
+}
 FTG_D(FTG_SUP_8490, support__func_801D8490, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
 /* func_801DB8F8's fourth callee (support_func_801DB8F8.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
@@ -359,6 +363,13 @@ FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
 
 /* func_80023728's model block (src/pc/functest/func_80023728.c): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
+
+/* func_80062028 (the number drawer, a FUNCTEST_DOUBLES entry: C in the same unit as func_80061E0C) as that test replaces it (src/pc/functest/func_80061E0C.c); a NULL hook calls the production function */
+FtNumDraw *ft_hook_func_80062028;
+u32 __real_func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
+u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
+    return ft_hook_func_80062028 != NULL ? ft_hook_func_80062028(prim, xy, value, flags) : __real_func_80062028(prim, xy, value, flags);
+}
 
 /* the two helpers of func_80035724 (src/pc/functest/func_80035724.c): own hooks, a NULL hook calls the production function */
 FtFxAlloc *ft_hook_func_80031598;
@@ -499,6 +510,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002EA50, func_8002EA50), "__wrap_func_8002EA50 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800371A0, func_800371A0), "__real_func_800371A0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800371A0, func_800371A0), "__wrap_func_800371A0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80062028, func_80062028), "__real_func_80062028 vs its declaration");
+_Static_assert(FT_SAME_TYPE(FtNumDraw, func_80062028), "FtNumDraw (ft_hook_func_80062028) vs func_80062028");
 _Static_assert(FT_SAME_TYPE(__real_func_80031598, func_80031598), "__real_func_80031598 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031598, func_80031598), "__wrap_func_80031598 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003545C, func_8003545C), "__real_func_8003545C vs its declaration");
@@ -522,7 +535,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005382C, func_8005382C), "__wrap_func_8005382C vs its declaration");
 /* the SUPPORT doubles and stand-ins of the step tests (support.h's types); __real_ is the production body of an overlay double */
 _Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "support__func_801D8490 vs Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D8490, Support_draw_fn), "__real_support__func_801D8490 vs Support_draw_fn");
