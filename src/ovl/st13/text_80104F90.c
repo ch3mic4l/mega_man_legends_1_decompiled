@@ -1076,7 +1076,48 @@ void func_80108F50(StgRec *arg0) {
     func_80109110(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109110);
+u8 func_8010B87C(StgRec *, s32, s32);
+extern u8 D_80117CAC[];
+extern u32 D_80118214[];
+void func_8010B6D4(StgRec *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_80032488(void *rec);
+
+void func_80109110(StgRec *arg0) {
+    s32 *args = (s32 *)(D_80117CAC + arg0->f02 * 0xC); /* PS1-layout: a 3-word row of the table */
+    StgSub *sub = &arg0->sub;
+    u8 next;
+
+    if (func_8010B87C(arg0, 0, arg0->f368)) {
+        arg0->fAD = arg0->fAC;
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        if (sub->flags & 2) {
+            func_8010B6D4(arg0);
+        }
+        PS1_FN(StgFn, D_80118214[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        }
+        next = arg0->fAC;
+        if (arg0->fAD != next) {
+            func_800322A8((u8 *)arg0, next, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, args[0], args[1], args[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_801092CC(u8 *arg0) {
     func_80031824(arg0);
@@ -1188,7 +1229,6 @@ void func_80109524(StgRec *arg0) {
     }
 }
 
-u8 func_8010B87C(StgRec *, s32, s32);
 void func_80109688(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -2018,7 +2058,6 @@ s16 func_8010B82C(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010B87C);
 
-void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_80118440[];
 
 void func_8010B924(ObjHdr *h) {
@@ -2262,7 +2301,6 @@ void func_8010D3E8(u8 *arg0) {
     func_80031824(arg0);
 }
 
-void func_80032488(void *rec);
 
 void func_8010D408(StgRec *arg0) {
     u8 *temp_s1;
