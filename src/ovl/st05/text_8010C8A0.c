@@ -5,6 +5,7 @@
 #include "memmap.h"
 #include "mojislot.h"
 #include "objhdr.h"
+#include "ovl/st05obj.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
@@ -1429,8 +1430,6 @@ extern u32 D_80131320[];
 void func_8010FE10(StgRec *arg0) {
     PS1_FN(StgFn, D_80131320[arg0->f08])(arg0);
 }
-
-void func_8010FF58(StgRec *arg0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/st05_func_8010FE4C.c; the build keeps the asm. Not matched in the time box: the original keeps the address

@@ -20,6 +20,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "ovl/st05obj.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
@@ -27,7 +28,10 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_8010FE4C(u8 *o);
+void st05__func_8010FE4C(StgRec *obj);
+/* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the state table D_80131320 */
+_Static_assert(FT_SAME_TYPE(st05__func_8010FE4C, func_8010FE4C), "st05__func_8010FE4C vs func_8010FE4C");
+_Static_assert(FT_SAME_TYPE(st05__func_8010FE4C, StgFn), "st05__func_8010FE4C vs StgFn");
 
 #define SZ_R 0x380u
 #define MAXCALL 6
@@ -292,7 +296,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_8010FE4C(ps1ram + cs->rec);
+    st05__func_8010FE4C((StgRec *)(ps1ram + cs->rec)); /* the synthetic RAM record: cast at the call boundary */
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
