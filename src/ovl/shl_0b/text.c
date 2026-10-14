@@ -127,7 +127,7 @@ void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     pos.x = arg0->f14;
     pos.y = arg0->f16 - 0x28;
     pos.z = arg0->f18;
-    func_800341BC((u8 *)&pos, 0x30, 0, arg1 & 0xFFFF, arg0->f01, (u8 *)&arg0->fC4, arg0->fD4 | 0x08000000, 0, 0x80);
+    func_800341BC((u8 *)&pos, 0x30, 0, arg1 & 0xFFFF, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, arg0->fD4 | 0x08000000, 0, 0x80);
     arg0->fBC = 0;
     arg0->fC0 = 0;
     arg0->fC4 = 0;
