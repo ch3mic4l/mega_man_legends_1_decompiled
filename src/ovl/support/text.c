@@ -1,4 +1,5 @@
 #include "common.h"
+#include "cdqueue.h"
 #include "gamehelpers.h"
 #include "support.h"
 #include "mojislot.h"
@@ -408,6 +409,7 @@ void func_801D8B68(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
 
 extern u8 D_801DC20A;
+extern u8 D_801DC20B; /* the second sub-step byte of the Roll menu's choices (state block + 3): Change Weapon's and Item Development's */
 
 /* The "Talk" choice of Roll's menu in the support car screen (seen on screen in the PC build with pc_game --support-at: the first press on Roll's menu lands here and her talk text appears; docs/pc-card.md T9r, T9t).
  * func_801D8824 calls it as its step 4 (the menu result 0 selects step 4, 5, 6 ...), once per frame, with no arguments and no result. A small state machine on the sub-step byte D_801DC20A: sub-step 0 starts
@@ -464,7 +466,125 @@ void Support_roll_weapons_menu(void) {
     }
 }
 
+extern s16 D_801DC26C, D_801DC26E, D_801DC290, D_801DC292, D_801DC294, D_801DC298;
+extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC288;
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801D8F68.c). Not matched: the original shares the tail of steps 0 and 7 (its stores and reads are
+ * scheduled over a common code), which the C writes twice. The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
+ * machine on the second sub-step byte D_801DC20B (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in func_801D8824 (func_801D8B68,
+ * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words D_801DC214.. copied to D_801DC230.., the targets set:
+ * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
+ * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords D_801DC26C = -0xD0, D_801DC26E = 8, the words D_801DC270.. D_801DC288, three more halfwords cleared), calls func_801D9388
+ * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
+ * at SUPPORT_TEXT (slot 0, entry 0x64) with D_801DC29C = 8 and D_801DC298 = 0, and calls func_801D9504 every frame; step 4 calls func_801D9504 too and, while the CD is idle (Cd_is_busy), takes
+ * D_801DC298: 1 makes the byte 6, 2 makes it 7, anything else runs func_801D952C; step 6 calls func_801D9504 and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
+ * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Name: unknown (the screen of the weapon list: not seen in a run past step 0). */
+void func_801D8F68(void) {
+    SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
+
+    switch (D_801DC20B) {
+    case 0:
+        Support_move_copy();
+        D_801DC25C = 0xE0;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814 - 0x40;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC20B += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 1:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC20B += 1;
+        }
+        func_801D8B68();
+        cmd_b->f56 += 0x24;
+        break;
+    case 2:
+        D_801DC26C = -0xD0;
+        D_801DC26E = 8;
+        D_801DC274 = 0x1000;
+        D_801DC270 = 0;
+        D_801DC278 = 0;
+        D_801DC280 = 0x100;
+        D_801DC284 = 0x100;
+        D_801DC288 = 0x100;
+        D_801DC294 = 0;
+        D_801DC292 = 0;
+        D_801DC290 = 0;
+        func_801D9388();
+        D_801DC212 = 0x10;
+        D_801DC20B += 1;
+        break;
+    case 3:
+        D_801DC270 += 0x100;
+        D_801DC278 += 0x100;
+        D_801DC26C += 0xD;
+        if (D_801DC26C >= 0) {
+            D_801DC20B += 1;
+            func_8005382C(0, SUPPORT_TEXT, 0x64);
+            D_801DC29C = 8;
+            D_801DC298 = 0;
+        }
+        func_801D9504();
+        break;
+    case 4:
+        if (Cd_is_busy() == 0) {
+            if (D_801DC298 == 1) {
+                D_801DC20B = 6;
+            } else if (D_801DC298 == 2) {
+                D_801DC20B = 7;
+            } else {
+                func_801D952C();
+            }
+        }
+        func_801D9504();
+        break;
+    case 6:
+        func_801D9504();
+        if (D_80098A58 < 0) {
+            break;
+        }
+        /* fall through */
+    case 5:
+        D_801DC20B += 1;
+        break;
+    case 7:
+        Support_move_copy();
+        D_801DC25C = 0x100;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC20B += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 8:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC20B += 1;
+        }
+        func_801D8B68();
+        cmd_b->f56 -= 0x24;
+        break;
+    case 9:
+        *(s32 *)D_801DC208 = 0x503; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8F68);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
 
@@ -517,7 +637,6 @@ void Support_roll_item_menu(void) {
     }
 }
 
-extern u8 D_801DC20B; /* the second sub-step byte of the Item Development choice (state block + 3) */
 extern s8 D_801DC2A9; /* the 0x3C-frame counter of its "OK" (state block + 0xA1) */
 extern s8 D_801DC2AA;
 extern s16 D_80098A72;

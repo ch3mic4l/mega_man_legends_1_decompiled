@@ -203,6 +203,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function Support_draw_models (C) calls
                       "func_80028F90",
+                      # func_801D8F68's test (src/pc/functest/support_func_801D8F68.c): the CD query and the two asm routines of the SUPPORT overlay it calls
+                      "Cd_is_busy", "support__func_801D9388", "support__func_801D952C",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
@@ -219,7 +221,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C", "func_80042734", "func_80
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4"]), ("st03", ["func_801007B4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (func_801D8824's test: src/pc/functest/support_func_801D8824.c)
-                        ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0"])]
+                        ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",

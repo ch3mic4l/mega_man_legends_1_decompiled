@@ -358,6 +358,13 @@ FTG_D(FTG_SUP_8E84, support__Support_roll_weapons_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1E0, support__Support_roll_item_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B5B8, support__Support_roll_car_menu, (void), (), 0, 0, 0)
 
+/* func_801D8F68's callees (support_func_801D8F68.c): two asm routines of its overlay (cross-object stubs: --wrap, FUNCTEST_GEN_WRAPS), func_801D9504 (C, in the same overlay: FTG_D, FUNCTEST_OVL_DOUBLES)
+ * and main's CD query (a cross-object call from the overlay: FTG_R, the hook's return value is the answer) */
+FTG_V(FTG_SUP_9388, support__func_801D9388, (void), (), 0, 0, 0)
+FTG_V(FTG_SUP_952C, support__func_801D952C, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_9504, support__func_801D9504, (void), (), 0, 0, 0)
+FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
+
 /* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
 FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
 

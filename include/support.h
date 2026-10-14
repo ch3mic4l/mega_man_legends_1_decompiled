@@ -38,6 +38,10 @@ Support_step_fn Support_roll_menu_talk;
 Support_step_fn Support_roll_weapons_menu;
 Support_step_fn func_801D8F68; /* steps 2 and 3 of Support_roll_weapons_menu ("Special Weapons") */
 Support_step_fn func_801DAB58;
+/* The three routines under func_801D8F68 ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw / pad routine (steps 3, 4, 6; C, it calls func_801D9C74) and the one step 4 runs when the CD is idle and no choice was made */
+Support_step_fn func_801D9388;
+Support_step_fn func_801D9504;
+Support_step_fn func_801D952C;
 Support_step_fn Support_roll_item_menu;
 Support_step_fn func_801DB2AC; /* step 2 of Support_roll_item_menu ("Item Development") */
 Support_step_fn Support_roll_car_menu;
