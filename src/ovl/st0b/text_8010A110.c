@@ -734,7 +734,79 @@ void func_8010B8D4(StgRec *arg0, s16 arg1) {
 }
 
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher func_8010B4BC passes it), a halfword of flag bits at +0x14 (the record's f31C). */
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B914);
+extern u32 D_8011B410[];
+void func_8010BBA0(StgRec *arg0);
+void func_8010BAFC(StgRec *arg0, StgRec *arg1);
+void func_8010B914(StgRec *arg0, s32 *arg1) {
+    if (*(u16 *)((u8 *)arg1 + 0x14) & 2) {
+        if (*(u16 *)((u8 *)arg1 + 0x14) & 0x40) {
+            func_8010BBA0(arg0);
+        }
+        func_8010BAFC(arg0, (StgRec *)arg1);
+    }
+    if ((u8)arg0->fAC == 0) {
+        if (arg0->f03 == 1 && (*(u16 *)((u8 *)arg1 + 0x14) & 4)) {
+            arg0->fAC = 1;
+        }
+        if (*(u16 *)((u8 *)arg1 + 0x14) & 0x800) {
+            arg0->fAC = 2;
+        }
+    } else if ((u8)arg0->fAC == 1) {
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 0;
+        }
+        if (*(u16 *)((u8 *)arg1 + 0x14) & 0x800) {
+            arg0->fAC = 2;
+        }
+    }
+    PS1_FN(StgFn2, D_8011B410[arg0->f09])(arg0, arg1);
+    if (*(u16 *)((u8 *)arg1 + 0x14) & 1) {
+        switch (arg0->f09) {
+        case 1:
+            if (*(u16 *)((u8 *)arg1 + 0x14) & 0x800) {
+                goto set4;
+            } else if (*(u16 *)((u8 *)arg1 + 0x14) & 0x200) {
+                goto set3;
+            } else if (*(u16 *)((u8 *)arg1 + 0x14) & 4) {
+                arg0->f09 = 2;
+            }
+            arg0->state = 0;
+            break;
+        case 2:
+            if (*(u16 *)((u8 *)arg1 + 0x14) & 0x800) {
+                goto set4;
+            } else {
+                if (*(u16 *)((u8 *)arg1 + 0x14) & 0x200) {
+                set3:
+                    arg0->f09 = 3;
+                } else {
+                    arg0->f09 = 1;
+                    *(u16 *)((u8 *)arg1 + 0x24) = 0x2D;
+                    *(u16 *)((u8 *)arg1 + 0x14) |= 8;
+                }
+            }
+            arg0->state = 0;
+            break;
+        case 3:
+            if (!(*(u16 *)((u8 *)arg1 + 0x14) & 0x400)) {
+            set4:
+                arg0->f09 = 4;
+                arg0->state = 0;
+                break;
+            }
+            /* fallthrough */
+        case 4:
+            arg0->f08 = 2;
+            arg0->f09 = 0;
+            arg0->state = 0;
+            break;
+        default:
+            arg0->state = 0;
+            break;
+        }
+        *(u16 *)((u8 *)arg1 + 0x14) &= 0xFFFE;
+    }
+}
 
 /* arg1 is the attacking record, read through the StgMove view of its mover part (PS1-layout): its word at +0x34 holds the damage
  * (low 24 bits) and two flag bits (0x18000000). */
