@@ -22,7 +22,8 @@ extern s32 D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relati
  * Takes one slot of the near-object table for the record `fx` (func_80035724 passes the effect record it just made): finds the first clear bit among the top 24 of D_80098798 (bit 31 is
  * slot 0), sets it there, sets the same bit in the word at row address + 4 (`addr`, a KUSEG address with its top bits masked: the row of D_800A2F50, whose word +4 is a mask of the slots
  * its objects use), stores the record's PS1 address in D_800BE478[slot] and returns the slot. When the top 24 bits are all set it returns -1 without a store. The row word is read
- * before the mask store and written after it, the table entry last (a row over the entry loses its mask bit to the record address). */
+ * before the mask store and written after it, the table entry last (a row over the entry loses its mask bit to the record address).
+ * Proposed name: Nearobj_slot_take (the twin of Nearobj_mask_clear, which gives a slot back). */
 s8 func_8003545C(u8 *fx, s32 addr) {
     s32 i = 0;
     u32 bit;

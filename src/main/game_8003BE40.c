@@ -1161,9 +1161,15 @@ void func_8003E068(u8 *rec, s16 idx) {
     }
 }
 
+/* A phase step of an actor record (PS1-layout; phase byte +0xA, side byte +0xB, the halfwords +0x44/+0x46/+0x48 a velocity that func_80041E90 turns by the record's angle and adds
+ * at the end; +0xA7 is -1 when the running animation has ended, +0xA6 is its flag byte). Phase 0 waits for the animation end, zeroes the speed and starts animation 0x18 or 0x19 by the
+ * side with +-0x200 in +0x48 and sound 0x92; phase 1, on the animation end, sets the speed (0x200, -0x80, 0), the side's value in +0x112 / +0x116 and animation 0x1A; phase 2 adds 0x30 to
+ * +0x46 each frame (a fall) and, on the animation end, goes to phase 3 (animation 0x1C) or, with +0x74 clear, lands (phase 4, animation 0x1B); phase 3 adds 0x30 too and goes to phase 4 (animation 0x1B) when +0x74 is clear, or, on the animation end, starts animation 0x12 and sets +9 to 7 and the phase to 5;
+ * phase 4, once +0xA6 is 1, gives +0x48 a value of +-0xC0 by the side, requests sound 0x93 and sets the byte +9 to 8 and the phase to 6. The play path reaches it by CROSS with R1 held.
+ * It reads as a leap with a landing, but which action slot it is is not seen: the name stays. */
 void func_8003E224(u8 *rec) {
-    int new_var2;
-    s8 new_var;
+    int one;      /* the animation call's last argument, kept in a local like the original */
+    s8 anim_end;
 
     switch (rec[0xA]) {
     case 0:
@@ -1185,8 +1191,8 @@ void func_8003E224(u8 *rec) {
         func_8001A008(0x92, 0, 0);
         return;
     case 1:
-        new_var = *(s8 *)(rec + 0xA7);
-        if (new_var == -1) {
+        anim_end = *(s8 *)(rec + 0xA7);
+        if (anim_end == -1) {
             *(s16 *)(rec + 0x44) = 0x200;
             *(s16 *)(rec + 0x46) = -0x80;
             *(s16 *)(rec + 0x48) = 0;
@@ -1198,8 +1204,8 @@ void func_8003E224(u8 *rec) {
                 rec[0x112] = 1;
                 *(s16 *)(rec + 0x116) = 0x400;
             }
-            new_var2 = 1;
-            func_80041DDC(rec, 0x1A, 0, new_var2);
+            one = 1;
+            func_80041DDC(rec, 0x1A, 0, one);
         }
         rec[0x74] = 1;
         break;
@@ -1233,17 +1239,17 @@ void func_8003E224(u8 *rec) {
         break;
     case 4:
         if (*(s8 *)(rec + 0xA6) == 1) {
-            s32 turn;
+            s32 vz;
 
-            turn = rec[0xB] != 0;
-            if (turn) {
-                turn = 0xC0;
+            vz = rec[0xB] != 0;
+            if (vz) {
+                vz = 0xC0;
             } else {
-                turn = -0xC0;
+                vz = -0xC0;
             }
-            /* the do-while moves the sh before the call's delay slot fill, as the original has it (a permuter find) */
+            /* the do-while orders the store before the sound request as the original has it (a permuter find) */
             do {
-                *(s16 *)(rec + 0x48) = turn;
+                *(s16 *)(rec + 0x48) = vz;
             } while (0);
             func_8001A008(0x93, 0, 0);
             rec[9] = 8;
