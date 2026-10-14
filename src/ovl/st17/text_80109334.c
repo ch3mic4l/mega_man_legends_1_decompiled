@@ -401,7 +401,7 @@ void func_8010A530(StgRec *arg0) {
     arg0->f4C = 0;
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
-    c = (StgSpawnCur *)arg0->f4E0; /* PS1-layout */
+    c = (StgSpawnCur *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     func_8005D4D4();
     arg0->f0C = 0;
     arg0->f78 = 0;
@@ -530,7 +530,7 @@ typedef struct {
 PS1_LAYOUT(StgCursor, 0x24);
 
 void func_8010AF08(StgRec *arg0) {
-    StgCursor *c = (StgCursor *)arg0->f4E0; /* PS1-layout */
+    StgCursor *c = (StgCursor *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     StgPos sp18;
     StgPos32 sp20;
 
@@ -554,7 +554,7 @@ void func_8010AF08(StgRec *arg0) {
     sp20.y = (u32)(s32)sp18.y << 0x10;
     sp20.z = (u32)(s32)sp18.z << 0x10;
     PS1_RESIDUE(sp20.w);
-    func_8002FFC4(&sp18.x, &sp20.x, c->f22, 0x7000, 0, 0);
+    func_8002FFC4((s16 *)&sp18, (s32 *)&sp20, c->f22, 0x7000, 0, 0);
     c->f22 = (c->f22 - 0x20) & 0xFFF;
     ((StgMove *)arg0)->pos = sp18;
     ((StgMove *)arg0)->fix = sp20;
