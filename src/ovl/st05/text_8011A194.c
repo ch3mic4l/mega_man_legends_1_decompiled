@@ -1195,7 +1195,39 @@ advance:
     func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FD90);
+void func_8011FD90(StgRec *arg0, void *arg1) {
+    u8 *ex = (u8 *)arg1;
+    u32 t;
+
+    if (arg0->f09 == 0) {
+        func_800322A8((u8 *)arg0, (s32)D_80131BBC[arg0->f08], 0);
+        ex[0x15] = 0; /* PS1-layout */
+        arg0->f09 = (u8)(arg0->f09 + 1);
+    } else {
+        if (arg0->fA7 == -1) {
+            arg0->f09 = 0;
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        } else {
+            t = ex[0x15]; /* PS1-layout */
+            if (t < 0x28) {
+                if (!(t & 1)) {
+                    arg0->f20 += 0xFFFC0000;
+                    arg0->pos.y -= 4;
+                } else {
+                    arg0->f20 += 0xFFF98000;
+                    arg0->pos.y -= 3;
+                }
+                arg0->f1C += 0x30000;
+                arg0->pos.x += 3;
+            }
+            ex[0x15] = ex[0x15] + 1; /* PS1-layout */
+        }
+        func_80032488(arg0);
+    }
+    if (ex[0x15] < 8) { /* PS1-layout */
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+}
 
 void func_8011FEC8(StgRec *arg0, void *arg1) {
     s32 var_a1;
@@ -2211,11 +2243,11 @@ void func_80125678(ObjHdr *h) {
     *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fBE */
 }
 
-u16 func_8004920C(void *);
 extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
+u16 func_8004920C(void *);
 void func_80125724(StgRec *arg0) {
     VECTOR sc;
     MATRIX *temp_s1;
