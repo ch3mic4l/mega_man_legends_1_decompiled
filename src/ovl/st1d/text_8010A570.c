@@ -642,7 +642,7 @@ void func_8010E4E4(StgRec *arg0) {
     arg0->f387 = 1;
     if (arg0->f385 != 0) {
         arg0->f385--;
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 0x80)) & 0xFFF;
         return;
     }
     arg0->fAC = 2;
@@ -661,7 +661,7 @@ void func_8010E4E4(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E5AC);
 
 void func_8010E710(StgRec *arg0) {
-    s16 turned;
+    s16 turned; /* narrow so the first angle compare loads the unsigned halfword like the original: an s32 turned changes one instruction */
 
     if (arg0->fC4 & 0xF00) {
         arg0->f44 = 0x80;
