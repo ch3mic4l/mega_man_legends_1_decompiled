@@ -92,7 +92,52 @@ extern u32 D_80117664[];
 void func_80104B2C(StgRec *arg0);
 extern u32 D_80117670[];
 void func_80104F54(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80104F90);
+void func_80105088(void *);
+extern s8 D_800C1B61[];
+extern u32 D_8011767C[];
+extern s8 Game_stage[];
+extern u8 D_80118C9C[];
+extern u8 D_80118C9D;
+
+void func_80104F90(StgRec *arg0) {
+    u32 first;
+
+    /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
+    arg0->f00 = 1;
+    *(s8 *)((u8 *)arg0 + 0x1D) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x1C) = -1; /* PS1-layout */
+    /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
+    first = PS1_P(u32, D_8011767C[Game_stage[0]])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x14) = first; /* PS1-layout */
+    *(s8 *)D_80118C9C = -1;
+    D_80118C9D = 0xFF;
+    switch (Game_stage[0]) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9:
+        func_8001DCD0(0x610);
+        break;
+    case 14:
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_80105088(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105088);
 
@@ -166,7 +211,6 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_80118C9C[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
@@ -305,7 +349,6 @@ PS1_LAYOUT(St13Req, 0x1A);
 extern u8 D_800C3558[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C[], D_800C356E[], D_800C356F[];
-extern s8 Game_stage[];
 void func_8001A050(s16 arg0, StgPos *arg1);
 
 void func_801066AC(StgRec *arg0) {
