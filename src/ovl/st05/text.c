@@ -883,7 +883,64 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102E3C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010301C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801032A0);
+extern s16 D_800BBCF8[];
+extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
+
+void func_801032A0(StgRec *arg0) {
+    StgRec *obj = PS1_P(StgRec, arg0->f24);
+    s32 a;
+
+    switch (arg0->f0B) {
+    case 0:
+        if (arg0->f10 == 0x3C) {
+            func_8001EAE8(D_8012EF14);
+            arg0->f0B += 1;
+        }
+        break;
+    case 1:
+        a = arg0->f10 - 0x3C; /* 0x20 - a is written out in each use (cc1 shares it; a local b takes another register) */
+        obj->pos.x = (a * 0x8C + (s32)((u32)(0x20 - a) << 10)) / 32;
+        obj->pos.z = (a * 0x1C7B + (0x20 - a) * 0x2100) / 32;
+        obj->pos.y = func_80048E6C((u8 *)obj) + (-(s32)((u32)(s32)D_800BBCF8[a] << 9) >> 12);
+        obj->f1C = (u32)(s32)obj->pos.x << 16;
+        obj->f24 = (u32)(s32)obj->pos.z << 16;
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
+        if (arg0->f10 == 0x5C) {
+            obj->state = 0;
+            obj->f09 += 1;
+            arg0->f0B += 1;
+        }
+        break;
+    case 2:
+        a = arg0->f10 - 0x5C;
+        obj->pos.x = (-(a * 0x1C0) + (0x14 - a) * 0x8C) / 20; /* the subtrahend written first as a negation: it makes cc1 compute a * 0x1C0 before 0x14 - a, as the original (matching form) */
+        obj->pos.z = (a * 0x1978 + (0x14 - a) * 0x1C7B) / 20;
+        obj->pos.y = func_80048E6C((u8 *)obj);
+        obj->f1C = (u32)(s32)obj->pos.x << 16;
+        obj->f24 = (u32)(s32)obj->pos.z << 16;
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
+        if (arg0->f10 == 0x70) {
+            obj->state = 0;
+            obj->f09 += 1;
+            arg0->f0B += 1;
+        }
+        break;
+    case 3:
+        if (arg0->f10 == 0xE6) {
+            obj->state = 0;
+            obj->f09 += 1;
+            arg0->f0B += 1;
+        }
+        break;
+    case 4:
+        if (arg0->f10 == 0x104) {
+            arg0->f0B += 1;
+        }
+        break;
+    case 5:
+        break;
+    }
+}
 
 void func_80103558(StgHdlRec *arg0) {}
 
@@ -1279,6 +1336,8 @@ typedef struct {
 PS1_LAYOUT(StgStepRec, 0xA);
 
 extern u32 D_8013804C;
+extern u32 D_8013803C;
+extern u32 D_80138044;
 extern u32 D_80138040;
 extern u32 D_80138038[];
 
@@ -1351,7 +1410,99 @@ void func_80104000(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104250);
+/* StgRec 0x1C..0x2B, four words copied as one block (matching form: separate field stores schedule differently). */
+typedef struct {
+    s32 w[4];
+} StgWords4;
+PS1_LAYOUT(StgWords4, 0x10);
+
+void func_80104250(StgHdlRec *h) {
+    StgStepRec *arg0 = (StgStepRec *)h; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *dst;
+    StgRec *src;
+    u16 t; /* the timer test as (t << 16) == 0 on a copy: a plain u16 compare compiles to andi instead of sll (matching form) */
+
+    switch (arg0->step) {
+    case 0:
+        arg0->timer = 0xF;
+        arg0->step = arg0->step + 1;
+        /* fallthrough */
+    case 1:
+        t = arg0->timer - 1;
+        arg0->timer = t;
+        if (((u32)t << 16) == 0) {
+            PS1_P(StgRec, D_80138044)->f0F |= 8;
+            arg0->timer = 0x14;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 2:
+        t = arg0->timer - 1;
+        arg0->timer = t;
+        if (((u32)t << 16) == 0) {
+            func_8001F158();
+            func_8010602C(3, 0xB);
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x608) != 0) {
+            func_8001DCD0(0x608);
+            PS1_P(StgRec, D_80138044)->f0F |= 0x10;
+            arg0->timer = 0x10;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 4:
+        t = arg0->timer - 1;
+        arg0->timer = t;
+        if (((u32)t << 16) == 0) {
+            dst = PS1_P(StgRec, D_8013803C);
+            src = PS1_P(StgRec, D_80138044);
+            dst->state = 1;
+            dst->pos = src->pos;
+            *(StgWords4 *)((u8 *)dst + 0x1C) = *(StgWords4 *)((u8 *)src + 0x1C); /* PS1-layout: f1C..f28 as one block move */
+            t = dst->pos.y - 0x18C;
+            dst->pos.y = t;
+            dst->f20 = (u32)t << 16;
+            dst->f56 = func_80031198((SVECTOR *)&dst->pos, (SVECTOR *)&pl->pos);
+            arg0->timer = 0x10;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 5:
+        t = arg0->timer - 1;
+        arg0->timer = t;
+        if (((u32)t << 16) == 0) {
+            func_80053A08(0, 1);
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F158();
+            func_8001DA8C(0x609);
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 7:
+        if (func_8001DA58(0x608) != 0) {
+            arg0->timer = 0xA;
+            arg0->step = arg0->step + 1;
+        }
+        break;
+    case 8:
+        t = arg0->timer - 1;
+        arg0->timer = t;
+        if (((u32)t << 16) == 0) {
+            PS1_P(StgRec, D_8013803C)->state = 4;
+            PS1_P(StgRec, D_80138044)->f0F |= 0x10;
+            func_80106074(2);
+        }
+        break;
+    }
+}
 
 extern u32 D_80138048;
 
@@ -1519,8 +1670,6 @@ void func_80104BD0(StgRec *arg0) {
         break;
     }
 }
-
-extern u32 D_8013803C;
 
 void func_80104E08(StgFx *arg0) {
     TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
@@ -1846,8 +1995,6 @@ void func_80105944(StgHdlRec *h) {
         break;
     }
 }
-
-extern u32 D_80138044;
 
 void func_80105AA8(StgHdlRec *h) {
     StgStepRec *arg0 = (StgStepRec *)h; /* PS1-layout */
