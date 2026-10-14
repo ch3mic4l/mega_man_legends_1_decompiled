@@ -836,7 +836,7 @@ void func_801D9C74(void) {
         p = sup_prim_new();
         h = sup_ld16u(MEMMAP_PTR(SCRATCHPAD(2)));
         c = (u32)(sup_ld16s(&D_800BBCF8[(h & 0xF) * 2]) >> 5);
-        sup_st32((u32 *)&p->r0, 0x2E000000 | (c << 16) | (c << 8) | c);
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2E000000 | (c << 16) | (c << 8) | c);
         x = sup_ld16s(&SUPSCR->x);
         SH(p, x2, x + 0x11);
         SH(p, x0, x + 0x11);
@@ -882,7 +882,7 @@ void func_801D9C74(void) {
             a = 0x10 - a;
         }
         a = a * 8;
-        sup_st32((u32 *)&p->r0, 0x2C000000 | ((u32)a << 16) | ((u32)a << 8) | (u32)a);
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C000000 | ((u32)a << 16) | ((u32)a << 8) | (u32)a);
         x = sup_ld16s(&SUPSCR->x);
         SH(p, x2, x + 0x1A);
         SH(p, x0, x + 0x1A);
@@ -929,7 +929,7 @@ void func_801D9C74(void) {
         s16 x, y, y2;
 
         p = sup_prim_new();
-        sup_st32((u32 *)&p->r0, 0x2C808080);
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
         x = sup_ld16s(&SUPSCR->x);
         SH(p, x2, x);
         SH(p, x0, x);
@@ -957,7 +957,7 @@ void func_801D9C74(void) {
         sup_link(p, tagw, SUP_OT(db));
 
         p = sup_prim_new();
-        sup_st32((u32 *)&p->r0, 0x2C808080);
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
         x = sup_ld16s(&SUPSCR->x);
         SH(p, x2, x + 0x80);
         SH(p, x0, x + 0x80);
@@ -985,7 +985,7 @@ void func_801D9C74(void) {
         sup_link(p, tagw, SUP_OT(db));
 
         p = sup_prim_new();
-        sup_st32((u32 *)&p->r0, 0x2C808080);
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
         x = sup_ld16s(&SUPSCR->x);
         SH(p, x2, x + 8);
         SH(p, x0, x + 8);
@@ -1084,7 +1084,7 @@ void func_801D9C74(void) {
         u32 *head;
 
         p = sup_prim_new();
-        sup_st32((u32 *)&p->r0, 0x2C010101);
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C010101);
         x = sup_ld16s(&SUPSCR->x);
         SH(p, x2, x + 0x10);
         SH(p, x0, x + 0x10);
