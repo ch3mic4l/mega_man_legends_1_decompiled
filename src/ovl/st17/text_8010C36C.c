@@ -92,10 +92,51 @@ void func_8010C6A0(ObjHdr *h) {
     PS1_FN(StgFn2, D_8011BE00[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x3C0) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010C6DC);
+void func_8002F9EC(u8 *, u8 *);
+void func_800322A8(u8 *, s32, s32);
+
+/* Object handler: copies the motion block to its previous values, initialises on the first call, eases the vertical offset f48 towards 0 (or sets it to a lead depending on the height) and adds it to pos.z. */
+void func_8010C6DC(StgRec *arg0, s32 *arg1) {
+    s32 k;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = *(u8 *)&arg0->fAC;
+    if (arg0->f08 == 0) {
+        arg0->f00 |= 0x42;
+        func_8002F9EC((u8 *)arg0, (u8 *)0);
+        arg0->f158 = 0x0C000C00;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->fAC = 0;
+        arg0->fAD = 0xFF;
+        arg0->f48 = 0;
+        arg0->f09 = 0;
+        arg0->f08 = arg0->f08 + 1;
+    }
+    k = arg0->f0C;
+    if (k < 5) {
+        if (((StgMove *)arg0)->pos.z > k * 0x540 + 0x1E00) {
+            arg0->f48 = -((5 - k) * 4);
+        } else if (arg0->f48 < 0) {
+            arg0->f48 = arg0->f48 + 8;
+            if (arg0->f48 > 0) {
+                arg0->f48 = 0;
+            }
+        }
+    }
+    ((StgMove *)arg0)->pos.z = (u16)((StgMove *)arg0)->pos.z + (u16)arg0->f48;
+    ((StgMove *)arg0)->fix.z = (s32)((u32)(s32)((StgMove *)arg0)->pos.z << 0x10);
+    if (*(u8 *)&arg0->fAC != arg0->fAD) {
+        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+}
 
 void func_8010EBC0(StgRec *, u8 *, s32, s32);
-void func_800322A8(u8 *, s32, s32);
 extern u32 D_8011BE08[];
 
 void func_8010C880(StgRec *arg0, s32 *arg1) {
@@ -413,8 +454,6 @@ void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2) {
 }
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F0D8);
-
-void func_8002F9EC(u8 *, u8 *);
 
 void func_8010F23C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -1038,7 +1077,52 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8011338C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113528);
+/* Effect handler: every fifth frame spawns a spark at the position stored at +0x44, jittered by random amounts; after 41 frames calls func_80031988. */
+void func_80113528(StgFx *arg0) {
+    StgFx *fx;
+    StgPos *p;
+    u32 r;
+    s16 r2; /* narrow copy of the random word for the three bit tests: a second register in the original; with r itself they share one */
+    s32 dx;
+    s32 dy;
+    s32 dz;
+
+    if ((s8)arg0->f0E % 5 == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f0D = 2;
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            p = &fx->f38; /* set before rand(): the original keeps it in a register across the call */
+            r = rand();
+            r2 = r;
+            if (r & 1) {
+                dx = 0x300 - ((r >> 2) & 0xFF);
+            } else {
+                dx = (r << 0x15 >> 0x17) + 0x300;
+            }
+            if ((r2 >> 4) & 1) {
+                dy = 0x180 - ((r2 >> 6) & 0xFF);
+            } else {
+                dy = ((r2 >> 6) & 0xFF) - 0x180;
+            }
+            if ((r2 >> 8) & 1) {
+                dz = 0x100 - ((r2 >> 10) & 0xFF);
+            } else {
+                dz = (r2 >> 10) | 0xFF00;
+            }
+            p->x += dx;
+            p->y += dy; /* y before z: the scheduler emits z first for the other order */
+            p->z += dz;
+        }
+    }
+    arg0->f0E++;
+    if ((s8)arg0->f0E == 0x29) {
+        func_80031988((u8 *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801136C4);
 
@@ -1322,7 +1406,52 @@ void func_80114AA0(StgRec *arg0) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80114B80);
+extern u8 D_8011C5F4[24];  /* 12 pairs of bytes: a cell number 0..35 and a duration in frames */
+extern u8 D_8011C5F5[23];  /* PS1-layout: the same table from its first duration (the symbol the original reads them through); the match needs this separate symbol */
+
+/* Object handler: steps through the table of (cell, duration) pairs, then draws two rectangles of the 6-column cell grid (40 pixel pitch) selected by the current cell. */
+void func_80114B80(StgRec *arg0) {
+    s32 sp10[4];
+    u8 sp20[8];
+    u8 temp_v0;
+    u8 cell;
+    s32 x;
+    s32 y;
+
+    temp_v0 = (u8)arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_8011C5F5[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 0xC) {
+            arg0->f0D = 0;
+        }
+    }
+    cell = D_8011C5F4[arg0->f0D * 2];
+    x = cell % 6 * 0x28;
+    y = cell / 6 * 0x28;
+    func_8002DC84(sp10, arg0->f1C, 0, 7);
+    func_8002DD1C(sp20, sp10[2], 0);
+    sp20[0] = x + 0x23;
+    sp20[2] = x + 0x26;
+    sp20[4] = x + 4;
+    sp20[6] = x + 1;
+    sp20[1] = y + 0x54;
+    sp20[3] = y + 0x67;
+    sp20[5] = y + 0x54;
+    sp20[7] = y + 0x67;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)sp20);
+    func_8002DD1C(sp20, sp10[2], 1);
+    sp20[0] = x + 0x20;
+    sp20[2] = x + 0x23;
+    sp20[4] = x + 7;
+    sp20[6] = x + 4;
+    sp20[1] = y + 0x41;
+    sp20[3] = y + 0x54;
+    sp20[5] = y + 0x41;
+    sp20[7] = y + 0x54;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 1, (s32 *)sp20);
+}
 
 void func_80114D30(void) {}
 
