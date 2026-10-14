@@ -1104,10 +1104,10 @@ void func_8012A6F4(StgRec *arg0) {
 /* PS1-layout: one table of 6-byte entries (halfword, halfword, ...) whose columns have their own symbols D_80138F00 / D_80138F02 and D_80138F18 / D_80138F1A */
 extern u16 D_80138F00[];
 extern u16 D_80138F02[];
-extern u8 D_80138F04;
+extern u8 D_80138F04[];
 extern u16 D_80138F18[];
 extern u16 D_80138F1A[];
-extern u8 D_80138F1C;
+extern u8 D_80138F1C[];
 
 void func_8012A730(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
@@ -1119,11 +1119,11 @@ void func_8012A730(StgRec *h) {
     arg0->f0D = 0;
     arg0->kind |= 0x22;
     if (arg0->f3 != 0) {
-        arg0->f0E = D_80138F1C;
+        arg0->f0E = D_80138F1C[0];
         arg0->f22 = D_80138F18[(s8)arg0->f0D * 3];
         arg0->f23 = D_80138F1A[(s8)arg0->f0D * 3];
     } else {
-        arg0->f0E = D_80138F04;
+        arg0->f0E = D_80138F04[0];
         arg0->f22 = D_80138F00[(s8)arg0->f0D * 3];
         arg0->f23 = D_80138F02[(s8)arg0->f0D * 3];
     }
@@ -1131,7 +1131,33 @@ void func_8012A730(StgRec *h) {
     arg0->f0B = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A824);
+void func_8012A824(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    u8 n; /* narrow copies of f0E / f0D kept for the match: the asm tests the shifted byte and sign-extends the stepped index */
+    u8 i;
+
+    n = arg0->f0E - 1;
+    arg0->f0E = n;
+    if (((u32)n << 0x18) == 0) {
+        if (arg0->f3 != 0) { /* the index step is written in each arm (as the asm has it) */
+            arg0->f24 += 8;
+            i = arg0->f0D + 1;
+            arg0->f0D = i;
+            arg0->f0E = D_80138F1C[(s8)i * 6];
+            arg0->f22 = D_80138F18[(s8)arg0->f0D * 3];
+            arg0->f23 = D_80138F1A[(s8)arg0->f0D * 3];
+        } else {
+            i = arg0->f0D + 1;
+            arg0->f0D = i;
+            arg0->f0E = D_80138F04[(s8)i * 6];
+            arg0->f22 = D_80138F00[(s8)arg0->f0D * 3];
+            arg0->f23 = D_80138F02[(s8)arg0->f0D * 3];
+        }
+    }
+    if (arg0->f0E == 0x80) {
+        arg0->f08 = 2;
+    }
+}
 
 void func_8012A964(u8 *arg0) {
     func_80031988(arg0);
