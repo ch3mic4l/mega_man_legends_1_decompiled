@@ -449,7 +449,33 @@ void func_8010ACA4(StgRec *arg0, u32 arg1, u32 arg2) {
     arg0->f0B = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010AD74);
+void func_80051B68(u8 *, s32, s32, u32);
+void func_8010AE98(StgRec *);
+
+void func_8010AD74(StgRec *arg0, u32 arg1, u32 arg2) {
+    s16 sp28[4];
+    VECTOR sc;
+    s16 ang;
+
+    func_8010AE98(arg0);
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)arg0)->rot, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    sc.vx = 0x200;
+    sc.vy = 0x200;
+    sc.vz = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &sc); /* PS1-layout */
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+    ang = ((StgMove *)arg0)->rot.y;
+    *(StgPos *)sp28 = arg0->pos;
+    sp28[1] -= 0x50;
+    rsin(ang);
+    /* x and z are written back to themselves, the "+ 0" keeps the sign-extending halfword reload (a plain copy compiles to lhu) */
+    sp28[0] = (s16)(sp28[0] + 0);
+    rcos(ang);
+    sp28[2] = (s16)(sp28[2] + 0);
+    func_800341BC((u8 *)sp28, 0x80, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xBC, 0x08880000, 0, 0x80); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+}
 
 void func_8010AE98(StgRec *arg0) {
     s8 temp_v0;
@@ -661,7 +687,45 @@ void func_8010BA54(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010BAC0);
+extern u8 D_80114904[16];
+extern u8 D_80114905[16];
+extern u8 D_80114906[16];
+extern u8 D_80114907[16];
+
+void func_8010BAC0(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original frame has these 16 bytes */
+    u8 *e;
+    s32 cnt;
+    s32 ix;
+    s32 off;
+
+    if (arg0->f0B != 0) {
+        arg0->f0B--;
+        *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) = (s32)((u32)arg0->f0B << 0xC) / 24; /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        /* three separate counters (count, table column offset, record offset) as in the original loop */
+        cnt = 0;
+        ix = 0;
+        off = 0;
+        do {
+            e = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */) + off;
+            e[1] += D_80114904[ix]; /* PS1-layout */
+            cnt++;
+            e[3] += D_80114905[ix]; /* PS1-layout */
+            off += 12;
+            e[5] += D_80114906[ix]; /* PS1-layout */
+            e[7] += D_80114907[ix]; /* PS1-layout */
+            ix += 4;
+        } while (cnt < 4);
+        return;
+    }
+    arg0->f08++;
+}
 
 s32 func_80048C60(s16 *arg0);
 s32 func_8001DA58(u32 arg0);
@@ -675,13 +739,46 @@ void func_8010BBE8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010BC54);
+/* Four byte columns of one 4-byte-stride table, each declared at its own address (the original addresses each separately). */
+void func_8010BC54(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original frame has these 16 bytes */
+    u8 *e;
+    s32 cnt;
+    s32 ix;
+    s32 off;
+
+    if (arg0->f0B < 0x18) {
+        arg0->f0B++;
+        *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) = (s32)((u32)arg0->f0B << 0xC) / 24; /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        /* three separate counters (count, table column offset, record offset) as in the original loop */
+        cnt = 0;
+        ix = 0;
+        off = 0;
+        do {
+            e = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */) + off;
+            e[1] -= D_80114904[ix]; /* PS1-layout */
+            cnt++;
+            e[3] -= D_80114905[ix]; /* PS1-layout */
+            off += 12;
+            e[5] -= D_80114906[ix]; /* PS1-layout */
+            e[7] -= D_80114907[ix]; /* PS1-layout */
+            ix += 4;
+        } while (cnt < 4);
+        return;
+    }
+    arg0->f08 = 1;
+}
 
 void func_8010BD78(void) {}
 
 void func_8010BD80(void) {}
 
-void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80114914[];
 
 void func_8010BD88(ObjHdr *h) {
