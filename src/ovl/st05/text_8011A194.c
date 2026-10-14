@@ -719,7 +719,7 @@ void func_8011B3FC(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
         *(u16 *)((u8 *)arg0 + 0x444) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)((u8 *)arg0 + 0x444) << 16) <= 0) { /* PS1-layout */
+        if ((s16)*(u16 *)((u8 *)arg0 + 0x444) <= 0) { /* PS1-layout */
             arg0->fAC = 0;
             arg0->state = arg0->state + 1;
         }
@@ -741,7 +741,7 @@ void func_8011B3FC(StgRec *arg0) {
             break;
         }
         *(u16 *)((u8 *)arg0 + 0x444) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)((u8 *)arg0 + 0x444) << 16) <= 0) { /* PS1-layout */
+        if ((s16)*(u16 *)((u8 *)arg0 + 0x444) <= 0) { /* PS1-layout */
 cancel:
             *(u8 *)((u8 *)arg0 + 0x52E) = 1; /* PS1-layout */
             arg0->f440 = arg0->f440 | 1;
@@ -2810,6 +2810,7 @@ void func_80127610(StgRec *arg0) {
 
     if (arg0->f0B != 0) {
         arg0->f0B--;
+        /* matrix start written as five words, as the original: halfword stores (with the padding halfword) change 16 lines and the size */
         arg0->f1C = 0;
         arg0->f24 = 0;
         *(u32 *)&arg0->pos.z = 0x1000; /* PS1-layout: matrix word at +0x18 */
@@ -3020,7 +3021,7 @@ void func_80127C48(ObjHdr *h) {
     PS1_FN(StgFn, D_80137658[rec->f08])((StgRec *)rec);
     p = rec->f38;
     p.y -= 0x50;
-    func_800341BC((u8 *)&p, 0x64, 0, 0x8000, rec->f01, (u8 *)&rec->f48, 0x4000000, 0, 0x80);
+    func_800341BC((u8 *)&p, 0x64, 0, 0x8000, rec->f01, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
     rec->f48 = 0;
 }
 
@@ -3407,7 +3408,7 @@ void func_80129618(ObjHdr *h) {
     PS1_FN(StgFn, D_801376D0[rec->f08])((StgRec *)rec);
     p = rec->f38;
     p.y -= 0x2D;
-    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48 /* PS1-layout */, 0x4000000, 0, 0x80);
+    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
     rec->f48 = 0;
 }
 
