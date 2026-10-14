@@ -6,6 +6,7 @@
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "stgqueue.h"
+#include "objhdr.h"
 #include "scene.h"
 #include "psyq/libc.h"
 #include "memmap.h"
@@ -723,7 +724,35 @@ void func_80101F30(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101F60);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_80051BAC(u8 *);
+extern u32 D_8011757C[];
+
+void func_80101F60(ObjHdr *h) {
+    u16 sp[4]; /* 8 bytes read by func_800341BC; the 4th halfword is never written */
+
+    PS1_FN(StgFn, D_8011757C[((StgRec *)h)->f08])((StgRec *)h);
+    if (!(((StgRec *)h)->f03 & 1)) {
+        ((StgRec *)h)->f0F = (u8)(((StgRec *)h)->f0F + 1);
+    }
+    if (*(s8 *)&((StgRec *)h)->f0F == 6) {
+        ((StgRec *)h)->f0F = 0;
+    }
+    sp[0] = *(u16 *)((u8 *)h + 0x90); /* PS1-layout */
+    sp[1] = *(u16 *)((u8 *)h + 0x92); /* PS1-layout */
+    sp[2] = *(u16 *)((u8 *)h + 0x94); /* PS1-layout */
+    PS1_RESIDUE(sp[3]);
+    if (!(((StgRec *)h)->f03 & 1)) {
+        /* the call is written in both arms (matching form): one call with a selected argument compiles differently */
+        if (((StgRec *)h)->state != 0) {
+            func_800341BC((u8 *)sp, 0x20, 0, 0x4000, ((StgRec *)h)->f01, (u8 *)h + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
+        } else {
+            func_800341BC((u8 *)sp, 0x20, 0, 0x8000, ((StgRec *)h)->f01, (u8 *)h + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
+        }
+        func_80051BAC((u8 *)h);
+    }
+    func_8002C8CC((u8 *)h, 0x3C, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102088);
 
