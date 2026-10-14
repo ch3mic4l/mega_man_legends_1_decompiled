@@ -982,6 +982,47 @@ Same recipe (the extended list, one press `START,8` at `pass:20000`; `play.sh VA
 
 Next: no stop on the five variants. A longer press list (the next screen after the idle first corridor) or the Continue path is the way to find the next function.
 
+### Past the idle first corridor: the exploration and its variants (m7-userpath34 r1)
+Method: the idle first corridor (`short` = the first 9 presses of the extended list, through `pass:5380 CROSS,8`; `full` = all 24, through `pass:8000 CROSS,8`; at most 32 presses per run, `tools/pc/game_run.py --frames N --press MOMENT BUTTON[,HOLD]`, about 5 s per run), then more presses at pass 12000 to 24000: the 14 buttons alone (hold 8 and 300), the four directions held 100 / 600 / 1500 / 3000 frames, and 260 random press sequences (1 to 5 presses of a random button set, random holds 4 to 100, at random passes) on both prefixes. Tools in the session scratchpad (`ex.sh`, `sweep.sh`, `rnd.py`, `mini.py`; not committed). Result `clean` = `frames N reached`.
+
+| press list (after the prefix) | result |
+|---|---|
+| any single button at `pass:19000`, hold 8 or 300, `short`, 24,000 frames (28 runs) | clean, except `UP,300`: stop **`st00:func_80102C9C`** |
+| `UP` held 100 / 600 / 1500 / 3000 (`short`, 26,000 frames) | 100 clean; 600, 1500, 3000 stop at `st00:func_80102C9C` |
+| `UP`, `DOWN`, `LEFT`, `RIGHT` held 100 / 600 / 1500 / 3000 after the `full` prefix (16 runs) | all clean |
+| 260 random sequences, before the conversions | stops: `func_80062490` (19x), `st00:func_80102C9C` (15x), `func_8005ED9C` (9x), `func_80060DB8` (5x), `func_800450B0` (4x), `func_8003CBF8` (3x), `func_80060C70` (3x), `func_8003E224`, `func_8003D960`, `func_80041F54`, `func_8003545C`, `st00:func_80103654` |
+| 180 random sequences, after `func_80062490`, `func_80060DB8`, `func_800450B0` | 111 clean; `st00:func_80102C9C` (27x), `func_8005ED9C` (11x), `func_800435BC` (8x), `func_8003CBF8` (5x), `func_80060C70` (4x), `func_8003545C`, `func_8003D960`, `func_8003E224`, `func_80041F54`, `func_800600CC`, `func_80060618` (2x each), `st00:func_80103554`, `st00:func_80103654` |
+
+Caller chains: `func_8003CBF8`, `func_8003D960`, `func_8003E224`, `func_80041F54` <- `func_8003C88C` <- `func_8003C418` <- `func_8003C07C` <- `func_80015DB4` (the player action table `D_80089FA4`; `func_80041F54` also from `func_8003EEC0`); `func_800450B0` <- `func_800173B4` <- `func_80015DB4` (effect records); `func_800435BC` <- the stage effect `func_800433FC` sets up; the START / SELECT screen stops (`func_80062490`, `func_80060DB8`, `func_8005ED9C`, `func_80060C70`, `func_800600CC`, `func_80060618`) <- `func_80015FE8` / `func_80016528` <- `func_800155A4`; the st00 stops <- `st00:func_80102600` <- `st00:func_8010226C` <- `func_80016FD4` <- `func_80015DB4`; `func_8003545C` <- `func_80035724` <- `func_80034EB8` <- `func_8003450C` <- `func_80015DB4`.
+
+Press lists that reach new code (named variants; each is the prefix plus the presses, all `pass:` moments from the idle first corridor, minimal by the greedy minimiser):
+- **UP variant** (`short` + `pass:19000 UP,300`): `st00:func_80102C9C`.
+- **SELECT-TRIANGLE variant** (`short` + `pass:15694 SELECT,4 pass:18244 TRIANGLE,4`): `func_80062490`, then `func_80060DB8` (START screen), `func_800450B0`.
+- **START-CROSS variant** (`full` + `pass:18590 START,100 pass:19890 CROSS,8`): `func_8005ED9C`.
+- **START-SELECT variant** (`short` + `pass:17218 START,30 pass:18456 SELECT,100`): `func_80060C70`.
+- **L2+START variant** (`short` + `pass:14451 L2+START,8 pass:15107 DOWN,8 pass:15415 DOWN+RIGHT,8 pass:15723 CROSS,4`): `func_800600CC`.
+- **START-DOWN variant** (`short` + `pass:21428 START,100 pass:21568 DOWN,8 pass:22176 DOWN,100 pass:23004 DOWN+CROSS,4`): `func_80060618`.
+- **START-RIGHT variant** (`short` + `pass:14349 START,4 pass:15005 START,100 pass:15225 RIGHT+CIRCLE,30`): `func_8003D960`.
+- **CROSS+R1 variant** (`full` + `pass:18634 CROSS+R1,4`): `func_8003E224`.
+- **UP+R2 variant** (`short` + `pass:16637 UP+R2,100`): `func_80041F54`.
+- **UP-TRIANGLE variant** (`short` + `pass:17754 UP,30 pass:18044 TRIANGLE+SQUARE,8`): `func_8003545C`.
+- **st00-SQUARE variant** (`short` + `pass:14290 UP,30 pass:14920 SQUARE+UP,100`): `st00:func_80103554` (256 B).
+- **st00-TRIANGLE variant** (`short` + `pass:18212 UP,30 pass:18542 TRIANGLE,30`): `st00:func_80103654` (568 B).
+
+Converted in this session (all MATCHING except `st00:func_80102C9C`):
+- **`func_80062490` (268 B)**, the player's sound requests after the SELECT map view closes (see the comment in `game_800485E4.c`); `PL_WORK` got `f174`, `f178`, `f3C8`.
+- **`func_800450B0` (192 B)**, state 0 of an effect record, the twin of `func_80044AEC`; the order of the stores `f14` before `f18` and `f0B` before `f0A`, `f09` decided the match.
+- **`func_80060DB8` (172 B)**, the START screen's step that compares the snapshot record with the world (restores the player's mode when they differ).
+- **`func_800435BC` (60 B)**, state 2 of the stage effect `func_800433FC` sets up: clears the near-object's word +0x198 and frees the record.
+- **`func_8003CBF8` (340 B)**, action 1 of an actor record (`D_80089FA4[1]`, run by `func_8003C88C`), reached by holding the D-pad in the first corridor: most likely the walk; the name stays until it is seen to be.
+- **`st00:func_80102C9C` (804 B)**, FUNCTIONAL (jump table `jtbl_80100074`; a C switch emits its own table, so no byte match), test `src/pc/functest/st00_func_80102C9C.c`: a state handler of an actor slot of the first stage (reached after the player has held UP for 300 frames; what the actor is stays unknown): it counts 5-tick phases, plays the sound 0xB4 and then turns toward the player (`func_80031BEC`), moves (`func_8002FEA4` 0x300) and keeps its height (`func_8004B414`, `func_80048E6C`) until the ground differs from the height at +0x2E by more than 0x20 (then it restores its motion block and ends) or the probe's bits 0xF00 are set.
+
+**Not converted: the unit cut at `func_8005ECE0`.** The functions from `func_8005ECE0` on in `game_800485E4.c` (`func_8005ECE0`, `func_8005ED9C`, `func_8005F210` to `func_8006147C`, `func_80063C30`, so also `func_80060C70`, `func_800600CC`, `func_80060618`) read `D_80098A58` with `lui/lw` while the earlier part of the file uses `$gp`: it is the original translation-unit boundary, the same cause as the 14 lines off of `func_8005ECE0`. A new file starting at `func_8005ECE0` (a splat/config change like commit d907a6a7, a D1 amendment) with `extern s32 D_80098A58[]` would let these match; it needs the user's approval and was not done. **Decision for the user**: approve the cut (new unit `game_8005ECE0.c`, `-G` as the main files) or leave those functions FUNCTIONAL-only.
+
+State after the six: the UP variant and the SELECT-TRIANGLE variant reach `frames 40000`; the other nine variants stop at the function named (`func_8005ED9C`, `func_80060C70`, `func_800600CC`, `func_80060618`, `func_8003D960`, `func_8003E224`, `func_80041F54`, `func_8003545C`, `st00:func_80103554`; `st00:func_80103654` on the st00-TRIANGLE variant).
+
+Next: `func_8003D960` (212 B), `func_8003E224` (644 B), `func_80041F54` (240 B), `func_8003545C` (132 B, `-G0` file), the two st00 stops (256 B, 568 B), then the START-screen group once the cut is decided.
+
 ### func_8003EEC0 (`src/main/game_8003BE40.c`): FUNCTIONAL after a one-line near match (m7-userpath26 r1)
 712 B, the player's per-frame aim at its target record (the word D_80097D08, bit 1 of D_80098B18, `func_8003F224`). The C is one line off a match (size 712, 1 differing line of the asm): the target fills the delay slot of the call to `func_8003F224` with `move a0,s0` and puts its `li a1,2` in the slot of the branch to the tail, mine the other way round. The route there: the tail-first `||` structure (`tgt == 0 || !(flags & 2) || func_8003F224(rec, 2) != 0`), one `aim` variable for the turn and for the elevation, `PS1_P(u8, tgt) + 0x14` written inline twice (a named pointer for the target's position changed the register order), two `s16` locals (`cur2`, `step`) for the second read of `+0x108` / `+0x10E`, and no pad local (a `u8 pad[8]` or `SVECTOR` showed the frame growing by 16 but only the `s16` locals were the missing bytes). 45 minutes by hand and 20 minutes of the permuter (no zero, best 1 line) did not move the slot; FUNCTIONAL with `src/pc/functest/func_8003EEC0.c`: 14 literal rows, 6000 seeded cases against an asm model in access order, whole-RAM image compare, 1528 far-store controls, 11 flawed models each rejected (the two clamp edges 3 and 11 times in 4014 runs: the rest 262..1674). Its seven callees are doubles with one hook (`ft_hook_func_8003EEC0`, `wraps.c`): `func_80041EF4`, `func_80042094`, `func_80039630`, `func_80031268`, `func_8003129C` by `ld --wrap`, `func_8003F224` and `func_8003F188` as `FUNCTEST_DOUBLES` (C in the caller's own unit, since m7-userpath26).
 
