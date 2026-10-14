@@ -501,7 +501,43 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105464);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010554C);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105618);
+/* One spark of the burst table at D_80107B14 (4 entries of 12 bytes, PS1-layout), as func_8010592C takes it: the shape byte, then the offset and the size. */
+typedef struct {
+    u8 tag;
+    u8 pad1[3];
+    u16 x;
+    u16 y;
+    u16 w;
+    u16 h;
+} StgBurst;
+PS1_LAYOUT(StgBurst, 0xC);
+
+void func_8010592C(StgBurst *);
+extern StgBurst D_80107B14[4];
+
+void func_80105618(StgFx *arg0) {
+    StgBurst sp10;
+    StgBurst *t;
+    s32 i;
+
+    arg0->f1E = arg0->f1E - 1;
+    if (arg0->f1E <= 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    t = D_80107B14;
+    i = 0;
+    do {
+        sp10.tag = t->tag;
+        sp10.x = arg0->f1C + t->x;
+        sp10.y = arg0->f1E + t->y;
+        sp10.w = t->w;
+        sp10.h = t->h;
+        func_8010592C(&sp10);
+        t++;
+        i++;
+    } while (i < 4);
+}
 
 extern u32 D_80107B44[];
 
@@ -663,7 +699,33 @@ void func_80106200(StgRec *arg0) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010628C);
+extern u8 D_80107E4C[];
+extern u8 D_80107E4D[];
+
+void func_8010628C(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    u8 temp_v0;
+    s32 temp_v0_2;
+
+    func_8002DC84(sp18, arg0->f1C, 0, 4);
+    func_8002DD1C(sp10, sp18[2], 0);
+    temp_v0 = (u8)arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80107E4D[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 0xE) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_v0_2 = D_80107E4C[arg0->f0D * 2] * 0x30;
+    sp10[0] = temp_v0_2 + 1;
+    sp10[2] = temp_v0_2 + 0x2E;
+    sp10[4] = temp_v0_2 + 1;
+    sp10[6] = temp_v0_2 + 0x2E;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010636C);
 
