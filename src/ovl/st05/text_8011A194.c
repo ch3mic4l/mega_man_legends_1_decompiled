@@ -1977,7 +1977,24 @@ void func_80125C54(u8 *arg0) {
 
 void func_80125C84(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125C8C);
+void func_80125C8C(StgRec *arg0) {
+    StgPos p;
+    s16 h;
+    s32 t;
+
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+    h = arg0->f56;
+    p = arg0->pos;
+    p.y -= 0x50;
+    rsin(h);
+    t = p.x;
+    p.x = t; /* the original writes x and z back to the stack copy; via an s32 local so they load signed (the plain p.x = p.x loads lhu) */
+    rcos(h);
+    t = p.z;
+    p.z = t;
+    func_800341BC((u8 *)&p, 0x80, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08880000, 0, 0x80);
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fBE together */
+}
 
 void func_80125D5C(StgRec *arg0) {
     arg0->f09 = 1;
@@ -3076,7 +3093,35 @@ void func_8012A920(ObjHdr *h) {
     *(u32 *)&arg0->f48 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A96C);
+extern u8 D_80137760[];
+
+void func_8012A96C(StgRec *arg0) {
+    VECTOR sc;
+    s32 h;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    arg0->f20 = 0x1000;
+    arg0->f28 = 0x1000;
+    arg0->f1C = 0;
+    arg0->f24 = 0;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    sc.vz = 0x400;
+    sc.vy = 0x400;
+    sc.vx = 0x400;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc); /* PS1-layout */
+    h = func_80048EA4((u8 *)arg0 + 0x38 /* PS1-layout */, NULL, 0, arg0->f01);
+    arg0->f40 = 0x808080;
+    arg0->f38.y = h - 0xA;
+    arg0->f10 = PS1_A(D_80137760);
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: f48 and f4A together */
+    *(u32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout: f4C and f4E together */
+    arg0->f09 = 0;
+    arg0->f08++;
+}
 
 
 void func_8012AA30(StgRec *arg0) {
