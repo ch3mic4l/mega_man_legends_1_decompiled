@@ -17,11 +17,14 @@
  * the row word far away, on the mask word, on the chosen entry, on another entry, on the entry after the chosen one, the record anywhere in RAM) with the paths counted; (3) the flawed models F_* (each
  * reads, tests or stores the way a careless reading of the asm would) must each differ from the model on at least three cases. */
 #include "fullmem.h"
+#include "wraps.h"
 
 #include "actorhelpers.h"
 #include "nearobj.h"
 
 #include <stdlib.h>
+
+_Static_assert(FT_SAME_TYPE(FtFxLookup, func_8003545C), "the lookup hook type of wraps.h is the declaration of func_8003545C (include/actorhelpers.h)");
 
 #define HI (1u << 31) /* the top bit: slot 0, and the KSEG0 base of a PS1 address */
 #define MASK_OFF 0x00098798u /* D_80098798 */
