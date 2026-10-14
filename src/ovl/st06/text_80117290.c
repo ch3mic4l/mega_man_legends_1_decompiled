@@ -509,7 +509,61 @@ void func_801177A4(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801177D0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80117BF0);
+void func_80117BF0(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x440; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 turn;
+    StgRec *d;
+    u16 n; /* the counter is read before the stores: the plain `+= 1` after them loads it late */
+
+    switch (arg0->state) {
+    case 0:
+        n = *(u16 *)((u8 *)arg0 + 0x4C8) + 1; /* PS1-layout */
+        arg0->state++;
+        arg0->fAC = 4;
+        arg0->f440 |= 0x20;
+        *(u16 *)((u8 *)arg0 + 0x4C8) = n; /* PS1-layout */
+        func_8001A050(0x141, &arg0->pos);
+        return;
+    case 1:
+        if (arg0->fA6 != 0) {
+            func_8001A050(0x154, &arg0->pos);
+        }
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x40);
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if (turn >= 0 ? turn < 0x40 : -turn < 0x40) {
+            if (arg0->fA7 < 0) {
+                d = (StgRec *)func_80031418();
+                if (d != NULL) {
+                    *(u32 *)(p + 0x84) = PS1_A(d); /* PS1-layout */
+                    d->f00 = 1;
+                    d->f02 = 0x2E;
+                    d->f04 = 0;
+                    d->pos = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
+                    ((StgMove *)d)->rot = ((StgMove *)arg0)->rot;
+                    d->f0C = 0;
+                }
+                arg0->fAC = 5;
+                arg0->state++;
+                return;
+            }
+        }
+        break;
+    case 2:
+        if (PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x4C4))->f0C != 0) { /* PS1-layout */
+            arg0->fAC = 6;
+            arg0->state++;
+            return;
+        }
+        break;
+    case 3:
+        if (arg0->fA7 < 0) {
+            *(u16 *)((u8 *)arg0 + 0x44C) = 0x3C; /* PS1-layout */
+            arg0->f440 |= 1;
+        }
+        break;
+    }
+}
 
 void func_801189B4(StgRec *);
 
