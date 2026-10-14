@@ -477,7 +477,7 @@ void func_8011C870(StgRec *arg0) {
             *(s16 *)(o + 0x16) = 0xC8; /* PS1-layout */
             *(s16 *)(o + 0x18) = 0xC8; /* PS1-layout */
             *(s16 *)(o + 0x1A) = 0x700; /* PS1-layout */
-            o[0xB] = 0x20; /* PS1-layout */
+            o[0xB] = 0x20; /* PS1-layout; matching form: byte +0xB is stored before +0xA (forward order changes two lines) */
             o[0xA] = 0; /* PS1-layout */
         }
         func_8001A008(0x20C, 0, 0);
@@ -494,7 +494,7 @@ void func_8011C870(StgRec *arg0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = *(StgPos *)&arg0->f180[i];
+                fx->f38 = *(StgPos *)((u8 *)arg0 + 0x180 + i * 8); /* PS1-layout */
                 fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
                 fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF));
                 fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));
@@ -626,7 +626,7 @@ void func_8011DA38(StgRec *arg0) {
     switch (st) {
     case 0:
     default:
-        sub->pos = *(StgPos *)D_800B51C4;
+        sub->pos = ((PL_WORK *)D_800B51B0)->pos;
         arg0->state = arg0->state + 1;
         return;
     case 1:
@@ -642,7 +642,7 @@ void func_8011DA38(StgRec *arg0) {
         arg0->state = arg0->state + 1;
         return;
     case 2:
-        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56 & 0xFFF, 0x80);
+        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x80);
         y = arg0->pos.y + D_80132F3C[arg0->fA4];
         arg0->pos.y = y;
         arg0->f20 = (u32)(s32)y << 0x10;
@@ -945,7 +945,7 @@ void func_8011F73C(StgRec *arg0) {
         arg0->f1C = arg0->f1C + (s32)((u32)(s32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + (s32)((u32)(s32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + (s32)((u32)(s32)arg0->f48 << 8);
-        func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
