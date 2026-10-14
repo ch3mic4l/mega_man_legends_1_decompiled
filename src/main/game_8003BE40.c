@@ -839,7 +839,34 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D7D4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D960);
+void func_8003D960(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+    u16 a;
+    u32 both;
+
+    if (rec[0xA] == 0) {
+        rec[0xA] = 1;
+        *(s16 *)(rec + 0xB4) = 0;
+        rec[0x174] |= 4;
+    }
+    a = *(u16 *)(rec + 0x130);
+    both = a | *(u16 *)(rec + 0x132);
+    if ((held & both) != both) {
+        if (held & a) {
+            *(s16 *)(rec + 0x48) = 0x20;
+            func_80041DDC(rec, 0xF, 0, 0);
+        } else {
+            *(s16 *)(rec + 0x48) = -0x20;
+            func_80041DDC(rec, 0xE, 0, 0);
+        }
+    } else {
+        *(s16 *)(rec + 0x48) = 0;
+    }
+    func_80041E90(rec, 0, 0, *(s16 *)(rec + 0x48));
+    if (rec[0xA4] == 8) {
+        func_8001A008(0x95, 0, 0);
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003DA34.c. */
@@ -2797,7 +2824,44 @@ void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041F54);
+void func_80041F54(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
+    s16 speed;
+    s16 pos;
+
+    if (*(u16 *)(rec + 0x11C) & sel) {
+        speed = *(s16 *)(rec + 0x10C);
+        if (speed < 0) {
+            *(s16 *)(rec + 0x10C) = 0;
+        } else {
+            speed += accel_step;
+            *(s16 *)(rec + 0x10C) = speed;
+            if (speed_limit < speed) {
+                *(s16 *)(rec + 0x10C) = speed_limit;
+            }
+        }
+        *(u16 *)(rec + 0x108) += *(u16 *)(rec + 0x10C);
+        pos = *(s16 *)(rec + 0x108);
+        if (pos > 0x200) {
+            *(s16 *)(rec + 0x108) = 0x200;
+        }
+    } else {
+        speed = *(s16 *)(rec + 0x10C);
+        if (speed > 0) {
+            *(s16 *)(rec + 0x10C) = 0;
+        } else {
+            speed -= accel_step;
+            *(s16 *)(rec + 0x10C) = speed;
+            if (speed < -speed_limit) {
+                *(s16 *)(rec + 0x10C) = -speed_limit;
+            }
+        }
+        *(u16 *)(rec + 0x108) += *(u16 *)(rec + 0x10C);
+        pos = *(s16 *)(rec + 0x108);
+        if (pos < -0x200) {
+            *(s16 *)(rec + 0x108) = -0x200;
+        }
+    }
+}
 
 /* The turn step: with the buttons +0x11C meeting the word pair +0x128 / +0x12A in some but not all of its bits func_80042154 steps +0xB4 by a1 up to a2 (returns 1 or 2), else +0xB4 = 0
  * (returns 0). */
