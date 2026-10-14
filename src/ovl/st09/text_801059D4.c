@@ -232,12 +232,51 @@ void func_801067E4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80106904);
-
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80106AFC);
-
 #include "playerpos.h"
 #include "stgturn.h"
+
+void func_80106904(StgRec *arg0) {
+    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the sub-record, and the halfword 0x44 past it */
+    s32 mask;
+    s32 diff;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        sub->f4 = 0x78;
+        arg0->f350 = 0;
+        /* fallthrough */
+    case 1:
+        func_8005D4C0();
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20)) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+        mask = func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        *(s16 *)((u8 *)sub + 0x44) = 0; /* PS1-layout: 0x38C, based on the sub-record pointer as the original does */
+        diff = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (diff >= 0x21) {
+            arg0->f09 = 6;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together, one halfword store */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            return;
+        }
+        if (!((diff >= 0 ? diff < 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y < 0x21) && (mask & 0xF00) == 0)) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags |= 0x81;
+        }
+        break;
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80106AFC);
 
 void func_80106B78(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
