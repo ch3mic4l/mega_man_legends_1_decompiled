@@ -643,7 +643,24 @@ void func_80045074(u8 *rec) {
     PS1_FN(ObjFn, D_8008A288[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800450B0);
+extern u8 D_8008A26C[], D_8008A26D[], D_8008A278[], D_8008A280[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+
+void func_800450B0(StgFx *fx) {
+    fx->f14 = 0x3D48002E;
+    fx->f18 = 0x2E208080;
+    fx->kind |= 0x22;
+    fx->f22 = D_8008A26C[0];
+    fx->f23 = D_8008A26D[0];
+    if (fx->f3 == 0) {
+        fx->f0C = 0xC;
+    }
+    fx->f24 = (D_8008A280[0] * (s8)fx->f0C) >> 4;
+    fx->f26 = rand() & 0x3F;
+    fx->f0B = D_8008A278[0];
+    fx->f0A = 0;
+    fx->f09 = 0;
+    fx->f08++;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045170);
 
