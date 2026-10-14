@@ -746,57 +746,57 @@ extern u32 D_8011B410[];
 void func_8010BBA0(StgRec *arg0);
 void func_8010BAFC(StgRec *arg0, StgRec *arg1);
 void func_8010B914(StgRec *obj, s32 *grp) {
-    if (*(u16 *)((u8 *)grp + 0x14) & 2) {
-        if (*(u16 *)((u8 *)grp + 0x14) & 0x40) {
+    if (*(u16 *)((u8 *)grp + 0x14) & 2) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+        if (*(u16 *)((u8 *)grp + 0x14) & 0x40) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
             func_8010BBA0(obj);
         }
         func_8010BAFC(obj, (StgRec *)grp);
     }
     if ((u8)obj->fAC == 0) {
-        if (obj->f03 == 1 && (*(u16 *)((u8 *)grp + 0x14) & 4)) {
+        if (obj->f03 == 1 && (*(u16 *)((u8 *)grp + 0x14) & 4)) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
             obj->fAC = 1;
         }
-        if (*(u16 *)((u8 *)grp + 0x14) & 0x800) {
+        if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
             obj->fAC = 2;
         }
     } else if ((u8)obj->fAC == 1) {
         if (obj->fA7 == -1) {
             obj->fAC = 0;
         }
-        if (*(u16 *)((u8 *)grp + 0x14) & 0x800) {
+        if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
             obj->fAC = 2;
         }
     }
     PS1_FN(StgFn2, D_8011B410[obj->f09])(obj, grp);
-    if (*(u16 *)((u8 *)grp + 0x14) & 1) {
+    if (*(u16 *)((u8 *)grp + 0x14) & 1) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
         switch (obj->f09) {
         case 1:
-            if (*(u16 *)((u8 *)grp + 0x14) & 0x800) {
+            if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
                 goto set4;
-            } else if (*(u16 *)((u8 *)grp + 0x14) & 0x200) {
+            } else if (*(u16 *)((u8 *)grp + 0x14) & 0x200) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
                 goto set3;
-            } else if (*(u16 *)((u8 *)grp + 0x14) & 4) {
+            } else if (*(u16 *)((u8 *)grp + 0x14) & 4) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
                 obj->f09 = 2;
             }
             obj->state = 0;
             break;
         case 2:
-            if (*(u16 *)((u8 *)grp + 0x14) & 0x800) {
+            if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
                 goto set4;
             } else {
-                if (*(u16 *)((u8 *)grp + 0x14) & 0x200) {
+                if (*(u16 *)((u8 *)grp + 0x14) & 0x200) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
                 set3:
                     obj->f09 = 3;
                 } else {
                     obj->f09 = 1;
-                    *(u16 *)((u8 *)grp + 0x24) = 0x2D;
-                    *(u16 *)((u8 *)grp + 0x14) |= 8;
+                    *(u16 *)((u8 *)grp + 0x24) = 0x2D; /* PS1-layout: grp+0x24 is the record's timer at 0x32C */
+                    *(u16 *)((u8 *)grp + 0x14) |= 8; /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
                 }
             }
             obj->state = 0;
             break;
         case 3:
-            if (!(*(u16 *)((u8 *)grp + 0x14) & 0x400)) {
+            if (!(*(u16 *)((u8 *)grp + 0x14) & 0x400)) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
             set4:
                 obj->f09 = 4;
                 obj->state = 0;
@@ -812,7 +812,7 @@ void func_8010B914(StgRec *obj, s32 *grp) {
             obj->state = 0;
             break;
         }
-        *(u16 *)((u8 *)grp + 0x14) &= 0xFFFE;
+        *(u16 *)((u8 *)grp + 0x14) &= 0xFFFE; /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
     }
 }
 
