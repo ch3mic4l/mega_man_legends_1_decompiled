@@ -200,7 +200,7 @@ void func_80100B2C(StgRec *arg0) {
         break;
     case 1:
         if (func_8001DA58(0x52) != 0) {
-            u8 *flags = &D_800B526D;
+            u8 *flags = &((PL_WORK *)D_800B51B0)->fBD;
 
             *flags |= 0x40;
             arg0->f04++;
@@ -1308,13 +1308,14 @@ typedef void StgRawFn(u8 *);
 
 void func_80103884(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    s8 i;
+    s8 i; /* narrow like the original's byte counter: an s32 index changes 29 listing lines */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->f15E = 0;
     *(u16 *)((u8 *)arg0 + 0x346) = rand(); /* PS1-layout */
+    /* two separate brightness loops, not one loop with a conditional value: that changes 28 lines */
     if (*(s8 *)&arg0->f0E == 0) {
         for (i = 0; i < 5; i++) {
             arg0->f180[i].pad = 0x4210;
@@ -1555,7 +1556,7 @@ typedef void StgRawFn80117B38(u8 *);
 
 void func_80105474(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    s8 i;
+    s8 i; /* narrow like the original's byte counter: an s32 index changes 15 listing lines */
     u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;

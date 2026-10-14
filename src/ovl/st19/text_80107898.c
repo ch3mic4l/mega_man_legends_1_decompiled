@@ -551,8 +551,6 @@ void func_8010B040(u8 *h) {
 s32 func_80042238(u8 *);
 void func_8010BD8C(StgRec *);
 extern u32 D_8011817C[];
-extern s16 D_800B521E[];
-extern u16 D_800B5260[];
 extern u8 D_80118210[];
 
 void func_8010B158(u8 *h) {
@@ -564,7 +562,7 @@ void func_8010B158(u8 *h) {
     if (arg0->f0C == 0) {
         func_8010BD8C(arg0);
         PS1_FN(StgFn, D_8011817C[arg0->f09])(arg0);
-        if ((u8)arg0->fF0 == 0 && D_800B521E[0] < (s16)D_800B5260[0] / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&arg0->fF0 = 1;
         }
