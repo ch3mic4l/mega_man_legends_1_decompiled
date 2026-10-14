@@ -1593,7 +1593,43 @@ void func_80106A70(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106B08);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106C90);
+void func_800398F8(s32, s32, s32, u8 *);
+void func_80115068(s32, s32, s32, StgPos *);
+extern StgPos32 D_800B51CC; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
+
+void func_80106C90(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos *pos = (StgPos *)((u8 *)arg0 + 0x3C8); /* PS1-layout */
+    StgFx *fx;
+    s32 dist;
+    s32 bearing;
+
+    *pos = pl->pos;
+    *(StgPos32 *)((u8 *)arg0 + 0x3D0) = D_800B51CC; /* PS1-layout */
+    dist = ((rand() & 3) << 7) + 0x100;
+    bearing = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)arg0)->pos);
+    func_8002FFC4((s16 *)pos, (s32 *)((u8 *)arg0 + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x10;
+        fx->f3 = 0;
+        fx->f0C = 0;
+        fx->f38 = *pos;
+        fx->f38.y = -1;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x10;
+        fx->f3 = 1;
+        fx->f0C = 0;
+        fx->f38 = *pos;
+        fx->f38.y = -1;
+    }
+    func_800398F8(0x10, 0x400, 0x2000, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
+    func_80115068(1, 0, 8, pos);
+}
 
 void func_80106E4C(StgRec *arg0) {
     StgFx *temp_v0;
@@ -1619,8 +1655,6 @@ void func_80106E4C(StgRec *arg0) {
     }
     *(u16 *)(sub + 0xDC) = (*(u16 *)(sub + 0xDC) + 1) & 0xF; /* PS1-layout: 0x45C */
 }
-
-void func_80115068(s32, s32, s32, StgPos *);
 
 void func_80106F6C(StgRec *arg0) {
     StgPos *pos;
@@ -1752,7 +1786,48 @@ void func_801072DC(StgRec *arg0) {
     func_8010749C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010749C);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
+u8 func_80109C08(StgRec *, s32, s32);
+void func_80109A60(StgRec *);
+s32 func_80048E6C(u8 *);
+extern s32 D_8011AC14[];
+extern u32 D_8011B17C[];
+
+void func_8010749C(StgRec *arg0) {
+    s32 *ent = D_8011AC14 + arg0->f02 * 3;
+    StgSub *sub = &arg0->sub;
+
+    if (func_80109C08(arg0, 0, arg0->f368) & 0xFF) {
+        arg0->fAD = arg0->fAC;
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        if (sub->flags & 2) {
+            func_80109A60(arg0);
+        }
+        PS1_FN(StgFn, D_8011B17C[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->fix.y = (s32)((u32)arg0->pos.y << 0x10);
+        }
+        /* the original reads fAC unsigned here (lbu), though it is the signed field elsewhere: the casts keep that load */
+        if (arg0->fAD != (u8)arg0->fAC) {
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, ent[0], ent[1], ent[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_80107658(u8 *arg0) {
     func_80031824(arg0);
@@ -1863,8 +1938,6 @@ void func_801078B0(StgRec *arg0) {
         arg0->state = s + st;
     }
 }
-
-u8 func_80109C08(StgRec *, s32, s32);
 void func_80107A14(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -1960,7 +2033,6 @@ void func_80107D64(StgRec *arg0) {
     }
 }
 
-u8 func_80109C08(StgRec *, s32, s32);
 s32 func_80109B78(u8);
 void func_80107E20(StgRec *arg0) {
     if (--arg0->f350 == 0) {
@@ -2146,7 +2218,6 @@ void func_80108410(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + delta) & 0xFFF;
 }
 
-u8 func_80109C08(StgRec *, s32, s32);
 void func_801084B8(StgRec *arg0) {
     if (--arg0->f350 == 0) {
         if (func_80109C08(arg0, 0x40, 0x64)) {
