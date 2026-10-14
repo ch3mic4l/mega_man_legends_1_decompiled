@@ -946,7 +946,88 @@ void func_801024F4(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102600);
+void func_80102600(StgRec *arg0) {
+    StgFx *fx;
+    u32 flags;
+    s32 life;
+    s16 mask; /* halfword mask: the original sign-extends it (sll/sra 16) before the AND (matching form) */
+    s32 hitmask;
+    s32 sp10[4]; /* unused: the original frame is 16 bytes larger (matching form) */
+
+    flags = arg0->f9C;
+    if (flags & 0x20000000) {
+        /* the alias D_800B5206 (Player_work rot.y): through PL_WORK the address no longer sits in s0 across the calls */
+        arg0->f44 = (-rsin(D_800B5206[0]) * 0x20) >> 4;
+        arg0->f46 = -0x1000;
+        arg0->f48 = (-rcos(D_800B5206[0]) * 0x20) >> 4;
+        arg0->state = 1;
+        arg0->f08 = 1;
+        arg0->f4C = 0;
+        arg0->f4E = 0x200;
+        arg0->f50 = 0;
+        arg0->f9C = 0;
+        goto step;
+    }
+    /* The hit test is shared by both masks and the state == 0 mask sits out of line after it (matching form: an if/else or a ternary
+     * compiles to a different block layout). */
+    if (arg0->state == 0) {
+        goto mask_low;
+    }
+    hitmask = 0x1C000000;
+test_hit:
+    if (flags & hitmask) {
+        arg0->f9C = 0;
+        goto hit;
+    }
+    goto step;
+mask_low:
+    hitmask = 0x1A000000;
+    goto test_hit;
+step:
+    arg0->f9C = 0;
+    if (*(s32 *)((u8 *)arg0 + 0x44) != 0 || arg0->f48 != 0) { /* PS1-layout: a word over f44 and f46 */
+        if (arg0->f03 & 0x80) {
+            *((u8 *)arg0 + 0x96) = D_80117564[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_80117566[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        } else {
+            *((u8 *)arg0 + 0x96) = D_8011754C[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_8011754E[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        }
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    func_80102C7C(arg0);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    func_801029E0(arg0);
+    /* store order and the late read of f0D are kept for the match: the scheduler places the loads by them */
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    life = arg0->f0D;
+    if (life < 0x1E) {
+        mask = -1;
+        if (life < 0xF) {
+            mask = 1;
+        }
+        if (life & mask) {
+            if (*(u8 *)&arg0->f8C == 0xFF) {
+                arg0->f8C = 0x2C808080;
+            } else {
+                arg0->f8C = 0x2CFFFFFF;
+            }
+        }
+        arg0->f0D = (u8)arg0->f0D + 1;
+        return;
+    }
+hit:
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        func_80102D70(arg0, fx);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
 
 void func_80102894(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
@@ -1631,7 +1712,101 @@ void func_80104618(StgRec *arg0) {
     PS1_FN(StgFn, D_80117630[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104654);
+/* A 3-byte lookup table in .data (head.data.s), copied to the stack by value (lb/sb), as the original does. */
+typedef struct {
+    u8 v[3];
+} Tab3;
+PS1_LAYOUT(Tab3, 3);
+
+extern Tab3 D_80100004;
+extern Tab3 D_80100008;
+
+void func_80104654(StgRec *arg0) {
+    StgFx *h = (StgFx *)arg0;
+    s32 c;
+
+    h->kind |= 2;
+    switch (h->f3) {
+    case 0:
+        h->f14 = 0x3D48000E;
+        h->f22 = 0x40;
+        h->f23 = 0x20;
+        h->f24 = 0x30;
+        h->f08 = 1;
+        h->f18 = 0x2E808080;
+        h->f0B = 3;
+        return;
+    case 1:
+        /* Matching form: the sign-extended f0C is read into an s32 local first, then f24 and f14 are stored (the store order is kept for the
+         * match; reading it in the switch or after f14 schedules the load elsewhere). */
+        c = *(s8 *)&h->f0C;
+        h->f24 = 1;
+        h->f14 = 0x3D48000E;
+        h->f08 = 2;
+        h->f09 = 1;
+        h->f22 = 0x40;
+        h->f23 = 0x20;
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        switch (c) {
+        case 0:
+            h->f18 = 0x2E000080;
+            h->f26 = 8;
+            return;
+        case 1:
+            h->f18 = 0x2E008000;
+            h->f26 = 0x800;
+            return;
+        case 2:
+            h->f18 = 0x2E008080;
+            h->f26 = 0x808;
+            return;
+        }
+        break;
+    case 2:
+        /* Matching form: f22 is stored between f14 and f18 (the store order is kept for the match). */
+        h->f14 = 0x3D48000E;
+        h->f22 = 0x40;
+        h->f18 = 0x2E000080;
+        h->f23 = 0x20;
+        h->f08 = 3;
+        h->f26 = 0x10;
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        h->f24 = 0x28;
+        h->f09 = h->f3;
+        return;
+    case 3:
+        h->f14 = 0x3D48002E;
+        h->f22 = 0xE0;
+        h->f23 = 0x60;
+        h->f08 = 4;
+        h->f09 = 0xC;
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        h->f18 = 0x2E808080;
+        h->f26 = 0;
+        {
+            /* the two lookup tables are copied from .data at this point of the case, after the stores above */
+            Tab3 a = D_80100004;
+            Tab3 b = D_80100008;
+
+            h->f24 = a.v[*(s8 *)&h->f0C];
+            h->f0C = b.v[*(s8 *)&h->f0C];
+            h->kind |= 0x20;
+        }
+        return;
+    case 4:
+        h->f14 = 0x3D08000E;
+        h->f22 = 0xE0;
+        h->f23 = 0x20;
+        h->f08 = 3;
+        h->f18 = 0x2E000080;
+        h->f09 = 0;
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        h->f26 = 0;
+        h->f24 = 0x28;
+        h->kind |= 0x20;
+        return;
+    }
+}
 
 void func_801048E4(StgRec *arg0) {
     arg0->f0B--;
