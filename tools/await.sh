@@ -14,10 +14,15 @@
 # never matches in time, or if the agent wait fails or doesn't settle in time -- a failed/timed-out
 # agent wait is never treated as success, since printing the report then would tell the caller the
 # worker is done when it may still be editing.
+#
+# With [agent], the wait also gives up early when the agent sits idle/done for AWAIT_IDLE_POLLS
+# consecutive polls (default 8, about 2 min; 0 turns it off) before the file matches: a prompt that
+# failed at once (a model at capacity, a refused tool) otherwise costs the whole deadline.
 set -euo pipefail
 
 POLL_SECONDS=15
 TIMEOUT_SECONDS="${AWAIT_TIMEOUT_SECONDS:-7200}"
+IDLE_POLLS="${AWAIT_IDLE_POLLS:-8}"
 
 die() {
   echo "await: $*" >&2
@@ -31,6 +36,7 @@ agent="${3:-}"
 
 start_ts="$(date +%s)"
 deadline_ts=$(( start_ts + TIMEOUT_SECONDS ))
+idle_count=0
 
 while true; do
   if [[ -s "$file" ]] && grep -Eq "$regex" "$file"; then
@@ -41,6 +47,15 @@ while true; do
   now_ts="$(date +%s)"
   remaining=$(( deadline_ts - now_ts ))
   (( remaining > 0 )) || die "timed out after ${TIMEOUT_SECONDS}s waiting for '$regex' in $file"
+  if [[ -n "$agent" ]] && (( IDLE_POLLS > 0 )); then
+    if herdr agent get "$agent" 2>/dev/null | grep -Eq '"agent_status":"(idle|done)"'; then
+      idle_count=$(( idle_count + 1 ))
+      (( idle_count < IDLE_POLLS )) \
+        || die "$agent idle for ${IDLE_POLLS} polls without '$regex' in $file (prompt failed or worker stopped early?)"
+    else
+      idle_count=0
+    fi
+  fi
   sleep "$(( remaining < POLL_SECONDS ? remaining : POLL_SECONDS ))"
 done
 
