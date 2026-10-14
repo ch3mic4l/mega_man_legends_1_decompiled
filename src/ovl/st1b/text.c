@@ -407,7 +407,64 @@ s32 func_8010155C(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010157C);
+extern u16 D_800C1B72[];
+extern u8 D_8010DB08[];
+extern u8 D_8010DB0C[];
+
+void func_8010157C(void) {
+    s32 hi;
+    s32 sel;
+    u8 *cnt;
+    s32 base;
+    u32 i;
+
+    hi = func_8001DA58(0x23BU);
+    sel = (hi * 2) | func_8001DA58(0x23AU);
+    /* matching form: each arm takes its own pointer to the timer and the reset tail is written in each arm (one shared pointer or a goto tail moves the registers) */
+    switch (sel & 0xFF) {
+    case 0: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0xBU) {
+            func_8001DA8C(0x23AU);
+            func_8001DCD0(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    case 1: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0x15U) {
+            func_8001DCD0(0x23AU);
+            func_8001DA8C(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    case 2: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0x1FU) {
+            func_8001DA8C(0x23AU);
+            func_8001DA8C(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    }
+    if (D_800C1B61 == 8) {
+        cnt = D_8010DB0C + (sel & 0xFF);
+        base = 0xA;
+    } else {
+        cnt = D_8010DB08 + (sel & 0xFF);
+        base = 2;
+    }
+    i = 0;
+    if (*cnt != 0) {
+        do {
+            func_8001EB98(D_8010D974 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            i++;
+        } while ((i & 0xFF) < *cnt);
+    }
+}
 
 void func_80101724(StgRec *arg0) {
     u8 *temp_v1_2;
@@ -2605,7 +2662,66 @@ void func_801076BC(ObjHdr *h) {
     *(u32 *)((u8 *)t + 0xC) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107820);
+extern u8 D_8010E800[];
+extern u8 D_8010E80C[];
+extern u16 D_8010E818[];
+
+void func_80107820(StgRec *arg0) {
+    u16 temp_v1;
+    s32 kind;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    temp_v1 = D_8010E818[*(s8 *)&arg0->f0E];
+    arg0->f15E = 0x4210;
+    arg0->f78 = PS1_A(D_8010E80C);
+    arg0->f15C = temp_v1;
+    *(u16 *)((u8 *)arg0 + 0x15A) = temp_v1; /* PS1-layout */
+    *(u16 *)&arg0->f158 = temp_v1;
+    arg0->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
+    arg0->f10 = PS1_A(D_8010E800);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f74 = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f08 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->sub.flags = 0;
+    *(u32 *)&arg0->f354.x = 0;
+    *(u32 *)&arg0->f354.z = 0;
+    /* the kind byte is read just before the 0x350 store, which keeps the load behind it as in the original */
+    kind = arg0->f03;
+    *(s32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    switch (kind) {
+    case 0: /* its own label on the default arm (matching form: gives the extra "kind < 2" test) */
+    default:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f08 = 7;
+        arg0->f00 &= 0xFD;
+        return;
+    }
+}
 
 void func_801079A0(StgRec *arg0) {
     func_80031824((u8 *)arg0);
