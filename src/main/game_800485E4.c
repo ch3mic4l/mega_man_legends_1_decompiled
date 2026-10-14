@@ -6479,7 +6479,21 @@ s32 func_8005DA1C(s32 arg) {
     return D_800BBD87[0] == 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DA78);
+extern s16 D_800B521E[]; /* Player_work halfwords (outside the gp window: []) */
+extern u16 D_800B5260[]; /* the same declaration as in the NON_MATCHING block above; read signed here (the casts) */
+
+/* With arg nonzero: the halfword D_800B521E climbs by 2 a call towards D_800B5260 and the result is 1 once it reaches it (it is then set to D_800B5260), else 0. With arg zero: 1 when the two are equal. */
+s32 func_8005DA78(s32 arg) {
+    if (arg != 0) {
+        if (D_800B521E[0] + 2 >= (s16)D_800B5260[0]) {
+            D_800B521E[0] = (s16)D_800B5260[0];
+            return 1;
+        }
+        D_800B521E[0] += 2;
+        return 0;
+    }
+    return D_800B521E[0] == (s16)D_800B5260[0];
+}
 
 extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp window: []) */
 
