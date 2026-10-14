@@ -160,7 +160,27 @@ void func_80109E5C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109F28);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+
+void func_80109F28(StgRec *arg0) {
+    St19Ent *temp_s1;
+
+    temp_s1 = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 2, 0);
+        func_8010A364((u8 *)arg0, temp_s1, 3);
+        arg0->f0D = 0;
+        arg0->state += 1;
+    }
+    switch (D_800C4C58) {
+    case 0x19:
+        func_8010A364((u8 *)arg0, temp_s1, 4);
+        return;
+    case 0x55:
+        func_8010A364((u8 *)arg0, temp_s1, 5);
+        return;
+    }
+}
 
 void func_80109FD4(StgRec *arg0) {
     St19Ent *temp_s1 = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
@@ -442,7 +462,34 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B7A4);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B968);
+void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2);
+
+void func_8010B968(StgRec *arg0) {
+    s32 var_s1;
+    u32 hp;
+    s16 cnt;
+
+    if ((u32)arg0->f80 <= 0xF42400U) {
+        cnt = *(s16 *)((u8 *)arg0 + 0x4E4); /* PS1-layout */
+        if (cnt == 0) {
+            *(s16 *)((u8 *)arg0 + 0x4E4) = 2; /* PS1-layout */
+            /* store first, then a fresh unsigned read of the word: kept for the match (no fold with the compare above) */
+            hp = *(u32 *)&arg0->f80;
+            var_s1 = hp <= 0x53EC60U;
+            if (hp <= 0x557300U) {
+                var_s1 = 2;
+            }
+            if (hp <= 0x225510U) {
+                var_s1 = 3;
+            }
+            func_8010BA40(arg0, 0, var_s1);
+            func_8010BA40(arg0, 1, var_s1);
+            func_8001A008(0x1A5, 0, 0);
+            return;
+        }
+        *(s16 *)((u8 *)arg0 + 0x4E4) = (s16)(cnt - 1); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BA40);
 
