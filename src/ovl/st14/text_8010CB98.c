@@ -1361,7 +1361,51 @@ void func_80111FB8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111FF4);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801121D0);
+void func_801123AC(StgRec *arg0);
+void func_801121D0(StgRec *r) {
+    SVECTOR rot;
+    VECTOR scale;
+    s32 s;
+    u32 c;
+    MATRIX *m;
+    u8 *q = (u8 *)r + 0x88; /* PS1-layout; the sub-record the position is also copied into (the original keeps its address in a register) */
+    u8 n;
+
+    if (func_80037694((u8 *)r, 0) != 0 || (n = r->f0F + 1, r->f0F = n, (s8)n == 0x40)) {
+        func_800318D8((u8 *)r);
+        return;
+    }
+    if ((s8)n < 0x30) {
+        r->fB4 = 0x02808080;
+    } else {
+        c = (-0x80 - (((s8)n - 0x30) * 8)) & 0xFF;
+        r->fB4 = 0x02000000 + (c << 16) + (c << 8) + c; /* the sum in this order keeps the original's register use */
+    }
+    m = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
+    rot.vx = (r->f64 + 0x400) & 0xFFF;
+    rot.vy = r->f66 & 0xFFF;
+    rot.vz = 0; /* stores in this order match */
+    RotMatrixYXZ(&rot, m);
+    s = ((u32)(s32)(s8)r->f0F << 5) + 0x200;
+    scale.vy = 0x200;
+    scale.vz = s;
+    scale.vx = s;
+    ScaleMatrix(m, &scale);
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    r->f1C += (u32)(s32)r->f44 << 16;
+    r->f20 += (u32)(s32)r->f46 << 16;
+    r->f24 += (u32)(s32)r->f48 << 16;
+    r->pos.x = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
+    *(u16 *)(q + 0x24) = r->pos.x; /* PS1-layout */
+    r->pos.y = *(u16 *)((u8 *)r + 0x22) /* PS1-layout */;
+    *(u16 *)(q + 0x26) = r->pos.y; /* PS1-layout */
+    r->pos.z = *(u16 *)((u8 *)r + 0x26) /* PS1-layout */;
+    *(u16 *)(q + 0x28) = r->pos.z; /* PS1-layout */
+    if ((s8)r->f0F < 0x3C) {
+        func_801123AC(r);
+    }
+}
 
 
 void func_801123AC(StgRec *arg0) {
@@ -1392,7 +1436,56 @@ void func_80112500(StgRec *arg0) {
     func_80112568(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80112568);
+extern u16 D_80116104[]; /* the table of 3 halfwords per entry (start, count, mode): the data is still split in three symbols here, one per column */
+extern u16 D_80116106[];
+extern u16 D_80116108[];
+extern u8 D_800AD168[]; /* main's image-word table */
+void func_800176DC(void *src, void *dst, s32 blocks);
+
+void func_80112568(StgRec *arg0) {
+    s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
+    s32 i;
+    s32 idx;
+    s32 start;
+    s32 count;
+    s32 t;
+    s32 d;
+    s32 a;
+    s32 b;
+    s32 ra;
+    s32 ga;
+    s32 ba;
+    s32 r;
+    u16 g; /* narrow: the original keeps the green part in a halfword (a s32 or u32 here changes the registers) */
+    s32 bl;
+
+    start = D_80116104[arg0->f03 * 3];
+    count = D_80116106[arg0->f03 * 3];
+    if (D_80116108[arg0->f03 * 3] != 0) {
+        i = 0;
+        if (count != 0) {
+            do {
+                t = arg0->f0D;
+                a = PS1_P(u16, *(u32 *)&arg0->pos.x)[i]; /* PS1-layout */
+                b = PS1_P(u16, *(u32 *)&arg0->pos.z)[i]; /* PS1-layout */
+                ra = a & 0x1F;
+                d = arg0->f0C;
+                ga = (a & 0x3E0) >> 5;
+                ba = (a & 0x7C00) >> 10;
+                r = ra + ((((b & 0x1F) - ra) * t) / d);
+                g = ga + ((((b & 0x3E0) >> 5) - ga) * t) / d;
+                bl = ba + ((((b & 0x7C00) >> 10) - ba) * t) / d;
+                idx = start + i;
+                i++;
+                *(u16 *)((idx * 2) + D_800AD168) = r | ((g << 5) | ~0x7FFF) | ((u32)bl << 10);
+            } while (i < count);
+        }
+    } else {
+        if (arg0->f0D == 0) {
+            func_800176DC(PS1_P(u8, *(u32 *)&arg0->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
+        }
+    }
+}
 
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8011275C(StgAnim *a) {
