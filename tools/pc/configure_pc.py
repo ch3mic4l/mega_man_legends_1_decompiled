@@ -214,7 +214,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C", "func_80042734", "func_80
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4"]), ("st03", ["func_801007B4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (func_801D8824's test: src/pc/functest/support_func_801D8824.c)
-                        ("support", ["func_801D8490", "func_801D8B68", "func_801DBBE0"])]
+                        ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",

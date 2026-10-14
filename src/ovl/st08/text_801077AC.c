@@ -44,7 +44,6 @@ extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 void func_80100578(void);
 extern u8 D_800989F8[];
-extern s8 D_800C1B61;
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);

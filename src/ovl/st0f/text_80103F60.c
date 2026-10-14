@@ -33,7 +33,6 @@ s32 func_8001DA58(u32 arg0);
 typedef void StgArgFn(s32 *);
 typedef s32 StgArgFnR(s32 *);
 extern s32 D_800989F8;
-extern s8 D_800C1B61;
 extern u32 D_80104DE4[];
 extern u32 D_80104E24[];
 void func_8010025C(void);

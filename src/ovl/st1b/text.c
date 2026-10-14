@@ -92,7 +92,6 @@ void func_80100A20(void) {
 }
 
 extern u8 D_800989F8[];
-extern s8 D_800C1B61;
 extern u32 D_8010D204[];
 extern u32 D_8010D950[];
 typedef s32 StgFnR(StgRec *);
@@ -102,13 +101,13 @@ void func_8001DA8C(u32 n);
 void func_80100A6C(void) {
     if (func_8001DA58(0x1FFU) == 0) {
         if (D_800C1B62 != 0xB) {
-            PS1_FN(StgFnR, D_8010D950[D_800C1B61])((StgRec *)D_800989F8);
+            PS1_FN(StgFnR, D_8010D950[D_800C1B61[0]])((StgRec *)D_800989F8);
         } else {
             func_8001DA8C(0x1FFU);
         }
     }
     if (func_8001DA58(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_8010D204[D_800C1B62])[D_800C1B61])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, D_8010D204[D_800C1B62])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -450,7 +449,7 @@ void func_8010157C(void) {
         break;
     }
     }
-    if (D_800C1B61 == 8) {
+    if (D_800C1B61[0] == 8) {
         cnt = D_8010DB0C + (sel & 0xFF);
         base = 0xA;
     } else {

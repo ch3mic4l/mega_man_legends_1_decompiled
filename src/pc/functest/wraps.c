@@ -340,29 +340,19 @@ FTG_V(FTG_LIGHTM, SetLightMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_V(FTG_COLORM, SetColorMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
 
-/* func_801D8824's callees (support_func_801D8824.c): the text starter (cross-object), the two C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
- * original, `__real_` is the production body) and the four asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
+/* func_801D8824's callees (support_func_801D8824.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
+ * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
 FTG_R(FTG_5382C, func_8005382C, (s32 slot, u32 text, s32 entry), (slot, text, entry), slot, text, entry)
 FTG_D(FTG_SUP_8490, support__func_801D8490, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
 /* func_801DB8F8's fourth callee (support_func_801DB8F8.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
 FTG_D(FTG_SUP_BBE0, support__func_801DBBE0, (void), (), 0, 0, 0)
-void support__func_801D8DC0(void) {
-    if (ft_gen_hook != NULL)
-        ft_gen_hook(FTG_SUP_8DC0, 0, 0, 0);
-}
-void support__func_801D8E84(void) {
-    if (ft_gen_hook != NULL)
-        ft_gen_hook(FTG_SUP_8E84, 0, 0, 0);
-}
-void support__func_801DB1E0(void) {
-    if (ft_gen_hook != NULL)
-        ft_gen_hook(FTG_SUP_B1E0, 0, 0, 0);
-}
-void support__func_801DB5B8(void) {
-    if (ft_gen_hook != NULL)
-        ft_gen_hook(FTG_SUP_B5B8, 0, 0, 0);
-}
+/* Support_roll_menu_talk (step 4) is C since m7-card-t9t: a FUNCTEST_OVL_DOUBLES entry like func_801D8B68 */
+FTG_D(FTG_SUP_8DC0, support__Support_roll_menu_talk, (void), (), 0, 0, 0)
+/* Support_roll_weapons_menu, Support_roll_item_menu, Support_roll_car_menu (steps 5, 6, 7) are C since m7-card-t9u: FUNCTEST_OVL_DOUBLES entries as well */
+FTG_D(FTG_SUP_8E84, support__Support_roll_weapons_menu, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_B1E0, support__Support_roll_item_menu, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_B5B8, support__Support_roll_car_menu, (void), (), 0, 0, 0)
 
 /* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
 FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
@@ -540,10 +530,10 @@ _Static_assert(FT_SAME_TYPE(support__func_801D8B68, Support_step_fn), "support__
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D8B68, Support_step_fn), "__real_support__func_801D8B68 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801DBBE0, Support_step_fn), "support__func_801DBBE0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DBBE0, Support_step_fn), "__real_support__func_801DBBE0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8DC0, Support_step_fn), "support__func_801D8DC0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8E84, Support_step_fn), "support__func_801D8E84 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801DB1E0, Support_step_fn), "support__func_801DB1E0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801DB5B8, Support_step_fn), "support__func_801DB5B8 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_menu_talk, Support_step_fn), "support__Support_roll_menu_talk vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_weapons_menu, Support_step_fn), "support__Support_roll_weapons_menu vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_item_menu, Support_step_fn), "support__Support_roll_item_menu vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_car_menu, Support_step_fn), "support__Support_roll_car_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80035724, func_80035724), "__real_func_80035724 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042734, func_80042734), "__real_func_80042734 vs its declaration");

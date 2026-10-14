@@ -114,6 +114,32 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 | `0x80057AD0` | `Moji_cmd_D0_call` | func | behaviour: MojiCmdFn of opcode 0xD0: pushes the parse position + 2 on the slot's second stack (index +0xC0) and jumps to entry n of `D_8008CBA4` |
 | `0x80057B24` | `Moji_draw_D0_call` | func | behaviour: MojiDrawFn of opcode 0xD0: the draw-side twin: pushes the draw position + 2 on the slot's stack (index +0xBE) and jumps to entry n of `D_8008CBA4` |
 
+
+### The SUPPORT screen's Roll and Data branches, second part (m7-card-t9t, 2026-10-13)
+All four on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-card.md T9t).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x801D8DC0` | `Support_roll_menu_talk` | func (support) | behaviour: step 4 of `func_801D8824`; the first press on Roll's menu (cursor on "Talk") lands here and her talk text (entry 10) runs; then the state block gets the word 0x203 (back to her menu). MATCHING |
+| `0x80056280` | `Moji_cmd_B5_jump_2cond` | func | behaviour: MojiCmdFn of opcode 0xB5 (index 0x31 of the command table): the entry byte at +1..+4 by the pair of conditions `func_8005DA1C(0)`, `func_8005DAEC(0)`; the jump of `Moji_cmd_BF_jump`'s kind. MATCHING |
+| `0x8005619C` | `Moji_cmd_B2_wait_life_charge` | func | behaviour: MojiCmdFn of opcode 0xB2: waits (returns 0) until `Player_life_charge(1)` says full, then steps past the opcode; on screen it is Data's "Energy Charge" ("Life Gauge fully charged." follows). MATCHING |
+| `0x8005DA78` | `Player_life_charge` | func | behaviour + data: the halfword at Player_work + 0x6E (`D_800B521E`, negative when the player is out in `func_80051A78`) climbs by 2 a call to the one at +0xB0 (`PL_WORK.fB0`, `D_800B5260`), 1 when full; with no argument it only compares. MATCHING |
+
+`func_8005DA1C` (`D_800BBD87`, the cursor state of `func_8005D528`) and `func_8005DAEC` (the player slot's halfword at +0x4FA charged by 0x10) keep their names: what they mean for the player is not settled (their comments say what they do). `func_80037604` now returns `s32` like its siblings (`actorhelpers.h`), and `Player_row_offset` (header inline) is the 8-byte stride of the per-player words.
+
+### The SUPPORT screen's "Leave" and Roll's menu choices (m7-card-t9u, 2026-10-13)
+All on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-card.md T9u).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x801D8390` | `Support_leave` | func (support) | behaviour: the car menu's "Leave" (third entry); starts a text script (entry 0x1C, no window on screen: the screen fades to black), waits for it, then sets the screen's result halfword `D_801DC210` to 1 (what `func_801D816C` returns); the stage is drawn again right after. MATCHING |
+| `0x801D8E84` | `Support_roll_weapons_menu` | func (support) | behaviour: step 5 of `func_801D8824`, Roll's "Special Weapons" (its sub-menu "Change Weapon / Enhance Weapon / Never Mind" is the second text, slot 1, entry 0x10); sub-steps 2 and 3 run `func_801D8F68` and `func_801DAB58`. MATCHING |
+| `0x801DB1E0` | `Support_roll_item_menu` | func (support) | behaviour: step 6 of `func_801D8824`, Roll's "Item Development" ("OK, I'll take a look, all right?" with "OK / Never Mind"); sub-step 2 runs `func_801DB2AC`. MATCHING |
+| `0x801DB5B8` | `Support_roll_car_menu` | func (support) | behaviour: step 7 of `func_801D8824`, Roll's "Support Car" (the answer picks the next stage and entry point: Game_stage's low byte, `D_800C1B61`; the list of destinations is built by `Moji_cmd_CA_flag_count_jump`). MATCHING |
+| `0x80057C2C` | `Moji_cmd_CA_flag_count_jump` | func | behaviour + table position: MojiCmdFn of opcode 0xCA (index 0x46: 8008AC44 against Moji_cmd_B5_jump_2cond at 8008ABF0 = index 0x31); lists the set flags of the scene-flag byte `D_800BE3DB` (flags 0x318..0x31F) in `D_800BE2F8` (ending in 8) and jumps by their count. MATCHING |
+
+`func_801DB2AC` ("OK" of the Item Development choice) keeps its name: what `func_80017C30` and `func_801DB43C` stand for is not settled (its comment says what it does). The scene-flag reading of `D_800BE3DB` is from the address (Sce_flag 0x800BE378 + 0x63 = flags 0x318..0x31F) and from the Support Car step that sets those flags; the on-screen list of destinations was not reached (the run stops at `func_80057D00` next).
+
 ### The message-window (Moji) command handlers and map probes (m7-names2, 2026-10-13)
 The script engine of the message windows (`src/main/game_800485E4.c`, from `func_80053B40`) reads one opcode byte at a time: below 0x84 it is a glyph, from 0x84 on the *draw* handler (`MojiDrawFn`, run while the stretch of text is drawn) comes from the table at `0x8008AAC4 + 4 * opcode` (the table proper starts at `0x8008ACD4`) and the *command* handler (`MojiCmdFn`, run while the window parses its script) from `D_8008A91C + 4 * opcode` (the table proper starts at `0x8008AB2C`); each has 0x6A entries, opcodes 0x84..0xED (decoded from `asm/us/main/data/data.data.s`). A handler is named `Moji_cmd_XX_what` / `Moji_draw_XX_what` after the first opcode XX that uses it, or `Moji_cmd_skipN` / `Moji_draw_skipN` when it only steps the parse or draw position by N and many opcodes share it (the shared ones list their opcodes). The FUNCTIONAL and asm handlers of the tables keep their `func_` names until they are converted, then take this scheme. The names are local to what the tables and the handlers' own code show; the player-visible meaning of an opcode is left out where the code does not say.
 
