@@ -5237,7 +5237,49 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800561E8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056234);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056280);
+s32 func_8005DA1C(s32 arg);
+s32 func_8005DAEC(s32 arg);
+
+/* A MojiCmdFn, the jump on two conditions: [cmd, entry if neither, entry if the second only, entry if the first only, entry if both] (the entry bytes at +1 .. +4; 0xFF = none: the parse
+ * position steps past the 5 bytes). The conditions are the low bytes of func_8005DA1C(0) and func_8005DAEC(0). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
+ * +0xC2 and selects the entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes
+ * the text start (+0x48) and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
+s32 func_80056280(MojiSlot *slot) {
+    s32 first = func_8005DA1C(0);
+    s32 second = func_8005DAEC(0);
+    u8 entry;
+    s32 text_base, text_pos;
+
+    if ((first & 0xFF) == 0) {
+        if ((second & 0xFF) == 0) {
+            entry = PS1_P(u8, slot->w6C)[1];
+        } else {
+            entry = PS1_P(u8, slot->w6C)[2];
+        }
+    } else if ((second & 0xFF) == 0) {
+        entry = PS1_P(u8, slot->w6C)[3];
+    } else {
+        entry = PS1_P(u8, slot->w6C)[4];
+    }
+    slot->cnt = 5;
+    if (entry == 0xFF) {
+        slot->w6C = slot->w6C + 5;
+    } else {
+        text_base = slot->w44;
+        slot->sC2 = entry;
+        if (text_base != 0) {
+            text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+        } else {
+            text_pos = D_8008CACC[entry];
+        }
+        slot->w48 = text_pos;
+        slot->w6C = text_pos;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800563A8);
 
