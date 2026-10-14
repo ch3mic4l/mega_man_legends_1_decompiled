@@ -394,13 +394,80 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AA4C);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AB6C);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AC10);
+extern u8 D_8011B3D8[];
+u8 *func_8002D464(void);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ACE0);
+void func_8010AC10(s32 arg0, s32 arg1) {
+    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+    u32 base;
+    u32 *packet;
+    u32 end;
+    s32 drift;
+
+    base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    end = base + 0x1F;
+    packet[3] = base | 0x3D480000;
+    packet[5] = end | 0x4E0000;
+    packet[7] = base | 0x1F00;
+    packet[9] = end | 0x1F00;
+    packet[4] = drift;
+    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[8] = 8;
+}
+
+void func_8010ACE0(s32 arg0, s32 arg1) {
+    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+    u32 base;
+    u32 *packet;
+    u32 end;
+    s32 drift;
+
+    if (p->phase < 2) {
+        base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
+        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        packet[1] = arg1 - p->step * 0x10101;
+        packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+        drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+        end = base + 0x1F;
+        packet[3] = base | 0x3D480000;
+        packet[5] = end | 0x2E0000;
+        packet[7] = base | 0x1F00;
+        packet[9] = end | 0x1F00;
+        packet[4] = drift;
+        packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+        packet[8] = 8;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ADC4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AE94);
+void func_8010AE94(StgRec *arg0, StgTabRec *arg1) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x01000100;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x100; /* PS1-layout: word over f15C/f15E */
+    arg0->f15E = 0x4210;
+    arg0->f0D = 5;
+    arg0->f78 = 0;
+    arg0->f0E = 0x14;
+    if (arg0->f03 != 0) {
+        arg0->f0C = 0x1C;
+        *(s8 *)&arg0->f0F = -0x10; /* signed byte store in each arm: keeps the store ahead of the f0C load, as the original schedules it */
+    } else {
+        arg0->f0C = 0x20;
+        arg0->f0F = 0x10;
+    }
+    arg1->f00 = arg0->f0C * 10;
+    arg1->f02 = arg0->f0D * 10;
+    arg1->f04 = (s8)arg0->f0E * 10;
+    arg1->f06 = (s8)arg0->f0F;
+    arg1->f08 = 0;
+    arg1->f0A = (u16)arg0->pos.y;
+}
 
 extern s16 D_800BBCF8[];
 void func_8010AF98(StgRec *r, StgTabRec *h) {
@@ -515,7 +582,26 @@ void func_8010B8D4(StgRec *arg0, s16 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B914);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BAFC);
+/* arg1 is the attacking record, read through the StgMove view of its mover part (PS1-layout): its word at +0x34 holds the damage
+ * (low 24 bits) and two flag bits (0x18000000). */
+void func_8010BAFC(StgRec *arg0, StgRec *arg1) {
+    s32 dmg;
+
+    dmg = ((StgMove *)arg1)->fix2.x & 0x00FFFFFF;
+    if (dmg != 0) {
+        if (((StgMove *)arg1)->fix2.x & 0x18000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= dmg;
+            if (arg0->f6E <= 0) {
+                *(u16 *)&((StgMove *)arg1)->pos.x = (*(u16 *)&((StgMove *)arg1)->pos.x & 0xFFC9) | 0x801;
+            }
+            func_8001A050(0xA0, &((StgMove *)arg1)->pos2);
+            func_8010B8D4(arg0, 0x7FFF);
+            return;
+        }
+        func_8001A050(0xA3, &((StgMove *)arg1)->pos2);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BBA0);
 
@@ -738,7 +824,31 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D118);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D288);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D494);
+void func_8010D494(StgRec *arg0, StgRec *arg1) {
+    u32 w;
+    s32 dmg;
+    u16 flags;
+
+    w = *(u32 *)&arg1->f38;
+    dmg = w & 0x00FFFFFF;
+    if (dmg != 0) {
+        if (w & 0x18000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= dmg;
+            if (arg0->f6E <= 0) {
+                *(u16 *)&arg1->pos.x = (*(u16 *)&arg1->pos.x & 0xFFC5) | 0x81;
+            }
+            func_8001A050(0xA0, &arg0->pos);
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+        flags = *(u16 *)&arg1->pos.x | 4;
+    } else {
+        flags = *(u16 *)&arg1->pos.x & 0xFFFB;
+    }
+    *(u16 *)&arg1->pos.x = flags;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D558);
 
@@ -1029,7 +1139,6 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110058);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011010C);
 
-u8 *func_8002D464(void);
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
@@ -1372,14 +1481,14 @@ void func_80112C18(StgRec *arg0, u16 *arg1) {
     ((StgMove *)arg0)->fix.z = (u32) ((StgMove *)arg0)->pos.z << 0x10;
 }
 
-void func_80113120();
+void func_80113120(StgRec *arg0);
 void func_801131F0(StgRec *);
 extern u32 D_8011BC58[];
 
 /* ObjCallR handler (objhdr.h): no result. */
 void func_80112CA8(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
-        func_80113120();
+        func_80113120((StgRec *)h);
     }
     PS1_FN(StgFn, D_8011BC58[((StgRec *)h)->f08])((StgRec *)h);
     func_801131F0((StgRec *)h);
@@ -1389,7 +1498,21 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112D10);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112F18);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113120);
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
+void func_8011325C(StgRec *arg0);
+
+void func_80113120(StgRec *arg0) {
+    s32 sp10[4]; /* codegen: unused frame local, reproduces the original's larger stack frame */
+
+    if ((arg0->fC4 & 0x1A000000) || (func_80048EA4((u8 *)&((StgMove *)arg0)->pos, 0, 0, 0xFFFF) < -0x10) || (arg0->f7C != 0) ||
+        ((u32)arg0->f80 <= 0xFFFFU)) {
+        func_8011325C(arg0);
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+}
 
 extern u32 D_80098928;
 
@@ -1398,7 +1521,29 @@ void func_801131F0(StgRec *arg0) {
                   PS1_P(StgRec, PS1_P(u32, D_80098928)[arg0->f02])->f09 | 0x04000000, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011325C);
+void func_80115068(s32, s32, s32, StgPos *);
+
+void func_8011325C(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x10;
+        fx->f3 = 0;
+        fx->f0C = 0;
+        fx->f38 = ((StgMove *)arg0)->pos;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x10;
+        fx->f3 = 1;
+        fx->f0C = 0;
+        fx->f38 = ((StgMove *)arg0)->pos;
+    }
+    func_80115068(1, 0, 8, &((StgMove *)arg0)->pos);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
 
@@ -1690,18 +1835,42 @@ void func_80114E3C(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114E5C);
+extern u32 D_8011BE20[];
+typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byte pointer (func_80115048 is shared with other files of the overlay) */
 
-void func_80114F1C(StgRec *r) {
-    if (r->f03 == 0) {
-        r->f00 |= 2;
+/* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
+ * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24). */
+void func_80114E5C(ObjHdr *h) {
+    StgRec *r = (StgRec *)h;
+    u32 *packet;
+    u32 w;
+
+    PS1_FN(StgRawFn, D_8011BE20[r->f08])((u8 *)r);
+    if (r->f03 != 0) {
+        packet = (u32 *)func_8002D464();
+        packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
+        packet[2] = (u32)r->f1C;
+        /* Matching form: store packet[4] before packet[3] to preserve the original instruction scheduling. */
+        packet[4] = r->f20;
+        packet[3] = r->f34;
+        packet[5] = *(u32 *)&r->f38;
+        w = *(u32 *)((u8 *)r + 0x3C); /* PS1-layout */
+        packet[7] = w & 0xFFFF;
+        packet[9] = w >> 0x10;
+        packet[6] = *(u16 *)&r->f24;
     }
-    *(u16 *)&r->f30 = 0x10;
-    r->f08++;
 }
 
-void func_80114F54(StgRec *r) {
-    u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
+void func_80114F1C(u8 *h) {
+    if (((StgRec *)h)->f03 == 0) {
+        ((StgRec *)h)->f00 |= 2;
+    }
+    *(u16 *)&((StgRec *)h)->f30 = 0x10;
+    ((StgRec *)h)->f08++;
+}
+
+void func_80114F54(u8 *b) {
+    /* PS1-layout: b is the record, viewed as its mover block with offsets from 0x1C */
     u16 temp_v0;
 
     *(u16 *)(b + 0x1C) = (u16)(*(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28));
@@ -1787,7 +1956,32 @@ void func_80116134(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116170);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116228);
+extern u8 D_8011BE78[];
+extern u8 D_8011BE79[];
+extern u8 D_8011BE84[];
+extern u8 D_8011BE8C[];
+
+/* The table passes the slot as a StgRec; this handler ages an effect record, so every access casts to StgFx (PS1-layout). */
+void func_80116228(StgRec *r) {
+    s32 pad[2]; /* unused: the original frame is 8 bytes larger */
+    u32 i;
+
+    ((StgFx *)r)->f09++;
+    ((StgFx *)r)->f0B--;
+    if (((StgFx *)r)->f0B == 0) {
+        ((StgFx *)r)->f0A++;
+        i = ((StgFx *)r)->f0A;
+        if (i >= 6) {
+            func_80031988((u8 *)r);
+            return;
+        }
+        ((StgFx *)r)->f0B = D_8011BE84[i];
+        ((StgFx *)r)->f22 = D_8011BE78[i * 2];
+        ((StgFx *)r)->f23 = D_8011BE79[i * 2];
+        ((StgFx *)r)->f24 = D_8011BE8C[((StgFx *)r)->f09];
+        ((StgFx *)r)->f1E = (s8)((StgFx *)r)->f0D - (D_8011BE8C[((StgFx *)r)->f09] >> 1);
+    }
+}
 
 extern u32 D_8011C164[];
 

@@ -392,7 +392,36 @@ void func_8010C530(StgRec *arg0, StgRec *arg1, s16 *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010C688);
+void func_8010C688(StgRec *arg0, StgRec *arg1, s16 *arg2) {
+    switch (arg0->f08) {
+    case 0:
+        func_8010C3CC(arg0, arg2);
+        break;
+    case 1:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 6 && arg1->f10 == 5) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 2:
+        if (arg1->f09 == 7 && arg1->f10 == 1) {
+            arg0->fAC = 0x14;
+            arg0->fAD = 0xFF;
+            *arg2 = 0;
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 3:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 0x13 && arg1->f10 == 5) {
+            arg0->fFC = 0xF;
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010C784);
 
@@ -425,7 +454,20 @@ void func_8010C8A0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010C96C);
+void func_8002C8CC(u8 *, s32, s32, s32);
+extern u32 D_80131E10[];
+
+void func_8010C96C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_80131E10[arg0->f03])(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 extern u8 D_80131E38[];
 extern u8 D_80131E2C[];
@@ -1597,7 +1639,29 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801110B4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8011146C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801115A0);
+void func_80111BF0(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80111C18(void *arg0, StgInitB *arg1, s32 arg2);
+
+void func_801115A0(StgRec *arg0, void *arg1, void *arg2) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    arg0->f78 = 0;
+    arg0->fAC = 0;
+    arg0->fAD = 0xFF;
+    /* Matching form: offset 2 is cleared before offset 0 (the reverse order changes two listing lines). */
+    *(s16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg2 + 0x0) = 0; /* PS1-layout */
+    *((u8 *)arg2 + 0x12) = 1; /* PS1-layout */
+    func_80111BF0(arg0, arg2, 1);
+    func_80111C18(arg0, (StgInitB *)arg2, 1);
+    arg0->f0C = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111658);
 
@@ -1619,7 +1683,24 @@ void func_80111C18(void *arg0, StgInitB *arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111C40);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111D88);
+extern u16 D_80132130[];
+extern u16 D_80132132[]; /* PS1-layout: the y and z columns of the 8-byte rows of D_80132130, symbols of their own */
+extern u16 D_80132134[];
+
+void func_80111D88(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x41;
+        fx->f0D = 3;
+        fx->f38.x = (u16)((StgMove *)arg0)->pos.x + D_80132130[arg0->f0C * 4];
+        fx->f38.y = (u16)((StgMove *)arg0)->pos.y + D_80132132[arg0->f0C * 4];
+        fx->f38.z = (u16)((StgMove *)arg0)->pos.z + D_80132134[arg0->f0C * 4];
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111E44);
 
@@ -1777,7 +1858,36 @@ void func_801130A8(void *arg0, StgRec *arg1, s32 arg2) {
     *(u32 *)&arg1->f04 = D_8013231C[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801130D0);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
+
+/* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
+typedef struct {
+    u8 pad0[4];
+    u32 str;        /* 0x04 */
+    u8 cur;         /* 0x08 */
+    s8 prev;        /* 0x09 */
+    s8 idx;         /* 0x0A */
+} StgTextCur;
+PS1_LAYOUT(StgTextCur, 0xC);
+
+void func_801130D0(StgRec *arg0, StgTextCur *arg1) {
+    s8 idx = arg1->idx;
+    s8 c = PS1_P(s8, arg1->str)[idx + 1];
+
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            arg1->idx = 0;
+        } else {
+            arg1->idx = idx + 1;
+        }
+    }
+    arg1->cur = PS1_P(u8, arg1->str)[arg1->idx];
+    if ((s8)arg1->cur != arg1->prev) {
+        func_8002D320(arg0->f88, 0x80007, func_8002D404((s8)arg1->cur, 0x2D, 0x3C, 5));
+    }
+    arg1->prev = arg1->cur;
+}
 
 extern u32 D_80132370[];
 extern u8 D_800C4C48;

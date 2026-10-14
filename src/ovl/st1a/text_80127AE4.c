@@ -592,7 +592,40 @@ void func_80127F1C(StgRec *h) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80127F3C);
+void func_80127F3C(void *arg0) {
+    VECTOR sc;
+    MATRIX *m1;
+    MATRIX *m2;
+
+    /* PS1-layout: the MATRIX at 0x18 of the record, set to a word-wise identity. The two arms each hold their own matrix pointer and their own
+     * RotMatrixY call (one shared call or one pointer local compiles to other registers). */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    if ((u32)(((StgRec *)arg0)->f03 - 2) < 2U) {
+        m1 = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+        /* Matching form: the scale vector is stored z, y, x (x, y, z order swaps two stack-store offsets). */
+        sc.vz = 0x600;
+        sc.vy = 0x600;
+        sc.vx = 0x600;
+        sc.pad = 0;
+        ScaleMatrix(m1, &sc);
+        RotMatrixY(*(s32 *)((u8 *)arg0 + 0x48) /* PS1-layout */, m1);
+    } else {
+        m2 = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+        sc.vx = (u32)(s32)(s8)((StgRec *)arg0)->f0E << 7;
+        sc.vy = 0x1000;
+        sc.vz = 0x1000;
+        sc.pad = 0;
+        ScaleMatrix(m2, &sc);
+        RotMatrixY((u32)(((StgRec *)arg0)->f0D != 0) << 0xB, m2);
+    }
+}
 
 void func_8012800C(StgRec *arg0) {
     arg0->f00 |= 6;
@@ -724,7 +757,29 @@ void func_801283CC(StgRec *arg0, s32 *arg1) {
     arg0->f0F = (s8) ((u8) arg0->f0F + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128420);
+void func_80128420(StgRec *arg0, s32 *h) {
+    s32 s = arg0->state;
+
+    if (s != 1) {
+        if (s >= 2) {
+            return;
+        }
+        if (s != 0) {
+            return;
+        }
+        if ((((StgRec *)h)->f09 == 0xF) && (((StgRec *)h)->f10 == 0x258)) {
+            arg0->f0E = 0;
+            arg0->f0C = -1;
+            arg0->f0D = 0;
+            arg0->state++;
+        }
+    } else {
+        if (((StgRec *)h)->f10 == 0x268) {
+            arg0->f0C = 0;
+            arg0->state++;
+        }
+    }
+}
 
 extern u32 D_80138CC8[];
 
@@ -924,9 +979,40 @@ void func_80129A24(StgRec *arg0) {
     PS1_FN(StgFn, D_80138DB0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129A60);
+void func_80129BD8(void *);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129AE0);
+void func_80129A60(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+
+    func_80036294(*(s8 *)&arg0->f0C);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->f0A = 0;
+    arg0->f0B = 0x10;
+    arg0->f0E = 0;
+    arg0->kind |= 2;
+    arg0->f0F = rand() & 7;
+    arg0->f14 = 0x3DC00029;
+    arg0->f24 = 0x40;
+    func_80129BD8(arg0);
+}
+
+void func_80129AE0(StgRec *h) {
+    StgRec *obj;
+
+    obj = (StgRec *)func_80036294(h->f0C);
+    func_80129BD8(h);
+    ((StgFx *)h)->f0F++;
+    if (((StgFx *)h)->f0F >= 8) {
+        ((StgFx *)h)->f0F = 0;
+    }
+    if (!(obj->f00 & 1)) {
+        func_80031988((u8 *)h);
+    }
+    if (obj->f38.y != 0) {
+        h->f08 = 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129B7C);
 
@@ -940,7 +1026,24 @@ void func_80129D28(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129D64);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129DCC);
+void func_80129EC4(u8 *);
+
+void func_80129DCC(StgRec *h) {
+    StgRec *obj;
+
+    obj = (StgRec *)func_80036294(h->f0C);
+    func_80129EC4((u8 *)h);
+    ((StgFx *)h)->f0F++;
+    if (((StgFx *)h)->f0F >= 3) {
+        ((StgFx *)h)->f0F = 0;
+    }
+    if (!(obj->f00 & 1)) {
+        func_80031988((u8 *)h);
+    }
+    if (obj->f38.y != 0) {
+        h->f08 = 2;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129E68);
 
@@ -972,7 +1075,35 @@ void func_8012A6F4(StgRec *arg0) {
     PS1_FN(StgFn, D_80138F3C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A730);
+/* PS1-layout: one table of 6-byte entries (halfword, halfword, ...) whose columns have their own symbols D_80138F00 / D_80138F02 and D_80138F18 / D_80138F1A */
+extern u16 D_80138F00[];
+extern u16 D_80138F02[];
+extern u8 D_80138F04;
+extern u16 D_80138F18[];
+extern u16 D_80138F1A[];
+extern u8 D_80138F1C;
+
+void func_8012A730(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+
+    arg0->f24 = 0x20;
+    *(s8 *)&arg0->f0C = -0x80; /* signed store: the constant is -0x80, not 0x80 (f0C is declared u8) */
+    arg0->f14 = 0x3D48002C; /* f14 before f18 only to get the original register and store order */
+    arg0->f18 = 0x2EC06060;
+    arg0->f0D = 0;
+    arg0->kind |= 0x22;
+    if (arg0->f3 != 0) {
+        arg0->f0E = D_80138F1C;
+        arg0->f22 = D_80138F18[(s8)arg0->f0D * 3];
+        arg0->f23 = D_80138F1A[(s8)arg0->f0D * 3];
+    } else {
+        arg0->f0E = D_80138F04;
+        arg0->f22 = D_80138F00[(s8)arg0->f0D * 3];
+        arg0->f23 = D_80138F02[(s8)arg0->f0D * 3];
+    }
+    arg0->f08 = 1;
+    arg0->f0B = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A824);
 
@@ -1016,7 +1147,24 @@ void func_8012B284(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B320);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B440);
+StgFx *func_8012B440(s16 arg0, s16 arg1, s8 arg2, s16 arg3, s32 arg4, s32 arg5) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x21;
+        fx->f3 = 2;
+        fx->f0C = arg2;
+        fx->f1C = arg0;
+        fx->f1E = arg1;
+        fx->f26 = 0;
+        fx->f28 = arg3;
+        fx->f2C = (s16)arg4;
+        fx->f30 = (s16)arg5;
+    }
+    return fx;
+}
 
 extern u32 D_801396BC[];
 
