@@ -800,7 +800,7 @@ void func_801021D8(StgRec *arg0) {
     arg0->f54 = x;
     arg0->f56 = y;
     arg0->f58 = z;
-    func_80030150((s32 *)&arg0->f1C, &arg0->pos.x);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
 }
 
 void func_80102244(StgRec *arg0) {
