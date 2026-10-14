@@ -170,7 +170,10 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
                     # func_80024E94 (the model block), called by func_80023728 in its own unit (its test records the call: wraps.c, FTG_24E94)
                     ("src/main/game_8001F23C.c", "func_80024E94", "real"),
                     # func_80062028 (the number drawer, FUNCTIONAL, with its own test), called by func_80061E0C in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_func_80062028)
-                    ("src/main/game_800485E4.c", "func_80062028", "real")]
+                    ("src/main/game_800485E4.c", "func_80062028", "real"),
+                    # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by func_800564C8 in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
+                    # overlay's step (support_func_801D8824.c, the same hook)
+                    ("src/main/game_800485E4.c", "func_8005382C", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -200,8 +203,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function Support_draw_models (C) calls
                       "func_80028F90",
-                      # func_801D8824's test (src/pc/functest/support_func_801D8824.c): the text starter (C, called from the overlays too)
-                      "func_8005382C"]
+                      # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
+                      ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["func_800301A8", "RotMatrixYXZ", "RotMatrix"]

@@ -342,7 +342,11 @@ FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
 
 /* func_801D8824's callees (support_func_801D8824.c): the text starter (cross-object), the two C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the four asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
-FTG_R(FTG_5382C, func_8005382C, (s32 slot, u32 text, s32 entry), (slot, text, entry), slot, text, entry)
+/* func_8005382C (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of func_800564C8, whose test records the call, and called from the overlays too */
+s32 __real_func_8005382C(s32 slot, u32 text, s32 entry);
+s32 func_8005382C(s32 slot, u32 text, s32 entry) {
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_func_8005382C(slot, text, entry);
+}
 FTG_D(FTG_SUP_8490, support__func_801D8490, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
 /* func_801DB8F8's fourth callee (support_func_801DB8F8.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
@@ -540,7 +544,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8005382C, func_8005382C), "__wrap_func_8005382C vs its declaration");
 /* the SUPPORT doubles and stand-ins of the step tests (support.h's types); __real_ is the production body of an overlay double */
 _Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "support__func_801D8490 vs Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D8490, Support_draw_fn), "__real_support__func_801D8490 vs Support_draw_fn");

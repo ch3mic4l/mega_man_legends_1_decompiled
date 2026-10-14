@@ -5241,7 +5241,37 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056280);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800563A8);
 
+/* A text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data
+ * with the entry (the byte at +2 plus the signed byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71] with no entry (0xFF). Steps the draw position by 3. Proposed name: Moji_draw_text_request.
+ * FUNCTIONAL: 7 lines off, register numbering of the second branch (the original keeps the draw pointer in v0 and the signed byte in a1; src/pc/functest/func_800564C8.c). */
+#ifdef NON_MATCHING
+void func_800564C8(MojiSlot *slot) {
+    u8 *cmd;
+    u8 *cmd2;
+    u32 text;
+    s32 entry;
+    u8 num;
+
+    text = slot->w44;
+    if (text != 0) {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        entry = cmd[2];
+        entry += (u8)slot->b71;
+        entry &= 0xFF;
+    } else {
+        text = slot->draw;
+        cmd2 = PS1_P(u8, text);
+        num = cmd2[1];
+        text = D_8008CACC[cmd2[2] + slot->b71];
+        do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
+    }
+    func_8005382C(num, text, entry);
+    slot->draw += 3;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800564C8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056558);
 
