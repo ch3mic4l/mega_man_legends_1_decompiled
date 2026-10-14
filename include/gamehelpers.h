@@ -36,7 +36,7 @@ void func_80062490(u8 *player);
 void Map_view_reset(void);
 void Map_view_update(void);
 
-/* The message-window helpers (src/main/game_800485E4.c; func_80053A30 and Screen_fx_start are C there, func_8005382C and func_80061E0C asm): func_80053A30 closes the message windows, func_8005382C (declared where it is defined) starts the text
+/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; func_80053A30 is C in the first, func_80061E0C asm in the second, Screen_fx_start C in the third, func_8005382C asm in the first): func_80053A30 closes the message windows, func_8005382C (declared where it is defined) starts the text
  * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
 void func_80053A30(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
@@ -72,7 +72,7 @@ PS1_LAYOUT(FxStripEntry, 16);
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
 void func_800640F0(EffectRec *rec);
 void func_80061E0C(void);
-/* The number drawer func_80061E0C calls (src/main/game_800485E4.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
+/* The number drawer func_80061E0C calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
  * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200
  * also the last digit of a zero */
 u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
@@ -83,7 +83,7 @@ void func_80062368(void);
 /* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);
 
-/* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_800485E4.c, FUNCTIONAL; its test is src/pc/functest/func_8005ECE0.c, which asserts the type): draws the status strip, then
+/* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/func_8005ECE0.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
 StateStepFn func_8005ECE0;
 
@@ -109,5 +109,9 @@ void func_80028F90(u8 *obj);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void func_8003A744(void);
+
+/* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/func_8002EE90.c); the
+ * START screen and the screen-effect starters (game_800485E4.c, game_8005ECE0.c, game_8006259C.c) call it. */
+void func_8002EE90(s32 a, s32 b);
 
 #endif

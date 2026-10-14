@@ -76,6 +76,13 @@ FUNCTIONAL functions keep their `func_` names (the `INCLUDE_ASM` side and the te
 | `0x800564C8` | `Moji_draw_text_request` | func (proposed) | behaviour: the draw-side twin of `Moji_cmd_99_text_request`: starts the text of the slot named by the command's byte 1 with `func_8005382C` (the message data word +0x44 with the entry, else `D_8008CACC[...]`), steps the draw position by 3. FUNCTIONAL, `src/pc/functest/func_800564C8.c` |
 | `0x800640F0` | `Fx_strip_draw` | func (proposed) | behaviour: the effect handler `func_80064060` calls through `D_8008DD64[kind]` for a `Screen_fx_slot` record (the START screen's `Screen_fx_start(0, 0x20006)`): a draw-mode packet (`0xE1000000 \| param`) and one `0x64808080` sprite per kept 16-byte entry of the record's table (modes 1, 2, 3 skip or widen it), linked into the ordering table slot `[0x70 + 4 * mode]`. FUNCTIONAL, `src/pc/functest/func_800640F0.c`; the record type is `EffectRec` (`include/gamehelpers.h`) |
 
+### The named-variant stops (m7-userpath35, 2026-10-14)
+Four MATCHING stops kept their names (the actor slot of each is not seen); the one FUNCTIONAL stop has a proposed name, in its comment.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8003545C` | `Nearobj_slot_take` | func (proposed) | behaviour: the twin of `Nearobj_mask_clear`: takes the first clear bit among the top 24 of the near-object mask `D_80098798` (bit 31 is slot 0), sets it there and in the word at the row address + 4 (`func_80035724` passes the row of `D_800A2F50`), stores the record's PS1 address in `D_800BE478[slot]` and returns the slot (-1 when full). FUNCTIONAL, `src/pc/functest/func_8003545C.c` |
+
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
 get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes

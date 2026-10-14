@@ -33,6 +33,7 @@
  * write pointer, the scratchpad, the GTE and the rest of the RAM at each call, in the model and in the C, against each other and (rows) against the literal list `ev` of the row; and one
  * input of one call changed around the real call and put back (bit 0 of +0x175, each argument, the queue pointer, far RAM and scratchpad, a GTE register, a window byte) must be rejected. */
 #include "chain.h"
+#include "actorhelpers.h"
 #include "fullmem.h"
 
 #include "gte_state.h"
@@ -45,8 +46,6 @@
 #endif
 
 void func_8003DC5C(u8 *rec);
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_8003E068(u8 *rec, s16 idx);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);

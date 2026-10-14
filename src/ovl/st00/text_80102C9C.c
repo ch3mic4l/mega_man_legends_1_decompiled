@@ -23,6 +23,7 @@
 #include "stgqueue.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
+#include "ovl/st00_handlers.h"
 #include "plwork.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
@@ -92,7 +93,6 @@ void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
 extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
@@ -193,7 +193,112 @@ void func_80102864(u8 *arg0);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void func_801029B4(StgRec *arg0);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_80102C9C.c (pc_functest). The asm switches over the state byte by the
+ * table jtbl_80100074 of the overlay's head data, which a C switch cannot reuse (cc1 emits its own .rodata table), so it cannot byte-match, docs/hard.md. */
+
+/* The state handler of an actor slot whose group sits at +0x328 (PS1-layout; the sibling of func_80102FC0 with the state handler row D_8011BEA8): the group word +0x33C bit 25 clears
+ * +8 of the group. Phase 0 sets +0xAC = 2, +0x64 = 0, the counter (group +4) to 5 and group +8 to the byte +0xA of the descriptor (D_80098844 by the byte +2, then the halfword +6
+ * of the group) and falls into phase 1: the counter counts down; at or above 0 the handler ends, below it the state is 2 and the counter 5 and phase 2 counts it down (above 0: ends),
+ * then state 3, the sound 0xB4 at the position and the counter = the signed byte +0xD (group flag 0x20 cleared) or 0x2D. Phase 3 (counter below 4: state 4 and +0x64 = 0x100) falls into phase 4:
+ * the counter counts down; below 0 the state is 5, +0xAC + 1, the counter 0xA and group +8 0 and phase 5 runs; at or above 0, the word +0x33C bit 25 sets byte +9 = 6 and the halfword +0xA = 0 and
+ * ends, else +0x56 turns by func_80031BEC's angle toward the player (D_800B51C4, limit +0x64, kept in group +0x44), the record moves (func_8002FEA4 0x300), func_8004B414's result goes to
+ * group +0x48 (before the height call), the height (func_80048E6C) goes to +0x16 and +0x20 (<< 16); a height more than 0x20 from +0x2E sets byte +9 = 8, the halfword +0xA = 0, flag 0x40
+ * of +3, restores the motion block from its second copy and the counter -1; group +0x48 bits 0xF00 set the counter -1. Phase 5 frees the record's slot when flag 0x20 of +3 is set (func_80031824),
+ * counts the counter down and, below 0, sets group +0x34 = 0x1E and group flag 1. */
+void func_80102C9C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328;
+    s32 turn;
+    s32 h;
+
+    if (arg0->f33C & 0x02000000) {
+        arg0->f330 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 2;
+        arg0->f64 = 0;
+        *(s16 *)(s + 4) = 5;
+        *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xA];
+    case 1:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) >= 0) {
+            break;
+        }
+        arg0->state = 2;
+        *(s16 *)(s + 4) = 5;
+    case 2:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) > 0) {
+            break;
+        }
+        arg0->state = 3;
+        func_8001A050(0xB4, &arg0->pos);
+        if (*(u16 *)s & 0x20) {
+            *(s16 *)(s + 4) = arg0->f0D;
+            *(u16 *)s &= 0xFFDF;
+        } else {
+            *(s16 *)(s + 4) = 0x2D;
+        }
+        break;
+    case 3:
+        if (*(s16 *)(s + 4) < 4) {
+            arg0->state = 4;
+            arg0->f64 = 0x100;
+        }
+    case 4:
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) < 0) {
+            arg0->state = 5;
+            arg0->fAC = arg0->fAC + 1;
+            *(s16 *)(s + 4) = 0xA;
+            *(s16 *)(s + 8) = 0;
+            goto phase5;
+        }
+        if (arg0->f33C & 0x02000000) {
+            arg0->f09 = 6;
+            arg0->state = 0; /* the asm clears the halfword +0xA: also +0xB */
+            arg0->f0B = 0;
+            break;
+        }
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->f64);
+        *(s16 *)(s + 0x44) = turn;
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x300, 0, 0);
+        *(s32 *)(s + 0x48) = func_8004B414((u8 *)arg0);
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        ((StgMove *)arg0)->fix.y = (u32)h << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            arg0->f09 = 8;
+            arg0->state = 0; /* the asm clears the halfword +0xA: also +0xB */
+            arg0->f0B = 0;
+            arg0->f03 |= 0x40;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            *(s16 *)(s + 4) = -1;
+        }
+        if (*(s32 *)(s + 0x48) & 0xF00) {
+            *(s16 *)(s + 4) = -1;
+        }
+        break;
+    case 5:
+    phase5:
+        if (arg0->f03 & 0x20) {
+            func_80031824((u8 *)arg0);
+        }
+        *(u16 *)(s + 4) -= 1;
+        if ((s16)*(u16 *)(s + 4) < 0) {
+            *(s16 *)(s + 0x34) = 0x1E;
+            *(u16 *)s |= 1;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102C9C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_80102FC0.c (pc_functest). The asm switches over the state byte by the
@@ -274,9 +379,113 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102FC0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010324C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80103554);
+/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA; the group's +0x4 is a counter, +0x0 its flags; the sibling of
+ * func_8010388C). Phase 0 sets the animation +0xAC = 6, the counter to 10 and the group's +0x8 to 0, and falls into phase 1: the counter counts down; while it is still >= 0, +0x46 =
+ * 10 - counter, below 0 the state becomes 2. Phase 2 moves the record by (0, +0x46 * 128, 0) (func_8002FEA4) and, when func_8004B414's result has bit 0x1000 and the counter is negative,
+ * sets the group flag 1. Reached on the play path with SQUARE+UP held (the st00-SQUARE variant). What the actor is stays unknown, so the name stays. */
+void func_80103554(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80103654);
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 6;
+        *(s16 *)(grp + 4) = 0xA;
+        *(s16 *)(grp + 8) = 0;
+    case 1:
+        *(u16 *)(grp + 4) -= 1;
+        if ((s16)*(u16 *)(grp + 4) < 0) {
+            rec->state = 2;
+        } else {
+            rec->f46 = 0xA - *(s16 *)(grp + 4);
+        }
+    case 2:
+        func_8002FEA4((u8 *)rec, 0, rec->f46 * 128, 0);
+        if (func_8004B414((u8 *)rec) & 0x1000) {
+            if (*(s16 *)(grp + 4) < 0) {
+                *(u16 *)grp |= 1;
+            }
+        }
+        break;
+    }
+}
+
+extern u8 D_8011BEE0[];
+extern u8 D_8011BEE1[]; /* the asm reaches the second byte of the table through its own symbol */
+
+/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA, the group's +0x0 flags, +0x4 counter), the twin of func_8010388C with
+ * the step table D_8011BEE0 (byte 0 the first counter, byte +0xB + 1 the delta). Phase 0 sets +0xAC = 7, +0x44 = -0x10 and the counter to the table's first byte, clears group flag 8 (and 4
+ * when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2 counts it down, sets +0x46 = (table byte - counter) * 8 and moves the record by
+ * (+0x44 * 16, +0x46 * 16, 0) (func_8002FEA4); func_8004B414's result goes to the group's +0x48: 0 ends the step, bits 0xF00 clear +0x44, bit 0x1000 plays sound 0xDE and steps +0xB by 2:
+ * below 0xA the phase goes back to 1 (+0xAC + 1, +0x44 = -0x10, counter = the next table byte, group flag 8), else group flag 1 when +0x6E is not positive or phase 3 (+0xAC = 0x11,
+ * counter 0x12). Phase 3 counts down (group flags 9 when it goes negative) and turns +0x56 by func_80031BEC's angle toward the player. Reached on the play path with TRIANGLE held after
+ * UP (the st00-TRIANGLE variant). What the actor is stays unknown, so the name stays. */
+void func_80103654(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328;
+    s32 step;
+    s32 hit;
+    s32 count;
+    u16 flags;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 7;
+        rec->f44 = -0x10;
+        *(s16 *)(grp + 4) = D_8011BEE0[0];
+        flags = *(u16 *)grp;
+        *(s16 *)(grp + 8) = 0;
+        *(u16 *)grp = flags & 0xFFF7;
+        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
+            *(u16 *)grp = flags & 0xFFF3;
+        }
+    case 1:
+        if (*(s16 *)(grp + 4) < 0) {
+            rec->state = 2;
+        }
+    case 2:
+        count = *(u16 *)(grp + 4) - 1;
+        *(s16 *)(grp + 4) = count;
+        step = D_8011BEE1[rec->f0B] - count;
+        rec->f46 = step * 8;
+        func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
+        hit = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = hit;
+        if (hit == 0) {
+            return;
+        }
+        if (hit & 0xF00) {
+            rec->f44 = 0;
+        }
+        if (*(s32 *)(grp + 0x48) & 0x1000) {
+            func_8001A050(0xDE, &rec->pos);
+            rec->f0B += 2;
+            if (rec->f0B < 0xA) {
+                rec->state = 1;
+                rec->f44 = -0x10;
+                rec->fAC += 1;
+                *(s16 *)(grp + 4) = D_8011BEE0[rec->f0B];
+                *(u16 *)grp |= 8;
+            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
+                *(u16 *)grp |= 1;
+            } else {
+                rec->state = 3;
+                rec->fAC = 0x11;
+                *(s16 *)(grp + 4) = 0x12;
+            }
+        }
+        break;
+    case 3:
+        *(u16 *)(grp + 4) -= 1;
+        if ((s16)*(u16 *)(grp + 4) < 0) {
+            *(u16 *)grp |= 9;
+            return;
+        }
+        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF;
+        break;
+    }
+}
 
 extern u8 D_8011BEEC[];
 extern u8 D_8011BEF8[];

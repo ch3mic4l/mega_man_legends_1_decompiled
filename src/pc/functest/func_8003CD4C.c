@@ -35,6 +35,7 @@
  * byte changed gets the whole baseline restored, and the test ends by comparing with the original machine state. */
 #define CH_LEN 0x600u
 #include "chain.h"
+#include "actorhelpers.h"
 
 #include "gte_state.h"
 #include "memmap.h"
@@ -46,8 +47,6 @@
 #endif
 
 void func_8003CD4C(u8 *rec);
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
 s32 func_80042044(u8 *rec, s32 a1, s32 a2);
 void func_8003D124(u8 *rec, s16 idx);

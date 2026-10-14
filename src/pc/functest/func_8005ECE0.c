@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8005ECE0` (src/main/game_800485E4.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
+/* Equivalence test of `func_8005ECE0` (FUNCTIONAL until the unit cut of m7-userpath34 r2, MATCHING since) (src/main/game_8005ECE0.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
  * (func_8005ECE0.s of the matching build's split), in the order of its accesses:
  *
  *   - it calls func_80061E0C (no argument; the asm func_80062028 it calls is replaced by a recording stand-in here, three calls per draw) first, then reads the word D_80098A58 once, AFTER the draw;

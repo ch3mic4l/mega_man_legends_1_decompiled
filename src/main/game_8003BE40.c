@@ -558,7 +558,6 @@ void func_8003C88C(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C88C);
 #endif
 
-void func_800423C8(u8 *arg0);
 
 /* Starts the idle animation of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1, clears the halfwords +0x44 and +0x48, drops the low two bits of
  * +0x174 and starts animation 0 through func_800423C8 and func_80041DDC (with the picks 0x40 / 0x60 and +0x100 when one of the bits 0xC0 of +0x174 or +0x177 is set);
@@ -589,12 +588,50 @@ void func_8003CB20(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CBF8);
+/* Action 1 of an actor record (entry 1 of D_80089FA4, run by func_8003C88C before the collision update; the play path reaches it with the D-pad held in the first corridor, so
+ * most likely the walk; PS1-layout). Phase 0 (+0xA clear): sets +0xA = 1, clears the halfword +0x48, sets the turn +0x44 to +0x50 (side byte +0xB clear) or -0x50, ORs 4 into +0x174 and,
+ * with one of the bits 0xC0 of it or +0x177 set, starts animation 0x40 (bit 0x40) or 0x60 with the byte +0x100 and ends. Otherwise (and in later calls), with neither set: starts
+ * animation 0xC or 0xD by the side byte, steps the turn +0xB4 by 0x20 or 0x40 (func_80042044), requests the sound 0x90 when bit 7 of +0xA6 is set and moves the record by the turn +0x44
+ * (func_80041E90). Which action it is is not known for sure, so the name stays. */
+void func_8003CBF8(u8 *rec) {
+    u32 v;
+
+    if (rec[0xA] == 0) {
+        rec[0xA] = 1;
+        *(s16 *)(rec + 0x48) = 0;
+        if (rec[0xB] == 0) {
+            *(s16 *)(rec + 0x44) = 0x50;
+        } else {
+            *(s16 *)(rec + 0x44) = -0x50;
+        }
+        v = rec[0x174] | 4;
+        rec[0x174] = v;
+        if ((v & 0xC0) || *(s8 *)(rec + 0x177) != 0) {
+            if (v & 0x40) {
+                func_80041DDC(rec, 0x40, rec[0x100], 0);
+            } else {
+                func_80041DDC(rec, 0x60, rec[0x100], 0);
+            }
+            return;
+        }
+    }
+    if (!(*(s8 *)(rec + 0x174) & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
+        if (rec[0xB] == 0) {
+            func_80041DDC(rec, 0xC, 0, 0);
+            func_80042044(rec, 0x20, 0x20);
+        } else {
+            func_80041DDC(rec, 0xD, 0, 0);
+            func_80042044(rec, 0x40, 0x40);
+        }
+        if (*(s8 *)(rec + 0xA6) & 0x80) {
+            func_8001A008(0x90, 0, 0);
+        }
+        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003CD4C.c. */
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_8003D124(u8 *rec, s16 idx);
 
 /* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
@@ -799,12 +836,42 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D7D4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D960);
+/* The side step of an actor record (an action of an actor record run by func_8003C88C, like func_8003CBF8; the play path reaches it by START presses and then RIGHT+CIRCLE held), PS1-layout.
+ * The first call (phase byte +0xA is 0) sets the phase to 1, clears the halfword +0xB4 and sets bit 2 of +0x174. Then, with the pad word +0x11C: holding every button of the word pair
+ * +0x130 / +0x132 does not move (+0x48 = 0); otherwise holding a button of the first word +0x130 sets +0x48 = +0x20 and starts animation 0xF, else +0x48 = -0x20 and animation 0xE.
+ * The record is then moved by (0, 0, +0x48) turned by its angle (func_80041E90), and sound 0x95 is requested while the animation byte +0xA4 is 8 (what the sound is for is not known). The name stays: which
+ * action slot this is, and which axis the third component is, is not seen. */
+void func_8003D960(u8 *rec) {
+    u16 pad = *(u16 *)(rec + 0x11C);
+    u16 first;
+    u32 pair;
+
+    if (rec[0xA] == 0) {
+        rec[0xA] = 1;
+        *(s16 *)(rec + 0xB4) = 0;
+        rec[0x174] |= 4;
+    }
+    first = *(u16 *)(rec + 0x130);
+    pair = first | *(u16 *)(rec + 0x132);
+    if ((pad & pair) != pair) {
+        if (pad & first) {
+            *(s16 *)(rec + 0x48) = 0x20;
+            func_80041DDC(rec, 0xF, 0, 0);
+        } else {
+            *(s16 *)(rec + 0x48) = -0x20;
+            func_80041DDC(rec, 0xE, 0, 0);
+        }
+    } else {
+        *(s16 *)(rec + 0x48) = 0;
+    }
+    func_80041E90(rec, 0, 0, *(s16 *)(rec + 0x48));
+    if (rec[0xA4] == 8) {
+        func_8001A008(0x95, 0, 0);
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003DA34.c. */
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_8003E068(u8 *rec, s16 idx);
 
 /* One step of the scripted action of a player record by its phase byte +0xA (the action +9 is the one func_8003E068 sets to 8 with phase 6 when the feet leave the ground).
@@ -888,8 +955,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DA34);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 1,036 B in the asm, over the 1,000 B line, so no match attempt (docs/hard.md); equivalence test: src/pc/functest/func_8003DC5C.c. */
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_8003E068(u8 *rec, s16 idx);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
@@ -1089,11 +1154,108 @@ void func_8003E068(u8 *rec, s16 idx) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
+/* A phase step of an actor record (PS1-layout; phase byte +0xA, side byte +0xB, the halfwords +0x44/+0x46/+0x48 a velocity that func_80041E90 turns by the record's angle and adds
+ * at the end; +0xA7 is -1 when the running animation has ended, +0xA6 is its flag byte). Phase 0 waits for the animation end, zeroes the speed and starts animation 0x18 or 0x19 by the
+ * side with +-0x200 in +0x48 and sound 0x92; phase 1, on the animation end, sets the speed (0x200, -0x80, 0), the side's value in +0x112 / +0x116 and animation 0x1A; phase 2 adds 0x30 to
+ * +0x46 each frame (a fall) and, on the animation end, goes to phase 3 (animation 0x1C) or, with +0x74 clear, lands (phase 4, animation 0x1B); phase 3 adds 0x30 too and goes to phase 4 (animation 0x1B) when +0x74 is clear, or, on the animation end, starts animation 0x12 and sets +9 to 7 and the phase to 5;
+ * phase 4, once +0xA6 is 1, gives +0x48 a value of +-0xC0 by the side, requests sound 0x93 and sets the byte +9 to 8 and the phase to 6. The play path reaches it by CROSS with R1 held.
+ * It reads as a leap with a landing, but which action slot it is is not seen: the name stays. */
+void func_8003E224(u8 *rec) {
+    int one;      /* the animation call's last argument, kept in a local like the original */
+    s8 anim_end;
+
+    switch (rec[0xA]) {
+    case 0:
+        *(s8 *)(rec + 0x110) = -1;
+        if (*(s8 *)(rec + 0xA7) != -1) {
+            return;
+        }
+        rec[0x74] = 1;
+        *(s16 *)(rec + 0x44) = 0;
+        *(s16 *)(rec + 0x46) = 0;
+        rec[0xA] += 1;
+        if (rec[0xB] != 0) {
+            *(s16 *)(rec + 0x48) = -0x200;
+            func_80041DDC(rec, 0x18, 0, 1);
+        } else {
+            *(s16 *)(rec + 0x48) = 0x200;
+            func_80041DDC(rec, 0x19, 0, 1);
+        }
+        func_8001A008(0x92, 0, 0);
+        return;
+    case 1:
+        anim_end = *(s8 *)(rec + 0xA7);
+        if (anim_end == -1) {
+            *(s16 *)(rec + 0x44) = 0x200;
+            *(s16 *)(rec + 0x46) = -0x80;
+            *(s16 *)(rec + 0x48) = 0;
+            rec[0xA] += 1;
+            if (rec[0xB] != 0) {
+                rec[0x112] = 3;
+                *(s16 *)(rec + 0x116) = -0x400;
+            } else {
+                rec[0x112] = 1;
+                *(s16 *)(rec + 0x116) = 0x400;
+            }
+            one = 1;
+            func_80041DDC(rec, 0x1A, 0, one);
+        }
+        rec[0x74] = 1;
+        break;
+    case 2:
+        *(u16 *)(rec + 0x46) += 0x30;
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            rec[0x110] = 0;
+            if (*(s8 *)(rec + 0x74) != 0) {
+                rec[0xA] += 1;
+                func_80041DDC(rec, 0x1C, 0, 1);
+            } else {
+                *(s16 *)(rec + 0x46) = 0;
+                rec[0xA] += 2;
+                func_80041DDC(rec, 0x1B, 0, 1);
+            }
+        } else {
+            rec[0x74] = 1;
+        }
+        break;
+    case 3:
+        *(u16 *)(rec + 0x46) += 0x30;
+        if (*(s8 *)(rec + 0x74) == 0) {
+            rec[0xA] += 1;
+            *(s16 *)(rec + 0x46) = 0;
+            func_80041DDC(rec, 0x1B, rec[0xA4], 1);
+        } else if (*(s8 *)(rec + 0xA7) == -1) {
+            func_80041DDC(rec, 0x12, 0, 1);
+            rec[9] = 7;
+            rec[0xA] = 5;
+        }
+        break;
+    case 4:
+        if (*(s8 *)(rec + 0xA6) == 1) {
+            s32 vz;
+
+            vz = rec[0xB] != 0;
+            if (vz) {
+                vz = 0xC0;
+            } else {
+                vz = -0xC0;
+            }
+            /* the do-while orders the store before the sound request as the original has it (a permuter find) */
+            do {
+                *(s16 *)(rec + 0x48) = vz;
+            } while (0);
+            func_8001A008(0x93, 0, 0);
+            rec[9] = 8;
+            rec[0xA] = 6;
+            return;
+        }
+        break;
+    }
+    func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
-void func_800423A0(u8 *rec);
 void func_800395E8(void);
 
 /* The step of an actor record's phase byte +0xA (0 starts animation 0x20/0x21 by the side +0xB and the speed +0x44, 1 and 2 ramp it by 0x40, 3 waits for +0xA7). PS1-layout: raw byte offsets. */
@@ -2757,7 +2919,47 @@ void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80041F54);
+/* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, func_8003EEC0 passes it to func_80039630; +0x10C its speed;
+ * the caller func_80041EF4 is the R2 step). With the pad word +0x11C meeting `sel` (one of the two button halfwords) the speed is set to 0 when it is negative, else it grows by accel_step up to
+ * speed_limit; without a hit it is set to 0 when positive, else it falls by accel_step down to -speed_limit. The pitch then changes by the speed and is clamped to +-0x200. */
+void func_80041F54(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
+    s16 speed;
+    s16 pitch;
+
+    if (*(u16 *)(rec + 0x11C) & sel) {
+        speed = *(s16 *)(rec + 0x10C);
+        if (speed < 0) {
+            *(s16 *)(rec + 0x10C) = 0;
+        } else {
+            speed += accel_step;
+            *(s16 *)(rec + 0x10C) = speed;
+            if (speed_limit < speed) {
+                *(s16 *)(rec + 0x10C) = speed_limit;
+            }
+        }
+        *(u16 *)(rec + 0x108) += *(u16 *)(rec + 0x10C);
+        pitch = *(s16 *)(rec + 0x108);
+        if (pitch > 0x200) {
+            *(s16 *)(rec + 0x108) = 0x200;
+        }
+    } else {
+        speed = *(s16 *)(rec + 0x10C);
+        if (speed > 0) {
+            *(s16 *)(rec + 0x10C) = 0;
+        } else {
+            speed -= accel_step;
+            *(s16 *)(rec + 0x10C) = speed;
+            if (speed < -speed_limit) {
+                *(s16 *)(rec + 0x10C) = -speed_limit;
+            }
+        }
+        *(u16 *)(rec + 0x108) += *(u16 *)(rec + 0x10C);
+        pitch = *(s16 *)(rec + 0x108);
+        if (pitch < -0x200) {
+            *(s16 *)(rec + 0x108) = -0x200;
+        }
+    }
+}
 
 /* The turn step: with the buttons +0x11C meeting the word pair +0x128 / +0x12A in some but not all of its bits func_80042154 steps +0xB4 by a1 up to a2 (returns 1 or 2), else +0xB4 = 0
  * (returns 0). */

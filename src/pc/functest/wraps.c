@@ -5,6 +5,7 @@
 #include "stgmove.h"
 #include "actorhit.h"
 #include "stgqueue.h"
+#include "stgturn.h"
 #include "actorhelpers.h"
 #include "cdqueue.h"
 #include "gamehelpers.h"
@@ -234,6 +235,25 @@ void __wrap_func_8001A050(s16 id, StgPos *pos) {
     }
 }
 
+/* the callees of st00's func_80102C9C: same rule */
+FtTurn *ft_hook_func_80031BEC;
+FtFree *ft_hook_func_80031824;
+
+s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+void __real_func_80031824(u8 *rec);
+
+s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+    return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
+}
+
+void __wrap_func_80031824(u8 *rec) {
+    if (ft_hook_func_80031824 != NULL) {
+        ft_hook_func_80031824(rec);
+    } else {
+        __real_func_80031824(rec);
+    }
+}
+
 u8 *__wrap_func_80031518(void) {
     return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();
 }
@@ -382,7 +402,8 @@ u8 *__wrap_func_80031598(void) {
     return ft_hook_func_80031598 != NULL ? ft_hook_func_80031598() : __real_func_80031598();
 }
 
-s8 __wrap_func_8003545C(u8 *fx, s32 addr) {
+/* func_8003545C is C in its caller func_80035724's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition replaces it in the test link */
+s8 func_8003545C(u8 *fx, s32 addr) {
     return ft_hook_func_8003545C != NULL ? ft_hook_func_8003545C(fx, addr) : __real_func_8003545C(fx, addr);
 }
 
@@ -515,7 +536,7 @@ _Static_assert(FT_SAME_TYPE(FtNumDraw, func_80062028), "FtNumDraw (ft_hook_func_
 _Static_assert(FT_SAME_TYPE(__real_func_80031598, func_80031598), "__real_func_80031598 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031598, func_80031598), "__wrap_func_80031598 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003545C, func_8003545C), "__real_func_8003545C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8003545C, func_8003545C), "__wrap_func_8003545C vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_8003545C, func_8003545C), "the lookup hook vs the declaration of func_8003545C");
 _Static_assert(FT_SAME_TYPE(__real_func_8005DC10, func_8005DC10), "__real_func_8005DC10 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005DC10, func_8005DC10), "__wrap_func_8005DC10 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8001E4C4, func_8001E4C4), "__real_func_8001E4C4 vs its declaration");
@@ -530,6 +551,11 @@ _Static_assert(FT_SAME_TYPE(__real_func_80048E6C, func_80048E6C), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");
 _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
@@ -632,6 +658,8 @@ void func_800423C8(u8 *rec) {
         ft_obs_post(FTO_423C8);
     }
 }
+_Static_assert(FT_SAME_TYPE(__real_func_800423A0, func_800423A0), "__real_func_800423A0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800423C8, func_800423C8), "__real_func_800423C8 vs its declaration");
 
 /* set by func_8003F188's test only: the observed call is made without running the production body (the test scripts its effect in the observer) */
 int ft_skip_func_80041DDC;

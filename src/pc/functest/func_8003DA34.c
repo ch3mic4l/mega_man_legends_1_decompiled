@@ -26,6 +26,7 @@
  * model == literal == C. The collateral-store control (`fi_control`) and the model-only controls (`model_wrong` 1..10, each rejected by the actual row runner). Seeded random cases
  * (20,000: the phase, the masks, the stick words, +0x112 around zero, the vector at the halfword and threshold edges, any angle, the queue slot incl. the sentinel) with the paths counted. */
 #include "chain.h"
+#include "actorhelpers.h"
 
 #include "gte_state.h"
 
@@ -36,8 +37,6 @@
 #endif
 
 void func_8003DA34(u8 *rec);
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_8003E068(u8 *rec, s16 idx);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);

@@ -5151,7 +5151,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002EA50);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
 void func_8002F3A8(u8 *rec, s32 flags);
 void func_80052528(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
-void func_80031824(u8 *rec);
 void func_8003187C(u8 *rec);
 void func_800318D8(u8 *rec);
 void func_80031988(u8 *rec);
@@ -5321,7 +5320,6 @@ void func_8002F3A8(u8 *rec, s32 arg1) {
 void func_8002F884(u8 *rec, s16 *v);
 void func_8002F928(u8 *rec, s16 *v);
 void func_8002F998(u8 *rec, s16 *v);
-void func_80031824(u8 *rec);
 void func_8003187C(u8 *rec);
 void func_800318D8(u8 *rec);
 void func_80031988(u8 *rec);

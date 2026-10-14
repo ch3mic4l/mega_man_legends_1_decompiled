@@ -637,13 +637,33 @@ void func_80045038(StgFx *fx) {
 
 extern u32 D_8008A288[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls D_8008A288[state] (byte 8 of `rec`). Two entries, 0 func_800450B0 and 1 func_80045170, both
- * still asm, so what the record is for is unknown. Same shape as the other dispatchers of this file. */
+/* Dispatcher of another effect record: calls D_8008A288[state] (byte 8 of `rec`) with the record as a StgFx. Two entries, 0 func_800450B0 (set-up)
+ * and 1 func_80045170 (asm); what the record is for is unknown. Same shape as func_80044C58. */
 void func_80045074(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A288[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(StgFxFn, D_8008A288[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800450B0);
+extern u8 D_8008A26C[], D_8008A26D[], D_8008A278[], D_8008A280[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+
+/* State 0 of the effect record that D_8008A288 dispatches (func_80045074), the twin of func_80044AEC: fills the record with the defaults (the words +0x14 and +0x18, the
+ * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = D_8008A280 * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
+ * the counter +0xB = D_8008A278, clears +0xA and +9 and moves on to the next state (+8 + 1). */
+void func_800450B0(StgFx *fx) {
+    fx->f14 = 0x3D48002E;
+    fx->f18 = 0x2E208080;
+    fx->kind |= 0x22;
+    fx->f22 = D_8008A26C[0];
+    fx->f23 = D_8008A26D[0];
+    if (fx->f3 == 0) {
+        fx->f0C = 0xC;
+    }
+    fx->f24 = (D_8008A280[0] * (s8)fx->f0C) >> 4;
+    fx->f26 = rand() & 0x3F;
+    fx->f0B = D_8008A278[0];
+    fx->f0A = 0;
+    fx->f09 = 0;
+    fx->f08++;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045170);
 
