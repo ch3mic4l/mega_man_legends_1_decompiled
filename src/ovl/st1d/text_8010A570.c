@@ -190,15 +190,46 @@ void func_8010AD08(ObjHdr *h) {
     arg0->f338 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010ADCC);
+void func_80032304(u8 *, s32, s32);
+void func_8002F9C4(u8 *, u8 *);
+void func_80033598(u8 *rec, MATRIX *m);
+extern u32 D_80098844;
+
+void func_8010ADCC(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *obj;
+    u8 *src;
+    s16 v;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x10001000;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1000; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    arg0->f08 = 1;
+    arg0->fAD = 0;
+    arg0->fAC = 0;
+    func_80032304((u8 *)arg0, 0, 0);
+    obj = func_80036294(arg0->f0D);
+    src = obj + (arg0->f03 << 5);
+    arg0->f160 = *(MATRIX *)(src + 0x208); /* PS1-layout */
+    func_80033598((u8 *)arg0, (MATRIX *)(obj + ((arg0->f03 << 5) + 0x208))); /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 6;
+    arg0->f6E = v;
+    arg0->fB0 = v;
+    arg0->fB2 = v;
+    *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: a byte inside f70 */
+    arg0->f0E |= 2; /* after the f73 store in the source: earlier, cc1 reloads D_80098844 */
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AF10);
 
 void func_8010B5B4(u8 *arg0) {
     func_80031824(arg0);
 }
-
-void func_80032304(u8 *, s32, s32);
 
 /* The store-and-compare tail is written out in each arm (the constant differs per arm); cc1 cross-jumps it back, and a shared temporary does not match. */
 void func_8010B5D4(StgRec *arg0) {
