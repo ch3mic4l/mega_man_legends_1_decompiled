@@ -556,7 +556,33 @@ void func_8010CA38(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010CBD4);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D00C);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_80131E18[];
+
+void func_8010D00C(StgRec *arg0) {
+    u8 *temp_s1;
+
+    arg0->fAD = arg0->fAC;
+    temp_s1 = (u8 *)arg0 + 0x308; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    if (arg0->f08 != 0) {
+        if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) {
+            *(u16 *)temp_s1 = *(u16 *)temp_s1 | 1;
+        } else {
+            *(u16 *)temp_s1 = *(u16 *)temp_s1 & 0xFFFE;
+        }
+    }
+    PS1_FN(StgFn, D_80131E18[arg0->f08])(arg0);
+    if (arg0->f08 == 0) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
+    } else {
+        func_800341BC(temp_s1 + 8, *(s16 *)(temp_s1 + 0x16), 0, 0x8000, arg0->f01, temp_s1 + 0x18, *(s32 *)(temp_s1 + 4), 0, 0);
+    }
+    if (arg0->fAD == (u8)arg0->fAC) {
+        func_80032488(arg0);
+    }
+    *(s32 *)(temp_s1 + 0x18) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D124);
 
@@ -1907,19 +1933,30 @@ void func_80112494(StgRec *arg0, StgRec *arg1) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_801124D0);
+extern u8 D_800C4C51;
+extern u32 D_801321D0[];
+
+void func_801124D0(StgRec *arg0, StgRec *arg1) {
+    u8 *p51 = &D_800C4C51;
+    u32 *tbl = D_801321D0;
+
+    if (tbl[*p51] != 0) {
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        PS1_FN(StgFnRec2, tbl[*p51])(arg0, arg1);
+    }
+}
 
 void func_80111F80(void *, void *);
 extern u32 D_801321F8[];
-
-typedef void StgFnRecArg(StgRec *, void *);
 
 void func_8011259C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     void *temp_s1;
 
     temp_s1 = (u8 *)arg0 + 0x348;
-    PS1_FN(StgFnRecArg, D_801321F8[arg0->f08])(arg0, temp_s1);
+    PS1_FN(StgFnRec2, D_801321F8[arg0->f08])(arg0, (StgRec *)temp_s1);
     func_80111F80(arg0, temp_s1);
 }
 
