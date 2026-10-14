@@ -854,7 +854,43 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D558);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D6AC);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D8D0);
+extern s16 D_8011B460[36];
+
+/* A stage object's sway (PS1-layout: arg1 is the sub-block: +0x14 its flag halfword, +0x16 a halfword whose bits 4..5 are the rest frame, +0x2A a signed frame counter, -1 = settling;
+ * rec f56 the yaw, f58 the lean): bit 0x10 / 0x8 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1:
+ * the lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8011B460[counter % 36] and the counter runs up (mod 0x8000). */
+void func_8010D8D0(StgRec *rec, u8 *arg1) {
+    u16 f = *(u16 *)(arg1 + 0x14); /* PS1-layout */
+
+    if (f & 0x10) {
+        rec->f56 = ((u16)rec->f56 + 0x20) & 0xFFF;
+        if (rec->f58 >= -0x7F) {
+            rec->f58 -= 8;
+        }
+        *(s16 *)(arg1 + 0x2A) = -1; /* PS1-layout */
+    } else if (f & 8) {
+        rec->f56 = ((u16)rec->f56 - 0x20) & 0xFFF;
+        if (rec->f58 < 0x80) {
+            rec->f58 += 8;
+        }
+        *(s16 *)(arg1 + 0x2A) = -1; /* PS1-layout */
+    } else if (*(s16 *)(arg1 + 0x2A) == -1) { /* PS1-layout */
+        if (rec->f58 != 0) {
+            if (rec->f58 > 0) {
+                rec->f58 -= 8;
+            } else {
+                rec->f58 += 8;
+            }
+            if (rec->f58 != 0) {
+                return;
+            }
+        }
+        *(u16 *)(arg1 + 0x2A) = (*(u16 *)(arg1 + 0x16) >> 4) & 3; /* PS1-layout */
+    } else {
+        rec->f58 = D_8011B460[*(s16 *)(arg1 + 0x2A) % 36]; /* PS1-layout */
+        *(u16 *)(arg1 + 0x2A) = (*(u16 *)(arg1 + 0x2A) + 1) & 0x7FFF; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010DA20);
 
@@ -1208,7 +1244,35 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110DD0);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111170);
+/* Two tables of 4-byte rows (halfword pairs, f0F rows each; PS1-layout: D_8011B72A and D_8011B742 are the second column of D_8011B728 and D_8011B740) */
+extern u16 D_8011B728[];
+extern u16 D_8011B72A[];
+extern u16 D_8011B740[];
+extern u16 D_8011B742[];
+
+void func_80111170(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f7C = 0;
+    *(u8 *)((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    *(u16 *)((u8 *)arg0 + 0x90) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = ((StgMove *)arg0)->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = ((StgMove *)arg0)->pos.z; /* PS1-layout */
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    if (arg0->f03 & 0x80) {
+        *(u8 *)((u8 *)arg0 + 0x96) = D_8011B740[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = D_8011B742[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *(u8 *)((u8 *)arg0 + 0x96) = D_8011B728[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = D_8011B72A[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    arg0->f00 |= 2;
+}
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
