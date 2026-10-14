@@ -122,7 +122,52 @@ void func_80101480(StgRec *r) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101524);
+void func_8001D974(void);
+extern u8 D_800C1B93;
+
+void func_80101524(StgRec *r) {
+    PL_WORK *pl;
+
+    if (D_80098A72 == 0) {
+        switch (r->f05) {
+        case 0:
+            Cd_enqueue_2(0, 1, 0);
+            func_8002EE90(0x7E, 0x80);
+            r->f05 = r->f05 + 1;
+            break;
+        case 1:
+            func_8003697C();
+            D_800A395C = 1;
+            func_80039820();
+            func_80042314(D_800B51B0);
+            r->f05 = r->f05 + 1;
+            break;
+        case 2:
+            /* the two stores of 2 come first in the source: cc1 then loads the constant first, as the original does */
+            D_800C356C = 2;
+            D_800C356F = 2;
+            D_800C356E = 0xB;
+            D_800C3560 = -0x200;
+            D_800C3562 = -0x101;
+            D_800C3564 = -0x300;
+            D_800C356A = 0x800;
+            D_800C356D = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            D_800B5226 = 0;
+            D_800C1B93 = 0;
+            pl = (PL_WORK *)D_800B51B0;
+            pl->f00 |= 3;
+            func_8001D974();
+            r->f00 = 0;
+            break;
+        }
+    }
+    if (r->state != 0) {
+        func_8001EC0C();
+        func_8001F070();
+    }
+}
 
 extern s32 D_800BC7D4;
 extern s16 D_8011A2C0[4];
@@ -403,7 +448,49 @@ void func_801024DC(StgRec *h) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010255C);
+void func_8010255C(StgRec *r) {
+    PL_WORK *pl;
+
+    switch (r->f05) {
+    case 0:
+        r->f05 = r->f05 + 1;
+        return;
+    case 1:
+        if (D_80098A72 == 0) {
+            func_8002EE90(0x56, 0x80);
+            if (r->state & 1) {
+                func_8003697C();
+            }
+            func_8001F158();
+            func_80042314(D_800B51B0);
+            D_800A395C = 1;
+            func_80039820();
+            Cd_enqueue_2(0, 1, 0);
+            r->f05 = r->f05 + 1;
+            return;
+        }
+        return;
+    case 2:
+        /* the store of 2 comes first in the source: cc1 then loads the constant first, as the original does */
+        D_800C356C = 2;
+        D_800C356E = 0xD;
+        D_800C3560 = 0x708;
+        D_800C3562 = -0x81;
+        D_800C356F = 0;
+        D_800C3564 = -0x28;
+        D_800C356A = 0;
+        D_800C356D = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 2;
+        D_800B5226 = 0;
+        D_800C1B93 = 0;
+        pl = (PL_WORK *)D_800B51B0;
+        pl->f00 |= 3;
+        func_8001DCD0(0x1F);
+        r->f00 = 0;
+        break;
+    }
+}
 
 void func_801026E4(StgHdlRec *arg0) {
     func_8001F158();
