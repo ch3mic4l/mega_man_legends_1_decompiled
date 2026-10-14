@@ -523,7 +523,70 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801020E0);
+s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+extern u32 D_80098844;
+extern u8 D_80113EC4[4];
+
+s32 func_801020E0(StgRec *arg0) {
+    StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 s2;
+    s16 i; /* matching form: a narrow loop index (an s32 index changes the sign extension and register allocation) */
+    u16 nw;
+    StgFx *fx;
+    s32 r;
+
+    s2 = *(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
+    if (s2 != 0) {
+        if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 0x38000000) {
+            arg0->fB2 = arg0->f6E;
+            nw = arg0->f6E - s2;
+            arg0->f6E = nw;
+            if ((s16)nw <= 0) {
+                arg0->fB2 = -1;
+                arg0->f6E = -1;
+                arg0->sub.flags = arg0->sub.flags & 0xFFF3;
+                i = 0;
+                s2 = PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19]; /* PS1-layout */
+                do {
+                    fx = (StgFx *)func_80031618();
+                    if (fx == NULL) {
+                        break;
+                    }
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 3;
+                    fx->f1C = (u16)arg0->f180[D_80113EC4[i]].vx;
+                    fx->f1E = (u16)arg0->f180[D_80113EC4[i]].vy - i * 0xC;
+                    fx->f20 = (u16)arg0->f180[D_80113EC4[i]].vz;
+                    i++;
+                } while (i < 4);
+                arg0->f09 = 3;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            }
+            if (((StgSub *)t)->flags & 8) {
+                t->fA = t->fA + s2;
+                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[0x19] /* PS1-layout */)) {
+                    func_8001A050(0xA2, &arg0->pos);
+                    r = func_80031F84(&arg0->pos, (u8 *)t + 0x1C /* PS1-layout */, arg0->f56, 0);
+                    arg0->f56 = r + 0x800;
+                    if (r & 0xFFFF0000) {
+                        arg0->f09 = 1;
+                    } else {
+                        arg0->f09 = 2;
+                    }
+                    t->fA = 0;
+                }
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            } else {
+                func_8001A050(0xA0, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_80114424[];
 
