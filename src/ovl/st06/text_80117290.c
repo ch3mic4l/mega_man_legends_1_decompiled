@@ -527,18 +527,13 @@ void func_80117DF4(StgRec *arg0) {
     case 1:
         turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x40);
         arg0->f56 = (arg0->f56 + turn) & 0xFFF;
-        if (turn >= 0) {
-            if (turn < 0x40) {
-                goto aligned;
-            }
-        } else if (-turn < 0x40) {
-aligned: /* the two sign arms of the |turn| < 0x40 test share the fA7 check */
+        if (turn >= 0 ? turn < 0x40 : -turn < 0x40) {
             if (arg0->fA7 < 0) {
                 arg0->fAC = 2;
                 arg0->state++;
                 return;
             }
-        } else {
+        } else if (turn < 0) {
             return;
         }
         break;
@@ -796,7 +791,7 @@ void func_80119210(StgRec *arg0) {
         *(u32 *)&arg0->pos.z = 0x1000;
         arg0->f20 = 0x1000;
         arg0->f28 = 0x1000;
-        *(s16 *)((u8 *)arg0 + 0x20) = (arg0->f0B << 0xC) / 24; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) = (s32)((u32)arg0->f0B << 0xC) / 24; /* PS1-layout */
         RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
         i = 0;
         k = 0;
@@ -1044,7 +1039,7 @@ void func_8011B00C(StgRec *arg0) {
             /* PS1-layout: rec[0], rec[2..4] and the word at 0xC of the pool record */
             rec[0] = 1;
             rec[2] = 0x13;
-            rec[4] = 0;
+            rec[4] = 0; /* matching form: byte 4 is cleared before byte 3 (forward order changes two lines) */
             rec[3] = 0;
             *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
             arg0->f1C = PS1_A(rec);
@@ -1303,7 +1298,7 @@ extern u32 D_8012B6C0[];
 
 void func_8011D18C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    u16 sp28[3];
+    u16 sp28[4];
 
     PS1_FN(StgFn, D_8012B6C0[arg0->f08])(arg0);
     if (!(arg0->f03 & 1)) {
@@ -1315,6 +1310,7 @@ void func_8011D18C(ObjHdr *h) {
     sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
     sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
     sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
+    PS1_RESIDUE(sp28[3]); /* Original PS1 stack residue; zero on the host. */
     if (!(arg0->f03 & 1)) {
         /* the call is in each arm: one hoisted call takes other registers */
         if (arg0->state != 0) {
