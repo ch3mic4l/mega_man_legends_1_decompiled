@@ -495,11 +495,11 @@ void func_8010BDC0(StgRec *arg0) {
     *(u32 *)&m->rot.z = 0; /* PS1-layout */
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: the repeated zero store stays for the match, removing the second one changes three lines */
     arg0->f70 = 0;
     *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
     arg0->f00 |= 6;
-    m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 0x10; /* the copy is stored first */
+    m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 0x10; /* the copy is stored first; the x, z, y component order is the original's, any other order changes six lines */
     m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 0x10;
     m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 0x10;
     m->pos2 = m->pos;
@@ -519,10 +519,7 @@ void func_8010C268(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
     m->pos2 = m->pos;
-    m->fix2.x = m->fix.x;
-    m->fix2.y = m->fix.y;
-    m->fix2.z = m->fix.z;
-    m->fix2.w = m->fix.w;
+    m->fix2 = m->fix;
     m->rot2 = m->rot;
     arg0->pos.x += arg0->f44;
     arg0->pos.y += arg0->f46;
@@ -570,7 +567,7 @@ void func_8010C670(StgRec *arg0, u8 *unused_arg) { /* unused_arg is unused: the 
     *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
     *(u32 *)&m->rot.x = 0; /* PS1-layout */
     *(u32 *)&m->rot.z = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: the repeated zero store stays for the match, removing the second one changes four lines */
     arg0->f70 = 0;
     *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
     arg0->f56 = 0x400;
@@ -581,6 +578,7 @@ void func_8010C670(StgRec *arg0, u8 *unused_arg) { /* unused_arg is unused: the 
     arg0->f4C = 0;
     arg0->f50 = 0;
     arg0->fB4 = 0x808080;
+    /* each copy (fix2) is stored before the current value and the components go x, z, y, as in the original: any other order changes six lines */
     m->fix.x = m->fix2.x = (u32)(s32)arg0->pos.x << 0x10;
     m->fix.z = m->fix2.z = (u32)(s32)arg0->pos.z << 0x10;
     m->fix.y = m->fix2.y = (u32)(s32)arg0->pos.y << 0x10;
@@ -1089,6 +1087,7 @@ void func_8010E6C4(StgRec *arg0) {
 }
 
 void func_8010E79C(StgRec *arg0) {
+    /* the identity matrix is built with word stores, as in the original: typed MATRIX component stores (with the padding halfword and translation) change 16 lines */
     *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout: the mover matrix at 0x18 */
     *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
@@ -1098,7 +1097,7 @@ void func_8010E79C(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
     RotMatrixZ((s32)((u32)D_80114190[arg0->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
-    RotMatrixY(arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+    RotMatrixY((u32)arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010E828);
