@@ -2023,8 +2023,6 @@ void func_8011F688(StgRec *arg0) {
     func_8011F7A0(arg0);
 }
 
-extern s16 D_800B521E[1]; /* alias of the player record's halfword 0x6E (PL_WORK 0x6E has no field name yet); the swarm diff compares symbol names, so the alias form is what MATCHes */
-extern s16 D_800B5260;
 void func_801203D4(StgRec *);
 extern u8 D_8012B8F4[];
 extern u32 D_8012B860[];
@@ -2037,7 +2035,7 @@ void func_8011F7A0(StgRec *arg0) {
     if (arg0->f0C == 0) {
         func_801203D4(arg0);
         PS1_FN(StgFn, D_8012B860[arg0->f09])(arg0);
-        if ((u8)arg0->fF0 == 0 && D_800B521E[0] < D_800B5260 / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&arg0->fF0 = 1;
         }
