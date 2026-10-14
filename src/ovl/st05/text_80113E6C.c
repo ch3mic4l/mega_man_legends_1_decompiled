@@ -779,6 +779,10 @@ extern u32 D_80131814[];
 /* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/st05_func_80116A2C.c; the build keeps the asm. Not matched in the time box (45 min by hand + 30 min permuter, best
  * permuter score 195): the original keeps the address of the sub-record at +0x348 in a callee-saved register across the call to func_8002FFC4, and every variant tried makes GCC fold
  * `record + 0x348` into each use (the same failure as func_8010FE4C). */
+/* The init of a stage object (the same shape as func_8010FE4C, with a position): marks the record live (bit 1 of the first byte), looks its entry up with func_8002F9C4 (the address of byte
+ * +3 as the key, or 0 when that byte is 0), stores the words 0x158 and 0x15C and the halfword 0x15E, clears the sub-record at +0x348, copies the fixed-point position (+0x1C..+0x2B) to the
+ * scratch position D_80137F58 and the 16-bit position (+0x14) into the sub-record at +0xC, rounds them with func_8002FFC4 (angle: the halfword at +0x56, offsets 0x100, 0, 0), clears the
+ * work words, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 0 (func_800322A8) and runs one frame of it (func_80116B70). Name: unknown (which object it drives was not seen on screen). */
 void func_80116A2C(StgRec *obj) {
     u8 *rec = (u8 *)obj;
     u8 *sub = rec + 0x348; /* PS1-layout: the sub-record (flag halfword, word, a position at +0xC) */

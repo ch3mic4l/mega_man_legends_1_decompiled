@@ -1122,13 +1122,18 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 /* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801DA7DC.c; the build keeps the asm. Not matched in the time box (45 min by hand + 30 min permuter, best
  * permuter score 3410 of a 892-byte function): the closest source differs in about 140 lines of the asm: the original keeps the pool address, the constants 0x2C808080, 0x9000000, 0xFFFFFF and the
  * address of the state block's X halfword in registers (s0..s2, t2, t3, a3) across the two bar quads and uses a frame of 0x10; the C reloads or recomputes them. */
-void func_801DA7DC(s32 id, s32 off, s32 flag) {
+/* Draws one gauge of the weapon list (func_801D9C74 calls it five times with `lit` 0 for the five lines of the chosen entry and once with 1 for the highlighted line; `y_off` is the line's
+ * vertical offset from the panel top, 12 * line). `len` is the gauge's length in pixels at rest (a byte of the entry table D_8008D7E8; 0xFF: the full gauge of 0x58 pixels, which also draws a box
+ * behind it); the gauge grows and shrinks with the scroll counter D_801DC212 (len * (16 - |scroll|) / 16, nothing is drawn below 4). In order: the box (one POLY_FT4 with the clut 0x3D09, only when
+ * the scroll counter is 0 and `lit` is 0), then the gauge's two quads (the body and its 2-pixel tip; `lit` picks the texture row 0 or 8), each from the scratchpad pool and linked into ot[2] of
+ * the display buffer. Reads the panel corner D_801DC26C/26E. What the gauges show (the weapon's figures, from their number and the table) was not seen on screen; no name. */
+void func_801DA7DC(s32 len, s32 y_off, s32 lit) {
     POLY_FT4 *p;
-    s32 h, v, k;
-    u32 x, y, y2, tagw, e, db;
+    s32 width, scale, quad;
+    u32 x, y, y2, tagw, right, buf;
 
-    if (id == 0xFF) {
-        if (sup_ld16s(&SUPSCR->f0A) == 0 && flag == 0) {
+    if (len == 0xFF) {
+        if (sup_ld16s(&SUPSCR->f0A) == 0 && lit == 0) {
             p = sup_prim_new();
             sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
             x = sup_ld16u((u16 *)&SUPSCR->x) + 0x4E;
@@ -1139,7 +1144,7 @@ void func_801DA7DC(s32 id, s32 off, s32 flag) {
             SH(p, x1, x);
             y = sup_ld16u((u16 *)&SUPSCR->y);
             tagw = sup_ld32((u32 *)p);
-            y = y + (u32)(off + 0x60);
+            y = y + (u32)(y_off + 0x60);
             SH(p, y1, y);
             SH(p, y0, y);
             y2 = sup_ld16u((u16 *)&SUPSCR->y);
@@ -1153,27 +1158,27 @@ void func_801DA7DC(s32 id, s32 off, s32 flag) {
             SB(p, u2, 0);
             SB(p, u0, 0);
             SH(p, tpage, 0xC);
-            y2 = y2 + (u32)(off + 0x60) + 8;
+            y2 = y2 + (u32)(y_off + 0x60) + 8;
             SH(p, y3, y2);
             SH(p, y2, y2);
-            db = sup_ld32(&D_80098934[0]);
-            sup_link(p, tagw, SUP_OT(db));
+            buf = sup_ld32(&D_80098934[0]);
+            sup_link(p, tagw, SUP_OT(buf));
         }
-        id = 0x58;
+        len = 0x58;
     }
-    v = sup_ld16s(&SUPSCR->f0A);
-    v = v >= 0 ? 16 - v : v + 16;
-    h = (s32)((u32)id * (u32)v);
-    h = h >= 0 ? h >> 4 : (h + 0xF) >> 4;
-    if (h < 4) {
+    scale = sup_ld16s(&SUPSCR->f0A);
+    scale = scale >= 0 ? 16 - scale : scale + 16;
+    width = (s32)((u32)len * (u32)scale);
+    width = width >= 0 ? width >> 4 : (width + 0xF) >> 4;
+    if (width < 4) {
         return;
     }
-    e = (u32)h + 0x36;
-    for (k = 0; k < 2; k++) {
-        u32 xl = k == 0 ? 0x36 : e - 2;
-        u32 xr = k == 0 ? e - 2 : e;
-        u32 ul = k == 0 ? 0x88 : 0xB8;
-        u32 ur = k == 0 ? 0xB8 : 0xBA;
+    right = (u32)width + 0x36;
+    for (quad = 0; quad < 2; quad++) {
+        u32 xl = quad == 0 ? 0x36 : right - 2;
+        u32 xr = quad == 0 ? right - 2 : right;
+        u32 ul = quad == 0 ? 0x88 : 0xB8;
+        u32 ur = quad == 0 ? 0xB8 : 0xBA;
 
         p = sup_prim_new();
         sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
@@ -1185,7 +1190,7 @@ void func_801DA7DC(s32 id, s32 off, s32 flag) {
         SH(p, x1, x);
         y = sup_ld16u((u16 *)&SUPSCR->y);
         tagw = sup_ld32((u32 *)p);
-        y = y + (u32)(off + 0x60);
+        y = y + (u32)(y_off + 0x60);
         SH(p, y1, y);
         SH(p, y0, y);
         y2 = sup_ld16u((u16 *)&SUPSCR->y);
@@ -1193,17 +1198,17 @@ void func_801DA7DC(s32 id, s32 off, s32 flag) {
         SB(p, u0, ul);
         SB(p, u3, ur);
         SB(p, u1, ur);
-        SB(p, v1, (u32)flag << 3);
-        SB(p, v0, (u32)flag << 3);
-        SB(p, v3, ((u32)flag << 3) + 8);
-        SB(p, v2, ((u32)flag << 3) + 8);
-        db = sup_ld32(&D_80098934[0]);
+        SB(p, v1, (u32)lit << 3);
+        SB(p, v0, (u32)lit << 3);
+        SB(p, v3, ((u32)lit << 3) + 8);
+        SB(p, v2, ((u32)lit << 3) + 8);
+        buf = sup_ld32(&D_80098934[0]);
         SH(p, clut, 0x3D09);
         SH(p, tpage, 0xC);
-        y2 = y2 + (u32)(off + 0x60) + 8;
+        y2 = y2 + (u32)(y_off + 0x60) + 8;
         SH(p, y3, y2);
         SH(p, y2, y2);
-        sup_link(p, tagw, SUP_OT(db));
+        sup_link(p, tagw, SUP_OT(buf));
     }
 }
 #else
