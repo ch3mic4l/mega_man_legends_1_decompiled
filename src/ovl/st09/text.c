@@ -69,7 +69,35 @@ void func_8010061C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8011DD20[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100670);
+void func_80100B20(s8 arg0);
+
+void func_80100670(StgRec *arg0) {
+    s32 s;
+
+    if (func_8001DA58(0x7B0U) != 0) {
+        func_8001DDE4(0);
+        return;
+    }
+    s = arg0->f04;
+    if (s != 1) {
+        if (s >= 2) {
+            return;
+        }
+        if (s != 0) {
+            return;
+        }
+        if (func_8001DA58(0xCU) == 0) {
+            func_80100B20(0);
+            arg0->f04 = 1;
+        } else {
+            arg0->f04 = 0xFF;
+        }
+    } else if (func_8001DA58(0x60CU) != 0) {
+        func_8001DDE4(0x17);
+        SCENE_STATE_BYTE = 0;
+        arg0->f04 = 0xFF;
+    }
+}
 
 void func_8010071C(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
@@ -90,13 +118,39 @@ void func_80100AF8(void) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100B20);
+extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+typedef struct {
+    u8 slot;
+    u8 pad1[0x13];
+} DispEnt; /* 0x14-byte entry, byte 0 is the actor slot */
+PS1_LAYOUT(DispEnt, 0x14);
+extern DispEnt D_8011DD68[];
+u8 *func_8001EAE8(u8 *arg0);
+extern s32 D_8011DD60;
+extern u32 D_8011EA60[];
+
+void func_80100B20(s8 arg0) {
+    s16 i;
+    s32 slot;
+    u32 addr;
+
+    D_8011DD60 = 0;
+    if (arg0 == 0) {
+        i = 0;
+        do {
+            slot = D_8011DD68[i].slot;
+            func_8001EAE8((u8 *)&D_8011DD68[i]);
+            i++;
+            addr = D_8011EA60[slot] = D_800C4C6C[slot];
+            PS1_P(StgRec, addr)->f06 &= 0xDF;
+            D_8011DD60 |= (1U << 31) >> slot;
+        } while (i <= 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100BF0);
 
 s32 func_8002FE74(u32 arg0);
-extern s32 D_8011DD60;
-extern u32 D_8011EA60[];
 
 void func_80100D14(s8 arg0) {
     s32 temp_v0;
