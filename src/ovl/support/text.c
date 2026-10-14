@@ -383,7 +383,32 @@ void func_801D8B68(void) {
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8DC0);
+extern u8 D_801DC20A;
+
+/* The SUPPORT screen's Roll step 4 (called by func_801D8824 while its step byte is 4): a small state machine on the sub-step byte D_801DC20A. Sub-step 0 starts the text at 0x801E4000 (slot 0, entry 10) and
+ * D_801DC29C = 8, then counts up; sub-step 1 waits for the text state D_80098A58 (not negative) and counts up; 2 counts up; 3 puts the word 0x203 into the state block's first word (the next screen handler, step 3).
+ * No arguments, no result. */
+void func_801D8DC0(void) {
+    u8 *step = &D_801DC20A;
+    u8 sub = *step;
+
+    switch (sub) {
+    case 0:
+        func_8005382C(0, 0x801E4000, 10);
+        D_801DC29C = 8;
+        *step += 1;
+        break;
+    case 1:
+        if (D_80098A58 >= 0) {
+    case 2:
+            *step = sub + 1;
+        }
+        break;
+    case 3:
+        *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8E84);
 
@@ -509,7 +534,6 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB8F8);
 
 void func_80053A30(void);
 s32 func_800665FC(s32 mode);
-extern u8 D_801DC20A;
 
 void func_801DBBE0(void) {
     u8 *state;
