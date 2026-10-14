@@ -365,7 +365,7 @@ extern u32 D_801251CC[];
 void func_8010E0E0(StgRec *arg0);
 extern u8 D_800B526D; /* scalar, as st00/st08/st19: an array access here shares the address and breaks the match */
 void func_8010EA84(StgRec *r);
-void func_80051B68(void *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_80051B68(u8 *, s32, s32, u32);
 void func_801107A0(void *arg0);
 void func_80110AF0(void);
 extern u32 D_80125218[];
