@@ -7360,7 +7360,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80060B00);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80060C70);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80060DB8);
+void func_8002EE90(s32 a, s32 b);
+s32 func_80060DB8(u8 *arg0) {
+    u8 *player = D_800B51B0;
+
+    if (arg0[0xB] != (s8)D_800B5320[0] || *(u16 *)(arg0 + 8) != *(u16 *)D_800B5600 || arg0[0xA] != D_800B5600[2]) {
+        func_800423A0(player);
+        func_800423C8(player);
+        if (arg0[0xB] != ((PL_WORK *)player)->f170) {
+            func_8002EE90(8, 0x80);
+        }
+        ((PL_WORK *)player)->f110 = 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80060E64);
 
@@ -7729,8 +7742,6 @@ void func_80063EF0(void) {
         rec += 3;
     } while (i < 4);
 }
-
-void func_8002EE90(s32 a, s32 b);
 
 /* The 12-byte records at Screen_fx_slot: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
  * calls func_8002EE90 and func_80063EF0; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
