@@ -506,7 +506,7 @@ void func_80116510(StgRec *r) {
 extern u32 D_80122B4C;
 
 s32 func_801166C8(StgRec *arg0) {
-    s8 i;
+    s8 i; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines) */
     s8 cnt;
     s8 n;
     s32 mask;

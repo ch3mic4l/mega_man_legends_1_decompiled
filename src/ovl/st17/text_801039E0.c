@@ -78,7 +78,7 @@ void func_80104900(void *arg0, void *arg1) {
         o->f46 = 0;
         o->f48 = (u32)pos[2] << 8;
         o->f4A = 0;
-        o->f50 = 0;
+        o->f50 = 0; /* rotation zeroed z, y, x: this store order matches; x/y/z moves four lines */
         o->f4E = 0;
         o->f4C = 0;
         func_80104B34((s16 *)&o->pos);
@@ -101,7 +101,7 @@ void func_80104900(void *arg0, void *arg1) {
         o->f46 = 0;
         o->f48 = (u32)pos[2] << 8;
         o->f4A = 0;
-        o->f50 = 0;
+        o->f50 = 0; /* rotation zeroed z, y, x: this store order matches; x/y/z moves four lines */
         o->f4E = 0;
         o->f4C = 0;
         func_80104B34((s16 *)&o->pos);
@@ -269,7 +269,9 @@ void func_801050C8(ObjHdr *h) {
         arg0->f00 |= 0x42;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x0C000C00;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: a word over f15C and f15E */
+        /* a word over f15C and f15E, then the halfword f15E over its upper half; the word store followed by the
+           overlapping halfword store is kept for matching, a single final word changes code generation */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout */
         arg0->f15E = 0x4210;
         arg0->f78 = 0;
         arg0->fAC = 0;
@@ -444,6 +446,8 @@ void func_80105638(ObjHdr *h) {
             fade = (u32)(e->fade0 + e->faded * arg0->f28) >> 4;
             if (fade < 0x80) {
                 prim = (u32 *)func_8002D464();
+                /* PS1-layout: prim is the GPU packet returned by func_8002D464; the stores below write its words at
+                   +0x04, +0x08, +0x0C, +0x10, +0x14, +0x18, +0x1C, +0x20 and +0x24 */
                 prim[1] = 0x2E808080 - fade * 0x10101;
                 prim[2] = (u16)sp[0] | ((u32)sp[1] << 0x10);
                 prim[4] = sp[2];
@@ -484,7 +488,7 @@ void func_80105830(ObjHdr *h) {
     VECTOR scl;
     StgKey24 *key;
     u16 t;
-    s16 m;
+    s16 m; /* signed halfword scale: widening it to s32 changes seven lines */
 
     key = &D_8011B3B8[arg0->f0C];
     switch (arg0->f08) {

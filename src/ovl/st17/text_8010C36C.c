@@ -167,8 +167,14 @@ typedef struct {
     StgPos pts[16];
     u8 padA0[0x30];
     StgEnt8 links[12];
+    u8 f130[10]; /* per-point flags at +0x130..0x139 */
+    u8 pad13A[5];
+    u8 f13F;
+    u8 f140;
+    u8 f141;
+    u16 f142;
 } StgPoints;
-PS1_LAYOUT(StgPoints, 0x130);
+PS1_LAYOUT(StgPoints, 0x144);
 
 void func_8010DD10(void);
 void func_8010E164(StgRec *, StgPoints *);
@@ -332,7 +338,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D04C);
 
 void func_8010D2CC(StgRec *arg0, StgSubTail *arg1) {
     s16 temp_v1;
-    s16 var_a0;
+    s16 var_a0; /* the narrow -1/1 value: widening it to s32 changes four lines */
 
     if (arg0->state == 0) {
         arg1->f18 = 0;
@@ -359,7 +365,7 @@ void func_8010D2CC(StgRec *arg0, StgSubTail *arg1) {
             arg0->f4E = 1;
             break;
         case 0x17C:
-            arg1->f14 = (u16) arg1->f14 | 4;
+            arg1->f14 = arg1->f14 | 4;
             break;
         case 0x10:
         case 0x18C:
@@ -380,20 +386,20 @@ void func_8010D2CC(StgRec *arg0, StgSubTail *arg1) {
             arg0->f4E = -1;
             break;
         }
-        arg1->f18 = (u16) arg1->f18 + 1;
+        arg1->f18 = arg1->f18 + 1;
     } else {
         arg1->f18 = 0;
-        arg1->f14 = (u16) arg1->f14 | 5;
+        arg1->f14 = arg1->f14 | 5;
         arg0->f4C = 0;
         arg0->f4E = 0;
     }
-    arg0->f44 = (u16) arg0->f44 + (u16) arg0->f4C;
-    arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
-    arg0->f48 = (u16) arg0->f48 + (u16) arg0->f50;
-    arg0->pos.x = (u16) arg0->pos.x + (u16) arg0->f44;
-    arg0->pos.y = (u16) arg0->pos.y + (u16) arg0->f46;
-    arg0->pos.z = (u16) arg0->pos.z + (u16) arg0->f48;
-    if ((u16) arg1->f14 & 4) {
+    arg0->f44 = arg0->f44 + arg0->f4C;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    arg0->f48 = arg0->f48 + arg0->f50;
+    arg0->pos.x = arg0->pos.x + arg0->f44;
+    arg0->pos.y = arg0->pos.y + arg0->f46;
+    arg0->pos.z = arg0->pos.z + arg0->f48;
+    if (arg1->f14 & 4) {
         if (arg0->state == 1) {
             arg0->pos.x = 0;
             arg0->pos.y = -0x1A00;
@@ -406,7 +412,7 @@ void func_8010D2CC(StgRec *arg0, StgSubTail *arg1) {
             arg0->pos.x = var_v1;
             arg0->pos.y = -0x340;
         }
-        arg1->f14 = (u16) arg1->f14 & 0xFFFB;
+        arg1->f14 = arg1->f14 & 0xFFFB;
     }
     arg0->f1C = (u32)arg0->pos.x << 0x10;
     arg0->f20 = (u32)arg0->pos.y << 0x10;
@@ -1333,21 +1339,22 @@ void func_80111FCC(StgRec *arg0, StgFx *arg1) {
     case 2:
         if (*(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ < 0x10) {
             if (arg0->f0C == 0) {
-                arg0->f44 = (u16)(arg0->f44 + 1);
+                arg0->f44 = arg0->f44 + 1;
             } else {
-                arg0->f44 = (u16)(arg0->f44 - 1);
+                arg0->f44 = arg0->f44 - 1;
             }
-            arg0->f46 = (u16)(arg0->f46 + 1);
-            *(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ = (u16)(*(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ + 1);
+            arg0->f46 = arg0->f46 + 1;
+            *(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ = *(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ + 1;
         } else {
             arg0->f09 = state + 1;
         }
         break;
     }
-    ((StgMove *)arg0)->pos.x = (u16)(((StgMove *)arg0)->pos.x + arg0->f44);
-    ((StgMove *)arg0)->pos.y = (u16)(((StgMove *)arg0)->pos.y + arg0->f46);
-    ((StgMove *)arg0)->pos.z = (u16)(((StgMove *)arg0)->pos.z + arg0->f48);
+    ((StgMove *)arg0)->pos.x = ((StgMove *)arg0)->pos.x + arg0->f44;
+    ((StgMove *)arg0)->pos.y = ((StgMove *)arg0)->pos.y + arg0->f46;
+    ((StgMove *)arg0)->pos.z = ((StgMove *)arg0)->pos.z + arg0->f48;
     t = (u8)arg1->pad1 >> 1;
+    /* the remainder is written out and byte-masked: (t % 6) * 2 changes one line and the function size */
     temp_v1 = ((t - (t / 6) * 6) & 0xFF) * 2;
     *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C210[temp_v1];
     *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C211[temp_v1];
@@ -1671,8 +1678,9 @@ void func_80113C84(StgRec *rec) {
     if (((u32)cnt << 0x18) == 0) { /* the original tests the shifted byte (sll 24), not a masked compare */
         arg0->f08 = 2;
         arg0->kind |= 2;
+        /* the redundant scene condition is kept: its plain equivalent D_800C4C50 != 7 changes eight lines */
         if ((D_800C4C50 == 5) || (D_800C4C50 != 7)) {
-            ang = ((rand() & 0xF) + 0x10) << 6;
+            ang = (u32)((rand() & 0xF) + 0x10) << 6;
             h = rand() & 7;
             h += 0xD;
             h <<= 7;
@@ -1680,7 +1688,7 @@ void func_80113C84(StgRec *rec) {
             h = (u32)(rcos(h) * 0x4B) >> 8;
             arg0->f24 = 0x32;
         } else {
-            ang = (rand() & 0x1F) << 6;
+            ang = (u32)(rand() & 0x1F) << 6;
             h = rand() & 7;
             h += 0xC;
             h <<= 7;

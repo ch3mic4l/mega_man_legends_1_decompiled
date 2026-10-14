@@ -68,7 +68,7 @@ void func_8010702C(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
         arg0->f15E = 0x4210;
         arg0->fAC = 6;
         arg0->fAD = 0xFF;
@@ -193,7 +193,7 @@ void func_8010761C(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
         arg0->f15E = 0x4210;
         arg0->f78 = 0;
         arg0->f44 = 0;
@@ -373,7 +373,7 @@ void func_80107C38(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
         arg0->f15E = 0x4210;
         arg0->fAC = 1;
         arg0->f78 = 0;
@@ -458,7 +458,7 @@ void func_80108040(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
         arg0->f15E = 0x4210;
         arg0->fAC = 1;
         arg0->f78 = 0;
@@ -576,7 +576,7 @@ void func_80108668(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
         arg0->f15E = 0x4210;
         arg0->f78 = 0;
         arg0->f44 = 0;
@@ -596,6 +596,7 @@ void func_80108668(ObjHdr *h) {
     case 2:
         break;
     }
+    /* the gotos into the shared case bodies are kept for matching: the structured condition chain changes nine lines */
     v = *(s32 *)(sc + 0x10); /* PS1-layout */
     if (v == 0xA) {
         goto set_first;
@@ -625,7 +626,7 @@ void func_80108864(ObjHdr *h) {
         ((StgRec *)h)->f00 |= 2;
         func_8002F9C4((u8 *)h, 0);
         ((StgRec *)h)->f158 = 0x02000200;
-        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
         ((StgRec *)h)->f44 = 0;
