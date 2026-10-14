@@ -157,7 +157,109 @@ void func_8010C880(StgRec *arg0, s32 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010C994);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010CC54);
+/* The buffer the function fills (PS1-layout): a flag halfword at 0x14, a counter byte at 0x1F, 16 points (a StgPos each) from 0x20 and twelve
+ * 8-byte link entries from 0xD0. */
+typedef struct {
+    u8 pad0[0x14];
+    u16 f14;
+    u8 pad16[9];
+    u8 f1F;
+    StgPos pts[16];
+    u8 padA0[0x30];
+    StgEnt8 links[12];
+} StgPoints;
+PS1_LAYOUT(StgPoints, 0x130);
+
+void func_8010DD10(void);
+void func_8010E164(StgRec *, StgPoints *);
+void func_8010E514(StgRec *, StgPoints *);
+void func_8010E660(StgRec *, StgPoints *);
+typedef void StgFnTail(StgRec *, StgSubTail *);
+extern u32 D_8011BE14[11];
+
+void func_8010CC54(StgRec *arg0, s32 *h) {
+    StgPoints *arg1 = (StgPoints *)h;
+    u8 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
+
+    if (arg1->f14 & 2) {
+        func_8010DD10();
+    }
+    func_8010E164(arg0, arg1);
+    PS1_FN(StgFnTail, D_8011BE14[arg0->f09])(arg0, (StgSubTail *)h);
+    if (arg1->f14 & 1) {
+        switch (arg0->f09) {
+        case 0:
+            arg0->f09 = 9;
+            break;
+        case 3:
+        case 5:
+            v = 7;
+            if (arg1->f14 & 0x40) {
+                v = 2;
+            }
+            arg0->f09 = v;
+            break;
+        case 1:
+        case 6:
+            v = 8;
+            if (arg1->f14 & 0x40) {
+                v = 4;
+            }
+            arg0->f09 = v;
+            break;
+        case 2:
+        case 4:
+            v = 9;
+            if (arg1->f14 & 0x40) {
+                v = 10;
+            }
+            arg0->f09 = v;
+            break;
+        case 7:
+            if (!(arg1->f14 & 0x40)) {
+                if (arg1->f14 & 0x10) {
+                    arg0->f09 = 1;
+                } else if (arg1->f14 & 0x20) {
+                    arg0->f09 = 2;
+                }
+            } else {
+                arg0->f09 = 2;
+            }
+            break;
+        case 8:
+            if (!(arg1->f14 & 0x40)) {
+                if (arg1->f14 & 8) {
+                    arg0->f09 = 3;
+                } else if (arg1->f14 & 0x20) {
+                    arg0->f09 = 4;
+                }
+            } else {
+                arg0->f09 = 4;
+            }
+            break;
+        case 9:
+            if (arg1->f14 & 0x40) {
+                arg0->f09 = 10;
+            } else if (arg1->f14 & 8) {
+                arg0->f09 = 5;
+            } else if (arg1->f14 & 0x10) {
+                arg0->f09 = 6;
+            }
+            break;
+        case 10:
+            arg0->f08 = 2;
+            arg0->f09 = 0;
+            break;
+        }
+        arg0->state = 0;
+        arg1->f14 = arg1->f14 & 0xFFC6;
+    }
+    if (arg1->f14 & 2) {
+        func_8010E514(arg0, arg1);
+    }
+    func_8010E660(arg0, arg1);
+    arg1->f1F = (arg1->f1F + 2) & 0x1F;
+}
 
 void func_8010CE88(StgRec *arg0, s32 *h) {
     StgSubTail *arg1 = (StgSubTail *)h;
@@ -304,15 +406,6 @@ extern StgOfs D_8011BE40[];
 extern StgOfs D_8011BE42[];
 extern StgOfs D_8011BE44[];
 extern StgPos D_8011BE46[];
-
-/* The buffer the function fills (PS1-layout): 16 points (a StgPos each) from 0x20 and twelve 8-byte link entries from 0xD0. */
-typedef struct {
-    u8 pad0[0x20];
-    StgPos pts[16];
-    u8 padA0[0x30];
-    StgEnt8 links[12];
-} StgPoints;
-PS1_LAYOUT(StgPoints, 0x130);
 
 void func_8010E514(StgRec *arg0, StgPoints *arg1) {
     s16 i;
@@ -1414,7 +1507,65 @@ void func_80113BE0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113C1C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113C84);
+/* A 2-byte entry of the table at 0x28 of the record (PS1-layout, 12 entries). */
+typedef struct {
+    u8 a;           /* 0x00 */
+    u8 b;           /* 0x01 */
+} Stg113C84Slot;
+PS1_LAYOUT(Stg113C84Slot, 2);
+
+void func_80113C84(StgRec *rec) {
+    StgFx *arg0 = (StgFx *)rec;
+    StgMove *t;
+    Stg113C84Slot *slot;
+    u32 i;
+    s32 ang;
+    u32 dy;
+    u8 cnt;
+    u32 h; /* one variable for the angle and then the horizontal radius, built in steps: a single expression takes the value through v0 first */
+
+    slot = (Stg113C84Slot *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    cnt = arg0->f0D - 1;
+    arg0->f0D = cnt;
+    if (((u32)cnt << 0x18) == 0) { /* the original tests the shifted byte (sll 24), not a masked compare */
+        arg0->f08 = 2;
+        arg0->kind |= 2;
+        if ((D_800C4C50 == 5) || (D_800C4C50 != 7)) {
+            ang = ((rand() & 0xF) + 0x10) << 6;
+            h = rand() & 7;
+            h += 0xD;
+            h <<= 7;
+            dy = (u32)(rsin(h) * 0x4B) >> 8;
+            h = (u32)(rcos(h) * 0x4B) >> 8;
+            arg0->f24 = 0x32;
+        } else {
+            ang = (rand() & 0x1F) << 6;
+            h = rand() & 7;
+            h += 0xC;
+            h <<= 7;
+            dy = (u32)(rsin(h) * 0x19) >> 6;
+            h = (u32)(rcos(h) * 0x19) >> 6;
+            arg0->f24 = 0x64;
+        }
+        t = (StgMove *)func_80036294(*(s8 *)&arg0->f0C);
+        arg0->f1C = *(u16 *)&t->pos.x + (rcos(ang) * (s16)h >> 0xC);
+        arg0->f20 = *(u16 *)&t->pos.z + (rsin(ang) * (s16)h >> 0xC);
+        arg0->f1E = *(u16 *)&t->pos.y + dy;
+        for (i = 0; i < 0xC; i++) {
+            slot[i].a = rand() & 0x1F;
+            slot[i].b = (rand() & 7) + 0xC;
+        }
+        if (arg0->f0B & 1) {
+            if (rand() & 1) {
+                func_8001A008(0xA4, 0, 0);
+            } else {
+                func_8001A008(0xA5, 0, 0);
+            }
+        } else if (!(rand() & 0xF)) {
+            func_8001A008(0xA4, 0, 0);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113EC8);
 
