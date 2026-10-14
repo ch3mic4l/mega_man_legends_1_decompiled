@@ -24,9 +24,6 @@ void func_8001DEDC_s32(s32 *arg0) {
 #include "r4.h"
 #include "fntwins.h"
 
-/* the kind of a twin is its own type (PS1_FN_KIND_OF), so a twin of the wrong type cannot be registered for another kind */
-#define PS1_FN_TWIN(fn, twin) {(void (*)(void))(fn), PS1_FN_KIND_OF(&twin), (void (*)(void))(twin)}
-
 const Ps1FnTwin pc_fn_twins[] = {
     PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_stg),
     PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_s32),

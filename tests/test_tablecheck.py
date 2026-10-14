@@ -10,6 +10,7 @@ record words read from the ELF, qualifiers below the parameter's outermost level
 import json
 import shutil
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -79,7 +80,12 @@ COMMON_H = """
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef signed int s32;
+#ifdef TABLECHECK
+void *ps1_fn_mark(u32 v);
+#define PS1_FN(T, v) ((T *)ps1_fn_mark(v))
+#else
 #define PS1_FN(T, v) ((T *)(v))
+#endif
 #define PS1_P(T, v) ((T *)(v))
 #define PS1_A(p) ((u32)(p))
 typedef struct { u8 pad0[0x8]; u8 f08; u8 pad9[0x9B]; u32 fA4; } Rec;
@@ -588,10 +594,18 @@ void run(Rec *r) { PS1_FN(RecFn, r->fA4)(r); }
     assert "func_8001DEDC (definition void (void))" in out and "field +0xA4" in out
 
 
-def write_twins(tmp_path, text):
+KIND_H = """#define PS1_FN_KIND_LIST(X) X(1u, struct Rec *) X(2u, s32 *)
+#define PS1_FN_KIND_CASE(kind, param) void (*)(param): kind,
+#define PS1_FN_KIND_OF(p) _Generic((p), PS1_FN_KIND_LIST(PS1_FN_KIND_CASE) default: 0u)
+"""
+
+
+def write_twins(tmp_path, text, kinds=KIND_H):
+    """src/pc/runtime/fntwins.c (the twins; the macro as the real file defines it) and include/ps1ptr.h (the list of supported types)."""
     d = tmp_path / "src" / "pc" / "runtime"
-    d.mkdir(parents=True)
-    (d / "fntwins.c").write_text(text)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "fntwins.c").write_text('#include "ps1ptr.h"\n' + text)
+    (tmp_path / "include" / "ps1ptr.h").write_text(kinds)
 
 
 TWIN_FILE = """void func_8001DEDC_rec(Rec *arg0) {
@@ -602,26 +616,100 @@ const Ps1FnTwin pc_fn_twins[] = {
     PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_rec),
 };
 """
+ENTRY = "    PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_rec),\n"
+
+
+def twin_finding(tmp_path, capsys, text, kinds=KIND_H, unit=None):
+    """Run the main-target case with `text` as fntwins.c: (exit code, output)."""
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n", unit)
+    write_twins(tmp_path, text, kinds)
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    return code, out
 
 
 def test_a_typed_twin_of_the_call_type_excuses_a_main_handler(tmp_path, capsys):
-    """src/pc/runtime/fntwins.c: a PS1_FN_TWIN(main function, twin) whose twin is defined with the call type is the PC definition of that call."""
-    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n")
-    write_twins(tmp_path, TWIN_FILE)
-    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    """src/pc/runtime/fntwins.c: a registered PS1_FN_TWIN(main function, twin) whose twin is defined with the call type, a supported one, is the
+    PC definition of that PS1_FN call."""
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE)
     assert code == 0, out
 
 
 def test_a_typed_twin_of_another_type_or_function_excuses_nothing(tmp_path, capsys):
-    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n")
-    write_twins(tmp_path, TWIN_FILE.replace("func_8001DEDC_rec(Rec *arg0)", "func_8001DEDC_rec(s32 *arg0)"))
-    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE.replace("func_8001DEDC_rec(Rec *arg0)", "func_8001DEDC_rec(s32 *arg0)"))
     assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
-    write_twins_other = TWIN_FILE.replace("PS1_FN_TWIN(func_8001DEDC,", "PS1_FN_TWIN(func_80017618,")
-    (tmp_path / "src" / "pc" / "runtime" / "fntwins.c").write_text(write_twins_other)
-    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    write_twins(tmp_path, TWIN_FILE.replace("PS1_FN_TWIN(func_8001DEDC,", "PS1_FN_TWIN(func_80017618,"))
+    code, out = twin_finding_rerun(tmp_path, capsys)
     assert code == 1 and "func_8001DEDC" in out
     # the macro's own definition line is not a twin
-    (tmp_path / "src" / "pc" / "runtime" / "fntwins.c").write_text(TWIN_FILE.replace("    PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_rec),\n", ""))
-    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    write_twins(tmp_path, TWIN_FILE.replace(ENTRY, ""))
+    code, out = twin_finding_rerun(tmp_path, capsys)
     assert code == 1
+
+
+def twin_finding_rerun(tmp_path, capsys):
+    code, out, _ = run(tmp_path, capsys, tmp_path / "stzz.elf", "--main-elf", str(tmp_path / "main.elf"))
+    return code, out
+
+
+def test_a_twin_of_a_type_without_a_kind_excuses_nothing(tmp_path, capsys):
+    """PS1_FN_KIND_OF gives the twin's type kind 0, so PS1_FN would never select it (and the PC compile refuses it): still a finding."""
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE, kinds=KIND_H.replace("X(1u, struct Rec *) ", ""))
+    assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    # no list at all (a tree without the kinds) excuses nothing either
+    (tmp_path / "include" / "ps1ptr.h").unlink()
+    code, out = twin_finding_rerun(tmp_path, capsys)
+    assert code == 1
+
+
+def test_a_disabled_or_commented_registration_excuses_nothing(tmp_path, capsys):
+    """Only an entry the PC preprocessor leaves in the pc_fn_twins initializer counts."""
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE.replace(ENTRY, "#if 0\n" + ENTRY + "#endif\n"))
+    assert code == 1 and "func_8001DEDC" in out
+    for text in (TWIN_FILE.replace(ENTRY, "/*\n" + ENTRY + "*/\n"), TWIN_FILE.replace(ENTRY, "//" + ENTRY),
+                 TWIN_FILE.replace(ENTRY, "") + "#if 0\nvoid f(void) {\n" + ENTRY + "}\n#endif\n"):
+        write_twins(tmp_path, text)
+        code, out = twin_finding_rerun(tmp_path, capsys)
+        assert code == 1, text
+    # an entry that is active, outside the initializer, is no registration either
+    write_twins(tmp_path, TWIN_FILE.replace(ENTRY, "") + "const Ps1FnTwin other[] = {\n" + ENTRY + "};\n")
+    code, out = twin_finding_rerun(tmp_path, capsys)
+    assert code == 1
+
+
+UNIT_CAST = """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { ((RecFn *)D_80100100[r->f08])(r); }
+"""
+
+
+def test_a_twin_excuses_a_ps1_fn_call_not_an_explicit_cast(tmp_path, capsys):
+    """Only PS1_FN selects a twin on the PC: the same table called through a plain cast stays a finding."""
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE, unit=UNIT_CAST)
+    assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    # the same fntwins.c with the PS1_FN call is clean (the positive test above), and a unit with both reports the cast only
+    both = UNIT_CAST.replace("void run(", "void run2(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }\nvoid run(")
+    other = tmp_path / "b"
+    other.mkdir()
+    code, out = twin_finding(other, capsys, TWIN_FILE, unit=both)
+    assert code == 1 and "1 mismatch" in out
+
+
+def compile_twin(tmp_path, twin_type):
+    """gcc -fsyntax-only of a pc_fn_twins registration of a twin of `twin_type`, with the real headers: (exit code, stderr)."""
+    src = tmp_path / "t.c"
+    src.write_text('#include "common.h"\n#include "ovl/stgrec.h"\n#include "fntwins.h"\n'
+                   f"void tw({twin_type} *a) {{ (void)a; }}\nvoid orig(void) {{}}\n"
+                   "const Ps1FnTwin pc_fn_twins[] = { PS1_FN_TWIN(orig, tw), };\n")
+    r = subprocess.run(["gcc", "-m64", "-fsyntax-only", "-funsigned-char", "-DVERSION_PC", "-Iinclude", "-Isrc/pc/runtime", str(src)],
+                       cwd=ROOT, capture_output=True, text=True)
+    return r.returncode, r.stderr
+
+
+def test_a_twin_registration_of_a_type_without_a_kind_does_not_compile(tmp_path):
+    """PS1_FN_TWIN: a kind-0 twin would be installed and never selected, so it is an error at compile time (the supported types compile)."""
+    for ok in ("StgRec", "s32"):
+        assert compile_twin(tmp_path, ok)[0] == 0, ok
+    code, err = compile_twin(tmp_path, "u8")
+    assert code != 0 and "is negative" in err

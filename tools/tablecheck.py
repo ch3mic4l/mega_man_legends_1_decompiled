@@ -30,8 +30,10 @@ For one overlay unit (`src/ovl/<ID>/*.c`, `build/us/ovl/<ID>.elf`) the tool
 A table entry (or a record's handler word) may also be a function of main's executable (`build/us/main.elf`, found in the
 unit's ELF as an absolute symbol): its definition is looked up in `src/main/*.c` and compared like an overlay's
 (`--main-elf` names main's ELF, `--no-main-targets` leaves these out). A main function that dispatchers call through several types has
-a typed twin per other type on the PC (`PS1_FN_TWIN(fn, twin)` in `src/pc/runtime/fntwins.c`, chosen by `PS1_FN` from the call type):
-a call of that type is not a finding.
+a typed twin per other type on the PC (`PS1_FN_TWIN(fn, twin)` in the `pc_fn_twins` initializer of `src/pc/runtime/fntwins.c`, chosen by `PS1_FN`
+from the call type): a `PS1_FN` call of that type is not a finding. Only an entry that the PC preprocessor leaves in the initializer counts (a
+comment or a disabled branch registers nothing), only a twin type that `PS1_FN_KIND_LIST` (include/ps1ptr.h) gives a kind (else `PS1_FN` never
+selects it), and only a `PS1_FN` call (the parse sees it as `ps1_fn_mark`, `-DTABLECHECK`): a plain cast or a declared pointer element stays a finding.
 
 A table whose dispatch is still asm, or is reached only from asm and scene scripts, is *unresolved* (`--verbose`
 lists it; not a failure). Only the unit's own C and main's slot calls are call sites: a table called from another
@@ -58,7 +60,7 @@ sys.path.insert(0, str(ROOT))            # configure.py
 sys.path.insert(0, str(ROOT / "tools"))  # m2ctx.py
 import symfile  # noqa: E402
 
-CPP_EXTRA = ["-DM2CTX", "-DNON_MATCHING"]
+CPP_EXTRA = ["-DM2CTX", "-DNON_MATCHING", "-DTABLECHECK"]
 SLOT_ADDR = re.compile(r"0[xX]1[fF]80[0-9a-fA-F]{4}")
 
 
@@ -632,10 +634,11 @@ class Env:
 
 class Site:
     """A call through a function pointer: its call type, the address expression, the function it is in."""
-    __slots__ = ("env", "fdef", "call", "ctype", "expr", "coord", "scope", "assigns", "label", "caller")
+    __slots__ = ("env", "fdef", "call", "ctype", "expr", "coord", "scope", "assigns", "label", "caller", "ps1fn")
 
-    def __init__(self, env, fdef, call, ctype, expr, scope, assigns):
+    def __init__(self, env, fdef, call, ctype, expr, scope, assigns, ps1fn=False):
         self.env, self.fdef, self.call, self.ctype, self.expr = env, fdef, call, ctype, expr
+        self.ps1fn = ps1fn                        # the call is PS1_FN(T, e)(...): on the PC the call type selects a typed twin
         self.coord = call.coord
         self.scope, self.assigns = scope, assigns
         self.caller = fdef.decl.name if fdef is not None else None
@@ -684,8 +687,11 @@ class Walker:
     def _site(self, fdef, fc, scope, assigns):
         ca, env = self.ca, self.env
         fn = fc.name
+        ps1fn = False
         while isinstance(fn, ca.Cast) and not env.funcptr_type(fn.to_type):
             fn = fn.expr
+        if isinstance(fn, ca.Cast) and self._is_mark(fn.expr):     # PS1_FN under -DTABLECHECK (include/ps1ptr.h): look through the mark
+            fn.expr, ps1fn = fn.expr.args.exprs[0], True
         if isinstance(fn, ca.ID) and fn.name in env.funcdefs:
             return None
         if isinstance(fn, ca.ID) and isinstance(env.globals.get(fn.name), ca.FuncDecl):
@@ -699,7 +705,12 @@ class Walker:
         ft = env.funcptr_type(t)
         if ft is None:
             return None
-        return Site(env, fdef, fc, ft, fn, scope, assigns)
+        return Site(env, fdef, fc, ft, fn, scope, assigns, ps1fn)
+
+    def _is_mark(self, e):
+        ca = self.ca
+        return (isinstance(e, ca.FuncCall) and isinstance(e.name, ca.ID) and e.name.name == "ps1_fn_mark"
+                and e.args is not None and len(e.args.exprs) == 1)
 
     def static_type(self, e, scope):
         ca, env = self.ca, self.env
@@ -932,6 +943,28 @@ class Resolver:
 
 # --- the check ---------------------------------------------------------------------------------------------
 
+def norm_type(x):
+    """A parameter type as rendered in a finding ("StgRec *"): no parameter name, no `struct`, one space before the stars."""
+    x = re.sub(r"\bstruct\s+", "", x.strip())
+    x = re.sub(r"(\*)\s*\w+$", r"\1", x) if "*" in x else re.sub(r"\s+\w+$", "", x)
+    return re.sub(r"\s*\*\s*", " *", x).strip() if "*" in x else x
+
+
+def twin_entries(pre):
+    """(function, twin) per entry of the `pc_fn_twins` initializer in preprocessed fntwins.c text:
+    `{(void (*)(void))(FN), KIND, (void (*)(void))(TWIN)}`."""
+    m = re.search(r"\bpc_fn_twins\s*\[\s*\]\s*=\s*\{", pre)
+    if m is None:
+        return []
+    depth, i = 1, m.end()
+    while i < len(pre) and depth:
+        depth += {"{": 1, "}": -1}.get(pre[i], 0)
+        i += 1
+    body = pre[m.end():i - 1]
+    cast = r"\(\s*void\s*\(\s*\*\s*\)\s*\(\s*void\s*\)\s*\)\s*\(\s*(\w+)\s*\)"
+    return re.findall(r"\{\s*" + cast + r"\s*,[^{}]*,\s*" + cast + r"\s*\}", body)
+
+
 class MainDefs:
     """The C definitions of main's functions that an overlay's tables reach, found on demand: a function is looked up by the
     line that starts its definition in `src/main/*.c`, and only the files that define a wanted function are parsed (each
@@ -946,21 +979,42 @@ class MainDefs:
         self._twins = None                        # function name -> {call type text} of its typed twins
 
     def twin_types(self, name):
-        """The call types (as rendered, "void (StgRec *)") that the PC build serves with a typed twin of main's function `name`: the
-        `PS1_FN_TWIN(name, twin)` lines of src/pc/runtime/fntwins.c, each twin's type read from its definition line there (the
-        build derives the kind of a twin from its real type, so the text is only the tool's view of it)."""
+        """The call types (as rendered, "void (StgRec *)") that the PC build serves with a typed twin of main's function `name`.
+        The twins are the entries of the `pc_fn_twins` initializer of src/pc/runtime/fntwins.c as the PC preprocessor leaves
+        them (a comment, a disabled `#if` branch or a call elsewhere registers nothing), each twin's parameter type read from its
+        definition there, and a type counts only if PS1_FN_KIND_LIST (include/ps1ptr.h) gives it a kind: no kind, no selection."""
         if self._twins is None:
             self._twins = {}
-            p = self.root / "src" / "pc" / "runtime" / "fntwins.c"
-            txt = p.read_text(errors="replace") if p.is_file() else ""
-            for fn, twin in re.findall(r"^\s*PS1_FN_TWIN\(\s*(\w+)\s*,\s*(\w+)\s*\)", txt, re.M):
-                m = re.search(r"^void\s+" + re.escape(twin) + r"\s*\(([^)]*)\)\s*\{", txt, re.M)
+            pre = self._pc_cpp(self.root / "src" / "pc" / "runtime" / "fntwins.c")
+            kinds = self._kind_types()
+            for fn, twin in twin_entries(pre):
+                m = re.search(r"\bvoid\s+" + re.escape(twin) + r"\s*\(([^()]*)\)\s*\{", pre)
                 if m is None:
                     continue
-                params = [re.sub(r"\s*\b\w+\s*$", "", x.strip()) if " " in x.strip() else x.strip() for x in m.group(1).split(",")]
-                params = [re.sub(r"\s*\*\s*$", " *", x) for x in params]
-                self._twins.setdefault(fn, set()).add(f"void ({', '.join(params)})")
+                params = [norm_type(x) for x in m.group(1).split(",")]
+                text = f"void ({', '.join(params)})"
+                if text in kinds:
+                    self._twins.setdefault(fn, set()).add(text)
         return self._twins.get(name, set())
+
+    def _pc_cpp(self, path, text=None):
+        """The text `path` (or `text`, named as `path`) preprocesses to for the PC build, no linemarkers; "" without a gcc or a file."""
+        if text is None and not path.is_file():
+            return ""
+        cmd = ["gcc", "-E", "-P", "-x", "c", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude", "-Isrc/pc/runtime",
+               *(["-"] if text is not None else [str(path)])]
+        try:
+            r = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, input=text)
+        except FileNotFoundError:
+            return ""
+        return r.stdout if r.returncode == 0 else ""
+
+    def _kind_types(self):
+        """The call types ("void (StgRec *)") with a nonzero kind in include/ps1ptr.h's PS1_FN_KIND_LIST, from its preprocessing."""
+        if not (self.root / "include" / "ps1ptr.h").is_file():
+            return set()
+        out = self._pc_cpp(Path("<kinds>"), '#include "ps1ptr.h"\n#define E(k, P) K k : P ;\nPS1_FN_KIND_LIST(E)\n')
+        return {f"void ({norm_type(p)})" for k, p in re.findall(r"\bK\s+(\w+)\s*:\s*([^;]*);", out) if k not in ("0", "0u")}
 
     def _files(self):
         if self.text is None:
@@ -1062,7 +1116,7 @@ class UnitCheck:
                     continue
                 if same_type(dtype, ctype):
                     continue
-                if r.func in main_c and ctext in self.main_defs.twin_types(r.func):
+                if site.ps1fn and r.func in main_c and ctext in self.main_defs.twin_types(r.func):
                     continue                  # the PC build calls the twin of this type (src/pc/runtime/fntwins.c)
                 # --funcs selects a finding by its handler or by the function holding the call (a converted dispatcher
                 # that calls existing handlers). An unselected site is dropped before the dedup, so it cannot hide a selected one.
@@ -1100,7 +1154,7 @@ class MainSite:
     def __init__(self, env, site):
         self.ctype, self.ctext = env.canon(site.ctype), env.render(site.ctype)
         self.expr, self.coord, self.scope, self.assigns, self.fdef = site.expr, site.coord, {}, {}, None
-        self.caller = site.caller
+        self.caller, self.ps1fn = site.caller, site.ps1fn
         self.env = StubEnv(env.ca)
 
 
