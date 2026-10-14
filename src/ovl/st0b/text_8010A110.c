@@ -333,6 +333,7 @@ void func_8010A110(StgRec *arg0, s32 *arg1) {
 
 void func_8010A2D4(StgRec *arg0, s32 *arg1) {
     s32 flag;
+    /* i, j and n stay u8 like the original's byte counters: widening them changes 43, 33 and 7 listing lines */
     u8 i;
     u8 j;
     u8 n;
@@ -363,7 +364,7 @@ void func_8010A2D4(StgRec *arg0, s32 *arg1) {
                 flag = (*((u8 *)arg0 + 0xC) >> 5) & 1; /* PS1-layout */
                 break;
             }
-            if (flag & 0xFF) {
+            if (flag & 0xFF) { /* the mask stays for the match: testing plain flag changes five lines */
                 n = *((u8 *)arg1 + i + 4) >> 3; /* PS1-layout */
                 for (j = 0; j < n; j++) {
                     func_8010A558((StgRec *)arg1, i, j);
@@ -564,7 +565,7 @@ void func_8010B118(StgRec *arg0) {
     switch (D_800C4C50) {
     case 0:
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again; both stores stay for the match, a single final-word store fails the diff */
         arg0->f15E = 0x4210;
         func_800322A8((u8 *)arg0, 2, 0);
         arg0->f09 = 1;
@@ -573,7 +574,7 @@ void func_8010B118(StgRec *arg0) {
     case 4:
     case 6:
         arg0->f158 = 0x04000400;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x400; /* PS1-layout: word store over f15C/f15E, then f15E is stored again */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x400; /* PS1-layout: word store over f15C/f15E, then f15E is stored again; both stores stay for the match, a single final-word store fails the diff */
         arg0->f15E = 0x4210;
         func_800322A8((u8 *)arg0, 0, 0);
         o = PS1_P(StgMove, *(u32 *)(scene + 0x24)); /* PS1-layout: the word at 0x24 is an object address */
@@ -974,14 +975,13 @@ void func_8010D118(StgRec *arg0, s32 *h) {
     *(s16 *)(arg1 + 0x14) = 2; /* PS1-layout */
     *(s16 *)(arg1 + 0x18) = 0; /* PS1-layout */
     *(s16 *)(arg1 + 0x1A) = 0; /* PS1-layout */
-    *(s16 *)(arg1 + 0x1E) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout */
+    *(s16 *)(arg1 + 0x1E) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: the +0x1E store, and the model record's byte +0xA */
     if (arg0->f0C == 1) {
-        s32 t = arg0->f0D; /* a wide copy keeps the signed lb (a direct s8 << 9 into the halfword compiles to lbu) */
-        *(s16 *)(arg1 + 0x26) = t * 0x200; /* PS1-layout */
+        *(s16 *)(arg1 + 0x26) = arg0->f0D * 0x200; /* PS1-layout */
     } else {
         *(s16 *)(arg1 + 0x26) = 0; /* PS1-layout */
     }
-    *(s16 *)(arg1 + 0x22) = 8; /* PS1-layout */
+    *(s16 *)(arg1 + 0x22) = 8; /* PS1-layout; the speed goes to +0x22 before +0x20: reversing the pair changes two lines */
     *(s16 *)(arg1 + 0x20) = 8; /* PS1-layout */
     e = *(s8 *)&arg0->f0E; /* loaded here to match the original's scheduling */
     *(s32 *)(arg1 + 0x2C) = 0; /* PS1-layout */
@@ -995,12 +995,12 @@ void func_8010D118(StgRec *arg0, s32 *h) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again; both stores stay for the match, a single final-word store fails the diff */
     arg0->f15E = 0x4210;
     arg0->fAD = 0xFF;
     *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over f64/f66 */
     arg0->fAC = 0;
-    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB] << 4;
+    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB] << 4; /* PS1-layout: the model record's byte +0xB */
     arg0->f78 = PS1_A(D_8011B454);
     arg0->f08 = 1;
     arg0->f09 = 0;
@@ -1771,6 +1771,7 @@ void func_80112608(StgRec *arg0, s32 *arg1) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFnS16, D_8011BBA8[arg0->f08])(arg0, (s16 *)arg1);
+    /* PS1-layout: arg1's halfwords at +0 and +2 are the counter and base height */
     ((StgMove *)arg0)->pos.y = ((u16 *)arg1)[1] + ((D_800BBCF8[((u16 *)arg1)[0] & 0x3F] * 5) >> 12);
     ((u16 *)arg1)[0] = ((u16 *)arg1)[0] + 1;
     ((StgMove *)arg0)->fix.x = (u32)((StgMove *)arg0)->pos.x << 0x10;

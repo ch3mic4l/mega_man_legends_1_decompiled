@@ -68,7 +68,6 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
-extern u8 D_800B5226;
 extern s16 D_80098A72;
 void func_80101070(s32, s32);
 void func_8001EC0C(void);
@@ -133,7 +132,7 @@ void func_80101270(StgRec *r) {
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
-            *((u8 *)pl + 0x08) = 3; /* PS1-layout */
+            pl->kind = 3; /* PS1-layout */
             pl->f09 = 0;
             pl->f00 &= 0xFC;
             pl->fBD |= 0x10;
@@ -229,7 +228,7 @@ void func_80101524(StgRec *r) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            D_800B5226 = 0;
+            ((PL_WORK *)D_800B51B0)->f76 = 0;
             D_800C1B93 = 0;
             pl = (PL_WORK *)D_800B51B0;
             pl->f00 |= 3;
@@ -543,7 +542,6 @@ void func_80102234(StgRec *arg0) {
     PS1_FN(StgFn, D_8011A2E8[arg0->f04])(arg0);
 }
 
-extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 extern s16 D_8012034C;
 extern u8 D_8011A2F8[];
@@ -560,8 +558,8 @@ void func_80102270(StgRec *r) {
     switch (r->f05) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            D_800B51B8 = 3;
-            D_800B51B9 = 0;
+            pl->kind = 3;
+            pl->f09 = 0;
             pl->f00 &= 0xFD;
             r->f05++;
             D_8012034C = 0x190;
@@ -664,7 +662,7 @@ void func_8010255C(StgRec *r) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
-        D_800B5226 = 0;
+        ((PL_WORK *)D_800B51B0)->f76 = 0;
         D_800C1B93 = 0;
         pl = (PL_WORK *)D_800B51B0;
         pl->f00 |= 3;
@@ -1776,7 +1774,6 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106B08);
 
 void func_800398F8(s32, s32, s32, u8 *);
 void func_80115068(s32, s32, s32, StgPos *);
-extern StgPos32 D_800B51CC; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
 void func_80106C90(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1786,7 +1783,7 @@ void func_80106C90(StgRec *arg0) {
     s32 bearing;
 
     *pos = pl->pos;
-    *(StgPos32 *)((u8 *)arg0 + 0x3D0) = D_800B51CC; /* PS1-layout */
+    *(StgPos32 *)((u8 *)arg0 + 0x3D0) = pl->fix; /* PS1-layout */
     dist = ((rand() & 3) << 7) + 0x100;
     bearing = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)arg0)->pos);
     func_8002FFC4((s16 *)pos, (s32 *)((u8 *)arg0 + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
@@ -2002,6 +1999,7 @@ void func_8010749C(StgRec *arg0) {
         if (arg0->f00 & 2) {
             func_8002C8CC((u8 *)arg0, ent[0], ent[1], ent[2]);
         }
+        /* the call is repeated in both arms: one call with a selected second argument changes five lines and the size */
         if (sub->flags & 2) {
             func_80051B68((u8 *)arg0, 1, -1, 0);
         } else {
