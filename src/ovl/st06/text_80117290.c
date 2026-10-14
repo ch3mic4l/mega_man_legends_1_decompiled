@@ -554,7 +554,56 @@ void func_80117DF4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80117F4C);
+u8 *func_80031618(void);
+
+void func_80117F4C(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x440; /* PS1-layout */
+    StgFx *fx;
+    s16 t;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 0xB;
+        arg0->f4E = 0x10;
+        *(s16 *)((u8 *)arg0 + 0x444) = 0x10; /* PS1-layout */
+        arg0->f78 = 0;
+        arg0->f440 |= 0x20;
+        return;
+    case 1:
+        arg0->f44 = arg0->f44 >> 1;
+        arg0->f46 += arg0->f4E;
+        arg0->f48 = arg0->f48 >> 1;
+        arg0->f4E += 0x10; /* before the counter: the store order keeps the f4E store ahead of the counter's */
+        t = *(u16 *)((u8 *)arg0 + 0x444) - 1; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x444) = t; /* PS1-layout */
+        if (t < 0) {
+            arg0->state++;
+        }
+        /* fall through */
+    case 2:
+        if (*(u8 *)&arg0->fAC != 0xC && arg0->fA7 < 0) {
+            arg0->fAC = 0xC;
+        }
+        if (*(s32 *)(p + 0x78) & 0x1000) { /* PS1-layout */
+            *(u16 *)p |= 1; /* PS1-layout */
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x42;
+                fx->f0C = 1;
+                fx->f0D = 2;
+                fx->f38 = ((StgMove *)arg0)->pos;
+                return;
+            }
+        } else {
+            func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+            return;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801180F8);
 
@@ -1228,7 +1277,6 @@ void func_8011BFB0(StgRec *arg0) {
     ScaleMatrix(temp_s1, &sp18);
 }
 
-u8 *func_80031618(void);
 void func_8011C060(void *arg0) {
     StgFx *fx;
 
