@@ -885,6 +885,33 @@ Evidence tags as in T9p. The recipe is T9q's with the T9r presses (the tool take
 
 **Left / the next stops.** Roll: `support:Support_roll_menu_talk` (196 B); Data's "Energy Charge": `main:Moji_cmd_B5_jump_2cond` (296 B); behind "Save" the run reaches the frame limit with no stop.
 
+### T9t: Roll's menu, Data's remaining choices and "Leave" (m7-card-t9t: `support:Support_roll_menu_talk`, `main:Moji_cmd_B5_jump_2cond`, `func_8005DA1C`, `func_8005DAEC`, `Moji_cmd_B2_wait_life_charge`, `Player_life_charge`; six of the six allowed)
+
+Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the six Continue presses on the reference card, 25,000 frames unless said); the helper in each line is the press list after those six. Screenshots are `--dump-frame N FILE` (FILE under `build/`; `--dump` writes `build/pc/frames/vblank<N>.png`, one name for every run, so parallel runs must use `--dump-frame`).
+
+**Roll [M].** `--press pass:9000 CROSS` and then CROSS every 250 passes went through `Support_roll_menu_talk` (196 B, now C: the "Talk" choice of Roll's menu, step 4 of `func_801D8824`, which runs her talk text, entry 10) with no further stop; the 32 presses run out in the middle of the text (a screenshot at vblank 31,500 shows a page with the "more" arrow). **A held button is enough** and saves presses: `--press pass:9000 CROSS --press pass:9300 CROSS,15000` (the second is held for 15,000 passes; 8 presses in all with the six Continue presses; 30,000 frames) runs the whole of Roll's talk and the screenshots at vblank 40,000 and 55,000 show **Roll's menu again**: "What do you want to do, MegaMan?" with "Talk / Special Weapons / Item Development / Support Car / Never Mind" (the state word 0x203 the step wrote). No stop, no function missing, in that run: the other four choices of her menu were not driven.
+
+**Data, "Energy Charge" [M]** (`--press pass:9000 DOWN --press pass:9400 CROSS --press pass:9700 CROSS`, then CROSS every 300 passes): the stops in order, each now C: `Moji_cmd_B5_jump_2cond` (296 B, opcode 0xB5: the jump on two conditions), its two condition functions `func_8005DA1C` (92 B) and `func_8005DAEC` (200 B), `Moji_cmd_B2_wait_life_charge` (76 B, opcode 0xB2: waits for the life to be charged) and `Player_life_charge` (the player's life, Player_work + 0x6E, climbs by 2 a call to its maximum at +0xB0). Then no stop in 25,000 frames, all 12 presses down: the screenshot at vblank 21,500 shows the message "Life Gauge fully charged." with Data on screen, and the one at vblank 25,000 Data's menu again ("What do you want to do?", cursor on "Energy Charge"), so the choice returns to the menu.
+
+**Data, "Tell me..." [M]** (`pass:9000 DOWN`, `pass:9400 CROSS`, then `pass:9700 DOWN`, `pass:9900 DOWN`, `pass:10100 CROSS`, then CROSS at 10,500 and 10,800; all 13 presses down): Data speaks (vblank 21,500 "I heard there's someth...", 25,000 "...down by the Yass Plains..."); **no stop** in 25,000 frames.
+
+**Data, "Nothing" [M]** (`pass:9700 DOWN`, `pass:9900 DOWN`, `pass:10100 DOWN`, `pass:10300 CROSS`, one more CROSS at 10,700): no stop; the screenshot at vblank 21,500 is the car menu again ("Talk to Roll / Talk to Data / Leave", cursor on Roll), so "Nothing" leaves Data's menu for the car menu (the extra CROSS then chose "Talk to Roll" again: vblank 25,000 shows Roll's text).
+
+**"Leave" [M]** (`--press pass:9000 DOWN --press pass:9200 DOWN --press pass:9400 CROSS`: the third entry of the car menu): the run stops at **`support:func_801D8390`** (184 B, asm), the next stop of that choice (it is a step of the SUPPORT screen after the choice; nothing more is known of it).
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `support:func_801D8DC0` | 196 B | MATCHING (first try; the step byte through a pointer) | none needed (an overlay double of `func_801D8824`'s test: `FUNCTEST_OVL_DOUBLES`) | `Support_step_fn` | `Support_roll_menu_talk` |
+| 2 | `main:func_80056280` | 296 B | MATCHING (first try) | none needed | `MojiCmdFn` | `Moji_cmd_B5_jump_2cond` |
+| 3 | `main:func_8005DA1C` | 92 B | MATCHING (first try) | none needed | helper | keeps its name |
+| 4 | `main:func_8005DAEC` | 200 B | MATCHING (permuter 30 min found the form: the stride as an `inline` of a header, the offset +0x4FA kept in a variable; `func_80037604`'s return type is `s32` like its siblings so that no sign extension follows the call) | none needed | helper | keeps its name |
+| 5 | `main:func_8005619C` | 76 B | MATCHING (the then-branch is the one that returns 1) | none needed | `MojiCmdFn` | `Moji_cmd_B2_wait_life_charge` |
+| 6 | `main:func_8005DA78` | 116 B | MATCHING (`D_800B5260` is the `u16[]` of the NON_MATCHING block above, read through `(s16)`) | none needed | helper | `Player_life_charge` |
+
+**The cases after the code commits [M].** At `7be3385d` (the last code commit; the `[sym]` commit after it changes names and comments only): two saves slot 1 (60,000 frames, six presses) and slot 2 (seven), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), Continue without a card (four presses) and the scripted New Game (9,000 frames): all exit status 0 at the frame limit, every press down, no stop.
+
+**Left / the next stops.** "Leave": `support:func_801D8390` (184 B). Roll's menu: the four other choices ("Special Weapons", "Item Development", "Support Car", "Never Mind") were not driven; Data's menu after "Energy Charge"/"Tell me..."/"Nothing" has no stop; "Save" (T9s) reaches the card screens with no stop.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).

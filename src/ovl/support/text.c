@@ -387,7 +387,7 @@ extern u8 D_801DC20A;
 
 /* The "Talk" choice of Roll's menu in the support car screen (seen on screen in the PC build with pc_game --support-at: the first press on Roll's menu lands here and her talk text appears; docs/pc-card.md T9r, T9t).
  * func_801D8824 calls it as its step 4 (the menu result 0 selects step 4, 5, 6 ...), once per frame, with no arguments and no result. A small state machine on the sub-step byte D_801DC20A: sub-step 0 starts
- * Roll's talk (the text at 0x801E4000, entry 10, in message slot 0) and sets the halfword D_801DC29C to 8, then counts up; sub-step 1 waits until the text state D_80098A58 is not negative (the text is over)
+ * Roll's talk (the text at SUPPORT_TEXT, entry 10, in message slot 0) and sets the halfword D_801DC29C to 8, then counts up; sub-step 1 waits until the text state D_80098A58 is not negative (the text is over)
  * and counts up; sub-step 2 counts up; sub-step 3 puts the word 0x203 into the state block's first word (index 2, step 3: back to Roll's menu). */
 void Support_roll_menu_talk(void) {
     u8 *sub_step = &D_801DC20A;
@@ -395,7 +395,7 @@ void Support_roll_menu_talk(void) {
 
     switch (current) {
     case 0:
-        func_8005382C(0, 0x801E4000, 10);
+        func_8005382C(0, SUPPORT_TEXT, 10);
         D_801DC29C = 8;
         *sub_step += 1;
         break;
