@@ -13,6 +13,7 @@
 #include "stagedata.h"
 #include "nearobj.h"
 #include "gamehelpers.h"
+#include "psyq/libc.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -860,7 +861,61 @@ void func_8010585C(StgRec *arg0) {
     PS1_FN(StgFn, D_80115A74[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105898);
+/* The table at D_80115A64 has 8-byte rows indexed by the record's byte at 3: a base byte at 0, then (read through their own symbols) halfwords at 2 and 4. */
+typedef struct {
+    u8 val;
+    u8 pad1[7];
+} Stg5A64ByteCol;
+PS1_LAYOUT(Stg5A64ByteCol, 8);
+extern Stg5A64ByteCol D_80115A64[];
+/* A halfword column of that table: the halfword at the start of an 8-byte row. */
+typedef struct {
+    u16 val;
+    u16 pad2[3];
+} Stg5A64Col;
+PS1_LAYOUT(Stg5A64Col, 8);
+extern Stg5A64Col D_80115A66[];
+extern Stg5A64Col D_80115A68[];
+
+/* One of the four 8-byte entries at 0x28 of the record (PS1-layout). */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 f2;
+    u8 f3;
+    u8 f4;
+    u8 pad5;
+    s16 f6;
+} Stg5898Ent;
+PS1_LAYOUT(Stg5898Ent, 8);
+
+void func_80105898(StgRec *arg0) {
+    s32 i;
+    Stg5898Ent *e;
+    Stg5898Ent *ents;
+    s32 t;
+
+    ents = (Stg5898Ent *)((u8 *)arg0 + 0x28) /* PS1-layout */;
+    i = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    do {
+        t = rand();
+        e = PS1_P(Stg5898Ent, (i & 0xFF) * 8 + PS1_A(ents)); /* index first: the original adds the index to the base */
+        e->f0 = t & 0x1F;
+        e->f1 = rand() & 0xF;
+        e->f2 = (rand() & 0x3F) + 1;
+        e->f3 = D_80115A64[arg0->f03].val + (rand() & 0x1F);
+        e->f4 = D_80115A66[arg0->f03].val;
+        i += 1;
+        e->f6 = D_80115A68[arg0->f03].val + (rand() & 0x3F);
+    } while ((u32)(i & 0xFF) < 4U);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801059A8);
 
