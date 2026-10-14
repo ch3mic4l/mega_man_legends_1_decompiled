@@ -592,7 +592,7 @@ void func_80101DC0(StgRec *arg0) {
 }
 
 void func_80101E54(StgRec *arg0) {
-    s8 i;
+    s32 i;
     StgRec *h;
     StgRec *o;
     StgMove *m;
@@ -600,6 +600,7 @@ void func_80101E54(StgRec *arg0) {
     if (arg0->f10 == 0) {
         i = 0;
         do {
+            /* the (u8)i index and the (u8)i loop test below keep the original byte counter: without both casts 39 listing lines change */
             h = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + ((u32)(u8)i << 2) + 0x30)); /* PS1-layout */
             o = (StgRec *)func_80031618();
             if (o != NULL) {
@@ -629,6 +630,7 @@ void func_80101E54(StgRec *arg0) {
             }
             i++;
         } while ((u8)i < 4);
+        /* rotation stores in z, x, y order: swapping the two zero stores changes four lines across the two blocks */
         m = (StgMove *)PS1_P(StgRec, arg0->f28);
         m->pos.x = 0x227;
         m->pos.z = -0x15A;
@@ -639,6 +641,7 @@ void func_80101E54(StgRec *arg0) {
         m->rot.z = 0;
         m->rot.x = 0;
         m->rot.y = 0x4AA;
+        /* the position and fixed-position stores interleave x, z, x, z, y, y and the rotation stores go z, x, y: normalising either changes six lines */
         m = (StgMove *)PS1_P(StgRec, arg0->f2C);
         m->pos.x = 0x182;
         m->pos.z = -0x300;
@@ -910,7 +913,6 @@ void func_80102A50(StgRec *arg0) {
 }
 
 u8 *func_80031734(void);
-extern u8 D_800B55F8;
 void func_801024A8();
 
 void func_80102A9C(StgRec *arg0) {
@@ -955,7 +957,7 @@ void func_80102A9C(StgRec *arg0) {
         break;
     case 0x50:
         func_80102438(3);
-        D_800B55F8 = 0x85;
+        pl->f448 = 0x85;
         break;
     }
     func_801024A8();
