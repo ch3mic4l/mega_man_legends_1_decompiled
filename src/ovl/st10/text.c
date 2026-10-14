@@ -216,7 +216,84 @@ void func_80100E38(StgHdlRec *arg0) {
 
 void func_80100E60(StgHdlRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100E68);
+void func_8001F158(void);
+void func_800318D8(u8 *);
+extern s16 D_80098A72;
+extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 D_80098A58;
+
+void func_80100E68(StgRec *h) {
+    PL_WORK *arg0 = (PL_WORK *)h; /* the record is the player: the table's type is StgRec */
+    StgRec *actor;
+    StgFx *fx;
+
+    actor = PS1_P(StgRec, D_800C4C6C[0]);
+    switch (*(s8 *)&arg0->f0D) { /* lb: the state byte is loaded signed */
+    case 0:
+        arg0->savedPos.x = -0x220C;
+        arg0->savedPos.y = -0x201;
+        arg0->savedPos.z = -0x15B0;
+        arg0->savedRot.y = 0x800;
+        arg0->f448 = 0x30;
+        arg0->savedRot.x = 0;
+        arg0->savedRot.z = 0;
+        arg0->f184 = 0;
+        arg0->f00 &= 0xFD;
+        arg0->savedFix.x = (u32)arg0->savedPos.x << 16;
+        arg0->f0D++;
+        arg0->savedFix.y = (u32)arg0->savedPos.y << 16;
+        arg0->savedFix.z = (u32)arg0->savedPos.z << 16;
+        return;
+    case 1:
+        if (D_80098A72 == 0) {
+            func_80053A08(0, 6);
+            arg0->f0D++;
+        }
+        return;
+    case 2:
+        if (D_80098A58 & 0x08000000) {
+            return;
+        }
+        arg0->f0D++;
+        return;
+    case 3:
+        func_80053A08(0, 7);
+        arg0->f0D++;
+        return;
+    case 4:
+        if (D_80098A58 & 0x08000000) {
+            return;
+        }
+        arg0->f0D++;
+        return;
+    case 5:
+        func_80053A08(0, 8);
+        arg0->f0D++;
+        return;
+    case 6:
+        if (D_80098A58 & 0x08000000) {
+            return;
+        }
+        arg0->f0D++;
+        return;
+    case 7:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f38 = actor->pos;
+            fx->f38.y = actor->pos.y - 0x64;
+            func_800318D8((u8 *)actor);
+            arg0->f0D++;
+        }
+        return;
+    case 8:
+        arg0->f0D++;
+        func_8001F158();
+        return;
+    }
+}
 
 extern u32 D_801101E0[];
 
@@ -258,7 +335,6 @@ void func_80101178(StgHdlRec *arg0) {
 
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001DE84(void);
-void func_800318D8(u8 *);
 void func_80039820(void);
 void func_8003A264(void);
 s32 func_80042238(u8 *);
@@ -325,7 +401,77 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801017B4);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101820);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801019F0);
+void func_801019F0(StgRec *arg0) {
+    StgSub *sub;
+    s32 hit;
+    s32 t;
+    s32 w;
+    u16 v;
+
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 0x25;
+        arg0->f44 = -0xB;
+        arg0->f46 = -0x18;
+        arg0->f110 = 7;
+        arg0->state++;
+        sub->f4 = 4;
+        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->flags &= 0xFFF7;
+        /* fall through */
+    case 1:
+        v = sub->f4 - 1;
+        sub->f4 = v;
+        if ((s16)v >= 0) {
+            if ((s16)v < 2) {
+                func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+                func_8004B414((u8 *)arg0);
+            }
+            return;
+        }
+        sub->f4 = 0xB;
+        arg0->fAC = 0x26;
+        arg0->state++;
+        /* fall through */
+    case 2:
+        w = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        t = 8 - w;
+        sub->f4 = w;
+        arg0->f46 = t * 8;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s32)((u32)t << 0x13) >> 0xC, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                arg0->f44 = 0;
+            }
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x26;
+                arg0->fAC = 0x27;
+                arg0->state++;
+            }
+        }
+        return;
+    case 3:
+        v = sub->f4 - 1;
+        sub->f4 = v;
+        if ((s32)((u32)v << 16) >= 0) {
+            return;
+        }
+        sub->f4 = 0x11;
+        arg0->fAC = 0x28;
+        arg0->state++;
+        /* fall through */
+    case 4:
+        v = sub->f4 - 1;
+        sub->f4 = v;
+        if ((s32)((u32)v << 16) < 0) {
+            sub->flags |= 0x109;
+            arg0->f110 = 6;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101BE8);
 
@@ -1044,7 +1190,6 @@ void func_80103BFC(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80103CE8(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
