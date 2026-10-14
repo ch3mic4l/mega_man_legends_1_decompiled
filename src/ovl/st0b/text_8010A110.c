@@ -892,7 +892,52 @@ void func_8010D8D0(StgRec *rec, u8 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010DA20);
+void func_8010DA20(StgRec *rec, u8 *arg1) {
+    /* PS1-layout: arg1 is a sub-block (+0x20 and +0x22 two speeds, +0x28 the limit used inside the window) */
+    s32 dx;
+    s32 dz;
+    s16 t;
+    s16 limit;
+
+    dx = rec->pos.x - 0x1200;
+    if (dx >= 0 ? dx < 0x2C00 : (0x1200 - rec->pos.x) < 0x2C00) {
+        dz = rec->pos.z + 0x600;
+        if (dz >= 0 ? dz < 0x2A00 : -dz < 0x2A00) {
+            limit = *(u16 *)(arg1 + 0x28); /* PS1-layout */
+        } else {
+            limit = -0x7D0; /* matching form: the default is set in each failing arm (a duplicated arm) */
+        }
+    } else {
+        limit = -0x7D0; /* matching form: see above */
+    }
+    if (rec->pos.y > limit) { /* matching form: y on the left (operand order decides the load order) */
+        t = *(s16 *)(arg1 + 0x20); /* PS1-layout */
+        if (t < 0x20) {
+            *(s16 *)(arg1 + 0x20) = t + 8; /* PS1-layout */
+        }
+        *(s16 *)(arg1 + 0x22) = 8; /* PS1-layout */
+        t = (u16)rec->pos.y - *(u16 *)(arg1 + 0x20); /* PS1-layout */
+        rec->pos.y = t;
+        if (t < limit) {
+            rec->pos.y = limit;
+        }
+    } else if (rec->pos.y < limit) {
+        t = *(s16 *)(arg1 + 0x22); /* PS1-layout */
+        if (t < 0x20) {
+            *(s16 *)(arg1 + 0x22) = t + 8; /* PS1-layout */
+        }
+        *(s16 *)(arg1 + 0x20) = 8; /* PS1-layout */
+        t = (u16)rec->pos.y + *(u16 *)(arg1 + 0x22); /* PS1-layout */
+        rec->pos.y = t;
+        if (limit < t) {
+            rec->pos.y = limit;
+        }
+    } else {
+        *(s16 *)(arg1 + 0x22) = 8; /* PS1-layout */
+        *(s16 *)(arg1 + 0x20) = 8; /* PS1-layout */
+    }
+    rec->f20 = (u32)(s32)rec->pos.y << 16;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010DB7C);
 
