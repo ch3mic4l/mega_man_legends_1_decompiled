@@ -526,3 +526,63 @@ def test_unit_check_asks_the_symbol_files_for_the_data_names(tmp_path):
     write_elf(elf, [JR_RA, NOP], [0, 0], {"func_80100000": (BASE, 8)}, {})
     uc = tablecheck.UnitCheck(tree(tmp_path, "void func_80100000(void) {}\n"), "stzz", elf, [])
     assert uc.facts.name_addr == {}
+
+
+# --- handlers that are functions of main's executable -------------------------------------------------------
+
+MAIN_FN = 0x8001DEDC
+
+
+def main_target_case(tmp_path, main_source, unit_source=None):
+    """A unit table {A, main function, C} called as void(Rec *); main's ELF names the function, main's C defines it."""
+    tree(tmp_path, unit_source or """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""", main=main_source)
+    main_elf = tmp_path / "main.elf"
+    write_elf(main_elf, [JR_RA, NOP], [0], {"func_8001DEDC": (MAIN_FN, 8)}, {})
+    return table_elf(tmp_path, words=(A, MAIN_FN, C)), main_elf
+
+
+def test_a_main_handler_with_another_type_is_reported(tmp_path, capsys):
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n")
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    assert code == 1
+    assert "src/main/m.c:" in out
+    assert "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    assert "1 mismatch" in out
+    # the old behaviour: main's functions are not looked at
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf), "--no-main-targets")
+    assert code == 0 and "clean" in out
+
+
+def test_a_main_handler_with_the_table_type_is_clean(tmp_path, capsys):
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(Rec *arg0) {}\n")
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    assert code == 0, out
+
+
+def test_a_main_asm_handler_and_a_missing_main_elf_are_not_findings(tmp_path, capsys):
+    elf, main_elf = main_target_case(tmp_path, 'INCLUDE_ASM("asm/us/nonmatchings/m", func_8001DEDC);\n')
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    assert code == 0, out
+    (tmp_path / "src" / "main" / "m.c").write_text('#include "common.h"\nvoid func_8001DEDC(void) {}\n')
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(tmp_path / "absent.elf"))
+    assert code == 0, out
+
+
+def test_a_main_handler_stored_into_a_record_field_is_followed(tmp_path, capsys):
+    """Overlay code installs main's function into a record field (`sw rt, 0xA4(reg)`); the field is called as void(Rec *)."""
+    tree(tmp_path, """
+void func_80100000(Rec *r) { r->fA4 = 0x8001DEDC; }
+void run(Rec *r) { PS1_FN(RecFn, r->fA4)(r); }
+""", main="void func_8001DEDC(void) {}\n")
+    main_elf = tmp_path / "main.elf"
+    write_elf(main_elf, [JR_RA, NOP], [0], {"func_8001DEDC": (MAIN_FN, 8)}, {})
+    code_words = [lui(8, 0x8001), mips(0x0D, 8, 8, 0xDEDC), sw(8, 0xA4, 4), JR_RA, NOP]
+    write_elf(tmp_path / "stzz.elf", code_words, [0], {"func_80100000": (A, 20)}, {})
+    code, out, _ = run(tmp_path, capsys, tmp_path / "stzz.elf", "--main-elf", str(main_elf))
+    assert code == 1, out
+    assert "func_8001DEDC (definition void (void))" in out and "field +0xA4" in out

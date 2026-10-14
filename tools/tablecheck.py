@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tablecheck: does every C function that a dispatch table reaches have the function type the table is called through?
 
-    .venv/bin/python tools/tablecheck.py [--unit ID ...] [--funcs F ...] [--json] [--verbose] [--root DIR] [--elf PATH]
+    .venv/bin/python tools/tablecheck.py [--unit ID ...] [--funcs F ...] [--json] [--verbose] [--root DIR] [--elf PATH] [--main-elf PATH] [--no-main-targets]
 
 A function stored in a table (or in a record's handler word) and called through `PS1_FN(T, ...)` is, on the PS1, just an
 address: a handler that takes other arguments, returns another type or takes none still works there, because the
@@ -26,6 +26,10 @@ For one overlay unit (`src/ovl/<ID>/*.c`, `build/us/ovl/<ID>.elf`) the tool
    type and prints one line per mismatch:
 
        file:line: FUNC (definition TYPE) is called through TABLE as CALLTYPE
+
+A table entry (or a record's handler word) may also be a function of main's executable (`build/us/main.elf`, found in the
+unit's ELF as an absolute symbol): its definition is looked up in `src/main/*.c` and compared like an overlay's
+(`--main-elf` names main's ELF, `--no-main-targets` leaves these out).
 
 A table whose dispatch is still asm, or is reached only from asm and scene scripts, is *unresolved* (`--verbose`
 lists it; not a failure). Only the unit's own C and main's slot calls are call sites: a table called from another
@@ -108,10 +112,12 @@ SHN_ABS = 0xFFF1
 class Facts:
     """What the ELF says about one unit: functions, data containers, data words, and stores of addresses."""
 
-    def __init__(self, elf, named=()):
-        """`named`: the data names of the symbol files (`symfile.data_names`): a global that was named is no longer `D_<ADDR>`."""
+    def __init__(self, elf, named=(), main_funcs=None):
+        """`named`: the data names of the symbol files (`symfile.data_names`): a global that was named is no longer `D_<ADDR>`.
+        `main_funcs`: {address: name} of the functions of main's executable, which an overlay's tables and records may hold too."""
         self.funcs = {}                          # name -> (addr, size)
         self.func_at = {}                        # addr -> name
+        self.main_at = dict(main_funcs or {})    # addr -> name, main's functions (the overlay calls them by absolute address)
         self.sym_value = {name: value for name, value, _, _, _, _ in elf.symbols if "." not in name}
         for name, value, size, typ, _, shndx in elf.symbols:
             if typ == STT_FUNC and "." not in name and shndx:
@@ -121,6 +127,7 @@ class Facts:
         self.alloc = alloc
         self.lo = min((a for _, a, _, _, _ in alloc), default=0)
         self.hi = max((a + s for _, a, s, _, _ in alloc), default=0)
+        self.main_at = {a: n for a, n in self.main_at.items() if not self.lo <= a < self.hi and a not in self.func_at}
         code = sorted((v, v + max(sz, 4)) for v, sz in self.funcs.values())
         self._code_starts = [c[0] for c in code]
         self._code = code
@@ -149,6 +156,10 @@ class Facts:
         self.field_stores = {}                   # signed offset -> [(value, function name)]
         self.abs_stores = {}                     # absolute address -> [(value, function name)]
         self._scan_code(elf)
+
+    def func_name(self, addr):
+        """The function (of the unit, else of main) that starts at `addr`, or None."""
+        return self.func_at.get(addr) or self.main_at.get(addr)
 
     def in_code(self, addr):
         i = bisect.bisect_right(self._code_starts, addr) - 1
@@ -248,7 +259,7 @@ class Facts:
                 else:
                     kill(rd)
             elif op == 0x2B:
-                if rt in regs and rt != 0 and (regs[rt] in self.func_at or (self.is_ours(regs[rt]) and self.container_of(regs[rt]))):
+                if rt in regs and rt != 0 and (regs[rt] in self.func_at or regs[rt] in self.main_at or (self.is_ours(regs[rt]) and self.container_of(regs[rt]))):
                     val = regs[rt]
                     if rs in regs:
                         self.abs_stores.setdefault((regs[rs] + simm) & M, []).append((val, fname))
@@ -297,9 +308,10 @@ def cpp_flags(root, rel):
     return ["-undef", "-nostdinc", "-Iinclude", "-DVERSION_US"]
 
 
-def strip_bodies(text, keep):
-    """`text` (cpp output without linemarkers needed) with every top-level function body replaced by `;`, except
-    those for which `keep(body_text)` is true (the structure walk of tools/m2ctx.py's strip_function_bodies)."""
+def strip_bodies(text, keep, empty=False):
+    """`text` (cpp output without linemarkers needed) with every top-level function body replaced by `;` (by `{}` when
+    `empty`: the definition stays, with its declarator), except those for which `keep(body_text)` is true (the structure
+    walk of tools/m2ctx.py's strip_function_bodies)."""
     import m2ctx
     out, copied, i, n = [], 0, 0, len(text)
     stmt_start, depth = 0, 0
@@ -321,7 +333,7 @@ def strip_bodies(text, keep):
                     copied_to = j
                     out.append(text[copied:copied_to])
                 else:
-                    out.append(text[copied:i].rstrip() + ";" + "\n" * text.count("\n", i, j))
+                    out.append(text[copied:i].rstrip() + ("{}" if empty else ";") + "\n" * text.count("\n", i, j))
                 copied = stmt_start = i = j
                 continue
             depth += 1
@@ -894,35 +906,85 @@ class Resolver:
             for name, off in self.tables(e.name, site, depth + 1, seen):
                 # a table is one dispatch domain: a call at one index types every handler word in it
                 for a, v in f.words_from(name, off):
-                    if v in f.func_at:
-                        out.append(Ref(f.func_at[v], name, a))
+                    if f.func_name(v):
+                        out.append(Ref(f.func_name(v), name, a))
             return out
         if isinstance(e, ca.ID):
             if e.name in site.scope:
                 return self._local(e.name, site, depth, seen, self.handlers)
             if e.name in f.name_addr:
                 a = f.name_addr[e.name]
-                out = [Ref(f.func_at[v], e.name, a) for v in [f.words.get(a)] if v in f.func_at]
-                out += [Ref(f.func_at[v], e.name, a) for v, _ in f.abs_stores.get(a, []) if v in f.func_at]
+                out = [Ref(f.func_name(v), e.name, a) for v in [f.words.get(a)] if f.func_name(v)]
+                out += [Ref(f.func_name(v), e.name, a) for v, _ in f.abs_stores.get(a, []) if f.func_name(v)]
                 return out
             raise Unsupported(f"unknown {e.name}")
         if isinstance(e, ca.StructRef):
             off = self.field_off(e, site)
-            return [Ref(f.func_at[v], word[0] if word else f"field +0x{off & 0xFFFF:X}", word[1] if word else 0)
-                    for v, _, word in self.stores_for(e, site, off) if v in f.func_at]
+            return [Ref(f.func_name(v), word[0] if word else f"field +0x{off & 0xFFFF:X}", word[1] if word else 0)
+                    for v, _, word in self.stores_for(e, site, off) if f.func_name(v)]
         if isinstance(e, ca.UnaryOp) and e.op == "*":
             a = env.const(e.expr)
-            return [Ref(f.func_at[v], f"0x{a:08X}", a) for v, _ in f.abs_stores.get(a, []) if v in f.func_at]
+            return [Ref(f.func_name(v), f"0x{a:08X}", a) for v, _ in f.abs_stores.get(a, []) if f.func_name(v)]
         raise Unsupported(f"function expression {type(e).__name__}")
 
 
 # --- the check ---------------------------------------------------------------------------------------------
 
+class MainDefs:
+    """The C definitions of main's functions that an overlay's tables reach, found on demand: a function is looked up by the
+    line that starts its definition in `src/main/*.c`, and only the files that define a wanted function are parsed (each
+    once per run, every other body emptied: the declarator is all the check reads). An `INCLUDE_ASM` function has no
+    definition and is skipped."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        self.text = None                          # {file: source text}
+        self.envs = {}                            # file -> Env
+        self.found = {}                           # function name -> (Env, FuncDef) or None
+
+    def _files(self):
+        if self.text is None:
+            main = self.root / "src" / "main"
+            self.text = {p: p.read_text(errors="replace") for p in sorted(main.glob("*.c"))} if main.is_dir() else {}
+        return self.text
+
+    def get(self, name):
+        if name in self.found:
+            return self.found[name]
+        define = re.compile(r"^[A-Za-z_][^;()=\n]*\b" + re.escape(name) + r"\s*\([^;{}]*\)\s*\{", re.M)
+        out = None
+        for p, txt in self._files().items():
+            if not define.search(txt):
+                continue
+            if p not in self.envs:
+                rel = p.relative_to(self.root)
+                text = strip_bodies(preprocess(self.root, rel, cpp_flags(self.root, rel)), lambda body: False, empty=True)
+                self.envs[p] = Env(parse(text, str(rel)), str(rel))
+            env = self.envs[p]
+            if name in env.funcdefs:
+                out = (env, env.funcdefs[name])
+                break
+        self.found[name] = out
+        return out
+
+
+_MAIN_DEFS = {}
+
+
+def main_functions(path):
+    """{address: name} of main's functions (the symbols of build/us/main.elf), {} when main has not been built."""
+    if not Path(path).is_file():
+        return {}
+    elf = Elf(path)
+    return {value: name for name, value, _, typ, _, shndx in elf.symbols if typ == STT_FUNC and "." not in name and shndx}
+
+
 class UnitCheck:
-    def __init__(self, root, unit, elf_path, main_sites):
+    def __init__(self, root, unit, elf_path, main_sites, main_funcs=None, main_defs=None):
         self.root, self.unit = Path(root), unit
         self.elf = Elf(elf_path)
-        self.facts = Facts(self.elf, symfile.data_names(self.root))
+        self.facts = Facts(self.elf, symfile.data_names(self.root), main_funcs)
+        self.main_defs = main_defs
         self.envs = []
         srcdir = self.root / "src" / "ovl" / unit
         files = sorted(srcdir.glob("*.c"))
@@ -937,7 +999,7 @@ class UnitCheck:
     def run(self, only_funcs=None):
         f = self.facts
         findings, seen_find, reached = [], set(), set()
-        c_funcs = {}
+        c_funcs, main_c = {}, {}
         for env in self.envs:
             for name, fd in env.funcdefs.items():
                 if name in f.funcs:
@@ -967,7 +1029,12 @@ class UnitCheck:
             for r in refs:
                 reached.add((r.func, r.table, r.word))
                 if r.func not in c_funcs:
-                    continue
+                    if r.func in f.funcs or self.main_defs is None:
+                        continue
+                    got = self.main_defs.get(r.func)
+                    if got is None:
+                        continue
+                    c_funcs[r.func] = main_c[r.func] = got
                 env, fd = c_funcs[r.func]
                 try:
                     dtype = env.canon(fd.decl.type)
@@ -1000,7 +1067,7 @@ class UnitCheck:
                         continue
                     unresolved.setdefault(c[0], set()).add(f.func_at[v])
         findings.sort(key=lambda d: (d["file"], d["line"], d["table"]))
-        return findings, {k: sorted(v) for k, v in sorted(unresolved.items())}, len(c_funcs)
+        return findings, {k: sorted(v) for k, v in sorted(unresolved.items())}, len(c_funcs) - len(main_c)
 
 
 class MainSite:
@@ -1110,6 +1177,9 @@ def main(argv=None):
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--elf")
+    ap.add_argument("--main-elf", help="main's ELF (default build/us/main.elf under the root, or under the repo for a foreign root)")
+    ap.add_argument("--no-main-targets", action="store_true",
+                    help="leave out the handlers that are functions of main's executable (the pre-2026-10-14 behaviour)")
     args = ap.parse_args(argv)
     root = Path(args.root).resolve()
     elf_root = (root if (root / "build").is_dir() else ROOT) / "build" / "us" / "ovl"
@@ -1118,11 +1188,12 @@ def main(argv=None):
         if args.elf and len(units) != 1:
             raise SetupError("--elf needs exactly one --unit")
         slot = main_slot_sites(root)
+        main_funcs, main_defs = ({}, None) if args.no_main_targets else (main_functions(args.main_elf or elf_root.parent / "main.elf"), MainDefs(root))
         allf, allu, total = [], {}, 0
         only = set(args.funcs) if args.funcs else None
         for u in units:
             elf = args.elf or elf_root / f"{u}.elf"
-            uc = UnitCheck(root, u, elf, slot)
+            uc = UnitCheck(root, u, elf, slot, main_funcs, main_defs)
             fs, un, n = uc.run(only)
             for x in fs:
                 x["unit"] = u
