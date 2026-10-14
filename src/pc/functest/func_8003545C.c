@@ -23,6 +23,7 @@
 
 #include <stdlib.h>
 
+#define HI (1u << 31) /* the top bit: slot 0, and the KSEG0 base of a PS1 address */
 #define MASK_OFF 0x00098798u /* D_80098798 */
 #define TAB_OFF 0x000BE478u  /* D_800BE478, 24 words */
 #define FX_OFF 0x00130000u
@@ -55,7 +56,7 @@ static void wr(FmImg *i, u32 off, u32 v) {
 
 /* the asm, instruction by instruction, on an image; returns the value of v0 */
 static s32 model(FmImg *im, u32 fxoff, u32 addr, int flaw) {
-    u32 a0 = rd(im, MASK_OFF), a2, v1 = 0, row, rowoff = addr + 4, fxv = 0x80000000u + fxoff;
+    u32 a0 = rd(im, MASK_OFF), a2, v1 = 0, row, rowoff = addr + 4, fxv = (HI | 0x000000u) + fxoff;
 
     if (flaw == F_ROW_AT_0)
         rowoff = addr;
@@ -63,7 +64,7 @@ static s32 model(FmImg *im, u32 fxoff, u32 addr, int flaw) {
         fxv = fxoff;
     if (a0 >= (flaw == F_FULL_FE ? 0xFFFFFE00u : 0xFFFFFF00u))
         return -1;
-    a2 = flaw == F_LOW_FIRST ? 1u : 0x80000000u;
+    a2 = flaw == F_LOW_FIRST ? 1u : (HI | 0x000000u);
     while (a0 & a2) {
         v1++;
         if (v1 >= (flaw == F_LIMIT_17 ? 0x17u : 0x18u))
@@ -110,28 +111,28 @@ typedef struct {
 #define ROWFAR 0x00140000u
 static const Row rows[] = {
     /* an empty mask: slot 0, bit 31; the row word 0x00000000 gets the bit; the table entry 0 the record's address */
-    {0x00000000u, ROWFAR, 0x00000000u, FX_OFF, 0, 3, {{MASK_OFF, 0x80000000u}, {ROWFAR, 0x80000000u}, {TAB_OFF + 0, 0x80130000u}}},
+    {0x00000000u, ROWFAR, 0x00000000u, FX_OFF, 0, 3, {{MASK_OFF, (HI | 0x000000u)}, {ROWFAR, (HI | 0x000000u)}, {TAB_OFF + 0, (HI | 0x130000u)}}},
     /* bit 31 taken: slot 1 (bit 30) */
-    {0x80000000u, ROWFAR, 0x00000F00u, FX_OFF, 1, 3, {{MASK_OFF, 0xC0000000u}, {ROWFAR, 0x40000F00u}, {TAB_OFF + 4, 0x80130000u}}},
+    {(HI | 0x000000u), ROWFAR, 0x00000F00u, FX_OFF, 1, 3, {{MASK_OFF, 0xC0000000u}, {ROWFAR, 0x40000F00u}, {TAB_OFF + 4, (HI | 0x130000u)}}},
     /* the low byte of the mask is ignored: still slot 0 */
-    {0x000000FFu, ROWFAR, 0x12345678u, FX_OFF, 0, 3, {{MASK_OFF, 0x800000FFu}, {ROWFAR, 0x92345678u}, {TAB_OFF + 0, 0x80130000u}}},
+    {0x000000FFu, ROWFAR, 0x12345678u, FX_OFF, 0, 3, {{MASK_OFF, (HI | 0x0000FFu)}, {ROWFAR, 0x92345678u}, {TAB_OFF + 0, (HI | 0x130000u)}}},
     /* a hole in the middle: 0xFFF7FFFF has bit 19 clear: slot 12 */
-    {0xFFF7FFFFu, ROWFAR, 0x00000000u, 0x00131230u, 12, 3, {{MASK_OFF, 0xFFFFFFFFu}, {ROWFAR, 0x00080000u}, {TAB_OFF + 48, 0x80131230u}}},
+    {0xFFF7FFFFu, ROWFAR, 0x00000000u, 0x00131230u, 12, 3, {{MASK_OFF, 0xFFFFFFFFu}, {ROWFAR, 0x00080000u}, {TAB_OFF + 48, (HI | 0x131230u)}}},
     /* the last slot: 0xFFFFFE00 has bit 8 clear: slot 23 */
-    {0xFFFFFE00u, ROWFAR, 0xF0F0F0F0u, 0x001FFFF0u, 23, 3, {{MASK_OFF, 0xFFFFFF00u}, {ROWFAR, 0xF0F0F1F0u}, {TAB_OFF + 92, 0x801FFFF0u}}},
+    {0xFFFFFE00u, ROWFAR, 0xF0F0F0F0u, 0x001FFFF0u, 23, 3, {{MASK_OFF, 0xFFFFFF00u}, {ROWFAR, 0xF0F0F1F0u}, {TAB_OFF + 92, (HI | 0x1FFFF0u)}}},
     /* full: the top 24 bits all set: -1 and nothing written, also with bits in the low byte */
     {0xFFFFFF00u, ROWFAR, 0x00000000u, FX_OFF, -1, 0, {{0, 0}}},
     {0xFFFFFFFFu, ROWFAR, 0x00000000u, FX_OFF, -1, 0, {{0, 0}}},
     /* the row word is the mask word: read before the stores, the result is the mask with the bit (slot 1 of 0x80000000) */
-    {0x80000000u, MASK_OFF, 0x80000000u, FX_OFF, 1, 2, {{MASK_OFF, 0xC0000000u}, {TAB_OFF + 4, 0x80130000u}}},
+    {(HI | 0x000000u), MASK_OFF, (HI | 0x000000u), FX_OFF, 1, 2, {{MASK_OFF, 0xC0000000u}, {TAB_OFF + 4, (HI | 0x130000u)}}},
     /* the row word is the chosen table entry (slot 1): its bit store comes before the record address, which wins */
-    {0x80000000u, TAB_OFF + 4, 0x11111111u, FX_OFF, 1, 3, {{MASK_OFF, 0xC0000000u}, {TAB_OFF + 4, 0x51111111u}, {TAB_OFF + 4, 0x80130000u}}},
+    {(HI | 0x000000u), TAB_OFF + 4, 0x11111111u, FX_OFF, 1, 3, {{MASK_OFF, 0xC0000000u}, {TAB_OFF + 4, 0x51111111u}, {TAB_OFF + 4, (HI | 0x130000u)}}},
     /* the row word is another entry (slot 3, the chosen one is 1): that entry gets the bit */
-    {0x80000000u, TAB_OFF + 12, 0x00000001u, FX_OFF, 1, 3, {{MASK_OFF, 0xC0000000u}, {TAB_OFF + 12, 0x40000001u}, {TAB_OFF + 4, 0x80130000u}}},
+    {(HI | 0x000000u), TAB_OFF + 12, 0x00000001u, FX_OFF, 1, 3, {{MASK_OFF, 0xC0000000u}, {TAB_OFF + 12, 0x40000001u}, {TAB_OFF + 4, (HI | 0x130000u)}}},
     /* the row word is the entry after the chosen one (slot 0 chosen, row at entry 1) */
-    {0x00000000u, TAB_OFF + 4, 0x00000002u, 0x00140010u, 0, 3, {{MASK_OFF, 0x80000000u}, {TAB_OFF + 4, 0x80000002u}, {TAB_OFF + 0, 0x80140010u}}},
+    {0x00000000u, TAB_OFF + 4, 0x00000002u, 0x00140010u, 0, 3, {{MASK_OFF, (HI | 0x000000u)}, {TAB_OFF + 4, (HI | 0x000002u)}, {TAB_OFF + 0, (HI | 0x140010u)}}},
     /* the row word right after the mask word */
-    {0x40000000u, MASK_OFF + 4, 0x00000000u, FX_OFF, 0, 3, {{MASK_OFF, 0xC0000000u}, {MASK_OFF + 4, 0x80000000u}, {TAB_OFF + 0, 0x80130000u}}},
+    {0x40000000u, MASK_OFF + 4, 0x00000000u, FX_OFF, 0, 3, {{MASK_OFF, 0xC0000000u}, {MASK_OFF + 4, (HI | 0x000000u)}, {TAB_OFF + 0, (HI | 0x130000u)}}},
 };
 
 static unsigned nfar_run, nfar_ok, nrow_fail;
@@ -167,7 +168,7 @@ static void row_run(const Row *r) {
     fm_load(&base);
 }
 
-static u32 seed = 0x8003545Cu;
+static u32 seed = 0x3545Cu;
 static u32 rnd(void) {
     seed = seed * 1664525u + 1013904223u;
     return seed >> 8;
@@ -202,7 +203,7 @@ static void run_case(void) {
 
         slot = (int)(rnd() % 24);
         hi = slot == 0 ? 0u : (0xFFFFFFFFu << (32 - slot));
-        clear = 0x80000000u >> slot;
+        clear = (HI | 0x000000u) >> slot;
         mask = hi | (rnd32() & ~hi & ~clear);
         break;
     }
@@ -210,7 +211,7 @@ static void run_case(void) {
     if ((mask & 0xFF) != 0)
         ct.low_ignored++;
     /* the first clear bit among the top 24 */
-    for (slot = 0; slot < 24 && (mask & (0x80000000u >> slot)); slot++)
+    for (slot = 0; slot < 24 && (mask & ((HI | 0x000000u) >> slot)); slot++)
         ;
     fxoff = (rnd() % 0x7FFF0u) * 4;
     rowval = rnd32();

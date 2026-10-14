@@ -32,7 +32,7 @@ s8 func_8003545C(u8 *fx, s32 addr) {
     if (bits >= (u32) -0x100) {
         return -1;
     }
-    for (bit = 0x80000000; i < 0x18; i++, bit >>= 1) {
+    for (bit = 1u << 31; i < 0x18; i++, bit >>= 1) {
         if (!(bits & bit)) {
             u32 row = *PS1_KUSEG_P(u32, addr + 4);
 
