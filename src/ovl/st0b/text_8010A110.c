@@ -821,45 +821,52 @@ void func_80036470(u8 *);
 s32 func_8003648C(void *arg0, u8 *arg1);
 s32 func_800364B0(u8 *arg0, u8 *arg1, s32 arg2);
 
-void func_8010C060(StgRec *arg0, s32 *arg1) {
-    u16 temp_v0;
-    u16 temp_v1;
-    u8 *temp_a0;
+/* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88: in state 0 it clears the
+ * halfword sub+0x18, stores the record's heading f56 plus 0x800 (mod 0x1000) at sub+0x1A and goes to state 1. Then, unless the flag bit 0x800 of
+ * the halfword sub+0x14 is set, it works on the chase record at sub+0x3C. With flag bit 8 set it steps that record with func_80036470 and counts the halfword
+ * sub+0x24 down; at zero or below it clears sub+0x18 and the bit. Otherwise a type-0 record (byte +3) advances the chase record with func_800364B0
+ * (heading sub+0x1A) and, when that returns nonzero, clears sub+0x18 and sets flag bits 0x15 if func_80031BEC (the turn from the record's position
+ * to the player's, limit 0x800) is positive, else 0x25; any other type uses func_8003648C and, when that returns nonzero, sets flag bits 5 if the low
+ * nibble of sub+0x18 and the low two bits of sub+0x16 are zero, and counts sub+0x18 up. What the object is is not known, so the function keeps its address name. */
+void func_8010C060(StgRec *obj, s32 *sub) {
+    u16 timer;
+    u16 flags;
+    u8 *chase;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_8010BE88();
-    if (arg0->state == 0) {
-        u16 temp_a1 = (u16)arg0->f56;
-        *(u16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
-        *(s16 *)((u8 *)arg1 + 0x1A) = (s16)((temp_a1 + 0x800) & 0xFFF); /* PS1-layout */
-        arg0->state = (u8)(arg0->state + 1);
+    if (obj->state == 0) {
+        u16 heading = (u16)obj->f56;
+        *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)sub + 0x1A) = (s16)((heading + 0x800) & 0xFFF); /* PS1-layout */
+        obj->state = (u8)(obj->state + 1);
     }
-    temp_v1 = *(u16 *)((u8 *)arg1 + 0x14); /* PS1-layout */
-    if (!(temp_v1 & 0x800)) {
-        if (temp_v1 & 8) {
-            func_80036470((u8 *)arg1 + 0x3C); /* PS1-layout */
-            temp_v0 = *(u16 *)((u8 *)arg1 + 0x24) - 1; /* PS1-layout */
-            *(u16 *)((u8 *)arg1 + 0x24) = temp_v0; /* PS1-layout */
-            if ((s32)((u32)temp_v0 << 16) <= 0) {
-                *(u16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
-                *(u16 *)((u8 *)arg1 + 0x14) = (u16)(*(u16 *)((u8 *)arg1 + 0x14) & 0xFFF7); /* PS1-layout */
+    flags = *(u16 *)((u8 *)sub + 0x14); /* PS1-layout */
+    if (!(flags & 0x800)) {
+        if (flags & 8) {
+            func_80036470((u8 *)sub + 0x3C); /* PS1-layout */
+            timer = *(u16 *)((u8 *)sub + 0x24) - 1; /* PS1-layout */
+            *(u16 *)((u8 *)sub + 0x24) = timer; /* PS1-layout */
+            if ((s32)((u32)timer << 16) <= 0) {
+                *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
+                *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) & 0xFFF7); /* PS1-layout */
             }
         } else {
-            temp_a0 = (u8 *)arg1 + 0x3C; /* PS1-layout */
-            if (arg0->f03 == 0) {
-                if (func_800364B0(temp_a0, (u8 *)arg0, *(s16 *)((u8 *)arg1 + 0x1A)) != 0) { /* PS1-layout */
-                    *(u16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
-                    if ((s32)((u32)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)arg1 + 0x1A) /* PS1-layout */, 0x800) << 16) > 0) {
-                        *(u16 *)((u8 *)arg1 + 0x14) = (u16)(*(u16 *)((u8 *)arg1 + 0x14) | 0x15); /* PS1-layout */
+            chase = (u8 *)sub + 0x3C; /* PS1-layout */
+            if (obj->f03 == 0) {
+                if (func_800364B0(chase, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A)) != 0) { /* PS1-layout */
+                    *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
+                    if ((s32)((u32)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */, 0x800) << 16) > 0) {
+                        *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 0x15); /* PS1-layout */
                         return;
                     }
-                    *(u16 *)((u8 *)arg1 + 0x14) = (u16)(*(u16 *)((u8 *)arg1 + 0x14) | 0x25); /* PS1-layout */
+                    *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 0x25); /* PS1-layout */
                 }
-            } else if (func_8003648C(temp_a0, (u8 *)arg0) != 0) {
-                if (!(*(u16 *)((u8 *)arg1 + 0x18) & 0xF) && !(*(u16 *)((u8 *)arg1 + 0x16) & 3)) { /* PS1-layout */
-                    *(u16 *)((u8 *)arg1 + 0x14) = (u16)(*(u16 *)((u8 *)arg1 + 0x14) | 5); /* PS1-layout */
+            } else if (func_8003648C(chase, (u8 *)obj) != 0) {
+                if (!(*(u16 *)((u8 *)sub + 0x18) & 0xF) && !(*(u16 *)((u8 *)sub + 0x16) & 3)) { /* PS1-layout */
+                    *(u16 *)((u8 *)sub + 0x14) = (u16)(*(u16 *)((u8 *)sub + 0x14) | 5); /* PS1-layout */
                 }
-                *(u16 *)((u8 *)arg1 + 0x18) = (u16)(*(u16 *)((u8 *)arg1 + 0x18) + 1); /* PS1-layout */
+                *(u16 *)((u8 *)sub + 0x18) = (u16)(*(u16 *)((u8 *)sub + 0x18) + 1); /* PS1-layout */
             }
         }
     }
@@ -871,15 +878,18 @@ void func_8010BE88();
 void func_8010C264(u8 *arg0, u8 *arg1);
 void func_8010C3B0(u8 *arg0, u8 *arg1);
 
-void func_8010C1EC(StgRec *arg0, s32 *arg1) {
+/* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88 a type-0 record (byte +3)
+ * advances the chase record at sub+0x3C with func_800364B0 (heading sub+0x1A) and continues in func_8010C3B0; any other type uses func_8003648C and continues in
+ * func_8010C264. Both continuations are asm, so what the object does with the result is not known; the function keeps its address name. */
+void func_8010C1EC(StgRec *obj, s32 *sub) {
     func_8010BE88();
-    if (arg0->f03 == 0) {
-        func_800364B0((u8 *)arg1 + 0x3C /* PS1-layout */, (u8 *)arg0, *(s16 *)((u8 *)arg1 + 0x1A) /* PS1-layout */);
-        func_8010C3B0((u8 *)arg0, (u8 *)arg1);
+    if (obj->f03 == 0) {
+        func_800364B0((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
+        func_8010C3B0((u8 *)obj, (u8 *)sub);
         return;
     }
-    func_8003648C((u8 *)arg1 + 0x3C, (u8 *)arg0); /* PS1-layout */
-    func_8010C264((u8 *)arg0, (u8 *)arg1);
+    func_8003648C((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
+    func_8010C264((u8 *)obj, (u8 *)sub);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C264);
@@ -2620,33 +2630,36 @@ extern u16 D_8011C0C2[];
 extern u16 D_8011C0C4[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
-/* Steps the image words of a stage object toward the next frame's colours: either blends every word of the previous frame's
- * image toward the current frame's (5 bits per channel, fD of fC ticks done) or, at tick 0, copies the image across. */
-void func_80116444(StgRec *arg0) {
+/* Per-frame step of an animation slot (called by func_801163DC): the script number (byte +3) selects a row of three halfwords in D_8011C0C0: the first word of the
+ * slot's area in main's image-word table D_800AD168, the number of words, and a blend flag. With the flag set every word of the previous frame's image (the address
+ * at +0x14) is blended toward the current frame's (+0x18): each 5-bit channel moves by fD of fC ticks, and the result is stored with bit 15 set. With the flag clear
+ * the words at +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), once, at tick 0 (fD). */
+void func_80116444(StgRec *rec) {
     s32 pad[4]; /* the original keeps 16 unused bytes of frame */
     s32 i;
-    s32 base;
-    s32 r;
-    s32 g;
-    s32 b;
-    s32 count;
-    s32 c0;
-    s32 c1;
+    s32 first_word;
+    s32 red;
+    s32 green;
+    s32 blue;
+    s32 word_count;
+    s32 prev_color;
+    s32 next_color;
 
-    base = D_8011C0C0[((StgAnim *)arg0)->f03 * 3];
-    count = D_8011C0C2[((StgAnim *)arg0)->f03 * 3];
-    if (D_8011C0C4[((StgAnim *)arg0)->f03 * 3] != 0) {
-        for (i = 0; i < count; i++) {
-            c0 = PS1_P(u16, ((StgAnim *)arg0)->f14)[i];
-            c1 = PS1_P(u16, ((StgAnim *)arg0)->f18)[i];
-            r = (c0 & 0x1F) + ((c1 & 0x1F) - (c0 & 0x1F)) * ((StgAnim *)arg0)->fD / ((StgAnim *)arg0)->fC;
-            g = ((c0 & 0x3E0) >> 5) + (((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * ((StgAnim *)arg0)->fD / ((StgAnim *)arg0)->fC;
-            b = ((c0 & 0x7C00) >> 10) + (((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * ((StgAnim *)arg0)->fD / ((StgAnim *)arg0)->fC;
-            ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF);
-            ((u16 *)D_800AD168)[base + i] = ((u16 *)D_800AD168)[base + i] | (s32)((u32)b << 10);
+    first_word = D_8011C0C0[((StgAnim *)rec)->f03 * 3];
+    word_count = D_8011C0C2[((StgAnim *)rec)->f03 * 3];
+    if (D_8011C0C4[((StgAnim *)rec)->f03 * 3] != 0) {
+        for (i = 0; i < word_count; i++) {
+            prev_color = PS1_P(u16, ((StgAnim *)rec)->f14)[i];
+            next_color = PS1_P(u16, ((StgAnim *)rec)->f18)[i];
+            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->fD / ((StgAnim *)rec)->fC;
+            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->fD / ((StgAnim *)rec)->fC;
+            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->fD / ((StgAnim *)rec)->fC;
+            /* matching form: the original makes one final halfword store; the colour is built by two stores to the same halfword (red and green with bit 15, then blue) */
+            ((u16 *)D_800AD168)[first_word + i] = red | ((s32)((u32)green << 5) | ~0x7FFF);
+            ((u16 *)D_800AD168)[first_word + i] = ((u16 *)D_800AD168)[first_word + i] | (s32)((u32)blue << 10);
         }
-    } else if (((StgAnim *)arg0)->fD == 0) {
-        func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->f14), (u16 *)D_800AD168 + base, count / 16);
+    } else if (((StgAnim *)rec)->fD == 0) {
+        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->f14), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
 
