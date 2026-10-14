@@ -379,27 +379,31 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102FC0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010324C);
 
-void func_80103554(StgRec *arg0) {
-    u8 *s = (u8 *)arg0 + 0x328;
+/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA; the group's +0x4 is a counter, +0x0 its flags; the sibling of
+ * func_8010388C). Phase 0 sets the animation +0xAC = 6, the counter to 10 and the group's +0x8 to 0, and falls into phase 1: the counter counts down; while it is still >= 0, +0x46 =
+ * 10 - counter, below 0 the state becomes 2. Phase 2 moves the record by (0, +0x46 * 128, 0) (func_8002FEA4) and, when func_8004B414's result has bit 0x1000 and the counter is negative,
+ * sets the group flag 1. Reached on the play path with SQUARE+UP held (the st00-SQUARE variant). What the actor is stays unknown, so the name stays. */
+void func_80103554(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 6;
-        *(s16 *)(s + 4) = 0xA;
-        *(s16 *)(s + 8) = 0;
+        rec->state = 1;
+        rec->fAC = 6;
+        *(s16 *)(grp + 4) = 0xA;
+        *(s16 *)(grp + 8) = 0;
     case 1:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) < 0) {
-            arg0->state = 2;
+        *(u16 *)(grp + 4) -= 1;
+        if ((s16)*(u16 *)(grp + 4) < 0) {
+            rec->state = 2;
         } else {
-            arg0->f46 = 0xA - *(s16 *)(s + 4);
+            rec->f46 = 0xA - *(s16 *)(grp + 4);
         }
     case 2:
-        func_8002FEA4((u8 *)arg0, 0, arg0->f46 << 7, 0);
-        if (func_8004B414((u8 *)arg0) & 0x1000) {
-            if (*(s16 *)(s + 4) < 0) {
-                *(u16 *)s |= 1;
+        func_8002FEA4((u8 *)rec, 0, rec->f46 << 7, 0);
+        if (func_8004B414((u8 *)rec) & 0x1000) {
+            if (*(s16 *)(grp + 4) < 0) {
+                *(u16 *)grp |= 1;
             }
         }
         break;
@@ -409,69 +413,76 @@ void func_80103554(StgRec *arg0) {
 extern u8 D_8011BEE0[];
 extern u8 D_8011BEE1[]; /* the asm reaches the second byte of the table through its own symbol */
 
-void func_80103654(StgRec *arg0) {
-    u8 *s = (u8 *)arg0 + 0x328;
-    s32 v;
-    s32 r;
-    s32 t;
-    u16 f;
+/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA, the group's +0x0 flags, +0x4 counter), the twin of func_8010388C with
+ * the step table D_8011BEE0 (byte 0 the first counter, byte +0xB + 1 the delta). Phase 0 sets +0xAC = 7, +0x44 = -0x10 and the counter to the table's first byte, clears group flag 8 (and 4
+ * when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2 counts it down, sets +0x46 = (table byte - counter) * 8 and moves the record by
+ * (+0x44 * 16, +0x46 * 16, 0) (func_8002FEA4); func_8004B414's result goes to the group's +0x48: 0 ends the step, bits 0xF00 clear +0x44, bit 0x1000 plays sound 0xDE and steps +0xB by 2:
+ * below 0xA the phase goes back to 1 (+0xAC + 1, +0x44 = -0x10, counter = the next table byte, group flag 8), else group flag 1 when +0x6E is not positive or phase 3 (+0xAC = 0x11,
+ * counter 0x12). Phase 3 counts down (group flags 9 when it goes negative) and turns +0x56 by func_80031BEC's angle toward the player. Reached on the play path with TRIANGLE held after
+ * UP (the st00-TRIANGLE variant). What the actor is stays unknown, so the name stays. */
+void func_80103654(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328;
+    s32 step;
+    s32 hit;
+    s32 count;
+    u16 flags;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 7;
-        arg0->f44 = -0x10;
-        *(s16 *)(s + 4) = D_8011BEE0[0];
-        f = *(u16 *)s;
-        *(s16 *)(s + 8) = 0;
-        *(u16 *)s = f & 0xFFF7;
-        if (*(s16 *)((u8 *)arg0 + 0x6E) <= 0) {
-            *(u16 *)s = f & 0xFFF3;
+        rec->state = 1;
+        rec->fAC = 7;
+        rec->f44 = -0x10;
+        *(s16 *)(grp + 4) = D_8011BEE0[0];
+        flags = *(u16 *)grp;
+        *(s16 *)(grp + 8) = 0;
+        *(u16 *)grp = flags & 0xFFF7;
+        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
+            *(u16 *)grp = flags & 0xFFF3;
         }
     case 1:
-        if (*(s16 *)(s + 4) < 0) {
-            arg0->state = 2;
+        if (*(s16 *)(grp + 4) < 0) {
+            rec->state = 2;
         }
     case 2:
-        t = *(u16 *)(s + 4) - 1;
-        *(s16 *)(s + 4) = t;
-        v = D_8011BEE1[arg0->f0B] - t;
-        arg0->f46 = v * 8;
-        func_8002FEA4((u8 *)arg0, arg0->f44 * 16, arg0->f46 * 16, 0);
-        r = func_8004B414((u8 *)arg0);
-        *(s32 *)(s + 0x48) = r;
-        if (r == 0) {
+        count = *(u16 *)(grp + 4) - 1;
+        *(s16 *)(grp + 4) = count;
+        step = D_8011BEE1[rec->f0B] - count;
+        rec->f46 = step * 8;
+        func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
+        hit = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = hit;
+        if (hit == 0) {
             return;
         }
-        if (r & 0xF00) {
-            arg0->f44 = 0;
+        if (hit & 0xF00) {
+            rec->f44 = 0;
         }
-        if (*(s32 *)(s + 0x48) & 0x1000) {
-            func_8001A050(0xDE, &arg0->pos);
-            arg0->f0B += 2;
-            if (arg0->f0B < 0xA) {
-                arg0->state = 1;
-                arg0->f44 = -0x10;
-                arg0->fAC += 1;
-                *(s16 *)(s + 4) = D_8011BEE0[arg0->f0B];
-                *(u16 *)s |= 8;
-            } else if (*(s16 *)((u8 *)arg0 + 0x6E) <= 0) {
-                *(u16 *)s |= 1;
+        if (*(s32 *)(grp + 0x48) & 0x1000) {
+            func_8001A050(0xDE, &rec->pos);
+            rec->f0B += 2;
+            if (rec->f0B < 0xA) {
+                rec->state = 1;
+                rec->f44 = -0x10;
+                rec->fAC += 1;
+                *(s16 *)(grp + 4) = D_8011BEE0[rec->f0B];
+                *(u16 *)grp |= 8;
+            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
+                *(u16 *)grp |= 1;
             } else {
-                arg0->state = 3;
-                arg0->fAC = 0x11;
-                *(s16 *)(s + 4) = 0x12;
+                rec->state = 3;
+                rec->fAC = 0x11;
+                *(s16 *)(grp + 4) = 0x12;
             }
         }
         break;
     case 3:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) < 0) {
-            *(u16 *)s |= 9;
+        *(u16 *)(grp + 4) -= 1;
+        if ((s16)*(u16 *)(grp + 4) < 0) {
+            *(u16 *)grp |= 9;
             return;
         }
-        *(s16 *)(s + 0x44) = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
-        arg0->f56 = (arg0->f56 + *(s16 *)(s + 0x44)) & 0xFFF;
+        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF;
         break;
     }
 }

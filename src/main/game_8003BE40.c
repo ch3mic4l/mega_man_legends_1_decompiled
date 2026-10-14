@@ -839,20 +839,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D7D4);
 
+/* The side step of an actor record (an action of an actor record run by func_8003C88C, like func_8003CBF8; the play path reaches it by START presses and then RIGHT+CIRCLE held), PS1-layout.
+ * The first call (phase byte +0xA is 0) sets the phase to 1, clears the halfword +0xB4 and sets bit 2 of +0x174. Then, with the pad word +0x11C: holding every button of the word pair
+ * +0x130 / +0x132 does not move (+0x48 = 0); otherwise holding a button of the first word +0x130 sets +0x48 = +0x20 and starts animation 0xF, else +0x48 = -0x20 and animation 0xE.
+ * The record is then moved by (0, 0, +0x48) turned by its angle (func_80041E90), and sound 0x95 is requested while the animation byte +0xA4 is 8 (what the sound is for is not known). The name stays: which
+ * action slot this is, and which axis the third component is, is not seen. */
 void func_8003D960(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
-    u16 a;
-    u32 both;
+    u16 pad = *(u16 *)(rec + 0x11C);
+    u16 first;
+    u32 pair;
 
     if (rec[0xA] == 0) {
         rec[0xA] = 1;
         *(s16 *)(rec + 0xB4) = 0;
         rec[0x174] |= 4;
     }
-    a = *(u16 *)(rec + 0x130);
-    both = a | *(u16 *)(rec + 0x132);
-    if ((held & both) != both) {
-        if (held & a) {
+    first = *(u16 *)(rec + 0x130);
+    pair = first | *(u16 *)(rec + 0x132);
+    if ((pad & pair) != pair) {
+        if (pad & first) {
             *(s16 *)(rec + 0x48) = 0x20;
             func_80041DDC(rec, 0xF, 0, 0);
         } else {
@@ -2824,9 +2829,12 @@ void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
     }
 }
 
+/* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, func_8003EEC0 passes it to func_80039630; +0x10C its speed;
+ * the caller func_80041EF4 is the R2 step). With the pad word +0x11C meeting `sel` (one of the two button halfwords) the speed is set to 0 when it is negative, else it grows by accel_step up to
+ * speed_limit; without a hit it is set to 0 when positive, else it falls by accel_step down to -speed_limit. The pitch then changes by the speed and is clamped to +-0x200. */
 void func_80041F54(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
     s16 speed;
-    s16 pos;
+    s16 pitch;
 
     if (*(u16 *)(rec + 0x11C) & sel) {
         speed = *(s16 *)(rec + 0x10C);
@@ -2840,8 +2848,8 @@ void func_80041F54(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
             }
         }
         *(u16 *)(rec + 0x108) += *(u16 *)(rec + 0x10C);
-        pos = *(s16 *)(rec + 0x108);
-        if (pos > 0x200) {
+        pitch = *(s16 *)(rec + 0x108);
+        if (pitch > 0x200) {
             *(s16 *)(rec + 0x108) = 0x200;
         }
     } else {
@@ -2856,8 +2864,8 @@ void func_80041F54(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
             }
         }
         *(u16 *)(rec + 0x108) += *(u16 *)(rec + 0x10C);
-        pos = *(s16 *)(rec + 0x108);
-        if (pos < -0x200) {
+        pitch = *(s16 *)(rec + 0x108);
+        if (pitch < -0x200) {
             *(s16 *)(rec + 0x108) = -0x200;
         }
     }
