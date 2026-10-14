@@ -979,8 +979,8 @@ s32 func_80048E6C(u8 *);
  * built from them and red and green drop by 4 per frame; when red goes negative both are cleared and bit 15 of the colour is set, which counts blue down by one per frame.
  * With blue at zero the colour is the bare bit 15 and the three bytes are cleared. Then the animation is ticked (func_80032488), the word at +0xC4 receives the
  * result of func_8004B414 and `ground_y` the height probe (func_80048E6C). Unless bit 6 of the byte +0xCA is set: `ground_y` exceeding the previous y (pos2.y) by 0x10 or more
- * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 it
- * moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
+ * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 and not
+ * yet in state 2 it moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
 void func_8010EE48(StgRec *obj) {
     u8 *hit;
     u8 *red;

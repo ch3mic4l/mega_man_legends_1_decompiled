@@ -823,7 +823,7 @@ s32 func_800364B0(u8 *arg0, u8 *arg1, s32 arg2);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88: in state 0 it clears the
  * halfword sub+0x18, stores the record's heading f56 plus 0x800 (mod 0x1000) at sub+0x1A and goes to state 1. Then, unless the flag bit 0x800 of
- * the halfword sub+0x14 is set, it works on the chase record at sub+0x3C. With flag bit 8 set it steps that record with func_80036470 and counts the halfword
+ * the halfword sub+0x14 is set, it works on the chase record at sub+0x3C. With flag bit 8 set it clears the chase record's state byte (sub+0x43) with func_80036470 and counts the halfword
  * sub+0x24 down; at zero or below it clears sub+0x18 and the bit. Otherwise a type-0 record (byte +3) advances the chase record with func_800364B0
  * (heading sub+0x1A) and, when that returns nonzero, clears sub+0x18 and sets flag bits 0x15 if func_80031BEC (the turn from the record's position
  * to the player's, limit 0x800) is positive, else 0x25; any other type uses func_8003648C and, when that returns nonzero, sets flag bits 5 if the low
@@ -2630,10 +2630,10 @@ extern u16 D_8011C0C2[];
 extern u16 D_8011C0C4[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
-/* Per-frame step of an animation slot (called by func_801163DC): the script number (byte +3) selects a row of three halfwords in D_8011C0C0: the first word of the
- * slot's area in main's image-word table D_800AD168, the number of words, and a blend flag. With the flag set every word of the previous frame's image (the address
- * at +0x14) is blended toward the current frame's (+0x18): each 5-bit channel moves by fD of fC ticks, and the result is stored with bit 15 set. With the flag clear
- * the words at +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), once, at tick 0 (fD). */
+/* Per-frame step of an animation slot (called by func_801163DC): the script number (byte +3) selects a row of three halfwords in D_8011C0C0: the index of the first
+ * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
+ * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by fD of fC ticks, and the result is stored with bit 15 set. With the flag clear
+ * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick fD is 0. */
 void func_80116444(StgRec *rec) {
     s32 pad[4]; /* the original keeps 16 unused bytes of frame */
     s32 i;
