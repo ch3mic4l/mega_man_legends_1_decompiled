@@ -1078,7 +1078,36 @@ void func_8011FBA4(StgRec *arg0, void *arg1) {
     func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FC88);
+void func_8011FC88(StgRec *arg0, void *arg1) {
+    u8 temp_v0;
+
+    if (arg0->f09 == 0) {
+        arg0->f56 = 0x800;
+        func_800322A8((u8 *)arg0, (s32)D_80131BBC[arg0->f08], 0);
+        *((u8 *)arg1 + 0x14) = 0; /* PS1-layout */
+        arg0->f09 += 1;
+    } else {
+        if (arg0->fA7 & 0x80) {
+            temp_v0 = *((u8 *)arg1 + 0x14); /* PS1-layout */
+            if (temp_v0 != 0) {
+                arg0->f09 = 0;
+                arg0->f08 += 1;
+            } else {
+                *((u8 *)arg1 + 0x14) = temp_v0 + 1; /* PS1-layout */
+                goto advance;
+            }
+        } else {
+advance:
+            arg0->f24 += 0x43E1D;
+            ((StgMove *)arg0)->pos.z += 4;
+        }
+        func_80032488(arg0);
+    }
+    if (arg0->fA6 != 0) {
+        func_8001A008(0x111, 0, 0);
+    }
+    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FD90);
 
@@ -1313,7 +1342,46 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121B70);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121D68);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121FDC);
+/* Two tables of 4-byte entries (two halfwords each); the second halfword has its own symbol, so it is indexed through it (entry index * 2). */
+extern u16 D_80132140[];
+extern u16 D_80132142[];
+extern u16 D_80132158[];
+extern u16 D_8013215A[];
+void func_80122858(StgRec *arg0, StgFx *arg1);
+
+void func_80121FDC(StgRec *arg0) {
+    u16 x;
+    u16 y;
+    u16 z;
+    StgFx *fx;
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
+
+    x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->pos.x = x;
+    *(u16 *)((u8 *)arg0 + 0x90) = x; /* PS1-layout */
+    arg0->pos.y = y;
+    *(u16 *)((u8 *)arg0 + 0x92) = y; /* PS1-layout */
+    arg0->pos.z = z;
+    *(u16 *)((u8 *)arg0 + 0x94) = z; /* PS1-layout */
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_80132158[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8013215A[(s8)arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_80132140[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_80132142[(s8)arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        func_80122858(arg0, fx);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801220E8);
 
@@ -1955,7 +2023,35 @@ void func_801253EC(u8 *arg0) {
     arg0[8]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125400);
+void func_80125400(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgMove *m = (StgMove *)arg0;
+
+    pl->f00 &= 0xFD;
+    m->pos = *(StgPos *)D_800B51C4; /* PS1-layout: the player position (x, y, z, pad), 8 bytes copied whole through its own symbol */
+    arg0->f00 |= 6;
+    *(StgPos *)((u8 *)arg0 + 0xAC) = m->pos; /* PS1-layout: fAC..fB2 as one position */
+    m->rot.x = 0;
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout: f58/f5A as one word */
+    m->ang.x = 0;
+    m->ang.y = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: f64/f66 as one word */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC/fBE as one word */
+    m->fix2.x = (u32)(s32)m->pos.x << 16;
+    m->fix.x = m->fix2.x;
+    m->fix2.y = (u32)(s32)m->pos.y << 16;
+    m->fix.y = m->fix2.y;
+    m->fix2.z = (u32)(s32)m->pos.z << 16;
+    m->fix.z = m->fix2.z;
+    func_80124E28((u8 *)arg0, 0x100);
+    arg0->f02 = 4;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    arg0->f02 = 0x1F;
+    arg0->fB4 = 0x808080;
+    arg0->f08 += 1;
+}
 
 void func_8012551C(StgRec *rec) {
     u8 *arg0 = (u8 *)rec;
