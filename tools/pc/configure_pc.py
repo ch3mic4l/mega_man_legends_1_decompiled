@@ -139,8 +139,10 @@ PC_FLAGS = ["-m64", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-c
 # -O2 inlines a global function into a caller of the same file, which no test double can reach). The game's own objects (libgame.a,
 # libpcovl.a, in the normal and the sanitizer graph) are not compiled with it.
 # The call must also be an ordinary call to whatever the symbol becomes: -fipa-ra would keep a value in a register across a call of a local function that
-# "does not clobber" it (the weakened original), and the strong double clobbers it; -fipa-cp and -fipa-sra would specialise the callee's parameters.
-DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra"]
+# "does not clobber" it (the weakened original), and the strong double clobbers it; -fipa-cp and -fipa-sra would specialise the callee's parameters;
+# -fipa-icf would fold two functions with the same body (func_801D9504 and func_801DB1C0 of the SUPPORT overlay are both `func_801D9C74();`) into one, and a call of
+# the one would reach the other's double.
+DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", "-fno-ipa-icf"]
 # (source, symbol): a game function the functional tests replace by a double of their own (a strong definition in src/pc/functest/): pc_functest
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
@@ -205,6 +207,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_80028F90",
                       # func_801D8F68's test (src/pc/functest/support_func_801D8F68.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy", "support__func_801D9388", "support__func_801D952C",
+                      # func_801DAB58's test (src/pc/functest/support_func_801DAB58.c): two more asm routines of the overlay and four routines of main
+                      "support__func_801D9794", "support__func_801D99CC", "func_8005C24C", "func_80053AA4", "func_80043294", "func_80037594",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
@@ -221,7 +225,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C", "func_80042734", "func_80
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4"]), ("st03", ["func_801007B4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (func_801D8824's test: src/pc/functest/support_func_801D8824.c)
-                        ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504"])]
+                        ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",

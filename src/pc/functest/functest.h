@@ -177,6 +177,7 @@ void functest_st00_func_801159F8(void);
 void functest_support_func_801D81B0(void);
 void functest_support_func_801D8824(void);
 void functest_support_func_801D8F68(void);
+void functest_support_func_801DAB58(void);
 void functest_support_func_801DB8F8(void);
 void functest_support_func_801D8490(void);
 void functest_st00_func_80112568(void);

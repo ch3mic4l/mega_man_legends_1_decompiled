@@ -42,6 +42,10 @@ Support_step_fn func_801DAB58;
 Support_step_fn func_801D9388;
 Support_step_fn func_801D9504;
 Support_step_fn func_801D952C;
+/* The three more under func_801DAB58 ("Enhance Weapon"): the second list's set-up (step 4), its rest routine (step 5) and the thin wrapper func_801DB1C0 (C, calls func_801D9C74) every step but 0..3 runs */
+Support_step_fn func_801D9794;
+Support_step_fn func_801D99CC;
+Support_step_fn func_801DB1C0;
 Support_step_fn Support_roll_item_menu;
 Support_step_fn func_801DB2AC; /* step 2 of Support_roll_item_menu ("Item Development") */
 Support_step_fn Support_roll_car_menu;

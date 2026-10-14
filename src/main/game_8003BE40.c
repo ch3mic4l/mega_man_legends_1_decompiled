@@ -91,7 +91,6 @@ extern s8 D_800C1B64[], D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHI
 void func_800177CC(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
 void func_80037534(u8 *arg0);
-void func_80037594(void);
 
 void func_8003BE6C(void *actor, s32 arg1) {
     ActorInit *a = actor;

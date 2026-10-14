@@ -604,7 +604,176 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);
 
+extern u32 D_801DC268; /* the weapon list's chosen entry (the answer of the text menu; func_801DB800 sets it too) */
+extern s32 D_801DC2A0;
+extern s16 D_801DC29E, D_801DC2A4;
+extern u16 D_801DC0C8[];
+extern u8 D_800B56A4[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801DAB58.c). Not matched: as func_801D8F68, the original shares the tail of steps 0 and 10 (the C writes it
+ * twice). The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte D_801DC20B (thirteen steps; any
+ * other value does nothing). Steps 0, 1, 2, 3 are func_801D8F68's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after func_8005C24C(D_801DC268));
+ * step 4 starts the text in slot 3 (entry 2), runs func_801D9794 and func_801DB1C0 and takes the halfword D_801DC298: 1 starts slot 1's entry 0x84, goes to step 5 and clears D_801DC298 and D_801DC29E and
+ * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs func_801D99CC, clears D_801DC2A4, runs func_801DB1C0 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
+ * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run func_801DB1C0 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
+ * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[D_801DC268],
+ * eight bytes a row, the column D_801DC29E), calls func_80043294 with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
+ * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of func_801D8F68); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
+ * block's first word (back to the weapons menu). No arguments, no result. Name: unknown (no step seen in a run yet). */
+void func_801DAB58(void) {
+    SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
+
+    switch (D_801DC20B) {
+    case 0:
+        Support_move_copy();
+        D_801DC25C = 0xE0;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814 - 0x40;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC20B += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 1:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC20B += 1;
+        }
+        func_801D8B68();
+        cmd_b->f56 += 0x24;
+        break;
+    case 2:
+        D_801DC26C = -0xD0;
+        D_801DC26E = 8;
+        D_801DC274 = 0x1000;
+        D_801DC270 = 0;
+        D_801DC278 = 0;
+        D_801DC280 = 0x100;
+        D_801DC284 = 0x100;
+        D_801DC288 = 0x100;
+        D_801DC294 = 0;
+        D_801DC292 = 0;
+        D_801DC290 = 0;
+        func_801D9388();
+        D_801DC212 = 0x10;
+        D_801DC20B += 1;
+        break;
+    case 3:
+        D_801DC270 += 0x100;
+        D_801DC278 += 0x100;
+        D_801DC26C += 0xD;
+        if (D_801DC26C >= 0) {
+            D_801DC20B += 1;
+            func_8005C24C(D_801DC268);
+            func_8005382C(0, SUPPORT_TEXT, 0x83);
+            func_8005382C(1, SUPPORT_TEXT, 0x82);
+            D_801DC29C = 8;
+            D_801DC298 = 0;
+        }
+        func_801D9504();
+        break;
+    case 4:
+        func_8005382C(3, SUPPORT_TEXT, 2);
+        func_801D9794();
+        func_801DB1C0();
+        if (D_801DC298 == 1) {
+            func_8005382C(1, SUPPORT_TEXT, 0x84);
+            D_801DC20B = 5;
+            D_801DC298 = 0;
+            D_801DC29E = 0;
+            D_801DC2A4 = 1;
+        } else if (D_801DC298 == 2) {
+            D_801DC20B = 0xA;
+            D_801DC298 = 0;
+        }
+        break;
+    case 5:
+        func_801D99CC();
+        D_801DC2A4 = 0;
+        func_801DB1C0();
+        if (D_801DC298 == 1) {
+            D_801DC298 = 0;
+            D_801DC20B = 6;
+            func_80053AA4(1);
+        } else if (D_801DC298 == 2) {
+            func_8005C24C(D_801DC268);
+            func_8005382C(0, SUPPORT_TEXT, 0x83);
+            func_8005382C(1, SUPPORT_TEXT, 0x82);
+            D_801DC29C = 8;
+            D_801DC298 = 0;
+            D_801DC20B = 4;
+        } else if (D_801DC298 == 3) {
+            D_801DC298 = 0;
+            D_801DC20B = 7;
+            func_80053AA4(1);
+        }
+        break;
+    case 7:
+        func_801DB1C0();
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if ((D_80098A58 & 0xFF) == 0) {
+            D_801DC20B = 8;
+            break;
+        }
+        goto start_text;
+    case 6:
+    case 9:
+        func_801DB1C0();
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+    start_text:
+        func_8005382C(1, SUPPORT_TEXT, 0x84);
+        D_801DC20B = 5;
+        D_801DC2A4 = 1;
+        break;
+    case 8:
+        D_800B56A4[(D_801DC0C8[D_801DC268] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
+        func_80043294(-D_801DC2A0, 0, 0);
+        func_801DB1C0();
+        func_80037594();
+        func_8005382C(0, SUPPORT_TEXT, 0x87);
+        func_8001A008(0x89, 0, 0);
+        D_801DC20B += 1;
+        break;
+    case 10:
+        func_80053AA4(3);
+        Support_move_copy();
+        D_801DC25C = 0x100;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC20B += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 11:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC20B += 1;
+        }
+        func_801D8B68();
+        cmd_b->f56 -= 0x24;
+        break;
+    case 12:
+        *(s32 *)D_801DC208 = 0x503; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DAB58);
+#endif
 
 void func_801DB1C0(void) {
     func_801D9C74();
@@ -696,7 +865,6 @@ next:
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB43C);
 
-extern u32 D_801DC268;
 void func_8003B140(void);
 
 /* The "Support Car" choice of Roll's menu (step 7 of func_801D8824): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte D_801DC20A. Sub-step 0 sets the scene flags
