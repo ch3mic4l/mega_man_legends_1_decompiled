@@ -1898,7 +1898,49 @@ void func_80112CA8(ObjHdr *h) {
     func_801131F0((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112D10);
+extern u8 D_8011BC40[0xC];
+extern u8 D_8011BC4C;
+extern u8 D_8011BC4D;
+
+void func_80112D10(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original frame is 16 bytes larger */
+    StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
+
+    arg0->f78 = PS1_A(D_8011BC40);
+    arg0->f88 = 0x3DC8002A; /* store order f88, f8C kept for the match */
+    arg0->f8C = 0x2E808080;
+    arg0->f00 |= 2;
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->fC4 = 0;
+    *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    p90->y = arg0->pos.y;
+    p90->z = arg0->pos.z;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    p90->x = arg0->pos.x;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    /* trail of position copies, each from the previous one (PS1-layout) */
+    *(StgPos *)((u8 *)arg0 + 0xCC) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = *(StgPos *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    ((u8 *)&p90->w)[0] = D_8011BC4C; /* PS1-layout */
+    ((u8 *)&p90->w)[1] = D_8011BC4D; /* PS1-layout; stored before f98 to keep the original scheduling */
+    *(u16 *)&arg0->f98 = 0x64; /* PS1-layout */
+    arg0->f44 = (u32)(-rsin(arg0->f56) * 5) >> 1;
+    arg0->f46 = 0;
+    arg0->f48 = (u32)(-rcos(arg0->f56) * 5) >> 1;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0xB4;
+    arg0->f7C = 0;
+    arg0->f08 += 1;
+    func_801131F0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112F18);
 
