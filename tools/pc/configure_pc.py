@@ -182,6 +182,8 @@ FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
 FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func_8001DA58", "func_80022FD4", "func_80048C60", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80030058",
+                        # st05's func_80116A2C: the position rounding (src/pc/functest/st05_func_80116A2C.c; ft_hook_func_8002FFC4)
+                        "func_8002FFC4",
                         # the turn and the pool free of st00's func_80102C9C (src/pc/functest/st00_func_80102C9C.c)
                         "func_80031BEC", "func_80031824",
                         # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; func_8003F224 and func_8003F188 are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
@@ -227,7 +229,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
-FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010FF58"]), ("st03", ["func_801007B4"]),
+FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010FF58", "func_80116B70"]), ("st03", ["func_801007B4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (func_801D8824's test: src/pc/functest/support_func_801D8824.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean

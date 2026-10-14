@@ -6,6 +6,7 @@
 #include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
+#include "ovl/st05obj.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "ps1ptr.h"
@@ -771,7 +772,63 @@ void func_801169F0(StgRec *arg0) {
     PS1_FN(StgFn, D_801317FC[arg0->f08])(arg0);
 }
 
+extern s32 D_80137F58[4];
+extern u32 D_80131814[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/st05_func_80116A2C.c; the build keeps the asm. Not matched in the time box (45 min by hand + 30 min permuter, best
+ * permuter score 195): the original keeps the address of the sub-record at +0x348 in a callee-saved register across the call to func_8002FFC4, and every variant tried makes GCC fold
+ * `record + 0x348` into each use (the same failure as func_8010FE4C). */
+void func_80116A2C(StgRec *obj) {
+    u8 *rec = (u8 *)obj;
+    u8 *sub = rec + 0x348; /* PS1-layout: the sub-record (flag halfword, word, a position at +0xC) */
+    u32 w0, w1, w2, w3;
+    s32 ang;
+
+    obj->f00 |= 2;
+    func_8002F9C4(rec, obj->f03 != 0 ? &obj->f03 : 0);
+    obj->f158 = 0x021A021A;
+    *(u32 *)(rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    obj->f15E = 0x4210;
+    *(u16 *)sub = 0;
+    *(u32 *)(sub + 4) = 0;
+    w0 = *(u32 *)(rec + 0x1C); /* PS1-layout: the four words of the fixed-point position, loaded together, then stored */
+    w1 = *(u32 *)(rec + 0x20);
+    w2 = *(u32 *)(rec + 0x24);
+    w3 = *(u32 *)(rec + 0x28);
+    PS1_ORDER();
+    ((u32 *)D_80137F58)[0] = w0;
+    ((u32 *)D_80137F58)[1] = w1;
+    ((u32 *)D_80137F58)[2] = w2;
+    ((u32 *)D_80137F58)[3] = w3;
+    PS1_ORDER();
+    w0 = *(u32 *)(rec + 0x14); /* PS1-layout: the 16-bit position (8 bytes), loaded together, then stored */
+    w1 = *(u32 *)(rec + 0x18);
+    PS1_ORDER();
+    *(u32 *)(sub + 0xC) = w0;
+    *(u32 *)(sub + 0x10) = w1;
+    PS1_ORDER();
+    ang = obj->f56;
+    func_8002FFC4((s16 *)(sub + 0xC), D_80137F58, ang, 0x100, 0, 0);
+    *(u16 *)(sub + 0xA) = 0;
+    obj->f6E = 0x80;
+    obj->fB0 = 0x80;
+    obj->fB2 = 0x80;
+    obj->f78 = PS1_A(D_80131814);
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)(rec + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
+    *(u32 *)(rec + 0x48) = 0; /* PS1-layout */
+    obj->f10 = 0;
+    obj->f08 = 1;
+    obj->f09 = 0;
+    *(u16 *)(rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
+    func_800322A8(rec, 0, 0);
+    func_80116B70(obj);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);
+#endif
 
 extern u32 D_80131808[];
 

@@ -8,5 +8,8 @@
  * st05_func_8010FE4C.c the init against these). */
 void func_8010FE4C(StgRec *obj);
 void func_8010FF58(StgRec *obj);
+/* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
+void func_80116A2C(StgRec *obj);
+void func_80116B70(StgRec *obj);
 
 #endif
