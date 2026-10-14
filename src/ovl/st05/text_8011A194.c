@@ -829,7 +829,42 @@ void func_8011BF0C(StgRec *arg0) {
     func_8011D0E8(arg0, 2, var_a2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C09C);
+void func_8011CE1C(StgRec *);
+
+void func_8011C09C(StgRec *arg0) {
+    s32 var_a2;
+    u16 temp_v0;
+    u16 *flags = &arg0->f440; /* kept in a register (s1) across the switch and read back at the end; a plain arg0->f440 re-reads through s0 */
+
+    if (arg0->f0B == 0) {
+        arg0->f0B = 1;
+        arg0->fAC = 0x43;
+    } else {
+        switch (arg0->state) {
+        case 0:
+            if (arg0->fA4 == 0x10) {
+                arg0->state += 1;
+                *(u16 *)((u8 *)arg0 + 0x444) /* PS1-layout */ = 0;
+            }
+            break;
+        case 1:
+            temp_v0 = *(u16 *)((u8 *)arg0 + 0x444) /* PS1-layout */ + 1;
+            *(u16 *)((u8 *)arg0 + 0x444) /* PS1-layout */ = temp_v0;
+            if (!(temp_v0 & 3)) {
+                func_8011CE1C(arg0);
+            }
+            if (*(s16 *)((u8 *)arg0 + 0x444) /* PS1-layout */ >= 0x3D) {
+                arg0->f440 |= 1;
+            }
+            break;
+        }
+    }
+    var_a2 = 0x10;
+    if (!(*flags & 0x400)) {
+        var_a2 = 4;
+    }
+    func_8011D0E8(arg0, 2, var_a2);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C198);
 
