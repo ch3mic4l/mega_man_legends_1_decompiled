@@ -72,7 +72,7 @@ void func_80100E74(StgHdlRec *h);
 extern s8 D_800BBB38;
 extern s8 D_800BBC18;
 void func_80100EA4(StgHdlRec *h);
-void func_80105724(u32, s32, s32, s32, s32);
+StgFx *func_80105724(u32, s32, s32, s32, u8);
 void func_80100EE4(StgHdlRec *h);
 void func_80100F80(void);
 extern s16 D_800BBC02;

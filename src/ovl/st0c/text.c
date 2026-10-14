@@ -440,7 +440,7 @@ extern u32 D_80098844;
 extern u8 D_8010CEB4[4];
 
 s32 func_80102A60(StgRec *arg0) {
-    StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    StgDamageTail *t = (StgDamageTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 s2;
     s16 i; /* matching form: a narrow loop index (an s32 index changes 59 lines: sign extension and register allocation) */
     u16 nw;
@@ -2721,7 +2721,7 @@ void func_8010BAE8(StgRec *h) {
             func_8010BE64(arg0);
         }
     }
-    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, arg0->pad1, (u8 *)arg0 + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
+    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, arg0->pad1, (u8 *)(StgRec *)arg0 + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010BBD4);

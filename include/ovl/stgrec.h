@@ -441,6 +441,21 @@ typedef struct {
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
+/* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st10 func_801020E0 keeps its own copy of this view). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 */
+    u16 fA;         /* 0x0A */
+    u8 padC[0x8];
+    s16 f14;        /* 0x14 */
+    s16 f16;        /* 0x16 */
+    s16 f18;        /* 0x18 */
+    u8 pad1A[0x4];
+    u16 f1E;        /* 0x1E */
+    u32 tail20;     /* 0x20 */
+} StgDamageTail;
+STATIC_ASSERT(sizeof(StgDamageTail) == 0x24, stgdamagetail_size);
+
 /* The whole tail of the record from +0x348 to its end (PS1-layout, 0x3C bytes: record offsets 0x348..0x383): the StgSub group at the start and, at +0x38, the
  * address of the linked object (a StgRec), where StgRec has the halfwords f380 and f382. The countdown handlers reach the address through this view. */
 typedef struct {
@@ -531,6 +546,14 @@ typedef struct {
     StgPos rot2;    /* 0x5C */
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
+
+/* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
+ * the head of the record). */
+typedef struct {
+    u8 pad0[0x0A];
+    u16 state_f0B;  /* 0x0A */
+} StgStateHw;
+STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
 
 /* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
  * D_800A3B40 that func_80031618 returns, 0x48 bytes; only the fields seen are named). */

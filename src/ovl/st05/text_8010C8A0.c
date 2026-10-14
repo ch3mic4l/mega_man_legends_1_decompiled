@@ -296,7 +296,7 @@ void func_80036478(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010C8A0(StgRec *h) {
-    StgSub *sub = (StgSub *)((u8 *)h + 0x348) /* PS1-layout */;
+    StgTail348 *sub = (StgTail348 *)((u8 *)h + 0x348) /* PS1-layout */;
     s32 temp_v0_2;
     s32 temp_v0_3;
     u16 temp_v0;
@@ -400,7 +400,7 @@ void func_8010CE38(StgRec *arg0) {
         }
         if ((*(u16 *)&s2->f2 & 0x1FF) == 0) {
             arg0->f09 = 1;
-            *(u16 *)&arg0->state = 0;
+            ((StgStateHw *)arg0)->state_f0B = 0;
         }
         break;
     }
@@ -1493,7 +1493,7 @@ void func_8010FF58(StgRec *arg0) {
     PS1_FN(StgFn, D_8013132C[arg0->f09])(arg0);
     if (arg0->f368 & 1) {
         func_80031824((u8 *)arg0);
-        *(u16 *)&arg0->state = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0;
         arg0->f368 = (u16)(arg0->f368 & 0xFFFE);
     }
     temp_a1 = arg0->fAC;
@@ -1533,7 +1533,7 @@ void func_801100FC(StgRec *arg0) {
     case 1:
         if (arg0->fA7 < 0) {
             arg0->f09 = 4;
-            *(u16 *)&arg0->state = 0; /* PS1-layout */
+            ((StgStateHw *)arg0)->state_f0B = 0;
         }
         break;
     }

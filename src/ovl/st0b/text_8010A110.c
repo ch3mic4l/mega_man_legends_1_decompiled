@@ -734,7 +734,87 @@ void func_8010B8D4(StgRec *arg0, s16 arg1) {
 }
 
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher func_8010B4BC passes it), a halfword of flag bits at +0x14 (the record's f31C). */
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B914);
+/* The per-frame step of an object with a small state machine (f09: 1 to 4; the object kind is not known): `obj` is the record, `grp` its
+ * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
+ *   0x02: func_8010BBA0 (when 0x40 is also set) and func_8010BAFC (which reads a damage word at +0x34 of the record it gets) run first;
+ *   fAC (animation number): 0 goes to 1 on 0x04 when f03 == 1 and to 2 on 0x800; 1 goes back to 0 when fA7 is -1 and to 2 on 0x800;
+ *   then the handler of the current f09 (table D_8011B410) runs, and when it left bit 0x01 set the f09 state advances:
+ *   1 to 4 on 0x800, to 3 on 0x200, to 2 on 0x04; 2 to 4 on 0x800, to 3 on 0x200, else back to 1 (and 0x2D into +0x24, flag 0x08);
+ *   3 to 4 unless 0x400 is set, in which case (and in 4) f08 = 2 and f09 = 0; the sub-state byte is cleared and bit 0x01 consumed.
+ * The goto labels keep the f09 = 3 and f09 = 4 stores shared the way the original compiled (plain nested ifs merge them into one). */
+extern u32 D_8011B410[];
+void func_8010BBA0(StgRec *arg0);
+void func_8010BAFC(StgRec *arg0, StgRec *arg1);
+void func_8010B914(StgRec *obj, s32 *grp) {
+    if (*(u16 *)((u8 *)grp + 0x14) & 2) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+        if (*(u16 *)((u8 *)grp + 0x14) & 0x40) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            func_8010BBA0(obj);
+        }
+        func_8010BAFC(obj, (StgRec *)grp);
+    }
+    if ((u8)obj->fAC == 0) {
+        if (obj->f03 == 1 && (*(u16 *)((u8 *)grp + 0x14) & 4)) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            obj->fAC = 1;
+        }
+        if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            obj->fAC = 2;
+        }
+    } else if ((u8)obj->fAC == 1) {
+        if (obj->fA7 == -1) {
+            obj->fAC = 0;
+        }
+        if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            obj->fAC = 2;
+        }
+    }
+    PS1_FN(StgFn2, D_8011B410[obj->f09])(obj, grp);
+    if (*(u16 *)((u8 *)grp + 0x14) & 1) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+        switch (obj->f09) {
+        case 1:
+            if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+                goto set4;
+            } else if (*(u16 *)((u8 *)grp + 0x14) & 0x200) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+                goto set3;
+            } else if (*(u16 *)((u8 *)grp + 0x14) & 4) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+                obj->f09 = 2;
+            }
+            obj->state = 0;
+            break;
+        case 2:
+            if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+                goto set4;
+            } else {
+                if (*(u16 *)((u8 *)grp + 0x14) & 0x200) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+                set3:
+                    obj->f09 = 3;
+                } else {
+                    obj->f09 = 1;
+                    *(u16 *)((u8 *)grp + 0x24) = 0x2D; /* PS1-layout: grp+0x24 is the record's timer at 0x32C */
+                    *(u16 *)((u8 *)grp + 0x14) |= 8; /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+                }
+            }
+            obj->state = 0;
+            break;
+        case 3:
+            if (!(*(u16 *)((u8 *)grp + 0x14) & 0x400)) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            set4:
+                obj->f09 = 4;
+                obj->state = 0;
+                break;
+            }
+            /* fallthrough */
+        case 4:
+            obj->f08 = 2;
+            obj->f09 = 0;
+            obj->state = 0;
+            break;
+        default:
+            obj->state = 0;
+            break;
+        }
+        *(u16 *)((u8 *)grp + 0x14) &= 0xFFFE; /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+    }
+}
 
 /* arg1 is the attacking record, read through the StgMove view of its mover part (PS1-layout): its word at +0x34 holds the damage
  * (low 24 bits) and two flag bits (0x18000000). */
