@@ -1216,8 +1216,6 @@ typedef struct {
 } StepTimer;
 PS1_LAYOUT(StepTimer, 0xA);
 
-void func_8002FF34(PL_WORK *, s32, s32, s32);
-
 void func_80103E68(StepTimer *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1354,7 +1352,156 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104250);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801044F4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104774);
+void func_80104774(StgHdlRec *h) {
+    StepTimer *arg0 = (StepTimer *)h; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state += 1;
+        /* fallthrough */
+    case 1:
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedFix.x = 0x16020000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0xF9C10000;
+        pl->fBD |= 0x10;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.y = 0x800;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        arg0->state += 1;
+        return;
+    case 2:
+        if (func_8001DA58(0x60A) != 0) {
+            func_8001DCD0(0x60A);
+            pl->f448 = 0xC;
+            arg0->timer = 0xC;
+            arg0->state += 1;
+        }
+        return;
+    case 3:
+        arg0->timer -= 1;
+        if (arg0->timer == 0) {
+            pl->f448 = 0x30;
+            func_80053A08(0, 8);
+            arg0->state += 1;
+        }
+        func_8002FF34(pl, 0x50, 0, 0);
+        return;
+    case 4:
+        if (D_80098A58 & 0x200000) {
+            pl->f448 = 0x32;
+        }
+        if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
+            func_8001F158();
+            arg0->state += 1;
+        }
+        return;
+    case 5:
+        pl->savedFix.x = 0x16020000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0xFA610000;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.y = 0x6D0;
+        func_8001DA8C(0x60B);
+        func_8001DA8C(0x60D);
+        arg0->state += 1;
+        return;
+    case 6:
+        if (func_8001DA58(0x60A) != 0) {
+            func_8001DCD0(0x60A);
+            func_80053A08(0, 0xB);
+            arg0->state += 1;
+        }
+        return;
+    case 7:
+        if (D_80098A58 & 0x200000) {
+            pl->f448 = 0x32;
+        }
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001DA8C(0x60C);
+            arg0->state += 1;
+        }
+        return;
+    case 8:
+        if (func_8001DA58(0x60A) != 0) {
+            func_8001DCD0(0x60A);
+            func_80053A08(0, 0xD);
+            arg0->state += 1;
+        }
+        return;
+    case 9:
+        if (D_80098A58 & 0x200000) {
+            pl->f448 = 0x32;
+        }
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001DA8C(0x60B);
+            arg0->state += 1;
+        }
+        return;
+    case 10:
+        if (func_8001DA58(0x60A) != 0) {
+            func_8001DCD0(0x60A);
+            func_80053A08(0, 0x17);
+            arg0->state += 1;
+        }
+        return;
+    case 11:
+        if (D_80098A58 & 0x200000) {
+            pl->f448 = 0x32;
+        }
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001DA8C(0x60B);
+            arg0->state += 1;
+        }
+        return;
+    case 12:
+        if (func_8001DA58(0x60A) != 0) {
+            pl->f448 = 0xD;
+            arg0->timer = 0xC;
+            func_8001DCD0(0x60A);
+            arg0->state += 1;
+        }
+        return;
+    case 13:
+        arg0->timer -= 1;
+        if (arg0->timer != 0) {
+            pl->savedRot.y = (pl->savedRot.y - 0x30) & 0xFFF;
+            return;
+        }
+        func_8001DA8C(0x60B);
+        pl->f448 = 1;
+        arg0->timer = 0x6C;
+        arg0->state += 1;
+        func_8001DA8C(0x60C);
+        func_8001DA8C(0x60D);
+        /* fallthrough */
+    case 14:
+        arg0->timer -= 1;
+        if (arg0->timer != 0) {
+            func_8002FF34(pl, 0x200, 0, 0);
+            return;
+        }
+        arg0->timer = 0x5A;
+        arg0->state += 1;
+        /* fallthrough */
+    case 15:
+        arg0->timer -= 1;
+        if (arg0->timer == 0) {
+            arg0->state += 1;
+            return;
+        }
+        pl->savedRot.y = (pl->savedRot.y + 0xA) & 0xFFF;
+        func_8002FF34(pl, 0x200, 0, 0);
+        return;
+    case 16:
+    default:
+        return;
+    }
+}
 
 
 void func_80104BD0(StgRec *arg0) {
