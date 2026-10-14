@@ -623,11 +623,11 @@ void func_8002FA10(void *rec, void *rec3);
 void func_801D9388(void) {
     SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
     s32 i;
-    s32 len;
+    s32 k200;
 
     for (i = 0; i < 40; i++) {
         SupWorkRec *rec = &recs[i];
-        len = 0x200;
+        k200 = 0x200;
 
         rec->b0 = 7;
         rec->b1 = 0xE0;
@@ -645,7 +645,7 @@ void func_801D9388(void) {
         rec->w1C = 0;
         rec->w20 = 0x200;
         rec->w24 = 0;
-        rec->w28 = len;
+        rec->w28 = k200;
         func_8002FA10(rec, &rec->b3);
         rec->w8.step += 1;
     }
