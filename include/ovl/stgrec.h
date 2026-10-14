@@ -532,6 +532,14 @@ typedef struct {
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
 
+/* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
+ * the head of the record). */
+typedef struct {
+    u8 pad0[0x0A];
+    u16 state_f0B;  /* 0x0A */
+} StgStateHw;
+STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
+
 /* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
  * D_800A3B40 that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {

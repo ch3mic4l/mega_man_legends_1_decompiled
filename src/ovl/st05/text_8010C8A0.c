@@ -400,7 +400,7 @@ void func_8010CE38(StgRec *arg0) {
         }
         if ((*(u16 *)&s2->f2 & 0x1FF) == 0) {
             arg0->f09 = 1;
-            *(u16 *)&arg0->state = 0;
+            ((StgStateHw *)arg0)->state_f0B = 0;
         }
         break;
     }
@@ -1493,7 +1493,7 @@ void func_8010FF58(StgRec *arg0) {
     PS1_FN(StgFn, D_8013132C[arg0->f09])(arg0);
     if (arg0->f368 & 1) {
         func_80031824((u8 *)arg0);
-        *(u16 *)&arg0->state = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0;
         arg0->f368 = (u16)(arg0->f368 & 0xFFFE);
     }
     temp_a1 = arg0->fAC;
@@ -1533,7 +1533,7 @@ void func_801100FC(StgRec *arg0) {
     case 1:
         if (arg0->fA7 < 0) {
             arg0->f09 = 4;
-            *(u16 *)&arg0->state = 0; /* PS1-layout */
+            ((StgStateHw *)arg0)->state_f0B = 0;
         }
         break;
     }
