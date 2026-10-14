@@ -1831,6 +1831,7 @@ void func_8010A670(StgRec *arg0) {
 extern s16 D_8011247C[];
 
 void func_8010A748(StgRec *arg0) {
+    /* the matrix is initialised with word stores, as in the original: typed halfword stores (with the padding halfword cleared) change 10 lines and grow the function */
     *(u32 *)&arg0->pos.z = 0x1000; /* word over pos.z and pos.w: identity matrix start */
     arg0->f1C = 0;
     arg0->f20 = 0x1000;
@@ -1840,7 +1841,7 @@ void func_8010A748(StgRec *arg0) {
     arg0->f30 = 0;
     arg0->f34 = 0;
     RotMatrixZ((s16)(u16)D_8011247C[arg0->f0B & 7] >> 2, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-    RotMatrixY(arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+    RotMatrixY((u32)arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
