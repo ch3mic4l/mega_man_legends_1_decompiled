@@ -830,8 +830,6 @@ void func_80101F60(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102088);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102280);
-
 void func_80102D70(StgRec *arg0, StgFx *arg1);
 
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
@@ -839,6 +837,82 @@ extern u16 D_8011754C[12];
 extern u16 D_8011754E[11];
 extern u16 D_80117564[];
 extern u16 D_80117566[];
+void func_80102C7C(StgRec *arg0);
+s32 func_801029E0(StgRec *arg0);
+
+void func_80102280(StgRec *arg0) {
+    StgFx *fx;
+    u32 flags;
+    u8 life; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
+    s32 sp10[6]; /* unused: the original frame is larger (matching form) */
+
+    flags = arg0->f9C;
+    if (flags & 0x20000000) {
+        /* the alias D_800B5206 (Player_work rot.y): through PL_WORK the address no longer sits in s0 across the calls */
+        arg0->f44 = (-rsin(D_800B5206[0]) * 0x20) >> 4;
+        arg0->f46 = -0x1000;
+        arg0->f48 = (-rcos(D_800B5206[0]) * 0x20) >> 4;
+        arg0->state = 1;
+        arg0->f9C = 0;
+        goto step;
+    }
+    if (arg0->state != 0) {
+        if (!(flags & 0x1C000000)) {
+            goto step;
+        }
+        goto hit;
+    }
+    if (flags & 0x1A000000) {
+        goto hit;
+    }
+step:
+    arg0->f9C = 0;
+    if (!(arg0->f03 & 1)) {
+        if (arg0->f7C != 0) {
+hit:
+            arg0->f9C = 0;
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                func_80102D70(arg0, fx);
+            }
+            arg0->f00 = 0;
+            func_800318D8((u8 *)arg0);
+            return;
+        }
+    } else {
+        arg0->f7C = 0;
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->f8C = 0x2C808080;
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_80117564[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_80117566[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_8011754C[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011754E[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    func_80102C7C(arg0);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    if ((func_801029E0(arg0) << 0x10) != 0) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+    life = arg0->f0C;
+    if (life >= 0x96U) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    } else {
+        arg0->f0C = life + 1;
+    }
+    /* store order kept for the match: the scheduler places the loads of pos.y and pos.z by it */
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    arg0->pad75[1] = 0;
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+}
+
 
 void func_801024F4(StgRec *arg0) {
     u16 x, y, z;
