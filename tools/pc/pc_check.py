@@ -473,7 +473,7 @@ def tree_path(root, path):
 def unit_externs(root, rel, flags, stdin=None):
     """(extern pointer sites of one unit as {(file, name): {(line, n)}}, the repo files it includes). The unit is the
     file `rel`, or the text `stdin` (a synthetic unit named `rel`)."""
-    cmd = ["-E", *BASE_DEFS, *flags] + (["-x", "c", "-"] if stdin is not None else [rel])
+    cmd = ["-E", *BASE_DEFS, "-DPS1_NO_GENERIC", *flags] + (["-x", "c", "-"] if stdin is not None else [rel])
     r = run_gcc(root, cmd, stdin)
     if r.returncode:
         raise SetupError(f"{rel}: the preprocessor failed: {(r.stderr.strip().splitlines() or ['no output'])[0]}")

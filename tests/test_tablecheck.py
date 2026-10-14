@@ -10,6 +10,7 @@ record words read from the ELF, qualifiers below the parameter's outermost level
 import json
 import shutil
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -79,7 +80,12 @@ COMMON_H = """
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef signed int s32;
+#ifdef TABLECHECK
+void *ps1_fn_mark(u32 v);
+#define PS1_FN(T, v) ((T *)ps1_fn_mark(v))
+#else
 #define PS1_FN(T, v) ((T *)(v))
+#endif
 #define PS1_P(T, v) ((T *)(v))
 #define PS1_A(p) ((u32)(p))
 typedef struct { u8 pad0[0x8]; u8 f08; u8 pad9[0x9B]; u32 fA4; } Rec;
@@ -243,6 +249,33 @@ void func_80100010(Rec *arg0) {}
 #define SCRATCHPAD(off) (0x1F800000u + (off))
 void drive(Rec *r) { PS1_FN(RecFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->f08])(r); }
 """)
+    elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 24)})
+    code, out, _ = run(tmp_path, capsys, elf)
+    assert code == 1
+    assert "func_80100000 (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+
+
+def test_a_main_site_with_an_unsupported_call_type_keeps_the_other_main_sites(tmp_path, capsys, monkeypatch):
+    """A main slot call site whose call type has no canonical form drops only itself: a later site of the same file still reports."""
+    install = [lui(2, 0x8010), addiu(2, 2, 0x100), lui(3, 0x1F80), sw(2, 0x5C, 3), JR_RA, NOP]
+    tree(tmp_path, """
+void func_80100000(void) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+""", main="""
+#define SCRATCHPAD(off) (0x1F800000u + (off))
+void drive_bad(Rec *r) { PS1_FN(RecFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->f08])(r); }
+void drive(Rec *r) { PS1_FN(RecFn, PS1_P(u32, *(u32 *)SCRATCHPAD(0x5C))[r->f08])(r); }
+""")
+    real = tablecheck.MainSite
+
+    class Picky(real):
+        def __init__(self, env, site):
+            if site.caller == "drive_bad":
+                raise tablecheck.Unsupported("type")
+            super().__init__(env, site)
+
+    monkeypatch.setattr(tablecheck, "MainSite", Picky)
     elf = table_elf(tmp_path, extra_code=install, extra_funcs={"func_80100018": (BASE + 24, 24)})
     code, out, _ = run(tmp_path, capsys, elf)
     assert code == 1
@@ -586,3 +619,259 @@ void run(Rec *r) { PS1_FN(RecFn, r->fA4)(r); }
     code, out, _ = run(tmp_path, capsys, tmp_path / "stzz.elf", "--main-elf", str(main_elf))
     assert code == 1, out
     assert "func_8001DEDC (definition void (void))" in out and "field +0xA4" in out
+
+
+KIND_H = """#define PS1_FN_KIND_LIST(X) X(1u, struct Rec *) X(2u, s32 *)
+#define PS1_FN_KIND_CASE(kind, param) void (*)(param): kind,
+#define PS1_FN_KIND_OF(p) _Generic((p), PS1_FN_KIND_LIST(PS1_FN_KIND_CASE) default: 0u)
+"""
+
+
+def write_twins(tmp_path, text, kinds=KIND_H):
+    """src/pc/runtime/fntwins.c (the twins; the macro as the real file defines it) and include/ps1ptr.h (the list of supported types)."""
+    d = tmp_path / "src" / "pc" / "runtime"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "fntwins.c").write_text('#include "ps1ptr.h"\n' + text)
+    (tmp_path / "include" / "ps1ptr.h").write_text(kinds)
+
+
+TWIN_FILE = """void func_8001DEDC_rec(Rec *arg0) {
+}
+
+#define PS1_FN_TWIN(fn, twin) {(void (*)(void))(fn), PS1_FN_KIND_OF(&twin), (void (*)(void))(twin)}
+const Ps1FnTwin pc_fn_twins[] = {
+    PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_rec),
+};
+"""
+ENTRY = "    PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_rec),\n"
+
+
+def twin_finding(tmp_path, capsys, text, kinds=KIND_H, unit=None):
+    """Run the main-target case with `text` as fntwins.c: (exit code, output)."""
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n", unit)
+    write_twins(tmp_path, text, kinds)
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    return code, out
+
+
+def test_a_typed_twin_of_the_call_type_excuses_a_main_handler(tmp_path, capsys):
+    """src/pc/runtime/fntwins.c: a registered PS1_FN_TWIN(main function, twin) whose twin is defined with the call type, a supported one, is the
+    PC definition of that PS1_FN call."""
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE)
+    assert code == 0, out
+
+
+def test_a_typed_twin_of_another_type_or_function_excuses_nothing(tmp_path, capsys):
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE.replace("func_8001DEDC_rec(Rec *arg0)", "func_8001DEDC_rec(s32 *arg0)"))
+    assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    write_twins(tmp_path, TWIN_FILE.replace("PS1_FN_TWIN(func_8001DEDC,", "PS1_FN_TWIN(func_80017618,"))
+    code, out = twin_finding_rerun(tmp_path, capsys)
+    assert code == 1 and "func_8001DEDC" in out
+    # the macro's own definition line is not a twin
+    write_twins(tmp_path, TWIN_FILE.replace(ENTRY, ""))
+    code, out = twin_finding_rerun(tmp_path, capsys)
+    assert code == 1
+
+
+def twin_finding_rerun(tmp_path, capsys):
+    code, out, _ = run(tmp_path, capsys, tmp_path / "stzz.elf", "--main-elf", str(tmp_path / "main.elf"))
+    return code, out
+
+
+def test_a_twin_of_a_type_without_a_kind_excuses_nothing(tmp_path, capsys):
+    """PS1_FN_KIND_OF gives the twin's type kind 0, so PS1_FN would never select it (and the PC compile refuses it): still a finding."""
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE, kinds=KIND_H.replace("X(1u, struct Rec *) ", ""))
+    assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    # no list at all (a tree without the kinds) excuses nothing either
+    (tmp_path / "include" / "ps1ptr.h").unlink()
+    code, out = twin_finding_rerun(tmp_path, capsys)
+    assert code == 1
+
+
+def test_a_disabled_or_commented_registration_excuses_nothing(tmp_path, capsys):
+    """Only an entry the PC preprocessor leaves in the pc_fn_twins initializer counts."""
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE.replace(ENTRY, "#if 0\n" + ENTRY + "#endif\n"))
+    assert code == 1 and "func_8001DEDC" in out
+    for text in (TWIN_FILE.replace(ENTRY, "/*\n" + ENTRY + "*/\n"), TWIN_FILE.replace(ENTRY, "//" + ENTRY),
+                 TWIN_FILE.replace(ENTRY, "") + "#if 0\nvoid f(void) {\n" + ENTRY + "}\n#endif\n"):
+        write_twins(tmp_path, text)
+        code, out = twin_finding_rerun(tmp_path, capsys)
+        assert code == 1, text
+    # an entry that is active, outside the initializer, is no registration either
+    write_twins(tmp_path, TWIN_FILE.replace(ENTRY, "") + "const Ps1FnTwin other[] = {\n" + ENTRY + "};\n")
+    code, out = twin_finding_rerun(tmp_path, capsys)
+    assert code == 1
+
+
+UNIT_CAST = """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { ((RecFn *)D_80100100[r->f08])(r); }
+"""
+
+
+def test_a_twin_excuses_a_ps1_fn_call_not_an_explicit_cast(tmp_path, capsys):
+    """Only PS1_FN selects a twin on the PC: the same table called through a plain cast stays a finding."""
+    code, out = twin_finding(tmp_path, capsys, TWIN_FILE, unit=UNIT_CAST)
+    assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    # the same fntwins.c with the PS1_FN call is clean (the positive test above), and a unit with both reports the cast only
+    both = UNIT_CAST.replace("void run(", "void run2(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }\nvoid run(")
+    other = tmp_path / "b"
+    other.mkdir()
+    code, out = twin_finding(other, capsys, TWIN_FILE, unit=both)
+    assert code == 1 and "1 mismatch" in out
+
+
+LOCAL_UNITS = {
+    "initializer": "void run(Rec *r) { RecFn *f = PS1_FN(RecFn, D_80100100[r->f08]); f(r); }",
+    "assignment": "void run(Rec *r) { RecFn *f; f = PS1_FN(RecFn, D_80100100[r->f08]); f(r); }",
+}
+LOCAL_HEAD = """
+typedef void OtherFn(u8 *);
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+"""
+
+
+def local_case(tmp_path, capsys, run_src, twins):
+    """The table called through `run_src` (a local holding the PS1_FN result), main's handler of another type: (code, output);
+    with `twins` the supported twin of the call type is registered."""
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n", LOCAL_HEAD + run_src)
+    if twins:
+        write_twins(tmp_path, TWIN_FILE)
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    return code, out
+
+
+def test_a_ps1_fn_result_through_a_local_is_still_resolved(tmp_path, capsys):
+    """RecFn *f = PS1_FN(...); f(r) and f = PS1_FN(...); f(r) read the same table as the direct call: an incompatible handler is a finding."""
+    for i, (how, src) in enumerate(LOCAL_UNITS.items()):
+        d = tmp_path / how
+        d.mkdir()
+        code, out = local_case(d, capsys, src, twins=False)
+        assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out, how
+
+
+def test_a_supported_twin_excuses_a_ps1_fn_call_through_a_local(tmp_path, capsys):
+    for how, src in LOCAL_UNITS.items():
+        d = tmp_path / how
+        d.mkdir()
+        code, out = local_case(d, capsys, src, twins=True)
+        assert code == 0, (how, out)
+
+
+def test_a_mixed_local_excuses_only_the_ps1_fn_path(tmp_path, capsys):
+    """One local assigned by PS1_FN and by a plain cast of the same table: the cast path stays a finding, twin or not."""
+    mixed = "void run(Rec *r) { RecFn *f; f = PS1_FN(RecFn, D_80100100[r->f08]); if (r->f08 == 1) { f = (RecFn *)D_80100100[1]; } f(r); }"
+    code, out = local_case(tmp_path, capsys, mixed, twins=True)
+    assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+    # a PS1_FN of another type through a local of the call type selects another twin: no excuse for this call type
+    other = tmp_path / "o"
+    other.mkdir()
+    wrong = "void run(Rec *r) { RecFn *f = (RecFn *)PS1_FN(OtherFn, D_80100100[r->f08]); f(r); }"
+    code, out = local_case(other, capsys, wrong, twins=True)
+    assert code == 1 and "func_8001DEDC" in out
+
+
+SHARED_ADDR = {
+    # the plain-cast initializer, then a PS1_FN assignment of the same address local (the r3 review's body)
+    "cast first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; RecFn *f = (RecFn *)addr; if (r->f08) { f = PS1_FN(RecFn, addr); } f(r); }",
+    # the PS1_FN assignment first, the plain cast after it
+    "ps1fn first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; RecFn *f; f = PS1_FN(RecFn, addr); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    # the same through an alias local between the address and the cast
+    "alias, cast first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; u32 a2 = addr; RecFn *f = (RecFn *)a2; if (r->f08) { f = PS1_FN(RecFn, addr); } f(r); }",
+    "alias, ps1fn first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; u32 a2 = addr; RecFn *f; f = PS1_FN(RecFn, a2); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    "alias on both": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; u32 a2 = addr; RecFn *f = (RecFn *)a2; if (r->f08) { f = PS1_FN(RecFn, a2); } f(r); }",
+}
+
+
+def test_a_shared_address_local_keeps_the_plain_cast_path(tmp_path, capsys):
+    """One u32 local feeding both a plain-cast path and a PS1_FN path of the call: the plain path is a finding in either assignment
+    order, directly or through an alias local, with the supported twin registered (the exemption is per path, not per local)."""
+    for how, src in SHARED_ADDR.items():
+        d = tmp_path / how.replace(", ", "_").replace(" ", "_")
+        d.mkdir()
+        code, out = local_case(d, capsys, src, twins=True)
+        assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out, how
+
+
+def test_a_shared_table_pointer_local_keeps_the_plain_cast_path(tmp_path, capsys):
+    """The same collapse through a table pointer local (tables(), not just the address word): the pointer feeds a plain-cast path and a
+    PS1_FN path, in either order, with the supported twin registered."""
+    cases = {
+        "cast first": "void run(Rec *r) { u32 *t = (u32 *)D_80100100; RecFn *f = (RecFn *)t[r->f08]; if (r->f08) { f = PS1_FN(RecFn, t[1]); } f(r); }",
+        "ps1fn first": "void run(Rec *r) { u32 *t = (u32 *)D_80100100; RecFn *f; f = PS1_FN(RecFn, t[1]); if (r->f08) { f = (RecFn *)t[r->f08]; } f(r); }",
+    }
+    for how, src in cases.items():
+        d = tmp_path / how.replace(" ", "_")
+        d.mkdir()
+        code, out = local_case(d, capsys, src, twins=True)
+        assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out, how
+
+
+def test_a_shared_address_local_with_only_ps1_fn_paths_is_excused(tmp_path, capsys):
+    """The same shared local when every path is a PS1_FN of the call type: clean with the twin (the fix removes no exemption)."""
+    both = ("void run(Rec *r) { u32 addr = D_80100100[r->f08]; u32 a2 = addr; RecFn *f = PS1_FN(RecFn, a2); "
+            "if (r->f08) { f = PS1_FN(RecFn, addr); } f(r); }")
+    code, out = local_case(tmp_path, capsys, both, twins=True)
+    assert code == 0, out
+
+
+CHAIN = "u32 a1 = addr; u32 a2 = a1; u32 a3 = a2; u32 a4 = a3; u32 a5 = a4; u32 a6 = a5; u32 a7 = a6; u32 a8 = a7; "
+UNSUPPORTED_SIBLING = {
+    # the r4 review's body: a short plain-cast assignment, and a PS1_FN one whose alias chain exceeds the resolver's depth
+    "over-depth, cast first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; " + CHAIN +
+                              "RecFn *f = (RecFn *)addr; if (r->f08) { f = PS1_FN(RecFn, a8); } f(r); }",
+    "over-depth, cast last": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; " + CHAIN +
+                             "RecFn *f = PS1_FN(RecFn, a8); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    "over-depth, assigned first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; " + CHAIN +
+                                  "RecFn *f; f = (RecFn *)addr; if (r->f08) { f = PS1_FN(RecFn, a8); } f(r); }",
+    "over-depth in the initializer": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; " + CHAIN +
+                                     "RecFn *f = PS1_FN(RecFn, a8); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    # the sibling is an expression the resolver does not support at all
+    "unsupported expression": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; RecFn *f = (RecFn *)addr; if (r->f08) { f = (RecFn *)(addr + 4); } f(r); }",
+    "unsupported expression first": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; RecFn *f = (RecFn *)(addr + 4); if (r->f08) { f = (RecFn *)addr; } f(r); }",
+    # the same on the address local itself: one alternative of `addr` is unsupported, the other reads the table
+    "unsupported address alternative": "void run(Rec *r) { u32 addr = D_80100100[r->f08]; if (r->f08) { addr = (u32)(r + 1); } RecFn *f = (RecFn *)addr; f(r); }",
+    # and on a table pointer local (tables())
+    "unsupported table alternative": "void run(Rec *r) { u32 *t = (u32 *)D_80100100; if (r->f08) { t = (u32 *)(r + 1); } RecFn *f = (RecFn *)t[1]; f(r); }",
+}
+
+
+def test_an_unsupported_alternative_keeps_the_resolved_siblings(tmp_path, capsys):
+    """One alternative assignment the resolver cannot follow (over the depth limit, or an expression it does not support) drops only
+    its own path: a resolvable plain-cast sibling is still a finding, in either order, with and without a registered twin."""
+    for twins in (False, True):
+        for how, src in UNSUPPORTED_SIBLING.items():
+            d = tmp_path / f"{int(twins)}{how.replace(' ', '_').replace(',', '')}"
+            d.mkdir()
+            code, out = local_case(d, capsys, src, twins=twins)
+            assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out, (how, twins, out)
+
+
+def test_a_local_with_only_unsupported_alternatives_stays_unresolved(tmp_path, capsys):
+    """Every alternative unsupported: the site resolves nothing (no finding), the function stays in the unresolved list."""
+    src = "void run(Rec *r) { u32 addr = (u32)(r + 1); RecFn *f = (RecFn *)addr; if (r->f08) { f = (RecFn *)(addr + 4); } f(r); }"
+    code, out = local_case(tmp_path, capsys, src, twins=False)
+    assert code == 0 and "func_8001DEDC (definition" not in out, out
+
+
+def compile_twin(tmp_path, twin_type):
+    """gcc -fsyntax-only of a pc_fn_twins registration of a twin of `twin_type`, with the real headers: (exit code, stderr)."""
+    src = tmp_path / "t.c"
+    src.write_text('#include "common.h"\n#include "ovl/stgrec.h"\n#include "fntwins.h"\n'
+                   f"void tw({twin_type} *a) {{ (void)a; }}\nvoid orig(void) {{}}\n"
+                   "const Ps1FnTwin pc_fn_twins[] = { PS1_FN_TWIN(orig, tw), };\n")
+    r = subprocess.run(["gcc", "-m64", "-fsyntax-only", "-funsigned-char", "-DVERSION_PC", "-Iinclude", "-Isrc/pc/runtime", str(src)],
+                       cwd=ROOT, capture_output=True, text=True)
+    return r.returncode, r.stderr
+
+
+def test_a_twin_registration_of_a_type_without_a_kind_does_not_compile(tmp_path):
+    """PS1_FN_TWIN: a kind-0 twin would be installed and never selected, so it is an error at compile time (the supported types compile)."""
+    for ok in ("StgRec", "s32"):
+        assert compile_twin(tmp_path, ok)[0] == 0, ok
+    code, err = compile_twin(tmp_path, "u8")
+    assert code != 0 and "is negative" in err

@@ -95,6 +95,7 @@
 #include "cd_drive.h"
 #include "cd_exe.h"
 #include "frontend.h"
+#include "fntwins.h"
 #include "hooks.h"
 #include "outpath.h"
 #include "pad.h"
@@ -657,6 +658,7 @@ int main(int argc, char **argv) {
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);
     pc_r4_install(&pc_r4_main);
     pc_r4_install_overlays(&pc_r4_ovl);
+    pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
     pc_kernel_init();
     pc_clock_reset();
     if (ramhash != NULL) {

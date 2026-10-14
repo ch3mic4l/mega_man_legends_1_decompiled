@@ -54,6 +54,17 @@ typedef struct {
     u32 count;
 } Ps1OvlSet;
 
+/* A typed twin (include/ps1ptr.h, PS1_FN_KIND): `fn` called through a type of kind `kind` is `twin`, a native function of that type with the same
+ * (empty) behaviour. Installed like the tables; none installed, pc_ps1_fn_as is pc_ps1_fn. */
+typedef struct {
+    void (*fn)(void);
+    u32 kind;
+    void (*twin)(void);
+} Ps1FnTwin;
+
+/* Installs `twins` (count entries, not copied; NULL removes them). */
+void pc_r4_install_twins(const Ps1FnTwin *twins, u32 count);
+
 /* Installs the overlay tables (NULL removes them). Like pc_r4_install: explicit, not copied, no weak symbols. Without them every address in an
  * overlay window aborts with a message that says so. */
 void pc_r4_install_overlays(const Ps1OvlSet *set);

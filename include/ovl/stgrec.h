@@ -62,7 +62,7 @@ typedef struct {
 } StgSaved06;
 STATIC_ASSERT(sizeof(StgSaved06) == 0x18, stgsaved06_size);
 
-typedef struct {
+typedef struct StgRec {
     u8 f00;         /* 0x00 */
     u8 f01;         /* 0x01 */
     u8 f02;         /* 0x02 */
