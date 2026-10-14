@@ -1444,7 +1444,7 @@ void func_8010FE4C(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, obj->f03 != 0 ? &obj->f03 : 0);
     obj->f158 = 0x02000200;
-    *(u32 *)&obj->f15C = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, formed from the record */
     obj->f15E = 0x4210;
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0;
@@ -1454,8 +1454,8 @@ void func_8010FE4C(StgRec *obj) {
     *(s16 *)(sub + 0xA) = 0;
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)&obj->f44 = 0; /* PS1-layout: the words over f44/f46 and f48/f4A */
-    *(u32 *)&obj->f48 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -1463,7 +1463,7 @@ void func_8010FE4C(StgRec *obj) {
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    *(u16 *)&obj->state = 0; /* PS1-layout: the halfword over state and f0B */
+    *(u16 *)((u8 *)obj + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
     func_800322A8((u8 *)obj, 2, 0);
     func_8010FF58(obj);
 }
