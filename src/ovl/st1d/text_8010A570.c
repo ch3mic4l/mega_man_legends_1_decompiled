@@ -87,7 +87,38 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A570);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A844);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A8CC);
+extern u32 D_80114D3C[];
+
+void func_8010A8CC(StgRec *arg0) {
+    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
+    s8 v;
+    s32 r, g, b;
+
+    PS1_FN(StgFn, D_80114D3C[arg0->state])(arg0);
+    v = *(s8 *)&arg0->f387;
+    if (v == 0) {
+        r = c[0] & 0x1F;
+        g = c[1] & 0x1F;
+        b = c[2] & 0x1F;
+        arg0->f15E = r | (g << 5) | (b << 10);
+        c[0] -= 4;
+        c[1] -= 4;
+        if ((s8)c[0] < 0) {
+            c[0] = 0;
+            c[1] = 0;
+            arg0->f15E |= 0x8000;
+        }
+        if ((s16)arg0->f15E & 0x8000) {
+            c[2]--;
+            if ((s8)c[2] < 0) {
+                c[2] = 0;
+            }
+        }
+    } else {
+        arg0->f387 = v - 1;
+        arg0->f15E = 0x4210;
+    }
+}
 
 void func_8010A9CC(StgRec *arg0) {
     u8 *temp_s1;
@@ -113,13 +144,14 @@ void func_8010A9CC(StgRec *arg0) {
     temp_s1[2] = 0x10;
 }
 
-void func_8010AA80(u8 *arg0) {
-    func_8010944C(arg0);
-    /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
-    arg0[0x387] = 1;
-    arg0[0x64] = 0x10;
-    arg0[0x65] = 0x10;
-    arg0[0x66] = 0x10;
+void func_8010AA80(StgRec *arg0) {
+    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
+
+    func_8010944C((u8 *)arg0);
+    arg0->f387 = 1;
+    c[0] = 0x10;
+    c[1] = 0x10;
+    c[2] = 0x10;
 }
 
 void func_8010AAC0(StgRec *arg0) {
