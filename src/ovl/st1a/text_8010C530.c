@@ -600,7 +600,7 @@ void func_8010D124(StgRec *arg0) {
         break;
     case 1:
         if (pl->f184 == PS1_A(arg0)) {
-            if (func_8010D4B4(arg0) & 0xFF) {
+            if (func_8010D4B4(arg0) & 0xFF) { /* matching form: the mask tests the byte result (without it the test is on the full word) */
                 arg0->f09++;
             } else {
                 pl->f184 = 0;
@@ -1767,7 +1767,7 @@ void func_801101F4(u8 *h) {
             fl = *(s1 + 0x6C); /* PS1-layout */
             tm = *(u16 *)(s1 + 0x66) + dmg; /* PS1-layout */
             *(u16 *)(s1 + 0x66) = tm; /* PS1-layout */
-            if (!(fl & 4) && tm >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9] * 0x10) {
+            if (!(fl & 4) && tm >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9] * 0x10) { /* PS1-layout: byte +9 of the translated per-kind record */
                 *(s1 + 0x6C) = fl | 4; /* PS1-layout */
                 *(u16 *)(s1 + 0x66) = 0; /* PS1-layout */
                 arg0->fAC = 9;
