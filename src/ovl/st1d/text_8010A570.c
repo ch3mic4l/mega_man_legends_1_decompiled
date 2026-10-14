@@ -721,7 +721,41 @@ void func_8010E4E4(StgRec *arg0) {
     arg0->f382 = 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E5AC);
+s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
+extern s16 D_800B5206[];
+extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
+void func_8010E838(u8 *);
+void func_8010E710(StgRec *arg0);
+
+void func_8010E5AC(StgRec *arg0) {
+    if ((func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
+        if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
+            arg0->f09 = 5;
+            arg0->state = 0;
+            arg0->fAC = 6;
+            func_800322A8((u8 *)arg0, 6, 0);
+            arg0->fCA |= 0x40;
+            return;
+        }
+        arg0->state = 3;
+        arg0->f385 = 0x14;
+        arg0->padCB[0] = 0;
+        arg0->fCA |= 0x80;
+        func_8010E710(arg0);
+        return;
+    }
+    arg0->f1DE--;
+    if ((u32)arg0->f80 <= 0x2BF1F) {
+        arg0->fAC = 4;
+        arg0->f09 = 2;
+        arg0->fCA |= 2;
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
+        func_8010E838((u8 *)arg0);
+        return;
+    }
+    func_8010E278(arg0);
+}
 
 void func_8010E710(StgRec *arg0) {
     s16 turned; /* narrow so the first angle compare loads the unsigned halfword like the original: an s32 turned changes one instruction */
