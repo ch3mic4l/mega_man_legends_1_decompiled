@@ -15,6 +15,7 @@
 #include "psyq/libgte.h"
 #include "runtime.h"
 
+#include <math.h>
 #include <string.h>
 
 void st05__func_80127D08(StgRec *arg0);
@@ -22,6 +23,7 @@ void st05__func_80128B0C(StgRec *arg0);
 
 #define REC 0x00140000u
 #define STAGE 0x000C1B60u /* Game_stage */
+#define SINTAB 0x00092348u /* D_80092348: the library's quarter sine table (1025 halfwords), which RotMatrixY reads; with the table zero every angle gives the same matrix and a wrong rotation argument would pass */
 
 static u32 asked[8];
 static u32 nasked;
@@ -59,11 +61,18 @@ static void fresh(u8 f03, u8 f0D, u8 f0F) {
 void functest_st05_orb_shift(void) {
     static const u8 B[] = {0xFF, 0x80, 0x7F, 0x00, 0xFE, 0x01};
     static u8 keep[0x60];
+    static u8 keep_tab[1025 * 2];
     u32 i, k;
     u16 stage = 0x0105;
     u16 keep_stage;
 
     memcpy(keep, ps1ram + REC, sizeof(keep));
+    memcpy(keep_tab, ps1ram + SINTAB, sizeof(keep_tab));
+    for (i = 0; i < 1025; i++) {
+        s16 v = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
+
+        memcpy(ps1ram + SINTAB + 2u * i, &v, 2);
+    }
     memcpy(&keep_stage, ps1ram + STAGE, 2);
     memcpy(ps1ram + STAGE, &stage, 2);
     ft_gen_hook = gen;
@@ -83,6 +92,7 @@ void functest_st05_orb_shift(void) {
         ident(&m);
         RotMatrixY((0x07 & 3) << 10, &m);
         FT_CHECK(memcmp(ps1ram + REC + 0x18, &m, 18) == 0);
+        FT_CHECK(m.m[2][0] == 0x1000 && m.m[0][0] == 0); /* 0x07 & 3 = 3: a turn of 3072 (270 degrees) is not the identity */
 
         fresh(0x01, 0, B[i]);
         st05__func_80128B0C((StgRec *)(ps1ram + REC));
@@ -94,5 +104,6 @@ void functest_st05_orb_shift(void) {
     ft_gen_hook = NULL;
     ft_hook_func_8001DA58 = NULL;
     memcpy(ps1ram + REC, keep, sizeof(keep));
+    memcpy(ps1ram + SINTAB, keep_tab, sizeof(keep_tab));
     memcpy(ps1ram + STAGE, &keep_stage, 2);
 }

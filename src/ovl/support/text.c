@@ -723,6 +723,85 @@ STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3
 #define PB(p, f) (((u8 *)(p))[FT4_##f])
 
 #ifdef NON_MATCHING
+/* The draw below follows the original's loads and stores one by one, in its order: the pool pointer is a free word, so a primitive can lie over the state block, a table or the ordering table,
+ * and a load that moves across a store into the primitive reads something else (the test's overlap rows aim the pool there). PS1_ORDER keeps the host compiler from moving any access across another. */
+static inline u8 sup_ld8(const u8 *p) {
+    u8 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline s16 sup_ld16s(const s16 *p) {
+    s16 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline u16 sup_ld16u(const u16 *p) {
+    u16 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline u32 sup_ld32(const u32 *p) {
+    u32 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline void sup_st8(u8 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+static inline void sup_st16(s16 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+static inline void sup_st32(u32 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+#define SH(p, f, v) sup_st16(&PH(p, f), v)
+#define SB(p, f, v) sup_st8(&PB(p, f), v)
+/* the scratchpad word at +0x70: the next free primitive; at +0x3C: the head of the last quad's list */
+#define SUP_POOL ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+#define SUP_HEAD ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))
+/* a table entry at a PS1 address: the table's address plus a displacement that may be negative (a wrapping u32 sum, as the original's register) */
+#define SUP_AT(table, disp) PS1_P(u8, PS1_A(table) + (u32)(disp))
+
+/* takes the next primitive from the pool (the pointer moves on by 0x28) and stores the tag word: 9 words, no link yet */
+static POLY_FT4 *sup_prim_new(void) {
+    u32 pv = sup_ld32(SUP_POOL);
+    POLY_FT4 *p = PS1_P(POLY_FT4, pv);
+
+    sup_st32(SUP_POOL, pv + 0x28);
+    sup_st32((u32 *)p, 0x09000000);
+    return p;
+}
+
+/* links p into the list whose head word is *ot: the tag word (read earlier, tagw) takes the head's address, the head takes p. The original reads the head, stores the tag, reads the head again and stores it. */
+static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
+    PS1_ORDER();
+    setaddr(&tagw, getaddr(ot));
+    PS1_ORDER();
+    *(u32 *)p = tagw;
+    PS1_ORDER();
+    setaddr(ot, PSX_LINK(p));
+    PS1_ORDER();
+}
+#define SUP_OT(db) (&PS1_P(SupDB, db)->ot[2])
+
 /* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801D9C74.c; the build keeps the asm. Not matched in the time box: the closest source (the globals read as
  * members of the state block, the primitive written through halfword and byte accesses) still differs in about 560 lines of the asm: the original allocates the primitive pointer to s0 in
  * every block and keeps the registers of its three record loops differently (a frame of 0x40 against 0x80). */
@@ -737,6 +816,7 @@ void func_801D9C74(void) {
     SupWorkRec *work = MEMMAP_PTR(SUPPORT_WORK_FIRST);
     SupWorkRec *rec;
     POLY_FT4 *p;
+    u32 tagw, db;
     s32 i, a;
 
     if (SUPSCR->f0A != 0) {
@@ -750,106 +830,188 @@ void func_801D9C74(void) {
         }
     }
     if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 5) {
-        s32 c;
+        u32 c, col, h;
+        s16 x, y;
 
-        p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-        *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-        c = (s16)D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) * 2] >> 5;
-        *(u32 *)&p->r0 = 0x2E000000 | (c << 16) | (c << 8) | c;
-        PH(p, x0) = PH(p, x2) = SUPSCR->x + 0x11;
-        PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x31;
-        PH(p, y0) = PH(p, y1) = SUPSCR->col * 12 + 0x60 + SUPSCR->y;
-        PB(p, u1) = PB(p, u3) = 8;
-        PB(p, v0) = PB(p, v1) = 0xF8;
-        PB(p, v2) = PB(p, v3) = 0xFF;
-        PH(p, clut) = 0x3D09;
-        PB(p, u0) = PB(p, u2) = 0;
-        PH(p, tpage) = 0xC;
-        PH(p, y2) = PH(p, y3) = SUPSCR->col * 12 + 0x68 + SUPSCR->y;
-        addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
+        p = sup_prim_new();
+        h = sup_ld16u(MEMMAP_PTR(SCRATCHPAD(2)));
+        c = (u32)(sup_ld16s(&D_800BBCF8[(h & 0xF) * 2]) >> 5);
+        sup_st32((u32 *)&p->r0, 0x2E000000 | (c << 16) | (c << 8) | c);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 0x11);
+        SH(p, x0, x + 0x11);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0x31);
+        SH(p, x1, x + 0x31);
+        col = sup_ld16s(&SUPSCR->col);
+        tagw = sup_ld32((u32 *)p);
+        y = sup_ld16s(&SUPSCR->y);
+        SH(p, y1, col * 12 + 0x60 + y);
+        SH(p, y0, col * 12 + 0x60 + y);
+        col = sup_ld16s(&SUPSCR->col);
+        y = sup_ld16s(&SUPSCR->y);
+        SB(p, u3, 8);
+        SB(p, u1, 8);
+        SB(p, v1, 0xF8);
+        SB(p, v0, 0xF8);
+        SB(p, v3, 0xFF);
+        SB(p, v2, 0xFF);
+        SH(p, clut, 0x3D09);
+        SB(p, u2, 0);
+        SB(p, u0, 0);
+        SH(p, tpage, 0xC);
+        SH(p, y3, col * 12 + 0x68 + y);
+        SH(p, y2, col * 12 + 0x68 + y);
+        db = sup_ld32(&D_80098934[0]);
+        sup_link(p, tagw, SUP_OT(db));
     }
     if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
         u16 *row = &D_801DC0C8[sel];
+        u32 k, s;
+        s16 x, y;
+        u8 b;
 
-        func_801DA7DC(D_8008D7E8[sel * 20 + 0 + (s8)D_800B56A4[*row * 8 + 0]], 0, 0);
-        func_801DA7DC(D_8008D7E8[sel * 20 + 4 + (s8)D_800B56A4[*row * 8 + 1]], 0xC, 0);
-        func_801DA7DC(D_8008D7E8[sel * 20 + 8 + (s8)D_800B56A4[*row * 8 + 2]], 0x18, 0);
-        func_801DA7DC(D_8008D7E8[sel * 20 + 12 + (s8)D_800B56A4[*row * 8 + 3]], 0x24, 0);
-        func_801DA7DC(D_8008D7E8[sel * 20 + 16 + (s8)D_800B56A4[*row * 8 + 4]], 0x30, 0);
-        p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-        *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-        if (SUPSCR->f0A < 0) {
-            a = SUPSCR->f0A + 0x10;
+        for (k = 0; k < 5; k++) {
+            func_801DA7DC(*SUP_AT(D_8008D7E8, (u32)sel * 20 + 4 * k + (u32)(s32)(s8)*SUP_AT(D_800B56A4, (u32)*row * 8 + k)), 12 * k, 0);
+        }
+        p = sup_prim_new();
+        a = sup_ld16s(&SUPSCR->f0A);
+        if (a < 0) {
+            a = a + 0x10;
         } else {
-            a = 0x10 - SUPSCR->f0A;
+            a = 0x10 - a;
         }
         a = a * 8;
-        *(u32 *)&p->r0 = 0x2C000000 | (a << 16) | (a << 8) | a;
-        PH(p, x0) = PH(p, x2) = SUPSCR->x + 0x1A;
-        PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x62;
-        PH(p, y0) = PH(p, y1) = SUPSCR->y + 0x51;
-        PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x58;
-        PB(p, u0) = PB(p, u2) = D_801DC158[SUPSCR->sel * 2];
-        PB(p, u1) = PB(p, u3) = D_801DC158[SUPSCR->sel * 2] + 0x48;
-        PB(p, v0) = PB(p, v1) = D_801DC159[SUPSCR->sel * 2];
-        PB(p, v2) = PB(p, v3) = D_801DC159[SUPSCR->sel * 2] + 7;
-        PH(p, clut) = 0x3D08;
-        PH(p, tpage) = 0xC;
-        addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
+        sup_st32((u32 *)&p->r0, 0x2C000000 | ((u32)a << 16) | ((u32)a << 8) | (u32)a);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 0x1A);
+        SH(p, x0, x + 0x1A);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0x62);
+        SH(p, x1, x + 0x62);
+        y = sup_ld16s(&SUPSCR->y);
+        SH(p, y1, y + 0x51);
+        SH(p, y0, y + 0x51);
+        y = sup_ld16s(&SUPSCR->y);
+        SH(p, y3, y + 0x58);
+        SH(p, y2, y + 0x58);
+        s = sup_ld32(&SUPSCR->sel);
+        b = sup_ld8(&D_801DC158[s * 2]);
+        SB(p, u2, b);
+        SB(p, u0, b);
+        s = sup_ld32(&SUPSCR->sel);
+        b = sup_ld8(&D_801DC158[s * 2]);
+        SB(p, u3, b + 0x48);
+        SB(p, u1, b + 0x48);
+        s = sup_ld32(&SUPSCR->sel);
+        b = sup_ld8(&D_801DC159[s * 2]);
+        SB(p, v1, b);
+        SB(p, v0, b);
+        s = sup_ld32(&SUPSCR->sel);
+        tagw = sup_ld32((u32 *)p);
+        b = sup_ld8(&D_801DC159[s * 2]);
+        SH(p, clut, 0x3D08);
+        SB(p, v3, b + 7);
+        SB(p, v2, b + 7);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, tpage, 0xC);
+        sup_link(p, tagw, SUP_OT(db));
     }
     if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 3) {
-        a = D_8008D7E9[(SUPSCR->col + sel * 5) * 4 + D_800B56A4[D_801DC0C8[sel] * 8 + SUPSCR->col]];
+        s32 col = SUPSCR->col;
+
+        a = *SUP_AT(D_8008D7E9, (((u32)col + (u32)sel * 5) << 2) + *SUP_AT(D_800B56A4, (u32)D_801DC0C8[sel] * 8 + (u32)col));
         if (a != 0) {
-            func_801DA7DC(a, SUPSCR->col * 12, 1);
+            func_801DA7DC(a, col * 12, 1);
         }
     }
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = 0x2C808080;
-    PH(p, x0) = PH(p, x2) = SUPSCR->x;
-    PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x80;
-    PH(p, y0) = PH(p, y1) = SUPSCR->y;
-    PB(p, u0) = PB(p, u2) = 0;
-    PB(p, v0) = PB(p, v1) = 0;
-    PB(p, u1) = PB(p, u3) = 0x80;
-    PB(p, v2) = PB(p, v3) = 0x5D;
-    PH(p, clut) = 0x3D09;
-    PH(p, tpage) = 0xC;
-    PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x5D;
-    addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = 0x2C808080;
-    PH(p, x0) = PH(p, x2) = SUPSCR->x + 0x80;
-    PH(p, x1) = PH(p, x3) = SUPSCR->x + 0xC8;
-    PH(p, y0) = PH(p, y1) = SUPSCR->y + 0x18;
-    PB(p, u1) = PB(p, u3) = 0xC8;
-    PB(p, v0) = PB(p, v1) = 0x18;
-    PB(p, u0) = PB(p, u2) = 0x80;
-    PB(p, v2) = PB(p, v3) = 0x50;
-    PH(p, clut) = 0x3D09;
-    PH(p, tpage) = 0xC;
-    PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x50;
-    addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = 0x2C808080;
-    PH(p, x0) = PH(p, x2) = SUPSCR->x + 8;
-    PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x3A;
-    PH(p, y0) = PH(p, y1) = SUPSCR->y + 0x5D;
-    PB(p, u0) = PB(p, u2) = 8;
-    PB(p, v0) = PB(p, v1) = 0x5D;
-    PB(p, u1) = PB(p, u3) = 0x3A;
-    PB(p, v2) = PB(p, v3) = 0x9C;
-    PH(p, clut) = 0x3D09;
-    PH(p, tpage) = 0xC;
-    PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x9C;
-    addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
+    {
+        s16 x, y, y2;
+
+        p = sup_prim_new();
+        sup_st32((u32 *)&p->r0, 0x2C808080);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x);
+        SH(p, x0, x);
+        x = sup_ld16s(&SUPSCR->x);
+        tagw = sup_ld32((u32 *)p);
+        SH(p, x3, x + 0x80);
+        SH(p, x1, x + 0x80);
+        y = sup_ld16s(&SUPSCR->y);
+        SH(p, y1, y);
+        SH(p, y0, y);
+        y2 = sup_ld16s(&SUPSCR->y);
+        SB(p, u2, 0);
+        SB(p, u0, 0);
+        SB(p, u3, 0x80);
+        SB(p, u1, 0x80);
+        SB(p, v1, 0);
+        SB(p, v0, 0);
+        SB(p, v3, 0x5D);
+        SB(p, v2, 0x5D);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, clut, 0x3D09);
+        SH(p, tpage, 0xC);
+        SH(p, y3, y2 + 0x5D);
+        SH(p, y2, y2 + 0x5D);
+        sup_link(p, tagw, SUP_OT(db));
+
+        p = sup_prim_new();
+        sup_st32((u32 *)&p->r0, 0x2C808080);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 0x80);
+        SH(p, x0, x + 0x80);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0xC8);
+        SH(p, x1, x + 0xC8);
+        y = sup_ld16s(&SUPSCR->y);
+        tagw = sup_ld32((u32 *)p);
+        SH(p, y1, y + 0x18);
+        SH(p, y0, y + 0x18);
+        y2 = sup_ld16s(&SUPSCR->y);
+        SB(p, u3, 0xC8);
+        SB(p, u1, 0xC8);
+        SB(p, v1, 0x18);
+        SB(p, v0, 0x18);
+        SB(p, u2, 0x80);
+        SB(p, u0, 0x80);
+        SB(p, v3, 0x50);
+        SB(p, v2, 0x50);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, clut, 0x3D09);
+        SH(p, tpage, 0xC);
+        SH(p, y3, y2 + 0x50);
+        SH(p, y2, y2 + 0x50);
+        sup_link(p, tagw, SUP_OT(db));
+
+        p = sup_prim_new();
+        sup_st32((u32 *)&p->r0, 0x2C808080);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 8);
+        SH(p, x0, x + 8);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0x3A);
+        SH(p, x1, x + 0x3A);
+        y = sup_ld16s(&SUPSCR->y);
+        tagw = sup_ld32((u32 *)p);
+        SH(p, y1, y + 0x5D);
+        SH(p, y0, y + 0x5D);
+        y2 = sup_ld16s(&SUPSCR->y);
+        SB(p, u2, 8);
+        SB(p, u0, 8);
+        SB(p, u3, 0x3A);
+        SB(p, u1, 0x3A);
+        SB(p, v1, 0x5D);
+        SB(p, v0, 0x5D);
+        SB(p, v3, 0x9C);
+        SB(p, v2, 0x9C);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, clut, 0x3D09);
+        SH(p, tpage, 0xC);
+        SH(p, y3, y2 + 0x9C);
+        SH(p, y2, y2 + 0x9C);
+        sup_link(p, tagw, SUP_OT(db));
+    }
     rec = work;
     for (i = 0; i < 13; i++, rec++) {
         if (i == sel && SUPSCR->x >= 0) {
@@ -860,13 +1022,13 @@ void func_801D9C74(void) {
                         a = -a;
                     }
                     a = 0x10 - a;
-                    rec[26].w40 = (a << 19) | (a << 11) | (a << 3);
+                    rec[26].w40 = ((u32)a << 19) | ((u32)a << 11) | ((u32)a << 3);
                 } else {
                     rec[26].w40 = 0x808080;
                 }
                 rec[26].b0 = 7;
-                RotMatrix((SVECTOR *)&SUPSCR->ax, (MATRIX *)&rec[26].w18);
-                ScaleMatrix((MATRIX *)&rec[26].w18, (VECTOR *)&SUPSCR->scale);
+                RotMatrix((SVECTOR *)((u8 *)SUPSCR + 0x88), (MATRIX *)((u8 *)&rec[26] + 0x18)); /* PS1-layout: the angles of the state block, the matrix of the record */
+                ScaleMatrix((MATRIX *)((u8 *)&rec[26] + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x78)); /* PS1-layout */
                 SUPSCR->ay = SUPSCR->ay + 0x30;
             }
         } else {
@@ -887,14 +1049,14 @@ void func_801D9C74(void) {
         rec->w20 = 0x200;
         rec->w24 = 0;
         rec->w28 = 0x200;
-        *(s16 *)((u8 *)&rec[13] + 0x3A) = *(s16 *)((u8 *)rec + 0x3A) = SUPSCR->f0A * 2 - 0x97 - ((sel - a) << 5);
-        RotMatrixY(SUPSCR->f0A << 8, (MATRIX *)&rec->w18);
+        *(s16 *)((u8 *)&rec[13] + 0x3A) = *(s16 *)((u8 *)rec + 0x3A) = SUPSCR->f0A * 2 - 0x97 - (s32)((u32)(sel - a) << 5); /* PS1-layout */
+        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: the matrix of the record */
         rec[13].w18 = 0x200;
         rec[13].w1C = 0;
         rec[13].w20 = 0x200;
         rec[13].w24 = 0;
         rec[13].w28 = 0x200;
-        RotMatrixY(SUPSCR->f0A << 8, (MATRIX *)&rec[13].w18);
+        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)&rec[13] + 0x18)); /* PS1-layout */
         if (i == sel) {
             if (SUPSCR->f0A == 0) {
                 rec[13].w40 = 0x808080;
@@ -912,26 +1074,43 @@ void func_801D9C74(void) {
     rec[39].w24 = 0;
     rec[39].w28 = 0x200;
     for (i = 0; i < 0x28; i++, rec++) {
-        ScaleMatrix((MATRIX *)&rec->w18, (VECTOR *)&SUPSCR->scale0);
+        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x68)); /* PS1-layout */
         if (rec->b0 & 2) {
             func_8002A160((u8 *)rec + 0x14, (s8)rec->b0);
         }
     }
-    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
-    *(u32 *)&p->r0 = 0x2C010101;
-    PH(p, x0) = PH(p, x2) = SUPSCR->x + 0x10;
-    PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x70;
-    PH(p, y0) = PH(p, y1) = SUPSCR->y + 0x10;
-    PB(p, u0) = PB(p, u2) = 0x88;
-    PB(p, u1) = PB(p, u3) = 0x90;
-    PB(p, v2) = PB(p, v3) = 7;
-    PH(p, clut) = 0x3D09;
-    PB(p, v0) = PB(p, v1) = 0;
-    PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x50;
-    PH(p, tpage) = 0xC;
-    addPrim(&PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))[0xA0 / 4], p);
+    {
+        s16 x, y, y2;
+        u32 *head;
+
+        p = sup_prim_new();
+        sup_st32((u32 *)&p->r0, 0x2C010101);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 0x10);
+        SH(p, x0, x + 0x10);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0x70);
+        SH(p, x1, x + 0x70);
+        y = sup_ld16s(&SUPSCR->y);
+        tagw = sup_ld32((u32 *)p);
+        SH(p, y1, y + 0x10);
+        SH(p, y0, y + 0x10);
+        y2 = sup_ld16s(&SUPSCR->y);
+        SB(p, u2, 0x88);
+        SB(p, u0, 0x88);
+        SB(p, u3, 0x90);
+        SB(p, u1, 0x90);
+        SB(p, v3, 7);
+        SB(p, v2, 7);
+        SB(p, v1, 0);
+        SB(p, v0, 0);
+        SH(p, clut, 0x3D09);
+        SH(p, y3, y2 + 0x50);
+        SH(p, y2, y2 + 0x50);
+        head = &PS1_P(u32, sup_ld32(SUP_HEAD))[0xA0 / 4];
+        SH(p, tpage, 0xC);
+        sup_link(p, tagw, head);
+    }
 }
 
 #else

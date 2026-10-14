@@ -379,21 +379,17 @@ FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (asm in its overlay: --wrap), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_V(FTG_SUP_A7DC, support__func_801DA7DC, (u8 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
 FTG_V(FTG_2A160, func_8002A160, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
+/* the library's matrix scale and Y rotation: each has its OWN hook (a NULL hook calls the library, whatever other hook is installed: st05_orb_shift runs a generic hook for its bank lookup and
+ * relies on the real RotMatrixY), set only by the test that records them (support_func_801D9C74.c) */
+FtScaleMat *ft_hook_ScaleMatrix;
+FtRotY *ft_hook_RotMatrixY;
 MATRIX *__real_ScaleMatrix(MATRIX *m, VECTOR *v);
 MATRIX *__wrap_ScaleMatrix(MATRIX *m, VECTOR *v) {
-    if (ft_gen_hook != NULL) {
-        ft_gen_hook(FTG_SCALEM, FTG_ARG(m), FTG_ARG(v), 0);
-        return m;
-    }
-    return __real_ScaleMatrix(m, v);
+    return ft_hook_ScaleMatrix != NULL ? ft_hook_ScaleMatrix(m, v) : __real_ScaleMatrix(m, v);
 }
 MATRIX *__real_RotMatrixY(s32 r, MATRIX *m);
 MATRIX *__wrap_RotMatrixY(s32 r, MATRIX *m) {
-    if (ft_gen_hook != NULL) {
-        ft_gen_hook(FTG_ROTMY, FTG_ARG(r), FTG_ARG(m), 0);
-        return m;
-    }
-    return __real_RotMatrixY(r, m);
+    return ft_hook_RotMatrixY != NULL ? ft_hook_RotMatrixY(r, m) : __real_RotMatrixY(r, m);
 }
 
 /* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
