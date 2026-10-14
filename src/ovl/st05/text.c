@@ -1007,7 +1007,50 @@ void func_801037CC(u8 *arg0) {
     arg0[0x169] = (u8) c->f06;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801038C4);
+void func_8001DCD0(u32 n);
+void func_80042314(u8 *);
+void func_8001F1DC(void);
+void func_8005D7C0(void);
+extern u32 D_80098A58;
+
+void func_801038C4(TitleCtl *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f06) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            func_8001F1DC();
+            arg0->f06 += 1;
+        case 1:
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->fBD |= 0x10;
+            pl->savedPos = pl->pos;
+            pl->savedFix = pl->fix;
+            pl->savedRot = pl->rot;
+            pl->f448 = 0x35;
+            func_8001DCD0(0x60A);
+            arg0->f0C = 0x2D;
+            arg0->f06 += 1;
+            func_8005D7C0();
+            func_80053A08(0, 0x28);
+            return;
+        }
+        return;
+    case 2:
+        if ((s32)D_80098A58 >= 0) {
+            arg0->f06 += 1;
+            return;
+        }
+        break;
+    case 3:
+        func_80042314((u8 *)pl);
+        arg0->f00 = 0;
+        func_8001DA8C(0x620);
+        func_8001DA8C(0x52D);
+        break;
+    }
+}
 
 /* An 8-entry table of 12-byte object slots at D_80137E18: the flag byte, bit 0 = live, and the address of the slot's per-frame code (PS1-layout). */
 typedef struct {
@@ -1020,7 +1063,6 @@ PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
 extern ObjSlot D_80137E18[8];
 extern u32 D_8012F458[];
-void func_8001DCD0(u32 n);
 
 /* The title screen's per-frame step: the handler of the controller's state D_8012F458[c->state], then the code of every live slot of D_80137E18 (called with the
  * slot), then func_8001DCD0 on the four flags 0x619..0x61C. */
@@ -1043,8 +1085,6 @@ extern u32 D_800BC7F0;
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
-void func_80042314(u8 *);
-void func_8001F1DC(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001A008(s16, s32, s32);
 void func_8001F158(void);
@@ -1167,7 +1207,67 @@ void func_80103B10(TitleCtl *c) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103B10);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103E68);
+/* A step record with a state byte at 0x02 and a countdown halfword at 0x08 (PS1-layout: overlaps the other record types' fields, so it is its own type). */
+typedef struct {
+    u8 pad0[0x2];
+    s8 state;       /* 0x02 */
+    u8 pad3[0x5];
+    s16 timer;      /* 0x08 */
+} StepTimer;
+STATIC_ASSERT(sizeof(StepTimer) == 0xA, steptimer_size);
+
+void func_8002FF34(PL_WORK *, s32, s32, s32);
+
+void func_80103E68(StepTimer *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->state) {
+    case 0:
+        pl->savedFix.x = 0x03F80000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0x17EA0000;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.y = 0x800;
+        pl->f448 = 1;
+        arg0->timer = 0xA0;
+        arg0->state += 1;
+        return;
+    case 1:
+        arg0->timer -= 1;
+        if (arg0->timer == 0) {
+            arg0->timer = 0xA0;
+            arg0->state += 1;
+        }
+    default:
+        return;
+    case 2:
+        arg0->timer -= 1;
+        if (arg0->timer != 0x7C) {
+            func_8002FF34(pl, 0x200, 0, 0);
+            return;
+        }
+        arg0->state += 1;
+        pl->f448 = 0x30;
+    case 3:
+        arg0->timer -= 1;
+        if (arg0->timer == 0x64) {
+            arg0->state += 1;
+            pl->f448 = 0xC;
+        case 4:
+            arg0->timer -= 1;
+            if (arg0->timer == 0x1E) {
+                arg0->state += 1;
+                pl->f448 = 0x30;
+                func_8010602C(1, 9);
+                return;
+            }
+            func_8002FF34(pl, 0x50, 0, 0);
+        }
+        break;
+    case 5:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104000);
 
@@ -1181,7 +1281,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104BD0);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104E08);
 
-extern u32 D_80098A58;
 extern u32 D_80138040;
 
 void func_80104FFC(StgRec *arg0) {
