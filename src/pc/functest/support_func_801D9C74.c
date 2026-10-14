@@ -84,7 +84,7 @@ static const struct {
     {0x001F8070u, 0x20u},   /* ot[0..7] of the buffer */
     {0x001F90A0u, 0x08u},   /* the list head word */
     {0x001FA000u, 0x160u},  /* the primitive pool */
-    {0x001EF000u, 0xC80u},  /* the forty records */
+    {0x001EF000u, 0xCA0u},  /* the forty records (and the 0x40-byte snapshot after the last one) */
 };
 #define NWIN (sizeof(WIN) / sizeof(WIN[0]))
 #define SCSZ 0x80u /* the scratchpad bytes that are kept and compared */
@@ -811,9 +811,9 @@ void functest_support_func_801D9C74(void) {
     g_scratch[0x71] ^= 0x01; /* the pool pointer */
     FT_CHECK(diff_sc(g_scratch, shadow_sc));
     g_scratch[0x71] ^= 0x01;
-    ps1ram[0x1EF000 + 0xC7F] ^= 0x01; /* the last byte of the work window */
+    ps1ram[0x1EF000 + 0xC9F] ^= 0x01; /* the last byte of the work window */
     FT_CHECK(diff_win(ps1ram, shadow) != 0);
-    ps1ram[0x1EF000 + 0xC7F] ^= 0x01;
+    ps1ram[0x1EF000 + 0xC9F] ^= 0x01;
 
     for (i = 0; i < ncase; i++)
         if (!run_case(&cases[i], 0))
