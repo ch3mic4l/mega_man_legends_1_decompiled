@@ -455,7 +455,7 @@ void func_801019F0(StgRec *arg0) {
     case 3:
         v = sub->f4 - 1;
         sub->f4 = v;
-        if ((s32)((u32)v << 16) >= 0) {
+        if ((s16)v >= 0) {
             return;
         }
         sub->f4 = 0x11;
@@ -465,7 +465,7 @@ void func_801019F0(StgRec *arg0) {
     case 4:
         v = sub->f4 - 1;
         sub->f4 = v;
-        if ((s32)((u32)v << 16) < 0) {
+        if ((s16)v < 0) {
             sub->flags |= 0x109;
             arg0->f110 = 6;
         }
@@ -527,8 +527,13 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80098844;
 extern u8 D_80113EC4[4];
 
+/* PS1-layout: extends StgSubTail through the 8-byte bearing record at +0x1C. */
+typedef struct {
+    u8 pad0[8]; s16 f8; u16 fA; u8 padC[8]; s16 f14; s16 f16; s16 f18; u8 pad1A[4]; u16 f1E; u32 tail20;
+} St10DamageTail;
+PS1_LAYOUT(St10DamageTail, 0x24);
 s32 func_801020E0(StgRec *arg0) {
-    StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    St10DamageTail *t = (St10DamageTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 s2;
     s16 i; /* matching form: a narrow loop index (an s32 index changes the sign extension and register allocation) */
     u16 nw;
@@ -701,7 +706,7 @@ void func_80102534(StgRec *arg0) {
         if (arg0->f00 & 2) {
             func_8002C8CC((u8 *)arg0, row[0], row[1], row[2]);
         }
-        if (sub->flags & 2) {
+        if (sub->flags & 2) { /* matching form: the call is repeated in both arms (one call with a selected argument changes the code) */
             func_80051B68((u8 *)arg0, 1, -1, 0);
         } else {
             func_80051B68((u8 *)arg0, 3, -1, 0);
