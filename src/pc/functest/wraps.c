@@ -376,6 +376,26 @@ FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 FTG_V(FTG_43294, func_80043294, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 
+/* func_801D9C74's callees (support_func_801D9C74.c): the line draw (asm in its overlay: --wrap), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
+FTG_V(FTG_SUP_A7DC, support__func_801DA7DC, (u8 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
+FTG_V(FTG_2A160, func_8002A160, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
+MATRIX *__real_ScaleMatrix(MATRIX *m, VECTOR *v);
+MATRIX *__wrap_ScaleMatrix(MATRIX *m, VECTOR *v) {
+    if (ft_gen_hook != NULL) {
+        ft_gen_hook(FTG_SCALEM, FTG_ARG(m), FTG_ARG(v), 0);
+        return m;
+    }
+    return __real_ScaleMatrix(m, v);
+}
+MATRIX *__real_RotMatrixY(s32 r, MATRIX *m);
+MATRIX *__wrap_RotMatrixY(s32 r, MATRIX *m) {
+    if (ft_gen_hook != NULL) {
+        ft_gen_hook(FTG_ROTMY, FTG_ARG(r), FTG_ARG(m), 0);
+        return m;
+    }
+    return __real_RotMatrixY(r, m);
+}
+
 /* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
 FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
 
@@ -631,6 +651,14 @@ _Static_assert(FT_SAME_TYPE(__wrap_support__func_801D9794, Support_step_fn), "__
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9794, Support_step_fn), "__real_support__func_801D9794 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__wrap_support__func_801D99CC, Support_step_fn), "__wrap_support__func_801D99CC vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D99CC, Support_step_fn), "__real_support__func_801D99CC vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_support__func_801DA7DC, func_801DA7DC), "__wrap_support__func_801DA7DC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8002A160, func_8002A160), "__real_func_8002A160 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8002A160, func_8002A160), "__wrap_func_8002A160 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_ScaleMatrix, ScaleMatrix), "__real_ScaleMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_ScaleMatrix, ScaleMatrix), "__wrap_ScaleMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_RotMatrixY, RotMatrixY), "__real_RotMatrixY vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_RotMatrixY, RotMatrixY), "__wrap_RotMatrixY vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_is_busy, Cd_is_busy), "__real_Cd_is_busy vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_is_busy, Cd_is_busy), "__wrap_Cd_is_busy vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C24C, func_8005C24C), "__real_func_8005C24C vs its declaration");

@@ -209,6 +209,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "Cd_is_busy", "support__func_801D952C",
                       # func_801DAB58's test (src/pc/functest/support_func_801DAB58.c): two more asm routines of the overlay and four routines of main
                       "support__func_801D9794", "support__func_801D99CC", "func_8005C24C", "func_80053AA4", "func_80043294", "func_80037594",
+                      # func_801D9C74's test (src/pc/functest/support_func_801D9C74.c): the line draw (asm), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
+                      "support__func_801DA7DC", "func_8002A160", "ScaleMatrix", "RotMatrixY",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of

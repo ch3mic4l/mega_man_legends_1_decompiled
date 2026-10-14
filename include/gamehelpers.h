@@ -118,6 +118,9 @@ void func_80037594(void);
 void func_8005C24C(s8 value);
 void func_80053AA4(s32 slot);
 void func_80043294(s32 amount, s32 mode, s32 which);
+/* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
+void func_8002A160(u8 *rec, s32 flags);
+extern s16 D_800BBCF8[];
 
 /* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8001F23C.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
 void func_8002FA10(void *rec, void *key);

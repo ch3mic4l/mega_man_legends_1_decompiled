@@ -12,7 +12,6 @@
 #include "playerpos.h"
 #include "psyq/libgpu.h"
 
-void func_801D9C74(void);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 typedef void SupFn(void);
@@ -665,14 +664,279 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9794);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D99CC);
 
+extern s16 D_801DC29E;
+extern u16 D_801DC0C8[];
+extern u8 D_800B56A4[];
+extern u8 D_8008D7E8[], D_8008D7E9[];
+extern u8 D_801DC158[], D_801DC159[];
+
+/* The part of the SUPPORT state block (D_801DC208, PS1-layout, 0xA4 bytes) that the weapon list's draw reads. The original reaches these words as members of one block: the compiler then reloads them
+ * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (D_801DC20A, D_801DC212, ...; same addresses). */
+typedef struct {
+    u8 pad00[2];
+    u8 f02;             /* 0x02: D_801DC20A */
+    u8 f03;             /* 0x03: D_801DC20B */
+    u8 pad04[6];
+    s16 f0A;            /* 0x0A: D_801DC212 */
+    u8 pad0C[0x60 - 0xC];
+    u32 sel;            /* 0x60: D_801DC268 */
+    s16 x, y;           /* 0x64: D_801DC26C, D_801DC26E */
+    s32 scale0[3];      /* 0x68: D_801DC270 */
+    s32 pad74;
+    s32 scale[3];       /* 0x78: D_801DC280 */
+    s32 pad84;
+    s16 ax, ay, az;     /* 0x88: D_801DC290 */
+    u8 pad8E[8];
+    s16 col;            /* 0x96: D_801DC29E */
+    u8 pad98[0xA4 - 0x98];
+} SupScreen;
+PS1_LAYOUT(SupScreen, 0xA4);
+#define SUPSCR ((SupScreen *)D_801DC208)
+
+/* The primitive's fields as plain halfword and byte accesses at their offsets in POLY_FT4: the original writes them without the member syntax (the compiler then assumes the stores may reach the
+ * globals and reloads them). */
+#define FT4_x0 0x08
+#define FT4_y0 0x0A
+#define FT4_u0 0x0C
+#define FT4_v0 0x0D
+#define FT4_clut 0x0E
+#define FT4_x1 0x10
+#define FT4_y1 0x12
+#define FT4_u1 0x14
+#define FT4_v1 0x15
+#define FT4_tpage 0x16
+#define FT4_x2 0x18
+#define FT4_y2 0x1A
+#define FT4_u2 0x1C
+#define FT4_v2 0x1D
+#define FT4_x3 0x20
+#define FT4_y3 0x22
+#define FT4_u3 0x24
+#define FT4_v3 0x25
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(POLY_FT4, x0) == FT4_x0 && STG_OFF(POLY_FT4, y0) == FT4_y0 && STG_OFF(POLY_FT4, u0) == FT4_u0 && STG_OFF(POLY_FT4, v0) == FT4_v0 && STG_OFF(POLY_FT4, clut) == FT4_clut, ft4_off_0);
+STATIC_ASSERT(STG_OFF(POLY_FT4, x1) == FT4_x1 && STG_OFF(POLY_FT4, y1) == FT4_y1 && STG_OFF(POLY_FT4, u1) == FT4_u1 && STG_OFF(POLY_FT4, v1) == FT4_v1 && STG_OFF(POLY_FT4, tpage) == FT4_tpage, ft4_off_1);
+STATIC_ASSERT(STG_OFF(POLY_FT4, x2) == FT4_x2 && STG_OFF(POLY_FT4, y2) == FT4_y2 && STG_OFF(POLY_FT4, u2) == FT4_u2 && STG_OFF(POLY_FT4, v2) == FT4_v2, ft4_off_2);
+STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3 && STG_OFF(POLY_FT4, u3) == FT4_u3 && STG_OFF(POLY_FT4, v3) == FT4_v3, ft4_off_3);
+#endif
+#define PH(p, f) (((s16 *)(p))[FT4_##f / 2])
+#define PB(p, f) (((u8 *)(p))[FT4_##f])
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801D9C74.c; the build keeps the asm. Not matched in the time box: the closest source (the globals read as
+ * members of the state block, the primitive written through halfword and byte accesses) still differs in about 560 lines of the asm: the original allocates the primitive pointer to s0 in
+ * every block and keeps the registers of its three record loops differently (a frame of 0x40 against 0x80). */
+/* The per-frame draw and update of the weapon list of the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps (func_801D9504 calls it; D_801DC268 is the selected entry). */
+void func_801D9C74(void) {
+    s32 sel = SUPSCR->sel;
+    SupWorkRec *work = MEMMAP_PTR(SUPPORT_WORK_FIRST);
+    SupWorkRec *rec;
+    POLY_FT4 *p;
+    s32 i, a;
+
+    if (SUPSCR->f0A != 0) {
+        if (SUPSCR->f0A > 0) {
+            SUPSCR->f0A = SUPSCR->f0A - 1;
+        } else {
+            SUPSCR->f0A = SUPSCR->f0A + 1;
+        }
+        if (SUPSCR->f0A == 0) {
+            func_8001A008(0x87, 0, 0);
+        }
+    }
+    if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 5) {
+        s32 c;
+
+        p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+        *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+        c = (s16)D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) * 2] >> 5;
+        *(u32 *)&p->r0 = 0x2E000000 | (c << 16) | (c << 8) | c;
+        PH(p, x0) = PH(p, x2) = SUPSCR->x + 0x11;
+        PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x31;
+        PH(p, y0) = PH(p, y1) = SUPSCR->col * 12 + 0x60 + SUPSCR->y;
+        PB(p, u1) = PB(p, u3) = 8;
+        PB(p, v0) = PB(p, v1) = 0xF8;
+        PB(p, v2) = PB(p, v3) = 0xFF;
+        PH(p, clut) = 0x3D09;
+        PB(p, u0) = PB(p, u2) = 0;
+        PH(p, tpage) = 0xC;
+        PH(p, y2) = PH(p, y3) = SUPSCR->col * 12 + 0x68 + SUPSCR->y;
+        addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
+    }
+    if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+        u16 *row = &D_801DC0C8[sel];
+
+        func_801DA7DC(D_8008D7E8[sel * 20 + 0 + (s8)D_800B56A4[*row * 8 + 0]], 0, 0);
+        func_801DA7DC(D_8008D7E8[sel * 20 + 4 + (s8)D_800B56A4[*row * 8 + 1]], 0xC, 0);
+        func_801DA7DC(D_8008D7E8[sel * 20 + 8 + (s8)D_800B56A4[*row * 8 + 2]], 0x18, 0);
+        func_801DA7DC(D_8008D7E8[sel * 20 + 12 + (s8)D_800B56A4[*row * 8 + 3]], 0x24, 0);
+        func_801DA7DC(D_8008D7E8[sel * 20 + 16 + (s8)D_800B56A4[*row * 8 + 4]], 0x30, 0);
+        p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+        *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+        if (SUPSCR->f0A < 0) {
+            a = SUPSCR->f0A + 0x10;
+        } else {
+            a = 0x10 - SUPSCR->f0A;
+        }
+        a = a * 8;
+        *(u32 *)&p->r0 = 0x2C000000 | (a << 16) | (a << 8) | a;
+        PH(p, x0) = PH(p, x2) = SUPSCR->x + 0x1A;
+        PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x62;
+        PH(p, y0) = PH(p, y1) = SUPSCR->y + 0x51;
+        PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x58;
+        PB(p, u0) = PB(p, u2) = D_801DC158[SUPSCR->sel * 2];
+        PB(p, u1) = PB(p, u3) = D_801DC158[SUPSCR->sel * 2] + 0x48;
+        PB(p, v0) = PB(p, v1) = D_801DC159[SUPSCR->sel * 2];
+        PB(p, v2) = PB(p, v3) = D_801DC159[SUPSCR->sel * 2] + 7;
+        PH(p, clut) = 0x3D08;
+        PH(p, tpage) = 0xC;
+        addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
+    }
+    if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 3) {
+        a = D_8008D7E9[(SUPSCR->col + sel * 5) * 4 + D_800B56A4[D_801DC0C8[sel] * 8 + SUPSCR->col]];
+        if (a != 0) {
+            func_801DA7DC(a, SUPSCR->col * 12, 1);
+        }
+    }
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+    *(u32 *)&p->r0 = 0x2C808080;
+    PH(p, x0) = PH(p, x2) = SUPSCR->x;
+    PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x80;
+    PH(p, y0) = PH(p, y1) = SUPSCR->y;
+    PB(p, u0) = PB(p, u2) = 0;
+    PB(p, v0) = PB(p, v1) = 0;
+    PB(p, u1) = PB(p, u3) = 0x80;
+    PB(p, v2) = PB(p, v3) = 0x5D;
+    PH(p, clut) = 0x3D09;
+    PH(p, tpage) = 0xC;
+    PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x5D;
+    addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+    *(u32 *)&p->r0 = 0x2C808080;
+    PH(p, x0) = PH(p, x2) = SUPSCR->x + 0x80;
+    PH(p, x1) = PH(p, x3) = SUPSCR->x + 0xC8;
+    PH(p, y0) = PH(p, y1) = SUPSCR->y + 0x18;
+    PB(p, u1) = PB(p, u3) = 0xC8;
+    PB(p, v0) = PB(p, v1) = 0x18;
+    PB(p, u0) = PB(p, u2) = 0x80;
+    PB(p, v2) = PB(p, v3) = 0x50;
+    PH(p, clut) = 0x3D09;
+    PH(p, tpage) = 0xC;
+    PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x50;
+    addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+    *(u32 *)&p->r0 = 0x2C808080;
+    PH(p, x0) = PH(p, x2) = SUPSCR->x + 8;
+    PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x3A;
+    PH(p, y0) = PH(p, y1) = SUPSCR->y + 0x5D;
+    PB(p, u0) = PB(p, u2) = 8;
+    PB(p, v0) = PB(p, v1) = 0x5D;
+    PB(p, u1) = PB(p, u3) = 0x3A;
+    PB(p, v2) = PB(p, v3) = 0x9C;
+    PH(p, clut) = 0x3D09;
+    PH(p, tpage) = 0xC;
+    PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x9C;
+    addPrim(&PS1_P(SupDB, D_80098934[0])->ot[2], p);
+    rec = work;
+    for (i = 0; i < 13; i++, rec++) {
+        if (i == sel && SUPSCR->x >= 0) {
+            if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+                if (SUPSCR->f0A != 0) {
+                    a = SUPSCR->f0A;
+                    if (a < 0) {
+                        a = -a;
+                    }
+                    a = 0x10 - a;
+                    rec[26].w40 = (a << 19) | (a << 11) | (a << 3);
+                } else {
+                    rec[26].w40 = 0x808080;
+                }
+                rec[26].b0 = 7;
+                RotMatrix((SVECTOR *)&SUPSCR->ax, (MATRIX *)&rec[26].w18);
+                ScaleMatrix((MATRIX *)&rec[26].w18, (VECTOR *)&SUPSCR->scale);
+                SUPSCR->ay = SUPSCR->ay + 0x30;
+            }
+        } else {
+            rec[26].b0 = 0;
+        }
+    }
+    rec = work;
+    for (i = 0; i < 13; i++, rec++) {
+        a = i;
+        if (i - sel >= 7) {
+            a = i - 13;
+        }
+        if (a - sel < -6) {
+            a = i + 13;
+        }
+        rec->w18 = 0x200;
+        rec->w1C = 0;
+        rec->w20 = 0x200;
+        rec->w24 = 0;
+        rec->w28 = 0x200;
+        *(s16 *)((u8 *)&rec[13] + 0x3A) = *(s16 *)((u8 *)rec + 0x3A) = SUPSCR->f0A * 2 - 0x97 - ((sel - a) << 5);
+        RotMatrixY(SUPSCR->f0A << 8, (MATRIX *)&rec->w18);
+        rec[13].w18 = 0x200;
+        rec[13].w1C = 0;
+        rec[13].w20 = 0x200;
+        rec[13].w24 = 0;
+        rec[13].w28 = 0x200;
+        RotMatrixY(SUPSCR->f0A << 8, (MATRIX *)&rec[13].w18);
+        if (i == sel) {
+            if (SUPSCR->f0A == 0) {
+                rec[13].w40 = 0x808080;
+            } else {
+                rec[13].w40 = 0x4040;
+            }
+        } else {
+            rec[13].w40 = 0x4040;
+        }
+    }
+    rec = work;
+    rec[39].w18 = 0x200;
+    rec[39].w1C = 0;
+    rec[39].w20 = 0x200;
+    rec[39].w24 = 0;
+    rec[39].w28 = 0x200;
+    for (i = 0; i < 0x28; i++, rec++) {
+        ScaleMatrix((MATRIX *)&rec->w18, (VECTOR *)&SUPSCR->scale0);
+        if (rec->b0 & 2) {
+            func_8002A160((u8 *)rec + 0x14, (s8)rec->b0);
+        }
+    }
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+    *(u32 *)&p->r0 = 0x2C010101;
+    PH(p, x0) = PH(p, x2) = SUPSCR->x + 0x10;
+    PH(p, x1) = PH(p, x3) = SUPSCR->x + 0x70;
+    PH(p, y0) = PH(p, y1) = SUPSCR->y + 0x10;
+    PB(p, u0) = PB(p, u2) = 0x88;
+    PB(p, u1) = PB(p, u3) = 0x90;
+    PB(p, v2) = PB(p, v3) = 7;
+    PH(p, clut) = 0x3D09;
+    PB(p, v0) = PB(p, v1) = 0;
+    PH(p, y2) = PH(p, y3) = SUPSCR->y + 0x50;
+    PH(p, tpage) = 0xC;
+    addPrim(&PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))[0xA0 / 4], p);
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);
 
 extern s32 D_801DC2A0;
-extern s16 D_801DC29E, D_801DC2A4;
-extern u16 D_801DC0C8[];
-extern u8 D_800B56A4[];
+extern s16 D_801DC2A4;
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801DAB58.c). Not matched: as func_801D8F68, the original shares the tail of steps 0 and 10 (the C writes it

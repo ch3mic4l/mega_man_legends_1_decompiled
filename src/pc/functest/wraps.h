@@ -104,7 +104,9 @@ enum {
     /* support_func_801DAB58.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper func_801DB1C0 (C, FTG_D) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
     /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
-    FTG_ST05_FF58, FTG_N
+    FTG_ST05_FF58,
+    /* support_func_801D9C74.c (the weapon list's draw): the line draw (asm), the model draw (main), the two matrix routines of the library */
+    FTG_SUP_A7DC, FTG_2A160, FTG_SCALEM, FTG_ROTMY, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
