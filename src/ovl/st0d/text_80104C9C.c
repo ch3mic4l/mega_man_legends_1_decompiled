@@ -191,7 +191,103 @@ void func_80103DB0(StgRec *arg0, s32 *arg1);
 void func_8010494C(StgRec *arg0, s32 *arg1);
 extern u32 D_8010DBE8[];
 void func_80104184(StgRec *arg0, s32 *arg1);
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80104C9C);
+void func_80052528(s32);
+extern s32 D_8010DC14[];
+extern s32 D_8010DC28[];
+extern u32 D_8010DC60[];
+extern s32 D_8010DC74[];
+
+void func_80104C9C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 a1 = D_8010DC14[arg0->f0D];
+    u32 s1 = D_8010DC28[arg0->f0D];
+    u32 a0 = D_8010DC74[arg0->f0D];
+    u16 ang;
+    u8 *ent; /* the camera setup entry (PS1-layout: s16 words at 0, 2, 4, 6, bytes at 8, 9, 0xA) */
+
+    switch (arg0->f09) {
+    case 0:
+        if (pl->f184 == PS1_A(arg0)) {
+            pl->f184 = 0;
+            pl->fBD = pl->fBD | 0x40;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        if (a1 != 0x7FFFFFFF) {
+            func_80053A08(0, a1);
+        }
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 2:
+        if (a1 != 0x7FFFFFFF) {
+            if (!(D_80098A58 & 0x08000000)) {
+                if (a0 == 0x7FFFFFFF) {
+                    arg0->f09 = 4;
+                } else if (func_8001DA58(a0) != 0) {
+                    func_80017C30(0xA);
+                    arg0->f09 = 3;
+                } else {
+                    arg0->f0E = 0;
+                    arg0->f09 = 4;
+                }
+            }
+        } else {
+            if (a0 != a1) {
+                if (func_8001DA58(a0) != 0) {
+                    func_80017C30(0xA);
+                    arg0->f09 = 3;
+                } else {
+                    arg0->f0E = 0;
+                    arg0->f09 = 4;
+                }
+            } else {
+                arg0->f09 = 4;
+            }
+        }
+        break;
+    case 3:
+        if (D_80098A72 == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 4:
+        pl->fBD = pl->fBD & 0xBF;
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 5:
+        if ((s1 != 0x7FFFFFFF) && ((a0 == 0x7FFFFFFF) || (func_8001DA58(a0) != 0))) {
+            func_8001DA8C(s1);
+        }
+        if ((s8)arg0->f0E == 1) {
+            if (D_8010DC60[arg0->f0D] != 0x7FFFFFFF) {
+                ent = PS1_P(u8, D_8010DC60[arg0->f0D]);
+                /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
+                D_800C356C = ent[8]; /* PS1-layout */
+                D_800C356E = ent[9]; /* PS1-layout */
+                D_800C356F = ent[0xA]; /* PS1-layout */
+                D_800C3560 = *(u16 *)(ent + 0); /* PS1-layout */
+                D_800C3562 = *(u16 *)(ent + 2); /* PS1-layout */
+                D_800C3564 = *(u16 *)(ent + 4); /* PS1-layout */
+                ang = *(u16 *)(ent + 6); /* PS1-layout; matching form: read before the two constant stores (the plain store after them did not match) */
+                D_800C356D = 0;
+                D_800C3571 = 0xFF;
+                D_800C356A = ang;
+                if (arg0->f0D == 4) {
+                    D_800C3570 = 0xFF;
+                } else {
+                    D_800C3570 = 2;
+                }
+            }
+            func_80052528((s32)PS1_A(arg0));
+            func_800318D8((u8 *)arg0);
+        } else {
+            arg0->f0E = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 extern u32 D_8010DBF8[];
 
@@ -1865,7 +1961,38 @@ void func_80109CC4(StgRec *arg0) {
     func_80109D2C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109D2C);
+extern u16 D_8010E700[];
+extern u16 D_8010E702[];
+extern u16 D_8010E704[];
+
+void func_80109D2C(StgRec *arg0) {
+    s32 k = arg0->f03 * 3;
+    s32 base = D_8010E700[k];
+    s32 count = D_8010E702[k];
+    s32 pad[6]; /* matching form: unused frame filler, the original frame is 0x20 bytes larger */
+    s32 i;
+    s32 c0, c1;
+    s32 r, g, b;
+
+    if (D_8010E704[k] != 0) {
+        if (count != 0) {
+            i = 0;
+            do {
+                c0 = PS1_P(u16, ((StgAnim *)arg0)->f14)[i];
+                c1 = PS1_P(u16, ((StgAnim *)arg0)->f18)[i];
+                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / arg0->f0C);
+                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / arg0->f0C);
+                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / arg0->f0C);
+                ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)b << 10); /* the (s32) keeps the -0x8000 constant signed, as the original (an unsigned or folds into ori) */
+                i++;
+            } while (i < count);
+        }
+    } else {
+        if (arg0->f0D == 0) {
+            func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->f14), (u16 *)D_800AD168 + base, count / 16);
+        }
+    }
+}
 
 s32 func_80109F20(StgAnim *a) {
     StgAnimCmd *c;
