@@ -571,7 +571,29 @@ void func_8010C4AC(StgRec *arg0) {
     *(u32 *)&arg0->fBC = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010C544);
+void func_8010C544(StgRec *arg0, s32 arg1) {
+    StgRec *n;
+    s32 a;
+
+    n = (StgRec *)func_80031518();
+    if (n != NULL) {
+        n->f00 = 1;
+        n->f02 = 0x26;
+        n->f0C = arg0->f0C;
+        n->f0D = arg0->f0D;
+        n->f0E = 1;
+        n->f0F = arg0->f0F;
+        n->pos = arg0->pos;
+        if (n->f0C != 0) {
+            n->fCC = (rand() & 3) * 10 + 100;
+        } else {
+            n->fCC = (rand() & 3) * 10 + 50;
+        }
+        a = arg1 - 0x400;
+        n->f44 = (u32)(rsin(a) * n->fCC) >> 12;
+        n->f48 = (u32)(rcos(a) * n->fCC) >> 12;
+    }
+}
 
 void func_8010C3D8(StgRec *arg0);
 extern u8 D_801140D0[];
