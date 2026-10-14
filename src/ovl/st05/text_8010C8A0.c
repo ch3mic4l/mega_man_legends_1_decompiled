@@ -296,7 +296,7 @@ void func_80036478(u8 *, u8, u32);
 void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010C8A0(StgRec *h) {
-    StgSub *sub = (StgSub *)((u8 *)h + 0x348) /* PS1-layout */;
+    StgTail348 *sub = (StgTail348 *)((u8 *)h + 0x348) /* PS1-layout */;
     s32 temp_v0_2;
     s32 temp_v0_3;
     u16 temp_v0;
