@@ -7360,14 +7360,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80060B00);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80060C70);
 
-void func_8002EE90(s32 a, s32 b);
-s32 func_80060DB8(u8 *arg0) {
+void func_800423A0(u8 *rec);
+void func_800423C8(u8 *rec);
+/* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
+ * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs func_800423A0 and func_800423C8 on the player, asks for func_8002EE90(8, 0x80)
+ * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
+s32 func_80060DB8(u8 *snap) {
     u8 *player = D_800B51B0;
 
-    if (arg0[0xB] != (s8)D_800B5320[0] || *(u16 *)(arg0 + 8) != *(u16 *)D_800B5600 || arg0[0xA] != D_800B5600[2]) {
+    if (snap[0xB] != (s8)D_800B5320[0] || *(u16 *)(snap + 8) != *(u16 *)D_800B5600 || snap[0xA] != D_800B5600[2]) {
         func_800423A0(player);
         func_800423C8(player);
-        if (arg0[0xB] != ((PL_WORK *)player)->f170) {
+        if (snap[0xB] != ((PL_WORK *)player)->f170) {
             func_8002EE90(8, 0x80);
         }
         ((PL_WORK *)player)->f110 = 0;
@@ -7554,6 +7558,9 @@ void func_80062368(void) {
     addPrims(&buf->ot, head, p - 5);
 }
 
+/* The player's sound requests after the map view (SELECT) closes, called by func_80016528 (state 7) and func_80015FE8 (state 4): sound 0x8C when the word at +8
+ * (masked 0xFFFF00) is 0x40300; and, when the bits 0xC0 of +0x174 are exactly 0x40 and +0x178 is 2, one sound at the player's position +0x3C8 by the player mode
+ * +0x170: 4 -> 0x123, 7 -> 0x12B, 0xC -> 0x134, 0xD -> 0x136. */
 void func_80062490(u8 *player) {
     PL_WORK *pl = (PL_WORK *)player;
     s32 bits;

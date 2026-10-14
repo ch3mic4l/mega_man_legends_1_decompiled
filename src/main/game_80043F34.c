@@ -645,6 +645,9 @@ void func_80045074(u8 *rec) {
 
 extern u8 D_8008A26C[], D_8008A26D[], D_8008A278[], D_8008A280[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
+/* State 0 of the effect record that D_8008A288 dispatches (func_80045074), the twin of func_80044AEC: fills the record with the defaults (the words +0x14 and +0x18, the
+ * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = D_8008A280 * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
+ * the counter +0xB = D_8008A278, clears +0xA and +9 and moves on to the next state (+8 + 1). */
 void func_800450B0(StgFx *fx) {
     fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E208080;
