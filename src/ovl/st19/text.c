@@ -1643,7 +1643,6 @@ void func_80105E10(u8 *arg0) {
 }
 
 s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
-extern u16 D_800B5206;
 
 void func_80105E30(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1651,8 +1650,8 @@ void func_80105E30(StgRec *arg0) {
     s32 k;
     s32 ang;
 
-    if (D_800B51C6[0] >= *(s16 *)(func_80036294(arg0->f0C) + 0x16) /* PS1-layout */
-        && func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, (u8 *)&pl->fix, (s16)D_800B5206, 0x800) != 0) {
+    if (pl->pos.y >= *(s16 *)(func_80036294(arg0->f0C) + 0x16) /* PS1-layout */
+        && func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, (u8 *)&pl->fix, pl->rot.y, 0x800) != 0) {
         k = 7;
         if (*(s8 *)&arg0->f366 == 0) {
             k = 4;
@@ -1669,7 +1668,7 @@ void func_80105E30(StgRec *arg0) {
                 *(s32 *)((u8 *)arg0 + 0x2F4) = (u32)(s32)arg0->f180[k].vx << 16; /* PS1-layout */
                 *(s32 *)((u8 *)arg0 + 0x2F8) = (u32)(s32)arg0->f180[k].vy << 16; /* PS1-layout */
                 *(s32 *)((u8 *)arg0 + 0x2FC) = (u32)(s32)arg0->f180[k].vz << 16; /* PS1-layout */
-                if (func_80031DCC((u8 *)arg0 + 0x2F4 /* PS1-layout */, (arg0->f56 + sub[0x34 + *(s8 *)&arg0->f366]) & 0xFFF, 0x10, (u8 *)&pl->fix, (s16)D_800B5206, 0x800) != 0) {
+                if (func_80031DCC((u8 *)arg0 + 0x2F4 /* PS1-layout */, (arg0->f56 + sub[0x34 + *(s8 *)&arg0->f366]) & 0xFFF, 0x10, (u8 *)&pl->fix, pl->rot.y, 0x800) != 0) {
                     *(u8 *)((u8 *)arg0 + 0x365) += 1; /* PS1-layout */
                 }
             }
@@ -1783,9 +1782,9 @@ void func_80106ADC(StgRec *arg0) {
                     ((StgMove *)e)->fix.y = (u32)(s32)e->pos.y << 16;
                     ((StgMove *)e)->fix.z = (u32)(s32)e->pos.z << 16;
                     if (i == 0) { /* the call is repeated in both arms: the last argument is a constant in each */
-                        func_8002FFC4(&e->pos.x, &((StgMove *)e)->fix.x, arg0->f56 & 0xFFF, 0xA30, 0, 0xB0);
+                        func_8002FFC4((s16 *)&e->pos, (s32 *)&((StgMove *)e)->fix, arg0->f56 & 0xFFF, 0xA30, 0, 0xB0);
                     } else {
-                        func_8002FFC4(&e->pos.x, &((StgMove *)e)->fix.x, arg0->f56 & 0xFFF, 0xA30, 0, -0xB0);
+                        func_8002FFC4((s16 *)&e->pos, (s32 *)&((StgMove *)e)->fix, arg0->f56 & 0xFFF, 0xA30, 0, -0xB0);
                     }
                     ((SVECTOR *)(sub + 0x24))->vz = 0; /* PS1-layout */
                     ((SVECTOR *)(sub + 0x24))->vx = -(rand() & 0x3FF); /* PS1-layout */
