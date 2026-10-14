@@ -181,7 +181,30 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100524);
 
 void func_8010068C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100694);
+StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3);
+extern s16 D_800BBC3A;
+extern s8 D_800BBC18;
+extern s8 D_800BBCC0;
+extern s16 D_800BBCE2;
+extern s8 D_800BBCF0;
+
+void func_80100694(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 mode = 3; /* matching form: one shared constant register, loaded before the branch */
+    if (arg0->f10 == 0) {
+        D_8010A5E4 = 0;
+        PS1_P(StgRec, D_8010A5D4)->f0D = 0;
+        D_800BBC3A = 0x80;
+        D_800BBCE2 = 0x100;
+        D_800BBAC8 = 0;
+        D_800BBA90 = 0;
+        D_800BBC18 = mode;
+        D_800BBCC0 = mode;
+        D_800BBCF0 = 1;
+        /* matching form: the raw read of f30 (not the field) keeps the load after the stores */
+        func_80105884(*(s32 *)((u8 *)arg0 + 0x30) /* PS1-layout */, 0x3E8, 0, -0x1F4);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100728);
 
@@ -313,12 +336,9 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
 
 void func_8002EE90(s32 a, s32 b);
 void func_80105724(u32, s32, s32, s32, s32);
-StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3);
-extern s8 D_800BBCC0;
 extern s32 D_800BBCC4;
 extern s32 D_800BBCC8;
 extern s16 D_800BBCE0;
-extern s16 D_800BBCE2;
 
 void func_80100C90(StgHdlRec *h) {
     u8 *temp_v1;
@@ -363,7 +383,6 @@ extern s8 D_800BBA90;
 extern s8 D_800BBAC8;
 extern s8 D_800BBB00;
 extern s8 D_800BBB38;
-extern s8 D_800BBC18;
 
 void func_80100EA4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -504,7 +523,25 @@ void func_801012E8(StgHdlRec *h) {
     D_8010A5F4 = 2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101420);
+void func_80101420(StgHdlRec *h) {
+    StgRec *temp_a1;
+    u8 *temp_v1;
+
+    if (((StgRec *)h)->f10 == 0) {
+        temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f24);
+        temp_a1->f00 |= 2;
+        temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        temp_a1->f00 |= 2;
+        temp_v1 = PS1_P(u8, ((StgRec *)h)->f34);
+        *temp_v1 |= 2;
+        temp_a1->f09 = 0;
+        temp_a1->state = 0;
+        *(s16 *)&D_800BBC00 = -0x50; /* matching form: a signed halfword store (li -0x50) of the u16 global */
+        D_800BBC02 = 0;
+        func_8002EE90(0x40, 0x80);
+    }
+    D_8010A5E4 = 0;
+}
 
 void func_801014BC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -535,7 +572,29 @@ void func_80101588(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801015B0);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010176C);
+extern s8 D_800BBB70;
+extern s8 D_800BBBA8;
+extern s8 D_800BBBE0;
+
+void func_8010176C(StgHdlRec *h) {
+    StgRec *temp_v1;
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_801002C8(2);
+        D_800BBBE0 = 3;
+        D_800BBB70 = 0;
+        D_800BBBA8 = 0;
+        D_800BBC02 = 0;
+        /* matching form: the raw read of f30 (not the field) keeps the load after the stores */
+        temp_v1 = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30) /* PS1-layout */);
+        temp_v1->f1C = 0x07D00000;
+        temp_v1->f20 = 0xFA880000;
+        temp_v1->f24 = 0xE8900000;
+        temp_v1->f09 = 5;
+        temp_v1->state = 0;
+        func_8002EE90(0x40, 0x80);
+    }
+}
 
 extern s8 D_8010A5E0;
 
