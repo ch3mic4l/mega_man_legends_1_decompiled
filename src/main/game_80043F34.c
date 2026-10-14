@@ -637,10 +637,10 @@ void func_80045038(StgFx *fx) {
 
 extern u32 D_8008A288[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls D_8008A288[state] (byte 8 of `rec`). Two entries, 0 func_800450B0 and 1 func_80045170, both
- * still asm, so what the record is for is unknown. Same shape as the other dispatchers of this file. */
+/* Dispatcher of another effect record: calls D_8008A288[state] (byte 8 of `rec`) with the record as a StgFx. Two entries, 0 func_800450B0 (set-up)
+ * and 1 func_80045170 (asm); what the record is for is unknown. Same shape as func_80044C58. */
 void func_80045074(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A288[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(StgFxFn, D_8008A288[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
 extern u8 D_8008A26C[], D_8008A26D[], D_8008A278[], D_8008A280[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
