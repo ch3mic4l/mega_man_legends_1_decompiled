@@ -621,7 +621,8 @@ extern u8 D_800B56A4[];
  * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[D_801DC268],
  * eight bytes a row, the column D_801DC29E), calls func_80043294 with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
  * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of func_801D8F68); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
- * block's first word (back to the weapons menu). No arguments, no result. Name: unknown (no step seen in a run yet). */
+ * block's first word (back to the weapons menu). No arguments, no result. Proposed name Support_roll_enhance_weapon (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; FUNCTIONAL: the func_ name
+ * stays; a run goes through steps 0..2 and stops at func_801D9388). */
 void func_801DAB58(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
 
