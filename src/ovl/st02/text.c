@@ -311,7 +311,39 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100A28);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100C90);
+void func_8002EE90(s32 a, s32 b);
+void func_80105724(u32, s32, s32, s32, s32);
+StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3);
+extern s8 D_800BBCC0;
+extern s32 D_800BBCC4;
+extern s32 D_800BBCC8;
+extern s16 D_800BBCE0;
+extern s16 D_800BBCE2;
+
+void func_80100C90(StgHdlRec *h) {
+    u8 *temp_v1;
+    u8 *temp_v1_2;
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_801002C8(0);
+        temp_v1 = PS1_P(u8, ((StgRec *)h)->f2C);
+        D_8010A5E4 = 0;
+        *temp_v1 &= 0xFD;
+        temp_v1_2 = PS1_P(u8, ((StgRec *)h)->f30);
+        *temp_v1_2 |= 2;
+        func_8002EE90(0x40, 0x80);
+        D_800BBCC0 = 3;
+        D_800BBCC4 = 0;
+        D_800BBCC8 = 0;
+        D_800BBCE0 = 0;
+        D_800BBCE2 = 0x100;
+        /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
+        func_80105884(*(u32 *)((u8 *)h + 0x30), 0x3E8, 0, -0x1F4); /* PS1-layout */
+    }
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
+        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100D78);
 
@@ -343,8 +375,6 @@ void func_80100EA4(StgHdlRec *h) {
         D_800BBB38 = 3;
     }
 }
-
-void func_80105724(u32, s32, s32, s32, s32);
 
 void func_80100EE4(StgHdlRec *h) {
     StgRec *rec;
@@ -386,9 +416,39 @@ void func_801010D4(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101154);
-
+extern s32 D_800BBBE4;
+extern s32 D_800BBBE8;
 extern u16 D_800BBC00;
+
+void func_80101154(StgHdlRec *h) {
+    StgRec *rec;
+    u16 *p;
+
+    if (((StgRec *)h)->f10 == 0) {
+        D_800BBBE8 = 0;
+        D_800BBBE4 = 0;
+        D_800BBC02 = 0;
+        *(s16 *)&D_800BBC00 = -0x400; /* signed view of the u16: the -0x400 constant is built with addiu (matching form) */
+        /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30)); /* PS1-layout */
+        rec->f1C = 0;
+        rec->f20 = 0;
+        rec->f24 = 0;
+        rec->f09 = 0;
+        rec->state = 0;
+        rec->f56 = 0;
+        func_8002EE90(0x40, 0x80);
+    }
+    if (((StgRec *)h)->f10 >= 0x73) {
+        p = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
+        *p = (u16)(*p + 0xB);
+        D_800BBC02 = (u16) D_800BBC02 + 0x21;
+    }
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
+        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+    }
+}
+
 void func_80105724(u32, s32, s32, s32, s32);
 
 void func_80101240(StgHdlRec *h) {
@@ -413,7 +473,6 @@ void func_801012A0(StgHdlRec *h) {
     }
 }
 
-void func_8002EE90(s32 a, s32 b);
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 void func_801012E8(StgHdlRec *h) {
