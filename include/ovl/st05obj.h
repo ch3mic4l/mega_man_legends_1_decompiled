@@ -1,0 +1,12 @@
+#ifndef OVL_ST05OBJ_H
+#define OVL_ST05OBJ_H
+
+#include "ovl/stgrec.h"
+
+/* The st05 overlay's stage-object init and per-frame step (src/ovl/st05/text_8010C8A0.c): handlers of the state tables D_80131320 (func_8010FE10) and D_8013132C (func_8010FF58), so StgFn.
+ * One declaration for the production file and the tests (the PC build's overlay symbols carry the `st05__` prefix; src/pc/functest/wraps.c asserts the double of the step and
+ * st05_func_8010FE4C.c the init against these). */
+void func_8010FE4C(StgRec *obj);
+void func_8010FF58(StgRec *obj);
+
+#endif

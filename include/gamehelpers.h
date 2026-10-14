@@ -98,6 +98,10 @@ ModeFn func_8001840C;
  * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
 void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
+/* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80022A94.c): draws the quad that func_8002235C left in
+ * scratchpad as a 3 x 3 grid (four quads, up to four triangles) and returns the fourth quad's address (a PS1 address, as the write pointer held it) */
+u32 func_80022A94(void);
+
 /* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; func_80023728 hands it its four arguments on) */
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
@@ -106,6 +110,20 @@ void func_80024E94(u8 *data, s32 depth);
 
 /* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
 void func_80028F90(u8 *obj);
+
+/* Four routines the SUPPORT screen's "Enhance Weapon" step func_801DAB58 calls (the types are the ones its test wraps): func_80037594 (src/main/game_80037534.c, C, no arguments);
+ * func_8005C24C (src/main/game_800485E4.c, C) takes a signed byte; func_80053AA4 (game_800485E4.c, asm) takes the number of a message slot (its low byte); func_80043294 (game_800426F8.c, asm) takes an
+ * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
+void func_80037594(void);
+void func_8005C24C(s8 value);
+void func_80053AA4(s32 slot);
+void func_80043294(s32 amount, s32 mode, s32 which);
+/* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
+void func_8002A160(u8 *rec, s32 flags);
+extern s16 D_800BBCF8[];
+
+/* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8001F23C.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
+void func_8002FA10(void *rec, void *key);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void func_8003A744(void);

@@ -1273,8 +1273,6 @@ typedef struct {
 } StepTimer;
 PS1_LAYOUT(StepTimer, 0xA);
 
-void func_8002FF34(PL_WORK *, s32, s32, s32);
-
 void func_80103E68(StepTimer *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1582,7 +1580,164 @@ void func_801044F4(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104774);
+/* A handler of the table D_80130638 (index 4: the title controller's state 0 gives the slots 0..3 the handlers 4..7 through func_8010602C), so a per-frame step of a stage object slot; it is the
+ * stop behind the SUPPORT screen's "Leave". A scripted scene of the player in sixteen steps (rec->state, with the halfword countdown rec->timer): steps 0 and 1 place him (kind 3, f09 1, the saved
+ * position 0x1602, -1, 0xF9C1 as 16.16 words rounded to halfwords, fBD |= 0x10, direction 0x800, pose f448 0x30); step 2 waits for the scene flag 0x60A, clears it and holds the pose 0xC for 12
+ * frames; step 3 counts them down (calling the player's per-frame step func_8002FF34 with 0x50), then starts the text 8; step 4 waits for the pad bit 0x08000000 to be clear while fA7 < 0 (pad bit
+ * 0x200000 sets the pose 0x32); step 5 moves the saved position to 0xFA61 and the direction to 0x6D0 and sets the flags 0x60B and 0x60D; steps 6, 8 and 10 wait for the flag 0x60A and start the texts 0xB, 0xD
+ * and 0x17, steps 7, 9 and 11 wait for the pad bit to be clear and set the flag 0x60C, 0x60B and 0x60B; step 12 waits for 0x60A again (pose 0xD, 12 frames); step 13 turns him by -0x30 per frame, then
+ * sets the flags 0x60B..0x60D, the pose 1 and 0x6C frames; step 14 runs them (func_8002FF34 with 0x200); step 15 runs 0x5A more frames turning him by +0xA per frame. Later steps do nothing. What scene
+ * it is was not seen on screen: no name. */
+void func_80104774(StgHdlRec *h) {
+    StepTimer *rec = (StepTimer *)h; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->state) {
+    case 0:
+        rec->state += 1;
+        /* fallthrough */
+    case 1:
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedFix.x = 0x16020000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0xF9C10000;
+        pl->fBD |= 0x10;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.y = 0x800;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        rec->state += 1;
+        return;
+    case 2:
+        if (func_8001DA58(0x60A) != 0) {
+            func_8001DCD0(0x60A);
+            pl->f448 = 0xC;
+            rec->timer = 0xC;
+            rec->state += 1;
+        }
+        return;
+    case 3:
+        rec->timer -= 1;
+        if (rec->timer == 0) {
+            pl->f448 = 0x30;
+            func_80053A08(0, 8);
+            rec->state += 1;
+        }
+        func_8002FF34(pl, 0x50, 0, 0);
+        return;
+    case 4:
+        if (D_80098A58 & 0x200000) {
+            pl->f448 = 0x32;
+        }
+        if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
+            func_8001F158();
+            rec->state += 1;
+        }
+        return;
+    case 5:
+        pl->savedFix.x = 0x16020000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0xFA610000;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.y = 0x6D0;
+        func_8001DA8C(0x60B);
+        func_8001DA8C(0x60D);
+        rec->state += 1;
+        return;
+    case 6:
+        if (func_8001DA58(0x60A) != 0) {
+            func_8001DCD0(0x60A);
+            func_80053A08(0, 0xB);
+            rec->state += 1;
+        }
+        return;
+    case 7:
+        if (D_80098A58 & 0x200000) {
+            pl->f448 = 0x32;
+        }
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001DA8C(0x60C);
+            rec->state += 1;
+        }
+        return;
+    case 8:
+        if (func_8001DA58(0x60A) != 0) {
+            func_8001DCD0(0x60A);
+            func_80053A08(0, 0xD);
+            rec->state += 1;
+        }
+        return;
+    case 9:
+        if (D_80098A58 & 0x200000) {
+            pl->f448 = 0x32;
+        }
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001DA8C(0x60B);
+            rec->state += 1;
+        }
+        return;
+    case 10:
+        if (func_8001DA58(0x60A) != 0) {
+            func_8001DCD0(0x60A);
+            func_80053A08(0, 0x17);
+            rec->state += 1;
+        }
+        return;
+    case 11:
+        if (D_80098A58 & 0x200000) {
+            pl->f448 = 0x32;
+        }
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001DA8C(0x60B);
+            rec->state += 1;
+        }
+        return;
+    case 12:
+        if (func_8001DA58(0x60A) != 0) {
+            pl->f448 = 0xD;
+            rec->timer = 0xC;
+            func_8001DCD0(0x60A);
+            rec->state += 1;
+        }
+        return;
+    case 13:
+        rec->timer -= 1;
+        if (rec->timer != 0) {
+            pl->savedRot.y = (pl->savedRot.y - 0x30) & 0xFFF;
+            return;
+        }
+        func_8001DA8C(0x60B);
+        pl->f448 = 1;
+        rec->timer = 0x6C;
+        rec->state += 1;
+        func_8001DA8C(0x60C);
+        func_8001DA8C(0x60D);
+        /* fallthrough */
+    case 14:
+        rec->timer -= 1;
+        if (rec->timer != 0) {
+            func_8002FF34(pl, 0x200, 0, 0);
+            return;
+        }
+        rec->timer = 0x5A;
+        rec->state += 1;
+        /* fallthrough */
+    case 15:
+        rec->timer -= 1;
+        if (rec->timer == 0) {
+            rec->state += 1;
+            return;
+        }
+        pl->savedRot.y = (pl->savedRot.y + 0xA) & 0xFFF;
+        func_8002FF34(pl, 0x200, 0, 0);
+        return;
+    case 16:
+    default:
+        return;
+    }
+}
 
 
 void func_80104BD0(StgRec *arg0) {

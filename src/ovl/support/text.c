@@ -1,4 +1,5 @@
 #include "common.h"
+#include "cdqueue.h"
 #include "gamehelpers.h"
 #include "support.h"
 #include "mojislot.h"
@@ -11,7 +12,6 @@
 #include "playerpos.h"
 #include "psyq/libgpu.h"
 
-void func_801D9C74(void);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 typedef void SupFn(void);
@@ -408,6 +408,7 @@ void func_801D8B68(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
 
 extern u8 D_801DC20A;
+extern u8 D_801DC20B; /* the second sub-step byte of the Roll menu's choices (state block + 3): Change Weapon's and Item Development's */
 
 /* The "Talk" choice of Roll's menu in the support car screen (seen on screen in the PC build with pc_game --support-at: the first press on Roll's menu lands here and her talk text appears; docs/pc-card.md T9r, T9t).
  * func_801D8824 calls it as its step 4 (the menu result 0 selects step 4, 5, 6 ...), once per frame, with no arguments and no result. A small state machine on the sub-step byte D_801DC20A: sub-step 0 starts
@@ -464,9 +465,192 @@ void Support_roll_weapons_menu(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8F68);
+extern s16 D_801DC26C, D_801DC26E, D_801DC290, D_801DC292, D_801DC294, D_801DC298;
+extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC288;
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801D8F68.c). Not matched: the original shares the tail of steps 0 and 7 (its stores and reads are
+ * scheduled over a common code), which the C writes twice. The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
+ * machine on the second sub-step byte D_801DC20B (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in func_801D8824 (func_801D8B68,
+ * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words D_801DC214.. copied to D_801DC230.., the targets set:
+ * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
+ * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords D_801DC26C = -0xD0, D_801DC26E = 8, the words D_801DC270.. D_801DC288, three more halfwords cleared), calls func_801D9388
+ * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
+ * at SUPPORT_TEXT (slot 0, entry 0x64) with D_801DC29C = 8 and D_801DC298 = 0, and calls func_801D9504 every frame; step 4 calls func_801D9504 too and, while the CD is idle (Cd_is_busy), takes
+ * D_801DC298: 1 makes the byte 6, 2 makes it 7, anything else runs func_801D952C; step 6 calls func_801D9504 and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
+ * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Proposed name Support_roll_change_weapon (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; FUNCTIONAL: the func_ name
+ * stays; a run goes through steps 0..2 and stops at func_801D9388). */
+void func_801D8F68(void) {
+    SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
+
+    switch (D_801DC20B) {
+    case 0:
+        Support_move_copy();
+        D_801DC25C = 0xE0;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814 - 0x40;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC20B += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 1:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC20B += 1;
+        }
+        func_801D8B68();
+        cmd_b->f56 += 0x24;
+        break;
+    case 2:
+        D_801DC26C = -0xD0;
+        D_801DC26E = 8;
+        D_801DC274 = 0x1000;
+        D_801DC270 = 0;
+        D_801DC278 = 0;
+        D_801DC280 = 0x100;
+        D_801DC284 = 0x100;
+        D_801DC288 = 0x100;
+        D_801DC294 = 0;
+        D_801DC292 = 0;
+        D_801DC290 = 0;
+        func_801D9388();
+        D_801DC212 = 0x10;
+        D_801DC20B += 1;
+        break;
+    case 3:
+        D_801DC270 += 0x100;
+        D_801DC278 += 0x100;
+        D_801DC26C += 0xD;
+        if (D_801DC26C >= 0) {
+            D_801DC20B += 1;
+            func_8005382C(0, SUPPORT_TEXT, 0x64);
+            D_801DC29C = 8;
+            D_801DC298 = 0;
+        }
+        func_801D9504();
+        break;
+    case 4:
+        if (Cd_is_busy() == 0) {
+            if (D_801DC298 == 1) {
+                D_801DC20B = 6;
+            } else if (D_801DC298 == 2) {
+                D_801DC20B = 7;
+            } else {
+                func_801D952C();
+            }
+        }
+        func_801D9504();
+        break;
+    case 6:
+        func_801D9504();
+        if (D_80098A58 < 0) {
+            break;
+        }
+        /* fall through */
+    case 5:
+        D_801DC20B += 1;
+        break;
+    case 7:
+        Support_move_copy();
+        D_801DC25C = 0x100;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC20B += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 8:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC20B += 1;
+        }
+        func_801D8B68();
+        cmd_b->f56 -= 0x24;
+        break;
+    case 9:
+        *(s32 *)D_801DC208 = 0x503; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8F68);
+#endif
+
+typedef struct {
+    u8 b[8];
+} SupBytes8;
+PS1_LAYOUT(SupBytes8, 8);
+/* One of the forty records at SUPPORT_WORK_FIRST (PS1-layout, partial, 0x50 bytes; func_801D9388 fills them) */
+typedef struct {
+    u8 b0, b1, b2, b3;
+    u8 pad4[4];
+    union {
+        u32 word;
+        u8 step;
+    } w8; /* cleared as a word, then the low byte counts up */
+    u8 padC[0x18 - 0xC];
+    s32 w18, w1C, w20, w24, w28;
+    u8 pad2C[0x38 - 0x2C];
+    SupBytes8 copy; /* 0x38: eight bytes of the table D_801DBF48 */
+    u32 w40;
+    u8 pad44[0x50 - 0x44];
+} SupWorkRec;
+PS1_LAYOUT(SupWorkRec, 0x50);
+extern SupBytes8 D_801DBF48[];
+extern u16 D_801DBF4E[][4];
+extern u16 D_801DC0AE[], D_801DC0A4[];
+extern s8 D_800B5322[];
+extern s16 D_801DC29A;
+extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and func_801DB800 read it) */
+
+/* The set-up of the weapon list the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps run (sub-step 2 of both): fills the forty 0x50-byte records at SUPPORT_WORK_FIRST (byte 0 = 7,
+ * byte 1 = 0xE0, byte 2 = 0x11, byte 3 = the low byte of the halfword that D_801DBF4E gives it, 5 for the records 13..25 whose scene flag 0x4C0 + D_801DC0AE[i] is clear; the word at +8 cleared; the eight
+ * bytes of the table row D_801DBF48[i] copied to +0x38; the word 0x808080 at +0x40; the words 0x200, 0, 0x200, 0, 0x200 at +0x18..+0x28), hands each to func_8002FA10 (record, record + 3) and counts the
+ * byte at +8 up; then clears the halfwords D_801DC212 and D_801DC29A and sets D_801DC268 to D_801DC0A4[D_800B5322[0]]. No arguments, no result. Name: unknown. MATCHING (the 0x200 is a variable
+ * assigned at the top of the loop, the records are indexed, not walked by a pointer: both steer the register allocation). */
+void func_801D9388(void) {
+    SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
+    s32 i;
+    s32 k200;
+
+    for (i = 0; i < 40; i++) {
+        SupWorkRec *rec = &recs[i];
+        k200 = 0x200;
+
+        rec->b0 = 7;
+        rec->b1 = 0xE0;
+        rec->b2 = 0x11;
+        rec->b3 = D_801DBF4E[i][0];
+        if ((u32)(i - 13) < 13u && func_8001DA58(D_801DC0AE[i] + 0x4C0) == 0) {
+            rec->b3 = 5;
+        } else {
+            rec->b3 = D_801DBF4E[i][0];
+        }
+        rec->w8.word = 0;
+        rec->copy = D_801DBF48[i];
+        rec->w40 = 0x808080;
+        rec->w18 = 0x200;
+        rec->w1C = 0;
+        rec->w20 = 0x200;
+        rec->w24 = 0;
+        rec->w28 = k200;
+        func_8002FA10(rec, &rec->b3);
+        rec->w8.step += 1;
+    }
+    D_801DC212 = 0;
+    D_801DC29A = 0;
+    D_801DC268 = D_801DC0A4[D_800B5322[0]];
+}
 
 void func_801D9504(void) {
     func_801D9C74();
@@ -480,11 +664,629 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9794);
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D99CC);
 
+extern s16 D_801DC29E;
+extern u16 D_801DC0C8[];
+extern u8 D_800B56A4[];
+extern u8 D_8008D7E8[], D_8008D7E9[];
+extern u8 D_801DC158[], D_801DC159[];
+
+/* The part of the SUPPORT state block (D_801DC208, PS1-layout, 0xA4 bytes) that the weapon list's draw reads. The original reaches these words as members of one block: the compiler then reloads them
+ * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (D_801DC20A, D_801DC212, ...; same addresses). */
+typedef struct {
+    u8 pad00[2];
+    u8 f02;             /* 0x02: D_801DC20A */
+    u8 f03;             /* 0x03: D_801DC20B */
+    u8 pad04[6];
+    s16 f0A;            /* 0x0A: D_801DC212 */
+    u8 pad0C[0x60 - 0xC];
+    u32 sel;            /* 0x60: D_801DC268 */
+    s16 x, y;           /* 0x64: D_801DC26C, D_801DC26E */
+    s32 scale0[3];      /* 0x68: D_801DC270 */
+    s32 pad74;
+    s32 scale[3];       /* 0x78: D_801DC280 */
+    s32 pad84;
+    s16 ax, ay, az;     /* 0x88: D_801DC290 */
+    u8 pad8E[8];
+    s16 col;            /* 0x96: D_801DC29E */
+    u8 pad98[0xA4 - 0x98];
+} SupScreen;
+PS1_LAYOUT(SupScreen, 0xA4);
+#define SUPSCR ((SupScreen *)D_801DC208)
+
+/* The primitive's fields as plain halfword and byte accesses at their offsets in POLY_FT4: the original writes them without the member syntax (the compiler then assumes the stores may reach the
+ * globals and reloads them). */
+#define FT4_x0 0x08
+#define FT4_y0 0x0A
+#define FT4_u0 0x0C
+#define FT4_v0 0x0D
+#define FT4_clut 0x0E
+#define FT4_x1 0x10
+#define FT4_y1 0x12
+#define FT4_u1 0x14
+#define FT4_v1 0x15
+#define FT4_tpage 0x16
+#define FT4_x2 0x18
+#define FT4_y2 0x1A
+#define FT4_u2 0x1C
+#define FT4_v2 0x1D
+#define FT4_x3 0x20
+#define FT4_y3 0x22
+#define FT4_u3 0x24
+#define FT4_v3 0x25
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(POLY_FT4, x0) == FT4_x0 && STG_OFF(POLY_FT4, y0) == FT4_y0 && STG_OFF(POLY_FT4, u0) == FT4_u0 && STG_OFF(POLY_FT4, v0) == FT4_v0 && STG_OFF(POLY_FT4, clut) == FT4_clut, ft4_off_0);
+STATIC_ASSERT(STG_OFF(POLY_FT4, x1) == FT4_x1 && STG_OFF(POLY_FT4, y1) == FT4_y1 && STG_OFF(POLY_FT4, u1) == FT4_u1 && STG_OFF(POLY_FT4, v1) == FT4_v1 && STG_OFF(POLY_FT4, tpage) == FT4_tpage, ft4_off_1);
+STATIC_ASSERT(STG_OFF(POLY_FT4, x2) == FT4_x2 && STG_OFF(POLY_FT4, y2) == FT4_y2 && STG_OFF(POLY_FT4, u2) == FT4_u2 && STG_OFF(POLY_FT4, v2) == FT4_v2, ft4_off_2);
+STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3 && STG_OFF(POLY_FT4, u3) == FT4_u3 && STG_OFF(POLY_FT4, v3) == FT4_v3, ft4_off_3);
+#endif
+#define PH(p, f) (((s16 *)(p))[FT4_##f / 2])
+#define PB(p, f) (((u8 *)(p))[FT4_##f])
+
+#ifdef NON_MATCHING
+/* The draw below follows the original's loads and stores one by one, in its order: the pool pointer is a free word, so a primitive can lie over the state block, a table or the ordering table,
+ * and a load that moves across a store into the primitive reads something else (the test's overlap rows aim the pool there). PS1_ORDER keeps the host compiler from moving any access across another. */
+static inline u8 sup_ld8(const u8 *p) {
+    u8 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline s16 sup_ld16s(const s16 *p) {
+    s16 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline u16 sup_ld16u(const u16 *p) {
+    u16 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline u32 sup_ld32(const u32 *p) {
+    u32 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline void sup_st8(u8 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+static inline void sup_st16(s16 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+static inline void sup_st32(u32 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+#define SH(p, f, v) sup_st16(&PH(p, f), v)
+#define SB(p, f, v) sup_st8(&PB(p, f), v)
+/* the scratchpad word at +0x70: the next free primitive; at +0x3C: the head of the last quad's list */
+#define SUP_POOL ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+#define SUP_HEAD ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))
+/* a table entry at a PS1 address: the table's address plus a displacement that may be negative (a wrapping u32 sum, as the original's register) */
+#define SUP_AT(table, disp) PS1_P(u8, PS1_A(table) + (u32)(disp))
+
+/* takes the next primitive from the pool (the pointer moves on by 0x28) and stores the tag word: 9 words, no link yet */
+static POLY_FT4 *sup_prim_new(void) {
+    u32 pv = sup_ld32(SUP_POOL);
+    POLY_FT4 *p = PS1_P(POLY_FT4, pv);
+
+    sup_st32(SUP_POOL, pv + 0x28);
+    sup_st32((u32 *)p, 0x09000000);
+    return p;
+}
+
+/* links p into the list whose head word is *ot: the tag word (read earlier, tagw) takes the head's address, the head takes p. The original reads the head, stores the tag, reads the head again and stores it. */
+static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
+    PS1_ORDER();
+    setaddr(&tagw, getaddr(ot));
+    PS1_ORDER();
+    *(u32 *)p = tagw;
+    PS1_ORDER();
+    setaddr(ot, PSX_LINK(p));
+    PS1_ORDER();
+}
+#define SUP_OT(db) (&PS1_P(SupDB, db)->ot[2])
+
+/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801D9C74.c; the build keeps the asm. Not matched in the time box: the closest source (the globals read as
+ * members of the state block, the primitive written through halfword and byte accesses) still differs in about 560 lines of the asm: the original allocates the primitive pointer to s0 in
+ * every block and keeps the registers of its three record loops differently (a frame of 0x40 against 0x80). */
+/* The per-frame draw and update of the weapon list of the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps (func_801D9504 and func_801DB1C0 call it). `sel` is the chosen entry
+ * D_801DC268; D_801DC212 counts the scroll (it moves one step to 0 each frame, a sound plays when it gets there), D_801DC26C/26E is the panel's top left corner. In order: the cursor
+ * quad (steps 5..9 of the weapon steps), the text lines of the chosen entry (func_801DA7DC: five lines and the highlighted one), three panel quads, the three groups of 13 work records (the
+ * chosen entry's record gets a colour, a turn and a scale; the others a fixed matrix and an offset from the scroll counter and their distance from the chosen entry), the forty records' scale
+ * and model draw (func_8002A160, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
+ * screen. */
+void func_801D9C74(void) {
+    s32 sel = SUPSCR->sel;
+    SupWorkRec *work = MEMMAP_PTR(SUPPORT_WORK_FIRST);
+    SupWorkRec *rec;
+    POLY_FT4 *p;
+    u32 tagw, db;
+    s32 i, a;
+
+    if (SUPSCR->f0A != 0) {
+        if (SUPSCR->f0A > 0) {
+            SUPSCR->f0A = SUPSCR->f0A - 1;
+        } else {
+            SUPSCR->f0A = SUPSCR->f0A + 1;
+        }
+        if (SUPSCR->f0A == 0) {
+            func_8001A008(0x87, 0, 0);
+        }
+    }
+    if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 5) {
+        u32 c, col, h;
+        s16 x, y;
+
+        p = sup_prim_new();
+        h = sup_ld16u(MEMMAP_PTR(SCRATCHPAD(2)));
+        c = (u32)(sup_ld16s(&D_800BBCF8[(h & 0xF) * 2]) >> 5);
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2E000000 | (c << 16) | (c << 8) | c);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 0x11);
+        SH(p, x0, x + 0x11);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0x31);
+        SH(p, x1, x + 0x31);
+        col = sup_ld16s(&SUPSCR->col);
+        tagw = sup_ld32((u32 *)p);
+        y = sup_ld16s(&SUPSCR->y);
+        SH(p, y1, col * 12 + 0x60 + y);
+        SH(p, y0, col * 12 + 0x60 + y);
+        col = sup_ld16s(&SUPSCR->col);
+        y = sup_ld16s(&SUPSCR->y);
+        SB(p, u3, 8);
+        SB(p, u1, 8);
+        SB(p, v1, 0xF8);
+        SB(p, v0, 0xF8);
+        SB(p, v3, 0xFF);
+        SB(p, v2, 0xFF);
+        SH(p, clut, 0x3D09);
+        SB(p, u2, 0);
+        SB(p, u0, 0);
+        SH(p, tpage, 0xC);
+        SH(p, y3, col * 12 + 0x68 + y);
+        SH(p, y2, col * 12 + 0x68 + y);
+        db = sup_ld32(&D_80098934[0]);
+        sup_link(p, tagw, SUP_OT(db));
+    }
+    if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+        u16 *row = &D_801DC0C8[sel];
+        u32 k, s;
+        s16 x, y;
+        u8 b;
+
+        for (k = 0; k < 5; k++) {
+            func_801DA7DC(*SUP_AT(D_8008D7E8, (u32)sel * 20 + 4 * k + (u32)(s32)(s8)*SUP_AT(D_800B56A4, (u32)*row * 8 + k)), 12 * k, 0);
+        }
+        p = sup_prim_new();
+        a = sup_ld16s(&SUPSCR->f0A);
+        if (a < 0) {
+            a = a + 0x10;
+        } else {
+            a = 0x10 - a;
+        }
+        a = a * 8;
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C000000 | ((u32)a << 16) | ((u32)a << 8) | (u32)a);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 0x1A);
+        SH(p, x0, x + 0x1A);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0x62);
+        SH(p, x1, x + 0x62);
+        y = sup_ld16s(&SUPSCR->y);
+        SH(p, y1, y + 0x51);
+        SH(p, y0, y + 0x51);
+        y = sup_ld16s(&SUPSCR->y);
+        SH(p, y3, y + 0x58);
+        SH(p, y2, y + 0x58);
+        s = sup_ld32(&SUPSCR->sel);
+        b = sup_ld8(&D_801DC158[s * 2]);
+        SB(p, u2, b);
+        SB(p, u0, b);
+        s = sup_ld32(&SUPSCR->sel);
+        b = sup_ld8(&D_801DC158[s * 2]);
+        SB(p, u3, b + 0x48);
+        SB(p, u1, b + 0x48);
+        s = sup_ld32(&SUPSCR->sel);
+        b = sup_ld8(&D_801DC159[s * 2]);
+        SB(p, v1, b);
+        SB(p, v0, b);
+        s = sup_ld32(&SUPSCR->sel);
+        tagw = sup_ld32((u32 *)p);
+        b = sup_ld8(&D_801DC159[s * 2]);
+        SH(p, clut, 0x3D08);
+        SB(p, v3, b + 7);
+        SB(p, v2, b + 7);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, tpage, 0xC);
+        sup_link(p, tagw, SUP_OT(db));
+    }
+    if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 3) {
+        s32 col = SUPSCR->col;
+
+        a = *SUP_AT(D_8008D7E9, (((u32)col + (u32)sel * 5) << 2) + *SUP_AT(D_800B56A4, (u32)D_801DC0C8[sel] * 8 + (u32)col));
+        if (a != 0) {
+            func_801DA7DC(a, col * 12, 1);
+        }
+    }
+    {
+        s16 x, y, y2;
+
+        p = sup_prim_new();
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x);
+        SH(p, x0, x);
+        x = sup_ld16s(&SUPSCR->x);
+        tagw = sup_ld32((u32 *)p);
+        SH(p, x3, x + 0x80);
+        SH(p, x1, x + 0x80);
+        y = sup_ld16s(&SUPSCR->y);
+        SH(p, y1, y);
+        SH(p, y0, y);
+        y2 = sup_ld16s(&SUPSCR->y);
+        SB(p, u2, 0);
+        SB(p, u0, 0);
+        SB(p, u3, 0x80);
+        SB(p, u1, 0x80);
+        SB(p, v1, 0);
+        SB(p, v0, 0);
+        SB(p, v3, 0x5D);
+        SB(p, v2, 0x5D);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, clut, 0x3D09);
+        SH(p, tpage, 0xC);
+        SH(p, y3, y2 + 0x5D);
+        SH(p, y2, y2 + 0x5D);
+        sup_link(p, tagw, SUP_OT(db));
+
+        p = sup_prim_new();
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 0x80);
+        SH(p, x0, x + 0x80);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0xC8);
+        SH(p, x1, x + 0xC8);
+        y = sup_ld16s(&SUPSCR->y);
+        tagw = sup_ld32((u32 *)p);
+        SH(p, y1, y + 0x18);
+        SH(p, y0, y + 0x18);
+        y2 = sup_ld16s(&SUPSCR->y);
+        SB(p, u3, 0xC8);
+        SB(p, u1, 0xC8);
+        SB(p, v1, 0x18);
+        SB(p, v0, 0x18);
+        SB(p, u2, 0x80);
+        SB(p, u0, 0x80);
+        SB(p, v3, 0x50);
+        SB(p, v2, 0x50);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, clut, 0x3D09);
+        SH(p, tpage, 0xC);
+        SH(p, y3, y2 + 0x50);
+        SH(p, y2, y2 + 0x50);
+        sup_link(p, tagw, SUP_OT(db));
+
+        p = sup_prim_new();
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 8);
+        SH(p, x0, x + 8);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0x3A);
+        SH(p, x1, x + 0x3A);
+        y = sup_ld16s(&SUPSCR->y);
+        tagw = sup_ld32((u32 *)p);
+        SH(p, y1, y + 0x5D);
+        SH(p, y0, y + 0x5D);
+        y2 = sup_ld16s(&SUPSCR->y);
+        SB(p, u2, 8);
+        SB(p, u0, 8);
+        SB(p, u3, 0x3A);
+        SB(p, u1, 0x3A);
+        SB(p, v1, 0x5D);
+        SB(p, v0, 0x5D);
+        SB(p, v3, 0x9C);
+        SB(p, v2, 0x9C);
+        db = sup_ld32(&D_80098934[0]);
+        SH(p, clut, 0x3D09);
+        SH(p, tpage, 0xC);
+        SH(p, y3, y2 + 0x9C);
+        SH(p, y2, y2 + 0x9C);
+        sup_link(p, tagw, SUP_OT(db));
+    }
+    rec = work;
+    for (i = 0; i < 13; i++, rec++) {
+        if (i == sel && SUPSCR->x >= 0) {
+            if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+                if (SUPSCR->f0A != 0) {
+                    a = SUPSCR->f0A;
+                    if (a < 0) {
+                        a = -a;
+                    }
+                    a = 0x10 - a;
+                    rec[26].w40 = ((u32)a << 19) | ((u32)a << 11) | ((u32)a << 3);
+                } else {
+                    rec[26].w40 = 0x808080;
+                }
+                rec[26].b0 = 7;
+                RotMatrix((SVECTOR *)((u8 *)SUPSCR + 0x88), (MATRIX *)((u8 *)&rec[26] + 0x18)); /* PS1-layout: the angles of the state block, the matrix of the record */
+                ScaleMatrix((MATRIX *)((u8 *)&rec[26] + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x78)); /* PS1-layout */
+                SUPSCR->ay = SUPSCR->ay + 0x30;
+            }
+        } else {
+            rec[26].b0 = 0;
+        }
+    }
+    rec = work;
+    for (i = 0; i < 13; i++, rec++) {
+        a = i;
+        if (i - sel >= 7) {
+            a = i - 13;
+        }
+        if (a - sel < -6) {
+            a = i + 13;
+        }
+        rec->w18 = 0x200;
+        rec->w1C = 0;
+        rec->w20 = 0x200;
+        rec->w24 = 0;
+        rec->w28 = 0x200;
+        *(s16 *)((u8 *)&rec[13] + 0x3A) = *(s16 *)((u8 *)rec + 0x3A) = SUPSCR->f0A * 2 - 0x97 - (s32)((u32)(sel - a) << 5); /* PS1-layout */
+        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: the matrix of the record */
+        rec[13].w18 = 0x200;
+        rec[13].w1C = 0;
+        rec[13].w20 = 0x200;
+        rec[13].w24 = 0;
+        rec[13].w28 = 0x200;
+        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)&rec[13] + 0x18)); /* PS1-layout */
+        if (i == sel) {
+            if (SUPSCR->f0A == 0) {
+                rec[13].w40 = 0x808080;
+            } else {
+                rec[13].w40 = 0x4040;
+            }
+        } else {
+            rec[13].w40 = 0x4040;
+        }
+    }
+    rec = work;
+    rec[39].w18 = 0x200;
+    rec[39].w1C = 0;
+    rec[39].w20 = 0x200;
+    rec[39].w24 = 0;
+    rec[39].w28 = 0x200;
+    for (i = 0; i < 0x28; i++, rec++) {
+        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x68)); /* PS1-layout */
+        if (rec->b0 & 2) {
+            func_8002A160((u8 *)rec + 0x14, (s8)rec->b0);
+        }
+    }
+    {
+        s16 x, y, y2;
+        u32 *head;
+
+        p = sup_prim_new();
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C010101);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x2, x + 0x10);
+        SH(p, x0, x + 0x10);
+        x = sup_ld16s(&SUPSCR->x);
+        SH(p, x3, x + 0x70);
+        SH(p, x1, x + 0x70);
+        y = sup_ld16s(&SUPSCR->y);
+        tagw = sup_ld32((u32 *)p);
+        SH(p, y1, y + 0x10);
+        SH(p, y0, y + 0x10);
+        y2 = sup_ld16s(&SUPSCR->y);
+        SB(p, u2, 0x88);
+        SB(p, u0, 0x88);
+        SB(p, u3, 0x90);
+        SB(p, u1, 0x90);
+        SB(p, v3, 7);
+        SB(p, v2, 7);
+        SB(p, v1, 0);
+        SB(p, v0, 0);
+        SH(p, clut, 0x3D09);
+        SH(p, y3, y2 + 0x50);
+        SH(p, y2, y2 + 0x50);
+        head = &PS1_P(u32, sup_ld32(SUP_HEAD))[0xA0 / 4];
+        SH(p, tpage, 0xC);
+        sup_link(p, tagw, head);
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);
 
+extern s32 D_801DC2A0;
+extern s16 D_801DC2A4;
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801DAB58.c). Not matched: as func_801D8F68, the original shares the tail of steps 0 and 10 (the C writes it
+ * twice). The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte D_801DC20B (thirteen steps; any
+ * other value does nothing). Steps 0, 1, 2, 3 are func_801D8F68's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after func_8005C24C(D_801DC268));
+ * step 4 starts the text in slot 3 (entry 2), runs func_801D9794 and func_801DB1C0 and takes the halfword D_801DC298: 1 starts slot 1's entry 0x84, goes to step 5 and clears D_801DC298 and D_801DC29E and
+ * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs func_801D99CC, clears D_801DC2A4, runs func_801DB1C0 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
+ * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run func_801DB1C0 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
+ * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[D_801DC268],
+ * eight bytes a row, the column D_801DC29E), calls func_80043294 with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
+ * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of func_801D8F68); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
+ * block's first word (back to the weapons menu). No arguments, no result. Proposed name Support_roll_enhance_weapon (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; FUNCTIONAL: the func_ name
+ * stays; a run goes through steps 0..2 and stops at func_801D9388). */
+void func_801DAB58(void) {
+    SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
+
+    switch (D_801DC20B) {
+    case 0:
+        Support_move_copy();
+        D_801DC25C = 0xE0;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814 - 0x40;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC20B += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 1:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC20B += 1;
+        }
+        func_801D8B68();
+        cmd_b->f56 += 0x24;
+        break;
+    case 2:
+        D_801DC26C = -0xD0;
+        D_801DC26E = 8;
+        D_801DC274 = 0x1000;
+        D_801DC270 = 0;
+        D_801DC278 = 0;
+        D_801DC280 = 0x100;
+        D_801DC284 = 0x100;
+        D_801DC288 = 0x100;
+        D_801DC294 = 0;
+        D_801DC292 = 0;
+        D_801DC290 = 0;
+        func_801D9388();
+        D_801DC212 = 0x10;
+        D_801DC20B += 1;
+        break;
+    case 3:
+        D_801DC270 += 0x100;
+        D_801DC278 += 0x100;
+        D_801DC26C += 0xD;
+        if (D_801DC26C >= 0) {
+            D_801DC20B += 1;
+            func_8005C24C(D_801DC268);
+            func_8005382C(0, SUPPORT_TEXT, 0x83);
+            func_8005382C(1, SUPPORT_TEXT, 0x82);
+            D_801DC29C = 8;
+            D_801DC298 = 0;
+        }
+        func_801D9504();
+        break;
+    case 4:
+        func_8005382C(3, SUPPORT_TEXT, 2);
+        func_801D9794();
+        func_801DB1C0();
+        if (D_801DC298 == 1) {
+            func_8005382C(1, SUPPORT_TEXT, 0x84);
+            D_801DC20B = 5;
+            D_801DC298 = 0;
+            D_801DC29E = 0;
+            D_801DC2A4 = 1;
+        } else if (D_801DC298 == 2) {
+            D_801DC20B = 0xA;
+            D_801DC298 = 0;
+        }
+        break;
+    case 5:
+        func_801D99CC();
+        D_801DC2A4 = 0;
+        func_801DB1C0();
+        if (D_801DC298 == 1) {
+            D_801DC298 = 0;
+            D_801DC20B = 6;
+            func_80053AA4(1);
+        } else if (D_801DC298 == 2) {
+            func_8005C24C(D_801DC268);
+            func_8005382C(0, SUPPORT_TEXT, 0x83);
+            func_8005382C(1, SUPPORT_TEXT, 0x82);
+            D_801DC29C = 8;
+            D_801DC298 = 0;
+            D_801DC20B = 4;
+        } else if (D_801DC298 == 3) {
+            D_801DC298 = 0;
+            D_801DC20B = 7;
+            func_80053AA4(1);
+        }
+        break;
+    case 7:
+        func_801DB1C0();
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if ((D_80098A58 & 0xFF) == 0) {
+            D_801DC20B = 8;
+            break;
+        }
+        goto start_text;
+    case 6:
+    case 9:
+        func_801DB1C0();
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+    start_text:
+        func_8005382C(1, SUPPORT_TEXT, 0x84);
+        D_801DC20B = 5;
+        D_801DC2A4 = 1;
+        break;
+    case 8:
+        D_800B56A4[(D_801DC0C8[D_801DC268] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
+        func_80043294(-D_801DC2A0, 0, 0);
+        func_801DB1C0();
+        func_80037594();
+        func_8005382C(0, SUPPORT_TEXT, 0x87);
+        func_8001A008(0x89, 0, 0);
+        D_801DC20B += 1;
+        break;
+    case 10:
+        func_80053AA4(3);
+        Support_move_copy();
+        D_801DC25C = 0x100;
+        D_801DC212 = 0x10;
+        D_801DC24C = D_801EE814;
+        D_801DC240 = D_801DC224;
+        D_801DC244 = D_801DC228;
+        D_801DC248 = D_801DC22C;
+        D_801DC260 = D_801DC228;
+        D_801DC264 = D_801DC22C;
+        D_801DC20B += 1;
+        D_801DC250 = D_801EE816 - 0x76;
+        D_801DC254 = D_801EE818;
+        break;
+    case 11:
+        D_801DC212 -= 1;
+        if (D_801DC212 == 0) {
+            D_801DC20B += 1;
+        }
+        func_801D8B68();
+        cmd_b->f56 -= 0x24;
+        break;
+    case 12:
+        *(s32 *)D_801DC208 = 0x503; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DAB58);
+#endif
 
 void func_801DB1C0(void) {
     func_801D9C74();
@@ -517,7 +1319,6 @@ void Support_roll_item_menu(void) {
     }
 }
 
-extern u8 D_801DC20B; /* the second sub-step byte of the Item Development choice (state block + 3) */
 extern s8 D_801DC2A9; /* the 0x3C-frame counter of its "OK" (state block + 0xA1) */
 extern s8 D_801DC2AA;
 extern s16 D_80098A72;
@@ -575,9 +1376,54 @@ next:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB43C);
+/* One table of 8-byte records: the first word holds up to three scene flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added); the
+ * data has a label on each of the two words, so the code reads them as two arrays with the same stride. */
+typedef struct {
+    u32 word, other;
+} SupFlagRec;
+PS1_LAYOUT(SupFlagRec, 8);
+extern SupFlagRec D_801DBE90[]; /* the flag words */
+extern SupFlagRec D_801DBE94[]; /* the reward words */
 
-extern u32 D_801DC268;
+/* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (func_8001DA58) has them
+ * cleared (func_8001DCD0, last flag first) and hands its second word + 0x2F4 to func_8001DA8C (which sets the scene flag of that number). Then requests the sound 0x8A when any record fired, else 0x8B,
+ * and returns whether one did. Called by step 3 of func_801DB2AC ("OK" of the Item Development choice). Name: unknown. */
+s32 func_801DB43C(void) {
+    u8 flag[4];
+    s32 got = 0;
+    s32 i;
+
+    for (i = 0, *(u32 *)flag = D_801DBE90[0].word; flag[0] != 0xFF; i += 1, *(u32 *)flag = D_801DBE90[i].word) {
+        if (flag[2] == 0xFF) {
+            if (flag[1] == 0xFF) {
+                if (func_8001DA58(flag[0] | 0x500)) {
+                    goto clear0;
+                }
+                continue;
+            }
+            if (func_8001DA58(flag[0] | 0x500) == 0) {
+                continue;
+            }
+            if (func_8001DA58(flag[1] | 0x500)) {
+                goto clear1;
+            }
+            continue;
+        }
+        if (func_8001DA58(flag[0] | 0x500) == 0 || func_8001DA58(flag[1] | 0x500) == 0 || func_8001DA58(flag[2] | 0x500) == 0) {
+            continue;
+        }
+        func_8001DCD0(flag[2] | 0x500);
+    clear1:
+        func_8001DCD0(flag[1] | 0x500);
+    clear0:
+        func_8001DCD0(flag[0] | 0x500);
+        got = 1;
+        func_8001DA8C(D_801DBE94[i].word + 0x2F4);
+    }
+    func_8001A008(got ? 0x8A : 0x8B, 0, 0);
+    return got;
+}
+
 void func_8003B140(void);
 
 /* The "Support Car" choice of Roll's menu (step 7 of func_801D8824): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte D_801DC20A. Sub-step 0 sets the scene flags
@@ -586,7 +1432,7 @@ void func_8003B140(void);
  * sets the current stage's flag again, keeps the answer (its low byte) in D_801DC268 and goes to sub-step 3 when it is 8 ("Never Mind"), else runs func_8003B140 and goes on; sub-step 2 maps the answer 0..7 to a
  * stage and an entry point (Game_stage's low byte and D_800C1B61: answer 0 gives stage 3, or 0x1B when scene flag 0x55 is set, entry 1; 1: stage 5; 2: stage 6; 3: stage 8; 4: stage 0xC; 5: stage 0x19 entry 3;
  * 6: stage 0x19 entry 2; 7: stage 0x12; entry 0 where not given), copies both into the bytes D_800C1B89 / D_800C1B8A and runs func_801DB800; sub-step 3 puts the word 0x203 into the state block's first word
- * (back to Roll's menu). The stage numbers are read from the code, not seen on screen (the PC run stops at func_80057D00 after the destination list is built). No arguments, no result.
+ * (back to Roll's menu). The stage numbers are read from the code, not seen on screen (the PC run stops at Moji_cmd_C9_call_by_answer after the destination list is built). No arguments, no result.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_roll_car_menu(void) {
     u8 *sub_step = &D_801DC20A;

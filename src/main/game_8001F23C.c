@@ -1394,8 +1394,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002196C);
  * The original keeps the head's address in a callee-saved register that the caller left as it was; here the head is a PS1 address in a local, a chained face
  * with no head is dropped (a host pointer cannot go into a 4-byte slot), and scratchpad 0x178 gets the OT slot's / head's PS1 address as in the original. The
  * scratchpad layout from its base 0x130: clut / page words at 0x1C0 / 0x1C4, the subdivision's uv words at 0x180 / 0x184, the screen positions at 0x150..0x15C. */
-u32 func_80022A94(void);
-
 static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
     extern u32 D_800BADB0[];
     u32 w0 = *(u32 *)arg0;
@@ -1675,7 +1673,133 @@ void func_8002235C(u8 *arg0, SVECTOR *pos, u32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002235C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand; the native test src/pc/functest/func_80022A94.c (pc_functest: literal rows, the asm as a model, random scenes, controls). */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+#define SW(o) (*(u32 *)SPAD(o))
+
+/* Proposed name `Tile_grid_draw` (the rename waits for the match: the INCLUDE_ASM side and the test harness key on `func_80022A94`).
+ * The subdividing tile draw's second half (called by func_8002235C's face loop for a face with flags bit 7, after Tile_faces has put the face in scratchpad): splits the
+ * quad (corners at 0x1A0, 8 bytes each, uv bytes at 0x180) into a 3 x 3 grid. The five new points are the midpoints M01, M02, M13, M23 and the centre C (halved sums
+ * of the corners' halfwords, the uv bytes the same: C.u from M01 and M23 but C.v from M02 and M13, as the original does); two RTPTs project them (the screen words go to
+ * 0x160 M01, 0x164 M02, 0x168 C, 0x16C M13, 0x170 M23, next to the corners' at 0x150..0x15C; the uv bytes to 0x188..0x191). Then four POLY_FT4 (0x28 bytes, the quads
+ * of the index list at 0x1D0, four indices a quad into the nine points, colour word 0x144) and up to four POLY_FT3 (0x20 bytes, the triangle list at 0x1E0, three indices
+ * each, colour word 0x140 = 0x144 without bit 27, drawn only when NCLIP says front) come off the write pointer at 0x70, the clut and tpage words from 0x1C0 / 0x1C4 / 0x138.
+ * The primitives are chained one to the next; the chain's last (a triangle, else the fourth quad) takes the old link of the word at the address in 0x178 (a slot or the
+ * head primitive Tile_faces chains behind), and that word then links the first quad. Returns the fourth quad's address (which heads a chained face). */
+u32 func_80022A94(void) {
+    SVECTOR *corner = SPAD(0x1A0);
+    SVECTOR mid[3];
+    u8 *uv_byte = SPAD(0x180);
+    u16 *uv_pair = SPAD(0x180);
+    u32 *screen_xy = SPAD(0x150);
+    u8 *idx;
+    u32 *prim, *first_quad, *last_prim, *link_word;
+    u32 clut_fog, fourth_quad;
+
+    SW(0x140) = SW(0x144) & 0xF7FFFFFF;
+    mid[0].vx = (corner[0].vx + corner[1].vx) >> 1; /* M01 */
+    mid[0].vy = (corner[0].vy + corner[1].vy) >> 1;
+    mid[0].vz = (corner[0].vz + corner[1].vz) >> 1;
+    mid[1].vx = (corner[0].vx + corner[2].vx) >> 1; /* M02 */
+    mid[1].vy = (corner[0].vy + corner[2].vy) >> 1;
+    mid[1].vz = (corner[0].vz + corner[2].vz) >> 1;
+    mid[2].vx = (corner[3].vx + corner[1].vx) >> 1; /* M13 */
+    mid[2].vy = (corner[3].vy + corner[1].vy) >> 1;
+    mid[2].vz = (corner[3].vz + corner[1].vz) >> 1;
+    gte_lwc2(0, &mid[0], 0);
+    gte_lwc2(1, &mid[0], 4);
+    gte_lwc2(2, &mid[1], 0);
+    gte_lwc2(3, &mid[1], 4);
+    gte_lwc2(4, &mid[2], 0);
+    gte_lwc2(5, &mid[2], 4);
+    gte_ld_wait();
+    gte_rtpt();
+    /* the second RTPT's three points: the centre, M23 and M13 again (mid[2] stays) */
+    mid[0].vx = (mid[1].vx + mid[2].vx) >> 1;
+    mid[0].vy = (mid[1].vy + mid[2].vy) >> 1;
+    mid[0].vz = (mid[1].vz + mid[2].vz) >> 1;
+    mid[1].vx = (corner[3].vx + corner[2].vx) >> 1;
+    mid[1].vy = (corner[3].vy + corner[2].vy) >> 1;
+    mid[1].vz = (corner[3].vz + corner[2].vz) >> 1;
+    gte_swc2(12, &screen_xy[4], 0);
+    gte_swc2(13, &screen_xy[5], 0);
+    gte_swc2(14, &screen_xy[7], 0);
+    gte_lwc2(0, &mid[0], 0);
+    gte_lwc2(1, &mid[0], 4);
+    gte_lwc2(2, &mid[1], 0);
+    gte_lwc2(3, &mid[1], 4);
+    gte_lwc2(4, &mid[2], 0);
+    gte_lwc2(5, &mid[2], 4);
+    gte_ld_wait();
+    gte_rtpt();
+    uv_byte[8] = (uv_byte[0] + uv_byte[2]) >> 1; /* M01 */
+    uv_byte[9] = (uv_byte[1] + uv_byte[3]) >> 1;
+    uv_byte[0xA] = (uv_byte[0] + uv_byte[4]) >> 1; /* M02 */
+    uv_byte[0xB] = (uv_byte[1] + uv_byte[5]) >> 1;
+    uv_byte[0xE] = (uv_byte[2] + uv_byte[6]) >> 1; /* M13 */
+    uv_byte[0xF] = (uv_byte[3] + uv_byte[7]) >> 1;
+    uv_byte[0x10] = (uv_byte[4] + uv_byte[6]) >> 1; /* M23 */
+    uv_byte[0x11] = (uv_byte[5] + uv_byte[7]) >> 1;
+    uv_byte[0xC] = (uv_byte[8] + uv_byte[0x10]) >> 1; /* C */
+    uv_byte[0xD] = (uv_byte[0xB] + uv_byte[0xF]) >> 1;
+    gte_swc2(12, &screen_xy[6], 0);
+    gte_swc2(13, &screen_xy[8], 0);
+    clut_fog = SW(0x1C0) | SW(0x138);
+    first_quad = 0;
+    for (idx = SPAD(0x1D0); idx < (u8 *)SPAD(0x1E0); idx += 4) { /* PS1-layout: four-byte index records of the scratchpad */
+        fourth_quad = SW(0x70);
+        prim = PS1_P(u32, fourth_quad);
+        last_prim = prim;
+        SW(0x70) += 0x28;
+        if (first_quad == 0) {
+            first_quad = prim;
+        }
+        catPrim(prim, prim + 10);
+        setlen(prim, 9);
+        prim[2] = screen_xy[idx[0]];
+        prim[4] = screen_xy[idx[1]];
+        prim[6] = screen_xy[idx[2]];
+        prim[8] = screen_xy[idx[3]];
+        prim[1] = SW(0x144);
+        prim[3] = uv_pair[idx[0]] | clut_fog;
+        prim[5] = uv_pair[idx[1]] | SW(0x1C4);
+        prim[7] = uv_pair[idx[2]];
+        prim[9] = uv_pair[idx[3]];
+    }
+    for (idx = SPAD(0x1E0); idx < (u8 *)SPAD(0x1EC); idx += 3) { /* PS1-layout: three-byte index records of the scratchpad */
+        u32 sxy_a = screen_xy[idx[0]], sxy_b = screen_xy[idx[1]], sxy_c = screen_xy[idx[2]];
+
+        gte_mtc2(12, sxy_a);
+        gte_mtc2(14, sxy_c);
+        gte_mtc2(13, sxy_b);
+        gte_nclip();
+        if ((s32)gte_mfc2(24) > 0) {
+            prim = PS1_P(u32, SW(0x70));
+            last_prim = prim;
+            SW(0x70) += 0x20;
+            catPrim(prim, prim + 8);
+            setlen(prim, 7);
+            prim[2] = sxy_a;
+            prim[4] = sxy_b;
+            prim[6] = sxy_c;
+            prim[1] = SW(0x140);
+            prim[3] = uv_pair[idx[0]] | clut_fog;
+            prim[5] = uv_pair[idx[1]] | SW(0x1C4);
+            prim[7] = uv_pair[idx[2]];
+        }
+    }
+    link_word = PS1_P(u32, SW(0x178));
+    setaddr(last_prim, getaddr(link_word));
+    link_word = PS1_P(u32, SW(0x178));
+    catPrim(link_word, first_quad);
+    return fourth_quad;
+}
+#undef SW
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80022A94);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80022FD4.c (pc_functest: the guard bytes, the zeroed words, all eleven records' fields, the flag-byte branch, KSEG1 sources). */
@@ -5486,7 +5610,10 @@ void func_8002F9C4(u8 *arg0, u8 *arg1) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F9EC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA10);
+/* The entry lookup func_8002FA38 over the table at ENTRY_TABLE_SUPPORT (the wrapper the SUPPORT screen's weapon list uses, one call for each of its forty records). */
+void func_8002FA10(void *arg0, void *arg1) {
+    func_8002FA38(arg0, ENTRY_TABLE_SUPPORT, arg1);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002FA38.c (pc_functest); the title-rung RAM compare (M7) is pending. */

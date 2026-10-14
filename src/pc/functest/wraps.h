@@ -104,7 +104,15 @@ enum {
     /* support_func_801D8824.c (the SUPPORT screen's third step): the text starter, the two C functions of its own overlay (FTG_D) and the four asm step routines (strong stand-ins in wraps.c) */
     FTG_5382C, FTG_SUP_8490, FTG_SUP_8B68, FTG_SUP_8DC0, FTG_SUP_8E84, FTG_SUP_B1E0, FTG_SUP_B5B8,
     /* support_func_801DB8F8.c (the SUPPORT screen's "Talk to Data" step): the card-screen step, C in its own overlay (FTG_D) */
-    FTG_SUP_BBE0, FTG_N
+    FTG_SUP_BBE0,
+    /* support_func_801D8F68.c ("Change Weapon"): the weapon list's set-up and rest routines (asm, wrapped), its per-frame routine (C, FTG_D) and the CD query */
+    FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
+    /* support_func_801DAB58.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper func_801DB1C0 (C, FTG_D) and four main routines (wrapped) */
+    FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
+    /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
+    FTG_ST05_FF58,
+    /* support_func_801D9C74.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
+    FTG_SUP_A7DC, FTG_2A160, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
@@ -147,6 +155,11 @@ typedef void FtCut(s16 *box, u16 type);                                         
 typedef MATRIX *FtRot(SVECTOR *r, MATRIX *m);                                         /* RotMatrix */
 extern FtCut *ft_hook_func_8004A060;
 extern FtRot *ft_hook_RotMatrix;
+/* ScaleMatrix and RotMatrixY (src/pc/functest/support_func_801D9C74.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */
+typedef MATRIX *FtScaleMat(MATRIX *m, VECTOR *v);
+typedef MATRIX *FtRotY(s32 r, MATRIX *m);
+extern FtScaleMat *ft_hook_ScaleMatrix;
+extern FtRotY *ft_hook_RotMatrixY;
 extern FtHitProbe *ft_hook_func_80052674;
 extern FtHitPre *ft_hook_func_800534E0;
 extern FtHitMove *ft_hook_func_80052B04;

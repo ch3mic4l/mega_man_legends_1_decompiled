@@ -191,7 +191,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80011C90);
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
 extern s32 D_800D9B00[], D_80098824[], D_80098864[];
-extern s16 D_800BAEB0[], D_800BBCF8[]; /* the 64-entry cosine and sine tables, filled below */
+extern s16 D_800BAEB0[]; /* the 64-entry cosine and sine tables, filled below */
 void Cd_loader_init(void);
 void Card_init(void);
 void func_80019DE0(void);
