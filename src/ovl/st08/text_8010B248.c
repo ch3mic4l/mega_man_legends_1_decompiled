@@ -554,6 +554,7 @@ void func_8010C3D8(StgRec *arg0) {
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), m); /* PS1-layout */
+    /* three independent reads keep the original load/store scheduling; reusing the first value fails matching */
     v.vx = sc[arg0->f0D];
     v.vy = sc[arg0->f0D];
     v.vz = sc[arg0->f0D];
@@ -1233,7 +1234,7 @@ void func_8010F274(StgRec *arg0) {
 void func_8010F324(void) {}
 
 void func_8010F32C(StgRec *arg0) {
-    s16 i;
+    s16 i; /* signed halfword index keeps the original narrowing; s32 fails matching */
     u32 w;
 
     w = 0;
