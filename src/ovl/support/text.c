@@ -479,7 +479,8 @@ extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC28
  * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
  * at SUPPORT_TEXT (slot 0, entry 0x64) with D_801DC29C = 8 and D_801DC298 = 0, and calls func_801D9504 every frame; step 4 calls func_801D9504 too and, while the CD is idle (Cd_is_busy), takes
  * D_801DC298: 1 makes the byte 6, 2 makes it 7, anything else runs func_801D952C; step 6 calls func_801D9504 and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
- * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Name: unknown (the screen of the weapon list: not seen in a run past step 0). */
+ * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Proposed name Support_roll_change_weapon (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; FUNCTIONAL: the func_ name
+ * stays; a run goes through steps 0..2 and stops at func_801D9388). */
 void func_801D8F68(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
 
