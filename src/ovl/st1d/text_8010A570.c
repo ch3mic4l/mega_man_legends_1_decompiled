@@ -8,6 +8,7 @@
 #include "scene.h"
 #include "objhdr.h"
 #include "psyq/libc.h"
+#include "psyq/libgpu.h"
 #include "plwork.h"
 #include "stgturn.h"
 #include "stgmove.h"
@@ -516,9 +517,108 @@ void func_8010D084(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010D0A4);
+extern u32 D_80114E44[];
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010D27C);
+void func_8010D0A4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s8 *temp_s1;
+    u8 *temp_s2;
+
+    *(Bytes8U *)((u8 *)arg0 + 0x2C) = *(Bytes8U *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = *(u32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x38) = *(u32 *)((u8 *)arg0 + 0x20); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x3C) = *(u32 *)((u8 *)arg0 + 0x24); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x40) = *(u32 *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    *(Bytes8U *)((u8 *)arg0 + 0x5C) = *(Bytes8U *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    arg0->f15E = 0x4210;
+    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
+    arg0->f1DA = (u16)rand();
+    temp_s1 = (s8 *)arg0 + 0x64; /* PS1-layout: byte view at +0x64 */
+    if (arg0->f03 == 2 && arg0->f08 != 0) {
+        arg0->f00 |= 2;
+    }
+    PS1_FN(StgFnU8, D_80114E44[arg0->f08])((u8 *)arg0);
+    if (arg0->f03 == 2) {
+        if (arg0->f08 != 0) {
+            if (temp_s1[3] != 0 && temp_s1[0] == 0) { /* PS1-layout */
+                func_8001A050(0x190, &((StgMove *)arg0)->pos);
+                temp_s1[3] = 0; /* PS1-layout */
+            }
+            if (temp_s1[3] == 0 && temp_s1[0] > 0) { /* PS1-layout */
+                func_8001A050(0x191, &((StgMove *)arg0)->pos);
+                temp_s1[3] = 1; /* PS1-layout */
+            }
+            if ((*(s16 *)&arg0->f15E & 0x8000) && (temp_s1[2] == 0)) { /* PS1-layout; the signed halfword read (lh) */
+                arg0->f00 &= 0xFD;
+            }
+        }
+        if (arg0->f03 == 2 && (*(u32 *)(temp_s2 + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout */
+            arg0->f15E = 0x7FFF;
+        }
+    }
+    *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout */
+}
+
+void func_8003354C(void);
+void func_80036478(u8 *, u8, u32);
+void func_8010D424(u8 *);
+extern u8 D_80114E38[];
+
+void func_8010D27C(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *sub;
+    s16 v;
+
+    func_8003354C();
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f02 = 0x37;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f02 = 0x67;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x180; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    arg0->f78 = PS1_A(D_80114E38);
+    arg0->f158 = 0x01800180;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    *(u32 *)((u8 *)arg0 + 0x70) = 0; /* PS1-layout: the f70 word through a cast; the plain s32 field store is scheduled after the table load */
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout: a word over f74 and its padding */
+    *((u8 *)arg0 + 0x386) = 0; /* PS1-layout */
+    *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: a byte inside f70 */
+    *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB]; /* PS1-layout */
+    arg0->f1DC = 0;
+    arg0->f1D8 = 0;
+    arg0->f1DD = 0x1E;
+    *((u8 *)arg0 + 0x67) = 0; /* PS1-layout */
+    arg0->fCA = 0;
+    func_80036478((u8 *)arg0 + 0x368, 5, -0x60U); /* PS1-layout */
+    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
+    sub = (u8 *)arg0 + 0x348; /* PS1-layout */
+    arg0->f6E = v;
+    arg0->fB0 = v;
+    arg0->fB2 = v;
+    arg0->f08 = 1;
+    /* The f385/f384 stores are written in each arm: a store after the join loads 0x78 after the call setup and moves the f384 store, and the original has the byte loaded in each arm. */
+    if (arg0->f03 == 0) {
+        arg0->f44 = 0x80;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0F = 0;
+        arg0->fAC = 1;
+        arg0->f385 = 0x78;
+        *((u8 *)arg0 + 0x384) = 0; /* PS1-layout */
+    } else {
+        arg0->f08 = 3;
+        arg0->f44 = 0x2D0;
+        arg0->fAC = 0;
+        arg0->f385 = 0x78;
+        *((u8 *)arg0 + 0x384) = 0; /* PS1-layout */
+    }
+    arg0->f15E = 0x4210;
+    arg0->f4E = 0x60;
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    *(u32 *)(sub + 8) = 0; /* PS1-layout: the word at +0x350 */
+    func_8010D424((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010D424);
 
@@ -528,7 +628,8 @@ void func_8010DD38(u8 *arg0) {
 
 extern s8 Game_stage[];
 void func_80032488(void *);
-void func_8010DD58(StgRec *arg0) {
+void func_8010DD58(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 *temp_s1;
 
     void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
