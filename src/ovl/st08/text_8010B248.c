@@ -712,20 +712,7 @@ void func_8010CE6C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010CED8);
-
-s32 func_80048C60(s16 *arg0);
-void func_8010D000(StgRec *arg0) {
-    s32 temp_s0;
-
-    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
-        arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
-    }
-}
-
-/* The record func_8010D06C fades (PS1-layout): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of four 12-byte entries. */
+/* The record func_8010CED8 and func_8010D06C fade (PS1-layout): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of four 12-byte entries. */
 typedef struct {
     u8 pad00[8];
     u8 f08;
@@ -748,6 +735,53 @@ extern u8 D_80114119[15];
 extern u8 D_8011411A[14];
 extern u8 D_8011411B[13];
 #define FADE ((St05Fade *)arg0)
+void func_8010CED8(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
+    s32 i;
+    s32 j;
+    s32 k;
+    u8 *e;
+
+    if (FADE->f0B != 0) {
+        FADE->f0B--;
+        FADE->m1 = 0;
+        FADE->m3 = 0;
+        FADE->m0 = 0x1000;
+        FADE->m2 = 0x1000;
+        FADE->m4 = 0x1000;
+        *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
+        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        i = 0;
+        k = 0;
+        j = 0;
+        /* three counters (entry count, byte offset 12 * i, column offset 4 * i) kept apart: a for loop strength-reduces the table reads into one pointer */
+        do {
+            /* PS1-layout: e[1], e[3], e[5], e[7] are the four colour bytes of the 12-byte entry */
+            e = PS1_P(u8, FADE->f44) + j;
+            e[1] = e[1] + D_80114118[k];
+            i++;
+            e[3] = e[3] + D_80114119[k];
+            j += 12;
+            e[5] = e[5] + D_8011411A[k];
+            e[7] = e[7] + D_8011411B[k];
+            k += 4;
+        } while (i < 4);
+        return;
+    }
+    FADE->f08++;
+}
+
+s32 func_80048C60(s16 *arg0);
+void func_8010D000(StgRec *arg0) {
+    s32 temp_s0;
+
+    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
+    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+        arg0->f0B = 0;
+        arg0->f08 = (u8) (arg0->f08 + 1);
+    }
+}
+
 void func_8010D06C(StgRec *arg0) {
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 i;
