@@ -589,7 +589,47 @@ void func_8003CB20(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CBF8);
+/* Action 1 of an actor record (entry 1 of D_80089FA4, run by func_8003C88C before the collision update; the play path reaches it with the D-pad held in the first corridor, so
+ * most likely the walk; PS1-layout). Phase 0 (+0xA clear): sets +0xA = 1, clears the halfword +0x48, sets the turn +0x44 to +0x50 (side byte +0xB clear) or -0x50, ORs 4 into +0x174 and,
+ * with one of the bits 0xC0 of it or +0x177 set, starts animation 0x40 (bit 0x40) or 0x60 with the byte +0x100 and ends. Otherwise (and in later calls), with neither set: starts
+ * animation 0xC or 0xD by the side byte, steps the turn +0xB4 by 0x20 or 0x40 (func_80042044), requests the sound 0x90 when bit 7 of +0xA6 is set and moves the record by the turn +0x44
+ * (func_80041E90). Which action it is is not known for sure, so the name stays. */
+void func_8003CBF8(u8 *rec) {
+    u32 v;
+
+    if (rec[0xA] == 0) {
+        rec[0xA] = 1;
+        *(s16 *)(rec + 0x48) = 0;
+        if (rec[0xB] == 0) {
+            *(s16 *)(rec + 0x44) = 0x50;
+        } else {
+            *(s16 *)(rec + 0x44) = -0x50;
+        }
+        v = rec[0x174] | 4;
+        rec[0x174] = v;
+        if ((v & 0xC0) || *(s8 *)(rec + 0x177) != 0) {
+            if (v & 0x40) {
+                func_80041DDC(rec, 0x40, rec[0x100], 0);
+            } else {
+                func_80041DDC(rec, 0x60, rec[0x100], 0);
+            }
+            return;
+        }
+    }
+    if (!(*(s8 *)(rec + 0x174) & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
+        if (rec[0xB] == 0) {
+            func_80041DDC(rec, 0xC, 0, 0);
+            func_80042044(rec, 0x20, 0x20);
+        } else {
+            func_80041DDC(rec, 0xD, 0, 0);
+            func_80042044(rec, 0x40, 0x40);
+        }
+        if (*(s8 *)(rec + 0xA6) & 0x80) {
+            func_8001A008(0x90, 0, 0);
+        }
+        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003CD4C.c. */
