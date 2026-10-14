@@ -84,7 +84,7 @@ Four MATCHING stops kept their names (the actor slot of each is not seen); the o
 | `0x8003545C` | `Nearobj_slot_take` | func (proposed) | behaviour: the twin of `Nearobj_mask_clear`: takes the first clear bit among the top 24 of the near-object mask `D_80098798` (bit 31 is slot 0), sets it there and in the word at the row address + 4 (`func_80035724` passes the row of `D_800A2F50`), stores the record's PS1 address in `D_800BE478[slot]` and returns the slot (-1 when full). FUNCTIONAL, `src/pc/functest/func_8003545C.c` |
 
 ### The START-screen steps and two actor steps (m7-userpath36, 2026-10-14)
-Five MATCHING functions got comments for humans and kept their names: the screens and records they belong to are not identified (the START screen's step routines are reached through the table `D_8008DBB0` by the state word `D_800A38F0`, whose byte 1 is the sub-step; the actor and effect records are not seen as a kind). Locals and parameters already had role names in the conversion commits (`state_word`, `flags`, `pad`, `mask`, `pick`, `slot`, `row`, `tbl`, `player`, `rec`, `fx`); no global or field was named: `D_80098A58` (the message window's flags: bit 30 answered, the low byte the answer, bit 27 open) and `D_80098B30` (the pad word of the choices) have many users in the START functions that stay asm.
+Five MATCHING functions and one FUNCTIONAL (`st00:func_8010324C`) got comments for humans and kept their names: the screens and records they belong to are not identified (the START screen's step routines are reached through the table `D_8008DBB0` by the state word `D_800A38F0`, whose byte 1 is the sub-step; the actor and effect records are not seen as a kind). Locals and parameters already had role names in the conversion commits (`state_word`, `flags`, `pad`, `mask`, `pick`, `slot`, `row`, `tbl`, `player`, `rec`, `fx`); no global or field was named: `D_80098A58` (the message window's flags: bit 30 answered, the low byte the answer, bit 27 open) and `D_80098B30` (the pad word of the choices) have many users in the START functions that stay asm.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
@@ -93,6 +93,7 @@ Five MATCHING functions got comments for humans and kept their names: the screen
 | `0x8005ED9C` | same | func | kept: the START screen's choice list (choices 0x40 to 0x43 by the low byte of `D_80098B30`); the items they stand for are not read (`func_8005D9C4`, `func_80037594`, `func_8005EBB4`, `func_8005EBA4` are the actions) |
 | `0x8003FFB0` | same | func | kept: the idle check of an actor record whose kind is not seen |
 | `0x80045170` | same | func | kept: state 1 of an effect record (`D_8008A288` dispatches the states) whose kind is not seen |
+| `0x8010324C` | same (st00) | func (FUNCTIONAL) | kept: the launch and bounce state handler of an actor slot of the first stage (a comment above the C says what it does); which actor it is, is not seen. Test `src/pc/functest/st00_func_8010324C.c` |
 
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
