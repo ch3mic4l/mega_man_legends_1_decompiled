@@ -838,7 +838,7 @@ extern u32 D_8011BF2C[];
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
 void func_80104864(StgRec *arg0) {
-    StgSub *s;
+    StgTail348 *s;
 
     arg0->fAD = arg0->fAC;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -847,7 +847,7 @@ void func_80104864(StgRec *arg0) {
     arg0->f15E = 0x4210;
     *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011BF2C[arg0->f08])(arg0);
-    s = &arg0->sub;
+    s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     if (arg0->fAD != *(u8 *)&arg0->fAC) {
         func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
     } else {
@@ -957,7 +957,7 @@ void func_80105D10(StgRec *);
 void func_80105DEC(StgRec *);
 
 void func_80104BE4(StgRec *arg0) {
-    StgSub *s = &arg0->sub;
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     StgFx *fx;
 
     if (s->flags & 0x20) {
