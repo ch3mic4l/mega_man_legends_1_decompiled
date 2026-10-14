@@ -407,7 +407,64 @@ s32 func_8010155C(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010157C);
+extern u16 D_800C1B72[];
+extern u8 D_8010DB08[];
+extern u8 D_8010DB0C[];
+
+void func_8010157C(void) {
+    s32 hi;
+    s32 sel;
+    u8 *cnt;
+    s32 base;
+    u32 i;
+
+    hi = func_8001DA58(0x23BU);
+    sel = (hi * 2) | func_8001DA58(0x23AU);
+    /* matching form: each arm takes its own pointer to the timer and the reset tail is written in each arm (one shared pointer or a goto tail moves the registers) */
+    switch (sel & 0xFF) {
+    case 0: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0xBU) {
+            func_8001DA8C(0x23AU);
+            func_8001DCD0(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    case 1: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0x15U) {
+            func_8001DCD0(0x23AU);
+            func_8001DA8C(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    case 2: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0x1FU) {
+            func_8001DA8C(0x23AU);
+            func_8001DA8C(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    }
+    if (D_800C1B61 == 8) {
+        cnt = D_8010DB0C + (sel & 0xFF);
+        base = 0xA;
+    } else {
+        cnt = D_8010DB08 + (sel & 0xFF);
+        base = 2;
+    }
+    i = 0;
+    if (*cnt != 0) {
+        do {
+            func_8001EB98(D_8010D974 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            i++;
+        } while ((i & 0xFF) < *cnt);
+    }
+}
 
 void func_80101724(StgRec *arg0) {
     u8 *temp_v1_2;
@@ -2577,12 +2634,99 @@ void func_80107668(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801076BC);
+extern u32 D_8010E7E0[];
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80107820);
+void func_801076BC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgSubTail *t;
 
-void func_801079A0(u8 *arg0) {
-    func_80031824(arg0);
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    PS1_FN(StgFn, D_8010E7E0[arg0->f08])(arg0);
+    t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    if (arg0->f0B != 0) {
+        func_80032488(arg0);
+    } else {
+        arg0->f0B++;
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    if (arg0->f08 != 7) {
+        func_80051B68((u8 *)arg0, 2, -1, 0);
+    }
+    if (arg0->f08 == 1) {
+        *(StgPos *)((u8 *)t + 0x14) = ((StgMove *)arg0)->pos; /* PS1-layout */
+        t->f16 -= 0x1E;
+    }
+    *(u32 *)((u8 *)t + 0xC) = 0; /* PS1-layout */
+}
+
+extern u8 D_8010E800[];
+extern u8 D_8010E80C[];
+extern u16 D_8010E818[];
+
+void func_80107820(StgRec *arg0) {
+    u16 temp_v1;
+    s32 kind;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    temp_v1 = D_8010E818[*(s8 *)&arg0->f0E];
+    arg0->f15E = 0x4210;
+    arg0->f78 = PS1_A(D_8010E80C);
+    arg0->f15C = temp_v1;
+    *(u16 *)((u8 *)arg0 + 0x15A) = temp_v1; /* PS1-layout */
+    *(u16 *)&arg0->f158 = temp_v1;
+    arg0->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
+    arg0->f10 = PS1_A(D_8010E800);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f74 = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f08 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->sub.flags = 0;
+    *(u32 *)&arg0->f354.x = 0;
+    *(u32 *)&arg0->f354.z = 0;
+    /* the kind byte is read just before the 0x350 store, which keeps the load behind it as in the original */
+    kind = arg0->f03;
+    *(s32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    switch (kind) {
+    case 0: /* its own label on the default arm (matching form: gives the extra "kind < 2" test) */
+    default:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f08 = 7;
+        arg0->f00 &= 0xFD;
+        return;
+    }
+}
+
+void func_801079A0(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801079C0);
@@ -3100,7 +3244,29 @@ void func_80109BF0(StgFx *arg0) {
     PS1_FN(StgFxFn, D_8010EA5C[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80109C2C);
+extern u32 D_8010EA64[];
+typedef void St1bStepFn(StgRec *);
+
+void func_80109C2C(StgFx *arg0) {
+    s32 sp10[3];
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(St1bStepFn, D_8010EA64[((StgRec *)arg0)->f08])((StgRec *)arg0);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */);
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    if (((StgRec *)arg0)->f00 & 1) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000008U);
+    }
+    if (((StgRec *)arg0)->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    }
+}
 
 extern u8 D_8010EB0C[];
 extern u8 D_8010EB18[];
@@ -3144,8 +3310,8 @@ void func_80109D74(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80109E8C);
 
-void func_8010A054(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8010A054(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010A074);
@@ -3275,7 +3441,28 @@ void func_8010AAC0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010AB68);
+extern u32 D_8010EA88[];
+
+void func_8010AB68(StgFx *arg0) {
+    s32 sp10[3];
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(St1bStepFn, D_8010EA88[((StgRec *)arg0)->f08])((StgRec *)arg0);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */);
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    if (((StgRec *)arg0)->f00 & 1) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x20000008U);
+    }
+    if (((StgRec *)arg0)->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010ACB0);
 
@@ -3450,7 +3637,62 @@ void func_8010B56C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B5D8);
+/* one table of 4 x 4 bytes; the original reaches its byte columns through four separate symbols, kept so the code matches */
+extern u8 D_8010EB40[];
+extern u8 D_8010EB41[];
+extern u8 D_8010EB42[];
+extern u8 D_8010EB43[];
+
+typedef struct {
+    u8 pad00[8];
+    u8 f08;
+    u8 pad09[2];
+    u8 f0B;
+    s8 f0C;
+    u8 pad0D[0xB];
+    u32 f18, f1C, f20, f24, f28;
+    u8 pad2C[0x44 - 0x2C];
+    u32 f44;
+} St1bFade;
+PS1_LAYOUT(St1bFade, 0x48);
+
+/* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down. */
+void func_8010B5D8(StgRec *arg0) {
+    s32 i;
+    s32 k;
+    s32 off;
+    u8 *q;
+    MATRIX *mat;
+    s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
+
+    if (((St1bFade *)arg0)->f0B != 0) {
+        ((St1bFade *)arg0)->f0B--;
+        ((St1bFade *)arg0)->f1C = 0;
+        ((St1bFade *)arg0)->f24 = 0;
+        ((St1bFade *)arg0)->f18 = 0x1000;
+        ((St1bFade *)arg0)->f20 = 0x1000;
+        ((St1bFade *)arg0)->f28 = 0x1000;
+        *(s16 *)&((St1bFade *)arg0)->f20 = (((St1bFade *)arg0)->f0B << 12) / 24;
+        mat = (MATRIX *)&((St1bFade *)arg0)->f18; /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)((St1bFade *)arg0)->f0C << 10), mat);
+        i = 0;
+        k = 0;
+        off = 0;
+        do {
+            /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
+            q = PS1_P(u8, ((St1bFade *)arg0)->f44) + off;
+            q[1] = q[1] + D_8010EB40[k];
+            i++;
+            q[3] = q[3] + D_8010EB41[k];
+            off += 0xC;
+            q[5] = q[5] + D_8010EB42[k];
+            q[7] = q[7] + D_8010EB43[k];
+            k += 4;
+        } while (i < 4);
+        return;
+    }
+    ((St1bFade *)arg0)->f08++;
+}
 
 s32 func_80048C60(s16 *arg0);
 
@@ -3464,7 +3706,43 @@ void func_8010B700(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B76C);
+/* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps. */
+void func_8010B76C(StgRec *arg0) {
+    s32 i;
+    s32 k;
+    s32 off;
+    u8 *q;
+    MATRIX *mat;
+    s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
+
+    if (((St1bFade *)arg0)->f0B < 0x18U) {
+        ((St1bFade *)arg0)->f0B++;
+        ((St1bFade *)arg0)->f1C = 0;
+        ((St1bFade *)arg0)->f24 = 0;
+        ((St1bFade *)arg0)->f18 = 0x1000;
+        ((St1bFade *)arg0)->f20 = 0x1000;
+        ((St1bFade *)arg0)->f28 = 0x1000;
+        *(s16 *)&((St1bFade *)arg0)->f20 = (((St1bFade *)arg0)->f0B << 12) / 24;
+        mat = (MATRIX *)&((St1bFade *)arg0)->f18; /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)((St1bFade *)arg0)->f0C << 10), mat);
+        i = 0;
+        k = 0;
+        off = 0;
+        do {
+            /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
+            q = PS1_P(u8, ((St1bFade *)arg0)->f44) + off;
+            q[1] = q[1] - D_8010EB40[k];
+            i++;
+            q[3] = q[3] - D_8010EB41[k];
+            off += 0xC;
+            q[5] = q[5] - D_8010EB42[k];
+            q[7] = q[7] - D_8010EB43[k];
+            k += 4;
+        } while (i < 4);
+        return;
+    }
+    ((St1bFade *)arg0)->f08 = 1;
+}
 
 void func_8010B890(void) {}
 

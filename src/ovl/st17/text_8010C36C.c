@@ -16,6 +16,7 @@
 #include "stgturn.h"
 #include "sndseq.h"
 #include "mojislot.h"
+#include "movecheck.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -135,19 +136,207 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010DD10);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E164);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E514);
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+
+/* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
+typedef struct {
+    u16 x, y, z;
+    s16 w;
+} StgOfs;
+extern StgOfs D_8011BE40[];
+/* PS1-layout: D_8011BE42/44/46 are the fields at +2, +4 and +6 of the entries of the table D_8011BE40 (the asm names them separately); the 16 entries
+ * are read only through their own halfword, so every address formed stays inside the 0x80 bytes of D_8011BE40. */
+extern StgOfs D_8011BE42[];
+extern StgOfs D_8011BE44[];
+extern StgPos D_8011BE46[];
+
+/* The buffer the function fills (PS1-layout): 16 points (a StgPos each) from 0x20 and twelve 8-byte link entries from 0xD0. */
+typedef struct {
+    u8 pad0[0x20];
+    StgPos pts[16];
+    u8 padA0[0x30];
+    StgEnt8 links[12];
+} StgPoints;
+
+void func_8010E514(StgRec *arg0, StgPoints *arg1) {
+    s16 i;
+
+    for (i = 0; i < 0x10; i++) {
+        StgPos *pt = (StgPos *)((u8 *)arg1 + (i * 8 + 0x20)); /* PS1-layout */
+
+        pt->x = D_8011BE40[i].x + arg0->pos.x;
+        pt->y = D_8011BE42[i].x + arg0->pos.y;
+        pt->z = D_8011BE44[i].x + arg0->pos.z;
+        if (i < 0xC) {
+            arg1->links[i].f0 = 0;
+        }
+    }
+    for (i = 0; i < 0xC; i++) {
+        func_800341BC((u8 *)&arg1->pts[i], D_8011BE46[i].x, 0, 0x8000, arg0->f01, (u8 *)&arg1->links[i], 0x04880000, 0, 0x80);
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E660);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E7F8);
+void func_8010E7F8(StgRec *arg0, s32 *arg1) {
+    s16 t = *(s16 *)((u8 *)arg1 + 0x18); /* PS1-layout */
+    s16 v;
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E924);
+    if (t < 0x1BC) {
+        switch (t) {
+        case 0x0:
+            arg0->f50 = 1;
+            break;
+        case 0xAC:
+            v = -1;
+            if (arg0->f09 == 2) {
+                v = 1;
+            }
+            arg0->f4C = v;
+            break;
+        case 0xBC:
+            arg0->f4C = 0;
+            break;
+        case 0x120:
+            arg0->f4E = -1;
+            arg0->f50 = -1;
+            break;
+        case 0x130:
+            arg0->f4E = 0;
+            /* fallthrough */
+        case 0x10:
+            arg0->f50 = 0;
+            break;
+        case 0x1AC:
+            v = 1;
+            if (arg0->f09 == 2) {
+                v = -1;
+            }
+            arg0->f4C = v;
+            arg0->f4E = 1;
+            break;
+        }
+        *(u16 *)((u8 *)arg1 + 0x18) = *(u16 *)((u8 *)arg1 + 0x18) + 1; /* PS1-layout */
+        return;
+    }
+    *(s16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg1 + 0x14) = *(u16 *)((u8 *)arg1 + 0x14) | 5; /* PS1-layout */
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+}
+
+void func_8010E924(StgRec *arg0, StgSubTail *arg1) {
+    s16 step = arg1->f18;
+
+    if (step < 0x1BC) {
+        switch (step) {
+        case 0:
+            arg0->f4C = arg0->f09 == 6 ? 1 : -1;
+            arg0->f4E = 1;
+            break;
+        case 0x10:
+            arg0->f4C = 0;
+            arg0->f4E = 0;
+            break;
+        case 0x8C:
+            arg0->f4E = -1;
+            arg0->f50 = -1;
+            break;
+        case 0x9C:
+            arg0->f4E = 0;
+            arg0->f50 = 0;
+            break;
+        case 0x100:
+            arg0->f4C = arg0->f09 == 6 ? -1 : 1;
+            break;
+        case 0x110:
+            arg0->f4C = 0;
+            break;
+        case 0x1AC:
+            arg0->f50 = 1;
+            break;
+        }
+        arg1->f18 = (u16)arg1->f18 + 1;
+        return;
+    }
+    arg1->f18 = 0;
+    arg1->f14 = (u16)arg1->f14 | 5;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010EA58);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010EBC0);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010ECD4);
+/* The part of the second record the function reads (PS1-layout): a flag halfword at 0x14, a halfword with a 3-bit field at 0x16 and three
+ * byte counters at 0x13C..0x13E. */
+typedef struct {
+    u8 pad0[0x14];
+    u16 f14;        /* 0x14 */
+    u16 f16;        /* 0x16 */
+    u8 pad18[0x124];
+    u8 f13C;        /* 0x13C */
+    u8 f13D;        /* 0x13D */
+    u8 f13E;        /* 0x13E */
+} StgCounters;
+
+void func_8010ECD4(StgRec *arg0, StgCounters *arg1) {
+    /* the counter comparisons are written as "a <= b" (the not-less arm first): that is the load and branch order of the original */
+    u8 mode = arg0->f09;
+    s32 bits = (arg1->f16 >> 5) & 7;
+
+    switch (mode) {
+    case 7:
+        if (arg1->f13D <= arg1->f13E) {
+            if (bits == 0) {
+                arg1->f14 |= 0x21;
+            } else {
+                arg1->f14 |= 0x11;
+            }
+        } else {
+            if (bits != 0) {
+                arg1->f14 |= 0x21;
+            } else {
+                arg1->f14 |= 0x11;
+            }
+        }
+        break;
+    case 8:
+        if (arg1->f13C <= arg1->f13E) {
+            if (bits == 0) {
+                arg1->f14 |= 0x21;
+            } else {
+                arg1->f14 |= 9;
+            }
+        } else {
+            if (bits == 0) {
+                arg1->f14 |= 9;
+            } else {
+                arg1->f14 |= 0x21;
+            }
+        }
+        break;
+    case 9:
+        if (arg1->f13C <= arg1->f13D) {
+            if (bits != 0) {
+                arg1->f14 |= 9;
+            } else {
+                arg1->f14 |= 0x11;
+            }
+        } else {
+            if (bits == 0) {
+                arg1->f14 |= 9;
+            } else {
+                arg1->f14 |= 0x11;
+            }
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010EE0C);
 
@@ -604,7 +793,34 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111FCC);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801121CC);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80112748);
+void func_80112748(StgRec *arg0, u8 *arg1) {
+    u8 *var_v0;
+    s32 shape_flag; /* computed up front, as the original does, as a local so cc1 keeps the sltu/sll pair */
+    s8 temp_a0;
+    s32 temp_v1;
+
+    if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x0A000000) { /* PS1-layout: a word over fBC and fBE */
+        arg1[0] = arg1[0] | 1; /* PS1-layout */
+    } else {
+        shape_flag = (*(s8 *)&arg0->f0E != 0) << 7;
+        temp_v1 = arg0->f03;
+        if (temp_v1 >= 0) { /* nested, not `>= 0 && < 2`: cc1 would fold the range test into one unsigned compare */
+            if (temp_v1 < 2) {
+                temp_a0 = arg0->f0C;
+                if ((temp_a0 == 0 && arg0->pos.x < *(s16 *)(arg1 + 0xA)) /* PS1-layout */
+                    || (temp_a0 == 1 && arg0->pos.x > *(s16 *)(arg1 + 0xA))) { /* PS1-layout */
+                    arg1[0] = arg1[0] | 1; /* PS1-layout */
+                }
+            }
+        }
+        var_v0 = (u8 *)arg0 + 0xBC; /* PS1-layout */
+        func_800341BC((u8 *)&arg0->pos, 0x40, 0, 0x8000, arg0->f01, var_v0, *(s16 *)(arg1 + 0xC) | 0x04000000, 0, shape_flag); /* PS1-layout */
+    }
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    if (func_80049C24((u8 *)arg0) != 0) {
+        arg1[0] = arg1[0] | 1; /* PS1-layout */
+    }
+}
 
 void func_80051BAC(u8 *rec);
 extern u32 D_8011C248[];
