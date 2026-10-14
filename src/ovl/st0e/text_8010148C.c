@@ -13,6 +13,7 @@
 #include "psyq/libgpu.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "mojislot.h"
 s32 func_8003648C(void *, void *);
 void func_80103500(u8 *arg0);
 void func_80107C58(StgRec *arg0);
@@ -79,7 +80,55 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010148C);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801018C4);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801019DC);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void func_801012F0(StgRec *arg0);
+s32 func_80101D6C(StgRec *arg0);
+extern u32 D_8008CE74;
+
+void func_801019DC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 *sub = (u32 *)((u8 *)arg0 + 0x308); /* PS1-layout */
+
+    switch (arg0->f09) {
+    case 0:
+        func_801012F0(arg0);
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 1:
+        if (pl->f184 == PS1_A(arg0)) {
+            if (func_80101D6C(arg0) & 0xFF) {
+                arg0->f09 = arg0->f09 + 1;
+                return;
+            }
+            pl->f184 = 0;
+        }
+        return;
+    case 2:
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 3:
+        func_8005382C(4, D_8008CE74, -1);
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_8001A050(0x103, &arg0->pos);
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 4:
+        pl->f184 = 0;
+        arg0->state = 1;
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 5:
+        arg0->state = arg0->state - 1;
+        if (arg0->state == 0) {
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->state = 0x2D;
+            sub[1] = 0x048C0002;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80101B3C);
 
@@ -286,7 +335,6 @@ void func_801031D0(StgRec *arg0) {
 }
 
 extern s8 Game_stage[];
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_801031F0(StgRec *arg0) {
     u8 *temp_s1;
 
@@ -1771,11 +1819,44 @@ void func_80108610(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80108694);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80108820);
-
-extern u16 D_80110514[];
 void func_80108A44(StgRec *src);
 void func_80108AE4(StgRec *arg0);
+
+void func_80108820(StgRec *arg0) {
+    u32 v;
+    StgFx *fx;
+
+    v = arg0->fE8 & PSX_TAG_ADDR_MASK; /* the low 24 bits of the word at 0xE8 */
+    if (v != 0) {
+        arg0->f6E += v;
+        func_8001A050(0xA0, &arg0->pos);
+        arg0->fB4 = 0x00FFFFFF; /* white */
+        if (arg0->f6E >= PS1_P(StgRec, PS1_P(u32, D_80098928)[arg0->f02])->f08 * 0x10) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0;
+                fx->f38 = arg0->pos;
+            }
+            func_80047148(arg0, &arg0->pos);
+            if (D_80110504 < 8) {
+                do {
+                    func_80108A44(arg0);
+                    D_80110504 = D_80110504 + 1;
+                } while (D_80110504 < 8);
+            }
+            func_80108AE4(arg0);
+            func_80108AE4(arg0);
+            func_8001A050(0x157, &arg0->pos);
+            arg0->f08 = 2;
+            arg0->f09 = 0;
+            arg0->state = 0;
+        }
+    }
+}
+
+extern u16 D_80110514[];
 
 void func_80108980(StgRec *arg0) {
     u16 temp_v0;
