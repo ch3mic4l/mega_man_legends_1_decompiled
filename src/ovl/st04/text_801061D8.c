@@ -600,6 +600,7 @@ void func_8010849C(StgRec *h) {
     temp_s1 = arg0 + 0x8C; /* PS1-layout */
     *(s16 *)(arg0 + 0x54) = 0x400; /* PS1-layout */
     *(s16 *)(arg0 + 0x58) = 0; /* PS1-layout */
+    /* the matrix is initialised with raw word stores, as in the original: typed halfword stores (with the padding halfword cleared) change 10 lines and grow the function */
     *(s32 *)(arg0 + 0x8C) = 0x1000; /* PS1-layout */
     *(s32 *)(arg0 + 0x90) = 0; /* PS1-layout */
     *(s32 *)(arg0 + 0x94) = 0x1000; /* PS1-layout */
@@ -661,7 +662,7 @@ void func_801088BC(StgRec *arg0) {
     arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8);
     arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
     arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
-    func_80030150((s32 *)&arg0->f1C, (s16 *)&arg0->pos);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
 }
 
 extern u32 D_8010CBB8[];
@@ -773,6 +774,7 @@ void func_80108D18(StgRec *arg0) {
 
     if (arg0->f0B != 0) {
         arg0->f0B--;
+        /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
         *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
         *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
