@@ -87,6 +87,7 @@ FUNCTIONS = {
     "RotMatrixX": (2, "ptr"),
     "RotMatrixZ": (2, "ptr"),
     "MulMatrix": (2, "ptr"),
+    "MulMatrix2": (2, "ptr"),
     "ScaleMatrix": (2, "ptr"),
     "TransposeMatrix": (2, "ptr"),
     "SquareRoot0": (1, "int"),
@@ -586,6 +587,7 @@ def build_rotxz(fn, count, rng):
 
 
 @builder("MulMatrix")
+@builder("MulMatrix2")
 def build_mul2(fn, count, rng):
     """Both inputs are looked at after the call (which one the product goes to is part of the measurement), the second also as a
     separate buffer from the first and as the same one."""

@@ -181,7 +181,30 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100524);
 
 void func_8010068C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100694);
+StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3);
+extern s16 D_800BBC3A;
+extern s8 D_800BBC18;
+extern s8 D_800BBCC0;
+extern s16 D_800BBCE2;
+extern s8 D_800BBCF0;
+
+void func_80100694(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 mode = 3; /* matching form: one shared constant register, loaded before the branch */
+    if (arg0->f10 == 0) {
+        D_8010A5E4 = 0;
+        PS1_P(StgRec, D_8010A5D4)->f0D = 0;
+        D_800BBC3A = 0x80;
+        D_800BBCE2 = 0x100;
+        D_800BBAC8 = 0;
+        D_800BBA90 = 0;
+        D_800BBC18 = mode;
+        D_800BBCC0 = mode;
+        D_800BBCF0 = 1;
+        /* matching form: the raw read of f30 (not the field) keeps the load after the stores */
+        func_80105884(*(s32 *)((u8 *)arg0 + 0x30) /* PS1-layout */, 0x3E8, 0, -0x1F4);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100728);
 
@@ -311,7 +334,36 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100A28);
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100C90);
+void func_8002EE90(s32 a, s32 b);
+void func_80105724(u32, s32, s32, s32, s32);
+extern s32 D_800BBCC4;
+extern s32 D_800BBCC8;
+extern s16 D_800BBCE0;
+
+void func_80100C90(StgHdlRec *h) {
+    u8 *temp_v1;
+    u8 *temp_v1_2;
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_801002C8(0);
+        temp_v1 = PS1_P(u8, ((StgRec *)h)->f2C);
+        D_8010A5E4 = 0;
+        *temp_v1 &= 0xFD;
+        temp_v1_2 = PS1_P(u8, ((StgRec *)h)->f30);
+        *temp_v1_2 |= 2;
+        func_8002EE90(0x40, 0x80);
+        D_800BBCC0 = 3;
+        D_800BBCC4 = 0;
+        D_800BBCC8 = 0;
+        D_800BBCE0 = 0;
+        D_800BBCE2 = 0x100;
+        /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
+        func_80105884(*(u32 *)((u8 *)h + 0x30), 0x3E8, 0, -0x1F4); /* PS1-layout */
+    }
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
+        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100D78);
 
@@ -331,7 +383,6 @@ extern s8 D_800BBA90;
 extern s8 D_800BBAC8;
 extern s8 D_800BBB00;
 extern s8 D_800BBB38;
-extern s8 D_800BBC18;
 
 void func_80100EA4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -343,8 +394,6 @@ void func_80100EA4(StgHdlRec *h) {
         D_800BBB38 = 3;
     }
 }
-
-void func_80105724(u32, s32, s32, s32, s32);
 
 void func_80100EE4(StgHdlRec *h) {
     StgRec *rec;
@@ -386,9 +435,39 @@ void func_801010D4(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101154);
-
+extern s32 D_800BBBE4;
+extern s32 D_800BBBE8;
 extern u16 D_800BBC00;
+
+void func_80101154(StgHdlRec *h) {
+    StgRec *rec;
+    u16 *p;
+
+    if (((StgRec *)h)->f10 == 0) {
+        D_800BBBE8 = 0;
+        D_800BBBE4 = 0;
+        D_800BBC02 = 0;
+        *(s16 *)&D_800BBC00 = -0x400; /* signed view of the u16: the -0x400 constant is built with addiu (matching form) */
+        /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30)); /* PS1-layout */
+        rec->f1C = 0;
+        rec->f20 = 0;
+        rec->f24 = 0;
+        rec->f09 = 0;
+        rec->state = 0;
+        rec->f56 = 0;
+        func_8002EE90(0x40, 0x80);
+    }
+    if (((StgRec *)h)->f10 >= 0x73) {
+        p = &D_800BBC00; /* address kept in a register for the load and the store (matching form) */
+        *p = (u16)(*p + 0xB);
+        D_800BBC02 = (u16) D_800BBC02 + 0x21;
+    }
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
+        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+    }
+}
+
 void func_80105724(u32, s32, s32, s32, s32);
 
 void func_80101240(StgHdlRec *h) {
@@ -413,7 +492,6 @@ void func_801012A0(StgHdlRec *h) {
     }
 }
 
-void func_8002EE90(s32 a, s32 b);
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 void func_801012E8(StgHdlRec *h) {
@@ -445,7 +523,25 @@ void func_801012E8(StgHdlRec *h) {
     D_8010A5F4 = 2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101420);
+void func_80101420(StgHdlRec *h) {
+    StgRec *temp_a1;
+    u8 *temp_v1;
+
+    if (((StgRec *)h)->f10 == 0) {
+        temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f24);
+        temp_a1->f00 |= 2;
+        temp_a1 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        temp_a1->f00 |= 2;
+        temp_v1 = PS1_P(u8, ((StgRec *)h)->f34);
+        *temp_v1 |= 2;
+        temp_a1->f09 = 0;
+        temp_a1->state = 0;
+        *(s16 *)&D_800BBC00 = -0x50; /* matching form: a signed halfword store (li -0x50) of the u16 global */
+        D_800BBC02 = 0;
+        func_8002EE90(0x40, 0x80);
+    }
+    D_8010A5E4 = 0;
+}
 
 void func_801014BC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -476,7 +572,29 @@ void func_80101588(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801015B0);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010176C);
+extern s8 D_800BBB70;
+extern s8 D_800BBBA8;
+extern s8 D_800BBBE0;
+
+void func_8010176C(StgHdlRec *h) {
+    StgRec *temp_v1;
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_801002C8(2);
+        D_800BBBE0 = 3;
+        D_800BBB70 = 0;
+        D_800BBBA8 = 0;
+        D_800BBC02 = 0;
+        /* matching form: the raw read of f30 (not the field) keeps the load after the stores */
+        temp_v1 = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30) /* PS1-layout */);
+        temp_v1->f1C = 0x07D00000;
+        temp_v1->f20 = 0xFA880000;
+        temp_v1->f24 = 0xE8900000;
+        temp_v1->f09 = 5;
+        temp_v1->state = 0;
+        func_8002EE90(0x40, 0x80);
+    }
+}
 
 extern s8 D_8010A5E0;
 
@@ -691,9 +809,25 @@ void func_801023F4(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0x4C) = *(s32 *)((u8 *)arg0 + 0x4C) + 0x111111;
 }
 
-void func_80102450(void) {}
+void func_80102450(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102458);
+extern u32 D_801074E4[];
+
+void func_80102458(StgRec *arg0) {
+    s32 a, b, c; /* s32 temporaries keep the signed halfword loads */
+    PS1_FN(StgFn, D_801074E4[arg0->state])(arg0);
+    a = arg0->f46;
+    b = arg0->f4A;
+    c = arg0->f4E;
+    arg0->f54 = a;
+    arg0->f56 = b;
+    arg0->f58 = c;
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) == 3) {
+        func_80105724(PS1_A(arg0), 0x190, -0x64, 0, 1);
+        func_80105724(PS1_A(arg0), -0x190, -0x64, 0xC8, 1);
+    }
+}
 
 void func_80102514(StgRec *arg0) {
     *(u32 *)&arg0->f44 = 0; /* PS1-layout */
@@ -850,7 +984,19 @@ void func_80102C44(StgRec *a) {
     func_80102ADC(a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102D54);
+extern u8 D_80107644[];
+extern u8 D_80107688[];
+
+void func_80102D54(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_800322A8((u8 *)arg0, 0x10, 0);
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    D_8010A608 = PS1_A(D_80107644);
+    D_8010A60C = PS1_A(D_80107688);
+    arg0->f56 = 0x800;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80102DDC(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0x10, 0);

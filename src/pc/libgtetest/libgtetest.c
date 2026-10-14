@@ -1106,6 +1106,7 @@ static u32 rp_ApplyMatrixSV(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_fr
 static u32 rp_RotMatrixX(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(RotMatrixX((s32)a, H(MATRIX, b))); }
 static u32 rp_RotMatrixZ(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(RotMatrixZ((s32)a, H(MATRIX, b))); }
 static u32 rp_MulMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(MulMatrix(H(MATRIX, a), H(MATRIX, b))); }
+static u32 rp_MulMatrix2(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(MulMatrix2(H(MATRIX, a), H(MATRIX, b))); }
 static u32 rp_ApplyMatrixLV(u32 a, u32 b, u32 c, u32 d) { (void)d; return ps1_from_host(ApplyMatrixLV(H(MATRIX, a), H(VECTOR, b), H(VECTOR, c))); }
 static u32 rp_ScaleMatrix(u32 a, u32 b, u32 c, u32 d) { (void)c; (void)d; return ps1_from_host(ScaleMatrix(H(MATRIX, a), H(VECTOR, b))); }
 static u32 rp_OuterProduct0(u32 a, u32 b, u32 c, u32 d) { (void)d; OuterProduct0(H(VECTOR, a), H(VECTOR, b), H(VECTOR, c)); return 0; }
@@ -1129,6 +1130,7 @@ static const ReplayFn replay_fns[] = {
     {"TransposeMatrix", 2, 3, 'p', rp_TransposeMatrix},   {"MulMatrix0", 3, 7, 'p', rp_MulMatrix0},
     {"ApplyMatrixSV", 3, 7, 'p', rp_ApplyMatrixSV},       {"RotMatrixX", 2, 2, 'p', rp_RotMatrixX},
     {"RotMatrixZ", 2, 2, 'p', rp_RotMatrixZ},             {"MulMatrix", 2, 3, 'p', rp_MulMatrix},
+    {"MulMatrix2", 2, 3, 'p', rp_MulMatrix2},
     {"ApplyMatrix", 3, 7, 'p', rp_ApplyMatrix},           {"ApplyMatrixLV", 3, 7, 'p', rp_ApplyMatrixLV},
     {"ScaleMatrix", 2, 3, 'p', rp_ScaleMatrix},           {"SquareRoot0", 1, 0, 'i', rp_SquareRoot0},
     {"ratan2", 2, 0, 'i', rp_ratan2},                     {"catan", 1, 0, 'i', rp_catan},

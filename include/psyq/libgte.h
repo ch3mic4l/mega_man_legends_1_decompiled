@@ -48,7 +48,7 @@ SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0 (rot
 MATRIX *RotMatrixX(s32 r, MATRIX *m);                /* rotation about X by r (0x1000 is a full turn), as RotMatrixY, into m */
 MATRIX *RotMatrixZ(s32 r, MATRIX *m);                /* rotation about Z by r, as RotMatrixY, into m */
 MATRIX *MulMatrix(MATRIX *m0, MATRIX *m1);           /* m0 = m0 * m1 (rotation parts); returns m0 */
-MATRIX *MulMatrix2(MATRIX *m0, MATRIX *m1);          /* m1 = m0 * m1 (rotation parts); returns m1 (PsyQ; no PC HLE yet, docs/pc-port.md) */
+MATRIX *MulMatrix2(MATRIX *m0, MATRIX *m1);          /* m1 = m0 * m1 (rotation parts); returns m1 */
 s32 SquareRoot0(s32 x);                              /* the integer square root (an approximation: the input is cut to eight bits) */
 s32 ratan2(s32 y, s32 x);                            /* the angle of (x, y), 0x1000 a full turn, in -0x800 .. 0x800 */
 VECTOR *ApplyMatrixLV(MATRIX *m, VECTOR *v0, VECTOR *v1); /* v1 = m * v0 (rotation part only), the 32-bit vector form; returns v1 */

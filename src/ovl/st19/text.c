@@ -12,6 +12,7 @@
 #include "playerpos.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "nearobj.h"
 #include "actorhelpers.h"
 
 extern u16 Game_stage;
@@ -182,7 +183,47 @@ void func_80100AD0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80100B2C);
+void func_8001E068(void);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+extern u8 D_80098788[];
+
+void func_80100B2C(StgRec *arg0) {
+    switch (arg0->f04) {
+    case 0:
+        if (func_8001DA58(0x52) != 0) {
+            arg0->f04 = 0xFF;
+        } else if (func_8001DA58(0x34) != 0) {
+            func_8001E068();
+            func_8001E460(0, 1, 0);
+            arg0->f04++;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x52) != 0) {
+            u8 *flags = &((PL_WORK *)D_800B51B0)->fBD;
+
+            *flags |= 0x40;
+            arg0->f04++;
+        }
+        break;
+    case 2:
+        func_8001D854(0x10);
+        func_80017C30(0xD);
+        func_80053A30();
+        arg0->f04++;
+        break;
+    case 3:
+        if (D_80098A72 == 0 && D_80098788[0] == 0) {
+            func_8001DDE4(0x42);
+            func_8001E460(0, 0, 0);
+            arg0->f04++;
+        }
+        break;
+    case 4:
+        arg0->f04 = 0xFF;
+        break;
+    }
+}
 
 void func_8001DA8C(u32 arg0);
 
@@ -1260,7 +1301,33 @@ s16 func_8010378C(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801037DC);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80103884);
+extern u32 D_801179D8[];
+
+/* The handlers of D_801179D8 take the record as a byte pointer. */
+typedef void StgRawFn(u8 *);
+
+void func_80103884(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s8 i; /* narrow like the original's byte counter: an s32 index changes 29 listing lines */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0;
+    *(u16 *)((u8 *)arg0 + 0x346) = rand(); /* PS1-layout */
+    /* two separate brightness loops, not one loop with a conditional value: that changes 28 lines */
+    if (*(s8 *)&arg0->f0E == 0) {
+        for (i = 0; i < 5; i++) {
+            arg0->f180[i].pad = 0x4210;
+        }
+    } else {
+        for (i = 0; i < 5; i++) {
+            arg0->f180[i].pad = 0x7FFF;
+        }
+    }
+    PS1_FN(StgRawFn, D_801179D8[arg0->f08])((u8 *)arg0);
+    arg0->f0E = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801039B8);
 
@@ -1298,7 +1365,25 @@ void func_801044B4(u8 *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104548);
+void func_80104548(StgRec *arg0) {
+    StgRec *obj;
+    s16 *pos = (s16 *)((u8 *)arg0 + 0x324); /* PS1-layout: a position at 0x324 */
+    s16 turn;
+
+    obj = (StgRec *)func_80036294(arg0->f0C);
+    *(StgPos *)pos = ((StgMove *)obj)->pos;
+    *(StgPos32 *)((u8 *)arg0 + 0x314) = ((StgMove *)obj)->fix; /* PS1-layout */
+    func_8002FFC4(pos, (s32 *)((u8 *)arg0 + 0x314) /* PS1-layout: four fixed-point words */, obj->f56, 0xC00, 0, 0);
+    turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)pos, arg0->f56, 0x20);
+    if (turn == 0 && obj->f09 != 5) {
+        *((u8 *)&arg0->sub.flags + 1) = 0; /* the high byte of the flags, 0x349 */
+        arg0->f0D = 0;
+        arg0->state = 0;
+        *((u8 *)&arg0->sub.f4 + 1) &= 0xF7; /* the high byte of f4, 0x34D */
+        return;
+    }
+    arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+}
 
 
 /* The record's bytes 0x16 and 0x344..0x34F the handler reads and writes (PS1-layout; the fields are not understood yet). */
@@ -1338,7 +1423,32 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104954);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104B80);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104D38);
+extern u32 D_80117A00[];
+void func_80104B80(void);
+
+void func_80104D38(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
+    StgPos *a = (StgPos *)((u8 *)arg0 + 0x2D8); /* PS1-layout: two positions at 0x2D8 and 0x2E0 */
+    StgPos *b = (StgPos *)((u8 *)arg0 + 0x2E0); /* PS1-layout */
+    s32 *fix = (s32 *)((u8 *)arg0 + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
+
+    func_80104B80();
+    PS1_FN(StgFn, D_80117A00[arg0->f09])(arg0);
+    *a = *(StgPos *)&arg0->f180[1];
+    fix[0] = (u32)(s32)a->x << 16;
+    fix[1] = (u32)(s32)a->y << 16;
+    fix[2] = (u32)(s32)a->z << 16;
+    func_8002FFC4((s16 *)a, fix, (u16)arg0->f56 & 0xFFF, 0, -0xD40, -0x698);
+    *b = *(StgPos *)&arg0->f180[3];
+    fix[0] = (u32)(s32)b->x << 16;
+    fix[1] = (u32)(s32)b->y << 16;
+    fix[2] = (u32)(s32)b->z << 16;
+    func_8002FFC4((s16 *)b, fix, (u16)arg0->f56 & 0xFFF, 0, -0xD40, 0x698);
+    func_80032538(arg0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = arg0->f330;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&arg0->f332; /* PS1-layout: read as a u16 */
+    func_8003346C((u8 *)arg0);
+}
 
 void func_80104E94(StgRec *arg0) {
     arg0->fAC = 1;
@@ -1380,7 +1490,7 @@ void func_80104F34(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104FE8);
 
-void func_8010514C(void) {}
+void func_8010514C(StgRec *arg0) {}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -1464,7 +1574,26 @@ void func_80105408(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80105474);
+extern u32 D_80117B38[];
+
+/* The handlers of D_80117B38 take the record as a byte pointer. */
+typedef void StgRawFn80117B38(u8 *);
+
+void func_80105474(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s8 i; /* narrow like the original's byte counter: an s32 index changes 15 listing lines */
+    u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0;
+    for (i = 0; i < 8; i++) {
+        arg0->f180[i].pad = 0x4210;
+    }
+    *(s16 *)(sub + 0x78) = rand(); /* PS1-layout */
+    PS1_FN(StgRawFn80117B38, D_80117B38[arg0->f08])((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010556C);
 

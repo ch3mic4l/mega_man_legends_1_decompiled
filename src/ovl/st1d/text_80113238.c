@@ -82,7 +82,7 @@ void func_80109E60(StgRec *arg0);
 void func_80109E7C(StgRec *arg0);
 void func_80109EA4(StgRec *arg0);
 void func_8010A41C(StgRec *arg0);
-void func_8010AA80(u8 *arg0);
+void func_8010AA80(StgRec *);
 void func_8010B5B4(u8 *arg0);
 extern u32 D_80114D68[];
 void func_8010B6BC(StgRec *arg0);

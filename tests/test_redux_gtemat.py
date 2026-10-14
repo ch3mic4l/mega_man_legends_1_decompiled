@@ -22,7 +22,7 @@ I32_MIN = -0x80000000
 
 TITLE_RUNG = ["SetBackColor", "SetFarColor", "SetColorMatrix", "SetLightMatrix", "SetFogNear", "RotMatrix", "RotMatrixYXZ", "RotMatrixY",
               "TransposeMatrix", "MulMatrix0", "ApplyMatrix", "ApplyMatrixLV", "ScaleMatrix", "SquareRoot0", "ratan2"]
-STAGE_RUNG = ["OuterProduct0", "NormalColorCol", "VectorNormal", "VectorNormalS", "ApplyMatrixSV", "RotMatrixX", "RotMatrixZ", "MulMatrix"]
+STAGE_RUNG = ["OuterProduct0", "NormalColorCol", "VectorNormal", "VectorNormalS", "ApplyMatrixSV", "RotMatrixX", "RotMatrixZ", "MulMatrix", "MulMatrix2"]
 
 PLAY_RUNG = ["SetRotMatrix", "SetTransMatrix", "RotTrans", "OuterProduct12", "catan", "ccos"]
 

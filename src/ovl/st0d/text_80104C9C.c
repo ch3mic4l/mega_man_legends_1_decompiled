@@ -193,7 +193,25 @@ extern u32 D_8010DBE8[];
 void func_80104184(StgRec *arg0, s32 *arg1);
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80104C9C);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80104F40);
+extern u32 D_8010DBF8[];
+
+typedef void StgFnU16(StgRec *, u16 *);
+
+void func_80104F40(StgRec *arg0, s32 *arg1) {
+    StgMove *m = (StgMove *)arg0;
+    VECTOR sp10;
+    MATRIX *temp_s1;
+
+    sp10 = D_801000F0;
+    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+    m->fix2 = m->fix;
+    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+    PS1_FN(StgFnU16, D_8010DBF8[arg0->f08])(arg0, (u16 *)arg1);
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
+    ScaleMatrix(temp_s1, &sp10);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+}
 
 extern s16 D_800BBCF8[];
 
@@ -1230,7 +1248,7 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_80107EF8(void *, void *);
+void func_80107EF8(StgRec *, void *);
 void func_80108040(void *, void *);
 
 void func_80107DDC(ObjHdr *h) {
@@ -1259,7 +1277,42 @@ void func_80107DDC(ObjHdr *h) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80107EF8);
+extern u8 D_8010E41C[];
+extern u32 D_8010E428[];
+extern u32 D_8010E43C[];
+extern u32 D_8010E468[];
+extern u32 D_8010E47C[];
+void func_8002F9EC(u8 *, s32);
+
+void func_80107EF8(StgRec *arg0, void *arg1) {
+    u32 *t = (u32 *)arg1; /* the five words of the sub-record at 0x348 of the record (PS1-layout) */
+
+    arg0->f00 |= 2;
+    if (arg0->f0C == 0) {
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+    } else {
+        func_8002F9EC((u8 *)arg0, (s32)PS1_A(&arg0->f03));
+    }
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    ((StgMove *)arg0)->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f20 = (u32)(s32)((StgMove *)arg0)->pos.y << 16;
+    arg0->f10 = PS1_A(D_8010E41C);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->fAC = 0;
+    arg0->fAD = 0xFF;
+    t[0] = D_8010E428[(s8)arg0->f0D];
+    t[1] = D_8010E43C[(s8)arg0->f0D];
+    t[2] = D_8010E47C[(s8)arg0->f0D];
+    t[3] = 1;
+    t[4] = D_8010E468[(s8)arg0->f0D];
+    arg0->f09 = 0;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
 
@@ -1402,13 +1455,73 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109204);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109324);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801093C8);
+u8 *func_8002D464(void);
+extern u8 D_8010E4C0[];
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109498);
+void func_801093C8(StgPos *rec, s32 arg1) {
+    StgSpark *arg0 = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
+    s32 temp_s1;
+    s32 temp_a0;
+    s32 temp_a1;
+    u8 *temp_v0;
+
+    temp_s1 = D_8010E4C0[arg0->life >> 2];
+    temp_v0 = func_8002D464();
+    /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
+    *(s32 *)(temp_v0 + 4) = arg1 - arg0->step * 0x10101;
+    *(s32 *)(temp_v0 + 8) = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
+    temp_a1 = arg0->fE; /* matching form: the load is read here, stored after the 0x24 word (the plain store did not match) */
+    temp_a0 = temp_s1 + 0x1F;
+    *(s32 *)(temp_v0 + 0xC) = temp_s1 | 0x3D480000;
+    *(s32 *)(temp_v0 + 0x14) = temp_a0 | 0x4E0000;
+    *(s32 *)(temp_v0 + 0x1C) = temp_s1 | 0x1F00;
+    *(s32 *)(temp_v0 + 0x24) = temp_a0 | 0x1F00;
+    *(s32 *)(temp_v0 + 0x10) = temp_a1;
+    *(s32 *)(temp_v0 + 0x18) = (u16)arg0->f8; /* matching form: stored before the constant 8 so the scheduler orders them as the original */
+    *(s32 *)(temp_v0 + 0x20) = 8;
+}
+
+void func_80109498(StgPos *rec, s32 arg1) {
+    StgSpark *arg0 = (StgSpark *)rec; /* the table passes the spark as a StgPos pointer */
+    s32 temp_s0;
+    s32 temp_a0;
+    s32 temp_a1;
+    u8 *temp_v0;
+
+    if (arg0->phase < 2U) {
+        temp_s0 = D_8010E4C0[arg0->life >> 2];
+        temp_v0 = func_8002D464();
+        /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
+        *(s32 *)(temp_v0 + 4) = arg1 - arg0->step * 0x10101;
+        *(s32 *)(temp_v0 + 8) = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
+        temp_a1 = arg0->fE; /* matching form: read here, stored after the 0x24 word (the plain store did not match) */
+        temp_a0 = temp_s0 + 0x1F;
+        *(s32 *)(temp_v0 + 0xC) = temp_s0 | 0x3D480000;
+        *(s32 *)(temp_v0 + 0x14) = temp_a0 | 0x2E0000;
+        *(s32 *)(temp_v0 + 0x1C) = temp_s0 | 0x1F00;
+        *(s32 *)(temp_v0 + 0x24) = temp_a0 | 0x1F00;
+        *(s32 *)(temp_v0 + 0x10) = temp_a1;
+        *(s32 *)(temp_v0 + 0x18) = (u16)arg0->f8; /* matching form: stored before the constant 8 so the scheduler orders them as the original */
+        *(s32 *)(temp_v0 + 0x20) = 8;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010957C);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010964C);
+void func_8010964C(StgRec *arg0, s16 *arg1) {
+    arg0->f00 |= 2;
+    func_8002F9EC((u8 *)arg0, 0);
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; f15E is stored right after */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    arg1[0] = arg0->f0C * 10;
+    arg1[1] = arg0->f0D * 10;
+    arg1[2] = *(s8 *)&arg0->f0E * 10;
+    arg1[3] = (s8)arg0->f0F;
+    arg1[4] = 0;
+    arg1[5] = *(u16 *)((u8 *)arg0 + 0x16); /* PS1-layout */
+}
 
 extern s16 D_800BBCF8[];
 
@@ -1453,7 +1566,37 @@ void func_80109834(ObjHdr *h) {
     func_80032488(h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109944);
+void func_80109944(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    m->pos.x = -0x4B0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout; stored twice, as in the original (kept for the match) */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    m->pos.z = -0xED;
+    m->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f158 = 0x2000200;
+    arg0->f56 = 0xC00;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u8 *)&arg0->f360 = 0;
+    /* fix2 is written first, then fix (the chained assignment keeps the original store order) */
+    m->fix.x = m->fix2.x = (s32)((u32)(s32)m->pos.x << 16);
+    m->fix.z = m->fix2.z = (s32)((u32)(s32)m->pos.z << 16);
+    m->fix.y = m->fix2.y = (s32)((u32)(s32)m->pos.y << 16);
+    func_800322A8((u8 *)arg0, 0, 0);
+    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
+    arg0->f08 = arg0->f08 + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109A38);
 
@@ -1469,10 +1612,26 @@ void func_80109BEC(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E7A4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109C28);
-
+extern u32 D_8010E694[];
+extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80109F20(StgAnim *a);
 void func_800319F4(u8 *);
+
+void func_80109C28(StgRec *arg0) {
+    StgAnimCmd *c;
+
+    ((StgAnim *)arg0)->f20 = D_8010E694[((StgAnim *)arg0)->f03];
+    ((StgAnim *)arg0)->f1C = ((StgAnim *)arg0)->f20;
+    ((StgAnim *)arg0)->fC = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f20)->dur;
+    ((StgAnim *)arg0)->fD = 0;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f1C);
+    ((StgAnim *)arg0)->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (func_80109F20((StgAnim *)arg0) != 0) {
+        func_800319F4((u8 *)arg0);
+    }
+    ((StgAnim *)arg0)->f08 = 1;
+}
+
 void func_80109D2C(StgRec *);
 void func_80109CC4(StgRec *arg0) {
     arg0->f0D++;
@@ -1486,7 +1645,6 @@ void func_80109CC4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109D2C);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80109F20(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->f20);
@@ -1569,7 +1727,20 @@ void func_8010A010(StgRec *arg0) {
     ORB->f08 = ORB->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A0C0);
+extern u32 D_80112458[];
+
+void func_8010A0C0(StgRec *arg0) {
+    StgPos p;
+
+    PS1_FN(StgFn, D_80112458[arg0->f03])(arg0);
+    if (arg0->f03 != 2) {
+        func_80051B68((u8 *)arg0, 7, 0, 0U);
+        p = arg0->f38;
+        p.y -= 0x2D;
+        func_800341BC((u8 *)&p, 0x28, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    }
+}
 
 void func_80031A4C(u8 *);
 void func_8010A190(StgRec *arg0) {
@@ -1657,12 +1828,25 @@ void func_8010A670(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A748);
+extern s16 D_8011247C[];
+
+void func_8010A748(StgRec *arg0) {
+    /* the matrix is initialised with word stores, as in the original: typed halfword stores (with the padding halfword cleared) change 10 lines and grow the function */
+    *(u32 *)&arg0->pos.z = 0x1000; /* word over pos.z and pos.w: identity matrix start */
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    RotMatrixZ((s16)(u16)D_8011247C[arg0->f0B & 7] >> 2, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+    RotMatrixY((u32)arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80031A4C(u8 *rec);
 void func_8010AA54(StgRec *);
-extern s16 D_8011247C[];
 
 void func_8010A7D4(StgRec *arg0) {
     StgRec *temp_s2;
