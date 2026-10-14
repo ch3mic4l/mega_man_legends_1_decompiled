@@ -1062,7 +1062,6 @@ extern s8 Game_stage;
 extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
 extern u32 D_80098958;
 extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
-extern s8 D_800C1B61;    /* inside Game_work (+0x51): the entry point index */
 extern s8 D_800C356E[], D_800C356F[]; /* the area (game_envelope.c: set to 0x18 there) and the entry point of the music the stage hook leaves */
 
 #ifdef NON_MATCHING
@@ -1082,7 +1081,7 @@ void func_80019C20(void) {
     if (table != 0) {
         id = PS1_P(u16, table)[(u8)D_800C356F[0]];
         if (id != 0xFFFF) {
-            need = PS1_P(u16, D_80082320[Game_stage] | PS1_KSEG0_BASE)[D_800C1B61] != id;
+            need = PS1_P(u16, D_80082320[Game_stage] | PS1_KSEG0_BASE)[D_800C1B61[0]] != id;
         } else {
             need = 1;
         }
@@ -1113,7 +1112,7 @@ void func_80019D18(void) {
         PS1_FN(StageHook, hook)(0);
     }
     table = D_80082320[Game_stage];
-    if (table != 0 && (id = PS1_P(u16, table)[D_800C1B61]) != 0xFFFF) {
+    if (table != 0 && (id = PS1_P(u16, table)[D_800C1B61[0]]) != 0xFFFF) {
         func_8001A008(id, 0, 0);
     } else {
         func_8001B33C();

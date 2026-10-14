@@ -4861,10 +4861,11 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-#ifdef NON_MATCHING
-extern s8 D_800C1B10[]; /* Game_work: the state byte */
 extern u8 D_800BE2F8[];
 extern u32 D_8008CACC[];
+
+#ifdef NON_MATCHING
+extern s8 D_800C1B10[]; /* Game_work: the state byte */
 extern u8 D_800988F4, D_8009899C;
 void func_80060F84(u8 *arg0);
 void func_80061064(u8 *arg0);
@@ -5023,8 +5024,6 @@ s32 Moji_cmd_98_clear_bit27(MojiSlot *slot) {
     return 1;
 }
 
-extern u32 D_8008CACC[];
-
 /* A MojiCmdFn: the text request command [cmd, slot_no, entry]. Starts the message in slot_no (a signed byte) with func_8005382C: with the window's text
  * start (+0x44) set, that text and the entry byte; else the entry-th text of the table D_8008CACC and entry 0xFF (the text itself). The parse position
  * steps by 3. */
@@ -5156,7 +5155,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055868);
 
-extern s8 D_800C1B61[]; /* Game_stage + 1, the sub-number (unsized: outside the gp window) */
 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
@@ -5426,8 +5424,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BB4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BFC);
 
-extern u8 D_800BE2F8[], D_800BE3DB[];
-extern u32 D_8008CACC[];
+extern u8 D_800BE3DB[];
 
 /* A MojiCmdFn (opcode 0xCA, index 0x46 of the command table): the jump by the number of set flags of the byte D_800BE3DB (the scene flags 0x318..0x31F, bit 0x80 first: the SUPPORT screen's Support Car
  * destinations). It writes the numbers of the set flags into the list D_800BE2F8 followed by 8 (the list of the cursor menu, whose answer D_800BE2F8[b71] the menu command reads), then takes the entry byte at

@@ -37,4 +37,8 @@ extern s32 D_800C4C4C;
  * one needs an explicit (s8) cast. */
 extern u8 D_800C1B89[], D_800C1B8A[], D_800C1B8B[];
 
+/* The entry point index (Game_work +0x51, Game_stage + 1): a signed byte, one declaration for every unit (an unsized array: main's -G32 unit game_800485E4.c
+ * addresses it absolutely; the overlays and the other main units declare it themselves, the same type). */
+extern s8 D_800C1B61[];
+
 #endif

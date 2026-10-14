@@ -42,7 +42,6 @@ PS1_LAYOUT(StepWork, 0x210);
 
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
-extern s8 D_800C1B61[]; /* inside Game_work (+0x51): the entry point index */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
 extern s16 D_800C1B78[]; /* the loaded sound-bank id */
 extern s16 D_800C1B7A[]; /* the second id */

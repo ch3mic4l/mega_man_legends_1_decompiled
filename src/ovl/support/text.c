@@ -578,7 +578,6 @@ next:
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB43C);
 
 extern u32 D_801DC268;
-extern u8 D_800C1B61;
 void func_8003B140(void);
 
 /* The "Support Car" choice of Roll's menu (step 7 of func_801D8824): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte D_801DC20A. Sub-step 0 sets the scene flags
@@ -622,39 +621,39 @@ void Support_roll_car_menu(void) {
             } else {
                 *(u8 *)&Game_stage = 3; /* PS1-layout */
             }
-            D_800C1B61 = 1;
+            D_800C1B61[0] = 1;
             break;
         case 1:
             *(u8 *)&Game_stage = 5; /* PS1-layout */
-            D_800C1B61 = 0;
+            D_800C1B61[0] = 0;
             break;
         case 2:
             *(u8 *)&Game_stage = 6; /* PS1-layout */
-            D_800C1B61 = 0;
+            D_800C1B61[0] = 0;
             break;
         case 3:
             *(u8 *)&Game_stage = 8; /* PS1-layout */
-            D_800C1B61 = 0;
+            D_800C1B61[0] = 0;
             break;
         case 4:
             *(u8 *)&Game_stage = 0xC; /* PS1-layout */
-            D_800C1B61 = 0;
+            D_800C1B61[0] = 0;
             break;
         case 5:
             *(u8 *)&Game_stage = 0x19; /* PS1-layout */
-            D_800C1B61 = 3;
+            D_800C1B61[0] = 3;
             break;
         case 6:
             *(u8 *)&Game_stage = 0x19; /* PS1-layout */
-            D_800C1B61 = 2;
+            D_800C1B61[0] = 2;
             break;
         case 7:
             *(u8 *)&Game_stage = 0x12; /* PS1-layout */
-            D_800C1B61 = 0;
+            D_800C1B61[0] = 0;
             break;
         }
         D_800C1B89[0] = *(u8 *)&Game_stage; /* PS1-layout */
-        D_800C1B8A[0] = D_800C1B61;
+        D_800C1B8A[0] = D_800C1B61[0];
         func_801DB800();
         break;
     case 3:
