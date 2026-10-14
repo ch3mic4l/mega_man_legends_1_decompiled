@@ -1112,7 +1112,75 @@ void func_80119AF8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119B78);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119C8C);
+void func_8005D4D4(void);
+void func_8005D4E8(void);
+extern u16 D_8012BAA0;
+extern u8 D_8012BAA4;
+
+s32 func_80119C8C(StgRec *r) {
+    u32 sp10[3];
+    s16 any; /* a halfword flag: the plain s32 makes cc1 copy it to v0 before the final test */
+    s16 cnt;
+    s16 total;
+    s16 i; /* halfword loop indices and counters: the asm re-extends them (sll/sra 16) at each use */
+    s16 k;
+    StgRec *o;
+
+    any = 0;
+    cnt = 0;
+    total = 0;
+    i = 0;
+    r->f0F = 0;
+    do {
+        k = i;
+        if ((D_8012BAA0 >> k) & 1) {
+            o = PS1_P(StgRec, D_8012BAAC[k]);
+            if (o->f32C & 0x400) {
+                total++;
+                cnt++;
+                r->f0F |= 1 << k;
+                sp10[k] = 0;
+            } else {
+                any = 1;
+                sp10[k] = o->f80;
+            }
+        } else {
+            sp10[k] = 0;
+        }
+        i++;
+    } while (i < 3);
+    if (cnt < 2) {
+        for (i = 3; i < 7; i++) {
+            if ((D_8012BAA0 >> i) & 1) {
+                o = PS1_P(StgRec, D_8012BAAC[i]);
+                if (*(u16 *)((u8 *)o + 8) /* PS1-layout */ != 4) {
+                    total++;
+                }
+            }
+        }
+        if (total < 4) {
+            if (total == 3) {
+                k = sp10[0] <= sp10[1];
+                if (sp10[k] < sp10[2]) {
+                    k = 2;
+                }
+                r->f0F |= 1 << k;
+            } else {
+                k = sp10[0] >= sp10[1];
+                if (sp10[k] > sp10[2]) {
+                    k = 2;
+                }
+                r->f0F = (1 << k) ^ 7;
+            }
+        }
+    }
+    if (any != 0) {
+        func_8005D4D4();
+    } else {
+        func_8005D4E8();
+    }
+    return D_8012BAA4 >= 0x12;
+}
 
 extern u32 D_80125A5C[];
 
