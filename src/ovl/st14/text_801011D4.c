@@ -13,7 +13,7 @@
 #include "stagedata.h"
 #include "nearobj.h"
 #include "gamehelpers.h"
-s32 func_8003648C(void *, void *);
+s32 func_8003648C(void *, u8 *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);

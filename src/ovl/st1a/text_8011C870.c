@@ -19,7 +19,7 @@
 #include "stgqueue.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
-s32 func_8003648C(void *, void *);
+s32 func_8003648C(void *, u8 *);
 s16 func_8010BE58(StgRec *, s32);
 void func_80053A30(void);
 s32 func_80053A08(s32, s32);
@@ -340,7 +340,7 @@ extern u8 D_80131B14[];
 s16 func_8010BE58(StgRec *arg0, s32 arg1);
 void func_8010C254(StgRec *arg0, s16 *arg1);
 void func_8010C8A0(StgRec *arg0);
-void func_8010D448(u8 *arg0);
+void func_8010D448(StgRec *);
 extern u32 D_80131E44[];
 void func_8010D7AC(StgRec *arg0);
 extern u32 D_80131E80[];
@@ -375,7 +375,7 @@ extern s32 D_800C4C58;
 void func_801121AC(StgRec *arg0, StgRec *arg1);
 void func_801123AC(StgRec *arg0, StgRec *arg1);
 void func_80112420(StgRec *arg0, StgRec *arg1);
-void func_80112494(StgRec *arg0);
+void func_80112494(StgRec *, StgRec *);
 void func_80111F80(void *, void *);
 extern u32 D_801321F8[];
 typedef void StgFnRecArg(StgRec *, void *);
@@ -383,8 +383,8 @@ void func_8011259C(ObjHdr *h);
 void func_801130A8(void *, StgRec *, s32);
 void func_8011277C(StgRec *arg0, s32 arg1, StgRec *arg2);
 extern u32 D_80132208[];
-void func_80112818(StgRec *arg0);
-void func_801130A0(void);
+void func_80112818(StgRec *, StgRec *, StgRec *);
+void func_801130A0(StgRec *, StgRec *, StgRec *);
 extern u32 D_8013231C[];
 void func_801130A8(void *arg0, StgRec *arg1, s32 arg2);
 extern u32 D_80132370[];
@@ -1225,11 +1225,65 @@ void func_80120D40(StgRec *arg0) {
     *(u32 *)(temp_s1 + 0x1C) = 0; /* PS1-layout */
 }
 
-void func_80120E50(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80120E50(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80120E70);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+extern u32 D_801330C4[];
+
+void func_80120E70(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 sp10[8];
+    MATRIX *temp_s1;
+    s32 temp_v0;
+    s32 temp_v1;
+    s32 temp_a0;
+    s32 temp_a1;
+    s32 temp_e6;
+
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    temp_v0 = *(s32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    temp_v1 = *(s32 *)((u8 *)arg0 + 0x20); /* PS1-layout */
+    temp_a0 = *(s32 *)((u8 *)arg0 + 0x24); /* PS1-layout */
+    temp_a1 = *(s32 *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x34) = temp_v0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x38) = temp_v1; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x3C) = temp_a0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x40) = temp_a1; /* PS1-layout */
+    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    PS1_FN(StgFn, D_801330C4[arg0->f08])(arg0);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    temp_e6 = *(s16 *)((u8 *)arg0 + 0xE6); /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x8C) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x90) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x94) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x98) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x9C) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0xA0) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0xA4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0xA8) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x100) = temp_e6; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0xFC) = temp_e6; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0xF8) = temp_e6; /* PS1-layout */
+    ScaleMatrix(temp_s1, (VECTOR *)((u8 *)arg0 + 0xF8)); /* PS1-layout */
+    sp10[0] = 0x1000;
+    sp10[1] = 0;
+    sp10[2] = 0x1000;
+    sp10[3] = 0;
+    sp10[4] = 0x1000;
+    sp10[5] = 0;
+    sp10[6] = 0;
+    sp10[7] = 0;
+    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)sp10); /* PS1-layout */
+    MulMatrix(temp_s1, (MATRIX *)sp10);
+    if (*(u8 *)arg0 & 2) {
+        func_8002CA10((u8 *)arg0 + 0xAC, 0x30, 0x200, arg0->f56); /* PS1-layout */
+    }
+}
 
 extern u32 D_801330DC[];
 

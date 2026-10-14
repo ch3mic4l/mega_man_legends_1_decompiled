@@ -6,7 +6,7 @@
 #include "memmap.h"
 #include "plwork.h"
 
-s32 func_8003648C(void *, void *);
+s32 func_8003648C(void *, u8 *);
 
 void func_80109E1C(u8 *);
 

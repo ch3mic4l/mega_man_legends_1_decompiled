@@ -1148,7 +1148,7 @@ INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102E3C);
 
 extern u32 D_800B5334;
 extern u8 D_800B526D;
-void func_80051B68(StgRec *, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
 
 void func_80102F50(StgRec *arg0) {
     StgRec *obj;
@@ -1164,7 +1164,7 @@ void func_80102F50(StgRec *arg0) {
         }
         arg0->f09 = var_v0;
     }
-    func_80051B68(arg0, 1, -1, 0);
+    func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102FD0);
