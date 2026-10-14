@@ -1753,17 +1753,90 @@ void func_8011083C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110964);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110B5C);
-
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110DD0);
-
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
-
 /* Two tables of 4-byte rows (halfword pairs, f0F rows each; PS1-layout: D_8011B72A and D_8011B742 are the second column of D_8011B728 and D_8011B740) */
 extern u16 D_8011B728[];
 extern u16 D_8011B72A[];
 extern u16 D_8011B740[];
 extern u16 D_8011B742[];
+
+void func_80111558(StgRec *);
+void func_8011164C(StgRec *, StgFx *);
+s32 func_801112BC(StgRec *);
+
+/* the player's yaw halfword (PS1-layout: PL_WORK rot.y); declared as its own symbol because the original holds its address in a register across the rsin/rcos calls, which PL_WORK access does not reproduce */
+extern s16 D_800B5206[];
+
+void func_80110B5C(StgRec *arg0) {
+    s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
+    u32 flags = arg0->f9C;
+    u8 *fx;
+
+    if (flags & 0x20000000) {
+        arg0->f44 = (-rsin(D_800B5206[0]) * 0x20) >> 4;
+        arg0->f46 = -0x1000;
+        arg0->f48 = (-rcos(D_800B5206[0]) * 0x20) >> 4;
+        arg0->state = 1;
+        arg0->f9C = 0;
+        goto settle;
+    }
+    if (arg0->state != 0) {
+        if (!(flags & 0x1C000000)) {
+            goto settle;
+        }
+        goto spawn_fx_and_free;
+    }
+    if (flags & 0x1A000000) {
+        goto spawn_fx_and_free;
+    }
+settle:
+    arg0->f9C = 0;
+    if (!(arg0->f03 & 1)) {
+        if (arg0->f7C != 0) {
+spawn_fx_and_free:
+            arg0->f9C = 0;
+            fx = func_80031618();
+            if (fx != NULL) {
+                func_8011164C(arg0, (StgFx *)fx);
+            }
+            arg0->f00 = 0;
+            func_800318D8((u8 *)arg0);
+            return;
+        }
+    } else {
+        arg0->f7C = 0;
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->f8C = 0x2C808080;
+    if (arg0->f03 & 0x80) {
+        *(u8 *)((u8 *)arg0 + 0x96) = D_8011B740[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = D_8011B742[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *(u8 *)((u8 *)arg0 + 0x96) = D_8011B728[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = D_8011B72A[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    func_80111558(arg0);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    if ((func_801112BC(arg0) << 0x10) != 0) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+    if ((u8)arg0->f0C >= 0x96U) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    } else {
+        arg0->f0C = (u8)arg0->f0C + 1;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = ((StgMove *)arg0)->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = ((StgMove *)arg0)->pos.z; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+}
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110DD0);
+
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
 
 void func_80111170(StgRec *arg0) {
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
