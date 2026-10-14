@@ -542,7 +542,7 @@ void func_8010BECC(StgRec *arg0) {
             }
         }
         D_800C4C53 = 0;
-        bearing = func_80031198((SVECTOR *)&((StgMove *)arg0)->pos, (SVECTOR *)D_800B51C4);
+        bearing = func_80031198((SVECTOR *)&((StgMove *)arg0)->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
         arg0->f44 = (u32)(rsin(bearing) * 0x19) >> 0xB;
         arg0->f46 = -0x10;
         arg0->f48 = (u32)(rcos(bearing) * 0xF) >> 9;
@@ -848,6 +848,7 @@ void func_8010CED8(StgRec *arg0) {
 
     if (FADE->f0B != 0) {
         FADE->f0B--;
+        /* matching form: the matrix words are stored as words (halfword stores of the same values change the code) */
         FADE->m1 = 0;
         FADE->m3 = 0;
         FADE->m0 = 0x1000;
@@ -895,6 +896,7 @@ void func_8010D06C(StgRec *arg0) {
 
     if (FADE->f0B < 0x18U) {
         FADE->f0B++;
+        /* matching form: the matrix words are stored as words (halfword stores of the same values change the code) */
         FADE->m1 = 0;
         FADE->m3 = 0;
         FADE->m0 = 0x1000;
@@ -1333,6 +1335,7 @@ void func_8010E828(StgRec *arg0) {
         *(s32 *)((u8 *)arg0 + 0x4C) = *(s32 *)((u8 *)arg0 + 0x4C) + (s32)0xFFFC0000; /* PS1-layout */
         if (lim < (s16)y) {
             u8 *m = (u8 *)child + 0x18; /* PS1-layout */
+            /* matching form: the child matrix is cleared with word stores (halfword stores of the same values change the code) */
             child->f03 = 0;
             child->f08 = 1;
             child->f09 = 0;
@@ -1348,11 +1351,12 @@ void func_8010E828(StgRec *arg0) {
             *(s32 *)((u8 *)child + 0x30) = 0; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x34) = 0; /* PS1-layout */
             RotMatrixX(0, (MATRIX *)m);
-            RotMatrixY(child->f0B << 6, (MATRIX *)m);
+            RotMatrixY((u32)child->f0B << 6, (MATRIX *)m);
             RotMatrixZ(0, (MATRIX *)m);
             func_80031A4C((u8 *)arg0);
             return;
         }
+        /* matching form: the parent matrix is cleared with word stores too (halfword blocks change the code) */
         *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
         *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
         *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
