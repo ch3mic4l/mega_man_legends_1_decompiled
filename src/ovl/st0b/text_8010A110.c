@@ -733,6 +733,7 @@ void func_8010B8D4(StgRec *arg0, s16 arg1) {
     *(s16 *)((u8 *)arg0 + 0x19E) = 0;
 }
 
+/* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher func_8010B4BC passes it), a halfword of flag bits at +0x14 (the record's f31C). */
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B914);
 
 /* arg1 is the attacking record, read through the StgMove view of its mover part (PS1-layout): its word at +0x34 holds the damage
@@ -820,45 +821,45 @@ void func_80036470(u8 *);
 s32 func_8003648C(void *arg0, u8 *arg1);
 s32 func_800364B0(u8 *arg0, u8 *arg1, s32 arg2);
 
-void func_8010C060(StgRec *arg0, u8 *arg1) {
+void func_8010C060(StgRec *arg0, s32 *arg1) {
     u16 temp_v0;
     u16 temp_v1;
     u8 *temp_a0;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_8010BE88();
     if (arg0->state == 0) {
         u16 temp_a1 = (u16)arg0->f56;
-        *(u16 *)(arg1 + 0x18) = 0;
-        *(s16 *)(arg1 + 0x1A) = (s16)((temp_a1 + 0x800) & 0xFFF);
+        *(u16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)arg1 + 0x1A) = (s16)((temp_a1 + 0x800) & 0xFFF); /* PS1-layout */
         arg0->state = (u8)(arg0->state + 1);
     }
-    temp_v1 = *(u16 *)(arg1 + 0x14);
+    temp_v1 = *(u16 *)((u8 *)arg1 + 0x14); /* PS1-layout */
     if (!(temp_v1 & 0x800)) {
         if (temp_v1 & 8) {
-            func_80036470(arg1 + 0x3C);
-            temp_v0 = *(u16 *)(arg1 + 0x24) - 1;
-            *(u16 *)(arg1 + 0x24) = temp_v0;
+            func_80036470((u8 *)arg1 + 0x3C); /* PS1-layout */
+            temp_v0 = *(u16 *)((u8 *)arg1 + 0x24) - 1; /* PS1-layout */
+            *(u16 *)((u8 *)arg1 + 0x24) = temp_v0; /* PS1-layout */
             if ((s32)((u32)temp_v0 << 16) <= 0) {
-                *(u16 *)(arg1 + 0x18) = 0;
-                *(u16 *)(arg1 + 0x14) = (u16)(*(u16 *)(arg1 + 0x14) & 0xFFF7);
+                *(u16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
+                *(u16 *)((u8 *)arg1 + 0x14) = (u16)(*(u16 *)((u8 *)arg1 + 0x14) & 0xFFF7); /* PS1-layout */
             }
         } else {
-            temp_a0 = arg1 + 0x3C;
+            temp_a0 = (u8 *)arg1 + 0x3C; /* PS1-layout */
             if (arg0->f03 == 0) {
-                if (func_800364B0(temp_a0, (u8 *)arg0, *(s16 *)(arg1 + 0x1A)) != 0) {
-                    *(u16 *)(arg1 + 0x18) = 0;
-                    if ((s32)((u32)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(pl + 0x14), *(s16 *)(arg1 + 0x1A), 0x800) << 16) > 0) {
-                        *(u16 *)(arg1 + 0x14) = (u16)(*(u16 *)(arg1 + 0x14) | 0x15);
+                if (func_800364B0(temp_a0, (u8 *)arg0, *(s16 *)((u8 *)arg1 + 0x1A)) != 0) { /* PS1-layout */
+                    *(u16 *)((u8 *)arg1 + 0x18) = 0; /* PS1-layout */
+                    if ((s32)((u32)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)arg1 + 0x1A) /* PS1-layout */, 0x800) << 16) > 0) {
+                        *(u16 *)((u8 *)arg1 + 0x14) = (u16)(*(u16 *)((u8 *)arg1 + 0x14) | 0x15); /* PS1-layout */
                         return;
                     }
-                    *(u16 *)(arg1 + 0x14) = (u16)(*(u16 *)(arg1 + 0x14) | 0x25);
+                    *(u16 *)((u8 *)arg1 + 0x14) = (u16)(*(u16 *)((u8 *)arg1 + 0x14) | 0x25); /* PS1-layout */
                 }
             } else if (func_8003648C(temp_a0, (u8 *)arg0) != 0) {
-                if (!(*(u16 *)(arg1 + 0x18) & 0xF) && !(*(u16 *)(arg1 + 0x16) & 3)) {
-                    *(u16 *)(arg1 + 0x14) = (u16)(*(u16 *)(arg1 + 0x14) | 5);
+                if (!(*(u16 *)((u8 *)arg1 + 0x18) & 0xF) && !(*(u16 *)((u8 *)arg1 + 0x16) & 3)) { /* PS1-layout */
+                    *(u16 *)((u8 *)arg1 + 0x14) = (u16)(*(u16 *)((u8 *)arg1 + 0x14) | 5); /* PS1-layout */
                 }
-                *(u16 *)(arg1 + 0x18) = (u16)(*(u16 *)(arg1 + 0x18) + 1);
+                *(u16 *)((u8 *)arg1 + 0x18) = (u16)(*(u16 *)((u8 *)arg1 + 0x18) + 1); /* PS1-layout */
             }
         }
     }
@@ -870,15 +871,15 @@ void func_8010BE88();
 void func_8010C264(u8 *arg0, u8 *arg1);
 void func_8010C3B0(u8 *arg0, u8 *arg1);
 
-void func_8010C1EC(u8 *arg0, u8 *arg1) {
+void func_8010C1EC(StgRec *arg0, s32 *arg1) {
     func_8010BE88();
-    if (arg0[3] == 0) {
-        func_800364B0(arg1 + 0x3C, arg0, *(s16 *)(arg1 + 0x1A));
-        func_8010C3B0(arg0, arg1);
+    if (arg0->f03 == 0) {
+        func_800364B0((u8 *)arg1 + 0x3C /* PS1-layout */, (u8 *)arg0, *(s16 *)((u8 *)arg1 + 0x1A) /* PS1-layout */);
+        func_8010C3B0((u8 *)arg0, (u8 *)arg1);
         return;
     }
-    func_8003648C(arg1 + 0x3C, arg0);
-    func_8010C264(arg0, arg1);
+    func_8003648C((u8 *)arg1 + 0x3C, (u8 *)arg0); /* PS1-layout */
+    func_8010C264((u8 *)arg0, (u8 *)arg1);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C264);
@@ -2614,9 +2615,41 @@ void func_801163DC(StgRec *arg0) {
     func_80116444(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116444);
-
+extern u16 D_8011C0C0[];
+extern u16 D_8011C0C2[];
+extern u16 D_8011C0C4[];
 extern u8 D_800AD168[]; /* main's image-word table */
+
+/* Steps the image words of a stage object toward the next frame's colours: either blends every word of the previous frame's
+ * image toward the current frame's (5 bits per channel, fD of fC ticks done) or, at tick 0, copies the image across. */
+void func_80116444(StgRec *arg0) {
+    s32 pad[4]; /* the original keeps 16 unused bytes of frame */
+    s32 i;
+    s32 base;
+    s32 r;
+    s32 g;
+    s32 b;
+    s32 count;
+    s32 c0;
+    s32 c1;
+
+    base = D_8011C0C0[((StgAnim *)arg0)->f03 * 3];
+    count = D_8011C0C2[((StgAnim *)arg0)->f03 * 3];
+    if (D_8011C0C4[((StgAnim *)arg0)->f03 * 3] != 0) {
+        for (i = 0; i < count; i++) {
+            c0 = PS1_P(u16, ((StgAnim *)arg0)->f14)[i];
+            c1 = PS1_P(u16, ((StgAnim *)arg0)->f18)[i];
+            r = (c0 & 0x1F) + ((c1 & 0x1F) - (c0 & 0x1F)) * ((StgAnim *)arg0)->fD / ((StgAnim *)arg0)->fC;
+            g = ((c0 & 0x3E0) >> 5) + (((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * ((StgAnim *)arg0)->fD / ((StgAnim *)arg0)->fC;
+            b = ((c0 & 0x7C00) >> 10) + (((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * ((StgAnim *)arg0)->fD / ((StgAnim *)arg0)->fC;
+            ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF);
+            ((u16 *)D_800AD168)[base + i] = ((u16 *)D_800AD168)[base + i] | (s32)((u32)b << 10);
+        }
+    } else if (((StgAnim *)arg0)->fD == 0) {
+        func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->f14), (u16 *)D_800AD168 + base, count / 16);
+    }
+}
+
 s32 func_80116638(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->f20);
