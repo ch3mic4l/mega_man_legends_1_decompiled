@@ -712,7 +712,46 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B3CC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B3FC);
+s32 func_8011D580(void *);
+void func_8011D6F8(void *);
+
+void func_8011B3FC(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        *(u16 *)((u8 *)arg0 + 0x444) -= 1; /* PS1-layout */
+        if ((s32)((u32)*(u16 *)((u8 *)arg0 + 0x444) << 16) <= 0) { /* PS1-layout */
+            arg0->fAC = 0;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 1:
+        arg0->state = arg0->state + 1;
+        *(u16 *)((u8 *)arg0 + 0x444) = 0x96; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x448) = 0; /* PS1-layout */
+        break;
+    case 2:
+        if (arg0->f440 & 0x200) {
+            if (*(u8 *)((u8 *)arg0 + 0x52D) != 1) { /* PS1-layout */
+                goto cancel;
+            }
+            goto step;
+        }
+        if (func_8011D580(arg0) != 0) {
+            arg0->f440 = arg0->f440 | 1;
+            break;
+        }
+        *(u16 *)((u8 *)arg0 + 0x444) -= 1; /* PS1-layout */
+        if ((s32)((u32)*(u16 *)((u8 *)arg0 + 0x444) << 16) <= 0) { /* PS1-layout */
+cancel:
+            *(u8 *)((u8 *)arg0 + 0x52E) = 1; /* PS1-layout */
+            arg0->f440 = arg0->f440 | 1;
+            break;
+        }
+step:
+        func_8011D6F8(arg0);
+        break;
+    }
+}
 
 void func_8011B52C(StgRec *arg0) {}
 
@@ -2757,7 +2796,39 @@ void func_801275A4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127610);
+extern u8 D_80137634[13];
+extern u8 D_80137635[13];
+extern u8 D_80137636[13];
+extern u8 D_80137637[13];
+
+/* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 added. */
+void func_80127610(StgRec *arg0) {
+    s32 i;
+    s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
+    s32 pad[4]; /* the frame is 0x10 larger than the locals need: unused local kept for the match */
+
+    if (arg0->f0B != 0) {
+        arg0->f0B--;
+        arg0->f1C = 0;
+        arg0->f24 = 0;
+        *(u32 *)&arg0->pos.z = 0x1000; /* PS1-layout: matrix word at +0x18 */
+        arg0->f20 = 0x1000;
+        arg0->f28 = 0x1000;
+        *(s16 *)&arg0->f20 = (s32)((u32)arg0->f0B << 0xC) / 24;
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        for (i = 0, k = 0; i < 4; i++, k += 4) {
+            u8 *e = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
+
+            e[1] += D_80137634[k]; /* PS1-layout */
+            e[3] += D_80137635[k]; /* PS1-layout */
+            e[5] += D_80137636[k]; /* PS1-layout */
+            e[7] += D_80137637[k]; /* PS1-layout */
+        }
+        return;
+    }
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80127738(StgRec *arg0) {
     s32 temp_s0;
@@ -2768,11 +2839,6 @@ void func_80127738(StgRec *arg0) {
         arg0->f08 = (u8) (arg0->f08 + 1);
     }
 }
-
-extern u8 D_80137634[13];
-extern u8 D_80137635[13];
-extern u8 D_80137636[13];
-extern u8 D_80137637[13];
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off. */
