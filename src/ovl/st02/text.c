@@ -850,7 +850,19 @@ void func_80102C44(StgRec *a) {
     func_80102ADC(a);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102D54);
+extern u8 D_80107644[];
+extern u8 D_80107688[];
+
+void func_80102D54(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_800322A8((u8 *)arg0, 0x10, 0);
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    D_8010A608 = PS1_A(D_80107644);
+    D_8010A60C = PS1_A(D_80107688);
+    arg0->f56 = 0x800;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80102DDC(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0x10, 0);
