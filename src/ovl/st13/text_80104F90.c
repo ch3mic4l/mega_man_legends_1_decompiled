@@ -18,6 +18,7 @@
 #include "actorhelpers.h"
 #include "nearobj.h"
 #include "gamehelpers.h"
+#include "mojislot.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -863,7 +864,42 @@ void func_80107A38(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107B1C);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+extern u8 D_800C4C48[]; /* main's scene record */
+
+void func_80107B1C(StgRec *r) {
+    switch (r->state) {
+    case 0:
+        if (func_8001DA58(0x4C) != 0 || func_8001DA58(0x647) != 0) {
+            r->f08 = 0;
+            r->f09 = 0;
+            return;
+        }
+        r->state = r->state + 1;
+        /* fall through */
+    case 1:
+        if (D_800C4C48[0] != 0) {
+            return;
+        }
+        r->state = r->state + 1;
+        /* fall through */
+    case 2:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8001DA8C(0x647);
+            func_80053A08(0, 0xB);
+            r->state = r->state + 1;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80042314(D_800B51B0);
+            r->f08 = 0;
+            r->f09 = 0;
+        }
+        break;
+    }
+}
 
 extern u32 D_80098B20[];
 
@@ -2052,7 +2088,53 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010BB8C);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010BFC4);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C0DC);
+s32 func_8010C46C(StgRec *);
+extern u32 D_8008CE74;
+
+void func_8010C0DC(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *t = (u8 *)r + 0x308; /* PS1-layout */
+
+    switch (r->f09) {
+    case 0:
+        func_8010B9F0(r);
+        func_800322A8((u8 *)r, 0, 0);
+        r->f09 = r->f09 + 1;
+        break;
+    case 1:
+        if (pl->f184 == PS1_A(r)) {
+            if (func_8010C46C(r) & 0xFF) {
+                r->f09 = r->f09 + 1;
+            } else {
+                pl->f184 = 0;
+            }
+        }
+        break;
+    case 2:
+        r->f09 = r->f09 + 1;
+        break;
+    case 3:
+        func_8005382C(4, D_8008CE74, -1);
+        func_800322A8((u8 *)r, 1, 0);
+        func_8001A050(0x103, &r->pos);
+        r->f09 = r->f09 + 1;
+        /* fall through */
+    case 4:
+        pl->f184 = 0;
+        r->state = 1;
+        r->f09 = r->f09 + 1;
+        break;
+    case 5:
+        r->state = r->state - 1;
+        if (r->state == 0) {
+            r->f08 = 1;
+            r->f09 = 0;
+            r->state = 0x2D;
+            *(s32 *)(t + 4) = 0x048C0002; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C23C);
 
