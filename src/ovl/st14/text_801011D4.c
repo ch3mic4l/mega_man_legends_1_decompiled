@@ -1030,7 +1030,7 @@ void func_80105898(StgRec *arg0) {
     arg0->f0F = 0;
     do {
         t = rand();
-        e = PS1_P(Stg5898Ent, (i & 0xFF) * 8 + PS1_A(ents)); /* index first: the original adds the index to the base */
+        e = PS1_P(Stg5898Ent, (i & 0xFF) * 8 + PS1_A(ents)); /* index first: the original adds the index to the base; the byte masks keep the index a byte (without them the address and the loop test differ) */
         e->f0 = t & 0x1F;
         e->f1 = rand() & 0xF;
         e->f2 = (rand() & 0x3F) + 1;
