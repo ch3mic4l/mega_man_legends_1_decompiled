@@ -997,7 +997,41 @@ void func_80113088(StgFx *arg0) {
     PS1_FN(StgFxFn, D_8011C250[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801130C4);
+extern u8 D_8011C264[12]; /* 6 pairs of bytes; D_8011C265 is the second byte of the first pair */
+extern u8 D_8011C265[11];
+
+/* Effect handler: initialises the record on its first call, then for 12 frames steps f22/f23 through a 6-pair table and moves/fades it; afterwards calls func_80031988. */
+void func_801130C4(StgFx *arg0) {
+    s8 v;
+    s8 m;
+
+    if (arg0->f08 == 0) {
+        arg0->f14 = 0x3D48000E;
+        arg0->f18 = 0x2E808080;
+        arg0->kind |= 2;
+        arg0->f22 = D_8011C264[0];
+        arg0->f23 = D_8011C265[0];
+        arg0->f24 = 0x60;
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        arg0->f08++;
+    }
+    if ((s8)arg0->f0C < 0xC) {
+        v = (s8)arg0->f0C >> 1;
+        m = v % 6;
+        arg0->f0D = m;
+        arg0->f22 = D_8011C264[m * 2];
+        arg0->f23 = D_8011C265[(s8)arg0->f0D * 2];
+        /* the u16 views of f1E and f20 are matching forms (unsigned halfword operand) */
+        arg0->f1E = ((u16)arg0->f1E - 6) - (rand() & 7);
+        arg0->f20 = (u16)arg0->f20 + 0xC + (rand() & 7);
+        arg0->f0C++;
+        arg0->f24 += 2;
+        arg0->f18 += 0xFFF7F7F8;
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
 
