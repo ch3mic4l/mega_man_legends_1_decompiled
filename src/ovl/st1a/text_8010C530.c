@@ -2240,31 +2240,36 @@ extern u32 D_80132200[];
 void func_801130D0(StgRec *arg0, StgTextCur *arg1);
 void func_8002CA10(void *, s32, s32, s32);
 
+/* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80132200 indexed by the mode byte +8): the position, fixed-point
+ * position and rotation are copied to their "previous" slots, the animation number (fAC into fAD) is remembered, and the mode handler runs with the record, the scene
+ * record D_800C4C48 and the group at +0x348 (StgFnRec3). The group at +0x348 is also a scrolling-text cursor (StgTextCur) that func_801130D0 advances. If the animation number
+ * changed, the new animation is started with the entry halfword at +0x34A (func_800322A8), else it is ticked (func_80032488). With bit 1 of the flag byte f00 set: byte +0x353 = 1 queues a record
+ * for the draw pass (func_8002C8CC, 0x24, 0x200) and = 2 queues one for the position 0x70 lower in z (func_8002CA10). The object is not known, so the function keeps its address name. */
 void func_801125F8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgMove *m = (StgMove *)arg0;
-    u8 *s1;
-    StgPos sp10;
+    StgRec *obj = (StgRec *)h;
+    StgMove *mover = (StgMove *)obj;
+    u8 *text;
+    StgPos draw_pos;
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    arg0->fAD = arg0->fAC;
-    s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
-    PS1_FN(StgFnRec3, D_80132200[arg0->f08])(arg0, (StgRec *)D_800C4C48, (StgRec *)s1);
-    func_801130D0(arg0, (StgTextCur *)s1);
-    if ((u8)arg0->fAC != arg0->fAD) {
-        func_800322A8((u8 *)arg0, (u8)arg0->fAC, *(s16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */);
+    mover->pos2 = mover->pos;
+    mover->fix2 = mover->fix;
+    mover->rot2 = mover->rot;
+    obj->fAD = obj->fAC;
+    text = (u8 *)obj + 0x348; /* PS1-layout */
+    PS1_FN(StgFnRec3, D_80132200[obj->f08])(obj, (StgRec *)D_800C4C48, (StgRec *)text);
+    func_801130D0(obj, (StgTextCur *)text);
+    if ((u8)obj->fAC != obj->fAD) {
+        func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)obj + 0x34A) /* PS1-layout */);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if (arg0->f00 & 2) {
-        if (s1[0xB] /* PS1-layout */ == 1) {
-            func_8002C8CC((u8 *)arg0, 0x24, 0x200, 0);
-        } else if (s1[0xB] /* PS1-layout */ == 2) {
-            sp10 = ((StgMove *)arg0)->pos;
-            sp10.z -= 0x70;
-            func_8002CA10(&sp10, 0x24, 0x200, 0);
+    if (obj->f00 & 2) {
+        if (text[0xB] /* PS1-layout */ == 1) {
+            func_8002C8CC((u8 *)obj, 0x24, 0x200, 0);
+        } else if (text[0xB] /* PS1-layout */ == 2) {
+            draw_pos = ((StgMove *)obj)->pos;
+            draw_pos.z -= 0x70;
+            func_8002CA10(&draw_pos, 0x24, 0x200, 0);
         }
     }
 }
