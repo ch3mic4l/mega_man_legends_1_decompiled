@@ -119,7 +119,37 @@ void func_801078F0(StgRec *arg0) {
     arg0->f09 += 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107970);
+extern s32 D_800C4C58;
+
+void func_80107970(StgRec *r) {
+    u8 *arg0 = (u8 *)r;
+    StgTabRec *t = (StgTabRec *)(arg0 + 0x4E0) /* PS1-layout */;
+
+    switch (D_800C4C58) {
+    case 0x1E:
+        func_800322A8(arg0, 2, 0);
+        func_80107AA4((StgRec *)arg0, t, 0);
+        break;
+    case 0x2D:
+        func_80107AA4((StgRec *)arg0, t, 1);
+        break;
+    case 0x5F:
+        func_80107AA4((StgRec *)arg0, t, 2);
+        break;
+    case 0x64:
+        func_80107AA4((StgRec *)arg0, t, 3);
+        break;
+    case 0x78:
+        func_800322A8(arg0, 3, 0);
+        break;
+    case 0x8C:
+        func_80107AA4((StgRec *)arg0, t, 4);
+        break;
+    case 0xBE:
+        func_80107AA4((StgRec *)arg0, t, 5);
+        break;
+    }
+}
 
 extern u32 D_8011B700[];
 extern u32 D_8011B71C[];
@@ -234,9 +264,92 @@ void func_801084E4(StgRec *r, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108504);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108668);
+void func_80108504(u8 *, u8 *);
+extern u8 D_800C4C48[];
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108864);
+void func_80108668(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *t;
+    u8 *sc;
+    s32 v;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    t = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    sc = D_800C4C48; /* the scene base is formed before the first switch in the original; reading it at the use site changes the code */
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->f44 = 0;
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        func_801084C4(t, 0);
+        func_801084E4((StgRec *)t, 0);
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 += 1;
+        break;
+    case 1:
+    case 3:
+        func_80032488(arg0);
+        break;
+    case 2:
+        break;
+    }
+    v = *(s32 *)(sc + 0x10); /* PS1-layout */
+    if (v == 0xA) {
+        goto set_first;
+    }
+    if (v == 0x55) {
+        func_801084E4((StgRec *)t, 0);
+        goto set_second;
+    }
+    if (v == 0x69) {
+set_first:
+        func_801084E4((StgRec *)t, 1);
+    } else if (v == 0x96) {
+        func_801084E4((StgRec *)t, 0);
+    } else if (v == 0xA0 || v == 0xAA) {
+set_second:
+        func_801084C4(t, 1);
+    }
+    func_80108504((u8 *)arg0, t);
+}
+
+void func_80108864(ObjHdr *h) {
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    switch (((StgRec *)h)->f08) {
+    case 0:
+        ((StgRec *)h)->f00 |= 2;
+        func_8002F9C4((u8 *)h, 0);
+        ((StgRec *)h)->f158 = 0x02000200;
+        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        ((StgRec *)h)->f15E = 0x4210;
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->f44 = 0;
+        ((StgRec *)h)->f46 = 0;
+        ((StgRec *)h)->f48 = 0;
+        ((StgRec *)h)->f0C = 0;
+        ((StgRec *)h)->f0D = 0;
+        func_800322A8((u8 *)h, 1, 0);
+        ((StgRec *)h)->f08 += 1;
+        break;
+    case 1:
+        break;
+    case 2:
+        func_80032488((StgRec *)h);
+        break;
+    }
+}
 
 void func_80108998(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
