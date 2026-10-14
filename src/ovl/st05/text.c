@@ -1279,6 +1279,7 @@ typedef struct {
 PS1_LAYOUT(StgStepRec, 0xA);
 
 extern u32 D_8013804C;
+extern u32 D_80138040;
 extern u32 D_80138038[];
 
 void func_80104000(StgHdlRec *h) {
@@ -1352,7 +1353,83 @@ void func_80104000(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104250);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801044F4);
+extern u32 D_80138048;
+
+void func_801044F4(StgHdlRec *h) {
+    StgStepRec *arg0 = (StgStepRec *)h; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *dst;
+
+    switch (arg0->step) {
+    case 0:
+        PS1_P(StgRec, D_80138048)->f0F |= 8;
+        arg0->step++;
+        break;
+    case 1:
+        if (func_8001DA58(0x609) != 0) {
+            func_8001DCD0(0x609);
+            PS1_P(StgRec, D_80138048)->f0F |= 0x10;
+            arg0->timer = 0x10;
+            arg0->step++;
+        }
+        break;
+    case 2:
+        arg0->timer--;
+        if ((s16)arg0->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
+            StgMove *src;
+            StgMove *mv;
+            dst = PS1_P(StgRec, D_80138040);
+            src = PS1_P(StgMove, D_80138048);
+            mv = (StgMove *)dst; /* PS1-layout: the motion block of the record */
+            dst->state = 1;
+            mv->pos = src->pos;
+            mv->fix = src->fix;
+            mv->pos.y -= 0x18C;
+            mv->fix.y = (u32)(s32)mv->pos.y << 0x10;
+            dst->f56 = func_80031198((SVECTOR *)&mv->pos, (SVECTOR *)&pl->pos);
+            arg0->timer = 0x10;
+            arg0->step++;
+        }
+        break;
+    case 3:
+        arg0->timer--;
+        if ((s16)arg0->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
+            func_80053A08(0, 2);
+            arg0->step++;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F158();
+            func_80053A08(0, 3);
+            arg0->step++;
+        }
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001DA8C(0x607);
+            func_8001DA8C(0x608);
+            func_8001DA8C(0x609);
+            arg0->step++;
+        }
+        break;
+    case 6:
+        if (func_8001DA58(0x609) != 0) {
+            arg0->timer = 0xF;
+            arg0->step++;
+        }
+        break;
+    case 7:
+        arg0->timer--;
+        if ((s16)arg0->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
+            PS1_P(StgRec, D_80138040)->state = 4;
+            PS1_P(StgRec, D_80138048)->f0F |= 0x10;
+            func_80106074(3);
+            func_8001DA8C(0x60F);
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80104774);
 
@@ -1524,7 +1601,6 @@ void func_80104E08(StgFx *arg0) {
     }
 }
 
-extern u32 D_80138040;
 
 void func_80104FFC(StgRec *arg0) {
     s8 temp_v1;
