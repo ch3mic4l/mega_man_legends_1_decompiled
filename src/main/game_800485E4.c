@@ -5506,7 +5506,12 @@ s32 Moji_cmd_C9_call_by_answer(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057D60);
+/* A MojiDrawFn, the draw-side twin of Moji_cmd_C9_call_by_answer: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CE10
+ * that the answer D_800BE2F8[n] picks, n being the byte after the command. */
+void Moji_draw_C9_call_by_answer(MojiSlot *slot) {
+    slot->stack[slot->hBE++] = slot->draw + 2;
+    slot->draw = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057DB8);
 
