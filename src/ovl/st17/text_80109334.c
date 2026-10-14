@@ -6,6 +6,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "scene.h"
 extern u8 D_80122060[];
@@ -511,7 +512,38 @@ void func_8010BC00(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BC84);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BE04);
+u8 *func_80031518(void);
+extern u8 D_800B5558[];
+
+void func_8010BE04(StgRec *arg0) {
+    VECTOR sp10;
+    SVECTOR sp20;
+    MATRIX *m;
+    StgRec *o;
+
+    o = (StgRec *)func_80031518();
+    if (o != NULL) {
+        o->f00 = 1;
+        o->f03 = 6;
+        o->f02 = 0;
+        o->fB8 = PS1_A(D_800B5558);
+        o->pos.x = arg0->f180[10].vx;
+        o->pos.y = arg0->f180[10].vy - 0x100;
+        o->pos.z = arg0->f180[10].vz;
+        o->f1C = (u32)(s32)o->pos.x << 0x10;
+        o->f20 = (u32)(s32)o->pos.y << 0x10;
+        o->f24 = (u32)(s32)o->pos.z << 0x10;
+        sp20.vz = 0;
+        sp20.vx = -(rand() & 0x3FF);
+        m = (MATRIX *)((u8 *)o + 0x8C); /* PS1-layout */
+        sp20.vy = rand() & 0xFFF;
+        RotMatrixYXZ(&sp20, m);
+        sp10.vz = 0x200;
+        sp10.vy = 0x200;
+        sp10.vx = 0x200;
+        ScaleMatrix(m, &sp10);
+    }
+}
 
 void func_8010BEF0(u8 *arg0) {
     func_8010B7A4(arg0);
@@ -542,7 +574,35 @@ void func_8010C014(StgRec *arg0, s32 arg1, s32 *arg2) {
 }
 
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C0C0);
+void func_8003187C(u8 *arg0);
+
+void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
+    switch (arg0->f09) {
+    case 0:
+        if (arg1->f09 == 0 && arg1->f10 >= 0x3C) {
+            func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
+            return;
+        }
+        if (arg1->f09 == 1) {
+            if (arg1->f10 != 1) {
+                return;
+            }
+            arg0->f09 += 1;
+            return;
+        }
+        return;
+    case 1:
+        func_8003187C(PS1_P(u8, *arg2));
+        arg0->f09 += 1;
+        return;
+    case 2:
+        if (arg1->f09 == 5) {
+            arg0->f09 = 0;
+            arg0->f08 += 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C1C4);
 
