@@ -299,7 +299,7 @@ void func_801061D8(StgRec *arg0) {
     case 25:
         turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4), arg0->f56, arg0->f64); /* PS1-layout */
         arg0->f56 = (arg0->f56 + turn) & 0xFFF;
-        if (((u32)turn << 16) == 0) {
+        if ((s16)turn == 0) {
             arg0->f44 = 0x140;
             arg0->state = 0x14;
             arg0->f08 = arg0->f08 + 1;
@@ -390,9 +390,9 @@ void func_801067A8(StgRec *arg0) {
     arg0->f56 = (u32)arg0->f0C << 9 & 0xE00;
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, kept as a combined store for matching: component stores change 11 lines and the size */
     arg0->sub.flags = 0x1E;
-    *(u32 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout: word over sub.f4 and sub.f6 */
+    *(u32 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout: word over sub.f4 and sub.f6, kept as a combined store for matching: component stores change 11 lines and the size */
     *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout */
     func_80036478((u8 *)arg0 + 0x36C, 0, -0x60); /* PS1-layout */
@@ -411,7 +411,7 @@ void func_801067A8(StgRec *arg0) {
     case 0:
         arg0->f08 = 1;
         arg0->f09 = 2;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together, kept as a combined store for matching: component stores change 11 lines and the size */
         func_800322A8((u8 *)arg0, 1, 0);
         arg0->f15E = 0x4210;
         break;
