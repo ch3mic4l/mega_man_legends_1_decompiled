@@ -159,7 +159,7 @@ static int ngot, nmod;
 static int snapshot_on;
 
 static const u16 H298S[] = {0, 1, 2, 3, 0xFFFF, 0x8001, 0x0102, 0x0001};
-static const u32 A58S[] = {0xFFFFFFFFu, 0, 1, 0x80000000u, 0x7FFFFFFFu, 0x100, 0xFFFFFF00u, 2};
+static const u32 A58S[] = {0xFFFFFFFFu, 0, 1, (1u << 31), 0x7FFFFFFFu, 0x100, 0xFFFFFF00u, 2};
 
 /* what a callee does to the memory after it has recorded its call (also the CD query): new values for the step byte, D_801DC298, D_80098A58 and the halfword at +0x56 of the second buffer,
  * from the case, the kind and the call's number */
