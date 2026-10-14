@@ -389,7 +389,7 @@ void func_801130A0(void);
 extern u32 D_8013231C[];
 void func_801130A8(void *arg0, StgRec *arg1, s32 arg2);
 extern u32 D_80132370[];
-extern u8 D_800C4C48;
+extern u8 D_800C4C48[];
 typedef void StgFnArgs(StgRec *, void *, void *);
 void func_8011318C(ObjHdr *h);
 extern u32 D_8013258C[];
@@ -670,7 +670,7 @@ void func_80124AB4(ObjHdr *h) {
     void *temp_s1;
 
     temp_s1 = &arg0->f48;
-    PS1_FN(StgFnArgs, D_80133234[arg0->f08])(arg0, &D_800C4C48, temp_s1);
+    PS1_FN(StgFnArgs, D_80133234[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_80125438(arg0, temp_s1);
 }
 
@@ -827,7 +827,7 @@ void func_80126224(ObjHdr *h) {
     void *temp_s1;
 
     temp_s1 = &arg0->f48;
-    PS1_FN(StgFnArgs, D_801335C0[arg0->f08])(arg0, &D_800C4C48, temp_s1);
+    PS1_FN(StgFnArgs, D_801335C0[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_8012642C(arg0, temp_s1);
 }
 
