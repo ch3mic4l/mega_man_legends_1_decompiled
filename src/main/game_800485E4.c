@@ -7267,7 +7267,6 @@ void func_8005EBE4(void) {
 }
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
-typedef s32 StateStepFn(u32 *state_word);
 
 /* The step of main state 4's step 2 (func_80015FE8 adds its answer to the step number): runs func_80062368 (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
  * byte of the state word D_800A38F0 (the routine gets the word's address), returning its answer. Which routines the table holds is not known (the screen is not identified), so the name stays. */

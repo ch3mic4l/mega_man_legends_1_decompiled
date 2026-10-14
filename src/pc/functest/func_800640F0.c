@@ -18,14 +18,25 @@
  * for `model()` (the asm in its order of access); the far-store controls (RAM +0x1F0010, scratchpad +0x1F00, applied to both results) must be rejected; (2) the model against the C on seeded random cases
  * (tables of 1 to 40 entries, every mode byte, the pad bit, the frame counter at its edges, the gauge from -0x8000 to 0x7FFF, the signed parameter and slot bytes, and placements that overlay the chain on
  * the record's bytes +4/+5, the entries' data words, D_800C1B1C, D_800B5260 and the ordering table word so that the order of reads and stores is observed): the whole images equal; (3) the flawed models
- * F_* (each reads, tests or stores the way a careless reading of the asm would), each differing from the C on at least three runs. */
+ * F_* (each reads, tests or stores the way a careless reading of the asm would), each differing from the C on at least three runs.
+ *
+ * The chain over the record (m7-userpath33 r2): the record's table word is read first and the C holds it, so a chain over the record's words +4/+5/+8 is a valid placement (random kind 1, no longer
+ * rejected over +8); three literal rows `ovrows` give the whole image for the reviewer's case (record at the chain + 0x10: the slot byte is the first sprite's tag byte, 0x02 before the tail's relink and 1
+ * after it, so the table word of the second access is slot 1's, 0x09120200, where F_OT_CACHED gives 0x07120200), the record under the head packet and the table word under the first sprite's tag; a
+ * directed sweep puts the record at every word around chains of 1 to 3 entries (the first or the last sprite skipped too) with eight chained table slots; the accepted counts of every placement kind
+ * and of the changed slot byte / table word / record stores are asserted. Tag words are made on local temporaries only through the libgpu accessors (tagword.h, C6). */
 #include "chain.h"
 #include "fullmem.h"
 
 #include "gamehelpers.h"
 #include "memmap.h"
 #include "psyq/libgpu.h"
+#include "tagword.h"
 #include "wraps.h"
+
+/* the handler type and the record the strip handler takes are the shared ones (include/gamehelpers.h) */
+_Static_assert(FT_SAME_TYPE(func_800640F0, KindFn), "func_800640F0 vs the screen-effect handler type KindFn");
+_Static_assert(FT_SAME_TYPE(func_800640F0, void(EffectRec *)), "func_800640F0 vs void(EffectRec *)");
 
 #define OFF_MAX 0x000B5260u    /* D_800B5260 (halfword) */
 #define OFF_FRAMES 0x000C1B1Cu /* D_800C1B1C */
@@ -42,9 +53,7 @@
 #define ITER_CAP 3000u
 
 #define PS1(off) ((u32)PS1_KSEG0_BASE | (off))
-#define TAG_HI (~(u32)PSX_TAG_ADDR_MASK)
 #define RO(addr) ((addr) & 0x1FFFFFu)
-#define MASK PSX_TAG_ADDR_MASK
 
 /* the deliberately flawed models */
 enum {
@@ -56,7 +65,7 @@ enum {
     F_HEAD_CODE,     /* 0xE0 instead of 0xE1 */
     F_CODE,          /* the sprite colour word 0x65808080 */
     F_LEN5,          /* the sprite tag length 5 */
-    F_LINK_ABS,      /* the sprite link not masked */
+    F_LINK_SELF,     /* the sprite links to itself (an unmasked link cannot be made through the 24-bit accessor) */
     F_COPY_SWAP,     /* the words +8 and +0xC swapped */
     F_COPY_NO3,      /* the word +0x10 not copied */
     F_PAD_INV,       /* mode 1: the pad bit test inverted */
@@ -100,6 +109,9 @@ enum {
     F_SCR_PLUS,      /* the scratchpad pointer + 0x14 */
     F_START_REREAD,  /* the start read again from the scratchpad for the link */
     F_TAG_NOMASK,    /* the last tag keeps its address (the ordering table word not merged) */
+    F_OT_CACHED,     /* the table word of the second access is the first access' word (the slot byte is still read again) */
+    F_IDX_CACHED,    /* the slot byte of the second access is the first access' byte */
+    F_TBL_LATE,      /* the record's table word read after the head packet is stored, not first */
     F_NFLAW
 };
 static int flaw;
@@ -121,11 +133,13 @@ typedef struct {
     u32 ot;
     unsigned n;              /* entries before the terminator */
     Ent e[MAXENT + 1];
+    u32 otw[8];              /* all eight slots of the ordering table, when have_otw */
+    int have_otw;
     int place;               /* 0 clear, 1 the record's bytes +4/+5, 2 an entry's data, 3 frames, 4 gauge, 5 the ordering table word */
 } Case;
 
 typedef struct {
-    unsigned place[7], iters, kept, skipped, m0, m1, m1skip, m2, m2skip, m3, m3adj, m3wrap, neg_first, neg_param, neg_idx, head_last, many;
+    unsigned place[7], iters, kept, skipped, m0, m1, m1skip, m2, m2skip, m3, m3adj, m3wrap, neg_first, neg_param, neg_idx, head_last, many, idx_chg, ot_chg, rec4w, rec8w, k1_rec4, k1_rec8, k1_idx, sw_cases, sw_idx, sw_ot, sw_rec4, sw_rec8;
     int aborted;
 } Stat;
 
@@ -219,21 +233,21 @@ static void model(Stat *st) {
     u32 tbl = RO(rd32(cur.rec + 8));
     u32 start = rds32(SCR_PTR);
     u32 a1 = start + 0x14, p, last, tag, ot, db, ent, m_early = 0, otw;
-    s32 prm, mi;
+    s32 prm, mi, mi1;
     unsigned guard = 0;
 
     st->aborted = 0;
-    w32(RO(start), 0x02000000u);
+    w32(RO(start), tw_make(2, 0));
     prm = FL(F_PARAM_U) ? (s32)rd8(cur.rec + 4) : (s32)(s8)rd8(cur.rec + 4);
     if (!FL(F_HEAD_NO_LINK))
-        w32(RO(start), (a1 & MASK) | (FL(F_HEAD_LEN3) ? 0x03000000u : 0x02000000u));
+        w32(RO(start), tw_make(FL(F_HEAD_LEN3) ? 3 : 2, a1));
     if (!FL(F_HEAD_NO_ZERO))
         w32(RO(start) + 8, 0);
     w32(RO(start) + 4, (FL(F_HEAD_CODE) ? 0xE0000000u : 0xE1000000u) | (u32)prm);
     if (prm < 0)
         st->neg_param++;
     p = a1;
-    ent = tbl;
+    ent = FL(F_TBL_LATE) ? RO(rd32(cur.rec + 8)) : tbl;
     if (!(FL(F_FIRST_CHECK) && (s16)rd16(ent) < 0)) {
         do {
             s32 m;
@@ -245,7 +259,7 @@ static void model(Stat *st) {
             }
             if (FL(F_MODE_EARLY))
                 m_early = rd8(ent + 1);
-            w32(RO(p), (FL(F_LINK_ABS) ? (p + 0x14) : ((p + 0x14) & MASK)) | (FL(F_LEN5) ? 0x05000000u : 0x04000000u));
+            w32(RO(p), tw_make(FL(F_LEN5) ? 5 : 4, FL(F_LINK_SELF) ? p : p + 0x14));
             w32(RO(p) + 4, FL(F_CODE) ? 0x65808080u : 0x64808080u);
             w32(RO(p) + 8, rd32(ent + (FL(F_COPY_SWAP) ? 8 : 4)));
             w32(RO(p) + 0xC, rd32(ent + (FL(F_COPY_SWAP) ? 4 : 8)));
@@ -339,9 +353,10 @@ static void model(Stat *st) {
         mi += 1;
     if (mi < 0)
         st->neg_idx++;
+    mi1 = mi;
     db = RO(rd32(OFF_DBP));
     ot = rd32(db + OT_BASE + 4 * (u32)mi);
-    w32(RO(FL(F_TAG_HEAD) ? start : last), FL(F_TAG_NOMASK) ? tag : ((tag & TAG_HI) | (ot & MASK)));
+    w32(RO(FL(F_TAG_HEAD) ? start : last), FL(F_TAG_NOMASK) ? tag : tw_relink(tag, ot));
     mi = (s32)(s8)rd8(cur.rec + 5);
     if (FL(F_OT_IDX_U8))
         mi = (s32)rd8(cur.rec + 5);
@@ -349,12 +364,18 @@ static void model(Stat *st) {
         mi = 0;
     if (FL(F_OT_IDX_PLUS1))
         mi += 1;
-    otw = rd32(db + OT_BASE + 4 * (u32)mi);
+    if (FL(F_IDX_CACHED))
+        mi = mi1;
+    if (mi != mi1)
+        st->idx_chg++;
+    otw = FL(F_OT_CACHED) ? ot : rd32(db + OT_BASE + 4 * (u32)mi);
+    if (otw != ot)
+        st->ot_chg++;
     if (!FL(F_NO_SCR))
         ws32(SCR_PTR, FL(F_SCR_START) ? start : FL(F_SCR_PLUS) ? p + 0x14 : p);
     if (FL(F_START_REREAD))
         start = rds32(SCR_PTR);
-    w32(db + OT_BASE + 4 * (u32)mi, (otw & TAG_HI) | ((FL(F_OT_END) ? p : start) & MASK));
+    w32(db + OT_BASE + 4 * (u32)mi, tw_link_to(otw, FL(F_OT_END) ? p : start));
 }
 
 /* ---- running both ---- */
@@ -385,11 +406,16 @@ static void setup_case(const Case *c) {
     v = PS1(c->start);
     memcpy(g_scratch + SCR_PTR, &v, 4);
     memcpy(g_scratch + SCR_PAD, &c->pad, 2);
+    if (c->have_otw)
+        for (i = 0; i < 8; i++)
+            memcpy(ps1ram + c->db + OT_BASE + 4 * i, &c->otw[i], 4);
     memcpy(ps1ram + c->otaddr, &c->ot, 4);
 }
 
 /* the chain, the head and the terminating entry's mode are all written by the case setup or the model; the aborted flag: the model ran away (a garbled table), the case is dropped */
 static int run_both(const Case *c, Stat *st) {
+    unsigned k;
+
     cur = *c;
     setup_case(c);
     fm_save(&im_entry);
@@ -405,6 +431,10 @@ static int run_both(const Case *c, Stat *st) {
     fm_save(&im_m);
     memcpy(good, ulog, sizeof(Undo) * un);
     ngood = un;
+    for (k = 0; k < un; k++) {
+        st->rec4w += !ulog[k].scr && ulog[k].off == ((c->rec + 4) & ~3u);
+        st->rec8w += !ulog[k].scr && ulog[k].off == ((c->rec + 8) & ~3u);
+    }
     un = 0;
     fm_load(&im_entry);
     func_800640F0(PS1_P(EffectRec, PS1(c->rec)));
@@ -413,7 +443,7 @@ static int run_both(const Case *c, Stat *st) {
     return 1;
 }
 
-static void run_flawed(int f) {
+static int run_flawed(int f) {
     Stat junk;
     unsigned k;
     int diff = 0;
@@ -455,6 +485,7 @@ static void run_flawed(int f) {
     flawruns[f]++;
     if (diff)
         rej[f]++;
+    return diff;
 }
 
 /* ---- the literal rows ---- */
@@ -576,6 +607,155 @@ static int row_run(const Row *r, unsigned idx) {
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         run_flawed(f);
     return ok;
+}
+
+/* ---- the literal rows with the chain over the record (the whole image: the entry image plus exactly these stores) ---- */
+#define OV_S 0x00120200u /* the chain's start: the link of its first tag has the byte 0x02 at +1 */
+typedef struct {
+    const char *name;
+    s32 rec_rel;     /* the record's offset from the chain's start */
+    s8 param, midx;
+    unsigned n;
+    Ent e[3];
+    u32 otw[8];      /* the eight slots of the ordering table at entry */
+    Wd w[16];        /* the stores around the chain: OV_S + rel */
+    u32 end_rel;
+    unsigned ot_idx; /* the slot that changes */
+    u32 ot_v;
+    int must_rej[3]; /* flawed models that must differ on this row */
+} OvRow;
+
+static const OvRow ovrows[] = {
+    /* the reviewer's case: the record's bytes +4/+5 are the first sprite's tag word. The first slot byte is 0x02 (the tag's link 0x120228); the relinked tag 0x04000123 makes it 1; the table word read again
+     * is slot 1's. The model that keeps the first word gives 0x07120200 in slot 1. */
+    {"the record at the chain + 0x10: the slot byte changes under the tail", 0x10, 0x0D, 2, 1, {E0(0, 0x11111111, 0x22222222, 0x33333333)},
+     {0x11000001, 0x09045678, 0x07000123, 0x0C0555AA, 0x13000004, 0x14000005, 0x15000006, 0x16000007},
+     {{0x00, 0x02120214}, {0x04, 0xE100000D}, {0x08, 0}, {0x14, 0x04000123}, {0x18, 0x64808080}, {0x1C, 0x11111111}, {0x20, 0x22222222}, {0x24, 0x33333333}}, 0x28, 1, 0x09120200,
+     {F_OT_CACHED, F_IDX_CACHED, 0}},
+    /* the record under the head packet: its parameter byte is read before the head's stores, its slot byte (0xE100000D's byte 1) after them, and its table word is zeroed by the head after the first access */
+    {"the record at the chain start: slot byte from the head's word", 0, 0x0D, 5, 1, {E0(0, 0x11111111, 0x22222222, 0x33333333)},
+     {0x0B0ABCDE, 0x21010101, 0x22020202, 0x23030303, 0x24040404, 0x25050505, 0x26060606, 0x27070707},
+     {{0x00, 0x02120214}, {0x04, 0xE100000D}, {0x08, 0}, {0x14, 0x040ABCDE}, {0x18, 0x64808080}, {0x1C, 0x11111111}, {0x20, 0x22222222}, {0x24, 0x33333333}}, 0x28, 0, 0x0B120200,
+     {F_TBL_LATE, 0, 0}},
+    /* the record's table word is the first sprite's tag word: the sprite overwrites it, the second entry is still found */
+    {"the record's table word under the first sprite's tag", 0xC, 0x0D, 3, 2, {E0(0, 0x11111111, 0x22222222, 0x33333333), E0(0, 0xAAAA0001, 0xAAAA0002, 0xAAAA0003)},
+     {0x11000001, 0x21010101, 0x22020202, 0x0C0555AA, 0x24040404, 0x25050505, 0x26060606, 0x27070707},
+     {{0x00, 0x02120214}, {0x04, 0xE100000D}, {0x08, 0}, {0x14, 0x04120228}, {0x18, 0x64808080}, {0x1C, 0x11111111}, {0x20, 0x22222222}, {0x24, 0x33333333},
+      {0x28, 0x040555AA}, {0x2C, 0x64808080}, {0x30, 0xAAAA0001}, {0x34, 0xAAAA0002}, {0x38, 0xAAAA0003}}, 0x3C, 3, 0x0C120200,
+     {0, 0, 0}},
+};
+
+static void fill_ov_case(const OvRow *r, Case *c) {
+    unsigned i;
+
+    memset(c, 0, sizeof(*c));
+    c->start = OV_S;
+    c->rec = (u32)((s32)OV_S + r->rec_rel);
+    c->tbl = ROW_TBL;
+    c->db = DB0;
+    c->param = r->param;
+    c->midx = r->midx;
+    c->n = r->n;
+    for (i = 0; i < r->n; i++)
+        c->e[i] = r->e[i];
+    c->e[r->n].b0 = 0x77;
+    c->e[r->n].mode = -1;
+    c->e[r->n].w1 = c->e[r->n].w2 = c->e[r->n].w3 = 0xDEADBEEFu;
+    for (i = 0; i < 8; i++)
+        c->otw[i] = r->otw[i];
+    c->have_otw = 1;
+    c->ot = r->otw[(unsigned)r->midx & 7];
+    c->otaddr = DB0 + OT_BASE + 4 * (u32)(s32)r->midx;
+}
+
+static void ov_row_run(const OvRow *r, unsigned idx) {
+    static Stat st;
+    Case c;
+    unsigned k;
+    int ok, f, j;
+
+    fill_ov_case(r, &c);
+    ok = run_both(&c, &st);
+    fm_copy(&im_want, &im_entry);
+    for (k = 0; k < sizeof(r->w) / sizeof(r->w[0]); k++)
+        if (r->w[k].rel != 0 || r->w[k].v != 0 || k == 0)
+            put(&im_want, OV_S + r->w[k].rel, r->w[k].v);
+    put(&im_want, DB0 + OT_BASE + 4 * r->ot_idx, r->ot_v);
+    memcpy(im_want.scr + SCR_PTR, &(u32){PS1(OV_S + r->end_rel)}, 4);
+    ok = ok && !fm_cmp(r->name, "the C", &im_want, &im_c) && !fm_cmp(r->name, "the model", &im_want, &im_m);
+    if (!ok) {
+        fx_fail++;
+        fprintf(stderr, "func_800640F0: overlap row %u (%s) failed\n", idx + 1, r->name);
+    }
+    FT_CHECK(ok);
+    count_far();
+    for (f = F_NONE + 1; f < F_NFLAW; f++) {
+        int d = run_flawed(f);
+
+        for (j = 0; j < 3; j++)
+            if (r->must_rej[j] == f) {
+                if (!d)
+                    fprintf(stderr, "func_800640F0: overlap row %u: the flawed model %d was not rejected\n", idx + 1, f);
+                FT_CHECK(d);
+            }
+    }
+}
+
+/* ---- the directed sweep: the record at every word around a chain of 1 to 3 entries, with the ordering table slots chained so that a slot byte changed under the tail is another slot ---- */
+static void sweep(void) {
+    unsigned n, var;
+    int j;
+
+    for (n = 1; n <= 3; n++)
+        for (var = 0; var < 3; var++)
+            for (j = -3; j <= (int)(5 * (n + 2)) + 2; j++) {
+                static Stat st;
+                Case c;
+                unsigned i;
+                int ok, f;
+
+                memset(&c, 0, sizeof(c));
+                c.start = OV_S;
+                c.rec = (u32)((s32)OV_S + 4 * j);
+                c.tbl = ROW_TBL;
+                c.db = DB0;
+                c.param = (s8)(j * 7 - 20);
+                c.midx = (s8)(j & 7);
+                c.n = n;
+                for (i = 0; i <= n; i++) {
+                    c.e[i].b0 = (u8)(i + 1);
+                    c.e[i].mode = (s8)(i == n ? -1 : 0);
+                    c.e[i].w1 = 0x01020304u + 0x01010101u * i;
+                    c.e[i].w2 = 0x05060705u + 0x01010101u * i;
+                    c.e[i].w3 = 0x00010203u + 0x02020202u * i;
+                }
+                if (var == 1) {
+                    c.e[0].mode = 1; /* the first sprite is skipped (the pad bit) */
+                    c.pad = 0x10;
+                } else if (var == 2) {
+                    c.e[n - 1].mode = 2; /* the last sprite is skipped (15 / 15 = 1, odd) */
+                    c.frames = 15;
+                }
+                for (i = 0; i < 8; i++)
+                    c.otw[i] = ((0x10u + i) << 24) | (((i + 3) & 7u) << 8) | (0x20u + i);
+                c.have_otw = 1;
+                c.ot = c.otw[(unsigned)c.midx & 7];
+                c.otaddr = DB0 + OT_BASE + 4 * (u32)(s32)c.midx;
+                c.place = 1;
+                ok = run_both(&c, &st) && fm_equal(&im_c, &im_m);
+                if (!ok) {
+                    fprintf(stderr, "func_800640F0: sweep n %u variant %u rec offset %d: the C and the model differ\n", n, var, 4 * j);
+                    n_bad++;
+                }
+                FT_CHECK(ok);
+                tot.sw_cases++;
+                tot.sw_idx += st.idx_chg != 0;
+                tot.sw_ot += st.ot_chg != 0;
+                tot.sw_rec4 += st.rec4w != 0;
+                tot.sw_rec8 += st.rec8w != 0;
+                for (f = F_NONE + 1; f < F_NFLAW; f++)
+                    (void)run_flawed(f);
+            }
 }
 
 /* ---- the random cases ---- */
@@ -719,8 +899,7 @@ static void gen_case(Case *c) {
                 continue;
             if (in_range(start, start + bytes, OFF_DBP, OFF_DBP + 4))
                 continue;
-            if (kind == 1 && in_range(start, start + bytes, rec + 8, rec + 12))
-                continue;
+            /* kind 1 may cover the record's table word too: the asm holds the table address in a register from its first access */
             /* an entry's mode halfword (+0) must stay out of the chain: a garbled loop test is not a case */
             if (kind == 2) {
                 unsigned j;
@@ -780,6 +959,15 @@ static void run_case(void) {
     tot.head_last += st.head_last;
     tot.many += c.n > 5;
     tot.neg_first += (unsigned)(c.e[0].mode < 0);
+    tot.idx_chg += st.idx_chg;
+    tot.ot_chg += st.ot_chg;
+    tot.rec4w += st.rec4w;
+    tot.rec8w += st.rec8w;
+    if (c.place == 1) {
+        tot.k1_rec4 += st.rec4w != 0;
+        tot.k1_rec8 += st.rec8w != 0;
+        tot.k1_idx += st.idx_chg != 0;
+    }
     tot.place[c.place]++;
     if (n_cases % 16 == 0) {
         fm_copy(&im_want, &im_m);
@@ -800,8 +988,12 @@ void functest_func_800640F0(void) {
     fm_save(&im_base);
     for (i = 0; i < nrows; i++)
         row_run(&rows[i], i);
+    for (i = 0; i < sizeof(ovrows) / sizeof(ovrows[0]); i++)
+        ov_row_run(&ovrows[i], i);
+    nrows += (unsigned)(sizeof(ovrows) / sizeof(ovrows[0]));
     FT_CHECK(fx_fail == 0);
     FT_CHECK(n_far == 2 * nrows && n_far_ok == n_far);
+    sweep();
     ch_seed(0x640F0u);
     while (n_cases < 3000)
         run_case();
@@ -810,11 +1002,20 @@ void functest_func_800640F0(void) {
                 "800640F0 counts: cases %u dropped %u iters %u kept %u skipped %u m0 %u m1 %u/%u m2 %u/%u m3 %u adj %u wrap %u neg_param %u neg_idx %u head_last %u many %u neg_first %u far %u\n", n_cases,
                 n_skipped_cases, tot.iters, tot.kept, tot.skipped, tot.m0, tot.m1, tot.m1skip, tot.m2, tot.m2skip, tot.m3, tot.m3adj, tot.m3wrap, tot.neg_param, tot.neg_idx, tot.head_last,
                 tot.many, tot.neg_first, n_far);
+    if (getenv("FT_COUNTS") != NULL) {
+        fprintf(stderr, "800640F0 placements: clear %u rec %u (rec4 %u rec8 %u idx %u) entry %u frames %u gauge %u otword %u inside %u; idx_chg %u ot_chg %u rec4w %u rec8w %u\n", tot.place[0], tot.place[1], tot.k1_rec4,
+                tot.k1_rec8, tot.k1_idx, tot.place[2], tot.place[3], tot.place[4], tot.place[5], tot.place[6], tot.idx_chg, tot.ot_chg, tot.rec4w, tot.rec8w);
+        fprintf(stderr, "800640F0 sweep: cases %u idx_chg %u ot_chg %u rec4 %u rec8 %u\n", tot.sw_cases, tot.sw_idx, tot.sw_ot, tot.sw_rec4, tot.sw_rec8);
+    }
     FT_CHECK(n_bad == 0);
     FT_CHECK(undo_over == 0);
     FT_CHECK(tot.m1skip > 200 && tot.m1 - tot.m1skip > 200 && tot.m2skip > 200 && tot.m2 - tot.m2skip > 200 && tot.m3adj > 200 && tot.m3 - tot.m3adj > 100 && tot.m0 > 500);
     FT_CHECK(tot.neg_param > 300 && tot.neg_idx > 100 && tot.head_last > 50 && tot.many > 100 && tot.neg_first > 100 && tot.m3wrap > 50);
     FT_CHECK(n_far > 90 && n_far_ok == n_far);
+    /* the accepted placements of each promised overlap category (kind 1 now reaches the record's table word too) */
+    FT_CHECK(tot.place[1] > 90 && tot.place[2] > 80 && tot.place[3] > 80 && tot.place[4] > 80 && tot.place[5] > 80 && tot.place[6] > 80);
+    FT_CHECK(tot.k1_rec4 > 60 && tot.k1_rec8 > 60 && tot.k1_idx >= 3);
+    FT_CHECK(tot.sw_cases == 234 && tot.sw_idx >= 9 && tot.sw_ot >= 9 && tot.sw_rec4 > 60 && tot.sw_rec8 > 60);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
             fprintf(stderr, "func_800640F0: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);

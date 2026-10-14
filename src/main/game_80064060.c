@@ -12,8 +12,6 @@
 #include "gamehelpers.h"
 
 
-typedef void KindFn(EffectRec *r);
-
 extern u32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
 extern EffectRec Screen_fx_slot[];
 extern u32 D_8008DD64[]; /* per kind: PS1 code address of the handler */
@@ -47,30 +45,35 @@ extern u16 D_800B5260[]; /* the gauge maximum: a signed halfword */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u32 D_80098934[];
 
-/* The screen-effect handler for the START screen's strip (kind 0 of D_8008DD64; the record's word is a table of 16-byte entries, the first byte of an entry's halfword +0 is free, its byte +1 is the mode,
- * negative ends the table, then three data words at +4, +8, +0xC): draws one sprite packet (code 0x64, grey) per entry behind a draw-mode packet whose word is 0xE1000000 | the record's parameter byte, from the
- * scratchpad's primitive pointer, and links the chain into the ordering table slot (the record's mode byte) of the display buffer. The three data words become the sprite's position, texture word and size. The mode
- * decides whether the sprite is kept: 1 unless the pad halfword in the scratchpad has bit 0x10; 2 on every other quarter second ((counter / 15) % 60 even); 3 always, but a gauge value above 0x50 moves the
- * texture's u back and widens the sprite by 5 for each 16 above 0x41; any other mode always. A skipped sprite is overwritten by the next. Proposed name: Fx_strip_draw. */
+/* The screen-effect handler for the START screen's strip (kind 0 of D_8008DD64; the record's word is a table of 16-byte FxStripEntry, negative mode ends the table): draws one sprite packet (code 0x64, grey)
+ * per entry behind a draw-mode packet whose word is 0xE1000000 | the record's parameter byte, from the scratchpad's primitive pointer, and links the chain into the ordering table slot (the record's mode
+ * byte) of the display buffer. The entry's three data words become the sprite's position, texture word and size. The entry's mode decides whether the sprite is kept: 1 unless the pad halfword in the
+ * scratchpad has bit 0x10; 2 on every other quarter second ((counter / 15) % 60 even); 3 always, but a gauge value above 0x50 moves the texture's u back and widens the sprite by 5 for each 16 above 0x41;
+ * any other mode always. A skipped sprite is overwritten by the next. The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the record's table word is read first, the
+ * parameter byte after the head's first tag store, the entry's mode after the sprite's stores; the record's slot byte is read twice at the end (addPrims names the table slot in both of its accesses, so a chain that
+ * overlaps the record sees the slot byte the first link store left). Proposed name: Fx_strip_draw. */
 void func_800640F0(EffectRec *rec) {
-    u32 *prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *prim;
     u32 *start;
-    u32 *ent = PS1_P(u32, rec->word);
+    FxStripEntry *ent = PS1_P(FxStripEntry, rec->word);
     u32 buf;
 
-    prim[0] = 0x02000000;
+    prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    setaddr(prim, 0);
+    setlen(prim, 2);
     prim[1] = 0xE1000000 | rec->param;
     prim[2] = 0;
-    prim[0] = PSX_LINK(prim + 5) | 0x02000000;
+    catPrim(prim, prim + 5);
     start = prim;
     prim += 5;
     do {
-        prim[0] = PSX_LINK(prim + 5) | 0x04000000;
+        catPrim(prim, prim + 5);
+        setlen(prim, 4);
         prim[1] = 0x64808080;
-        prim[2] = ent[1];
-        prim[3] = ent[2];
-        prim[4] = ent[3];
-        switch ((s16)*(u16 *)ent >> 8) {
+        prim[2] = ent->pos;
+        prim[3] = ent->tex;
+        prim[4] = ent->size;
+        switch (ent->mode) {
         case 1:
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x10) goto skip;
             break;
@@ -91,8 +94,8 @@ void func_800640F0(EffectRec *rec) {
         }
         prim += 5;
     skip:
-        ent += 4;
-    } while (*(s16 *)ent >= 0);
+        ent++;
+    } while (ent->mode >= 0);
     buf = D_80098934[0];
     {
         FxDB *db = PS1_P(FxDB, buf);

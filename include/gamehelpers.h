@@ -54,6 +54,21 @@ typedef struct {
 } EffectRec;
 PS1_LAYOUT(EffectRec, 12);
 
+/* The type of the screen-effect handlers (the table D_8008DD64, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
+typedef void KindFn(EffectRec *r);
+
+/* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table), then the sprite's
+ * position, texture word and size */
+typedef struct {
+    s8 free0;
+    s8 mode;
+    s8 pad2[2];
+    u32 pos;
+    u32 tex;
+    u32 size;
+} FxStripEntry;
+PS1_LAYOUT(FxStripEntry, 16);
+
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
 void func_800640F0(EffectRec *rec);
 void func_80061E0C(void);
@@ -64,6 +79,13 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
 
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; func_80013CA0 and func_8005EC34 call it */
 void func_80062368(void);
+
+/* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
+typedef s32 StateStepFn(u32 *state_word);
+
+/* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_800485E4.c, FUNCTIONAL; its test is src/pc/functest/func_8005ECE0.c, which asserts the type): draws the status strip, then
+ * chooses the next step from the message window's answer or the pad */
+StateStepFn func_8005ECE0;
 
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
