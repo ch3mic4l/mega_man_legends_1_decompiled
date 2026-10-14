@@ -83,4 +83,4 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-07 (m7-card-t7 r2): all three are C in
 `src/main/game_80037534.c`, MATCHING (byte-identical by `make check`), so the decomp lane has nothing left there. Nothing in
 `game_80037534.c` is claimed any more.
-| match | `func_8001DEDC` handler-table types (m7-dedc): the empty filler of 95 tables called through three types; typed twins chosen by the call type in `PS1_FN` (PC only), `tools/tablecheck.py` knows them (`include/ps1ptr.h`, `src/pc/runtime/r4.*`, `src/pc/runtime/fntwins.*`, `include/ovl/stgrec.h` tag) | in progress 2026-10-14 (m7-dedc r1, on `match`) |
+| match | `func_8001DEDC` handler-table types (m7-dedc): the empty filler of 95 tables called through three types; typed twins chosen by the call type in `PS1_FN` (PC only), `tools/tablecheck.py` knows them (`include/ps1ptr.h`, `src/pc/runtime/r4.*`, `src/pc/runtime/fntwins.*`, `include/ovl/stgrec.h` tag) | done 2026-10-14 (m7-dedc r1, on `match`, awaiting review) |
