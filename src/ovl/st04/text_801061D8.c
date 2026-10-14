@@ -247,10 +247,46 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801065FC);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801067A8);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106918);
-
 extern u32 D_8010CA4C[];
 void func_80107850(void);
+void func_80106918(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s16 temp_v0;
+    u8 temp_v1;
+
+    if (sub->flags & 0x10) {
+        func_80107850();
+    }
+    PS1_FN(StgFn, D_8010CA4C[arg0->f09])(arg0);
+    temp_v0 = arg0->f352;
+    if (temp_v0 != 0) {
+        arg0->f352 = (s16)(temp_v0 - 1);
+    }
+    if (sub->flags & 1) {
+        temp_v1 = arg0->f09;
+        /* the halfword store is written in each arm, as the original has it (a single store after the switch compiles differently) */
+        switch (temp_v1) {
+        case 1:
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
+            break;
+        case 2:
+        case 4:
+            arg0->f09 = 2;
+            *(u16 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
+            break;
+        case 0:
+            arg0->f09 = 0;
+            *(u16 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
+            break;
+        default:
+            *(u16 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
+            break;
+        }
+        sub->flags = (u16)(sub->flags & 0xFFFE);
+    }
+}
+
 s32 func_801076F0(StgRec *);
 
 void func_80106A24(StgRec *arg0) {
@@ -558,7 +594,30 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801085EC);
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108794);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801088BC);
+void func_801088BC(StgRec *arg0) {
+    arg0->f44 = arg0->f44 + arg0->f4C;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    arg0->f48 = arg0->f48 + arg0->f50;
+    if (arg0->f44 < -0x6000) {
+        arg0->f44 = -0x6000;
+    } else if (arg0->f44 > 0x6000) {
+        arg0->f44 = 0x6000;
+    }
+    if (arg0->f46 < -0x6000) {
+        arg0->f46 = -0x6000;
+    } else if (arg0->f46 > 0x6000) {
+        arg0->f46 = 0x6000;
+    }
+    if (arg0->f48 < -0x6000) {
+        arg0->f48 = -0x6000;
+    } else if (arg0->f48 > 0x6000) {
+        arg0->f48 = 0x6000;
+    }
+    arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8);
+    arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
+    arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
+    func_80030150((s32 *)&arg0->f1C, (s16 *)&arg0->pos);
+}
 
 extern u32 D_8010CBB8[];
 
