@@ -17,6 +17,7 @@
 #include "gamehelpers.h"
 #include "memmap.h"
 #include "psyq/libgpu.h"
+#include "tagword.h"
 #include "wraps.h"
 
 #define REGION 0x3000u /* the bytes from prim a call may write: 255 sprites of 20 bytes, and the flawed 511 */
@@ -40,7 +41,7 @@ enum {
     F_X_REVERSED,    /* x = xy + 7 (n - i) */
     F_TEX_BASE,      /* digit * 8 + 0x68 */
     F_TEX_MUL,       /* digit * 4 + 0x60 */
-    F_LINK_UNMASKED, /* no & 0xFFFFFF on the link */
+    F_LINK_NEXT2,    /* the link points two sprites on */
     F_LINK_NEXT0,    /* the link points at the sprite itself */
     F_LEN3,          /* tag length 3 */
     F_CODE,          /* code word 0x65808080 */
@@ -88,7 +89,7 @@ static u32 model(Args a, u8 *ram) {
         if (!skip) {
             u32 w[5];
 
-            w[0] = (FL(F_LINK_NEXT0) ? p : (FL(F_LINK_UNMASKED) ? p + 0x14 : ((p + 0x14) & PSX_TAG_ADDR_MASK))) | (FL(F_LEN3) ? 0x03000000u : 0x04000000u);
+            w[0] = tw_make(FL(F_LEN3) ? 3 : 4, FL(F_LINK_NEXT0) ? p : (FL(F_LINK_NEXT2) ? p + 0x28 : p + 0x14));
             w[1] = FL(F_CODE) ? 0x65808080u : 0x64808080u;
             w[2] = a.xy + (FL(F_X_STEP6) ? 6 : 7) * (u32)(FL(F_X_REVERSED) ? n - i : i);
             w[3] = 0x3E75B000u | (u32)(FL(F_TEX_MUL) ? digit * 4 + 0x60 : digit * 8 + (FL(F_TEX_BASE) ? 0x68 : 0x60));
@@ -156,7 +157,7 @@ static int row_run(const Row *r, unsigned idx) {
 
             tex = 0x3E75B000u + digits[k] * 8 + 0x60;
         }
-        put(&im_want, at, ((ROW_PRIM + 0x14 * (k + 1)) & PSX_TAG_ADDR_MASK) | 0x04000000u);
+        put(&im_want, at, 0x04000000u | (ROW_PRIM + 0x14 * (k + 1))); /* the length 4 above the link (the row's address is below 0x1000000) */
         put(&im_want, at + 4, 0x64808080u);
         put(&im_want, at + 8, r->xy + 7 * (u32)(r->value == 0x7FFFFFFF ? 9 - (s32)k : r->s[k].i));
         put(&im_want, at + 12, tex);

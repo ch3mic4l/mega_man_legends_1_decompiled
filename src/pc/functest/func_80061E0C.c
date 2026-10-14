@@ -30,6 +30,7 @@
 #include "gamehelpers.h"
 #include "memmap.h"
 #include "psyq/libgpu.h"
+#include "tagword.h"
 #include "wraps.h"
 
 #define OFF_MAX 0x000B5260u    /* D_800B5260 (halfword) */
@@ -46,7 +47,6 @@
 #define TMIN (-0x7FFFFFFF - 1)
 
 #define PS1(off) ((u32)PS1_KSEG0_BASE | (off))
-#define TAG_HI (~(u32)PSX_TAG_ADDR_MASK)
 #define RO(addr) ((addr) & 0x1FFFFFu)
 
 /* the deliberately flawed models */
@@ -84,7 +84,7 @@ enum {
     F_SPR_CODE,       /* the sprite's colour word 0x65808080 */
     F_SPR_WH,         /* the size word 0x90008 */
     F_LEN3,           /* the sprite tag length 3 */
-    F_LINK_ABS,       /* the sprite link not masked */
+    F_LINK_SELF,      /* the sprite link points at the sprite itself */
     F_NFLAW
 };
 static int flaw;
@@ -210,7 +210,7 @@ static u32 hook_num(u32 prim, u32 xy, s32 value, s32 flags) {
     for (m = 0; m < k; m++) {
         u32 p = RO(prim) + 0x14 * m;
 
-        w32(p, ((prim + 0x14 * (m + 1)) & PSX_TAG_ADDR_MASK) | 0x04000000u);
+        w32(p, tw_make(4, prim + 0x14 * (m + 1)));
         for (w = 1; w < 5; w++)
             w32(p + 4 * w, 0xD0000000u | (j << 16) | (m << 8) | w);
     }
@@ -243,11 +243,11 @@ static void model(Stat *st) {
     if (FL(F_DBP_EARLY))
         dbp_early = rd32(OFF_DBP);
     w32(RO(start) + 4, 0xE100000Du);
-    w32(RO(start) + 0, 0x02000000u);
+    w32(RO(start) + 0, tw_make(2, 0));
     if (!FL(F_HEAD_NO_ZERO))
         w32(RO(start) + 8, 0);
     if (!FL(F_HEAD_NO_LINK))
-        w32(RO(start) + 0, ((start + 0x14) & PSX_TAG_ADDR_MASK) | 0x02000000u);
+        w32(RO(start) + 0, tw_make(2, start + 0x14));
     n = FL(F_NO_MINUS1) ? (last >> 4) : FL(F_DIV_TRUNC) ? (last - 1) / 16 : ((last - 1) >> 4);
     p = start + 0x14;
     if (n < 0)
@@ -275,7 +275,7 @@ static void model(Stat *st) {
                 uv = 0x3E75B880u;
                 st->empty++;
             }
-            w32(RO(p) + 0, FL(F_LINK_ABS) ? ((p + 0x14) | (FL(F_LEN3) ? 0x03000000u : 0x04000000u)) : (((p + 0x14) & PSX_TAG_ADDR_MASK) | (FL(F_LEN3) ? 0x03000000u : 0x04000000u)));
+            w32(RO(p) + 0, tw_make(FL(F_LEN3) ? 3 : 4, FL(F_LINK_SELF) ? p : p + 0x14));
             w32(RO(p) + 8, x | 0x240000u);
             w32(RO(p) + 4, FL(F_SPR_CODE) ? 0x65808080u : 0x64808080u);
             w32(RO(p) + 0x10, FL(F_SPR_WH) ? 0x90008u : 0x80008u);
@@ -306,13 +306,13 @@ static void model(Stat *st) {
         ws32(SCR_PTR, FL(F_SCR_START) ? start : r3);
     ot = rd32(RO(db) + OT_OFF);
     if (FL(F_TAG_HEAD))
-        w32(RO(start), (rd32(RO(start)) & TAG_HI) | (ot & PSX_TAG_ADDR_MASK));
+        w32(RO(start), tw_relink(rd32(RO(start)), ot));
     else
-        w32(RO(r3 - 0x14), (tag & TAG_HI) | (ot & PSX_TAG_ADDR_MASK));
+        w32(RO(r3 - 0x14), tw_relink(tag, ot));
     if (FL(F_START_REREAD))
         start = rds(SCR_PTR);
     ot = rd32(RO(db) + OT_OFF);
-    w32(RO(db) + OT_OFF, (ot & TAG_HI) | ((FL(F_OT_PRIM) ? r3 : start) & PSX_TAG_ADDR_MASK));
+    w32(RO(db) + OT_OFF, tw_link_to(ot, FL(F_OT_PRIM) ? r3 : start));
 }
 
 /* ---- running both ---- */

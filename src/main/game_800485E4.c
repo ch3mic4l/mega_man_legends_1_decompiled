@@ -7406,19 +7406,23 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 /* Draws the START screen's status strip as one primitive chain, from the scratchpad's primitive pointer (0x1F800070), and links it into the ordering table of the display buffer D_80098934
  * points at: a draw-mode packet (0xE100000D), then one 8 x 8 sprite (code 0x64) a 16 units of the gauge maximum D_800B5260 (x = 0x31 + 5 a sprite, y = 0x24; the texture word picks the full,
  * the part-filled or the empty cell by the current value D_800B521E), then three numbers from the asm func_80062028 (the Zenny D_800C1B2C, 6 digits at (0xA4, 0x24), the hours and the
- * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number. Proposed name: Status_strip_draw. */
+ * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number. Proposed name: Status_strip_draw.
+ * The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the last tag word is read before D_80098934, the table's word is read twice (the link copied into the
+ * last tag, then the table's own link set to the head). */
 void func_80061E0C(void) {
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     u32 *prim = start;
     s32 last_cell = ((s16)D_800B5260[0] - 1) >> 4;
     s32 life = D_800B521E[0];
     s32 i = 0;
-    u32 buf;
+    u32 buf, last_tag, ot_tag;
+    P_TAG *ot;
 
     prim[1] = 0xE100000D;
-    prim[0] = 0x02000000;
+    setaddr(prim, 0);
+    setlen(prim, 2);
     prim[2] = 0;
-    prim[0] = PSX_LINK(prim + 5) | 0x02000000;
+    catPrim(prim, prim + 5);
     prim += 5;
     if (last_cell >= 0) {
         s32 x = 0x31;
@@ -7427,7 +7431,8 @@ void func_80061E0C(void) {
             s32 fill_from = i * 16;
             u32 uv;
 
-            prim[0] = PSX_LINK(prim + 5) | 0x04000000;
+            catPrim(prim, prim + 5);
+            setlen(prim, 4);
             prim[2] = x | 0x240000;
             prim[1] = 0x64808080;
             prim[4] = 0x80008;
@@ -7449,9 +7454,15 @@ void func_80061E0C(void) {
     prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
     prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
     prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
+    last_tag = prim[-5];
     buf = D_80098934[0];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
-    addPrims(&PS1_P(DispBuf, buf)->ot, start, prim - 5);
+    ot = &PS1_P(DispBuf, buf)->ot;
+    setaddr(&last_tag, getaddr(ot));
+    prim[-5] = last_tag;
+    ot_tag = *(u32 *)ot;
+    catPrim(&ot_tag, start);
+    *(u32 *)ot = ot_tag;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061E0C);
@@ -7471,7 +7482,8 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
         s32 digit = value % 10;
 
         if (!((i != n || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
-            p[0] = ((PS1_A(p) + 0x14) & PSX_TAG_ADDR_MASK) | 0x04000000;
+            catPrim(p, p + 5);
+            setlen(p, 4);
             p[1] = 0x64808080;
             p[2] = xy + i * 7;
             p[4] = 0x80008;
