@@ -545,12 +545,12 @@ void func_8011DF9C(StgRec *arg0, StgFx *arg1);
 void func_8011DFF4(StgRec *arg0, StgFx *arg1);
 extern u32 D_8012B6E0[];
 void func_8011E228(StgRec *r);
-void func_8011E2D8(u8 *arg0);
+void func_8011E2D8(StgRec *);
 extern u32 D_8012B82C[];
 void func_8011F2B0(StgRec *arg0);
 extern u32 D_8012B848[];
 void func_8011F504(StgFx *arg0);
-void func_8011F968(u8 *arg0);
+void func_8011F968(StgRec *);
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_8011FE3C);
 
 void func_80120368(StgMove *arg0);
