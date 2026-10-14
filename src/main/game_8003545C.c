@@ -14,7 +14,39 @@
 
 extern s32 D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relative */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8003545C.c (pc_functest). Not matched after the 45 minute box and a 20 minute permuter run (best
+ * score 230 of the 330 the first form had): the C has the asm's frame-less shape and instruction order, the registers differ (the original keeps `fx` in a3 and the mask word in a0,
+ * this C the mask word in v1, the index in a3 and `fx` in a0).
+ *
+ * Takes one slot of the near-object table for the record `fx` (func_80035724 passes the effect record it just made): finds the first clear bit among the top 24 of D_80098798 (bit 31 is
+ * slot 0), sets it there, sets the same bit in the word at row address + 4 (`addr`, a KUSEG address with its top bits masked: the row of D_800A2F50, whose word +4 is a mask of the slots
+ * its objects use), stores the record's PS1 address in D_800BE478[slot] and returns the slot. When the top 24 bits are all set it returns -1 without a store. The row word is read
+ * before the mask store and written after it, the table entry last (a row over the entry loses its mask bit to the record address). */
+s8 func_8003545C(u8 *fx, s32 addr) {
+    s32 i = 0;
+    u32 bit;
+    u32 bits = D_80098798;
+
+    if (bits >= (u32) -0x100) {
+        return -1;
+    }
+    for (bit = 0x80000000; i < 0x18; i++, bit >>= 1) {
+        if (!(bits & bit)) {
+            u32 row = *PS1_KUSEG_P(u32, addr + 4);
+
+            bits |= bit;
+            D_80098798 = bits;
+            *PS1_KUSEG_P(u32, addr + 4) = row | bit;
+            D_800BE478[i] = PS1_A(fx);
+            return i;
+        }
+    }
+    return -1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_8003545C);
+#endif
 
 /* Takes one slot out of the near-object mask: clears bit (31 - id) of D_80098798 (the 24 top bits select near objects, func_800341BC reads the mask), id the signed byte the caller
  * passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits (the PS1 instruction; PS1_SHIFT_COUNT masks the count on the host only, a count of 32 or
