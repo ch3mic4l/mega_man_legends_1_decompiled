@@ -6569,8 +6569,8 @@ s32 func_8005D938(void) {
     return D_800BBD87[0];
 }
 
-/* Returns the byte D_800BBD87. */
-u8 func_8005D95C(void) {
+/* Returns the byte D_800BBD87 (declared s32: the START screen's third step tests the result without the zero extension a u8 return would add at its call). */
+s32 func_8005D95C(void) {
     return D_800BBD87[0];
 }
 

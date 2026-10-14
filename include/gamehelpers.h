@@ -16,6 +16,12 @@ void func_800177CC(void *first, void *last);
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
 void func_80063BA8(void);
+/* The START screen's third step uses these (src/main/game_800485E4.c): func_8005D95C returns the byte D_800BBD87 (nonzero: the choice is allowed), func_8005D9C4 is asm,
+ * func_8005EBA4 / func_8005EBB4 set the halfwords D_800BBD94 / D_800BBD96 */
+s32 func_8005D95C(void);
+void func_8005D9C4(void);
+void func_8005EBA4(s16 value);
+void func_8005EBB4(s16 value);
 void func_80063F28(s32 idx); /* stops the screen effect slot idx, or all four with a negative idx (src/main/game_8006259C.c, MATCHING) */
 
 /* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */

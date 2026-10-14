@@ -19,6 +19,8 @@
 #include "cdqueue.h"
 #include "sndseq.h"
 
+extern u32 D_80098B30; /* the pad word of the START screen's choices (bits 0x10000, 0x40000, 0x80000 are tested; the low byte is the choice the third step stores) */
+
 /* The second step of the START screen's main state 4 step 2 (entry 1 of D_8008DBB0; the state word 1 the first step sets): draws the status strip (func_80061E0C), then chooses the next
  * step by what the player does and stores it in the state word, or leaves the word as it is (the answer is 0 in every case: no step is added). When a message window has an answer
  * (D_80098A58 bit 30) the answer in the low byte picks the step: 0 to 4 give 2 to 6 and 5 gives 8, any other leaves the state; with no answer waiting, button bit 0 of the pad halfword
@@ -54,7 +56,146 @@ s32 func_8005ECE0(u32 *state_word) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005ED9C);
+extern u16 D_8008DB08[];
+extern u8 D_8008D7EC[];
+s32 func_80060E64(void);
+void func_80060EC0(u32 *state_word);
+
+#define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
+
+s32 func_8005ED9C(u32 *state_word) {
+    u8 *player = D_800B51B0;
+
+    switch ((s8)ST(1)) {
+    case 0:
+        func_80053A30();
+        func_80063F28(-1);
+        Cd_enqueue_6(0xCC);
+        ST(1)++;
+        break;
+    case 1:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_7_file(0x16);
+            func_8005382C(1, START_TEXT, 0x14);
+            ST(1)++;
+        }
+        break;
+    case 2:
+        if (D_80098A58 & 0x40000000) {
+            u8 pick = D_80098B30;
+
+            ST(4) = pick;
+            if ((pick & 0xFF) != 0xFF) {
+                func_8001A008(0x82, 1, 0);
+                D_80098A58 |= 0x4000;
+                ST(1)++;
+            } else {
+                func_8001A008(0x83, 1, 0);
+            }
+        } else if (func_80060E64() != 0) {
+            ST(1) += 5;
+        } else {
+            func_80060EC0(state_word);
+        }
+        break;
+    case 3:
+        switch (ST(4)) {
+        case 0x40:
+            if (func_8005D95C() == 0) {
+                func_8005382C(0, START_TEXT, 0x58);
+                ST(1) += 2;
+            } else {
+                func_8005382C(0, START_TEXT, 0x50);
+                ST(1)++;
+            }
+            break;
+        case 0x41: {
+            s32 slot = (s8)player[0x172];
+            s32 n = D_8008DB08[slot] * 20; /* the byte offset of the slot's table row (20 bytes a row) */
+            u8 *row;
+            u8 *tbl;
+
+            row = player + Player_row_offset(slot); /* PS1-layout: per-player words 8 bytes apart */
+            tbl = D_8008D7EC;
+            if ((tbl + n)[(s8)row[0x4F5]] == 0xFF) {
+                func_8005382C(0, START_TEXT, 0x3B);
+                ST(1) += 2;
+            } else if (func_80037604(player, slot) == *(s16 *)(row + 0x4FA)) {
+                func_8005382C(0, START_TEXT, 0x3A);
+                ST(1) += 2;
+            } else {
+                func_8005382C(0, START_TEXT, 0x52);
+                ST(1)++;
+            }
+            break;
+        }
+        case 0x42:
+            func_8005382C(0, START_TEXT, 0x54);
+            ST(1)++;
+            break;
+        case 0x43:
+            func_8005382C(0, START_TEXT, 0x56);
+            ST(1)++;
+            break;
+        default:
+            if (ST(4) < 0x58) {
+                func_8005382C(0, START_TEXT, 0x5A);
+            } else {
+                func_8005382C(0, START_TEXT, 0x5B);
+            }
+            ST(1) += 2;
+            break;
+        }
+        break;
+    case 4:
+        if (D_80098A58 & 0x40000000) {
+            if ((D_80098A58 & 0xFF) == 0) {
+                switch (ST(4)) {
+                case 0x40:
+                    func_8005382C(0, START_TEXT, 0x51);
+                    func_8005D9C4();
+                    *(u16 *)&ST(0xC) = 0x540; /* PS1-layout */
+                    break;
+                case 0x41:
+                    func_8005382C(0, START_TEXT, 0x53);
+                    func_80037594();
+                    *(u16 *)&ST(0xC) = 0x541; /* PS1-layout */
+                    break;
+                case 0x42:
+                    func_8005382C(0, START_TEXT, 0x55);
+                    func_8005EBB4(0x708);
+                    *(u16 *)&ST(0xC) = 0x542; /* PS1-layout */
+                    break;
+                case 0x43:
+                    func_8005382C(0, START_TEXT, 0x57);
+                    func_8005EBA4(0x384);
+                    *(u16 *)&ST(0xC) = 0x543; /* PS1-layout */
+                    break;
+                }
+                ST(1) += 2;
+            } else {
+                ST(1)++;
+            }
+        }
+        break;
+    case 5:
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            if ((s8)ST(1) == 6) {
+                func_8001DCD0(*(u16 *)&ST(0xC)); /* PS1-layout */
+            }
+            D_80098A58 &= ~0x4000;
+            ST(1) = 2;
+        }
+        break;
+    case 7:
+        if (Cd_is_busy() == 0) {
+            *state_word = 0;
+        }
+        break;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F210);
 
@@ -72,7 +213,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FDE4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FFBC);
 
-extern u32 D_80098B30;
 void func_80060248(u32 *state_word);
 void func_800605DC(void);
 void func_80060EC0(u32 *state_word);
