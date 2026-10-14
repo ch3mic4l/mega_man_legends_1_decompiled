@@ -11,7 +11,7 @@
  *   - then: tag = [r3 - 0x14]; db = D_80098934; the scratchpad word +0x70 = r3; ot = [db + 0x78]; [r3 - 0x14] = (tag & 0xFF000000) | (ot & 0xFFFFFF); [db + 0x78] = (the word again & 0xFF000000)
  *     | (start & 0xFFFFFF). The registers are s0 = start (saved over the calls), the rest scratch.
  *
- * func_80062028 is a **recording double** (wraps.h: ft_hook_func_80062028, `ld --wrap` in the test link only; the C reaches it through the wrapper, the model calls it directly). At its
+ * func_80062028 is a **recording double** (wraps.h: ft_hook_func_80062028; a FUNCTEST_DOUBLES entry: the functest-only copy of the unit has it weakened and wraps.c defines it; the model calls the hook directly). At its
  * **entry** it logs the four arguments and the whole RAM and scratchpad, which (in the C's run) must equal what the model's run had at the same call (the stores of the head, the sprites,
  * the earlier doubles), so a store before a call that the asm makes later (or the other way), a stray store and a wrong argument are all seen at the call. It then "draws" k digits: the
  * primitive m of the call j gets the tag ((prim + 0x14 (m+1)) & 0xFFFFFF) | 0x04000000 and the words 0xD0000000 | j << 16 | m << 8 | w (w = 1..4), returns prim + 0x14 k, and **changes

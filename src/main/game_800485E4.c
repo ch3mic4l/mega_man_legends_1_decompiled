@@ -7174,7 +7174,34 @@ void func_80061E0C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061E0C);
 #endif
 
+/* Draws the decimal digits of value as number sprites (5-word primitives, texture word 0x3E75B000 | digit * 8 + 0x60), (flags & 0xFF) places wide, the digit i from the left at xy + 7 * i; the
+ * digits are made from the right. Bit 0x100 of flags leaves out the leading zeros (the units digit stays), bit 0x200 the last one too when the value is zero. Returns the PS1 address after the
+ * last primitive. Proposed name: Number_draw.
+ * FUNCTIONAL: 63 lines off, gcc keeps the constants of the loop in registers where the original loads them each time and spends a stack frame on it (src/pc/functest/func_80062028.c). */
+#ifdef NON_MATCHING
+u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
+    u32 *p = PS1_P(u32, prim);
+    s32 n = (flags & 0xFF) - 1;
+    s32 i;
+
+    for (i = n; i >= 0; i--) {
+        s32 digit = value % 10;
+
+        if (!((i != n || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
+            p[0] = ((PS1_A(p) + 0x14) & PSX_TAG_ADDR_MASK) | 0x04000000;
+            p[1] = 0x64808080;
+            p[2] = xy + i * 7;
+            p[4] = 0x80008;
+            p[3] = (digit * 8 + 0x60) | 0x3E75B000;
+            p += 5;
+        }
+        value /= 10;
+    }
+    return PS1_A(p);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062028);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062118);
 
