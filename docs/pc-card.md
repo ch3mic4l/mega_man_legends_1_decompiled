@@ -897,7 +897,7 @@ Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the
 
 **Data, "Nothing" [M]** (`pass:9700 DOWN`, `pass:9900 DOWN`, `pass:10100 DOWN`, `pass:10300 CROSS`, one more CROSS at 10,700): no stop; the screenshot at vblank 21,500 is the car menu again ("Talk to Roll / Talk to Data / Leave", cursor on Roll), so "Nothing" leaves Data's menu for the car menu (the extra CROSS then chose "Talk to Roll" again: vblank 25,000 shows Roll's text).
 
-**"Leave" [M]** (`--press pass:9000 DOWN --press pass:9200 DOWN --press pass:9400 CROSS`: the third entry of the car menu): the run stops at **`support:func_801D8390`** (184 B, asm), the next stop of that choice (it is a step of the SUPPORT screen after the choice; nothing more is known of it).
+**"Leave" [M]** (`--press pass:9000 DOWN --press pass:9200 DOWN --press pass:9400 CROSS`: the third entry of the car menu): the run stops at **`support:func_801D8390`** (184 B, asm then; `Support_leave` since T9u), the next stop of that choice (it is a step of the SUPPORT screen after the choice; nothing more is known of it).
 
 | # | Function | Size | Tier | Test | Table type | Name |
 |---|---|---|---|---|---|---|
@@ -910,7 +910,42 @@ Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the
 
 **The cases after the code commits [M].** At `7be3385d` (the last code commit; the `[sym]` commit after it changes names and comments only): two saves slot 1 (60,000 frames, six presses) and slot 2 (seven), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), Continue without a card (four presses) and the scripted New Game (9,000 frames): all exit status 0 at the frame limit, every press down, no stop.
 
-**Left / the next stops.** "Leave": `support:func_801D8390` (184 B). Roll's menu: the four other choices ("Special Weapons", "Item Development", "Support Car", "Never Mind") were not driven; Data's menu after "Energy Charge"/"Tell me..."/"Nothing" has no stop; "Save" (T9s) reaches the card screens with no stop.
+**Left / the next stops.** "Leave": `support:func_801D8390` (184 B; done in T9u). Roll's menu: the four other choices ("Special Weapons", "Item Development", "Support Car", "Never Mind") were not driven; Data's menu after "Energy Charge"/"Tell me..."/"Nothing" has no stop; "Save" (T9s) reaches the card screens with no stop.
+
+### T9u: "Leave", Roll's four other choices and the stops behind them (m7-card-t9u: `support:Support_leave`, `Support_roll_weapons_menu`, `Support_roll_item_menu`, `Support_roll_car_menu`, `func_801DB2AC`, `main:Moji_cmd_CA_flag_count_jump`; six of the six allowed)
+
+Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the six Continue presses on the reference card; the press list after those six is given per choice; `--timeout` raised, the default 20 s ends a long run as a "hang"; give parallel runs their own `--log` and `--dump-frame`, they share `build/pc/pc_game.log` otherwise and a stop is read from it).
+
+**Roll's menu, reached once and then driven [M].** `--press pass:9000 CROSS --press pass:9300 CROSS,12000` (the second is held for 12,000 passes: Roll's intro and her talk text run through, `Support_roll_menu_talk`) leaves her menu on screen from about vblank 44,000: "Talk / Special Weapons / Item Development / Support Car / Never Mind", the cursor on "Talk". The held button is released at pass 21,300; the choices are then pressed from pass 22,000 on, 300 passes apart (the table below; 70,000 frames, screenshots at vblank 44,000, 52,000 and 62,000 with `--dump-frame`).
+
+| Choice (presses after the hold) | Result [M] |
+|---|---|
+| **Special Weapons** (`pass:22000 DOWN`, `pass:22400 CROSS`) | Roll's line and a sub-menu "Change Weapon / Enhance Weapon / Never Mind" (vblank 52,000). It first stopped at `support:func_801D8E84` (228 B), now `Support_roll_weapons_menu` (C). |
+| ... "Change Weapon" (`pass:27500 CROSS`) | stops at **`support:func_801D8F68`** (1,056 B, asm): the next stop; the step is `Support_roll_weapons_menu`'s sub-step 2. |
+| ... "Enhance Weapon" (`pass:27500 DOWN`, `pass:27900 CROSS`) | stops at **`support:func_801DAB58`** (1,640 B, asm), its sub-step 3. |
+| ... "Never Mind" (`pass:27500 DOWN`, `pass:27800 DOWN`, `pass:28200 CROSS`) | no stop in 70,000 frames; back to Roll's menu (vblank 62,000). |
+| **Item Development** (`pass:22000 DOWN`, `pass:22300 DOWN`, `pass:22700 CROSS`) | "OK, I'll take a look, all right?" with "OK / Never Mind" (vblank 52,000). It first stopped at `support:func_801DB1E0` (204 B), now `Support_roll_item_menu` (C). |
+| ... "OK" (`pass:27000 CROSS`) | runs `func_801DB2AC` (400 B, now C), then stops at **`support:func_801DB43C`** (380 B, asm): the next stop (its sub-step 3). |
+| ... "Never Mind" (`pass:27000 DOWN`, `pass:27400 CROSS`) | no stop; back to Roll's menu. |
+| **Support Car** (`pass:22000 DOWN`, `pass:22300 DOWN`, `pass:22600 DOWN`, `pass:23000 CROSS`) | first stopped at `support:func_801DB5B8` (584 B, now `Support_roll_car_menu`, C), then at `main:func_80057C2C` (212 B, now `Moji_cmd_CA_flag_count_jump`, C: the text command that lists the destinations by the set scene flags 0x318..0x31F), now stops at **`main:func_80057D00`** (96 B, asm, a text command: the next stop; it is in `game_800485E4.c`, not in lane 2's diff). |
+| **Never Mind** (`pass:22000..22900 DOWN` x4, `pass:23300 CROSS`) | no stop in 70,000 frames; the car menu again ("Talk to Roll / Talk to Data / Leave", vblank 62,000). |
+
+**"Leave" [M]** (`--press pass:9000 DOWN --press pass:9200 DOWN --press pass:9400 CROSS`, 30,000 frames): `Support_leave` (C) runs a text script with no window (the screenshot at vblank 19,330 is the car with the picture darkening, 19,400 is black: a fade-out) and sets the screen's result to 1; the run then **stops at `main:func_80022A94`** (1,344 B, asm; `game_8001F23C.c`), called from the stage's map draw (the log's chain: `func_8001F1DC`, `func_800221E0`, `func_80020BB4`, `func_800238B4`, `func_80015DB4`, `func_800158F0`, `func_800155A4`; the stage word is 5 again): the game has left the SUPPORT screen and is **back in the stage**, drawing its map. That stop is a stage-draw function (the subdivided tile faces: its caller's comment), not part of the SUPPORT screen: 1,344 B, a FUNCTIONAL-first function by the tier rule, not taken in this task (six of six used).
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `support:func_801D8390` | 184 B | MATCHING (first try) | none needed (the callee of the table handler; no double needed) | `Support_step_fn` | `Support_leave` |
+| 2 | `support:func_801D8E84` | 228 B | MATCHING (first try; `D_801DC20A` as a scalar, the switch has a jump table) | none needed; `FUNCTEST_OVL_DOUBLES` entry of `func_801D8824`'s test | `Support_step_fn` | `Support_roll_weapons_menu` |
+| 3 | `support:func_801DB1E0` | 204 B | MATCHING (first try) | same | `Support_step_fn` | `Support_roll_item_menu` |
+| 4 | `support:func_801DB5B8` | 584 B | MATCHING (the answer-0 stage is an if/else, not a `?:`) | same | `Support_step_fn` | `Support_roll_car_menu` |
+| 5 | `main:func_80057C2C` | 212 B | MATCHING (the order of the hoisted loop set-up: the flag byte through a pointer declared first, the mask `0x80` as a variable declared before the list pointer; permuter 12 min stopped at score 60, the manual form matched) | none needed | `MojiCmdFn` (opcode 0xCA) | `Moji_cmd_CA_flag_count_jump` |
+| 6 | `support:func_801DB2AC` | 400 B | MATCHING (`goto` into the shared increment; the step bytes through the block's array `D_801DC208[3]` and `[0xA1]` where the original has them as an address, as `D_801DC20B` and `D_801DC2A9` where it has them as scalars) | none needed | `Support_step_fn` | keeps its name |
+
+**Support-screen tests after the conversions.** The three Roll steps became `FUNCTEST_OVL_DOUBLES` entries (the strong stand-ins of `wraps.c` are `FTG_D` doubles like `Support_roll_menu_talk`'s): the first `make pc-test` after the conversions failed to link (`multiple definition of support__Support_roll_weapons_menu`), the second passes. `Support_leave` and `func_801DB2AC` are not callees of any tested function.
+
+**The cases [M].** Measured once, at the tip after the `[sym]` commit (`f12fede5`; the four conversion commits before it were each `make check` green and had the stops above measured, not these seven runs): two saves slot 1 (60,000 frames, six presses) and slot 2 (seven), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), Continue without a card (four presses) and the scripted New Game (9,000 frames): all exit status 0 at the frame limit, every press down, no stop (parallel runs with their own `--log`).
+
+**Left / the next stops.** "Leave": `main:func_80022A94` (1,344 B, the stage's tile draw). Special Weapons: `support:func_801D8F68` (1,056 B) and `support:func_801DAB58` (1,640 B). Item Development, "OK": `support:func_801DB43C` (380 B). Support Car: `main:func_80057D00` (96 B).
 
 ### What this settles of "Kernel and events"
 
