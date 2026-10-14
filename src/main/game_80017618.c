@@ -14,6 +14,7 @@
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "ovl/titlectl.h"
 
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017618);
@@ -3204,8 +3205,10 @@ s32 func_8001DE84(void) {
     return 0;
 }
 
-/* Does nothing. */
-void func_8001DEDC(void) {
+/* Does nothing. It is the filler entry of many handler tables of the overlays, which call it as void(TitleCtl *) (the title
+ * dispatch, 38 tables), void(StgRec *) (51) or void(s32 *) (6): one definition has one type, so it has the title one, and
+ * tools/tablecheck.py lists the other 57 tables (the PS1 passes whatever a0 holds; nothing is read). */
+void func_8001DEDC(TitleCtl *arg0) {
 }
 
 extern s32 D_800988E8;
