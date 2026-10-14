@@ -612,8 +612,6 @@ extern u16 D_801DC0AE[], D_801DC0A4[];
 extern s8 D_800B5322[];
 extern s16 D_801DC29A;
 extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and func_801DB800 read it) */
-/* main's asm (game_8001F23C.c): a record and the address of its byte 3 */
-void func_8002FA10(void *rec, void *rec3);
 
 /* The set-up of the weapon list the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps run (sub-step 2 of both): fills the forty 0x50-byte records at SUPPORT_WORK_FIRST (byte 0 = 7,
  * byte 1 = 0xE0, byte 2 = 0x11, byte 3 = the low byte of the halfword that D_801DBF4E gives it, 5 for the records 13..25 whose scene flag 0x4C0 + D_801DC0AE[i] is clear; the word at +8 cleared; the eight

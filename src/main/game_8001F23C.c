@@ -5612,7 +5612,10 @@ void func_8002F9C4(u8 *arg0, u8 *arg1) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F9EC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA10);
+/* The entry lookup func_8002FA38 over the table at ENTRY_TABLE_SUPPORT (the wrapper the SUPPORT screen's weapon list uses, one call for each of its forty records). */
+void func_8002FA10(void *arg0, void *arg1) {
+    func_8002FA38(arg0, ENTRY_TABLE_SUPPORT, arg1);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002FA38.c (pc_functest); the title-rung RAM compare (M7) is pending. */

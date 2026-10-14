@@ -119,6 +119,9 @@ void func_8005C24C(s8 value);
 void func_80053AA4(s32 slot);
 void func_80043294(s32 amount, s32 mode, s32 which);
 
+/* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8001F23C.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
+void func_8002FA10(void *rec, void *key);
+
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void func_8003A744(void);
 
