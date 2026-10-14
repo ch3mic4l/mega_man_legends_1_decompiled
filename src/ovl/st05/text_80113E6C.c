@@ -907,7 +907,31 @@ void func_80116D10(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116DA4);
+void func_80116DA4(StgRec *obj) {
+    u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record; its halfword at +0xA is the wander angle */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    char st = obj->state; /* plain char and int: the types that match (permuter) */
+    int base;
+
+    switch (st) {
+    case 0:
+        obj->state = st + 1;
+        obj->fAC = 0;
+        obj->f64 = *(u16 *)((u8 *)obj + 0xC); /* PS1-layout: the halfword over f0C/f0D */
+        /* fallthrough */
+    case 1:
+        base = obj->f56 + *(s16 *)(sub + 0xA);
+        *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF;
+        break;
+    }
+    if (obj->f0F & 2) {
+        if (D_80098A58 & 0x200000) {
+            obj->fAC = 8;
+        } else if (obj->fA7 < 0) {
+            obj->fAC = 0;
+        }
+    }
+}
 
 extern u32 D_80131820[];
 
