@@ -80,6 +80,8 @@ units:
       src/main/nearobj_table.c: {g: 0}
       # Nearobj_mask_clear reaches the near-object mask D_80098798 by lui/lw per access, and the functions around it (func_8003545C..func_800358E8) have no $gp reference; func_80034EB8 and func_800358F0, its neighbours, do: D1 amendment 2026-10-12 (sixth), docs/compiler.md.
       src/main/game_8003545C.c: {g: 0}
+      # func_8005ECE0..func_80062490 reach D_80098A58 (and the globals around it) by lui/lw per access, while func_8005E144 before and func_8006259C after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
+      src/main/game_8005ECE0.c: {g: 0}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

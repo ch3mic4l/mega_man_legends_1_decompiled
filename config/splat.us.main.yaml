@@ -53,6 +53,8 @@ segments:
       - [0x1514, .rodata, game_80043F34]
       - [0x1530, .rodata, game_80047318]
       - [0x156c, .rodata, game_800485E4]
+      - [0x1a4c, .rodata, game_8005ECE0]   # jtbl_8001124C..jtbl_8001134C (0x8001124C..0x8001136C): the block's tables
+      - [0x1b6c, .rodata, game_8006259C]   # the tables of the rest (jtbl_8001136C) up to 0x800113D8
       - [0x1bd8, .rodata, game_80064060]
       - [0x1ca0, .rodata, game_envelope]   # one 0x18-byte jump table
       - [0x1cb8, rodata, psyq_rodata]      # library strings and jump tables, up to the end of .rodata
@@ -74,6 +76,8 @@ segments:
       - [0x34734, c, game_80043F34]
       - [0x37b18, c, game_80047318]
       - [0x38de4, c, game_800485E4]
+      - [0x4f4e0, c, game_8005ECE0]       # func_8005ECE0..func_80062490 (0x8005ECE0..0x8006259C): -G0 (D1 amendment 2026-10-14, seventh)
+      - [0x52d9c, c, game_8006259C]       # the rest of the original game_800485E4 unit up to 0x80064060, -G32
       - [0x54860, c, game_80064060]
       - [0x587f8, asm, psyq_crt0]
       - [0x588bc, c, game_envelope]      # game code the linker put between two library objects

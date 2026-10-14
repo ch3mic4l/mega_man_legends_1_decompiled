@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are primitive words, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80062028` (src/main/game_800485E4.c, 240 bytes, the number drawer, m7-userpath32): func_80062028(prim, xy, value, flags) makes (flags & 0xFF) digit
+/* Equivalence test of the FUNCTIONAL `func_80062028` (src/main/game_8005ECE0.c, 240 bytes, the number drawer, m7-userpath32): func_80062028(prim, xy, value, flags) makes (flags & 0xFF) digit
  * sprites, 5 words each, from prim on, from the right (the units digit first, then the tens, ...) and returns the address after the last one. The asm is func_80062028.s of the matching build's split:
  *
  *   - n = (flags & 0xFF) - 1; for i = n down to 0 (nothing when n < 0): digit = value - 10 * (value / 10) (the C remainder: negative for a negative value); the digit is skipped when

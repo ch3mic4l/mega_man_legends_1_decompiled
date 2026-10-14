@@ -170,7 +170,7 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
                     # func_80024E94 (the model block), called by func_80023728 in its own unit (its test records the call: wraps.c, FTG_24E94)
                     ("src/main/game_8001F23C.c", "func_80024E94", "real"),
                     # func_80062028 (the number drawer, FUNCTIONAL, with its own test), called by func_80061E0C in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_func_80062028)
-                    ("src/main/game_800485E4.c", "func_80062028", "real"),
+                    ("src/main/game_8005ECE0.c", "func_80062028", "real"),
                     # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by func_800564C8 in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
                     # overlay's step (support_func_801D8824.c, the same hook)
                     ("src/main/game_800485E4.c", "func_8005382C", "real")]

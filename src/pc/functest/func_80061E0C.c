@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80061E0C` (src/main/game_800485E4.c, 540 bytes, the START screen's status strip, m7-userpath32): one chain of primitives built from the
+/* Equivalence test of the FUNCTIONAL `func_80061E0C` (src/main/game_8005ECE0.c, 540 bytes, the START screen's status strip, m7-userpath32): one chain of primitives built from the
  * scratchpad's primitive pointer and linked into a display buffer's ordering table. The asm is func_80061E0C.s of the matching build's split (no argument), in the order of its accesses:
  *
  *   - start = the word at scratchpad +0x70 (a PS1 address); last = the signed halfword D_800B5260 (the gauge maximum), hp = the signed halfword D_800B521E, both read before any store;
