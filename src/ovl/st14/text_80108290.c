@@ -11,6 +11,8 @@
 #include "plwork.h"
 #include "gte.h"
 #include "actorhelpers.h"
+#include "psyq/libc.h"
+#include "objhdr.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(u8 *arg0);
 void func_8010F888(StgRec *arg0);
@@ -923,9 +925,89 @@ void func_8010C5B4(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C5D4);
+s32 func_8010DDD0(StgRec *r);
+extern u32 D_80115C1C[];
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C70C);
+void func_8010C5D4(ObjHdr *hdr) {
+    u8 *h = (u8 *)hdr; /* PS1-layout */
+    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
+    StgMove *m = (StgMove *)h; /* PS1-layout */
+    u8 *g = (u8 *)arg0 + 0x328; /* PS1-layout: the group at 0x328 */
+    u32 temp_a1;
+
+    arg0->fAD = (u8)arg0->fAC;
+    m->pos2 = m->pos;
+    *(u32 *)((u8 *)h + 0x34) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x1C) /* PS1-layout */;
+    *(u32 *)((u8 *)h + 0x38) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x20) /* PS1-layout */;
+    *(u32 *)((u8 *)h + 0x3C) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x24) /* PS1-layout */;
+    temp_a1 = *(u32 *)((u8 *)h + 0x28) /* PS1-layout */;
+    *(u32 *)((u8 *)h + 0x40) /* PS1-layout */ = temp_a1;
+    m->rot2 = m->rot;
+    arg0->f15E = 0x4210;
+    arg0->f32E = rand();
+    PS1_FN(StgFn, D_80115C1C[arg0->f08])(arg0);
+    if (arg0->fAD != (u8)arg0->fAC) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else if (arg0->f32C & 0x10) {
+        func_80032488(arg0);
+    } else {
+        func_800322A8((u8 *)arg0, arg0->fAD, arg0->fA4);
+    }
+    if (*(u16 *)((u8 *)g + 4) /* PS1-layout */ & 8) {
+        func_8010DDD0(arg0);
+    }
+}
+
+void func_8002F9C4(u8 *, u8 *);
+void func_80036478(u8 *, u8, u32);
+extern u8 D_80115C4C[];
+
+/* The group at 0x350 of the record (PS1-layout, 0x18 bytes seen). */
+typedef struct {
+    s16 f00;
+    u16 f02;
+    u32 f04;
+    u8 pad08[0xE];
+    s16 f16;
+} StgGrp350;
+PS1_LAYOUT(StgGrp350, 0x18);
+
+void func_8010C70C(StgRec *arg0) {
+    StgGrp350 *g = (StgGrp350 *)((u8 *)arg0 + 0x350); /* PS1-layout */
+    s32 v;
+
+    arg0->f0F = 1;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    arg0->f32C = 0x5A;
+    *(u32 *)((u8 *)arg0 + 0x330) = 0; /* PS1-layout: a word over f330 and f332 */
+    *(u32 *)((u8 *)arg0 + 0x334) = 0; /* PS1-layout */
+    func_80036478((u8 *)g, PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xF], -0x60);
+    arg0->f340 = 0;
+    arg0->f344 = 0;
+    g->f04 = 0;
+    g->f16 = 0;
+    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
+    arg0->f78 = PS1_A(D_80115C4C);
+    arg0->f08 = 1;
+    arg0->f09 = 1;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    arg0->f6E = v;
+    arg0->fB0 = v;
+    arg0->fB2 = v;
+    func_800322A8((u8 *)arg0, 1, 0);
+    arg0->f15E = 0x4210;
+    arg0->f44 = 0x180;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    *(u32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout: a word over f4C and f4E */
+    *(u32 *)((u8 *)arg0 + 0x50) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C830);
 
