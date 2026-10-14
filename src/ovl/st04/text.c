@@ -661,7 +661,7 @@ void func_8010207C(s8 arg0) {
             {
                 u32 *t1 = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)));
                 u32 *t2 = PS1_P(u32, t1[temp_s0->f02]);
-                PS1_FN(StgFn, t2[temp_s0->f04])(temp_s0);
+                PS1_FN(ObjCall, t2[temp_s0->f04])((ObjHdr *)temp_s0); /* the table is main's, called with the record's ObjHdr */
             }
         }
         D_8010AFBC &= ~((1U << 31) >> arg0);
