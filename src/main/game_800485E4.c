@@ -5509,7 +5509,43 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057E50);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057FF8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005851C);
+extern u8 D_800989D4;
+extern u16 D_8008D8EC[];
+extern u8 D_8008D029[];
+extern u8 D_800B56A4[];
+extern u8 D_800B56AC[];
+extern u8 D_80097FDC[];
+extern u8 D_80097FE2[];
+extern u8 D_80097FE4[];
+extern u8 D_80097FEC[];
+
+s32 func_8005851C(MojiSlot *slot) {
+    u8 a = D_800989D4;
+    u8 n = PS1_P(u8, slot->w6C)[1];
+    u16 *row = (u16 *)((u8 *)D_8008D8EC + a * 40 + n * 8);
+    s8 *idx;
+    u8 *src;
+    s32 i;
+
+    if (a != 0) {
+        idx = (s8 *)(D_800B56AC + a * 8 + n);
+    } else {
+        idx = (s8 *)(D_800B56A4 + n);
+    }
+    if (row[0] == 0) {
+        src = D_80097FEC;
+    } else if (row[*idx] == 0) {
+        src = D_80097FE4;
+    } else {
+        src = D_80097FDC;
+        D_80097FE2[0] = D_8008D029[*idx];
+    }
+    for (i = 0; i < 8; i++) {
+        PS1_P(u8, slot->w6C)[2 + i] = src[i];
+    }
+    slot->w6C += 2;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005861C);
 
@@ -6004,7 +6040,6 @@ void func_8005C23C(s32 value) {
     D_800989EC[0] = value;
 }
 
-extern s8 D_800989D4;
 
 /* Sets the byte D_800989D4. */
 void func_8005C24C(s8 value) {
