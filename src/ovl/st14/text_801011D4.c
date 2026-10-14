@@ -733,7 +733,93 @@ void func_80103D84(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103DA4);
+void func_80104058(StgRec *, s32);
+void func_80104314(StgRec *, s32);
+extern s32 D_80115678[];
+extern s32 D_80115684[];
+
+void func_80103DA4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 sel = 0;
+    s32 n = 0;
+    s32 cnt;
+    u32 *flag = (u32 *)((u8 *)arg0 + 0x2C); /* PS1-layout */
+    u32 a0;
+    u32 s2;
+    u32 s3;
+    u32 s5;
+
+    if (Game_stage[0] == 0xE) {
+        a0 = 0x1E;
+        s2 = 0x609;
+        s3 = 0x60A;
+        s5 = 0x60B;
+        arg0->f2C = 0x52E;
+        arg0->f30 = 0x52F;
+        arg0->f34 = 0x530;
+    } else if (Game_stage[0] == 0x14) {
+        a0 = 0x27;
+        s2 = 0x606;
+        s3 = 0x607;
+        s5 = 0x608;
+        arg0->f2C = 0x531;
+        arg0->f30 = 0x532;
+        arg0->f34 = 0x533;
+    } else {
+        a0 = 0x44;
+        s2 = 0x63E;
+        s3 = 0x63F;
+        s5 = 0x640;
+        arg0->f2C = 0x534;
+        arg0->f30 = 0x535;
+        arg0->f34 = 0x536;
+    }
+    if (func_8001DA58(a0) == 0) {
+        if (func_8001DA58(flag[0]) != 0) {
+            n++;
+        }
+        if (func_8001DA58(flag[1]) != 0) {
+            n++;
+        }
+        if (func_8001DA58(flag[2]) != 0) {
+            n++;
+        }
+        cnt = n & 0xFF; /* the count is a byte: the mask is kept as the original computes it after the last test */
+        if (cnt == 1) {
+            func_8001DA8C(s2);
+            if (Game_stage[0] == 0x13) {
+                if (func_8001DA58(0x4B) == 0 && !(D_80098A58 & 0x800000)) {
+                    func_8001DA8C(0x4B);
+                    func_80053A08(4, 0xE);
+                    arg0->f08++;
+                }
+            }
+        } else if (cnt == 2) {
+            func_8001DA8C(s2);
+            func_8001DA8C(s3);
+        } else if (cnt == 3) {
+            func_8001DA8C(s2);
+            func_8001DA8C(s3);
+            func_8001DA8C(s5);
+        }
+        if (Game_stage[0] == 0xE) {
+            sel = D_80115678[D_800C1B61[0]];
+        } else if (Game_stage[0] == 0x14) {
+            sel = D_80115684[D_800C1B61[0]];
+        }
+        if (Game_stage[0] == 0xE) {
+            func_80104058(arg0, sel);
+            func_80031A4C((u8 *)arg0);
+        } else if (Game_stage[0] == 0x14) {
+            if (arg0->f09 == 0) {
+                func_80104314(arg0, sel);
+                arg0->f09 = 1;
+            }
+        }
+    } else {
+        func_80031A4C((u8 *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104058);
 
