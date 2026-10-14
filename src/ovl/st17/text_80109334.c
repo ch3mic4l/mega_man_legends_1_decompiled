@@ -105,7 +105,51 @@ void func_801098D4(u8 *arg0, s32 arg1) {
     *(s32 *)(arg0 + 0xC) = v; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_801098F4);
+/* A two-line text cursor (PS1-layout): per line a byte index into the string at f08 / f0C, and a delay; 0x7E ends a line's text, 0x7F wraps it. */
+typedef struct {
+    u8 pad00[4];
+    s8 f04;     /* 0x04, index into the text at f08 */
+    s8 f05;     /* 0x05, delay, counts down */
+    s8 f06;     /* 0x06, index into the text at f0C */
+    s8 f07;     /* 0x07, delay */
+    u32 f08;    /* 0x08, address of the first text */
+    u32 f0C;    /* 0x0C, address of the second text */
+} St17TextCur;
+PS1_LAYOUT(St17TextCur, 0x10);
+
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
+void func_801098F4(void *arg0, void *arg1) {
+    St17TextCur *c = (St17TextCur *)arg1;
+    s8 ch;
+
+    if (c->f05 == 0) {
+        ch = *(s8 *)(PS1_P(u8, c->f08) + c->f04);
+        if (ch != 0x7E) {
+            if (ch == 0x7F) {
+                c->f04 = 0;
+            }
+            func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404(*(s8 *)(PS1_P(u8, c->f08) + c->f04), 0x2A, 0x40, 6));
+            c->f05 = PS1_P(u8, c->f08)[c->f04 + 1];
+            c->f04 = (u8) c->f04 + 2;
+        }
+    } else {
+        c->f05 = c->f05 - 1;
+    }
+    if (c->f07 == 0) {
+        ch = *(s8 *)(PS1_P(u8, c->f0C) + c->f06);
+        if (ch != 0x7E) {
+            if (ch == 0x7F) {
+                c->f06 = 0;
+            }
+            func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404(*(s8 *)(PS1_P(u8, c->f0C) + c->f06), 0x2A, 0x40, 6));
+            c->f07 = PS1_P(u8, c->f0C)[c->f06 + 1];
+            c->f06 = (u8) c->f06 + 2;
+        }
+    } else {
+        c->f07 = c->f07 - 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109A58);
 
@@ -279,8 +323,6 @@ void func_8010A364(u8 *arg0, St19Ent *arg1, s32 arg2) {
     arg1->f10 = D_8011BC88[arg2];
 }
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
 void func_8010A3A8(void *arg0, void *arg1) {
     StgTabRec *t = (StgTabRec *)arg1;
     u16 val;
@@ -348,7 +390,51 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A9CC);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8010B58C(StgRec *arg0);
+void func_8010B5DC(StgRec *arg0);
+void func_8010BE04(StgRec *arg0);
+
+void func_8010A9CC(StgRec *arg0) {
+    StgTabRec *t = (StgTabRec *)arg0->f4E0; /* PS1-layout */
+    s16 temp_a0;
+    u16 temp_v0;
+
+    temp_v0 = (arg0->f56 - 0xC) & 0xFFF;
+    temp_a0 = (temp_v0 - 0x400) & 0xFFF;
+    arg0->f56 = temp_v0;
+    t->f00 = temp_a0;
+    arg0->pos.x = (s16) ((u32) (rsin((s32) temp_a0) * 7) >> 3);
+    arg0->pos.y = t->f0A - 0x800;
+    arg0->pos.z = (s16) ((u32) (rcos((s32) t->f00) * 7) >> 3);
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    if (t->f04 == 0) {
+        if (t->f06 == 2) {
+            t->f04 = 0xC8;
+            t->f06 = 0;
+        } else {
+            t->f04 = 0xF;
+            t->f06 = (u16) t->f06 + 1;
+        }
+        func_8010BE04(arg0);
+        func_8001A008(0x1A3, 0, 0);
+    } else {
+        t->f04 = t->f04 - 1;
+    }
+    if (t->f02 == 0) {
+        if (!(rand() & 0x3F)) {
+            if (rand() & 1) {
+                func_8010B5DC(arg0);
+                return;
+            }
+            func_8010B58C(arg0);
+        }
+    } else {
+        t->f02 = t->f02 - 1;
+    }
+}
 
 extern u32 D_8011BD08[];
 
@@ -408,8 +494,6 @@ void func_8010B190(StgRec *arg0) {
     }
     *cnt = (s16) (*cnt - 1);
 }
-
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
 void func_8010B224(StgRec *arg0) {
     if (arg0->fA7 != 0) {
