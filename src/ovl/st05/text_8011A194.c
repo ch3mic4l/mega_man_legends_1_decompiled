@@ -712,7 +712,46 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B3CC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B3FC);
+s32 func_8011D580(void *);
+void func_8011D6F8(void *);
+
+void func_8011B3FC(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        *(u16 *)((u8 *)arg0 + 0x444) -= 1; /* PS1-layout */
+        if ((s32)((u32)*(u16 *)((u8 *)arg0 + 0x444) << 16) <= 0) { /* PS1-layout */
+            arg0->fAC = 0;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 1:
+        arg0->state = arg0->state + 1;
+        *(u16 *)((u8 *)arg0 + 0x444) = 0x96; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x448) = 0; /* PS1-layout */
+        break;
+    case 2:
+        if (arg0->f440 & 0x200) {
+            if (*(u8 *)((u8 *)arg0 + 0x52D) != 1) { /* PS1-layout */
+                goto cancel;
+            }
+            goto step;
+        }
+        if (func_8011D580(arg0) != 0) {
+            arg0->f440 = arg0->f440 | 1;
+            break;
+        }
+        *(u16 *)((u8 *)arg0 + 0x444) -= 1; /* PS1-layout */
+        if ((s32)((u32)*(u16 *)((u8 *)arg0 + 0x444) << 16) <= 0) { /* PS1-layout */
+cancel:
+            *(u8 *)((u8 *)arg0 + 0x52E) = 1; /* PS1-layout */
+            arg0->f440 = arg0->f440 | 1;
+            break;
+        }
+step:
+        func_8011D6F8(arg0);
+        break;
+    }
+}
 
 void func_8011B52C(StgRec *arg0) {}
 
@@ -1195,7 +1234,39 @@ advance:
     func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011FD90);
+void func_8011FD90(StgRec *arg0, void *arg1) {
+    u8 *ex = (u8 *)arg1;
+    u32 t;
+
+    if (arg0->f09 == 0) {
+        func_800322A8((u8 *)arg0, (s32)D_80131BBC[arg0->f08], 0);
+        ex[0x15] = 0; /* PS1-layout */
+        arg0->f09 = (u8)(arg0->f09 + 1);
+    } else {
+        if (arg0->fA7 == -1) {
+            arg0->f09 = 0;
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        } else {
+            t = ex[0x15]; /* PS1-layout */
+            if (t < 0x28) {
+                if (!(t & 1)) {
+                    arg0->f20 += 0xFFFC0000;
+                    arg0->pos.y -= 4;
+                } else {
+                    arg0->f20 += 0xFFF98000;
+                    arg0->pos.y -= 3;
+                }
+                arg0->f1C += 0x30000;
+                arg0->pos.x += 3;
+            }
+            ex[0x15] = ex[0x15] + 1; /* PS1-layout */
+        }
+        func_80032488(arg0);
+    }
+    if (ex[0x15] < 8) { /* PS1-layout */
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+}
 
 void func_8011FEC8(StgRec *arg0, void *arg1) {
     s32 var_a1;
@@ -1268,7 +1339,38 @@ void func_801200DC(u8 *arg0, s32 arg1) {
     *(u32 *)(arg0 + 0x10) = D_80131C80[arg1]; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120120);
+void func_80120120(StgRec *arg0, StgTabRec *arg1) {
+    StgTabRec *t = arg1;
+    u16 val;
+
+    t->f02 = (u16)t->f00;
+    if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2 + 2) == 0x7FFF) {
+            t->f04 = 0;
+        } else {
+            t->f04 = t->f04 + 1;
+        }
+    }
+    val = *(u16 *)(PS1_P(u8, (u32)t->f0C) + t->f04 * 2);
+    t->f00 = val;
+    if ((s16)val != t->f02) {
+        func_8002D320(arg0->f88, 0x10000F, func_8002D404((s16)val, 0x33, 0x37, 5));
+    }
+
+    t->f08 = (u16)t->f06;
+    if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) != 0x3FFF) {
+        if (*(s16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2 + 2) == 0x7FFF) {
+            t->f0A = 0;
+        } else {
+            t->f0A = t->f0A + 1;
+        }
+    }
+    val = *(u16 *)(PS1_P(u8, (u32)t->f10) + t->f0A * 2);
+    t->f06 = val;
+    if ((s16)val != t->f08) {
+        func_8002D320(arg0->f88, 0x120011, func_8002D404((s16)val, 0x33, 0x37, 5));
+    }
+}
 
 extern u8 D_80131C9C[];
 extern u8 D_80131CA4[];
@@ -2211,11 +2313,11 @@ void func_80125678(ObjHdr *h) {
     *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fBE */
 }
 
-u16 func_8004920C(void *);
 extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
+u16 func_8004920C(void *);
 void func_80125724(StgRec *arg0) {
     VECTOR sc;
     MATRIX *temp_s1;
@@ -2694,7 +2796,39 @@ void func_801275A4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127610);
+extern u8 D_80137634[13];
+extern u8 D_80137635[13];
+extern u8 D_80137636[13];
+extern u8 D_80137637[13];
+
+/* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 added. */
+void func_80127610(StgRec *arg0) {
+    s32 i;
+    s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
+    s32 pad[4]; /* the frame is 0x10 larger than the locals need: unused local kept for the match */
+
+    if (arg0->f0B != 0) {
+        arg0->f0B--;
+        arg0->f1C = 0;
+        arg0->f24 = 0;
+        *(u32 *)&arg0->pos.z = 0x1000; /* PS1-layout: matrix word at +0x18 */
+        arg0->f20 = 0x1000;
+        arg0->f28 = 0x1000;
+        *(s16 *)&arg0->f20 = (s32)((u32)arg0->f0B << 0xC) / 24;
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        for (i = 0, k = 0; i < 4; i++, k += 4) {
+            u8 *e = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
+
+            e[1] += D_80137634[k]; /* PS1-layout */
+            e[3] += D_80137635[k]; /* PS1-layout */
+            e[5] += D_80137636[k]; /* PS1-layout */
+            e[7] += D_80137637[k]; /* PS1-layout */
+        }
+        return;
+    }
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80127738(StgRec *arg0) {
     s32 temp_s0;
@@ -2705,11 +2839,6 @@ void func_80127738(StgRec *arg0) {
         arg0->f08 = (u8) (arg0->f08 + 1);
     }
 }
-
-extern u8 D_80137634[13];
-extern u8 D_80137635[13];
-extern u8 D_80137636[13];
-extern u8 D_80137637[13];
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off. */
