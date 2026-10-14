@@ -1085,7 +1085,7 @@ INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", D_8010014C);
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80109260);
 
 void func_801095E8(StgRec *arg0) {
-    StgSub *s = &arg0->sub;
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 v;
 
     switch (arg0->state) {
