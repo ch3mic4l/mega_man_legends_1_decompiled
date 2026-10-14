@@ -1423,7 +1423,32 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104954);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104B80);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104D38);
+extern u32 D_80117A00[];
+void func_80104B80(void);
+
+void func_80104D38(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
+    StgPos *a = (StgPos *)((u8 *)arg0 + 0x2D8); /* PS1-layout: two positions at 0x2D8 and 0x2E0 */
+    StgPos *b = (StgPos *)((u8 *)arg0 + 0x2E0); /* PS1-layout */
+    s32 *fix = (s32 *)((u8 *)arg0 + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
+
+    func_80104B80();
+    PS1_FN(StgFn, D_80117A00[arg0->f09])(arg0);
+    *a = *(StgPos *)&arg0->f180[1];
+    fix[0] = a->x << 16;
+    fix[1] = a->y << 16;
+    fix[2] = a->z << 16;
+    func_8002FFC4((s16 *)a, fix, (u16)arg0->f56 & 0xFFF, 0, -0xD40, -0x698);
+    *b = *(StgPos *)&arg0->f180[3];
+    fix[0] = b->x << 16;
+    fix[1] = b->y << 16;
+    fix[2] = b->z << 16;
+    func_8002FFC4((s16 *)b, fix, (u16)arg0->f56 & 0xFFF, 0, -0xD40, 0x698);
+    func_80032538(arg0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = arg0->f330;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&arg0->f332; /* PS1-layout: read as a u16 */
+    func_8003346C((u8 *)arg0);
+}
 
 void func_80104E94(StgRec *arg0) {
     arg0->fAC = 1;
@@ -1465,7 +1490,7 @@ void func_80104F34(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104FE8);
 
-void func_8010514C(void) {}
+void func_8010514C(StgRec *arg0) {}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
