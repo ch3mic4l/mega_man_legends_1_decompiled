@@ -2408,7 +2408,7 @@ void func_8010D408(StgRec *arg0) {
         func_80032488(arg0);
     }
     if (arg0->f03 == 2) {
-        *(s16 *)&*(s16 *)&arg0->f15E = -0x8000; /* s16 store: the constant is loaded as -0x8000 (li), not 0x8000 (ori) */
+        *(s16 *)&arg0->f15E = -0x8000;
         temp_s1[2] = 0;
         temp_s1[1] = 0;
         temp_s1[0] = 0;
