@@ -1071,7 +1071,54 @@ void func_80111F2C(StgRec *arg0, StgFx *arg1) {
     arg1->pad1 = (u8)(arg1->pad1 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111FCC);
+void func_80111FCC(StgRec *arg0, StgFx *arg1) {
+    s16 temp_v1_2;
+    s32 temp_v1;
+    u32 t;
+    u8 state = arg0->f09;
+
+    switch (state) {
+    case 0:
+        temp_v1_2 = ((rand() & 7) * 0x84) + 0x3A0;
+        *(s16 *)((u8 *)arg1 + 0x8) /* PS1-layout */ = temp_v1_2;
+        if (arg0->f0C == 1) {
+            *(s16 *)((u8 *)arg1 + 0x8) /* PS1-layout */ = -temp_v1_2;
+        }
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 1:
+        /* the store of state + 1 is written in both arms (a shared compare result compiles differently); state is the f09 read before the switch */
+        if (arg0->f0C == 0) {
+            if (((StgMove *)arg0)->pos.x < *(s16 *)((u8 *)arg1 + 0x8) /* PS1-layout */) {
+                arg0->f09 = state + 1;
+            }
+        } else if (((StgMove *)arg0)->pos.x > *(s16 *)((u8 *)arg1 + 0x8) /* PS1-layout */) {
+            arg0->f09 = state + 1;
+        }
+        break;
+    case 2:
+        if (*(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ < 0x10) {
+            if (arg0->f0C == 0) {
+                arg0->f44 = (u16)(arg0->f44 + 1);
+            } else {
+                arg0->f44 = (u16)(arg0->f44 - 1);
+            }
+            arg0->f46 = (u16)(arg0->f46 + 1);
+            *(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ = (u16)(*(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ + 1);
+        } else {
+            arg0->f09 = state + 1;
+        }
+        break;
+    }
+    ((StgMove *)arg0)->pos.x = (u16)(((StgMove *)arg0)->pos.x + arg0->f44);
+    ((StgMove *)arg0)->pos.y = (u16)(((StgMove *)arg0)->pos.y + arg0->f46);
+    ((StgMove *)arg0)->pos.z = (u16)(((StgMove *)arg0)->pos.z + arg0->f48);
+    t = (u8)arg1->pad1 >> 1;
+    temp_v1 = ((t - (t / 6) * 6) & 0xFF) * 2;
+    *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C210[temp_v1];
+    *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C211[temp_v1];
+    arg1->pad1 = (u8)(arg1->pad1 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801121CC);
 
