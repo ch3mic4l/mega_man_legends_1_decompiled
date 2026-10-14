@@ -1559,4 +1559,21 @@ void func_80110154(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_801101C0);
+void func_801101C0(StgRec *arg0) {
+    u8 st = arg0->state;
+
+    switch (st) {
+    case 0:
+        arg0->state = st + 1;
+        arg0->fAC = 0x12;
+        break;
+    case 1:
+        if (arg0->fA7 < 0) {
+            arg0->state = st + 1;
+            arg0->fAC = 0;
+        }
+        break;
+    case 2:
+        break;
+    }
+}
