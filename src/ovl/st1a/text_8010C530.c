@@ -708,7 +708,38 @@ void func_8010D7AC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D7E8);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D914);
+extern u32 D_80131E5C[];
+void func_8010DA60(StgRec *);
+void func_8010DD24(StgRec *);
+void func_8010DDAC(StgRec *);
+
+void func_8010D914(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    u8 *s1;
+
+    s1 = (u8 *)arg0 + 0x348; /* PS1-layout; set first so it lives in a saved register */
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f15E = 0x4210;
+    arg0->fAD = arg0->fAC;
+    *((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
+    func_8010DA60(arg0);
+    if (arg0->f08 != 2) {
+        *(s32 *)((u8 *)arg0 + 0x358) = func_8003648C(s1, (u8 *)arg0); /* PS1-layout */
+        PS1_FN(StgFn, D_80131E5C[arg0->f09])(arg0);
+        if ((u8)arg0->fAC != arg0->fAD) {
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        func_8010DDAC(arg0);
+        func_8010DD24(arg0);
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, 0x78, 0x200, 0);
+        }
+    }
+}
 
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
@@ -1010,7 +1041,7 @@ void func_8010E588(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-void func_8010E5D8(void) {}
+void func_8010E5D8(StgRec *arg0) {}
 
 void func_8010E5E0(StgRec *arg0) {
     arg0->f37C = 0x100;

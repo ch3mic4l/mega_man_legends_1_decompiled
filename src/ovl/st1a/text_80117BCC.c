@@ -346,7 +346,7 @@ void func_8010E100(StgRec *arg0);
 void func_8010E470(StgRec *);
 void func_8010E4F0(StgRec *);
 void func_8010E430(StgRec *arg0);
-void func_8010E5D8(void);
+void func_8010E5D8(StgRec *);
 void func_8010E688(u8 *arg0);
 s32 func_8010FB10();
 extern u32 D_80131EB8[];
