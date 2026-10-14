@@ -456,7 +456,86 @@ u8 *func_80031498(void);
 s32 func_8011BC80(void);
 extern u32 D_80132EE4[];
 void func_8011C5C4(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011C870);
+void func_8005D4E8(void);
+
+void func_8011C870(StgRec *arg0) {
+    s32 n;
+    s32 i;
+    StgFx *fx;
+    u8 *o;
+    u8 *s = (u8 *)arg0 + 0x440; /* PS1-layout: the s16 cursor at +0xCE (record offset 0x50E) */
+
+    switch (arg0->f09) {
+    case 0: /* stacked on default: with only three arms cc1 compiles a compare chain, not the original jump table */
+    default:
+        o = func_80031518();
+        if (o != NULL) {
+            o[0] = 1; /* PS1-layout */
+            o[2] = 0x33; /* PS1-layout */
+            o[3] = 0xFC; /* PS1-layout */
+            *(s16 *)(o + 0x14) = 0xC8; /* PS1-layout */
+            *(s16 *)(o + 0x16) = 0xC8; /* PS1-layout */
+            *(s16 *)(o + 0x18) = 0xC8; /* PS1-layout */
+            *(s16 *)(o + 0x1A) = 0x700; /* PS1-layout */
+            o[0xB] = 0x20; /* PS1-layout */
+            o[0xA] = 0; /* PS1-layout */
+        }
+        func_8001A008(0x20C, 0, 0);
+        func_8005D4E8();
+        *(s16 *)(s + 0xCE) = 0; /* PS1-layout */
+        arg0->f0B = 0x5A;
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 1:
+        n = *(s16 *)(s + 0xCE) * 3; /* PS1-layout */
+        for (i = n; i < n + 3; i++) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 2;
+                fx->f38 = *(StgPos *)&arg0->f180[i];
+                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
+                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF));
+                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));
+            }
+        }
+        *(s16 *)(s + 0xCE) = *(u16 *)(s + 0xCE) + 1; /* PS1-layout */
+        if (*(s16 *)(s + 0xCE) >= 5) { /* PS1-layout */
+            *(s16 *)(s + 0xCE) = 0; /* PS1-layout */
+        }
+        arg0->f0B = arg0->f0B - 1;
+        if (arg0->f0B == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        if (arg0->f0B == 0xA) {
+            func_8001DA8C(0x6C);
+            return;
+        }
+        break;
+    /* states 2..7 each advance alone; one stacked arm changes the register that holds arg0 (the duplicated arms are kept for the match) */
+    case 2:
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 3:
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 4:
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 5:
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 6:
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 7:
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 8:
+        break;
+    }
+}
 
 u8 *func_80031518(void);
 
