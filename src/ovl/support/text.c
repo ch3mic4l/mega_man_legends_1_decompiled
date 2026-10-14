@@ -920,7 +920,7 @@ void func_8003B140(void);
  * sets the current stage's flag again, keeps the answer (its low byte) in D_801DC268 and goes to sub-step 3 when it is 8 ("Never Mind"), else runs func_8003B140 and goes on; sub-step 2 maps the answer 0..7 to a
  * stage and an entry point (Game_stage's low byte and D_800C1B61: answer 0 gives stage 3, or 0x1B when scene flag 0x55 is set, entry 1; 1: stage 5; 2: stage 6; 3: stage 8; 4: stage 0xC; 5: stage 0x19 entry 3;
  * 6: stage 0x19 entry 2; 7: stage 0x12; entry 0 where not given), copies both into the bytes D_800C1B89 / D_800C1B8A and runs func_801DB800; sub-step 3 puts the word 0x203 into the state block's first word
- * (back to Roll's menu). The stage numbers are read from the code, not seen on screen (the PC run stops at func_80057D00 after the destination list is built). No arguments, no result.
+ * (back to Roll's menu). The stage numbers are read from the code, not seen on screen (the PC run stops at Moji_cmd_C9_call_by_answer after the destination list is built). No arguments, no result.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_roll_car_menu(void) {
     u8 *sub_step = &D_801DC20A;

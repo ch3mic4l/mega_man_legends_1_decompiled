@@ -5500,7 +5500,7 @@ extern s32 D_8008CE10[]; /* per answer: the PS1 address of a text */
 
 /* A MojiCmdFn, the call by the cursor menu's answer: [cmd, n]. Like Moji_cmd_D0_call it pushes the parse position + 2 on the slot's second stack (index hC0), but the entry of the table D_8008CE10 it
  * jumps to is the one the answer D_800BE2F8[n] (a number of the list of the cursor menu) picks. Returns 1. */
-s32 func_80057D00(MojiSlot *slot) {
+s32 Moji_cmd_C9_call_by_answer(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 2;
     slot->w6C = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->w6C)[1]]];
     return 1;
