@@ -573,7 +573,7 @@ void func_8010F7DC(StgRec *arg0) {
     arg0->f09 = mode + 1;
     func_8002F9EC((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
     arg0->f158 = 0x0C000C00;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final 0x42100C00 word store changes ten lines */
     arg0->f15E = 0x4210;
     func_800322A8((u8 *)arg0, 0, 0);
 }
@@ -1002,13 +1002,14 @@ extern u8 D_8011C265[11];
 
 /* Effect handler: initialises the record on its first call, then for 12 frames steps f22/f23 through a 6-pair table and moves/fades it; afterwards calls func_80031988. */
 void func_801130C4(StgFx *arg0) {
-    s8 v;
-    s8 m;
+    s32 v;
+    s8 m; /* narrow like the original's table index: an s32 m changes nine listing lines */
 
     if (arg0->f08 == 0) {
         arg0->f14 = 0x3D48000E;
         arg0->f18 = 0x2E808080;
         arg0->kind |= 2;
+        /* these two table reads are overwritten by the first step below but stay for the match: deleting them changes 26 lines */
         arg0->f22 = D_8011C264[0];
         arg0->f23 = D_8011C265[0];
         arg0->f24 = 0x60;

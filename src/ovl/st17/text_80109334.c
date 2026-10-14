@@ -495,7 +495,7 @@ void func_8010B968(StgRec *arg0) {
         if (cnt == 0) {
             *(s16 *)((u8 *)arg0 + 0x4E4) = 2; /* PS1-layout */
             /* store first, then a fresh unsigned read of the word: kept for the match (no fold with the compare above) */
-            hp = *(u32 *)&arg0->f80;
+            hp = (u32)arg0->f80;
             var_s1 = hp <= 0x53EC60U;
             if (hp <= 0x557300U) {
                 var_s1 = 2;
@@ -533,7 +533,6 @@ void func_8010BC00(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BC84);
 
 u8 *func_80031518(void);
-extern u8 D_800B5558[];
 
 void func_8010BE04(StgRec *arg0) {
     VECTOR sp10;
@@ -546,19 +545,19 @@ void func_8010BE04(StgRec *arg0) {
         o->f00 = 1;
         o->f03 = 6;
         o->f02 = 0;
-        o->fB8 = PS1_A(D_800B5558);
+        o->fB8 = PS1_A((u8 *)((PL_WORK *)D_800B51B0) + 0x3A8) /* PS1-layout */;
         o->pos.x = arg0->f180[10].vx;
         o->pos.y = arg0->f180[10].vy - 0x100;
         o->pos.z = arg0->f180[10].vz;
         o->f1C = (u32)(s32)o->pos.x << 0x10;
         o->f20 = (u32)(s32)o->pos.y << 0x10;
         o->f24 = (u32)(s32)o->pos.z << 0x10;
-        sp20.vz = 0;
+        sp20.vz = 0; /* the zero rotation store stays before the random calls: after the second one four lines change */
         sp20.vx = -(rand() & 0x3FF);
         m = (MATRIX *)((u8 *)o + 0x8C); /* PS1-layout */
         sp20.vy = rand() & 0xFFF;
         RotMatrixYXZ(&sp20, m);
-        sp10.vz = 0x200;
+        sp10.vz = 0x200; /* scale stores in z, y, x order: x, y, z changes two lines */
         sp10.vy = 0x200;
         sp10.vx = 0x200;
         ScaleMatrix(m, &sp10);
