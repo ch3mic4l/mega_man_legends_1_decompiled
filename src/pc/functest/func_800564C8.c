@@ -22,6 +22,9 @@
 #include "mojislot.h"
 #include "wraps.h"
 
+/* the function is the handler at D_8008AE1C of the draw table: the one handler type MojiDrawFn */
+_Static_assert(FT_SAME_TYPE(func_800564C8, MojiDrawFn), "func_800564C8 vs MojiDrawFn");
+
 #define OFF_CACC 0x0008CACCu /* D_8008CACC */
 #define ROW_SLOT 0x00130000u
 #define ROW_CMD 0x00140000u

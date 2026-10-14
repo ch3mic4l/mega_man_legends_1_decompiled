@@ -25,6 +25,9 @@
 #include "memmap.h"
 #include "wraps.h"
 
+/* the function is a handler of the draw table D_8008AAC8/D_8008AAD0 (src/main/game_800485E4.c): the one handler type MojiDrawFn */
+_Static_assert(FT_SAME_TYPE(func_8005B85C, MojiDrawFn), "func_8005B85C vs MojiDrawFn");
+
 #define OFF_GPFLAGS 0x00098A58u /* D_80098A58 */
 #define ROW_SLOT 0x00130000u
 #define ROW_TEXT 0x00140000u

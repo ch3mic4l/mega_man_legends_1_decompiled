@@ -4317,9 +4317,6 @@ void func_80053A30(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
 
-typedef s32 MojiCmdFn(MojiSlot *); /* a command handler: returns nonzero to end the stretch */
-typedef void MojiDrawFn(MojiSlot *);
-
 extern u16 D_800C0C26[], D_800C0C2A[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not

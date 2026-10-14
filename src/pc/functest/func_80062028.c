@@ -20,6 +20,10 @@
 #include "tagword.h"
 #include "wraps.h"
 
+/* the number drawer (include/gamehelpers.h): (prim, xy, value, flags) -> the address after the digits; the hook type of its double is the same function type */
+_Static_assert(FT_SAME_TYPE(func_80062028, u32(u32, u32, s32, s32)), "func_80062028 vs the number drawer's signature");
+_Static_assert(FT_SAME_TYPE(FtNumDraw, func_80062028), "FtNumDraw vs func_80062028");
+
 #define REGION 0x3000u /* the bytes from prim a call may write: 255 sprites of 20 bytes, and the flawed 511 */
 #define GUARD 64u
 #define ROW_PRIM 0x00124000u

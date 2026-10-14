@@ -33,6 +33,11 @@
 #include "tagword.h"
 #include "wraps.h"
 
+/* the strip drawer takes nothing and returns nothing (include/gamehelpers.h); the number drawer it calls is the shared declaration, and so are the hook type and the test's stand-in */
+_Static_assert(FT_SAME_TYPE(func_80061E0C, void(void)), "func_80061E0C vs void(void)");
+_Static_assert(FT_SAME_TYPE(func_80062028, u32(u32, u32, s32, s32)), "func_80062028 vs the number drawer's signature");
+_Static_assert(FT_SAME_TYPE(FtNumDraw, func_80062028), "FtNumDraw vs func_80062028");
+
 #define OFF_MAX 0x000B5260u    /* D_800B5260 (halfword) */
 #define OFF_LIFE 0x000B521Eu   /* D_800B521E (halfword) */
 #define OFF_ZENNY 0x000C1B2Cu  /* D_800C1B2C */
@@ -223,6 +228,8 @@ static u32 hook_num(u32 prim, u32 xy, s32 value, s32 flags) {
     ws32(SCR_PTR, ((u32)PS1_KSEG0_BASE | 0x00F0F0A0u) + j);
     return prim + 0x14 * k;
 }
+
+_Static_assert(FT_SAME_TYPE(hook_num, func_80062028), "the test's stand-in vs func_80062028");
 
 /* ---- the model: the asm in its order of access ---- */
 static u32 mulhi(u32 a, u32 b) {

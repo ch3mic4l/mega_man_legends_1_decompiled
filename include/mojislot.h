@@ -51,6 +51,11 @@ typedef struct {
 } MojiSlot;
 PS1_LAYOUT(MojiSlot, 0xC4);
 
+/* The two handler types of the message windows' command tables (src/main/game_800485E4.c: D_8008A91C, D_8008AAC0..D_8008AB08), shared with the native tests, which assert their handlers against
+ * them (FT_SAME_TYPE): a command handler returns nonzero to end the stretch of text; a draw handler returns nothing. */
+typedef s32 MojiCmdFn(MojiSlot *);
+typedef void MojiDrawFn(MojiSlot *);
+
 /* The message-window frame draw handler (a MojiDrawFn) of src/main/game_800485E4.c; shared with its native test (src/pc/functest) so that the declaration is
  * the one type. */
 void func_8005AB78(MojiSlot *arg0);
