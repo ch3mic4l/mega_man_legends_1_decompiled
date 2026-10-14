@@ -4,6 +4,7 @@
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "stgspawn.h"
+#include "stgmove.h"
 #include "actoranim.h"
 #include "plwork.h"
 #include "scene.h"
@@ -45,7 +46,89 @@ extern u32 D_8011B5A4[];
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
 void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010702C);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *, s32, s32);
+void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80107308(void *arg0, StgInitB *arg1, s32 arg2);
+void func_80107330(u8 *, StgTabRec *);
+extern s32 D_800C4C58;
+
+void func_8010702C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTabRec *t;
+    u8 a;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = *(u8 *)&arg0->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
+    t = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        arg0->f15E = 0x4210;
+        arg0->fAC = 6;
+        arg0->fAD = 0xFF;
+        arg0->f78 = 0;
+        t->f02 = 0x37;
+        t->f00 = 0;
+        func_801072E0(arg0, (StgInitA *)t, 0);
+        func_80107308(arg0, (StgInitB *)t, 0);
+        arg0->f08 += 1;
+        /* fall through */
+    case 1:
+        if (t->f00 == 0x92) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 2:
+        arg0->fAC = 7;
+        t->f02 = 0;
+        arg0->f08 += 1;
+        break;
+    case 3:
+        if (arg0->fA7 == -1) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 4:
+        arg0->fAC = 8;
+        arg0->f08 += 1;
+        break;
+    case 5: /* empty arm kept: the jump table has six entries */
+        break;
+    }
+    *(u16 *)t += 1; /* PS1-layout: a bare halfword store; a struct-field store lets cc1 hoist the D_800C4C58 load above it */
+    switch (D_800C4C58) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are kept apart: merged, cc1 compiles them to one shared block */
+    case 0x1E:
+        func_80107308(arg0, (StgInitB *)t, 1);
+        break;
+    case 0x37:
+        func_80107308(arg0, (StgInitB *)t, 1);
+        break;
+    case 0x87:
+        func_801072E0(arg0, (StgInitA *)t, 1);
+        func_80107308(arg0, (StgInitB *)t, 0);
+        break;
+    case 0x91:
+        func_80107308(arg0, (StgInitB *)t, 1);
+        break;
+    case 0xAF:
+    case 0x2D:
+        func_80107308(arg0, (StgInitB *)t, 0);
+        break;
+    }
+    func_80107330((u8 *)arg0, t);
+    a = *(u8 *)&arg0->fAC;
+    if (a != arg0->fAD) {
+        func_800322A8((u8 *)arg0, a, t->f02);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 extern u32 D_8011B5F8[];
 void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2) {
@@ -89,7 +172,81 @@ void func_80107498(u8 *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801074B8);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010761C);
+void func_80033A28(u8 *rec);
+void func_8003346C(u8 *rec);
+void func_801074B8(u8 *, u8 *);
+extern u8 D_800C4C48[];
+
+void func_8010761C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *t;
+    u8 *sc;
+    s32 v;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    sc = D_800C4C48;
+    t = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->f44 = 0;
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        func_80107478(t, 0);
+        func_80107498(t, 0);
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 += 1;
+        break;
+    case 2:
+        arg0->f48 = 0x20;
+        arg0->f08 += 1;
+        /* fall through */
+    case 3:
+        func_8002FEA4((u8 *)arg0, arg0->f48, 0, 0);
+        func_80032488(arg0);
+        break;
+    case 1:
+    case 4:
+        func_80033A28((u8 *)arg0);
+        func_8003346C((u8 *)arg0);
+        break;
+    }
+    if (sc[9] == 6) {
+        v = *(s32 *)(sc + 0x10); /* PS1-layout */
+        /* one test per value, in the original's order: grouped with || (identical bodies merged), cc1 compiles a different chain */
+        if (v == 0x2D) {
+            func_80107478(t, 1);
+        } else if (v == 0x35) {
+            func_80107478(t, 0);
+        } else if (v == 0x41) {
+            func_80107498(t, 2);
+        } else if (v == 0x96) {
+            func_80107498(t, 0);
+        } else if (v == 0xA0) {
+            func_80107478(t, 1);
+        } else if (v == 0xA8) {
+            func_80107478(t, 0);
+        } else if (v == 0xC8) {
+            func_80107478(t, 1);
+        } else if (v == 0xD0) {
+            func_80107478(t, 0);
+        } else if (v == 0xDA) {
+            func_80107498(t, 1);
+        } else if (v == 0xE6) {
+            func_80107498(t, 0);
+        }
+        func_801074B8((u8 *)arg0, t);
+    }
+}
 
 void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];
@@ -104,8 +261,6 @@ void func_8010787C(ObjHdr *h) {
     func_80107AEC((StgRec *)h, sub);
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *, s32, s32);
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
 void func_801078F0(StgRec *arg0) {
@@ -118,8 +273,6 @@ void func_801078F0(StgRec *arg0) {
     arg0->f0D = 0;
     arg0->f09 += 1;
 }
-
-extern s32 D_800C4C58;
 
 void func_80107970(StgRec *r) {
     u8 *arg0 = (u8 *)r;
@@ -200,7 +353,71 @@ void func_80107AEC(void *arg0, void *arg1) {
     t->f08 = (s16)t->f06;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80107C38);
+void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
+void func_80107EF8(u8 *, StgTabRec *);
+extern u8 D_800C4C51;
+
+void func_80107C38(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTabRec *t;
+    u8 a;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = *(u8 *)&arg0->fAC; /* fAC is s8 in StgRec; the original loads it unsigned */
+    t = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top */
+        arg0->f15E = 0x4210;
+        arg0->fAC = 1;
+        arg0->f78 = 0;
+        arg0->fAD = 0xFF;
+        t->f02 = 0;
+        func_80107EA8(arg0, (StgInitA *)t, 0);
+        func_80107ED0(arg0, (StgInitB *)t, 0);
+        arg0->f08 += 1;
+        break;
+    case 1:
+        arg0->fAD = 0xFF;
+        if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
+            func_80107EA8(arg0, (StgInitA *)t, 2);
+            arg0->f08 += 1;
+        }
+        break;
+    case 2:
+        switch (D_800C4C58) { /* 0x1E and 0x46 have identical bodies, kept apart as in the original layout */
+        case 0x1E:
+            func_80107ED0(arg0, (StgInitB *)t, 2);
+            break;
+        case 0x32:
+            func_80107EA8(arg0, (StgInitA *)t, 2);
+            break;
+        case 0x46:
+            func_80107ED0(arg0, (StgInitB *)t, 2);
+            break;
+        case 0x8C:
+            func_80107EA8(arg0, (StgInitA *)t, 2);
+            /* fall through */
+        case 0x3C:
+            func_80107ED0(arg0, (StgInitB *)t, 1);
+            break;
+        }
+        break;
+    }
+    func_80107EF8((u8 *)arg0, t);
+    a = *(u8 *)&arg0->fAC;
+    if (a != arg0->fAD) {
+        func_800322A8((u8 *)arg0, a, t->f02);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 extern u32 D_8011B774[];
 void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2) {
@@ -265,7 +482,6 @@ void func_801084E4(StgRec *r, s32 arg1) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108504);
 
 void func_80108504(u8 *, u8 *);
-extern u8 D_800C4C48[];
 
 void func_80108668(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
