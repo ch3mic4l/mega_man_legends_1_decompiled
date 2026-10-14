@@ -555,7 +555,7 @@ void func_8010A8C4(StgRec *arg0) {
         ((StgMove *)arg0)->fix.x += (u32)(s32)arg0->f44 << 8;
         ((StgMove *)arg0)->fix.y += (u32)(s32)arg0->f46 << 8;
         ((StgMove *)arg0)->fix.z += (u32)(s32)arg0->f48 << 8;
-        func_80030150(&((StgMove *)arg0)->fix.x, &((StgMove *)arg0)->pos.x);
+        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
         *(u16 *)&arg0->f90 = ((StgMove *)arg0)->pos.x;
         *(u16 *)((u8 *)arg0 + 0x92) = ((StgMove *)arg0)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x94) = ((StgMove *)arg0)->pos.z; /* PS1-layout */
@@ -898,6 +898,7 @@ void func_8010BAC0(StgRec *arg0) {
 
     if (arg0->f0B != 0) {
         arg0->f0B--;
+        /* matrix start written as five words, as the original: halfword stores (with the padding halfword) change 16 lines and the size */
         *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
         *(s32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
         *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
@@ -946,6 +947,7 @@ void func_8010BC54(StgRec *arg0) {
 
     if (arg0->f0B < 0x18) {
         arg0->f0B++;
+        /* matrix start written as five words, as the original: halfword stores (with the padding halfword) change 16 lines and the size */
         *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
         *(s32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
         *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
