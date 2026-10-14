@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "psyq/libc.h"
@@ -29,15 +30,15 @@ extern u8 D_801162B4[];
 extern u8 D_80116304[];
 extern u8 D_8011638C[];
 void func_801002E8(void);
-void func_801007D0(void);
-void func_80100800(void);
+void func_801007D0(TitleCtl *);
+void func_80100800(TitleCtl *);
 void func_8001DF10(void *);
 extern u8 D_80117294[];
-void func_80100808(StgRec *arg0);
+void func_80100808(TitleCtl *);
 void func_80100988(void);
 extern s32 D_8011729C;
-void func_80100854(StgRec *arg0);
-s32 func_80100968(void);
+void func_80100854(TitleCtl *);
+s32 func_80100968(TitleCtl *);
 void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(StgRec *arg0);

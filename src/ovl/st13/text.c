@@ -73,15 +73,30 @@ void func_801004D8(void) {
     D_800989FC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010051C);
+extern s8 D_800C1B61[];
+extern u8 D_800989F8[];
+extern u32 D_80117354[];
+extern u32 D_80117314[];
+
+/* The handlers of D_80117354 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
+typedef s32 TitleFnR(TitleCtl *);
+
+void func_8010051C(void) {
+    if (func_8001DA58(0x1FF) == 0) {
+        PS1_FN(TitleFnR, D_80117354[D_800C1B61[0]])((TitleCtl *)D_800989F8);
+    }
+    if (func_8001DA58(0x1FF) != 0) {
+        PS1_FN(TitleFn, PS1_P(u32, D_80117314[D_800C1B62[0]])[D_800C1B61[0]])((TitleCtl *)D_800989F8);
+    }
+}
 
 extern s16 D_800C1CA4;
 extern s16 D_800C1CA6;
 extern s16 D_800C1CA8;
 extern s16 D_800C1CAA;
 
-void func_801005BC(StgRec *arg0) {
-    u8 v = *(u8 *)((u8 *)arg0 + 0x4) /* PS1-layout */;
+void func_801005BC(TitleCtl *h) {
+    u8 v = h->state;
 
     switch (v) {
     case 0:
@@ -92,7 +107,7 @@ void func_801005BC(StgRec *arg0) {
             D_800C1CAA = 0;
             func_8001DA8C(0x642);
         }
-        *(u8 *)((u8 *)arg0 + 0x4) = (u8)(*(u8 *)((u8 *)arg0 + 0x4) + 1); /* PS1-layout */
+        h->state = (u8)(h->state + 1);
         break;
     case 1:
         if (func_8001DA58(0x7B0) != 0) {
@@ -104,14 +119,14 @@ void func_801005BC(StgRec *arg0) {
 
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
-void func_80100664(StgRec *arg0) {
+void func_80100664(TitleCtl *h) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
-    if ((arg0->f04 == 0) && (func_8001DA58(0x4C) == 0)) {
+    if ((h->state == 0) && (func_8001DA58(0x4C) == 0)) {
         func_8001E460(3, 1, 0);
-        arg0->f04 = 0xFF;
+        h->state = 0xFF;
     }
 }
 
@@ -145,21 +160,21 @@ void func_801006DC(TitleCtl *h) {
     }
 }
 
-void func_801007D0(void) {
+void func_801007D0(TitleCtl *h) {
     if (func_8001DA58(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
-void func_80100800(void) {}
+void func_80100800(TitleCtl *h) {}
 
 void func_8001DF10(void *);
 extern u8 D_80117294[];
 
-void func_80100808(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+void func_80100808(TitleCtl *h) {
+    if (h->state == 0) {
         func_8001DF10(D_80117294);
-        arg0->f04 = 0xFF;
+        h->state = 0xFF;
     }
 }
 
@@ -168,11 +183,11 @@ void func_8001DF10(void *);
 
 extern s32 D_8011729C;
 
-void func_80100854(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+void func_80100854(TitleCtl *h) {
+    if (h->state == 0) {
         func_8001DF10(&D_8011729C);
         func_80100988();
-        arg0->f04 = 0xFF;
+        h->state = 0xFF;
     }
 }
 
@@ -188,7 +203,7 @@ s32 func_80100920(TitleCtl *h) {
     return 0;
 }
 
-s32 func_80100968(void) {
+s32 func_80100968(TitleCtl *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
@@ -206,7 +221,6 @@ void func_80100988(void) {
 }
 
 void func_8001EB98(u8 *);
-extern s8 D_800C1B61[];
 extern u16 D_800C1B72[];
 extern u8 D_8011738C[];
 extern u8 D_801174F8[];
