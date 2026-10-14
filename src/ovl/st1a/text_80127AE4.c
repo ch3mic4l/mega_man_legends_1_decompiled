@@ -814,7 +814,7 @@ void func_801284E0(StgRec *arg0) {
         h->f09 = 1;
         h->f22 = 0x40;
         h->f23 = 0x20;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
         switch (c) {
         case 0:
             h->f18 = 0x2E000080;
@@ -838,7 +838,7 @@ void func_801284E0(StgRec *arg0) {
         h->f23 = 0x20;
         h->f08 = 3;
         h->f26 = 0x10;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
         h->f24 = 0x28;
         h->f09 = h->f3;
         return;
@@ -848,7 +848,7 @@ void func_801284E0(StgRec *arg0) {
         h->f23 = 0x60;
         h->f08 = 4;
         h->f09 = 0xC;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
         h->f18 = 0x2E808080;
         h->f26 = 0;
         {
@@ -868,7 +868,7 @@ void func_801284E0(StgRec *arg0) {
         h->f08 = 3;
         h->f18 = 0x2E000080;
         h->f09 = 0;
-        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        *(u16 *)((u8 *)h + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B, kept as one paired store: separate byte stores change 19 lines and the size */
         h->f26 = 0;
         h->f24 = 0x28;
         h->kind |= 0x20;
