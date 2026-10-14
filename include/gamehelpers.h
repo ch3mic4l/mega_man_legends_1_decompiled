@@ -40,6 +40,10 @@ void Map_view_update(void);
 void func_80053A30(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
 void func_80061E0C(void);
+/* The number drawer func_80061E0C calls (src/main/game_800485E4.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
+ * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200
+ * also the last digit of a zero */
+u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
 
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; func_80013CA0 and func_8005EC34 call it */
 void func_80062368(void);

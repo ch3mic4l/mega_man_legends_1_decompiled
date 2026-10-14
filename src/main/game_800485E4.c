@@ -7118,7 +7118,61 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061A2C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061C50);
 
+#ifdef NON_MATCHING /* FUNCTIONAL: 25 differing lines of the asm (size 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
+extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
+/* Draws the START screen's status strip as one primitive chain, from the scratchpad's primitive pointer (0x1F800070), and links it into the ordering table of the display buffer D_80098934
+ * points at: a draw-mode packet (0xE100000D), then one 8 x 8 sprite (code 0x64) a 16 units of the gauge maximum D_800B5260 (x = 0x31 + 5 a sprite, y = 0x24; the texture word picks the full,
+ * the part-filled or the empty cell by the current value D_800B521E), then three numbers from the asm func_80062028 (the Zenny D_800C1B2C, 6 digits at (0xA4, 0x24), the hours and the
+ * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number. Proposed name: Status_strip_draw. */
+void func_80061E0C(void) {
+    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *prim = start;
+    s32 last_cell = ((s16)D_800B5260[0] - 1) >> 4;
+    s32 life = D_800B521E[0];
+    s32 i = 0;
+    u32 buf;
+
+    prim[1] = 0xE100000D;
+    prim[0] = 0x02000000;
+    prim[2] = 0;
+    prim[0] = PSX_LINK(prim + 5) | 0x02000000;
+    prim += 5;
+    if (last_cell >= 0) {
+        s32 x = 0x31;
+
+        do {
+            s32 fill_from = i * 16;
+            u32 uv;
+
+            prim[0] = PSX_LINK(prim + 5) | 0x04000000;
+            prim[2] = x | 0x240000;
+            prim[1] = 0x64808080;
+            prim[4] = 0x80008;
+            if (fill_from < life) {
+                if (fill_from < life - 0x10 || (life & 0xF) == 0) {
+                    uv = 0x3E75B870;
+                } else {
+                    uv = 0x3E75B878;
+                }
+            } else {
+                uv = 0x3E75B880;
+            }
+            prim[3] = uv;
+            prim += 5;
+            i++;
+            x += 5;
+        } while (i <= last_cell);
+    }
+    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
+    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
+    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
+    buf = D_80098934[0];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
+    addPrims(&PS1_P(DispBuf, buf)->ot, start, prim - 5);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80061E0C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062028);
 

@@ -205,7 +205,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
 FUNCTEST_HIT_WRAPS = ["func_800301A8", "RotMatrixYXZ", "RotMatrix"]
 # the two asm helpers of func_80035724 (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/func_80035724.c (own hooks in wraps.c,
 # NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and func_80042734 and func_800426F8 (func_8003C88C's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
-FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C", "func_80042734", "func_800426F8"]
+# func_80062028 (the number drawer, asm in game_800485E4.c, undefined in its caller func_80061E0C's object) is replaced by a recording double in src/pc/functest/func_80061E0C.c
+FUNCTEST_FX_WRAPS = ["func_80031598", "func_8003545C", "func_80042734", "func_800426F8", "func_80062028"]
 # (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (the swarm converted st05's func_80105C18, func_8010602C,
 # func_80106074 and func_80106098, callees of func_80103B10, and func_80107DB4, a callee of func_80106B28 under func_801008F4; m7-card-t9i st03's func_801007B4, a callee of
 # func_80100524); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined: ovl_link merges the overlay into one object). check_wrap_reach fails the configure
