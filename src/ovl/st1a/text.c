@@ -591,7 +591,67 @@ void func_80101DC0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80101E54);
+void func_80101E54(StgRec *arg0) {
+    s8 i;
+    StgRec *h;
+    StgRec *o;
+    StgMove *m;
+
+    if (arg0->f10 == 0) {
+        i = 0;
+        do {
+            h = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + ((u32)(u8)i << 2) + 0x30)); /* PS1-layout */
+            o = (StgRec *)func_80031618();
+            if (o != NULL) {
+                o->f00 = 1;
+                o->f02 = 0x1C;
+                o->f03 = 3;
+                o->f0C = h->f01;
+                o->f0D = 0;
+            }
+            o = (StgRec *)func_80031618();
+            if (o != NULL) {
+                o->f00 = 1;
+                o->f02 = 0x1C;
+                o->f03 = 4;
+                o->f0C = h->f01;
+                o->f0D = i;
+                o->f0E = 0;
+            }
+            o = (StgRec *)func_80031618();
+            if (o != NULL) {
+                o->f00 = 1;
+                o->f02 = 0x1C;
+                o->f03 = 4;
+                o->f0C = h->f01;
+                o->f0D = i;
+                o->f0E = 1;
+            }
+            i++;
+        } while ((u8)i < 4);
+        m = (StgMove *)PS1_P(StgRec, arg0->f28);
+        m->pos.x = 0x227;
+        m->pos.z = -0x15A;
+        m->fix.x = 0x02270000;
+        m->fix.z = (s32)0xFEA60000;
+        m->pos.y = -1;
+        m->fix.y = (s32)0xFFFF0000;
+        m->rot.z = 0;
+        m->rot.x = 0;
+        m->rot.y = 0x4AA;
+        m = (StgMove *)PS1_P(StgRec, arg0->f2C);
+        m->pos.x = 0x182;
+        m->pos.z = -0x300;
+        m->fix.x = 0x01820000;
+        m->fix.z = (s32)0xFD000000;
+        m->pos.y = -1;
+        m->fix.y = (s32)0xFFFF0000;
+        m->rot.z = 0;
+        m->rot.x = 0;
+        m->rot.y = 0x400;
+    }
+    func_801022DC(PS1_A(arg0), 1);
+}
 
 void func_80101FFC(StgRec *arg0) {
     if (arg0->f10 < 0x55) {
@@ -849,9 +909,58 @@ void func_80102A50(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80102A9C);
-
+u8 *func_80031734(void);
+extern u8 D_800B55F8;
 void func_801024A8();
+
+void func_80102A9C(StgRec *arg0) {
+    PL_WORK *pl;
+    s32 i;
+    StgRec *o;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->f10) {
+    case 0x0:
+        i = 0;
+        do {
+            o = (StgRec *)func_80031734();
+            if (o != NULL) {
+                o->f02 = 0x37;
+                o->f03 = i + 4;
+                o->f38.x = i * 0x400 - 0x200;
+                o->f38.y = -0xC0;
+                o->f38.z = -0x300;
+                o->f00 |= 1;
+            }
+            i += 1;
+        } while (i < 2);
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedPos.y = -0xC1;
+        pl->savedPos.z = 0x898;
+        pl->savedRot.y = 0x800;
+        pl->f448 = 0x84;
+        pl->savedPos.x = 0;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f76 = 0;
+        pl->f74 = 0;
+        pl->f00 |= 3;
+        pl->fBD |= 0x10;
+        pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
+        pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
+        pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+        func_80102470(0);
+        func_80102438(0);
+        break;
+    case 0x50:
+        func_80102438(3);
+        D_800B55F8 = 0x85;
+        break;
+    }
+    func_801024A8();
+}
+
 
 void func_80102C14(StgRec *arg0) {
     s32 temp_v1;
