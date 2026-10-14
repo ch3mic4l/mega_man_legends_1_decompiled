@@ -12,6 +12,7 @@
 #include "movecheck.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "stgqueue.h"
 #include "actorhit.h"
 #include "stgmove.h"
 
@@ -7540,7 +7541,29 @@ void func_80062368(void) {
     addPrims(&buf->ot, head, p - 5);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80062490);
+void func_80062490(u8 *player) {
+    PL_WORK *pl = (PL_WORK *)player;
+    s32 bits;
+
+    if ((*(u32 *)&pl->kind & 0xFFFF00) == 0x40300) { /* PS1-layout: the word at +8 */
+        func_8001A008(0x8C, 0, 0);
+    }
+    bits = pl->f174 & 0xC0;
+    if (bits != 0 && bits == 0x40) {
+        if (pl->f170 == 4 && pl->f178 == 2) {
+            func_8001A050(0x123, &pl->f3C8);
+        }
+        if (pl->f170 == 7 && pl->f178 == 2) {
+            func_8001A050(0x12B, &pl->f3C8);
+        }
+        if (pl->f170 == 0xC && pl->f178 == 2) {
+            func_8001A050(0x134, &pl->f3C8);
+        }
+        if (pl->f170 == 0xD && pl->f178 == 2) {
+            func_8001A050(0x136, &pl->f3C8);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8006259C);
 

@@ -75,11 +75,17 @@ typedef struct {
     u8 pad16C[0x4];
     s8 f170;        /* 0x170 */
     s8 f171;        /* 0x171 */
-    u8 pad172[0x12];
+    u8 pad172[0x2];
+    s8 f174;        /* 0x174, signed: bits 0xC0 tested */
+    u8 pad175[0x3];
+    s8 f178;        /* 0x178 */
+    u8 pad179[0xB];
     u32 f184;       /* 0x184, the address of the object the player is bound to (compared with a record's address; PS1_P / PS1_A) */
     u8 pad188[0x222];
     u16 f3AA;       /* 0x3AA */
-    u8 pad3AC[0x3E];
+    u8 pad3AC[0x1C];
+    StgPos f3C8;    /* 0x3C8, a position the sound requests are queued at */
+    u8 pad3D0[0x1A];
     s16 f3EA;       /* 0x3EA */
     u8 pad3EC[0x3C];
     StgPos32 savedFix; /* 0x428 */
@@ -151,6 +157,9 @@ STATIC_ASSERT(STG_OFF(PL_WORK, savedPos) == 0x438, plwork_off_savedPos);
 STATIC_ASSERT(STG_OFF(PL_WORK, savedRot) == 0x440, plwork_off_savedRot);
 STATIC_ASSERT(STG_OFF(PL_WORK, f448) == 0x448, plwork_off_f448);
 STATIC_ASSERT(STG_OFF(PL_WORK, f449) == 0x449, plwork_off_f449);
+STATIC_ASSERT(STG_OFF(PL_WORK, f174) == 0x174, plwork_off_f174);
+STATIC_ASSERT(STG_OFF(PL_WORK, f178) == 0x178, plwork_off_f178);
+STATIC_ASSERT(STG_OFF(PL_WORK, f3C8) == 0x3C8, plwork_off_f3C8);
 STATIC_ASSERT(STG_OFF(PL_WORK, f44E) == 0x44E, plwork_off_f44E);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4FC) == 0x4FC, plwork_off_f4FC);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4FE) == 0x4FE, plwork_off_f4FE);
