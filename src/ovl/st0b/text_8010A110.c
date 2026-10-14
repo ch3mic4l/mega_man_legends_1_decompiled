@@ -1843,18 +1843,17 @@ void func_80111558(StgRec *);
 void func_8011164C(StgRec *, StgFx *);
 s32 func_801112BC(StgRec *);
 
-/* the player's yaw halfword (PS1-layout: PL_WORK rot.y); declared as its own symbol because the original holds its address in a register across the rsin/rcos calls, which PL_WORK access does not reproduce */
-extern s16 D_800B5206[];
-
 void func_80110B5C(StgRec *arg0) {
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
     u32 flags = arg0->f9C;
+    s16 *yaw;
     u8 *fx;
 
     if (flags & 0x20000000) {
-        arg0->f44 = (-rsin(D_800B5206[0]) * 0x20) >> 4;
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in a register across the rsin/rcos calls, direct field expressions reload it */
+        arg0->f44 = (-rsin(*yaw) * 0x20) >> 4;
         arg0->f46 = -0x1000;
-        arg0->f48 = (-rcos(D_800B5206[0]) * 0x20) >> 4;
+        arg0->f48 = (-rcos(*yaw) * 0x20) >> 4;
         arg0->state = 1;
         arg0->f9C = 0;
         goto settle;
@@ -2339,7 +2338,7 @@ void func_80113120(StgRec *arg0) {
 extern u32 D_80098928;
 
 void func_801131F0(StgRec *arg0) {
-    func_800341BC((u8 *)&arg0->pos, 0x64, 0, 0x8000, arg0->f01, (u8 *)&arg0->fC4,
+    func_800341BC((u8 *)&arg0->pos, 0x64, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */,
                   PS1_P(StgRec, PS1_P(u32, D_80098928)[arg0->f02])->f09 | 0x04000000, 0, 0);
 }
 
