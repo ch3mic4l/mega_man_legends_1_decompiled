@@ -151,6 +151,13 @@ All on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-card.
 
 `func_801DB2AC` ("OK" of the Item Development choice) keeps its name: what `func_80017C30` and `func_801DB43C` stand for is not settled (its comment says what it does). The scene-flag reading of `D_800BE3DB` is from the address (Sce_flag 0x800BE378 + 0x63 = flags 0x318..0x31F) and from the Support Car step that sets those flags; the on-screen list of destinations was not reached (the run stops at `func_80057D00` next).
 
+### The stage's subdivided tile faces (m7-card-t9v, 2026-10-14)
+The stop behind the SUPPORT screen's "Leave" (docs/pc-card.md T9v). FUNCTIONAL, so the `func_` name stays and the proposed name is in the function's comment.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80022A94` | `Tile_grid_draw` | func (proposed) | behaviour: the second half of the stage tile draw `func_8002235C` (its face loop calls it for a face with flags bit 7, after `Tile_faces` left the quad in scratchpad): halves the quad's four corners into five more points (four midpoints and the centre), projects them with two RTPTs, and draws the 3 x 3 grid as four POLY_FT4 and up to four front-facing POLY_FT3 off the write pointer `0x70`, then links the chain behind the ordering-table slot (or head primitive) in `0x178`. Returns the fourth quad's address. FUNCTIONAL, `src/pc/functest/func_80022A94.c` |
+
 ### The message-window (Moji) command handlers and map probes (m7-names2, 2026-10-13)
 The script engine of the message windows (`src/main/game_800485E4.c`, from `func_80053B40`) reads one opcode byte at a time: below 0x84 it is a glyph, from 0x84 on the *draw* handler (`MojiDrawFn`, run while the stretch of text is drawn) comes from the table at `0x8008AAC4 + 4 * opcode` (the table proper starts at `0x8008ACD4`) and the *command* handler (`MojiCmdFn`, run while the window parses its script) from `D_8008A91C + 4 * opcode` (the table proper starts at `0x8008AB2C`); each has 0x6A entries, opcodes 0x84..0xED (decoded from `asm/us/main/data/data.data.s`). A handler is named `Moji_cmd_XX_what` / `Moji_draw_XX_what` after the first opcode XX that uses it, or `Moji_cmd_skipN` / `Moji_draw_skipN` when it only steps the parse or draw position by N and many opcodes share it (the shared ones list their opcodes). The FUNCTIONAL and asm handlers of the tables keep their `func_` names until they are converted, then take this scheme. The names are local to what the tables and the handlers' own code show; the player-visible meaning of an opcode is left out where the code does not say.
 

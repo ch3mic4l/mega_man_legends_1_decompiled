@@ -1678,7 +1678,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002235C);
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
-/* The subdividing tile draw's second half (called by func_8002235C's face loop for a face with flags bit 7, after Tile_faces has put the face in scratchpad): splits the
+/* Proposed name `Tile_grid_draw` (the rename waits for the match: the INCLUDE_ASM side and the test harness key on `func_80022A94`).
+ * The subdividing tile draw's second half (called by func_8002235C's face loop for a face with flags bit 7, after Tile_faces has put the face in scratchpad): splits the
  * quad (corners at 0x1A0, 8 bytes each, uv bytes at 0x180) into a 3 x 3 grid. The five new points are the midpoints M01, M02, M13, M23 and the centre C (halved sums
  * of the corners' halfwords, the uv bytes the same: C.u from M01 and M23 but C.v from M02 and M13, as the original does); two RTPTs project them (the screen words go to
  * 0x160 M01, 0x164 M02, 0x168 C, 0x16C M13, 0x170 M23, next to the corners' at 0x150..0x15C; the uv bytes to 0x188..0x191). Then four POLY_FT4 (0x28 bytes, the quads
@@ -1687,112 +1688,112 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002235C);
  * The primitives are chained one to the next; the chain's last (a triangle, else the fourth quad) takes the old link of the word at the address in 0x178 (a slot or the
  * head primitive Tile_faces chains behind), and that word then links the first quad. Returns the fourth quad's address (which heads a chained face). */
 u32 func_80022A94(void) {
-    SVECTOR *V = SPAD(0x1A0);
-    SVECTOR m[3];
-    u8 *uv = SPAD(0x180);
-    u16 *uvh = SPAD(0x180);
-    u32 *sxy = SPAD(0x150);
-    u8 *q;
-    u32 *p, *first, *tail, *slot;
-    u32 t7, last;
+    SVECTOR *corner = SPAD(0x1A0);
+    SVECTOR mid[3];
+    u8 *uv_byte = SPAD(0x180);
+    u16 *uv_pair = SPAD(0x180);
+    u32 *screen_xy = SPAD(0x150);
+    u8 *idx;
+    u32 *prim, *first_quad, *last_prim, *link_word;
+    u32 clut_fog, fourth_quad;
 
     SW(0x140) = SW(0x144) & 0xF7FFFFFF;
-    m[0].vx = (V[0].vx + V[1].vx) >> 1; /* M01 */
-    m[0].vy = (V[0].vy + V[1].vy) >> 1;
-    m[0].vz = (V[0].vz + V[1].vz) >> 1;
-    m[1].vx = (V[0].vx + V[2].vx) >> 1; /* M02 */
-    m[1].vy = (V[0].vy + V[2].vy) >> 1;
-    m[1].vz = (V[0].vz + V[2].vz) >> 1;
-    m[2].vx = (V[3].vx + V[1].vx) >> 1; /* M13 */
-    m[2].vy = (V[3].vy + V[1].vy) >> 1;
-    m[2].vz = (V[3].vz + V[1].vz) >> 1;
-    gte_lwc2(0, &m[0], 0);
-    gte_lwc2(1, &m[0], 4);
-    gte_lwc2(2, &m[1], 0);
-    gte_lwc2(3, &m[1], 4);
-    gte_lwc2(4, &m[2], 0);
-    gte_lwc2(5, &m[2], 4);
+    mid[0].vx = (corner[0].vx + corner[1].vx) >> 1; /* M01 */
+    mid[0].vy = (corner[0].vy + corner[1].vy) >> 1;
+    mid[0].vz = (corner[0].vz + corner[1].vz) >> 1;
+    mid[1].vx = (corner[0].vx + corner[2].vx) >> 1; /* M02 */
+    mid[1].vy = (corner[0].vy + corner[2].vy) >> 1;
+    mid[1].vz = (corner[0].vz + corner[2].vz) >> 1;
+    mid[2].vx = (corner[3].vx + corner[1].vx) >> 1; /* M13 */
+    mid[2].vy = (corner[3].vy + corner[1].vy) >> 1;
+    mid[2].vz = (corner[3].vz + corner[1].vz) >> 1;
+    gte_lwc2(0, &mid[0], 0);
+    gte_lwc2(1, &mid[0], 4);
+    gte_lwc2(2, &mid[1], 0);
+    gte_lwc2(3, &mid[1], 4);
+    gte_lwc2(4, &mid[2], 0);
+    gte_lwc2(5, &mid[2], 4);
     gte_ld_wait();
     gte_rtpt();
-    /* the second RTPT's three points: the centre, M23 and M13 again (m[2] stays) */
-    m[0].vx = (m[1].vx + m[2].vx) >> 1;
-    m[0].vy = (m[1].vy + m[2].vy) >> 1;
-    m[0].vz = (m[1].vz + m[2].vz) >> 1;
-    m[1].vx = (V[3].vx + V[2].vx) >> 1;
-    m[1].vy = (V[3].vy + V[2].vy) >> 1;
-    m[1].vz = (V[3].vz + V[2].vz) >> 1;
-    gte_swc2(12, &sxy[4], 0);
-    gte_swc2(13, &sxy[5], 0);
-    gte_swc2(14, &sxy[7], 0);
-    gte_lwc2(0, &m[0], 0);
-    gte_lwc2(1, &m[0], 4);
-    gte_lwc2(2, &m[1], 0);
-    gte_lwc2(3, &m[1], 4);
-    gte_lwc2(4, &m[2], 0);
-    gte_lwc2(5, &m[2], 4);
+    /* the second RTPT's three points: the centre, M23 and M13 again (mid[2] stays) */
+    mid[0].vx = (mid[1].vx + mid[2].vx) >> 1;
+    mid[0].vy = (mid[1].vy + mid[2].vy) >> 1;
+    mid[0].vz = (mid[1].vz + mid[2].vz) >> 1;
+    mid[1].vx = (corner[3].vx + corner[2].vx) >> 1;
+    mid[1].vy = (corner[3].vy + corner[2].vy) >> 1;
+    mid[1].vz = (corner[3].vz + corner[2].vz) >> 1;
+    gte_swc2(12, &screen_xy[4], 0);
+    gte_swc2(13, &screen_xy[5], 0);
+    gte_swc2(14, &screen_xy[7], 0);
+    gte_lwc2(0, &mid[0], 0);
+    gte_lwc2(1, &mid[0], 4);
+    gte_lwc2(2, &mid[1], 0);
+    gte_lwc2(3, &mid[1], 4);
+    gte_lwc2(4, &mid[2], 0);
+    gte_lwc2(5, &mid[2], 4);
     gte_ld_wait();
     gte_rtpt();
-    uv[8] = (uv[0] + uv[2]) >> 1; /* M01 */
-    uv[9] = (uv[1] + uv[3]) >> 1;
-    uv[0xA] = (uv[0] + uv[4]) >> 1; /* M02 */
-    uv[0xB] = (uv[1] + uv[5]) >> 1;
-    uv[0xE] = (uv[2] + uv[6]) >> 1; /* M13 */
-    uv[0xF] = (uv[3] + uv[7]) >> 1;
-    uv[0x10] = (uv[4] + uv[6]) >> 1; /* M23 */
-    uv[0x11] = (uv[5] + uv[7]) >> 1;
-    uv[0xC] = (uv[8] + uv[0x10]) >> 1; /* C */
-    uv[0xD] = (uv[0xB] + uv[0xF]) >> 1;
-    gte_swc2(12, &sxy[6], 0);
-    gte_swc2(13, &sxy[8], 0);
-    t7 = SW(0x1C0) | SW(0x138);
-    first = 0;
-    for (q = SPAD(0x1D0); q < (u8 *)SPAD(0x1E0); q += 4) {
-        last = SW(0x70);
-        p = PS1_P(u32, last);
-        tail = p;
+    uv_byte[8] = (uv_byte[0] + uv_byte[2]) >> 1; /* M01 */
+    uv_byte[9] = (uv_byte[1] + uv_byte[3]) >> 1;
+    uv_byte[0xA] = (uv_byte[0] + uv_byte[4]) >> 1; /* M02 */
+    uv_byte[0xB] = (uv_byte[1] + uv_byte[5]) >> 1;
+    uv_byte[0xE] = (uv_byte[2] + uv_byte[6]) >> 1; /* M13 */
+    uv_byte[0xF] = (uv_byte[3] + uv_byte[7]) >> 1;
+    uv_byte[0x10] = (uv_byte[4] + uv_byte[6]) >> 1; /* M23 */
+    uv_byte[0x11] = (uv_byte[5] + uv_byte[7]) >> 1;
+    uv_byte[0xC] = (uv_byte[8] + uv_byte[0x10]) >> 1; /* C */
+    uv_byte[0xD] = (uv_byte[0xB] + uv_byte[0xF]) >> 1;
+    gte_swc2(12, &screen_xy[6], 0);
+    gte_swc2(13, &screen_xy[8], 0);
+    clut_fog = SW(0x1C0) | SW(0x138);
+    first_quad = 0;
+    for (idx = SPAD(0x1D0); idx < (u8 *)SPAD(0x1E0); idx += 4) {
+        fourth_quad = SW(0x70);
+        prim = PS1_P(u32, fourth_quad);
+        last_prim = prim;
         SW(0x70) += 0x28;
-        if (first == 0) {
-            first = p;
+        if (first_quad == 0) {
+            first_quad = prim;
         }
-        catPrim(p, p + 10);
-        setlen(p, 9);
-        p[2] = sxy[q[0]];
-        p[4] = sxy[q[1]];
-        p[6] = sxy[q[2]];
-        p[8] = sxy[q[3]];
-        p[1] = SW(0x144);
-        p[3] = uvh[q[0]] | t7;
-        p[5] = uvh[q[1]] | SW(0x1C4);
-        p[7] = uvh[q[2]];
-        p[9] = uvh[q[3]];
+        catPrim(prim, prim + 10);
+        setlen(prim, 9);
+        prim[2] = screen_xy[idx[0]];
+        prim[4] = screen_xy[idx[1]];
+        prim[6] = screen_xy[idx[2]];
+        prim[8] = screen_xy[idx[3]];
+        prim[1] = SW(0x144);
+        prim[3] = uv_pair[idx[0]] | clut_fog;
+        prim[5] = uv_pair[idx[1]] | SW(0x1C4);
+        prim[7] = uv_pair[idx[2]];
+        prim[9] = uv_pair[idx[3]];
     }
-    for (q = SPAD(0x1E0); q < (u8 *)SPAD(0x1EC); q += 3) {
-        u32 a = sxy[q[0]], b = sxy[q[1]], c = sxy[q[2]];
+    for (idx = SPAD(0x1E0); idx < (u8 *)SPAD(0x1EC); idx += 3) {
+        u32 sxy_a = screen_xy[idx[0]], sxy_b = screen_xy[idx[1]], sxy_c = screen_xy[idx[2]];
 
-        gte_mtc2(12, a);
-        gte_mtc2(14, c);
-        gte_mtc2(13, b);
+        gte_mtc2(12, sxy_a);
+        gte_mtc2(14, sxy_c);
+        gte_mtc2(13, sxy_b);
         gte_nclip();
         if ((s32)gte_mfc2(24) > 0) {
-            p = PS1_P(u32, SW(0x70));
-            tail = p;
+            prim = PS1_P(u32, SW(0x70));
+            last_prim = prim;
             SW(0x70) += 0x20;
-            catPrim(p, p + 8);
-            setlen(p, 7);
-            p[2] = a;
-            p[4] = b;
-            p[6] = c;
-            p[1] = SW(0x140);
-            p[3] = uvh[q[0]] | t7;
-            p[5] = uvh[q[1]] | SW(0x1C4);
-            p[7] = uvh[q[2]];
+            catPrim(prim, prim + 8);
+            setlen(prim, 7);
+            prim[2] = sxy_a;
+            prim[4] = sxy_b;
+            prim[6] = sxy_c;
+            prim[1] = SW(0x140);
+            prim[3] = uv_pair[idx[0]] | clut_fog;
+            prim[5] = uv_pair[idx[1]] | SW(0x1C4);
+            prim[7] = uv_pair[idx[2]];
         }
     }
-    slot = PS1_P(u32, SW(0x178));
-    setaddr(tail, getaddr(slot));
-    slot = PS1_P(u32, SW(0x178));
-    catPrim(slot, first);
-    return last;
+    link_word = PS1_P(u32, SW(0x178));
+    setaddr(last_prim, getaddr(link_word));
+    link_word = PS1_P(u32, SW(0x178));
+    catPrim(link_word, first_quad);
+    return fourth_quad;
 }
 #undef SW
 #undef SPAD
