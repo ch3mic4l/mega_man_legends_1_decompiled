@@ -715,7 +715,77 @@ void func_8010BCC0(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BE60);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BECC);
+void func_80036478(u8 *, u8, u32);
+void func_8010C0A0(StgRec *);
+extern u32 D_8009884C;
+
+void func_8010BECC(StgRec *arg0) {
+    u8 *b = (u8 *)arg0 + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
+    u8 *p;
+    s32 i;
+    s16 v;
+    u16 w;
+    u16 k;
+
+    arg0->f00 |= 0x42;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02800280;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x280; /* PS1-layout */
+    arg0->f15E = 0;
+    k = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
+    for (i = 0xE, p = (u8 *)arg0 + 0x70; i >= 0; i--, p -= 8) { /* PS1-layout */
+        *(u16 *)(p + 0x186) = k; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
+    }
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout; matching form: the word clear is kept before the halfword store, as the original does */
+    arg0->f64 = 0xC;
+    arg0->f66 = 0x400;
+    arg0->f56 = 0xC00;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u16 *)b = 0x180C; /* PS1-layout */
+    *(u16 *)(b + 0xF2) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x4) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x8) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x14) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x18) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x50) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x54) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x60) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x64) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x80) = 0; /* PS1-layout */
+    *(u32 *)(b + 0x84) = 0; /* PS1-layout */
+    *(u16 *)(b + 0x40) = 0; /* PS1-layout */
+    *(u16 *)(b + 0xF6) = 0; /* PS1-layout */
+    for (i = 1, p = b + 4; i >= 0; i--, p -= 4) { /* PS1-layout */
+        *(u32 *)(p + 0xE8) = 0; /* PS1-layout */
+    }
+    for (i = 0; i < 6; i++) {
+        p = b + i * 0x10;
+        *(u32 *)(p + 0x90) = 0; /* PS1-layout */
+        *(u32 *)(p + 0x94) = 0; /* PS1-layout */
+    }
+    func_80036478(b + 0x24, 0, -0x320); /* PS1-layout */
+    *(u16 *)(b + 0x42) = 0xC00; /* PS1-layout */
+    *(u16 *)(b + 0x44) = (u16)(arg0->f56 + 0xC00) & 0xFFF; /* PS1-layout */
+    v = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
+    *(u16 *)(b + 0xF0) = 0; /* PS1-layout */
+    *(u16 *)(b + 0xF4) = v; /* PS1-layout */
+    *(u16 *)(b + 0x46) = v; /* PS1-layout */
+    w = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] << 5; /* PS1-layout: entry of the table, byte +8 */
+    arg0->f6E = w;
+    arg0->f78 = 0;
+    arg0->f10 = 0;
+    arg0->fB0 = w;
+    arg0->fB2 = w;
+    *(u16 *)(b + 0xF8) = (u16)arg0->f6E; /* PS1-layout */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_8010C0A0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010C0A0);
 
@@ -977,7 +1047,6 @@ s32 func_8010EB40(void) {
 }
 
 s32 func_80042208(void);
-extern u32 D_8009884C;
 
 s32 func_8010EBE8(StgRec *arg0) {
     u8 *s2 = (u8 *)arg0 + 0x440; /* PS1-layout */
