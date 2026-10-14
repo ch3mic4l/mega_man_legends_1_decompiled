@@ -1408,7 +1408,22 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109498);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010957C);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010964C);
+void func_8002F9EC(u8 *, s32);
+
+void func_8010964C(StgRec *arg0, s16 *arg1) {
+    arg0->f00 |= 2;
+    func_8002F9EC((u8 *)arg0, 0);
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; f15E is stored right after */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    arg1[0] = arg0->f0C * 10;
+    arg1[1] = arg0->f0D * 10;
+    arg1[2] = *(s8 *)&arg0->f0E * 10;
+    arg1[3] = (s8)arg0->f0F;
+    arg1[4] = 0;
+    arg1[5] = *(u16 *)((u8 *)arg0 + 0x16); /* PS1-layout */
+}
 
 extern s16 D_800BBCF8[];
 
@@ -1469,10 +1484,26 @@ void func_80109BEC(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E7A4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109C28);
-
+extern u32 D_8010E694[];
+extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80109F20(StgAnim *a);
 void func_800319F4(u8 *);
+
+void func_80109C28(StgRec *arg0) {
+    StgAnimCmd *c;
+
+    ((StgAnim *)arg0)->f20 = D_8010E694[((StgAnim *)arg0)->f03];
+    ((StgAnim *)arg0)->f1C = ((StgAnim *)arg0)->f20;
+    ((StgAnim *)arg0)->fC = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f20)->dur;
+    ((StgAnim *)arg0)->fD = 0;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f1C);
+    ((StgAnim *)arg0)->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (func_80109F20((StgAnim *)arg0) != 0) {
+        func_800319F4((u8 *)arg0);
+    }
+    ((StgAnim *)arg0)->f08 = 1;
+}
+
 void func_80109D2C(StgRec *);
 void func_80109CC4(StgRec *arg0) {
     arg0->f0D++;
@@ -1486,7 +1517,6 @@ void func_80109CC4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109D2C);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80109F20(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->f20);
@@ -1657,12 +1687,24 @@ void func_8010A670(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A748);
+extern s16 D_8011247C[];
+
+void func_8010A748(StgRec *arg0) {
+    *(u32 *)&arg0->pos.z = 0x1000; /* word over pos.z and pos.w: identity matrix start */
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    RotMatrixZ((s16)(u16)D_8011247C[arg0->f0B & 7] >> 2, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+    RotMatrixY(arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80031A4C(u8 *rec);
 void func_8010AA54(StgRec *);
-extern s16 D_8011247C[];
 
 void func_8010A7D4(StgRec *arg0) {
     StgRec *temp_s2;
