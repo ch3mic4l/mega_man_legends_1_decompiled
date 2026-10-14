@@ -564,7 +564,7 @@ void func_8010150C(StgRec *arg0) {
     }
 }
 
-void func_8010160C(void) {}
+void func_8010160C(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101614);
 

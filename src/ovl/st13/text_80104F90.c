@@ -56,7 +56,7 @@ void func_80101134(StgRec *arg0);
 void func_8010127C(StgRec *);
 void func_801012E8(StgRec *);
 void func_8010123C(StgRec *arg0);
-void func_8010160C(void);
+void func_8010160C(StgRec *);
 void func_8010185C(StgRec *);
 void func_801018E4(StgRec *);
 void func_8010181C(StgRec *arg0);
@@ -541,7 +541,7 @@ void func_8010713C(StgFx *h) {
     SVECTOR rot;
     VECTOR scale;
 
-    PS1_FN(StgFnU8, D_80117790[r->f08])((u8 *)r);
+    PS1_FN(StgFn, D_80117790[r->f08])(r);
     rot.vx = 0;
     rot.vy = 0;
     rot.vz = 0;
@@ -553,8 +553,7 @@ void func_8010713C(StgFx *h) {
 }
 
 
-void func_801071C4(u8 *arg0) {
-    StgRec *r = (StgRec *)arg0;
+void func_801071C4(StgRec *r) {
     *(u32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
     r->f1C = 0;
     r->f20 = 0x1000;
@@ -572,13 +571,28 @@ void func_801071C4(u8 *arg0) {
     r->f2C = 0x1000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107248);
+extern u32 D_8011779C[];
 
-void func_80107318(u8 *arg0) {
-    func_80031A4C(arg0);
+void func_80107248(StgRec *arg0) {
+    StgPos sp28;
+    s32 *tail = (s32 *)&arg0->f48; /* PS1-layout: the word over f48 and the next halfword */
+
+    if (*tail != 0) {
+        arg0->f09 = 1;
+    }
+    sp28 = arg0->f38;
+    sp28.y -= 0x28;
+    sp28.z -= 0x80;
+    func_800341BC((u8 *)&sp28, 0x3C, 0, 0xC000, arg0->f01, (u8 *)tail, 0x04000000, 0, 0x80);
+    PS1_FN(StgFn, D_8011779C[arg0->f09])(arg0);
+    *(s32 *)&arg0->f48 = 0; /* PS1-layout */
 }
 
-void func_80107338(void) {}
+void func_80107318(StgRec *arg0) {
+    func_80031A4C((u8 *)arg0);
+}
+
+void func_80107338(StgRec *arg0) {}
 
 void func_80107340(StgRec *arg0) {
     u32 *p = &arg0->f2C;
