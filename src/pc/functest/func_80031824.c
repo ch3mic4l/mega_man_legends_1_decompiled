@@ -18,6 +18,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "actorhelpers.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -26,7 +27,6 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80031824(u8 *arg0);
 
 #define POOL_OFF 0x0009F108u    /* D_8009F108: 16 slots of 0x3C0 bytes (the test also uses indices 16..31) */
 #define PENDING_OFF 0x0009880Cu /* D_8009880C */

@@ -28,6 +28,7 @@
  * counters, the global bytes) lies in the windows of the checked image and is installed again by every case. */
 #define CH_LEN 0x900u
 #include "chain.h"
+#include "actorhelpers.h"
 
 #include "memmap.h"
 
@@ -43,7 +44,6 @@ s32 func_80040468(u8 *rec, s32 arg1);
 s32 func_800404FC(u8 *rec, s32 arg1);
 s32 func_8004030C(u8 *rec, s32 arg1);
 s32 func_800406DC(u8 *rec);
-void func_800423A0(u8 *rec);
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
 #define P_TAB ((u8 *)LAUNDER(D_80089A88))

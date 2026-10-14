@@ -1,4 +1,5 @@
 #include "common.h"
+#include "actorhelpers.h"
 #include "stgmove.h"
 #include "ps1ptr.h"
 #include "objhdr.h"
@@ -291,7 +292,6 @@ void func_800150E0(u8 *rec, u8 *sub) {
     }
 }
 
-void func_80031824(u8 *rec);
 
 /* A stage-object handler that only frees the record's slot of the 0x3C0-byte pool (func_80031824); the flag group `sub` is not used. */
 void func_800153CC(u8 *rec, u8 *sub) {

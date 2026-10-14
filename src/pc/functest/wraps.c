@@ -553,8 +553,9 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80031824, void(u8 *)), "__real_func_80031824 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031824, void(u8 *)), "__wrap_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");
 _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
@@ -657,6 +658,8 @@ void func_800423C8(u8 *rec) {
         ft_obs_post(FTO_423C8);
     }
 }
+_Static_assert(FT_SAME_TYPE(__real_func_800423A0, func_800423A0), "__real_func_800423A0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800423C8, func_800423C8), "__real_func_800423C8 vs its declaration");
 
 /* set by func_8003F188's test only: the observed call is made without running the production body (the test scripts its effect in the observer) */
 int ft_skip_func_80041DDC;

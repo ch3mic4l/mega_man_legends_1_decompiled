@@ -558,7 +558,6 @@ void func_8003C88C(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C88C);
 #endif
 
-void func_800423C8(u8 *arg0);
 
 /* Starts the idle animation of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1, clears the halfwords +0x44 and +0x48, drops the low two bits of
  * +0x174 and starts animation 0 through func_800423C8 and func_80041DDC (with the picks 0x40 / 0x60 and +0x100 when one of the bits 0xC0 of +0x174 or +0x177 is set);
@@ -633,8 +632,6 @@ void func_8003CBF8(u8 *rec) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003CD4C.c. */
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_8003D124(u8 *rec, s16 idx);
 
 /* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
@@ -875,8 +872,6 @@ void func_8003D960(u8 *rec) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003DA34.c. */
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_8003E068(u8 *rec, s16 idx);
 
 /* One step of the scripted action of a player record by its phase byte +0xA (the action +9 is the one func_8003E068 sets to 8 with phase 6 when the feet leave the ground).
@@ -960,8 +955,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DA34);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 1,036 B in the asm, over the 1,000 B line, so no match attempt (docs/hard.md); equivalence test: src/pc/functest/func_8003DC5C.c. */
-void func_800423A0(u8 *rec);
-void func_800423C8(u8 *rec);
 void func_8003E068(u8 *rec, s16 idx);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
@@ -1263,7 +1256,6 @@ void func_8003E224(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
-void func_800423A0(u8 *rec);
 void func_800395E8(void);
 
 /* The step of an actor record's phase byte +0xA (0 starts animation 0x20/0x21 by the side +0xB and the speed +0x44, 1 and 2 ramp it by 0x40, 3 waits for +0xA7). PS1-layout: raw byte offsets. */

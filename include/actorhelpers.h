@@ -98,4 +98,11 @@ s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a
 s32 func_80041044(u8 *rec);
 s32 func_80041158(u8 *rec);
 
+/* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
+ * wrappers): func_800423A0 and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
+ * a PL_WORK for the player); func_80031824 (src/main/game_80031618.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
+void func_800423A0(u8 *rec);
+void func_800423C8(u8 *rec);
+void func_80031824(u8 *rec);
+
 #endif

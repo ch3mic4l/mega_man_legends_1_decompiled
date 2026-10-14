@@ -33,19 +33,25 @@
  * descriptor byte on the state byte, +0xAC, +0x64, the counter; the table entry on the state byte's word), the accepted counts asserted. (4) Seeded random cases with the paths counted.
  * 34 of 34 hand mutants of the C (constants, compare directions, store order around the calls, dropped stores, the halfword clear of +0xA) are killed. */
 #include "functest.h"
+#include "actorhelpers.h"
 #include "screenfix.h"
+#include "stgturn.h"
 #include "wraps.h"
 #include "ovl/stgrec.h"
+
+/* the shared declaration of the handler (include/ovl/st00_handlers.h), under the PC build's overlay prefix */
+#define func_80102C9C st00__func_80102C9C
+#include "ovl/st00_handlers.h"
+#undef func_80102C9C
 
 #include <stdlib.h>
 
 /* CS() gives the defaults of a row and the row's own designators override them (the later designator wins) */
 #pragma GCC diagnostic ignored "-Woverride-init"
 
-StgFn st00__func_80102C9C;
-_Static_assert(FT_SAME_TYPE(st00__func_80102C9C, void(StgRec *)), "func_80102C9C is a stage-object handler (StgFn)");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, s32(SVECTOR *, SVECTOR *, s16, s16)), "the turn hook has the declaration of func_80031BEC");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, void(u8 *)), "the free hook has the declaration of func_80031824");
+_Static_assert(FT_SAME_TYPE(st00__func_80102C9C, StgFn), "func_80102C9C is a stage-object handler (StgFn)");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "the turn hook has the declaration of func_80031BEC");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook has the declaration of func_80031824");
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
