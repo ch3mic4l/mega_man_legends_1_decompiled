@@ -1023,13 +1023,77 @@ void func_8011AFD0(StgRec *arg0) {
     PS1_FN(StgFn, D_80125A74[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011B00C);
+u8 *func_80031734(void);
+extern u32 D_8012BB20[];
+extern s32 D_8012BB3C[];
+extern s16 D_80125A80[];
+s32 func_80037C14(s32);
+
+void func_8011B00C(StgRec *arg0) {
+    u8 *rec;
+    StgFx *fx;
+    s32 i;
+    s32 *dist;
+    s16 *pos;
+    u8 next;
+
+    if (func_8001DA58(0x640) == 0) {
+        rec = func_80031734();
+        if (rec != NULL) {
+            /* PS1-layout: rec[0], rec[2..4] and the word at 0xC of the pool record */
+            rec[0] = 1;
+            rec[2] = 0x13;
+            rec[4] = 0;
+            rec[3] = 0;
+            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+            arg0->f1C = PS1_A(rec);
+        }
+        rec = func_80031518();
+        if (rec != NULL) {
+            /* PS1-layout: rec[0], rec[2], rec[3] and the word at 0xC of the pool record */
+            rec[0] = 1;
+            rec[2] = 0xF;
+            rec[3] = 0;
+            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+        }
+        i = 0;
+        do {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                D_8012BB20[i] = PS1_A(fx);
+                fx->kind = 1; /* kind before f2: the store order keeps the constant 1 in a register */
+                fx->f2 = 0xC;
+                fx->f3 = 0;
+                fx->f0C = 0;
+                fx->f0D = 0;
+                fx->f0E = i;
+                fx->f0F = 0;
+                fx->f09 = 6 - i * 2;
+                fx->f0A = 0;
+            }
+            i++;
+        } while (i < 6);
+        i = 0;
+        dist = D_8012BB3C;
+        pos = D_80125A80;
+        do {
+            *dist = func_80037C14(func_80048C60(pos));
+            dist++;
+            i++;
+            pos += 4;
+        } while (i < 7);
+        arg0->f09 = 0;
+        next = arg0->f08 + 1;
+    } else {
+        next = 2;
+    }
+    arg0->f08 = next;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011B164);
 
 void func_80031988(u8 *);
 void func_800319F4(u8 *);
-extern u32 D_8012BB20[];
 
 void func_8011B3E0(StgRec *h) {
     u32 *var_s0;
@@ -1047,9 +1111,6 @@ void func_8011B3E0(StgRec *h) {
     func_800319F4((u8 *)h);
 }
 
-s32 func_80037C14(s32);
-extern s16 D_80125A80[];
-extern s32 D_8012BB3C[];
 
 s32 func_8011B444(void) {
     s32 i = 0;
