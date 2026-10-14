@@ -16,7 +16,7 @@
 #include "stagedata.h"
 #include "actorhelpers.h"
 #include "gamehelpers.h"
-s32 func_8003648C(void *, void *);
+s32 func_8003648C(void *, u8 *);
 void func_80103500(u8 *);
 void func_80107C58(StgRec *arg0);
 void func_800319F4(u8 *arg0);

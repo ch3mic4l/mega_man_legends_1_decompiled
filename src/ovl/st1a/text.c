@@ -20,7 +20,7 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 
 extern u8 D_80130610[];
 
-s32 func_8003648C(void *, void *);
+s32 func_8003648C(void *, u8 *);
 
 
 s16 func_8010BE58(StgRec *, s32);

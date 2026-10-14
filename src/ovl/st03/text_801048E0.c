@@ -14,7 +14,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 void func_80103AB0(s32);
-s32 func_8003648C(void *, void *);
+s32 func_8003648C(void *, u8 *);
 void func_8010FB38(StgRec *);
 void func_8010FB74(StgRec *);
 void func_8010FA58(StgRec *);
