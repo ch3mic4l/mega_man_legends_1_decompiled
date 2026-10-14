@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "psyq/libc.h"
@@ -1885,7 +1886,21 @@ s16 func_8010B82C(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010B87C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010B924);
+void func_8002C8CC(u8 *, s32, s32, s32);
+extern u32 D_80118440[];
+
+void func_8010B924(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
+    StgMove *m = (StgMove *)arg0;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    PS1_FN(StgFn, D_80118440[arg0->f03])(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 void func_80036478(u8 *, u8, u32);
 s32 func_80048E6C(u8 *);
