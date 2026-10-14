@@ -5699,7 +5699,36 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B454);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B5D8);
 
+/* The frame command's step (b7D = 0 then 2): at 0 it reads the half-size from the text (the byte after the command), skips the 3 bytes, sets the frame's half-width and half-height (+0xB4,
+ * +0xB6), marks D_80098A58 (bit 0x200000) and fills the frame's four corners around the origin, the width and height in 12-pixel cells (+0x7E/+0x7F) past it; at 2 it changes the flags
+ * word (sets 0x10000000, clears 0x06000000). Proposed name: Moji_frame_step.
+ * FUNCTIONAL: 40 lines off (the original keeps the slot in a1 and reads b7D and w6C twice; src/pc/functest/func_8005B85C.c). */
+#ifdef NON_MATCHING
+void func_8005B85C(MojiSlot *slot) {
+    switch (slot->b7D) {
+    case 0:
+        slot->b7D += 2;
+        slot->flags |= 0x06000000;
+        slot->hB4 = slot->hB6 = PS1_P(u8, slot->w6C)[2];
+        slot->w6C += 3;
+        D_80098A58 |= 0x200000;
+        slot->quad[0] = -slot->hB4;
+        slot->quad[1] = -slot->hB6;
+        slot->quad[2] = slot->hB4 + slot->wcells * 0xC;
+        slot->quad[3] = -slot->hB6;
+        slot->quad[4] = -slot->hB4;
+        slot->quad[5] = slot->hB6 + slot->hcells * 0xC;
+        slot->quad[6] = slot->hB4 + slot->wcells * 0xC;
+        slot->quad[7] = slot->hB6 + slot->hcells * 0xC;
+        return;
+    case 2:
+        slot->flags = (slot->flags | 0x10000000) & 0xF9FFFFFF;
+        return;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B98C);
 
