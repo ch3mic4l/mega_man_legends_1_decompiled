@@ -1218,11 +1218,50 @@ void func_8012ABE0(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AD08);
+void func_8012AD08(StgFx *arg0) {
+    StgFx *fx;
+    s32 i;
+    s32 temp;
+    s32 r0;
+    s32 d;
+
+    arg0->f0B++;
+    if (arg0->f0B == 8) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x21;
+            fx->f3 = 1;
+            fx->f06 = arg0->f06;
+            fx->f0C = 0;
+            r0 = rand() & 7;
+            /* d and r0 are separate locals: folding the -0x40 into the sum (r0 * 2 + 0x40 - f0D) schedules differently (kept for the match) */
+            d = arg0->f0D - 0x40;
+            fx->f0D = r0 * 2 - d;
+            fx->f1C = arg0->f1C + (rand() & 0xF);
+            fx->f1E = arg0->f1E;
+            temp = rand() & 0xF;
+            /* the rand result is held in a local and f14 is stored after f20: the original's order (kept for the match) */
+            fx->f20 = arg0->f20 + temp;
+            fx->f14 = 0x3D48004E;
+            fx->f22 = ((rand() & 3) << 5) + 0x20;
+            fx->f23 = 0;
+            fx->f24 = (s8)arg0->f0E;
+            fx->f0F = arg0->f0F;
+            /* f28 is copied before f2C: with the other order the f2C store moves up beside the f0F copy (kept for the match) */
+            fx->f28 = arg0->f28;
+            fx->f2C = PS1_A(arg0);
+            for (i = 0; i < (s32)arg0->f26; i++) {
+                func_8012ABE0(fx);
+            }
+            arg0->f26 = 0;
+            arg0->f0B = rand() & 3;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AE60);
 
-void func_8012AD08();
 void func_8012AE60();
 
 void func_8012B284(ObjHdr *h) {
@@ -1233,7 +1272,7 @@ void func_8012B284(ObjHdr *h) {
     switch (temp_v1) {                              /* irregular */
     case 0:
         if (arg0->f08 != 2) {
-            func_8012AD08();
+            func_8012AD08((StgFx *)h);
             return;
         }
         func_80031988((u8 *)arg0);
@@ -1339,7 +1378,59 @@ void func_8012B5D4(StgRec *arg0) {
     func_8012B63C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012B63C);
+extern u16 D_80139618[];
+extern u16 D_8013961A[];
+extern u16 D_8013961C[];
+
+void func_8012B63C(StgRec *arg0) {
+    s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
+    s32 i;
+    s32 idx;
+    s32 start;
+    s32 count;
+    s32 t;
+    s32 d;
+    s32 a; /* s32 rather than u16: the (a & 0x3E0) >> 5 is an sra in the original, a u16 makes it an srl (kept for the match) */
+    s32 b;
+    s32 ra;
+    s32 ga;
+    s32 ba;
+    s32 r;
+    s32 g;
+    s32 bl;
+    s32 gs;
+    s32 bs;
+
+    start = D_80139618[arg0->f03 * 3];
+    count = D_8013961A[arg0->f03 * 3];
+    if (D_8013961C[arg0->f03 * 3] != 0) {
+        if (count != 0) {
+            i = 0; /* set inside the test: before it the move lands in the first branch's delay slot (kept for the match) */
+            do {
+                t = arg0->f0D;
+                a = PS1_P(u16, *(u32 *)&arg0->pos.x)[i]; /* PS1-layout */
+                b = PS1_P(u16, *(u32 *)&arg0->pos.z)[i]; /* PS1-layout */
+                ra = a & 0x1F;
+                d = arg0->f0C;
+                ga = (a & 0x3E0) >> 5;
+                ba = (a & 0x7C00) >> 10;
+                r = ra + ((((b & 0x1F) - ra) * t) / d);
+                g = ga + ((((b & 0x3E0) >> 5) - ga) * t) / d;
+                bl = ba + ((((b & 0x7C00) >> 10) - ba) * t) / d;
+                /* the shifted channels are held in locals: inline u32 shifts turn ~0x7FFF into an ori (kept for the match) */
+                gs = (u32)g << 5;
+                bs = (u32)bl << 10;
+                idx = start + i;
+                i++;
+                *(u16 *)((idx * 2) + D_800AD168) = r | (gs | ~0x7FFF) | bs;
+            } while (i < count);
+        }
+    } else {
+        if (arg0->f0D == 0) {
+            func_800176DC(PS1_P(u8, *(u32 *)&arg0->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
+        }
+    }
+}
 
 s32 func_8012B830(StgAnim *a) {
     StgAnimCmd *c;
