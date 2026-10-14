@@ -2,6 +2,7 @@
 #define GAMEHELPERS_H
 
 #include "common.h"
+#include "ps1ptr.h"
 
 /* Two main helpers that func_80016798 (src/main/game_800155A4.c), func_80011C90's neighbours (src/main/game.c) and the pc_functest wrappers (src/pc/functest/wraps.c)
  * call: one declaration each, included by the definition, the callers and the wrapping unit. */
@@ -39,6 +40,22 @@ void Map_view_update(void);
  * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
 void func_80053A30(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
+
+/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler D_8008DD64[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
+typedef struct {
+    s8 active;
+    s8 started;
+    s8 kind;
+    s8 pad3;
+    s8 param;
+    s8 mode;
+    s8 pad6[2];
+    s32 word;
+} EffectRec;
+PS1_LAYOUT(EffectRec, 12);
+
+/* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
+void func_800640F0(EffectRec *rec);
 void func_80061E0C(void);
 /* The number drawer func_80061E0C calls (src/main/game_800485E4.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
  * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200

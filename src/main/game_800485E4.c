@@ -7652,19 +7652,6 @@ void func_80063F28(s32 idx) {
 /* The table of effect presets, 8 bytes a row: the handler kind and a parameter as halfwords, then a word (three symbols, one per field: the code adds the row offset to each) */
 extern u8 D_8008ECDC[], D_8008ECDE[], D_8008ECE0[];
 
-/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
-typedef struct {
-    s8 active;
-    s8 started;
-    s8 kind;
-    s8 pad3;
-    s8 param;
-    s8 mode;
-    s8 pad6[2];
-    s32 word;
-} EffectRec;
-PS1_LAYOUT(EffectRec, 12);
-
 /* Starts the screen effect `slot` (0..3) from the preset `preset_mode & 0xFF` of the table D_8008ECDC: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `preset_mode >> 16`.
  * With a non-negative `preset_mode` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `preset_mode` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
 /* PS1-layout: the preset row is addressed by its byte offset */

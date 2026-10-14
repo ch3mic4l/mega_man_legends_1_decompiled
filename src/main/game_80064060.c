@@ -4,29 +4,23 @@
 #include "psyq/libcard.h"
 #include "psyq/libc.h"
 #include "psyq/libetc.h"
+#include "psyq/libgpu.h"
+#include "memmap.h"
 #include "scene.h"
 #include "mojislot.h"
 #include "plwork.h"
 #include "gamehelpers.h"
 
 
-/* Four 12-byte records: an active byte at +0 and a handler index byte at +2 (PS1-layout). */
-typedef struct {
-    s8 active;
-    s8 pad1;
-    s8 kind;
-    u8 pad3[9];
-} KindRec;
-PS1_LAYOUT(KindRec, 12);
-typedef void KindFn(KindRec *r);
+typedef void KindFn(EffectRec *r);
 
 extern u32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
-extern KindRec Screen_fx_slot[];
+extern EffectRec Screen_fx_slot[];
 extern u32 D_8008DD64[]; /* per kind: PS1 code address of the handler */
 
 /* Unless D_80098824 is set, runs the handler D_8008DD64[kind] on each of the four records at Screen_fx_slot whose active byte is nonzero. */
 void func_80064060(void) {
-    KindRec *rec;
+    EffectRec *rec;
     s32 i;
 
     if (D_80098824[0] == 0) {
@@ -42,7 +36,75 @@ void func_80064060(void) {
     }
 }
 
+#ifdef NON_MATCHING /* FUNCTIONAL: 6 differing lines of the asm (size 540 B) after the time box: the register of the gauge value in the third mode (v1, the original takes a0); equiv: src/pc/functest/func_800640F0.c */
+/* The display buffer D_80098934 points at (PS1-layout, partial): the ordering table starts at 0x70. */
+typedef struct {
+    u8 pad0[0x70];
+    P_TAG ot[8];
+} FxDB;
+PS1_LAYOUT(FxDB, 0x90);
+extern u16 D_800B5260[]; /* the gauge maximum: a signed halfword */
+extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
+extern u32 D_80098934[];
+
+/* The screen-effect handler for the START screen's strip (kind 0 of D_8008DD64; the record's word is a table of 16-byte entries, the first byte of an entry's halfword +0 is free, its byte +1 is the mode,
+ * negative ends the table, then three data words at +4, +8, +0xC): draws one sprite packet (code 0x64, grey) per entry behind a draw-mode packet whose word is 0xE1000000 | the record's parameter byte, from the
+ * scratchpad's primitive pointer, and links the chain into the ordering table slot (the record's mode byte) of the display buffer. The three data words become the sprite's position, texture word and size. The mode
+ * decides whether the sprite is kept: 1 unless the pad halfword in the scratchpad has bit 0x10; 2 on every other quarter second ((counter / 15) % 60 even); 3 always, but a gauge value above 0x50 moves the
+ * texture's u back and widens the sprite by 5 for each 16 above 0x41; any other mode always. A skipped sprite is overwritten by the next. Proposed name: Fx_strip_draw. */
+void func_800640F0(EffectRec *rec) {
+    u32 *prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    u32 *start;
+    u32 *ent = PS1_P(u32, rec->word);
+    u32 buf;
+
+    prim[0] = 0x02000000;
+    prim[1] = 0xE1000000 | rec->param;
+    prim[2] = 0;
+    prim[0] = PSX_LINK(prim + 5) | 0x02000000;
+    start = prim;
+    prim += 5;
+    do {
+        prim[0] = PSX_LINK(prim + 5) | 0x04000000;
+        prim[1] = 0x64808080;
+        prim[2] = ent[1];
+        prim[3] = ent[2];
+        prim[4] = ent[3];
+        switch ((s16)*(u16 *)ent >> 8) {
+        case 1:
+            if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x10) goto skip;
+            break;
+        case 2:
+            if (((D_800C1B1C[0] / 15) % 60) & 1) goto skip;
+            break;
+        case 3: {
+            s32 g = (s16)D_800B5260[0];
+
+            if (g > 0x50) {
+                s32 d = ((g - 0x41) >> 4) * 5;
+
+                *(u8 *)&prim[3] -= d;
+                *(u16 *)&prim[4] += d;
+            }
+            break;
+        }
+        }
+        prim += 5;
+    skip:
+        ent += 4;
+    } while (*(s16 *)ent >= 0);
+    buf = D_80098934[0];
+    {
+        FxDB *db = PS1_P(FxDB, buf);
+        u32 *last = prim - 5;
+
+        addPrims(&db->ot[rec->mode], start, last);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006430C);
 
