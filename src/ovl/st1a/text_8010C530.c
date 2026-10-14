@@ -1653,7 +1653,62 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FB10);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FC90);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FDE0);
+extern u8 D_80131EFC[]; /* 3-byte entries; D_80131EFD and D_80131EFE are the same table, each cc1 symbol named for its byte */
+extern u8 D_80131EFD[];
+extern u8 D_80131EFE[];
+void func_8002FEA4(u8 *, s32, s32, s32);
+
+void func_8010FDE0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        arg0->f03 = D_80131EFD[arg0->f0C * 3];
+        arg0->f02 = D_80131EFC[arg0->f0C * 3];
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3 /* PS1-layout */);
+        arg0->f02 = 0x49;
+        m->rot.x = 0;
+        *(s32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+        m->ang.x = 0;
+        m->ang.y = 0;
+        *(s32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: stored a second time, as the original does */
+        arg0->f70 = 0;
+        *(s32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+        m->fix.x = m->fix2.x = (s32)((u32)m->pos.x << 16);
+        m->fix.z = m->fix2.z = (s32)((u32)m->pos.z << 16);
+        m->fix.y = m->fix2.y = (s32)((u32)m->pos.y << 16);
+        func_800322A8((u8 *)arg0, 0, 0);
+        if (arg0->f0C == 4) {
+            arg0->f0D = 0x40;
+            arg0->f08 = 2;
+            return;
+        }
+        arg0->f08 = (u8)(arg0->f08 + 1);
+        return;
+    case 1:
+        m->fix.x = m->fix2.x = (s32)((u32)m->pos.x << 16);
+        /* z before y: the order the original loads and stores them in */
+        m->fix.z = m->fix2.z = (s32)((u32)m->pos.z << 16);
+        m->fix.y = m->fix2.y = (s32)((u32)m->pos.y << 16);
+        func_80032488(arg0);
+        func_8002C8CC((u8 *)arg0, D_80131EFE[arg0->f0C * 3], 0x200, 0);
+        return;
+    case 2:
+        arg0->f0D = (s8)(arg0->f0D - 1);
+        func_8002FEA4((u8 *)arg0, 0x20, 0, 0);
+        if (arg0->f0D == 0) {
+            arg0->f08 = 1;
+        }
+        /* the tail of case 1 written out again (the original jumps into it); cc1 merges the two */
+        func_80032488(arg0);
+        func_8002C8CC((u8 *)arg0, D_80131EFE[arg0->f0C * 3], 0x200, 0);
+        return;
+    }
+}
 
 extern u32 D_80131F14[];
 
@@ -2163,7 +2218,46 @@ void func_80112954(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80112AA0);
+void func_80112AA0(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
+    switch (arg0->state) {
+    case 0:
+        arg0->fAD = 0xFF;
+        switch (arg1->f10) {
+        case 0x19F:
+        case 0x172:
+        case 0x122:
+        case 0xE6:
+        case 0xA0:
+        case 0x7D:
+        case 0x32:
+            func_801130A8(arg0, arg2, 8);
+            return;
+        case 0x110:
+        case 0x186:
+        case 0x1D1:
+        case 0x154:
+        case 0x82:
+        case 0xCA:
+        case 0x6E:
+            func_801130A8(arg0, arg2, 1);
+            return;
+        case 0x262:
+            arg0->fAC = 2;
+            func_801130A8(arg0, arg2, 0xC);
+            arg0->state = (u8)(arg0->state + 1);
+            return;
+        }
+        break;
+    case 1:
+        if ((arg1->f09 == 0x1A) && (arg1->f10 == 1)) {
+            arg0->fAC = 3;
+            func_801130A8(arg0, arg2, 3);
+            arg0->f09 = 3;
+            arg0->state = 0;
+        }
+        return;
+    }
+}
 
 void func_80112C98(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     switch (arg0->state) {
@@ -2275,6 +2369,7 @@ void func_801130A8(void *arg0, StgRec *arg1, s32 arg2) {
 
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
+
 
 /* A scrolling-text cursor: the address of a byte string at +4, the byte last read at +8 and last used at +9, the index into the string at +0xA. */
 typedef struct {
