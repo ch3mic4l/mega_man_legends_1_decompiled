@@ -302,7 +302,48 @@ void func_80105408(StgRec *arg0) {
     func_801055C8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801055C8);
+extern s32 D_8010DC88[];
+extern u32 D_8010E1F0[];
+u8 func_80107D34(StgRec *, s32, s32);
+void func_80107B8C(StgRec *arg0);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+
+void func_801055C8(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 *row = D_8010DC88 + arg0->f02 * 3;
+    u8 temp_a1;
+
+    if (func_80107D34(arg0, 0, arg0->f368) & 0xFF) {
+        arg0->fAD = arg0->fAC;
+        *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+        m->fix2 = m->fix;
+        *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+        arg0->f15E = 0x4210;
+        if (sub->flags & 2) {
+            func_80107B8C(arg0);
+        }
+        PS1_FN(StgFn, D_8010E1F0[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            m->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)(s32)m->pos.y << 16;
+        }
+        temp_a1 = arg0->fAC;
+        if (arg0->fAD != temp_a1) {
+            func_800322A8((u8 *)arg0, temp_a1, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, row[0], row[1], row[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_80105784(u8 *arg0) {
     func_80031824(arg0);
@@ -414,7 +455,6 @@ void func_801059DC(StgRec *arg0) {
     }
 }
 
-u8 func_80107D34(StgRec *, s32, s32);
 void func_80105B40(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -510,7 +550,6 @@ void func_80105E90(StgRec *arg0) {
     }
 }
 
-u8 func_80107D34(StgRec *, s32, s32);
 s32 func_80107CA4(u8);
 void func_80105F4C(StgRec *arg0) {
     if (--arg0->f350 == 0) {
@@ -696,7 +735,6 @@ void func_8010653C(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + delta) & 0xFFF;
 }
 
-u8 func_80107D34(StgRec *, s32, s32);
 void func_801065E4(StgRec *arg0) {
     if (--arg0->f350 == 0) {
         if (func_80107D34(arg0, 0x40, 0x64)) {
@@ -1244,7 +1282,6 @@ s16 func_80107CE4(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80107D34);
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -1598,7 +1635,45 @@ void func_80109944(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109A38);
+extern u16 D_800C0C26;
+extern u16 D_800C0C2A;
+
+void func_80109A38(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    u8 *sel = (u8 *)arg0 + 0x360; /* PS1-layout: f360 read as a byte */
+
+    if (D_800C0C2A & 0x2000) {
+        *sel = *sel + 1;
+        if (*sel >= 4) {
+            *sel = 0;
+        }
+        func_800322A8((u8 *)arg0, *sel, 0);
+        return;
+    }
+    if (D_800C0C26 & 0x10) {
+        m->pos.x = m->pos.x - 0xA;
+    }
+    if (D_800C0C26 & 0x40) {
+        m->pos.x = m->pos.x + 0xA;
+    }
+    if (D_800C0C26 & 0x80) {
+        m->pos.z = m->pos.z - 0xA;
+    }
+    if (D_800C0C26 & 0x20) {
+        m->pos.z = m->pos.z + 0xA;
+    }
+    if (D_800C0C26 & 0x400) {
+        m->pos.y = m->pos.y - 0xA;
+    }
+    if (D_800C0C26 & 0x100) {
+        m->pos.y = m->pos.y + 0xA;
+    }
+    m->fix.x = (u32)m->pos.x << 0x10;
+    /* z before y: the store order that matches */
+    m->fix.z = (u32)m->pos.z << 0x10;
+    m->fix.y = (u32)m->pos.y << 0x10;
+    func_80032488(arg0);
+}
 
 extern u32 D_8010E4D4[];
 
@@ -1793,7 +1868,61 @@ void func_8010A248(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A2EC);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A4CC);
+extern s16 D_8011247C[];
+
+void func_8010A4CC(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        if (arg0->f0D != 1) {
+            func_8001A050(0x13C, &arg0->f38);
+        }
+        {
+            u8 st = arg0->state + 1; /* the increment is computed before the f0F store, kept in a local for the match */
+            arg0->f0F = (arg0->f0B + 0x10) & 0x3F;
+            arg0->state = st;
+        }
+        /* fallthrough */
+    case 1:
+        arg0->state = arg0->state + 1;
+        /* fallthrough */
+    case 2:
+        if ((s8)arg0->f0F != arg0->f0B) {
+            *(u32 *)&arg0->pos.z = 0x1000; /* word over pos.z and pos.w: identity matrix start, as in func_8010A748 */
+            arg0->f1C = 0;
+            arg0->f20 = 0x1000;
+            arg0->f24 = 0;
+            arg0->f28 = 0x1000;
+            arg0->f2C = 0;
+            arg0->f30 = 0;
+            arg0->f34 = 0;
+            RotMatrixZ((s16)(u16)D_8011247C[arg0->f0B & 7] >> 2, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixY((u32)arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            arg0->f0B = (arg0->f0B + 1) & 0x3F;
+            return;
+        }
+        if (arg0->state == 2) {
+            arg0->state = arg0->state + 1;
+            return;
+        }
+    default:
+        return;
+    case 3:
+        if (arg0->f0D == 1) {
+            if (*(s8 *)&arg0->f0E != -1) {
+                func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, *(s8 *)&arg0->f0E);
+            }
+        }
+        arg0->state = arg0->state + 1;
+        return;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f09 = 0;
+            arg0->state = 0;
+            *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+        }
+        break;
+    }
+}
 
 u8 *func_80031734(void);
 
@@ -1827,8 +1956,6 @@ void func_8010A670(StgRec *arg0) {
         arg0->f09 = 0;
     }
 }
-
-extern s16 D_8011247C[];
 
 void func_8010A748(StgRec *arg0) {
     /* the matrix is initialised with word stores, as in the original: typed halfword stores (with the padding halfword cleared) change 10 lines and grow the function */
