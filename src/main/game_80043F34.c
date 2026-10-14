@@ -665,7 +665,27 @@ void func_800450B0(StgFx *fx) {
     fx->f08++;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045170);
+/* State 1 of the effect record that D_8008A288 dispatches (func_80045074), after func_800450B0: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
+ * for the steps 0..5, +0xB = D_8008A278[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = D_8008A280[+9] * (signed +0xC) >> 4; past step 5 the
+ * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
+void func_80045170(StgFx *fx) {
+    u8 step;
+    s32 pad[2]; /* never used; it makes the 8 bytes of frame the original has */
+
+    fx->f09++;
+    if (--fx->f0B == 0) {
+        fx->f0A++;
+        step = fx->f0A;
+        if (step >= 6) {
+            func_80031988((u8 *)fx);
+        } else {
+            fx->f0B = D_8008A278[step];
+            fx->f22 = D_8008A26C[step * 2];
+            fx->f23 = D_8008A26D[step * 2];
+            fx->f24 = (D_8008A280[fx->f09] * (s8)fx->f0C) >> 4;
+        }
+    }
+}
 
 extern u32 D_8008A290[]; /* per f08 of the record: PS1 code address of its handler */
 
