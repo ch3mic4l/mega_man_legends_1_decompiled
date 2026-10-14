@@ -699,7 +699,7 @@ void func_8010B6D8(StgRec *arg0, s32 *h) {
     }
     arg0->fAD = 0xFF;
     arg0->fAC = 0;
-    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] * 4;
+    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] * 4; /* PS1-layout: byte +8 of the translated per-kind record */
     arg0->f78 = 0;
     arg0->f44 = 0;
     arg0->f09 = 0;
