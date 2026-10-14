@@ -1214,7 +1214,7 @@ typedef struct {
     u8 pad3[0x5];
     s16 timer;      /* 0x08 */
 } StepTimer;
-STATIC_ASSERT(sizeof(StepTimer) == 0xA, steptimer_size);
+PS1_LAYOUT(StepTimer, 0xA);
 
 void func_8002FF34(PL_WORK *, s32, s32, s32);
 
@@ -1226,7 +1226,7 @@ void func_80103E68(StepTimer *arg0) {
         pl->savedFix.x = 0x03F80000;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedFix.z = 0x17EA0000;
-        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
         pl->savedRot.y = 0x800;
         pl->f448 = 1;
         arg0->timer = 0xA0;
@@ -1276,7 +1276,7 @@ typedef struct {
     u8 pad3[0x5];
     u16 timer;      /* 0x08 */
 } StgStepRec;
-STATIC_ASSERT(sizeof(StgStepRec) == 0xA, stgsteprec_size);
+PS1_LAYOUT(StgStepRec, 0xA);
 
 extern u32 D_8013804C;
 extern u32 D_80138038[];
