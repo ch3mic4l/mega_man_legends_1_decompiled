@@ -17,7 +17,7 @@
 #include "actorhelpers.h"
 #include "gamehelpers.h"
 s32 func_8003648C(void *, u8 *);
-void func_80103500(u8 *);
+void func_80103500(StgRec *);
 void func_80107C58(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -95,7 +95,7 @@ void func_80103F14(StgRec *arg0);
 void func_80103F30(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
 void func_801044D0(StgRec *arg0);
-void func_80104B34(u8 *arg0);
+void func_80104B34(StgRec *);
 extern u32 D_80110398[];
 void func_80104DBC(StgRec *arg0);
 void func_801050A0(StgRec *arg0);
@@ -123,7 +123,7 @@ extern u16 D_80110504;
 void func_801057C4(StgRec *h);
 extern u32 D_801103D8[];
 void func_80105AB0(StgRec *arg0);
-void func_80105B40(u8 *arg0);
+void func_80105B40(StgRec *);
 void func_80105D6C(StgRec *arg0);
 extern u32 D_801103FC[];
 void func_80105FF4(StgRec *arg0);

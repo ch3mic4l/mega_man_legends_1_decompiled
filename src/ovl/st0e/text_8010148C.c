@@ -15,7 +15,7 @@
 #include "actorhelpers.h"
 #include "mojislot.h"
 s32 func_8003648C(void *, u8 *);
-void func_80103500(u8 *arg0);
+void func_80103500(StgRec *);
 void func_80107C58(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -359,7 +359,7 @@ void func_801031F0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801032AC);
 
-void func_80103674(u8 *);
+void func_80103674(StgRec *);
 void func_80103398(StgRec *arg0) {
     s8 timer;
     s32 grp;
@@ -373,7 +373,7 @@ void func_80103398(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_80103674((u8 *)arg0);
+        func_80103674(arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -405,31 +405,29 @@ void func_80103398(StgRec *arg0) {
     }
 }
 
-void func_80103500(u8 *arg0) {
-    StgRec *r;
+void func_80103500(StgRec *arg0) {
     s16 next;
 
-    r = (StgRec *)arg0;
-    if ((s8) r->f0E == 0) {
-        if (r->f56 == ((r->f380 - 0x400) & 0xFFF)) {
+    if ((s8) arg0->f0E == 0) {
+        if (arg0->f56 == ((arg0->f380 - 0x400) & 0xFFF)) {
             goto arrived;
         }
-        next = r->f56 - 0x40;
+        next = arg0->f56 - 0x40;
         goto store;
     }
-    if (r->f56 != ((r->f380 + 0x400) & 0xFFF)) {
+    if (arg0->f56 != ((arg0->f380 + 0x400) & 0xFFF)) {
         goto store_up;
     }
 arrived:
-    r->state = 2;
-    r->f385 = 5;
+    arg0->state = 2;
+    arg0->f385 = 5;
     goto masked;
 store_up:
-    next = r->f56 + 0x40;
+    next = arg0->f56 + 0x40;
 store:
-    r->f56 = next;
+    arg0->f56 = next;
 masked:
-    r->f56 = (s16) ((u16) r->f56 & 0xFFF);
+    arg0->f56 = (s16) ((u16) arg0->f56 & 0xFFF);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103588);
@@ -725,13 +723,13 @@ void func_80104A80(StgRec *arg0) {
     temp_s1[2] = 0x10;
 }
 
-void func_80104B34(u8 *arg0) {
+void func_80104B34(StgRec *arg0) {
     func_80103500(arg0);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
-    arg0[0x387] = 1;
-    arg0[0x64] = 0x10;
-    arg0[0x65] = 0x10;
-    arg0[0x66] = 0x10;
+    ((u8 *)arg0)[0x387] = 1;
+    ((u8 *)arg0)[0x64] = 0x10;
+    ((u8 *)arg0)[0x65] = 0x10;
+    ((u8 *)arg0)[0x66] = 0x10;
 }
 
 void func_80104B74(StgRec *arg0) {
@@ -1073,8 +1071,8 @@ void func_80105AB0(StgRec *arg0) {
     }
 }
 
-void func_80105B40(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80105B40(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105B60);
