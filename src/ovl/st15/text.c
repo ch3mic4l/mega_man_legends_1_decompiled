@@ -230,7 +230,41 @@ void func_80100D24(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100D80);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100EA8);
+extern u8 D_800C4C48[];
+extern s32 D_800C4C64;
+extern u32 D_80108504, D_80108508;
+extern u32 D_80102BFC[], D_80102C20[];
+void func_80100D80(StgRec *);
+
+/* One entry of the two trigger schedules (D_80108504 and D_80108508 point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
+ * scene keys a trigger waits for, f4 selects the table word to hand on. */
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+} SceneEnt;
+
+/* Fires the entry the first cursor points at when its key equals the scene key (Scene_key, then D_800C4C64) and the entry of the second when its key equals the
+ * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80100D80. */
+void func_80100EA8(StgRec *arg0) {
+    u8 *scene;
+    SceneEnt *e;
+
+    scene = D_800C4C48;
+    e = PS1_P(SceneEnt, D_80108504);
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == Scene_key) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+        D_801084F4 = D_80102BFC[e->f4];
+        func_80100CC8(arg0);
+        D_80108504 += 6;
+    }
+    e = PS1_P(SceneEnt, D_80108508);
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
+        D_801084FC = D_80102C20[e->f4];
+        func_80100D24(arg0);
+        D_80108508 += 6;
+    }
+    func_80100D80(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
 
@@ -291,12 +325,33 @@ void func_80101258(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801012B4);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801013DC);
+extern u32 D_8010851C, D_80108520;
+extern u32 D_80102DD0[];
+void func_801012B4(StgRec *);
+
+/* The same two schedules as func_80100EA8 with the other pair of handlers (func_801011FC, func_80101258) and their one table, D_80102DD0. */
+void func_801013DC(StgRec *arg0) {
+    u8 *scene;
+    SceneEnt *e;
+
+    scene = D_800C4C48;
+    e = PS1_P(SceneEnt, D_8010851C);
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == Scene_key) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
+        D_8010850C = D_80102DD0[e->f4];
+        func_801011FC(arg0);
+        D_8010851C += 6;
+    }
+    e = PS1_P(SceneEnt, D_80108520);
+    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
+        D_80108514 = D_80102DD0[e->f4];
+        func_80101258(arg0);
+        D_80108520 += 6;
+    }
+    func_801012B4(arg0);
+}
 
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102E04[];
-extern u32 D_8010851C;
-extern u32 D_80108520;
 
 void func_80101524(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, (u8 *)0);
