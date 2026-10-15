@@ -22,9 +22,29 @@
  *   - 6: Cd_is_busy() zero: the word at the state = 0.
  *
  * The callees are recording doubles (wraps.h, all through the generic hook, func_8001DA58 and Cd_is_busy answer from the case): each call logs its kind and arguments and the bytes of every window as they
- * are at the call, then WRITES: a scripted write of the case (after the n-th call) and a pseudo-random one (also on and off per case) into the state bytes, the flag words, the pad and the player
- * bytes, so that an early read of any of them is seen (the model replays the same writes). The scratchpad is filled with a pattern before the snapshot and compared with RAM after every run (sf_diff,
- * with a stray-byte control in each), and a control runs the C with a double that writes one scratchpad byte: the compare must fail at that byte.
+ * are at the call, then WRITES: a scripted write of the case (after the n-th call) and a pseudo-random one (also on and off per case) into the state bytes (+1, +4, +5 and the tail +0x10 .. +0x37),
+ * the flag words, the pad and the player bytes, so that an early read of any of them is seen (the model replays the same writes). The scratchpad is filled with a pattern before the snapshot and
+ * compared with RAM after every run (sf_diff, with a stray-byte control in each), and a control runs the C with a double that writes one scratchpad byte: the compare must fail at that byte.
+ *
+ * What the callees read (the audit of the doubles' inputs; a double replaces the callee, so whatever the real one reads must be in the call's snapshot or the call-time sweep, else a caller that changes
+ * it for the length of the call and puts it back is not seen):
+ *   - func_80060248 (C, FTG_D: the hook replaces it in this test): the ten source bytes of the record (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35); writes +6 and the ten bytes +0x10 .. +0x33;
+ *   - func_800602A4 (asm): +5, +6 and the record's bytes in +0x10 .. +0x36 (the first branch reads the pairs below +0x35, the second +0x12 .. +0x36); it writes +0x12 .. +0x35 and +6; its callees
+ *     func_80061A2C / func_80061C50 / func_80062118 draw;
+ *   - func_80060EC0 (asm): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
+ *   - func_80061840 (asm): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
+ *   - func_80063F28, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, func_8001A008, func_8001DA58, func_8005382C, func_80053A30, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
+ *     the message windows: state this caller never writes. func_8005C218: its argument only (it stores the byte D_80098830).
+ * So the windows are the record through +0x37 (every byte the three asm routines and func_80060248 touch), the player bytes +0x170 .. +0x172 and +0x44E, +0x44F (the ones the caller reads and writes),
+ * the flag words D_80098A58 / D_80098B30 / D_80098B2D and the pad; and every call also sweeps all other RAM and the scratchpad against the entry image (out_find: a byte outside the windows that
+ * differs at a call fails the run, g_out_bad), which closes the gap for the callees whose reads this list does not enumerate (the text engine, the effect table...).
+ * Controls (transient_controls): for each double with an input in or outside the windows a byte is XORed for the length of that call only (the double does what a mutant caller would: change before,
+ * restore after), and the run must show the right record (the call log's snapshot for a window byte; the sweep for a byte outside) while the final image stays equal to the model's.
+ * The reviewer's mutant (XOR byte +0x12 of the record before func_80060248(state_word), back after) fails this test, and so do the same edit around func_800602A4 at +0x30 (a window byte), around
+ * func_80061840 at +0x1000 and around func_800602A4 at +0x38 (just outside the window: the sweep) -- evidence in docs/hard.md.
+ * Limits: the log and the sweep see RAM at the moments of the calls (and the final image the end); a change made and undone between two calls, with no call in between, cannot be seen by any callee
+ * and is no difference; the byte-level sweep and the windows say nothing about the VALUES a real callee would compute from what it reads (the doubles do not compute), only that the caller left every
+ * byte it reads as the model has it.
  *
  * Expectations: (1) the literal rows, written down by hand from the list above: the bytes changed, the events (kind and arguments), every other byte of every window unchanged, the answer 0; (2) `model()`, the
  * asm above over an image of the windows with the same doubles: model == the literal rows, C == model on the whole of ps1ram and the scratchpad, the event list (with the bytes at each call) and the
@@ -57,7 +77,7 @@ _Static_assert(FT_SAME_TYPE(func_80060618, StateStepFn), "func_80060618 is a STA
 static const struct {
     u32 lo, len;
 } WIN[] = {
-    {SW, 0x10u},
+    {SW, 0x38u}, /* bytes 0..0x37: func_800602A4 and func_80060248 read the record through +0x36 */
     {P170 - 0x8u, 0x10u},
     {P44E - 0xEu, 0x10u},
     {A58 - 0x8u, 0x10u},
@@ -65,7 +85,7 @@ static const struct {
     {PAD - 0xAu, 0x10u},
 };
 #define NWIN (sizeof(WIN) / sizeof(WIN[0]))
-#define SNAPSZ (0x10 * 5 + 0x30)
+#define SNAPSZ (0x38 + 0x10 * 4 + 0x30) /* the sum of the window lengths (checked at the start of the test) */
 
 #define EV_DA58 0x1000 /* func_8001DA58 has its own hook: its event kind */
 
@@ -107,6 +127,12 @@ static u32 g_ps;
 static unsigned g_da;
 static unsigned g_hook_bad;
 static int g_inject_sp;
+static unsigned g_out_bad; /* calls at which RAM outside every window, or the scratchpad, differed from the entry image */
+static struct {
+    int on;
+    int kind;
+    u32 off;
+} g_tr; /* the transient-change control: a byte XORed for the duration of one kind of call, as a caller that changes an input of its callee and restores it would */
 #define INJECT_SP 0x321u
 
 #define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "func_80060618 (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
@@ -160,7 +186,7 @@ static int writes_after(const Case *c, unsigned idx, u32 *ps, Wr *o) {
     while (k-- > 0) {
         u32 a = pnext(ps), b = pnext(ps);
 
-        switch (a % 11u) {
+        switch (a % 12u) {
         case 0: o[n].off = SW + 1; o[n].w = 1; o[n].v = b % 9u; break;
         case 1: o[n].off = SW + 4; o[n].w = 1; o[n].v = b % 16u; break;
         case 2: o[n].off = SW + 5; o[n].w = 1; o[n].v = b % 16u; break;
@@ -189,7 +215,8 @@ static int writes_after(const Case *c, unsigned idx, u32 *ps, Wr *o) {
             o[n].v = b % 5u == 4 ? (b >> 8) & 0xFFu : vals[b % 5u];
             break;
         }
-        default: o[n].off = P44F; o[n].w = 1; o[n].v = b % 3u ? b % 2u : (b >> 8) & 0xFFu; break;
+        case 10: o[n].off = P44F; o[n].w = 1; o[n].v = b % 3u ? b % 2u : (b >> 8) & 0xFFu; break;
+        default: o[n].off = SW + 0x10 + (b >> 8) % 0x28u; o[n].w = 1; o[n].v = b & 0xFFu; break; /* the bytes the callees read (+0x10 .. +0x37) */
         }
         n++;
     }
@@ -208,6 +235,43 @@ static void apply_img(SfImg *m, const Wr *w) {
     } else {
         sf_st32(m, w->off, w->v);
     }
+}
+
+/* RAM outside every window, and the scratchpad, against the entry image (sf_shadow: the windows are overlaid on it only at the end of a run): 0 equal, else the first differing offset + 1.
+ * The doubles stand for callees that read RAM the snapshot windows do not cover (the text engine, the effect table, the CD queue, the player table func_80061840 reads...); a caller that
+ * changed any such byte for the length of a call and put it back would pass the final compare. */
+static u32 out_find(void) {
+    u32 cur = 0, i, best;
+    unsigned k;
+
+    for (;;) {
+        best = 0xFFFFFFFFu;
+        for (k = 0; k < NWIN; k++) {
+            if (WIN[k].lo >= cur && WIN[k].lo < best) {
+                best = WIN[k].lo;
+            }
+        }
+        if (best == 0xFFFFFFFFu) {
+            best = PS1_RAM_SIZE;
+        }
+        if (best > cur && memcmp(ps1ram + cur, sf_shadow + cur, best - cur) != 0) {
+            for (i = cur; i < best; i++) {
+                if (ps1ram[i] != sf_shadow[i]) {
+                    return i + 1;
+                }
+            }
+        }
+        if (best == PS1_RAM_SIZE) {
+            break;
+        }
+        for (k = 0; k < NWIN; k++) {
+            if (WIN[k].lo == best) {
+                cur = best + WIN[k].len;
+            }
+        }
+    }
+    i = sf_sp_find(sf_shadow_sp);
+    return i ? PS1_RAM_SIZE + i : 0;
 }
 
 static void ev_add(Log *lg, int kind, long long a, long long b, long long c, const u8 *snap) {
@@ -233,8 +297,14 @@ static s32 dcall(int kind, long long a, long long b, long long c) {
     int n;
     s32 ret = 0;
 
+    if (g_tr.on && kind == g_tr.kind) {
+        ps1ram[g_tr.off] ^= 0x5Au; /* the caller's change before the call */
+    }
     snap_ram(snap);
     ev_add(&g_log, kind, a, b, c, snap);
+    if (out_find() != 0) {
+        g_out_bad++;
+    }
     if (g_inject_sp) {
         g_scratch[INJECT_SP] ^= 0x5Au;
     }
@@ -247,6 +317,9 @@ static s32 dcall(int kind, long long a, long long b, long long c) {
     n = writes_after(g_case, idx, &g_ps, w);
     for (i = 0; i < (unsigned)n; i++) {
         apply_ram(&w[i]);
+    }
+    if (g_tr.on && kind == g_tr.kind) {
+        ps1ram[g_tr.off] ^= 0x5Au; /* put back after it */
     }
     return ret;
 }
@@ -749,13 +822,27 @@ static void count_paths(const Log *lg, const Case *c) {
     }
 }
 
-static void run_case(const Case *c, const char *what) {
+/* the reasons a run can fail the comparison with the model (bits of run_cmp's result) */
+enum { BAD_RAM = 1, BAD_HOOK = 2, BAD_RET = 4, BAD_NEV = 8, BAD_EV = 16, BAD_SNAP = 32, BAD_OUT = 64 };
+
+/* One run of the C over the case's pre-image against the model: with `report` set each comparison is a counted check (a failure fails the test); without, the failing
+ * comparisons only come back as a mask (the controls expect some). */
+static unsigned run_cmp(const Case *c, const char *what, int report) {
     SfImg pre, want;
     Log mlog;
     s32 mret, cret;
     u32 d;
-    unsigned i;
+    unsigned i, bad = 0;
 
+#define CK(bit, cond)                 \
+    do {                              \
+        if (report) {                 \
+            FT_CHECK(cond);           \
+        }                             \
+        if (!(cond)) {                \
+            bad |= (bit);             \
+        }                             \
+    } while (0)
     build(&pre, c);
     want = pre;
     g_wrong = 0;
@@ -765,22 +852,79 @@ static void run_case(const Case *c, const char *what) {
     g_case = c;
     g_ps = c->pseed;
     g_da = 0;
+    g_out_bad = 0;
+    g_hook_bad = 0;
     cret = func_80060618((u32 *)(ps1ram + SW));
     d = sf_diff(&want);
-    if (d != 0) {
+    if (d != 0 && report) {
         fprintf(stderr, "func_80060618: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
-    FT_CHECK(d == 0);
-    FT_CHECK(g_hook_bad == 0);
-    FT_CHECK(cret == mret);
-    FT_CHECK(g_log.n == mlog.n);
+    CK(BAD_RAM, d == 0);
+    CK(BAD_HOOK, g_hook_bad == 0);
+    CK(BAD_OUT, g_out_bad == 0); /* at every call, RAM outside the windows and the scratchpad were as at entry */
+    CK(BAD_RET, cret == mret);
+    CK(BAD_NEV, g_log.n == mlog.n);
     if (g_log.n == mlog.n) {
         for (i = 0; i < mlog.n; i++) {
-            FT_CHECK(g_log.e[i].kind == mlog.e[i].kind && g_log.e[i].a == mlog.e[i].a && g_log.e[i].b == mlog.e[i].b && g_log.e[i].c == mlog.e[i].c);
-            FT_CHECK(memcmp(g_log.e[i].snap, mlog.e[i].snap, SNAPSZ) == 0); /* the bytes of every window at the call */
+            CK(BAD_EV, g_log.e[i].kind == mlog.e[i].kind && g_log.e[i].a == mlog.e[i].a && g_log.e[i].b == mlog.e[i].b && g_log.e[i].c == mlog.e[i].c);
+            CK(BAD_SNAP, memcmp(g_log.e[i].snap, mlog.e[i].snap, SNAPSZ) == 0); /* the bytes of every window at the call */
         }
     }
-    count_paths(&mlog, c);
+#undef CK
+    if (report) {
+        count_paths(&mlog, c);
+    }
+    g_hook_bad = 0;
+    return bad;
+}
+static void run_case(const Case *c, const char *what) {
+    run_cmp(c, what, 1);
+}
+
+/* The transient-change controls (finding 1 of the userpath37 r1 review): a caller that changes one byte a callee reads, for the length of the call only, and puts it back leaves the same final
+ * image. The control does that from the double (g_tr: XOR 0x5A at the call's entry and again after it) on the path of a real caller, and the run against the model must fail on exactly the
+ * kind of record that catches it: the call's window snapshot for a byte inside a window (the state record's tail +0x12 .. +0x36 among them: func_80060248 and func_800602A4 read it), the
+ * call-time sweep for a byte outside (the player table func_80061840 reads, a text-engine byte, the scratchpad), the final image still equal. */
+static void transient_controls(void) {
+    static const struct {
+        const char *name;
+        Case c;
+        int kind;
+        u32 off;
+        unsigned want; /* the bit the run must show (and the final image must stay equal: no BAD_RAM) */
+    } T[] = {
+        {"func_80060248, state +0x12 (its first source byte)", {BASE, STEP(3), .b30 = 0x40000}, FTG_60248, SW + 0x12, BAD_SNAP},
+        {"func_80060248, state +0x35 (its last source byte)", {BASE, STEP(3), .b30 = 0x40000}, FTG_60248, SW + 0x35, BAD_SNAP},
+        {"func_80060248, state +6 (the byte it writes)", {BASE, STEP(3), .b30 = 0x40000}, FTG_60248, SW + 6, BAD_SNAP},
+        {"func_800602A4, state +0x20", {BASE, STEP(3)}, FTG_602A4, SW + 0x20, BAD_SNAP},
+        {"func_800602A4, state +0x36 (read by its second branch)", {BASE, STEP(3)}, FTG_602A4, SW + 0x36, BAD_SNAP},
+        {"func_800602A4, state +5", {BASE, STEP(4)}, FTG_602A4, SW + 5, BAD_SNAP},
+        {"func_80060EC0, the pad halfword", {BASE, STEP(2)}, FTG_60EC0, PAD, BAD_SNAP},
+        {"func_80061840, the player table byte it reads (slot 0: Player_work + 0x4F4)", {BASE, STEP(3), .b2d = 0, .q = {1, 0}}, FTG_61840, 0x000B51B0u + 0x4F4u, BAD_OUT},
+        {"func_8005382C, a byte outside the windows", {BASE, STEP(1)}, FTG_5382C, 0x00120000u, BAD_OUT},
+        {"Screen_fx_start, a byte outside the windows", {BASE, STEP(1)}, FTG_SCRFX, 0x00130001u, BAD_OUT},
+        {"func_8001A008, a byte outside the windows", {BASE, STEP(2), .flags = F30}, FTG_A008, 0x00140002u, BAD_OUT},
+    };
+    unsigned i;
+
+    for (i = 0; i < sizeof(T) / sizeof(T[0]); i++) {
+        unsigned bad;
+
+        g_tr.on = 1;
+        g_tr.kind = T[i].kind;
+        g_tr.off = T[i].off;
+        bad = run_cmp(&T[i].c, T[i].name, 0);
+        g_tr.on = 0;
+        if ((bad & T[i].want) == 0 || (bad & BAD_RAM) != 0) {
+            fprintf(stderr, "func_80060618: transient control %u (%s): mask 0x%X, wanted 0x%X without the final image differing\n", i, T[i].name, bad, T[i].want);
+        }
+        FT_CHECK((bad & T[i].want) != 0);
+        FT_CHECK((bad & BAD_RAM) == 0);
+    }
+    /* and with no transient change the same cases pass */
+    for (i = 0; i < sizeof(T) / sizeof(T[0]); i++) {
+        FT_CHECK(run_cmp(&T[i].c, T[i].name, 0) == 0);
+    }
 }
 
 /* The scratchpad control: the C run with a double that writes one scratchpad byte must fail the whole-image compare at exactly that byte. */
@@ -802,6 +946,8 @@ static void scratch_write_control(void) {
     g_inject_sp = 1;
     func_80060618((u32 *)(ps1ram + SW));
     g_inject_sp = 0;
+    FT_CHECK(g_out_bad != 0); /* the call-time sweep saw the scratchpad write too */
+    g_out_bad = 0;
     d = sf_diff(&want);
     FT_CHECK(d == PS1_RAM_SIZE + INJECT_SP + 1u);
 }
@@ -811,6 +957,14 @@ void functest_func_80060618(void) {
     Case c;
     unsigned i, w, flawed, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
 
+    {
+        unsigned sum = 0;
+
+        for (i = 0; i < NWIN; i++) {
+            sum += WIN[i].len;
+        }
+        FT_CHECK(sum == SNAPSZ);
+    }
     memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
     for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
@@ -838,6 +992,7 @@ void functest_func_80060618(void) {
         run_case(&rows[i].c, what);
     }
     scratch_write_control();
+    transient_controls();
 
     /* the flawed models: each must be rejected by at least one literal row */
     for (w = 1; w <= 35; w++) {
