@@ -1128,7 +1128,111 @@ void func_8010CE0C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010CFE8);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010D2F4);
+u8 *func_80031418(void);
+void func_8010E9C8(StgRec *arg0, s32 arg1);
+
+void func_8010D2F4(StgRec *arg0) {
+    StgRecB440 *r = (StgRecB440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj;
+    s16 turn;
+    u16 cnt;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 0;
+        arg0->state++;
+        r->f4 = 0xF;
+        ((s16 *)r)[0x37] = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, 0x200)) >> 4; /* PS1-layout: the halfword at 0x4AE; ABS calls func_80031BEC twice, as the original does */
+        r->f0 |= 0x2000;
+        break;
+    case 1:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xB;
+            r->f0 |= 2;
+        }
+        if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(arg0))) {
+            turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, ((s16 *)r)[0x37]); /* PS1-layout */
+            arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+            r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+            return;
+        }
+        arg0->state++;
+        r->f4 = 0xB;
+        r->f0 |= 2;
+        func_8001A050(0xF7, &arg0->pos);
+        return;
+    case 2:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xA;
+        }
+        func_8010E9C8(arg0, 0);
+        return;
+    case 3:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            obj = (StgRec *)func_80031418();
+            if (obj != NULL) {
+                StgMove *dst = (StgMove *)obj; /* PS1-layout: the motion block of the new record */
+                StgMove *src = (StgMove *)arg0; /* PS1-layout */
+                obj->f00 = 1;
+                obj->f02 = 0;
+                obj->f04 = 6;
+                obj->f03 = 0;
+                obj->f0C = arg0->f01; /* stored before f0F: the load delay then puts the f0F store between the load and this store, as in the original */
+                obj->f0F = 1;
+                dst->pos = src->pos;
+                dst->fix = src->fix;
+                func_8002FFC4((s16 *)&dst->pos, (s32 *)&dst->fix, arg0->f56, 0xD00, -0x2E20, 0);
+                obj->f56 = ((u16)arg0->f56 + 0x800) & 0xFFF;
+            }
+            arg0->state++;
+            if (pl->f76 == 0) {
+                r->f4 = 0x69;
+                return;
+            }
+            r->f4 = 0x2D;
+        }
+        break;
+    case 4:
+        if (arg0->f0F & 2) {
+            cnt = r->f4 - 1;
+            r->f4 = cnt;
+            if ((s16)cnt < 0) {
+                arg0->state++;
+                r->f4 = 0xB;
+                func_8001A050(0xF8, &arg0->pos);
+                return;
+            }
+        }
+        break;
+    case 5:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            arg0->f0F &= 0xFD;
+            r->f4 = 0xF;
+            r->f0 &= 0xFFFD;
+        }
+        func_8010E9C8(arg0, 1);
+        return;
+    case 6:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            r->f0 = (r->f0 | 1) & 0xDFFF;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010D6C0);
 
