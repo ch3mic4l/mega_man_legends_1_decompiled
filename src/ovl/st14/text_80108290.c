@@ -309,6 +309,7 @@ void func_80109AEC(u8 *arg0) {
 
 extern s8 Game_stage[];
 void func_80032488(void *rec);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80109B0C(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* PS1-layout: D_80115B34 is called with u8 *, as func_80109AEC takes it */
     u8 *temp_s1;
@@ -733,7 +734,39 @@ void func_8010B6D8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B714);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B840);
+extern u32 D_80115BEC[];
+void func_8010B98C(StgRec *r);
+void func_8010BC50(StgRec *r);
+void func_8010BCD8(StgRec *r);
+
+void func_8010B840(ObjHdr *hdr) {
+    u8 *h = (u8 *)hdr; /* PS1-layout */
+    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
+    StgMove *m = (StgMove *)h; /* PS1-layout */
+    u8 *sub = h + 0x348; /* PS1-layout */
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f15E = 0x4210;
+    arg0->fAD = arg0->fAC;
+    arg0->pad75[0] = arg0->f74; /* PS1-layout: the byte after f74, copied */
+    func_8010B98C(arg0);
+    if (arg0->f08 != 2) {
+        *(s32 *)((u8 *)arg0 + 0x358) = func_8003648C(sub, (u8 *)arg0); /* PS1-layout */
+        PS1_FN(StgFn, D_80115BEC[arg0->f09])(arg0);
+        if ((u8)arg0->fAC != arg0->fAD) {
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        func_8010BCD8(arg0);
+        func_8010BC50(arg0);
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, 0x78, 0x200, 0);
+        }
+    }
+}
 
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
