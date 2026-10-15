@@ -1151,7 +1151,104 @@ void func_8010C69C(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C8C0);
+/* A handler of the same family as func_8010C69C (grp is the sub-record at record + 0x308, an entry of D_8011B410: grp[1..3] at record 0x30C-0x314 hold three kind-5 effects, a flag halfword at grp + 0x14 = record + 0x31C).
+ * State 0 spawns the three effects at the record's position (sound 0x14D), 1 waits until fA7 == -1 and f80 is past 0x240000 (sound 0x14E, speed 8), 2 climbs
+ * (speed 0x10 once f80 drops back) and fades the effects by height between pos.y 0x12D and 0x258, moving to state 3 at 0x259, 3 dims them and sets bit 0 of the
+ * flag halfword. Every state ends by shading the four f180 vertices by their height and moving pos.y by f46. */
+void func_8010C8C0(StgRec *rec, s32 *grp) {
+    StgFx *fx; /* a new kind-5 effect (grp[1..3] keep the three) */
+    s32 i;
+    s32 height;
+    s32 shade;
+    s32 mid;
+    s32 steps;
+    s16 ny;
+
+    switch (rec->state) {
+    case 0:
+        rec->f44 = 0;
+        rec->f46 = 0;
+        fx = (StgFx *)func_80031618();
+        grp[1] = (s32)PS1_A(fx);
+        if (fx != 0) {
+            fx->kind = 5;
+            PS1_P(StgFx, grp[1])->f2 = 0x10;
+            PS1_P(StgFx, grp[1])->f3 = 2;
+            PS1_P(StgFx, grp[1])->f38 = rec->pos;
+        }
+        fx = (StgFx *)func_80031618();
+        grp[2] = (s32)PS1_A(fx);
+        if (fx != 0) {
+            fx->kind = 5;
+            PS1_P(StgFx, grp[2])->f2 = 0x10;
+            PS1_P(StgFx, grp[2])->f3 = 3;
+            PS1_P(StgFx, grp[2])->f38 = rec->pos;
+        }
+        fx = (StgFx *)func_80031618();
+        grp[3] = (s32)PS1_A(fx);
+        if (fx != 0) {
+            fx->kind = 5;
+            PS1_P(StgFx, grp[3])->f2 = 0x10;
+            PS1_P(StgFx, grp[3])->f3 = 4;
+            PS1_P(StgFx, grp[3])->f38 = rec->pos;
+        }
+        func_8001A050(0x14D, &rec->pos);
+        rec->state += 1;
+        break;
+    case 1:
+        if (rec->fA7 == -1 && (u32)rec->f80 > 0x240000) {
+            func_8001A050(0x14E, &rec->pos);
+            rec->f46 = 8;
+            rec->state += 1;
+        }
+        break;
+    case 2:
+        if ((u32)rec->f80 <= 0x240000) {
+            rec->f46 = 0x10;
+        }
+        if (rec->pos.y >= 0x259) {
+            rec->state += 1;
+        } else if (rec->pos.y >= 0x12D) {
+            for (i = 0; i < 3; i++) {
+                if (grp[i + 1] != 0) {
+                    PS1_P(StgFx, grp[i + 1])->f08 = 4;
+                    PS1_P(StgFx, grp[i + 1])->f0A = ((0x258 - rec->pos.y) << 7) / 300;
+                }
+            }
+        }
+        break;
+    case 3:
+        for (i = 0; i < 3; i++) {
+            if (grp[i + 1] != 0) {
+                PS1_P(StgFx, grp[i + 1])->f08 = 5;
+                PS1_P(StgFx, grp[i + 1])->f09 = 0;
+                PS1_P(StgFx, grp[i + 1])->f0A = 0x10;
+            }
+        }
+        *(u16 *)((u8 *)grp + 0x14) |= 1; /* PS1-layout */
+        break;
+    }
+    rec->f15E = 0;
+    for (i = 0; i < 4; i++) {
+        height = rec->f180[i].vy;
+        rec->f180[i].pad = 0x4210;
+        if (height > 0x20) {
+            steps = height - 0x6A;
+            if (steps < 0) {
+                steps = height - 0x5B;
+            }
+            shade = 0x1F - (steps >> 4);
+            if (shade < 0) {
+                shade = 0;
+            }
+            mid = shade >> 1;
+            rec->f180[i].pad = (s32)((u32)shade << 10) | ((s32)((u32)mid << 5) | ~0x7FFF) | mid;
+        }
+    }
+    ny = (u16)rec->pos.y + rec->f46;
+    rec->pos.y = ny;
+    rec->f20 = (u32)(s32)ny << 16;
+}
 
 void func_8010CC38(u8 *arg0) {
     func_80031824(arg0);
