@@ -1885,7 +1885,101 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106228);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106278);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106550);
+/* One of the five 0x14-byte part records of the record (at +0x410, +0x390, +0x3A4, +0x3E8, +0x3FC; PS1-layout): a flag word (low 24 bits the damage
+ * taken, bits 27..29 the live flags, bit 29 the last-hit mark) and the signed halfword of hit points left at +0x10. */
+typedef struct {
+    u8 pad0[0x8];
+    u32 f08;        /* 0x08 */
+    u8 padC[0x4];
+    s16 f10;        /* 0x10 */
+} StgPart;
+PS1_LAYOUT(StgPart, 0x14);
+
+extern u32 D_8011AB1C[5];
+extern u8 D_8011ABDC[5];
+
+s32 func_80106550(StgRec *arg0) {
+    StgPart *part[5] = {
+        (StgPart *)((u8 *)arg0 + 0x410), /* PS1-layout */
+        (StgPart *)((u8 *)arg0 + 0x390), /* PS1-layout */
+        (StgPart *)((u8 *)arg0 + 0x3A4), /* PS1-layout */
+        (StgPart *)((u8 *)arg0 + 0x3E8), /* PS1-layout */
+        (StgPart *)((u8 *)arg0 + 0x3FC), /* PS1-layout */
+    };
+    u8 *base = (u8 *)arg0 + 0x380; /* PS1-layout */
+    s32 i;
+    StgPart *p;
+    s32 amt;
+    s16 left;
+    s32 a;
+    u8 *q;
+    u16 fl;
+    u16 c;
+    s32 k;
+
+    i = 0;
+    do {
+        p = part[i];
+        if (p->f10 > 0) {
+            amt = p->f08 & 0x00FFFFFF; /* the damage field of the flag word, not an OT link */
+            if (amt != 0) {
+                if (p->f08 & 0x38000000) {
+                    left = p->f10 - amt;
+                    p->f10 = left;
+                    if (left <= 0) {
+                        p->f10 = 0;
+                        amt = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9];
+                        *(u16 *)base &= ~(2 << i);
+                        PS1_FN(StgFn, D_8011AB1C[i])(arg0);
+                        *(u16 *)(base + 0xDE) = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xC]; /* PS1-layout */
+                    }
+                    if (*(u16 *)base & 0x800) {
+                        c = *(u16 *)(base + 0xDE) + 1; /* PS1-layout */
+                        *(u16 *)(base + 0xDE) = c; /* PS1-layout */
+                        if ((u32)(c & 0xFFFF) >= PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xC]) {
+                            *(u16 *)(base + 0xDE) = 0; /* PS1-layout */
+                            func_800318D8(PS1_P(u8, *(u32 *)(base + 0x60))); /* PS1-layout */
+                            *(u16 *)base &= 0xF7FF;
+                        }
+                    }
+                    if (*(u16 *)base & 0x80) {
+                        a = *(u16 *)(base + 0xA) + amt; /* PS1-layout */
+                        *(u16 *)(base + 0xA) = a; /* PS1-layout */
+                        if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9])) {
+                            func_8001A050(0xA2, &arg0->pos);
+                            *(u16 *)(base + 0xA) = 0; /* PS1-layout */
+                        } else {
+                            func_8001A050(0xA0, &arg0->pos);
+                        }
+                    } else {
+                        func_8001A050(0xA0, &arg0->pos);
+                    }
+                    if (i != 0) {
+                        fl = *(u16 *)base;
+                        if (!(fl & 0x3C)) {
+                            *(u16 *)base = fl | 0x1000;
+                        }
+                        q = (u8 *)arg0 + D_8011ABDC[i] * 8; /* PS1-layout */
+                        *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
+                        if (i < 3) {
+                            k = D_8011ABDC[i] - 1; /* a local keeps the -1 ahead of the *8, as the original computes it */
+                            q = (u8 *)arg0 + k * 8; /* PS1-layout */
+                            *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
+                        }
+                    } else {
+                        ((StgRec *)PS1_P(u8, *(u32 *)(base + 0xD0)))->f15E = 0x7FFF; /* PS1-layout */
+                        arg0->f15E = 0x7FFF;
+                        arg0->f6E = *(u16 *)(base + 0xA0); /* PS1-layout */
+                    }
+                } else {
+                    func_8001A050(0xA3, &arg0->pos);
+                }
+            }
+        }
+        i++;
+    } while (i < 5);
+    return 1;
+}
 
 void func_80106838(StgRec *arg0) {
     StgFx *temp_v0;
