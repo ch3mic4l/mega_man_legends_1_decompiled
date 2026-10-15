@@ -418,10 +418,63 @@ void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80111F80);
-
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_80131398[];
+s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
+extern u32 D_80138078;
+extern u32 D_80138080;
+/* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when func_800364B0
+ * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine D_80131398[f09] runs. When it left bit 0 of the flags set, the next sub-state is
+ * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets D_80138078 = 0 and D_80138080 = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
+ * set (that bit 0 of +0xF is then cleared), else back to 0; 1 and 3 go to 3 under the same condition (bit 0 of +0xF cleared), else to 1; any other sub-state keeps its number. The halfword
+ * +0xA is cleared and bit 0 of the flags too. The two counters at sub-record +0xA and +0x38 count down to 0. */
+void func_80111F80(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    u8 state;
+
+    if (func_800364B0((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+        sub->flags |= 0x100;
+    } else {
+        sub->flags &= 0xFEFF;
+    }
+    PS1_FN(StgFn, D_80131398[obj->f09])(obj);
+    if (sub->flags & 1) {
+        switch (obj->f09) {
+        case 7:
+            D_80138078 = 0;
+            D_80138080 = 0xF0;
+        case 0:
+        case 6:
+        case 8:
+            if ((obj->f0E & 1) || (sub->flags & 0x100) || (obj->f0F & 1)) {
+                state = 6;
+                obj->f09 = state;
+                obj->f0F &= 0xFE;
+            } else {
+                obj->f09 = 0;
+            }
+            break;
+        case 1:
+        case 3:
+            if ((obj->f0E & 1) || (sub->flags & 0x100) || (obj->f0F & 1)) {
+                obj->f09 = 3;
+                obj->f0F &= 0xFE;
+            } else {
+                obj->f09 = 1;
+                obj->f0F &= 0xFE;
+            }
+            break;
+        }
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        sub->flags &= 0xFFFE;
+    }
+    if (sub->fA != 0) {
+        sub->fA--;
+    }
+    if (sub->f38 != 0) {
+        sub->f38--;
+    }
+}
+
 /* Entry 5 of the mode table D_80131380 (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
  * sub-record's flags when func_800364B0 (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
  * routine left bit 0 of the flags set it goes back to sub-state 1 (halfword +0xA cleared, bit 0 cleared). The two counters at sub-record +0xA and +0x38 count down to 0. */
@@ -660,7 +713,6 @@ extern u32 D_801380A0[];
 extern u32 D_801380B8[];
 extern u32 D_80138094;
 extern u32 D_801380A4;
-extern u32 D_80138080;
 extern u32 D_80138020;
 
 /* Entry 0 of the mode table D_801313DC (func_801137AC calls it when the mode byte +8 is 0): the set-up of a stage object with the sub-record at +0x308. The flag bits of the byte +3
