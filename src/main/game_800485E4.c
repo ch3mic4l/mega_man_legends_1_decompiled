@@ -5583,7 +5583,36 @@ s32 func_8005851C(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005861C);
+s32 func_8005861C(MojiSlot *slot) {
+    u8 bank;
+    u8 entry;
+    u32 row;
+    s8 *pick;
+    u8 next;
+
+    slot->stack2[slot->hC0++] = slot->w6C + 5;
+    bank = D_800989D4;
+    entry = PS1_P(u8, slot->w6C)[1];
+    row = PS1_A(D_8008D8EC) + bank * 40 + entry * 8; /* PS1-layout: as func_8005851C */
+    if (bank != 0) {
+        pick = (s8 *)(D_800B56AC + bank * 8 + entry); /* PS1-layout */
+    } else {
+        pick = (s8 *)(D_800B56A4 + entry);
+    }
+    if (*PS1_P(u16, row) == 0) {
+        next = PS1_P(u8, slot->w6C)[2];
+        D_80098A58 &= 0xFFFDFFFF;
+    } else if (*PS1_P(u16, row + (u32)(s32)*pick * 2) == 0) {
+        next = PS1_P(u8, slot->w6C)[3];
+        D_80098A58 &= 0xFFFDFFFF;
+    } else {
+        next = PS1_P(u8, slot->w6C)[4];
+        D_80098A58 |= 0x20000;
+    }
+    slot->sC2 = next;
+    slot->w6C = slot->w44 + *PS1_P(u16, slot->w44 + next * 2);
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058740);
 
