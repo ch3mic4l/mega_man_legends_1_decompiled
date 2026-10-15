@@ -413,6 +413,26 @@ void func_8010FCB8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010FD54);
 
+extern u8 D_801163D4[];
+extern u8 D_801163D5[];
+extern u8 D_801163E0[];
+extern u8 D_801163E1[];
+void func_80037738();
+void func_8002CA10(void *, s32, s32, s32);
+
+/* The motion block's view from 0x8C (PS1-layout): the colour word, the saved position halfwords, two table bytes, the hit radius and the animation phase. */
+typedef struct {
+    u32 f8C;        /* 0x8C */
+    u16 f90;        /* 0x90 */
+    u16 f92;        /* 0x92 */
+    u16 f94;        /* 0x94 */
+    u8 f96;         /* 0x96 */
+    u8 f97;         /* 0x97 */
+    u16 f98;        /* 0x98 */
+    u16 f9A;        /* 0x9A */
+} StgFxView;
+PS1_LAYOUT(StgFxView, 0x10);
+
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010FF18);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110180);
@@ -503,7 +523,6 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110D60);
 
-void func_8002CA10(void *, s32, s32, s32);
 void func_80111788();
 void func_80111864(StgRec *);
 extern u32 D_801164EC[];
