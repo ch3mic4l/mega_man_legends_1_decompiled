@@ -546,7 +546,7 @@ void func_801137AC(ObjHdr *h) {
     if ((obj->f00 & 1) && (sub->flags & 8)) {
         sub->pos = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
         sub->pos.b -= 0x40;
-        func_800341BC((u8 *)&sub->pos, 0xC8, 0, 0x8000, ((u8 *)obj)[1], (u8 *)&sub->f14, sub->f8 | 0x4880000, 0x800000, 0);
+        func_800341BC((u8 *)&sub->pos, 0xC8, 0, 0x8000, ((u8 *)obj)[1], (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
     }
     sub->f14 = 0;
 }
@@ -605,15 +605,15 @@ void func_801139EC(StgRec *obj) {
         obj->f09 = 0;
         sub->flags = 0;
     }
-    *(u16 *)&obj->state = 0; /* PS1-layout: the halfword over state and f0B */
+    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
     comp = func_80031418();
     sub->comp = PS1_A(comp);
     if (comp != 0) {
         *comp = 1;
         PS1_P(StgRec, sub->comp)->f02 = 0x1A;
         PS1_P(StgRec, sub->comp)->f03 = obj->f03;
-        *(u32 *)&PS1_P(StgRec, sub->comp)->f08 = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
-        *(u32 *)&PS1_P(StgRec, sub->comp)->f0C = *(u32 *)&obj->f0C; /* PS1-layout */
+        *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
+        *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0xC) = *(u32 *)((u8 *)obj + 0xC); /* PS1-layout: the bytes f0C..f0F */
         PS1_P(StgRec, sub->comp)->f1C = obj->f180[0].vx << 16;
         PS1_P(StgRec, sub->comp)->f20 = obj->f180[0].vy << 16;
         PS1_P(StgRec, sub->comp)->f24 = obj->f180[0].vz << 16;
@@ -626,7 +626,7 @@ void func_801139EC(StgRec *obj) {
     }
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)&obj->f64 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     obj->f00 |= 2;
     obj->f56 = (obj->f0C << 9) & 0xE00;
     obj->f03 = obj->f03 & 0x1F;
@@ -653,10 +653,10 @@ void func_801139EC(StgRec *obj) {
     obj->f15E = 0x4210;
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
     obj->f158 = 0x02000200;
-    *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E */
-    *(u32 *)&sub->f4 = 0;  /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    *(u32 *)((u8 *)sub + 4) = 0;  /* PS1-layout */
     scratch = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    *(u32 *)&sub->f8 = 0;  /* PS1-layout */
+    *(u32 *)((u8 *)sub + 8) = 0;  /* PS1-layout: a word over f8 and fA */
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 6;
