@@ -5604,7 +5604,87 @@ s32 func_80058788(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058788);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800587F8);
+/* A MojiDrawFn: the choice cursor of a menu script with five-byte records, the sibling of Moji_draw_96_choice_cursor. The bytes at +1..+4 of the record at the draw position (+0x14) hold the cursor
+ * targets for the pad bits 0x10, 0x40, 0x80 and 0x20 (a byte each, no nibbles); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and the held word (+0xB8, with the edge
+ * half in its upper 16 bits) repeats it after 13 passes (the counter +0xBC), unless the first window's flag bit 31 is set. When the cursor belongs to this record the window's bit
+ * (0x20000 << its number) of the pad word D_80098B30 is cleared first, then the draw byte +5 is written (0xED, 0x60 when D_80098A58 bit 17 is clear), flag bit 0x800000 is set and,
+ * when the cursor moved, the sound 0x81 plays and the window's bit is set again. Ends with the draw position stepping by 5. */
+void func_800587F8(MojiSlot *slot) {
+    s16 old;
+    u32 held;
+    u16 edge;
+
+    PS1_P(u8, slot->draw)[5] = 0xED;
+    slot->shade = 0;
+    if (slot->b71 == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
+        D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
+        old = slot->b71;
+        if ((s32)D_800BB6B8->flags >= 0) {
+            edge = slot->hBA;
+            if (!(edge & 0x4000)) {
+                if (edge & 0x10) {
+                    slot->b71 = PS1_P(u8, slot->draw)[1];
+                    slot->hBC = 0;
+                } else {
+                    held = *(u32 *)&slot->hB8; /* PS1-layout: +0xB8 word */
+                    if ((held & 0x100010) == 0x10) {
+                        if (slot->hBC >= 13) {
+                            slot->b71 = PS1_P(u8, slot->draw)[1];
+                            slot->hBC = 12;
+                        } else {
+                            slot->hBC++;
+                        }
+                    } else if (edge & 0x40) {
+                        slot->b71 = PS1_P(u8, slot->draw)[2];
+                        slot->hBC = 0;
+                    } else if ((held & 0x400040) == 0x40) {
+                        if (slot->hBC >= 13) {
+                            slot->b71 = PS1_P(u8, slot->draw)[2];
+                            slot->hBC = 12;
+                        } else {
+                            slot->hBC++;
+                        }
+                    } else if (edge & 0x80) {
+                        slot->b71 = PS1_P(u8, slot->draw)[3];
+                        slot->hBC = 0;
+                    } else if ((held & 0x800080) == 0x80) {
+                        if (slot->hBC >= 13) {
+                            slot->b71 = PS1_P(u8, slot->draw)[3];
+                            slot->hBC = 12;
+                        } else {
+                            slot->hBC++;
+                        }
+                    } else if (edge & 0x20) {
+                        slot->b71 = PS1_P(u8, slot->draw)[4];
+                        slot->hBC = 0;
+                    } else if ((held & 0x200020) == 0x20) {
+                        if (slot->hBC >= 13) {
+                            slot->b71 = PS1_P(u8, slot->draw)[4];
+                            slot->hBC = 12;
+                        } else {
+                            slot->hBC++;
+                        }
+                    }
+                }
+            }
+        }
+        if (!(D_80098A58 & 0x20000)) {
+            PS1_P(u8, slot->draw)[5] = 0x60;
+        } else {
+            PS1_P(u8, slot->draw)[5] = 0xED;
+        }
+        slot->shade += 0x30;
+        slot->w74 = slot->draw + 5;
+        slot->flags |= 0x800000;
+        if (old != slot->b71) {
+            func_8001A008(0x81, 1, 0);
+            D_80098B30 |= 0x20000u << (slot - D_800BB6B8);
+        }
+    }
+    slot->shade += 0x50;
+    slot->b73++;
+    slot->draw += 5;
+}
 
 /* A MojiCmdFn (the choice with an answer): the first call sets flag 0x01000000 (clearing 0x8000) and loads the delay counter with 5; every call
  * clears flag 0x400000 and copies "a window is waiting for the answer" (D_80098A58 bit 27) to bit 17. Once the counter has run out, the slot's
@@ -5735,6 +5815,7 @@ s32 func_80058EA0(MojiSlot *slot) {
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
 #endif
+
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
 
