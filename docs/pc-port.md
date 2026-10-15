@@ -2690,6 +2690,14 @@ A FUNCTIONAL function (`#ifdef NON_MATCHING` C, `docs/PLAN.md` REQ-5) is compile
 `pc_game` does (`libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` in one `--start-group`, `syms.ld`, `arena.ld`, `--gc-sections`; no SDL3, no `pc_main`),
 so a test calls the real compiled function, `NON_MATCHING` body and `PS1_P`/`PS1_A` translation included, on synthetic PS1-layout data it writes into `ps1ram`
 (no game data). Prints `pc-functest: PASS (N checks, M function(s))` / `FAIL (...)`, exit 0 / 1; `--list` names the tests, `--only FUNCTION` runs one.
+
+**Parallel run (`make pc-test`):** `make pc-test` runs `tools/pc/functest_par.py` (`docs/commands.md`) instead of the serial full run: one `pc_functest --only F` process
+per function, at most `$(PC_JOBS)` (12) at once under `nice -n 19`, the longest first (seconds of the last run in `build/pc/functest-times.json`), each with a 4 GiB
+address-space cap and a 1,800 s timeout, in its own process group; the summary line has the serial run's format with the checks and functions summed (the 30.5 million
+checks are the same either way). The serial run took ~20 min; 211 processes at 12 at once ~6.5 min (the longest function, `func_80051F08`, ~5.5 min, bounds it). Every test
+in its own process starts with fresh RAM and fresh statics, which is at least as strict as the shared process, **except** that it cannot see one test leaving state that
+disturbs the next. The serial full run, `build/pc/pc_functest` by hand, remains the way to catch that cross-test interference; run it when a test is added or changed
+in how it restores `ps1ram`, and now and then.
 A call that leaves `ps1ram` (a wrong table address, a mutated stride) stops the program through `ps1_fatal` before any PASS line: that is a failure too.
 
 **The rule for a test:** the expectation never comes from the C under test. It is derived from the original asm, read instruction by instruction, and where
