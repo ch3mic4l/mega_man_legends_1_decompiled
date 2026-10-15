@@ -5693,7 +5693,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800592FC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800594CC);
+extern s8 D_800BE2F7[]; /* the answer list D_800BE2F8 - 1: the index below is signed and may reach it */
+extern u32 D_8008CCA4[]; /* per answer: the PS1 address of a text */
+
+/* A MojiCmdFn, a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CCA4 that the list entry
+ * D_8009899C + (the signed byte b72) picks (the byte before D_800BE2F8 is addressable through the signed index). Returns 1. */
+s32 func_800594CC(MojiSlot *slot) {
+    slot->stack2[slot->hC0++] = slot->w6C + 1;
+    slot->w6C = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b72]];
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059530);
 
