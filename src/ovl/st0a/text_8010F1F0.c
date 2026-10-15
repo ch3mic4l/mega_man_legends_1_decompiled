@@ -311,8 +311,9 @@ typedef struct {
     s16 f0;         /* 0x00 */
     u8 pad2[0x12];
     u32 f14;        /* 0x14, address of an object (PS1_P) */
+    StgPos positions[6]; /* 0x18..0x47: func_8010FBD0 hands 0x18 on to func_80108478 and copies six eight-byte positions here (the last at 0x40) */
 } StgTimerRec;
-PS1_LAYOUT(StgTimerRec, 0x18);
+PS1_LAYOUT(StgTimerRec, 0x48);
 
 void func_8010FA0C(StgRec *, StgTimerRec *, s32);
 void func_8010FBD0(StgRec *, StgTimerRec *);
@@ -323,6 +324,7 @@ void func_8010F774(StgRec *arg0, StgOwnerRec *arg1, StgTimerRec *arg2) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, NULL);
         arg0->f158 = 0x02000200;
+        /* The word store and the halfword store over its upper half are kept as the original has them: one store of the final word 0x42100200 changes 36 listing lines and the size. */
         *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
         arg0->f15E = 0x4210;
         arg0->fAC = 0x10;
@@ -715,7 +717,7 @@ void func_801127FC(StgRec *arg0) {
     arg0->f0D = 0x14;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
     switch (mode) {
-    case 3: /* case 2 falls through */
+    case 3:
         *(u16 *)((u8 *)arg0 + 0x98) = 0x30; /* PS1-layout */
         arg0->f8C = 0x2C8080FF;
         arg0->f0D = 0x28;
