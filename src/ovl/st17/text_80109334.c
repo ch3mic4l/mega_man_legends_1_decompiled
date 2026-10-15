@@ -158,8 +158,12 @@ extern u8 D_800C4C48[];
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
+/* A step of a stage-17 object, run when the scene byte D_800C4C51 is 2: the three position blocks are saved (pos2, fix2, rot2). When the scene word D_800C4C58 is 1 the object is
+ * (re)started (flag bit 2, func_8002F9C4, size words 0x02000200/0x200/0x4210, motion cleared, both text cursors of the sub-record at +0x4E0 reset, animation 5); for 0x16..0x3D and
+ * from 0x1AF up it is handed to func_80032488. Then the scene word picks the text cursor setting (func_801098B4: the first text, func_801098D4: the second; the argument
+ * selects the string) and func_801098F4 steps the cursors. */
 void func_80109A58(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    u8 *cur = (u8 *)arg0 + 0x4E0; /* PS1-layout */
     u8 *scene; /* the scene record's address is loaded into a register before the tests, as in the original */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -179,8 +183,8 @@ void func_80109A58(StgRec *arg0) {
             arg0->f48 = 0;
             arg0->f0C = 0;
             arg0->f0D = 0;
-            func_801098B4(sub, 0);
-            func_801098D4(sub, 0);
+            func_801098B4(cur, 0);
+            func_801098D4(cur, 0);
             func_800322A8((u8 *)arg0, 5, 0);
         } else if ((u32)(D_800C4C58 - 0x16) < 0x28 || D_800C4C58 >= 0x1AF) {
             func_80032488(arg0);
@@ -191,22 +195,22 @@ void func_80109A58(StgRec *arg0) {
         case 0xB4:
         case 0x12C:
         case 0x1AE:
-            func_801098D4(sub, 1);
+            func_801098D4(cur, 1);
             break;
         case 0x10E:
         case 0x4B:
         case 0x1F4:
-            func_801098B4(sub, 1);
+            func_801098B4(cur, 1);
             /* falls through */
         case 0xA5:
         case 0x17C:
-            func_801098D4(sub, 0);
+            func_801098D4(cur, 0);
             break;
         case 0x19A:
-            func_801098B4(sub, 1);
+            func_801098B4(cur, 1);
             break;
         }
-        func_801098F4(arg0, sub);
+        func_801098F4(arg0, cur);
     }
 }
 
