@@ -727,7 +727,7 @@ s32 func_801079D0(TitleCtl *c) {
         }
         if (func_8001DA58(0x212) != 0 && func_8001DA58(0x213) == 0) {
             r = func_8001EB98(D_8013232C);
-            *(u8 **)(r + 0xB8) = func_8001EB98(D_8013232C + 0x14); /* PS1-layout */
+            *(u32 *)(r + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             func_80105C18(0x17);
             func_8001DA8C(0x235);
             func_8001DA8C(0x7E0);
