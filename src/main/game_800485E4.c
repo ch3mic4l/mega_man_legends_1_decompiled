@@ -5826,7 +5826,109 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
 #endif
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80058F18); the boot-rung RAM compare (M7) is pending. Not matched: the best build is 940 bytes against 996 and 50 differing lines
+ * (score 4140 before the permuter; 2545 after 20 minutes and about 25,000 iterations): the original keeps the sign-extended cursor byte in s1 across the calls and compares it at the end after a
+ * sll/sra pair, and lays the six pad tests out in an order gcc does not reproduce from any of the forms tried. */
+/* A MojiDrawFn: the answer-list cursor of a menu script with five-byte records, the list-scrolling twin of func_800587F8 (the draw twin of func_80058EA0's command). The record's draw byte +5 is 0x60 and the
+ * shade 0x10 when the marked entry D_80098851 is the one at the cursor index plus the scroll offset D_8009899C and D_80098960 bit 0 is set, else 0xED and 0. When the cursor belongs to this record the
+ * window's bit of D_80098B30 is cleared and the pad bits move the cursor byte +0x71 from the record's bytes +1..+4 (bits 0x10, 0x40, 0x80, 0x20) as in func_800587F8; a move up or down that leaves the cursor
+ * where it was scrolls the list instead (D_8009899C - 2 while it is not 0, + 2 while it is under D_800989D4), with the sound 0x81 and the window's bit set again. Ends with the draw position stepping by 5. */
+void func_80058F18(MojiSlot *slot) {
+    s16 old;
+    s32 cur;
+    u32 bit;
+    u32 held;
+    u16 edge;
+
+    if (D_80098851 == (s8)slot->b73 + D_8009899C && (D_80098960 & 1)) {
+        PS1_P(u8, slot->draw)[5] = 0x60;
+        slot->shade = 0x10;
+    } else {
+        PS1_P(u8, slot->draw)[5] = 0xED;
+        slot->shade = 0;
+    }
+    if (slot->b71 == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
+        bit = 0x20000u << (slot - D_800BB6B8);
+        D_80098B30 &= ~bit;
+        cur = slot->b71;
+        edge = slot->hBA;
+        old = cur;
+        if (!(edge & 0x4000)) {
+            if (edge & 0x10) {
+                slot->hBC = 0;
+                slot->b71 = PS1_P(u8, slot->draw)[1];
+                goto up;
+            }
+            held = *(u32 *)&slot->hB8; /* PS1-layout: +0xB8 word */
+            if ((held & 0x100010) == 0x10) {
+                if (slot->hBC >= 13) {
+                    slot->hBC = 12;
+                    slot->b71 = PS1_P(u8, slot->draw)[1];
+                up:
+                    if (old == slot->b71 && D_8009899C != 0) {
+                        D_80098B30 |= bit;
+                        func_8001A008(0x81, 1, 0);
+                        D_8009899C -= 2;
+                    }
+                } else {
+                    slot->hBC++;
+                }
+            } else if (edge & 0x40) {
+                slot->hBC = 0;
+                slot->b71 = PS1_P(u8, slot->draw)[2];
+                goto down;
+            } else if ((held & 0x400040) == 0x40) {
+                if (slot->hBC >= 13) {
+                    slot->hBC = 12;
+                    slot->b71 = PS1_P(u8, slot->draw)[2];
+                down:
+                    if (old == slot->b71 && D_8009899C < D_800989D4) {
+                        D_80098B30 |= bit;
+                        func_8001A008(0x81, 1, 0);
+                        D_8009899C += 2;
+                    }
+                } else {
+                    slot->hBC++;
+                }
+            } else if (edge & 0x80) {
+                slot->hBC = 0;
+                slot->b71 = PS1_P(u8, slot->draw)[3];
+            } else if ((held & 0x800080) == 0x80) {
+                if (slot->hBC >= 13) {
+                    slot->hBC = 12;
+                    slot->b71 = PS1_P(u8, slot->draw)[3];
+                } else {
+                    slot->hBC++;
+                }
+            } else if (edge & 0x20) {
+                slot->hBC = 0;
+                slot->b71 = PS1_P(u8, slot->draw)[4];
+            } else if ((held & 0x200020) == 0x20) {
+                if (slot->hBC >= 13) {
+                    slot->hBC = 12;
+                    slot->b71 = PS1_P(u8, slot->draw)[4];
+                } else {
+                    slot->hBC++;
+                }
+            }
+        }
+        PS1_P(u8, slot->draw)[5] = 0x60;
+        slot->shade = 0x30;
+        slot->w74 = slot->draw + 5;
+        slot->flags |= 0x800000;
+        if (old != slot->b71) {
+            func_8001A008(0x81, 1, 0);
+            D_80098B30 |= 0x20000u << (slot - D_800BB6B8);
+        }
+    }
+    slot->shade += 0x50;
+    slot->b73++;
+    slot->draw += 5;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
+#endif
 
 /* A MojiCmdFn of opcode 0xDC, the sibling of Moji_cmd_D9_choice_answer for a cursor menu with a list offset: the first call sets flag 0x01000000 (clearing 0x8000) and loads the delay counter with 5;
  * every call clears flag 0x400000. Once the counter has run out the screen effects 0 and 1 are stopped and the slot's buttons (hBA) decide: 0x4000 stores the list entry D_800BE2F8[D_8009899C + b71]
