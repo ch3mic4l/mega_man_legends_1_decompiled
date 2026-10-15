@@ -378,8 +378,8 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102FC0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_8010324C.c (pc_functest). A match attempt stays 15 differing lines short
- * (764 B against 776 B, the permuter found nothing better), docs/hard.md.
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_8010324C.c (pc_functest). A match attempt stays 17 differing lines short
+ * (764 B against 776 B, score 565, the permuter found nothing better), docs/hard.md.
  *
  * A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; group +0x4 is a counter, +0x8 a descriptor byte, +0x14 a flag word, +0x48 the last
  * hit mask): bit 25 of the word at +0x14 clears the +0x8. Phase 0 sets the animation +0xAC = 4, the speeds +0x44 / +0x48 from the turn +0x56 (-rsin, -rcos, >> 7), +0x46 = 0x20,
@@ -431,15 +431,15 @@ void func_8010324C(StgRec *arg0) {
         }
         if (c < 0x64) {
             y = arg0->pos.y;
-            arg0->f1C = arg0->f1C + (arg0->f44 << 16);
+            arg0->f1C = (s32)((u32)arg0->f1C + ((u32)arg0->f44 << 16)); /* unsigned word arithmetic: the speeds are signed and the position may wrap */
             if (y != func_80048E6C((u8 *)arg0)) {
-                arg0->f20 = arg0->f20 + (arg0->f46 << 16);
+                arg0->f20 = arg0->f20 + ((u32)arg0->f46 << 16);
                 arg0->f46 = (u16)arg0->f46 + arg0->f4E;
             } else {
                 arg0->f46 = 0x20;
             }
-            arg0->f24 = arg0->f24 + (arg0->f48 << 16);
-            func_80030150(&arg0->f1C, &arg0->pos.x);
+            arg0->f24 = arg0->f24 + ((u32)arg0->f48 << 16);
+            func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: the callee reads three words from +0x1C and writes three halfwords from +0x14 */
         }
         hit = func_8004B414((u8 *)arg0);
         *(s32 *)(s + 0x48) = hit;

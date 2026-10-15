@@ -38,7 +38,12 @@
 /* the rows override single fields of the BASE initializer on purpose */
 #pragma GCC diagnostic ignored "-Woverride-init"
 
-void st00__func_8010324C(StgRec *rec);
+/* the shared declaration of the handler (include/ovl/st00_handlers.h), under the PC build's overlay prefix */
+#define func_8010324C st00__func_8010324C
+#include "ovl/st00_handlers.h"
+#undef func_8010324C
+
+_Static_assert(FT_SAME_TYPE(st00__func_8010324C, StgFn), "func_8010324C is a stage-object handler (StgFn)");
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled (round(4096 * sin), the library's rule) */
 
 #define REC 0x001F0000u
@@ -313,7 +318,7 @@ static void model(SfImg *m, const Case *c, Log *lg) {
 
                 d44 = (s16)sf_ld16(m, REC + 0x44);
                 y = (s16)sf_ld16(m, REC + 0x16);
-                nw = sf_ld32(m, REC + 0x1C) + (u32)(d44 << 16);
+                nw = sf_ld32(m, REC + 0x1C) + ((u32)d44 << 16);
                 if (g_wrong != 12) {
                     sf_st32(m, REC + 0x1C, nw);
                 }
@@ -325,13 +330,13 @@ static void model(SfImg *m, const Case *c, Log *lg) {
                 if (g_wrong == 13 ? (s16)h != y : h != y) {
                     s32 s46 = (s32)(s16)sf_ld16(m, REC + (g_wrong == 14 ? 0x4E : 0x46)); /* flawed 14: the +0x20 step takes +0x4E */
 
-                    sf_st32(m, REC + 0x20, sf_ld32(m, REC + 0x20) + (u32)(s46 << 16));
+                    sf_st32(m, REC + 0x20, sf_ld32(m, REC + 0x20) + ((u32)s46 << 16));
                     sf_st16(m, REC + 0x46, (u16)(sf_ld16(m, REC + 0x46) + sf_ld16(m, REC + 0x4E)));
                 } else {
                     sf_st16(m, REC + 0x46, g_wrong == 15 ? 0x10 : 0x20);
                 }
                 if (g_wrong != 31) {
-                    sf_st32(m, REC + 0x24, sf_ld32(m, REC + 0x24) + (u32)((s32)(s16)sf_ld16(m, REC + 0x48) << 16));
+                    sf_st32(m, REC + 0x24, sf_ld32(m, REC + 0x24) + ((u32)(s32)(s16)sf_ld16(m, REC + 0x48) << 16));
                 }
                 m_ev(m, lg, EV_MOVE, 0x1C, 0x14);
             }
@@ -433,6 +438,12 @@ static const Row rows[] = {
      {BASE, .cnt = 0x10, .height = 0x10000, .pos_y = 0}, {X(EG + 4, 2, 0xF), X(0x1C, 4, 0x10300000u), X(0x20, 4, 0x20400000u), X(0x46, 2, 0x48), X(0x24, 4, 0x30500000u), X(EG + 0x48, 4, 0)}, MOVEEV, NOCHK},
     {"state 1, counter 0x64: counts to 0x63 and moves; negative speeds shift in as negative",
      {BASE, .cnt = 0x64, .f44 = -0x10, .f48 = -0x20, .f46 = -4, .height = 7}, {X(EG + 4, 2, 0x63), X(0x1C, 4, 0x0FF00000u), X(0x20, 4, 0x1FFC0000u), X(0x46, 2, 4), X(0x24, 4, 0x2FE00000u), X(EG + 0x48, 4, 0)},
+     MOVEEV, NOCHK},
+    {"state 1, all three speeds -1 (a negative value shifted left by 16 as unsigned bits), height 101: +0x1C, +0x20, +0x24 gain 0xFFFF0000, +0x46 = 0xFFFF + 8 wraps to 7",
+     {BASE, .cnt = 0x10, .f44 = -1, .f46 = -1, .f48 = -1, .height = 101}, {X(EG + 4, 2, 0xF), X(0x1C, 4, 0x0FFF0000u), X(0x20, 4, 0x1FFF0000u), X(0x46, 2, 7), X(0x24, 4, 0x2FFF0000u), X(EG + 0x48, 4, 0)},
+     MOVEEV, NOCHK},
+    {"state 1, the three positions wrap past the word boundary: 0x7FFFFFFF + 0x10000 = 0x8000FFFF, 0xFFFF0000 + 0x10000 = 0",
+     {BASE, .cnt = 0x10, .f44 = 1, .f46 = 1, .f48 = 1, .w1c = 0x7FFFFFFFu, .w20 = 0xFFFF0000u, .w24 = 0xFFFF0000u, .height = 101}, {X(EG + 4, 2, 0xF), X(0x1C, 4, (1u << 31) | 0xFFFFu), X(0x20, 4, 0), X(0x46, 2, 9), X(0x24, 4, 0), X(EG + 0x48, 4, 0)},
      MOVEEV, NOCHK},
     {"state 1, counter 0x65: counts to 0x64, no move",
      {BASE, .cnt = 0x65}, {X(EG + 4, 2, 0x64), X(EG + 0x48, 4, 0)}, PROBE1, NOCHK},
@@ -722,7 +733,7 @@ void functest_st00_func_8010324C(void) {
 
     /* (3) seeded random cases */
     memset(&c, 0, sizeof(c));
-    for (i = 0; i < 4000; i++) {
+    for (i = 0; i < 5000; i++) {
         static const u16 cnts[] = {0, 1, 2, 3, 0x10, 0x30, 0x62, 0x63, 0x64, 0x65, 0x7FFF, 0x8000, 0x8001, 0xFFFF};
         static const u32 hits[] = {0x100, 0x200, 0x300, 0x400, 0x800, 0xC00, 0xF00, 0x500, 0xA00, 0x1000, 1u << 31, 0x100000u};
 
