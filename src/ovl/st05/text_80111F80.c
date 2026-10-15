@@ -447,9 +447,11 @@ void func_8011214C(StgRec *obj) {
     }
 }
 
+/* Mode 2 of the stage object's mode table D_80131380: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
+ * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in func_80111898 does). */
 void func_80112230(StgRec *arg0) {
     func_80031824((u8 *)arg0);
-    func_80031824(PS1_P(u8, *(u32 *)&arg0->f36C)); /* PS1-layout */
+    func_80031824(PS1_P_LOW(u8, *(u32 *)&arg0->f36C)); /* PS1-layout */
 }
 
 void func_80112264(StgRec *arg0) {
