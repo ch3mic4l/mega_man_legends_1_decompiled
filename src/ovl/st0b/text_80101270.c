@@ -1159,7 +1159,7 @@ void func_801035D0(StgRec *arg0) {
     u8 *temp_s1;
 
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     temp_s1 = arg0->f4E0;
@@ -1668,7 +1668,7 @@ void func_801045F8(StgRec *arg0) {
     arg0->f06 |= 0x20;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02800280;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x280; /* PS1-layout: f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x280; /* PS1-layout: f15C and f15E; the f15E store after the word stays for the match (removing it changes the code and the size) */
     arg0->f15E = 0;
     br = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
     for (i = 8; i >= 0; i--) {
@@ -1676,7 +1676,7 @@ void func_801045F8(StgRec *arg0) {
     }
     arg0->f54 = 0;
     arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over two halfwords */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over two halfwords, f64 and f66; it stays one word store for the match (f64 = 0; f66 = 0; changes the code and the size) */
     *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over two halfwords */
     *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over two halfwords */
     arg0->f0D = 0;
@@ -1711,15 +1711,15 @@ void func_801045F8(StgRec *arg0) {
         ep->f1C = 0;
         ep->f70 = 0;
         ep->f74 = 0;
-        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] << 5;
+        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] /* PS1-layout: byte 0xA of the descriptor */ << 5;
         ep->f22 = v;
         ep->f20 = v;
-        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xB] << 5;
+        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xB] /* PS1-layout: byte 0xB of the descriptor */ << 5;
         ep->f7A = v;
         ep->f78 = v;
         i++;
     } while (i < 2);
-    w = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] << 5;
+    w = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] /* PS1-layout: byte 8 of the descriptor */ << 5;
     arg0->f78 = PS1_A(D_8011AB48);
     arg0->f10 = 0;
     arg0->f6E = w;
@@ -1806,6 +1806,7 @@ void func_80105118(StgRec *arg0) {
         PS1_FN(StgFn, D_8011AB38[s[0xB4]])(arg0); /* PS1-layout */
     }
     if (*(u16 *)s & 1) {
+        /* the pairs of state and f0B are cleared as one halfword in each arm, as in the original: individual byte stores change the code and the size */
         switch (arg0->f09) {
         case 1:
             arg0->f09 = 3;
@@ -1889,7 +1890,6 @@ void func_80105404(StgRec *arg0) {
     }
 }
 
-extern s16 D_800B5206;
 void func_80106C90(StgRec *);
 
 void func_8010552C(StgRec *arg0) {
@@ -1926,19 +1926,19 @@ void func_8010552C(StgRec *arg0) {
                 fx->f2 = 0xF;
                 fx->f3 = 3;
                 fx->f0C = 0;
-                src = (u8 *)arg0 + idx * 8;
+                src = (u8 *)arg0 + idx * 8; /* PS1-layout: the record cursor, a stride of 8 bytes from the record base */
                 fx->f1C = *(u16 *)(src + 0x180); /* PS1-layout */
                 fx->f1E = *(u16 *)(src + 0x182); /* PS1-layout */
                 fx->f20 = *(u16 *)(src + 0x184); /* PS1-layout */
             }
             func_80106C90(arg0);
             arg0->state++;
-            func_800341BC((u8 *)&pl->pos, 0x60, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x464, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xE] | 0x04000000, 0, 0x80); /* PS1-layout */
+            func_800341BC((u8 *)&pl->pos, 0x60, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x464 /* PS1-layout: the record view at +0x464 */, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xE] /* PS1-layout: byte 0xE of the descriptor */ | 0x04000000, 0, 0x80);
         }
         break;
     case 3:
         if (arg0->fA7 < 0) {
-            if (func_80031EF0((SVECTOR *)&((StgMove *)arg0)->pos, arg0->f56, 0x100, (SVECTOR *)&pl->pos, D_800B5206, 0x800) == 0) {
+            if (func_80031EF0((SVECTOR *)&((StgMove *)arg0)->pos, arg0->f56, 0x100, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) == 0) {
                 arg0->f380 |= 1;
             } else {
                 arg0->state = 1;
@@ -2088,15 +2088,15 @@ s32 func_80106550(StgRec *arg0) {
                     p->f10 = left;
                     if (left <= 0) {
                         p->f10 = 0;
-                        amt = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9];
+                        amt = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9]; /* PS1-layout: byte 9 of the descriptor */
                         *(u16 *)base &= ~(2 << i);
                         PS1_FN(StgFn, D_8011AB1C[i])(arg0);
-                        *(u16 *)(base + 0xDE) = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xC]; /* PS1-layout */
+                        *(u16 *)(base + 0xDE) /* PS1-layout: the record view */ = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
                     }
                     if (*(u16 *)base & 0x800) {
                         c = *(u16 *)(base + 0xDE) + 1; /* PS1-layout */
                         *(u16 *)(base + 0xDE) = c; /* PS1-layout */
-                        if ((u32)(c & 0xFFFF) >= PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xC]) {
+                        if (c >= PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xC] /* PS1-layout: byte 0xC of the descriptor */) {
                             *(u16 *)(base + 0xDE) = 0; /* PS1-layout */
                             func_800318D8(PS1_P(u8, *(u32 *)(base + 0x60))); /* PS1-layout */
                             *(u16 *)base &= 0xF7FF;
@@ -2105,7 +2105,7 @@ s32 func_80106550(StgRec *arg0) {
                     if (*(u16 *)base & 0x80) {
                         a = *(u16 *)(base + 0xA) + amt; /* PS1-layout */
                         *(u16 *)(base + 0xA) = a; /* PS1-layout */
-                        if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9])) {
+                        if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */)) {
                             func_8001A050(0xA2, &arg0->pos);
                             *(u16 *)(base + 0xA) = 0; /* PS1-layout */
                         } else {

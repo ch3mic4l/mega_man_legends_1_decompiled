@@ -1041,7 +1041,7 @@ void func_8010C3B0(u8 *arg0, u8 *arg1) {
                 rot.vx = 0;
                 rot.vy = ((StgChase *)arg1)->f1A;
                 RotMatrixYXZ(&rot, (MATRIX *)((u8 *)n + 0x8C) /* PS1-layout */);
-                scale.vz = 0x200;
+                scale.vz = 0x200; /* z, y, x order, as in the original: x, y, z changes two instructions */
                 scale.vy = 0x200;
                 scale.vx = 0x200;
                 ScaleMatrix((MATRIX *)((u8 *)n + 0x8C) /* PS1-layout */, &scale);
