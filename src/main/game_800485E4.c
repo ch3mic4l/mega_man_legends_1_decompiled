@@ -5583,6 +5583,13 @@ s32 func_8005851C(MojiSlot *slot) {
     return 1;
 }
 
+/* Message-window command (a MojiCmdFn; the sibling of func_8005851C, next to it in the command table): a three-way call of the
+ * SUPPORT screen's weapon rows. The command is five bytes: its code, the entry, and three script labels (bytes 2, 3, 4). It pushes the
+ * script position + 5 on the slot's second stack (the return address), looks the entry up in the weapon table D_8008D8EC (row of
+ * bank D_800989D4, 40 bytes, entries of 8) and picks the label: 2 if the row's first halfword is zero, else 3 if the halfword
+ * the chosen weapon byte (D_800B56AC + bank * 8 + entry, or D_800B56A4 + entry for bank 0) names is zero, else 4. Labels 2 and 3 clear
+ * bit 0x20000 of D_80098A58, label 4 sets it. It stores the label in the halfword +0xC2, jumps to it (the table at +0x44) and
+ * returns 1. What the rows hold in the game's terms was not read, so no name. Locals: bank, entry, row, pick, next. */
 s32 func_8005861C(MojiSlot *slot) {
     u8 bank;
     u8 entry;

@@ -896,67 +896,76 @@ extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
 void func_8010A508(StgRec *arg0);
 
-void func_80108324(StgRec *arg0) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+/* Entry of the handler table D_80130A50 (indexed by the record's byte f09): the per-frame step of a stage object with the
+ * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
+ * runs the handler D_80130A50[f09]. When the handler has set sub flag 1 (the state is finished), the next state is chosen from
+ * the one just done: state 8 returns the object to its pool (func_80031824); 5, 6, 7 go to 3 (f03 < 2 and f0C = 0) or 2; 9, 10, 11 go
+ * to 5 with +0x66 = 0x80 while the halfword +0x6E is positive, else flag 4 is cleared and state 8 follows; 13, 14 wait out the
+ * countdown f0D; anything else goes to 3 or 2 on sub flag 0x10, else to 0 (odd f03) or to 1 (calling func_8010A508). Flag 1 and the
+ * state byte f0B are cleared after. If f0C is not zero the object linked at the sub-record's +0x38 is moved under this one
+ * (y 100 above), its fixed-point position set from that; the countdown sub fA runs down to 0. What the states are on screen was not
+ * seen. */
+void func_80108324(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgRec *child;
 
-    if (arg0->sub.flags & 4) {
-        func_8010A608(arg0);
+    if (obj->sub.flags & 4) {
+        func_8010A608(obj);
     }
-    PS1_FN(StgFn, D_80130A50[arg0->f09])(arg0);
-    if (arg0->sub.flags & 1) {
-        switch (arg0->f09) {
+    PS1_FN(StgFn, D_80130A50[obj->f09])(obj);
+    if (obj->sub.flags & 1) {
+        switch (obj->f09) {
         case 8:
-            func_80031824((u8 *)arg0);
+            func_80031824((u8 *)obj);
             break;
         case 5:
         case 6:
         case 7:
-            if (arg0->f03 < 2 && arg0->f0C == 0) {
-                arg0->f09 = 3;
+            if (obj->f03 < 2 && obj->f0C == 0) {
+                obj->f09 = 3;
             } else {
-                arg0->f09 = 2;
+                obj->f09 = 2;
             }
             break;
         case 9:
         case 10:
         case 11:
-            if (arg0->f6E > 0) {
-                arg0->f66 = 0x80;
-                arg0->f09 = 5;
+            if (obj->f6E > 0) {
+                obj->f66 = 0x80;
+                obj->f09 = 5;
             } else {
                 sub->flags &= 0xFFFB;
-                arg0->f09 = 8;
+                obj->f09 = 8;
             }
             break;
         case 13:
         case 14:
-            if (arg0->f0D != 0) {
-                arg0->f0D--;
+            if (obj->f0D != 0) {
+                obj->f0D--;
                 break;
             }
         default:
             if (sub->flags & 0x10) {
-                if (arg0->f03 < 2 && arg0->f0C == 0) {
-                    arg0->f09 = 3;
+                if (obj->f03 < 2 && obj->f0C == 0) {
+                    obj->f09 = 3;
                 } else {
-                    arg0->f09 = 2;
+                    obj->f09 = 2;
                 }
-            } else if (arg0->f03 & 1) {
-                arg0->f09 = 0;
+            } else if (obj->f03 & 1) {
+                obj->f09 = 0;
             } else {
-                arg0->f09 = 1;
-                func_8010A508(arg0);
+                obj->f09 = 1;
+                func_8010A508(obj);
             }
             break;
         }
-        ((StgStateHw *)arg0)->state_f0B = 0;
+        ((StgStateHw *)obj)->state_f0B = 0;
         sub->flags &= 0xFFFE;
     }
-    if (arg0->f0C != 0) {
-        PS1_P(StgRec, sub->u38.link)->pos.x = (u16)arg0->pos.x;
-        PS1_P(StgRec, sub->u38.link)->pos.y = (u16)arg0->pos.y - 0x64;
-        PS1_P(StgRec, sub->u38.link)->pos.z = (u16)arg0->pos.z;
+    if (obj->f0C != 0) {
+        PS1_P(StgRec, sub->u38.link)->pos.x = (u16)obj->pos.x;
+        PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
+        PS1_P(StgRec, sub->u38.link)->pos.z = (u16)obj->pos.z;
         child = PS1_P(StgRec, sub->u38.link);
         child->f1C = child->pos.x << 16;
         child = PS1_P(StgRec, sub->u38.link);
@@ -1203,6 +1212,11 @@ void func_80109E70(StgRec *arg0) {
     arg0->f00 &= 0xFD;
 }
 
+/* Entry 16 of the handler table D_80130A50 (see func_80108324): a stage object that rises and then drops. Argument: the object.
+ * State 1 sets flag 2, the animation byte fAC = 0x11, an eight-frame countdown in sub f4 and clears sub f8, sets the bytes +0x10B and
+ * +0x10F to -1; states 1 and 2 raise y by 4 a frame until the countdown is below 0, then state 3 (fAC = 0xA) waits. State 4 starts the
+ * drop: fAC = 0x11 and eight frames at +8 a frame; after it state 6 and flag 2 is cleared. States 0 and 3 do nothing. What object this
+ * is was not seen. */
 void func_80109E84(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
 

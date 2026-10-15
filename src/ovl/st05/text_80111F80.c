@@ -511,6 +511,12 @@ void func_801134E0(StgRec *obj) {
     }
 }
 
+/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of func_801134E0 is entry 4):
+ * the two sounds of its part. Argument: the object. State 0 looks at the flag byte at +0xF of the record that sub +0x34 points
+ * to: bit 0x20 sends the object to f08 = 1, f09 = 3 (state byte cleared); bit 0x10 starts the first phase. The first phase (state 1)
+ * sets fAC = 1, an eight-frame countdown in sub f4, clears sub f8 and the bit 0x10, and plays sound 0xDF at the object; state 2 waits
+ * until the bit 0x10 comes again, clears it, and state 3 plays sound 0xE0 (fAC = 2, another eight frames); state 4 counts them
+ * down and then sets fAC = 0 and the state back to 0. What the linked record is was not seen. */
 void func_8011366C(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u8 b;

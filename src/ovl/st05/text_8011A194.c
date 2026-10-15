@@ -1932,31 +1932,39 @@ void func_801228B0(StgRec *arg0, StgFx *arg1) {
 
 extern u32 D_80132184[];
 
-/* codegen: the slot is viewed through a cast at each use; a local StgRec * copy of h takes a second register (the original has one). */
-#define OBJ ((StgRec *)h)
-#define MOVE ((StgMove *)h)
-void func_801228EC(ObjHdr *h) {
+/* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table D_8012DB2C, an ObjCall; the object that
+ * func_80122A9C sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
+ * position at +0x1C..+0x28 and the rotation at +0x54 are copied to +0x2C, +0x34 and +0x5C), draws a random halfword into +0xBE,
+ * and runs the sub-handler D_80132184[f08] (func_80122A9C is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
+ * the three angles at +0x54 (RotMatrixYXZ) and scales it by 0x200 on every axis. With flag 2 set it calls func_8002C8CC with
+ * values derived from the angle at +0x58 (what that call does is not known). With flag 1 and bit 2 of +0xBC set it lowers the
+ * position by 0x20, appends a record to the near-object table with func_800341BC (nearobj_table.c) and puts the position back.
+ * Which object this is on screen was not seen; hence no name. The word stores and views over the record are PS1 layout.
+ * codegen: the slot is viewed through a cast at each use; a local StgRec * copy of the slot takes a second register (the original has one). */
+#define OBJ ((StgRec *)obj)
+#define MOVE ((StgMove *)obj)
+void func_801228EC(ObjHdr *obj) {
     s32 sp28[3];
     MATRIX *mtx;
 
     MOVE->pos2 = MOVE->pos;
     MOVE->fix2 = MOVE->fix;
     MOVE->rot2 = MOVE->rot;
-    mtx = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    mtx = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     OBJ->fBE = rand();
     PS1_FN(StgFn, D_80132184[OBJ->f08])(OBJ);
-    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54) /* PS1-layout */, mtx);
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, mtx);
     sp28[0] = 0x200;
     sp28[1] = 0x200;
     sp28[2] = 0x200;
     ScaleMatrix(mtx, (VECTOR *)sp28);
     if (OBJ->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32 - (OBJ->f58 >> 6), 0x2C0 - (OBJ->f58 >> 4) * 3, 0);
+        func_8002C8CC((u8 *)obj, 0x32 - (OBJ->f58 >> 6), 0x2C0 - (OBJ->f58 >> 4) * 3, 0);
     }
     if ((OBJ->f00 & 1) && (OBJ->fBC & 2)) {
         OBJ->pos.y -= 0x20;
         MOVE->fix.y = OBJ->pos.y << 16;
-        func_800341BC((u8 *)&OBJ->pos, 0x20, 0, 0x8000, OBJ->f01, (u8 *)h + 0xC4, 0x04880000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&OBJ->pos, 0x20, 0, 0x8000, OBJ->f01, (u8 *)obj + 0xC4, 0x04880000, 0, 0x80); /* PS1-layout */
         OBJ->pos.y += 0x20;
         MOVE->fix.y = OBJ->pos.y << 16;
     }
@@ -1966,6 +1974,12 @@ void func_801228EC(ObjHdr *h) {
 
 extern u8 D_801321A8[];
 
+/* Entry 0 of the sub-handler table D_80132184 (called by func_801228EC through the record's byte +8): the set-up of the stage object func_801228EC runs
+ * object. Argument: the object record. It stores the starting position at +0xAC, clears the motion words (+0x44, +0x48, +0x54,
+ * +0x58, +0x64, +0x70, +0x74), sets the angle +0x54 to 0x400 and the heading +0x56 from the low three bits of f0C, turns flags 2 and 4
+ * on, looks the object's table entry up (func_8002F9C4), clears fBC and fC0, builds the rotation matrix at +0x8C scaled by 0x200,
+ * points +0x78 at D_801321A8 and leaves the object in sub-handler 1 (f08, f09 = 1) with the colour 0x808080. What D_801321A8
+ * holds was not read. */
 void func_80122A9C(StgRec *arg0) {
     s32 sp10[3];
     MATRIX *mtx;
