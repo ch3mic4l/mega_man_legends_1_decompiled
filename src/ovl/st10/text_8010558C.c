@@ -316,7 +316,121 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801060EC);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010619C);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106308);
+s32 func_8003648C(void *, u8 *);
+s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+void func_8003346C(u8 *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+extern u32 D_80098844; /* the stored address of a table of descriptor addresses */
+extern u8 D_800C4C48[]; /* main's scene record */
+extern u32 D_801146B0[];
+
+/* The sub-record at 0x2E8 of the record (PS1-layout, 0x4D bytes seen, padded to 0x50): the position copied for the near-object entry, the countdown and the state flags. */
+typedef struct {
+    u16 f0;         /* 0x2E8 */
+    s16 f2;         /* 0x2EA */
+    u16 f4;         /* 0x2EC */
+    u8 pad6[2];
+    u32 f8;         /* 0x2F0, the low 24 bits are subtracted from the record's f6E each tick */
+    u8 padC[0x34];
+    u16 f40;        /* 0x328 */
+    u16 f42;        /* 0x32A */
+    u16 f44;        /* 0x32C */
+    u8 pad46[4];
+    u8 f4A;         /* 0x332 */
+    u8 f4B;         /* 0x333 */
+    u8 f4C;         /* 0x334 */
+} StgSub2E8;
+PS1_LAYOUT(StgSub2E8, 0x50);
+
+void func_80106308(u8 *h) { /* the type D_80116194 is called as */
+    StgRec *arg0 = (StgRec *)h;
+    StgSub2E8 *s = (StgSub2E8 *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 dmg;
+    u16 left;
+    u16 at;
+    u8 flags;
+    u8 b;
+    s32 hit;
+    s32 id;
+    u32 r;
+
+    if (func_8003648C((u8 *)arg0 + 0x300, (u8 *)arg0) == 0) { /* PS1-layout */
+        b = *(u8 *)&arg0->f332 & 0xEF;
+    } else {
+        b = *(u8 *)&arg0->f332 | 0x10;
+    }
+    *(u8 *)&arg0->f332 = b;
+    if (s->f40 != 0) {
+        s->f40 = s->f40 - 1;
+    }
+    dmg = s->f8 & ((1u << 24) - 1); /* the low 24 bits (the otmask lint forbids the literal) */
+    if (dmg != 0) {
+        arg0->fB2 = arg0->f6E; /* matching form: the old value is stored first, from its own load */
+        left = (u16)arg0->f6E - dmg;
+        arg0->f6E = left;
+        if ((s16)left <= 0) {
+            s->f4A = s->f4A & 0xF7;
+            arg0->f09 = 6;
+        } else {
+            if (pl->f76 == 0) { /* matching form: the zero in this arm keeps hit and the loaded byte in v0 */
+                hit = 0;
+            } else {
+                hit = pl->fC0 == (s32)PS1_A(arg0);
+            }
+            if ((hit == 0) && (flags = s->f4A, at = s->f40 + dmg, s->f40 = at, ((flags & 4) == 0))) {
+                if (at >= PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */) {
+                    s->f4A = flags | 4;
+                    s->f40 = 0;
+                    s->f4C = arg0->f09;
+                    arg0->f09 = 5;
+                    r = (u32)func_80031F84(&arg0->pos, (u8 *)s + 0x10, arg0->f56, 1) >> 0x10; /* PS1-layout */
+                    switch (r) {
+                    case 0:
+                    case 1:
+                        arg0->state = r;
+                        s->f4B = 8;
+                        arg0->f44 = 0x8C;
+                        break;
+                    case 2:
+                        arg0->state = 2;
+                        arg0->fAC = 3;
+                        break;
+                    case 3:
+                        arg0->state = 2;
+                        arg0->fAC = 2;
+                        break;
+                    }
+                    id = 0xA2;
+                } else {
+                    id = 0xA0;
+                }
+            } else {
+                id = 0xA0;
+            }
+            func_8001A050(id, &arg0->pos);
+            arg0->f15E = 0x7FFF;
+        }
+    }
+    if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
+        PS1_FN(StgFn, D_801146B0[arg0->f09])(arg0);
+    }
+    func_80032538(arg0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = s->f44;
+    func_8003346C((u8 *)arg0);
+    if (s->f4A & 8) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000008);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xA0, 0x200, 0);
+    }
+    if (s->f4A & 8) {
+        s->f0 = arg0->f180[0].vx;
+        s->f2 = arg0->f180[0].vy - 0x8C;
+        s->f4 = arg0->f180[0].vz;
+        func_800341BC((u8 *)s, 0x118, 0, 0x8000, arg0->f01, (u8 *)s + 8 /* PS1-layout */, s->f42 | 0x04080000, 0x800000, 0);
+    }
+}
 
 void func_801065FC(u8 *arg0) {
     func_80031824(arg0);
@@ -350,8 +464,6 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107364);
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010755C);
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
-void func_8002C8CC(u8 *, s32, s32, s32);
-void func_8003346C(u8 *);
 extern u32 D_801146CC[];
 /* The handler type of D_801146CC: its one converted handler, func_80107B88, is defined on a bare u8 pointer. */
 typedef void StgBytesFn(u8 *);
