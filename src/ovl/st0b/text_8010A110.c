@@ -1151,7 +1151,7 @@ void func_8010C69C(StgRec *arg0, s32 *arg1) {
     }
 }
 
-/* A handler of the same family as func_8010C69C (grp is the record's word at 0x88: grp[1..3] hold three kind-5 effects, a flag halfword at +0x14).
+/* A handler of the same family as func_8010C69C (grp is the sub-record at record + 0x308, an entry of D_8011B410: grp[1..3] at record 0x30C-0x314 hold three kind-5 effects, a flag halfword at grp + 0x14 = record + 0x31C).
  * State 0 spawns the three effects at the record's position (sound 0x14D), 1 waits until fA7 == -1 and f80 is past 0x240000 (sound 0x14E, speed 8), 2 climbs
  * (speed 0x10 once f80 drops back) and fades the effects by height between pos.y 0x12D and 0x258, moving to state 3 at 0x259, 3 dims them and sets bit 0 of the
  * flag halfword. Every state ends by shading the four f180 vertices by their height and moving pos.y by f46. */

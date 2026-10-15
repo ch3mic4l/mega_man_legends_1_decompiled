@@ -592,7 +592,7 @@ Three functions converted to C by m7-headers9 got their comments and readable lo
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `st0b 0x8010C8C0` | same | func | kept: a StgFn2 handler (record and group at 0x88) that spawns and fades three effects while the record climbs; the object is unknown |
+| `st0b 0x8010C8C0` | same | func | kept: a StgFn2 handler (record and the group sub-record at record + 0x308, flag halfword at group + 0x14) that spawns and fades three effects while the record climbs; the object is unknown |
 | `st09 0x80113D08` | same | func | kept: the step of a moving object with a phase cycle and a trail effect; kind unknown |
 | `st17 0x80116B04` | same | func | kept: a sub-stepped state of the stage sequence (setup, wait for the player, CD request, wait, next phase); stage role unread |
 
