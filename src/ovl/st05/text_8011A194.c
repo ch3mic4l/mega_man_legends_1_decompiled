@@ -1523,7 +1523,7 @@ void func_80120E94(void) {}
 
 void func_801218A4(void);
 
-void func_80120E9C(StgRec *arg0, u32 arg1) {
+void func_80120E9C(StgRec *arg0) {
     func_801218A4();
     arg0->f09 = (u8) (arg0->f09 + 1);
 }
@@ -1532,7 +1532,7 @@ s32 func_8012114C(u8 *);
 void func_80121314(u8 *);
 void func_801214A0(u8 *);
 
-void func_80120ED4(StgRec *arg0, u32 arg1) {
+void func_80120ED4(StgRec *arg0) {
     func_801214A0((u8 *)arg0);
     if (((u32)func_8012114C((u8 *)arg0) << 0x10) == 0) {
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
