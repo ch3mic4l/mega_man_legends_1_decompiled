@@ -1039,7 +1039,7 @@ void func_8010C4B4(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-void func_8010C504(void) {}
+void func_8010C504(StgRec *arg0) {}
 
 void func_8010C50C(StgRec *arg0) {
     arg0->f37C = 0x100;
