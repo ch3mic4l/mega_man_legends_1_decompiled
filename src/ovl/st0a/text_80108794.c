@@ -1001,8 +1001,9 @@ typedef struct {
     u16 f44;        /* 0x484 */
     u8 pad46[0x3A];
     u32 f80;        /* 0x4C0, the address of a bound object */
+    u32 f84;        /* 0x4C4, the address of a second bound object */
 } StgRecB440;
-PS1_LAYOUT(StgRecB440, 0x84);
+PS1_LAYOUT(StgRecB440, 0x88);
 
 s8 func_8010E95C(StgRec *, u8 *);
 
@@ -1246,7 +1247,99 @@ void func_8010E584(StgRec *arg0) {
     arg0->fAC = 0xA;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E590);
+void func_8010E590(StgRec *arg0) {
+    StgRecB440 *r = (StgRecB440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *obj;
+    u32 addr;
+    s32 flags;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 0xD;
+        arg0->state++;
+        return;
+    case 1: {
+        s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        if (arg0->fA7 < 0) {
+            arg0->state++;
+            func_8010EE60(arg0, 3);
+            func_8010EE60(arg0, 8);
+            if (r->f80 != 0) {
+                if (r->f84 != 0) {
+                    arg0->state += 1;
+                } else {
+                    arg0->state += 2;
+                }
+            } else if (r->f84 != 0) {
+                arg0->state += 3;
+            } else {
+                arg0->fAC = 0xF;
+                arg0->state += 5;
+            }
+        }
+        return;
+    }
+    case 2: {
+        s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        if (*(s8 *)(PS1_P(u8, r->f80) + 0xC) != 0 && *(s8 *)(PS1_P(u8, r->f84) + 0xC) != 0) { /* PS1-layout */
+            arg0->fAC = 0xE;
+            arg0->state += 3;
+        }
+        return;
+    }
+    case 3: {
+        s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        if (*(s8 *)(PS1_P(u8, r->f80) + 0xC) != 0) { /* PS1-layout */
+            arg0->fAC = 0xE;
+            arg0->state += 2;
+        }
+        return;
+    }
+    case 4: {
+        s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        if (*(s8 *)(PS1_P(u8, r->f84) + 0xC) != 0) { /* PS1-layout */
+            arg0->fAC = 0xE;
+            arg0->state += 1;
+        }
+        return;
+    }
+    case 5:
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0xF;
+            arg0->state++;
+            obj = PS1_P(u8, r->f80); /* taken before the test: the original loads the field once into the register it then tests (0 maps to NULL) */
+            if (r->f80 != 0) {
+                flags = obj[0xC]; /* PS1-layout; an int local keeps the subtract as addiu -0x80 */
+                flags -= 0x80;
+                obj[0xC] = flags; /* PS1-layout */
+                r->f80 = 0;
+            }
+            obj = PS1_P(u8, r->f84);
+            if (r->f84 != 0) {
+                flags = obj[0xC]; /* PS1-layout; an int local keeps the subtract as addiu -0x80 */
+                flags -= 0x80;
+                obj[0xC] = flags; /* PS1-layout */
+                r->f84 = 0;
+            }
+        }
+        return;
+    case 6:
+        if (arg0->fA7 < 0) {
+            r->f40 = 0x78;
+            r->f0 |= 1;
+        }
+        return;
+    }
+}
 
 extern s8 D_800B5226;
 extern s32 D_800B5270;
