@@ -680,10 +680,122 @@ void func_80116AC8(StgRec *arg0) {
     PS1_FN(StgFn, D_80121230[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80116B04);
-
+extern u8 D_800BBA90;
+extern s8 D_800BBAC8[];
+extern u16 D_800B55E8;
+extern u16 D_800B55EA;
+extern u16 D_800B55EC;
+extern u16 D_800B55F2;
+void func_80117BEC(s32 arg0, s32 arg1);
+u8 *func_8001EAE8(u8 *arg0);
+extern u8 D_8012123C[];
+s32 func_8001D878(void);
+void func_8001F1DC(void);
+void func_8002EE90(s32 a, s32 b);
 void func_8001EC0C(void);
 void func_8001F070(void);
+extern u32 D_800BC7F0;
+void Cd_enqueue_4_id(u32);
+void func_8001E6C0(s32, s32, s32);
+
+extern u8 D_800B51B8;
+extern u8 D_800B51B9;
+extern u8 D_800B5224;
+extern u8 D_800B5226;
+extern u8 D_800B526D;
+extern s32 D_800B55D8;
+extern s32 D_800B55DC;
+extern s32 D_800B55E0;
+extern s16 D_800B55F0;
+extern s16 D_800B55F4;
+extern u8 D_800B55F8;
+extern s16 D_800BBAB0;
+extern s16 D_800BBAE8;
+extern u8 D_80121318[];
+extern u8 D_80121368[];
+extern u8 D_801218D0[];
+extern u8 D_801218E0[];
+
+/* The step of the stage sequence in its phase before func_80116D94 (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
+ * D_8012123C calls, the tables D_80121318/D_801218D0), 1 waits for func_80042238 on the player, then resets the player and camera words and
+ * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for func_8001D878, switches to the tables
+ * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. func_8001DE84 sets bit 0 of the state byte. */
+void func_80116B04(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->f05) {
+    case 0:
+        func_8002EE90(0x5E, 0x80);
+        func_8001E6C0(0, 0, 0);
+        rec->state = 0x80;
+        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        D_800BC7F0 = PS1_A(D_80121318);
+        ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218D0);
+        func_8001EAE8(D_8012123C);
+        func_8001EAE8(D_8012123C + 0x14);
+        func_80117BEC(0, 0);
+        D_800BBAB0 = 0;
+        D_800BBA90 = 3;
+        func_80117BEC(1, 1);
+        D_800BBAE8 = 0;
+        D_800BBAC8[0] = 3;
+        rec->f05 = rec->f05 + 1;
+        break;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            D_800B51B8 = 3;
+            D_800B51B9 = 1;
+            D_800B55F8 = 0x30;
+            D_800B5226 = 0;
+            D_800B5224 = 0;
+            D_800B55E8 = 0;
+            D_800B55EA = 0;
+            D_800B55EC = 0;
+            D_800B55D8 = 0;
+            D_800B55DC = 0;
+            D_800B55E0 = 0;
+            D_800B55F0 = 0;
+            D_800B55F2 = 0;
+            D_800B55F4 = 0;
+            D_800B526D |= 0x10;
+            pl->f00 &= 0xFD;
+            rec->f05 = rec->f05 + 1;
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            Cd_enqueue_4_id(0x20010002);
+            rec->f05 = rec->f05 + 1;
+        }
+        break;
+    case 3:
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_80121368);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218E0);
+            D_800BBAB0 = 0x8C;
+            D_800BBAE8 = -0x3C;
+            /* Codegen: next and flags are read into locals before f05-f07 are cleared; this gives the original's load order
+             * (f04 and state loaded, then the three zero stores, then the two stores back). Keep the order. */
+            {
+                u8 next = rec->f04 + 1;
+                u8 flags = rec->state & 1;
+                rec->f05 = 0;
+                rec->f06 = 0;
+                rec->f07 = 0;
+                rec->state = flags;
+                rec->f04 = next;
+            }
+        }
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        rec->state = rec->state | 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
+
 void func_80116D94(StgRec *r) {
     u32 var_a0;
 
@@ -704,12 +816,6 @@ skip_reset:
     func_8001F070();
 }
 
-extern u8 D_800BBA90;
-extern s8 D_800BBAC8[];
-extern u16 D_800B55E8;
-extern u16 D_800B55EA;
-extern u16 D_800B55EC;
-extern u16 D_800B55F2;
 extern s8 D_800C356F[];
 extern s8 D_800C356C[];
 extern s8 D_800C356E[];
@@ -720,7 +826,6 @@ extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
-void func_8002EE90(s32 a, s32 b);
 void func_8003697C(void);
 void func_80039820(void);
 extern s8 D_800A395C;
@@ -803,7 +908,6 @@ void func_80117058(StgRec *arg0) {
 void func_80117AA4(s32 arg0);
 void func_80117B08(u8 *);
 void func_80117A40(s32 arg0, s32 arg1);
-void func_80117BEC(s32 arg0, s32 arg1);
 void func_8003187C(u8 *rec);
 void func_80031824(u8 *arg0);
 
@@ -849,7 +953,6 @@ void func_801170D4(StgRec *arg0) {
     func_80117B08((u8 *)pl);
 }
 
-u8 *func_8001EAE8(u8 *arg0);
 
 
 extern u8 D_80121278[];
@@ -939,7 +1042,6 @@ void func_8011748C(StgRec *arg0) {
     }
 }
 
-extern u8 D_8012123C[];
 
 void func_801175B4(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -1054,9 +1156,6 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117CEC);
 
 extern u8 D_80121B18[];
 extern u8 D_80121F08[];
-s32 func_8001D878(void);
-void func_8001F1DC(void);
-extern u32 D_800BC7F0;
 
 void func_80117EFC(StgRec *r) {
     u8 st;
@@ -1212,7 +1311,6 @@ void func_8011864C(StgRec *arg0) {}
 
 void func_80118654(StgRec *arg0) {}
 
-void Cd_enqueue_4_id(u32);
 void func_8001F158(void);
 void func_8011896C(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
@@ -1414,7 +1512,6 @@ void func_80118C94(StgRec *arg0) {
     PS1_FN(StgFn, D_80121FDC[arg0->f04])(arg0);
 }
 
-void func_8001E6C0(s32, s32, s32);
 extern u8 D_80121FE8[];
 extern u8 D_80121FFC[];
 extern u8 D_80122088[];
