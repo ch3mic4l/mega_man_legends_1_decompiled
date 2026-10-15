@@ -6,6 +6,7 @@
 #include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
+#include "ovl/st05obj.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "ps1ptr.h"
@@ -420,7 +421,29 @@ extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80111F80);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_8011214C);
+s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
+extern u32 D_80131398[];
+void func_8011214C(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+
+    if (func_800364B0((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+        sub->flags |= 0x100;
+    } else {
+        sub->flags &= 0xFEFF;
+    }
+    PS1_FN(StgFn, D_80131398[obj->f09])(obj);
+    if (sub->flags & 1) {
+        obj->f09 = 1;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        sub->flags &= 0xFFFE;
+    }
+    if (sub->fA != 0) {
+        sub->fA--;
+    }
+    if (sub->f38 != 0) {
+        sub->f38--;
+    }
+}
 
 void func_80112230(StgRec *arg0) {
     func_80031824((u8 *)arg0);
