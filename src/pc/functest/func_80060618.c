@@ -32,7 +32,7 @@
  *   - func_800602A4 (asm): +5, +6 and the record's bytes in +0x10 .. +0x36 (the first branch reads the pairs below +0x35, the second +0x12 .. +0x36); it writes +0x12 .. +0x35 and +6; its callees
  *     func_80061A2C / func_80061C50 / func_80062118 draw;
  *   - func_80060EC0 (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
- *   - func_80061840 (asm): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
+ *   - func_80061840 (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
  *   - func_80063F28, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, func_8001A008, func_8001DA58, func_8005382C, func_80053A30, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
  *     the message windows: state this caller never writes. func_8005C218: its argument only (it stores the byte D_80098830).
  * So the windows are the record through +0x37 (every byte the three asm routines and func_80060248 touch), the player bytes +0x170 .. +0x172 and +0x44E, +0x44F (the ones the caller reads and writes),

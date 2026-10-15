@@ -655,7 +655,76 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061640);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061740);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061840);
+/* The sum row offset + column base as a call (matching form: written inline, cc1 folds the column's +4 into the load; through this it stays a separate add as in the original). */
+static inline u8 *Table_add(s32 offset, u8 *base) {
+    return offset + base;
+}
+
+extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by D_8008DB08[slot] and a signed byte of the player record */
+
+/* A START-screen helper (the START-DOWN step draws with it; state word `state_word`): for slot < 0 clears the five cell bytes of the state word's record (+0x11, +0x19, +0x21, +0x29, +0x31) and their five
+ * flags (+0x16, +0x1E, +0x26, +0x2E, +0x36). Otherwise each cell byte is the entry of the table row D_8008DB08[slot] (column k = 0..4, 4 bytes apart) that the signed byte at player record +
+ * 8 * slot + 0x4F4 + k picks, and its flag is 1 when that byte is 0xFF (the cell then holds 0x58, "empty"), else 0. */
+void func_80061840(u32 *state_word, s32 slot) {
+    u8 *player = D_800B51B0;
+    u16 *kind;
+    u8 *row;
+    u8 *tbl;
+    s32 row_off;
+
+    if (slot < 0) {
+        ST(0x16) = 0;
+        ST(0x11) = 0;
+        ST(0x1E) = 0;
+        ST(0x19) = 0;
+        ST(0x26) = 0;
+        ST(0x21) = 0;
+        ST(0x2E) = 0;
+        ST(0x29) = 0;
+        ST(0x36) = 0;
+        ST(0x31) = 0;
+        return;
+    }
+    kind = &D_8008DB08[slot];
+    row_off = *kind * 20; /* artificial local: with the product inline in the first column the registers differ */
+    row = player + slot * 8; /* PS1-layout: per-player words 8 bytes apart */
+    tbl = D_8008D7E8;
+    ST(0x11) = Table_add(row_off, tbl)[(s8)row[0x4F4]];
+    ST(0x19) = Table_add(*kind * 20, tbl + 4)[(s8)row[0x4F5]];
+    ST(0x21) = Table_add(*kind * 20, tbl + 8)[(s8)row[0x4F6]];
+    ST(0x29) = Table_add(*kind * 20, tbl + 12)[(s8)row[0x4F7]];
+    ST(0x31) = Table_add(*kind * 20, tbl + 16)[(s8)row[0x4F8]];
+    if (ST(0x11) == 0xFF) {
+        ST(0x11) = 0x58;
+        ST(0x16) = 1;
+    } else {
+        ST(0x16) = 0;
+    }
+    if (ST(0x19) == 0xFF) {
+        ST(0x19) = 0x58;
+        ST(0x1E) = 1;
+    } else {
+        ST(0x1E) = 0;
+    }
+    if (ST(0x21) == 0xFF) {
+        ST(0x21) = 0x58;
+        ST(0x26) = 1;
+    } else {
+        ST(0x26) = 0;
+    }
+    if (ST(0x29) == 0xFF) {
+        ST(0x29) = 0x58;
+        ST(0x2E) = 1;
+    } else {
+        ST(0x2E) = 0;
+    }
+    if (ST(0x31) == 0xFF) {
+        ST(0x31) = 0x58;
+        ST(0x36) = 1;
+    } else {
+        ST(0x36) = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061A2C);
 
