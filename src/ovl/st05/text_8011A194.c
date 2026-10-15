@@ -2497,7 +2497,37 @@ void func_80124E88(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124F9C);
+void func_80124F9C(StgRec *arg0) {
+    StgPos sp28;
+    u8 *ent;
+    u8 c; /* narrow local: the brightness byte, masked to 0xFF as the asm does (andi 0xFF) */
+
+    ent = func_80036294((s8)arg0->f0E);
+    if (arg0->f03 < 4U) {
+        if ((s8)ent[0xC] < (s8)arg0->f0F) { /* PS1-layout */
+            arg0->fB4 = 0x404040;
+        } else if ((s8)ent[0xC] == (s8)arg0->f0F) { /* PS1-layout */
+            u16 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+            c = (t & 0x10) ? (((t & 0xF) * 8) | 0x80) : (-0x10 - ((t & 0xF) * 8));
+            arg0->fB4 = c | ((u32)c << 8) | ((u32)c << 0x10);
+        } else {
+            arg0->fB4 = 0x808080;
+        }
+        func_80051B68((u8 *)arg0, 1, -1, 0);
+        return;
+    }
+    if (*(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ & 0x22000000) {
+        func_8001A050(0x168, &((PL_WORK *)D_800B51B0)->pos);
+        ent[0xD] = 0x1E; /* PS1-layout */
+        arg0->f09 = 0;
+        arg0->f08 = arg0->f08 + 1;
+        return;
+    }
+    sp28 = *(StgPos *)((u8 *)arg0 + 0x14) /* PS1-layout */;
+    sp28.y -= 0x32;
+    func_800341BC((u8 *)&sp28, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08800000, 0, 0x80);
+    *(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125124);
 
@@ -2850,7 +2880,59 @@ void func_801266F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801267B0);
+void func_801267B0(StgRec *arg0, s32 arg1) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgFx *fx;
+    s16 dx;
+    s16 dz;
+
+    if (arg0->f0D != 0) {
+        arg0->f0D = arg0->f0D - 1;
+        return;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        if (!(arg1 & 0xFF)) {
+            s16 d; /* narrow local: the difference is truncated to 16 bits before the test and the sign check, as the asm does */
+            d = pl->pos.x - arg0->pos.x;
+            dx = d;
+            if ((d >> 4) != 0) {
+                dx = 0x64;
+                if (d < 0) {
+                    dx = -0x64;
+                }
+            }
+            d = pl->pos.z - arg0->pos.z;
+            dz = d;
+            if ((d >> 4) != 0) {
+                dz = 0x64;
+                if (d < 0) {
+                    dz = -0x64;
+                }
+            }
+            fx->kind = 3;
+            fx->f2 = 0x83;
+            fx->f3 = 0;
+            fx->f1C = arg0->pos.x + dx;
+            fx->f1E = arg0->pos.y - 0x50;
+            fx->f20 = arg0->pos.z + dz;
+            arg0->f0D = 2;
+            return;
+        }
+        fx->kind = 1;
+        fx->f2 = 0xB;
+        fx->f3 = 3;
+        fx->f0C = 0;
+        fx->f0D = 0;
+        fx->f0E = 0x14;
+        fx->f0F = 8;
+        fx->f1C = arg0->pos.x;
+        fx->f1E = arg0->pos.y - 0x50;
+        fx->f20 = arg0->pos.z - 0x28;
+        fx->f09 = 4; /* store order (this byte after the +0x20 halfword) kept for the match */
+        arg0->f0D = 8;
+    }
+}
 
 extern u32 D_80132400[];
 
