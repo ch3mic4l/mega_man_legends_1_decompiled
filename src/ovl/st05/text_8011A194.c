@@ -1486,30 +1486,34 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120AA4);
 extern u32 D_80132134[];
 void func_80121770(StgRec *, s32);
 
-void func_80120D34(ObjHdr *hdr) {
-    u8 *h = (u8 *)hdr; /* PS1-layout */
-    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
-    StgMove *m = (StgMove *)h; /* PS1-layout */
-    VECTOR sc;
-    MATRIX *temp_s1;
+/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80132134, indexed by f09): saves the position, fixed-point position and rotation
+ * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (func_8004920C, f20 = pos.y as 16.16),
+ * then func_80121770 with 0x100. Last it copies the position to +0xAC, rebuilds the rotation matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ) scaled by 0x200 on each axis
+ * and queues the hit test func_80051B68 (kind 1, no id, flags 0x01000008). */
+void func_80120D34(ObjHdr *obj) {
+    u8 *bytes = (u8 *)obj; /* PS1-layout */
+    StgRec *rec = (StgRec *)bytes; /* PS1-layout */
+    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    VECTOR scale;
+    MATRIX *mtx;
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    arg0->f58 = 0;
-    arg0->f54 = 0;
-    PS1_FN(StgFn, D_80132134[arg0->f09])(arg0);
-    arg0->pos.y = func_8004920C(&arg0->pos.x);
-    func_80121770(arg0, 0x100);
-    temp_s1 = (MATRIX *)(h + 0x8C); /* PS1-layout */
-    arg0->f20 = (u32)arg0->pos.y << 0x10;
-    *(StgPos *)(h + 0xAC) = arg0->pos; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)(h + 0x54), temp_s1); /* PS1-layout */
-    sc.vx = 0x200;
-    sc.vy = 0x200;
-    sc.vz = 0x200;
-    ScaleMatrix(temp_s1, &sc);
-    func_80051B68((u8 *)arg0, 1, -1, 0x01000008);
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
+    rec->f58 = 0;
+    rec->f54 = 0;
+    PS1_FN(StgFn, D_80132134[rec->f09])(rec);
+    rec->pos.y = func_8004920C(&rec->pos.x);
+    func_80121770(rec, 0x100);
+    mtx = (MATRIX *)(bytes + 0x8C); /* PS1-layout */
+    rec->f20 = (u32)rec->pos.y << 0x10;
+    *(StgPos *)(bytes + 0xAC) = rec->pos; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(bytes + 0x54), mtx); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(mtx, &scale);
+    func_80051B68((u8 *)rec, 1, -1, 0x01000008);
 }
 
 void func_80120E74(u8 *arg0) {
