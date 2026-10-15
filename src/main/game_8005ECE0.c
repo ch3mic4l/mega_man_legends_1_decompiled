@@ -283,7 +283,23 @@ s32 func_800600CC(u32 *state_word) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060248);
+/* A START-screen helper: sets the byte at +6 of the state word's record to 3 and copies ten of its bytes (the byte at +0x12 to +0x10, +0x15 to +0x13, +0x1A to +0x18, +0x1D to +0x1B,
+ * +0x22 to +0x20, +0x25 to +0x23, +0x2A to +0x28, +0x2D to +0x2B, +0x32 to +0x30, +0x35 to +0x33). What the record holds was not read, so the name stays. */
+void func_80060248(u32 *state_word) {
+    u8 *s = (u8 *)state_word; /* PS1-layout: the bytes of the state word's record */
+
+    s[6] = 3;
+    s[0x10] = s[0x12];
+    s[0x13] = s[0x15];
+    s[0x18] = s[0x1A];
+    s[0x1B] = s[0x1D];
+    s[0x20] = s[0x22];
+    s[0x23] = s[0x25];
+    s[0x28] = s[0x2A];
+    s[0x2B] = s[0x2D];
+    s[0x30] = s[0x32];
+    s[0x33] = s[0x35];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_800602A4);
 
