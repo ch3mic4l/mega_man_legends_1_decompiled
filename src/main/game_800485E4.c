@@ -5627,8 +5627,24 @@ void Moji_draw_DB_glyph_pos(MojiSlot *slot) {
     slot->draw += 5;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058DB4);
+extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
+/* A MojiCmdFn of opcode 0xDF (one byte): clears D_8009899C and fills the 128-byte answer list D_800BE2F8 with 0xFF (no answer); the parse position steps by 1. Returns 1. */
+s32 func_80058DB4(MojiSlot *slot) {
+    s32 i;
+    s32 none;
+    u8 *q;
+    none = 0xFF;
+    D_8009899C = 0;
+    slot->w6C += 1;
+    i = 0x7F;
+    do {
+        q = &D_800BE2F8[i];
+        *q = none;
+        i--;
+    } while (i >= 0);
+    return 1;
+}
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058DEC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
