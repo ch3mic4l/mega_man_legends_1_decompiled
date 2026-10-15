@@ -302,7 +302,22 @@ s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return (s16)-step;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031CA4);
+/* The pitch twin of func_80031BEC: the same limited turn, with the elevation func_8003129C(a, b) (0..0xFFF) in place of the bearing func_80031198, so the step to take from the
+ * angle `base` toward the elevation of `b` seen from `a`, at most `lim`, signed. The result is a halfword. */
+s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+    s16 step = lim;
+    u32 d = (func_8003129C(a, b) - base) & 0xFFF;
+
+    if (d < 0x800 && d < (u32)(lim << 1)) {
+        step = d;
+    } else if (d >= 0x800 && 0x1000 - d < (u32)(step << 1)) {
+        step = 0x1000 - d;
+    }
+    if (d < 0x801) {
+        return step;
+    }
+    return (s16)-step;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (the permuter reached score 25: the result sits in a3 instead of v1, nothing else differs). The signed step from the angle
