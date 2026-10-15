@@ -403,6 +403,7 @@ void func_801065FC(ObjHdr *obj) {
     func_8003346C((u8 *)rec);
     if (*(u16 *)grp & 8) {
         *(SVECTOR *)(grp + 0xC) = rec->f180[0]; /* PS1-layout */
+        /* PS1-layout: grp + 0xC (record +0x354), grp + 0x14 (+0x35C) and the halfword at grp + 8 (+0x350) are views into the tail group */
         func_800341BC(grp + 0xC, 0x20, 0, 0x8000, rec->f01, grp + 0x14, *(u16 *)(grp + 8) | 0x4880000, 0x800000, 0x80);
     }
     func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
