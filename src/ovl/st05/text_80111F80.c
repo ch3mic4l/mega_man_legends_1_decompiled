@@ -454,6 +454,7 @@ void func_80111F80(StgRec *obj) {
             break;
         case 1:
         case 3:
+            /* matching form: each arm stores f09 and clears f0F bit 0 itself; hoisting the clear after the if, or sharing the sub-state in a variable, loses MATCH (tried, as in the 0/6/8 arm) */
             if ((obj->f0E & 1) || (sub->flags & 0x100) || (obj->f0F & 1)) {
                 obj->f09 = 3;
                 obj->f0F &= 0xFE;
@@ -527,6 +528,7 @@ void func_80112284(StgRec *obj) {
         obj->fAC = 0;
         obj->f330 = 0;
         obj->f32C = 0x20;
+        /* matching form: the link word at +0x35C is loaded again at each of the three uses below, not kept in a local pointer; a target-pointer local changes the register allocation and loses MATCH (the original reloads it) */
         *(St05P8 *)D_80137F30 = *(St05P8 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x14); /* PS1-layout: the link is a word (StgRec types its low half f35C) */
         *(St05P16 *)D_80137F38 = *(St05P16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x1C); /* PS1-layout */
         func_8002FFC4(D_80137F30, D_80137F38, *(s16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x56), 0x100, 0, 0); /* PS1-layout */
