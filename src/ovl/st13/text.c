@@ -1904,7 +1904,7 @@ PS1_LAYOUT(StgFxSparkTail, 0x1C);
 void func_80104C9C(StgRec *h) {
     StgFxSpark *arg0 = (StgFxSpark *)h;
     StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)arg0 + 0x28 /* PS1-layout */);
-    StgPos sp; /* only x, y, z are read by func_80048EA4; w is never written */
+    StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 ang;
 
     if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80117654, arg0->f01) == 0 && !(arg0->f30 & 0x02000000)) {
@@ -1930,6 +1930,7 @@ void func_80104C9C(StgRec *h) {
         sp.x = arg0->f1C;
         sp.y = arg0->f1E;
         sp.z = arg0->f20;
+        PS1_RESIDUE(sp.w);
         sp.y = func_80048EA4((u8 *)&sp, D_80117654, 0, arg0->f01);
         if (sp.y < (s16)arg0->f1E) {
             arg0->f1E = sp.y;
