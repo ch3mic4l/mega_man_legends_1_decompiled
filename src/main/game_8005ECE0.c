@@ -746,6 +746,7 @@ void func_80061840(u32 *state_word, s32 slot) {
     row_off = *row_sel * 20; /* artificial local: with the product inline in the first column the registers differ */
     picks = player + slot * 8; /* PS1-layout: per-player words 8 bytes apart */
     tbl = D_8008D7E8;
+    /* PS1-layout: D_8008D7E8 is rows of 20 bytes (row_off = slot's row * 20) of five columns 4 bytes apart (tbl + 0 .. 16); each column is read by the signed pick byte of the player */
     ST(0x11) = Table_add(row_off, tbl)[(s8)picks[0x4F4]];
     ST(0x19) = Table_add(*row_sel * 20, tbl + 4)[(s8)picks[0x4F5]];
     ST(0x21) = Table_add(*row_sel * 20, tbl + 8)[(s8)picks[0x4F6]];

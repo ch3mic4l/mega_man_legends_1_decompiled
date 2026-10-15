@@ -845,7 +845,7 @@ void func_80046B34(void *pos, u32 spec) {
     u32 i;
     u32 count_b = (spec >> 16) & 0xFF;
     const u8 *types_a;
-    const u8 *types_b = D_8008A5A8 + (spec >> 24) * 16;
+    const u8 *types_b = D_8008A5A8 + (spec >> 24) * 16; /* PS1-layout: the type rows of D_8008A5A8 are 16 bytes apart */
     u8 *rec;
     u32 r;
     u32 type;
@@ -856,7 +856,7 @@ void func_80046B34(void *pos, u32 spec) {
     }
     step = D_80097EFA[count];
     angle = rand() & 0xFFF;
-    types_a = D_8008A5A8 + ((spec >> 8) & 0xFF) * 16;
+    types_a = D_8008A5A8 + ((spec >> 8) & 0xFF) * 16; /* PS1-layout: 16-byte type rows */
     for (i = 0; i < count; i++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -876,7 +876,7 @@ void func_80046B34(void *pos, u32 spec) {
             continue;
         }
         rec[0xA] = type;
-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 0x14);
+        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 0x14); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes apart */
         *(u16 *)(rec + 0x3E) = D_80097EE0[type];
         *(u16 *)(rec + 0xC) = r & 0xFFF;
         *(u16 *)(rec + 0xE) = r >> 4;
