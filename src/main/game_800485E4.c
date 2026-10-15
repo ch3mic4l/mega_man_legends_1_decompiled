@@ -5802,7 +5802,6 @@ s32 func_800594CC(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059530);
 
-extern u8 D_800B5600[]; /* the scenario-flag list bytes (game_80017618.c) */
 extern u8 D_800B5604[];
 extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */
 
