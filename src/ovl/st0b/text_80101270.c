@@ -1159,7 +1159,7 @@ void func_801035D0(StgRec *arg0) {
     u8 *temp_s1;
 
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout */
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     temp_s1 = arg0->f4E0;
@@ -1597,7 +1597,168 @@ void func_8010444C(void *arg0, void *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80104598);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801045F8);
+void func_80036478(u8 *, u8, u32);
+void func_801048FC(StgRec *);
+extern u32 D_8009884C;
+u8 *func_80031418(void);
+extern u8 D_8011AAF0[];
+extern u8 D_8011AB48[];
+
+/* The sub-record at +0x380 of a stage record (PS1-layout, only the fields func_801045F8 sets): the flag halfword at +0, two arrays of two 0x14-byte entries at +0x18
+ * and +0x70 (the init loop walks them with a cursor stepped by 0x14, so each step sees one entry of each array), the near-object address at +0x60, the descriptor
+ * halfwords at +0xA0 and +0xA2, the linked object at +0xD0 and the table address at +0xE0. */
+typedef struct {
+    u16 f00;
+    u8 pad02[0x2];
+    s32 f04;
+    s32 f08;
+    s16 f0C;
+    u8 f0E;
+    u8 f0F;
+    u8 pad10[0x8];
+    s32 f18;
+    s32 f1C;
+    s16 f20;
+    s16 f22;
+    u8 pad24[0x3C];
+    u32 f60;
+    s32 f64;
+    u8 pad68[0x8];
+    s32 f70;
+    s32 f74;
+    s16 f78;
+    s16 f7A;
+    u8 pad7C[0x1C];
+    s32 f98;
+    s32 f9C;
+    u16 fA0;
+    u16 fA2;
+    s32 fA4;
+    u8 padA8[0x4];
+    s32 fAC;
+    u8 padB0[0x4];
+    s32 fB4;
+    u8 padB8[0x14];
+    s32 fCC;
+    u32 fD0;
+    u8 padD4[0x4];
+    s16 fD8;
+    s16 fDA;
+    s16 fDC;
+    u8 padDE[0x2];
+    u32 fE0;
+    s32 fE4;
+    s32 fE8;
+} StgSub380;
+PS1_LAYOUT(StgSub380, 0xEC);
+
+void func_801045F8(StgRec *arg0) {
+    StgSub380 *sub;
+    StgSub380 *ep;
+    u8 *rec;
+    u8 *near;
+    u16 br;
+    u16 b0;
+    s32 i;
+    s16 v;
+    s16 w; /* matching form: a second local for the last descriptor halfword, so it gets its own register */
+
+    sub = (StgSub380 *)((u8 *)arg0 + 0x380); /* PS1-layout */
+    arg0->f00 |= 2;
+    arg0->f06 |= 0x20;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02800280;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x280; /* PS1-layout: f15C and f15E */
+    arg0->f15E = 0;
+    br = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
+    for (i = 8; i >= 0; i--) {
+        arg0->f180[i].pad = br;
+    }
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over two halfwords */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over two halfwords */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over two halfwords */
+    arg0->f0D = 0;
+    sub->f00 = 0x467C;
+    sub->fD8 = 0;
+    sub->f04 = 0;
+    sub->f08 = 0;
+    func_80036478((u8 *)sub + 0x38, 0, -0x60); /* PS1-layout */
+    sub->f0C = 0;
+    near = func_80036294(arg0->f0C);
+    sub->f0E = 0;
+    *(s32 *)((u8 *)sub + 0xA4) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
+    *(s32 *)((u8 *)sub + 0xAC) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
+    sub->f0F = 0;
+    *(s32 *)((u8 *)sub + 0xB4) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
+    sub->f60 = PS1_A(near);
+    sub->f64 = 0;
+    sub->fCC = 0;
+    sub->fE4 = 0;
+    sub->fE8 = 0;
+    sub->f98 = 0;
+    sub->f9C = 0;
+    b0 = arg0->fB0;
+    sub->fDC = 0;
+    sub->fE0 = PS1_A(D_8011AAF0);
+    sub->fA2 = b0;
+    sub->fA0 = b0;
+    i = 0;
+    do {
+        ep = (StgSub380 *)((u8 *)sub + i * 0x14); /* PS1-layout */
+        ep->f18 = 0;
+        ep->f1C = 0;
+        ep->f70 = 0;
+        ep->f74 = 0;
+        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] << 5;
+        ep->f22 = v;
+        ep->f20 = v;
+        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xB] << 5;
+        ep->f7A = v;
+        ep->f78 = v;
+        i++;
+    } while (i < 2);
+    w = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] << 5;
+    arg0->f78 = PS1_A(D_8011AB48);
+    arg0->f10 = 0;
+    arg0->f6E = w;
+    arg0->fB0 = w;
+    arg0->fB2 = w;
+    switch (arg0->f03) {
+    case 0:
+        arg0->f08 = 3;
+        arg0->f09 = 1;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f0E = 0;
+        sub->fDA = -1;
+        break;
+    case 1:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, arg0->fA4);
+        sub->fDA = -1;
+        sub->f00 |= 0x2000; /* PS1-layout */
+        break;
+    }
+    rec = func_80031418();
+    if (rec != NULL) {
+        sub->fD0 = PS1_A(rec);
+        rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4 and 0xC */
+        rec[2] = 0x31; /* PS1-layout */
+        rec[4] = 0; /* PS1-layout */
+        rec[3] = 0; /* PS1-layout */
+        ((StgMove *)rec)->pos = ((StgMove *)arg0)->pos;
+        ((StgMove *)rec)->fix = ((StgMove *)arg0)->fix;
+        ((StgMove *)rec)->rot = ((StgMove *)arg0)->rot;
+        rec[0xC] = arg0->f01; /* PS1-layout */
+    } else {
+        func_8003187C((u8 *)arg0);
+    }
+    func_801048FC(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
 
@@ -1728,7 +1889,6 @@ void func_80105404(StgRec *arg0) {
     }
 }
 
-extern u32 D_8009884C;
 extern s16 D_800B5206;
 void func_80106C90(StgRec *);
 
@@ -3235,7 +3395,6 @@ s16 func_80109BB8(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109C08);
 
-u8 *func_80031418(void);
 /* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
