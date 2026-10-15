@@ -336,7 +336,55 @@ void func_801086F0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108750);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010896C);
+s32 func_80108CAC(StgPos, StgPos, s32, s32);
+extern u8 D_80117C54[];
+extern u8 D_80117C74[];
+extern u8 D_80117C94[];
+extern u8 D_80117CA4[];
+extern u8 D_80117CB4[];
+extern u8 D_80117CC4[];
+extern u8 D_80117CC6[];
+extern u8 D_80117CC8[];
+extern u8 D_80117CCA[];
+
+void func_8010896C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgSubTail *sub = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u8 kind;
+
+    if (*(u32 *)((u8 *)arg0 + 0x388) & 0x08000000) { /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x358) = PS1_A(D_80117C74); /* PS1-layout */
+        if (*(u8 *)((u8 *)arg0 + 0x35D) < 2) { /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x354) = PS1_A(D_80117CB4 + arg0->f03 * 0x38); /* PS1-layout */
+        }
+        arg0->f08 = 1;
+        return;
+    }
+    kind = arg0->f09;
+    /* two separate returns: `kind != 5 && kind != 6` folds into one (kind - 5) < 2 compare */
+    if (kind == 5) {
+        return;
+    }
+    if (kind == 6) {
+        return;
+    }
+    if (!(*(u8 *)((u8 *)arg0 + 0x35C) & 1)) { /* PS1-layout */
+        if ((func_80108CAC(pl->pos, *(StgPos *)((u8 *)arg0 + 0x348), *(s16 *)(D_80117CC4 + arg0->f03 * 0x38), *(s16 *)(D_80117CC6 + arg0->f03 * 0x38)) & 0xFF) /* PS1-layout */
+            && (func_80108CAC(pl->pos, arg0->pos, *(s16 *)(D_80117CC8 + arg0->f03 * 0x38), *(s16 *)(D_80117CCA + arg0->f03 * 0x38)) & 0xFF)
+            && (((u8)arg0->fAC != 0) || (pl->f09 >= 7) || ((u32)(pl->f09 - 2) < 2))) {
+            *(u8 *)((u8 *)sub + 0x14) |= 1; /* PS1-layout */
+            if (*(u8 *)((u8 *)sub + 0x15) != 0) { /* PS1-layout */
+                u32 tab = PS1_A(D_80117CA4 + arg0->f03 * 0x38); /* computed before the 0x10 store, as the original orders the f03 load */
+                *(u32 *)((u8 *)sub + 0x10) = PS1_A(D_80117C54); /* PS1-layout */
+                *(u32 *)((u8 *)sub + 0xC) = tab; /* PS1-layout */
+                arg0->f08 = 1;
+            }
+        }
+    } else if (!(func_80108CAC(pl->pos, *(StgPos *)((u8 *)arg0 + 0x348), *(s16 *)(D_80117CC4 + arg0->f03 * 0x38), *(s16 *)(D_80117CC6 + arg0->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x35C) &= 0xFE; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x354) = PS1_A(D_80117C94 + arg0->f03 * 0x38); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108CAC);
 
