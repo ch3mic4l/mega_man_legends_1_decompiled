@@ -469,7 +469,47 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80113100);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801132AC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801134E0);
+extern u8 D_800B51B0[];
+/* Sub-state 4 of func_8011214C (the sub-state table D_80131398, entry 4): the part turns toward the player. The sub-record's word +0x54 is set to the address of the player's
+ * record every frame, and the target is the vector at +0x3E8 in it. The step byte +0xA is 0 until bit 3 of the byte +0xF of the near-object entry (sub-record +0x34) is set, then
+ * 1: the counters at sub-record +0x38 (7) and +0x8 (0) are set, bit 2 of the flags is set and the sounds 0xE1 and 0xE2 play at the object's position; step 2 is the turning:
+ * the heading +0x56 turns toward the target by up to 0x80 per frame (func_80031BEC) and the two pitch angles at sub-record +0x40 and +0x42 (func_80031CA4, from the vectors
+ * at +0x198 and +0x1A8) the same; when all three steps are 0 the sub-state becomes 5 and the step 0. */
+void func_801134E0(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    s32 yaw;
+    s32 pitch_a;
+    s32 pitch_b;
+
+    sub->f54 = PS1_A(D_800B51B0);
+    switch (obj->state) {
+    case 0:
+        if (!(PS1_P(u8, sub->f34)[0xF] & 8)) {
+            break;
+        }
+        /* fall through */
+    case 1:
+        obj->state++;
+        sub->f38 = 7;
+        sub->f8 = 0;
+        sub->flags |= 4;
+        func_8001A050(0xE1, &obj->pos);
+        func_8001A050(0xE2, &obj->pos);
+        /* fall through */
+    case 2:
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), obj->f56, 0x80);
+        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        pitch_a = func_80031CA4((SVECTOR *)&obj->f180[3], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), sub->f40[0], 0x80);
+        sub->f40[0] = (sub->f40[0] + pitch_a) & 0xFFF;
+        pitch_b = func_80031CA4((SVECTOR *)&obj->f180[5], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), sub->f40[1], 0x80);
+        sub->f40[1] = (sub->f40[1] + pitch_b) & 0xFFF;
+        if ((s16)yaw == 0 && (s16)pitch_a == 0 && (s16)pitch_b == 0) {
+            obj->f09 = 5;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_8011366C);
 
