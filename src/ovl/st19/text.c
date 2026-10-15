@@ -2122,79 +2122,84 @@ typedef struct {
 } StgSub2E8;
 PS1_LAYOUT(StgSub2E8, 0x74);
 
+/* The damage step of a stage object with a body and two parts (rows 0 and 1 of the sub-record). The damage taken this frame is the low 24 bits of f314: it lowers the body's
+ * hit points f6E, and while they stay non-negative the eight vectors' brightness is set to 0x7FFF, the owner object's byte +0xE is set and effect 0xA0 is played at the position. Once
+ * f6E is negative the object goes to state 3 (animation 6, the owner told too) and makes (func_8010E99C) or moves a marker object at the first vector f180[0]. Each row does the
+ * same with its own timer and halfword: while the halfword is non-negative the timer lowers it; once negative the row makes a marker object at its vector f180[3 * row + 4] and
+ * a kind-5 pool object (func_80031618) 0x20 above it, or moves the marker there. func_8010E99C is called with five arguments although it takes six (see its declaration). */
 void func_80106CF4(StgRec *arg0) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
-    u8 *o;
-    u8 *q;
-    s32 t;
-    u8 i;
-    s32 k;
-    s32 m;
+    u8 *owner;
+    u8 *fx;
+    s32 dmg;
+    u8 row;
+    s32 base;
+    s32 slot;
 
-    t = arg0->f314 & 0xFFFFFF;
-    if (t != 0) {
-        o = func_80036294(arg0->f0C);
-        arg0->f6E = arg0->f6E - t;
+    dmg = arg0->f314 & 0xFFFFFF;
+    if (dmg != 0) {
+        owner = func_80036294(arg0->f0C);
+        arg0->f6E = arg0->f6E - dmg;
         if (arg0->f6E < 0) {
             goto body;
         }
-        for (i = 0; i < 8; i++) {
-            arg0->f180[i].pad = 0x7FFF;
+        for (row = 0; row < 8; row++) {
+            arg0->f180[row].pad = 0x7FFF;
         }
-        o[0xE] = 1; /* PS1-layout */
+        owner[0xE] = 1; /* PS1-layout */
         func_8001A050(0xA0, &arg0->pos);
     }
     if (arg0->f6E < 0) {
 body:
         if (arg0->f08 != 3) {
-            o = func_80036294(arg0->f0C);
+            owner = func_80036294(arg0->f0C);
             arg0->f08 = 3;
             arg0->f09 = 0;
             arg0->state = 0;
-            o[8] = 3; /* PS1-layout */
-            o[9] = 0; /* PS1-layout */
-            o[0xA] = 0; /* PS1-layout */
+            owner[8] = 3; /* PS1-layout */
+            owner[9] = 0; /* PS1-layout */
+            owner[0xA] = 0; /* PS1-layout */
             arg0->fAC = 6;
             func_80032304((u8 *)arg0, 6, 0);
         }
         if (sub->obj == 0) {
             sub->obj = PS1_A(func_8010E99C(&arg0->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
         } else {
-            q = PS1_P(u8, sub->obj);
-            *(u16 *)(q + 0x1C) = arg0->f180[0].vx; /* PS1-layout */
+            fx = PS1_P(u8, sub->obj);
+            *(u16 *)(fx + 0x1C) = arg0->f180[0].vx; /* PS1-layout */
             *(u16 *)(PS1_P(u8, sub->obj) + 0x1E) = arg0->f180[0].vy;
             *(u16 *)(PS1_P(u8, sub->obj) + 0x20) = arg0->f180[0].vz;
         }
     }
-    for (i = 0; i < 2; i++) {
-        t = sub->row[i].timer & 0xFFFFFF;
-        if (t != 0) {
-            if (sub->hp[i] >= 0) {
-                func_8001A050(0xA0, (StgPos *)&arg0->f180[i * 2 + 4]);
-                sub->hp[i] = sub->hp[i] - t;
-                arg0->f180[i * 3 + 4].pad = 0x7FFF;
+    for (row = 0; row < 2; row++) {
+        dmg = sub->row[row].timer & 0xFFFFFF;
+        if (dmg != 0) {
+            if (sub->hp[row] >= 0) {
+                func_8001A050(0xA0, (StgPos *)&arg0->f180[row * 2 + 4]);
+                sub->hp[row] = sub->hp[row] - dmg;
+                arg0->f180[row * 3 + 4].pad = 0x7FFF;
             }
         }
-        if (sub->hp[i] < 0) {
-            if (sub->slot[i] == 0) {
-                k = i * 3;
-                sub->slot[i] = PS1_A(func_8010E99C(&arg0->f180[k + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
-                m = k + 4;
-                *((s8 *)arg0 - (-(m * 4)) + 0xFB) = -1; /* PS1-layout: byte +0xF of the 12-byte entry j + 1 at 0xFC; the negated index gives the operand order of the addu (permuter) */
-                q = func_80031618();
-                if (q != NULL) {
-                    q[0] = 5; /* PS1-layout */
-                    q[2] = 0x80; /* PS1-layout */
-                    q[3] = 0x40; /* PS1-layout */
-                    q[0xD] = 1; /* PS1-layout */
-                    *(u16 *)(q + 0x38) = arg0->f180[m].vx; /* PS1-layout */
-                    *(u16 *)(q + 0x3A) = arg0->f180[m].vy - 0x20; /* PS1-layout */
-                    *(u16 *)(q + 0x3C) = arg0->f180[m].vz; /* PS1-layout */
+        if (sub->hp[row] < 0) {
+            if (sub->slot[row] == 0) {
+                base = row * 3;
+                sub->slot[row] = PS1_A(func_8010E99C(&arg0->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+                slot = base + 4;
+                *((s8 *)arg0 - (-(slot * 4)) + 0xFB) = -1; /* PS1-layout: byte +0xF of the 12-byte entry j + 1 at 0xFC; the negated index gives the operand order of the addu (permuter) */
+                fx = func_80031618();
+                if (fx != NULL) {
+                    fx[0] = 5; /* PS1-layout */
+                    fx[2] = 0x80; /* PS1-layout */
+                    fx[3] = 0x40; /* PS1-layout */
+                    fx[0xD] = 1; /* PS1-layout */
+                    *(u16 *)(fx + 0x38) = arg0->f180[slot].vx; /* PS1-layout */
+                    *(u16 *)(fx + 0x3A) = arg0->f180[slot].vy - 0x20; /* PS1-layout */
+                    *(u16 *)(fx + 0x3C) = arg0->f180[slot].vz; /* PS1-layout */
                 }
             } else {
-                *(u16 *)(PS1_P(u8, sub->slot[i]) + 0x1C) = arg0->f180[i * 3 + 4].vx;
-                *(u16 *)(PS1_P(u8, sub->slot[i]) + 0x1E) = arg0->f180[i * 3 + 4].vy - 0x20;
-                *(u16 *)(PS1_P(u8, sub->slot[i]) + 0x20) = arg0->f180[i * 3 + 4].vz;
+                *(u16 *)(PS1_P(u8, sub->slot[row]) + 0x1C) = arg0->f180[row * 3 + 4].vx;
+                *(u16 *)(PS1_P(u8, sub->slot[row]) + 0x1E) = arg0->f180[row * 3 + 4].vy - 0x20;
+                *(u16 *)(PS1_P(u8, sub->slot[row]) + 0x20) = arg0->f180[row * 3 + 4].vz;
             }
         }
     }
