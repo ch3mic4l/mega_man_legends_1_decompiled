@@ -701,8 +701,13 @@ void func_8001E3F0(s32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
-/* A title controller handler (stage table D_80130970): the state byte at +4 selects 0 (the flags that pick a scene), 0xA (waits for flag 0x679 and
- * the pad), 0xFE (done) and 0xFF; returns 1 when it moved on and 0 after resetting. Written with gotos: the exits share three tails. */
+/* A title controller handler (stage table D_80130970; the state byte c->state is at +4). State 0 reads the pad flags: 0x204 (without 0x206) loads the
+ * three tables D_8013776C, D_80137780 and D_801377D0 (the last two chosen by bits of the scratchpad halfword at +2), starts scene 0x16 and goes to state 0xFE;
+ * 0x212 (without 0x213) loads D_8013232C and its second record, starts scene 0x17 and goes to state 0xA; 0x209 (without 0x211) loads D_8013098C (and its
+ * second record with 0x20D) and goes to 0xFF; 0x246 (without 0x200, stage byte below 0xB) calls func_8001DDE4(0x58). State 0xA waits for flag 0x679 and the pad
+ * word D_80098A58 (bit 0x08000000 holds it; a clear low byte ends the sequence: flags cleared and set, D_800C1B88 = 1, state 0xFE), else for flag 0x213.
+ * State 0xFE does nothing; 0xFF and every other state (and an unfinished state 0) fall to the tail that clears the state and sets flag 0x1FF. Returns 1 while
+ * the sequence is under way and 0 after the reset. */
 s32 func_801079D0(TitleCtl *c) {
     u8 *r;
 
