@@ -838,7 +838,61 @@ void func_80102590(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801025F4);
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot;
+} StgDB;
+PS1_LAYOUT(StgDB, 0x78);
+extern u32 D_80098934[];
+
+/* A 24-segment fan of semi-transparent flat-shaded triangles (centre x, y; radius; red) taken from the primitive buffer (scratchpad 0x70,
+ * 0x1C bytes each) and put at the head of the display buffer's ordering table, then a draw-mode packet. */
+void func_801025F4(s16 x, s16 y, s16 radius, s16 red) {
+    s32 i = 0;
+    s32 ang;
+    s32 ang2;
+    POLY_G3 *p;
+    DR_MODE *dm;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *prim_ptr2; /* a second pointer to the same scratchpad word: one shared pointer takes another register and reload order */
+    StgDB *db;
+    u32 *ot; /* the loop's own local for the table head: sharing db with the tail changes the register and load order */
+
+    do {
+        p = PS1_P(POLY_G3, *prim_ptr);
+        setlen(p, 6);
+        setcode(p, 0x30);
+        SetSemiTrans(p, 1);
+        ang = i * 0xAA;
+        p->x0 = x;
+        p->y0 = y;
+        p->x1 = x + ((radius * rcos(ang)) >> 0xC);
+        p->y1 = y + ((radius * rsin(ang)) >> 0xC);
+        ang2 = (i + 1) * 0xAA;
+        p->x2 = x + ((radius * rcos(ang2)) >> 0xC);
+        p->y2 = y + ((radius * rsin(ang2)) >> 0xC);
+        p->r0 = red;
+        p->r1 = 0;
+        p->r2 = 0;
+        p->g0 = 0;
+        p->g1 = 0;
+        p->g2 = 0;
+        p->b0 = 0;
+        p->b1 = 0;
+        p->b2 = 0;
+        *prim_ptr += 0x1C;
+        ot = &PS1_P(StgDB, D_80098934[0])->ot;
+        addPrim(ot, p);
+        i += 1;
+    } while (i < 0x18);
+    prim_ptr2 = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    dm = PS1_P(DR_MODE, *prim_ptr2);
+    SetDrawMode(dm, 0, 0, 0x2F, NULL);
+    *prim_ptr2 += 0xC;
+    db = PS1_P(StgDB, D_80098934[0]);
+    addPrim(&db->ot, dm);
+}
 
 void func_8010282C(StgRec *arg0, s32 arg1) {
     u8 *temp_v0;
@@ -1225,7 +1279,86 @@ void func_80103448(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010358C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801036F4);
+void func_8003697C(void);
+void func_80039820(void);
+void func_80042314(u8 *);
+s32 func_8011BC80(void);
+extern s16 D_80098A72;
+extern s8 D_800A395C;
+
+/* The scene start object: step 0 resets the player's saved position and angles and starts the CD, steps 1-2 wait, step 3 sets up the screen fade and ends the object. */
+void func_801036F4(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedPos.y = -1;
+            pl->savedFix.y = 0xFFFF0000;
+            D_800BBA90 = 0;
+            D_800BBAC8 = 0;
+            D_800BBB00 = 0;
+            D_800BBB38 = 0;
+            pl->savedPos.x = 0;
+            pl->savedPos.z = 0;
+            pl->savedFix.x = 0;
+            pl->savedFix.z = 0;
+            pl->savedRot.z = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->f448 = 0;
+            pl->f168 = 0;
+            pl->f169 = 0;
+            pl->fBD |= 0x10;
+            Cd_enqueue_2(0, 1, 0);
+            if (D_801396FC & 2) {
+                func_8002EE90(0x17E, 0x80);
+                Cd_enqueue_6(0x13);
+            }
+            arg0->f05 = arg0->f05 + 1;
+        }
+        return;
+    case 1:
+        if (D_801396FC & 2) {
+            arg0->f05 = 2;
+            return;
+        }
+        arg0->f05 = 3;
+        return;
+    case 2:
+        if (Cd_is_busy() == 0) {
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 3:
+        pl->f00 |= 3;
+        if (!(D_801396FC & 2)) {
+            func_8002EE90(0x17E, 0x80);
+        }
+        func_8003697C();
+        D_800A395C = 1;
+        func_80039820();
+        if (D_801396FC != 0) {
+            func_80017C30(0);
+        }
+        D_800C356C = -1;
+        D_800C3570 = 0xFF; /* stored here, not in its asm position: it keeps the 0xFF load ahead of the other stores */
+        D_800C356E = 0x1A;
+        D_800C356F = 0xF;
+        D_800C3562 = -1;
+        D_800C3560 = 0;
+        D_800C3564 = 0;
+        D_800C356A = 0x800;
+        D_800C356D = 0;
+        D_800C3571 = 0xFF;
+        func_8011BC80();
+        func_80042314((u8 *)pl);
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 extern u32 D_8012FED8[];
 
@@ -1275,14 +1408,6 @@ void func_80103B34(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C3570 = 0xFF;
     D_800C356A = (s16) arg4;
 }
-
-/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
-typedef struct {
-    u8 pad0[0x74];
-    u32 ot;
-} StgDB;
-PS1_LAYOUT(StgDB, 0x78);
-extern u32 D_80098934[];
 
 /* A tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE, 0xC bytes) after it, both linked into the display buffer's
  * ordering-table head (0x74) with addPrim. */
