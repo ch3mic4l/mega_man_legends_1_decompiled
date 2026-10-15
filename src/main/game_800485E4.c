@@ -5527,23 +5527,23 @@ extern u8 D_80097FEC[];
 s32 func_8005851C(MojiSlot *slot) {
     u8 bank = D_800989D4;
     u8 entry = PS1_P(u8, slot->w6C)[1];
-    u16 *row = (u16 *)((u8 *)D_8008D8EC + bank * 40 + entry * 8);
+    u32 row = PS1_A(D_8008D8EC) + bank * 40 + entry * 8; /* PS1-layout: the row of the table, 4 halfwords per entry, 5 entries per bank; an address, since the picked byte below is a signed displacement */
     s8 *pick;
     u8 *src;
     s32 i;
 
     if (bank != 0) {
-        pick = (s8 *)(D_800B56AC + bank * 8 + entry);
+        pick = (s8 *)(D_800B56AC + bank * 8 + entry); /* PS1-layout: 8 bytes per bank */
     } else {
         pick = (s8 *)(D_800B56A4 + entry);
     }
-    if (row[0] == 0) {
+    if (*PS1_P(u16, row) == 0) {
         src = D_80097FEC;
-    } else if (row[*pick] == 0) {
+    } else if (*PS1_P(u16, row + (u32)(s32)*pick * 2) == 0) {
         src = D_80097FE4;
     } else {
         src = D_80097FDC;
-        D_80097FE2[0] = D_8008D029[*pick];
+        D_80097FE2[0] = *PS1_P(u8, PS1_A(D_8008D029) + (u32)(s32)*pick);
     }
     for (i = 0; i < 8; i++) {
         PS1_P(u8, slot->w6C)[2 + i] = src[i];
