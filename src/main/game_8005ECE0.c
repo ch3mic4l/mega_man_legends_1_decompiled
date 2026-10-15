@@ -298,7 +298,64 @@ void func_80060248(u32 *state_word) {
     rec[0x33] = rec[0x35];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_800602A4);
+void func_80061A2C(s32 x, s32 y, s32 value, s32 which);
+void func_80061C50(s32 x, s32 y, s32 value, s32 flag);
+void func_80062118(s32 n);
+
+/* A START-screen helper (state word `state_word`, whose record holds five pairs of "from" (+0x10, +0x13, ...) and "to" cells (+0x11, +0x14, ...) and the blended results in front of them): with the
+ * step counter in byte 6 (signed) non-zero, every result cell (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35) is the "to" cell minus ((to - from) * counter >> 2) and the
+ * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then arg1 == 0 draws the eight cells +0x12 ... +0x2D with func_80061A2C (x 0xCB, rows 0x28,
+ * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through func_80061C50 (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
+ * byte 5 is non-zero, func_80062118(byte 5). */
+void func_800602A4(u32 *state_word, s32 arg1) {
+    u8 last;
+    s8 count = ST(6);
+
+    if (count != 0) {
+        ST(0x12) = ST(0x11) - (((ST(0x11) - ST(0x10)) * count) >> 2);
+        ST(0x15) = ST(0x14) - (((ST(0x14) - ST(0x13)) * (s8)ST(6)) >> 2);
+        ST(0x1A) = ST(0x19) - (((ST(0x19) - ST(0x18)) * (s8)ST(6)) >> 2);
+        ST(0x1D) = ST(0x1C) - (((ST(0x1C) - ST(0x1B)) * (s8)ST(6)) >> 2);
+        ST(0x22) = ST(0x21) - (((ST(0x21) - ST(0x20)) * (s8)ST(6)) >> 2);
+        ST(0x25) = ST(0x24) - (((ST(0x24) - ST(0x23)) * (s8)ST(6)) >> 2);
+        ST(0x2A) = ST(0x29) - (((ST(0x29) - ST(0x28)) * (s8)ST(6)) >> 2);
+        ST(0x2D) = ST(0x2C) - (((ST(0x2C) - ST(0x2B)) * (s8)ST(6)) >> 2);
+        ST(0x32) = ST(0x31) - (((ST(0x31) - ST(0x30)) * (s8)ST(6)) >> 2);
+        last = ST(0x34);
+        ST(0x35) = last - (((last - ST(0x33)) * (s8)ST(6)) >> 2);
+        ST(6)--;
+    } else {
+        ST(0x12) = ST(0x11);
+        ST(0x15) = ST(0x14);
+        ST(0x1A) = ST(0x19);
+        ST(0x1D) = ST(0x1C);
+        ST(0x22) = ST(0x21);
+        ST(0x25) = ST(0x24);
+        ST(0x2A) = ST(0x29);
+        ST(0x2D) = ST(0x2C);
+        ST(0x32) = ST(0x31);
+        ST(0x35) = ST(0x34);
+    }
+    if (arg1 == 0) {
+        func_80061A2C(0xCB, 0x28, ST(0x12), 0);
+        func_80061A2C(0xCB, 0x28, ST(0x15), 1);
+        func_80061A2C(0xCB, 0x32, ST(0x1A), 0);
+        func_80061A2C(0xCB, 0x32, ST(0x1D), 1);
+        func_80061A2C(0xCB, 0x3C, ST(0x22), 0);
+        func_80061A2C(0xCB, 0x3C, ST(0x25), 1);
+        func_80061A2C(0xCB, 0x46, ST(0x2A), 0);
+        func_80061A2C(0xCB, 0x46, ST(0x2D), 1);
+        return;
+    }
+    func_80061C50(0xA4, 0x9E, ST(0x12), ST(0x16));
+    func_80061C50(0xA4, 0xA8, ST(0x1A), ST(0x1E));
+    func_80061C50(0xA4, 0xB2, ST(0x22), ST(0x26));
+    func_80061C50(0xA4, 0xBC, ST(0x2A), ST(0x2E));
+    func_80061C50(0xA4, 0xC6, ST(0x32), ST(0x36));
+    if (ST(5) != 0) {
+        func_80062118(ST(5));
+    }
+}
 
 /* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). func_8006147C clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740 (the screen is not identified); func_800602A4 was not read yet. */
 void func_800605DC(void) {
