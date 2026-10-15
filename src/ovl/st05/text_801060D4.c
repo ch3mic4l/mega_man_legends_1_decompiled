@@ -895,7 +895,7 @@ extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
 void func_8010A508(StgRec *arg0);
 
-/* Entry of the handler table D_80130A50 (indexed by the record's byte f09): the per-frame step of a stage object with the
+/* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
  * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
  * runs the handler D_80130A50[f09]. When the handler has set sub flag 1 (the state is finished), the next state is chosen from
  * the one just done: state 8 returns the object to its pool (func_80031824); 5, 6, 7 go to 3 (f03 < 2 and f0C = 0) or 2; 9, 10, 11 go
