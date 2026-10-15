@@ -308,7 +308,7 @@ void func_80062118(s32 n);
  * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through func_80061C50 (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
  * byte 5 is non-zero, func_80062118(byte 5). */
 void func_800602A4(u32 *state_word, s32 mode) {
-    u8 last;
+    u8 last; /* artificial local: the last cell's byte (ST(0x34)) is read once into a register, as the original does (the same ST() expression twice gives a second load) */
     s8 count = ST(6);
 
     if (count != 0) {

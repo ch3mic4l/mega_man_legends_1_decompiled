@@ -5655,8 +5655,8 @@ extern u8 D_8009899C; /* a byte next to D_800988F4 */
 /* A MojiCmdFn of opcode 0xDF (one byte): clears D_8009899C and fills the 128-byte answer list D_800BE2F8 with 0xFF (no answer); the parse position steps by 1. Returns 1. */
 s32 Moji_cmd_DF_answer_list_clear(MojiSlot *slot) {
     s32 i;
-    s32 no_answer;
-    u8 *entry;
+    s32 no_answer; /* artificial local (permuter): 0xFF is loaded once before the loop instead of inside it */
+    u8 *entry;     /* artificial local (permuter): the cell address is formed in a register of its own, as in the original */
     no_answer = 0xFF;
     D_8009899C = 0;
     slot->w6C += 1;
