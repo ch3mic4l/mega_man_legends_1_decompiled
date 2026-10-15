@@ -211,7 +211,85 @@ void func_8011552C(StgFx *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115780);
+void func_80063F28(s32 arg0);
+
+void func_80115780(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        func_8001A008(0x13, 0, 0);
+        func_8001A008(0x181, 0, 0);
+        func_8001A008(0x183, 0, 0);
+        func_80017C30(1);
+        arg0->f1C = 0;
+        arg0->f09 += 1;
+        return;
+    case 1:
+        if (D_80098A72 == 0) {
+            pl->fBD = pl->fBD & 0xBF;
+            func_80053A08(4, 5);
+            arg0->f0B = 0;
+            arg0->f09 += 1;
+        }
+        return;
+    case 2:
+        func_80116510(arg0);
+        if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
+            if (func_80116900() != 0) {
+                arg0->f09 += 1;
+                return;
+            }
+            arg0->f08 = 2;
+            arg0->f09 = 0;
+            arg0->state = 0;
+        }
+        return;
+    case 3:
+        if (arg0->f1C == 0) {
+            func_80053A08(0, 3);
+            func_8001D854(0x10);
+        } else if (arg0->f1C == 0x78) {
+            pl->fBD = pl->fBD | 0x40;
+            arg0->f09 += 1;
+        }
+        arg0->f1C += 1;
+        return;
+    case 4:
+        func_80017C30(9);
+        func_8001A008(0x182, 0, 0);
+        func_8001A008(0x184, 0, 0);
+        arg0->f09 += 1;
+        return;
+    case 5:
+        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
+            if (D_80098A58 & 0x08000000) {
+                func_80053AA4(0);
+                func_80063F28(-1);
+            }
+            pl->kind = 3;
+            pl->f09 = 0;
+            arg0->f09 += 1;
+        }
+        return;
+    case 6:
+        if (D_80098A58 & 0x800000) {
+            func_80053AA4(4);
+            Cd_enqueue_2(0, 1, 0);
+        }
+        func_8005D87C();
+        func_8005D6E8(PS1_P(void, D_80122B50));
+        pl->f76 = 0;
+        pl->f00 &= 0xFE;
+        func_8001DA8C(0x606);
+        arg0->f08 = 3;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0B = 0;
+        return;
+    }
+}
 
 
 void func_80115A24(StgFx *h) {
