@@ -985,9 +985,9 @@ void func_8011CE1C(StgRec *arg0) {
         e->f20 = (u32)e->f20 << 0x10;
         e->f24 = (u32)e->f24 << 0x10;
         func_80030150((s32 *)((u8 *)e + 0x1C) /* PS1-layout */, (s16 *)&e->pos);
-        D_800B5274.x = q->x;
-        D_800B5274.y = q->y;
-        D_800B5274.z = q->z;
+        ((PL_WORK *)D_800B51B0)->fC4.x = q->x;
+        ((PL_WORK *)D_800B51B0)->fC4.y = q->y;
+        ((PL_WORK *)D_800B51B0)->fC4.z = q->z;
         func_80030934((u8 *)e, D_800B51B0, 0x32, 0);
         func_8001A050(0xCE, &arg0->pos);
     }
@@ -1124,7 +1124,7 @@ extern u32 D_80138088;
 
 void func_8011DE74(StgRec *arg0) {
     s16 t;
-    s16 i;
+    s16 i; /* a signed halfword, as in the original: an s32 pool index changes the loop code */
 
     arg0->f54 = 0;
     arg0->f58 = 0;
@@ -1133,7 +1133,7 @@ void func_8011DE74(StgRec *arg0) {
     D_8013807C = 0;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; kept as a word store followed by the overlapping f15E store: one word store of the final value changes the code */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     arg0->f10 = (s32)PS1_A(D_80131B04);
@@ -1160,7 +1160,7 @@ extern s32 D_80131AC0;
 
 void func_8011E334(StgRec *arg0) {
     u8 e = arg0->f0E++;
-    s8 d;
+    s8 d; /* a signed byte, with the casts below: an s32 local changes the code */
 
     d = arg0->f0D;
     if ((s8)e == D_80131A70[d * 2 + 1]) {
