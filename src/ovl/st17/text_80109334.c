@@ -162,7 +162,8 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
  * (re)started (flag bit 2, func_8002F9C4, size words 0x02000200/0x200/0x4210, motion cleared, both text cursors of the sub-record at +0x4E0 reset, animation 5); for 0x16..0x3D and
  * from 0x1AF up it is handed to func_80032488. Then the scene word picks the text cursor setting (func_801098B4: the first text, func_801098D4: the second; the argument
  * selects the string) and func_801098F4 steps the cursors. */
-void func_80109A58(StgRec *arg0) {
+void func_80109A58(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 *cur = (u8 *)arg0 + 0x4E0; /* PS1-layout */
     u8 *scene; /* the scene record's address is loaded into a register before the tests, as in the original */
 
