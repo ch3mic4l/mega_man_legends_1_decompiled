@@ -1151,7 +1151,100 @@ void func_8010C69C(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C8C0);
+void func_8010C8C0(StgRec *arg0, s32 *arg1) {
+    StgFx *fx;
+    s32 i;
+    s32 vy;
+    s32 g;
+    s32 half;
+    s32 d;
+    s16 y;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->f44 = 0;
+        arg0->f46 = 0;
+        fx = (StgFx *)func_80031618();
+        arg1[1] = (s32)PS1_A(fx);
+        if (fx != 0) {
+            fx->kind = 5;
+            PS1_P(StgFx, arg1[1])->f2 = 0x10;
+            PS1_P(StgFx, arg1[1])->f3 = 2;
+            PS1_P(StgFx, arg1[1])->f38 = arg0->pos;
+        }
+        fx = (StgFx *)func_80031618();
+        arg1[2] = (s32)PS1_A(fx);
+        if (fx != 0) {
+            fx->kind = 5;
+            PS1_P(StgFx, arg1[2])->f2 = 0x10;
+            PS1_P(StgFx, arg1[2])->f3 = 3;
+            PS1_P(StgFx, arg1[2])->f38 = arg0->pos;
+        }
+        fx = (StgFx *)func_80031618();
+        arg1[3] = (s32)PS1_A(fx);
+        if (fx != 0) {
+            fx->kind = 5;
+            PS1_P(StgFx, arg1[3])->f2 = 0x10;
+            PS1_P(StgFx, arg1[3])->f3 = 4;
+            PS1_P(StgFx, arg1[3])->f38 = arg0->pos;
+        }
+        func_8001A050(0x14D, &arg0->pos);
+        arg0->state += 1;
+        break;
+    case 1:
+        if (arg0->fA7 == -1 && (u32)arg0->f80 > 0x240000) {
+            func_8001A050(0x14E, &arg0->pos);
+            arg0->f46 = 8;
+            arg0->state += 1;
+        }
+        break;
+    case 2:
+        if ((u32)arg0->f80 <= 0x240000) {
+            arg0->f46 = 0x10;
+        }
+        if (arg0->pos.y >= 0x259) {
+            arg0->state += 1;
+        } else if (arg0->pos.y >= 0x12D) {
+            for (i = 0; i < 3; i++) {
+                if (arg1[i + 1] != 0) {
+                    PS1_P(StgFx, arg1[i + 1])->f08 = 4;
+                    PS1_P(StgFx, arg1[i + 1])->f0A = ((0x258 - arg0->pos.y) << 7) / 300;
+                }
+            }
+        }
+        break;
+    case 3:
+        for (i = 0; i < 3; i++) {
+            if (arg1[i + 1] != 0) {
+                PS1_P(StgFx, arg1[i + 1])->f08 = 5;
+                PS1_P(StgFx, arg1[i + 1])->f09 = 0;
+                PS1_P(StgFx, arg1[i + 1])->f0A = 0x10;
+            }
+        }
+        *(u16 *)((u8 *)arg1 + 0x14) |= 1; /* PS1-layout */
+        break;
+    }
+    arg0->f15E = 0;
+    for (i = 0; i < 4; i++) {
+        vy = arg0->f180[i].vy;
+        arg0->f180[i].pad = 0x4210;
+        if (vy > 0x20) {
+            d = vy - 0x6A;
+            if (d < 0) {
+                d = vy - 0x5B;
+            }
+            g = 0x1F - (d >> 4);
+            if (g < 0) {
+                g = 0;
+            }
+            half = g >> 1;
+            arg0->f180[i].pad = (s32)((u32)g << 10) | ((s32)((u32)half << 5) | ~0x7FFF) | half;
+        }
+    }
+    y = (u16)arg0->pos.y + arg0->f46;
+    arg0->pos.y = y;
+    arg0->f20 = (u32)(s32)y << 16;
+}
 
 void func_8010CC38(u8 *arg0) {
     func_80031824(arg0);
