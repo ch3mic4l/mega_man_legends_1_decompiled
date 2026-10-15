@@ -258,7 +258,7 @@ extern u8 D_801027B8[];
 extern u8 D_80102A00[];
 extern u8 D_80102A78[];
 
-void func_80100A84(void) {
+void func_80100A84(StgRec *arg0) {
     u8 *rec;
     s32 i;
 
