@@ -27,5 +27,7 @@ void func_80060248(u32 *state_word);
 void func_800602A4(u32 *state_word, s32 arg1);
 void func_80060EC0(u32 *state_word);
 void func_80061840(u32 *state_word, s32 slot);
+void func_80061640(u32 *state_word, s32 entry);
+void func_80061740(u32 *state_word, s32 entry);
 
 #endif

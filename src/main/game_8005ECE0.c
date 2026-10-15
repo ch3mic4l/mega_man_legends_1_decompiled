@@ -300,7 +300,7 @@ void func_80060248(u32 *state_word) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_800602A4);
 
-/* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). What the two do was not read yet. */
+/* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). func_8006147C clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740 (the screen is not identified); func_800602A4 was not read yet. */
 void func_800605DC(void) {
     func_8006147C(D_800A38F0);
     func_800602A4(D_800A38F0, 0);
@@ -597,7 +597,59 @@ void func_80061304(u8 *base, s32 i, s32 j) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061320);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8006147C);
+extern u8 D_80098B2D, D_80098B31;
+
+/* A START-screen helper (the L2+START variant; state word `state_word`; func_800605DC runs it with func_800602A4): clears the eight bytes +0x11, +0x14, +0x19, +0x1C, +0x21, +0x24, +0x29, +0x2C
+ * of the state word, then walks the players (two, or three when scene flag 0x526 is set) and hands each one's byte at player record + 0x450 + n (the entry that is picked, 0 = none; the
+ * calls get it minus 1) to func_80061640 and func_80061740. With the message flag 0x08000000 both calls run for every player that has an entry; with the pad bit 0x10000 of D_80098B30 the
+ * second runs unless the player is the one D_80098B2D names; otherwise the player D_80098B2D names gets D_80098B31 for the second call. */
+void func_8006147C(u32 *state_word) {
+    u8 *players = D_800B51B0;
+    s32 n;
+    s32 sel;
+    s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
+
+    ST(0x14) = 0;
+    ST(0x11) = 0;
+    ST(0x1C) = 0;
+    ST(0x19) = 0;
+    ST(0x24) = 0;
+    ST(0x21) = 0;
+    ST(0x2C) = 0;
+    ST(0x29) = 0;
+    if (D_80098A58 & 0x08000000) {
+        for (n = 0; n < count; n++) {
+            sel = (players + n)[0x450]; /* PS1-layout */
+            if (sel != 0) {
+                func_80061640(state_word, sel - 1);
+                func_80061740(state_word, sel - 1);
+            }
+        }
+    } else if (D_80098B30 & 0x10000) {
+        for (n = 0; n < count; n++) {
+            sel = (players + n)[0x450]; /* PS1-layout */
+            if (sel != 0) {
+                func_80061640(state_word, sel - 1);
+            }
+            if (n != D_80098B2D && sel != 0) {
+                func_80061740(state_word, sel - 1);
+            }
+        }
+    } else {
+        for (n = 0; n < count; n++) {
+            sel = (players + n)[0x450]; /* PS1-layout */
+            if (sel != 0) {
+                func_80061640(state_word, sel - 1);
+            }
+            if (n == D_80098B2D) {
+                sel = D_80098B31;
+            }
+            if (sel != 0) {
+                func_80061740(state_word, sel - 1);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061640);
 
