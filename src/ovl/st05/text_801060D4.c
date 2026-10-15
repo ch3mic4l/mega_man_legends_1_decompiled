@@ -786,7 +786,101 @@ void func_80107E08(ObjHdr *h) {
     *(u32 *)(sub + 0x14) = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80107FF0);
+extern u32 D_80098844;
+void func_8002F9C4(u8 *, u8 *);
+void func_80036478(u8 *, u8, u32);
+
+void func_80107FF0(StgRec *arg0) {
+    StgTail348 *sub;
+    StgRec *child;
+
+    arg0->f00 |= 2;
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    if ((arg0->f03 & 0xF0) != 0x50) {
+        arg0->f54 = 0;
+        arg0->f58 = 0;
+        arg0->f56 = (arg0->f0C << 9) & 0xE00;
+    }
+    *(u32 *)&arg0->f64 = 0; /* PS1-layout: a word over f64 and f66 */
+    arg0->f0C = arg0->f0C & 0xF0;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E */
+    sub->flags = 0xE;
+    *(u32 *)&sub->f4 = 0;               /* PS1-layout */
+    *(u32 *)&arg0->f350 = 0;            /* PS1-layout */
+    *(u32 *)&arg0->f35C = 0;            /* PS1-layout */
+    *(u32 *)&arg0->f360 = 0;            /* PS1-layout */
+    func_80036478((u8 *)&arg0->f36C, 0, -0x60);
+    *(u32 *)&arg0->f37C = 0x7FFFFFFF;   /* PS1-layout */
+    {
+        s32 v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
+        arg0->f78 = 0;
+        arg0->f6E = v;
+        arg0->fB0 = v;
+        arg0->fB2 = v;
+    }
+    if ((arg0->f03 & 0xF0) != 0x50) {
+        s32 y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = y;
+        arg0->f20 = y << 16;
+    }
+    arg0->f08 = 1;
+    switch (arg0->f03 & 0xF0) {
+    case 0x00:
+        arg0->f09 = 0;
+        func_800322A8((u8 *)arg0, 0, 0);
+        break;
+    case 0x10:
+        arg0->f09 = 0xE;
+        func_800322A8((u8 *)arg0, 1, 0);
+        break;
+    case 0x20:
+        arg0->f09 = 0xD;
+        func_800322A8((u8 *)arg0, 0xC, 0);
+        break;
+    case 0x30:
+        arg0->f09 = 0x10;
+        arg0->f00 &= 0xFD;
+        sub->flags = (sub->flags & 0xFFF9) | 0x20;
+        func_800322A8((u8 *)arg0, 0xA, 0);
+        break;
+    case 0x40:
+        arg0->f09 = 0xF;
+        arg0->f0D = 0;
+        arg0->f00 &= 0xFD;
+        sub->flags = (sub->flags & 0xFFF9) | 0x20;
+        func_800322A8((u8 *)arg0, 0, 0);
+        break;
+    case 0x50:
+        arg0->f09 = 0xB;
+        func_800322A8((u8 *)arg0, 0x25, 0);
+        break;
+    }
+    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+    arg0->f03 = arg0->f03 & 0xF;
+    if (arg0->f0C != 0) {
+        sub->u38.link = PS1_A(func_80031518());
+        if (sub->u38.link != 0) {
+            PS1_P(StgRec, sub->u38.link)->f00 = 1;
+            PS1_P(StgRec, sub->u38.link)->f02 = 6;
+            PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
+            PS1_P(StgRec, sub->u38.link)->pos.x = (u16)arg0->pos.x;
+            PS1_P(StgRec, sub->u38.link)->pos.y = (u16)arg0->pos.y - 0x64;
+            PS1_P(StgRec, sub->u38.link)->pos.z = (u16)arg0->pos.z;
+            child = PS1_P(StgRec, sub->u38.link);
+            child->f1C = child->pos.x << 16;
+            child = PS1_P(StgRec, sub->u38.link);
+            child->f20 = child->pos.y << 16;
+            child = PS1_P(StgRec, sub->u38.link);
+            child->f24 = child->pos.z << 16;
+            PS1_P(StgRec, sub->u38.link)->f08 = 4;
+            PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
+            PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
+        }
+    }
+    arg0->f15E = 0x4210;
+}
 
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
@@ -1035,7 +1129,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A21C);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A508);
 
 extern SVECTOR D_80100384;
-extern u32 D_80098844;
 s32 func_8010A608(StgRec *arg0) {
     SVECTOR sp10 = D_80100384;
     u32 flags = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: a word over f35C and f35E */
