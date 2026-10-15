@@ -6,5 +6,7 @@
 /* The turn (a signed angle, 4096 per revolution) from the position `a` toward `b`, from heading `base`, limited to `lim`. The definition narrows its result to s16;
  * a caller whose code sign-extends the halfword after the call writes (s16)func_80031BEC(...), one whose code does not (st00) uses the value as it is. */
 s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+/* The same turn about the other axis (the pitch; src/main/game_80031618.c): from `a` toward `b`, from the angle `base`, limited to `lim`; the result is a halfword too. */
+s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 
 #endif

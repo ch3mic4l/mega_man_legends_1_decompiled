@@ -8,6 +8,7 @@
 #include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
+#include "ovl/st05obj.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "stagedata.h"
@@ -21,6 +22,7 @@
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
+#include "actorhit.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
@@ -423,8 +425,6 @@ void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
 void func_80112230(StgRec *arg0);
-void func_80112264(void *arg0);
-void func_80116254(StgRec *);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
 void func_80116380(StgRec *);
@@ -712,7 +712,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B3CC);
 
-s32 func_8011D580(void *);
+s32 func_8011D580(StgRec *);
 void func_8011D6F8(void *);
 
 void func_8011B3FC(StgRec *arg0) {
@@ -952,7 +952,45 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C9B0);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CC64);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CE1C);
+extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
+void func_80030934(u8 *, u8 *, s32, s32);
+
+void func_8011CE1C(StgRec *arg0) {
+    StgRec *e;
+    StgPos *q;
+    u16 h;
+    s32 c;
+    s32 sn;
+    s32 r;
+
+    e = (StgRec *)func_80031518();
+    if (e != NULL) {
+        e->f00 = 3;
+        e->f02 = 1;
+        e->f04 = 0;
+        e->f0F = 1;
+        h = *(u16 *)((u8 *)arg0 + 0x442); /* PS1-layout */
+        c = rcos(h & 0xFFF);
+        sn = rsin(h & 0xFFF);
+        r = (((u32)h << 0x12) >> 0x16) + 0x80;
+        q = (StgPos *)((u8 *)arg0 + 0xC4); /* PS1-layout */
+        q->x = ((PL_WORK *)D_800B51B0)->pos.x + ((sn * r) >> 0xC);
+        q->y = ((PL_WORK *)D_800B51B0)->pos.y;
+        q->z = ((PL_WORK *)D_800B51B0)->pos.z + ((c * r) >> 0xC);
+        e->f1C = arg0->f180[0].vx;
+        e->f20 = arg0->f180[0].vy - 0x104;
+        e->f24 = arg0->f180[0].vz; /* all three raw stores come before the shifts, read back from the record: the other order schedules differently */
+        e->f1C = (u32)e->f1C << 0x10;
+        e->f20 = (u32)e->f20 << 0x10;
+        e->f24 = (u32)e->f24 << 0x10;
+        func_80030150((s32 *)((u8 *)e + 0x1C) /* PS1-layout */, (s16 *)&e->pos);
+        ((PL_WORK *)D_800B51B0)->fC4.x = q->x;
+        ((PL_WORK *)D_800B51B0)->fC4.y = q->y;
+        ((PL_WORK *)D_800B51B0)->fC4.z = q->z;
+        func_80030934((u8 *)e, D_800B51B0, 0x32, 0);
+        func_8001A050(0xCE, &arg0->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CF8C);
 
@@ -980,7 +1018,6 @@ void func_8011D044(StgRec *arg0, s32 arg1) {
     fx->f20 = *(u16 *)&((StgMove *)arg0)->pos.z;
 }
 
-extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern u8 D_800B5558[];
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
@@ -1010,7 +1047,48 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D1E0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D580);
+s32 func_8011D580(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x440; /* PS1-layout */
+    s32 ret = 0;
+    s32 kind = *(u8 *)((u8 *)arg0 + 0x52D); /* PS1-layout */
+    u8 cur = *(u8 *)((u8 *)arg0 + 0x52C); /* PS1-layout */
+    s32 t0 = *(u16 *)((u8 *)arg0 + 0x442) & 3; /* PS1-layout */
+    s32 t2 = t0; /* the original keeps a second copy for case 1 */
+
+    switch (kind) {
+    case 0:
+        if (cur == 1 || cur == 5 || cur == 8 || (cur == 4 && t0 == 0)) {
+            p[0xEE] = 1; /* PS1-layout */
+            ret = 1;
+        }
+        break;
+    case 1:
+        if (cur == 0 || (cur == 4 && t2 == 0)) {
+            p[0xEE] = 0; /* PS1-layout */
+            ret = 1;
+        } else if (cur == 2 || (cur == 5 && t2 == 0)) {
+            p[0xEE] = 2; /* PS1-layout */
+            ret = 1;
+        } else if (cur == 3 || cur == 0xE || (cur == 8 && t2 == 0)) {
+            p[0xEE] = 3; /* PS1-layout */
+            ret = 1;
+        }
+        break;
+    case 2:
+        if (cur == 1 || cur == 4 || cur == 8 || (cur == 5 && t0 == 0)) {
+            p[0xEE] = 1; /* PS1-layout */
+            ret = 1;
+        }
+        break;
+    case 3:
+        if (cur == 1 || cur == 4 || cur == 5 || (cur == 8 && t0 == 0)) {
+            p[0xEE] = 1; /* PS1-layout */
+            ret = 1;
+        }
+        break;
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D6F8);
 
@@ -1029,11 +1107,96 @@ void func_8011DDF8(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DE74);
+/* One 0x3C0-byte slot of the 16-slot object pool at D_8009F108 (PS1-layout): the flag byte at 0 (bit 0: in use) and the kind byte at 2. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 f2;
+    u8 pad3[0x3BD];
+} StgPoolSlot;
+PS1_LAYOUT(StgPoolSlot, 0x3C0);
+extern StgPoolSlot D_8009F108[];
+extern s32 D_80131A70[]; /* 8-byte entries: animation number, step count */
+extern u8 D_80131B04[];
+extern s16 D_8013807C;
+extern u32 D_80138088;
+
+void func_8011DE74(StgRec *arg0) {
+    s16 t;
+    s16 i; /* a signed halfword, as in the original: an s32 pool index changes the loop code */
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    arg0->f56 = arg0->f0C * 0x10;
+    D_8013807C = 0;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; kept as a word store followed by the overlapping f15E store: one word store of the final value changes the code */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    arg0->f10 = (s32)PS1_A(D_80131B04);
+    t = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = t;
+    arg0->f20 = (u32)t << 0x10;
+    arg0->f0D = 0;
+    arg0->f0E = D_80131A70[1];
+    func_800322A8((u8 *)arg0, D_80131A70[arg0->f0D * 2], 0);
+    for (i = 0; i < 0x10; i++) {
+        if ((D_8009F108[i].f0 & 1) && D_8009F108[i].f2 == 0x2A) {
+            *(u32 *)((u8 *)arg0 + 0x520) = PS1_A(&D_8009F108[i]); /* PS1-layout */
+        }
+    }
+    arg0->f09 = 0;
+    *(s32 *)((u8 *)arg0 + 0x524) = 0; /* PS1-layout */
+    D_80138088 = PS1_A(arg0);
+    arg0->f08 = arg0->f08 + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DFD4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011E334);
+extern s32 D_80131AC0;
+
+void func_8011E334(StgRec *arg0) {
+    u8 e = arg0->f0E++;
+    s8 d; /* a signed byte, with the casts below: an s32 local changes the code */
+
+    d = arg0->f0D;
+    if ((s8)e == D_80131A70[d * 2 + 1]) {
+        switch ((s8)(d - 9)) {
+        case 0:
+            arg0->f0D = 0xA;
+            func_800322A8((u8 *)arg0, D_80131AC0, 0);
+            break;
+        case 1:
+        case 2:
+        case 4:
+            arg0->f0D = arg0->f0D + 1;
+            func_800322A8((u8 *)arg0, D_80131A70[arg0->f0D * 2], 0);
+            break;
+        case 6:
+            arg0->f0D = arg0->f0D + 1;
+            func_800322A8((u8 *)arg0, D_80131A70[arg0->f0D * 2], 0);
+            *(s32 *)((u8 *)arg0 + 0x524) = 1; /* PS1-layout */
+            break;
+        case 3:
+        case 5:
+        case 7:
+            arg0->f0D = arg0->f0D + 1;
+            break;
+        case 8: /* kept empty: the jump table has nine entries */
+        default:
+            break;
+        }
+        arg0->f0E = 0;
+    } else {
+        if (D_80131A70[d * 2] != -1) {
+            func_80032488(arg0);
+            return;
+        }
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, arg0->fA4);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011E490);
 
@@ -1482,7 +1645,37 @@ void func_80120A68(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120AA4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120D34);
+extern u32 D_80132134[];
+void func_80121770(StgRec *, s32);
+
+/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80132134, indexed by f09): saves the position, fixed-point position and rotation
+ * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (func_8004920C, f20 = pos.y as 16.16),
+ * then func_80121770 with 0x100. Last it copies the position to +0xAC, rebuilds the rotation matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ) scaled by 0x200 on each axis
+ * and queues the hit test func_80051B68 (kind 1, no id, flags 0x01000008). */
+void func_80120D34(StgRec *rec) {
+    u8 *bytes = (u8 *)rec; /* PS1-layout */
+    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    VECTOR scale;
+    MATRIX *mtx;
+
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
+    rec->f58 = 0;
+    rec->f54 = 0;
+    PS1_FN(StgFn, D_80132134[rec->f09])(rec);
+    rec->pos.y = func_8004920C((s16 *)&rec->pos);
+    func_80121770(rec, 0x100);
+    mtx = (MATRIX *)(bytes + 0x8C); /* PS1-layout */
+    rec->f20 = (u32)rec->pos.y << 0x10;
+    *(StgPos *)(bytes + 0xAC) = rec->pos; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(bytes + 0x54), mtx); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(mtx, &scale);
+    func_80051B68((u8 *)rec, 1, -1, 0x01000008);
+}
 
 void func_80120E74(u8 *arg0) {
     func_800318D8(arg0);
@@ -1492,7 +1685,7 @@ void func_80120E94(void) {}
 
 void func_801218A4(void);
 
-void func_80120E9C(StgRec *arg0, u32 arg1) {
+void func_80120E9C(StgRec *arg0) {
     func_801218A4();
     arg0->f09 = (u8) (arg0->f09 + 1);
 }
@@ -1501,7 +1694,7 @@ s32 func_8012114C(u8 *);
 void func_80121314(u8 *);
 void func_801214A0(u8 *);
 
-void func_80120ED4(StgRec *arg0, u32 arg1) {
+void func_80120ED4(StgRec *arg0) {
     func_801214A0((u8 *)arg0);
     if (((u32)func_8012114C((u8 *)arg0) << 0x10) == 0) {
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -1601,7 +1794,30 @@ void func_80121FDC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801220E8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012237C);
+void func_8012237C(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f7C = 0;
+    *(u8 *)((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x90) = m->pos.x; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x92) = m->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = m->pos.z; /* PS1-layout */
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_80132158[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8013215A[(s8)arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_80132140[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_80132142[(s8)arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    arg0->f00 |= 2;
+}
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
@@ -1973,7 +2189,29 @@ void func_80123FB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124060);
+extern u32 D_801321E0[];
+
+void func_80124060(StgFx *arg0) {
+    s32 sp10[3];
+    StgMove *m = (StgMove *)arg0;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    PS1_FN(StgFn, D_801321E0[((StgRec *)arg0)->f08])((StgRec *)arg0);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = m->pos; /* PS1-layout */
+    if (((StgRec *)arg0)->f00 & 1) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x20000008);
+    }
+    if (((StgRec *)arg0)->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801241A8);
 
@@ -2317,7 +2555,6 @@ extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
-u16 func_8004920C(void *);
 void func_80125724(StgRec *arg0) {
     VECTOR sc;
     MATRIX *temp_s1;
@@ -2342,7 +2579,7 @@ void func_80125724(StgRec *arg0) {
     arg0->pos.z = temp_z;
     arg0->f20 = (s32)((u32)arg0->pos.y << 0x10);
     arg0->f24 = (s32)((u32)arg0->pos.z << 0x10);
-    arg0->pos.y = func_8004920C((u8 *)arg0 + 0x14);
+    arg0->pos.y = func_8004920C((s16 *)&arg0->pos);
     *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
     temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1);

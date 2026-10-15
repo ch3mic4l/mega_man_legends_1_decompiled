@@ -6,6 +6,8 @@
 #include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
+#include "ovl/st05obj.h"
+#include "nearobj.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "ps1ptr.h"
@@ -526,6 +528,171 @@ void func_80111820(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111898);
+extern u32 D_80131380[];
+extern MATRIX D_80137E90, D_80137EB0, D_80137ED0, D_80137EF0, D_80137F10;
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111CEC);
+/* Entry of the dispatch table D_8012D95C: the per-frame step of a stage object with the sub-record at +0x328 (St05Rec328) and a companion object. It runs the object's mode
+ * routine D_80131380[f08] (also once ahead of the first frame, when the mode is 0: the set-up func_80111CEC), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
+ * +0x54 -> +0x5C) as the "previous frame" values, sets the colour f15E to 0x4210 (0x7FFF for one frame when bit 1 of f0F was set) and the sub-record's f2 to a random number.
+ * With bit 5 of the sub-record's flags the object follows the near-object entry at sub-record +0x34 (its position +0x180 and its heading change). After the mode routine it
+ * animates (func_80032304 when the animation byte fAC changed, else func_80032538). Bit 2 of the flags turns two of the parts (the angles at the scratchpad words 0x120 + 8 * n for
+ * n = 3 and 5, from the halfwords at sub-record +0x40) into the matrices +0x1E8 + 32 * n; bit 1 of f00 starts an effect (func_8002C8CC); the flags' bit 6 clear starts func_80051B68;
+ * bit 7 moves the companion to the position +0x180 (x and z); bit 0 of f00 with bit 3 of the flags queues the shadow record func_800341BC at +0x180 raised by 0x38. The word at
+ * sub-record +0x14 is cleared at the end. Which objects use it was not seen on screen (it runs when the Leave choice of the SUPPORT screen is picked on the reference card). */
+void func_80111898(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    St05Rec328 *sub;
+
+    if (obj->f08 == 0) {
+        PS1_FN(StgFn, D_80131380[0])(obj);
+    }
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    if (obj->f0F & 2) {
+        obj->f15E = 0x7FFF;
+        obj->f0F &= 0xFD;
+    } else {
+        obj->f15E = 0x4210;
+    }
+    sub->f2 = rand();
+    if (sub->flags & 0x20) {
+        *(St05P8 *)&obj->pos = *(St05P8 *)&PS1_P(StgRec, sub->f34)->f180[0]; /* PS1-layout */
+        obj->f1C = obj->pos.x << 16;
+        obj->f20 = obj->pos.y << 16;
+        obj->f24 = obj->pos.z << 16;
+        obj->f56 = (obj->f56 + (PS1_P(StgRec, sub->f34)->f56 - PS1_P(StgRec, sub->f34)->f5E)) & 0xFFF;
+    }
+    PS1_FN(StgFn, D_80131380[obj->f08])(obj);
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032538(obj);
+    }
+    if (sub->flags & 4) {
+        for (sub->f48 = 3; sub->f48 < 7; sub->f48 += 2) {
+            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[sub->f48].vx = sub->f40[sub->f48 >> 2];
+            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[sub->f48].vy = 0;
+            ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[sub->f48].vz = 0;
+            RotMatrix((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)), &D_80137E90);
+            TransposeMatrix(&D_80137E90, &D_80137EB0);
+            RotMatrix(&((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x120)))[sub->f48], &D_80137ED0);
+            MulMatrix0(&D_80137E90, &D_80137ED0, &D_80137EF0);
+            MulMatrix0(&D_80137EB0, (MATRIX *)((u8 *)obj + 0x1E8 + sub->f48 * 0x20), &D_80137F10); /* PS1-layout */
+            MulMatrix0(&D_80137EF0, &D_80137F10, (MATRIX *)((u8 *)obj + 0x1E8 + sub->f48 * 0x20)); /* PS1-layout */
+        }
+    }
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x80, 0x200, 1);
+    }
+    if (!(sub->flags & 0x40)) {
+        func_80051B68((u8 *)obj, 1, -1, 0x1000008);
+    }
+    if (sub->flags & 0x80) {
+        PS1_P_LOW(StgRec, sub->f44)->f1C = obj->f180[0].vx << 16;
+        PS1_P_LOW(StgRec, sub->f44)->f24 = obj->f180[0].vz << 16;
+        func_80030150((s32 *)((u8 *)PS1_P_LOW(StgRec, sub->f44) + 0x1C) /* PS1-layout */, (s16 *)&PS1_P_LOW(StgRec, sub->f44)->pos);
+    }
+    if ((obj->f00 & 1) && (sub->flags & 8)) {
+        sub->pos = *(St05P8 *)((u8 *)obj + 0x180); /* PS1-layout */
+        sub->pos.b += 0x38;
+        func_800341BC((u8 *)&sub->pos, 0x100, 0, 0x8000, ((u8 *)obj)[1], (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
+    }
+    sub->f14 = 0;
+}
+
+extern u32 D_801313BC[];
+extern s32 D_80138024;
+/* Entry 0 of the mode table D_80131380 (func_80111898 calls it while the mode byte +8 is 0): the set-up of a stage object with the sub-record at +0x328. The sub-record's flags get
+ * 0xB2 (and 0x200 when bit 6 of the kind byte +3 is set), the kind is cut to its low five bits, the heading +0x56 comes from the low three bits of byte +0xC, the near-object entry of
+ * the id in byte +0xD (func_80036294) is linked at sub-record +0x34 and func_80036478 takes the sub-record at +0x24 with the byte +0xF of the type's table entry (D_80098844 by the
+ * entry's byte 2). The object is put on the ground (func_80048E6C). Mode and sub-state: 5 / 4 when the entry's byte +0xF has bit 2, else 1 / 3 for kind 2 (which also sets
+ * D_80138024), else 1 / 1. The animation is started (func_800322A8, 0) and a companion object is made (func_80031418: byte +0 = 1, +2 = 0, +3 = 0x40, its position the vector +0x180 with y
+ * lowered by 0x180, its rotation copied from +0x54) and linked at sub-record +0x44; with none free the set-up ends there. */
+void func_80111CEC(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    u8 *comp;
+    u8 *ent;
+    s32 ground;
+    u8 kind;
+
+    if (obj->f03 & 0x40) {
+        sub->flags = 0x200;
+    } else {
+        sub->flags = 0;
+    }
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    obj->f00 |= 2;
+    obj->f03 = obj->f03 & 0x1F;
+    obj->f56 = (obj->f0C << 9) & 0xE00;
+    obj->f0C = obj->f0C & 0xF0;
+    func_8002F9C4((u8 *)obj, &obj->f03);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    sub->f4 = 0;
+    *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout: a word over f8 and fA */
+    sub->f14 = 0;
+    sub->f18 = 0;
+    sub->flags |= 0xB2;
+    ent = func_80036294(obj->f0D);
+    sub->f34 = PS1_A(ent);
+    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[ent[2]])[0xF], -0x60);
+    sub->f3C = PS1_A(&sub->f40[0]);
+    sub->f40[0] = 0;
+    sub->f40[1] = 0;
+    sub->f48 = 0;
+    sub->f4C = 0;
+    sub->f50 = 0;
+    sub->f54 = 0;
+    sub->f58 = 0;
+    sub->f5C = 0;
+    sub->f38 = 0;
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f78 = PS1_A(D_801313BC);
+    obj->f10 = 0;
+    ground = func_80048E6C((u8 *)obj);
+    obj->pos.y = ground;
+    obj->f20 = ground << 16;
+    if (PS1_P(u8, sub->f34)[0xF] & 4) {
+        obj->f08 = 5;
+        obj->f09 = 4;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    } else {
+        obj->f08 = 1;
+        kind = obj->f03;
+        if (kind == 2) {
+            obj->f09 = 3;
+            D_80138024 = kind;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        } else {
+            obj->f09 = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        }
+    }
+    func_800322A8((u8 *)obj, 0, 0);
+    obj->f15E = 0x4210;
+    comp = func_80031418();
+    sub->f44 = PS1_A(comp);
+    if (comp != 0) {
+        *comp = 1;
+        PS1_P(StgRec, sub->f44)->f02 = 0;
+        PS1_P(StgRec, sub->f44)->f03 = 0x40;
+        *(u32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
+        *(u32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0xC) = 0; /* PS1-layout */
+        PS1_P(StgRec, sub->f44)->f1C = obj->f180[0].vx << 16;
+        PS1_P(StgRec, sub->f44)->f20 = (obj->f180[0].vy - 0x180) << 16;
+        PS1_P(StgRec, sub->f44)->f24 = obj->f180[0].vz << 16;
+        func_80030150((s32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x1C) /* PS1-layout */, (s16 *)&PS1_P(StgRec, sub->f44)->pos);
+        *(St05P8 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
+    }
+}

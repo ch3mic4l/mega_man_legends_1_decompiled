@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
+#include "plwork.h"
 
 #include "ps1ptr.h"
 #include "memmap.h"
@@ -186,7 +187,69 @@ void func_801007B8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801007E0);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801008BC);
+void func_8002EE90(s32, s32);
+s32 func_8005382C(s32, u32, s32);
+void func_80053A30(void);
+void func_80067B7C(void);
+void func_80017C30(u32);
+extern s16 D_80098A72;
+extern u32 D_8008CE90;
+extern u8 D_800BBA90[];
+extern u8 D_800BBAC8;
+extern u8 D_800BBB00;
+extern u16 D_800C0C2A;
+
+void func_801008BC(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            D_800BBA90[0] &= 0xFC;
+            D_800BBAC8 |= 3;
+            func_8002EE90(0x56, 0x80);
+            func_80017C30(2);
+            *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+            arg0->f05++;
+        }
+        break;
+    case 1:
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0x12C) { /* PS1-layout */
+            func_80017C30(0xA);
+            arg0->f05++;
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            u8 *flags = D_800BBA90 + 0x38; /* the title record D_800BBAC8; kept as a pointer: the plain `D_800BBAC8 &= 0xFC` reloads the address for the store */
+
+            *flags &= 0xFC;
+            D_800BBB00 |= 3;
+            func_80017C30(2);
+            *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+            arg0->f05++;
+            func_80067B7C();
+            func_8005382C(0, D_8008CE90, -1);
+        }
+        break;
+    case 3:
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0x12C) { /* PS1-layout */
+            arg0->f05++;
+        }
+        break;
+    case 4:
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0x5DC || (D_800C0C2A & 8)) { /* PS1-layout */
+            func_80017C30(0xB);
+            arg0->f05++;
+        }
+        break;
+    case 5:
+        if (D_80098A72 == 0) {
+            arg0->f04++;
+            func_80053A30();
+        }
+        break;
+    }
+    *(s32 *)((u8 *)arg0 + 0xC) += 1; /* PS1-layout */
+}
 
 void func_8001E6C0(s32, s32, s32);
 void func_8001F20C(u8 *, u8 *);
@@ -230,7 +293,42 @@ void func_80100D24(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100D80);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100EA8);
+extern u8 D_800C4C48[];
+extern s32 D_800C4C64;
+extern u32 D_80108504, D_80108508;
+extern u32 D_80102BFC[], D_80102C20[];
+void func_80100D80(StgRec *);
+
+/* One entry of the two trigger schedules (D_80108504 and D_80108508 point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
+ * scene keys a trigger waits for, f4 selects the table word to hand on. */
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+} SceneEnt;
+PS1_LAYOUT(SceneEnt, 6);
+
+/* Fires the entry the first cursor points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second when its key equals the
+ * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80100D80. */
+void func_80100EA8(StgRec *rec) {
+    u8 *scene_rec;
+    SceneEnt *entry;
+
+    scene_rec = D_800C4C48;
+    entry = PS1_P(SceneEnt, D_80108504);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+        D_801084F4 = D_80102BFC[entry->f4];
+        func_80100CC8(rec);
+        D_80108504 += 6;
+    }
+    entry = PS1_P(SceneEnt, D_80108508);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_801084FC = D_80102C20[entry->f4];
+        func_80100D24(rec);
+        D_80108508 += 6;
+    }
+    func_80100D80(rec);
+}
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
 
@@ -291,12 +389,33 @@ void func_80101258(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801012B4);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801013DC);
+extern u32 D_8010851C, D_80108520;
+extern u32 D_80102DD0[];
+void func_801012B4(StgRec *);
+
+/* The same two schedules as func_80100EA8 with the other pair of handlers (func_801011FC, func_80101258) and their one table, D_80102DD0. */
+void func_801013DC(StgRec *rec) {
+    u8 *scene_rec;
+    SceneEnt *entry;
+
+    scene_rec = D_800C4C48;
+    entry = PS1_P(SceneEnt, D_8010851C);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+        D_8010850C = D_80102DD0[entry->f4];
+        func_801011FC(rec);
+        D_8010851C += 6;
+    }
+    entry = PS1_P(SceneEnt, D_80108520);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_80108514 = D_80102DD0[entry->f4];
+        func_80101258(rec);
+        D_80108520 += 6;
+    }
+    func_801012B4(rec);
+}
 
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102E04[];
-extern u32 D_8010851C;
-extern u32 D_80108520;
 
 void func_80101524(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, (u8 *)0);

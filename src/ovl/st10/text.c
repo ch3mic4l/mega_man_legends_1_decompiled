@@ -527,13 +527,8 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80098844;
 extern u8 D_80113EC4[4];
 
-/* PS1-layout: extends StgSubTail through the 8-byte bearing record at +0x1C. */
-typedef struct {
-    u8 pad0[8]; s16 f8; u16 fA; u8 padC[8]; s16 f14; s16 f16; s16 f18; u8 pad1A[4]; u16 f1E; u32 tail20;
-} St10DamageTail;
-PS1_LAYOUT(St10DamageTail, 0x24);
 s32 func_801020E0(StgRec *arg0) {
-    St10DamageTail *t = (St10DamageTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    StgDamageTail *t = (StgDamageTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 s2;
     s16 i; /* matching form: a narrow loop index (an s32 index changes the sign extension and register allocation) */
     u16 nw;

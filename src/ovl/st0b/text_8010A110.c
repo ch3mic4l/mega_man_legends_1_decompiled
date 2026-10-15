@@ -974,7 +974,110 @@ void func_8010C1EC(StgRec *obj, s32 *sub) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C264);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C3B0);
+s32 func_800310CC(s32 *, u8 *);
+
+/* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
+ * at 0x18 and a heading at 0x1A. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 f14;    /* 0x14 */
+    u8 pad16[2];
+    s16 f18;    /* 0x18 */
+    u16 f1A;    /* 0x1A */
+} StgChase;
+PS1_LAYOUT(StgChase, 0x1C);
+
+void func_8010C3B0(u8 *arg0, u8 *arg1) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 aim[3];
+    VECTOR scale;
+    SVECTOR rot;
+    StgRec *n;
+    s32 h;
+    s32 t;
+    s32 a;
+
+    switch (((StgRec *)arg0)->state) {
+    case 0:
+        if (((StgChase *)arg1)->f18 < 0x30) {
+            if (((StgChase *)arg1)->f14 & 0x10) {
+                h = ((StgChase *)arg1)->f1A + 0x20;
+            } else {
+                h = ((StgChase *)arg1)->f1A - 0x20;
+            }
+            ((StgChase *)arg1)->f1A = h & 0xFFF;
+            aim[0] = (u32)(s32)((StgRec *)arg0)->f180[3].vx << 16;
+            aim[1] = (u32)(s32)((StgRec *)arg0)->f180[3].vy << 16;
+            aim[2] = (u32)(s32)((StgRec *)arg0)->f180[3].vz << 16;
+            /* the heading difference is recomputed with a fresh call in each arm: the original calls func_800310CC three times */
+            if ((s16)((StgChase *)arg1)->f1A - func_800310CC(aim, (u8 *)pl + 0x1C /* PS1-layout */) < 0) {
+                if (func_800310CC(aim, (u8 *)pl + 0x1C /* PS1-layout */) - (s16)((StgChase *)arg1)->f1A >= 0x20) {
+                    ((StgChase *)arg1)->f18++;
+                    return;
+                }
+            } else if ((s16)((StgChase *)arg1)->f1A - func_800310CC(aim, (u8 *)pl + 0x1C /* PS1-layout */) >= 0x20) {
+                ((StgChase *)arg1)->f18++;
+                return;
+            }
+            ((StgChase *)arg1)->f18 = 0;
+            ((StgRec *)arg0)->state = 1;
+            return;
+        }
+        ((StgChase *)arg1)->f18 = 0;
+        ((StgRec *)arg0)->state = 2;
+        return;
+    case 1:
+        if (((StgChase *)arg1)->f18 == 0) {
+            n = (StgRec *)func_80031518();
+            if (n != NULL) {
+                n->f00 = 1;
+                n->f02 = 0;
+                n->f03 = 0;
+                n->fB8 = PS1_A((u8 *)pl + 0x3A8 /* PS1-layout */);
+                n->pos.x = ((StgRec *)arg0)->f180[3].vx;
+                n->pos.y = ((StgRec *)arg0)->f180[3].vy - 0x28;
+                n->pos.z = ((StgRec *)arg0)->f180[3].vz;
+                rot.vz = 0;
+                rot.vx = 0;
+                rot.vy = ((StgChase *)arg1)->f1A;
+                RotMatrixYXZ(&rot, (MATRIX *)((u8 *)n + 0x8C) /* PS1-layout */);
+                scale.vz = 0x200; /* z, y, x order, as in the original: x, y, z changes two instructions */
+                scale.vy = 0x200;
+                scale.vx = 0x200;
+                ScaleMatrix((MATRIX *)((u8 *)n + 0x8C) /* PS1-layout */, &scale);
+                func_8001A050(0x14C, (StgPos *)&((StgRec *)arg0)->f180[3]);
+            }
+        }
+        ((StgChase *)arg1)->f18++;
+        if (((StgChase *)arg1)->f18 == 0x3C) {
+            ((StgChase *)arg1)->f18 = 0;
+            ((StgRec *)arg0)->state = 2;
+        }
+        return;
+    case 2:
+        /* the store sits in each arm: with one shared store the compiler reuses the stored value and drops the reload of f1A below */
+        if (((StgChase *)arg1)->f14 & 0x10) {
+            ((StgChase *)arg1)->f1A = (((StgChase *)arg1)->f1A - 0x20) & 0xFFF;
+        } else {
+            ((StgChase *)arg1)->f1A = (((StgChase *)arg1)->f1A + 0x20) & 0xFFF;
+        }
+        a = (s16)((StgChase *)arg1)->f1A;
+        t = (((StgRec *)arg0)->f56 + 0x800) & 0xFFF;
+        if (t - a >= 0) {
+            if (t - a < 0x20) {
+                goto set_heading;
+            }
+        } else if (a - t < 0x20) {
+set_heading:
+            ((StgChase *)arg1)->f1A = ((u16)((StgRec *)arg0)->f56 + 0x800) & 0xFFF;
+            ((StgRec *)arg0)->state = 3;
+        }
+        return;
+    case 3:
+        ((StgChase *)arg1)->f14 = (((StgChase *)arg1)->f14 & 0xFFCB) | 1;
+        break;
+    }
+}
 
 extern s16 D_8011B424[4];
 
@@ -2244,7 +2347,109 @@ INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100278);
 
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100284);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011285C);
+void func_80052528(s32 arg0);
+void func_8001DA8C(u32);
+extern s32 D_8011BBCC[5];
+extern s32 D_8011BBE0[5];
+extern s32 D_8011BC18[5];
+extern s32 D_8011BC2C[5];
+
+void func_8011285C(StgRec *arg0, s16 *arg1) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 a1 = D_8011BBCC[arg0->f0D];
+    s32 s1 = D_8011BBE0[arg0->f0D];
+    u32 a0 = D_8011BC2C[arg0->f0D];
+
+    switch (arg0->f09) {
+    case 0:
+        if (pl->f184 == PS1_A(arg0)) {
+            pl->f184 = 0;
+            pl->fBD |= 0x40;
+            arg0->f09++;
+        }
+        return;
+    case 1:
+        if (a1 != 0x7FFFFFFF) {
+            func_80053A08(0, a1);
+        }
+        arg0->f09++;
+        return;
+    case 2:
+        if (a1 != 0x7FFFFFFF) {
+            if (D_80098A58 & 0x08000000) {
+                return;
+            }
+            if (a0 != 0x7FFFFFFF) {
+                if (func_8001DA58(a0) != 0) {
+                    func_80017C30(0xA);
+                    arg0->f09 = 3;
+                    return;
+                }
+                arg0->f0E = 0;
+                arg0->f09 = 4;
+                return;
+            }
+            arg0->f09 = 4;
+            return;
+        }
+        if (a0 != a1) {
+            if (func_8001DA58(a0) != 0) {
+                func_80017C30(0xA);
+                arg0->f09 = 3;
+                return;
+            }
+            arg0->f0E = 0;
+            arg0->f09 = 4;
+            return;
+        }
+        arg0->f09 = 4;
+        return;
+    case 3:
+        if (D_80098A72 != 0) {
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 4:
+        pl->fBD &= 0xBF;
+        arg0->f09++;
+        return;
+    case 5:
+        if ((s1 != 0x7FFFFFFF) && ((a0 == 0x7FFFFFFF) || (func_8001DA58(a0) != 0))) {
+            func_8001DA8C(s1);
+        }
+        if (*(s8 *)&arg0->f0E == 1) {
+            u32 col = D_8011BC18[arg0->f0D];
+            if (col != 0x7FFFFFFF) {
+                u8 *c = PS1_P(u8, col); /* a 10-byte entry (PS1-layout): s16 x, y, z, f06, then r, g, b */
+                u16 f06; /* read before the 0x356D/0x3571 stores: kept for the match, a direct store after them puts the 0xFF in another register */
+                D_800C356C = c[8]; /* PS1-layout */
+                D_800C356E = c[9]; /* PS1-layout */
+                D_800C356F = c[0xA]; /* PS1-layout */
+                D_800C3560 = *(u16 *)c; /* PS1-layout */
+                D_800C3562 = *(u16 *)(c + 2); /* PS1-layout */
+                D_800C3564 = *(u16 *)(c + 4); /* PS1-layout */
+                f06 = *(u16 *)(c + 6); /* PS1-layout */
+                D_800C356D = 0;
+                D_800C3571 = 0xFF;
+                D_800C356A = f06;
+                if (arg0->f0D == 4) {
+                    D_800C3570 = 0xFF;
+                } else {
+                    D_800C3570 = 2;
+                }
+            }
+            func_80052528(PS1_A(arg0));
+            func_800318D8((u8 *)arg0);
+            return;
+        }
+        arg0->f0E = 1;
+        arg0->f09 = 0;
+        return;
+    default:
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112B00);
 
