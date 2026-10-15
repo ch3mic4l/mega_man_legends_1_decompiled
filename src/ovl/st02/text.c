@@ -733,7 +733,56 @@ void func_801019DC(StgHdlRec *h) {
     D_8010A5F4 = 2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101B2C);
+void func_8001E6C0(s32, s32, s32);
+u8 *func_8001EAE8(u8 *arg0);
+u8 *func_800316BC(void);
+extern u32 D_800BC7F0;
+extern u32 D_80106C30[];
+extern u8 D_80107328[5 * 0x14];
+extern u32 D_8010738C[];
+
+void func_80101B2C(StgHdlRec *arg0) {
+    s32 i;
+    StgFx *fx;
+    StgFxNode *node;
+    s32 pad[2]; /* unused: the original frame is 8 bytes larger than the locals need */
+
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_80106C30);
+    func_8001EAE8(D_80107328);
+    func_8001EAE8(D_80107328 + 0x14);
+    func_8001EAE8(D_80107328 + 0x28);
+    func_8001EAE8(D_80107328 + 0x3C);
+    func_8001EAE8(D_80107328 + 0x50);
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        D_8010A5D4 = PS1_A(fx);
+        fx->kind = 1;
+        fx->f2 = 1;
+        fx->f0C = 1;
+        fx->f0D = 1;
+        fx->f1C = 0x50;
+        fx->f1E = 0x40;
+    }
+    node = (StgFxNode *)func_800316BC();
+    if (node != NULL) {
+        node->kind = 1;
+        node->f2 = 6;
+        node->f0F = 0;
+        node->f06 |= 0x20;
+    }
+    for (i = 0; i < 4; i++) {
+        node = (StgFxNode *)func_800316BC();
+        if (node != NULL) {
+            node->kind = 1;
+            node->f2 = 4;
+            node->f3 = i + 0xA;
+            node->f06 |= 0x20;
+        }
+    }
+    D_8010A5E0 = 0;
+    arg0->fA4 = PS1_A(D_8010738C);
+}
 
 void func_80101C80(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {

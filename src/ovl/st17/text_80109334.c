@@ -310,7 +310,46 @@ void func_8010A168(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A1B4);
+void func_8010A1B4(StgRec *arg0) {
+    St19Ent *temp_s1 = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+
+    switch (D_800C4C58) {
+    case 0x1E0:
+    case 0xA5:
+    case 0x32:
+        func_8010A364((u8 *)arg0, temp_s1, 0xC);
+        break;
+    case 0x5A:
+        func_8010A364((u8 *)arg0, temp_s1, 0xD);
+        break;
+    case 0xB9:
+        func_800322A8((u8 *)arg0, 7, 0);
+        arg0->f0D = 0;
+        break;
+    case 0xC8:
+        func_8010A364((u8 *)arg0, temp_s1, 0xE);
+        break;
+    case 0x104:
+        func_8010A364((u8 *)arg0, temp_s1, 0xE);
+        break;
+    case 0xEB:
+    case 0x136:
+        func_8010A364((u8 *)arg0, temp_s1, 0xF);
+        break;
+    case 0x140:
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_8010A364((u8 *)arg0, temp_s1, 0xA);
+        arg0->f0D = 0;
+        break;
+    case 0x168:
+        func_8010A364((u8 *)arg0, temp_s1, 0xD);
+        break;
+    case 0x1AE:
+    case 0x1:
+        func_8010A364((u8 *)arg0, temp_s1, 0xB);
+        break;
+    }
+}
 
 extern s32 D_8011BC88[];
 void func_8010A364(u8 *arg0, St19Ent *arg1, s32 arg2) {
@@ -515,19 +554,53 @@ void func_8010AB3C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AB78);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AC6C);
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AE0C);
-
-/* The sub-record at 0x4E0 as func_8010AF08 walks it (PS1-layout: offsets in the comments): a countdown at 0x02, a position pair at 0x1A and the yaw at 0x22. */
+/* The sub-record at 0x4E0 as func_8010AC6C / func_8010AF08 walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
 typedef struct {
     u8 pad0[0x2];
     s16 f02;        /* 0x02 */
-    u8 pad4[0x16];
+    s16 f04;        /* 0x04 */
+    u8 pad6[0x14];
     StgPos pos;     /* 0x1A */
     s16 f22;        /* 0x22 */
 } StgCursor;
 PS1_LAYOUT(StgCursor, 0x24);
+
+void func_8010AC6C(StgRec *arg0) {
+    StgCursor *c = (StgCursor *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgPos sp18;
+    StgPos32 sp20;
+
+    if ((u8)arg0->fAC == 1 && arg0->fA7 != 0) {
+        arg0->fAC = 3;
+    }
+    if (c->f02 == 0x14) {
+        arg0->fAC = 2;
+    }
+    if ((u8)arg0->fAC == 2 && arg0->fA7 != 0) {
+        arg0->fAC = 0;
+    }
+    if (c->f02 == 0) {
+        arg0->fAC = 0;
+        func_8001A008(0x1A4, 0, 0);
+        c->f02 = 0x58;
+        c->f04 = 0;
+        arg0->state = arg0->state + 1;
+        return;
+    }
+    sp18 = c->pos;
+    sp20.x = (u32)(s32)sp18.x << 0x10;
+    sp20.y = (u32)(s32)sp18.y << 0x10;
+    sp20.z = (u32)(s32)sp18.z << 0x10;
+    PS1_RESIDUE(sp20.w);
+    func_8002FFC4((s16 *)&sp18, (s32 *)&sp20, c->f22, 0x7000, 0, 0);
+    c->f22 = (c->f22 - 0x20) & 0xFFF;
+    ((StgMove *)arg0)->pos = sp18;
+    ((StgMove *)arg0)->fix = sp20;
+    arg0->f56 = (arg0->f56 - 0x20) & 0xFFF;
+    c->f02 = c->f02 - 1;
+}
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AE0C);
 
 void func_8010AF08(StgRec *arg0) {
     StgCursor *c = (StgCursor *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
@@ -768,7 +841,47 @@ void func_8010B968(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BA40);
+s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+u8 *func_80031518(void);
+extern u8 D_8011BD60[4];
+extern s16 D_8011BD64[4];
+/* The two (x, z) halfword pairs at 0x8011BD6C (8 bytes) that the data split cuts into D_8011BD6C and D_8011BD6E (the z of pair v is read through the second symbol): v is 0 or 1. */
+extern s16 D_8011BD6C[4];
+extern s16 D_8011BD6E[3];
+
+void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2) {
+    StgPos32 sp18;
+    StgPos sp28;
+    StgRec *o;
+
+    /* the call is written in each arm: a shared angle local compiles to a shorter sequence */
+    if (arg1 == 0) {
+        func_80030058((s32 *)&sp18, (arg0->f56 - D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+    } else {
+        func_80030058((s32 *)&sp18, (arg0->f56 + D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+    }
+    func_80030150((s32 *)&sp18, (s16 *)&sp28);
+    o = (StgRec *)func_80031518();
+    if (o != NULL) {
+        o->f00 = 3;
+        o->f02 = 1;
+        o->f04 = 0;
+        o->f0F = 4;
+        o->pos.x = arg0->f180[D_8011BD60[arg1]].vx;
+        o->pos.y = arg0->f180[D_8011BD60[arg1]].vy - 8;
+        o->pos.z = arg0->f180[D_8011BD60[arg1]].vz;
+        o->f1C = (u32)(s32)o->pos.x << 0x10;
+        o->f20 = (u32)(s32)o->pos.y << 0x10;
+        o->f24 = (u32)(s32)o->pos.z << 0x10;
+        func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, arg0->f56, D_8011BD6C[arg1 * 2], 0, D_8011BD6E[arg1 * 2]);
+        o->f44 = (u32)(s32)sp28.x << 8;
+        o->f46 = 0x3000;
+        o->f48 = (u32)(s32)sp28.z << 8;
+        o->f4C = 0;
+        o->f4E = 0;
+        o->f50 = 0;
+    }
+}
 
 void func_8010BC84(StgRec *r, s32 v);
 
@@ -786,8 +899,6 @@ void func_8010BC00(StgRec *arg0) {
     tab->f04 -= 1;
 }
 
-s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
-u8 *func_80031518(void);
 /* One table of eight (x, y) halfword pairs at 0x8011BD74 (32 bytes) that the data split cuts into D_8011BD74 (the first halfword) and D_8011BD76
  * (the other 15; the original addresses the y of pair v through the second symbol): v is 0..7, so both reads stay inside the table. */
 extern s16 D_8011BD74[16];
