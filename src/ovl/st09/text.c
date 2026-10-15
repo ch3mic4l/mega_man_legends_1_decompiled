@@ -307,6 +307,7 @@ typedef struct {
     u16 y;          /* 0x1E */
     u16 z;          /* 0x20 */
 } Stg09Mark;
+PS1_LAYOUT(Stg09Mark, 0x22);
 
 /* The group at 0x328 of the record as func_80100DF4 sees it (PS1-layout, offsets from 0x328): the flags, a halfword at +8, the 8 bytes at +0xC and the word at
  * +0x14 (the object func_800341BC is started on), the turn step at +0x3C, the addresses of the two child records at +0x44 and the loop index at +0x4C. */
