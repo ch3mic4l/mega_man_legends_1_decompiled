@@ -811,8 +811,8 @@ void func_80061A2C(s32 x, s32 y, s32 width, s32 which) {
     Ft4H *p = (Ft4H *)start;
     Ft4H *q = p + 1;
     s32 row = y + which * 2;
-    s32 col = (which * 8 + 0x90) << 8;
-    s32 col2 = (which * 8 + 0x95) << 8;
+    u32 col = ((u32)which * 8u + 0x90u) << 8;
+    u32 col2 = ((u32)which * 8u + 0x95u) << 8;
     DispBuf *ot;
 
     p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
