@@ -96,6 +96,7 @@ Moji_draw_C1_call = 0x80057708; // type:func
 Moji_draw_C7_call = 0x80057A94; // type:func
 Moji_cmd_D8_layer = 0x80058C08; // type:func
 Moji_cmd_D9_choice_answer = 0x80058AEC; // type:func
+Moji_cmd_DA_call_if_flag = 0x80058C28; // type:func
 Moji_draw_DB_glyph_pos = 0x80058D64; // type:func
 Moji_draw_ED_advance12 = 0x8005A858; // type:func
 Moji_work_reset = 0x80053788; // type:func

@@ -5657,9 +5657,9 @@ s32 Moji_cmd_D8_layer(MojiSlot *slot) {
 extern u32 D_8008BAA4[]; /* per flag number: the PS1 address of a text */
 extern u32 D_8008CE58[]; /* [0]: the text taken when the flag is not set (unsized: the original reaches it with lui/lw, not $gp) */
 
-/* A MojiCmdFn: [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (func_8001DA58) to the
- * entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. Returns 1. */
-s32 func_80058C28(MojiSlot *slot) {
+/* A MojiCmdFn of opcode 0xDA (index 0xDA of the command table D_8008A91C): [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (func_8001DA58) to the
+ * entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. Returns 1. Runs from the message engine; the draw-side twin is func_80058CC8 (asm). The flag number is read from the two bytes twice, as the original does. */
+s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 3;
     if (func_8001DA58(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF) != 0) {
         slot->w6C = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF];
