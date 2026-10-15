@@ -341,7 +341,7 @@ FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
-FTG_V(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
+FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_V(FTG_5F2C, st05__func_80105F2C, (s32 a), (a), a, 0, 0)
 
 /* the callees of func_80118DE0 (st05_func_80118DE0.c): the generic hook again, and func_800341BC's own */
@@ -911,6 +911,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031268, func_80031268), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_8003129C, func_8003129C), "__real_func_8003129C vs its declaration");
 
 /* st05_func_8010FE4C.c: the overlay's step (the double and its real alias) has the production type func_8010FF58 (include/ovl/st05obj.h), the dispatch type of the state table */
+_Static_assert(FT_SAME_TYPE(st05__func_80105D08, func_80105D08), "st05__func_80105D08 (the FTG_D double) vs func_80105D08");
+_Static_assert(FT_SAME_TYPE(__real_st05__func_80105D08, func_80105D08), "__real_st05__func_80105D08 vs func_80105D08");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, func_8010FF58), "st05__func_8010FF58 (the FTG_D double) vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FF58, func_8010FF58), "__real_st05__func_8010FF58 vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, StgFn), "st05__func_8010FF58 vs the StgFn of the state tables");

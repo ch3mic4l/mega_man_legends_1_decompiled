@@ -5,6 +5,7 @@
 #include "memmap.h"
 #include "mojislot.h"
 #include "objhdr.h"
+#include "ovl/st05obj.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
@@ -2227,7 +2228,31 @@ void func_80105C18(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105D08);
+void func_80105D08(void) {
+    s32 i;
+    StgRec *rec;
+    s32 kind;
+
+    for (i = 0; D_8012F454 != 0; i++) {
+        if (D_8012F454 & ((1u << 31) >> i)) {
+            rec = PS1_P(StgRec, D_80138038[i]);
+            kind = func_8002FE74(rec->f01);
+            switch (kind) {
+            case 0x20: {
+                rec->f08 = 2;
+                PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[rec->f02]))[rec->f04])((ObjHdr *)rec);
+                break;
+            }
+            case 0x60: {
+                rec->f08 = 2;
+                PS1_FN(ObjCall, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60))))[rec->f02])((ObjHdr *)rec);
+                break;
+            }
+            }
+            D_8012F454 &= ~((1u << 31) >> i);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105E2C);
 

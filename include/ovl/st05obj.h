@@ -11,5 +11,7 @@ void func_8010FF58(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
 void func_80116A2C(StgRec *obj);
 void func_80116B70(StgRec *obj);
+/* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
+void func_80105D08(void);
 
 #endif
