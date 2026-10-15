@@ -657,3 +657,27 @@ Six functions converted to C by m7-headers7 got their comments and readable loca
 `main:func_80058740` (MATCHING, m7-card-t9zc; 72 B, `game_800485E4.c`) keeps its name: entry 195 of the message command table `D_8008AB08` (the table that holds `func_8005861C` at entry 89 and `Moji_draw_C1_call` at 176): pushes the draw position + 5 on the slot's stack (index `hBE`) and jumps by the label that `func_8005861C` stored in `sC2`. Parameter `slot`. It is Enhance Weapon's stop that the walk after the three-way call reaches; the command's game name was not read.
 
 `st05:func_80112230` (`text_80111F80.c`; C since T9za) now reaches the companion's pool slot through `PS1_P_LOW`: a zero link (the allocation failed, the pool was full) crashed the PC build at the end of the Leave object.
+
+### The next START-screen and play-path stops (m7-userpath40 r1, 2026-10-15)
+Five functions of `game_800485E4.c` converted to C by m7-userpath40 got their comments, readable locals and honest names ("The naming pass" above); the opcode of each is derived from the handler tables: `D_8008A91C[cmd]` (commands, from 0x84) and `D_8008AAC4[cmd]` (draw) overlap in the data, so the opcode of a handler is the index of the table slot that holds its address (not the handler's code address): (slot − 0x8008A91C) / 4 for a command, (slot − 0x8008AAC4) / 4 for a draw handler (e.g. (0x8008AC84 − 0x8008A91C) / 4 = 0xDA). The symbol and C renames are separate commits from the conversions (the `DA` rename came right after its conversion, `bb4ca4a7`). `func_80046F38` (FUNCTIONAL, `game_80043F34.c`) keeps its name: the types of the four entries of `D_8009A6C0` are not read.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80058C28` | `Moji_cmd_DA_call_if_flag` | func | behaviour: MojiCmdFn of opcode 0xDA: pushes the parse position + 3 on the second stack; when the scene flag `Moji_read_u16(position + 1)` is set the position becomes `D_8008BAA4[flag]`, else `D_8008CE58[0]` |
+| `0x800592FC` | `Moji_cmd_DC_list_choice_answer` | func | behaviour: MojiCmdFn of opcode 0xDC, the sibling of `Moji_cmd_D9_choice_answer` with the list offset `D_8009899C` (answer = entry of `D_800BE2F8` + 0x40; the effects 0x2001A / 0x2001B mark more entries above / below) |
+| `0x8005958C` | `Moji_cmd_E1_call_by_scenario_list` | func | behaviour: MojiCmdFn of opcode 0xE1: jumps to the text `D_8008CBA0[(s8)entry]` that an entry of the scenario-flag list (`D_800B5604 + offset`, or `D_800B5600` in mode 0) picks, after pushing the position + 3 |
+| `0x80058DEC` | `Moji_draw_DF_answer_list_build` | func | behaviour: MojiDrawFn of opcode 0xDF, the draw twin of `Moji_cmd_DF_answer_list_clear`: builds the answer list `D_800BE2F8` from the 64 bits of `D_800BE420` (count in `D_800989A8`, the rest 0xFF) |
+| `0x80059660` | `Moji_draw_E1_call_by_scenario_list` | func | behaviour: MojiDrawFn of opcode 0xE1, the draw twin of `Moji_cmd_E1_call_by_scenario_list` (stack `hBE`, compares the byte at +3 with `b71`) |
+| `0x80046F38` | same | func | kept: refills the per-type tables `D_8009A6C0` / `D_8009A710` of the stage effects from the scratchpad phase (+2); what the four types are is unknown |
+
+### The START-screen and play-path stops of m7-userpath41 (m7-userpath41 r1, 2026-10-15)
+Six functions got their comments, readable locals and honest names ("The naming pass" above). The opcode of a draw handler is the index of its slot in the draw table `D_8008AAC4`: (slot − 0x8008AAC4) / 4.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800587F8` | `Moji_draw_D7_choice_cursor` (was `func_800587F8`) | func | behaviour: MojiDrawFn of opcode 0xD7 (slot 0x8008AE20: (0x8008AE20 − 0x8008AAC4) / 4 = 0xD7), the five-byte-record sibling of `Moji_draw_96_choice_cursor`: the record's bytes +1..+4 are the cursor targets for the pad bits 0x10, 0x40, 0x80, 0x20 (a byte each) |
+| `0x80058CC8` | `Moji_draw_DA_call_if_flag` (was `func_80058CC8`) | func | behaviour: MojiDrawFn of opcode 0xDA (slot 0x8008AE2C: (0x8008AE2C − 0x8008AAC4) / 4 = 0xDA), the draw twin of `Moji_cmd_DA_call_if_flag` (stack `hBE`, same flag table `D_8008BAA4`, same else text `D_8008CE58`) |
+| `0x80058F18` | `Moji_draw_DD_list_cursor` (proposed; the name `func_80058F18` kept: its test and doubles carry it) | func (proposed) | behaviour: MojiDrawFn of opcode 0xDD (slot 0x8008AE38: (0x8008AE38 − 0x8008AAC4) / 4 = 0xDD), the draw twin of the list commands: the cursor of `Moji_draw_D7_choice_cursor` plus the scroll offset `D_8009899C` (up/down at the ends of the visible list scrolls it by 2, with the sound 0x81 and the window's bit of `D_80098B30` set again) |
+| `0x800461A4` | same | func | kept: the first step of a stage effect record (flag bit 1, the bank entry for the kind, state +8 up by one, the effect 0x9B at the record's position, kind 0 turn matrix `func_800469A4` or `func_80046890`, then the pick-up test `func_80046A0C`); what the effect is (a drop that falls and turns?) is unknown |
+| `0x800469A4` | same | func | kept: the turn matrix of that record (scale `f3E` on the diagonal, rotation about Y by `f0C`, `f0C` += 0x100 per call) |
+| `0x80046A0C` | same | func | kept: the pick-up test of that record: the player (`D_800B51C4..C8`) inside the box `reach = D_80097EEC[kind][entry]` (x, z: reach + 0x32; y: from −reach to reach + 0x96) sets the state `f08` to 5 and hands the amount of `D_8008A678` (kind 0, `func_80043294`: Zenny) or `D_8008A680` (other kinds, `func_80043340`) to the pick-up routine; "pick-up" is the reading of the Zenny add in `func_80043294`, not attested |

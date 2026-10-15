@@ -9,6 +9,7 @@
 #include "actorhelpers.h"
 #include "psyq/libgte.h"
 #include "memmap.h"
+#include "gamehelpers.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -823,7 +824,25 @@ void func_8004602C(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800461A4);
+void func_80046890(u8 *rec);
+void func_800469A4(u8 *rec);
+void func_80046A0C(u8 *rec);
+
+/* The first step of a stage effect record (136 bytes): sets bit 1 of the flag byte, takes the stage-bank entry for the byte +3 (func_8002F9C4), counts the state byte +8 up,
+ * starts the effect 0x9B at the record's own position (+0x38, a StgPos), then runs func_80046890 (byte +3 not 0) or func_800469A4 and func_80046A0C, and sets the byte +0xB to 0xFF. */
+void func_800461A4(u8 *rec) {
+    rec[0] |= 2;
+    func_8002F9C4(rec, rec + 3);
+    rec[8]++;
+    func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
+    if (rec[3] != 0) {
+        func_80046890(rec);
+    } else {
+        func_800469A4(rec);
+    }
+    func_80046A0C(rec);
+    rec[0xB] = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004622C);
 
@@ -858,17 +877,78 @@ void func_80046848(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046890);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800469A4);
+/* The turn matrix of a stage effect record (104 bytes), what func_800461A4 runs when the byte +3 is zero (the other arm is func_80046890): the 3x3 matrix at +0x18 is the scale matrix (the halfword +0x3E on the diagonal, zero elsewhere),
+ * rotated about Y by the halfword +0xC, which then grows by 0x100. */
+void func_800469A4(u8 *rec) {
+    u16 scale = *(u16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
 
+    *(u16 *)(rec + 0x26) = 0;
+    *(u16 *)(rec + 0x24) = 0;
+    *(u16 *)(rec + 0x22) = 0;
+    *(u16 *)(rec + 0x1E) = 0;
+    *(u16 *)(rec + 0x1C) = 0;
+    *(u16 *)(rec + 0x1A) = 0;
+    *(u16 *)(rec + 0x28) = scale;
+    *(u16 *)(rec + 0x20) = scale;
+    *(u16 *)(rec + 0x18) = scale;
+    RotMatrixY(*(s16 *)(rec + 0xC), (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
+    *(u16 *)(rec + 0xC) += 0x100;
+}
+
+extern u8 D_80097EEC[];  /* per kind f03 four halfwords (8 bytes), indexed by f0A: the reach of the record's trigger box */
+extern u8 D_8008A678[];  /* 16 bytes a row (the row D_800C1B6B), halfwords indexed by f0A: the amount func_80043294 takes (kind 0) */
+extern u8 D_8008A680[];  /* the same table from its +8 (the first argument of func_80043340, other kinds) */
+extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80046A0C); the boot-rung RAM compare (M7) is pending. Not matched: best 10 differing lines (score 470) after hand
+ * forms and 30 minutes of the permuter (the placement of the `sll`/`addiu` pair of the limit, an extra register copy, the operand order of the last adds and the late formation of the table base differ). */
+/* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of D_80097EEC for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
+ * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
+ * Then the state byte f08 is 5 and the kind 0 takes the amount D_8008A678[row D_800C1B6B][f0A] with func_80043294 (mode 0, selector 0), any other kind the amount of D_8008A680
+ * with func_80043340. */
+void func_80046A0C(u8 *rec) {
+    u8 *table = D_80097EEC;
+    StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
+    u8 *kind_row = table + rec[3] * 8; /* PS1-layout: rows of 8 bytes, four halfwords (the reach per entry) */
+    s32 entry = rec[0xA] * 2;
+    s32 dx = D_800B51C4[0] - pos->x;
+    u16 reach = *(u16 *)(entry + kind_row);
+    s32 twice = reach * 2;
+    u8 *base;
+    u32 rise;
+    int row16; /* codegen: the row byte times 16 kept in a named local and assigned inside the call's argument (the one form that makes gcc compute the table base after it) */
+
+    if ((u32)(dx + reach + 0x32) > (u32)(twice + 0x64)) {
+        return;
+    }
+    if ((u32)(twice + 0x64) < (u32)(D_800B51C8[0] - pos->z + reach + 0x32)) {
+        return;
+    }
+    rise = (u32)(D_800B51C6[0] - pos->y + reach);
+    if (twice + 0x96 < rise) {
+        return;
+    }
+    rec[8] = 5;
+    if (rec[3] == 0) {
+        base = D_8008A678;
+        func_80043294(*(u16 *)(entry + (base + D_800C1B6B[0] * 0x10)), 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+    } else {
+        base = D_8008A680;
+        func_80043340(*(u16 *)(entry + (base + (row16 = D_800C1B6B[0] * 0x10))), 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046A0C);
+#endif
 
 extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
 extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
 extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
-extern u8 D_8009A6C0[];  /* 0x14-byte entries per type (the first spray) */
-extern u8 D_8009A710[];  /* the entry of the second spray */
+extern u32 D_8009A6C0[]; /* 0x14-byte entries (five words) per type (the first spray) */
+extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
@@ -920,7 +1000,7 @@ void func_80046B34(void *pos, u32 spec) {
             continue;
         }
         rec[0xA] = type;
-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 0x14); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes apart */
+        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
         *(u16 *)(rec + 0x3E) = D_80097EE0[type];
         *(u16 *)(rec + 0xC) = r & 0xFFF;
         *(u16 *)(rec + 0xE) = r >> 4;
@@ -982,7 +1062,37 @@ void func_80046B34(void *pos, u32 spec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046B34);
 #endif
 
+extern u32 D_8008A378[]; /* four tables of 32 words, 0x80 bytes apart */
+extern u32 D_8008A578[]; /* six words */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80046F38); the boot-rung RAM compare (M7) is pending. Not matched: best 23 differing lines (score 1180) after
+ * hand forms (entry pointer, per-word symbols, declaration order) and 25 minutes of the permuter (about 10,000 iterations, best 900 in its own scoring, no zero): gcc 2.x folds the entry pointer and the
+ * word-offset constants differently from the original (the original steps one pointer by 0x14 twice, stores through it and through its +0x14, loads the loop's table addresses late).
+ * Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
+ * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (D_8008A378); then the six entries of D_8009A710 (four words each) repeat the six words of
+ * D_8008A578, each four times (the asm loads the source word again for every store). */
+void func_80046F38(void) {
+    u32 phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2));
+    u32 type;
+    u32 j;
+    u32 i;
+
+    D_800986D0 = phase;
+    for (type = 0; type < 4; type++) {
+        for (j = 0; j < 5; j++) {
+            D_8009A6C0[type * 5 + j] = D_8008A378[type * 0x20 + ((phase + 10 * j) & 0x1F)];
+        }
+    }
+    for (i = 0; i < 6; i++) {
+        for (j = 0; j < 4; j++) {
+            D_8009A710[i * 4 + j] = D_8008A578[i];
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046F38);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80047148);
 

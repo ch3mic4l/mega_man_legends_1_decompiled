@@ -217,6 +217,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "Cd_is_busy",
                       # func_801DAB58's test (src/pc/functest/support_func_801DAB58.c): two more asm routines of the overlay and four routines of main
                       "support__func_801D99CC", "func_8005C24C", "func_80053AA4", "func_80043294", "func_80037594",
+                      # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (func_80043294 is above)
+                      "func_80043340",
                       # func_801D9C74's test (src/pc/functest/support_func_801D9C74.c): the line draw (C since m7-card-t9x: a FUNCTEST_OVL_DOUBLES entry, FTG_D), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
                       "func_8002A160", "ScaleMatrix", "RotMatrixY",
                       # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, func_80060EC0, func_80061840, func_800602A4: FUNCTEST_DOUBLES)

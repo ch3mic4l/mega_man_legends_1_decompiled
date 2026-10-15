@@ -70,6 +70,8 @@ s32 func_8005851C(MojiSlot *slot);
 s32 func_80058EA0(MojiSlot *slot);
 /* The sibling without the byte store (START-DOWN path; FUNCTIONAL, test src/pc/functest/func_80058788.c). */
 s32 func_80058788(MojiSlot *slot);
+/* The draw handler of opcode 0xDD, the list-scrolling answer cursor (START-CROSS path; FUNCTIONAL, test src/pc/functest/func_80058F18.c). */
+void func_80058F18(MojiSlot *slot);
 
 /* The frame command's step of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_8005B85C.c). */
 void func_8005B85C(MojiSlot *slot);
