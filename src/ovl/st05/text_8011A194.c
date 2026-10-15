@@ -2382,7 +2382,48 @@ void func_80124C8C(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124CAC);
+extern u32 D_80132294[];
+void func_8002CA10(void *, s32, s32, s32);
+
+void func_80124CAC(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+    MATRIX *m;
+    s32 scale;
+    s32 id[8];
+
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_80132294[rec->f08])(rec);
+    *(StgPos *)((u8 *)rec + 0xAC) /* PS1-layout */ = ((StgMove *)rec)->pos;
+    m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    scale = *(s16 *)((u8 *)rec + 0xE6); /* PS1-layout */
+    rec->f8C = 0x1000;
+    rec->f90 = 0;
+    rec->f94 = 0x1000;
+    rec->f98 = 0;
+    rec->f9C = 0x1000;
+    rec->fA0 = 0;
+    *(s32 *)((u8 *)rec + 0xA4) = 0; /* PS1-layout */
+    rec->fA8 = 0;
+    *(s32 *)((u8 *)rec + 0x100) = scale; /* PS1-layout */
+    *(s32 *)((u8 *)rec + 0xFC) = scale; /* PS1-layout */
+    rec->fF8 = scale;
+    ScaleMatrix(m, (VECTOR *)((u8 *)rec + 0xF8)); /* PS1-layout */
+    id[0] = 0x1000;
+    id[1] = 0;
+    id[2] = 0x1000;
+    id[3] = 0;
+    id[4] = 0x1000;
+    id[5] = 0;
+    id[6] = 0;
+    id[7] = 0;
+    RotMatrix((SVECTOR *)((u8 *)rec + 0x54), (MATRIX *)id);
+    MulMatrix(m, (MATRIX *)id);
+    if (rec->f00 & 2) {
+        func_8002CA10((u8 *)rec + 0xAC, 0x30, 0x200, rec->f56);
+    }
+}
 
 void func_80124E28(u8 *arg0, s16 arg1) {
     VECTOR sc;
