@@ -112,22 +112,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006430C);
 
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */
-extern u32 D_80098844, D_8009884C, D_80098928, D_8009892C;
+/* one word each: $gp-relative here; game_80043F34.c declares them unsized (absolute addressing), a compatible type */
+extern u32 D_80098844[1];
+extern u32 D_8009884C[1];
+extern u32 D_80098928[1];
+extern u32 D_8009892C[1];
 extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], D_8008F048[], D_8008F060[], D_8008F200[], D_8008F260[], D_8008F2E4[];
 extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
 
 /* Points the four table pointers D_80098844, D_8009884C, D_80098928 and D_8009892C at one of two sets of data tables: the second set when Game_work's mode byte D_800C1B6B is 2, else the first. */
 void func_8006471C(void) {
     if (D_800C1B6B[0] == 2) {
-        D_80098844 = PS1_A(D_8008F060);
-        D_8009884C = PS1_A(D_8008F200);
-        D_80098928 = PS1_A(D_8008F260);
-        D_8009892C = PS1_A(D_8008F2E4);
+        D_80098844[0] = PS1_A(D_8008F060);
+        D_8009884C[0] = PS1_A(D_8008F200);
+        D_80098928[0] = PS1_A(D_8008F260);
+        D_8009892C[0] = PS1_A(D_8008F2E4);
     } else {
-        D_80098844 = PS1_A(D_8008EDC4);
-        D_8009884C = PS1_A(D_8008EF64);
-        D_80098928 = PS1_A(D_8008EFC4);
-        D_8009892C = PS1_A(D_8008F048);
+        D_80098844[0] = PS1_A(D_8008EDC4);
+        D_8009884C[0] = PS1_A(D_8008EF64);
+        D_80098928[0] = PS1_A(D_8008EFC4);
+        D_8009892C[0] = PS1_A(D_8008F048);
     }
 }
 

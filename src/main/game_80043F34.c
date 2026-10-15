@@ -824,7 +824,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046F38);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80047148);
 
-extern u32 D_80098844[], D_8009884C[], D_80098928[], D_8009892C[]; /* each holds the stored address of one of four tables of rows (game_80064060.c sets them); unsized so that they are not $gp-relative */
+/* each holds the stored address of one of four tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
+extern u32 D_80098844[];
+extern u32 D_8009884C[];
+extern u32 D_80098928[];
+extern u32 D_8009892C[];
 void func_80046B34(void *pos, u32 arg1);
 
 /* The class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists; entry (byte +2) of the table is a list of 16-byte rows, whose
@@ -835,9 +839,9 @@ void func_80047228(void *rec, void *pos, s32 arg) {
     u32 off;
     u32 row;
 
-    switch ((u32)func_8002FE74(r[1])) {
+    switch ((u32)func_8002FE74(r[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
     case 0x40:
-        off = r[2] * 4;
+        off = r[2] * 4; /* PS1-layout: the table holds 4-byte entries (the PS1 address of a row list) */
         tab = D_8009884C[0];
         break;
     case 0x20:
@@ -855,7 +859,7 @@ void func_80047228(void *rec, void *pos, s32 arg) {
     default:
         return;
     }
-    row = *PS1_P(u32, off + tab);
-    tab = row + arg * 16;
+    row = *PS1_P(u32, off + tab); /* PS1-layout: the entry's word, a PS1 address */
+    tab = row + arg * 16; /* PS1-layout: the list holds 16-byte rows; the row's first word follows */
     func_80046B34(pos, *PS1_P(u32, tab));
 }
