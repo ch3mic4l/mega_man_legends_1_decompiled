@@ -112,7 +112,9 @@ enum {
     /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
     FTG_ST05_FF58,
     /* support_func_801D9C74.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
-    FTG_SUP_A7DC, FTG_2A160, FTG_N
+    FTG_SUP_A7DC, FTG_2A160,
+    /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; func_80060248 is C in its own unit (FTG_D) */
+    FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */

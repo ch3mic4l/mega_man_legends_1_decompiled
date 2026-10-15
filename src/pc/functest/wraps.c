@@ -9,6 +9,7 @@
 #include "actorhelpers.h"
 #include "cdqueue.h"
 #include "gamehelpers.h"
+#include "startscr.h"
 #include "sndseq.h"
 #include "movecheck.h"
 #include "nearobj.h"
@@ -397,6 +398,17 @@ FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 FTG_V(FTG_43294, func_80043294, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 
+/* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (the local declaration in game_8005ECE0.c says s32; the definition takes an s8), func_80060248 is C
+ * in the same unit (FUNCTEST_DOUBLES: FTG_D), the three asm routines of the unit are undefined there (--wrap) */
+FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
+FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
+FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
+FTG_V(FTG_602A4, func_800602A4, (u32 * state_word, s32 arg1), (state_word, arg1), state_word, arg1, 0)
+FTG_V(FTG_60EC0, func_80060EC0, (u32 * state_word), (state_word), state_word, 0, 0)
+FTG_V(FTG_61840, func_80061840, (u32 * state_word, s32 slot), (state_word, slot), state_word, slot, 0)
+FTG_D(FTG_60248, func_80060248, (u32 * state_word), (state_word), state_word, 0, 0)
+
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (asm in its overlay: --wrap), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_V(FTG_SUP_A7DC, support__func_801DA7DC, (u8 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
 FTG_V(FTG_2A160, func_8002A160, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
@@ -646,6 +658,19 @@ _Static_assert(FT_SAME_TYPE(__wrap_SetColorMatrix, SetColorMatrix), "__wrap_SetC
 _Static_assert(FT_SAME_TYPE(__wrap_func_80012ECC, func_80012ECC), "__wrap_func_80012ECC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80063F28, func_80063F28), "__real_func_80063F28 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80063F28, func_80063F28), "__wrap_func_80063F28 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_7_file, Cd_enqueue_7_file), "__real_Cd_enqueue_7_file vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_7_file, Cd_enqueue_7_file), "__wrap_Cd_enqueue_7_file vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Screen_fx_start, Screen_fx_start), "__real_Screen_fx_start vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_start, Screen_fx_start), "__wrap_Screen_fx_start vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800602A4, func_800602A4), "__real_func_800602A4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800602A4, func_800602A4), "__wrap_func_800602A4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80060EC0, func_80060EC0), "__real_func_80060EC0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80060EC0, func_80060EC0), "__wrap_func_80060EC0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80061840, func_80061840), "__real_func_80061840 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80061840, func_80061840), "__wrap_func_80061840 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80060248, func_80060248), "__real_func_80060248 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_idle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");

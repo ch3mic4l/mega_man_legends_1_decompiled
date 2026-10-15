@@ -94,6 +94,7 @@ typedef s32 StateStepFn(u32 *state_word);
 /* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/func_8005ECE0.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
 StateStepFn func_8005ECE0;
+StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/func_80060618.c) */
 
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);

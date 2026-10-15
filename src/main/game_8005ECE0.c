@@ -59,7 +59,6 @@ s32 func_8005ECE0(u32 *state_word) {
 extern u16 D_8008DB08[];
 extern u8 D_8008D7EC[];
 s32 func_80060E64(void);
-void func_80060EC0(u32 *state_word);
 
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
 
@@ -220,12 +219,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FDE4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FFBC);
 
-void func_80060248(u32 *state_word);
 void func_800605DC(void);
 extern u32 D_800A38F0[];
 void func_8006147C(u32 *state_word);
-void func_800602A4(u32 *state_word, s32 arg1);
-void func_80060EC0(u32 *state_word);
 
 /* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1),
  * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (func_800605DC) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
@@ -309,7 +305,174 @@ void func_800605DC(void) {
     func_800602A4(D_800A38F0, 0);
 }
 
+#ifdef NON_MATCHING
+/* The START screen's step for the D-pad down press (the START-DOWN variant; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1, jump table jtbl_8001134C): 0 prepares
+ * (closes the windows, stops the screen effects, queues the CD read 0xCD); 1 waits for the CD, queues file 0x16, opens the first message (0x5C or 0x5D by player byte +0x170), and unless a window
+ * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (func_80061840); 2 reads the
+ * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
+ * player bytes +0x44F and +0x170), no answer runs func_80060EC0; 3 is the choice list (D_80098B2D picks the entry, func_8001DA58 asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
+ * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
+ * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 16 differing lines of the asm (score 135) after the structure variants and permuter runs (docs/hard.md,
+ * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
+void func_8005C218(s32 value); /* the definition (game_800485E4.c) takes an s8; the caller here passes the sum without narrowing it */
+extern u8 D_80098B2D;
+
+s32 func_80060618(u32 *state_word) {
+    s8 *player = (s8 *)D_800B51B0;
+    u16 pad = D_800C0C2A[0];
+    u32 sel;
+    s32 flags;
+
+    switch ((s8)ST(1)) {
+    case 0:
+        func_80053A30();
+        func_80063F28(-1);
+        Cd_enqueue_6(0xCD);
+        ST(5) = 0;
+        ST(1)++;
+        break;
+    case 1:
+        if (Cd_is_busy() != 0) {
+            return 0;
+        }
+        Cd_enqueue_7_file(0x16);
+        do {
+            if (player[0x170] != 0) {
+                func_8005382C(0, START_TEXT, 0x5C);
+            } else {
+                func_8005382C(0, START_TEXT, 0x5D);
+            }
+            if ((D_80098A58 & 0x04000000) == 0) {
+                func_8005382C(1, START_TEXT, 0x2F);
+                if (player[0x172] == 0) {
+                    Screen_fx_start(0, 0x2001C);
+                }
+                Screen_fx_start(1, 0x20009);
+                Screen_fx_start(2, 0x20017);
+                Screen_fx_start(3, 0x20008);
+                func_80061840(state_word, 0);
+            }
+        } while (0);
+        func_800602A4(state_word, 1);
+        ST(1)++;
+        break;
+    case 2:
+        flags = D_80098A58;
+        if (flags & 0x40000000) {
+            u32 ans = flags & 0xFF;
+            switch (ans) {
+            case 0:
+                func_8001A008(0x82, 1, 0);
+                ST(1)++;
+                break;
+            case 1: {
+                s32 slot = player[0x172];
+
+                if (slot == 0) {
+                    func_8005382C(0, START_TEXT, 0x61);
+                } else if (player[0x44E] <= 0) {
+                    func_8005382C(0, START_TEXT, 0x60);
+                } else if (player[0x44F] == 0) {
+                    func_8005C218(slot + 0x80);
+                    func_8005382C(0, START_TEXT, 0x5E);
+                    player[0x44F] = 1;
+                    player[0x170] = player[0x172];
+                } else {
+                    func_8005382C(0, START_TEXT, 0x5F);
+                    player[0x44F] = 0;
+                    player[0x170] = 0;
+                }
+                ST(1) += 3;
+                break;
+            }
+            case 2:
+                func_8001A008(0x83, 1, 0);
+                func_80053A30();
+                func_80063F28(-1);
+                Cd_enqueue_6(0x16);
+                ST(1) += 4;
+                break;
+            }
+        } else {
+            func_80060EC0(state_word);
+        }
+        func_800602A4(state_word, 1);
+        break;
+    case 3:
+        {
+            u8 v = flags = D_80098B2D;
+
+            ST(4) = v;
+            ST(5) = v;
+            if (v != 0) {
+                ST(5) = v + 1;
+            }
+        }
+        sel = ST(5);
+        if (ST(4) < 0xD && func_8001DA58(sel + 0x4C0) != 0) {
+            Screen_fx_start(1, ST(4) + 9 | 0x20000);
+            if (player[0x172] == sel) {
+                Screen_fx_start(0, 0x2001C);
+                func_80061840(state_word, sel);
+            } else {
+                func_80063F28(0);
+                func_80061840(state_word, sel);
+            }
+        } else {
+            ST(5) = 0;
+            Screen_fx_start(1, 0x20016);
+            func_80063F28(0);
+            func_80061840(state_word, -1);
+        }
+        if (D_80098B30 & 0x40000) {
+            func_80060248(state_word);
+        }
+        if (D_80098A58 & 0x40000000) {
+            if (ST(4) == 0xD) {
+                func_8001A008(0x82, 1, 0);
+                ST(1) += 2;
+            } else if (func_8001DA58(sel + 0x4C0) != 0) {
+                func_8001A008(0x82, 1, 0);
+                func_8005382C(0, START_TEXT, ST(4) + 0xE4);
+                ST(1)++;
+            } else {
+                func_8001A008(0x83, 1, 0);
+            }
+        } else if (pad & 0x1008) {
+            func_8001A008(0x83, 1, 0);
+            ST(1) += 2;
+        } else {
+            func_80060EC0(state_word);
+        }
+        func_800602A4(state_word, 1);
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            ST(1) = 3;
+            ST(2) = 0;
+        }
+        func_800602A4(state_word, 1);
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x08000000)) {
+            ST(1) = 1;
+            ST(2) = 0;
+        }
+        func_800602A4(state_word, 1);
+        break;
+    case 6:
+        if (Cd_is_busy() == 0) {
+            *state_word = 0;
+        }
+        break;
+    default:
+        break;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060B00);
 
