@@ -592,7 +592,7 @@ void func_80111898(ObjHdr *h) {
     if ((obj->f00 & 1) && (sub->flags & 8)) {
         sub->pos = *(St05P8 *)((u8 *)obj + 0x180); /* PS1-layout */
         sub->pos.b += 0x38;
-        func_800341BC((u8 *)&sub->pos, 0x100, 0, 0x8000, ((u8 *)obj)[1], (u8 *)&sub->f14, sub->f8 | 0x4880000, 0x800000, 0);
+        func_800341BC((u8 *)&sub->pos, 0x100, 0, 0x8000, ((u8 *)obj)[1], (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
     }
     sub->f14 = 0;
 }
@@ -613,18 +613,18 @@ void func_80111CEC(StgRec *obj) {
     }
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)&obj->f64 = 0; /* PS1-layout */
-    *(u32 *)&obj->f44 = 0; /* PS1-layout */
-    *(u32 *)&obj->f48 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
     obj->f00 |= 2;
     obj->f03 = obj->f03 & 0x1F;
     obj->f56 = (obj->f0C << 9) & 0xE00;
     obj->f0C = obj->f0C & 0xF0;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f158 = 0x02000200;
-    *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E */
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     sub->f4 = 0;
-    *(u32 *)&sub->f8 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout: a word over f8 and fA */
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 0xB2;
@@ -652,17 +652,17 @@ void func_80111CEC(StgRec *obj) {
     if (PS1_P(u8, sub->f34)[0xF] & 4) {
         obj->f08 = 5;
         obj->f09 = 4;
-        *(u16 *)&obj->state = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
     } else {
         obj->f08 = 1;
         kind = obj->f03;
         if (kind == 2) {
             obj->f09 = 3;
             D_80138024 = kind;
-            *(u16 *)&obj->state = 0; /* PS1-layout */
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         } else {
             obj->f09 = 1;
-            *(u16 *)&obj->state = 0; /* PS1-layout */
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         }
     }
     func_800322A8((u8 *)obj, 0, 0);
@@ -673,8 +673,8 @@ void func_80111CEC(StgRec *obj) {
         *comp = 1;
         PS1_P(StgRec, sub->f44)->f02 = 0;
         PS1_P(StgRec, sub->f44)->f03 = 0x40;
-        *(u32 *)&PS1_P(StgRec, sub->f44)->f08 = 0; /* PS1-layout */
-        *(u32 *)&PS1_P(StgRec, sub->f44)->f0C = 0; /* PS1-layout */
+        *(u32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
+        *(u32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0xC) = 0; /* PS1-layout */
         PS1_P(StgRec, sub->f44)->f1C = obj->f180[0].vx << 16;
         PS1_P(StgRec, sub->f44)->f20 = (obj->f180[0].vy - 0x180) << 16;
         PS1_P(StgRec, sub->f44)->f24 = obj->f180[0].vz << 16;
