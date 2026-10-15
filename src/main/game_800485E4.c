@@ -6033,7 +6033,12 @@ s32 func_800594CC(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059530);
+/* A MojiDrawFn, the draw-side twin of func_800594CC (START-CROSS path): pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the text of the
+ * table D_8008CCA4 that the list entry D_8009899C + (the signed byte b73) picks. */
+void func_80059530(MojiSlot *slot) {
+    slot->stack[slot->hBE++] = slot->draw + 1;
+    slot->draw = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b73]];
+}
 
 extern u8 D_800B5604[];
 extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */
