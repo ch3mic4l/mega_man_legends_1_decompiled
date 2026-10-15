@@ -1278,12 +1278,13 @@ extern s32 D_800A396C;
 extern u32 D_8013808C;
 
 void func_8011E750(StgRec *arg0) {
-    s32 v[3];
+    s32 v[4]; /* func_80039FAC passes the pointer on to a copy of four words; the fourth is stack residue in the original */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
+    PS1_RESIDUE(v[3]);
     switch (arg0->state) {
     case 0:
-        D_800C4C48[1] = 0xFF; /* the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
+        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
         *D_800C4C48 = 1;
         pl->f00 &= 0xFD;
         v[0] = arg0->f180[0].vx;
@@ -2216,7 +2217,7 @@ void func_80123384(StgRec *arg0) {
     }
     func_80123FB8(arg0);
     PS1_FN(StgFn, D_801321CC[arg0->f09])(arg0);
-    if (*(u8 *)&arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < (s16)*(u16 *)((u8 *)pl + 0xB0) / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfwords at +0x6E and +0xB0 */
+    if (*(u8 *)&arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);
         *(u8 *)&arg0->fF0 = 1;
     }
@@ -3875,7 +3876,8 @@ void func_80128FC8(StgRec *arg0) {
             *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
             *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
             *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
-            /* the matrix address is written out in both calls (a local pointer changes the store scheduling) */
+            /* The matrix is initialised word by word, as the original does: typed halfword stores of the matrix (with the alignment halfword and the translation
+             * words) change 23 listing lines and the size. The matrix address is written out in both calls (a local pointer changes the store scheduling) */
             RotMatrixZ((s16)D_801376C0[arg0->f0B & 7] >> 2, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
             RotMatrixY((s32)((u32)arg0->f0B << 6), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
             arg0->f0B = (arg0->f0B + 1) & 0x3F;
