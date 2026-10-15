@@ -423,7 +423,7 @@ void func_80112230(StgRec *arg0);
 void func_80112264(void *arg0);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);
 
-void func_80116254(StgRec *);
+s32 func_80116254(StgRec *);
 extern u32 D_801313F8[];
 
 void func_801143D8(StgRec *arg0) {
@@ -672,7 +672,34 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115E98);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801160F8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116254);
+s32 func_80116254(StgRec *obj) {
+    s32 hit = *(s32 *)&obj->f31C; /* PS1-layout: a word over f31C and f31E */
+    s32 dmg = hit & 0x00FFFFFF; /* the damage taken, 24 bits */
+    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
+
+    if (dmg != 0) {
+        if (hit & 0x38000000) {
+            PS1_P(u8, obj->f33C)[0xF] |= 1;
+            if (obj->f6E <= 0 || (obj->fB2 = obj->f6E, obj->f6E = (u16)obj->f6E - dmg, obj->f6E <= 0)) {
+                if (!(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
+                    func_8001A050(0xA2, &obj->pos);
+                    obj->f09 = 8;
+                    *(u16 *)&obj->state = 0; /* PS1-layout */
+                    *(u16 *)sub = (*(u16 *)sub & 0xFFFD) | 4;
+                    PS1_P(u8, obj->f33C)[0xE] = 0x40;
+                    goto done;
+                }
+            }
+            func_8001A050(0xA0, &obj->pos);
+done:
+            obj->f15E = 0x7FFF;
+            PS1_P(u8, *(u32 *)(sub + 0x34))[0xF] |= 2; /* PS1-layout */
+        } else {
+            func_8001A050(0xA3, &obj->pos);
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116380);
 
