@@ -5718,7 +5718,56 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800592FC);
+/* A MojiCmdFn of opcode 0xDC, the sibling of Moji_cmd_D9_choice_answer for a cursor menu with a list offset: the first call sets flag 0x01000000 (clearing 0x8000) and loads the delay counter with 5;
+ * every call clears flag 0x400000. Once the counter has run out the screen effects 0 and 1 are stopped and the slot's buttons (hBA) decide: 0x4000 stores the list entry D_800BE2F8[D_8009899C + b71]
+ * plus 0x40 (0xFF stays 0xFF) as the answer (low byte of D_80098A58, with bit 30 set); otherwise the effect 0x2001A starts when the offset D_8009899C is not 0 and the effect 0x2001B when it is below
+ * D_800989D4 (on slot 1 when the offset is not 0, else on slot 0; the pair looks like the "more above" and "more below" marks of the list). Every call also puts the same entry (+ 0x40) in the pad word
+ * D_80098B30 and marks the slot (+0x78 = 0x80). Returns 0. */
+s32 func_800592FC(MojiSlot *slot) {
+    u32 answer_word;
+    u32 status_word; /* artificial local (as in Moji_cmd_D9_choice_answer): the constant is ORed into the answer word first */
+    u8 entry;
+
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
+        slot->cnt = 5;
+    }
+    slot->flags &= 0xFFBFFFFF;
+    if (slot->cnt <= 0) {
+        func_80063F28(0);
+        func_80063F28(1);
+        if (slot->hBA & 0x4000) {
+            answer_word = D_80098A58 & ~0xFF;
+            D_80098A58 = answer_word;
+            entry = D_800BE2F8[D_8009899C + slot->b71];
+            if (entry != 0xFF) {
+                status_word = answer_word | 0x40000000;
+                D_80098A58 = status_word | ((entry + 0x40) & 0xFF);
+            } else {
+                D_80098A58 = answer_word | 0x400000FF;
+            }
+        } else {
+            if (D_8009899C != 0 && D_8009899C < D_800989D4) {
+                Screen_fx_start(0, 0x2001A);
+                Screen_fx_start(1, 0x2001B);
+            } else if (D_8009899C != 0) {
+                Screen_fx_start(0, 0x2001A);
+            } else if (D_8009899C < D_800989D4) {
+                Screen_fx_start(0, 0x2001B);
+            }
+        }
+    } else {
+        slot->cnt--;
+    }
+    entry = D_800BE2F8[D_8009899C + slot->b71];
+    if (entry != 0xFF) {
+        D_80098B30 = (entry + 0x40) & 0xFF;
+    } else {
+        D_80098B30 = entry;
+    }
+    slot->shade = 0x80;
+    return 0;
+}
 
 extern s8 D_800BE2F7[]; /* the answer list D_800BE2F8 - 1: the index below is signed and may reach it */
 extern u32 D_8008CCA4[]; /* per answer: the PS1 address of a text */
