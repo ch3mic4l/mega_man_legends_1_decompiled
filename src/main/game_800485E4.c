@@ -5733,7 +5733,33 @@ s32 func_800594CC(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059530);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005958C);
+extern u8 D_800B5600[]; /* the scenario-flag list bytes (game_80017618.c) */
+extern u8 D_800B5604[];
+extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */
+
+/* A MojiCmdFn of opcode 0xE1: [cmd, mode, n, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CBA0 that a list entry picks (a signed
+ * byte): with a nonzero mode the entry n + D_8009899C of the 32-slot scenario-flag list D_800B5604, with mode 0 the entry n of the 3-byte list D_800B5600. Mode 0 first clears the byte before the command
+ * and, while D_80098A58 has bit 17 set and n equals the slot's byte +0x71 (the cursor's answer), sets that byte to 3. Returns 1. */
+s32 func_8005958C(MojiSlot *slot) {
+    u8 *pos;
+    s32 index;
+
+    slot->stack2[slot->hC0++] = slot->w6C + 3;
+    pos = PS1_P(u8, slot->w6C);
+    if (pos[1] != 0) {
+        index = (s8)D_800B5604[pos[2] + D_8009899C];
+    } else {
+        pos[-1] = 0;
+        if (D_80098A58 & 0x20000) {
+            if (PS1_P(u8, slot->w6C)[2] == slot->b71) {
+                PS1_P(u8, slot->w6C)[-1] = 3;
+            }
+        }
+        index = (s8)D_800B5600[PS1_P(u8, slot->w6C)[2]];
+    }
+    slot->w6C = D_8008CBA0[index];
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059660);
 
