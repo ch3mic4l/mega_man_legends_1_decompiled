@@ -155,8 +155,6 @@ void func_8010C880(StgRec *arg0, s32 *arg1) {
     *(u16 *)((u8 *)arg1 + 0x142) = (u16)(*(u16 *)((u8 *)arg1 + 0x142) + 1); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010C994);
-
 /* The buffer the function fills (PS1-layout): a flag halfword at 0x14, a counter byte at 0x1F, 16 points (a StgPos each) from 0x20 and twelve
  * 8-byte link entries from 0xD0. */
 typedef struct {
@@ -175,6 +173,115 @@ typedef struct {
     u16 f142;
 } StgPoints;
 PS1_LAYOUT(StgPoints, 0x144);
+/* StgPoints and what follows it in the same object (PS1-layout): a word at 0x144 and a 0x10-byte sub-buffer at 0x148. */
+typedef struct {
+    StgPoints pts;
+    u32 f144;
+    u8 sub[0x10];
+} StgPointsExt;
+PS1_LAYOUT(StgPointsExt, 0x158);
+
+void func_80036478(u8 *, u8, u32);
+s32 func_80101B58(StgRec *, s32, void *);
+extern u32 D_8009884C;
+s32 func_80105A0C(StgRec *, s32, void *);
+/* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
+typedef struct {
+    u16 x, y, z;
+    s16 w;
+} StgOfs;
+PS1_LAYOUT(StgOfs, 8);
+extern StgOfs D_8011BE40[];
+/* PS1-layout: D_8011BE42/44/46 are the fields at +2, +4 and +6 of the entries of the table D_8011BE40 (the asm names them separately); the 16 entries
+ * are read only through their own halfword, so every address formed stays inside the 0x80 bytes of D_8011BE40. */
+extern StgOfs D_8011BE42[];
+extern StgOfs D_8011BE44[];
+
+void func_8010C994(StgRec *arg0, s32 *h) {
+    StgPointsExt *arg1 = (StgPointsExt *)h;
+    s16 i;
+    u8 *ent;
+    s16 sum;
+
+    arg0->f00 |= 0x42;
+    func_8002F9EC((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x0C000C00;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E */
+    ent = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4)); /* PS1-layout: entry of the table */
+    i = 0;
+    do {
+        /* the store is written in every arm: the address is formed per arm and the tail is merged */
+        switch (i) {
+        case 9:
+            *(u16 *)((u8 *)arg1 + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[8] << 4; /* PS1-layout */
+            break;
+        case 0:
+        case 10:
+            *(u16 *)((u8 *)arg1 + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[0xA] << 4; /* PS1-layout */
+            break;
+        case 1:
+        case 11:
+            *(u16 *)((u8 *)arg1 + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[0xB] << 4; /* PS1-layout */
+            break;
+        case 2:
+            *(u16 *)((u8 *)arg1 + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[0xC] << 4; /* PS1-layout */
+            break;
+        default:
+            *(u16 *)((u8 *)arg1 + 0xA0 + i * 2) /* PS1-layout */ = (u32)ent[0xD] << 4; /* PS1-layout */
+            break;
+        }
+        *(u16 *)((u8 *)arg1 + 0xB8 + i * 2) /* PS1-layout */ = *(u16 *)((u8 *)arg1 + 0xA0 + i * 2); /* PS1-layout */
+        arg1->pts.links[i].f4 = 0;
+        arg1->pts.links[i].f0 = 0;
+        arg1->pts.f130[i] = 0xFF;
+        i++;
+    } while (i < 0xC);
+    sum = *(u16 *)((u8 *)arg1 + 0xBC) + (*(u16 *)((u8 *)arg1 + 0xBA) + (*(u16 *)((u8 *)arg1 + 0xCA) + *(u16 *)((u8 *)arg1 + 0xB8))); /* PS1-layout */
+    arg0->fB0 = sum;
+    arg0->fB2 = sum;
+    arg0->f6E = sum;
+    func_8010EBC0(arg0, (u8 *)arg1, 0xC, 0x4210);
+    for (i = 0; i < 0x10; i++) {
+        StgPos *pt = (StgPos *)((u8 *)arg1 + (i * 8 + 0x20)); /* PS1-layout */
+
+        pt->x = D_8011BE40[i].x + arg0->pos.x;
+        pt->y = D_8011BE42[i].x + arg0->pos.y;
+        pt->z = D_8011BE44[i].x + arg0->pos.z;
+    }
+    *(u8 *)((u8 *)arg1 + 0x1E) /* PS1-layout */ = ent[9]; /* PS1-layout */
+    *(s32 *)((u8 *)arg1 + 0xC) /* PS1-layout */ = func_80105A0C(arg0, 0, (u8 *)arg1 + 0x20); /* PS1-layout */
+    *(s32 *)((u8 *)arg1 + 0x10) /* PS1-layout */ = func_80101B58(arg0, 1, (u8 *)arg1 + 0x38); /* PS1-layout */
+    arg1->pts.f14 = 2;
+    *(s16 *)((u8 *)arg1 + 0x18) /* PS1-layout */ = 0;
+    *(s16 *)((u8 *)arg1 + 0x1A) /* PS1-layout */ = 0;
+    *(s32 *)((u8 *)arg1 + 0x4) /* PS1-layout */ = 0;
+    *(s32 *)((u8 *)arg1 + 0x8) /* PS1-layout */ = 0;
+    arg1->pts.f1F = 0;
+    *(u8 *)((u8 *)arg1 + 0x13C) /* PS1-layout */ = 0;
+    *(u8 *)((u8 *)arg1 + 0x13D) /* PS1-layout */ = 0;
+    *(u8 *)((u8 *)arg1 + 0x13E) /* PS1-layout */ = 0;
+    arg1->pts.f13F = 0;
+    arg1->pts.f141 = 0;
+    arg1->pts.f140 = 0;
+    arg1->pts.f142 = 0;
+    arg1->f144 = 0;
+    func_80036478(arg1->sub, 0, 0);
+    arg0->fAD = 0xFF;
+    arg0->f0C = 0;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f50 = 0;
+    arg0->f4E = 0;
+    arg0->f4C = 0;
+    arg0->f78 = 0;
+    arg0->fAC = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
+
 
 void func_8010DD10(void);
 void func_8010E164(StgRec *, StgPoints *);
@@ -582,17 +689,6 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E164);
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-/* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
-typedef struct {
-    u16 x, y, z;
-    s16 w;
-} StgOfs;
-PS1_LAYOUT(StgOfs, 8);
-extern StgOfs D_8011BE40[];
-/* PS1-layout: D_8011BE42/44/46 are the fields at +2, +4 and +6 of the entries of the table D_8011BE40 (the asm names them separately); the 16 entries
- * are read only through their own halfword, so every address formed stays inside the 0x80 bytes of D_8011BE40. */
-extern StgOfs D_8011BE42[];
-extern StgOfs D_8011BE44[];
 extern StgPos D_8011BE46[];
 
 void func_8010E514(StgRec *arg0, StgPoints *arg1) {
@@ -920,8 +1016,6 @@ void func_8010F23C(ObjHdr *h) {
 }
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F35C);
-
-s32 func_80105A0C(StgRec *, s32, void *);
 
 void func_8010F41C(StgRec *arg0, u8 *arg1) {
     arg0->f00 |= 2;
