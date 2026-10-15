@@ -5604,12 +5604,12 @@ s32 func_80058788(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058788);
 #endif
 
-/* A MojiDrawFn: the choice cursor of a menu script with five-byte records, the sibling of Moji_draw_96_choice_cursor. The bytes at +1..+4 of the record at the draw position (+0x14) hold the cursor
+/* A MojiDrawFn of opcode 0xD7 (the slot 0x8008AE20 of the draw table D_8008AAC4: (0x8008AE20 - 0x8008AAC4) / 4): the choice cursor of a menu script with five-byte records, the sibling of Moji_draw_96_choice_cursor. The bytes at +1..+4 of the record at the draw position (+0x14) hold the cursor
  * targets for the pad bits 0x10, 0x40, 0x80 and 0x20 (a byte each, no nibbles); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and the held word (+0xB8, with the edge
  * half in its upper 16 bits) repeats it after 13 passes (the counter +0xBC), unless the first window's flag bit 31 is set. When the cursor belongs to this record the window's bit
  * (0x20000 << its number) of the pad word D_80098B30 is cleared first, then the draw byte +5 is written (0xED, 0x60 when D_80098A58 bit 17 is clear), flag bit 0x800000 is set and,
  * when the cursor moved, the sound 0x81 plays and the window's bit is set again. Ends with the draw position stepping by 5. */
-void func_800587F8(MojiSlot *slot) {
+void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
     s16 old;
     u32 held;
     u16 edge;
@@ -5738,7 +5738,7 @@ extern u32 D_8008BAA4[]; /* per flag number: the PS1 address of a text */
 extern u32 D_8008CE58[]; /* [0]: the text taken when the flag is not set (unsized: the original reaches it with lui/lw, not $gp) */
 
 /* A MojiCmdFn of opcode 0xDA (index 0xDA of the command table D_8008A91C): [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (func_8001DA58) to the
- * entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. Returns 1. Runs from the message engine; the draw-side twin is func_80058CC8 (asm). The flag number is read from the two bytes twice, as the original does. */
+ * entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. Returns 1. Runs from the message engine; the draw-side twin is Moji_draw_DA_call_if_flag. The flag number is read from the two bytes twice, as the original does. */
 s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 3;
     if (func_8001DA58(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF) != 0) {
@@ -5749,9 +5749,9 @@ s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn of opcode 0xDA (index 0xDA of the draw table D_8008AAC4), the draw twin of Moji_cmd_DA_call_if_flag: pushes the draw position + 3 on the slot's stack (index hBE) and jumps: when the scene flag the two
+/* A MojiDrawFn of opcode 0xDA (the slot 0x8008AE2C of the draw table D_8008AAC4: (0x8008AE2C - 0x8008AAC4) / 4), the draw twin of Moji_cmd_DA_call_if_flag: pushes the draw position + 3 on the slot's stack (index hBE) and jumps: when the scene flag the two
  * bytes name is set (func_8001DA58) to the entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. */
-void func_80058CC8(MojiSlot *slot) {
+void Moji_draw_DA_call_if_flag(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 3;
     if (func_8001DA58(Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF) != 0) {
         slot->draw = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF];
@@ -5830,9 +5830,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80058F18); the boot-rung RAM compare (M7) is pending. Not matched: the best build is 940 bytes against 996 and 50 differing lines
  * (score 4140 before the permuter; 2545 after 20 minutes and about 25,000 iterations): the original keeps the sign-extended cursor byte in s1 across the calls and compares it at the end after a
  * sll/sra pair, and lays the six pad tests out in an order gcc does not reproduce from any of the forms tried. */
-/* A MojiDrawFn: the answer-list cursor of a menu script with five-byte records, the list-scrolling twin of func_800587F8 (the draw twin of func_80058EA0's command). The record's draw byte +5 is 0x60 and the
+/* A MojiDrawFn of opcode 0xDD (the slot 0x8008AE38 of the draw table D_8008AAC4: (0x8008AE38 - 0x8008AAC4) / 4; proposed name Moji_draw_DD_list_cursor, kept as func_80058F18 for its test): the answer-list cursor of a menu script with five-byte records, the list-scrolling twin of Moji_draw_D7_choice_cursor (the draw twin of func_80058EA0's command). The record's draw byte +5 is 0x60 and the
  * shade 0x10 when the marked entry D_80098851 is the one at the cursor index plus the scroll offset D_8009899C and D_80098960 bit 0 is set, else 0xED and 0. When the cursor belongs to this record the
- * window's bit of D_80098B30 is cleared and the pad bits move the cursor byte +0x71 from the record's bytes +1..+4 (bits 0x10, 0x40, 0x80, 0x20) as in func_800587F8; a move up or down that leaves the cursor
+ * window's bit of D_80098B30 is cleared and the pad bits move the cursor byte +0x71 from the record's bytes +1..+4 (bits 0x10, 0x40, 0x80, 0x20) as in Moji_draw_D7_choice_cursor; a move up or down that leaves the cursor
  * where it was scrolls the list instead (D_8009899C - 2 while it is not 0, + 2 while it is under D_800989D4), with the sound 0x81 and the window's bit set again. Ends with the draw position stepping by 5. */
 void func_80058F18(MojiSlot *slot) {
     s16 old;
