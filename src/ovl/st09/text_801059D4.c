@@ -680,7 +680,7 @@ s32 func_80106D1C(StgRec *arg0) {
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 void func_8003346C(u8 *);
-void func_80100DF4(StgRec *arg0);
+void func_80100DF4(ObjHdr *h);
 extern u32 D_8011DF0C[];
 extern s16 D_8011DF30[];
 extern StgPos D_8011E950;
@@ -720,7 +720,7 @@ void func_80106FCC(ObjHdr *h) {
         if (arg0->f00 & 1) {
             if (!(arg0->f0F & 0x40)) {
                 if (!(arg0->f0F & 2)) {
-                    func_80100DF4(PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x374 /* PS1-layout */)));
+                    func_80100DF4(PS1_P(ObjHdr, *(u32 *)((u8 *)arg0 + 0x374 /* PS1-layout */)));
                 }
                 if (arg0->f0F & 1) {
                     if (!(arg0->f0F & 4)) {
