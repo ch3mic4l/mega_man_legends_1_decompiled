@@ -1459,6 +1459,7 @@ void func_8010464C(St19Rec344 *arg0) {
 s32 *func_80030058(s32 *, s32, s32, s32, s32);
 
 typedef struct { s16 x, y, z; u16 ang; } StgSideRow; /* the table at D_80117A14: an offset and a heading per row */
+PS1_LAYOUT(StgSideRow, 8);
 extern StgSideRow D_80117A14[];
 
 /* st19's sub-record at 0x2C8 (PS1-layout: offsets from 0x2C8 in the comments) */
@@ -1480,7 +1481,7 @@ void func_801046A0(StgRec *arg0) {
     VECTOR sp18; /* func_80030058 writes all four words */
     StgSt19Sub *sub = (StgSt19Sub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
     StgRec *p;
-    u8 v = *((u8 *)&arg0->sub.f6 + 1); /* the high byte of f6, 0x34F */
+    u8 v = *((u8 *)&arg0->sub.f6 + 1); /* PS1-layout: the high byte of f6, 0x34F */
     s8 row; /* narrow like the original: the table index is scaled by (row << 24) >> 21 */
     s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
     s32 k;
@@ -1739,6 +1740,7 @@ void func_8010556C(u8 *h) {
     arg0->f00 |= 0x42;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
+    /* Matching forms: the +0x15C and +0x64 words stay combined stores (named halfword stores change five listing lines and the size). */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     arg0->f70 = 0;
@@ -1746,16 +1748,16 @@ void func_8010556C(u8 *h) {
     arg0->f78 = PS1_A(D_80117ACC);
     func_80036478((u8 *)arg0 + 0x334, 0, -0x60); /* PS1-layout */
     sub = (u8 *)arg0 + 0x2E8; /* PS1-layout: st19's sub-record */
-    *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout */
-    m = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 6;
+    *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
+    m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 6; /* PS1-layout: descriptor byte 8 */
     arg0->f6E = m;
     arg0->fB0 = m;
     arg0->fB2 = m;
-    arg0->f354.z = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB] << 4;
-    arg0->f354.w = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB] << 4;
+    arg0->f354.z = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB] << 4; /* PS1-layout: descriptor byte 0xB */
+    arg0->f354.w = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB] << 4; /* PS1-layout */
     arg0->f08 = 1;
     arg0->f09 = 0;
-    arg0->f15E = 0;
+    arg0->f15E = 0; /* Matching form: the colour is cleared again here although the word store above set it to 0x200 (deleting this store changes two lines and the size). */
     i = 0;
     do {
         arg0->f180[i].pad = 0x4210;
@@ -1976,8 +1978,8 @@ void func_80106860(StgRec *arg0) {
     u16 tz; /* the 0x310 value is read before the 0x30E store (needed for the match) */
 
     if (*(u8 *)((u8 *)arg0 + 0x363) & 4) { /* PS1-layout: byte views +0x363/+0x367 */
-        arg0->f30C = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)arg0 + 0x367) << 2)); /* PS1-layout */
-        tz = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)arg0 + 0x367) << 2)); /* PS1-layout */
+        arg0->f30C = *(u16 *)(D_80117AD8 + ((u32)*(u8 *)((u8 *)arg0 + 0x367) << 2)); /* PS1-layout */
+        tz = *(u16 *)(D_80117ADA + ((u32)*(u8 *)((u8 *)arg0 + 0x367) << 2)); /* PS1-layout */
         arg0->f30E = (u16)((StgMove *)arg0)->pos.y;
         arg0->f310 = tz;
         turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x30C) /* PS1-layout */, arg0->f56, *(u8 *)((u8 *)arg0 + 0x368)); /* PS1-layout */
@@ -1996,11 +1998,11 @@ void func_80106860(StgRec *arg0) {
             func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
         }
         if ((u8)arg0->fA6 & 8) {
-            func_80036294(arg0->f0C)[0xD] = 4;
+            func_80036294(arg0->f0C)[0xD] = 4; /* PS1-layout */
         }
         cnt = sub[0x81] + 8; /* PS1-layout */
         sub[0x81] = cnt; /* PS1-layout */
-        sub[0x80] = (cnt & 0xFF) / 10 + 0xC; /* PS1-layout */
+        sub[0x80] = cnt / 10 + 0xC; /* PS1-layout */
         sub[0x81] = sub[0x81] % 10; /* PS1-layout */
         if (turn16 == 0) {
             if (arg0->fA7 == -1) {
