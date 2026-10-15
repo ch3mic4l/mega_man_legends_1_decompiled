@@ -392,7 +392,7 @@ void func_801065FC(ObjHdr *obj) {
     mv->fix2 = mv->fix;
     mv->rot2 = mv->rot;
     rec->f15E = 0x4210;
-    *(u16 *)&rec->sub.f2 = rand();
+    *(u16 *)(grp + 2) = rand(); /* PS1-layout: sub.f2 and sub.cnt (record +0x34A, 0x34B) */
     PS1_FN(StgFn, D_8010CA34[rec->f08])(rec);
     if ((u8)rec->fAD != (u8)rec->fAC) {
         func_80032304((u8 *)rec, (u8)rec->fAC, 0);
