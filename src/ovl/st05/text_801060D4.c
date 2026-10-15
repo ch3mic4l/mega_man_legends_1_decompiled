@@ -1167,7 +1167,82 @@ void func_80109198(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109288);
+void func_80109288(StgRec *arg0) {
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 t;
+    s32 hit;
+    s32 ground;
+
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 0x02000000) {
+        arg0->f350 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        s->f4 = 0xF;
+        arg0->fAC = 0x15;
+        arg0->state = 1;
+        /* fallthrough */
+    case 1:
+        s->f4 = (u16)s->f4 - 1;
+        if (s->f4 >= 0) {
+            return;
+        }
+        arg0->state = 2;
+        arg0->fAC = 0x18;
+        arg0->f44 = 0xF;
+        s->f4 = 0xF;
+        ((StgSubTail *)s)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+        /* fallthrough */
+    case 2:
+        s->f4 = (u16)s->f4 - 1;
+        if (*(u32 *)((u8 *)s + 0x14) /* PS1-layout */ & 0x02000000) {
+            arg0->f44 = 0;
+        }
+        t = 8 - (u16)s->f4;
+        arg0->f46 = t * 4;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s32)((u32)t << 18) >> 12, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit == 0) {
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (hit & 0x1000) {
+            s->f4 = 0xF;
+            ((StgSubTail *)s)->f8 = 0;
+            arg0->fAC = 0x17;
+            arg0->state = 3;
+        }
+        return;
+    case 3:
+        s->f4 = (u16)s->f4 - 1;
+        if (s->f4 < 0) {
+            arg0->state = 4;
+            s->f4 = 0x12;
+            arg0->fAC = 0x23;
+        } else if (arg0->f44 != 0) {
+            arg0->f44 = arg0->f44 - 1;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, 0, 0);
+        func_8004B414((u8 *)arg0);
+        ground = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = ground;
+        arg0->f20 = (u32)ground << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y < 0x11) {
+            return;
+        }
+        arg0->pos = ((StgMove *)arg0)->pos2;
+        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        return;
+    case 4:
+        s->f4 = (u16)s->f4 - 1;
+        if (s->f4 < 0) {
+            s->flags |= 1;
+        }
+        return;
+    }
+}
 
 void func_80109510(StgRec *arg0) {
     StgSub *sub;
@@ -1205,7 +1280,94 @@ void func_80109510(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801095E0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010984C);
+void func_8010984C(StgRec *arg0) {
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u16 t; /* narrow: case 1 stores the counter and tests the halfword of the register (sll/sra), where an s32 stores from another register */
+    s32 t2;
+    s32 d;
+    s32 hit;
+
+    switch (arg0->state) {
+    case 0:
+        s->f4 = 4;
+        s->f6 = 0;
+        ((StgSubTail *)s)->f8 = 0;
+        s->flags &= 0xFFF7;
+        arg0->state = 1;
+        arg0->fAC = 0x25;
+        arg0->f44 = -0xB;
+        arg0->f46 = -0x18;
+        arg0->f110 = 7;
+        arg0->f56 = (u16)arg0->f56 & 0xFFF;
+        if (arg0->f0C != 0) {
+            /* the linked object's address is read again at each store, as the original does (a local would be loaded once) */
+            PS1_P(StgRec, s->u38.link)->f08 = 0;
+            PS1_P(StgRec, s->u38.link)->f64 = ((u16)arg0->f56 + 0x800) & 0xFFF;
+            PS1_P(StgRec, s->u38.link)->f9C = 0x20;
+            PS1_P(StgRec, s->u38.link)->fA0 = 0x10;
+            arg0->f0C = 0;
+        }
+        /* fallthrough */
+    case 1:
+        t = s->f4 - 1;
+        s->f4 = t;
+        if ((s16)t >= 0) {
+            if ((s16)t < 2) {
+                func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+                func_8004B414((u8 *)arg0);
+            }
+            break;
+        }
+        s->f4 = 0xB;
+        arg0->state = 2;
+        arg0->fAC = 0x26;
+        /* fallthrough */
+    case 2:
+        t2 = (u16)s->f4 - 1;
+        d = 8 - t2;
+        s->f4 = t2;
+        arg0->f46 = d * 8;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s32)((u32)d << 19) >> 12, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit == 0) {
+            break;
+        }
+        if (hit & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if ((hit & 0x1000) && s->f4 <= 0) {
+            s->f4 = 0x26;
+            arg0->state = 3;
+            arg0->fAC = 0x27;
+        }
+        break;
+    case 3:
+        s->f4 = (u16)s->f4 - 1;
+        if (s->f4 >= 0) {
+            break;
+        }
+        s->f4 = 0x11;
+        arg0->state = 4;
+        arg0->fAC = 0x28;
+        /* fallthrough */
+    case 4:
+        s->f4 = (u16)s->f4 - 1;
+        if (s->f4 >= 0) {
+            break;
+        }
+        s->flags |= 1;
+        arg0->f110 = 6;
+        s->flags |= 8;
+        break;
+    }
+    arg0->f00 |= 2;
+    s->f6 = ((u16)s->f6 + 1) & 3;
+    if (arg0->f6E <= 0) {
+        if (s->f6 == 0) {
+            arg0->f00 &= 0xFD;
+        }
+    }
+}
 
 void func_80109AE4(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
