@@ -2018,7 +2018,30 @@ void func_801230E8(StgFx *arg0) {
     PS1_FN(StgFxFn, D_801321B4[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123124);
+extern u32 D_801321BC[];
+
+void func_80123124(StgFx *h) {
+    MATRIX *m;
+    s32 sc[3];
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_801321BC[((StgRec *)h)->f08])((StgRec *)h);
+    m = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), m); /* PS1-layout */
+    sc[0] = 0x200;
+    sc[1] = 0x200;
+    sc[2] = 0x200;
+    ScaleMatrix(m, (VECTOR *)sc);
+    *(StgPos *)((u8 *)h + 0xAC) /* PS1-layout */ = ((StgMove *)h)->pos;
+    if (((StgRec *)h)->f00 & 1) {
+        func_80051B68((u8 *)h, 1, -1, 0x01000008);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+    }
+}
 
 extern u8 D_80132264[];
 extern u8 D_80132270[];
