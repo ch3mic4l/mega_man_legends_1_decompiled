@@ -222,6 +222,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FFBC);
 
 void func_80060248(u32 *state_word);
 void func_800605DC(void);
+extern u32 D_800A38F0[];
+void func_8006147C(u32 *state_word);
+void func_800602A4(u32 *state_word, s32 arg1);
 void func_80060EC0(u32 *state_word);
 
 /* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1),
@@ -284,7 +287,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060248);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_800602A4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_800605DC);
+/* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). What the two do was not read yet. */
+void func_800605DC(void) {
+    func_8006147C(D_800A38F0);
+    func_800602A4(D_800A38F0, 0);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 
