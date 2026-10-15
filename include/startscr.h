@@ -21,11 +21,17 @@ typedef struct {
     P_TAG ot;
 } DispBuf;
 
-/* The START screen's step routines of src/main/game_8005ECE0.c and the helpers they call (all take the state word, the word D_800A38F0 points to; func_80060248 is C, the other three asm).
+/* The START screen's step routines of src/main/game_8005ECE0.c and the helpers they call (all take the state word, the word D_800A38F0 points to; all four are C).
  * Shared by their definitions, their callers and the functest wrappers (src/pc/functest/wraps.c). */
 void func_80060248(u32 *state_word);
 void func_800602A4(u32 *state_word, s32 arg1);
 void func_80060EC0(u32 *state_word);
 void func_80061840(u32 *state_word, s32 slot);
+void func_80061640(u32 *state_word, s32 entry);
+void func_80061740(u32 *state_word, s32 entry);
+/* The two cell draws of func_800602A4 (src/main/game_8005ECE0.c, FUNCTIONAL, tests func_80061A2C.c / func_80061C50.c): a packet chain from the scratchpad's packet pointer, linked into the display
+ * buffer's ordering table. Shared by their definitions, the caller and the tests. */
+void func_80061A2C(s32 x, s32 y, s32 width, s32 which);
+void func_80061C50(s32 x, s32 y, s32 width, s32 flag);
 
 #endif

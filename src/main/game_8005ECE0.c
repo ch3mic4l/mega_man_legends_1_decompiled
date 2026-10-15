@@ -298,9 +298,64 @@ void func_80060248(u32 *state_word) {
     rec[0x33] = rec[0x35];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_800602A4);
+void func_80062118(s32 n);
 
-/* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). What the two do was not read yet. */
+/* A START-screen helper (state word `state_word`, whose record holds five pairs of "from" (+0x10, +0x13, ...) and "to" cells (+0x11, +0x14, ...) and the blended results in front of them): with the
+ * step counter in byte 6 (signed) non-zero, every result cell (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35) is the "to" cell minus ((to - from) * counter >> 2) and the
+ * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then mode == 0 draws the eight cells +0x12 ... +0x2D with func_80061A2C (x 0xCB, rows 0x28,
+ * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through func_80061C50 (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
+ * byte 5 is non-zero, func_80062118(byte 5). */
+void func_800602A4(u32 *state_word, s32 mode) {
+    u8 last; /* artificial local: the last cell's byte (ST(0x34)) is read once into a register, as the original does (the same ST() expression twice gives a second load) */
+    s8 count = ST(6);
+
+    if (count != 0) {
+        ST(0x12) = ST(0x11) - (((ST(0x11) - ST(0x10)) * count) >> 2);
+        ST(0x15) = ST(0x14) - (((ST(0x14) - ST(0x13)) * (s8)ST(6)) >> 2);
+        ST(0x1A) = ST(0x19) - (((ST(0x19) - ST(0x18)) * (s8)ST(6)) >> 2);
+        ST(0x1D) = ST(0x1C) - (((ST(0x1C) - ST(0x1B)) * (s8)ST(6)) >> 2);
+        ST(0x22) = ST(0x21) - (((ST(0x21) - ST(0x20)) * (s8)ST(6)) >> 2);
+        ST(0x25) = ST(0x24) - (((ST(0x24) - ST(0x23)) * (s8)ST(6)) >> 2);
+        ST(0x2A) = ST(0x29) - (((ST(0x29) - ST(0x28)) * (s8)ST(6)) >> 2);
+        ST(0x2D) = ST(0x2C) - (((ST(0x2C) - ST(0x2B)) * (s8)ST(6)) >> 2);
+        ST(0x32) = ST(0x31) - (((ST(0x31) - ST(0x30)) * (s8)ST(6)) >> 2);
+        last = ST(0x34);
+        ST(0x35) = last - (((last - ST(0x33)) * (s8)ST(6)) >> 2);
+        ST(6)--;
+    } else {
+        ST(0x12) = ST(0x11);
+        ST(0x15) = ST(0x14);
+        ST(0x1A) = ST(0x19);
+        ST(0x1D) = ST(0x1C);
+        ST(0x22) = ST(0x21);
+        ST(0x25) = ST(0x24);
+        ST(0x2A) = ST(0x29);
+        ST(0x2D) = ST(0x2C);
+        ST(0x32) = ST(0x31);
+        ST(0x35) = ST(0x34);
+    }
+    if (mode == 0) {
+        func_80061A2C(0xCB, 0x28, ST(0x12), 0);
+        func_80061A2C(0xCB, 0x28, ST(0x15), 1);
+        func_80061A2C(0xCB, 0x32, ST(0x1A), 0);
+        func_80061A2C(0xCB, 0x32, ST(0x1D), 1);
+        func_80061A2C(0xCB, 0x3C, ST(0x22), 0);
+        func_80061A2C(0xCB, 0x3C, ST(0x25), 1);
+        func_80061A2C(0xCB, 0x46, ST(0x2A), 0);
+        func_80061A2C(0xCB, 0x46, ST(0x2D), 1);
+        return;
+    }
+    func_80061C50(0xA4, 0x9E, ST(0x12), ST(0x16));
+    func_80061C50(0xA4, 0xA8, ST(0x1A), ST(0x1E));
+    func_80061C50(0xA4, 0xB2, ST(0x22), ST(0x26));
+    func_80061C50(0xA4, 0xBC, ST(0x2A), ST(0x2E));
+    func_80061C50(0xA4, 0xC6, ST(0x32), ST(0x36));
+    if (ST(5) != 0) {
+        func_80062118(ST(5));
+    }
+}
+
+/* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). func_8006147C clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740; func_800602A4 blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
 void func_800605DC(void) {
     func_8006147C(D_800A38F0);
     func_800602A4(D_800A38F0, 0);
@@ -552,7 +607,30 @@ s32 func_80060DB8(u8 *snap) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060E64);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060EC0);
+/* A START-screen helper (the waiting sub-steps call it): when the pad halfword D_800C0C2A has bit 0x400 or 0x800 it plays sound 0x82, closes the message windows, stops all screen effects,
+ * steps the choice (byte 0 of the state word, a signed byte) down for 0x400 (below 2 it becomes 6) or up for 0x800 (from 7 it becomes 2), and clears the sub-step (byte 1) and the halfword at +2. */
+void func_80060EC0(u32 *state_word) {
+    u32 pad = D_800C0C2A[0];
+
+    if (pad & 0xC00) {
+        func_8001A008(0x82, 1, 0);
+        func_80053A30();
+        func_80063F28(-1);
+        if (pad & 0x400) {
+            ST(0)--;
+            if ((s8)ST(0) < 2) {
+                ST(0) = 6;
+            }
+        } else {
+            ST(0)++;
+            if ((s8)ST(0) >= 7) {
+                ST(0) = 2;
+            }
+        }
+        ST(1) = 0;
+        *(u16 *)&ST(2) = 0; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060F84);
 
@@ -574,17 +652,295 @@ void func_80061304(u8 *base, s32 i, s32 j) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061320);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8006147C);
+extern u8 D_80098B2D, D_80098B31;
+
+/* A START-screen helper (the L2+START variant; state word `state_word`; func_800605DC runs it with func_800602A4): clears the eight bytes +0x11, +0x14, +0x19, +0x1C, +0x21, +0x24, +0x29, +0x2C
+ * of the state word, then walks the players (two, or three when scene flag 0x526 is set) and hands each one's byte at player record + 0x450 + n (the entry that is picked, 0 = none; the
+ * calls get it minus 1) to func_80061640 and func_80061740. With the message flag 0x08000000 both calls run for every player that has an entry; with the pad bit 0x10000 of D_80098B30 the
+ * second runs unless the player is the one D_80098B2D names; otherwise the player D_80098B2D names gets D_80098B31 for the second call. */
+void func_8006147C(u32 *state_word) {
+    u8 *players = D_800B51B0;
+    s32 player_no;
+    s32 entry;
+    s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
+
+    ST(0x14) = 0;
+    ST(0x11) = 0;
+    ST(0x1C) = 0;
+    ST(0x19) = 0;
+    ST(0x24) = 0;
+    ST(0x21) = 0;
+    ST(0x2C) = 0;
+    ST(0x29) = 0;
+    if (D_80098A58 & 0x08000000) {
+        for (player_no = 0; player_no < count; player_no++) {
+            entry = (players + player_no)[0x450]; /* PS1-layout */
+            if (entry != 0) {
+                func_80061640(state_word, entry - 1);
+                func_80061740(state_word, entry - 1);
+            }
+        }
+    } else if (D_80098B30 & 0x10000) {
+        for (player_no = 0; player_no < count; player_no++) {
+            entry = (players + player_no)[0x450]; /* PS1-layout */
+            if (entry != 0) {
+                func_80061640(state_word, entry - 1);
+            }
+            if (player_no != D_80098B2D && entry != 0) {
+                func_80061740(state_word, entry - 1);
+            }
+        }
+    } else {
+        for (player_no = 0; player_no < count; player_no++) {
+            entry = (players + player_no)[0x450]; /* PS1-layout */
+            if (entry != 0) {
+                func_80061640(state_word, entry - 1);
+            }
+            if (player_no == D_80098B2D) {
+                entry = D_80098B31;
+            }
+            if (entry != 0) {
+                func_80061740(state_word, entry - 1);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061640);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061740);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061840);
+/* The sum row offset + column base as a call (matching form: written inline, cc1 folds the column's +4 into the load; through this it stays a separate add as in the original). */
+static inline u8 *Table_add(s32 offset, u8 *base) {
+    return offset + base;
+}
 
+extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by D_8008DB08[slot] and a signed byte of the player record */
+
+/* A START-screen helper (the START-DOWN step draws with it; state word `state_word`): for slot < 0 clears the five cell bytes of the state word's record (+0x11, +0x19, +0x21, +0x29, +0x31) and their five
+ * flags (+0x16, +0x1E, +0x26, +0x2E, +0x36). Otherwise each cell byte is the entry of the table row D_8008DB08[slot] (column k = 0..4, 4 bytes apart) that the signed byte at player record +
+ * 8 * slot + 0x4F4 + k picks, and its flag is 1 when that byte is 0xFF (the cell then holds 0x58, "empty"), else 0. */
+void func_80061840(u32 *state_word, s32 slot) {
+    u8 *player = D_800B51B0;
+    u16 *row_sel;
+    u8 *picks;
+    u8 *tbl;
+    s32 row_off;
+
+    if (slot < 0) {
+        ST(0x16) = 0;
+        ST(0x11) = 0;
+        ST(0x1E) = 0;
+        ST(0x19) = 0;
+        ST(0x26) = 0;
+        ST(0x21) = 0;
+        ST(0x2E) = 0;
+        ST(0x29) = 0;
+        ST(0x36) = 0;
+        ST(0x31) = 0;
+        return;
+    }
+    row_sel = &D_8008DB08[slot];
+    row_off = *row_sel * 20; /* artificial local: with the product inline in the first column the registers differ */
+    picks = player + slot * 8; /* PS1-layout: per-player words 8 bytes apart */
+    tbl = D_8008D7E8;
+    /* PS1-layout: D_8008D7E8 is rows of 20 bytes (row_off = slot's row * 20) of five columns 4 bytes apart (tbl + 0 .. 16); each column is read by the signed pick byte of the player */
+    ST(0x11) = Table_add(row_off, tbl)[(s8)picks[0x4F4]];
+    ST(0x19) = Table_add(*row_sel * 20, tbl + 4)[(s8)picks[0x4F5]];
+    ST(0x21) = Table_add(*row_sel * 20, tbl + 8)[(s8)picks[0x4F6]];
+    ST(0x29) = Table_add(*row_sel * 20, tbl + 12)[(s8)picks[0x4F7]];
+    ST(0x31) = Table_add(*row_sel * 20, tbl + 16)[(s8)picks[0x4F8]];
+    if (ST(0x11) == 0xFF) {
+        ST(0x11) = 0x58;
+        ST(0x16) = 1;
+    } else {
+        ST(0x16) = 0;
+    }
+    if (ST(0x19) == 0xFF) {
+        ST(0x19) = 0x58;
+        ST(0x1E) = 1;
+    } else {
+        ST(0x1E) = 0;
+    }
+    if (ST(0x21) == 0xFF) {
+        ST(0x21) = 0x58;
+        ST(0x26) = 1;
+    } else {
+        ST(0x26) = 0;
+    }
+    if (ST(0x29) == 0xFF) {
+        ST(0x29) = 0x58;
+        ST(0x2E) = 1;
+    } else {
+        ST(0x2E) = 0;
+    }
+    if (ST(0x31) == 0xFF) {
+        ST(0x31) = 0x58;
+        ST(0x36) = 1;
+    } else {
+        ST(0x36) = 0;
+    }
+}
+
+/* A POLY_FT4 (0x28 bytes) with the texture coordinates as halfwords, which the original stores in one go (func_80061A2C, func_80061C50). */
+typedef struct {
+    u32 tag, rgb;
+    s16 x0, y0;
+    u16 uv0, clut;
+    s16 x1, y1;
+    u16 uv1, tpage;
+    s16 x2, y2;
+    u16 uv2, pad2;
+    s16 x3, y3;
+    u16 uv3, pad3;
+} Ft4H;
+PS1_LAYOUT(Ft4H, 0x28);
+
+/* A SPRT with its texture word and size as words. */
+typedef struct {
+    u32 tag, rgb;
+    s16 x0, y0;
+    u32 uvclut, wh;
+} SprtW;
+PS1_LAYOUT(SprtW, 0x14);
+
+#ifdef NON_MATCHING /* FUNCTIONAL: 111 differing lines, 528 B built against the original's 548 (score 7778): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard.md); equiv: src/pc/functest/func_80061A2C.c */
+/* Draws two quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
+ * both are 5 high at the row y + 2 * which, the first from x to x + width + 6, the second from x + width + 6 to x + width + 10, textured from the rows (which * 8 + 0x90, + 0x95) of the page (the START screen's digits/cells:
+ * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. */
+void func_80061A2C(s32 x, s32 y, s32 width, s32 which) {
+    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    Ft4H *p = (Ft4H *)start;
+    Ft4H *q = p + 1;
+    s32 row = y + which * 2;
+    u32 col = ((u32)which * 8u + 0x90u) << 8;
+    u32 col2 = ((u32)which * 8u + 0x95u) << 8;
+    DispBuf *ot;
+
+    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+    p->x2 = x;
+    p->x0 = x;
+    p->uv0 = col | 0x60;
+    p->uv1 = col | 0x61;
+    p->uv2 = col2 | 0x60;
+    p->rgb = 0x2C808080;
+    p->x3 = x + width + 6;
+    p->x1 = x + width + 6;
+    p->y1 = row;
+    p->y0 = row;
+    p->y3 = row + 5;
+    p->y2 = row + 5;
+    p->tpage = 0xC;
+    p->clut = 0x3E83;
+    p->uv3 = col2 | 0x61;
+    p = q;
+    q = p + 1;
+    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+    p->uv0 = col | 0x6F;
+    p->uv1 = col | 0x73;
+    p->uv2 = col2 | 0x6F;
+    p->rgb = 0x2C808080;
+    p->x2 = x + width + 6;
+    p->x0 = x + width + 6;
+    p->x3 = x + width + 10;
+    p->x1 = x + width + 10;
+    p->y1 = row;
+    p->y0 = row;
+    p->y3 = row + 5;
+    p->y2 = row + 5;
+    p->tpage = 0xC;
+    p->clut = 0x3E83;
+    p->uv3 = col2 | 0x73;
+    p = q;
+    if (which == 0) {
+        if ((y == 0x46 && width == 0x28) || (y != 0x46 && width == 0x46)) {
+            SprtW *s = (SprtW *)p;
+
+            q = p + 1;
+            s->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+            s->rgb = 0x64808080;
+            s->x0 = width == 0x46 ? x + 0x18 : x + 0xA;
+            s->y0 = y;
+            s->uvclut = 0x3E82F028;
+            s->wh = 0x60018;
+            p = q;
+        }
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    ot = PS1_P(DispBuf, D_80098934[0]);
+    addPrims(&ot->ot, start, (u32 *)p - 10);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061A2C);
+#endif
 
+#ifdef NON_MATCHING /* FUNCTIONAL: 96 differing lines, 412 B built against the original's 444 (score 5235): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard.md); equiv: src/pc/functest/func_80061C50.c */
+/* Draws two textured quads (width wide, the second 4 wider) 8 high at (x, y), and, when flag is not 0 and width is 0x58, a sprite (code 0x64) at x + 0x18, as one packet chain from the scratchpad's
+ * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. The START-DOWN step's cells (func_800602A4: x 0xA4, rows 0x9E ... 0xC6, the width
+ * and the flag from the cell bytes); which screen part they are is not identified. */
+void func_80061C50(s32 x, s32 y, s32 width, s32 flag) {
+    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    Ft4H *p = (Ft4H *)start;
+    Ft4H *q = p + 1;
+    DispBuf *ot;
+
+    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+    p->x2 = x;
+    p->x0 = x;
+    p->uv0 = 0x9048;
+    p->uv1 = 0x9049;
+    p->uv2 = 0x9848;
+    p->rgb = 0x2C808080;
+    p->x3 = x + width;
+    p->x1 = x + width;
+    p->y1 = y;
+    p->y0 = y;
+    p->y3 = y + 8;
+    p->y2 = y + 8;
+    p->tpage = 0xC;
+    p->clut = 0x3E83;
+    p->uv3 = 0x9849;
+    p = q;
+    q = p + 1;
+    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+    p->uv0 = 0x904C;
+    p->uv1 = 0x9050;
+    p->uv2 = 0x984C;
+    p->rgb = 0x2C808080;
+    p->x2 = x + width;
+    p->x0 = x + width;
+    p->x3 = x + width + 4;
+    p->x1 = x + width + 4;
+    p->y1 = y;
+    p->y0 = y;
+    p->y3 = y + 8;
+    p->y2 = y + 8;
+    p->tpage = 0xC;
+    p->clut = 0x3E83;
+    p->uv3 = 0x9850;
+    p = q;
+    if (flag != 0) {
+        if (width == 0x58) {
+            SprtW *s = (SprtW *)p;
+
+            q = p + 1;
+            s->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+            s->rgb = 0x64808080;
+            s->x0 = x + 0x18;
+            s->y0 = y;
+            s->uvclut = 0x3E82F828;
+            s->wh = 0x80028;
+            p = q;
+        }
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    ot = PS1_P(DispBuf, D_80098934[0]);
+    addPrims(&ot->ot, start, (u32 *)p - 10);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061C50);
+#endif
+
 
 #ifdef NON_MATCHING /* FUNCTIONAL: 25 differing lines of the asm (size 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */

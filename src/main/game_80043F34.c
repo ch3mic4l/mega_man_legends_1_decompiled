@@ -8,6 +8,7 @@
 #include "actorhit.h"
 #include "actorhelpers.h"
 #include "psyq/libgte.h"
+#include "memmap.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -777,7 +778,50 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046008);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004602C);
+extern u32 D_8008A6A8[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
+extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */
+extern u16 D_80097EC0[]; /* four halfword tables of 4 entries, 8 bytes apart (one frame of the animation each): the halfwords of the packet's words +0x0C, +0x14, +0x1C, +0x24 */
+extern u16 D_80097EC2[];
+extern u16 D_80097EC4[];
+extern u16 D_80097EC6[];
+extern u8 D_80097EE8[]; /* per type (byte +0xA): the packet's word +0x18 */
+void func_80046F38(void);
+u32 *func_8002D464(void);
+
+/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, D_8008A6A8, eight entries), after func_80046F38 when
+ * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
+ * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
+void func_8004602C(u8 *rec) {
+    u16 uv0, uv1, uv2, uv3;
+    s32 frame;
+    u32 *packet;
+
+    if (D_800986D0 != *(u16 *)MEMMAP_PTR(SCRATCHPAD(2))) {
+        func_80046F38();
+    }
+    PS1_FN(ObjFn, D_8008A6A8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    if (rec[3] != 0 && (rec[0] & 2) && rec[8] < 5) {
+        rec[9]++;
+        if (rec[9] >= 4) {
+            rec[9] = 0;
+        }
+        frame = rec[9] * 4;
+        uv0 = D_80097EC0[frame];
+        uv1 = D_80097EC2[frame];
+        uv2 = D_80097EC4[frame];
+        uv3 = D_80097EC6[frame];
+        packet = func_8002D464();
+        packet[1] = 0x2C808080;
+        packet[2] = *(u32 *)(rec + 0x38); /* PS1-layout: the record's position words */
+        packet[4] = *(u32 *)(rec + 0x3C); /* PS1-layout */
+        packet[3] = uv0 | 0x3D080000;
+        packet[5] = uv1 | 0xE0000;
+        packet[7] = uv2;
+        packet[9] = uv3;
+        packet[6] = D_80097EE8[rec[0xA]];
+        packet[8] = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800461A4);
 
@@ -818,7 +862,125 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800469A4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046A0C);
 
+extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
+extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
+extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
+extern s16 D_80097F1C[]; /* per type: the horizontal speed */
+extern u16 D_80097F24[]; /* per type: the vertical speed */
+extern u8 D_8009A6C0[];  /* 0x14-byte entries per type (the first spray) */
+extern u8 D_8009A710[];  /* the entry of the second spray */
+void func_80031988(u8 *rec);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c); no match attempt (1,028 B, the standing
+ * rule for stops over 1,000 B). Proposed name: Stage_effect_spray (the effects it makes were not identified). */
+/* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
+ * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
+ * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
+ * spray's records are kind 0x15, flags 0, +0x3A lowered by 0x14, colour 0x02808080, the six halfwords +0x1A..+0x26 cleared and the three +0x18/+0x20/+0x28 set to +0x3E;
+ * the second's kind 0x19, flags 1, entry D_8009A710, colour 0x02202020. Both: byte +2 0x87, +9 0, a rand() result thrown away, then one rand() r picks the type
+ * row[r & 0xF]: 5 or more frees the record again (func_80031988), else +0xA = type, +0x44 = the entry address, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E from D_80097EE0,
+ * the velocity (+0x2C from rcos, +0x30 from rsin of the angle, times D_80097F1C[type] + (r & 3), shifted down 12), +0x2E = D_80097F24[type] + (r & 3), +0x34 = 5,
+ * +0x32 and +0x36 cleared. */
+void func_80046B34(void *pos, u32 spec) {
+    u32 count;
+    u32 step;
+    u32 angle;
+    u32 i;
+    u32 count_b = (spec >> 16) & 0xFF;
+    const u8 *types_a;
+    const u8 *types_b = D_8008A5A8 + (spec >> 24) * 16; /* PS1-layout: the type rows of D_8008A5A8 are 16 bytes apart */
+    u8 *rec;
+    u32 r;
+    u32 type;
+
+    count = spec & 0xFF;
+    if (count > 0x10) {
+        count = 0x10;
+    }
+    step = D_80097EFA[count];
+    angle = rand() & 0xFFF;
+    types_a = D_8008A5A8 + ((spec >> 8) & 0xFF) * 16; /* PS1-layout: 16-byte type rows */
+    for (i = 0; i < count; i++, angle += step) {
+        rec = func_80031618();
+        if (rec == NULL) {
+            continue;
+        }
+        rec[0] = 0x15;
+        rec[3] = 0;
+        rec[2] = 0x87;
+        rand();
+        rec[9] = 0;
+        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
+        *(u16 *)(rec + 0x3A) -= 0x14;
+        r = rand();
+        type = types_a[r & 0xF];
+        if (type >= 5) {
+            func_80031988(rec);
+            continue;
+        }
+        rec[0xA] = type;
+        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 0x14); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes apart */
+        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
+        *(u16 *)(rec + 0xC) = r & 0xFFF;
+        *(u16 *)(rec + 0xE) = r >> 4;
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
+        *(u16 *)(rec + 0x34) = 5;
+        *(u16 *)(rec + 0x32) = 0;
+        *(u16 *)(rec + 0x36) = 0;
+        *(u32 *)(rec + 0x40) = 0x02808080;
+        *(u16 *)(rec + 0x26) = 0;
+        *(u16 *)(rec + 0x24) = 0;
+        *(u16 *)(rec + 0x22) = 0;
+        *(u16 *)(rec + 0x1E) = 0;
+        *(u16 *)(rec + 0x1C) = 0;
+        *(u16 *)(rec + 0x1A) = 0;
+        *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E);
+        *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
+        *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x3E);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
+    }
+    count = count_b;
+    if (count > 0x10) {
+        count = 0x10;
+    }
+    step = D_80097EFA[count];
+    angle = (angle + 0x800) & 0xFFF;
+    for (i = 0; i < count; i++, angle += step) {
+        rec = func_80031618();
+        if (rec == NULL) {
+            continue;
+        }
+        rec[0] = 0x19;
+        rec[3] = 1;
+        rec[2] = 0x87;
+        rand();
+        *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
+        rec[9] = 0;
+        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
+        r = rand();
+        type = types_b[r & 0xF];
+        if (type >= 5) {
+            func_80031988(rec);
+            continue;
+        }
+        rec[0xA] = type;
+        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
+        *(u16 *)(rec + 0xC) = r & 0xFFF;
+        *(u16 *)(rec + 0xE) = r >> 4;
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
+        *(u16 *)(rec + 0x32) = 0;
+        *(u16 *)(rec + 0x36) = 0;
+        *(u32 *)(rec + 0x40) = 0x02202020;
+        *(u16 *)(rec + 0x34) = 5;
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046B34);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046F38);
 

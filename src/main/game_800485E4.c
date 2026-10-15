@@ -5587,7 +5587,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005861C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058740);
 
+extern u32 D_80098B30; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared by the message commands func_80058788 and func_80058EA0 */
+
+#ifdef NON_MATCHING /* FUNCTIONAL: 13 differing lines (score 905) after trying all 24 orderings of the four stores (the sibling of func_80058EA0: the original loads b72, flags and w6C before its first store, gcc will not); equiv: src/pc/functest/func_80058788.c */
+/* A message command (a MojiCmdFn), func_80058EA0 without the byte store: sets the flags 0x400800, steps b72 and the parse position by 5 and clears the window's bit (0x20000 << window number) of the pad
+ * word D_80098B30. Which command this is: not identified. */
+s32 func_80058788(MojiSlot *slot) {
+    slot->flags |= 0x400800;
+    slot->hBC = 0;
+    slot->b72 += 1;
+    slot->w6C += 5;
+    D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058788);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800587F8);
 
@@ -5650,17 +5665,58 @@ void Moji_draw_DB_glyph_pos(MojiSlot *slot) {
     slot->draw += 5;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058DB4);
+extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
+/* A MojiCmdFn of opcode 0xDF (one byte): clears D_8009899C and fills the 128-byte answer list D_800BE2F8 with 0xFF (no answer); the parse position steps by 1. Returns 1. */
+s32 Moji_cmd_DF_answer_list_clear(MojiSlot *slot) {
+    s32 i;
+    s32 no_answer; /* artificial local (permuter): 0xFF is loaded once before the loop instead of inside it */
+    u8 *entry;     /* artificial local (permuter): the cell address is formed in a register of its own, as in the original */
+    no_answer = 0xFF;
+    D_8009899C = 0;
+    slot->w6C += 1;
+    i = 0x7F;
+    do {
+        entry = &D_800BE2F8[i];
+        *entry = no_answer;
+        i--;
+    } while (i >= 0);
+    return 1;
+}
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058DEC);
 
+extern u8 D_80098851;
+
+#ifdef NON_MATCHING /* FUNCTIONAL: 12 differing lines (score 430) after the time box, all 120 orderings of the five stores tried: the original loads b72, flags and w6C before its first store, gcc will not; equiv: src/pc/functest/func_80058EA0.c */
+/* A message command (a MojiCmdFn): ends the window's stretch of text with the flags 0x402800 set, steps the position counter b72 and the parse position by 5, stores 0xFF in D_80098851 and clears the
+ * window's bit (0x20000 << window number) of the pad word D_80098B30. Which command this is: not identified. */
+s32 func_80058EA0(MojiSlot *slot) {
+    slot->hBC = 0;
+    slot->b72 += 1;
+    slot->flags |= 0x402800;
+    slot->w6C += 5;
+    D_80098851 = 0xFF;
+    D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800592FC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800594CC);
+extern s8 D_800BE2F7[]; /* the answer list D_800BE2F8 - 1: the index below is signed and may reach it */
+extern u32 D_8008CCA4[]; /* per answer: the PS1 address of a text */
+
+/* A MojiCmdFn, a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CCA4 that the list entry
+ * D_8009899C + (the signed byte b72) picks (the byte before D_800BE2F8 is addressable through the signed index). Returns 1. */
+s32 func_800594CC(MojiSlot *slot) {
+    slot->stack2[slot->hC0++] = slot->w6C + 1;
+    slot->w6C = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b72]];
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059530);
 

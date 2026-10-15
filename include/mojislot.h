@@ -66,6 +66,10 @@ s32 func_80054E54(MojiSlot *arg0);
 
 /* The message command that patches the 8 bytes after itself with one of three templates (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/func_8005851C.c, which asserts it against MojiCmdFn). */
 s32 func_8005851C(MojiSlot *slot);
+/* A message command of the START-CROSS path (a MojiCmdFn of src/main/game_800485E4.c, FUNCTIONAL; test src/pc/functest/func_80058EA0.c). */
+s32 func_80058EA0(MojiSlot *slot);
+/* The sibling without the byte store (START-DOWN path; FUNCTIONAL, test src/pc/functest/func_80058788.c). */
+s32 func_80058788(MojiSlot *slot);
 
 /* The frame command's step of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_8005B85C.c). */
 void func_8005B85C(MojiSlot *slot);

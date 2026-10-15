@@ -113,6 +113,34 @@ Locals and parameters of the functions finished in m7-userpath37 (the r2 naming 
 `D_80098B2D`, whose copy `flags` the permuter's form shares) and `sel` -> `list_pos` (the list position, state byte +5). `tab` in `func_80047228` keeps its name (the table word, then the row's address:
 the artificial reuse is the matching form) and `state_word` / `player` / `slot` / `ans` / `pad` were already role names.
 
+### The next START-screen and play-path stops (m7-userpath38, 2026-10-15)
+One rename, five kept names (the START screen's helpers and the stage effect it sprays are still not identified).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80058DB4` | `Moji_cmd_DF_answer_list_clear` (was `func_80058DB4`) | func | the scheme of the message script engine (`Moji_cmd_XX_what`, XX the opcode): an entry of the command table `D_8008A91C` at opcode 0xDF (`MojiCmdFn`) that fills the cursor menu's answer list `D_800BE2F8` (read by `Moji_cmd_C9_call_by_answer` and its draw twin, and by the menu command that sets bit 30 of `D_80098A58`) with 0xFF = no answer and clears `D_8009899C`; renamed with `tools/rename.py` |
+| `0x8006147C` | same | func | kept: the L2+START step of the START screen (hands each player's entry byte to `func_80061640` / `func_80061740`); the screen is not identified |
+| `0x80060EC0` | same | func | kept: the START screen's pad step (the choice up or down, 2..6); the screen is not identified |
+| `0x80061840` | same | func | kept: fills the START-DOWN step's five cell bytes and flags from the table `D_8008D7E8`; what the cells are is not read |
+| `0x800602A4` | same | func | kept: blends the five cell pairs and draws them (`func_80061A2C` / `func_80061C50`); the screen is not identified |
+| `0x80046B34` | same (proposed `Stage_effect_spray`, in its comment) | func (FUNCTIONAL) | kept: sprays two bursts of 0x48-byte records around a position; which effect (sparks, debris) is not seen. Test `src/pc/functest/func_80046B34.c` |
+
+Locals and parameters (the naming pass, MATCH kept, `make check` identical): `Moji_cmd_DF_answer_list_clear` `none` -> `no_answer`, `q` -> `entry`; `func_8006147C` `n` -> `player_no`, `sel` -> `entry` (the player's picked entry byte, 0 = none); `func_80061840` `kind` -> `row_sel` (the pointer into `D_8008DB08`), `row` -> `picks` (the per-slot pick bytes); `func_800602A4` `arg1` -> `mode` (0 draws eight cells, else five); `func_80046B34` `arg1` -> `spec` (counts and rows packed in a word), `count2` -> `count_b`, `row` / `row2` -> `types_a` / `types_b`. `tbl`, `row_off`, `last`, `count`, `step`, `angle`, `rec` and `type` were already role names; `row_off`, `last`, `no_answer` and `entry` are the artificial matching forms and carry a codegen comment in the source (userpath38 r2).
+
+### The next START-screen and play-path stops (m7-userpath39, 2026-10-15)
+No renames: the six functions are message commands and START-screen cell draws whose screens and opcodes are not identified (the opcode of `func_80058EA0`, `func_80058788` and `func_800594CC` is not read from the command table).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8004602C` | same | func | kept: the dispatcher of one stage effect record kind (the comment says what it does; which effect is not seen) |
+| `0x80061C50` | same | func (FUNCTIONAL) | kept: the START-DOWN step's cell draw; test `src/pc/functest/func_80061C50.c` |
+| `0x80061A2C` | same | func (FUNCTIONAL) | kept: the L2+START step's cell draw; test `src/pc/functest/func_80061A2C.c` |
+| `0x80058EA0` | same | func (FUNCTIONAL) | kept: a message command (`MojiCmdFn`) that sets flags 0x402800 and clears the window's bit of the pad word; test `src/pc/functest/func_80058EA0.c` |
+| `0x80058788` | same | func (FUNCTIONAL) | kept: its sibling with the flags 0x400800 and no byte store; test `src/pc/functest/func_80058788.c` |
+| `0x800594CC` | same | func | kept: a message command that calls the text a list answer picks (`D_8008CCA4`); the opcode is not read |
+
+Parameters and locals (MATCH kept, `make check` identical): `func_80061A2C` / `func_80061C50` `value` -> `width` (the quad's width; the sprite tests it against 0x58 / 0x28 / 0x46). Types of the two draws: `Ft4H` / `SprtW` (a POLY_FT4 with the texture coordinates as halfwords, a SPRT with the texture word and size as words), local to `src/main/game_8005ECE0.c`.
+
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
 get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes
