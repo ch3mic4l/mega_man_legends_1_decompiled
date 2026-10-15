@@ -589,7 +589,85 @@ void func_80106880(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106950);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106BBC);
+void func_80106BBC(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail from the record base */
+    s32 n;
+    s32 hit;
+    s32 t;
+
+    switch (arg0->state) {
+    case 0:
+        sub->f4 = 4;
+        sub->f6 = 0;
+        sub->f8 = 0;
+        sub->flags &= 0xFFF7;
+        arg0->state = 1;
+        arg0->fAC = 0x25;
+        arg0->f44 = -0xB;
+        arg0->f46 = -0x18;
+        arg0->f110 = 7;
+        arg0->f56 &= 0xFFF;
+        if (arg0->f0C != 0) {
+            /* the link is re-read for each store, as the original does */
+            PS1_P(StgRec, sub->u38.link)->f08 = 0;
+            PS1_P(StgRec, sub->u38.link)->f64 = (arg0->f56 + 0x800) & 0xFFF;
+            PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
+            PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
+            arg0->f0C = 0;
+        }
+        /* fallthrough */
+    case 1:
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
+            if (sub->f4 < 2) {
+                func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+                func_8004B414((u8 *)arg0);
+            }
+        } else {
+            sub->f4 = 0xB;
+            arg0->state = 2;
+            arg0->fAC = 0x26;
+        case 2:
+            t = (u16)sub->f4 - 1; /* codegen: the unsigned halfword load, no mask before the subtract (a u16 local masks it) */
+            n = 8 - t;
+            sub->f4 = t;
+            arg0->f46 = n * 8;
+            func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s32)((u32)n << 19) >> 12, 0);
+            hit = func_8004B414((u8 *)arg0);
+            if (hit != 0) {
+                if (hit & 0xF00) {
+                    arg0->f44 = 0;
+                }
+                if ((hit & 0x1000) && sub->f4 <= 0) {
+                    sub->f4 = 0x26;
+                    arg0->state = 3;
+                    arg0->fAC = 0x27;
+                }
+            }
+        }
+        break;
+    case 3:
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->f4 = 0x11;
+            arg0->state = 4;
+            arg0->fAC = 0x28;
+        case 4:
+            sub->f4 = sub->f4 - 1;
+            if (sub->f4 < 0) {
+                sub->flags |= 1;
+                arg0->f110 = 6;
+                sub->flags |= 8;
+            }
+        }
+        break;
+    }
+    arg0->f00 |= 2;
+    sub->f6 = (sub->f6 + 1) & 3;
+    if (arg0->f6E <= 0 && sub->f6 == 0) {
+        arg0->f00 &= 0xFD;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106E54);
 
