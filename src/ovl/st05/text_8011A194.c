@@ -1502,7 +1502,7 @@ void func_80120D34(StgRec *rec) {
     rec->f58 = 0;
     rec->f54 = 0;
     PS1_FN(StgFn, D_80132134[rec->f09])(rec);
-    rec->pos.y = func_8004920C(&rec->pos.x);
+    rec->pos.y = func_8004920C((s16 *)&rec->pos);
     func_80121770(rec, 0x100);
     mtx = (MATRIX *)(bytes + 0x8C); /* PS1-layout */
     rec->f20 = (u32)rec->pos.y << 0x10;
@@ -2372,7 +2372,7 @@ void func_80125724(StgRec *arg0) {
     arg0->pos.z = temp_z;
     arg0->f20 = (s32)((u32)arg0->pos.y << 0x10);
     arg0->f24 = (s32)((u32)arg0->pos.z << 0x10);
-    arg0->pos.y = func_8004920C(&arg0->pos.x);
+    arg0->pos.y = func_8004920C((s16 *)&arg0->pos);
     *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
     temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1);
