@@ -1597,7 +1597,62 @@ s16 func_8010BE58(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010BEA8);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010BF50);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_8010C1C8(StgRec *, s16 *);
+void func_8010C254(StgRec *arg0, s16 *arg1);
+extern u8 D_800C4C51;
+extern s32 D_800C4C58;
+
+void func_8010BF50(ObjHdr *h) {
+    s16 *sub;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    sub = (s16 *)&((StgRec *)h)->sub;
+    ((StgRec *)h)->fAD = (u8)((StgRec *)h)->fAC;
+    switch (((StgRec *)h)->f08) {
+    case 0:
+        func_8010C1C8((StgRec *)h, sub);
+        break;
+    case 1:
+        if (D_800C4C51 == 14) {
+            switch (D_800C4C58) {
+            case 0xB9:
+            case 0x2B2:
+            case 0x334:
+            case 0x186:
+            case 0x50:
+            case 0x7D:
+            case 0x3C:
+                *(s16 *)((u8 *)h + 0x34A) = 1; /* PS1-layout: the original stores through the record base, not the sub pointer */
+                break;
+            case 0x382:
+            case 0x320:
+            case 0x288:
+            case 0x163:
+            case 0xA8:
+            case 0x6E:
+            case 0x46:
+            case 0x1E:
+                sub[1] = 0;
+                break;
+            }
+        } else if (D_800C4C51 == 15) {
+            ((StgRec *)h)->f08++;
+        }
+        break;
+    }
+    func_8010C254((StgRec *)h, sub);
+    if ((u8)((StgRec *)h)->fAC != ((StgRec *)h)->fAD) {
+        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, sub[0]);
+    } else {
+        func_80032488((StgRec *)h);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x24, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C1C8);
 
