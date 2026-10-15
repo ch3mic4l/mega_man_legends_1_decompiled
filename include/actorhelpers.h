@@ -6,7 +6,7 @@
 #include "version.h"
 
 /* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
- * `__real_` and `__wrap_` entry points with it. func_80047228 is still asm: its type is the one of its caller (st00). */
+ * `__real_` and `__wrap_` entry points with it. func_80047228 is C now (game_80043F34.c); its type is the one of its caller (st00). */
 s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
 SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void func_80047228(void *rec, void *pos, s32 arg);
