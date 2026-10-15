@@ -179,30 +179,30 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801063D8);
 /* The step of a spark of the scatter effect (the siblings func_801061CC and func_80102368; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0x12C minus a random 0..0x1F, and a position near its source (x + 0..0xF, y - 0..0x1F, z + 0..0x1F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xA.., y - 0xA.., z + 0x2A..) until the life reaches 0, which sets the phase back to 0. */
-void func_801064E4(u8 *unused, StgSpark *spark) {
+void func_801064E4(StgRec *unused, s32 *arg1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
 
     r = rand();
-    if (spark->phase == 0) {
-        spark->phase++;
-        spark->life = 0x40 - (r & 7);
-        spark->f8 = 0x12C - (((s16)r >> 2) & 0x1F);
-        spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x + (((s16)r >> 4) & 0xF);
-        spark->fC = PS1_P(StgPos, spark->src)->y - (((s16)r >> 6) & 0x1F);
-        spark->fE = PS1_P(StgPos, spark->src)->z + (((s16)r >> 8) & 0x1F);
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0x12C - (((s16)r >> 2) & 0x1F);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0xF);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y - (((s16)r >> 6) & 0x1F);
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z + (((s16)r >> 8) & 0x1F);
         return;
     }
-    life = (u16)spark->life - 1;
-    spark->step = spark->step + 1;
-    spark->life = life;
-    spark->f8 = (u16)spark->f8 + 3;
-    spark->fA = (u16)spark->fA + 0xA + (((s16)r >> 2) & 7);
-    spark->fC = (u16)spark->fC - 0xA - (((s16)r >> 4) & 7);
-    spark->fE = (u16)spark->fE + 0x2A + (((s16)r >> 6) & 0xF);
-    if (spark->life == 0) {
-        spark->phase = 0;
+    life = (u16)((StgSpark *)arg1)->life - 1;
+    ((StgSpark *)arg1)->step = ((StgSpark *)arg1)->step + 1;
+    ((StgSpark *)arg1)->life = life;
+    ((StgSpark *)arg1)->f8 = (u16)((StgSpark *)arg1)->f8 + 3;
+    ((StgSpark *)arg1)->fA = (u16)((StgSpark *)arg1)->fA + 0xA + (((s16)r >> 2) & 7);
+    ((StgSpark *)arg1)->fC = (u16)((StgSpark *)arg1)->fC - 0xA - (((s16)r >> 4) & 7);
+    ((StgSpark *)arg1)->fE = (u16)((StgSpark *)arg1)->fE + 0x2A + (((s16)r >> 6) & 0xF);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
     }
 }
 
