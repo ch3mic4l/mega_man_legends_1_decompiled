@@ -5696,7 +5696,27 @@ s32 Moji_cmd_DF_answer_list_clear(MojiSlot *slot) {
     } while (i >= 0);
     return 1;
 }
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058DEC);
+extern s32 D_800989A8;
+extern u8 D_800BE420[];
+
+/* A MojiDrawFn of opcode 0xDF, the draw-side twin of Moji_cmd_DF_answer_list_clear: builds the answer list D_800BE2F8 from the 64 bits of the bit list D_800BE420 (bit 0x80 of byte 0 is number 0): the
+ * numbers of the set bits in order, their count in D_800989A8, and 0xFF in the rest of the 128 bytes. The draw position steps by 1. */
+void func_80058DEC(MojiSlot *slot) {
+    u8 *bits = D_800BE420; /* artificial local (found by trying): the base address is formed in a register before the loop, as in the original */
+    s32 i;
+
+    D_800989A8 = 0;
+    for (i = 0; i < 0x40; i++) {
+        if (bits[i >> 3] & (0x80 >> (i & 7))) {
+            D_800BE2F8[D_800989A8] = i;
+            D_800989A8++;
+        }
+    }
+    for (i = D_800989A8; i < 0x80; i++) {
+        D_800BE2F8[i] = 0xFF;
+    }
+    slot->draw++;
+}
 
 extern u8 D_80098851;
 
