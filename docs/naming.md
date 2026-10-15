@@ -587,6 +587,20 @@ One function converted to C by m7-headers6, `st0b 0x8010B914`, got its comment a
 |---|---|---|---|
 | `st0b 0x8010B914` | same | func | kept: the state step of a stage object of unknown kind (flags 0x02/0x40/0x04/0x800/0x200/0x400/0x01 and the `f09` state machine); the callees `func_8010BBA0`, `func_8010BAFC` are unread |
 
+### The headers-pass-10 conversions (m7-headers10 r1, 2026-10-15): names kept
+Six functions converted to C by m7-headers10 got their comments and readable locals and parameters ("The naming pass" above): `st05 0x80101420` (parameters `arg0` the title object record, `p` the player's f09 byte, `v` the saved player vector), `st05 0x801079D0` (`c` the title controller), `st19 0x80106CF4` (`owner` the object func_80036294 returns, `fx` the pool object, `dmg` the damage, `row`, `slot`) `st17 0x80109A58` (`cur` the text-cursor sub-record at +0x4E0, `scene` the scene record) `st17 0x801064E4` (`life`; the spark stays `arg1` cast at each use, the table type is `void (StgRec *, s32 *)`) and `st0a 0x8010FF18` (`idx` the table index, `ret`; the view `StgFxView` from 0x8C). **None is renamed**: the first is a six-state handler of the title (setup, waits, the player's start at the title position and the camera aim); the second a state machine of the title controller reached through the stage table `D_80130970` whose handlers return a flag (hence `TitleFnR` in `st05/text_801060D4.c`, `func_80106C08` calls the table through it); neither tells what screen of the title it belongs to (the scene flags 0x204/0x212/0x209/0x246 are the pad bits of the title menu, unread). Fields keep their offset names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st05 0x80101420` | same | func | kept: title state handler (f04 the state), stages the player's start at the title position; screen role unread |
+| `st05 0x801079D0` | same | func | kept: title controller handler (state 0 / 0xA / 0xFE / 0xFF) that starts scenes 0x16 and 0x17 from pad flags; the menu entries are unread |
+| `st19 0x80106CF4` | same | func | kept: the damage step of a stage object with a body and two parts (state 3, marker objects); the object is unknown |
+| `st17 0x80109A58` | same | func | kept: the scene-driven step of a stage-17 object that sets its two text cursors (scene words 0x14, 0x4B, 0x69, ...); the object is unknown |
+| `st0a 0x8010FF18` | same | func | kept: the step of a timed flying piece (flashing colour table, motion, hit word at 0xBC); the object is unknown |
+| `st17 0x801064E4` | same | func | kept: the step of a scatter-effect spark (`StgSpark`), sibling of `func_801061CC` and `func_80102368`; the effect is unnamed |
+| `st0a` `StgFxView` (type) | new | type | named for its offset: the 16 bytes from 0x8C of that record (colour word, saved position halfwords, two table bytes, hit radius, phase) |
+| `st19` `StgSub2E8` (type) | new | type | named for its offset: the 0x74-byte sub-record at +0x2E8 of the stage record (two row objects, a third, the row timers and halfwords) |
+
 ### The headers-pass-9 conversion (m7-headers9 r1, 2026-10-15): names kept
 Three functions converted to C by m7-headers9 got their comments and readable locals and parameters ("The naming pass" above): `st0b 0x8010C8C0`, `st09 0x80113D08`, `st17 0x80116B04`. **None is renamed**: the first is a handler of the same family as `func_8010C69C` (a group of three kind-5 effects shaded by height; the owning object is unknown), the second the step of a moving object (phase cycle 0,2,4,6, a trail effect every second frame, a landing test) and the third a state of the stage sequence (its neighbour `func_80116D94` is the next phase); none of the three tells what object or stage they belong to. Fields keep their offset names.
 

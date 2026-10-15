@@ -47,16 +47,54 @@ void func_80105CF8(StgRec *arg0, s32 arg1) {
 
 extern u32 D_8011B4FC[];
 void func_80105D04(StgRec *arg0) {
-    PS1_FN(StgFn2, D_8011B4FC[arg0->f03])(arg0, &arg0->f88);
+    PS1_FN(StgFn2, D_8011B4FC[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80105D40);
+void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
+
+void func_80105D40(StgRec *arg0, s32 *arg) {
+    StgRec *arg1 = (StgRec *)arg; /* the table passes the record as s32 * */
+    u8 i; /* u8 index and counters: the asm masks them with andi 0xFF after every step */
+    u8 k;
+    u8 bit;
+    u8 n;
+    u8 *e;
+
+    bit = 0;
+    for (i = 0; i < 9; i++) {
+        /* the bit is read before the mode byte is stored: the asm loads 0xC first */
+        switch (i % 3) {
+        case 0:
+            bit = *(u8 *)((u8 *)arg0 + 0xC) /* PS1-layout */ & 1;
+            arg1->f00 = 0;
+            break;
+        case 1:
+            bit = (*(u8 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >> 1) & 1;
+            arg1->f00 = 1;
+            break;
+        case 2:
+            bit = (*(u8 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >> 2) & 1;
+            arg1->f00 = 2;
+            break;
+        }
+        if (bit != 0) {
+            n = ((u8 *)arg1 + i)[3] /* PS1-layout */ >> 3;
+            for (k = 0; k < n; k++) {
+                func_80106120(arg1, i, k);
+            }
+            e = (u8 *)arg1 + i /* PS1-layout */;
+            if (e[3] /* PS1-layout */ < 0x40) {
+                e[3] /* PS1-layout */ = e[3] /* PS1-layout */ + 1;
+            }
+        }
+    }
+    *(u16 *)((u8 *)arg1 + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)arg1 + 0x12) /* PS1-layout */ + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80105EC8);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80105F90);
 
-void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
 
 void func_80106058(StgRec *arg0, s32 *arg1) {
     StgRec *rec;
@@ -138,9 +176,73 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801062CC);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801063D8);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801064E4);
+/* The step of a spark of the scatter effect (the siblings func_801061CC and func_80102368; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+ * size 0x12C minus a random 0..0x1F, and a position near its source (x + 0..0xF, y - 0..0x1F, z + 0..0x1F, from the bits of rand); later calls count the step byte up, the life down, grow
+ * the size by 3 and drift the position (x + 0xA.., y - 0xA.., z + 0x2A..) until the life reaches 0, which sets the phase back to 0. */
+void func_801064E4(StgRec *unused, s32 *arg1) {
+    s32 r;
+    s16 life; /* the decremented life is held across the step increment, as in the original */
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106618);
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0x12C - (((s16)r >> 2) & 0x1F);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0xF);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y - (((s16)r >> 6) & 0x1F);
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z + (((s16)r >> 8) & 0x1F);
+        return;
+    }
+    life = (u16)((StgSpark *)arg1)->life - 1;
+    ((StgSpark *)arg1)->step = ((StgSpark *)arg1)->step + 1;
+    ((StgSpark *)arg1)->life = life;
+    ((StgSpark *)arg1)->f8 = (u16)((StgSpark *)arg1)->f8 + 3;
+    ((StgSpark *)arg1)->fA = (u16)((StgSpark *)arg1)->fA + 0xA + (((s16)r >> 2) & 7);
+    ((StgSpark *)arg1)->fC = (u16)((StgSpark *)arg1)->fC - 0xA - (((s16)r >> 4) & 7);
+    ((StgSpark *)arg1)->fE = (u16)((StgSpark *)arg1)->fE + 0x2A + (((s16)r >> 6) & 0xF);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
+
+void func_80106618(StgRec *arg0, s32 *arg1) {
+    s16 temp_a0;
+    u8 temp_v1;
+    u8 *r;
+
+    temp_a0 = rand(); /* the asm sign-extends the random value to 16 bits (sll/sra 16) before taking bit fields */
+    r = (u8 *)arg1;
+    temp_v1 = *(u8 *)(r + 0x4) /* PS1-layout */;
+    if (temp_v1 == 0) {
+        *(u8 *)(r + 0x4) /* PS1-layout */ = temp_v1 + 1;
+        *(u16 *)(r + 0x6) /* PS1-layout */ = 0x40 - (temp_a0 & 7);
+        *(u8 *)(r + 0x5) /* PS1-layout */ = 0;
+        *(u16 *)(r + 0x8) /* PS1-layout */ = 0xC8 - ((temp_a0 >> 2) & 0x1F);
+        *(u16 *)(r + 0xA) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[0]; /* PS1-layout: the source position, three halfwords */
+        *(u16 *)(r + 0xC) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[1] /* PS1-layout */ - ((temp_a0 >> 6) & 0x1F);
+        *(u16 *)(r + 0xE) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[2] /* PS1-layout */ - ((temp_a0 >> 8) & 0x1F);
+        return;
+    }
+    if (temp_v1 == 1) {
+        /* read and decremented before the byte at 0x5 is stored: the original loads 0x6 first */
+        u16 age = *(u16 *)(r + 0x6) /* PS1-layout */ - 1;
+
+        *(u8 *)(r + 0x5) /* PS1-layout */ = *(u8 *)(r + 0x5) /* PS1-layout */ + 2;
+        *(u16 *)(r + 0x6) /* PS1-layout */ = age;
+        *(u16 *)(r + 0x8) /* PS1-layout */ = *(u16 *)(r + 0x8) /* PS1-layout */ + 2;
+        /* The (u16) casts narrow the difference before the next operation and the halfword store, as the original does: without the two casts 32 listing lines and the size change. */
+        *(u16 *)(r + 0xC) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xC) /* PS1-layout */ - 2) - ((temp_a0 >> 4) & 7);
+        *(u16 *)(r + 0xE) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xE) /* PS1-layout */ + 0x18) + ((temp_a0 >> 6) & 0xF);
+        if (*(s16 *)(r + 0x6) /* PS1-layout */ == 0) {
+            if (*(s16 *)((u8 *)arg0 + 0x12) /* PS1-layout */ >= 0xB5) {
+                *(u8 *)(r + 0x4) /* PS1-layout */ = 2;
+                return;
+            }
+            *(u8 *)(r + 0x4) /* PS1-layout */ = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106760);
 

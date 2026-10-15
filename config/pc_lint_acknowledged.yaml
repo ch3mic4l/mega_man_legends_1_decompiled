@@ -16,4 +16,5 @@ rules:
   otmask:
     src/main/game_80017618.c: {"0xFFFFFF": 3}
     src/main/game_80037534.c: {"0xFF000000": 1}  # func_80037694: the top byte of the word at +0xC4 of an actor record, not an OT link
+    src/ovl/st19/text.c: {"0xFFFFFF": 2}  # func_80106CF4: the damage taken this frame (low 24 bits of the word at +0x314 and of each row timer), not an OT link
   extern-ptr: {}

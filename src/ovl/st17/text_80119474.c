@@ -1,4 +1,7 @@
 #include "common.h"
+#include "psyq/libgte.h"
+#include "psyq/libgpu.h"
+#include "memmap.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
@@ -140,7 +143,77 @@ extern u32 D_80121FDC[];
 void func_80118C94(StgRec *arg0);
 void func_801192B4(StgRec *);
 void func_801192BC(StgRec *);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119474);
+void Cd_enqueue_4_id(u32);
+void Cd_enqueue_6(s32 arg0);
+s32 Cd_is_busy(void);
+s32 func_8001D878(void);
+void func_80017C30(u32);
+void func_8002EE90(s32 a, s32 b);
+void func_8001F158(void);
+extern s16 D_80098A72;
+
+void func_80119474(StgRec *arg0) {
+    StgMove *obj;
+
+    switch (arg0->f06) {
+    case 0: {
+        s32 clear = ~2; /* Matching form: the mask is kept in a register for both bit clears (an immediate andi 0xFD otherwise). */
+
+        ((PL_WORK *)D_800B51B0)->f00 &= clear;
+        obj = PS1_P(StgMove, arg0->f24);
+        *(u8 *)obj &= clear; /* PS1-layout */
+        obj = PS1_P(StgMove, arg0->f24); /* Matching form: the field is read twice (reusing the first pointer changes 31 listing lines and the size). */
+        ((u8 *)obj)[8] += 1; /* PS1-layout */
+        obj = PS1_P(StgMove, arg0->f28);
+        obj->pos.x = -0x1000;
+        obj->pos.y = -0x2800;
+        obj->pos.z = 0x400;
+        obj->fix.x = 0xF0000000;
+        obj->fix.y = 0xD8000000;
+        obj->fix.z = 0x04000000;
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    }
+    case 1:
+        if (arg0->f10 == 0x50) {
+            arg0->state |= 0x80;
+            func_80017C30(0xE);
+            arg0->f05 = 2;
+            arg0->f06 = arg0->f06 + 1;
+        }
+        return;
+    case 2:
+        if (D_80098A72 == 0) {
+            func_8002EE90(4, 0x80);
+            arg0->f28 = 0;
+            arg0->f06 = arg0->f06 + 1;
+        }
+        break;
+    case 3:
+        if (arg0->f10 < 0xB4) {
+            return;
+        }
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    case 4:
+        Cd_enqueue_6(0xB1);
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    case 5:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_4_id(0x20010007);
+            arg0->f06 = arg0->f06 + 1;
+        }
+        break;
+    case 6:
+        if (func_8001D878() != 0) {
+            arg0->f06 = 0;
+            func_80017C30(7);
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011961C);
 
@@ -173,7 +246,6 @@ void func_80119738(StgRec *arg0) {
 
 void func_80119770(StgRec *arg0) {}
 
-void func_80017C30(u32);
 void func_8003187C(u8 *arg0);
 
 void func_80119778(StgRec *arg0) {
@@ -273,7 +345,48 @@ void func_80119A14(s8 arg0) {
     D_800C3570[0] = D_800C3571[0] = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119A78);
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
+typedef struct {
+    u8 pad0[0x74];
+    u32 ot;
+} StgDB;
+PS1_LAYOUT(StgDB, 0x78);
+extern u32 D_80098934[];
+
+/* A full-screen semi-transparent tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE) at +0x28 in the primitive buffer (pointer in
+ * scratchpad 0x70), both linked at the head of the display buffer's ordering table; red is 0 on some frames (scratchpad 0x2 bits). */
+void func_80119A78(void) {
+    TILE *tile;
+    DR_MODE *dm;
+    StgDB *db;
+    u16 flags;
+    u8 *base;
+
+    tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    setlen(tile, 3);
+    tile->code = 0x60;
+    flags = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+    tile->w = 0x140;
+    tile->y0 = 0; /* Matching form: y0 before x0 (the other order changes two lines). */
+    tile->x0 = 0;
+    tile->h = 0xF0;
+    if ((flags & 0x10) ? (flags & 7) : (flags & 3)) {
+        tile->r0 = 0;
+    } else {
+        tile->r0 = 0x64;
+    }
+    tile->g0 = 0x64;
+    tile->b0 = 0x64;
+    tile->code |= 2;
+    base = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    dm = (DR_MODE *)(base + 0x28); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(dm);
+    SetDrawMode(dm, 0, 0, 0x4F, 0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+    db = PS1_P(StgDB, D_80098934[0]);
+    addPrim(&db->ot, tile);
+    addPrim(&db->ot, dm);
+}
 
 void func_80119BD4(StgRec *arg0) {}
 
@@ -281,7 +394,6 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119BDC);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119D28);
 
-void func_8002EE90(s32 a, s32 b);
 u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void func_80119A78(void);
 extern u8 D_80122718[];
@@ -307,7 +419,50 @@ void func_80119DE8(StgRec *arg0) {
     func_80119A78();
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119EB8);
+extern u8 D_80122740[0x28];
+extern s32 D_80122B98;
+
+void func_80119EB8(StgRec *arg0) {
+    u8 *obj;
+
+    switch (arg0->f06) {
+    case 0:
+        func_8003187C(PS1_P(u8, arg0->f30));
+        func_80119A14(3);
+        obj = PS1_P(u8, arg0->f24);
+        obj[0] |= 2; /* PS1-layout */
+        obj = PS1_P(u8, arg0->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
+        obj[8] += 1; /* PS1-layout */
+        func_8002EE90(0x60, 0x80);
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    case 1:
+        if (arg0->f10 == 0xAA) {
+            D_80122B98 |= 0x80;
+            func_80017C30(0xF);
+            arg0->f06 = arg0->f06 + 1;
+        }
+        return;
+    case 2:
+        if (D_80098A72 == 0) {
+            func_8003187C(PS1_P(u8, arg0->f24));
+            arg0->state = 0x1E;
+            arg0->f06 = arg0->f06 + 1;
+        }
+        break;
+    case 3:
+        if (arg0->state != 0) {
+            arg0->state = arg0->state - 1;
+            return;
+        }
+        func_8001EAE8(D_80122740);
+        func_8001EAE8(D_80122740 + 0x14);
+        func_80017C30(7);
+        arg0->f06 = 0;
+        func_8001F158();
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A030);
 
@@ -350,7 +505,55 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A2FC);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A44C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A574);
+void Cd_enqueue_2(s32, s32, s32);
+void func_8001D974(void);
+void func_8001DA8C(u32);
+void func_8003697C(void);
+void func_80039820(void);
+void func_80042314(u8 *);
+extern s8 D_800A395C;
+extern u8 D_80122B9C;
+
+void func_8011A574(StgRec *arg0) {
+    PL_WORK *pl;
+
+    switch (arg0->f05) {
+    case 0:
+        Cd_enqueue_2(0, 1, 0);
+        arg0->f05 = arg0->f05 + 1;
+        return;
+    case 1:
+        D_800C356C[0] = 1;
+        D_800C356E[0] = 0x1B;
+        D_800C356F[0] = 8;
+        D_800C3560[0] = 0x70;
+        D_800C3562[0] = -1;
+        D_800C3564[0] = 0xD8;
+        D_800C356A[0] = 0xC00;
+        D_800C3571[0] = 0xA;
+        D_800C356D[0] = 0;
+        D_800C3570[0] = 2;
+        arg0->f05 = arg0->f05 + 1;
+        return;
+    case 2:
+        if (D_800C356C[0] == 2) {
+            func_8003697C();
+            pl = (PL_WORK *)D_800B51B0;
+            func_80042314((u8 *)pl);
+            pl->f168 = 0;
+            pl->f169 = 0;
+            D_800A395C = 1;
+            pl->f00 |= 3;
+            pl->f170 = D_80122B9C;
+            func_80039820();
+            D_800C356C[0] = D_800C356C[0] + 1;
+            func_8001D974();
+            func_8001DA8C(0x2A);
+            arg0->f00 = 0;
+        }
+        return;
+    }
+}
 
 extern u32 D_80122A7C[];
 

@@ -901,7 +901,99 @@ void func_8010C694(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010C6B4);
+void func_8010C968(StgRec *, s32);
+void func_8010CC24(StgRec *, s32);
+extern s32 D_801107D4[];
+extern s32 D_801107E0[];
+
+void func_8010C6B4(ObjHdr *h) {
+    u8 var_s1; /* narrow counter: the original masks it with 0xFF */
+    s32 var_s6;
+    u32 var_a0;
+    u32 var_s2;
+    u32 var_s3;
+    u32 *temp_s4;
+    u32 var_s5;
+    u32 var_a0_2;
+
+    var_s6 = 0;
+    var_s1 = 0;
+    temp_s4 = (u32 *)((u8 *)h + 0x2C); /* PS1-layout: f2C, f30, f34 read through one base pointer */
+    if (Game_stage[0] == 0xE) {
+        var_a0 = 0x1E;
+        var_s2 = 0x609;
+        var_s3 = 0x60A;
+        var_s5 = 0x60B;
+        ((StgRec *)h)->f2C = 0x52E;
+        ((StgRec *)h)->f30 = 0x52F;
+        ((StgRec *)h)->f34 = 0x530; /* stored in each arm: one shared store after the chain takes another register */
+    } else {
+        var_a0 = 0x44;
+        if (Game_stage[0] == 0x14) {
+            var_a0 = 0x27;
+            var_s2 = 0x606;
+            var_s3 = 0x607;
+            var_s5 = 0x608;
+            ((StgRec *)h)->f2C = 0x531;
+            ((StgRec *)h)->f30 = 0x532;
+            ((StgRec *)h)->f34 = 0x533;
+        } else {
+            var_s2 = 0x63E;
+            var_s3 = 0x63F;
+            var_s5 = 0x640;
+            ((StgRec *)h)->f2C = 0x534;
+            ((StgRec *)h)->f30 = 0x535;
+            ((StgRec *)h)->f34 = 0x536;
+        }
+    }
+    if (func_8001DA58(var_a0) == 0) {
+        if (func_8001DA58(temp_s4[0]) != 0) {
+            var_s1 += 1;
+        }
+        if (func_8001DA58(temp_s4[1]) != 0) {
+            var_s1 += 1;
+        }
+        if (func_8001DA58(temp_s4[2]) != 0) {
+            var_s1 += 1;
+        }
+        if (var_s1 == 1) {
+            func_8001DA8C(var_s2);
+            if (Game_stage[0] == 0x13) {
+                if ((func_8001DA58(0x4BU) == 0) && !(D_80098A58 & 0x800000)) {
+                    func_8001DA8C(0x4BU);
+                    func_80053A08(4, 0xE);
+                    ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+                }
+            }
+        } else if (var_s1 == 2) {
+            func_8001DA8C(var_s2);
+            var_a0_2 = var_s3;
+            goto call_last; /* case 2 joins the last call of case 3 */
+        } else if (var_s1 == 3) {
+            func_8001DA8C(var_s2);
+            func_8001DA8C(var_s3);
+            var_a0_2 = var_s5;
+call_last:
+            func_8001DA8C(var_a0_2);
+        }
+        if (Game_stage[0] == 0xE) {
+            var_s6 = D_801107D4[D_800C1B61[0]];
+        } else if (Game_stage[0] == 0x14) {
+            var_s6 = D_801107E0[D_800C1B61[0]];
+        }
+        if (Game_stage[0] == 0xE) {
+            func_8010C968((StgRec *)h, var_s6);
+            func_80031A4C((u8 *)h);
+        } else if (Game_stage[0] == 0x14) {
+            if (((StgRec *)h)->f09 == 0) {
+                func_8010CC24((StgRec *)h, var_s6);
+                ((StgRec *)h)->f09 = 1U;
+            }
+        }
+    } else {
+        func_80031A4C((u8 *)h);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010C968);
 

@@ -321,13 +321,16 @@ void func_80106B28(void) {
 extern u32 D_80130970[], D_80130930[];
 extern TitleCtl D_800989F8;
 
+/* The handlers of D_80130970 return a flag (1 = moved on, 0 = reset) that the dispatcher drops, so the table is called through a value-returning type. */
+typedef s32 TitleFnR(TitleCtl *);
+
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
 void func_80106C08(void) {
     if (func_8001DA58(0x1FF) == 0) {
         if (D_800C1B62[0] != 0xB) {
-            PS1_FN(TitleFn, D_80130970[D_800C1B61[0]])(&D_800989F8);
+            PS1_FN(TitleFnR, D_80130970[D_800C1B61[0]])(&D_800989F8);
         } else {
             func_8001DA8C(0x1FF);
         }
@@ -689,7 +692,97 @@ void func_80107950(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801079D0);
+u8 *func_8001EB98(u8 *);
+void func_8001DDE4(s32);
+void func_8001E390(u32);
+void func_8001E3F0(s32);
+extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
+extern s8 D_800C1B88;
+
+/* A title controller handler (stage table D_80130970; the state byte c->state is at +4). State 0 reads the pad flags: 0x204 (without 0x206) loads the
+ * three tables D_8013776C, D_80137780 and D_801377D0 (the last two chosen by bits of the scratchpad halfword at +2), starts scene 0x16 and goes to state 0xFE;
+ * 0x212 (without 0x213) loads D_8013232C and its second record, starts scene 0x17 and goes to state 0xA; 0x209 (without 0x211) loads D_8013098C (and its
+ * second record with 0x20D) and goes to 0xFF; 0x246 (without 0x200, stage byte below 0xB) calls func_8001DDE4(0x58). State 0xA waits for flag 0x679 and the pad
+ * word D_80098A58 (bit 0x08000000 holds it; a clear low byte ends the sequence: flags cleared and set, D_800C1B88 = 1, state 0xFE), else for flag 0x213.
+ * State 0xFE does nothing; 0xFF and every other state (and an unfinished state 0) fall to the tail that clears the state and sets flag 0x1FF. Returns 1 while
+ * the sequence is under way and 0 after the reset. */
+s32 func_801079D0(TitleCtl *c) {
+    u8 *r;
+
+    switch (c->state) {
+    case 0:
+        if (func_8001DA58(0x200) != 0) {
+            break;
+        }
+        if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+            func_8001EB98(D_8013776C);
+            func_8001EB98(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
+            func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
+            func_80105C18(0x16);
+            func_8001DA8C(0x7E0);
+            c->state = 0xFE;
+            return 1;
+        }
+        if (func_8001DA58(0x212) != 0 && func_8001DA58(0x213) == 0) {
+            r = func_8001EB98(D_8013232C);
+            *(u32 *)(r + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
+            func_80105C18(0x17);
+            func_8001DA8C(0x235);
+            func_8001DA8C(0x7E0);
+            c->state = 0xA;
+            return 1;
+        }
+        if (func_8001DA58(0x209) != 0 && func_8001DA58(0x211) == 0) {
+            func_8001EB98(D_8013098C);
+            if (func_8001DA58(0x20D) != 0) {
+                func_8001EB98(D_8013098C + 0x14);
+            }
+            c->state = 0xFF;
+            break;
+        }
+        if (func_8001DA58(0x246) != 0 && func_8001DA58(0x200) == 0 && D_800C1B62[0] < 0xB) {
+            func_8001DDE4(0x58);
+            return 1;
+        }
+        break;
+    case 0xFE:
+    done:
+        return 1;
+    case 0xA:
+        if (func_8001DA58(0x679) != 0) {
+            if (D_80098A58 & 0x08000000) {
+                return 1;
+            }
+            if ((D_80098A58 & 0xFF) == 0) {
+                func_8001DCD0(0x7E0);
+                func_8001DCD0(0x235);
+                func_8001DA8C(0x24A);
+                func_8001DA8C(0x213);
+                func_8001DA8C(0x214);
+                func_8001E390(0x2E4);
+                func_8001E3F0(6);
+                D_800C1B88 = 1;
+                c->state = 0xFE;
+                goto done; /* Matching form: the shared return of case 0xFE (a second `return 1` hoists the constant 1 into another register) */
+            }
+            func_8001DCD0(0x679);
+            return 1;
+        }
+        if (func_8001DA58(0x213) != 0) {
+            func_8001DDE4(0x52);
+            c->state = 0xFE;
+        }
+        return 1;
+    case 0xFF:
+        func_8001DA8C(0x1FF);
+        break;
+    default:
+        break;
+    }
+    c->state = 0;
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 /* A title controller handler: back to state 0 and the scene flag 0x1FF set. */
 s32 func_80107CC8(TitleCtl *c) {
@@ -1162,7 +1255,82 @@ void func_80109198(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109288);
+void func_80109288(StgRec *arg0) {
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 t;
+    s32 hit;
+    s32 ground;
+
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 0x02000000) {
+        arg0->f350 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        s->f4 = 0xF;
+        arg0->fAC = 0x15;
+        arg0->state = 1;
+        /* fallthrough */
+    case 1:
+        s->f4 = s->f4 - 1;
+        if (s->f4 >= 0) {
+            return;
+        }
+        arg0->state = 2;
+        arg0->fAC = 0x18;
+        arg0->f44 = 0xF;
+        s->f4 = 0xF;
+        ((StgSubTail *)s)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
+        /* fallthrough */
+    case 2:
+        s->f4 = s->f4 - 1;
+        if (*(u32 *)((u8 *)s + 0x14) /* PS1-layout */ & 0x02000000) {
+            arg0->f44 = 0;
+        }
+        t = 8 - (u16)s->f4;
+        arg0->f46 = t * 4;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s32)((u32)t << 18) >> 12, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit == 0) {
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (hit & 0x1000) {
+            s->f4 = 0xF;
+            ((StgSubTail *)s)->f8 = 0;
+            arg0->fAC = 0x17;
+            arg0->state = 3;
+        }
+        return;
+    case 3:
+        s->f4 = s->f4 - 1;
+        if (s->f4 < 0) {
+            arg0->state = 4;
+            s->f4 = 0x12;
+            arg0->fAC = 0x23;
+        } else if (arg0->f44 != 0) {
+            arg0->f44 = arg0->f44 - 1;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, 0, 0);
+        func_8004B414((u8 *)arg0);
+        ground = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = ground;
+        arg0->f20 = (u32)ground << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y < 0x11) {
+            return;
+        }
+        arg0->pos = ((StgMove *)arg0)->pos2;
+        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        return;
+    case 4:
+        s->f4 = s->f4 - 1;
+        if (s->f4 < 0) {
+            s->flags |= 1;
+        }
+        return;
+    }
+}
 
 void func_80109510(StgRec *arg0) {
     StgSub *sub;
@@ -1200,9 +1368,186 @@ void func_80109510(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801095E0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010984C);
+void func_8010984C(StgRec *arg0) {
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u16 t; /* narrow: case 1 stores the counter and tests the halfword of the register (sll/sra), where an s32 stores from another register */
+    s32 t2;
+    s32 d;
+    s32 hit;
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109AE4);
+    switch (arg0->state) {
+    case 0:
+        s->f4 = 4;
+        s->f6 = 0;
+        ((StgSubTail *)s)->f8 = 0;
+        s->flags &= 0xFFF7;
+        arg0->state = 1;
+        arg0->fAC = 0x25;
+        arg0->f44 = -0xB;
+        arg0->f46 = -0x18;
+        arg0->f110 = 7;
+        arg0->f56 = (u16)arg0->f56 & 0xFFF;
+        if (arg0->f0C != 0) {
+            /* the linked object's address is read again at each store, as the original does (a local would be loaded once) */
+            PS1_P(StgRec, s->u38.link)->f08 = 0;
+            PS1_P(StgRec, s->u38.link)->f64 = ((u16)arg0->f56 + 0x800) & 0xFFF;
+            PS1_P(StgRec, s->u38.link)->f9C = 0x20;
+            PS1_P(StgRec, s->u38.link)->fA0 = 0x10;
+            arg0->f0C = 0;
+        }
+        /* fallthrough */
+    case 1:
+        t = s->f4 - 1;
+        s->f4 = t;
+        if ((s16)t >= 0) {
+            if ((s16)t < 2) {
+                func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+                func_8004B414((u8 *)arg0);
+            }
+            break;
+        }
+        s->f4 = 0xB;
+        arg0->state = 2;
+        arg0->fAC = 0x26;
+        /* fallthrough */
+    case 2:
+        t2 = (u16)s->f4 - 1;
+        d = 8 - t2;
+        s->f4 = t2;
+        arg0->f46 = d * 8;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s32)((u32)d << 19) >> 12, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit == 0) {
+            break;
+        }
+        if (hit & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if ((hit & 0x1000) && s->f4 <= 0) {
+            s->f4 = 0x26;
+            arg0->state = 3;
+            arg0->fAC = 0x27;
+        }
+        break;
+    case 3:
+        s->f4 = s->f4 - 1;
+        if (s->f4 >= 0) {
+            break;
+        }
+        s->f4 = 0x11;
+        arg0->state = 4;
+        arg0->fAC = 0x28;
+        /* fallthrough */
+    case 4:
+        s->f4 = s->f4 - 1;
+        if (s->f4 >= 0) {
+            break;
+        }
+        s->flags |= 1;
+        arg0->f110 = 6;
+        s->flags |= 8;
+        break;
+    }
+    arg0->f00 |= 2;
+    s->f6 = (s->f6 + 1) & 3;
+    if (arg0->f6E <= 0) {
+        if (s->f6 == 0) {
+            arg0->f00 &= 0xFD;
+        }
+    }
+}
+
+void func_80109AE4(StgRec *arg0) {
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 hit;
+
+    switch (arg0->state) {
+    case 0:
+        s->f4 = 5;
+        ((StgSubTail *)s)->f8 = 0;
+        arg0->state = 1;
+        arg0->fAC = 0x10;
+        arg0->f44 = 8;
+        arg0->f46 = -0xE;
+        /* fallthrough */
+    case 1:
+        s->f4 = s->f4 - 1;
+        if (s->f4 >= 0) {
+            return;
+        }
+        s->f4 = 0xE;
+        arg0->state = 2;
+        arg0->fAC = 0x11;
+        /* fallthrough */
+    case 2: {
+        s32 v = (u16)s->f4 - 1;
+        s->f4 = v;
+        if ((s16)v < 0) {
+            arg0->state = 3;
+            arg0->f44 = 0;
+        } else {
+            arg0->f46 = (7 - v) * 2;
+        }
+    }
+        /* fallthrough */
+    case 3:
+        if (arg0->state == 3) {
+            s32 v = (u16)s->f4 - 1;
+            s->f4 = v;
+            arg0->f46 = (7 - v) * 2;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, arg0->f46 * 0x10, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit == 0) {
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (!(hit & 0x1000)) {
+            return;
+        }
+        if (!(*(u16 *)&s->f2 & 0xF)) {
+            s->f4 = 0xE;
+            arg0->state = 4;
+            arg0->fAC += 3;
+            if (arg0->f0C != 0) {
+                StgRec *o;
+                /* s->u38.link is read again for each store, as the original does: one pointer for all four stores changes 17 listing lines and the size */
+                PS1_P(StgRec, s->u38.link)->f08 = 0;
+                o = PS1_P(StgRec, s->u38.link);
+                o->f64 = (arg0->f56 + 0x800) & 0xFFF;
+                o = PS1_P(StgRec, s->u38.link);
+                o->f9C = 0x20;
+                o = PS1_P(StgRec, s->u38.link);
+                o->fA0 = 0x10;
+                arg0->f0C = 0;
+            }
+            arg0->f110 = 7;
+            return;
+        }
+        s->f4 = 7;
+        arg0->state = 5;
+        arg0->fAC += 2;
+        return;
+    case 4:
+        s->f4 = s->f4 - 1;
+        if (s->f4 >= 0) {
+            return;
+        }
+        arg0->f110 = 6;
+        s->f4 = 0x26;
+        arg0->state = 5;
+        arg0->fAC = 0x28;
+        /* fallthrough */
+    case 5:
+        s->f4 = s->f4 - 1;
+        if (s->f4 < 0) {
+            s->flags |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109D44);
 

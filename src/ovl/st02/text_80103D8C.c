@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 #include "memmap.h"
+#include "psyq/libgpu.h"
 #include "stgmove.h"
 #include "actoranim.h"
 #include "psyq/libc.h"
@@ -607,7 +608,43 @@ StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3) {
     return fx;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010592C);
+extern u32 D_80098934[];
+
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table entry at 0x78. */
+typedef struct {
+    u8 pad0[0x78];
+    u32 ot;
+} StgBurstDB;
+PS1_LAYOUT(StgBurstDB, 0x7C);
+
+void func_8010592C(StgBurst *arg0) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
+    s16 x;
+    s16 y;
+    s32 u;
+    u32 *ot;
+    *prim_ptr = PS1_A(p + 1);
+    setlen(p, 9);
+    p->code = 0x2E;
+    /* The paired corners are chained stores (one computed value, no reload of arg0 between the two stores). */
+    p->r0 = p->g0 = p->b0 = 0x20;
+    x = arg0->x - ((s16)arg0->h >> 1);
+    p->x0 = p->x2 = x;
+    p->x1 = p->x3 = arg0->h + x;
+    y = arg0->y - ((s16)arg0->w >> 1);
+    p->y0 = p->y1 = y;
+    p->y2 = p->y3 = arg0->w + y;
+    u = (u32)arg0->tag << 5; /* read early, before the v stores: the scheduler then places the loads as the original does */
+    p->v2 = p->v3 = 0x1F;
+    p->clut = 0x3C48;
+    p->v0 = p->v1 = 0;
+    p->tpage = 0x2E;
+    p->u0 = p->u2 = u + 0x20;
+    p->u1 = p->u3 = u + 0x3F;
+    ot = &PS1_P(StgBurstDB, D_80098934[0])->ot;
+    addPrim(ot, p);
+}
 
 u8 *func_80031618(void);
 
@@ -873,7 +910,49 @@ void func_8010636C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010644C);
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010652C);
+extern u8 D_80107E88[];
+extern u8 D_80107E89[];
+
+void func_8010652C(StgRec *arg0) {
+    s32 sp10[4];
+    u8 sp20[8];
+    u8 temp_v0;
+    s32 temp_s0;
+    s32 temp_s1;
+
+    temp_v0 = (u8)arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80107E89[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 0xC) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_s0 = (D_80107E88[arg0->f0D * 2] % 6) * 0x28;
+    temp_s1 = (D_80107E88[arg0->f0D * 2] / 6) * 0x28;
+    func_8002DC84(sp10, arg0->f1C, 0, 7);
+    func_8002DD1C(sp20, sp10[2], 0);
+    sp20[0] = temp_s0 + 0x23;
+    sp20[2] = temp_s0 + 0x26;
+    sp20[4] = temp_s0 + 4;
+    sp20[6] = temp_s0 + 1;
+    sp20[1] = temp_s1 + 0x54;
+    sp20[3] = temp_s1 + 0x67;
+    sp20[5] = temp_s1 + 0x54;
+    sp20[7] = temp_s1 + 0x67;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)sp20);
+    func_8002DD1C(sp20, sp10[2], 1);
+    sp20[0] = temp_s0 + 0x20;
+    sp20[2] = temp_s0 + 0x23;
+    sp20[4] = temp_s0 + 7;
+    sp20[6] = temp_s0 + 4;
+    sp20[1] = temp_s1 + 0x41;
+    sp20[3] = temp_s1 + 0x54;
+    sp20[5] = temp_s1 + 0x41;
+    sp20[7] = temp_s1 + 0x54;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 1, (s32 *)sp20);
+}
 
 void func_801066DC(void) {}
 

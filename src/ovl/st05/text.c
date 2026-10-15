@@ -8,6 +8,7 @@
 #include "ovl/st05obj.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
+#include "playerpos.h"
 #include "plwork.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -287,13 +288,115 @@ void func_801013E0(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101420);
+s32 func_80042238(u8 *);
+s32 func_8001DE84(void);
+void func_80042314(u8 *);
+extern u32 D_80098A58;
+extern u8 D_800A395C;
+void func_8001A008(s16, s32, s32);
+void Cd_enqueue_2(s32, s32, s32);
+void func_80030150(s32 *, s16 *);
+extern u16 D_800B5206;
+extern s16 D_800AD146;
+extern u8 D_80098788;
+void func_80101330(StgRec *);
+void func_8001D854(u8);
+void func_80053AA4(s32);
+s32 func_80039E18(void);
+void func_80039C54(s32 *, s32, s32, s32);
+
+/* A state handler of the title (f04 is the state; every state but the last ends by stepping it): 0 runs func_80101330, 1 waits for the player's record (func_80042238)
+ * and sets it up (kind 3, f09 0, f448 0x30), 2 waits for the object's callback or a finished CD read, 3 waits for the scene flag bit 0x08000000 to clear,
+ * 4 for D_80098788 to clear, 5 starts the player at the title position (fix and saved vectors, f09 stepped), aims the camera from the player's
+ * position and hands the player back (func_80042314); it does not step the state. The step is written in each case because cc1 then merges the tails
+ * the way the original has them. `p` points at the player's f09 (the original keeps its address in a register for the call at the end: p - 9 is the record).
+ * The vector is written x, y, z: another order changes the load schedule. */
+void func_80101420(StgRec *arg0) {
+    u8 *p;
+    VECTOR v;
+
+    D_80137DA0 = PS1_A(D_800B51B0);
+    switch (arg0->f04) {
+    case 0:
+        func_80101330(arg0);
+        arg0->f04++;
+        break;
+    case 1:
+        if (func_80042238(PS1_P(u8, D_80137DA0)) == 0) {
+            return;
+        }
+        PS1_P(PL_WORK, D_80137DA0)->kind = 3;
+        PS1_P(PL_WORK, D_80137DA0)->f09 = 0;
+        PS1_P(PL_WORK, D_80137DA0)->f448 = 0x30;
+        arg0->f04++;
+        break;
+    case 2:
+        if (arg0->f08 != 0xFF) {
+            if (func_8001DE84() != 0 && (arg0->state & 1)) {
+                func_80053AA4(0);
+                Cd_enqueue_2(0, 1, 0);
+                arg0->f04++;
+                break;
+            }
+            func_801013E0((StgHdlRec *)arg0);
+            func_8001EC0C();
+            func_8001F070();
+            return;
+        }
+        arg0->f04++;
+        break;
+    case 3:
+        if (D_80098A58 & 0x08000000) {
+            return;
+        }
+        func_8001D854(0x10);
+        arg0->f04++;
+        break;
+    case 4:
+        if (D_80098788 != 0) {
+            return;
+        }
+        func_8001A008(7, 0, 0);
+        arg0->f04++;
+        break;
+    case 5:
+        D_800A395C = 1;
+        PS1_P(PL_WORK, D_80137DA0)->savedFix.x = 0x07380000;
+        PS1_P(PL_WORK, D_80137DA0)->savedFix.y = 0xFFFF0000;
+        PS1_P(PL_WORK, D_80137DA0)->savedFix.z = 0x12E30000;
+        PS1_P(PL_WORK, D_80137DA0)->savedRot.y = 0x64;
+        PS1_P(PL_WORK, D_80137DA0)->fix.x = 0x07380000;
+        PS1_P(PL_WORK, D_80137DA0)->fix.y = 0xFFFF0000;
+        PS1_P(PL_WORK, D_80137DA0)->fix.z = 0x12E30000;
+        PS1_P(PL_WORK, D_80137DA0)->rot.y = 0x64;
+        func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->savedFix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->savedPos);
+        func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->fix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->pos);
+        p = (u8 *)((PL_WORK *)D_800B51B0) + 9; /* PS1-layout: the f09 byte, kept as an interior pointer of the record; p - 9 below is the record's base */
+        *p += 1;
+        PS1_P(PL_WORK, D_80137DA0)->f00 |= 2;
+        v.vx = D_800B51C4[0];
+        v.vy = D_800B51C6[0] - 0x96;
+        v.vz = D_800B51C8[0];
+        PS1_RESIDUE(v.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
+        func_80039E18();
+        func_80039C54((s32 *)&v, 0x258, ((s16)D_800B5206 - 0x824) & 0xFFF, 0);
+        arg0->f00 = 0;
+        if (!(arg0->state & 0x10)) {
+            func_8003187C(PS1_P(u8, arg0->f24));
+        }
+        if (!(arg0->state & 0x20)) {
+            func_80031824(PS1_P(u8, arg0->f28));
+        }
+        D_800AD146 = 0x7F;
+        func_80042314(p - 9);
+        break;
+    }
+}
 
 void func_801016E8(void) {}
 
 u8 *func_80031418(void);
 u8 *func_80031498(void);
-void func_80030150(s32 *, s16 *);
 
 void func_801016F0(void) {
     StgRec *temp_v0;
@@ -331,8 +434,6 @@ void func_801016F0(void) {
     }
 }
 
-s32 func_80042238(u8 *);
-s32 func_8001DE84(void);
 void Cd_enqueue_4_id(u32);
 s32 Cd_is_busy(void);
 s32 func_8001D878(void);
@@ -760,7 +861,98 @@ void func_8010249C(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801024FC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102588);
+extern u16 D_80137DAC;
+extern u8 D_80137DB0;
+extern u16 D_80137DB4;
+extern u16 D_80137DB8;
+
+void func_80102588(TitleCtl *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj = PS1_P(StgRec, ((StgRec *)h)->f2C);
+
+    if (((StgRec *)h)->f10 == 0) {
+        obj->f0D = 1;
+        obj->f0E = obj->f0E + 1;
+    } else if (((StgRec *)h)->f10 == 1) {
+        D_80137DAC = 0;
+        D_80137DB0 = 0;
+        D_80137DB4 = 0;
+        D_80137DB8 = 0;
+    }
+    if (((StgRec *)h)->f09 == 2) {
+        if (((StgRec *)h)->f10 == 0) {
+            pl->f448 = 0x81;
+        }
+        D_80137DB4 = 6;
+        if (((StgRec *)h)->f10 == 0xF || ((StgRec *)h)->f10 == 0x2D) {
+            D_80137DB0 = 1;
+        } else if (((StgRec *)h)->f10 == 0x19) {
+            D_80137DB0 = 0;
+            D_80137DAC = 0;
+            D_80137DB8 = 0;
+        } else if (((StgRec *)h)->f10 == 0x7D) {
+            D_80137DB0 = 0;
+            D_80137DAC = 0;
+            D_80137DB8 = 6;
+        }
+        if (D_80137DB0 != 0) {
+            switch (((s16)D_80137DAC / 3) & 7) {
+            case 2:
+            case 5:
+                D_80137DB8 = 6;
+                break;
+            case 0:
+            case 4:
+            case 6:
+                D_80137DB8 = 0xA;
+                break;
+            case 1:
+            case 3:
+            case 7:
+                D_80137DB8 = 0;
+                break;
+            }
+            D_80137DAC += 1;
+        }
+    } else if (((StgRec *)h)->f09 == 4) {
+        D_80137DB4 = 6;
+        D_80137DB8 = 6;
+    } else if (((StgRec *)h)->f09 == 7) {
+        if (((StgRec *)h)->f10 == 0) {
+            pl->f448 = 0x82;
+        }
+        D_80137DB4 = 4;
+        if (((StgRec *)h)->f10 == 0xA) {
+            D_80137DB0 = 1;
+        }
+        if (((StgRec *)h)->f10 == 0x3C) {
+            D_80137DB0 = 0;
+            D_80137DAC = 0;
+            D_80137DB8 = 0;
+        }
+        if (D_80137DB0 != 0) {
+            switch (((s16)D_80137DAC / 3) & 7) {
+            case 0:
+            case 4:
+            case 6:
+                D_80137DB8 = 0x16;
+                break;
+            case 2:
+            case 5:
+                D_80137DB8 = 0xA;
+                break;
+            case 1:
+            case 3:
+            case 7:
+                D_80137DB8 = 0;
+                break;
+            }
+            D_80137DAC += 1;
+        }
+    }
+    ((PL_WORK *)D_800B51B0)->f168 = D_80137DB4;
+    ((PL_WORK *)D_800B51B0)->f169 = D_80137DB8;
+}
 
 void func_80102854(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -1065,10 +1257,8 @@ void func_801037CC(u8 *arg0) {
 }
 
 void func_8001DCD0(u32 n);
-void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
-extern u32 D_80098A58;
 
 void func_801038C4(TitleCtl *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1139,15 +1329,11 @@ void func_80103A58(TitleCtl *c) {
 }
 
 extern u32 D_800BC7F0;
-extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
 void func_8001E6C0(s32, s32, s32);
-void func_8001A008(s16, s32, s32);
 void func_8001F158(void);
-void func_80030150(s32 *, s16 *);
 void func_80063BA8(void);
-void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 /* Runs the object calls that were queued: D_8012F454 is a bit mask (bit 31 is slot 0) of slots of the record table D_80138038 whose object has a pending call. For each set bit the object's kind
  * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
