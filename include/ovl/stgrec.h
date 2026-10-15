@@ -464,7 +464,9 @@ typedef struct {
     u8 cnt;         /* 0x03 */
     s16 f4;         /* 0x04 */
     s16 f6;         /* 0x06 */
-    u8 pad8[0x30];
+    u8 pad8[0x2];
+    s16 fA;         /* 0x0A (StgRec f352), a countdown (lh) */
+    u8 padC[0x2C];
     union {
         u32 link;   /* 0x38, address of the linked object (a StgRec) */
         struct {

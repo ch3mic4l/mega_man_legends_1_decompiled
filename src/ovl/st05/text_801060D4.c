@@ -892,7 +892,82 @@ void func_80107FF0(StgRec *obj) {
 
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80108324);
+extern u32 D_80130A50[];
+s32 func_8010A608(StgRec *arg0);
+void func_8010A508(StgRec *arg0);
+
+void func_80108324(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    StgRec *child;
+
+    if (arg0->sub.flags & 4) {
+        func_8010A608(arg0);
+    }
+    PS1_FN(StgFn, D_80130A50[arg0->f09])(arg0);
+    if (arg0->sub.flags & 1) {
+        switch (arg0->f09) {
+        case 8:
+            func_80031824((u8 *)arg0);
+            break;
+        case 5:
+        case 6:
+        case 7:
+            if (arg0->f03 < 2 && arg0->f0C == 0) {
+                arg0->f09 = 3;
+            } else {
+                arg0->f09 = 2;
+            }
+            break;
+        case 9:
+        case 10:
+        case 11:
+            if (arg0->f6E > 0) {
+                arg0->f66 = 0x80;
+                arg0->f09 = 5;
+            } else {
+                sub->flags &= 0xFFFB;
+                arg0->f09 = 8;
+            }
+            break;
+        case 13:
+        case 14:
+            if (arg0->f0D != 0) {
+                arg0->f0D--;
+                break;
+            }
+        default:
+            if (sub->flags & 0x10) {
+                if (arg0->f03 < 2 && arg0->f0C == 0) {
+                    arg0->f09 = 3;
+                } else {
+                    arg0->f09 = 2;
+                }
+            } else if (arg0->f03 & 1) {
+                arg0->f09 = 0;
+            } else {
+                arg0->f09 = 1;
+                func_8010A508(arg0);
+            }
+            break;
+        }
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        sub->flags &= 0xFFFE;
+    }
+    if (arg0->f0C != 0) {
+        PS1_P(StgRec, sub->u38.link)->pos.x = (u16)arg0->pos.x;
+        PS1_P(StgRec, sub->u38.link)->pos.y = (u16)arg0->pos.y - 0x64;
+        PS1_P(StgRec, sub->u38.link)->pos.z = (u16)arg0->pos.z;
+        child = PS1_P(StgRec, sub->u38.link);
+        child->f1C = child->pos.x << 16;
+        child = PS1_P(StgRec, sub->u38.link);
+        child->f20 = child->pos.y << 16;
+        child = PS1_P(StgRec, sub->u38.link);
+        child->f24 = child->pos.z << 16;
+    }
+    if (sub->fA != 0) {
+        sub->fA--;
+    }
+}
 
 void func_80108590(StgRec *arg0) {
     if (*(s8 *)((u8 *)arg0 + 0xC) != 0) { /* PS1-layout */
