@@ -694,7 +694,92 @@ void func_80107950(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801079D0);
+u8 *func_8001EB98(u8 *);
+void func_8001DDE4(s32);
+void func_8001E390(u32);
+void func_8001E3F0(s32);
+extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
+extern s8 D_800C1B88;
+
+/* A title controller handler (stage table D_80130970): the state byte at +4 selects 0 (the flags that pick a scene), 0xA (waits for flag 0x679 and
+ * the pad), 0xFE (done) and 0xFF; returns 1 when it moved on and 0 after resetting. Written with gotos: the exits share three tails. */
+s32 func_801079D0(TitleCtl *c) {
+    u8 *r;
+
+    switch (c->state) {
+    case 0:
+        if (func_8001DA58(0x200) != 0) {
+            break;
+        }
+        if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+            func_8001EB98(D_8013776C);
+            func_8001EB98(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
+            func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
+            func_80105C18(0x16);
+            func_8001DA8C(0x7E0);
+            c->state = 0xFE;
+            return 1;
+        }
+        if (func_8001DA58(0x212) != 0 && func_8001DA58(0x213) == 0) {
+            r = func_8001EB98(D_8013232C);
+            *(u8 **)(r + 0xB8) = func_8001EB98(D_8013232C + 0x14); /* PS1-layout */
+            func_80105C18(0x17);
+            func_8001DA8C(0x235);
+            func_8001DA8C(0x7E0);
+            c->state = 0xA;
+            return 1;
+        }
+        if (func_8001DA58(0x209) != 0 && func_8001DA58(0x211) == 0) {
+            func_8001EB98(D_8013098C);
+            if (func_8001DA58(0x20D) != 0) {
+                func_8001EB98(D_8013098C + 0x14);
+            }
+            c->state = 0xFF;
+            break;
+        }
+        if (func_8001DA58(0x246) != 0 && func_8001DA58(0x200) == 0 && D_800C1B62[0] < 0xB) {
+            func_8001DDE4(0x58);
+            return 1;
+        }
+        break;
+    case 0xFE:
+    done:
+        return 1;
+    case 0xA:
+        if (func_8001DA58(0x679) != 0) {
+            if (D_80098A58 & 0x08000000) {
+                return 1;
+            }
+            if ((D_80098A58 & 0xFF) == 0) {
+                func_8001DCD0(0x7E0);
+                func_8001DCD0(0x235);
+                func_8001DA8C(0x24A);
+                func_8001DA8C(0x213);
+                func_8001DA8C(0x214);
+                func_8001E390(0x2E4);
+                func_8001E3F0(6);
+                D_800C1B88 = 1;
+                c->state = 0xFE;
+                goto done; /* Matching form: the shared return of case 0xFE (a second `return 1` hoists the constant 1 into another register) */
+            }
+            func_8001DCD0(0x679);
+            return 1;
+        }
+        if (func_8001DA58(0x213) != 0) {
+            func_8001DDE4(0x52);
+            c->state = 0xFE;
+        }
+        return 1;
+    case 0xFF:
+        func_8001DA8C(0x1FF);
+        break;
+    default:
+        break;
+    }
+    c->state = 0;
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 /* A title controller handler: back to state 0 and the scene flag 0x1FF set. */
 s32 func_80107CC8(TitleCtl *c) {
