@@ -164,7 +164,7 @@ extern u32 D_80116864[];
 extern u16 Game_stage;
 
 void func_80105178(StgRec *arg0) {
-    StgSub *sub;
+    StgTail348 *sub;
     StgPos *tp;
     u8 temp_a1;
 
@@ -180,7 +180,7 @@ void func_80105178(StgRec *arg0) {
     *(u16 *)&arg0->sub.f2 = rand();
     PS1_FN(StgFn, D_80116864[arg0->f08])(arg0);
     temp_a1 = arg0->fAC;
-    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
     if (arg0->fAD != temp_a1) {
         func_800322A8((u8 *)arg0, temp_a1, 0);
     } else {

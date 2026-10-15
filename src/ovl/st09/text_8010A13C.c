@@ -1478,10 +1478,25 @@ void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 
+/* The sub-record at 0x4E0 and the two words after it, as func_8010FBB8 keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
+ * at 0x14 (0x4F4) and the word func_800341BC reads and writes after it). */
+typedef struct {
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    u8 posblk[8];   /* 0x0C, the position pair (StgTabRec f0C and f10) */
+    u32 f14;        /* 0x14 */
+    u32 f18;        /* 0x18 */
+} StgTabLink;
+PS1_LAYOUT(StgTabLink, 0x1C);
+
 void func_8010FBB8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
-    StgTabRec *t;
+    StgTabLink *t;
     u8 temp_a1;
 
     arg0->fAD = arg0->fAC;
@@ -1489,7 +1504,7 @@ void func_8010FBB8(ObjHdr *h) {
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     *(u16 *)((u8 *)arg0 + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
-    t = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
+    t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
     t->f02 = (s16)rand();
     PS1_FN(StgFn, D_8011E154[arg0->f08])(arg0);
     if (t->f00 & 0x10) {

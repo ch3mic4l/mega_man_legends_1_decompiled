@@ -402,13 +402,13 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801017B4);
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101820);
 
 void func_801019F0(StgRec *arg0) {
-    StgSub *sub;
+    StgTail348 *sub;
     s32 hit;
     s32 t;
     s32 w;
     u16 v;
 
-    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     switch (arg0->state) {
     case 0:
         arg0->fAC = 0x25;

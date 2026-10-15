@@ -565,7 +565,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102290);
 s32 func_8004B414(u8 *);
 
 void func_80102460(StgRec *arg0) {
-    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348) /* PS1-layout */;
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348) /* PS1-layout */;
     s32 temp_v0_3;
     s32 n;
     u16 t;

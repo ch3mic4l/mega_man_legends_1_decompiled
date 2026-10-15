@@ -248,7 +248,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_801053B8);
 s32 func_8004B414(u8 *);
 
 void func_80105740(StgRec *arg0) {
-    StgSub *s = &arg0->sub;
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 v;
 
     switch (arg0->state) {
@@ -333,7 +333,7 @@ extern u32 D_8011C000[];
  * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
 void func_801062EC(StgRec *arg0) {
-    StgSub *s;
+    StgTail348 *s;
 
     arg0->fAD = arg0->fAC;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -342,7 +342,7 @@ void func_801062EC(StgRec *arg0) {
     arg0->f15E = 0x4210;
     *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011C000[arg0->f08])(arg0);
-    s = &arg0->sub;
+    s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     if (arg0->fAD != *(u8 *)&arg0->fAC) {
         func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
     } else {
@@ -405,7 +405,7 @@ s32 func_8003648C(void *, u8 *);
 void func_80106800(StgRec *);
 
 void func_80106584(StgRec *arg0) {
-    StgSub *s = &arg0->sub;
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
 
     if ((s->flags & 0x40) && func_8003648C((u8 *)arg0 + 0x36C, (u8 *)arg0) != 0) {
         s->flags |= 0x10;
