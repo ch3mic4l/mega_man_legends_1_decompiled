@@ -87,16 +87,16 @@ typedef struct {
 
 enum {
     F_NONE, F_F00_AFTER, F_ARG_ALWAYS, F_STORES_EARLY, F_0A_LATE, F_78_WRONG, F_CALLS_SWAPPED, F_08_ZERO, F_10_NOT_CLEARED, F_22A8_ARG, F_STRAY,
-    F_POS_FIRST, F_INTERLEAVED, F_ANG_EARLY, F_FFC4_FIX0, F_FFC4_A, F_FIX_POS_SWAPPED, F_6E_EARLY, F_ANG_UNSIGNED, F_NFLAW
+    F_POS_FIRST, F_INTERLEAVED, F_ANG_EARLY, F_FFC4_FIX0, F_FFC4_A, F_FIX_POS_SWAPPED, F_6E_EARLY, F_ANG_UNSIGNED, F_SCR_STRAY, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "first byte read after the callee", "second argument always the address", "the second part stored before the first call",
                                                "+0xA stored after func_800322A8", "+0x78 = the address + 1", "the two last calls swapped", "+8 = 0", "+0x10 not cleared",
                                                "func_800322A8(rec, 0, 1)", "stray RAM store", "the position loaded before the fixed-point stores", "each fixed-point word loaded and stored in turn",
                                                "the angle read before the copies", "func_8002FFC4 given a null fix", "func_8002FFC4 with 0x101", "the position copied before the fixed-point words",
-                                               "+0x6E.. stored before func_8002FFC4", "the angle read unsigned"};
+                                               "+0x6E.. stored before func_8002FFC4", "the angle read unsigned", "a stray scratchpad store"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
-static u8 keep_scr[PS1_SCRATCH_SIZE];
+static u8 keep_scr[PS1_SCRATCH_SIZE], init_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE], m_scr[PS1_SCRATCH_SIZE], tmp_scr[PS1_SCRATCH_SIZE];
 static Log c_log, m_log;
 static const Case *cur;
 static Log *curlog;
@@ -315,6 +315,9 @@ static void model(u32 o) {
     if (flaw == F_STRAY) {
         ps1ram[0x1F0010] ^= 1;
     }
+    if (flaw == F_SCR_STRAY) {
+        g_scratch[0x100] ^= 1; /* a scratchpad write outside RAM: only the scratchpad comparison can see it */
+    }
 }
 
 /* ---- fixtures ---- */
@@ -390,6 +393,7 @@ static int rejected[F_NFLAW];
 
 static void run_c(const Case *cs) {
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
     cur = cs;
     cur_rec = cs->rec;
     curlog = &c_log;
@@ -399,7 +403,9 @@ static void run_c(const Case *cs) {
     st05__func_80116A2C((StgRec *)(ps1ram + cs->rec)); /* the synthetic RAM record: cast at the call boundary */
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, init_scr, PS1_SCRATCH_SIZE);
 }
 static void run_model(const Case *cs, int f) {
     cur = cs;
@@ -411,7 +417,9 @@ static void run_model(const Case *cs, int f) {
     model(cs->rec);
     flaw = 0;
     memcpy(m_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(m_scr, g_scratch, PS1_SCRATCH_SIZE);
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, init_scr, PS1_SCRATCH_SIZE);
 }
 
 static void check_case(const Case *cs, const Lit *lit) {
@@ -422,6 +430,18 @@ static void check_case(const Case *cs, const Lit *lit) {
     ncases++;
     FT_CHECK(c_log.n == 4);
     FT_CHECK(outside_unchanged(c_ram, init_ram, cs));
+    FT_CHECK(memcmp(c_scr, init_scr, PS1_SCRATCH_SIZE) == 0); /* the function writes nothing in the scratchpad */
+    {
+        static const u32 SPOS[] = {0u, 0x100u, PS1_SCRATCH_SIZE - 1u}; /* near, middle and far scratchpad bytes: a one-bit difference must be seen */
+        u32 k;
+
+        for (k = 0; k < 3; k++) {
+            memcpy(tmp_scr, c_scr, PS1_SCRATCH_SIZE);
+            tmp_scr[SPOS[k]] ^= 1;
+            ncontrols++;
+            FT_CHECK(memcmp(tmp_scr, init_scr, PS1_SCRATCH_SIZE) != 0);
+        }
+    }
     if (lit != NULL) {
         u32 i, j;
         int ok = c_log.n == lit->nex;
@@ -445,6 +465,15 @@ static void check_case(const Case *cs, const Lit *lit) {
             report_diff(cs->name, "C vs the literal image", c_ram, exp_ram);
         }
         FT_CHECK(memcmp(c_ram, exp_ram, PS1_RAM_SIZE) == 0);
+        {
+            u32 k;
+            int scr_ok = 1;
+
+            for (k = 0; k < PS1_SCRATCH_SIZE; k++) { /* independent of the snapshot: setup() filled the scratchpad with 0x6B */
+                scr_ok &= c_scr[k] == 0x6B;
+            }
+            FT_CHECK(scr_ok);
+        }
         nlit++;
         {
             static const u32 POS[] = {0x1F0010u, 0u, PS1_RAM_SIZE - 1u};
@@ -463,7 +492,7 @@ static void check_case(const Case *cs, const Lit *lit) {
         memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
         run_model(cs, f);
         if (f == F_NONE) {
-            int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0;
+            int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
 
             if (!eq) {
                 fprintf(stderr, "func_80116A2C: %s (rec 0x%X): the C and the asm model differ\n", cs->name, cs->rec);
@@ -473,6 +502,7 @@ static void check_case(const Case *cs, const Lit *lit) {
             }
             FT_CHECK(eq);
             FT_CHECK(outside_unchanged(m_ram, init_ram, cs));
+            FT_CHECK(memcmp(m_scr, init_scr, PS1_SCRATCH_SIZE) == 0);
             if (lit != NULL) {
                 FT_CHECK(memcmp(m_ram, exp_ram, PS1_RAM_SIZE) == 0);
                 memcpy(tmp_ram, c_ram, PS1_RAM_SIZE); /* a shared stray store: equal for C and model, rejected by the literal image */
@@ -483,7 +513,7 @@ static void check_case(const Case *cs, const Lit *lit) {
                 FT_CHECK(memcmp(tmp_ram, exp_ram, PS1_RAM_SIZE) != 0);
                 ncontrols++;
             }
-        } else if (!logs_equal(&c_log, &m_log) || memcmp(c_ram, m_ram, PS1_RAM_SIZE) != 0) {
+        } else if (!logs_equal(&c_log, &m_log) || memcmp(c_ram, m_ram, PS1_RAM_SIZE) != 0 || memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) != 0) {
             rejected[f]++;
         }
     }
