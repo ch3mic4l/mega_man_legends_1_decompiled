@@ -2047,64 +2047,69 @@ extern s16 D_8011ABD4;
 extern s16 D_8011ABD6;
 extern s16 D_8011ABD8;
 
-void func_80106278(StgRec *arg0) {
-    u8 *t = (u8 *)arg0 + 0x380; /* PS1-layout */
+/* Four-step sequence of a stage object (kind unknown): the step is the byte at +0x43D, the second byte of the pair at +0x43C is its counter. Step 0 resets the counter
+ * and falls into step 1, which waits until func_80031EF0 reports the player within 0x400 ahead of the record's heading, then spawns a child record (func_80031518; its
+ * address is kept at +0x3E0), puts it at the record's position moved by D_8011ABD4/6/8 (times 0x10) along the heading and sets bit 0x800 of the part flags at +0x380.
+ * Step 2 keeps the child there while that bit is set; once the child's f0C is nonzero it takes 0x80 off it, loads the countdown at +0x442 from byte 0xD of the table row
+ * and clears the bit. Step 3 counts the countdown down and resets the sequence. */
+void func_80106278(StgRec *rec) {
+    u8 *part = (u8 *)rec + 0x380; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *u = (u8 *)arg0 + 0x43C; /* PS1-layout */
-    StgRec *n;
-    StgRec *c;
-    u8 st;
-    s32 w;
+    u8 *seq = (u8 *)rec + 0x43C; /* PS1-layout */
+    StgRec *spawned;
+    StgRec *child;
+    u8 step;
+    s32 left;
 
-    st = *(u8 *)((u8 *)arg0 + 0x43D); /* PS1-layout */
-    switch (st) {
+    step = *(u8 *)((u8 *)rec + 0x43D); /* PS1-layout */
+    switch (step) {
     case 0:
-        *(u8 *)((u8 *)arg0 + 0x43D) = st + 1; /* PS1-layout */
-        *(u8 *)((u8 *)arg0 + 0x43E) = 0; /* PS1-layout */
+        *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
+        *(u8 *)((u8 *)rec + 0x43E) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
-        if (func_80031EF0((SVECTOR *)(PS1_P(u8, *(u32 *)(t + 0xD0)) + 0x14) /* PS1-layout */, (arg0->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
-            n = (StgRec *)func_80031518();
-            *(u32 *)(t + 0x60) = PS1_A(n); /* PS1-layout */
-            if (n != NULL) {
-                n->f00 = 1;
-                n->f02 = 2;
-                n->f04 = 0;
-                n->f03 = 0;
-                n->f0D = 1;
-                c = n; /* matching form: a second pointer keeps the copy of the result after the test */
-                ((StgMove *)c)->pos = ((StgMove *)arg0)->pos;
-                ((StgMove *)c)->fix = ((StgMove *)arg0)->fix;
-                func_8002FFC4((s16 *)&((StgMove *)c)->pos, (s32 *)&((StgMove *)c)->fix, arg0->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
-                *(u16 *)t |= 0x800;
-                u[1]++;
+        if (func_80031EF0((SVECTOR *)(PS1_P(u8, *(u32 *)(part + 0xD0)) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
+            spawned = (StgRec *)func_80031518();
+            *(u32 *)(part + 0x60) = PS1_A(spawned); /* PS1-layout */
+            if (spawned != NULL) {
+                spawned->f00 = 1;
+                spawned->f02 = 2;
+                spawned->f04 = 0;
+                spawned->f03 = 0;
+                spawned->f0D = 1;
+                child = spawned; /* matching form: a second pointer keeps the copy of the result after the test */
+                ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
+                ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
+                func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
+                *(u16 *)part |= 0x800;
+                seq[1]++;
             }
         }
         break;
     case 2:
-        c = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x3E0)); /* PS1-layout */
-        if (arg0->f380 & 0x800) {
-            if (c->f0C != 0) {
-                *(u8 *)((u8 *)arg0 + 0x43D) = st + 1; /* PS1-layout */
-                c->f0C -= 0x80;
-                *(u16 *)((u8 *)arg0 + 0x442) = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
-                arg0->f380 &= 0xF7FF;
+        child = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x3E0)); /* PS1-layout */
+        if (rec->f380 & 0x800) {
+            if (child->f0C != 0) {
+                *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
+                child->f0C -= 0x80;
+                *(u16 *)((u8 *)rec + 0x442) = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
+                rec->f380 &= 0xF7FF;
             }
-            ((StgMove *)c)->pos = ((StgMove *)arg0)->pos;
-            ((StgMove *)c)->fix = ((StgMove *)arg0)->fix;
-            func_8002FFC4((s16 *)&((StgMove *)c)->pos, (s32 *)&((StgMove *)c)->fix, arg0->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
+            ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
+            ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
+            func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
             break;
         }
-        *(u8 *)((u8 *)arg0 + 0x43D) = st + 1; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x442) = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
+        *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x442) = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
         break;
     case 3:
-        w = *(u16 *)((u8 *)arg0 + 0x442) - 1; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x442) = w; /* PS1-layout */
-        if ((s16)w < 0) {
-            *(u8 *)((u8 *)arg0 + 0x43D) = 0; /* PS1-layout */
-            *(u8 *)((u8 *)arg0 + 0x43E) = 0; /* PS1-layout */
-            *(u16 *)((u8 *)arg0 + 0x45E) = 0; /* PS1-layout */
+        left = *(u16 *)((u8 *)rec + 0x442) - 1; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x442) = left; /* PS1-layout */
+        if ((s16)left < 0) {
+            *(u8 *)((u8 *)rec + 0x43D) = 0; /* PS1-layout */
+            *(u8 *)((u8 *)rec + 0x43E) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)rec + 0x45E) = 0; /* PS1-layout */
         }
         break;
     }

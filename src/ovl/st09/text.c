@@ -333,53 +333,57 @@ void func_80032304(u8 *, s32, s32);
 void func_80032538(void *rec);
 void func_8003346C(u8 *);
 
+/* Per-frame step of a stage object with two marks (kind unknown): runs the mode handler D_8011DDD4[f08], restarts the animation when the animation byte changed
+ * (func_80032304; the plain tick func_80032538 otherwise), copies the group's turn to scratchpad halfword 0x13A and draws. Then for each of the two marks it turns the
+ * record by the group's turn, moves it by D_8011DE2C[i] from the vector at f180[2], writes the resulting position into the mark record (Stg09Mark) and puts the
+ * position, fixed-point position and heading back. With bit 1 of the flags and bit 2 of the group's flags it queues the effect func_800341BC above f180[0]; finally it clears the group's word at +0x14. */
 void func_80100DF4(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    Stg09GrpFx *g;
+    StgRec *obj = (StgRec *)h;
+    Stg09GrpFx *grp;
 
-    arg0->fAD = arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    arg0->f32A = rand();
-    PS1_FN(StgFn, D_8011DDD4[arg0->f08])(arg0);
-    g = (Stg09GrpFx *)((u8 *)arg0 + 0x328); /* PS1-layout */
-    if (arg0->fAD != *(u8 *)&arg0->fAC) {
-        func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f32A = rand();
+    PS1_FN(StgFn, D_8011DDD4[obj->f08])(obj);
+    grp = (Stg09GrpFx *)((u8 *)obj + 0x328); /* PS1-layout */
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
-        func_80032538(arg0);
+        func_80032538(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = g->turn;
-    func_8003346C((u8 *)arg0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = grp->turn;
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    g->idx = 0;
+    grp->idx = 0;
     do {
-        D_8011E930 = ((StgMove *)arg0)->pos;
-        D_8011E938 = ((StgMove *)arg0)->fix;
-        arg0->f64 = (u16)arg0->f56;
-        ((StgMove *)arg0)->pos = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
-        ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
-        ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
-        ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
-        arg0->f56 = (g->turn + (u16)arg0->f56) & 0xFFF;
-        func_8002FEA4((u8 *)arg0, 0, -0x200, D_8011DE2C[g->idx]);
-        PS1_P(Stg09Mark, g->mark[g->idx])->x = ((StgMove *)arg0)->pos.x;
-        PS1_P(Stg09Mark, g->mark[g->idx])->y = ((StgMove *)arg0)->pos.y;
-        PS1_P(Stg09Mark, g->mark[g->idx])->z = ((StgMove *)arg0)->pos.z;
-        ((StgMove *)arg0)->pos = D_8011E930;
-        ((StgMove *)arg0)->fix = D_8011E938;
-        arg0->f56 = (u16)arg0->f64;
-        g->idx++;
-    } while (g->idx < 2);
-    if ((arg0->f00 & 2) && (g->flags & 4)) {
-        g->fC = *(StgPos *)&arg0->f180[0]; /* PS1-layout */
-        g->fC.y = (s16)(g->fC.y + 0x1E);
-        func_800341BC((u8 *)g + 0xC /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, (u8 *)g + 0x14 /* PS1-layout */, g->f08 | 0x4880000, 0x800000, 0);
+        D_8011E930 = ((StgMove *)obj)->pos;
+        D_8011E938 = ((StgMove *)obj)->fix;
+        obj->f64 = (u16)obj->f56;
+        ((StgMove *)obj)->pos = *(StgPos *)&obj->f180[2]; /* PS1-layout */
+        ((StgMove *)obj)->fix.x = (s32)((u32)((StgMove *)obj)->pos.x << 16);
+        ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
+        ((StgMove *)obj)->fix.z = (s32)((u32)((StgMove *)obj)->pos.z << 16);
+        obj->f56 = (grp->turn + (u16)obj->f56) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0, -0x200, D_8011DE2C[grp->idx]);
+        PS1_P(Stg09Mark, grp->mark[grp->idx])->x = ((StgMove *)obj)->pos.x;
+        PS1_P(Stg09Mark, grp->mark[grp->idx])->y = ((StgMove *)obj)->pos.y;
+        PS1_P(Stg09Mark, grp->mark[grp->idx])->z = ((StgMove *)obj)->pos.z;
+        ((StgMove *)obj)->pos = D_8011E930;
+        ((StgMove *)obj)->fix = D_8011E938;
+        obj->f56 = (u16)obj->f64;
+        grp->idx++;
+    } while (grp->idx < 2);
+    if ((obj->f00 & 2) && (grp->flags & 4)) {
+        grp->fC = *(StgPos *)&obj->f180[0]; /* PS1-layout */
+        grp->fC.y = (s16)(grp->fC.y + 0x1E);
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x4880000, 0x800000, 0);
     }
-    g->f14 = 0;
+    grp->f14 = 0;
 }
 
 void func_8002F9C4(u8 *, u8 *);

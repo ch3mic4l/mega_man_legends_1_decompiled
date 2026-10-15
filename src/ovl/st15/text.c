@@ -293,43 +293,47 @@ extern s32 D_80098AA8;
 extern u8 D_800A395C;
 extern u8 D_800C1B92[];
 
-void func_80100B34(StgRec *arg0) {
-    switch (arg0->f04) {
+/* Step of the stage object that sequences the leave of the stage (kind unknown), state in f04: 0 waits for func_80042238 on the work area and queues CD request 0x2001000A;
+ * 1 waits for func_8001D878 and starts a one-frame countdown at +0xC; 2 counts it down and calls func_80017C30(2); 3 runs func_80100A84 once and falls into 4 and 5, which
+ * run func_80100AF4, func_8001EC0C and func_8001F070 each frame. In state 5, once D_80098A72 is zero, it queues CD request (0, 1, 0), clears the record's flags, sets
+ * bit 0 of the work area, calls func_80042314, sets D_800A395C, runs func_80039820, clears D_80098AA8 and bit 7 of D_800C1B92 and registers func_80013420 with func_80012F78. */
+void func_80100B34(StgRec *rec) {
+    switch (rec->f04) {
     case 0:
         if (func_80042238(D_800B51B0) == 0) {
             return;
         }
         D_800B51B0[0] &= 0xFC;
         Cd_enqueue_4_id(0x2001000A);
-        arg0->f04++;
+        rec->f04++;
         return;
     case 1:
         if (func_8001D878() == 0) {
             return;
         }
-        *(s32 *)((u8 *)arg0 + 0xC) = 1; /* PS1-layout */
-        arg0->f04++;
+        *(s32 *)((u8 *)rec + 0xC) = 1; /* PS1-layout */
+        rec->f04++;
         return;
     case 2:
-        *(s32 *)((u8 *)arg0 + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)arg0 + 0xC) != 0) { /* PS1-layout */
+        *(s32 *)((u8 *)rec + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
             return;
         }
         func_80017C30(2);
-        arg0->f04++;
+        rec->f04++;
         return;
     case 3:
-        func_80100A84(arg0);
-        arg0->f04++;
+        func_80100A84(rec);
+        rec->f04++;
         /* fall through */
     case 4:
     case 5:
-        func_80100AF4((StgHdlRec *)arg0);
+        func_80100AF4((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
-        if (arg0->f04 == 5 && D_80098A72 == 0) {
+        if (rec->f04 == 5 && D_80098A72 == 0) {
             Cd_enqueue_2(0, 1, 0);
-            arg0->f00 = 0;
+            rec->f00 = 0;
             D_800B51B0[0] |= 1;
             func_80042314(D_800B51B0);
             D_800A395C = 1;

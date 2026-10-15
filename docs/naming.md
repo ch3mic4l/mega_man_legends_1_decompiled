@@ -537,6 +537,17 @@ One function converted to C by m7-headers6, `st0b 0x8010B914`, got its comment a
 |---|---|---|---|
 | `st0b 0x8010B914` | same | func | kept: the state step of a stage object of unknown kind (flags 0x02/0x40/0x04/0x800/0x200/0x400/0x01 and the `f09` state machine); the callees `func_8010BBA0`, `func_8010BAFC` are unread |
 
+### The headers-pass-8 conversion (m7-headers8 r1, 2026-10-15): names kept, two types named
+Five functions converted to C by m7-headers8 got their comments and readable locals and parameters ("The naming pass" above): `st05 0x80124CAC` and `0x80123124`, `st09 0x80100DF4`, `st15 0x80100B34`, `st0b 0x80106278`. **None is renamed**: all five are per-frame or state steps of stage objects whose kind the code does not show (the mode tables `D_80132294`, `D_801321BC`, `D_8011DDD4` were not read in this pass; the st15 function sequences the leave of a stage but its callees are unread, the st0b one is a four-step sequence on one part of a larger boss-like record). Fields keep their offset names. Two types are named for what they hold: `Stg09Mark` (a position record the st09 object writes for each of its two marks; the marks are `PS1_P` addresses in the group) and `Stg09GrpFx` (the 0x50-byte group at +0x328 of that object: flags, turn halfword, the two mark addresses and the loop index), both in `src/ovl/st09/text.c`; `StgBlk2E8` (st0c, the 0x2E8 block: damage word, hit counter, flag bytes) is named for its offset until `func_801065E4` is converted.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st05 0x80124CAC` | same | func | kept: the step of a scaled object (matrix rebuilt from the +0xE6 scale and the angles at +0x54); kind unknown |
+| `st05 0x80123124` | same | func | kept: the step of a stage effect (`D_801321BC` handlers, matrix scaled to 0x200); kind unknown |
+| `st09 0x80100DF4` | same | func | kept: the step of an object with two marks; kind unknown |
+| `st15 0x80100B34` | same | func | kept: the leave-sequence step (CD requests, then the stage hand-off); callees unread |
+| `st0b 0x80106278` | same | func | kept: the four-step spawn sequence of one part of a larger record; kind unknown |
+
 ### The headers-pass-7 conversion (m7-headers7 r1, 2026-10-15): names kept, one data name added
 Six functions converted to C by m7-headers7 got their comments and readable locals and parameters ("The naming pass" above): `st14 0x8010B840`, `st15 0x80100EA8` and `0x801013DC`, `st05 0x80120D34`, `st04 0x801065FC`, `st06 0x8011D4AC`. **None is renamed**: the first, fourth and fifth are per-frame steps of stage objects whose kind the code does not show (their mode-handler tables `D_80115BEC`, `D_80132134`, `D_8010CA34` were not read in this pass), and `st06 0x8011D4AC` is the step of a moving object (a knock-away from the player's heading, then a countdown), also of unknown kind. The two st15 functions run two trigger schedules (a list of 6-byte entries: a scene key, a second key and a table index, ended by an 0xFF low byte) and hand a table word to a handler pair; the schedules and the handlers are not read, so they keep `D_` and `func_`. Fields keep their offset names, as in the earlier passes.
 
