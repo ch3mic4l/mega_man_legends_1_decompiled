@@ -95,6 +95,18 @@ Five MATCHING functions and one FUNCTIONAL (`st00:func_8010324C`) got comments f
 | `0x80045170` | same | func | kept: state 1 of an effect record (`D_8008A288` dispatches the states) whose kind is not seen |
 | `0x8010324C` | same (st00) | func (FUNCTIONAL) | kept: the launch and bounce state handler of an actor slot of the first stage (a comment above the C says what it does); which actor it is, is not seen. Test `src/pc/functest/st00_func_8010324C.c` |
 
+### The next play-path stops (m7-userpath37, 2026-10-14)
+One rename, five kept names. The START screen's helpers and the actor slots they belong to are still not identified.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80055C80` | `Moji_cmd_AC_var_set` (was `func_80055C80`) | func | the scheme of the message script engine above (`Moji_cmd_XX_what`, XX the opcode): an entry of the command table `D_8008A91C` at opcode 0xAC (`MojiCmdFn`), which stores the byte after the variable index into the game variable `D_8008D0D4[index]` (a table of byte addresses); renamed with `tools/rename.py` |
+| `0x800605DC` | same | func | kept: a START-screen helper that calls `func_8006147C` and `func_800602A4(.., 0)`; what the two do is not read |
+| `0x80060248` | same | func | kept: a START-screen helper (byte +6 = 3, ten byte copies in the state word's record); the record is not read |
+| `0x80103FAC` | same (st00) | func | kept: the turn pick of an actor slot of the first stage (group at +0x328); the actor is not seen |
+| `0x80047228` | same | func | kept: the row-list lookup by animation class that hands a row to `func_80046B34`; what the rows are is not read |
+| `0x80060618` | same | func (FUNCTIONAL) | kept: the START-DOWN step (7 sub-steps), the screen is not identified; test `src/pc/functest/func_80060618.c` |
+
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
 get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes
