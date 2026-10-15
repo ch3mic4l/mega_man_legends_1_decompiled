@@ -1483,7 +1483,34 @@ void func_80120A68(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120AA4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120D34);
+extern u32 D_80132134[];
+void func_80121770(StgRec *, s32);
+
+void func_80120D34(ObjHdr *hdr) {
+    u8 *h = (u8 *)hdr; /* PS1-layout */
+    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
+    StgMove *m = (StgMove *)h; /* PS1-layout */
+    VECTOR sc;
+    MATRIX *temp_s1;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f58 = 0;
+    arg0->f54 = 0;
+    PS1_FN(StgFn, D_80132134[arg0->f09])(arg0);
+    arg0->pos.y = func_8004920C(&arg0->pos.x);
+    func_80121770(arg0, 0x100);
+    temp_s1 = (MATRIX *)(h + 0x8C); /* PS1-layout */
+    arg0->f20 = (u32)arg0->pos.y << 0x10;
+    *(StgPos *)(h + 0xAC) = arg0->pos; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(h + 0x54), temp_s1); /* PS1-layout */
+    sc.vx = 0x200;
+    sc.vy = 0x200;
+    sc.vz = 0x200;
+    ScaleMatrix(temp_s1, &sc);
+    func_80051B68((u8 *)arg0, 1, -1, 0x01000008);
+}
 
 void func_80120E74(u8 *arg0) {
     func_800318D8(arg0);
