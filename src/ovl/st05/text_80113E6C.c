@@ -678,7 +678,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801160F8);
  * 0xA2, mode +9 = 8, the sub-record's flags lose bit 1 and get bit 2, the companion's byte +0xE = 0x40. Otherwise sound 0xA0. Either way the colour +0x15E is white (0x7FFF) and bit 1 of the
  * companion's byte +0xF is set. It always returns 1 (the callers ignore it). The `done` label is the matching form's shared tail. */
 s32 func_80116254(StgRec *obj) {
-    s32 hit = *(s32 *)&obj->f31C; /* PS1-layout: a word over f31C and f31E */
+    s32 hit = *(s32 *)((u8 *)obj + 0x31C); /* PS1-layout: a word over f31C and f31E */
     s32 dmg = hit & 0x00FFFFFF; /* the damage taken, 24 bits */
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
 
@@ -689,7 +689,7 @@ s32 func_80116254(StgRec *obj) {
                 if (!(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
                     func_8001A050(0xA2, &obj->pos);
                     obj->f09 = 8;
-                    *(u16 *)&obj->state = 0; /* PS1-layout */
+                    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
                     *(u16 *)sub = (*(u16 *)sub & 0xFFFD) | 4;
                     PS1_P(u8, obj->f33C)[0xE] = 0x40;
                     goto done;
