@@ -106,7 +106,7 @@ void func_8010C36C(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
         arg0->f15E = 0x4210;
         arg0->f78 = 0;
         arg0->f44 = 0;
@@ -284,14 +284,14 @@ extern StgOfs D_8011BE44[];
 
 void func_8010C994(StgRec *arg0, s32 *h) {
     StgPointsExt *arg1 = (StgPointsExt *)h;
-    s16 i;
+    s16 i; /* a signed halfword, as in the original: an s32 index changes the code and the size */
     u8 *ent;
     s16 sum;
 
     arg0->f00 |= 0x42;
     func_8002F9EC((u8 *)arg0, (u8 *)0);
     arg0->f158 = 0x0C000C00;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout: the word over f15C and f15E; it stays a word store for the match (the two halfwords stored with their final values change the code) */
     ent = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4)); /* PS1-layout: entry of the table */
     i = 0;
     do {
