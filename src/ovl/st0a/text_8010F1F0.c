@@ -433,7 +433,56 @@ typedef struct {
 } StgFxView;
 PS1_LAYOUT(StgFxView, 0x10);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010FF18);
+void func_8010FF18(StgRec *arg0) {
+    u8 flags = arg0->f0F;
+    s32 idx;
+    s32 ret;
+
+    arg0->f0B = arg0->f0B - 1;
+    if (!(flags & 1)) {
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f9A = (((StgFxView *)((u8 *)arg0 + 0x8C))->f9A + 8) & 0x3F; /* PS1-layout */
+    } else {
+        idx = (0xF0 - arg0->f0B) % 6; /* the index doubled in each arm's expression: a shared idx * 2 changes the frame */
+        if (!(flags & 8)) {
+            ((StgFxView *)((u8 *)arg0 + 0x8C))->f96 = D_801163D4[idx * 2]; /* PS1-layout */
+            ((StgFxView *)((u8 *)arg0 + 0x8C))->f97 = D_801163D5[idx * 2]; /* PS1-layout */
+        } else {
+            ((StgFxView *)((u8 *)arg0 + 0x8C))->f96 = D_801163E0[idx * 2]; /* PS1-layout */
+            ((StgFxView *)((u8 *)arg0 + 0x8C))->f97 = D_801163E1[idx * 2]; /* PS1-layout */
+        }
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f8C = 0x2C808080; /* PS1-layout: the view starts at 0x8C */
+        func_8002CA10(&arg0->pos, 0x30, 0x200, 0);
+    }
+    if (arg0->f0B != 0 && arg0->pos.y < 0) {
+        arg0->f44 = arg0->f44 + arg0->f4C;
+        arg0->f46 = arg0->f46 + arg0->f4E;
+        arg0->f48 = arg0->f48 + arg0->f50;
+        arg0->f1C += (u32)(s32)arg0->f44 << 8;
+        arg0->f20 += (u32)(s32)arg0->f46 << 8;
+        arg0->f24 += (u32)(s32)arg0->f48 << 8;
+        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f90 = arg0->pos.x; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f92 = arg0->pos.y; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f94 = arg0->pos.z; /* PS1-layout */
+    } else {
+        arg0->f00 = 0;
+        func_800318D8((u8 *)arg0);
+    }
+    if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x02000000) { /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+        arg0->f08 = arg0->f08 + 1;
+        return;
+    }
+    func_800341BC((u8 *)&arg0->pos, ((StgFxView *)((u8 *)arg0 + 0x8C))->f98 /* PS1-layout */, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, (s8)arg0->f0E | 0x08000000, 0, 0x80);
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    ret = func_80049C24((u8 *)arg0);
+    if (ret != 0) {
+        arg0->f08 = arg0->f08 + 1;
+    }
+    if (!(arg0->f0F & 4)) {
+        func_80037738(ret, 0x28);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110180);
 
