@@ -7,6 +7,7 @@
 #include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
+#include "ovl/st05obj.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "ps1ptr.h"
@@ -421,7 +422,6 @@ extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
 void func_80112230(StgRec *arg0);
 void func_80112264(void *arg0);
-void func_80116254(StgRec *);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
 void func_80116380(StgRec *);

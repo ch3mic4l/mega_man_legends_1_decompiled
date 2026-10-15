@@ -423,7 +423,6 @@ void func_80112230(StgRec *arg0);
 void func_80112264(void *arg0);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);
 
-s32 func_80116254(StgRec *);
 extern u32 D_801313F8[];
 
 void func_801143D8(StgRec *arg0) {
