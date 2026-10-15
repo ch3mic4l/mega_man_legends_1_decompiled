@@ -22,6 +22,7 @@
  * Expectations. (1) The literal rows: the fields and the events written down by hand from the list above (`rows`), every other byte of the record and of the windows unchanged, and a few bytes of the record
  * as an event finds them. (2) `model()`, the asm above over an image of the windows (the record 0x400 bytes, the table word D_80098844, the table of descriptor addresses and the descriptors) with the
  * events recorded from the image at the call: model == literal rows, and C == model on the whole image (all of ps1ram and the scratchpad, sf_diff: a collateral store shows) and on the event list. The
+ * scratchpad is filled with a pattern before the snapshot, and a control runs the C with a hook that writes one scratchpad byte: the compare must fail at that byte. The
  * model-only controls (`g_wrong` 1..32, each rejected by a literal row), among them the descriptor byte read after a store that overlaps it. (3) Seeded random cases with the paths counted: every state
  * byte, both signs of the counter, the hit masks with each bit and the pairs, heights beyond a halfword, the descriptor table in KSEG0 and KSEG1, the descriptor byte overlapping three record fields. */
 #include "functest.h"
@@ -84,6 +85,8 @@ static unsigned fx_fail;
 static Log g_log;
 static const Case *g_case;
 static int g_hook_rec_ok;
+static int g_inject_sp; /* the control: the sound hook writes one byte of the scratchpad during the C run */
+#define INJECT_SP 0x123u
 static unsigned g_hook_bad;
 
 #define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 func_8010324C (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
@@ -141,6 +144,9 @@ static void ev_ram(Log *lg, int kind, s32 a, s32 b, const u8 *posb) {
 
 static void h_sound(s16 id, void *pos) {
     ev_ram(&g_log, EV_SOUND, id, (s32)((u8 *)pos - ps1ram) - (s32)REC, (u8 *)pos);
+    if (g_inject_sp) {
+        g_scratch[INJECT_SP] ^= 0x5Au;
+    }
     if (id == 0xDE) {
         u32 w;
 
@@ -618,6 +624,42 @@ static void run_case(const Case *c, const char *what) {
     }
 }
 
+/* The scratchpad control: a row whose model run makes a sound; the C run with the sound hook writing one scratchpad byte must fail the whole-image compare at exactly that byte
+ * (sf_diff covers the scratchpad as well as ps1ram). */
+static void scratch_write_control(void) {
+    unsigned i, k;
+    unsigned nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
+
+    for (i = 0; i < nrows; i++) {
+        SfImg pre, want;
+        Log mlog;
+        u32 d;
+        int snd = 0;
+
+        build(&pre, &rows[i].c);
+        want = pre;
+        g_wrong = 0;
+        model(&want, &rows[i].c, &mlog);
+        for (k = 0; k < mlog.n; k++) {
+            snd |= mlog.e[k].kind == EV_SOUND;
+        }
+        if (!snd) {
+            continue;
+        }
+        sf_to_ram(&pre);
+        g_log.n = 0;
+        g_case = &rows[i].c;
+        g_hook_rec_ok = 1;
+        g_inject_sp = 1;
+        st00__func_8010324C((StgRec *)(ps1ram + REC));
+        g_inject_sp = 0;
+        d = sf_diff(&want);
+        FT_CHECK(d == PS1_RAM_SIZE + INJECT_SP + 1u);
+        return;
+    }
+    FT_CHECK(0); /* no row makes a sound: the control did not run */
+}
+
 void functest_st00_func_8010324C(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     Case c;
@@ -628,6 +670,9 @@ void functest_st00_func_8010324C(void) {
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
     for (i = 0; i < 1025; i++) {
         D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
+    }
+    for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
+        g_scratch[i] = (u8)(i * 37u + 11u); /* a pattern, not zeros: a store of zero into the scratchpad shows */
     }
     sf_snapshot();
     ft_hook_func_8001A050 = h_sound;
@@ -648,6 +693,8 @@ void functest_st00_func_8010324C(void) {
         FT_CHECK(check_row(&rows[i], &m, &pre, &lg, what) == 0);
         run_case(&rows[i].c, what);
     }
+
+    scratch_write_control();
 
     /* the flawed models: each must be rejected by at least one literal row */
     for (w = 1; w <= 32; w++) {
