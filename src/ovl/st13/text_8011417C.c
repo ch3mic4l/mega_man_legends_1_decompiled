@@ -248,6 +248,7 @@ void func_801142D4(StgRec *arg0) {
     s32 sp18[4];
     u8 *var_s1;
 
+    /* PS1-layout: var_s1 walks a script of byte pairs (frame time, tile index): its start, its step by 2 and the pair's index byte var_s1[1] */
     var_s1 = PS1_P(u8, D_80118A98[arg0->f0C]) + arg0->f0D * 2;
     if (*var_s1 != 0) {
         func_8002DC84(sp18, arg0->f20, 0, D_80118AE8[arg0->f03]);
@@ -264,7 +265,6 @@ void func_801142D4(StgRec *arg0) {
             arg0->f0E = *PS1_P(u8, D_80118A98[arg0->f0C]);
         }
         func_8002DD1C(sp10, sp18[2], 0);
-        /* PS1-layout: var_s1 walks a script of byte pairs (frame time, tile index); var_s1[1] is the pair's index byte */
         sp10[0] = D_801189E8[(s8)var_s1[1]][0];
         sp10[1] = D_801189E8[(s8)var_s1[1]][1];
         sp10[2] = D_801189E8[(s8)var_s1[1]][2];
