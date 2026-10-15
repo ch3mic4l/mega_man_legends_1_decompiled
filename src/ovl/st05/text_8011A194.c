@@ -712,7 +712,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B3CC);
 
-s32 func_8011D580(void *);
+s32 func_8011D580(StgRec *);
 void func_8011D6F8(void *);
 
 void func_8011B3FC(StgRec *arg0) {
@@ -1047,7 +1047,48 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D1E0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D580);
+s32 func_8011D580(StgRec *arg0) {
+    u8 *p = (u8 *)arg0 + 0x440; /* PS1-layout */
+    s32 ret = 0;
+    s32 kind = *(u8 *)((u8 *)arg0 + 0x52D); /* PS1-layout */
+    u8 cur = *(u8 *)((u8 *)arg0 + 0x52C); /* PS1-layout */
+    s32 t0 = *(u16 *)((u8 *)arg0 + 0x442) & 3; /* PS1-layout */
+    s32 t2 = t0; /* the original keeps a second copy for case 1 */
+
+    switch (kind) {
+    case 0:
+        if (cur == 1 || cur == 5 || cur == 8 || (cur == 4 && t0 == 0)) {
+            p[0xEE] = 1; /* PS1-layout */
+            ret = 1;
+        }
+        break;
+    case 1:
+        if (cur == 0 || (cur == 4 && t2 == 0)) {
+            p[0xEE] = 0; /* PS1-layout */
+            ret = 1;
+        } else if (cur == 2 || (cur == 5 && t2 == 0)) {
+            p[0xEE] = 2; /* PS1-layout */
+            ret = 1;
+        } else if (cur == 3 || cur == 0xE || (cur == 8 && t2 == 0)) {
+            p[0xEE] = 3; /* PS1-layout */
+            ret = 1;
+        }
+        break;
+    case 2:
+        if (cur == 1 || cur == 4 || cur == 8 || (cur == 5 && t0 == 0)) {
+            p[0xEE] = 1; /* PS1-layout */
+            ret = 1;
+        }
+        break;
+    case 3:
+        if (cur == 1 || cur == 4 || cur == 5 || (cur == 8 && t0 == 0)) {
+            p[0xEE] = 1; /* PS1-layout */
+            ret = 1;
+        }
+        break;
+    }
+    return ret;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D6F8);
 
