@@ -15,6 +15,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "nearobj.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, u8 *);
@@ -595,7 +596,138 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011925C);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119714);
+void func_8003346C(u8 *);
+void func_80033A28(u8 *);
+void func_8011C080(StgRec *);
+s32 func_8011C260(StgRec *);
+extern u32 D_80132DAC[];
+extern s32 D_80132DE4[];
+extern u32 D_80132DF0[];
+
+/* The sub-record at 0x440 of the record, the part the per-frame update uses (PS1-layout: offsets from 0x440 in the comments). */
+typedef struct {
+    u16 f00;         /* 0x00, flag bits */
+    u16 f02;         /* 0x02, a random halfword */
+    u8 pad04[0x4];
+    u16 f08;         /* 0x08 */
+    s16 fA;          /* 0x0A */
+    u32 fC;          /* 0x0C */
+    s16 f10;         /* 0x10 */
+    s16 f12;         /* 0x12 */
+    s16 f14;         /* 0x14 */
+    u8 pad16[0x22];
+    SVECTOR f38;     /* 0x38 */
+    VECTOR f40;      /* 0x40 */
+    u8 pad50[0x2];
+    s8 f52;          /* 0x52 */
+    s8 f53;          /* 0x53 */
+    u8 pad54[0x1C];
+    u16 f70;         /* 0x70 */
+    u8 pad72[0x6];
+    u16 f78;         /* 0x78 */
+    s16 f7A;         /* 0x7A */
+} StgFoeSub;
+PS1_LAYOUT(StgFoeSub, 0x7C);
+
+void func_80119714(StgRec *arg0) {
+    StgFoeSub *s = (StgFoeSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    u16 br;
+    s32 i;
+    s32 v;
+    u8 a1;
+
+    br = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    for (i = 15; i >= 0; i--) {
+        *(s16 *)((u8 *)arg0 + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 */
+    }
+    s->f02 = rand();
+    func_8005D4C0();
+    arg0->f0E &= 0xF8;
+    arg0->f0F &= 0x11;
+    if (s->f00 & 4) {
+        func_8011C260(arg0);
+    }
+    PS1_FN(StgFn, D_80132DAC[arg0->f09])(arg0);
+    v = D_80132DE4[s->f53];
+    arg0->f78 = v;
+    if (v != 0) {
+        s->fC = func_8004B414((u8 *)arg0);
+    } else {
+        s->fC = 0;
+    }
+    if (s->f00 & 1) {
+        switch (arg0->f09) {
+        case 5:
+            if (arg0->f6E > 0 && --s->f70 != 0) {
+                break;
+            }
+            /* fallthrough */
+        case 0:
+        case 2:
+        case 3:
+        case 4:
+        case 6:
+            if (arg0->f6E > 0) {
+                func_8011C080(arg0);
+            } else {
+                arg0->f09 = 7;
+            }
+            break;
+        case 1:
+            arg0->f09 = 2;
+            break;
+        default:
+            arg0->f09 = 0;
+            break;
+        }
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+        s->f00 &= 0xFFFE;
+    }
+    if (s->fA != 0) {
+        s->fA = s->fA - 1;
+    }
+    if (s->f78 != 0) {
+        s->f78 = s->f78 - 1;
+    } else {
+        s->f7A = -1;
+    }
+    if (s->f00 & 0x20) {
+        a1 = arg0->fAC;
+        if (arg0->fAD != a1) {
+            func_800322A8((u8 *)arg0, a1, 0);
+        } else {
+            func_80032488(arg0);
+        }
+    } else {
+        func_80033A28((u8 *)arg0);
+        func_8003346C((u8 *)arg0);
+    }
+    arg0->f44 = ((u16)((StgMove *)arg0)->pos.x - (u16)((StgMove *)arg0)->pos2.x) * 0x10;
+    arg0->f46 = ((u16)((StgMove *)arg0)->pos.y - (u16)((StgMove *)arg0)->pos2.y) * 0x10;
+    arg0->f48 = ((u16)((StgMove *)arg0)->pos.z - (u16)((StgMove *)arg0)->pos2.z) * 0x10;
+    if ((arg0->f00 & 2) && arg0->f180[0].pad == 0x4210) {
+        func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (s->f00 & 2)) {
+        s->f38.vx = 0;
+        if (s->f00 & 0x400) {
+            s->f38.vy = -0x200;
+        } else {
+            s->f38.vy = 0x200;
+        }
+        s->f38.vz = 0;
+        ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x240), &s->f38, &s->f40); /* PS1-layout */
+        s->f10 = arg0->f180[0].vx + s->f40.vx;
+        s->f12 = arg0->f180[0].vy + s->f40.vy;
+        s->f14 = arg0->f180[0].vz + s->f40.vz;
+        func_800341BC((u8 *)s + 0x10 /* PS1-layout: the 8-byte source */, 0x68, 0, 0x8000, arg0->f01,
+                      (u8 *)s + 0x18 /* PS1-layout: the object's record */, D_80132DF0[s->f52] | s->f08, 0, 0);
+    }
+}
 
 void func_80119AF8(u8 *arg0) {
     func_8003187C(arg0);
