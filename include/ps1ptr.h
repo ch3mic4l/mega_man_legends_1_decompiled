@@ -40,6 +40,10 @@ u32 ps1_arena_off(const void *p);
 #define PRIM_BUF(name, size) u8 name[size] __attribute__((section(".psxprim,\"aw\",@nobits#"), aligned(4)))
 
 #define PS1_P(T, v) ((T *)ps1_to_host((u32)(v)))
+/* PS1_P for an address the original follows even when it is 0 (a pool allocation it never checked): the PS1 then reads and writes low RAM (KUSEG 0), so the host maps 0 to the
+ * start of the RAM image instead of NULL; any other address translates as PS1_P does. Only for a site where the original has no null test (docs/hard.md, "Null companion"). */
+void *ps1_to_host_low(u32 addr);
+#define PS1_P_LOW(T, v) ((T *)ps1_to_host_low((u32)(v)))
 #define PS1_A(p) ps1_from_host((const void *)(p))
 
 /* A PS1 function address read from data, to be called as T, a typedef of a function type: `PS1_FN(ObjCall, e)(obj)`.
@@ -88,6 +92,7 @@ void (*pc_ps1_fn_as(u32 addr, u32 kind))(void);
 #else
 
 #define PS1_P(T, v) ((T *)(v))
+#define PS1_P_LOW(T, v) ((T *)(v))
 #define PS1_A(p) ((u32)(p))
 #ifdef TABLECHECK /* tools/tablecheck.py: a PS1_FN call shows in its parse as a cast of ps1_fn_mark(v), told from an explicit cast (the PC twin selection is PS1_FN's) */
 void *ps1_fn_mark(u32 v);

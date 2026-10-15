@@ -4307,7 +4307,21 @@ void func_80053A30(void) {
     D_80098A58 = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
+/* Stops one text window (the number in the low byte of `slot`): the single-window twin of func_80053A30. If the window's flags have bit 0x40000 (a text still running on the CD side)
+ * the CD side is stopped with Cd_enqueue_2(0, 1, 0); the flags are cleared, the halfword +0xC2 set to 0xFF, and the window's bit 0x08000000 >> slot and the bits 17..22 and 30
+ * (the mask 0xBFC1FFFF) of D_80098A58 are cleared. */
+void func_80053AA4(s32 slot) {
+    MojiSlot *win = &D_800BB6B8[(u8)slot];
+    u32 v;
+
+    if (win->flags & 0x40000) {
+        Cd_enqueue_2(0, 1, 0);
+    }
+    win->sC2 = 0xFF;
+    v = D_80098A58 & 0xBFC1FFFF;
+    win->flags = 0;
+    D_80098A58 = v & ~(0x08000000 >> (u8)slot);
+}
 
 extern u16 D_800C0C26[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 #ifdef NON_MATCHING
@@ -5345,7 +5359,16 @@ s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057144);
+void Moji_write_number(s32 mode, u32 value, s32 dst);
+
+/* A MojiDrawFn of opcode 0xBA, the draw twin of Moji_cmd_BA_copy_game_word: the text carries a six-digit number field after the opcode. It copies the Zenny word
+ * (Game_work + 0x1C) into the window's +0x40, steps the draw position by 1 (past the opcode) and has Moji_write_number fill the field there with the digits of that word (mode 0:
+ * leading zeros blank). The glyph drawing that follows reads the digits from the text, so the number shows as the amount. */
+void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
+    slot->w40 = D_800C1B2C[0];
+    slot->draw++;
+    Moji_write_number(0, slot->w40, slot->draw);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057184);
 
@@ -6019,7 +6042,39 @@ void func_8005BCE4(MojiSlot *arg0, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BCE4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BF10);
+extern u32 D_8008AF24[]; /* the six decimal places, 100000 down to 1 */
+extern u8 D_8008AF3C[];  /* the blank glyph of a leading zero, by mode */
+extern u8 D_8008D028[];  /* glyph per digit */
+extern s32 D_800986F0;   /* set once a non-zero digit has been written (the leading-zero state) */
+
+/* Writes `value` as six decimal glyph codes at the text address `dst` (dst..dst+5, the place values 100000 down to 1 of D_8008AF24), then one more glyph, the code of the digit 0, at
+ * dst+6. A leading zero (no non-zero digit written yet) is the blank glyph D_8008AF3C[mode] instead of a digit glyph; `mode` is 0 in the one call of the message commands seen so far.
+ * D_800986F0 is the "a digit has been written" state: it is set at the first non-zero digit and cleared at the end, so it is 0 on return. Only the message-command number fields call it
+ * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 lives in a variable (`one`) that is used for the compare and the store. */
+void Moji_write_number(s32 mode, u32 value, s32 dst) {
+    u8 *p;
+    u32 *place;
+    u32 digit;
+    s32 one;
+
+    one = 1;
+    place = D_8008AF24;
+    p = PS1_P(u8, dst);
+    do {
+        digit = value / *place;
+        if (D_800986F0 == one || digit != 0) {
+            *p = D_8008D028[digit];
+            D_800986F0 = one;
+        } else {
+            *p = D_8008AF3C[mode];
+        }
+        value = value % *place;
+        place++;
+        p++;
+    } while (place < D_8008AF24 + 6);
+    D_800986F0 = 0;
+    PS1_P(u8, dst)[6] = D_8008D028[0];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
 
