@@ -135,7 +135,83 @@ void func_801017F4(void) {}
 
 void func_801017FC(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101804);
+void func_80017C30(u32 arg0);
+StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
+extern u32 D_8010E054; /* address of a StgFx */
+extern u32 D_8010E058; /* address of a StgFx */
+
+void func_80101804(StgRec *r) {
+    switch (r->state) {
+    case 0:
+        r->f56 += 4;
+        if (r->f56 >= 0xC42) {
+            r->state++;
+        }
+        break;
+    case 1:
+        r->f54 -= 1;
+        r->f56 += 4;
+        if (r->f54 < -0x1D) {
+            r->state++;
+        }
+        break;
+    case 2:
+        *(s16 *)((u8 *)r + 0xC) /* PS1-layout: the halfword over f0C/f0D */ = 0x46;
+        r->state++;
+        break;
+    case 3:
+        *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
+        if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
+            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x40;
+            D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 0));
+            D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 0));
+            r->state++;
+        }
+        break;
+    case 4:
+        *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
+        if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
+            PS1_P(StgFx, D_8010E054)->f08 = 2;
+            PS1_P(StgFx, D_8010E058)->f08 = 2;
+            D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 1));
+            D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 1));
+            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x20;
+            r->state++;
+        }
+        break;
+    case 5:
+        *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
+        if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
+            *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ = 0x28;
+            PS1_P(StgFx, D_8010E054)->f08 = 2;
+            PS1_P(StgFx, D_8010E058)->f08 = 2;
+            D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 2));
+            D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 2));
+            r->state++;
+            if (*D_800C1B62 != 7 || func_8001DA58(0x21) == 0) {
+                func_80017C30(0xB);
+            }
+        }
+        break;
+    case 6:
+        r->pos.y -= 2;
+        r->pos.x += 0x18; /* store order kept for the match: f58 last */
+        r->f58 -= 0x10;
+        func_8002FEA4((u8 *)r, 0x900, -0xFA, 0);
+        *(s16 *)((u8 *)r + 0xC) /* PS1-layout */ -= 1;
+        if (*(s16 *)((u8 *)r + 0xC) /* PS1-layout */ == 0) {
+            PS1_P(StgFx, D_8010E054)->f08 = 2;
+            PS1_P(StgFx, D_8010E058)->f08 = 2;
+            r->pos.x = -0x12AC;
+            r->pos.y = -0x76C;
+            r->pos.z = 0x118;
+            r->state++;
+        }
+        break;
+    case 7: /* empty arm kept: the jump table has 8 entries */
+        break;
+    }
+}
 
 void func_80101B20(StgRec *arg0) {
     switch (arg0->state) {
