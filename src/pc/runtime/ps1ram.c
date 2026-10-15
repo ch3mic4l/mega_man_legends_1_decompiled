@@ -58,6 +58,10 @@ void *ps1_to_host_low(u32 addr) {
     return addr == 0 ? (void *)ps1ram : ps1_to_host(addr);
 }
 
+u32 ps1_from_host_low(const void *p) {
+    return p == (const void *)ps1ram ? 0 : ps1_from_host(p);
+}
+
 u32 ps1_from_host(const void *p) {
     uintptr_t a = (uintptr_t)p;
 

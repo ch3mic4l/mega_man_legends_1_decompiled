@@ -503,7 +503,7 @@ void func_8011214C(StgRec *obj) {
  * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in func_80111898 does). */
 void func_80112230(StgRec *arg0) {
     func_80031824((u8 *)arg0);
-    func_80031824(PS1_P_LOW(u8, *(u32 *)&arg0->f36C)); /* PS1-layout */
+    func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)arg0 + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
 }
 
 void func_80112264(StgRec *arg0) {

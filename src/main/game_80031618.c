@@ -143,13 +143,16 @@ extern u32 D_8009880C;
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031824.c
- * (pc_functest: every slot 0..31 at three byte offsets against edge and random pending / in-use words). The
+ * (pc_functest: every slot 0..31 at three byte offsets against edge and random pending / in-use words, and the address 0 of a failed
+ * allocation (PS1_P_LOW) against a model of the original's numeric address). The
  * target addresses each use of the two pool words with its own lui (not reachable with plain externs). */
-/* Returns the slot arg0 of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
+/* Returns the slot arg0 of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits.
+ * Called with the pointer of address 0 too (a companion whose allocation failed, func_80112230): the index is then formed from the numeric
+ * address as the original does (unsigned 32-bit subtraction; PS1_A_LOW keeps 0 at 0), and the variable shift uses its low five bits. */
 void func_80031824(u8 *arg0) {
-    u32 idx = (u32)(arg0 - D_8009F108) / 960;
+    u32 idx = (PS1_A_LOW(arg0) - PS1_A(D_8009F108)) / 960;
 
-    D_8009880C |= (1u << 31) >> idx;
+    D_8009880C |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
     D_8009880C &= D_800987E8;
     *arg0 = 0;
 }
