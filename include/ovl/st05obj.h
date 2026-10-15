@@ -20,4 +20,34 @@ void func_80107E08(ObjHdr *h);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80111F80.c): an entry of the dispatch table D_8012D960, so ObjCall (same assert). */
 void func_801137AC(ObjHdr *h);
 
+/* The sub-record at +0x328 of the stage objects that func_80111898 steps (src/ovl/st05/text_80110D38.c, text_80111F80.c; PS1-layout, 0x60 bytes seen). */
+typedef struct { s16 a, b, c, d; } St05P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(St05P8, 8);
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u16 f2;         /* 0x02: a random number each frame */
+    u32 f4;         /* 0x04 */
+    u16 f8;         /* 0x08: or-ed into the shadow record's word g */
+    s16 fA;         /* 0x0A: a counter that counts down */
+    St05P8 pos;     /* 0x0C */
+    u32 f14;        /* 0x14 */
+    u32 f18;        /* 0x18 */
+    u8 pad1C[0x18];
+    u32 f34;        /* 0x34, address of the near-object entry made by func_80036294 (PS1_P) */
+    s16 f38;        /* 0x38: a counter that counts down */
+    u8 pad3A[2];
+    u32 f3C;        /* 0x3C, the address of f40 */
+    u16 f40[2];     /* 0x40 */
+    u32 f44;        /* 0x44, address of the companion object made by func_80111CEC (PS1_P) */
+    s32 f48;        /* 0x48 */
+    u32 f4C;        /* 0x4C */
+    u32 f50;        /* 0x50 */
+    u32 f54;        /* 0x54 */
+    u32 f58;        /* 0x58 */
+    u32 f5C;        /* 0x5C */
+} St05Rec328;
+PS1_LAYOUT(St05Rec328, 0x60);
+/* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
+void func_80111898(ObjHdr *h);
+
 #endif

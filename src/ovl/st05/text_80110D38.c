@@ -6,6 +6,8 @@
 #include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
+#include "ovl/st05obj.h"
+#include "nearobj.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "ps1ptr.h"
@@ -528,4 +530,88 @@ void func_80111820(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111898);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111CEC);
+extern u32 D_801313BC[];
+extern s32 D_80138024;
+void func_80111CEC(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    u8 *comp;
+    u8 *ent;
+    s32 ground;
+    u8 kind;
+
+    if (obj->f03 & 0x40) {
+        sub->flags = 0x200;
+    } else {
+        sub->flags = 0;
+    }
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)&obj->f64 = 0; /* PS1-layout */
+    *(u32 *)&obj->f44 = 0; /* PS1-layout */
+    *(u32 *)&obj->f48 = 0; /* PS1-layout */
+    obj->f00 |= 2;
+    obj->f03 = obj->f03 & 0x1F;
+    obj->f56 = (obj->f0C << 9) & 0xE00;
+    obj->f0C = obj->f0C & 0xF0;
+    func_8002F9C4((u8 *)obj, &obj->f03);
+    obj->f158 = 0x02000200;
+    *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E */
+    sub->f4 = 0;
+    *(u32 *)&sub->f8 = 0; /* PS1-layout */
+    sub->f14 = 0;
+    sub->f18 = 0;
+    sub->flags |= 0xB2;
+    ent = func_80036294(obj->f0D);
+    sub->f34 = PS1_A(ent);
+    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[ent[2]])[0xF], -0x60);
+    sub->f3C = PS1_A(&sub->f40[0]);
+    sub->f40[0] = 0;
+    sub->f40[1] = 0;
+    sub->f48 = 0;
+    sub->f4C = 0;
+    sub->f50 = 0;
+    sub->f54 = 0;
+    sub->f58 = 0;
+    sub->f5C = 0;
+    sub->f38 = 0;
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f78 = PS1_A(D_801313BC);
+    obj->f10 = 0;
+    ground = func_80048E6C((u8 *)obj);
+    obj->pos.y = ground;
+    obj->f20 = ground << 16;
+    if (PS1_P(u8, sub->f34)[0xF] & 4) {
+        obj->f08 = 5;
+        obj->f09 = 4;
+        *(u16 *)&obj->state = 0; /* PS1-layout: the halfword over state and f0B */
+    } else {
+        obj->f08 = 1;
+        kind = obj->f03;
+        if (kind == 2) {
+            obj->f09 = 3;
+            D_80138024 = kind;
+            *(u16 *)&obj->state = 0; /* PS1-layout */
+        } else {
+            obj->f09 = 1;
+            *(u16 *)&obj->state = 0; /* PS1-layout */
+        }
+    }
+    func_800322A8((u8 *)obj, 0, 0);
+    obj->f15E = 0x4210;
+    comp = func_80031418();
+    sub->f44 = PS1_A(comp);
+    if (comp != 0) {
+        *comp = 1;
+        PS1_P(StgRec, sub->f44)->f02 = 0;
+        PS1_P(StgRec, sub->f44)->f03 = 0x40;
+        *(u32 *)&PS1_P(StgRec, sub->f44)->f08 = 0; /* PS1-layout */
+        *(u32 *)&PS1_P(StgRec, sub->f44)->f0C = 0; /* PS1-layout */
+        PS1_P(StgRec, sub->f44)->f1C = obj->f180[0].vx << 16;
+        PS1_P(StgRec, sub->f44)->f20 = (obj->f180[0].vy - 0x180) << 16;
+        PS1_P(StgRec, sub->f44)->f24 = obj->f180[0].vz << 16;
+        func_80030150((s32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x1C) /* PS1-layout */, (s16 *)&PS1_P(StgRec, sub->f44)->pos);
+        *(St05P8 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
+    }
+}
