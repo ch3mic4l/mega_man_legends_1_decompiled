@@ -303,7 +303,7 @@ void func_80100B34(StgRec *rec) {
         if (func_80042238(D_800B51B0) == 0) {
             return;
         }
-        D_800B51B0[0] &= 0xFC;
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
         Cd_enqueue_4_id(0x2001000A);
         rec->f04++;
         return;
@@ -334,7 +334,7 @@ void func_80100B34(StgRec *rec) {
         if (rec->f04 == 5 && D_80098A72 == 0) {
             Cd_enqueue_2(0, 1, 0);
             rec->f00 = 0;
-            D_800B51B0[0] |= 1;
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();

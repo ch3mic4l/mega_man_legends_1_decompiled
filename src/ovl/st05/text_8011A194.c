@@ -2446,10 +2446,10 @@ void func_80124CAC(ObjHdr *h) {
     ident[5] = 0;
     ident[6] = 0;
     ident[7] = 0;
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)ident);
+    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)ident); /* PS1-layout */
     MulMatrix(orient, (MATRIX *)ident);
     if (obj->f00 & 2) {
-        func_8002CA10((u8 *)obj + 0xAC, 0x30, 0x200, obj->f56);
+        func_8002CA10((u8 *)obj + 0xAC, 0x30, 0x200, obj->f56); /* PS1-layout */
     }
 }
 

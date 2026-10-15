@@ -2082,7 +2082,7 @@ void func_80106278(StgRec *rec) {
                 ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
                 func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
                 *(u16 *)part |= 0x800;
-                seq[1]++;
+                seq[1]++; /* PS1-layout: the counter byte after the step */
             }
         }
         break;
