@@ -707,9 +707,9 @@ void func_80113D08(StgRec *rec) {
         *((u8 *)rec + 0x96) = D_8011E2D0[(u8)step]; /* PS1-layout */
         *((u8 *)rec + 0x97) = D_8011E2D1[rec->state]; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
-        ((StgMove *)rec)->fix.x += (rec->f44 + rec->f4C) << 16;
+        ((StgMove *)rec)->fix.x += (u32)(rec->f44 + rec->f4C) << 16;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->f46 << 16;
-        ((StgMove *)rec)->fix.z += (rec->f48 + rec->f50) << 16;
+        ((StgMove *)rec)->fix.z += (u32)(rec->f48 + rec->f50) << 16;
         func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&rec->pos);
         if (*(s8 *)&rec->f0E == 0 || (--*(s8 *)&rec->f0E, *(s8 *)&rec->f0E == 0)) {
             trail = (StgFx *)func_80031618();
