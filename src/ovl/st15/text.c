@@ -243,6 +243,7 @@ typedef struct {
     u16 f2;
     u16 f4;
 } SceneEnt;
+PS1_LAYOUT(SceneEnt, 6);
 
 /* Fires the entry the first cursor points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80100D80. */
