@@ -441,7 +441,7 @@ typedef struct {
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
-/* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st10 func_801020E0 keeps its own copy of this view). */
+/* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st0c and st10 use it). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 */
