@@ -40,11 +40,258 @@ extern u32 D_8011B028[];
 void func_80102FD8(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_801039E0);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80103E6C);
+/* The record handed to func_80103E6C as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+typedef struct {
+    u8 pad0[0x4];
+    u16 f4;         /* 0x04, flag bits */
+    u16 f6;         /* 0x06 */
+    u8 pad8[0x6];
+    s16 fE;         /* 0x0E, step counter */
+    s16 f10;        /* 0x10 */
+    u8 pad12[0x4];
+    s16 f16;        /* 0x16 */
+    s16 f18;        /* 0x18 */
+    s16 f1A;        /* 0x1A, radius */
+    s16 f1C;        /* 0x1C, angle */
+    s16 f1E;        /* 0x1E, angle step */
+} StgSwingRec;
+PS1_LAYOUT(StgSwingRec, 0x20);
+
+void func_80103E6C(StgRec *arg0, s32 *arg1) {
+    StgSwingRec *st = (StgSwingRec *)arg1;
+    s16 z;
+
+    switch (arg0->f0B) {
+    case 0:
+        st->fE = 0;
+        st->f10 = 0;
+        st->f1A = 0;
+        st->f16 = 0;
+        st->f18 = 0;
+        if (st->f6 & 1) {
+            st->f1E = (st->f6 >> 2) & 7;
+        } else {
+            st->f1E = -((st->f6 >> 4) & 7);
+        }
+        arg0->f0B++;
+        /* fallthrough */
+    case 1:
+        if (st->fE < 0x140) {
+            switch (st->fE) {
+            case 0x0:
+                st->f16 = -1;
+                st->f18 = 0x14; /* same store as case 0x100, kept apart so the case bodies keep their layout */
+                break;
+            case 0x60:
+                st->f18 = -0x14;
+                break;
+            case 0x80:
+                st->f16 = 1;
+                break;
+            case 0xA0:
+                st->f4 |= 0x40;
+                break;
+            case 0xC0:
+            case 0x20:
+                st->f16 = 0;
+                break;
+            case 0xE0:
+            case 0x40:
+                st->f18 = 0;
+                break;
+            case 0x100:
+                st->f18 = 0x14;
+                break;
+            case 0x120:
+                st->f16 = -1;
+                break;
+            }
+            st->f1C += st->f1E;
+            st->fE++;
+        } else {
+            st->f16 = 0;
+            st->f18 = 0;
+            st->f4 |= 0x40;
+            if ((s8)arg0->f0E < 3 && (s8)arg0->f0F != 0) {
+                arg0->state++;
+            }
+            arg0->f0B = 0;
+        }
+        break;
+    }
+    arg0->f48 += st->f16;
+    arg0->pos.z += arg0->f48;
+    st->f1A += st->f18;
+    arg0->pos.x = (st->f1A * rsin(st->f1C)) >> 0xC;
+    arg0->pos.y = ((st->f1A * rcos(st->f1C)) >> 0xC) - 0x600;
+    arg0->f44 = ((StgMove *)arg0)->pos2.x < arg0->pos.x ? 1 : -1;
+    if (st->f4 & 0x40) {
+        if (st->fE == 0xA1) {
+            arg0->pos.y = -0x600;
+            z = -0x800;
+        } else {
+            arg0->pos.y = -0x600;
+            z = 0x800;
+        }
+        arg0->pos.x = 0;
+        arg0->pos.z = z; /* z chosen in the arms and stored after x: the original's store order */
+        st->f4 &= 0xFFBF;
+    }
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    if (arg0->pos.z < 0x300) {
+        st->f4 &= 0xFFF7;
+    } else if ((st->f6 & 1) && arg0->pos.y < -0x600) {
+        st->f4 |= 8;
+    }
+    if ((u32)arg0->f80 <= 0x8FFFFU) {
+        if (!(st->f4 & 0x80)) {
+            st->f4 |= 0x80;
+            func_8001A050(0x150, &arg0->pos);
+        }
+    }
+    if ((u32)arg0->f80 > 0x240000U) {
+        st->f4 &= 0xFF7F;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_8010421C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104498);
+/* The record handed to func_80104498, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+typedef struct {
+    u8 pad0[0x4];
+    u16 f4;         /* 0x04, flag bits */
+    u16 f6;         /* 0x06 */
+    u8 pad8[0x6];
+    s16 fE;         /* 0x0E, step counter */
+    u8 pad10[0x2];
+    s16 f12;        /* 0x12 */
+    s16 f14;        /* 0x14 */
+    s16 f16;        /* 0x16 */
+    u8 pad18[0x2];
+    s16 f1A;        /* 0x1A */
+    u8 pad1C[0x4];
+    s16 f20;        /* 0x20 */
+    s16 f22;        /* 0x22 */
+    s16 f24;        /* 0x24 */
+} StgStepRec;
+PS1_LAYOUT(StgStepRec, 0x26);
+
+void func_80104BBC(StgRec *arg0, s32 *arg1);
+void func_80104D78(StgRec *arg0, s32 *arg1);
+
+void func_80104498(StgRec *arg0, s32 *arg1) {
+    StgStepRec *st = (StgStepRec *)arg1;
+
+    switch (arg0->f0B) {
+    case 0:
+        st->fE = 0;
+        st->f12 = 0;
+        st->f14 = 0;
+        st->f16 = 0;
+        if (arg0->pos.x < 0) {
+            st->f20 = 0x300;
+            st->f22 = arg0->pos.y - 0x200;
+        } else {
+            st->f20 = -0x300;
+            st->f22 = arg0->pos.y + 0x200;
+        }
+        st->f24 = arg0->pos.z;
+        st->f1A = st->f6 & 1;
+        arg0->f0B++;
+        /* fallthrough */
+    case 1:
+        /* The record goes through st, not arg1: with arg1 cc1 reuses the incoming a1 and drops the move into a1. */
+        if (st->f1A == 0) {
+            func_80104BBC(arg0, (s32 *)st);
+        } else {
+            func_80104D78(arg0, (s32 *)st);
+        }
+        break;
+    case 2:
+        if (st->fE < 0x50) {
+            switch (st->fE) {
+            case 0x0:
+                if (arg0->pos.x < 0) {
+                    st->f12 = 1;
+                    st->f14 = 0;
+                    st->f20 = 0x300;
+                    st->f22 = arg0->pos.y - 0x200;
+                } else {
+                    st->f12 = -1;
+                    st->f14 = 0;
+                    st->f20 = -0x300;
+                    st->f22 = arg0->pos.y + 0x200;
+                }
+                st->f24 = arg0->pos.z;
+                break;
+            case 0x8:
+                st->f4 |= 8;
+                break;
+            case 0x20:
+                st->f12 = 0;
+                if (arg0->pos.x < 0) {
+                    st->f14 = -1;
+                } else {
+                    st->f14 = 1;
+                }
+                break;
+            case 0x30:
+                if (arg0->pos.x >= 0) {
+                    st->f12 = -1;
+                } else {
+                    st->f12 = 1;
+                }
+                st->f14 = 0;
+                break;
+            case 0x40:
+                if (arg0->pos.x < 0) {
+                    st->f14 = -1;
+                } else {
+                    st->f14 = 1;
+                }
+                break;
+            case 0x48:
+                st->f4 &= 0xFFF7;
+                break;
+            }
+            st->fE++;
+        } else {
+            st->f12 = 0;
+            st->f14 = 0;
+            st->f16 = 0;
+            st->fE = 0;
+            st->f4 |= 0x40;
+            arg0->f0B = 0;
+        }
+        break;
+    }
+    arg0->f44 += st->f12;
+    arg0->f46 += st->f14;
+    arg0->f48 += st->f16;
+    arg0->pos.x += arg0->f44;
+    arg0->pos.y += arg0->f46;
+    arg0->pos.z += arg0->f48;
+    if (st->f4 & 0x40) {
+        arg0->pos.x = st->f20;
+        arg0->pos.y = st->f22;
+        arg0->pos.z = st->f24;
+        st->f4 &= 0xFFBF;
+    }
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    if ((u32)arg0->f80 <= 0x8FFFFU) {
+        if (!(st->f4 & 0x80)) {
+            st->f4 |= 0x80;
+            func_8001A050(0x150, &arg0->pos);
+        }
+    }
+    if ((u32)arg0->f80 > 0x240000U) {
+        st->f4 &= 0xFF7F;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_8010483C);
 
@@ -128,19 +375,6 @@ void func_80104B34(s16 *arg0) {
     temp_v0[5] = 0xE40DF;
     temp_v0[8] = 8;
 }
-
-/* The record handed to func_80104BBC as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
-typedef struct {
-    u8 pad0[0x4];
-    u16 f4;         /* 0x04, flag bits */
-    u8 pad6[0x8];
-    s16 fE;         /* 0x0E, step counter */
-    u8 pad10[0x2];
-    s16 f12;        /* 0x12 */
-    s16 f14;        /* 0x14 */
-    s16 f16;        /* 0x16 */
-} StgStepRec;
-PS1_LAYOUT(StgStepRec, 0x18);
 
 void func_80104BBC(StgRec *arg0, s32 *arg1) {
     if (((StgStepRec *)arg1)->fE < 0x8A) {
