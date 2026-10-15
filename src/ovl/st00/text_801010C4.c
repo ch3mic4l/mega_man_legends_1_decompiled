@@ -360,7 +360,7 @@ void func_8010226C(StgRec *arg0) {
     *(u32 *)(s + 0x14) = 0;
 }
 
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -397,7 +397,7 @@ void func_80102410(StgRec *arg0) {
     *(u32 *)(s + 8) = 0;
     *(u32 *)(s + 0x14) = 0;
     *(u32 *)(s + 0x18) = 0;
-    func_80036478(s + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xF], -0x60);
+    func_80036478(s + 0x24, PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xF], -0x60);
     *(u16 *)(s + 0x34) = 0;
     *(u16 *)(s + 0x36) = 0;
     *(u16 *)(s + 0x38) = 4;
@@ -405,7 +405,7 @@ void func_80102410(StgRec *arg0) {
     *(u32 *)(s + 0x40) = 0;
     *(u16 *)(s + 0x44) = 0;
     *(u32 *)(s + 0x48) = 0;
-    v = (PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 8] << 4) * ((arg0->f0F & 0x7F) + 1);
+    v = (PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 8] << 4) * ((arg0->f0F & 0x7F) + 1);
     arg0->f10 = 0;
     arg0->f78 = PS1_A(D_8011BED4);
     *(u16 *)((u8 *)arg0 + 0x6E) = v;

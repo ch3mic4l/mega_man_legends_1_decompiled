@@ -168,7 +168,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(StgRec *arg0);
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);

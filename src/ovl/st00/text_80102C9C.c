@@ -168,7 +168,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(StgRec *arg0);
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -220,7 +220,7 @@ void func_80102C9C(StgRec *arg0) {
         arg0->fAC = 2;
         arg0->f64 = 0;
         *(s16 *)(s + 4) = 5;
-        *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xA];
+        *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xA];
     case 1:
         *(u16 *)(s + 4) -= 1;
         if ((s16)*(u16 *)(s + 4) >= 0) {
@@ -356,7 +356,7 @@ void func_80102FC0(StgRec *arg0) {
             turn = 0xE0;
             goto move;
         }
-        h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xC];
+        h = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xC];
         *(u16 *)s |= 1;
         *(s16 *)(s + 0x34) = h;
         break;
@@ -411,7 +411,7 @@ void func_8010324C(StgRec *rec) {
         rec->f4E = 0x10;
         rec->f48 = (u32)-rcos(rec->f56) >> 7;
         rec->f32C = 0x73;
-        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xA];
+        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[(s16)rec->f32E * 16 + 0xA];
         rec->f328 &= 0xFFF7;
     case 1:
         if (rec->fA6 == 1) {
@@ -636,7 +636,7 @@ void func_8010388C(StgRec *arg0) {
             b = *tab;
             *(s16 *)(s + 2) = 7;
             *(u16 *)(s + 4) = b;
-            *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xB];
+            *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xB];
         } else {
             arg0->f44 = 0x10;
             *(u32 *)(s + 0x3C) = PS1_A(D_8011BEEC);
@@ -787,7 +787,7 @@ void func_80103DFC(StgRec *arg0) {
         arg0->state = 1;
         arg0->fAC = 4;
         *(s16 *)((u8 *)arg0 + 0x32C) = 0x2D;
-        *(s16 *)((u8 *)arg0 + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)((u8 *)arg0 + 0x32E) * 16 + 0xA];
+        *(s16 *)((u8 *)arg0 + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)((u8 *)arg0 + 0x32E) * 16 + 0xA];
     case 1:
         if (arg0->fA6 == 1) {
             func_8001A050(0xB5, &arg0->pos);
@@ -835,7 +835,7 @@ s32 func_80103FAC(StgRec *arg0) {
     }
 done:
     arg0->f09 = 2;
-    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+    ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
     switch (i) {
     case 0:
         arg0->f66 = 0;
@@ -909,13 +909,13 @@ s32 func_801041B0(StgRec *arg0) {
             *(u16 *)((u8 *)arg0 + 0x6E) -= a;
             if ((s16)*(u16 *)((u8 *)arg0 + 0x6E) <= 0) {
                 *(u16 *)s = (*(u16 *)s & 0xFFFD) | 0x48;
-                a = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9];
+                a = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 9];
             }
             if (*(u16 *)s & 8) {
                 sum = *(u16 *)(s + 0xA) + a;
                 *(u16 *)(s + 0xA) = sum;
                 if (!(*(u32 *)(s + 0x14) & 0x20000000)
-                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) {
+                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) {
                     if (*(s16 *)(s + 6) == 0) {
                         if (arg0->f09 != 6) {
                             *(u16 *)&arg0->state = 0;
@@ -951,7 +951,7 @@ s32 func_801041B0(StgRec *arg0) {
                 *(u16 *)(s + 0xA) = 0;
             } else {
                 if ((*(u32 *)(s + 0x14) & 0x20000000)
-                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
+                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
                     id = 0xA2;
                     if (arg0->f09 == 5) {
 call_a0:
@@ -1024,7 +1024,7 @@ void func_80104864(StgRec *arg0) {
  * 20 minutes after the by-hand variants) stays 4 differing lines short, docs/hard.md. */
 extern u8 D_8011BF50[];
 s32 func_80048E6C(u8 *);
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 void func_80036478(u8 *, u8, u32);
 
 /* Sets an actor slot up (PS1-layout: as func_8010648C, the descriptor table D_80098844 by the byte +2 gives the byte +8 for the halfwords
@@ -1051,7 +1051,7 @@ void func_80104A08(StgRec *arg0) {
     *(u32 *)(r + 0x34C) = 0;
     *(u32 *)(r + 0x350) = 0;
     PS1_ORDER();
-    tab = D_80098844;
+    tab = D_80098844[0];
     *(u32 *)(r + 0x35C) = 0;
     *(u32 *)(r + 0x360) = 0;
     func_80036478(r + 0x36C, PS1_P(u8, PS1_P(u32, tab)[arg0->f02])[0xF], -0x60);
@@ -1060,7 +1060,7 @@ void func_80104A08(StgRec *arg0) {
     *(u16 *)(r + 0x1A) = 0;
     *(u16 *)(r + 0x37C) = w;
     PS1_ORDER();
-    tab = D_80098844;
+    tab = D_80098844[0];
     v = PS1_P(u8, PS1_P(u32, tab)[arg0->f02])[8];
     arg0->f78 = PS1_A(D_8011BF50);
     arg0->f10 = 0;

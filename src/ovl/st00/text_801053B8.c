@@ -168,7 +168,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(StgRec *arg0);
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -359,7 +359,7 @@ void func_801062EC(StgRec *arg0) {
     *(u32 *)((u8 *)s + 0x14) = 0;
 }
 
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_8011C014[];
 void func_80036478(u8 *, u8, u32);
 
@@ -386,7 +386,7 @@ void func_8010648C(StgRec *arg0) {
     *(u32 *)(r + 0x35C) = 0;
     *(u32 *)(r + 0x360) = 0;
     func_80036478(r + 0x36C, 0, -0x60);
-    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
+    v = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[8];
     arg0->f78 = PS1_A(D_8011C014);
     arg0->f10 = 0;
     arg0->f08 = 1;
