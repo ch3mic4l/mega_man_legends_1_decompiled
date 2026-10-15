@@ -418,6 +418,7 @@ extern u8 D_801163D5[];
 extern u8 D_801163E0[];
 extern u8 D_801163E1[];
 void func_80037738();
+s32 func_80049C24(u8 *);
 void func_8002CA10(void *, s32, s32, s32);
 
 /* The motion block's view from 0x8C (PS1-layout): the colour word, the saved position halfwords, two table bytes, the hit radius and the animation phase. */
@@ -760,7 +761,6 @@ void func_801127C0(StgRec *arg0) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-s32 func_80049C24(u8 *);
 void func_801127FC(StgRec *arg0) {
     u16 x, y, z;
     s32 mode;
