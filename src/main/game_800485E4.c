@@ -4307,7 +4307,21 @@ void func_80053A30(void) {
     D_80098A58 = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053AA4);
+/* Stops one text window (the number in the low byte of `slot`): the single-window twin of func_80053A30. If the window's flags have bit 0x40000 (a text still running on the CD side)
+ * the CD side is stopped with Cd_enqueue_2(0, 1, 0); the flags are cleared, the halfword +0xC2 set to 0xFF, and the window's bit 0x08000000 >> slot and the bits 17..22 and 30
+ * (the mask 0xBFC1FFFF) of D_80098A58 are cleared. */
+void func_80053AA4(s32 slot) {
+    MojiSlot *win = &D_800BB6B8[(u8)slot];
+    u32 v;
+
+    if (win->flags & 0x40000) {
+        Cd_enqueue_2(0, 1, 0);
+    }
+    win->sC2 = 0xFF;
+    v = D_80098A58 & 0xBFC1FFFF;
+    win->flags = 0;
+    D_80098A58 = v & ~(0x08000000 >> (u8)slot);
+}
 
 extern u16 D_800C0C26[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 #ifdef NON_MATCHING
