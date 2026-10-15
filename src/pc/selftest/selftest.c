@@ -121,6 +121,8 @@ static void test_translation(void) {
     CHECK(ps1_to_host(0) == NULL);
     CHECK(ps1_to_host_low(0) == (void *)ps1ram);                       /* the low-RAM accessor: 0 is the start of the image */
     CHECK(ps1_to_host_low(PS1_KSEG0_BASE + 0x40) == ps1_to_host(PS1_KSEG0_BASE + 0x40)); /* and any other address translates as PS1_P does */
+    CHECK(ps1_from_host_low(ps1ram) == 0);                             /* and its way back: the image start is 0, not PS1_KSEG0_BASE */
+    CHECK(ps1_from_host_low(ps1ram + 0x40) == ps1_from_host(ps1ram + 0x40));
     CHECK(ps1_from_host(NULL) == 0);
     for (i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {
         u32 kseg0 = PS1_KSEG0_BASE + offs[i];

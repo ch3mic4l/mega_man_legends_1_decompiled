@@ -30,7 +30,6 @@ void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
 void func_80053A30(void);
 extern s8 D_800C1B10;
-void func_80112284(void *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -196,7 +195,6 @@ void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
-void func_80105F2C(s32);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -456,7 +454,6 @@ void func_801143D8(StgRec *arg0) {
     }
 }
 
-void func_80116380(StgRec *);
 
 void func_801144D4(StgRec *arg0) {
     s16 temp_v0;
@@ -490,7 +487,21 @@ void func_801144D4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801145D0);
+extern u32 D_80138094;
+/* Entry 2 of the mode table D_801313DC: the mode that hands the frame to the object at +0x33C. It releases the record's own slot (func_80031824), sets the object's byte +8 to 2 and calls
+ * its handler of the scratchpad table at 0x58 (indexed by the object's +2 and +4, as the run loop func_80105D08 does), then, when bit 6 of the object's byte +0xF is set, calls func_800318D8 with
+ * the object at D_80138094. */
+void func_801145D0(StgRec *obj) {
+    StgRec *tgt;
+
+    func_80031824((u8 *)obj);
+    PS1_P(StgRec, obj->f33C)->f08 = 2;
+    tgt = PS1_P(StgRec, obj->f33C);
+    PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[tgt->f02]))[tgt->f04])((ObjHdr *)tgt);
+    if (PS1_P(StgRec, obj->f33C)->f0F & 0x40) {
+        func_800318D8(PS1_P(u8, D_80138094));
+    }
+}
 
 void func_8011466C(StgRec *arg0) {
     s16 temp_v0;
@@ -704,7 +715,58 @@ done:
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116380);
+extern u32 D_80138078;
+extern u32 D_80138080;
+extern u32 D_80138020;
+extern u8 D_801317CC[];
+extern s32 D_801317D0[];
+void func_8005D620(u8 *, s32, s32, s32, s32);
+/* The hit reaction of a stage object with the sub-record at +0x308, the variant with a damage counter at +0x35C (the sibling of func_80116254, called by func_801144D4 while bit 1 of the sub-record's
+ * flags is set). The word at +0x31C is the hit it took: the low 24 bits are the damage, bits 27 to 29 say the hit hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of
+ * the companion object (+0x33C) and takes the damage off the counter +0x35C; while the counter is above 0, or the companion's byte +0xE has bit 7, the sound is 0xA0. When it is used up the sound is
+ * 0xA2, scene flag 0x605 is cleared and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is cleared and the globals D_80138078, D_80138080 and D_80138020 are set
+ * to 0, 8 and the scratchpad byte 0. Either way the colour +0x15E is white (0x7FFF) and bit 1 of the companion's byte +0xF is set. Last, whenever scene flag 0x605 is set the object goes to mode 1,
+ * state 5, its and the companion's state and halfword at +9 / +0xA are cleared and func_8005D620 is called (what that does is not known). It always returns 1. */
+s32 func_80116380(StgRec *obj) {
+    s32 hit = *(s32 *)((u8 *)obj + 0x31C); /* PS1-layout: a word over f31C and f31E */
+    s32 dmg = hit & 0x00FFFFFF; /* the damage taken, 24 bits */
+    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
+    s32 left;
+
+    if (dmg != 0) {
+        if (hit & 0x38000000) {
+            PS1_P(u8, obj->f33C)[0xF] |= 1;
+            left = *(s32 *)((u8 *)obj + 0x35C) - dmg; /* PS1-layout */
+            *(s32 *)((u8 *)obj + 0x35C) = left; /* PS1-layout */
+            if (left <= 0 && !(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
+                func_8001A050(0xA2, &obj->pos);
+                func_8001DA8C(0x605);
+                if (func_8001DA58(0x610) == 0) {
+                    func_80053A08(4, 5);
+                    func_8001DA8C(0x610);
+                    D_80138078 = 0;
+                    D_80138080 = 8;
+                    D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+                }
+            } else {
+                func_8001A050(0xA0, &obj->pos);
+            }
+            obj->f15E = 0x7FFF;
+            PS1_P(u8, *(u32 *)(sub + 0x34))[0xF] |= 2; /* PS1-layout */
+        } else {
+            func_8001A050(0xA3, &obj->pos);
+        }
+    }
+    if (func_8001DA58(0x605) != 0) {
+        obj->f08 = 1;
+        obj->f09 = 5;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        PS1_P(u8, *(u32 *)(sub + 0x34))[9] = 0; /* PS1-layout */
+        *(u16 *)(PS1_P(u8, *(u32 *)(sub + 0x34)) + 0xA) = 0; /* PS1-layout */
+        func_8005D620((u8 *)obj, 0, D_801317CC[obj->f03], 0x60, D_801317D0[obj->f03]);
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116528);
 

@@ -5,6 +5,7 @@
 #include "memmap.h"
 #include "mojislot.h"
 #include "objhdr.h"
+#include "ovl/st05obj.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
@@ -29,7 +30,6 @@ void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
 void func_80053A30(void);
 extern s8 D_800C1B10;
-void func_80112284(void *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -195,7 +195,6 @@ void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
-void func_80105F2C(s32);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);

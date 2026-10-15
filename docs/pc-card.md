@@ -1149,7 +1149,75 @@ The Leave run showed a crash before it showed the next stop (below). Screenshots
 
 **The cases [M].** After the last code commit: two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses, 60,000 frames), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops.
 
+**Cleanup after the review (`77131da8`).** `func_80112264` was declared `void *` in six files; it is now declared once as `StgRec *` in `include/ovl/st05obj.h`, with its definition, and `tools/tablecheck.py` is back to the 616 baseline of master.
+
 **Left / the next stops.** Leave: `st05:func_801228EC` (432 B, asm). Enhance Weapon: `main:func_8005861C` (292 B, asm); the next task scripts further presses behind it (enhance steps, back out). Item Development "OK", Change Weapon, Support Car: none in 120,000, 150,000 and 200,000 frames.
+
+### T9zb: Leave's stage object and its sub-states, Enhance Weapon's three-way call (m7-card-t9zb: `st05:func_801228EC`, `func_80122A9C`, `func_80108324`, `func_80109E84`, `func_8011366C`, `main:func_8005861C`; six of the six allowed)
+
+Evidence tags as in T9p. The recipes are T9za's (`build/t9zb/run.sh` for Leave: `--support-at pass:7000` after the six Continue presses on `build/pc/cards/fin_ref.mcd`, then `pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; `build/t9zb/enh.sh` for Enhance Weapon: `pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 DOWN`, `27900 CROSS`, `33000 CROSS`, plus `38000` and `43000` CROSS, 90,000 frames, dumps at 40,000 and 60,000). Every stop was measured at the commit that cleared the one before it.
+
+**The stops and what they were [M].**
+
+| Choice | Stops cleared in this task, in order | Next stop now |
+|---|---|---|
+| **Support Car** | not rerun (T9y: none in 200,000 frames) | none in 200,000 frames (T9y) |
+| **Leave** (9 presses with the six Continue ones, all down each time) | `st05:func_801228EC` (432 B), `func_80122A9C` (264 B), `func_80108324` (620 B), `func_80109E84` (256 B), `func_8011366C` (320 B) | **`st05:func_80105F2C`** (256 B, asm; all 9 presses down) |
+| **Item Development / OK** | not rerun (T9z: none in 120,000 frames, 12 presses down) | none in 120,000 frames (T9z) |
+| **Change Weapon** | not rerun (T9y: none in 150,000 frames) | none in 150,000 frames (T9y) |
+| **Enhance Weapon** | `main:func_8005861C` (292 B) | **`main:func_80058740`** (72 B, asm; 13 of 15 presses down, `pass:38000` and `pass:43000` never went down because the run stops first) |
+
+The Enhance Weapon screens at 40,000 and 60,000 frames are the same as T9za's (Roll's menu, then the weapon list). Order of the Leave stops: `func_801228EC` is the per-frame step of a stage object; it calls the sub-handler `D_80132184[f08]` whose entry 0 is `func_80122A9C` (set-up). Then the handler table `D_80130A50` of the objects with the +0x348 tail (`func_80108324` is the step, `func_80109E84` is its entry 16), then the sub-state `func_8011366C` (entry 5 of `D_80131398`) after the turn of `func_801134E0`.
+
+**The functions.**
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_801228EC` | 432 B | MATCHING (no locals for the slot: casts at each use, a `StgRec *` copy costs a register); later defined as `ObjCall` | none needed | entry of `D_8012DB2C` (`ObjCall`, shared declaration in `include/ovl/st05obj.h`, `FT_SAME_TYPE` assert in `src/pc/functest/wraps.c`) | keeps its name (comment, `naming.md`) |
+| 2 | `st05:func_80122A9C` | 264 B | MATCHING | none needed | entry 0 of `D_80132184` (`StgFn`) | keeps its name |
+| 3 | `st05:func_80108324` | 620 B | MATCHING (the branch order of the "next state" choice: `if (f03 < 2 && f0C == 0)` and its `else`) | none needed | entry 1 of `D_80130A44` (`StgFn`, selected by `f08` in `func_80107E08`; it dispatches `D_80130A50` by `f09`) | keeps its name |
+| 4 | `st05:func_80109E84` | 256 B | MATCHING | none needed | entry 16 of `D_80130A50` | keeps its name |
+| 5 | `st05:func_8011366C` | 320 B | MATCHING | none needed | entry 5 of `D_80131398` (the sub-state table) | keeps its name |
+| 6 | `main:func_8005861C` | 292 B | MATCHING (each arm updates `D_80098A58` itself and `next` is a `u8` local; a shared `flags` local with one store at the join gave a different order) | none needed | a `MojiCmdFn`, next to `func_8005851C` in the command table | keeps its name |
+
+`StgTail348` (`include/ovl/stgrec.h`) got `f8` (+0x08) and `fA` (+0x0A); `St05Rec328.f4` (`include/ovl/st05obj.h`) became a word/halfword union (the halfword is the countdown, the word is what `func_80110D38` clears). No near-match went to `docs/hard.md`. Still asm and reachable from these objects (future stops): mode 1 `func_80111F80` (460 B), the sub-states `func_80112284`, `func_80112444`, `func_801126CC`, `func_80112B58`, `func_80113100`, `func_801132AC`, and Leave's `func_80105F2C`.
+
+**The cases [M].** After the last code commit: two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses, 60,000 frames), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops. The final Leave and Enhance Weapon `--support-at` runs ended at the stops of the table.
+
+**Left / the next stops.** Leave: `st05:func_80105F2C` (256 B, asm). Enhance Weapon: `main:func_80058740` (72 B, asm); the next task scripts the presses behind it.
+
+### T9zc: Leave's object run, hit reaction and sub-state 0, Enhance Weapon's draw handler (m7-card-t9zc: `st05:func_80105F2C`, `func_801145D0`, `func_80116380`, `func_80111F80`, `func_80112284`, `main:func_80058740`; six of the six allowed, plus the T9zb review fixes and one PC fix)
+
+Evidence tags as in T9p. The recipes are T9zb's (`build/t9zc/run.sh`, `enh.sh`, `cases.sh`: the same scripts with the output directory changed; Leave: `--support-at pass:7000` after the six Continue presses, then `pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; Enhance Weapon: the T9zb presses, `33000`, `38000`, `43000` CROSS, 90,000 frames). Every stop was measured at the commit that cleared the one before it.
+
+**The stops and what they were [M].**
+
+| Choice | Stops cleared in this task, in order | Next stop now |
+|---|---|---|
+| **Support Car**, **Item Development / OK**, **Change Weapon** | not rerun (T9y / T9z: none) | none (T9y / T9z) |
+| **Leave** (9 presses with the six Continue ones, all down each time) | `st05:func_80105F2C` (256 B), `func_801145D0` (156 B), then a SIGSEGV (below), `func_80116380` (424 B), `func_80111F80` (460 B), `func_80112284` (448 B) | **`st05:func_801126CC`** (1,164 B, asm; over 1,000 B, so FUNCTIONAL-first with a test; all 9 presses down) |
+| **Enhance Weapon** | `main:func_80058740` (72 B) | **`support:func_801D99CC`** (680 B, asm; 13 of 15 presses down, `pass:38000` and `pass:43000` never went down because the run stops first) |
+
+**The crash behind `func_801145D0` [M].** With that function C the Leave run died with SIGSEGV (`gdb` through `game_run.py --program` with a wrapper that runs `gdb -batch -ex run -ex bt`): `func_80112230` (mode 2 of `D_80131380`, the end of the object) calls `func_80031824` on the pool slot of the companion linked at +0x36C, and that link was 0, the allocation of the companion having failed (the pool full: the case T9za met in the companion update of `func_80111898`). On the PS1 the original runs `func_80031824` on address 0 (a stray bit in the pool word and a byte store at 0); `PS1_P_LOW` now maps that to the start of `ps1ram` as in T9za. `func_80031824` forms the index from the numeric address, as the original does (r2 of T9zc: unsigned 32-bit subtraction, `PS1_A_LOW` keeps the image start at 0 where `PS1_A` would give 0x80000000, the shift count through `PS1_SHIFT_COUNT`): for address 0 the index is 2,236,283, count 27, bit 0x10 (outside the 16 live slots, bits 31..16, so the in-use mask removes it); its test has the zero-address cases against a model of the numeric address. Whether the PS1 gets there at all (the pool filling) is not known, as in T9za [I].
+
+**The functions.**
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_80105F2C` | 256 B | MATCHING (the parameter is an `s8`, one shared declaration in `st05obj.h`; the functest double `st05__func_80105F2C` became an `FTG_D` and a `FUNCTEST_OVL_DOUBLES` entry, the function being C) | none needed | not a table entry (called for slots 3, 4, 5 by `func_80103B10`) | keeps its name |
+| 2 | `st05:func_801145D0` | 156 B | MATCHING | none needed | entry 2 of `D_801313DC` (`StgFn`) | keeps its name |
+| 3 | `st05:func_80116380` | 424 B | MATCHING (one shared `s32` declaration in `st05obj.h`, the six `void` copies removed) | none needed | called by `func_801144D4` | keeps its name |
+| 4 | `st05:func_80111F80` | 460 B | MATCHING (the two arms of the 1 / 3 case each do `f09 = n; f0F &= 0xFE` themselves) | none needed | entry 1 of `D_80131380` (`StgFn`) | keeps its name |
+| 5 | `st05:func_80112284` | 448 B | MATCHING (the target address re-read from +0x35C at each use, no local) | none needed | called by `func_80112264`; one shared declaration, the thirteen `void *` copies removed | keeps its name |
+| 6 | `main:func_80058740` | 72 B | MATCHING | none needed | entry 195 of `D_8008AB08` | keeps its name |
+
+New type `St05P16` (`include/ovl/st05obj.h`, four words copied as one unit). No near-match went to `docs/hard.md`. Still asm and reachable from these objects: the sub-states `func_80112444`, `func_801126CC` (1,164 B), `func_80112B58`, `func_80113100`, `func_801132AC` and, for Enhance Weapon, `support:func_801D99CC`.
+
+**T9zb review fixes [M].** `func_80122C34` is defined `void(StgRec *)` (one declaration in `st05obj.h`, `FT_SAME_TYPE(func_80122C34, StgFn)` in `wraps.c`, the three `u8 *` copies removed; `tools/tablecheck.py` is back at 616 mismatches); `func_80108324` is entry 1 of `D_80130A44` (it dispatches `D_80130A50` by `f09`): its comment, `naming.md` and the T9zb table are corrected.
+
+**The cases [M].** After the last code commit: two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops.
+
+**Left / the next stops.** Leave: `st05:func_801126CC` (1,164 B, FUNCTIONAL-first), then `func_80112444`, `func_80112B58`, `func_80113100`, `func_801132AC`. Enhance Weapon: `support:func_801D99CC` (680 B).
 
 ### What this settles of "Kernel and events"
 

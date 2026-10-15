@@ -30,7 +30,6 @@ void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
 void func_80053A30(void);
 extern s8 D_800C1B10;
-void func_80112284(void *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -196,7 +195,6 @@ void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
-void func_80105F2C(s32);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -419,10 +417,64 @@ void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80111F80);
-
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_80131398[];
+s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
+extern u32 D_80138078;
+extern u32 D_80138080;
+/* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when func_800364B0
+ * (the block at +0x34C, the object, the heading +0x56) says so and cleared otherwise, and the sub-state routine D_80131398[f09] runs. When it left bit 0 of the flags set, the next sub-state is
+ * chosen from the one just done: sub-states 0, 6 and 8 (7 first sets D_80138078 = 0 and D_80138080 = 0xF0) go to 6 when bit 0 of the byte +0xE, bit 8 of the flags or bit 0 of the byte +0xF is
+ * set (that bit 0 of +0xF is then cleared), else back to 0; 1 and 3 go to 3 under the same condition (bit 0 of +0xF cleared), else to 1; any other sub-state keeps its number. The halfword
+ * +0xA is cleared and bit 0 of the flags too. The two counters at sub-record +0xA and +0x38 count down to 0. */
+void func_80111F80(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    u8 state;
+
+    if (func_800364B0((u8 *)obj + 0x34C /* PS1-layout */, (u8 *)obj, obj->f56)) {
+        sub->flags |= 0x100;
+    } else {
+        sub->flags &= 0xFEFF;
+    }
+    PS1_FN(StgFn, D_80131398[obj->f09])(obj);
+    if (sub->flags & 1) {
+        switch (obj->f09) {
+        case 7:
+            D_80138078 = 0;
+            D_80138080 = 0xF0;
+        case 0:
+        case 6:
+        case 8:
+            if ((obj->f0E & 1) || (sub->flags & 0x100) || (obj->f0F & 1)) {
+                state = 6;
+                obj->f09 = state;
+                obj->f0F &= 0xFE;
+            } else {
+                obj->f09 = 0;
+            }
+            break;
+        case 1:
+        case 3:
+            /* matching form: each arm stores f09 and clears f0F bit 0 itself; hoisting the clear after the if, or sharing the sub-state in a variable, loses MATCH (tried, as in the 0/6/8 arm) */
+            if ((obj->f0E & 1) || (sub->flags & 0x100) || (obj->f0F & 1)) {
+                obj->f09 = 3;
+                obj->f0F &= 0xFE;
+            } else {
+                obj->f09 = 1;
+                obj->f0F &= 0xFE;
+            }
+            break;
+        }
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        sub->flags &= 0xFFFE;
+    }
+    if (sub->fA != 0) {
+        sub->fA--;
+    }
+    if (sub->f38 != 0) {
+        sub->f38--;
+    }
+}
+
 /* Entry 5 of the mode table D_80131380 (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
  * sub-record's flags when func_800364B0 (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
  * routine left bit 0 of the flags set it goes back to sub-state 1 (halfword +0xA cleared, bit 0 cleared). The two counters at sub-record +0xA and +0x38 count down to 0. */
@@ -448,16 +500,55 @@ void func_8011214C(StgRec *obj) {
     }
 }
 
+/* Mode 2 of the stage object's mode table D_80131380: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
+ * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in func_80111898 does). */
 void func_80112230(StgRec *arg0) {
     func_80031824((u8 *)arg0);
-    func_80031824(PS1_P(u8, *(u32 *)&arg0->f36C)); /* PS1-layout */
+    func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)arg0 + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
 }
 
 void func_80112264(StgRec *arg0) {
     func_80112284(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112284);
+extern s16 D_80137F30[4];
+extern s32 D_80137F38[4];
+/* The work of sub-state 0 of D_80131398 (func_80112264 calls it): the approach of the stage object to the object linked at +0x35C, by its own state +0xA. State 0
+ * (first frame): state 1, animation 0, the halfword +0x330 cleared and the countdown at sub-record +4 set to 0x20; the target's 16-bit position (+0x14) and its fixed-point words (+0x1C..+0x28)
+ * go to the scratch globals D_80137F30 / D_80137F38, func_8002FFC4 moves that position by 0x100 along the target's heading +0x56, and the turn rate +0x66 is the heading to the target
+ * (func_80031BEC from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns
+ * by +0x66, else the object goes to state 2 and takes the heading of the near-object entry at sub-record +0x34. State 2: only the last test. Last (states 0 to 2): bit 0 of the sub-record's
+ * flags is set when bit 8 of the flags or bit 0 of +0xF or bit 0 of +0xE is set. */
+void func_80112284(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+
+    switch (obj->state) {
+    case 0:
+        obj->state++;
+        obj->fAC = 0;
+        obj->f330 = 0;
+        obj->f32C = 0x20;
+        /* matching form: the link word at +0x35C is loaded again at each of the three uses below, not kept in a local pointer; a target-pointer local changes the register allocation and loses MATCH (the original reloads it) */
+        *(St05P8 *)D_80137F30 = *(St05P8 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x14); /* PS1-layout: the link is a word (StgRec types its low half f35C) */
+        *(St05P16 *)D_80137F38 = *(St05P16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x1C); /* PS1-layout */
+        func_8002FFC4(D_80137F30, D_80137F38, *(s16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x56), 0x100, 0, 0); /* PS1-layout */
+        obj->f66 = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_80137F30, obj->f56, 0x800) >> 5;
+        /* fallthrough */
+    case 1:
+        if ((s16)(sub->f4.h = sub->f4.h - 1) < 0) {
+            obj->state++;
+            obj->f56 = PS1_P(StgRec, sub->f34)->f56;
+        } else {
+            obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+        }
+        /* fallthrough */
+    case 2:
+        if ((sub->flags & 0x100) || (obj->f0F & 1) || (obj->f0E & 1)) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112444);
 
@@ -511,7 +602,59 @@ void func_801134E0(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_8011366C);
+/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of func_801134E0 is entry 4):
+ * the two sounds of its part. Argument: the object. State 0 looks at the flag byte at +0xF of the record that sub +0x34 points
+ * to: bit 0x20 sends the object to f08 = 1, f09 = 3 (state byte cleared); bit 0x10 starts the first phase. The first phase (state 1)
+ * sets fAC = 1, an eight-frame countdown in sub f4, clears sub f8 and the bit 0x10, and plays sound 0xDF at the object; state 2 waits
+ * until the bit 0x10 comes again, clears it, and state 3 plays sound 0xE0 (fAC = 2, another eight frames); state 4 counts them
+ * down and then sets fAC = 0 and the state back to 0. What the linked record is was not seen. */
+void func_8011366C(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    u8 b;
+
+    switch (obj->state) {
+    case 0:
+        b = PS1_P(u8, sub->f34)[0xF];
+        if (b & 0x20) {
+            obj->f08 = 1;
+            obj->f09 = 3;
+            ((StgStateHw *)obj)->state_f0B = 0;
+            break;
+        }
+        if (!(b & 0x10)) {
+            break;
+        }
+        /* fall through */
+    case 1:
+        obj->fAC = 1;
+        obj->state++;
+        sub->f4.h = 8;
+        sub->f8 = 0;
+        PS1_P(u8, sub->f34)[0xF] &= 0xEF;
+        func_8001A050(0xDF, &obj->pos);
+        /* fall through */
+    case 2:
+        if (!(PS1_P(u8, sub->f34)[0xF] & 0x10)) {
+            break;
+        }
+        PS1_P(u8, sub->f34)[0xF] &= 0xEF;
+        /* fall through */
+    case 3:
+        obj->state = 4;
+        obj->fAC = 2;
+        sub->f4.h = 8;
+        sub->f8 = 0;
+        func_8001A050(0xE0, &obj->pos);
+        /* fall through */
+    case 4:
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            obj->fAC = 0;
+            obj->state = 0;
+        }
+        break;
+    }
+}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -607,7 +750,6 @@ extern u32 D_801380A0[];
 extern u32 D_801380B8[];
 extern u32 D_80138094;
 extern u32 D_801380A4;
-extern u32 D_80138080;
 extern u32 D_80138020;
 
 /* Entry 0 of the mode table D_801313DC (func_801137AC calls it when the mode byte +8 is 0): the set-up of a stage object with the sub-record at +0x308. The flag bits of the byte +3

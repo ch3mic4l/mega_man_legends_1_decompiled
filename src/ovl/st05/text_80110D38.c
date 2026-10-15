@@ -31,7 +31,6 @@ void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
 void func_80053A30(void);
 extern s8 D_800C1B10;
-void func_80112284(void *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -197,7 +196,6 @@ void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
-void func_80105F2C(s32);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -637,7 +635,7 @@ void func_80111CEC(StgRec *obj) {
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f158 = 0x02000200;
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
-    sub->f4 = 0;
+    sub->f4.w = 0;
     *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout: a word over f8 and fA */
     sub->f14 = 0;
     sub->f18 = 0;

@@ -45,6 +45,9 @@ u32 ps1_arena_off(const void *p);
 void *ps1_to_host_low(u32 addr);
 #define PS1_P_LOW(T, v) ((T *)ps1_to_host_low((u32)(v)))
 #define PS1_A(p) ps1_from_host((const void *)(p))
+/* The way back of PS1_P_LOW: the start of the RAM image is the address 0 the original used, not 0x80000000 (PS1_A's answer); any other pointer is PS1_A's. */
+u32 ps1_from_host_low(const void *p);
+#define PS1_A_LOW(p) ps1_from_host_low((const void *)(p))
 
 /* A PS1 function address read from data, to be called as T, a typedef of a function type: `PS1_FN(ObjCall, e)(obj)`.
  * pc_ps1_fn is the one place the native function table goes (risk R4; src/pc/runtime/r4.c, docs/pc-port.md, "R4 table"): a
@@ -94,6 +97,7 @@ void (*pc_ps1_fn_as(u32 addr, u32 kind))(void);
 #define PS1_P(T, v) ((T *)(v))
 #define PS1_P_LOW(T, v) ((T *)(v))
 #define PS1_A(p) ((u32)(p))
+#define PS1_A_LOW(p) ((u32)(p))
 #ifdef TABLECHECK /* tools/tablecheck.py: a PS1_FN call shows in its parse as a cast of ps1_fn_mark(v), told from an explicit cast (the PC twin selection is PS1_FN's) */
 void *ps1_fn_mark(u32 v);
 #define PS1_FN(T, v) ((T *)ps1_fn_mark(v))

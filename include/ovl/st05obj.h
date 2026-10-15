@@ -14,8 +14,14 @@ void func_80116A2C(StgRec *obj);
 void func_80116B70(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80113E6C.c, called by func_801143D8): it returns 1 and the callers ignore it. */
 s32 func_80116254(StgRec *obj);
+/* The hit reaction of the stage objects with the sub-record at +0x308 and a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by func_801144D4): it returns 1 and the caller ignores it. */
+s32 func_80116380(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
+/* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by func_801228EC): returns the object to its pool; StgFn, as the table's dispatch calls it. */
+void func_80122C34(StgRec *obj);
 void func_80105D08(void);
+/* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in D_8012F454; the stage-start code calls it for slots 3, 4 and 5. */
+void func_80105F2C(s8 slot);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_801060D4.c): an entry of the dispatch table D_8012D8C4, so ObjCall (it views the slot as an StgRec inside;
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */
 void func_80107E08(ObjHdr *h);
@@ -25,10 +31,12 @@ void func_801137AC(ObjHdr *h);
 /* The sub-record at +0x328 of the stage objects that func_80111898 steps (src/ovl/st05/text_80110D38.c, text_80111F80.c; PS1-layout, 0x60 bytes seen). */
 typedef struct { s16 a, b, c, d; } St05P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(St05P8, 8);
+typedef struct { s32 a, b, c, d; } St05P16; /* four words copied as one unit */
+PS1_LAYOUT(St05P16, 16);
 typedef struct {
     u16 flags;      /* 0x00 */
     u16 f2;         /* 0x02: a random number each frame */
-    u32 f4;         /* 0x04 */
+    union { u32 w; s16 h; } f4; /* 0x04: cleared as a word by func_80111CEC, a countdown halfword in func_8011366C */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
     s16 fA;         /* 0x0A: a counter that counts down */
     St05P8 pos;     /* 0x0C */
@@ -51,7 +59,11 @@ typedef struct {
 PS1_LAYOUT(St05Rec328, 0x60);
 /* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of D_80131398, so StgFn): it calls func_80112284 (asm). */
 void func_80112264(StgRec *obj);
+/* What it calls (src/ovl/st05/text_80111F80.c): the approach of the object to the object linked at +0x35C. */
+void func_80112284(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
 void func_80111898(ObjHdr *h);
+/* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
+void func_801228EC(ObjHdr *h);
 
 #endif

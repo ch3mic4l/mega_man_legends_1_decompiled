@@ -34,7 +34,6 @@ void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
 void func_80053A30(void);
 extern s8 D_800C1B10;
-void func_80112284(void *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_8003187C(u8 *arg0);
@@ -200,7 +199,6 @@ void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
-void func_80105F2C(s32);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
@@ -427,7 +425,6 @@ void func_801116F0(StgRec *arg0);
 void func_80112230(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
-void func_80116380(StgRec *);
 void func_801144D4(StgRec *arg0);
 void func_8011466C(StgRec *arg0);
 extern u32 D_80131424[];
@@ -1930,9 +1927,89 @@ void func_801228B0(StgRec *arg0, StgFx *arg1) {
     arg1->f38 = arg0->pos;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801228EC);
+extern u32 D_80132184[];
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122A9C);
+/* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table D_8012DB2C, an ObjCall; the object that
+ * func_80122A9C sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
+ * position at +0x1C..+0x28 and the rotation at +0x54 are copied to +0x2C, +0x34 and +0x5C), draws a random halfword into +0xBE,
+ * and runs the sub-handler D_80132184[f08] (func_80122A9C is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
+ * the three angles at +0x54 (RotMatrixYXZ) and scales it by 0x200 on every axis. With flag 2 set it calls func_8002C8CC with
+ * values derived from the angle at +0x58 (what that call does is not known). With flag 1 and bit 2 of +0xBC set it lowers the
+ * position by 0x20, appends a record to the near-object table with func_800341BC (nearobj_table.c) and puts the position back.
+ * Which object this is on screen was not seen; hence no name. The word stores and views over the record are PS1 layout.
+ * codegen: the slot is viewed through a cast at each use; a local StgRec * copy of the slot takes a second register (the original has one). */
+#define OBJ ((StgRec *)obj)
+#define MOVE ((StgMove *)obj)
+void func_801228EC(ObjHdr *obj) {
+    s32 sp28[3];
+    MATRIX *mtx;
+
+    MOVE->pos2 = MOVE->pos;
+    MOVE->fix2 = MOVE->fix;
+    MOVE->rot2 = MOVE->rot;
+    mtx = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    OBJ->fBE = rand();
+    PS1_FN(StgFn, D_80132184[OBJ->f08])(OBJ);
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, mtx);
+    sp28[0] = 0x200;
+    sp28[1] = 0x200;
+    sp28[2] = 0x200;
+    ScaleMatrix(mtx, (VECTOR *)sp28);
+    if (OBJ->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x32 - (OBJ->f58 >> 6), 0x2C0 - (OBJ->f58 >> 4) * 3, 0);
+    }
+    if ((OBJ->f00 & 1) && (OBJ->fBC & 2)) {
+        OBJ->pos.y -= 0x20;
+        MOVE->fix.y = OBJ->pos.y << 16;
+        func_800341BC((u8 *)&OBJ->pos, 0x20, 0, 0x8000, OBJ->f01, (u8 *)obj + 0xC4, 0x04880000, 0, 0x80); /* PS1-layout */
+        OBJ->pos.y += 0x20;
+        MOVE->fix.y = OBJ->pos.y << 16;
+    }
+}
+#undef OBJ
+#undef MOVE
+
+extern u8 D_801321A8[];
+
+/* Entry 0 of the sub-handler table D_80132184 (called by func_801228EC through the record's byte +8): the set-up of the stage object func_801228EC runs
+ * object. Argument: the object record. It stores the starting position at +0xAC, clears the motion words (+0x44, +0x48, +0x54,
+ * +0x58, +0x64, +0x70, +0x74), sets the angle +0x54 to 0x400 and the heading +0x56 from the low three bits of f0C, turns flags 2 and 4
+ * on, looks the object's table entry up (func_8002F9C4), clears fBC and fC0, builds the rotation matrix at +0x8C scaled by 0x200,
+ * points +0x78 at D_801321A8 and leaves the object in sub-handler 1 (f08, f09 = 1) with the colour 0x808080. What D_801321A8
+ * holds was not read. */
+void func_80122A9C(StgRec *arg0) {
+    s32 sp10[3];
+    MATRIX *mtx;
+
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f54 = 0x400;
+    arg0->f58 = 0;
+    arg0->f00 |= 6;
+    arg0->f56 = ((u8)arg0->f0C << 9) & 0xE00;
+    func_8002F9C4((u8 *)arg0, NULL);
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    arg0->fBC = 0;
+    arg0->fC0 = 0;
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), mtx); /* PS1-layout */
+    sp10[0] = 0x200;
+    sp10[1] = 0x200;
+    sp10[2] = 0x200;
+    ScaleMatrix(mtx, (VECTOR *)sp10);
+    arg0->f78 = (s32)PS1_A(D_801321A8);
+    arg0->f6E = 0x400;
+    arg0->f10 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 1;
+    ((StgStateHw *)arg0)->state_f0B = 0;
+    arg0->fB4 = 0x808080;
+}
 
 extern u32 D_80132190[];
 
@@ -1946,8 +2023,8 @@ void func_80122BA4(StgRec *arg0) {
     }
 }
 
-void func_80122C34(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80122C34(StgRec *obj) {
+    func_800318D8((u8 *)obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122C54);

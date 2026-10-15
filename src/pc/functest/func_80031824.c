@@ -14,7 +14,12 @@
  * 0x3BF), the expected pending word is (old | 1 << (31 - k)) & in_use written as a formula, the expected image is the snapshot with that word
  * and that one byte changed; (2) `asm_model()`, the asm's multiply, shift and masks on a shadow copy of the words. Neither calls the C. Edges:
  * every slot 0..31, in-use words 0 / all ones / only the slot's bit / all but it / random, pending words 0 / all ones / random. Synthetic data in
- * `ps1ram` at the symbols' offsets. */
+ * `ps1ram` at the symbols' offsets.
+ *
+ * The address 0 (`run_case_zero`): `func_80112230` calls it with `PS1_P_LOW(u8, 0)`, the start of the RAM image, when the companion's allocation
+ * failed. The original's numeric address is 0, so x = 0 - 0x8009F108 = 0x7FF60EF8 and the index 2,236,283: the variable shift uses its low five
+ * bits, count 27, bit 0x10 (not the 0x04 that the host address 0x80000000 would give); the byte store clears low RAM offset 0. Expected image and
+ * pending word come from a model of the numeric address, in-use word is only read. */
 #include "functest.h"
 
 #include "common.h"
@@ -69,6 +74,16 @@ static u32 asm_pending(u32 arg_off, u32 pending, u32 in_use) {
     return pending;
 }
 
+/* the asm's new pending word for the numeric PS1 address of the argument (the whole 32 bits: 0 for the low-RAM base, 0x8009F108 + ... for a slot) */
+static u32 asm_pending_addr(u32 addr, u32 pending, u32 in_use) {
+    u32 x = addr - (PS1_KSEG0_BASE + POOL_OFF);
+    u32 hi = (u32)(((uint64_t)x * 0x88888889u) >> 32);
+    u32 idx = hi >> 9;
+    u32 bit = (1u << 31) >> (idx & 31);
+
+    return (pending | bit) & in_use;
+}
+
 static void fill(u32 tag) {
     u32 i;
     /* every byte nonzero (the byte store must show) and distinct per case */
@@ -110,6 +125,49 @@ static void run_case(u32 slot, u32 byte_off, u32 pending, u32 in_use, u32 tag) {
     FT_CHECK(ps1ram[arg_off] == 0);
 }
 
+/* The argument of address 0 (PS1_P_LOW(u8, 0): the start of the RAM image; a companion whose allocation failed, func_80112230): the original
+ * subtracts the pool base from the numeric 0, so x = 0x7FF60EF8, index x / 960 = 2236283, shift count 27 (the low five bits), bit 0x10; the
+ * byte store goes to low RAM offset 0. The model uses the numeric address 0, not the host pointer's PS1 address 0x80000000. */
+static void run_case_zero(u32 pending, u32 in_use, u32 tag) {
+    u32 want_pending = asm_pending_addr(0, pending, in_use);
+    u32 old_pending;
+    int ok;
+
+    fill(tag);
+    memset(ps1ram, (int)(0x80 | (tag & 0x7F)), AREA_LO_LEN); /* the low RAM around the byte: every byte nonzero */
+    wr(PENDING_OFF, pending);
+    wr(INUSE_OFF, in_use);
+    old_pending = rd(PENDING_OFF);
+    memcpy(snapshot, ps1ram + AREA_LO, sizeof(snapshot));
+    memcpy(snapshot_hi, ps1ram + AREA_HI, sizeof(snapshot_hi));
+    {
+        static u8 low[AREA_LO_LEN];
+        memcpy(low, ps1ram, sizeof(low));
+
+        func_80031824(ps1ram);
+
+        FT_CHECK(old_pending == pending);
+        FT_CHECK(rd(PENDING_OFF) == want_pending);
+        FT_CHECK(rd(INUSE_OFF) == in_use);
+        /* the bit of the numeric 0 is 0x10 (count 27), not the 0x80000000 base's 0x04 (count 29) */
+        FT_CHECK(((1u << 31) >> ((0u - (PS1_KSEG0_BASE + POOL_OFF)) / 960 & 31)) == 0x10u);
+        low[0] = 0; /* the one byte store, at RAM offset 0 */
+        ok = memcmp(low, ps1ram, sizeof(low)) == 0;
+        if (!ok)
+            fprintf(stderr, "func_80031824(address 0, pending 0x%08X, in use 0x%08X): low RAM differs from the expected image\n", pending, in_use);
+        FT_CHECK(ok);
+    }
+    snapshot[PENDING_OFF - AREA_LO] = (u8)want_pending;
+    snapshot[PENDING_OFF - AREA_LO + 1] = (u8)(want_pending >> 8);
+    snapshot[PENDING_OFF - AREA_LO + 2] = (u8)(want_pending >> 16);
+    snapshot[PENDING_OFF - AREA_LO + 3] = (u8)(want_pending >> 24);
+    ok = memcmp(snapshot, ps1ram + AREA_LO, sizeof(snapshot)) == 0 && memcmp(snapshot_hi, ps1ram + AREA_HI, sizeof(snapshot_hi)) == 0;
+    if (!ok)
+        fprintf(stderr, "func_80031824(address 0, pending 0x%08X, in use 0x%08X): memory differs from the expected image\n", pending, in_use);
+    FT_CHECK(ok);
+    FT_CHECK(ps1ram[0] == 0);
+}
+
 void functest_func_80031824(void) {
     static const u32 OFFS[] = {0, 1, 0x3BF};
     static const u32 WORDS[] = {0u, 0xFFFFFFFFu, (1u << 31), 0x00000001u, 0xAAAAAAAAu, 0x55555555u, 0xFFFF0000u, 0x0000FFFFu};
@@ -136,6 +194,17 @@ void functest_func_80031824(void) {
         run_case(s, 0, 0xFFFFFFFFu, own, tag++);
         run_case(s, 0, 0xFFFFFFFFu, ~own, tag++);
     }
+
+    /* the address 0 (a failed allocation): pending / in-use words as above, in-use words with and without the bits 0x10 and 0x04, and random ones */
+    for (p = 0; p < sizeof(WORDS) / sizeof(WORDS[0]); p++)
+        for (i = 0; i < sizeof(WORDS) / sizeof(WORDS[0]); i++)
+            run_case_zero(WORDS[p], WORDS[i], tag++);
+    run_case_zero(0u, 0x10u, tag++);
+    run_case_zero(0u, 0x04u, tag++);
+    run_case_zero(0u, ~0x10u, tag++);
+    run_case_zero(0xFFFFFFFFu, 0x14u, tag++);
+    for (i = 0; i < 100; i++)
+        run_case_zero(rng(), rng(), tag++);
 
     /* random pending / in-use words and offsets */
     for (i = 0; i < 400; i++) {

@@ -5583,9 +5583,50 @@ s32 func_8005851C(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005861C);
+/* Message-window command (a MojiCmdFn; the sibling of func_8005851C, next to it in the command table): a three-way call of the
+ * SUPPORT screen's weapon rows. The command is five bytes: its code, the entry, and three script labels (bytes 2, 3, 4). It pushes the
+ * script position + 5 on the slot's second stack (the return address), looks the entry up in the weapon table D_8008D8EC (row of
+ * bank D_800989D4, 40 bytes, entries of 8) and picks the label: 2 if the row's first halfword is zero, else 3 if the halfword
+ * the chosen weapon byte (D_800B56AC + bank * 8 + entry, or D_800B56A4 + entry for bank 0) names is zero, else 4. Labels 2 and 3 clear
+ * bit 0x20000 of D_80098A58, label 4 sets it. It stores the label in the halfword +0xC2, jumps to it (the table at +0x44) and
+ * returns 1. What the rows hold in the game's terms was not read, so no name. Locals: bank, entry, row, pick, next. */
+s32 func_8005861C(MojiSlot *slot) {
+    u8 bank;
+    u8 entry;
+    u32 row;
+    s8 *pick;
+    u8 next;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058740);
+    slot->stack2[slot->hC0++] = slot->w6C + 5;
+    bank = D_800989D4;
+    entry = PS1_P(u8, slot->w6C)[1];
+    row = PS1_A(D_8008D8EC) + bank * 40 + entry * 8; /* PS1-layout: as func_8005851C */
+    if (bank != 0) {
+        pick = (s8 *)(D_800B56AC + bank * 8 + entry); /* PS1-layout */
+    } else {
+        pick = (s8 *)(D_800B56A4 + entry);
+    }
+    if (*PS1_P(u16, row) == 0) {
+        next = PS1_P(u8, slot->w6C)[2];
+        D_80098A58 &= 0xFFFDFFFF;
+    } else if (*PS1_P(u16, row + (u32)(s32)*pick * 2) == 0) {
+        next = PS1_P(u8, slot->w6C)[3];
+        D_80098A58 &= 0xFFFDFFFF;
+    } else {
+        next = PS1_P(u8, slot->w6C)[4];
+        D_80098A58 |= 0x20000;
+    }
+    slot->sC2 = next;
+    slot->w6C = slot->w44 + *PS1_P(u16, slot->w44 + next * 2);
+    return 1;
+}
+
+/* Entry 195 of the message command table D_8008AB08 (the table that holds func_8005861C at entry 89 and Moji_draw_C1_call at 176): pushes the draw position + 5 on the slot's stack (index hBE)
+ * and jumps the draw position by the label in the halfword +0xC2 (the table at +0x44), which func_8005861C stores. What the command is called in the game's terms is not known. */
+void func_80058740(MojiSlot *slot) {
+    slot->stack[slot->hBE++] = slot->draw + 5;
+    slot->draw = slot->w44 + *PS1_P(u16, slot->w44 + slot->sC2 * 2);
+}
 
 extern u32 D_80098B30; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared by the message commands func_80058788 and func_80058EA0 */
 
