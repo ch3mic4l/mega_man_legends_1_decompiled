@@ -8,6 +8,7 @@
 #include "actorhit.h"
 #include "actorhelpers.h"
 #include "psyq/libgte.h"
+#include "memmap.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -777,7 +778,50 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046008);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004602C);
+extern u32 D_8008A6A8[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
+extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */
+extern u16 D_80097EC0[]; /* four halfword tables of 4 entries, 8 bytes apart (one frame of the animation each): the halfwords of the packet's words +0x0C, +0x14, +0x1C, +0x24 */
+extern u16 D_80097EC2[];
+extern u16 D_80097EC4[];
+extern u16 D_80097EC6[];
+extern u8 D_80097EE8[]; /* per type (byte +0xA): the packet's word +0x18 */
+void func_80046F38(void);
+u32 *func_8002D464(void);
+
+/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, D_8008A6A8, eight entries), after func_80046F38 when
+ * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
+ * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
+void func_8004602C(u8 *rec) {
+    u16 uv0, uv1, uv2, uv3;
+    s32 frame;
+    u32 *packet;
+
+    if (D_800986D0 != *(u16 *)MEMMAP_PTR(SCRATCHPAD(2))) {
+        func_80046F38();
+    }
+    PS1_FN(ObjFn, D_8008A6A8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    if (rec[3] != 0 && (rec[0] & 2) && rec[8] < 5) {
+        rec[9]++;
+        if (rec[9] >= 4) {
+            rec[9] = 0;
+        }
+        frame = rec[9] * 4;
+        uv0 = D_80097EC0[frame];
+        uv1 = D_80097EC2[frame];
+        uv2 = D_80097EC4[frame];
+        uv3 = D_80097EC6[frame];
+        packet = func_8002D464();
+        packet[1] = 0x2C808080;
+        packet[2] = *(u32 *)(rec + 0x38); /* PS1-layout: the record's position words */
+        packet[4] = *(u32 *)(rec + 0x3C); /* PS1-layout */
+        packet[3] = uv0 | 0x3D080000;
+        packet[5] = uv1 | 0xE0000;
+        packet[7] = uv2;
+        packet[9] = uv3;
+        packet[6] = D_80097EE8[rec[0xA]];
+        packet[8] = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800461A4);
 
