@@ -739,31 +739,35 @@ void func_8010B98C(StgRec *r);
 void func_8010BC50(StgRec *r);
 void func_8010BCD8(StgRec *r);
 
-void func_8010B840(ObjHdr *hdr) {
-    u8 *h = (u8 *)hdr; /* PS1-layout */
-    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
-    StgMove *m = (StgMove *)h; /* PS1-layout */
-    u8 *sub = h + 0x348; /* PS1-layout */
+/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80115BEC, indexed by f09): saves the position, fixed-point position and rotation
+ * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010B98C. Unless f08 is 2 it
+ * reads the tail group at +0x348 (func_8003648C, result stored at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
+ * func_80032488 otherwise), runs func_8010BCD8 and func_8010BC50 and, with f00 bit 1 set, draws the object (func_8002C8CC). */
+void func_8010B840(ObjHdr *obj) {
+    u8 *bytes = (u8 *)obj; /* PS1-layout */
+    StgRec *rec = (StgRec *)bytes; /* PS1-layout */
+    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    u8 *tail = bytes + 0x348; /* PS1-layout */
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    arg0->f15E = 0x4210;
-    arg0->fAD = arg0->fAC;
-    arg0->pad75[0] = arg0->f74; /* PS1-layout: the byte after f74, copied */
-    func_8010B98C(arg0);
-    if (arg0->f08 != 2) {
-        *(s32 *)((u8 *)arg0 + 0x358) = func_8003648C(sub, (u8 *)arg0); /* PS1-layout */
-        PS1_FN(StgFn, D_80115BEC[arg0->f09])(arg0);
-        if ((u8)arg0->fAC != arg0->fAD) {
-            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
+    rec->f15E = 0x4210;
+    rec->fAD = rec->fAC;
+    rec->pad75[0] = rec->f74; /* PS1-layout: the byte after f74, copied */
+    func_8010B98C(rec);
+    if (rec->f08 != 2) {
+        *(s32 *)((u8 *)rec + 0x358) = func_8003648C(tail, (u8 *)rec); /* PS1-layout */
+        PS1_FN(StgFn, D_80115BEC[rec->f09])(rec);
+        if ((u8)rec->fAC != rec->fAD) {
+            func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         } else {
-            func_80032488(arg0);
+            func_80032488(rec);
         }
-        func_8010BCD8(arg0);
-        func_8010BC50(arg0);
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x78, 0x200, 0);
+        func_8010BCD8(rec);
+        func_8010BC50(rec);
+        if (rec->f00 & 2) {
+            func_8002C8CC((u8 *)rec, 0x78, 0x200, 0);
         }
     }
 }
