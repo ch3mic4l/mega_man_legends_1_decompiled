@@ -168,7 +168,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(StgRec *arg0);
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -181,7 +181,7 @@ void func_80102410(StgRec *arg0);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
-void func_80103FAC(StgRec *);
+s32 func_80103FAC(StgRec *);
 s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state

@@ -83,6 +83,36 @@ Four MATCHING stops kept their names (the actor slot of each is not seen); the o
 |---|---|---|---|
 | `0x8003545C` | `Nearobj_slot_take` | func (proposed) | behaviour: the twin of `Nearobj_mask_clear`: takes the first clear bit among the top 24 of the near-object mask `D_80098798` (bit 31 is slot 0), sets it there and in the word at the row address + 4 (`func_80035724` passes the row of `D_800A2F50`), stores the record's PS1 address in `D_800BE478[slot]` and returns the slot (-1 when full). FUNCTIONAL, `src/pc/functest/func_8003545C.c` |
 
+### The START-screen steps and two actor steps (m7-userpath36, 2026-10-14)
+Five MATCHING functions and one FUNCTIONAL (`st00:func_8010324C`) got comments for humans and kept their names: the screens and records they belong to are not identified (the START screen's step routines are reached through the table `D_8008DBB0` by the state word `D_800A38F0`, whose byte 1 is the sub-step; the actor and effect records are not seen as a kind). Locals and parameters of the five MATCHING functions had role names in the conversion commits (`state_word`, `flags`, `pad`, `mask`, `pick`, `slot`, `row`, `tbl`, `player`, `rec`, `fx`); `st00:func_8010324C` did not (the first draft of this section said so wrongly) and got them in m7-userpath36 r2: `arg0` -> `rec`, `s` -> `grp` (the group at +0x328), `c` -> `count` (the group counter, signed), `y` -> `y_before` (the height compared with the probe), `hit` / `hit_x` / `hit_z` (the hit mask as probed, reloaded before the x bounce, reloaded before the z bounce; `hit_z` first holds the 0x200 test), `v` / `new_x` (the x bounce: the absolute speed, the speed stored) and `v4` / `v5` -> `abs_z_dn` / `abs_z_up` (the absolute z speed of the 0x400 and the 0x800 arm); no global or field was named: `D_80098A58` (the message window's flags: bit 30 answered, the low byte the answer, bit 27 open) and `D_80098B30` (the pad word of the choices) have many users in the START functions that stay asm.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x80060C70` | same | func | kept: a two-question step of the START screen that ends in the change of mode; which screen it is (the questions' texts are in the table words `D_8008CE78`, `D_8008CE84`) is not read |
+| `0x800600CC` | same | func | kept: a message step of the START screen (message 0x1D of `START_TEXT`, the effect 0x20007), answer 2 leaves |
+| `0x8005ED9C` | same | func | kept: the START screen's choice list (choices 0x40 to 0x43 by the low byte of `D_80098B30`); the items they stand for are not read (`func_8005D9C4`, `func_80037594`, `func_8005EBB4`, `func_8005EBA4` are the actions) |
+| `0x8003FFB0` | same | func | kept: the idle check of an actor record whose kind is not seen |
+| `0x80045170` | same | func | kept: state 1 of an effect record (`D_8008A288` dispatches the states) whose kind is not seen |
+| `0x8010324C` | same (st00) | func (FUNCTIONAL) | kept: the launch and bounce state handler of an actor slot of the first stage (a comment above the C says what it does); which actor it is, is not seen. Test `src/pc/functest/st00_func_8010324C.c` |
+
+### The next play-path stops (m7-userpath37, 2026-10-14)
+One rename, five kept names. The START screen's helpers and the actor slots they belong to are still not identified.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80055C80` | `Moji_cmd_AC_var_set` (was `func_80055C80`) | func | the scheme of the message script engine above (`Moji_cmd_XX_what`, XX the opcode): an entry of the command table `D_8008A91C` at opcode 0xAC (`MojiCmdFn`), which stores the byte after the variable index into the game variable `D_8008D0D4[index]` (a table of byte addresses); renamed with `tools/rename.py` |
+| `0x800605DC` | same | func | kept: a START-screen helper that calls `func_8006147C` and `func_800602A4(.., 0)`; what the two do is not read |
+| `0x80060248` | same | func | kept: a START-screen helper (byte +6 = 3, ten byte copies in the state word's record); the record is not read |
+| `0x80103FAC` | same (st00) | func | kept: the turn pick of an actor slot of the first stage (group at +0x328); the actor is not seen |
+| `0x80047228` | same | func | kept: the row-list lookup by animation class that hands a row to `func_80046B34`; what the rows are is not read |
+| `0x80060618` | same | func (FUNCTIONAL) | kept: the START-DOWN step (7 sub-steps), the screen is not identified; test `src/pc/functest/func_80060618.c` |
+
+Locals and parameters of the functions finished in m7-userpath37 (the r2 naming pass; no function, global or field name changed, MATCH kept, `make check` identical):
+`st00:func_80103FAC` `arg0` -> `rec` (the actor record, as in `func_8010324C`); `func_80047228` `arg` -> `row_index` (the row of the 16-byte list), `r` -> `bytes` (the record as bytes), `off` -> `entry_off`
+(offset of the table entry), `row` -> `rows` (the list the entry points at); `func_80060248` `s` -> `rec` (the state word's record as bytes); `func_80060618` `v` -> `choice` (the choice byte
+`D_80098B2D`, whose copy `flags` the permuter's form shares) and `sel` -> `list_pos` (the list position, state byte +5). `tab` in `func_80047228` keeps its name (the table word, then the row's address:
+the artificial reuse is the matching form) and `state_word` / `player` / `slot` / `ans` / `pad` were already role names.
+
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
 get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes

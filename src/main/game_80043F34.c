@@ -6,6 +6,7 @@
 #include "stgqueue.h"
 #include "playerpos.h"
 #include "actorhit.h"
+#include "actorhelpers.h"
 #include "psyq/libgte.h"
 
 typedef void ObjFn(u8 *rec);
@@ -665,7 +666,27 @@ void func_800450B0(StgFx *fx) {
     fx->f08++;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045170);
+/* State 1 of the effect record that D_8008A288 dispatches (func_80045074), after func_800450B0: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
+ * for the steps 0..5, +0xB = D_8008A278[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = D_8008A280[+9] * (signed +0xC) >> 4; past step 5 the
+ * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
+void func_80045170(StgFx *fx) {
+    u8 step;
+    s32 pad[2]; /* never used; it makes the 8 bytes of frame the original has */
+
+    fx->f09++;
+    if (--fx->f0B == 0) {
+        fx->f0A++;
+        step = fx->f0A;
+        if (step >= 6) {
+            func_80031988((u8 *)fx);
+        } else {
+            fx->f0B = D_8008A278[step];
+            fx->f22 = D_8008A26C[step * 2];
+            fx->f23 = D_8008A26D[step * 2];
+            fx->f24 = (D_8008A280[fx->f09] * (s8)fx->f0C) >> 4;
+        }
+    }
+}
 
 extern u32 D_8008A290[]; /* per f08 of the record: PS1 code address of its handler */
 
@@ -803,4 +824,42 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046F38);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80047148);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80047228);
+/* each holds the stored address of one of four tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
+extern u32 D_80098844[];
+extern u32 D_8009884C[];
+extern u32 D_80098928[];
+extern u32 D_8009892C[];
+void func_80046B34(void *pos, u32 arg1);
+
+/* The class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists; entry (byte +2) of the table is a list of 16-byte rows, whose
+ * first word of row `row_index` goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). */
+void func_80047228(void *rec, void *pos, s32 row_index) {
+    u8 *bytes = rec;
+    u32 tab;
+    u32 entry_off;
+    u32 rows;
+
+    switch ((u32)func_8002FE74(bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
+    case 0x40:
+        entry_off = bytes[2] * 4; /* PS1-layout: the table holds 4-byte entries (the PS1 address of a list of rows) */
+        tab = D_8009884C[0];
+        break;
+    case 0x20:
+        entry_off = bytes[2] * 4; /* PS1-layout */
+        tab = D_80098844[0];
+        break;
+    case 0x60:
+        entry_off = bytes[2] * 4; /* PS1-layout */
+        tab = D_80098928[0];
+        break;
+    case 0xE0:
+        entry_off = bytes[2] * 4; /* PS1-layout */
+        tab = D_8009892C[0];
+        break;
+    default:
+        return;
+    }
+    rows = *PS1_P(u32, entry_off + tab); /* PS1-layout: the entry's word, a PS1 address */
+    tab = rows + row_index * 16; /* PS1-layout: the list holds 16-byte rows; the row's first word follows */
+    func_80046B34(pos, *PS1_P(u32, tab));
+}

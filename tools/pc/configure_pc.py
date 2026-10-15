@@ -175,7 +175,9 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
                     ("src/main/game_8005ECE0.c", "func_80062028", "real"),
                     # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by func_800564C8 in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
                     # overlay's step (support_func_801D8824.c, the same hook)
-                    ("src/main/game_800485E4.c", "func_8005382C", "real")]
+                    ("src/main/game_800485E4.c", "func_8005382C", "real"),
+                    # func_80060248 (MATCHING), called by func_80060618 in its own unit (that test records the call: wraps.c, FTG_60248)
+                    ("src/main/game_8005ECE0.c", "func_80060248", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -215,6 +217,9 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "support__func_801D99CC", "func_8005C24C", "func_80053AA4", "func_80043294", "func_80037594",
                       # func_801D9C74's test (src/pc/functest/support_func_801D9C74.c): the line draw (C since m7-card-t9x: a FUNCTEST_OVL_DOUBLES entry, FTG_D), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
                       "func_8002A160", "ScaleMatrix", "RotMatrixY",
+                      # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, func_80060248 (FUNCTEST_DOUBLES) and the three
+                      # asm routines of its own unit (their stubs are undefined there) and func_8001DA58 (FUNCTEST_FIXED_WRAPS, its own hook)
+                      "func_80063F28", "Cd_enqueue_7_file", "Screen_fx_start", "func_8005C218", "func_800602A4", "func_80060EC0", "func_80061840",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of

@@ -168,7 +168,7 @@ extern u32 D_8011BE9C[];
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
 void func_8010226C(StgRec *arg0);
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
 void func_80036478(u8 *, u8, u32);
@@ -181,7 +181,7 @@ void func_80102410(StgRec *arg0);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
-void func_80103FAC(StgRec *);
+s32 func_80103FAC(StgRec *);
 s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
@@ -220,7 +220,7 @@ void func_80102C9C(StgRec *arg0) {
         arg0->fAC = 2;
         arg0->f64 = 0;
         *(s16 *)(s + 4) = 5;
-        *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xA];
+        *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xA];
     case 1:
         *(u16 *)(s + 4) -= 1;
         if ((s16)*(u16 *)(s + 4) >= 0) {
@@ -356,7 +356,7 @@ void func_80102FC0(StgRec *arg0) {
             turn = 0xE0;
             goto move;
         }
-        h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xC];
+        h = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xC]; /* PS1-layout */
         *(u16 *)s |= 1;
         *(s16 *)(s + 0x34) = h;
         break;
@@ -377,7 +377,125 @@ move:
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102FC0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_8010324C.c (pc_functest). A match attempt stays 17 differing lines short
+ * (764 B against 776 B, score 565, the permuter found nothing better), docs/hard.md.
+ *
+ * A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; group +0x4 is a counter, +0x8 a descriptor byte, +0x14 a flag word, +0x48 the last
+ * hit mask): bit 25 of the word at +0x14 clears the +0x8. Phase 0 sets the animation +0xAC = 4, the speeds +0x44 / +0x48 from the turn +0x56 (-rsin, -rcos, >> 7), +0x46 = 0x20,
+ * +0x4E = 0x10, the counter 0x73 and the descriptor byte (a table entry picked by +0x2 and group +0x6), and falls into phase 1: sound 0xB5 while +0xA6 is 1, the counter counts
+ * down; below 0 or with bit 25 the state is 2 and the counter 2; with +0x6E <= 0 the group flags get 1 and it leaves; below 0x64 the record is moved by the speeds (+0x1C, +0x24,
+ * and +0x20 with the fall speed +0x46 += +0x4E unless the height func_80048E6C equals +0x16) and func_8004B414's hit mask is kept in group +0x48: a hit of 0x100 / 0x200 (else-if)
+ * bounces +0x44 and of 0x400 / 0x800 (else-if) bounces +0x48, with the sound 0xDE. Phase 2 counts the counter down; below 0 it clears +0x6E and group +0x38 and sets the flags 0x41. */
+void func_8010324C(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328;
+    s32 hit;
+    s32 hit_x;
+    s32 hit_z;
+    s32 count;
+    s32 y_before;
+    s32 abs_x;
+    s32 new_x;
+    s32 abs_z_dn;
+    s32 abs_z_up;
+
+    if (rec->f33C & 0x02000000) {
+        rec->f330 = 0;
+    }
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 4;
+        rec->f44 = (u32)-rsin(rec->f56) >> 7;
+        rec->f46 = 0x20;
+        rec->f4E = 0x10;
+        rec->f48 = (u32)-rcos(rec->f56) >> 7;
+        rec->f32C = 0x73;
+        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[(s16)rec->f32E * 16 + 0xA];
+        rec->f328 &= 0xFFF7;
+    case 1:
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB5, &rec->pos);
+        }
+        *(u16 *)(grp + 4) -= 1;
+        count = (s16)*(u16 *)(grp + 4);
+        if (count < 0 || (*(u32 *)(grp + 0x14) & 0x02000000)) {
+            *(s16 *)(grp + 8) = 0;
+            rec->state = 2;
+            *(s16 *)(grp + 4) = 2;
+            goto phase2;
+        }
+        if (rec->f6E <= 0) {
+            *(u16 *)grp |= 1;
+            break;
+        }
+        if (count < 0x64) {
+            y_before = rec->pos.y;
+            rec->f1C = (s32)((u32)rec->f1C + ((u32)rec->f44 << 16)); /* unsigned word arithmetic: the speeds are signed and the position may wrap */
+            if (y_before != func_80048E6C((u8 *)rec)) {
+                rec->f20 = rec->f20 + ((u32)rec->f46 << 16);
+                rec->f46 = (u16)rec->f46 + rec->f4E;
+            } else {
+                rec->f46 = 0x20;
+            }
+            rec->f24 = rec->f24 + ((u32)rec->f48 << 16);
+            func_80030150((s32 *)((u8 *)rec + 0x1C), (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+        }
+        hit = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = hit;
+        if (hit == 0) {
+            break;
+        }
+        if (hit & 0xF00) {
+            func_8001A050(0xDE, &rec->pos);
+        }
+        hit_x = *(s32 *)(grp + 0x48);
+        if (hit_x & 0x100) {
+            abs_x = rec->f44;
+            if (abs_x < 0) {
+                abs_x = -abs_x;
+            }
+            new_x = -abs_x;
+            goto store44;
+        }
+        hit_z = hit_x & 0x200;
+        if (hit_z) {
+            new_x = rec->f44;
+            if (new_x < 0) {
+                new_x = -new_x;
+            }
+        store44:
+            rec->f44 = new_x;
+        }
+        hit_z = *(s32 *)(grp + 0x48);
+        if (hit_z & 0x400) {
+            abs_z_dn = rec->f48;
+            if (abs_z_dn < 0) {
+                abs_z_dn = -abs_z_dn;
+            }
+            rec->f48 = -abs_z_dn;
+        } else if (hit_z & 0x800) {
+            abs_z_up = rec->f48;
+            if (abs_z_up < 0) {
+                abs_z_up = -abs_z_up;
+            }
+            rec->f48 = abs_z_up;
+        }
+        break;
+    case 2:
+    phase2:
+        *(u16 *)(grp + 4) -= 1;
+        if ((s16)*(u16 *)(grp + 4) < 0) {
+            rec->f6E = 0;
+            *(s16 *)(grp + 0x38) = 0;
+            *(u16 *)grp |= 0x41;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010324C);
+#endif
 
 /* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA; the group's +0x4 is a counter, +0x0 its flags; the sibling of
  * func_8010388C). Phase 0 sets the animation +0xAC = 6, the counter to 10 and the group's +0x8 to 0, and falls into phase 1: the counter counts down; while it is still >= 0, +0x46 =
@@ -518,7 +636,7 @@ void func_8010388C(StgRec *arg0) {
             b = *tab;
             *(s16 *)(s + 2) = 7;
             *(u16 *)(s + 4) = b;
-            *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xB];
+            *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xB];
         } else {
             arg0->f44 = 0x10;
             *(u32 *)(s + 0x3C) = PS1_A(D_8011BEEC);
@@ -669,7 +787,7 @@ void func_80103DFC(StgRec *arg0) {
         arg0->state = 1;
         arg0->fAC = 4;
         *(s16 *)((u8 *)arg0 + 0x32C) = 0x2D;
-        *(s16 *)((u8 *)arg0 + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)((u8 *)arg0 + 0x32E) * 16 + 0xA];
+        *(s16 *)((u8 *)arg0 + 0x330) = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)((u8 *)arg0 + 0x32E) * 16 + 0xA];
     case 1:
         if (arg0->fA6 == 1) {
             func_8001A050(0xB5, &arg0->pos);
@@ -695,7 +813,45 @@ void func_80103DFC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80103FAC);
+extern u8 D_8011BF04[];
+
+/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_8011BF04 (6, 4, 4, 2);
+ * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1. */
+s32 func_80103FAC(StgRec *rec) {
+    s16 sum = 0;
+    s16 i = 0;
+    s32 nib = rec->f32A & 0xF;
+
+    do { /* the permuter's find: the empty do-while is what keeps cc1 from moving the exit's first store into the branch's delay slot */
+    loop:
+        sum += D_8011BF04[i];
+        if (nib < sum) {
+            goto done;
+        }
+        i++;
+    } while (0);
+    if (i < 4) {
+        goto loop;
+    }
+done:
+    rec->f09 = 2;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    switch (i) {
+    case 0:
+        rec->f66 = 0;
+        break;
+    case 1:
+        rec->f66 = 0x10;
+        break;
+    case 2:
+        rec->f66 = -0x10;
+        break;
+    default:
+        rec->f09 = 0;
+        break;
+    }
+    return 1;
+}
 
 u8 *func_80031518(void);
 
@@ -753,13 +909,13 @@ s32 func_801041B0(StgRec *arg0) {
             *(u16 *)((u8 *)arg0 + 0x6E) -= a;
             if ((s16)*(u16 *)((u8 *)arg0 + 0x6E) <= 0) {
                 *(u16 *)s = (*(u16 *)s & 0xFFFD) | 0x48;
-                a = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9];
+                a = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]; /* PS1-layout */
             }
             if (*(u16 *)s & 8) {
                 sum = *(u16 *)(s + 0xA) + a;
                 *(u16 *)(s + 0xA) = sum;
                 if (!(*(u32 *)(s + 0x14) & 0x20000000)
-                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) {
+                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) { /* PS1-layout */
                     if (*(s16 *)(s + 6) == 0) {
                         if (arg0->f09 != 6) {
                             *(u16 *)&arg0->state = 0;
@@ -795,7 +951,7 @@ s32 func_801041B0(StgRec *arg0) {
                 *(u16 *)(s + 0xA) = 0;
             } else {
                 if ((*(u32 *)(s + 0x14) & 0x20000000)
-                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
+                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]))) { /* PS1-layout */
                     id = 0xA2;
                     if (arg0->f09 == 5) {
 call_a0:
@@ -868,7 +1024,7 @@ void func_80104864(StgRec *arg0) {
  * 20 minutes after the by-hand variants) stays 4 differing lines short, docs/hard.md. */
 extern u8 D_8011BF50[];
 s32 func_80048E6C(u8 *);
-extern u32 D_80098844;
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 void func_80036478(u8 *, u8, u32);
 
 /* Sets an actor slot up (PS1-layout: as func_8010648C, the descriptor table D_80098844 by the byte +2 gives the byte +8 for the halfwords
@@ -895,7 +1051,7 @@ void func_80104A08(StgRec *arg0) {
     *(u32 *)(r + 0x34C) = 0;
     *(u32 *)(r + 0x350) = 0;
     PS1_ORDER();
-    tab = D_80098844;
+    tab = D_80098844[0];
     *(u32 *)(r + 0x35C) = 0;
     *(u32 *)(r + 0x360) = 0;
     func_80036478(r + 0x36C, PS1_P(u8, PS1_P(u32, tab)[arg0->f02])[0xF], -0x60);
@@ -904,7 +1060,7 @@ void func_80104A08(StgRec *arg0) {
     *(u16 *)(r + 0x1A) = 0;
     *(u16 *)(r + 0x37C) = w;
     PS1_ORDER();
-    tab = D_80098844;
+    tab = D_80098844[0];
     v = PS1_P(u8, PS1_P(u32, tab)[arg0->f02])[8];
     arg0->f78 = PS1_A(D_8011BF50);
     arg0->f10 = 0;

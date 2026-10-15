@@ -21,4 +21,11 @@ typedef struct {
     P_TAG ot;
 } DispBuf;
 
+/* The START screen's step routines of src/main/game_8005ECE0.c and the helpers they call (all take the state word, the word D_800A38F0 points to; func_80060248 is C, the other three asm).
+ * Shared by their definitions, their callers and the functest wrappers (src/pc/functest/wraps.c). */
+void func_80060248(u32 *state_word);
+void func_800602A4(u32 *state_word, s32 arg1);
+void func_80060EC0(u32 *state_word);
+void func_80061840(u32 *state_word, s32 slot);
+
 #endif

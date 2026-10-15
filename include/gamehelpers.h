@@ -15,6 +15,14 @@ void func_800177CC(void *first, void *last);
 
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
+void func_80063BA8(void);
+/* The START screen's third step uses these (src/main/game_800485E4.c): func_8005D95C returns the byte D_800BBD87 (nonzero: the choice is allowed), func_8005D9C4 is asm,
+ * func_8005EBA4 / func_8005EBB4 set the halfwords D_800BBD94 / D_800BBD96 */
+s32 func_8005D95C(void);
+void func_8005D9C4(void);
+void func_8005EBA4(s16 value);
+void func_8005EBB4(s16 value);
+void func_80063F28(s32 idx); /* stops the screen effect slot idx, or all four with a negative idx (src/main/game_8006259C.c, MATCHING) */
 
 /* Keys off the voice `voice` (SsUtKeyOffV; src/main/game_80017618.c; the pause and map screens key off the voices 0x10, 0x16 and 0x17 on entry). The parameter is an s16, the definition's type. */
 void func_8001B2F0(s16 voice);
@@ -86,6 +94,7 @@ typedef s32 StateStepFn(u32 *state_word);
 /* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/func_8005ECE0.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
 StateStepFn func_8005ECE0;
+StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/func_80060618.c) */
 
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
@@ -116,6 +125,8 @@ void func_80028F90(u8 *obj);
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
 void func_80037594(void);
 void func_8005C24C(s32 value);
+/* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): func_80060618 passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
+void func_8005C218(s32 value);
 void func_80053AA4(s32 slot);
 void func_80043294(s32 amount, s32 mode, s32 which);
 /* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */

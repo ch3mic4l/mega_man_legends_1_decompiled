@@ -5184,7 +5184,15 @@ s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055C80);
+extern u32 D_8008D0D4[]; /* the game variables the script commands name by index: the address of a byte each */
+
+/* A MojiCmdFn of opcode 0xAC: [cmd, variable, value]: stores the byte at +2 into the game variable whose address is entry (byte at +1) of D_8008D0D4; the parse position steps by 3. Returns 1. */
+s32 Moji_cmd_AC_var_set(MojiSlot *slot) {
+    u8 *cmd = PS1_P(u8, slot->w6C);
+    *PS1_P(u8, D_8008D0D4[cmd[1]]) = cmd[2];
+    slot->w6C += 3;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055CC4);
 
@@ -6020,7 +6028,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C0E4);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C150);
 
 /* Sets the byte D_80098830. */
-void func_8005C218(s8 value) {
+void func_8005C218(s32 value) {
     D_80098830 = value;
 }
 
@@ -6609,8 +6617,8 @@ s32 func_8005D938(void) {
     return D_800BBD87[0];
 }
 
-/* Returns the byte D_800BBD87. */
-u8 func_8005D95C(void) {
+/* Returns the byte D_800BBD87 (declared s32: the START screen's third step tests the result without the zero extension a u8 return would add at its call). */
+s32 func_8005D95C(void) {
     return D_800BBD87[0];
 }
 

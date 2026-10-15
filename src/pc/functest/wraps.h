@@ -115,6 +115,8 @@ enum {
     FTG_ST05_FF58,
     /* support_func_801D9C74.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
+    /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; func_80060248 is C in its own unit (FTG_D) */
+    FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
     /* st05_func_80116A2C.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
     FTG_ST05_6B70, FTG_N
 };
