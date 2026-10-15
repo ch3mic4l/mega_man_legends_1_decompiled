@@ -802,7 +802,75 @@ typedef struct {
     u32 uvclut, wh;
 } SprtW;
 
+#ifdef NON_MATCHING /* FUNCTIONAL: 111 differing lines, 528 B built against the original's 548 (score 7778): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard.md); equiv: src/pc/functest/func_80061A2C.c */
+/* Draws two 8-pixel-high quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
+ * the quads start at x and x + value + 6 and are 6 and 4 wide, at the row y + 2 * which, 5 high, textured from the rows (which * 8 + 0x90, + 0x95) of the page (the START screen's digits/cells:
+ * the screen is not identified). With which == 0 and (y == 0x46, value == 0x28) or (y != 0x46, value == 0x46) a sprite (code 0x64) follows at x + 0x18 (value 0x46) or x + 0xA. */
+void func_80061A2C(s32 x, s32 y, s32 value, s32 which) {
+    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    Ft4H *p = (Ft4H *)start;
+    Ft4H *q = p + 1;
+    s32 row = y + which * 2;
+    s32 col = (which * 8 + 0x90) << 8;
+    s32 col2 = (which * 8 + 0x95) << 8;
+    DispBuf *ot;
+
+    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+    p->x2 = x;
+    p->x0 = x;
+    p->uv0 = col | 0x60;
+    p->uv1 = col | 0x61;
+    p->uv2 = col2 | 0x60;
+    p->rgb = 0x2C808080;
+    p->x3 = x + value + 6;
+    p->x1 = x + value + 6;
+    p->y1 = row;
+    p->y0 = row;
+    p->y3 = row + 5;
+    p->y2 = row + 5;
+    p->tpage = 0xC;
+    p->clut = 0x3E83;
+    p->uv3 = col2 | 0x61;
+    p = q;
+    q = p + 1;
+    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+    p->uv0 = col | 0x6F;
+    p->uv1 = col | 0x73;
+    p->uv2 = col2 | 0x6F;
+    p->rgb = 0x2C808080;
+    p->x2 = x + value + 6;
+    p->x0 = x + value + 6;
+    p->x3 = x + value + 10;
+    p->x1 = x + value + 10;
+    p->y1 = row;
+    p->y0 = row;
+    p->y3 = row + 5;
+    p->y2 = row + 5;
+    p->tpage = 0xC;
+    p->clut = 0x3E83;
+    p->uv3 = col2 | 0x73;
+    p = q;
+    if (which == 0) {
+        if ((y == 0x46 && value == 0x28) || (y != 0x46 && value == 0x46)) {
+            SprtW *s = (SprtW *)p;
+
+            q = p + 1;
+            s->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+            s->rgb = 0x64808080;
+            s->x0 = value == 0x46 ? x + 0x18 : x + 0xA;
+            s->y0 = y;
+            s->uvclut = 0x3E82F028;
+            s->wh = 0x60018;
+            p = q;
+        }
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    ot = PS1_P(DispBuf, D_80098934[0]);
+    addPrims(&ot->ot, start, (u32 *)p - 10);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061A2C);
+#endif
 
 #ifdef NON_MATCHING /* FUNCTIONAL: the 444-byte original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard.md); equiv: src/pc/functest/func_80061C50.c */
 /* Draws two textured quads (value wide, the second 4 wider) 8 high at (x, y), and, when flag is not 0 and value is 0x58, a sprite (code 0x64) at x + 0x18, as one packet chain from the scratchpad's
