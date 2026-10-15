@@ -716,17 +716,21 @@ extern u8 D_80121368[];
 extern u8 D_801218D0[];
 extern u8 D_801218E0[];
 
-void func_80116B04(StgRec *r) {
+/* The step of the stage sequence in its phase before func_80116D94 (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
+ * D_8012123C calls, the tables D_80121318/D_801218D0), 1 waits for func_80042238 on the player, then resets the player and camera words and
+ * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once D_80098A72 is 0, 3 waits for func_8001D878, switches to the tables
+ * D_80121368/D_801218E0, clears the sub-steps and goes to the next phase. func_8001DE84 sets bit 0 of the state byte. */
+void func_80116B04(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (r->f05) {
+    switch (rec->f05) {
     case 0:
         func_8002EE90(0x5E, 0x80);
         func_8001E6C0(0, 0, 0);
-        r->state = 0x80;
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout */
+        rec->state = 0x80;
+        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
         D_800BC7F0 = PS1_A(D_80121318);
-        ((StgHdlRec *)r)->fA4 = PS1_A(D_801218D0);
+        ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218D0);
         func_8001EAE8(D_8012123C);
         func_8001EAE8(D_8012123C + 0x14);
         func_80117BEC(0, 0);
@@ -735,7 +739,7 @@ void func_80116B04(StgRec *r) {
         func_80117BEC(1, 1);
         D_800BBAE8 = 0;
         D_800BBAC8[0] = 3;
-        r->f05 = r->f05 + 1;
+        rec->f05 = rec->f05 + 1;
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
@@ -755,36 +759,36 @@ void func_80116B04(StgRec *r) {
             D_800B55F4 = 0;
             D_800B526D |= 0x10;
             pl->f00 &= 0xFD;
-            r->f05 = r->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         break;
     case 2:
         if (D_80098A72 == 0) {
             Cd_enqueue_4_id(0x20010002);
-            r->f05 = r->f05 + 1;
+            rec->f05 = rec->f05 + 1;
         }
         break;
     case 3:
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_80121368);
-            ((StgHdlRec *)r)->fA4 = PS1_A(D_801218E0);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218E0);
             D_800BBAB0 = 0x8C;
             D_800BBAE8 = -0x3C;
             {
-                u8 next = r->f04 + 1;
-                u8 flags = r->state & 1;
-                r->f05 = 0;
-                r->f06 = 0;
-                r->f07 = 0;
-                r->state = flags;
-                r->f04 = next;
+                u8 next = rec->f04 + 1;
+                u8 flags = rec->state & 1;
+                rec->f05 = 0;
+                rec->f06 = 0;
+                rec->f07 = 0;
+                rec->state = flags;
+                rec->f04 = next;
             }
         }
         break;
     }
     if (func_8001DE84() != 0) {
-        r->state = r->state | 1;
+        rec->state = rec->state | 1;
     }
     func_8001EC0C();
     func_8001F070();

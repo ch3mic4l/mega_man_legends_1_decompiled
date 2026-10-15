@@ -587,6 +587,15 @@ One function converted to C by m7-headers6, `st0b 0x8010B914`, got its comment a
 |---|---|---|---|
 | `st0b 0x8010B914` | same | func | kept: the state step of a stage object of unknown kind (flags 0x02/0x40/0x04/0x800/0x200/0x400/0x01 and the `f09` state machine); the callees `func_8010BBA0`, `func_8010BAFC` are unread |
 
+### The headers-pass-9 conversion (m7-headers9 r1, 2026-10-15): names kept
+Three functions converted to C by m7-headers9 got their comments and readable locals and parameters ("The naming pass" above): `st0b 0x8010C8C0`, `st09 0x80113D08`, `st17 0x80116B04`. **None is renamed**: the first is a handler of the same family as `func_8010C69C` (a group of three kind-5 effects shaded by height; the owning object is unknown), the second the step of a moving object (phase cycle 0,2,4,6, a trail effect every second frame, a landing test) and the third a state of the stage sequence (its neighbour `func_80116D94` is the next phase); none of the three tells what object or stage they belong to. Fields keep their offset names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x8010C8C0` | same | func | kept: a StgFn2 handler (record and group at 0x88) that spawns and fades three effects while the record climbs; the object is unknown |
+| `st09 0x80113D08` | same | func | kept: the step of a moving object with a phase cycle and a trail effect; kind unknown |
+| `st17 0x80116B04` | same | func | kept: a sub-stepped state of the stage sequence (setup, wait for the player, CD request, wait, next phase); stage role unread |
+
 ### The headers-pass-8 conversion (m7-headers8 r1, 2026-10-15): names kept, two types named
 Five functions converted to C by m7-headers8 got their comments and readable locals and parameters ("The naming pass" above): `st05 0x80124CAC` and `0x80123124`, `st09 0x80100DF4`, `st15 0x80100B34`, `st0b 0x80106278`. **None is renamed**: all five are per-frame or state steps of stage objects whose kind the code does not show (the mode tables `D_80132294`, `D_801321BC`, `D_8011DDD4` were not read in this pass; the st15 function sequences the leave of a stage but its callees are unread, the st0b one is a four-step sequence on one part of a larger boss-like record). Fields keep their offset names. Two types are named for what they hold: `Stg09Mark` (a position record the st09 object writes for each of its two marks; the marks are `PS1_P` addresses in the group) and `Stg09GrpFx` (the 0x50-byte group at +0x328 of that object: flags, turn halfword, the two mark addresses and the loop index), both in `src/ovl/st09/text.c`; `StgBlk2E8` (st0c, the 0x2E8 block: damage word, hit counter, flag bytes) is named for its offset until `func_801065E4` is converted.
 
