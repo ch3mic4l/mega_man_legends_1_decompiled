@@ -43,7 +43,6 @@ s16 func_8010FD18(StgRec *, s32);
 void func_80053A30(void);
 extern s8 D_800C1B10;
 
-void func_80112284(void *arg0);
 
 void func_80031A4C(u8 *arg0);
 
