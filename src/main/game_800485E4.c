@@ -5749,7 +5749,16 @@ s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058CC8);
+/* A MojiDrawFn of opcode 0xDA (index 0xDA of the draw table D_8008AAC4), the draw twin of Moji_cmd_DA_call_if_flag: pushes the draw position + 3 on the slot's stack (index hBE) and jumps: when the scene flag the two
+ * bytes name is set (func_8001DA58) to the entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. */
+void func_80058CC8(MojiSlot *slot) {
+    slot->stack[slot->hBE++] = slot->draw + 3;
+    if (func_8001DA58(Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF) != 0) {
+        slot->draw = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF];
+    } else {
+        slot->draw = D_8008CE58[0];
+    }
+}
 
 /* A MojiDrawFn: the glyph cursor (+0x10, +0x12) is the two halfwords after the command byte, and the draw position steps by 5. */
 void Moji_draw_DB_glyph_pos(MojiSlot *slot) {
