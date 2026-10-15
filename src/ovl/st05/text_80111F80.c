@@ -453,7 +453,7 @@ void func_80112230(StgRec *arg0) {
     func_80031824(PS1_P(u8, *(u32 *)&arg0->f36C)); /* PS1-layout */
 }
 
-void func_80112264(void *arg0) {
+void func_80112264(StgRec *arg0) {
     func_80112284(arg0);
 }
 

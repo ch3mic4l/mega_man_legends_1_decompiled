@@ -420,7 +420,6 @@ void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
 void func_80112230(StgRec *arg0);
-void func_80112264(void *arg0);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);
 
 extern u32 D_801313F8[];

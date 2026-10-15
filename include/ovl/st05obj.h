@@ -49,6 +49,8 @@ typedef struct {
     u32 f5C;        /* 0x5C */
 } St05Rec328;
 PS1_LAYOUT(St05Rec328, 0x60);
+/* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of D_80131398, so StgFn): it calls func_80112284 (asm). */
+void func_80112264(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
 void func_80111898(ObjHdr *h);
 
