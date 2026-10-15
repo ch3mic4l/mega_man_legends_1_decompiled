@@ -1490,9 +1490,8 @@ void func_80121770(StgRec *, s32);
  * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (func_8004920C, f20 = pos.y as 16.16),
  * then func_80121770 with 0x100. Last it copies the position to +0xAC, rebuilds the rotation matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ) scaled by 0x200 on each axis
  * and queues the hit test func_80051B68 (kind 1, no id, flags 0x01000008). */
-void func_80120D34(ObjHdr *obj) {
-    u8 *bytes = (u8 *)obj; /* PS1-layout */
-    StgRec *rec = (StgRec *)bytes; /* PS1-layout */
+void func_80120D34(StgRec *rec) {
+    u8 *bytes = (u8 *)rec; /* PS1-layout */
     StgMove *mv = (StgMove *)bytes; /* PS1-layout */
     VECTOR scale;
     MATRIX *mtx;
