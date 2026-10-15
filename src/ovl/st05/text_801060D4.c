@@ -749,35 +749,39 @@ void func_8010D400(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002C8CC(u8 *, s32, s32, s32);
 
-void func_80107E08(StgRec *arg0) {
-    u8 *s;
+/* Per-frame wrapper of a stage object with the sub-record at +0x348 (the twin of st00's func_8010226C): in stage 5 only func_8010D400 runs. Otherwise the previous position, fixed position and
+ * heading are saved to the +0x2C/+0x34/+0x5C copies, the colour halfword is set to 0x4210 and a random halfword is stored at +0x34A; the mode handler D_80130A44[f08] runs, then the animation is
+ * advanced (func_80032488), or restarted with func_800322A8 if the animation number was changed by the handler. If bit 1 of f00 is set and bit 0x20 of the sub-record flags is clear a sound/effect
+ * is started (func_8002C8CC), and if bit 0 of f00 and bit 2 of the flags are set a shadow primitive is queued with func_800341BC; the word at +0x14 of the sub-record is cleared in the end. */
+void func_80107E08(StgRec *obj) {
+    u8 *sub;
 
     if (Game_stage == 5) {
-        func_8010D400(arg0);
+        func_8010D400(obj);
         return;
     }
-    arg0->fAD = arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_80130A44[arg0->f08])(arg0);
-    s = (u8 *)arg0 + 0x348; /* PS1-layout */
-    if (arg0->fAD != *(u8 *)&arg0->fAC) {
-        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_80130A44[obj->f08])(obj);
+    sub = (u8 *)obj + 0x348; /* PS1-layout */
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if ((arg0->f00 & 2) && !(*(u16 *)s & 0x20)) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if ((obj->f00 & 2) && !(*(u16 *)sub & 0x20)) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    if ((arg0->f00 & 1) && (*(u16 *)s & 2)) {
-        *(P8 *)(s + 0xC) = *(P8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-        *(u16 *)(s + 0xE) -= 0x28;
-        func_800341BC(s + 0xC, 0x28, 0, 0x8000, ((u8 *)arg0)[1], s + 0x14, *(u16 *)(s + 8) | 0x4000000, 0x800000, 0x80);
+    if ((obj->f00 & 1) && (*(u16 *)sub & 2)) {
+        *(P8 *)(sub + 0xC) = *(P8 *)((u8 *)obj + 0x14); /* PS1-layout */
+        *(u16 *)(sub + 0xE) -= 0x28;
+        func_800341BC(sub + 0xC, 0x28, 0, 0x8000, ((u8 *)obj)[1], sub + 0x14, *(u16 *)(sub + 8) | 0x4000000, 0x800000, 0x80);
     }
-    *(u32 *)(s + 0x14) = 0;
+    *(u32 *)(sub + 0x14) = 0;
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80107FF0);

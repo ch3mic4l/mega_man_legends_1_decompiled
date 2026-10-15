@@ -738,6 +738,14 @@ extern u16 D_8008D8EC[];
 extern u8 D_800B56A4[];
 void func_8005C224(s32 value);
 
+/* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of func_801DAB58; the twin of func_801D952C, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
+ * 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1 and moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position (scene flag
+ * 0x4C0 + D_801DC0C8[position]) is not owned the scroll counter is just set to 16 * direction. Otherwise, on a move, the counter is set the same way, the direction cleared, sound 0 played, the position
+ * given to func_8005C24C and the text entry 0x83 started in slot 0 (func_801D952C starts a per-weapon entry instead), and the view angles D_801DC290..294 cleared. Then the pad halfword D_800C0C2A: bit 0x1000
+ * sets D_801DC298 = 2, steps D_801DC20B and plays sounds 0 and 1; bits 0x4008 take the weapon: sound 0, ten times a halfword (picked from the table D_8008D8EC by the position
+ * and the weapon's byte in D_800B56A4; what func_8005C224 does with it was not read) is passed to func_8005C224, the text entry 0x99 starts, D_801DC29C = 8 and D_801DC298 = 1. No result; the name stays `func_` (the screen's other steps have none).
+ * The position is reached from the state block's address (as the original does: the first half through +0x56 of D_801DC212, the rest through the global) and func_8005C24C is called without its s8 prototype
+ * (the original passes the whole word). */
 void func_801D9794(void) {
     int pad;
     u32 position;
