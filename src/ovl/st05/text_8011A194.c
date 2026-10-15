@@ -2025,8 +2025,8 @@ void func_80122BA4(StgRec *arg0) {
     }
 }
 
-void func_80122C34(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80122C34(StgRec *obj) {
+    func_800318D8((u8 *)obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122C54);

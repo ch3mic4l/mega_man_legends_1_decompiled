@@ -941,6 +941,7 @@ _Static_assert(FT_SAME_TYPE(func_80107E08, ObjCall), "func_80107E08 (include/ovl
 _Static_assert(FT_SAME_TYPE(func_801137AC, ObjCall), "func_801137AC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
 _Static_assert(FT_SAME_TYPE(func_80111898, ObjCall), "func_80111898 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
 _Static_assert(FT_SAME_TYPE(func_801228EC, ObjCall), "func_801228EC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
+_Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, func_8010FF58), "st05__func_8010FF58 (the FTG_D double) vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FF58, func_8010FF58), "__real_st05__func_8010FF58 vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, StgFn), "st05__func_8010FF58 vs the StgFn of the state tables");
