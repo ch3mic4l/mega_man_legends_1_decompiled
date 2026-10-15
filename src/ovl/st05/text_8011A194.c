@@ -200,7 +200,6 @@ void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 void func_80105D08(void);
-void func_80105F2C(s32);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
