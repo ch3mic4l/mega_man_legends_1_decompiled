@@ -2105,9 +2105,11 @@ extern u8 D_80117B30;
 extern u8 D_80117B31;
 extern s16 D_80117B32;
 extern u32 D_80117B34;
-/* func_8010E99C has six parameters (text_8010B7F4.c), but func_80106CF4 passes five, the sixth is whatever the stack holds: declared without a prototype so the call compiles.
- * (A full prototype adds the sixth store and changes the code; a call through a five-parameter cast is a -Werror error in the PC syntax check.) */
-u8 *func_8010E99C();
+/* func_8010E99C has six parameters (text_8010B7F4.c), but func_80106CF4 passes five: the sixth, `flag`, is the unwritten outgoing-argument word at the caller's sp+0x14, old stack content
+ * with no constant value. The PS1 build calls it through a five-parameter type to get that code; the PC build makes the typed six-argument call with flag 0 (PC_HOOK(marker_make),
+ * the native residue policy: not a proven PS1 value). */
+typedef u8 *MakeMarkerFn5(u16 *, u8, u8, s16, u32);
+u8 *func_8010E99C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* The sub-record at +0x2E8 of the stage record: the two row objects, a third object and the per-row timers and counters. */
 typedef struct {
@@ -2127,7 +2129,7 @@ PS1_LAYOUT(StgSub2E8, 0x74);
  * hit points f6E, and while they stay non-negative the eight vectors' brightness is set to 0x7FFF, the owner object's byte +0xE is set and effect 0xA0 is played at the position. Once
  * f6E is negative the object goes to state 3 (animation 6, the owner told too) and makes (func_8010E99C) or moves a marker object at the first vector f180[0]. Each row does the
  * same with its own timer and halfword: while the halfword is non-negative the timer lowers it; once negative the row makes a marker object at its vector f180[3 * row + 4] and
- * a kind-5 pool object (func_80031618) 0x20 above it, or moves the marker there. func_8010E99C is called with five arguments although it takes six (see its declaration). */
+ * a kind-5 pool object (func_80031618) 0x20 above it, or moves the marker there. func_8010E99C is called with five arguments although it takes six (see its declaration; the PC build passes flag 0 through a hook). */
 void func_80106CF4(StgRec *arg0) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
     u8 *owner;
@@ -2164,7 +2166,11 @@ body:
             func_80032304((u8 *)arg0, 6, 0);
         }
         if (sub->obj == 0) {
-            sub->obj = PS1_A(func_8010E99C(&arg0->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+#ifdef VERSION_PC
+            sub->obj = PS1_A(PC_HOOK(marker_make, &arg0->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+#else
+            sub->obj = PS1_A(((MakeMarkerFn5 *)func_8010E99C)((u16 *)&arg0->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+#endif
         } else {
             fx = PS1_P(u8, sub->obj);
             *(u16 *)(fx + 0x1C) = arg0->f180[0].vx; /* PS1-layout */
@@ -2184,7 +2190,11 @@ body:
         if (sub->hp[row] < 0) {
             if (sub->slot[row] == 0) {
                 base = row * 3;
-                sub->slot[row] = PS1_A(func_8010E99C(&arg0->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+#ifdef VERSION_PC
+                sub->slot[row] = PS1_A(PC_HOOK(marker_make, &arg0->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+#else
+                sub->slot[row] = PS1_A(((MakeMarkerFn5 *)func_8010E99C)((u16 *)&arg0->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+#endif
                 slot = base + 4;
                 *((s8 *)arg0 - (-(slot * 4)) + 0xFB) = -1; /* PS1-layout: byte +0xF of the 12-byte entry j + 1 at 0xFC; the negated index gives the operand order of the addu (permuter) */
                 fx = func_80031618();

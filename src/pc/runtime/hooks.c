@@ -62,6 +62,15 @@ int pc_hook_support_frame(void) {
     return PS1_FN(Support_frame_fn, SUPPORT_FRAME_FN)();
 }
 
+/* func_8010E99C of the stage-19 overlay, through the R4 lookup (the overlay is loaded: the callers are its own functions). The sixth argument, `flag`, is 0: the PS1 callee reads the
+ * unwritten outgoing-argument word at the caller's sp+0x14, old stack content with no constant value; 0 is the native residue policy (PS1_RESIDUE sets such words to 0), and
+ * means the object's byte +6 bit 0x20 is cleared. */
+typedef u8 *Marker_make_fn(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+
+void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w) {
+    return PS1_FN(Marker_make_fn, ST19_MARKER_MAKE_FN)((u16 *)pos, (u8)a, (u8)b, (s16)n, (u32)w, 0);
+}
+
 void pc_hook_matrix_trans_zero(void *m) {
     MATRIX *mat = (MATRIX *)m;
 
