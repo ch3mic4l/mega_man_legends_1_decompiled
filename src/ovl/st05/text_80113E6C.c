@@ -672,6 +672,11 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115E98);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801160F8);
 
+/* The hit reaction of a stage object with the sub-record at +0x308 (called by func_801143D8 while bit 1 of the sub-record's flags is set). The word at +0x31C is the hit it took: the low
+ * 24 bits are the damage, bits 27 to 29 say the hit was one that hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of the companion object (+0x33C);
+ * the object's life +0x6E (the old value kept in +0xB2) is reduced by the damage, and when it is used up and the companion's byte +0xE has not bit 7 the object is done for: sound
+ * 0xA2, mode +9 = 8, the sub-record's flags lose bit 1 and get bit 2, the companion's byte +0xE = 0x40. Otherwise sound 0xA0. Either way the colour +0x15E is white (0x7FFF) and bit 1 of the
+ * companion's byte +0xF is set. It always returns 1 (the callers ignore it). The `done` label is the matching form's shared tail. */
 s32 func_80116254(StgRec *obj) {
     s32 hit = *(s32 *)&obj->f31C; /* PS1-layout: a word over f31C and f31E */
     s32 dmg = hit & 0x00FFFFFF; /* the damage taken, 24 bits */
