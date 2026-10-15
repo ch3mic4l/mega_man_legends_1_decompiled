@@ -775,6 +775,8 @@ void func_80116B04(StgRec *rec) {
             ((StgHdlRec *)rec)->fA4 = PS1_A(D_801218E0);
             D_800BBAB0 = 0x8C;
             D_800BBAE8 = -0x3C;
+            /* Codegen: next and flags are read into locals before f05-f07 are cleared; this gives the original's load order
+             * (f04 and state loaded, then the three zero stores, then the two stores back). Keep the order. */
             {
                 u8 next = rec->f04 + 1;
                 u8 flags = rec->state & 1;
