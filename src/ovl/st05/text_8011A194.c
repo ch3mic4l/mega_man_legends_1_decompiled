@@ -2378,8 +2378,8 @@ void func_80124B7C(StgRec *arg0) {
     *(u32 *)(temp_s1 + 0x1C) = 0; /* PS1-layout */
 }
 
-void func_80124C8C(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80124C8C(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124CAC);
