@@ -326,6 +326,7 @@ void func_8010A1B4(StgRec *arg0) {
         func_800322A8((u8 *)arg0, 7, 0);
         arg0->f0D = 0;
         break;
+    /* 0xC8 and 0x104 (and 0x5A and 0x168 below) keep separate, identical bodies: grouping either pair as one case changes 20 listing lines (22 for the other) and the size. */
     case 0xC8:
         func_8010A364((u8 *)arg0, temp_s1, 0xE);
         break;

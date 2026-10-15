@@ -47,7 +47,7 @@ void func_80105CF8(StgRec *arg0, s32 arg1) {
 
 extern u32 D_8011B4FC[];
 void func_80105D04(StgRec *arg0) {
-    PS1_FN(StgFn2, D_8011B4FC[arg0->f03])(arg0, &arg0->f88);
+    PS1_FN(StgFn2, D_8011B4FC[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }
 
 void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
@@ -191,9 +191,9 @@ void func_80106618(StgRec *arg0, s32 *arg1) {
         *(u16 *)(r + 0x6) /* PS1-layout */ = 0x40 - (temp_a0 & 7);
         *(u8 *)(r + 0x5) /* PS1-layout */ = 0;
         *(u16 *)(r + 0x8) /* PS1-layout */ = 0xC8 - ((temp_a0 >> 2) & 0x1F);
-        *(u16 *)(r + 0xA) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[0];
-        *(u16 *)(r + 0xC) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[1] - ((temp_a0 >> 6) & 0x1F);
-        *(u16 *)(r + 0xE) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[2] - ((temp_a0 >> 8) & 0x1F);
+        *(u16 *)(r + 0xA) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[0]; /* PS1-layout: the source position, three halfwords */
+        *(u16 *)(r + 0xC) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[1] /* PS1-layout */ - ((temp_a0 >> 6) & 0x1F);
+        *(u16 *)(r + 0xE) /* PS1-layout */ = PS1_P(u16, *(u32 *)r)[2] /* PS1-layout */ - ((temp_a0 >> 8) & 0x1F);
         return;
     }
     if (temp_v1 == 1) {
@@ -203,6 +203,7 @@ void func_80106618(StgRec *arg0, s32 *arg1) {
         *(u8 *)(r + 0x5) /* PS1-layout */ = *(u8 *)(r + 0x5) /* PS1-layout */ + 2;
         *(u16 *)(r + 0x6) /* PS1-layout */ = age;
         *(u16 *)(r + 0x8) /* PS1-layout */ = *(u16 *)(r + 0x8) /* PS1-layout */ + 2;
+        /* The (u16) casts narrow the difference before the next operation and the halfword store, as the original does: without the two casts 32 listing lines and the size change. */
         *(u16 *)(r + 0xC) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xC) /* PS1-layout */ - 2) - ((temp_a0 >> 4) & 7);
         *(u16 *)(r + 0xE) /* PS1-layout */ = (u16)(*(u16 *)(r + 0xE) /* PS1-layout */ + 0x18) + ((temp_a0 >> 6) & 0xF);
         if (*(s16 *)(r + 0x6) /* PS1-layout */ == 0) {

@@ -162,7 +162,7 @@ void func_80119474(StgRec *arg0) {
         ((PL_WORK *)D_800B51B0)->f00 &= clear;
         obj = PS1_P(StgMove, arg0->f24);
         *(u8 *)obj &= clear; /* PS1-layout */
-        obj = PS1_P(StgMove, arg0->f24);
+        obj = PS1_P(StgMove, arg0->f24); /* Matching form: the field is read twice (reusing the first pointer changes 31 listing lines and the size). */
         ((u8 *)obj)[8] += 1; /* PS1-layout */
         obj = PS1_P(StgMove, arg0->f28);
         obj->pos.x = -0x1000;
@@ -367,7 +367,7 @@ void func_80119A78(void) {
     tile->code = 0x60;
     flags = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     tile->w = 0x140;
-    tile->y0 = 0;
+    tile->y0 = 0; /* Matching form: y0 before x0 (the other order changes two lines). */
     tile->x0 = 0;
     tile->h = 0xF0;
     if ((flags & 0x10) ? (flags & 7) : (flags & 3)) {
