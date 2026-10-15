@@ -5987,7 +5987,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C0E4);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C150);
 
 /* Sets the byte D_80098830. */
-void func_8005C218(s8 value) {
+void func_8005C218(s32 value) {
     D_80098830 = value;
 }
 

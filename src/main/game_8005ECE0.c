@@ -314,7 +314,6 @@ void func_800605DC(void) {
  * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 16 differing lines of the asm (score 135) after the structure variants and permuter runs (docs/hard.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
-void func_8005C218(s32 value); /* the definition (game_800485E4.c) takes an s8; the caller here passes the sum without narrowing it */
 extern u8 D_80098B2D;
 
 s32 func_80060618(u32 *state_word) {

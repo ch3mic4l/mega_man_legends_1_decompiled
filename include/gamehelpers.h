@@ -125,6 +125,8 @@ void func_80028F90(u8 *obj);
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
 void func_80037594(void);
 void func_8005C24C(s8 value);
+/* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): func_80060618 passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
+void func_8005C218(s32 value);
 void func_80053AA4(s32 slot);
 void func_80043294(s32 amount, s32 mode, s32 which);
 /* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
