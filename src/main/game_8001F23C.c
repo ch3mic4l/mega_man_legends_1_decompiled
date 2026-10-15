@@ -5718,7 +5718,7 @@ void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
     pl->savedFix.x += off[0];
     pl->savedFix.y += off[1];
     pl->savedFix.z += off[2];
-    func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+    func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout: word and halfword views over the whole saved records (the callee reads/writes three of each) */
 }
 
 /* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (func_80030058) and refreshes the
