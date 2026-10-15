@@ -845,15 +845,15 @@ void func_80047228(void *rec, void *pos, s32 row_index) {
         tab = D_8009884C[0];
         break;
     case 0x20:
-        entry_off = bytes[2] * 4;
+        entry_off = bytes[2] * 4; /* PS1-layout */
         tab = D_80098844[0];
         break;
     case 0x60:
-        entry_off = bytes[2] * 4;
+        entry_off = bytes[2] * 4; /* PS1-layout */
         tab = D_80098928[0];
         break;
     case 0xE0:
-        entry_off = bytes[2] * 4;
+        entry_off = bytes[2] * 4; /* PS1-layout */
         tab = D_8009892C[0];
         break;
     default:

@@ -282,8 +282,9 @@ s32 func_800600CC(u32 *state_word) {
 /* A START-screen helper: sets the byte at +6 of the state word's record to 3 and copies ten of its bytes (the byte at +0x12 to +0x10, +0x15 to +0x13, +0x1A to +0x18, +0x1D to +0x1B,
  * +0x22 to +0x20, +0x25 to +0x23, +0x2A to +0x28, +0x2D to +0x2B, +0x32 to +0x30, +0x35 to +0x33). What the record holds was not read, so the name stays. */
 void func_80060248(u32 *state_word) {
-    u8 *rec = (u8 *)state_word; /* PS1-layout: the bytes of the state word's record */
+    u8 *rec = (u8 *)state_word;
 
+    /* PS1-layout: the state word's record, bytes +6 and +0x10 .. +0x35 (ten copies, each source 2 bytes above its destination) */
     rec[6] = 3;
     rec[0x10] = rec[0x12];
     rec[0x13] = rec[0x15];
