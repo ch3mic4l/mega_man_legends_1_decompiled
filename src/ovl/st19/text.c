@@ -2101,6 +2101,27 @@ void func_80106ADC(StgRec *arg0) {
     }
 }
 
+extern u8 D_80117B30;
+extern u8 D_80117B31;
+extern s16 D_80117B32;
+extern u32 D_80117B34;
+/* func_8010E99C has six parameters (text_8010B7F4.c), but func_80106CF4 passes five, the sixth is whatever the stack holds: declared without a prototype so the call compiles. */
+u8 *func_8010E99C();
+
+/* The sub-record at +0x2E8 of the stage record: the two row objects, a third object and the per-row timers and counters. */
+typedef struct {
+    u32 slot[2];  /* +0x00 (0x2E8): an object per row */
+    u32 obj;      /* +0x08 (0x2F0) */
+    u8 pad0C[0x28];
+    struct {
+        u32 timer; /* +0x34 + 8 * i: low 24 bits */
+        u32 pad;
+    } row[2];
+    u8 pad44[0x2C];
+    s16 hp[2];    /* +0x70 */
+} StgSub2E8;
+PS1_LAYOUT(StgSub2E8, 0x74);
+
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80106CF4);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107040);
