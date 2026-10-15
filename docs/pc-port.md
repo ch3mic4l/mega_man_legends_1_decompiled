@@ -2694,7 +2694,8 @@ so a test calls the real compiled function, `NON_MATCHING` body and `PS1_P`/`PS1
 **Parallel run (`make pc-test`):** `make pc-test` runs `tools/pc/functest_par.py` (`docs/commands.md`) instead of the serial full run: one `pc_functest --only F` process
 per function, at most `$(PC_JOBS)` (12) at once under `nice -n 19`, the longest first (seconds of the last run in `build/pc/functest-times.json`), each with a 4 GiB
 address-space cap and a 1,800 s timeout, in its own process group; the summary line has the serial run's format with the checks and functions summed (the 30.5 million
-checks are the same either way). The serial run took ~20 min; 211 processes at 12 at once ~6.5 min (the longest function, `func_80051F08`, ~5.5 min, bounds it). Every test
+checks are the same either way). A child counts as a pass only with exit 0, no `pc-functest: FAIL` line and exactly one `PASS (N checks, 1 function(s))` line with N > 0; `--list` is supervised like a child; what a
+child leaves in its process group is killed when the child exits; the times file must lie inside `build/`. The serial run took ~20 min; 211 processes at 12 at once ~6.5 min (the longest function, `func_80051F08`, ~5.5 min, bounds it). Every test
 in its own process starts with fresh RAM and fresh statics, which is at least as strict as the shared process, **except** that it cannot see one test leaving state that
 disturbs the next. The serial full run, `build/pc/pc_functest` by hand, remains the way to catch that cross-test interference; run it when a test is added or changed
 in how it restores `ps1ram`, and now and then.

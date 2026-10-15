@@ -1,5 +1,7 @@
 """tools/pc/functest_par.py with a fake `pc_functest` program (no game data, no build): a pass, a failure, a crash by signal, a hang
-(timeout), a child that exits 0 without a PASS line, the summary line's sums, the longest-first order and PC_JOBS' clamping."""
+(timeout), a child that exits 0 without a PASS line, the summary line's sums, the longest-first order and PC_JOBS' clamping; and the review
+fixes of m7-functest-par r1 (a pass needs exactly one PASS line naming one function with checks and no FAIL line, supervised `--list`,
+no group left behind, no child untracked, the times file confined to build/)."""
 import importlib.util
 import json
 import os
@@ -21,6 +23,12 @@ import json, os, signal, sys, time
 cfg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake.json")))
 a = sys.argv[1:]
 if a == ["--list"]:
+    here = os.path.dirname(os.path.abspath(__file__))
+    open(os.path.join(here, "list.started"), "w").close()
+    if cfg.get("list_marker"):
+        import subprocess
+        subprocess.Popen(["sleep", cfg["list_marker"]])
+    time.sleep(cfg.get("list_sleep", 0))
     print("\n".join(cfg["names"]))
     sys.exit(cfg.get("list_rc", 0))
 name = a[1]
@@ -47,6 +55,30 @@ elif kind == "hang":
     time.sleep(600)
 elif kind == "exit3":
     sys.exit(3)
+elif kind == "pass0":
+    print("pc-functest: PASS (0 checks, 0 function(s))")
+elif kind == "pass2":
+    print("pc-functest: PASS (%d checks, 2 function(s))" % checks)
+elif kind == "passchecks0":
+    print("pc-functest: PASS (0 checks, 1 function(s))")
+elif kind == "failthenpass":
+    print("pc-functest: FAIL (no test named " + name + ")")
+    print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
+elif kind == "twopass":
+    print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
+    print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
+elif kind == "passleft":
+    import subprocess
+    subprocess.Popen(["sleep", b["marker"]])
+    print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
+elif kind == "crashleft":
+    import subprocess
+    subprocess.Popen(["sleep", b["marker"]])
+    time.sleep(0.3)
+    os.kill(os.getpid(), signal.SIGSEGV)
+elif kind == "mem":
+    x = bytearray(2 << 30)
+    print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
 elif kind == "grandchild":
     import subprocess
     subprocess.Popen(["sleep", "600.77"])
@@ -64,8 +96,16 @@ def make_fake(tmp_path, names, behaviour=None, **extra):
     return exe
 
 
+@pytest.fixture(autouse=True)
+def build_dir(tmp_path, monkeypatch):
+    """The times file may only live in this checkout's build/: point that at a scratch directory."""
+    monkeypatch.setattr(fp, "BUILD_DIR", tmp_path / "build")
+    (tmp_path / "build").mkdir()
+    return tmp_path / "build"
+
+
 def run_main(tmp_path, exe, *args, capsys):
-    code = fp.main(["--binary", str(exe), "--times", str(tmp_path / "times.json"), "--mem-gb", "0", *args])
+    code = fp.main(["--binary", str(exe), "--times", str(tmp_path / "build" / "times.json"), "--mem-gb", "0", *args])
     cap = capsys.readouterr()
     return code, cap.out, cap.err
 
@@ -154,12 +194,12 @@ def test_order_unknown_first_then_longest_first():
 
 def test_start_order_follows_recorded_times(tmp_path, capsys):
     exe = make_fake(tmp_path, ["a", "b", "c", "d"])
-    (tmp_path / "times.json").write_text(json.dumps({"a": 1, "b": 30, "c": 10}))
+    (tmp_path / "build" / "times.json").write_text(json.dumps({"a": 1, "b": 30, "c": 10}))
     code, _, _ = run_main(tmp_path, exe, "-j", "1", capsys=capsys)
     assert code == 0
     started = [l.split()[0] for l in (exe.parent / "started.log").read_text().splitlines()]
     assert started == ["d", "b", "c", "a"]                         # d is unknown, then 30, 10, 1
-    times = json.loads((tmp_path / "times.json").read_text())      # the run refreshed the file with every function
+    times = json.loads((tmp_path / "build" / "times.json").read_text())      # the run refreshed the file with every function
     assert set(times) == {"a", "b", "c", "d"}
 
 
@@ -184,7 +224,202 @@ def test_job_cap_agrees_with_jobs_py():
 
 
 def test_memory_cap_applies(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a", "b"], {"a": {"kind": "mem"}})
+    # a 1 GiB address-space cap: `--list` and b fit, a (which maps 2 GiB) does not and must be a failure, not a hang
+    code, out, _ = run_main(tmp_path, exe, "--mem-gb", "1", capsys=capsys)
+    assert code == 1 and "failed: a (exit 1)" in out.splitlines()[-1]
+
+
+
+
+# ---- the review fixes (m7-functest-par r2) ----
+
+def _sleepers(marker):
+    return [p for p in Path("/proc").glob("[0-9]*/cmdline") if _is_marker(p, marker)]
+
+
+def _is_marker(p, marker):
+    try:
+        return p.read_bytes() == b"sleep\x00" + marker.encode() + b"\x00"
+    except OSError:
+        return False
+
+
+def _gone(pid):
+    try:
+        os.killpg(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
+@pytest.mark.parametrize("kind,reason", [
+    ("pass0", "PASS line names 0 functions, not 1"),
+    ("pass2", "PASS line names 2 functions, not 1"),
+    ("passchecks0", "PASS line has 0 checks"),
+    ("failthenpass", "exit 0 with a FAIL line"),
+    ("twopass", "exit 0 with 2 PASS lines"),
+])
+def test_a_pass_needs_one_pass_line_for_one_function_with_checks_and_no_fail(tmp_path, capsys, kind, reason):
+    exe = make_fake(tmp_path, ["a", "b"], {"a": {"kind": kind}})
+    code, out, _ = run_main(tmp_path, exe, capsys=capsys)
+    assert code == 1
+    last = out.splitlines()[-1]
+    assert last.startswith("pc-functest: FAIL (") and "failed: a (" in last and reason in last
+
+
+def test_list_that_hangs_is_a_setup_error_and_its_group_is_killed(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a"], list_sleep=600, list_marker="600.80")
+    t0 = time.monotonic()
+    code, out, err = run_main(tmp_path, exe, "--list-timeout", "1", capsys=capsys)
+    assert time.monotonic() - t0 < 30
+    assert code == 2 and "timed out" in err and out == ""
+    time.sleep(0.2)
+    assert not _sleepers("600.80")
+    assert not (exe.parent / "started.log").exists()                # no test was run
+
+
+DRIVER = """
+import importlib.util, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("functest_par", sys.argv[1])
+fp = importlib.util.module_from_spec(spec)
+sys.modules["functest_par"] = fp
+spec.loader.exec_module(fp)
+fp.BUILD_DIR = Path(sys.argv[2])
+sys.exit(fp.main(sys.argv[3:]))
+"""
+
+
+def _spawn_runner(tmp_path, exe, *args):
+    import subprocess
+    return subprocess.Popen([sys.executable, "-c", DRIVER, str(ROOT / "tools/pc/functest_par.py"), str(tmp_path / "build"), "--binary", str(exe),
+                             "--times", str(tmp_path / "build" / "times.json"), "--mem-gb", "0", *args],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def _wait_for(path, secs=20):
+    t0 = time.monotonic()
+    while not path.exists():
+        assert time.monotonic() - t0 < secs, f"{path} never appeared"
+        time.sleep(0.05)
+
+
+@pytest.mark.parametrize("sig", ["SIGTERM", "SIGINT"])
+def test_signal_during_list_kills_the_list_group(tmp_path, sig):
+    import signal as sg
+    exe = make_fake(tmp_path, ["a"], list_sleep=600, list_marker="600.81")
+    p = _spawn_runner(tmp_path, exe)
+    _wait_for(exe.parent / "list.started")
+    time.sleep(0.3)                                                  # the sleeper is started right after list.started
+    p.send_signal(getattr(sg, sig))
+    out, err = p.communicate(timeout=30)
+    assert p.returncode == 130 and "interrupted" in err
+    time.sleep(0.2)
+    assert not _sleepers("600.81")
+
+
+@pytest.mark.parametrize("sig", ["SIGTERM", "SIGINT"])
+def test_signal_during_run_kills_every_group(tmp_path, sig):
+    import signal as sg
+    exe = make_fake(tmp_path, ["a", "b"], {"a": {"kind": "grandchild"}, "b": {"kind": "grandchild"}})
+    p = _spawn_runner(tmp_path, exe)
+    t0 = time.monotonic()
+    while len((exe.parent / "started.log").read_text().splitlines() if (exe.parent / "started.log").exists() else []) < 2:
+        assert time.monotonic() - t0 < 20
+        time.sleep(0.05)
+    time.sleep(0.5)
+    p.send_signal(getattr(sg, sig))
+    _, err = p.communicate(timeout=30)
+    assert p.returncode == 130
+    time.sleep(0.2)
+    assert not [q for q in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(q)]
+
+
+def test_grandchild_left_by_a_passing_child_is_killed(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a"], {"a": {"kind": "passleft", "marker": "600.78"}})
+    code, out, _ = run_main(tmp_path, exe, capsys=capsys)
+    assert code == 0 and out == "pc-functest: PASS (10 checks, 1 function(s))\n"
+    time.sleep(0.2)
+    assert not _sleepers("600.78")
+
+
+def test_grandchild_left_by_a_crashing_child_is_killed(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a"], {"a": {"kind": "crashleft", "marker": "600.79"}})
+    code, out, _ = run_main(tmp_path, exe, capsys=capsys)
+    assert code == 1 and "a (killed by SIGSEGV)" in out.splitlines()[-1]
+    time.sleep(0.2)
+    assert not _sleepers("600.79")
+
+
+def test_launch_oserror_with_a_job_running_kills_it(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "b"], {"a": {"kind": "hang"}, "b": {"kind": "hang"}})
+    real, pids, calls = fp.subprocess.Popen, [], []
+
+    def popen(argv, *a, **k):
+        calls.append(argv)
+        if "--only" in argv and argv[-1] == "b":
+            raise OSError("fork failed (test)")
+        p = real(argv, *a, **k)
+        if "--only" in argv:
+            pids.append(p.pid)
+        return p
+
+    monkeypatch.setattr(fp.subprocess, "Popen", popen)
+    code, out, err = run_main(tmp_path, exe, "-j", "2", capsys=capsys)
+    assert code == 2 and "cannot start a test program" in err
+    assert len(pids) == 1 and _gone(pids[0])
+
+
+def test_signal_right_after_popen_leaves_no_untracked_child(tmp_path, capsys, monkeypatch):
+    import signal as sg
+    exe = make_fake(tmp_path, ["a"], {"a": {"kind": "hang"}})
+    real, pids = fp.subprocess.Popen, []
+
+    def popen(argv, *a, **k):
+        p = real(argv, *a, **k)
+        if "--only" in argv:
+            pids.append(p.pid)
+            os.kill(os.getpid(), sg.SIGTERM)                        # delivered before Popen's caller registers the child
+        return p
+
+    monkeypatch.setattr(fp.subprocess, "Popen", popen)
+    code, _, err = run_main(tmp_path, exe, capsys=capsys)
+    assert code == 130 and "interrupted" in err
+    assert len(pids) == 1 and _gone(pids[0])
+
+
+def test_times_outside_build_is_refused_before_running(tmp_path, capsys):
     exe = make_fake(tmp_path, ["a"])
-    # an address-space cap far below what Python needs: the child cannot even start, which must be a failure and not a hang
-    code, out, _ = run_main(tmp_path, exe, "--mem-gb", "0.001", capsys=capsys)
-    assert code == 1 and "failed: a" in out.splitlines()[-1]
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    sentinel = outside / "existing.txt"
+    sentinel.write_text("keep")
+    for bad in (sentinel, tmp_path / "other.json", tmp_path / "build" / ".." / "up.json"):
+        code = fp.main(["--binary", str(exe), "--times", str(bad), "--mem-gb", "0"])
+        err = capsys.readouterr().err
+        assert code == 2 and "not a file inside" in err
+    assert sentinel.read_text() == "keep" and not (tmp_path / "up.json").exists()
+    assert not (exe.parent / "started.log").exists() and not (exe.parent / "list.started").exists()
+
+
+def test_times_symlink_escapes_are_refused(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a"])
+    build = tmp_path / "build"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (build / "pc").symlink_to(outside)                              # a symlinked directory
+    (build / "ok.json.tmp").symlink_to(outside / "t.json")          # a symlinked .tmp
+    (build / "link.json").symlink_to(outside / "l.json")            # a symlinked file
+    for bad in (build / "pc" / "t.json", build / "ok.json", build / "link.json"):
+        code = fp.main(["--binary", str(exe), "--times", str(bad), "--mem-gb", "0"])
+        assert code == 2 and "not a file inside" in capsys.readouterr().err
+    assert list(outside.iterdir()) == []
+    assert not (exe.parent / "list.started").exists()
+
+
+def test_times_inside_build_is_written(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a"])
+    code = fp.main(["--binary", str(exe), "--times", str(tmp_path / "build" / "pc" / "t.json"), "--mem-gb", "0"])
+    assert code == 0 and set(json.loads((tmp_path / "build" / "pc" / "t.json").read_text())) == {"a"}
+    assert not (tmp_path / "build" / "pc" / "t.json.tmp").exists()
