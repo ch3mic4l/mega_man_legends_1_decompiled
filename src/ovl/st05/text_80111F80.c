@@ -450,18 +450,34 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_8011366C);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 typedef struct {
-    u16 flags;      /* 0x00: bit 3 = queue the shadow, bit 8 = turn the other way */
-    u8 pad02[6];
+    u16 flags;      /* 0x00: bit 3 = queue the shadow, bit 8 = turn the other way; bit 9 = no table entry (set-up by func_801139EC) */
+    u16 f2;         /* 0x02 */
+    u16 f4;         /* 0x04 */
+    u16 f6;         /* 0x06 */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
-    u8 padA[2];
+    u16 fA;         /* 0x0A */
     P8 pos;         /* 0x0C */
     u32 f14;        /* 0x14 */
-    u8 pad18[0x30];
+    u32 f18;        /* 0x18 */
+    u8 pad1C[0x18];
+    u32 f34;        /* 0x34, address of an object (PS1_P) */
+    u32 f38;        /* 0x38, address of a 0x14-byte table entry */
+    u32 f3C;        /* 0x3C, address of a 0x14-byte table entry */
+    u16 f40;        /* 0x40 */
+    u16 f42;        /* 0x42 */
+    u16 f44;        /* 0x44 */
+    u8 pad46[2];
     u8 f48;         /* 0x48 */
-    u8 pad49[5];
+    u8 f49;         /* 0x49 */
+    u8 f4A;         /* 0x4A */
+    u8 f4B;         /* 0x4B */
+    u16 f4C;        /* 0x4C */
     u16 f4E;        /* 0x4E */
+    u16 f50;        /* 0x50 */
+    u16 f52;        /* 0x52 */
+    u32 f54;        /* 0x54 */
 } St05Rec308;
-PS1_LAYOUT(St05Rec308, 0x50);
+PS1_LAYOUT(St05Rec308, 0x58);
 extern u32 D_801313DC[];
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
@@ -512,4 +528,134 @@ void func_801137AC(ObjHdr *h) {
     sub->f14 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801139EC);
+u8 *func_80031518(void);
+extern u16 D_8013179C[];
+extern u16 D_801317A4[];
+extern u16 D_801317AC[];
+extern u32 D_80131790[];
+extern u8 D_801317B4[];
+extern u8 D_801317B7[];
+extern u8 D_801317BA[];
+extern u8 D_8013143C[];
+extern u32 D_801380A0[];
+extern u32 D_801380B8[];
+extern u32 D_80138094;
+extern u32 D_801380A4;
+extern u32 D_80138080;
+extern u32 D_80138020;
+
+void func_801139EC(StgRec *obj) {
+    St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
+    StgRec *o;
+    u8 *p;
+    u8 *scr;
+    u8 *objb;
+    u8 kind;
+
+    if (obj->f03 & 0x20) {
+        obj->f08 = 6;
+        obj->f09 = 0;
+        sub->flags = 8;
+    } else if (obj->f03 & 0x40) {
+        obj->f08 = 4;
+        obj->f09 = 0;
+        sub->flags = 0x208;
+    } else if (!(obj->f03 & 0x80)) {
+        obj->f08 = 1;
+        obj->f09 = 5;
+        sub->flags = 8;
+    } else {
+        if (1) { /* matching form: shifts the register allocation */
+            obj->f08 = 5;
+        }
+        obj->f09 = 0;
+        sub->flags = 0;
+    }
+    *(u16 *)&obj->state = 0; /* PS1-layout: the halfword over state and f0B */
+    p = func_80031418();
+    sub->f34 = PS1_A(p);
+    if (p != 0) {
+        *p = 1;
+        PS1_P(StgRec, sub->f34)->f02 = 0x1A;
+        PS1_P(StgRec, sub->f34)->f03 = obj->f03;
+        *(u32 *)&PS1_P(StgRec, sub->f34)->f08 = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
+        *(u32 *)&PS1_P(StgRec, sub->f34)->f0C = *(u32 *)&obj->f0C; /* PS1-layout */
+        PS1_P(StgRec, sub->f34)->f1C = obj->f180[0].vx << 16;
+        PS1_P(StgRec, sub->f34)->f20 = obj->f180[0].vy << 16;
+        PS1_P(StgRec, sub->f34)->f24 = obj->f180[0].vz << 16;
+        o = PS1_P(StgRec, sub->f34);
+        *(P8 *)((u8 *)o + 0x14) = *(P8 *)&obj->f180[0]; /* PS1-layout */
+        PS1_P(StgRec, sub->f34)->f0D = obj->f01;
+    } else {
+        func_80031824((u8 *)obj);
+        return;
+    }
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)&obj->f64 = 0; /* PS1-layout */
+    obj->f00 |= 2;
+    obj->f56 = (obj->f0C << 9) & 0xE00;
+    obj->f03 = obj->f03 & 0x1F;
+    objb = (u8 *)obj;
+    if (!(sub->flags & 0x200)) {
+        obj->f44 = D_8013179C[obj->f03];
+        obj->f4C = D_801317A4[obj->f03];
+        obj->f66 = D_801317AC[obj->f03];
+    }
+    obj->f0C = obj->f0C & 0xF0;
+    {
+        s32 entry = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[obj->f03 + 0xA] << 5;
+        obj->f78 = PS1_A(D_8013143C);
+        obj->f10 = 0;
+        obj->f6E = entry;
+        obj->fB0 = entry;
+        obj->fB2 = entry;
+    }
+    {
+        s32 ground = func_80048E6C((u8 *)obj);
+        obj->pos.y = ground;
+        obj->f20 = ground << 16;
+    }
+    obj->f15E = 0x4210;
+    func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
+    obj->f158 = 0x02000200;
+    *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E */
+    *(u32 *)&sub->f4 = 0;  /* PS1-layout */
+    scr = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    *(u32 *)&sub->f8 = 0;  /* PS1-layout */
+    sub->f14 = 0;
+    sub->f18 = 0;
+    sub->flags |= 6;
+    func_80036478((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200);
+    if (!(sub->flags & 0x200)) {
+        sub->f38 = D_80131790[obj->f03] + D_801317B4[obj->f03] * 0x14;
+        sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;
+        sub->f49 = 3;
+        sub->f40 = ((u16 *)PS1_P(u8, sub->f38))[2];
+        sub->f42 = 0;
+        sub->f44 = ((u16 *)PS1_P(u8, sub->f38))[3];
+        sub->f4A = D_801317B7[obj->f03];
+        D_801380A0[obj->f03] = *(u32 *)((u8 *)sub + 0x34);
+        kind = obj->f03;
+        D_80138080 = 0;
+        D_80138020 = *scr;
+        D_801380B8[kind] = PS1_A(obj);
+        if (obj->f03 == 2) {
+            D_80138094 = PS1_A(func_80031518());
+            if (D_80138094 != 0) {
+                PS1_P(u8, D_80138094)[0] = 1;
+                PS1_P(u8, D_80138094)[2] = 0xD;
+                PS1_P(u8, D_80138094)[3] = 0;
+                PS1_P(u8, D_801380A4)[0xF] |= 0x40;
+            }
+        }
+    }
+    sub->f4C = 0;
+    sub->f4E = 0;
+    sub->f48 = 0;
+    sub->f52 = 0;
+    sub->f54 = 0x140;
+    sub->f50 = 0;
+    sub->f4B = 0;
+    func_800322A8(objb, 0, 0);
+}
