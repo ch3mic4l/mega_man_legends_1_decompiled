@@ -5345,7 +5345,15 @@ s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057144);
+extern void func_8005BF10(s32 mode, u32 value, s32 dst); /* asm: writes the decimal digits of value as text codes at dst */
+
+/* A MojiDrawFn, the draw twin of Moji_cmd_BA_copy_game_word (opcode 0xBA): copies the Zenny word into +0x40, steps the draw position by 1 and has func_8005BF10 write the digits of the
+ * Zenny as text codes at that position. */
+void func_80057144(MojiSlot *slot) {
+    slot->w40 = D_800C1B2C[0];
+    slot->draw++;
+    func_8005BF10(0, slot->w40, slot->draw);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057184);
 
