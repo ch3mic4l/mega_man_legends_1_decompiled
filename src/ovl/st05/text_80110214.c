@@ -402,7 +402,7 @@ void func_80110214(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     char st = obj->state;
     u16 cnt;
-    int base;
+    int base; /* an int on purpose: with an s16 the compiler adds other code (measured: 2 lines differ) */
 
     switch (st) {
     case 0:
@@ -433,7 +433,7 @@ void func_80110214(StgRec *obj) {
         }
         break;
     case 4:
-        break;
+        break; /* empty, for matching only: without the case the switch compiles to another dispatch (measured: 312 bytes against 304) */
     }
 }
 

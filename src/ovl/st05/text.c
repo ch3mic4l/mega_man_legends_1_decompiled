@@ -2232,27 +2232,27 @@ void func_80105C18(s32 arg0) {
 }
 
 void func_80105D08(void) {
-    s32 i;
-    StgRec *rec;
+    s32 slot;
+    StgRec *obj;
     s32 kind;
 
-    for (i = 0; D_8012F454 != 0; i++) {
-        if (D_8012F454 & ((1u << 31) >> i)) {
-            rec = PS1_P(StgRec, D_80138038[i]);
-            kind = func_8002FE74(rec->f01);
+    for (slot = 0; D_8012F454 != 0; slot++) {
+        if (D_8012F454 & ((1u << 31) >> slot)) {
+            obj = PS1_P(StgRec, D_80138038[slot]);
+            kind = func_8002FE74(obj->f01);
             switch (kind) {
             case 0x20: {
-                rec->f08 = 2;
-                PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[rec->f02]))[rec->f04])((ObjHdr *)rec);
+                obj->f08 = 2;
+                PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[obj->f02]))[obj->f04])((ObjHdr *)obj);
                 break;
             }
             case 0x60: {
-                rec->f08 = 2;
-                PS1_FN(ObjCall, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60))))[rec->f02])((ObjHdr *)rec);
+                obj->f08 = 2;
+                PS1_FN(ObjCall, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60))))[obj->f02])((ObjHdr *)obj);
                 break;
             }
             }
-            D_8012F454 &= ~((1u << 31) >> i);
+            D_8012F454 &= ~((1u << 31) >> slot);
         }
     }
 }
