@@ -11,7 +11,7 @@
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
  *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; D_801DC20B (read AFTER the call) counts up.
  *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: D_801DC20B counts up, then
- *     func_8005C24C(D_801DC268 as a signed byte), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), D_801DC29C (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, func_801D9504().
+ *     func_8005C24C(D_801DC268 as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), D_801DC29C (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, func_801D9504().
  *   - 4: func_8005382C(3, 0x801E4000, 2), func_801D9794(), func_801DB1C0(); then the halfword D_801DC298 (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC298 = 0,
  *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: D_801DC20B = 0xA, D_801DC298 = 0; else nothing.
  *   - 5: func_801D99CC(); D_801DC2A4 = 0; func_801DB1C0(); then the halfword D_801DC298 (read AFTER): 1: D_801DC298 = 0, D_801DC20B = 6, func_80053AA4(1); 2: func_8005C24C(D_801DC268), the two texts of
@@ -315,7 +315,7 @@ static void asm_model(u8 *img) {
             if (g_wrong != 22)
                 img[O_B] = (u8)(img[O_B] + 1);
             if (g_wrong != 23)
-                model_event(img, K_C24C, (u32)(s32)(s8)rd32(img, O_W268), 0, 0);
+                model_event(img, K_C24C, rd32(img, O_W268), 0, 0);
             model_event(img, K_TEXT, 0, TXT, g_wrong == 19 ? 0x84 : 0x83);
             model_event(img, K_TEXT, 1, TXT, g_wrong == 20 ? 0x83 : 0x82);
             wr16(img, O_H29C, 8);
@@ -355,7 +355,7 @@ static void asm_model(u8 *img) {
             img[O_B] = 6;
             model_event(img, K_53AA4, g_wrong == 33 ? 0 : 1, 0, 0);
         } else if (a == 2) {
-            model_event(img, K_C24C, (u32)(s32)(s8)rd32(img, O_W268), 0, 0);
+            model_event(img, K_C24C, rd32(img, O_W268), 0, 0);
             model_event(img, K_TEXT, 0, TXT, 0x83);
             model_event(img, K_TEXT, 1, TXT, 0x82);
             wr16(img, O_H29C, 8);

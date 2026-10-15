@@ -398,12 +398,12 @@ FTG_D(FTG_SUP_952C, support__func_801D952C, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_9504, support__func_801D9504, (void), (), 0, 0, 0)
 FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
 
-/* func_801DAB58's callees (support_func_801DAB58.c): the overlay's asm routines func_801D9794 and func_801D99CC (--wrap), func_801DB1C0 (C in the same overlay: FTG_D) and four routines of main (cross-object calls
+/* func_801DAB58's callees (support_func_801DAB58.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), the overlay's asm routine func_801D99CC (--wrap) and four routines of main (cross-object calls
  * from the overlay: --wrap; the first and last are C there, the other two asm; the production functions run in every other test) */
-FTG_V(FTG_SUP_9794, support__func_801D9794, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_9794, support__func_801D9794, (void), (), 0, 0, 0)
 FTG_V(FTG_SUP_99CC, support__func_801D99CC, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1C0, support__func_801DB1C0, (void), (), 0, 0, 0)
-FTG_V(FTG_C24C, func_8005C24C, (s8 value), (value), value, 0, 0)
+FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 FTG_V(FTG_43294, func_80043294, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
@@ -684,7 +684,7 @@ _Static_assert(FT_SAME_TYPE(support__func_801DB1C0, Support_step_fn), "support__
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DB1C0, Support_step_fn), "__real_support__func_801DB1C0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D952C, func_801D952C), "__real_support__func_801D952C vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801D952C, func_801D952C), "support__func_801D952C (the FTG_D double) vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_support__func_801D9794, Support_step_fn), "__wrap_support__func_801D9794 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D9794, Support_step_fn), "support__func_801D9794 (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9794, Support_step_fn), "__real_support__func_801D9794 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__wrap_support__func_801D99CC, Support_step_fn), "__wrap_support__func_801D99CC vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D99CC, Support_step_fn), "__real_support__func_801D99CC vs Support_step_fn");

@@ -6047,7 +6047,7 @@ void func_8005C23C(s32 value) {
 
 
 /* Sets the byte D_800989D4. */
-void func_8005C24C(s8 value) {
+void func_8005C24C(s32 value) {
     D_800989D4 = value;
 }
 

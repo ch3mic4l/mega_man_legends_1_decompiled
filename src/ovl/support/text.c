@@ -734,7 +734,59 @@ void func_801D952C(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9794);
+extern u16 D_8008D8EC[];
+extern u8 D_800B56A4[];
+void func_8005C224(s32 value);
+
+void func_801D9794(void) {
+    int pad;
+    u32 position;
+
+    if (D_801DC212[0] == 0) {
+        pad = D_800C0C26;
+        if (pad & 0x10) {
+            D_801DC29A = -1;
+        }
+        if (pad & 0x40) {
+            D_801DC29A = 1;
+        }
+        *(u32 *)((u8 *)D_801DC212 + 0x56) += D_801DC212[0x44]; /* PS1-layout: D_801DC268 and D_801DC29A from the state block's address */
+        if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) >= 13) {
+            *(u32 *)((u8 *)D_801DC212 + 0x56) = 0;
+        }
+        if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) < 0) {
+            *(u32 *)((u8 *)D_801DC212 + 0x56) = 12;
+        }
+        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+            D_801DC212[0] = D_801DC212[0x44] * 16;
+        } else {
+            if (D_801DC212[0x44] != 0) {
+                D_801DC212[0] = D_801DC212[0x44] * 16;
+                D_801DC212[0x44] = 0;
+                func_80053AA4(0);
+                func_8005C24C(*(s32 *)((u8 *)D_801DC212 + 0x56)); /* the word is passed whole */
+                func_8005382C(0, SUPPORT_TEXT, 0x83);
+                D_801DC294 = 0;
+                D_801DC292 = 0;
+                D_801DC290 = 0;
+            }
+            if (D_800C0C2A & 0x1000) {
+                D_801DC298 = 2;
+                D_801DC20B += 1;
+                func_80053AA4(0);
+                func_80053AA4(1);
+            }
+            if (D_800C0C2A & 0x4008) {
+                func_80053AA4(0);
+                position = D_801DC268;
+                func_8005C224(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[D_801DC0C8[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
+                func_8005382C(0, SUPPORT_TEXT, 0x99);
+                D_801DC29C = 8;
+                D_801DC298 = 1;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D99CC);
 
