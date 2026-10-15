@@ -552,7 +552,30 @@ s32 func_80060DB8(u8 *snap) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060E64);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060EC0);
+/* A START-screen helper (the waiting sub-steps call it): when the pad halfword D_800C0C2A has bit 0x400 or 0x800 it plays sound 0x82, closes the message windows, stops all screen effects,
+ * steps the choice (byte 0 of the state word, a signed byte) down for 0x400 (below 2 it becomes 6) or up for 0x800 (from 7 it becomes 2), and clears the sub-step (byte 1) and the halfword at +2. */
+void func_80060EC0(u32 *state_word) {
+    u32 pad = D_800C0C2A[0];
+
+    if (pad & 0xC00) {
+        func_8001A008(0x82, 1, 0);
+        func_80053A30();
+        func_80063F28(-1);
+        if (pad & 0x400) {
+            ST(0)--;
+            if ((s8)ST(0) < 2) {
+                ST(0) = 6;
+            }
+        } else {
+            ST(0)++;
+            if ((s8)ST(0) >= 7) {
+                ST(0) = 2;
+            }
+        }
+        ST(1) = 0;
+        *(u16 *)&ST(2) = 0; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060F84);
 
