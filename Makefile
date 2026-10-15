@@ -310,7 +310,7 @@ pc-test: pc
 	build/pc/pc_threadtest
 	build/pc/pc_sndtest
 	build/pc/pc_videotest
-	build/pc/pc_functest
+	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS)
 	build/pc/pc_cardtest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
