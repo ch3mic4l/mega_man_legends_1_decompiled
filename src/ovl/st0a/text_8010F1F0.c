@@ -297,7 +297,103 @@ void func_8005D620(u8 *, s32, s32, s32, s32);
 void func_8010F0D4(void *arg0);
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010F1F0);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010F774);
+typedef struct {
+    u8 pad0[7];
+    u8 f7;          /* 0x07 */
+    u8 f8;          /* 0x08 */
+    u8 f9;          /* 0x09 */
+    u8 padA[6];
+    s32 f10;        /* 0x10 */
+} StgOwnerRec;
+PS1_LAYOUT(StgOwnerRec, 0x14);
+
+typedef struct {
+    s16 f0;         /* 0x00 */
+    u8 pad2[0x12];
+    u32 f14;        /* 0x14, address of an object (PS1_P) */
+} StgTimerRec;
+PS1_LAYOUT(StgTimerRec, 0x18);
+
+void func_8010FA0C(StgRec *, StgTimerRec *, s32);
+void func_8010FBD0(StgRec *, StgTimerRec *);
+
+void func_8010F774(StgRec *arg0, StgOwnerRec *arg1, StgTimerRec *arg2) {
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, NULL);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->fAC = 0x10;
+        arg0->f78 = 0;
+        arg0->fAD = 0xFF;
+        func_8010FA0C(arg0, arg2, 1);
+        func_8010FBD0(arg0, arg2);
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0B = 0;
+        arg0->f08++;
+        break;
+    case 1:
+        if (arg1->f9 == 0) {
+            switch (arg1->f10) {
+            case 0x2D:
+            case 0x5F:
+                func_8010FA0C(arg0, arg2, 0);
+                break;
+            case 0x41:
+            case 0xEB:
+                func_8010FA0C(arg0, arg2, 1);
+                break;
+            }
+        } else if (arg1->f9 == 1 && arg1->f7 == 1) {
+            func_8010FA0C(arg0, arg2, 0);
+            arg2->f0 = 0;
+            arg0->f08++;
+        }
+        break;
+    case 2:
+        arg0->fAC = 0x11;
+        arg0->f08++;
+    case 3: /* case 2 falls through */
+        if (arg1->f7 == 2) {
+            arg0->f08++;
+        }
+        break;
+    case 4:
+        arg2->f0 = 0;
+        arg0->fAC = 0x12;
+        arg0->f08++;
+        break;
+    case 5:
+        if (arg2->f0 >= 0x1F) {
+            arg1->f7 = 3;
+        }
+        arg2->f0 = arg2->f0 + 1;
+        if (arg0->fA7 == -1) {
+            arg0->f08++;
+        }
+        if (arg0->fA4 >= 0x10) {
+            func_8002FEA4((u8 *)arg0, -0x37, 0, 0);
+        }
+        break;
+    case 6:
+        arg0->fAC = 0x13;
+        func_8010FA0C(arg0, arg2, 2);
+        arg0->f08++;
+        break;
+    case 7:
+        func_80031824(PS1_P(u8, arg2->f14));
+        arg0->f08++;
+        break;
+    case 8:
+        break;
+    }
+    if (arg0->f08 < 6) {
+        func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010FA0C);
 
@@ -619,7 +715,7 @@ void func_801127FC(StgRec *arg0) {
     arg0->f0D = 0x14;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
     switch (mode) {
-    case 3:
+    case 3: /* case 2 falls through */
         *(u16 *)((u8 *)arg0 + 0x98) = 0x30; /* PS1-layout */
         arg0->f8C = 0x2C8080FF;
         arg0->f0D = 0x28;
