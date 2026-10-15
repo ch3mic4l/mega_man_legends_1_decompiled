@@ -1456,7 +1456,93 @@ void func_8010464C(St19Rec344 *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801046A0);
+s32 *func_80030058(s32 *, s32, s32, s32, s32);
+
+typedef struct { s16 x, y, z; u16 ang; } StgSideRow; /* the table at D_80117A14: an offset and a heading per row */
+extern StgSideRow D_80117A14[];
+
+/* st19's sub-record at 0x2C8 (PS1-layout: offsets from 0x2C8 in the comments) */
+typedef struct {
+    u8 pad0[0x4C];
+    VECTOR vec;     /* 0x4C */
+    s16 pos[4];     /* 0x5C */
+    s16 hp[2];      /* 0x64 */
+    u8 pad68[0x14];
+    u16 f7C;        /* 0x7C */
+    u8 pad7E[5];
+    u8 f83;         /* 0x83 */
+    u8 pad84[3];
+    u8 f87;         /* 0x87 */
+} StgSt19Sub;
+PS1_LAYOUT(StgSt19Sub, 0x88);
+
+void func_801046A0(StgRec *arg0) {
+    VECTOR sp18; /* func_80030058 writes all four words */
+    StgSt19Sub *sub = (StgSt19Sub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
+    StgRec *p;
+    u8 v = *((u8 *)&arg0->sub.f6 + 1); /* the high byte of f6, 0x34F */
+    s8 row; /* narrow like the original: the table index is scaled by (row << 24) >> 21 */
+    s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
+    s32 k;
+    u32 ang;
+
+    if (v >= 6) {
+        row = v - 6;
+    } else {
+        row = v;
+    }
+    if (sub->f7C == 0) {
+        i = 1;
+        func_8001A050(0x1B3, &arg0->pos);
+        do {
+            if (sub->hp[i] > 0) {
+                p = (StgRec *)func_80031518();
+                if (p != NULL) {
+                    p->f00 = 3;
+                    p->f02 = 1;
+                    p->f04 = 0;
+                    p->f0F = 4;
+                    if (i == 0) {
+                        ang = D_80117A14[row].ang;
+                    } else {
+                        ang = (0xFFF - D_80117A14[row].ang) & 0xFFF;
+                    }
+                    p->f64 = (arg0->f56 + ang) & 0xFFF;
+                    k = 3;
+                    if (i == 0) {
+                        k = 1;
+                    }
+                    /* the store order is kept for the match (x, z, y, then the three fixed-point words) */
+                    p->pos.x = arg0->f180[k].vx;
+                    p->pos.z = arg0->f180[k].vz;
+                    p->pos.y = arg0->f180[k].vy;
+                    ((StgMove *)p)->fix.x = (u32)(s32)p->pos.x << 16;
+                    ((StgMove *)p)->fix.y = (u32)(s32)p->pos.y << 16;
+                    ((StgMove *)p)->fix.z = (u32)(s32)p->pos.z << 16;
+                    if (i == 0) { /* the call is repeated in both arms: the last argument is negated in one */
+                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
+                    } else {
+                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
+                    }
+                    func_80030058((s32 *)&sp18, p->f64, 0x600, 0, 0);
+                    sub->vec = sp18;
+                    func_80030150((s32 *)&sub->vec, sub->pos);
+                    p->f44 = (u32)(u16)sub->pos[0] << 8;
+                    p->f48 = (u32)(u16)sub->pos[2] << 8;
+                    p->f46 = 0; /* stored after f48 for the match */
+                }
+            }
+            i--;
+        } while (i >= 0);
+        sub->f7C = 6;
+        sub->f87 = sub->f87 + 1;
+    }
+    sub->f7C = sub->f7C - 1;
+    if (sub->f87 == 0xC) {
+        sub->f7C = 0xB4;
+        sub->f83 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104954);
 
