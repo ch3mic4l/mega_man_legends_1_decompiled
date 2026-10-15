@@ -423,6 +423,9 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80111F80);
 
 s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_80131398[];
+/* Entry 5 of the mode table D_80131380 (the mode of the objects whose table entry has bit 2 in its byte +0xF): the step of the sub-record at +0x328 by sub-state. It sets bit 8 of the
+ * sub-record's flags when func_800364B0 (the block at +0x34C, the object, the heading +0x56) says so and clears it otherwise, runs the sub-state routine D_80131398[f09], and when the
+ * routine left bit 0 of the flags set it goes back to sub-state 1 (halfword +0xA cleared, bit 0 cleared). The two counters at sub-record +0xA and +0x38 count down to 0. */
 void func_8011214C(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 

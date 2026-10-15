@@ -532,6 +532,14 @@ extern u32 D_80131380[];
 extern MATRIX D_80137E90, D_80137EB0, D_80137ED0, D_80137EF0, D_80137F10;
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
+/* Entry of the dispatch table D_8012D95C: the per-frame step of a stage object with the sub-record at +0x328 (St05Rec328) and a companion object. It runs the object's mode
+ * routine D_80131380[f08] (also once ahead of the first frame, when the mode is 0: the set-up func_80111CEC), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
+ * +0x54 -> +0x5C) as the "previous frame" values, sets the colour f15E to 0x4210 (0x7FFF for one frame when bit 1 of f0F was set) and the sub-record's f2 to a random number.
+ * With bit 5 of the sub-record's flags the object follows the near-object entry at sub-record +0x34 (its position +0x180 and its heading change). After the mode routine it
+ * animates (func_80032304 when the animation byte fAC changed, else func_80032538). Bit 2 of the flags turns two of the parts (the angles at the scratchpad words 0x120 + 8 * n for
+ * n = 3 and 5, from the halfwords at sub-record +0x40) into the matrices +0x1E8 + 32 * n; bit 1 of f00 starts an effect (func_8002C8CC); the flags' bit 6 clear starts func_80051B68;
+ * bit 7 moves the companion to the position +0x180 (x and z); bit 0 of f00 with bit 3 of the flags queues the shadow record func_800341BC at +0x180 raised by 0x38. The word at
+ * sub-record +0x14 is cleared at the end. Which objects use it was not seen on screen (it runs when the Leave choice of the SUPPORT screen is picked on the reference card). */
 void func_80111898(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     St05Rec328 *sub;
@@ -599,6 +607,12 @@ void func_80111898(ObjHdr *h) {
 
 extern u32 D_801313BC[];
 extern s32 D_80138024;
+/* Entry 0 of the mode table D_80131380 (func_80111898 calls it while the mode byte +8 is 0): the set-up of a stage object with the sub-record at +0x328. The sub-record's flags get
+ * 0xB2 (and 0x200 when bit 6 of the kind byte +3 is set), the kind is cut to its low five bits, the heading +0x56 comes from the low three bits of byte +0xC, the near-object entry of
+ * the id in byte +0xD (func_80036294) is linked at sub-record +0x34 and func_80036478 takes the sub-record at +0x24 with the byte +0xF of the type's table entry (D_80098844 by the
+ * entry's byte 2). The object is put on the ground (func_80048E6C). Mode and sub-state: 5 / 4 when the entry's byte +0xF has bit 2, else 1 / 3 for kind 2 (which also sets
+ * D_80138024), else 1 / 1. The animation is started (func_800322A8, 0) and a companion object is made (func_80031418: byte +0 = 1, +2 = 0, +3 = 0x40, its position the vector +0x180 with y
+ * lowered by 0x180, its rotation copied from +0x54) and linked at sub-record +0x44; with none free the set-up ends there. */
 void func_80111CEC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     u8 *comp;
