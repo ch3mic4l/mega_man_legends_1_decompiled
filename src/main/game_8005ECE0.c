@@ -298,8 +298,6 @@ void func_80060248(u32 *state_word) {
     rec[0x33] = rec[0x35];
 }
 
-void func_80061A2C(s32 x, s32 y, s32 value, s32 which);
-void func_80061C50(s32 x, s32 y, s32 value, s32 flag);
 void func_80062118(s32 n);
 
 /* A START-screen helper (state word `state_word`, whose record holds five pairs of "from" (+0x10, +0x13, ...) and "to" cells (+0x11, +0x14, ...) and the blended results in front of them): with the
@@ -784,9 +782,95 @@ void func_80061840(u32 *state_word, s32 slot) {
     }
 }
 
+/* A POLY_FT4 (0x28 bytes) with the texture coordinates as halfwords, which the original stores in one go (func_80061A2C, func_80061C50). */
+typedef struct {
+    u32 tag, rgb;
+    s16 x0, y0;
+    u16 uv0, clut;
+    s16 x1, y1;
+    u16 uv1, tpage;
+    s16 x2, y2;
+    u16 uv2, pad2;
+    s16 x3, y3;
+    u16 uv3, pad3;
+} Ft4H;
+
+/* A SPRT with its texture word and size as words. */
+typedef struct {
+    u32 tag, rgb;
+    s16 x0, y0;
+    u32 uvclut, wh;
+} SprtW;
+
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061A2C);
 
+#ifdef NON_MATCHING /* FUNCTIONAL: the 444-byte original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard.md); equiv: src/pc/functest/func_80061C50.c */
+/* Draws two textured quads (value wide, the second 4 wider) 8 high at (x, y), and, when flag is not 0 and value is 0x58, a sprite (code 0x64) at x + 0x18, as one packet chain from the scratchpad's
+ * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. The START-DOWN step's cells (func_800602A4: x 0xA4, rows 0x9E ... 0xC6, the value
+ * and the flag from the cell bytes); which screen part they are is not identified. */
+void func_80061C50(s32 x, s32 y, s32 value, s32 flag) {
+    u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    Ft4H *p = (Ft4H *)start;
+    Ft4H *q = p + 1;
+    DispBuf *ot;
+
+    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+    p->x2 = x;
+    p->x0 = x;
+    p->uv0 = 0x9048;
+    p->uv1 = 0x9049;
+    p->uv2 = 0x9848;
+    p->rgb = 0x2C808080;
+    p->x3 = x + value;
+    p->x1 = x + value;
+    p->y1 = y;
+    p->y0 = y;
+    p->y3 = y + 8;
+    p->y2 = y + 8;
+    p->tpage = 0xC;
+    p->clut = 0x3E83;
+    p->uv3 = 0x9849;
+    p = q;
+    q = p + 1;
+    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+    p->uv0 = 0x904C;
+    p->uv1 = 0x9050;
+    p->uv2 = 0x984C;
+    p->rgb = 0x2C808080;
+    p->x2 = x + value;
+    p->x0 = x + value;
+    p->x3 = x + value + 4;
+    p->x1 = x + value + 4;
+    p->y1 = y;
+    p->y0 = y;
+    p->y3 = y + 8;
+    p->y2 = y + 8;
+    p->tpage = 0xC;
+    p->clut = 0x3E83;
+    p->uv3 = 0x9850;
+    p = q;
+    if (flag != 0) {
+        if (value == 0x58) {
+            SprtW *s = (SprtW *)p;
+
+            q = p + 1;
+            s->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
+            s->rgb = 0x64808080;
+            s->x0 = x + 0x18;
+            s->y0 = y;
+            s->uvclut = 0x3E82F828;
+            s->wh = 0x80028;
+            p = q;
+        }
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    ot = PS1_P(DispBuf, D_80098934[0]);
+    addPrims(&ot->ot, start, (u32 *)p - 10);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061C50);
+#endif
+
 
 #ifdef NON_MATCHING /* FUNCTIONAL: 25 differing lines of the asm (size 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
