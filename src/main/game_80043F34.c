@@ -867,8 +867,8 @@ extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
 extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
 extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
-extern u8 D_8009A6C0[];  /* 0x14-byte entries per type (the first spray) */
-extern u8 D_8009A710[];  /* the entry of the second spray */
+extern u32 D_8009A6C0[]; /* 0x14-byte entries (five words) per type (the first spray) */
+extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
@@ -920,7 +920,7 @@ void func_80046B34(void *pos, u32 spec) {
             continue;
         }
         rec[0xA] = type;
-        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 0x14); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes apart */
+        *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
         *(u16 *)(rec + 0x3E) = D_80097EE0[type];
         *(u16 *)(rec + 0xC) = r & 0xFFF;
         *(u16 *)(rec + 0xE) = r >> 4;
@@ -982,7 +982,37 @@ void func_80046B34(void *pos, u32 spec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046B34);
 #endif
 
+extern u32 D_8008A378[]; /* four tables of 32 words, 0x80 bytes apart */
+extern u32 D_8008A578[]; /* six words */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80046F38); the boot-rung RAM compare (M7) is pending. Not matched: best 23 differing lines (score 1180) after
+ * hand forms (entry pointer, per-word symbols, declaration order) and about 40 minutes of the permuter (best 900 in its own scoring, no zero): gcc 2.x folds the entry pointer and the
+ * word-offset constants differently from the original (the original steps one pointer by 0x14 twice, stores through it and through its +0x14, loads the loop's table addresses late).
+ * Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
+ * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (D_8008A378); then the six entries of D_8009A710 (four words each) repeat the six words of
+ * D_8008A578, each four times (the asm loads the source word again for every store). */
+void func_80046F38(void) {
+    u32 phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2));
+    u32 type;
+    u32 j;
+    u32 i;
+
+    D_800986D0 = phase;
+    for (type = 0; type < 4; type++) {
+        for (j = 0; j < 5; j++) {
+            D_8009A6C0[type * 5 + j] = D_8008A378[type * 0x20 + ((phase + 10 * j) & 0x1F)];
+        }
+    }
+    for (i = 0; i < 6; i++) {
+        for (j = 0; j < 4; j++) {
+            D_8009A710[i * 4 + j] = D_8008A578[i];
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046F38);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80047148);
 
