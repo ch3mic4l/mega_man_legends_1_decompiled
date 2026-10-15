@@ -876,7 +876,23 @@ void func_80046848(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046890);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800469A4);
+/* The turn matrix of a stage effect record (104 bytes), what func_800461A4 runs when the byte +3 is zero (the other arm is func_80046890): the 3x3 matrix at +0x18 is the scale matrix (the halfword +0x3E on the diagonal, zero elsewhere),
+ * rotated about Y by the halfword +0xC, which then grows by 0x100. */
+void func_800469A4(u8 *rec) {
+    u16 scale = *(u16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
+
+    *(u16 *)(rec + 0x26) = 0;
+    *(u16 *)(rec + 0x24) = 0;
+    *(u16 *)(rec + 0x22) = 0;
+    *(u16 *)(rec + 0x1E) = 0;
+    *(u16 *)(rec + 0x1C) = 0;
+    *(u16 *)(rec + 0x1A) = 0;
+    *(u16 *)(rec + 0x28) = scale;
+    *(u16 *)(rec + 0x20) = scale;
+    *(u16 *)(rec + 0x18) = scale;
+    RotMatrixY(*(s16 *)(rec + 0xC), (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
+    *(u16 *)(rec + 0xC) += 0x100;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046A0C);
 
