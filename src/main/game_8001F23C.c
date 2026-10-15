@@ -19,6 +19,7 @@
 #include "actorhit.h"
 #include "gamehelpers.h"
 #include "cdqueue.h"
+#include "stgmodel.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -4488,7 +4489,103 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002AB70);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002AEE4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B2C8.c); the build keeps the asm. A handwritten function (GTE), the family of func_80023728: the original
+ * loads the matrix through t0 and t4-t6 with no nop after a load, which cc1 cannot give from gte_ctc2 statements (docs/hard.md). */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+/* Proposed name Stg_model_draw_start (name source: behaviour). The model's point is rotated by the scene's camera (scratchpad words 0x08..0x24 in control registers 0..7) and its depth
+ * (the sz3 / 4) picks the draw: out of range (above the halfword at scratchpad 6 or under 0x30) nothing happens; else the list pointer +0x70 / +0x74 / +0x78 (by the depth 0x2BD and 0x709) of the
+ * record's table, + 0x14, goes to scratchpad 0xE8 and the fog word at 0xE0 is D_800C0DC0[(depth / 128) & 0x1F] << 16. The model's own rotation (rot, applied to the three columns with the scene's
+ * matrix in the registers) is stored as halfwords at scratchpad 0xC0..0xD0, the point (rotated without translation) plus the scene's words 0x1C..0x24 as the translation at 0xD4..0xDC, those eight
+ * words become the GTE matrix and func_8002B644 draws the list (skipping 0x14 bytes times the pad halfword when bit 0x20 of the flags is set). */
+void func_8002B2C8(StgModelRec *rec, s32 flags) {
+    u32 *words;
+    u16 *out;
+    u16 *cols;
+    u32 *tab;
+    s32 depth;
+    s32 mac[3];
+    u32 list;
+    s32 i;
+
+    words = SPAD(8);
+    gte_ctc2(0, words[0]);
+    gte_ctc2(1, words[1]);
+    gte_ctc2(2, words[2]);
+    gte_ctc2(3, words[3]);
+    gte_ctc2(4, words[4]);
+    gte_ctc2(5, words[5]);
+    gte_ctc2(6, words[6]);
+    gte_ctc2(7, words[7]);
+    gte_lwc2(0, &rec->pos, 0);
+    gte_lwc2(1, &rec->pos, 4);
+    gte_ld_wait();
+    gte_rtps();
+    depth = (s32)gte_mfc2(19) >> 2;
+    if (*(u16 *)SPAD(6) < depth || depth < 0x30) {
+        return;
+    }
+    tab = PS1_P(u32, rec->lists);
+    if (depth >= 0x709) {
+        list = tab[0x78 / 4] + 0x14;
+    } else if (depth >= 0x2BD) {
+        list = tab[0x74 / 4] + 0x14;
+    } else {
+        list = tab[0x70 / 4] + 0x14;
+    }
+    *(u32 *)SPAD(0xE8) = list;
+    *(u32 *)SPAD(0xE0) = (u32)D_800C0DC0[(depth / 128) & 0x1F] << 16;
+    gte_ctc2(0, words[0]);
+    gte_ctc2(1, words[1]);
+    gte_ctc2(2, words[2]);
+    gte_ctc2(3, words[3]);
+    gte_ctc2(4, words[4]);
+    cols = (u16 *)&rec->rot;
+    out = SPAD(0xC0);
+    for (i = 0; i < 3; i++) { /* the three columns of the rotation: element (row, column) is halfword 3 * row + column */
+        gte_mtc2(9, cols[i]);
+        gte_mtc2(10, cols[i + 3]);
+        gte_mtc2(11, cols[i + 6]);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 3, 3, 0);
+        out[i] = gte_mfc2(9);
+        out[i + 3] = gte_mfc2(10);
+        out[i + 6] = gte_mfc2(11);
+    }
+    gte_ctc2(0, words[0]);
+    gte_ctc2(1, words[1]);
+    gte_ctc2(2, words[2]);
+    gte_ctc2(3, words[3]);
+    gte_ctc2(4, words[4]);
+    gte_lwc2(0, &rec->pos, 0);
+    gte_lwc2(1, &rec->pos, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 3, 0);
+    gte_swc2(25, mac, 0);
+    gte_swc2(26, mac, 4);
+    gte_swc2(27, mac, 8);
+    *(u32 *)SPAD(0xD4) = *(u32 *)SPAD(0x1C) + mac[0];
+    *(u32 *)SPAD(0xD8) = *(u32 *)SPAD(0x20) + mac[1];
+    *(u32 *)SPAD(0xDC) = *(u32 *)SPAD(0x24) + mac[2];
+    words = SPAD(0xC0);
+    gte_ctc2(0, words[0]);
+    gte_ctc2(1, words[1]);
+    gte_ctc2(2, words[2]);
+    gte_ctc2(3, words[3]);
+    gte_ctc2(4, words[4]);
+    gte_ctc2(5, words[5]);
+    gte_ctc2(6, words[6]);
+    gte_ctc2(7, words[7]);
+    list = *(u32 *)SPAD(0xE8);
+    if (flags & 0x20) {
+        list += rec->pos.pad * 0x14;
+    }
+    func_8002B644(list, rec->w30, rec->w2C, flags);
+}
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002B2C8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002B644);
 
