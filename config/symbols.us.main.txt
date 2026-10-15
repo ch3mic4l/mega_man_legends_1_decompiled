@@ -142,3 +142,4 @@ Player_life_charge = 0x8005DA78; // type:func
 Moji_cmd_CA_flag_count_jump = 0x80057C2C; // type:func
 Moji_cmd_C9_call_by_answer = 0x80057D00; // type:func
 Moji_draw_C9_call_by_answer = 0x80057D60; // type:func
+Moji_cmd_AC_var_set = 0x80055C80; // type:func
