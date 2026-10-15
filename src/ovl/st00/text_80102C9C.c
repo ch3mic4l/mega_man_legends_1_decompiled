@@ -387,108 +387,108 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102FC0);
  * down; below 0 or with bit 25 the state is 2 and the counter 2; with +0x6E <= 0 the group flags get 1 and it leaves; below 0x64 the record is moved by the speeds (+0x1C, +0x24,
  * and +0x20 with the fall speed +0x46 += +0x4E unless the height func_80048E6C equals +0x16) and func_8004B414's hit mask is kept in group +0x48: a hit of 0x100 / 0x200 (else-if)
  * bounces +0x44 and of 0x400 / 0x800 (else-if) bounces +0x48, with the sound 0xDE. Phase 2 counts the counter down; below 0 it clears +0x6E and group +0x38 and sets the flags 0x41. */
-void func_8010324C(StgRec *arg0) {
-    u8 *s = (u8 *)arg0 + 0x328;
+void func_8010324C(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328;
     s32 hit;
-    s32 hit2;
-    s32 hit3;
-    s32 c;
-    s32 y;
-    s32 v;
-    s32 v3;
-    s32 v4;
-    s32 v5;
+    s32 hit_x;
+    s32 hit_z;
+    s32 count;
+    s32 y_before;
+    s32 abs_x;
+    s32 new_x;
+    s32 abs_z_dn;
+    s32 abs_z_up;
 
-    if (arg0->f33C & 0x02000000) {
-        arg0->f330 = 0;
+    if (rec->f33C & 0x02000000) {
+        rec->f330 = 0;
     }
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 4;
-        arg0->f44 = (u32)-rsin(arg0->f56) >> 7;
-        arg0->f46 = 0x20;
-        arg0->f4E = 0x10;
-        arg0->f48 = (u32)-rcos(arg0->f56) >> 7;
-        arg0->f32C = 0x73;
-        arg0->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[(s16)arg0->f32E * 16 + 0xA];
-        arg0->f328 &= 0xFFF7;
+        rec->state = 1;
+        rec->fAC = 4;
+        rec->f44 = (u32)-rsin(rec->f56) >> 7;
+        rec->f46 = 0x20;
+        rec->f4E = 0x10;
+        rec->f48 = (u32)-rcos(rec->f56) >> 7;
+        rec->f32C = 0x73;
+        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xA];
+        rec->f328 &= 0xFFF7;
     case 1:
-        if (arg0->fA6 == 1) {
-            func_8001A050(0xB5, &arg0->pos);
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB5, &rec->pos);
         }
-        *(u16 *)(s + 4) -= 1;
-        c = (s16)*(u16 *)(s + 4);
-        if (c < 0 || (*(u32 *)(s + 0x14) & 0x02000000)) {
-            *(s16 *)(s + 8) = 0;
-            arg0->state = 2;
-            *(s16 *)(s + 4) = 2;
+        *(u16 *)(grp + 4) -= 1;
+        count = (s16)*(u16 *)(grp + 4);
+        if (count < 0 || (*(u32 *)(grp + 0x14) & 0x02000000)) {
+            *(s16 *)(grp + 8) = 0;
+            rec->state = 2;
+            *(s16 *)(grp + 4) = 2;
             goto phase2;
         }
-        if (arg0->f6E <= 0) {
-            *(u16 *)s |= 1;
+        if (rec->f6E <= 0) {
+            *(u16 *)grp |= 1;
             break;
         }
-        if (c < 0x64) {
-            y = arg0->pos.y;
-            arg0->f1C = (s32)((u32)arg0->f1C + ((u32)arg0->f44 << 16)); /* unsigned word arithmetic: the speeds are signed and the position may wrap */
-            if (y != func_80048E6C((u8 *)arg0)) {
-                arg0->f20 = arg0->f20 + ((u32)arg0->f46 << 16);
-                arg0->f46 = (u16)arg0->f46 + arg0->f4E;
+        if (count < 0x64) {
+            y_before = rec->pos.y;
+            rec->f1C = (s32)((u32)rec->f1C + ((u32)rec->f44 << 16)); /* unsigned word arithmetic: the speeds are signed and the position may wrap */
+            if (y_before != func_80048E6C((u8 *)rec)) {
+                rec->f20 = rec->f20 + ((u32)rec->f46 << 16);
+                rec->f46 = (u16)rec->f46 + rec->f4E;
             } else {
-                arg0->f46 = 0x20;
+                rec->f46 = 0x20;
             }
-            arg0->f24 = arg0->f24 + ((u32)arg0->f48 << 16);
-            func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+            rec->f24 = rec->f24 + ((u32)rec->f48 << 16);
+            func_80030150((s32 *)((u8 *)rec + 0x1C), (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: the callee reads three words from +0x1C and writes three halfwords from +0x14 */
         }
-        hit = func_8004B414((u8 *)arg0);
-        *(s32 *)(s + 0x48) = hit;
+        hit = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = hit;
         if (hit == 0) {
             break;
         }
         if (hit & 0xF00) {
-            func_8001A050(0xDE, &arg0->pos);
+            func_8001A050(0xDE, &rec->pos);
         }
-        hit2 = *(s32 *)(s + 0x48);
-        if (hit2 & 0x100) {
-            v = arg0->f44;
-            if (v < 0) {
-                v = -v;
+        hit_x = *(s32 *)(grp + 0x48);
+        if (hit_x & 0x100) {
+            abs_x = rec->f44;
+            if (abs_x < 0) {
+                abs_x = -abs_x;
             }
-            v3 = -v;
+            new_x = -abs_x;
             goto store44;
         }
-        hit3 = hit2 & 0x200;
-        if (hit3) {
-            v3 = arg0->f44;
-            if (v3 < 0) {
-                v3 = -v3;
+        hit_z = hit_x & 0x200;
+        if (hit_z) {
+            new_x = rec->f44;
+            if (new_x < 0) {
+                new_x = -new_x;
             }
         store44:
-            arg0->f44 = v3;
+            rec->f44 = new_x;
         }
-        hit3 = *(s32 *)(s + 0x48);
-        if (hit3 & 0x400) {
-            v4 = arg0->f48;
-            if (v4 < 0) {
-                v4 = -v4;
+        hit_z = *(s32 *)(grp + 0x48);
+        if (hit_z & 0x400) {
+            abs_z_dn = rec->f48;
+            if (abs_z_dn < 0) {
+                abs_z_dn = -abs_z_dn;
             }
-            arg0->f48 = -v4;
-        } else if (hit3 & 0x800) {
-            v5 = arg0->f48;
-            if (v5 < 0) {
-                v5 = -v5;
+            rec->f48 = -abs_z_dn;
+        } else if (hit_z & 0x800) {
+            abs_z_up = rec->f48;
+            if (abs_z_up < 0) {
+                abs_z_up = -abs_z_up;
             }
-            arg0->f48 = v5;
+            rec->f48 = abs_z_up;
         }
         break;
     case 2:
     phase2:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) < 0) {
-            arg0->f6E = 0;
-            *(s16 *)(s + 0x38) = 0;
-            *(u16 *)s |= 0x41;
+        *(u16 *)(grp + 4) -= 1;
+        if ((s16)*(u16 *)(grp + 4) < 0) {
+            rec->f6E = 0;
+            *(s16 *)(grp + 0x38) = 0;
+            *(u16 *)grp |= 0x41;
         }
         break;
     }
