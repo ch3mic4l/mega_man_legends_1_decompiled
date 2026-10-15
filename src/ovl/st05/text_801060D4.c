@@ -790,84 +790,92 @@ extern u32 D_80098844;
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 
-void func_80107FF0(StgRec *arg0) {
+/* Entry 0 of the mode table D_80130A44 (called through the per-frame wrapper func_80107E08): the set-up of a stage object with the sub-record at +0x348, selected by the kind in the high
+ * nibble of the byte +3. Sets flag bit 1, clears the sub-record (its flags are 0xE, the counters and words at +0x34C..+0x37C cleared, +0x37C = 0x7FFFFFFF), the bank wrapper
+ * func_8002F9C4 and func_80036478 on +0x36C, the draw words (+0x158 = 0x02000200, +0x15C = 0x200), the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +8 of the table entry
+ * of the object's type (D_80098844 by the byte +2). For the kinds other than 0x50 it also sets the heading +0x56 from the low three bits of the byte +0xC (eight headings of 512 steps)
+ * and puts the object on the ground (func_80048E6C into y). The kind then picks the mode byte (+9) and the animation (func_800322A8): 0x00 mode 0 / animation 0, 0x10 mode 0xE / 1, 0x20 mode 0xD / 0xC, 0x30 mode 0x10 / 0xA, 0x40
+ * mode 0xF / 0 (the last two clear flag bit 1 and set sub-record flag 0x20), 0x50 mode 0xB / 0x25. The kind is then dropped from byte +3 and, when the high nibble of the byte +0xC (the variant, kept
+ * there) is non-zero, a child object (func_80031518: type 6, byte +3 = 0x80, mode 4) is made at the object's position with y reduced by 0x64, its words +0x9C / +0xA0 set to 0x20 / 0x10, and linked at +0x380. The colour halfword +0x15E is
+ * 0x4210. Matching forms: the switch has one call per case, and the first half uses the word views over the halfword pairs the original stores as words. */
+void func_80107FF0(StgRec *obj) {
     StgTail348 *sub;
     StgRec *child;
 
-    arg0->f00 |= 2;
-    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    if ((arg0->f03 & 0xF0) != 0x50) {
-        arg0->f54 = 0;
-        arg0->f58 = 0;
-        arg0->f56 = (arg0->f0C << 9) & 0xE00;
+    obj->f00 |= 2;
+    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    if ((obj->f03 & 0xF0) != 0x50) {
+        obj->f54 = 0;
+        obj->f58 = 0;
+        obj->f56 = (obj->f0C << 9) & 0xE00;
     }
-    *(u32 *)&arg0->f64 = 0; /* PS1-layout: a word over f64 and f66 */
-    arg0->f0C = arg0->f0C & 0xF0;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E */
+    *(u32 *)&obj->f64 = 0; /* PS1-layout: a word over f64 and f66 */
+    obj->f0C = obj->f0C & 0xF0;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E */
     sub->flags = 0xE;
-    *(u32 *)&sub->f4 = 0;               /* PS1-layout */
-    *(u32 *)&arg0->f350 = 0;            /* PS1-layout */
-    *(u32 *)&arg0->f35C = 0;            /* PS1-layout */
-    *(u32 *)&arg0->f360 = 0;            /* PS1-layout */
-    func_80036478((u8 *)&arg0->f36C, 0, -0x60);
-    *(u32 *)&arg0->f37C = 0x7FFFFFFF;   /* PS1-layout */
+    *(u32 *)&sub->f4 = 0;             /* PS1-layout */
+    *(u32 *)&obj->f350 = 0;           /* PS1-layout */
+    *(u32 *)&obj->f35C = 0;           /* PS1-layout */
+    *(u32 *)&obj->f360 = 0;           /* PS1-layout */
+    func_80036478((u8 *)&obj->f36C, 0, -0x60);
+    *(u32 *)&obj->f37C = 0x7FFFFFFF;  /* PS1-layout */
     {
-        s32 v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
-        arg0->f78 = 0;
-        arg0->f6E = v;
-        arg0->fB0 = v;
-        arg0->fB2 = v;
+        s32 entry8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
+        obj->f78 = 0;
+        obj->f6E = entry8;
+        obj->fB0 = entry8;
+        obj->fB2 = entry8;
     }
-    if ((arg0->f03 & 0xF0) != 0x50) {
-        s32 y = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = y;
-        arg0->f20 = y << 16;
+    if ((obj->f03 & 0xF0) != 0x50) {
+        s32 ground = func_80048E6C((u8 *)obj);
+        obj->pos.y = ground;
+        obj->f20 = ground << 16;
     }
-    arg0->f08 = 1;
-    switch (arg0->f03 & 0xF0) {
+    obj->f08 = 1;
+    switch (obj->f03 & 0xF0) {
     case 0x00:
-        arg0->f09 = 0;
-        func_800322A8((u8 *)arg0, 0, 0);
+        obj->f09 = 0;
+        func_800322A8((u8 *)obj, 0, 0);
         break;
     case 0x10:
-        arg0->f09 = 0xE;
-        func_800322A8((u8 *)arg0, 1, 0);
+        obj->f09 = 0xE;
+        func_800322A8((u8 *)obj, 1, 0);
         break;
     case 0x20:
-        arg0->f09 = 0xD;
-        func_800322A8((u8 *)arg0, 0xC, 0);
+        obj->f09 = 0xD;
+        func_800322A8((u8 *)obj, 0xC, 0);
         break;
     case 0x30:
-        arg0->f09 = 0x10;
-        arg0->f00 &= 0xFD;
+        obj->f09 = 0x10;
+        obj->f00 &= 0xFD;
         sub->flags = (sub->flags & 0xFFF9) | 0x20;
-        func_800322A8((u8 *)arg0, 0xA, 0);
+        func_800322A8((u8 *)obj, 0xA, 0);
         break;
     case 0x40:
-        arg0->f09 = 0xF;
-        arg0->f0D = 0;
-        arg0->f00 &= 0xFD;
+        obj->f09 = 0xF;
+        obj->f0D = 0;
+        obj->f00 &= 0xFD;
         sub->flags = (sub->flags & 0xFFF9) | 0x20;
-        func_800322A8((u8 *)arg0, 0, 0);
+        func_800322A8((u8 *)obj, 0, 0);
         break;
     case 0x50:
-        arg0->f09 = 0xB;
-        func_800322A8((u8 *)arg0, 0x25, 0);
+        obj->f09 = 0xB;
+        func_800322A8((u8 *)obj, 0x25, 0);
         break;
     }
-    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
-    arg0->f03 = arg0->f03 & 0xF;
-    if (arg0->f0C != 0) {
+    *(u16 *)&obj->state = 0; /* PS1-layout: the halfword over state and f0B */
+    obj->f03 = obj->f03 & 0xF;
+    if (obj->f0C != 0) {
         sub->u38.link = PS1_A(func_80031518());
         if (sub->u38.link != 0) {
             PS1_P(StgRec, sub->u38.link)->f00 = 1;
             PS1_P(StgRec, sub->u38.link)->f02 = 6;
             PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
-            PS1_P(StgRec, sub->u38.link)->pos.x = (u16)arg0->pos.x;
-            PS1_P(StgRec, sub->u38.link)->pos.y = (u16)arg0->pos.y - 0x64;
-            PS1_P(StgRec, sub->u38.link)->pos.z = (u16)arg0->pos.z;
+            PS1_P(StgRec, sub->u38.link)->pos.x = (u16)obj->pos.x;
+            PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
+            PS1_P(StgRec, sub->u38.link)->pos.z = (u16)obj->pos.z;
             child = PS1_P(StgRec, sub->u38.link);
             child->f1C = child->pos.x << 16;
             child = PS1_P(StgRec, sub->u38.link);
@@ -879,7 +887,7 @@ void func_80107FF0(StgRec *arg0) {
             PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
         }
     }
-    arg0->f15E = 0x4210;
+    obj->f15E = 0x4210;
 }
 
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);

@@ -5345,14 +5345,15 @@ s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
     return 1;
 }
 
-extern void func_8005BF10(s32 mode, u32 value, s32 dst); /* asm: writes the decimal digits of value as text codes at dst */
+void Moji_write_number(s32 mode, u32 value, s32 dst);
 
-/* A MojiDrawFn, the draw twin of Moji_cmd_BA_copy_game_word (opcode 0xBA): copies the Zenny word into +0x40, steps the draw position by 1 and has func_8005BF10 write the digits of the
- * Zenny as text codes at that position. */
-void func_80057144(MojiSlot *slot) {
+/* A MojiDrawFn of opcode 0xBA, the draw twin of Moji_cmd_BA_copy_game_word: the text carries a six-digit number field after the opcode. It copies the Zenny word
+ * (Game_work + 0x1C) into the window's +0x40, steps the draw position by 1 (past the opcode) and has Moji_write_number fill the field there with the digits of that word (mode 0:
+ * leading zeros blank). The glyph drawing that follows reads the digits from the text, so the number shows as the amount. */
+void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
     slot->w40 = D_800C1B2C[0];
     slot->draw++;
-    func_8005BF10(0, slot->w40, slot->draw);
+    Moji_write_number(0, slot->w40, slot->draw);
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057184);
@@ -6032,7 +6033,11 @@ extern u8 D_8008AF3C[];  /* the blank glyph of a leading zero, by mode */
 extern u8 D_8008D028[];  /* glyph per digit */
 extern s32 D_800986F0;   /* set once a non-zero digit has been written (the leading-zero state) */
 
-void func_8005BF10(s32 mode, u32 value, s32 dst) {
+/* Writes `value` as six decimal glyph codes at the text address `dst` (dst..dst+5, the place values 100000 down to 1 of D_8008AF24), then one more glyph, the code of the digit 0, at
+ * dst+6. A leading zero (no non-zero digit written yet) is the blank glyph D_8008AF3C[mode] instead of a digit glyph; `mode` is 0 in the one call of the message commands seen so far.
+ * D_800986F0 is the "a digit has been written" state: it is set at the first non-zero digit and cleared at the end, so it is 0 on return. Only the message-command number fields call it
+ * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 lives in a variable (`one`) that is used for the compare and the store. */
+void Moji_write_number(s32 mode, u32 value, s32 dst) {
     u8 *p;
     u32 *place;
     u32 digit;
