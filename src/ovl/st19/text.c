@@ -2122,7 +2122,83 @@ typedef struct {
 } StgSub2E8;
 PS1_LAYOUT(StgSub2E8, 0x74);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80106CF4);
+void func_80106CF4(StgRec *arg0) {
+    StgSub2E8 *sub = (StgSub2E8 *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
+    u8 *o;
+    u8 *q;
+    s32 t;
+    u8 i;
+    s32 k;
+    s32 m;
+
+    t = arg0->f314 & 0xFFFFFF;
+    if (t != 0) {
+        o = func_80036294(arg0->f0C);
+        arg0->f6E = arg0->f6E - t;
+        if (arg0->f6E < 0) {
+            goto body;
+        }
+        for (i = 0; i < 8; i++) {
+            arg0->f180[i].pad = 0x7FFF;
+        }
+        o[0xE] = 1; /* PS1-layout */
+        func_8001A050(0xA0, &arg0->pos);
+    }
+    if (arg0->f6E < 0) {
+body:
+        if (arg0->f08 != 3) {
+            o = func_80036294(arg0->f0C);
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+            arg0->state = 0;
+            o[8] = 3; /* PS1-layout */
+            o[9] = 0; /* PS1-layout */
+            o[0xA] = 0; /* PS1-layout */
+            arg0->fAC = 6;
+            func_80032304((u8 *)arg0, 6, 0);
+        }
+        if (sub->obj == 0) {
+            sub->obj = PS1_A(func_8010E99C(&arg0->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+        } else {
+            q = PS1_P(u8, sub->obj);
+            *(u16 *)(q + 0x1C) = arg0->f180[0].vx; /* PS1-layout */
+            *(u16 *)(PS1_P(u8, sub->obj) + 0x1E) = arg0->f180[0].vy;
+            *(u16 *)(PS1_P(u8, sub->obj) + 0x20) = arg0->f180[0].vz;
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        t = sub->row[i].timer & 0xFFFFFF;
+        if (t != 0) {
+            if (sub->hp[i] >= 0) {
+                func_8001A050(0xA0, (StgPos *)&arg0->f180[i * 2 + 4]);
+                sub->hp[i] = sub->hp[i] - t;
+                arg0->f180[i * 3 + 4].pad = 0x7FFF;
+            }
+        }
+        if (sub->hp[i] < 0) {
+            if (sub->slot[i] == 0) {
+                k = i * 3;
+                sub->slot[i] = PS1_A(func_8010E99C(&arg0->f180[k + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+                m = k + 4;
+                *((s8 *)arg0 - (-(m * 4)) + 0xFB) = -1; /* PS1-layout: byte +0xF of the 12-byte entry j + 1 at 0xFC; the negated index gives the operand order of the addu (permuter) */
+                q = func_80031618();
+                if (q != NULL) {
+                    q[0] = 5; /* PS1-layout */
+                    q[2] = 0x80; /* PS1-layout */
+                    q[3] = 0x40; /* PS1-layout */
+                    q[0xD] = 1; /* PS1-layout */
+                    *(u16 *)(q + 0x38) = arg0->f180[m].vx; /* PS1-layout */
+                    *(u16 *)(q + 0x3A) = arg0->f180[m].vy - 0x20; /* PS1-layout */
+                    *(u16 *)(q + 0x3C) = arg0->f180[m].vz; /* PS1-layout */
+                }
+            } else {
+                *(u16 *)(PS1_P(u8, sub->slot[i]) + 0x1C) = arg0->f180[i * 3 + 4].vx;
+                *(u16 *)(PS1_P(u8, sub->slot[i]) + 0x1E) = arg0->f180[i * 3 + 4].vy - 0x20;
+                *(u16 *)(PS1_P(u8, sub->slot[i]) + 0x20) = arg0->f180[i * 3 + 4].vz;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107040);
 
