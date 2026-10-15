@@ -2022,7 +2022,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123124);
 
 extern u8 D_80132264[];
 extern u8 D_80132270[];
-void func_80123384(u8 *);
+void func_80123384(StgRec *);
 void func_8012326C(StgRec *arg0) {
     s32 sp10[3];
 
@@ -2055,13 +2055,13 @@ void func_8012326C(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_80123384((u8 *)arg0);
+    func_80123384(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123384);
 
-void func_8012354C(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8012354C(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012356C);
