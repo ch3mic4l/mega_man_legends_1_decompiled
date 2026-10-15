@@ -10,6 +10,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "plwork.h"
+#include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
 #include "playerpos.h"
@@ -615,7 +616,119 @@ void func_8010C84C(StgRec *r) {
     r->f1D8 = (s16)(r->f1D8 - 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C9AC);
+void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void func_80030EE8(u8 *, StgPos *, s32);
+u8 *func_80031518(void);
+extern u16 D_80114E00[];
+
+/* The effect record func_80031518 returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
+ * 16.16 position at +0x1C). */
+/* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
+typedef struct {
+    u8 pad0[0x6A];
+    u16 f6A;
+} StgBurstSub;
+PS1_LAYOUT(StgBurstSub, 0x6C);
+
+typedef struct {
+    u8 kind;        /* 0x00 */
+    u8 pad1;
+    u8 f2;          /* 0x02 */
+    u8 pad3;
+    u8 f4;          /* 0x04 */
+    u8 pad5[0xA];
+    s8 fF;          /* 0x0F */
+    u8 pad10[0x4];
+    StgPos pos;     /* 0x14 */
+    StgPos32 fix;   /* 0x1C */
+} StgBurst;
+PS1_LAYOUT(StgBurst, 0x2C);
+
+void func_8010C9AC(StgRec *arg0, s32 arg1) {
+    PL_WORK *pl;
+    StgBurst *o;
+    StgBurst *tmp;
+    s32 len;
+    s32 ang;
+    s32 sinv;
+    s8 v;
+    u8 *e;
+    StgBurstSub *sub;
+    s32 flags;
+
+    sinv = 0; /* one variable for the angle offset and then the sine (separate ones take other registers) */
+    len = SquareRoot0(arg0->f80);
+    tmp = (StgBurst *)func_80031518(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
+    flags = arg1;
+    sub = (StgBurstSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    o = tmp;
+    e = (u8 *)arg0 + 0x1D8; /* PS1-layout */
+    if (o != 0) {
+        o->kind = 3;
+        o->f2 = 1;
+        o->f4 = 0;
+        if (!(arg1 & 2)) {
+            func_8001A050(0x1BE, &arg0->pos);
+            v = 0x10;
+        } else {
+            v = 9;
+        }
+        o->fF = v;
+        /* the cosine is stored back into arg1 (its register is free after flags = arg1): a separate local takes another register */
+        if ((flags & 0xFF) == 0) {
+            switch (arg0->f03 & 0xF) {
+            case 0:
+                sinv = (sub->f6A & 0x3F) - 0x20;
+                break;
+            case 1:
+                sinv = (sub->f6A & 0x7F) - 0x40;
+                break;
+            case 2:
+                sinv = (sub->f6A & 0x3FF) - 0x200;
+                break;
+            }
+            ang = (s16)sinv + 0x800;
+            arg1 = rcos(arg0->f56 + ang);
+            sinv = rsin(arg0->f56 + ang);
+        } else if ((flags & 0xFF) == 1) {
+            arg1 = rcos(arg0->f56 + 0x800);
+            sinv = rsin(arg0->f56 + 0x800);
+        } else {
+            arg1 = rcos(arg0->f56 + D_80114E00[e[6]] /* PS1-layout */);
+            sinv = rsin(arg0->f56 + D_80114E00[e[6]] /* PS1-layout */);
+        }
+        if (o->fF == 0x10) {
+            o->pos.x = arg0->f180[0].vx;
+            o->pos.y = arg0->f180[0].vy;
+            o->pos.z = arg0->f180[0].vz;
+            o->fix.x = (u32)o->pos.x << 16;
+            o->fix.y = (u32)o->pos.y << 16;
+            o->fix.z = (u32)o->pos.z << 16;
+            func_8002FFC4((s16 *)&o->pos, (s32 *)&o->fix, (u16)arg0->f56 & 0xFFF, 0x550, 0, 0);
+            pl->fC4.x = (u16)o->pos.x + ((sinv * len) >> 12);
+            if ((flags & 0xFF) == 0) {
+                pl->fC4.y = pl->f3AA + ((sub->f6A & 0x3F) + 0xFFE0);
+            } else {
+                pl->fC4.y = (u16)pl->f3EA + 0x30;
+            }
+            pl->fC4.z = (u16)o->pos.z + ((arg1 * len) >> 12);
+            func_80030EE8((u8 *)o, &pl->fC4, 0x30);
+            return;
+        }
+        o->pos.x = arg0->f180[1].vx;
+        o->pos.y = arg0->f180[1].vy;
+        o->pos.z = arg0->f180[1].vz;
+        o->fix.x = (u32)o->pos.x << 16;
+        o->fix.y = (u32)o->pos.y << 16;
+        o->fix.z = (u32)o->pos.z << 16;
+        func_8002FFC4((s16 *)&o->pos, (s32 *)&o->fix, (u16)arg0->f56 & 0xFFF, 0x550, 0, 0);
+        pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
+        pl->fC4.y = o->pos.y;
+        pl->fC4.z = (u16)o->pos.z + ((arg1 * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
+        func_80030968((u8 *)o, pl, 0x14, 0, 0xFF);
+    }
+}
 
 extern u32 D_80114E2C[];
 
