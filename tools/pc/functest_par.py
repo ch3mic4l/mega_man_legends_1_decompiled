@@ -251,6 +251,8 @@ def discover(sup, binary, timeout, mem_bytes, poll=0.05):
             return None, ""
         time.sleep(poll)
         rc = c.poll(timeout)
+    if sup.signum:                      # a signal that landed in the iteration the list finished in still cancels
+        return None, ""
     names = c.text().split()
     c.close()
     if c.timed_out:
@@ -269,7 +271,7 @@ def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=
     while pending or running:
         if sup.signum:
             return 130, None
-        while pending and len(running) < jobs:
+        while pending and len(running) < jobs and not sup.signum:
             running.append(Job(sup, pending.pop(0), binary, mem_bytes))
         time.sleep(poll)
         for j in list(running):
@@ -287,6 +289,8 @@ def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=
                 print(f"--- {j.name}: FAIL ({reason})", file=out)
                 print(j.output, end="" if j.output.endswith("\n") else "\n", file=out)
             out.flush()
+    if sup.signum:                      # a signal that landed in the last iteration still cancels: no times file, no PASS
+        return 130, None
     for j in done:
         times[j.name] = round(j.seconds, 1)
     save_times(times_file, times)

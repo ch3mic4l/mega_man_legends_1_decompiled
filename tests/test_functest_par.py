@@ -29,6 +29,8 @@ if a == ["--list"]:
         import subprocess
         subprocess.Popen(["sleep", cfg["list_marker"]])
     time.sleep(cfg.get("list_sleep", 0))
+    if cfg.get("list_signal"):
+        os.kill(os.getppid(), getattr(signal, cfg["list_signal"]))
     print("\n".join(cfg["names"]))
     sys.exit(cfg.get("list_rc", 0))
 name = a[1]
@@ -387,6 +389,37 @@ def test_signal_right_after_popen_leaves_no_untracked_child(tmp_path, capsys, mo
     code, _, err = run_main(tmp_path, exe, capsys=capsys)
     assert code == 130 and "interrupted" in err
     assert len(pids) == 1 and _gone(pids[0])
+
+
+@pytest.mark.parametrize("sig", ["SIGINT", "SIGTERM"])
+def test_signal_in_the_last_run_iteration_still_cancels(tmp_path, capsys, monkeypatch, sig):
+    """The signal lands while the only (fast) child is launched, and the child has finished by the next poll: the loop would end with
+    nothing running or pending, and must still give 130, no PASS and no times file."""
+    import signal as sg
+    exe = make_fake(tmp_path, ["a"], {"a": {"sleep": 0.01}})
+    real = fp.subprocess.Popen
+
+    def popen(argv, *a, **k):
+        p = real(argv, *a, **k)
+        if "--only" in argv:
+            os.kill(os.getpid(), getattr(sg, sig))
+            time.sleep(0.3)                                         # the child is done before the next poll
+        return p
+
+    monkeypatch.setattr(fp.subprocess, "Popen", popen)
+    code, out, err = run_main(tmp_path, exe, capsys=capsys)
+    assert code == 130 and "interrupted" in err and "PASS" not in out
+    assert not (tmp_path / "build" / "times.json").exists()
+
+
+@pytest.mark.parametrize("sig", ["SIGINT", "SIGTERM"])
+def test_signal_in_the_last_list_iteration_still_cancels(tmp_path, capsys, sig):
+    """Same for `--list`: the fake signals the runner and exits at once, with a bad exit status (a setup error, exit 2, if the signal were
+    ignored), so the list is finished in the iteration the signal lands in; cancellation wins and nothing runs after it."""
+    exe = make_fake(tmp_path, ["a"], {"a": {}}, list_rc=1, list_signal=sig)
+    code, out, err = run_main(tmp_path, exe, capsys=capsys)
+    assert code == 130 and "interrupted" in err and "PASS" not in out
+    assert not (exe.parent / "started.log").exists()
 
 
 def test_times_outside_build_is_refused_before_running(tmp_path, capsys):
