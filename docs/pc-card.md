@@ -1186,6 +1186,39 @@ The Enhance Weapon screens at 40,000 and 60,000 frames are the same as T9za's (R
 
 **Left / the next stops.** Leave: `st05:func_80105F2C` (256 B, asm). Enhance Weapon: `main:func_80058740` (72 B, asm); the next task scripts the presses behind it.
 
+### T9zc: Leave's object run, hit reaction and sub-state 0, Enhance Weapon's draw handler (m7-card-t9zc: `st05:func_80105F2C`, `func_801145D0`, `func_80116380`, `func_80111F80`, `func_80112284`, `main:func_80058740`; six of the six allowed, plus the T9zb review fixes and one PC fix)
+
+Evidence tags as in T9p. The recipes are T9zb's (`build/t9zc/run.sh`, `enh.sh`, `cases.sh`: the same scripts with the output directory changed; Leave: `--support-at pass:7000` after the six Continue presses, then `pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; Enhance Weapon: the T9zb presses, `33000`, `38000`, `43000` CROSS, 90,000 frames). Every stop was measured at the commit that cleared the one before it.
+
+**The stops and what they were [M].**
+
+| Choice | Stops cleared in this task, in order | Next stop now |
+|---|---|---|
+| **Support Car**, **Item Development / OK**, **Change Weapon** | not rerun (T9y / T9z: none) | none (T9y / T9z) |
+| **Leave** (9 presses with the six Continue ones, all down each time) | `st05:func_80105F2C` (256 B), `func_801145D0` (156 B), then a SIGSEGV (below), `func_80116380` (424 B), `func_80111F80` (460 B), `func_80112284` (448 B) | **`st05:func_801126CC`** (1,164 B, asm; over 1,000 B, so FUNCTIONAL-first with a test; all 9 presses down) |
+| **Enhance Weapon** | `main:func_80058740` (72 B) | **`support:func_801D99CC`** (680 B, asm; 13 of 15 presses down, `pass:38000` and `pass:43000` never went down because the run stops first) |
+
+**The crash behind `func_801145D0` [M].** With that function C the Leave run died with SIGSEGV (`gdb` through `game_run.py --program` with a wrapper that runs `gdb -batch -ex run -ex bt`): `func_80112230` (mode 2 of `D_80131380`, the end of the object) calls `func_80031824` on the pool slot of the companion linked at +0x36C, and that link was 0, the allocation of the companion having failed (the pool full: the case T9za met in the companion update of `func_80111898`). On the PS1 the original runs `func_80031824` on address 0 (a stray bit in the pool word and a byte store at 0); `PS1_P_LOW` now maps that to the start of `ps1ram` as in T9za. The bit index that `func_80031824` forms from a pointer difference is not the PS1's for address 0 (the PS1 difference carries the 0x80000000 base); whether the PS1 gets there at all (the pool filling) is not known, as in T9za [I].
+
+**The functions.**
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_80105F2C` | 256 B | MATCHING (the parameter is an `s8`, one shared declaration in `st05obj.h`; the functest double `st05__func_80105F2C` became an `FTG_D` and a `FUNCTEST_OVL_DOUBLES` entry, the function being C) | none needed | not a table entry (called for slots 3, 4, 5 by `func_80103B10`) | keeps its name |
+| 2 | `st05:func_801145D0` | 156 B | MATCHING | none needed | entry 2 of `D_801313DC` (`StgFn`) | keeps its name |
+| 3 | `st05:func_80116380` | 424 B | MATCHING (one shared `s32` declaration in `st05obj.h`, the six `void` copies removed) | none needed | called by `func_801144D4` | keeps its name |
+| 4 | `st05:func_80111F80` | 460 B | MATCHING (the two arms of the 1 / 3 case each do `f09 = n; f0F &= 0xFE` themselves) | none needed | entry 1 of `D_80131380` (`StgFn`) | keeps its name |
+| 5 | `st05:func_80112284` | 448 B | MATCHING (the target address re-read from +0x35C at each use, no local) | none needed | called by `func_80112264`; one shared declaration, the thirteen `void *` copies removed | keeps its name |
+| 6 | `main:func_80058740` | 72 B | MATCHING | none needed | entry 195 of `D_8008AB08` | keeps its name |
+
+New type `St05P16` (`include/ovl/st05obj.h`, four words copied as one unit). No near-match went to `docs/hard.md`. Still asm and reachable from these objects: the sub-states `func_80112444`, `func_801126CC` (1,164 B), `func_80112B58`, `func_80113100`, `func_801132AC` and, for Enhance Weapon, `support:func_801D99CC`.
+
+**T9zb review fixes [M].** `func_80122C34` is defined `void(StgRec *)` (one declaration in `st05obj.h`, `FT_SAME_TYPE(func_80122C34, StgFn)` in `wraps.c`, the three `u8 *` copies removed; `tools/tablecheck.py` is back at 616 mismatches); `func_80108324` is entry 1 of `D_80130A44` (it dispatches `D_80130A50` by `f09`): its comment, `naming.md` and the T9zb table are corrected.
+
+**The cases [M].** After the last code commit: two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops.
+
+**Left / the next stops.** Leave: `st05:func_801126CC` (1,164 B, FUNCTIONAL-first), then `func_80112444`, `func_80112B58`, `func_80113100`, `func_801132AC`. Enhance Weapon: `support:func_801D99CC` (680 B).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
