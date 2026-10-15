@@ -5830,7 +5830,28 @@ s32 func_8005958C(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059660);
+/* A MojiDrawFn of opcode 0xE1, the draw-side twin of the command func_8005958C: pushes the draw position + 3 on the slot's stack (index hBE) and jumps the draw position to the text of the table D_8008CBA0 that
+ * a list entry picks (mode byte +1, number n at +2: the same lists D_800B5604 + D_8009899C and D_800B5600 as the command). Mode 0 also clears the byte before the command and, while D_80098A58 has bit 17 set
+ * and the byte at +3 (the command compares the byte at +2 here) equals the slot's byte +0x71, sets that byte to 3. */
+void func_80059660(MojiSlot *slot) {
+    u8 *pos;
+    s32 index;
+
+    slot->stack[slot->hBE++] = slot->draw + 3;
+    pos = PS1_P(u8, slot->draw);
+    if (pos[1] != 0) {
+        index = (s8)D_800B5604[pos[2] + D_8009899C];
+    } else {
+        pos[-1] = 0;
+        if (D_80098A58 & 0x20000) {
+            if (PS1_P(u8, slot->draw)[3] == slot->b71) {
+                PS1_P(u8, slot->draw)[-1] = 3;
+            }
+        }
+        index = (s8)D_800B5600[PS1_P(u8, slot->draw)[2]];
+    }
+    slot->draw = D_8008CBA0[index];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059728);
 
