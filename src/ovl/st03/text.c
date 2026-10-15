@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
+#include "bearing.h"
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
@@ -858,7 +859,97 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103CC4);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103DC4);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103EBC);
+extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u16 D_800C0F96[];
+extern s8 D_8011CA88;
+void func_80053AA4(s32);
+
+void func_80103EBC(StgRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    u8 *obj = D_800BC730; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *r;
+
+    switch (c->sub) {
+    case 0:
+        func_80053A08(0, 0x6D);
+        c->sub++;
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            PS1_P(StgRec, c->obj)->f44 = 0x320;
+            PS1_P(StgRec, c->obj)->f0D = 1;
+            PS1_P(StgRec, c->obj)->f0E = 2;
+            if (pl->rot.y < 0x800) {
+                D_800C0F96[0] = pl->f12A;
+            } else {
+                D_800C0F96[0] = pl->f128;
+            }
+            c->sub++;
+        }
+        break;
+    case 2:
+        r = PS1_P(StgRec, c->obj);
+        if (r->pos.z < 0x4588) {
+            r->f44 = 0;
+        }
+        if (D_800C0F96[0] & pl->f128) {
+            if (pl->rot.y < 0x801) {
+                D_800C0F96[0] = 0;
+            }
+        } else if (pl->rot.y >= 0x800) {
+            D_800C0F96[0] = 0;
+        }
+        if (D_800C0F96[0] == 0) {
+            r = PS1_P(StgRec, c->obj);
+            if (r->f44 == 0) {
+                r->f0D = 1;
+                PS1_P(StgRec, c->obj)->f0E = 0;
+                c->sub++;
+            }
+        }
+        break;
+    case 3:
+        pl->kind = 3;
+        pl->savedPos.x = 0x1884;
+        pl->savedPos.y = -1;
+        pl->savedPos.z = 0x407E;
+        pl->savedRot.y = 0x800;
+        pl->f448 = 0x30;
+        pl->f09 = 1;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->fBD |= 0x10;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        PS1_P(StgRec, c->obj)->f0D = 1;
+        PS1_P(StgRec, c->obj)->f0E = 8;
+        PS1_P(StgRec, c->obj)->pos.z = 0x413C;
+        PS1_P(StgRec, c->obj)->f24 = 0x413C0000;
+        func_8001E6C0(0, 0, 0);
+        *(u32 *)(obj + 0x10) = 0x19A10000; /* PS1-layout */
+        *(u32 *)(obj + 0x14) = 0xFF740000; /* PS1-layout */
+        *(u32 *)(obj + 0x18) = 0x41B20000; /* PS1-layout */
+        *(u32 *)(obj + 0x40) = 0x0A8E0000; /* PS1-layout */
+        *(u32 *)(obj + 0x44) = 0x00400000; /* PS1-layout */
+        *(u32 *)(obj + 0x48) = 0; /* PS1-layout */
+        func_80053A08(0, 0x68);
+        c->sub++;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            c->sub = 0;
+            c->state++;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0 && c->state == 1) {
+        func_80053AA4(0);
+        D_8011CA88 = 1;
+        c->sub = 0;
+        c->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801041C8);
 
@@ -870,7 +961,77 @@ void func_80104328(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104364);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801044A4);
+void func_80039820(void);
+extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
+extern s8 D_8011CA90;
+
+void func_801044A4(StgRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *r;
+    StgRec *r2;
+
+    switch (c->sub) {
+    case 0:
+        func_80053A08(0, 0x70);
+        PS1_P(StgRec, c->obj)->f0D = 1;
+        PS1_P(StgRec, c->obj)->f0E = 8;
+        pl->savedPos.x = -0xB12;
+        pl->savedPos.y = -1;
+        pl->savedPos.z = -0x5289;
+        pl->savedFix.x = 0xF4EE0000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0xAD770000;
+        pl->savedRot.x = 0;
+        pl->fBD |= 0x10;
+        pl->savedRot.y = func_80031198((SVECTOR *)&pl->savedPos, (SVECTOR *)&PS1_P(StgRec, c->obj)->pos);
+        pl->savedRot.z = 0;
+        func_8001E6C0(0, 0, 0);
+        D_800BC740 = 0xF6400000;
+        D_800BC744 = 0xFF7C0000;
+        D_800BC748 = 0xAEB90000;
+        D_800BC770 = 0x08000000;
+        D_800BC774 = 0;
+        D_800BC778 = 0;
+        pl->f00 &= 0xFD;
+        c->sub++;
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f00 |= 2;
+            PS1_P(StgRec, c->obj)->f0D = 1;
+            PS1_P(StgRec, c->obj)->f0E = 2;
+            *(s16 *)(PS1_P(u8, c->obj) + 0x44) = 0x320; /* PS1-layout: StgRec f44 as a plain access, so it stays ordered before the global store */
+            D_800A395C = 1;
+            func_80039820();
+            c->sub++;
+        }
+        break;
+    case 2:
+        r = PS1_P(StgRec, c->obj);
+        if (r->f56 == 0x800) {
+            pl->fBD |= 0x10;
+            pl->savedRot.y = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&PS1_P(StgRec, c->obj)->pos);
+            r2 = PS1_P(StgRec, c->obj); /* a second pointer: reusing r keeps the object in a0, the original reloads it into v1 */
+            if (r2->pos.z >= -0x3B23) {
+                r2->f56 = 0xC00;
+            }
+        } else if (r->pos.x >= 0x12D) {
+            func_80031824((u8 *)r);
+        }
+        if ((s8)PS1_P(StgRec, c->obj)->f00 == 0) {
+            c->sub = 0;
+            c->state++;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0 && c->state == 1) {
+        D_8011CA90 = 1;
+        func_80053AA4(0);
+        c->sub = 0;
+        c->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104778);
 
