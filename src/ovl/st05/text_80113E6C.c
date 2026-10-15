@@ -489,7 +489,21 @@ void func_801144D4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801145D0);
+extern u32 D_80138094;
+/* Entry 2 of the mode table D_801313DC: the mode that hands the frame to the object at +0x33C. It releases the record's own slot (func_80031824), sets the object's byte +8 to 2 and calls
+ * its handler of the scratchpad table at 0x58 (indexed by the object's +2 and +4, as the run loop func_80105D08 does), then, when bit 6 of the object's byte +0xF is set, calls func_800318D8 with
+ * the object at D_80138094. */
+void func_801145D0(StgRec *obj) {
+    StgRec *tgt;
+
+    func_80031824((u8 *)obj);
+    PS1_P(StgRec, obj->f33C)->f08 = 2;
+    tgt = PS1_P(StgRec, obj->f33C);
+    PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[tgt->f02]))[tgt->f04])((ObjHdr *)tgt);
+    if (PS1_P(StgRec, obj->f33C)->f0F & 0x40) {
+        func_800318D8(PS1_P(u8, D_80138094));
+    }
+}
 
 void func_8011466C(StgRec *arg0) {
     s16 temp_v0;
