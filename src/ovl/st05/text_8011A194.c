@@ -21,6 +21,7 @@
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
+#include "actorhit.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
@@ -1482,7 +1483,37 @@ void func_80120A68(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120AA4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120D34);
+extern u32 D_80132134[];
+void func_80121770(StgRec *, s32);
+
+/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80132134, indexed by f09): saves the position, fixed-point position and rotation
+ * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (func_8004920C, f20 = pos.y as 16.16),
+ * then func_80121770 with 0x100. Last it copies the position to +0xAC, rebuilds the rotation matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ) scaled by 0x200 on each axis
+ * and queues the hit test func_80051B68 (kind 1, no id, flags 0x01000008). */
+void func_80120D34(StgRec *rec) {
+    u8 *bytes = (u8 *)rec; /* PS1-layout */
+    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    VECTOR scale;
+    MATRIX *mtx;
+
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
+    rec->f58 = 0;
+    rec->f54 = 0;
+    PS1_FN(StgFn, D_80132134[rec->f09])(rec);
+    rec->pos.y = func_8004920C((s16 *)&rec->pos);
+    func_80121770(rec, 0x100);
+    mtx = (MATRIX *)(bytes + 0x8C); /* PS1-layout */
+    rec->f20 = (u32)rec->pos.y << 0x10;
+    *(StgPos *)(bytes + 0xAC) = rec->pos; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(bytes + 0x54), mtx); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(mtx, &scale);
+    func_80051B68((u8 *)rec, 1, -1, 0x01000008);
+}
 
 void func_80120E74(u8 *arg0) {
     func_800318D8(arg0);
@@ -1492,7 +1523,7 @@ void func_80120E94(void) {}
 
 void func_801218A4(void);
 
-void func_80120E9C(StgRec *arg0, u32 arg1) {
+void func_80120E9C(StgRec *arg0) {
     func_801218A4();
     arg0->f09 = (u8) (arg0->f09 + 1);
 }
@@ -1501,7 +1532,7 @@ s32 func_8012114C(u8 *);
 void func_80121314(u8 *);
 void func_801214A0(u8 *);
 
-void func_80120ED4(StgRec *arg0, u32 arg1) {
+void func_80120ED4(StgRec *arg0) {
     func_801214A0((u8 *)arg0);
     if (((u32)func_8012114C((u8 *)arg0) << 0x10) == 0) {
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -2317,7 +2348,6 @@ extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
-u16 func_8004920C(void *);
 void func_80125724(StgRec *arg0) {
     VECTOR sc;
     MATRIX *temp_s1;
@@ -2342,7 +2372,7 @@ void func_80125724(StgRec *arg0) {
     arg0->pos.z = temp_z;
     arg0->f20 = (s32)((u32)arg0->pos.y << 0x10);
     arg0->f24 = (s32)((u32)arg0->pos.z << 0x10);
-    arg0->pos.y = func_8004920C((u8 *)arg0 + 0x14);
+    arg0->pos.y = func_8004920C((s16 *)&arg0->pos);
     *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
     temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1);

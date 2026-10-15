@@ -698,7 +698,6 @@ extern u32 D_801322C4[];
 void func_8012563C(ObjHdr *h);
 extern u32 D_801323AC[];
 typedef void StgFnA(StgRec *, u32);
-u16 func_8004920C(void *);
 extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];

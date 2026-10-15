@@ -99,7 +99,7 @@ void func_8010C02C(StgRec *arg0);
 void func_8010C39C(StgRec *);
 void func_8010C41C(StgRec *);
 void func_8010C35C(StgRec *arg0);
-void func_8010C504(void);
+void func_8010C504(StgRec *arg0);
 void func_8010C5B4(u8 *arg0);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CB98);
 

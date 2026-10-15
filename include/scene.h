@@ -23,7 +23,7 @@ void func_8001E4C4(u8 *a, u8 *b);
 /* The scene record's byte at +0x08 (D_800C4C48 + 8; the byte at +0x09 is D_800C4C51): the value the stage triggers compare with their a field. One
  * declaration for every unit, and a scalar: main's code addresses the byte by name (lbu %lo(D_800C4C50)(...)), and under -G0 a one-byte array or struct
  * costs it an instruction (the address is hoisted into a register). The pair is read as one halfword inside the scene record instead, through the
- * overlays' `extern u8 D_800C4C48[]`: `*(u16 *)(D_800C4C48 + 8)` (PS1-layout), never as a two-byte view of this one-byte scalar. */
+ * overlays' `extern u8 D_800C4C48[]`: `*(u16 *)(D_800C4C48 + 8)` (PS1-layout), never as a two-byte view of this one-byte scalar (or a second C name for it: an `__asm__` alias breaks the permuter's context). */
 extern u8 D_800C4C50;
 
 /* The scene record's word at +0x04 (D_800C4C48 + 4): the scene's state. Main clears it and the overlays' handlers set it; main declares the word, so this is the one

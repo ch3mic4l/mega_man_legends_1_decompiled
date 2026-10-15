@@ -536,3 +536,14 @@ One function converted to C by m7-headers6, `st0b 0x8010B914`, got its comment a
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0b 0x8010B914` | same | func | kept: the state step of a stage object of unknown kind (flags 0x02/0x40/0x04/0x800/0x200/0x400/0x01 and the `f09` state machine); the callees `func_8010BBA0`, `func_8010BAFC` are unread |
+
+### The headers-pass-7 conversion (m7-headers7 r1, 2026-10-15): names kept, one data name added
+Six functions converted to C by m7-headers7 got their comments and readable locals and parameters ("The naming pass" above): `st14 0x8010B840`, `st15 0x80100EA8` and `0x801013DC`, `st05 0x80120D34`, `st04 0x801065FC`, `st06 0x8011D4AC`. **None is renamed**: the first, fourth and fifth are per-frame steps of stage objects whose kind the code does not show (their mode-handler tables `D_80115BEC`, `D_80132134`, `D_8010CA34` were not read in this pass), and `st06 0x8011D4AC` is the step of a moving object (a knock-away from the player's heading, then a countdown), also of unknown kind. The two st15 functions run two trigger schedules (a list of 6-byte entries: a scene key, a second key and a table index, ended by an 0xFF low byte) and hand a table word to a handler pair; the schedules and the handlers are not read, so they keep `D_` and `func_`. Fields keep their offset names, as in the earlier passes.
+
+`D_800C4C50` gets **no** second C name (m7-headers7 r2): the first attempt declared `Scene_key` as an `__asm__("D_800C4C50")` alias of the symbol, which the permuter's `base.c` cannot parse (`tools/permute.sh --prepare` failed). The halfword over the scene record's bytes +8 (`D_800C4C50`, low) and +9 (`D_800C4C51`, high) that stage code compares with constants such as 0x1B00 and 0x1C00 is read as `*(u16 *)(D_800C4C48 + 8)` (PS1-layout), the form st00, st07 and st1b already use; it gives the same `lui/lhu` pair as the original's `lhu %lo(D_800C4C50)` for st15 `func_80100EA8` and `func_801013DC`. Asm readers of the halfword by symbol: st00 (2 functions), st02 (2), st1e (2), st1a `func_80129EC4`, st15 (these two); the byte users in main and the overlays keep the `u8` name.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st14 0x8010B840`, `st04 0x801065FC`, `st05 0x80120D34` | same | func | kept: per-frame steps of stage objects (mode tables `D_80115BEC`, `D_8010CA34`, `D_80132134`); the objects are unknown |
+| `st06 0x8011D4AC` | same | func | kept: the step of a moving object (velocity from the player's heading D_800B5206, then a countdown of f0C to 0x96); the kind is unknown |
+| `st15 0x80100EA8`, `st15 0x801013DC` | same | func | kept: the two trigger schedules of the stage (cursors `D_80108504/08` and `D_8010851C/20`); the handlers `func_80100CC8`, `func_80100D24`, `func_801011FC`, `func_80101258` are unread |

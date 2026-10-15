@@ -1780,7 +1780,82 @@ extern u16 D_8012B692[];
 extern u16 D_8012B6A8[];
 extern u16 D_8012B6AA[];
 void func_8011DF9C(StgRec *arg0, StgFx *arg1);
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D4AC);
+extern s16 D_800B5206[];
+s32 func_8011DC0C(StgRec *arg0);
+void func_8011DEA8(StgRec *arg0);
+
+/* Per-frame step of a moving stage object (its kind is not known). f9C is the word of contact flags the collision code sets; it is cleared here every frame. With bit 0x20000000
+ * the object gets a velocity (f44, f46 = -0x1000, f48) from the player's heading D_800B5206 (-rsin and -rcos scaled by 2^5 / 2^4) and state 1. The flags 0x1A000000 (state 0) or
+ * 0x1C000000 (other states), or a nonzero f7C while f03 bit 0 is clear, end the object: func_8011DF9C(rec, ...) is called with the object func_80031618 returns (when there is one), f00
+ * is cleared and the record is released (func_800318D8). Otherwise it saves the fixed-point position and position (fix2, pos2), picks the two bytes at +0x96 and +0x97 from a table
+ * (D_8012B690/92, or D_8012B6A8/AA with f03 bit 7), runs func_8011DEA8 and func_80030150 on both copies, and ends the object by f08 = 3 when func_8011DC0C reports a hit
+ * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10. */
+void func_8011D4AC(StgRec *rec) {
+    u32 contact = rec->f9C;
+    StgFx *effect;
+    s32 pad[6]; /* unused: the original frame is 0x10 bytes larger than the locals need */
+
+    if (contact & 0x20000000) {
+        rec->f44 = (s32)((u32)-rsin(D_800B5206[0]) << 5) >> 4;
+        rec->f46 = -0x1000;
+        rec->f48 = (s32)((u32)-rcos(D_800B5206[0]) << 5) >> 4;
+        rec->state = 1;
+        rec->f9C = 0;
+    } else if (rec->state == 0) {
+        if (contact & 0x1A000000) {
+            goto kill;
+        }
+    } else if (contact & 0x1C000000) {
+        if (rec->state != 0) { /* both arms go to kill: the test is only there for the branch layout (permuter) */
+            goto kill;
+        } else {
+            goto kill;
+        }
+    }
+    rec->f9C = 0;
+    if (!(rec->f03 & 1)) {
+        if (rec->f7C != 0) {
+kill:
+            rec->f9C = 0;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                func_8011DF9C(rec, effect);
+            }
+            rec->f00 = 0;
+            func_800318D8((u8 *)rec);
+            return;
+        }
+    } else {
+        rec->f7C = 0;
+    }
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    rec->f8C = 0x2C808080;
+    if (rec->f03 & 0x80) {
+        *(u8 *)((u8 *)rec + 0x96) = D_8012B6A8[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)rec + 0x97) = D_8012B6AA[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+    } else {
+        *(u8 *)((u8 *)rec + 0x96) = D_8012B690[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)rec + 0x97) = D_8012B692[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+    }
+    func_8011DEA8(rec);
+    func_80030150((s32 *)&((StgMove *)rec)->fix2, (s16 *)&((StgMove *)rec)->pos2);
+    func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
+    if ((s16)func_8011DC0C(rec) != 0) {
+        rec->f08 = 3;
+        rec->f0D = 0;
+    }
+    if ((u8)rec->f0C >= 0x96) {
+        rec->f08 = 3;
+        rec->f0D = 0;
+    } else {
+        rec->f0C++;
+    }
+    *(u16 *)((u8 *)rec + 0x90) = ((StgMove *)rec)->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y - 0x10; /* PS1-layout */
+    *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
+}
 
 void func_8011D720(StgRec *arg0) {
     u16 x;
