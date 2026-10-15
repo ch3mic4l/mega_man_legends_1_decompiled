@@ -1203,7 +1203,45 @@ void func_80109E70(StgRec *arg0) {
     arg0->f00 &= 0xFD;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109E84);
+void func_80109E84(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    switch (arg0->state) {
+    case 0:
+    case 3:
+        break;
+    case 1:
+        arg0->state = 2;
+        arg0->fAC = 0x11;
+        arg0->f00 |= 2;
+        sub->f4 = 8;
+        sub->f8 = 0;
+        *(s8 *)((u8 *)arg0 + 0x10B) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)arg0 + 0x10F) = -1; /* PS1-layout */
+    case 2:
+        sub->f4--;
+        if (sub->f4 < 0) {
+            arg0->state = 3;
+            arg0->fAC = 0xA;
+        } else {
+            arg0->pos.y -= 4;
+        }
+        break;
+    case 4:
+        arg0->state = 5;
+        arg0->fAC = 0x11;
+        sub->f4 = 8;
+    case 5:
+        sub->f4--;
+        if (sub->f4 < 0) {
+            arg0->state = 6;
+            arg0->f00 &= 0xFD;
+        } else {
+            arg0->pos.y += 8;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109F84);
 
