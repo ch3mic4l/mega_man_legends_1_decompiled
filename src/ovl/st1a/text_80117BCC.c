@@ -648,7 +648,105 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C260);
+s32 func_80042208(void);
+void func_8001A050(s16 id, StgPos *pos);
+extern u32 D_8009884C;
+
+/* The sub-record at 0x440 of the record, the part the hit handler uses (PS1-layout: offsets from 0x440 in the comments). */
+typedef struct {
+    u16 f00;         /* 0x00, flag bits */
+    u8 pad02[0x8];
+    u16 fA;          /* 0x0A */
+    u8 pad0C[0xC];
+    u32 f18;         /* 0x18 */
+    u8 pad1C[0x58];
+    u32 f74;         /* 0x74, address of the next s32 threshold */
+    s16 f78;         /* 0x78 */
+    s16 f7A;         /* 0x7A */
+} StgHitSub;
+PS1_LAYOUT(StgHitSub, 0x7C);
+
+s32 func_8011C260(StgRec *arg0) {
+    StgHitSub *s;
+    u32 w;
+    u32 dmg;
+    s32 v;
+    s32 k;
+    s32 fill;
+    u8 *p;
+
+    w = *(u32 *)((u8 *)arg0 + 0x458); /* PS1-layout */
+    dmg = w & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
+    s = (StgHitSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    if (dmg != 0) {
+        if (w & 0x38000000) {
+            /* f6E is read twice (once for fB2, once for the subtraction), as the original does; a shared load does not match */
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E = arg0->f6E - dmg;
+            if (arg0->f6E <= 0) {
+                if (func_80042208() != 0) {
+                    s->f00 &= 0xFFF3;
+                    arg0->fB2 = 0;
+                    arg0->f6E = 0;
+                    dmg = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
+                } else {
+                    arg0->f6E = 1;
+                }
+            }
+            v = s->f7A;
+            if (s->f7A < 0) {
+                if (arg0->f6E < *PS1_P(s32, s->f74)) {
+                    s->f7A = 0;
+                    s->f78 = 0x3C;
+                    s->f74 += 4;
+                    func_8001A050(0x1E1, &arg0->pos);
+                }
+                v = s->f7A < 3;
+            } else {
+                v = v < 3;
+            }
+            if (v != 0) {
+                if (arg0->f6E < (s16)(arg0->fB0 / 10) * 7 && !(s->f00 & 0x800)) {
+                    s->f7A = 3;
+                    s->f78 = 0x3C;
+                    s->f00 |= 0x800;
+                    func_8001A050(0x1E5, &arg0->pos);
+                } else if (arg0->f6E < (s16)(arg0->fB0 / 10) * 5 && !(s->f00 & 0x1000)) {
+                    s->f7A = 3;
+                    s->f78 = 0x3C;
+                    s->f00 |= 0x1000;
+                    func_8001A050(0x1E6, &arg0->pos);
+                } else if (arg0->f6E < (s16)(arg0->fB0 / 10) * 2 && !(s->f00 & 0x2000)) {
+                    s->f7A = 3;
+                    s->f78 = 0x3C;
+                    s->f00 |= 0x2000;
+                    func_8001A050(0x1E7, &arg0->pos);
+                }
+            }
+            if (s->f00 & 8) {
+                s->fA = s->fA + dmg;
+                if ((s->f18 & 0x20000000) || (s16)s->fA >= (s32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9]) { /* PS1-layout */
+                    func_8001A050(0xA2, &arg0->pos);
+                    s->fA = 0;
+                }
+            } else {
+                func_8001A050(0xA0, &arg0->pos);
+            }
+            fill = 0x7FFF; /* kept in a local, set before the loop counter, for the original register order */
+            k = 0xF;
+            p = (u8 *)arg0 + 0x78; /* PS1-layout */
+            do {
+                *(s16 *)(p + 0x186) = fill; /* PS1-layout */
+                k -= 1;
+                p -= 8;
+            } while (k >= 0);
+            arg0->f0F |= 2;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_80132EE4[];
