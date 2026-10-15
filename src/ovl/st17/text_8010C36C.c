@@ -82,7 +82,94 @@ void func_8010AB3C(StgRec *arg0);
 extern u32 D_8011BD1C[];
 void func_8010B0F4(StgRec *arg0);
 void func_8010BEF0(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010C36C);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *, s32, s32);
+s32 func_80105A0C(StgRec *, s32, void *);
+extern u8 D_800C4C48[];
+extern SVECTOR D_8011BDC8[7];
+extern StgPos D_80122B08[7];
+
+void func_8010C36C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    MATRIX m;
+    SVECTOR v;
+    SVECTOR *src;
+    s32 i;
+    StgRec *obj;
+    u8 *scene = D_800C4C48;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->f44 = 0;
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        func_800322A8((u8 *)arg0, 9, 0);
+        arg0->f08 = arg0->f08 + 1;
+        *(s32 *)(scene + 0xA0) /* PS1-layout */ = func_80105A0C(arg0, 3, D_80122B08);
+        obj = PS1_P(StgRec, *(u32 *)(scene + 0xA0)); /* PS1-layout */
+        obj->f06 |= 0x20;
+        break;
+    case 1:
+        func_80032488(arg0);
+        break;
+    case 3:
+        arg0->f58 = 0x28;
+        func_80032538(arg0);
+        func_800334C4((u8 *)arg0);
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 4:
+        if (*(s32 *)(scene + 0x10) /* PS1-layout */ & 8) {
+            arg0->f58 = arg0->f58 + 0xA;
+        } else {
+            arg0->f58 = arg0->f58 - 0xA;
+        }
+        if (*(s32 *)(scene + 0x10) /* PS1-layout */ == 0x5A) {
+            arg0->f44 = -0x14;
+            arg0->f46 = 0x40;
+            arg0->f4E = 4;
+            arg0->f48 = -0x140;
+            arg0->f50 = -4;
+            arg0->f08 = arg0->f08 + 1;
+        }
+        func_80032538(arg0);
+        func_800334C4((u8 *)arg0);
+        break;
+    case 5:
+        arg0->f48 = arg0->f48 + arg0->f50;
+        arg0->f58 = arg0->f58 + (arg0->f48 >> 4);
+        arg0->pos.x = arg0->pos.x + arg0->f44;
+        arg0->f46 = arg0->f46 + arg0->f4E;
+        arg0->pos.y = arg0->pos.y + (arg0->f46 >> 4);
+        arg0->pos.z = arg0->pos.z + 0xF;
+        ((StgMove *)arg0)->fix.x = (s32)((u32)(s32)arg0->pos.x << 0x10);
+        ((StgMove *)arg0)->fix.y = (s32)((u32)(s32)arg0->pos.y << 0x10);
+        ((StgMove *)arg0)->fix.z = (s32)((u32)(s32)arg0->pos.z << 0x10);
+        func_80032538(arg0);
+        func_800334C4((u8 *)arg0);
+        break;
+    }
+    src = D_8011BDC8;
+    for (i = 0; i < 7; i++) {
+        RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, &m);
+        ApplyMatrixSV(&m, src, &v);
+        D_80122B08[i].x = arg0->pos.x + v.vx;
+        D_80122B08[i].y = arg0->pos.y + v.vy;
+        D_80122B08[i].z = arg0->pos.z + v.vz;
+        src++;
+    }
+}
 
 extern u32 D_8011BE00[];
 
@@ -93,7 +180,6 @@ void func_8010C6A0(ObjHdr *h) {
 }
 
 void func_8002F9EC(u8 *, u8 *);
-void func_800322A8(u8 *, s32, s32);
 
 /* Object handler: copies the motion block to its previous values, initialises on the first call, eases the vertical offset f48 towards 0 (or sets it to a lead depending on the height) and adds it to pos.z. */
 void func_8010C6DC(StgRec *arg0, s32 *arg1) {
@@ -184,7 +270,6 @@ PS1_LAYOUT(StgPointsExt, 0x158);
 void func_80036478(u8 *, u8, u32);
 s32 func_80101B58(StgRec *, s32, void *);
 extern u32 D_8009884C;
-s32 func_80105A0C(StgRec *, s32, void *);
 /* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
 typedef struct {
     u16 x, y, z;
@@ -2174,7 +2259,6 @@ void func_80114D94(StgRec *arg0) {
 
 extern s32 D_800989FC;
 extern u32 D_800C1C84[];
-extern u8 D_800C4C48[];
 extern u32 D_8011C630[];
 
 void func_80114DD0(StgRec *arg0) {
