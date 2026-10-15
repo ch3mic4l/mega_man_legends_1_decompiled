@@ -545,7 +545,7 @@ void func_80109664(u8 *h) { /* the type D_80116194 is called as */
                 hit = pl->fC0 == (s32)PS1_A(arg0);
             }
             if ((hit == 0) && (flags = s->f4A, at = s->f40 + dmg, s->f40 = at, ((flags & 4) == 0))) {
-                if ((at & 0xFFFF) >= PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9]) {
+                if (at >= PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9] /* PS1-layout: byte 9 of the descriptor */) {
                     s->f4A = flags | 4;
                     s->f40 = 0;
                     s->f4C = arg0->f09;
@@ -578,7 +578,7 @@ void func_80109664(u8 *h) { /* the type D_80116194 is called as */
             arg0->f15E = 0x7FFF;
         }
     }
-    if (D_800C4C48[0] == 0) {
+    if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
         PS1_FN(StgFn, D_801161A0[arg0->f09])(arg0);
     }
     func_80032538(arg0);
@@ -1012,8 +1012,9 @@ s8 func_8010E95C(StgRec *, u8 *);
 void func_8010CBBC(StgRec *arg0) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 turn;
+    s16 turn; /* the s16 result of func_80031BEC, kept narrow before the absolute-value tests: an s32 local changes the code and the size */
     u16 cnt;
+    s16 *height; /* the player's height, held in a pointer: pl->pos.y read directly compiles to a load off the Player_work base */
 
     switch (arg0->state) {
     case 0:
@@ -1038,7 +1039,8 @@ void func_8010CBBC(StgRec *arg0) {
                 if ((s16)r->f40 != 0) {
                     return;
                 }
-                if (ABS(D_800B51C6[0] - arg0->pos.y) < 0x200) { /* matching form: the original reads the alias symbol (lui/lh), pl->pos.y compiles to a load off the Player_work base */
+                height = &((PL_WORK *)D_800B51B0)->pos.y;
+                if (ABS(*height - arg0->pos.y) < 0x200) {
                     turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x80);
                     if ((ABS(turn) < 0x80) && ((u32)arg0->f80 <= 0x1FFFFF)) {
                         arg0->f0D = 2;
@@ -1135,7 +1137,7 @@ void func_8010D2F4(StgRec *arg0) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
-    s16 turn;
+    s32 turn;
     u16 cnt;
 
     switch (arg0->state) {
