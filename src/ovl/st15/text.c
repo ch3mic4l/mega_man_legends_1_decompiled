@@ -246,24 +246,24 @@ typedef struct {
 
 /* Fires the entry the first cursor points at when its key equals the scene key (Scene_key, then D_800C4C64) and the entry of the second when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80100D80. */
-void func_80100EA8(StgRec *arg0) {
-    u8 *scene;
-    SceneEnt *e;
+void func_80100EA8(StgRec *rec) {
+    u8 *scene_rec;
+    SceneEnt *entry;
 
-    scene = D_800C4C48;
-    e = PS1_P(SceneEnt, D_80108504);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == Scene_key) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
-        D_801084F4 = D_80102BFC[e->f4];
-        func_80100CC8(arg0);
+    scene_rec = D_800C4C48;
+    entry = PS1_P(SceneEnt, D_80108504);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == Scene_key) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout */
+        D_801084F4 = D_80102BFC[entry->f4];
+        func_80100CC8(rec);
         D_80108504 += 6;
     }
-    e = PS1_P(SceneEnt, D_80108508);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
-        D_801084FC = D_80102C20[e->f4];
-        func_80100D24(arg0);
+    entry = PS1_P(SceneEnt, D_80108508);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_801084FC = D_80102C20[entry->f4];
+        func_80100D24(rec);
         D_80108508 += 6;
     }
-    func_80100D80(arg0);
+    func_80100D80(rec);
 }
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
@@ -330,24 +330,24 @@ extern u32 D_80102DD0[];
 void func_801012B4(StgRec *);
 
 /* The same two schedules as func_80100EA8 with the other pair of handlers (func_801011FC, func_80101258) and their one table, D_80102DD0. */
-void func_801013DC(StgRec *arg0) {
-    u8 *scene;
-    SceneEnt *e;
+void func_801013DC(StgRec *rec) {
+    u8 *scene_rec;
+    SceneEnt *entry;
 
-    scene = D_800C4C48;
-    e = PS1_P(SceneEnt, D_8010851C);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == Scene_key) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
-        D_8010850C = D_80102DD0[e->f4];
-        func_801011FC(arg0);
+    scene_rec = D_800C4C48;
+    entry = PS1_P(SceneEnt, D_8010851C);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == Scene_key) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout */
+        D_8010850C = D_80102DD0[entry->f4];
+        func_801011FC(rec);
         D_8010851C += 6;
     }
-    e = PS1_P(SceneEnt, D_80108520);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
-        D_80108514 = D_80102DD0[e->f4];
-        func_80101258(arg0);
+    entry = PS1_P(SceneEnt, D_80108520);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_80108514 = D_80102DD0[entry->f4];
+        func_80101258(rec);
         D_80108520 += 6;
     }
-    func_801012B4(arg0);
+    func_801012B4(rec);
 }
 
 void func_8002F9C4(u8 *, u8 *);
