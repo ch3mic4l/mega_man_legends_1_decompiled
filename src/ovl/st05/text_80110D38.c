@@ -593,9 +593,9 @@ void func_80111898(ObjHdr *h) {
         func_80051B68((u8 *)obj, 1, -1, 0x1000008);
     }
     if (sub->flags & 0x80) {
-        PS1_P(StgRec, sub->f44)->f1C = obj->f180[0].vx << 16;
-        PS1_P(StgRec, sub->f44)->f24 = obj->f180[0].vz << 16;
-        func_80030150((s32 *)((u8 *)PS1_P(StgRec, sub->f44) + 0x1C) /* PS1-layout */, (s16 *)&PS1_P(StgRec, sub->f44)->pos);
+        PS1_P_LOW(StgRec, sub->f44)->f1C = obj->f180[0].vx << 16;
+        PS1_P_LOW(StgRec, sub->f44)->f24 = obj->f180[0].vz << 16;
+        func_80030150((s32 *)((u8 *)PS1_P_LOW(StgRec, sub->f44) + 0x1C) /* PS1-layout */, (s16 *)&PS1_P_LOW(StgRec, sub->f44)->pos);
     }
     if ((obj->f00 & 1) && (sub->flags & 8)) {
         sub->pos = *(St05P8 *)((u8 *)obj + 0x180); /* PS1-layout */
