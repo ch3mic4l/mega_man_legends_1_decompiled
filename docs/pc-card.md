@@ -1114,6 +1114,43 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 
 **Left / the next stops.** Leave: `st05:func_80111898` (1,108 B, asm; FUNCTIONAL-first with a test). Item Development "OK" and Enhance Weapon: none in 120,000 and 70,000 frames; the Enhance run waits at the weapon list, so a next task scripts more presses (choose a weapon, then the enhance steps). Change Weapon and Support Car: none in 150,000 and 200,000 frames (T9y).
 
+### T9za: Leave's second stage object and Enhance Weapon's weapon choice (m7-card-t9za: `st05:func_80111898`, `func_80111CEC`, `func_8011214C`, `func_801134E0`, `main:func_80031CA4`, `main:func_80053AA4`; six of the six allowed, plus the T9z review fixes)
+
+Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the six Continue presses on the reference card, the presses of each choice after them, each run with its own `--log`). Every stop was measured at the commit that cleared the one before it.
+
+**The stops and what they were [M].**
+
+| Choice (recipe of T9u/T9v) | Stops cleared in this task, in order | Next stop now |
+|---|---|---|
+| **Support Car** | not rerun (T9y: none in 200,000 frames) | none in 200,000 frames (T9y) |
+| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames; 9 presses with the six Continue ones) | `st05:func_80111898` (1,108 B), `func_80111CEC` (660 B), `func_8011214C` (228 B), `func_801134E0` (396 B), `main:func_80031CA4` (184 B) | **`st05:func_801228EC`** (432 B, asm; all 9 presses down) |
+| **Item Development / OK** | not rerun (T9z: none in 120,000 frames, 12 presses down) | none in 120,000 frames (T9z) |
+| **Change Weapon** | not rerun (T9y: none in 150,000 frames) | none in 150,000 frames (T9y) |
+| **Enhance Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 DOWN`, `27900 CROSS`, then **`pass:33000 CROSS`**, which chooses the weapon; 90,000 frames) | `main:func_80053AA4` (156 B) | **`main:func_8005861C`** (292 B, asm, `game_800485E4.c`; 13 of 15 presses down, the two extra ones `pass:38000` and `pass:43000` never went down because the run stops first) |
+
+The Leave run showed a crash before it showed the next stop (below). Screenshots of the Enhance run (`--dump-frame`): at 40,000 frames Roll's menu ("What do you want to do, MegaMan?": Talk, Special Weapons, Item Development, Support Car, Never Mind), at 60,000 frames the weapon list ("First choose a weapon...", Normal Arm, every stat N/A). The two frames do not say in which order the screens came, because the frame counter and the pass counter that the presses use differ; the press log says only that the 13th press went down and the stop follows.
+
+**The companion that is not there [M].** `func_80111CEC` (the object's set-up, mode 0) asks `func_80031418` for a companion object and stores its address in the sub-record (+0x44); `func_80111898` writes to that object unconditionally (the flags bit 0x80 is set by the set-up). The pool (`D_8009F108`, 16 slots of 0x3C0 bytes) was full when the third object of the Leave scene was set up (gdb: the object itself is slot 13, the companions of the first two objects are slots 14 and 15, and slots 0-12 hold the scene's other objects), so the allocator returned 0, and the original writes through address 0 + offset: a harmless store into low RAM on the PS1; on the PC `PS1_P(StgRec, 0)` is NULL and the program died with SIGSEGV in `func_80111898` (`text_80110D38.c`, the `f1C` store; run `leave3`, no stop line). The fix is a named accessor, `PS1_P_LOW(T, v)` in `include/ps1ptr.h` (`ps1_to_host_low` in `src/pc/runtime/ps1ram.c`: 0 is the start of the RAM image, any other address translates as `PS1_P` does; on the PS1 it is the same cast `PS1_P` is, no byte changes), used at the three accesses of the companion in `func_80111898` only; `PS1_P(0)` is unchanged globally (a null pointer is a legal value elsewhere: `docs/hard.md`, `func_80035508`). Selftest: two checks (`ps1_to_host_low(0)` is `ps1ram`, another address equals `ps1_to_host`'s). [A] that the pool's fullness is the game's own and not a leak of the PC build (the pool is the real allocator running on the real data; whether the PS1 also runs out here was not measured).
+
+**The functions.**
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_80111898` | 1,108 B | MATCHING (first real attempt; `u8` casts on `fAC`, no `comp` local, the expression order of the asm). Over 1,000 B, so FUNCTIONAL-first by the rule, but it matched inside the time box | none needed | entry of `D_8012D95C` (`ObjCall`, shared declaration in `include/ovl/st05obj.h`, `FT_SAME_TYPE` assert in `src/pc/functest/wraps.c`) | keeps its name (comment, `naming.md`) |
+| 2 | `st05:func_80111CEC` | 660 B | MATCHING | none needed | entry 0 of the mode table `D_80131380` (`StgFn`) | keeps its name |
+| 3 | `st05:func_8011214C` | 228 B | MATCHING | none needed | entry 5 of `D_80131380` | keeps its name |
+| 4 | `st05:func_801134E0` | 396 B | MATCHING | none needed | entry 4 of the sub-state table `D_80131398` | keeps its name |
+| 5 | `main:func_80031CA4` | 184 B | MATCHING | none needed | called by `func_801134E0` (declared in `include/stgturn.h`) | keeps its name (the pitch twin of `func_80031BEC`) |
+| 6 | `main:func_80053AA4` | 156 B | MATCHING (the flags store before the `D_80098A58` store; the mask kept in a local `v`) | none needed | called by the SUPPORT overlay | keeps its name |
+
+`St05Rec328` and `St05P8` (the sub-record at +0x328, 0x60 bytes, `PS1_LAYOUT`) are new in `include/ovl/st05obj.h`. No near-match went to `docs/hard.md`. Still asm and reachable from these objects (future stops): mode 1 `func_80111F80` (460 B), the sub-states `func_80112284`, `func_80112444`, `func_801126CC`, `func_80112B58`, `func_80113100`, `func_801132AC`, `func_8011366C`.
+
+**The T9z review fixes (r2) [M].** The review (`.team/m7-card-t9z-r1-review.md`, CHANGES REQUESTED, four findings) was fixed in four commits whose subjects end `(m7-card-t9z r2)`, each `make check` green with the function still MATCH: (1) widened word and halfword accesses formed from the record or sub-record base with `PS1-layout` tags (`func_80107FF0` `1cb85db4`, `func_801139EC` and `func_801137AC` `20457abc`, `func_80116254` `e450a0e2`); (2) the callee windows from the containing records (`func_80036478` gets `(u8 *)obj + 0x36C`, the sixth argument of `func_800341BC` is `(u8 *)sub + 0x14`; same commits); (3) one shared declaration `s32 func_80116254(StgRec *)` in `include/ovl/st05obj.h`, the five conflicting `void` copies removed (`9ece1ff1`), the `naming.md` row corrected; (4) `text_80111F80.c` includes `ovl/st05obj.h` (in `52c06fd2`). These do not count against the six functions.
+
+**The cases [M].** After the last code commit: two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses, 60,000 frames), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops.
+
+**Left / the next stops.** Leave: `st05:func_801228EC` (432 B, asm). Enhance Weapon: `main:func_8005861C` (292 B, asm); the next task scripts further presses behind it (enhance steps, back out). Item Development "OK", Change Weapon, Support Car: none in 120,000, 150,000 and 200,000 frames.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
