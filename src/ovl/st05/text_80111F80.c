@@ -460,7 +460,7 @@ typedef struct {
     u32 f14;        /* 0x14 */
     u32 f18;        /* 0x18 */
     u8 pad1C[0x18];
-    u32 f34;        /* 0x34, address of an object (PS1_P) */
+    u32 comp;       /* 0x34, address of the companion object made by the set-up func_801139EC (PS1_P) */
     u32 f38;        /* 0x38, address of a 0x14-byte table entry */
     u32 f3C;        /* 0x3C, address of a 0x14-byte table entry */
     u16 f40;        /* 0x40 */
@@ -544,12 +544,23 @@ extern u32 D_801380A4;
 extern u32 D_80138080;
 extern u32 D_80138020;
 
+/* Entry 0 of the mode table D_801313DC (func_801137AC calls it when the mode byte +8 is 0): the set-up of a stage object with the sub-record at +0x308. The flag bits of the byte +3
+ * pick the mode and the sub-record's flags: 0x20 mode 6 / flags 8, 0x40 mode 4 / flags 0x208, no 0x80 mode 1 (byte +9 = 5) / flags 8, else mode 5 / flags 0. A companion object
+ * (func_80031418: type 0x1A, byte +3 = the kind, byte +0xD = the object's byte +1, the 8-byte vector +0x180 as its position and, shifted up by 16, as its fixed-point position)
+ * is made and linked at sub-record +0x34; if the pool has none free the object is freed (func_80031824) and the set-up ends there. The kind is then cut to its low five bits
+ * (byte +3 & 0x1F) and, unless the flags have bit 9, selects the turn rate +0x44, +0x4C and +0x66 from three halfword tables (D_8013179C, D_801317A4, D_801317AC), the heading
+ * +0x56 comes from the low three bits of byte +0xC, the three halfwords +0x6E, +0xB0 and +0xB2 from byte 0xA of the type's table entry shifted left by five (D_80098844 by the byte +2), and the
+ * object is put on the ground (func_80048E6C). The sub-record's flags get bits 1 and 2, func_80036478 takes the sub-record at +0x24 and the byte +0xF of the table entry. Unless bit 9 is set,
+ * two 0x14-byte rows of the table D_80131790 (picked by D_801317B4 and D_801317BA per kind) are linked at +0x38 and +0x3C, their halfwords +4 and +6 copied to +0x40 and +0x44, and the
+ * companion and the object itself are recorded by kind in D_801380A0 / D_801380B8 (the scratchpad byte 0 in D_80138020, D_80138080 cleared); kind 2 also makes a second object
+ * (func_80031518: type 0xD) at D_80138094 and sets bit 6 of the byte +0xF of the object at D_801380A4. The animation is started (func_800322A8, 0). The matching form: the pointers
+ * `scratch`, `obj_bytes` and `kind`, the `if (1)` and the tail-reloaded byte +3 are the compiler's register-allocation and scheduling needs, not meaning. */
 void func_801139EC(StgRec *obj) {
     St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
-    StgRec *o;
-    u8 *p;
-    u8 *scr;
-    u8 *objb;
+    u8 *comp;
+    StgRec *comp_rec;
+    u8 *scratch;
+    u8 *obj_bytes;
     u8 kind;
 
     if (obj->f03 & 0x20) {
@@ -572,20 +583,20 @@ void func_801139EC(StgRec *obj) {
         sub->flags = 0;
     }
     *(u16 *)&obj->state = 0; /* PS1-layout: the halfword over state and f0B */
-    p = func_80031418();
-    sub->f34 = PS1_A(p);
-    if (p != 0) {
-        *p = 1;
-        PS1_P(StgRec, sub->f34)->f02 = 0x1A;
-        PS1_P(StgRec, sub->f34)->f03 = obj->f03;
-        *(u32 *)&PS1_P(StgRec, sub->f34)->f08 = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
-        *(u32 *)&PS1_P(StgRec, sub->f34)->f0C = *(u32 *)&obj->f0C; /* PS1-layout */
-        PS1_P(StgRec, sub->f34)->f1C = obj->f180[0].vx << 16;
-        PS1_P(StgRec, sub->f34)->f20 = obj->f180[0].vy << 16;
-        PS1_P(StgRec, sub->f34)->f24 = obj->f180[0].vz << 16;
-        o = PS1_P(StgRec, sub->f34);
-        *(P8 *)((u8 *)o + 0x14) = *(P8 *)&obj->f180[0]; /* PS1-layout */
-        PS1_P(StgRec, sub->f34)->f0D = obj->f01;
+    comp = func_80031418();
+    sub->comp = PS1_A(comp);
+    if (comp != 0) {
+        *comp = 1;
+        PS1_P(StgRec, sub->comp)->f02 = 0x1A;
+        PS1_P(StgRec, sub->comp)->f03 = obj->f03;
+        *(u32 *)&PS1_P(StgRec, sub->comp)->f08 = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
+        *(u32 *)&PS1_P(StgRec, sub->comp)->f0C = *(u32 *)&obj->f0C; /* PS1-layout */
+        PS1_P(StgRec, sub->comp)->f1C = obj->f180[0].vx << 16;
+        PS1_P(StgRec, sub->comp)->f20 = obj->f180[0].vy << 16;
+        PS1_P(StgRec, sub->comp)->f24 = obj->f180[0].vz << 16;
+        comp_rec = PS1_P(StgRec, sub->comp);
+        *(P8 *)((u8 *)comp_rec + 0x14) = *(P8 *)&obj->f180[0]; /* PS1-layout */
+        PS1_P(StgRec, sub->comp)->f0D = obj->f01;
     } else {
         func_80031824((u8 *)obj);
         return;
@@ -596,7 +607,7 @@ void func_801139EC(StgRec *obj) {
     obj->f00 |= 2;
     obj->f56 = (obj->f0C << 9) & 0xE00;
     obj->f03 = obj->f03 & 0x1F;
-    objb = (u8 *)obj;
+    obj_bytes = (u8 *)obj;
     if (!(sub->flags & 0x200)) {
         obj->f44 = D_8013179C[obj->f03];
         obj->f4C = D_801317A4[obj->f03];
@@ -621,7 +632,7 @@ void func_801139EC(StgRec *obj) {
     obj->f158 = 0x02000200;
     *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E */
     *(u32 *)&sub->f4 = 0;  /* PS1-layout */
-    scr = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    scratch = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     *(u32 *)&sub->f8 = 0;  /* PS1-layout */
     sub->f14 = 0;
     sub->f18 = 0;
@@ -638,7 +649,7 @@ void func_801139EC(StgRec *obj) {
         D_801380A0[obj->f03] = *(u32 *)((u8 *)sub + 0x34);
         kind = obj->f03;
         D_80138080 = 0;
-        D_80138020 = *scr;
+        D_80138020 = *scratch;
         D_801380B8[kind] = PS1_A(obj);
         if (obj->f03 == 2) {
             D_80138094 = PS1_A(func_80031518());
@@ -657,5 +668,5 @@ void func_801139EC(StgRec *obj) {
     sub->f54 = 0x140;
     sub->f50 = 0;
     sub->f4B = 0;
-    func_800322A8(objb, 0, 0);
+    func_800322A8(obj_bytes, 0, 0);
 }
