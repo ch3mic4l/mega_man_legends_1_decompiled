@@ -394,7 +394,45 @@ void func_8010FF58(StgRec *arg0);
 void func_801100BC(u8 *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110214);
+void func_80110214(StgRec *obj) {
+    u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    char st = obj->state;
+    u16 cnt;
+    int base;
+
+    switch (st) {
+    case 0:
+        obj->fAC = 1;
+        obj->state = obj->state + 1;
+        obj->f64 = 0x20;
+        *(s16 *)(sub + 4) = 0x28;
+        /* fallthrough */
+    case 1:
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64)) & 0xFFF;
+        cnt = *(u16 *)(sub + 4) - 1;
+        goto count;
+    case 2:
+        obj->fAC = 0;
+        obj->state = obj->state + 1;
+        *(s16 *)(sub + 4) = 0x14;
+        break;
+    case 3:
+        base = obj->f56 + *(s16 *)(sub + 0xA);
+        *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF;
+        sub++; /* the no-op pair is what the permuter found to give the original's schedule (the load of the countdown after the store) */
+        sub--;
+        cnt = *(u16 *)(sub + 4) - 1;
+    count:
+        *(u16 *)(sub + 4) = cnt;
+        if ((cnt << 16) == 0) {
+            obj->state = obj->state + 1;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 void func_80110344(StgRec *r) {
     u8 st;
