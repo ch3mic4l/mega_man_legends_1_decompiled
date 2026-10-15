@@ -244,7 +244,7 @@ typedef struct {
     u16 f4;
 } SceneEnt;
 
-/* Fires the entry the first cursor points at when its key equals the scene key (Scene_key, then D_800C4C64) and the entry of the second when its key equals the
+/* Fires the entry the first cursor points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80100D80. */
 void func_80100EA8(StgRec *rec) {
     u8 *scene_rec;
@@ -252,7 +252,7 @@ void func_80100EA8(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, D_80108504);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == Scene_key) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout */
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
         D_801084F4 = D_80102BFC[entry->f4];
         func_80100CC8(rec);
         D_80108504 += 6;
@@ -336,7 +336,7 @@ void func_801013DC(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, D_8010851C);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == Scene_key) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout */
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
         D_8010850C = D_80102DD0[entry->f4];
         func_801011FC(rec);
         D_8010851C += 6;
