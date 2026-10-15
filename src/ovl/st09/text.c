@@ -300,7 +300,92 @@ void func_80100D14(s8 arg0) {
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100DF4);
+/* The two child records func_80100DF4 moves (halfwords at +0x1C..0x20, PS1-layout). */
+typedef struct {
+    u8 pad00[0x1C];
+    u16 x;          /* 0x1C */
+    u16 y;          /* 0x1E */
+    u16 z;          /* 0x20 */
+} Stg09Mark;
+PS1_LAYOUT(Stg09Mark, 0x22);
+
+/* The group at 0x328 of the record as func_80100DF4 sees it (PS1-layout, offsets from 0x328): the flags, a halfword at +8, the 8 bytes at +0xC and the word at
+ * +0x14 (the object func_800341BC is started on), the turn step at +0x3C, the addresses of the two child records at +0x44 and the loop index at +0x4C. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[6];
+    u16 f08;        /* 0x08 */
+    u8 pad0A[2];
+    StgPos fC;      /* 0x0C */
+    u32 f14;        /* 0x14 */
+    u8 pad18[0x24];
+    u16 turn;       /* 0x3C */
+    u8 pad3E[6];
+    u32 mark[2];    /* 0x44, addresses of Stg09Mark (PS1_P) */
+    s32 idx;        /* 0x4C */
+} Stg09GrpFx;
+PS1_LAYOUT(Stg09GrpFx, 0x50);
+
+extern u32 D_8011DDD4[];
+extern s16 D_8011DE2C[];
+extern StgPos D_8011E930;
+extern StgPos32 D_8011E938;
+void func_80032304(u8 *, s32, s32);
+void func_80032538(void *rec);
+void func_8003346C(u8 *);
+
+/* Per-frame step of a stage object with two marks (kind unknown): runs the mode handler D_8011DDD4[f08], restarts the animation when the animation byte changed
+ * (func_80032304; the plain tick func_80032538 otherwise), copies the group's turn to scratchpad halfword 0x13A and draws. Then for each of the two marks it turns the
+ * record by the group's turn, moves it by D_8011DE2C[i] from the vector at f180[2], writes the resulting position into the mark record (Stg09Mark) and puts the
+ * position, fixed-point position and heading back. With bit 1 of the flags and bit 2 of the group's flags it queues the effect func_800341BC above f180[0]; finally it clears the group's word at +0x14. */
+void func_80100DF4(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    Stg09GrpFx *grp;
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f32A = rand();
+    PS1_FN(StgFn, D_8011DDD4[obj->f08])(obj);
+    grp = (Stg09GrpFx *)((u8 *)obj + 0x328); /* PS1-layout */
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032538(obj);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = grp->turn;
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    grp->idx = 0;
+    do {
+        D_8011E930 = ((StgMove *)obj)->pos;
+        D_8011E938 = ((StgMove *)obj)->fix;
+        obj->f64 = (u16)obj->f56;
+        ((StgMove *)obj)->pos = *(StgPos *)&obj->f180[2]; /* PS1-layout */
+        ((StgMove *)obj)->fix.x = (s32)((u32)((StgMove *)obj)->pos.x << 16);
+        ((StgMove *)obj)->fix.y = (s32)((u32)((StgMove *)obj)->pos.y << 16);
+        ((StgMove *)obj)->fix.z = (s32)((u32)((StgMove *)obj)->pos.z << 16);
+        obj->f56 = (grp->turn + (u16)obj->f56) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0, -0x200, D_8011DE2C[grp->idx]);
+        PS1_P(Stg09Mark, grp->mark[grp->idx])->x = ((StgMove *)obj)->pos.x;
+        PS1_P(Stg09Mark, grp->mark[grp->idx])->y = ((StgMove *)obj)->pos.y;
+        PS1_P(Stg09Mark, grp->mark[grp->idx])->z = ((StgMove *)obj)->pos.z;
+        ((StgMove *)obj)->pos = D_8011E930;
+        ((StgMove *)obj)->fix = D_8011E938;
+        obj->f56 = (u16)obj->f64;
+        grp->idx++;
+    } while (grp->idx < 2);
+    if ((obj->f00 & 2) && (grp->flags & 4)) {
+        grp->fC = *(StgPos *)&obj->f180[0]; /* PS1-layout */
+        grp->fC.y = (s16)(grp->fC.y + 0x1E);
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x4880000, 0x800000, 0);
+    }
+    grp->f14 = 0;
+}
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);

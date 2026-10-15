@@ -2017,11 +2017,36 @@ void func_801230E8(StgFx *arg0) {
     PS1_FN(StgFxFn, D_801321B4[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123124);
+extern u32 D_801321BC[];
+
+/* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801321BC[f08], rebuilds the
+ * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1). */
+void func_80123124(StgFx *h) {
+    MATRIX *orient;
+    s32 scale_xyz[3];
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_801321BC[((StgRec *)h)->f08])((StgRec *)h);
+    orient = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), orient); /* PS1-layout */
+    scale_xyz[0] = 0x200;
+    scale_xyz[1] = 0x200;
+    scale_xyz[2] = 0x200;
+    ScaleMatrix(orient, (VECTOR *)scale_xyz);
+    *(StgPos *)((u8 *)h + 0xAC) /* PS1-layout */ = ((StgMove *)h)->pos;
+    if (((StgRec *)h)->f00 & 1) {
+        func_80051B68((u8 *)h, 1, -1, 0x01000008);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+    }
+}
 
 extern u8 D_80132264[];
 extern u8 D_80132270[];
-void func_80123384(u8 *);
+void func_80123384(StgRec *);
 void func_8012326C(StgRec *arg0) {
     s32 sp10[3];
 
@@ -2054,13 +2079,13 @@ void func_8012326C(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_80123384((u8 *)arg0);
+    func_80123384(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123384);
 
-void func_8012354C(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8012354C(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012356C);
@@ -2377,11 +2402,55 @@ void func_80124B7C(StgRec *arg0) {
     *(u32 *)(temp_s1 + 0x1C) = 0; /* PS1-layout */
 }
 
-void func_80124C8C(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80124C8C(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124CAC);
+extern u32 D_80132294[];
+void func_8002CA10(void *, s32, s32, s32);
+
+/* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_80132294[f08], then
+ * rebuilds the object's matrix from scratch: the scale (the halfword at +0xE6 in all three axes) times the rotation from the angles at +0x54, with the position
+ * copy at +0xAC; draws it (func_8002CA10) when bit 2 of the flags is set. `ident` is the stack copy of an identity matrix the rotation is built in. */
+void func_80124CAC(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    MATRIX *orient;
+    s32 size;
+    s32 ident[8];
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn, D_80132294[obj->f08])(obj);
+    *(StgPos *)((u8 *)obj + 0xAC) /* PS1-layout */ = ((StgMove *)obj)->pos;
+    orient = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    size = *(s16 *)((u8 *)obj + 0xE6); /* PS1-layout */
+    obj->f8C = 0x1000;
+    obj->f90 = 0;
+    obj->f94 = 0x1000;
+    obj->f98 = 0;
+    obj->f9C = 0x1000;
+    obj->fA0 = 0;
+    *(s32 *)((u8 *)obj + 0xA4) = 0; /* PS1-layout */
+    obj->fA8 = 0;
+    *(s32 *)((u8 *)obj + 0x100) = size; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0xFC) = size; /* PS1-layout */
+    obj->fF8 = size;
+    ScaleMatrix(orient, (VECTOR *)((u8 *)obj + 0xF8)); /* PS1-layout */
+    ident[0] = 0x1000;
+    ident[1] = 0;
+    ident[2] = 0x1000;
+    ident[3] = 0;
+    ident[4] = 0x1000;
+    ident[5] = 0;
+    ident[6] = 0;
+    ident[7] = 0;
+    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)ident); /* PS1-layout */
+    MulMatrix(orient, (MATRIX *)ident);
+    if (obj->f00 & 2) {
+        func_8002CA10((u8 *)obj + 0xAC, 0x30, 0x200, obj->f56); /* PS1-layout */
+    }
+}
 
 void func_80124E28(u8 *arg0, s16 arg1) {
     VECTOR sc;

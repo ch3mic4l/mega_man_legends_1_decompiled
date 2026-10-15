@@ -187,7 +187,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     }
     return 0;
 }
-static void h_ffc4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c) {
+static void h_ffc4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     callv(K_FFC4, hoff(pos), hoff(fix), ang, a, b, c);
 }
 static void install(void) {

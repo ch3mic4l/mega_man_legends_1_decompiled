@@ -37,7 +37,7 @@ extern FtNone *ft_hook_st05__func_80107DB4;
 
 /* the callees of st00's func_80102FC0 (st00_func_80102FC0.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
-typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c); /* func_8002FFC4 (st05_func_80116A2C.c) */
+typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* func_8002FFC4 (st05_func_80116A2C.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */

@@ -2043,7 +2043,77 @@ void func_801060F8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106228);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106278);
+extern s16 D_8011ABD4;
+extern s16 D_8011ABD6;
+extern s16 D_8011ABD8;
+
+/* Four-step sequence of a stage object (kind unknown): the step is the byte at +0x43D, the second byte of the pair at +0x43C is its counter. Step 0 resets the counter
+ * and falls into step 1, which waits until func_80031EF0 reports the player within 0x400 ahead of the record's heading, then spawns a child record (func_80031518; its
+ * address is kept at +0x3E0), puts it at the record's position moved by D_8011ABD4/6/8 (times 0x10) along the heading and sets bit 0x800 of the part flags at +0x380.
+ * Step 2 keeps the child there while that bit is set; once the child's f0C is nonzero it takes 0x80 off it, loads the countdown at +0x442 from byte 0xD of the table row
+ * and clears the bit. Step 3 counts the countdown down and resets the sequence. */
+void func_80106278(StgRec *rec) {
+    u8 *part = (u8 *)rec + 0x380; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *seq = (u8 *)rec + 0x43C; /* PS1-layout */
+    StgRec *spawned;
+    StgRec *child;
+    u8 step;
+    s32 left;
+
+    step = *(u8 *)((u8 *)rec + 0x43D); /* PS1-layout */
+    switch (step) {
+    case 0:
+        *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
+        *(u8 *)((u8 *)rec + 0x43E) = 0; /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        if (func_80031EF0((SVECTOR *)(PS1_P(u8, *(u32 *)(part + 0xD0)) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
+            spawned = (StgRec *)func_80031518();
+            *(u32 *)(part + 0x60) = PS1_A(spawned); /* PS1-layout */
+            if (spawned != NULL) {
+                spawned->f00 = 1;
+                spawned->f02 = 2;
+                spawned->f04 = 0;
+                spawned->f03 = 0;
+                spawned->f0D = 1;
+                child = spawned; /* matching form: a second pointer keeps the copy of the result after the test */
+                ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
+                ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
+                func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
+                *(u16 *)part |= 0x800;
+                seq[1]++; /* PS1-layout: the counter byte after the step */
+            }
+        }
+        break;
+    case 2:
+        child = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x3E0)); /* PS1-layout */
+        if (rec->f380 & 0x800) {
+            if (child->f0C != 0) {
+                *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
+                child->f0C -= 0x80;
+                *(u16 *)((u8 *)rec + 0x442) = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
+                rec->f380 &= 0xF7FF;
+            }
+            ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
+            ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
+            func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
+            break;
+        }
+        *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x442) = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
+        break;
+    case 3:
+        left = *(u16 *)((u8 *)rec + 0x442) - 1; /* PS1-layout */
+        *(u16 *)((u8 *)rec + 0x442) = left; /* PS1-layout */
+        if ((s16)left < 0) {
+            *(u8 *)((u8 *)rec + 0x43D) = 0; /* PS1-layout */
+            *(u8 *)((u8 *)rec + 0x43E) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)rec + 0x45E) = 0; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 /* One of the five 0x14-byte part records of the record (at +0x410, +0x390, +0x3A4, +0x3E8, +0x3FC; PS1-layout): a flag word (low 24 bits the damage
  * taken, bits 27..29 the live flags, bit 29 the last-hit mark) and the signed halfword of hit points left at +0x10. */

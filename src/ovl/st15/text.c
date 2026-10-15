@@ -258,7 +258,7 @@ extern u8 D_801027B8[];
 extern u8 D_80102A00[];
 extern u8 D_80102A78[];
 
-void func_80100A84(void) {
+void func_80100A84(StgRec *arg0) {
     u8 *rec;
     s32 i;
 
@@ -279,7 +279,72 @@ void func_80100AF4(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100B34);
+s32 func_8001D878(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void Cd_enqueue_4_id(u32);
+void Cd_enqueue_2(s32, s32, s32);
+void func_80039820(void);
+void func_80012F78(void (*)(void));
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_80013420(void);
+extern s32 D_80098AA8;
+extern u8 D_800A395C;
+extern u8 D_800C1B92[];
+
+/* Step of the stage object that sequences the leave of the stage (kind unknown), state in f04: 0 waits for func_80042238 on the work area and queues CD request 0x2001000A;
+ * 1 waits for func_8001D878 and starts a one-frame countdown at +0xC; 2 counts it down and calls func_80017C30(2); 3 runs func_80100A84 once and falls into 4 and 5, which
+ * run func_80100AF4, func_8001EC0C and func_8001F070 each frame. In state 5, once D_80098A72 is zero, it queues CD request (0, 1, 0), clears the record's flags, sets
+ * bit 0 of the work area, calls func_80042314, sets D_800A395C, runs func_80039820, clears D_80098AA8 and bit 7 of D_800C1B92 and registers func_80013420 with func_80012F78. */
+void func_80100B34(StgRec *rec) {
+    switch (rec->f04) {
+    case 0:
+        if (func_80042238(D_800B51B0) == 0) {
+            return;
+        }
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        Cd_enqueue_4_id(0x2001000A);
+        rec->f04++;
+        return;
+    case 1:
+        if (func_8001D878() == 0) {
+            return;
+        }
+        *(s32 *)((u8 *)rec + 0xC) = 1; /* PS1-layout */
+        rec->f04++;
+        return;
+    case 2:
+        *(s32 *)((u8 *)rec + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
+            return;
+        }
+        func_80017C30(2);
+        rec->f04++;
+        return;
+    case 3:
+        func_80100A84(rec);
+        rec->f04++;
+        /* fall through */
+    case 4:
+    case 5:
+        func_80100AF4((StgHdlRec *)rec);
+        func_8001EC0C();
+        func_8001F070();
+        if (rec->f04 == 5 && D_80098A72 == 0) {
+            Cd_enqueue_2(0, 1, 0);
+            rec->f00 = 0;
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314(D_800B51B0);
+            D_800A395C = 1;
+            func_80039820();
+            D_80098AA8 = 0;
+            D_800C1B92[0] &= 0x7F;
+            func_80012F78(func_80013420);
+        }
+        break;
+    }
+}
 
 void func_80100CC8(StgRec *arg0) {
     D_801084F8 = 0;

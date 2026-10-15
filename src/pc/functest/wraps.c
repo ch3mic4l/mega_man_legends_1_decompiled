@@ -201,7 +201,7 @@ FtSound *ft_hook_func_8001A050;
 FtAlloc *ft_hook_func_80031518;
 
 void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c);
+void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
 void __real_func_8001A050(s16 id, StgPos *pos);
@@ -215,7 +215,7 @@ void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
     }
 }
 
-void __wrap_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c) {
+void __wrap_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     if (ft_hook_func_8002FFC4 != NULL) {
         ft_hook_func_8002FFC4(pos, fix, ang, a, b, c);
     } else {

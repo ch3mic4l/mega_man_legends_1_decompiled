@@ -1701,6 +1701,26 @@ void func_801063C8(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80106478);
 
+/* The block at 0x2E8 of the record as func_801065E4 keeps its address in a register (PS1-layout: offsets from 0x2E8 in the comments; StgRec's f2F0, f328, f32A,
+ * f32C, f332, f333 and f334). The word at +8 collects the damage taken (low 24 bits). */
+typedef struct {
+    u16 f00;        /* 0x00 (the effect position x, copied from f180[0]) */
+    u16 f02;        /* 0x02 (y) */
+    u16 f04;        /* 0x04 (z) */
+    u8 pad06[2];
+    u32 f08;        /* 0x08 (StgRec f2F0) */
+    u8 pad0C[0x34];
+    u16 f40;        /* 0x40 (StgRec f328): hit counter */
+    u16 f42;        /* 0x42 */
+    u16 f44;        /* 0x44 (StgRec f32C), copied to the scratchpad halfword 0x132 */
+    u8 pad46[4];
+    u8 f4A;         /* 0x4A (StgRec f332): flag bits */
+    u8 f4B;         /* 0x4B */
+    u8 f4C;         /* 0x4C */
+    u8 pad4D[3];
+} StgBlk2E8;
+STATIC_ASSERT(sizeof(StgBlk2E8) == 0x50, stgblk2e8_size);
+
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801065E4);
 
 void func_801068D8(u8 *arg0) {

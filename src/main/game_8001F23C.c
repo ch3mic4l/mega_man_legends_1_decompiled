@@ -5723,10 +5723,10 @@ void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
 
 /* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (func_80030058) and refreshes the
  * 16-bit position at pos. */
-void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c) {
+void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
 
-    func_80030058(off, ang, a, b, c);
+    func_80030058(off, ang, (s16)a, (s16)b, (s16)c);
     fix[0] += off[0];
     fix[1] += off[1];
     fix[2] += off[2];
