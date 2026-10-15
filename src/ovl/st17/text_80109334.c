@@ -152,6 +152,12 @@ void func_801098F4(void *arg0, void *arg1) {
     }
 }
 
+extern s32 D_800C4C58;
+extern u8 D_800C4C51;
+extern u8 D_800C4C48[];
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109A58);
 
 void func_8010A3A8(void *arg0, void *arg1);
@@ -180,10 +186,7 @@ typedef struct {
 } St19Ent;
 PS1_LAYOUT(St19Ent, 0x14);
 void func_8010A364(u8 *arg0, St19Ent *arg1, s32 arg2);
-extern s32 D_800C4C58;
 extern u8 D_800C4C50;
-void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 void func_80109D18(StgRec *arg0) {
     St19Ent *temp_s1 = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
