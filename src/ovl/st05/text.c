@@ -761,7 +761,98 @@ void func_8010249C(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801024FC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102588);
+extern u16 D_80137DAC;
+extern u8 D_80137DB0;
+extern u16 D_80137DB4;
+extern u16 D_80137DB8;
+
+void func_80102588(TitleCtl *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj = PS1_P(StgRec, ((StgRec *)h)->f2C);
+
+    if (((StgRec *)h)->f10 == 0) {
+        obj->f0D = 1;
+        obj->f0E = obj->f0E + 1;
+    } else if (((StgRec *)h)->f10 == 1) {
+        D_80137DAC = 0;
+        D_80137DB0 = 0;
+        D_80137DB4 = 0;
+        D_80137DB8 = 0;
+    }
+    if (((StgRec *)h)->f09 == 2) {
+        if (((StgRec *)h)->f10 == 0) {
+            pl->f448 = 0x81;
+        }
+        D_80137DB4 = 6;
+        if (((StgRec *)h)->f10 == 0xF || ((StgRec *)h)->f10 == 0x2D) {
+            D_80137DB0 = 1;
+        } else if (((StgRec *)h)->f10 == 0x19) {
+            D_80137DB0 = 0;
+            D_80137DAC = 0;
+            D_80137DB8 = 0;
+        } else if (((StgRec *)h)->f10 == 0x7D) {
+            D_80137DB0 = 0;
+            D_80137DAC = 0;
+            D_80137DB8 = 6;
+        }
+        if (D_80137DB0 != 0) {
+            switch (((s16)D_80137DAC / 3) & 7) {
+            case 2:
+            case 5:
+                D_80137DB8 = 6;
+                break;
+            case 0:
+            case 4:
+            case 6:
+                D_80137DB8 = 0xA;
+                break;
+            case 1:
+            case 3:
+            case 7:
+                D_80137DB8 = 0;
+                break;
+            }
+            D_80137DAC += 1;
+        }
+    } else if (((StgRec *)h)->f09 == 4) {
+        D_80137DB4 = 6;
+        D_80137DB8 = 6;
+    } else if (((StgRec *)h)->f09 == 7) {
+        if (((StgRec *)h)->f10 == 0) {
+            pl->f448 = 0x82;
+        }
+        D_80137DB4 = 4;
+        if (((StgRec *)h)->f10 == 0xA) {
+            D_80137DB0 = 1;
+        }
+        if (((StgRec *)h)->f10 == 0x3C) {
+            D_80137DB0 = 0;
+            D_80137DAC = 0;
+            D_80137DB8 = 0;
+        }
+        if (D_80137DB0 != 0) {
+            switch (((s16)D_80137DAC / 3) & 7) {
+            case 0:
+            case 4:
+            case 6:
+                D_80137DB8 = 0x16;
+                break;
+            case 2:
+            case 5:
+                D_80137DB8 = 0xA;
+                break;
+            case 1:
+            case 3:
+            case 7:
+                D_80137DB8 = 0;
+                break;
+            }
+            D_80137DAC += 1;
+        }
+    }
+    D_800B5318 = D_80137DB4;
+    D_800B5319 = D_80137DB8;
+}
 
 void func_80102854(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
