@@ -176,7 +176,32 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801062CC);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801063D8);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801064E4);
+void func_801064E4(u8 *arg0, StgSpark *p) {
+    s32 r;
+    s16 life; /* the decremented life is held across the step increment, as in the original */
+
+    r = rand();
+    if (p->phase == 0) {
+        p->phase++;
+        p->life = 0x40 - (r & 7);
+        p->f8 = 0x12C - (((s16)r >> 2) & 0x1F);
+        p->step = 0;
+        p->fA = PS1_P(StgPos, p->src)->x + (((s16)r >> 4) & 0xF);
+        p->fC = PS1_P(StgPos, p->src)->y - (((s16)r >> 6) & 0x1F);
+        p->fE = PS1_P(StgPos, p->src)->z + (((s16)r >> 8) & 0x1F);
+        return;
+    }
+    life = (u16)p->life - 1;
+    p->step = p->step + 1;
+    p->life = life;
+    p->f8 = (u16)p->f8 + 3;
+    p->fA = (u16)p->fA + 0xA + (((s16)r >> 2) & 7);
+    p->fC = (u16)p->fC - 0xA - (((s16)r >> 4) & 7);
+    p->fE = (u16)p->fE + 0x2A + (((s16)r >> 6) & 0xF);
+    if (p->life == 0) {
+        p->phase = 0;
+    }
+}
 
 void func_80106618(StgRec *arg0, s32 *arg1) {
     s16 temp_a0;
