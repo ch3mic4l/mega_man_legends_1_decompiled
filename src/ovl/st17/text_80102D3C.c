@@ -6,6 +6,8 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "psyq/libc.h"
+#include "nearobj.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -149,7 +151,78 @@ void func_80103084(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_80103108);
+extern u32 D_8011B030[];
+extern u16 D_8011B060[36];
+
+void func_80103108(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 *sub;
+    s32 flags;
+    s16 idx;
+    s32 v;
+    s16 mode;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    arg0->f30E = rand();
+    sub = (s32 *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    PS1_FN(StgFn2, D_8011B030[arg0->f08])(arg0, sub);
+    if ((u8)arg0->fAC == 0) {
+        if (arg0->f44 == 0) {
+            idx = *(u16 *)&arg0->f314;
+            if (idx == -1) {
+                v = arg0->f58;
+                if (v != 0) {
+                    /* the arithmetic re-reads f58 (v only picks the arm): with v in the arithmetic cc1 loads f58 twice and drops the reload after the store */
+                    arg0->f58 = v > 0 ? arg0->f58 - 8 : arg0->f58 + 8;
+                    if (arg0->f58 != 0) {
+                        goto anim_done;
+                    }
+                }
+                if (!(arg0->f0D & 1)) {
+                    mode = (*(u16 *)((u8 *)sub + 0x6) >> 4) & 3; /* PS1-layout */
+                } else {
+                    mode = ((*(u16 *)((u8 *)sub + 0x6) >> 6) & 3) + 0x12; /* PS1-layout */
+                }
+                *(s16 *)((u8 *)sub + 0xC) = mode; /* PS1-layout */
+            } else {
+                arg0->f58 = D_8011B060[idx % 36];
+                *(u16 *)&arg0->f314 = (*(u16 *)&arg0->f314 + 1) & 0x7FFF;
+            }
+        } else {
+            /* f58 is read from memory each time, no local: a local copy costs an extra move in each arm */
+            if (arg0->f44 < 0) {
+                if (arg0->f58 >= -0x5F) {
+                    arg0->f58 = arg0->f58 - 8;
+                }
+            } else {
+                if (arg0->f58 < 0x60) {
+                    arg0->f58 = arg0->f58 + 8;
+                }
+            }
+            *(s16 *)((u8 *)sub + 0xC) = -1; /* PS1-layout */
+        }
+anim_done:
+        if (arg0->fAD != (u8)arg0->fAC) {
+            func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032538(arg0);
+        }
+        func_800334C4((u8 *)arg0);
+    } else if (arg0->fAD != (u8)arg0->fAC) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    /* flags loaded into a local first: inline, the load of the flags halfword comes after the other arguments */
+    flags = *(u16 *)((u8 *)sub + 0x4); /* PS1-layout */
+    func_800341BC((u8 *)arg0 + 0x180 /* PS1-layout */, 0xDC, 0, 0x8000, arg0->f01, (u8 *)sub + 0x28 /* PS1-layout */,
+                  *(u16 *)((u8 *)sub + 0x8) | 0x05880000, 0x800000, (flags * 8) & 0x80); /* PS1-layout */
+    sub[0xA] = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
 
