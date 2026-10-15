@@ -14,6 +14,8 @@ void func_80116A2C(StgRec *obj);
 void func_80116B70(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80113E6C.c, called by func_801143D8): it returns 1 and the callers ignore it. */
 s32 func_80116254(StgRec *obj);
+/* The hit reaction of the stage objects with the sub-record at +0x308 and a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by func_801144D4): it returns 1 and the caller ignores it. */
+s32 func_80116380(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
 /* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by func_801228EC): returns the object to its pool; StgFn, as the table's dispatch calls it. */
 void func_80122C34(StgRec *obj);

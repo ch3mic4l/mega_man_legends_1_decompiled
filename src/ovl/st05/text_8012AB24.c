@@ -422,7 +422,6 @@ void func_801116F0(StgRec *arg0);
 void func_80112230(StgRec *arg0);
 extern u32 D_801313F8[];
 void func_801143D8(StgRec *arg0);
-void func_80116380(StgRec *);
 void func_801144D4(StgRec *arg0);
 void func_8011466C(StgRec *arg0);
 extern u32 D_80131424[];
