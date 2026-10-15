@@ -60,8 +60,9 @@ typedef struct {
     u8 scr[SCR_LEN];
 } Img;
 
-static Img before, want, saved;
-static u8 *ram_before; /* the whole of ps1ram before the test (the restoration control) */
+static Img before, want, saved, entry_img;
+static u8 *ram_entry;  /* the whole of ps1ram as the test found it (the preservation check) */
+static u8 *ram_seeded; /* the whole of ps1ram after the nonzero seeding (the restoration control) */
 static u32 ncases, nneg, nsrc[3], ndiff_unsigned;
 
 static void snap(Img *m) {
@@ -189,14 +190,18 @@ void functest_func_8005851C(void) {
     static const u32 BANKS[] = {0, 1, 2, 5, 255};
     u32 b, e, p, z, i, tail_nonzero = 0, outside;
 
-    /* the restoration control: the whole window, including the tail only the unsigned control reaches (above the signed reach), starts as a nonzero pattern, and the whole of ps1ram is
-     * compared with this copy after the restoration, so a byte the test wrote and did not give back (the zmode 4 writes, the tail) is a failure */
-    ram_before = malloc(PS1_RAM_SIZE);
+    /* the true entry state first (the whole of ps1ram and the image of the windows), BEFORE any write of the test: it is what the test gives back at the end, the seeding writes included */
+    ram_entry = malloc(PS1_RAM_SIZE);
+    ram_seeded = malloc(PS1_RAM_SIZE);
+    memcpy(ram_entry, ps1ram, PS1_RAM_SIZE);
+    snap(&entry_img);
+    /* the restoration control: the whole window, including the tail only the unsigned control reaches (above the signed reach), starts as a nonzero pattern; the seeded RAM is the
+     * baseline of the first comparison (a truncated restore fails it) */
     for (i = 0; i < TAB_LEN; i++)
         ps1ram[TAB_LO + i] = (u8)(0x5A ^ i);
-    memcpy(ram_before, ps1ram, PS1_RAM_SIZE);
+    memcpy(ram_seeded, ps1ram, PS1_RAM_SIZE);
     for (i = TAB_LEN - 0x200; i < TAB_LEN; i++)
-        tail_nonzero += ram_before[TAB_LO + i] != 0;
+        tail_nonzero += ram_seeded[TAB_LO + i] != 0;
     FT_CHECK(tail_nonzero > 0x100);
     snap(&saved);
     ncases = nneg = ndiff_unsigned = 0;
@@ -219,9 +224,18 @@ void functest_func_8005851C(void) {
     restore(&saved);
     outside = 0;
     for (i = 0; i < PS1_RAM_SIZE; i++)
-        outside += ps1ram[i] != ram_before[i];
+        outside += ps1ram[i] != ram_seeded[i];
     if (outside)
-        fprintf(stderr, "func_8005851C test: %u byte(s) of ps1ram differ after the restoration\n", outside);
+        fprintf(stderr, "func_8005851C test: %u byte(s) of ps1ram differ from the seeded state after the restoration\n", outside);
     FT_CHECK(outside == 0);
-    free(ram_before);
+    /* then the entry state back, and the whole of ps1ram against the copy taken before the first write: the seeding itself is covered */
+    restore(&entry_img);
+    outside = 0;
+    for (i = 0; i < PS1_RAM_SIZE; i++)
+        outside += ps1ram[i] != ram_entry[i];
+    if (outside)
+        fprintf(stderr, "func_8005851C test: %u byte(s) of ps1ram differ from the entry state on return\n", outside);
+    FT_CHECK(outside == 0);
+    free(ram_seeded);
+    free(ram_entry);
 }
