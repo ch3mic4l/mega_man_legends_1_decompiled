@@ -943,6 +943,8 @@ Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the
 
 **Support-screen tests after the conversions.** The three Roll steps became `FUNCTEST_OVL_DOUBLES` entries (the strong stand-ins of `wraps.c` are `FTG_D` doubles like `Support_roll_menu_talk`'s): the first `make pc-test` after the conversions failed to link (`multiple definition of support__Support_roll_weapons_menu`), the second passes. `Support_leave` and `func_801DB2AC` are not callees of any tested function.
 
+**The T9y review fixes (r2, commits `(m7-card-t9y r2)` and a rewritten series).** (1) `func_8005C24C` takes an `s32` (it stores the low byte) in its definition, `include/gamehelpers.h`, the wrapper and the Enhance Weapon test's model, so every caller and the `FTG_V` wrapper see one type; the asm-label declaration is gone and the match is kept for the setter and its callers. (2) `func_80107E08` is defined `void (ObjHdr *)` with a `StgRec` view inside; its declaration is in `include/ovl/st05obj.h` and `wraps.c` asserts it against `ObjCall`; `tools/tablecheck.py` is back to 616. (3, 4) The `func_8005851C` test: the table image covers the unsigned control's reach (11,256 bytes), bounds checks in the model and the fixture, a whole-RAM restoration control with a nonzero tail (a restore of the old span only fails it); the true entry RAM (the whole 2 MB and the window image) is saved before the first write, and on return the whole RAM is compared with it, so the seeding writes are covered too (r3: a whole-RAM compare at test entry and after return shows 0 differing bytes; the r2 order left 11,212 bytes of the seeded pattern behind), the declaration is the shared one in `include/mojislot.h` with `FT_SAME_TYPE` against `MojiCmdFn`; the unsigned-pick mutant still fails (10,320 checks). (5) The series was rewritten (backup branch `lane3-pre-t9y-r2`): the two `FTG_D` wrapper changes are folded into their conversions, the `func_8005851C` C5 fix into its first commit. (6) The matching forms of `func_80110214` are commented and `func_80105D08` has the documented names.
+
 **The cases [M].** Measured once, at the tip after the `[sym]` commit (`f12fede5`; the four conversion commits before it were each `make check` green and had the stops above measured, not these seven runs): two saves slot 1 (60,000 frames, six presses) and slot 2 (seven), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), Continue without a card (four presses) and the scripted New Game (9,000 frames): all exit status 0 at the frame limit, every press down, no stop (parallel runs with their own `--log`).
 
 **Left / the next stops.** "Leave": `main:func_80022A94` (1,344 B, the stage's tile draw). Special Weapons: `support:func_801D8F68` (1,056 B) and `support:func_801DAB58` (1,640 B). Item Development, "OK": `support:func_801DB43C` (380 B). Support Car: `main:func_80057D00` (96 B). (All done in T9v, which has the stops behind them.)
@@ -1014,6 +1016,70 @@ Shared declarations added: `func_8002A160` and `D_800BBCF8` in `gamehelpers.h`, 
 **The cases [M].** After the last code commit: two saves slot 1 (60,000 frames, six presses) and slot 2 (seven), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses), the scripted New Game (9,000 frames): all exit status 0 at the frame limit, every press down, no stop.
 
 **Left / the next stops.** Leave and Item Development "OK": `st05:func_80116A2C` (324 B). Change and Enhance Weapon: `support:func_801DA7DC` (892 B). Support Car: none.
+
+### T9x: the weapon list's bar and cursor step, Leave and Item Development's stage object (m7-card-t9x: `st05:func_80116A2C`, `support:func_801DA7DC`, `main:func_8005851C`, `st05:func_80116DA4`, `main:func_8002FF34`, `support:func_801D952C`; six of the six allowed)
+
+Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the six Continue presses on the reference card, the presses of each choice after them, `--timeout` raised, each parallel run with its own `--log`). Every stop was measured at the commit that cleared the one before it; the table gives the final tip.
+
+**The stops and what they were [M].**
+
+| Choice (recipe of T9u/T9v) | Stops cleared in this task, in order | Next stop now |
+|---|---|---|
+| **Support Car** (`pass:22000 DOWN`, `22300 DOWN`, `22600 DOWN`, `23000 CROSS`) | none (it ran clean already) | none in 200,000 frames (all 10 presses down, `frames 200000 reached`) |
+| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames) | `st05:func_80116A2C` (324 B, FUNCTIONAL), `st05:func_80116DA4` (232 B, MATCHING), `main:func_8002FF34` (144 B, MATCHING) | **`st05:func_80110154`** (108 B, asm; all 9 presses down) |
+| **Item Development / OK** (`pass:22000 DOWN`, `22300 DOWN`, `22700 CROSS`, `27000 CROSS`, 120,000 frames) | the same three | **`st05:func_80110154`** (9 of 10 presses down, the last, pass 27,000, never went down: the run stops first) |
+| **Change Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 CROSS`) | `support:func_801DA7DC` (892 B, FUNCTIONAL), `support:func_801D952C` (616 B, MATCHING) | none in 150,000 frames (all 11 presses down) |
+| **Enhance Weapon** (the same, then `27500 DOWN`, `27900 CROSS`, 70,000 frames) | `support:func_801DA7DC`, `main:func_8005851C` (256 B, MATCHING), `support:func_801D952C` | **`support:func_801D9794`** (568 B, asm; all 12 presses down) |
+
+**The functions.**
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_80116A2C` | 324 B | FUNCTIONAL (permuter best 195: the original keeps `rec + 0x348` in a callee-saved register across `func_8002FFC4`) | `st05_func_80116A2C.c`: 1,737 cases, 5 literal rows, 232 overlapping placements, 20 stray-byte controls, 18 flawed models rejected | init of the stage object Leave and Item Development start (`func_8010FE4C`'s shape with a position) | keeps its name |
+| 2 | `support:func_801DA7DC` | 892 B | FUNCTIONAL (permuter best 3,410) | `support_func_801DA7DC.c`: 2,729 scenes, 7 literal rows, overlapping scenes, 11 model mutants rejected; 29 checks | `func_801DA7DC` (shared declaration in `support.h`) | keeps its name (`Support_draw_gauge` proposed) |
+| 3 | `main:func_8005851C` | 256 B | MATCHING | none needed | `MojiCmdFn`, opcode 0xD1 | keeps its name |
+| 4 | `st05:func_80116DA4` | 232 B | MATCHING (permuter: `char st`, `int base`) | none needed | step handler of the object of #1 | keeps its name |
+| 5 | `main:func_8002FF34` | 144 B | MATCHING | none needed | called by the stage objects' cut-scene handlers | keeps its name |
+| 6 | `support:func_801D952C` | 616 B | MATCHING (`D_801DC212` made an array: the original reaches `D_801DC29A` from its address; `func_801D9388` loads its position first) | none needed (its test double is `FTG_D` now) | `Support_step_fn` | keeps its name |
+
+Test plumbing: `func_801D952C` is C in its own overlay, so `support__func_801D952C` left `FUNCTEST_GEN_WRAPS` and joined the support `FUNCTEST_OVL_DOUBLES`, its wrapper in `wraps.c` is an `FTG_D` with `FT_SAME_TYPE` assertions against the declaration.
+
+**The cases [M].** After the last code commit (`a55c17b4`; the PS1 side is `1b88496a`, `make check` green): two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses, 60,000 frames), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops.
+
+**Left / the next stops.** Leave and Item Development "OK": `st05:func_80110154` (108 B). Enhance Weapon: `support:func_801D9794` (568 B). Change Weapon and Support Car: none in 150,000 and 200,000 frames.
+
+### T9y: Leave and Item Development's stage object, the Enhance Weapon list (m7-card-t9y: `st05:func_80110154`, `func_801101C0`, `func_80110214`, `func_80105D08`, `func_80107E08`, `support:func_801D9794`; six of the six allowed, plus the T9x review fixes)
+
+Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the six Continue presses on the reference card, the presses of each choice after them, `--timeout` raised, each parallel run with its own `--log`). Every stop was measured at the commit that cleared the one before it; the table gives the final tip.
+
+**The stops and what they were [M].**
+
+| Choice (recipe of T9u/T9v) | Stops cleared in this task, in order | Next stop now |
+|---|---|---|
+| **Support Car** (`pass:22000 DOWN`, `22300 DOWN`, `22600 DOWN`, `23000 CROSS`) | none | none in 200,000 frames (all 10 presses down) |
+| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames) | `st05:func_80110154` (108 B), `func_801101C0` (84 B), `func_80110214` (304 B), `func_80105D08` (292 B), `func_80107E08` (488 B) | **`st05:func_80107FF0`** (820 B, asm; all 9 presses down) |
+| **Item Development / OK** (`pass:22000 DOWN`, `22300 DOWN`, `22700 CROSS`, `27000 CROSS`, 120,000 frames) | the same five | **`st05:func_80107FF0`** (9 of 10 presses down, the last, pass 27,000, never went down: the run stops first) |
+| **Change Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 CROSS`) | none | none in 150,000 frames (all 11 presses down) |
+| **Enhance Weapon** (the same first four, then `27500 DOWN`, `27900 CROSS`, 70,000 frames) | `support:func_801D9794` (568 B) | **`main:func_80057144`** (64 B, asm; all 12 presses down) |
+
+**The functions.**
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_80110154` | 108 B | MATCHING (an empty `case 2:` gives the original's search-tree dispatch) | none needed | entry 2 of the mode table `D_8013132C` | keeps its name |
+| 2 | `st05:func_801101C0` | 84 B | MATCHING | none needed | entry 3 of `D_8013132C` | keeps its name |
+| 3 | `st05:func_80110214` | 304 B | MATCHING (permuter: the no-op pair `sub++; sub--`, an empty `case 4:`, `int base`) | none needed | entry 4 of `D_8013132C` | keeps its name |
+| 4 | `st05:func_80105D08` | 292 B | MATCHING (the table expressions are inlined in the call) | none needed (its test double is `FTG_D` now) | called twice from the title controller `func_80103B10` (`void (*)(void)`, shared declaration in `include/ovl/st05obj.h`) | keeps its name |
+| 5 | `st05:func_80107E08` | 488 B | MATCHING | none needed | the per-frame wrapper of the objects with the +0x348 sub-record (st00's `func_8010226C` is its twin) | keeps its name |
+| 6 | `support:func_801D9794` | 568 B | MATCHING (the list position is reached through `D_801DC212 + 0x56` in the first half; `func_8005C24C` takes an `s32` now (it stores the low byte), so the word is passed whole) | none needed (its test double is `FTG_D` now) | `Support_step_fn` | keeps its name |
+
+Test plumbing: `func_80105D08` and `func_801D9794` are C in their own overlays now, so their wrappers left `FUNCTEST_GEN_WRAPS` and joined the overlays' `FUNCTEST_OVL_DOUBLES` (`FTG_D` in `wraps.c`, with `FT_SAME_TYPE` assertions). Each conversion commit carries its own wrapper change, so the PC build links at every commit of the series (checked one by one in the r2 round; an earlier version of the series had two commit pairs where it did not, and was rewritten).
+
+**The T9x review fixes (separate commits `(m7-card-t9x r2)`).** (1) `main:func_8005851C` reads the signed table displacements as PS1 address arithmetic (`PS1_A(...) + bank*40 + entry*8`, `PS1_P(u16, row + (u32)(s32)*pick*2)`, `/* PS1-layout */` tags): the match is kept and the new test `src/pc/functest/func_8005851C.c` covers the negative picks (55,206 checks; an unsigned-pick mutant fails). (2) `main:func_8002FF34` hands `func_80030150` the whole `savedFix` and `savedPos` records as word and halfword views. (3) `st05_func_80116A2C.c` snapshots the scratchpad before the call and compares it (C, model, literal rows), has near/middle/far scratchpad-position controls and a new flaw `F_SCR_STRAY` (the model writes `g_scratch[0x100]`), which is rejected 1,737 times; the test passes with 15,700 checks. The other new test, `support_func_801DA7DC.c`, already snapshots the scratchpad.
+
+**The cases [M].** After the last code commit of the series (`5ae75d11`; the later r2 commits do not touch the code paths; the PS1 side is `make check` green): two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses, 60,000 frames), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops.
+
+**Left / the next stops.** Leave and Item Development "OK": `st05:func_80107FF0` (820 B). Enhance Weapon: `main:func_80057144` (64 B). Change Weapon and Support Car: none in 150,000 and 200,000 frames.
 
 ### What this settles of "Kernel and events"
 

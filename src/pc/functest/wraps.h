@@ -37,10 +37,12 @@ extern FtNone *ft_hook_st05__func_80107DB4;
 
 /* the callees of st00's func_80102FC0 (st00_func_80102FC0.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
+typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c); /* func_8002FFC4 (st05_func_80116A2C.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
+extern FtPosMove *ft_hook_func_8002FFC4;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtSound *ft_hook_func_8001A050;
@@ -114,7 +116,9 @@ enum {
     /* support_func_801D9C74.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
     /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; func_80060248 is C in its own unit (FTG_D) */
-    FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248, FTG_N
+    FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
+    /* st05_func_80116A2C.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
+    FTG_ST05_6B70, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */

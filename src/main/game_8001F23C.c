@@ -5708,7 +5708,18 @@ void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     func_80030150((s32 *)(arg0 + 0x1C), (s16 *)(arg0 + 0x14));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FF34);
+/* The player's step of a scripted move (the stage objects' cut-scene handlers call it with 0x50 or 0x200 and two zeros): like func_8002FEA4, but on the player's saved position. The offset (forward, up,
+ * side) is turned by the heading in pl->rot.y by func_80030058 (arguments narrowed to halfwords), added to the saved fixed-point position (savedFix, +0x428) and that is rounded into the saved 16-bit
+ * position (savedPos, +0x438) by func_80030150; the record's own position (+0x14) is not touched here. No result. What the saved position is for was not read (the name stays `func_`). */
+void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
+    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+
+    func_80030058(off, pl->rot.y, (s16)forward, (s16)up, (s16)side);
+    pl->savedFix.x += off[0];
+    pl->savedFix.y += off[1];
+    pl->savedFix.z += off[2];
+    func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout: word and halfword views over the whole saved records (the callee reads/writes three of each) */
+}
 
 /* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (func_80030058) and refreshes the
  * 16-bit position at pos. */

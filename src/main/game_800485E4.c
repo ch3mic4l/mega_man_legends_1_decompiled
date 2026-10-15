@@ -5517,7 +5517,48 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057E50);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057FF8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005851C);
+extern u8 D_800989D4;
+extern u16 D_8008D8EC[];
+extern u8 D_8008D029[];
+extern u8 D_800B56A4[];
+extern u8 D_800B56AC[];
+extern u8 D_80097FDC[];
+extern u8 D_80097FE2[];
+extern u8 D_80097FE4[];
+extern u8 D_80097FEC[];
+
+/* A MojiCmdFn (opcode 0xD1, entry 8 after Moji_cmd_C9_call_by_answer in the command table): [cmd, entry], then 8 bytes that this command overwrites. It rewrites the 8 bytes that follow the command in the
+ * message script with one of three 8-byte templates, then steps the parse position past the two command bytes (so the next command reads the patched bytes). Which template depends on the byte D_800989D4
+ * (the bank, 0 or not) and on the entry byte: the rows of D_8008D8EC (4 halfwords per entry, 5 entries per bank) and the byte picked from D_800B56A4 (bank 0) or D_800B56AC + 8 * bank (the SUPPORT screen's
+ * weapon rows) say whether the slot holds anything: row[0] == 0 gives the template at D_80097FEC, a zero halfword at row[picked byte] the one at D_80097FE4, otherwise the one at D_80097FDC, whose seventh byte (D_80097FE2) is first
+ * set from D_8008D029[picked byte]. Returns 1. What the three templates say as text was not read, so the opcode name stays unknown (`func_` kept; naming rows in docs/naming.md). */
+s32 func_8005851C(MojiSlot *slot) {
+    u8 bank = D_800989D4;
+    u8 entry = PS1_P(u8, slot->w6C)[1];
+    u32 row = PS1_A(D_8008D8EC) + bank * 40 + entry * 8; /* PS1-layout: the row of the table, 4 halfwords per entry, 5 entries per bank; an address, since the picked byte below is a signed displacement */
+    s8 *pick;
+    u8 *src;
+    s32 i;
+
+    if (bank != 0) {
+        pick = (s8 *)(D_800B56AC + bank * 8 + entry); /* PS1-layout: 8 bytes per bank */
+    } else {
+        pick = (s8 *)(D_800B56A4 + entry);
+    }
+    if (*PS1_P(u16, row) == 0) {
+        src = D_80097FEC;
+    } else if (*PS1_P(u16, row + (u32)(s32)*pick * 2) == 0) {
+        src = D_80097FE4;
+    } else {
+        src = D_80097FDC;
+        D_80097FE2[0] = *PS1_P(u8, PS1_A(D_8008D029) + (u32)(s32)*pick);
+    }
+    for (i = 0; i < 8; i++) {
+        PS1_P(u8, slot->w6C)[2 + i] = src[i];
+    }
+    slot->w6C += 2;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005861C);
 
@@ -6012,10 +6053,9 @@ void func_8005C23C(s32 value) {
     D_800989EC[0] = value;
 }
 
-extern s8 D_800989D4;
 
 /* Sets the byte D_800989D4. */
-void func_8005C24C(s8 value) {
+void func_8005C24C(s32 value) {
     D_800989D4 = value;
 }
 
