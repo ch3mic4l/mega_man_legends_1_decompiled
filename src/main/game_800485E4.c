@@ -5701,7 +5701,7 @@ extern u8 D_800BE420[];
 
 /* A MojiDrawFn of opcode 0xDF, the draw-side twin of Moji_cmd_DF_answer_list_clear: builds the answer list D_800BE2F8 from the 64 bits of the bit list D_800BE420 (bit 0x80 of byte 0 is number 0): the
  * numbers of the set bits in order, their count in D_800989A8, and 0xFF in the rest of the 128 bytes. The draw position steps by 1. */
-void func_80058DEC(MojiSlot *slot) {
+void Moji_draw_DF_answer_list_build(MojiSlot *slot) {
     u8 *bits = D_800BE420; /* artificial local (found by trying): the base address is formed in a register before the loop, as in the original */
     s32 i;
 
@@ -5743,7 +5743,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
  * plus 0x40 (0xFF stays 0xFF) as the answer (low byte of D_80098A58, with bit 30 set); otherwise the effect 0x2001A starts when the offset D_8009899C is not 0 and the effect 0x2001B when it is below
  * D_800989D4 (on slot 1 when the offset is not 0, else on slot 0; the pair looks like the "more above" and "more below" marks of the list). Every call also puts the same entry (+ 0x40) in the pad word
  * D_80098B30 and marks the slot (+0x78 = 0x80). Returns 0. */
-s32 func_800592FC(MojiSlot *slot) {
+s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
     u32 answer_word;
     u32 status_word; /* artificial local (as in Moji_cmd_D9_choice_answer): the constant is ORed into the answer word first */
     u8 entry;
@@ -5809,7 +5809,7 @@ extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */
 /* A MojiCmdFn of opcode 0xE1: [cmd, mode, n, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CBA0 that a list entry picks (a signed
  * byte): with a nonzero mode the entry n + D_8009899C of the 32-slot scenario-flag list D_800B5604, with mode 0 the entry n of the 3-byte list D_800B5600. Mode 0 first clears the byte before the command
  * and, while D_80098A58 has bit 17 set and n equals the slot's byte +0x71 (the cursor's answer), sets that byte to 3. Returns 1. */
-s32 func_8005958C(MojiSlot *slot) {
+s32 Moji_cmd_E1_call_by_scenario_list(MojiSlot *slot) {
     u8 *pos;
     s32 index;
 
@@ -5830,10 +5830,10 @@ s32 func_8005958C(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn of opcode 0xE1, the draw-side twin of the command func_8005958C: pushes the draw position + 3 on the slot's stack (index hBE) and jumps the draw position to the text of the table D_8008CBA0 that
+/* A MojiDrawFn of opcode 0xE1, the draw-side twin of the command Moji_cmd_E1_call_by_scenario_list: pushes the draw position + 3 on the slot's stack (index hBE) and jumps the draw position to the text of the table D_8008CBA0 that
  * a list entry picks (mode byte +1, number n at +2: the same lists D_800B5604 + D_8009899C and D_800B5600 as the command). Mode 0 also clears the byte before the command and, while D_80098A58 has bit 17 set
  * and the byte at +3 (the command compares the byte at +2 here) equals the slot's byte +0x71, sets that byte to 3. */
-void func_80059660(MojiSlot *slot) {
+void Moji_draw_E1_call_by_scenario_list(MojiSlot *slot) {
     u8 *pos;
     s32 index;
 

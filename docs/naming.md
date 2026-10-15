@@ -608,3 +608,15 @@ Six functions converted to C by m7-headers7 got their comments and readable loca
 | `st14 0x8010B840`, `st04 0x801065FC`, `st05 0x80120D34` | same | func | kept: per-frame steps of stage objects (mode tables `D_80115BEC`, `D_8010CA34`, `D_80132134`); the objects are unknown |
 | `st06 0x8011D4AC` | same | func | kept: the step of a moving object (velocity from the player's heading D_800B5206, then a countdown of f0C to 0x96); the kind is unknown |
 | `st15 0x80100EA8`, `st15 0x801013DC` | same | func | kept: the two trigger schedules of the stage (cursors `D_80108504/08` and `D_8010851C/20`); the handlers `func_80100CC8`, `func_80100D24`, `func_801011FC`, `func_80101258` are unread |
+
+### The next START-screen and play-path stops (m7-userpath40 r1, 2026-10-15)
+Five functions of `game_800485E4.c` converted to C by m7-userpath40 got their comments, readable locals and honest names ("The naming pass" above); the opcode of each is derived from the handler tables: `D_8008A91C[cmd]` (commands, from 0x84) and `D_8008AAC4[cmd]` (draw) overlap in the data, so a handler at address a is command (a − 0x8008A91C) / 4 or draw handler (a − 0x8008AAC4) / 4. The symbol and C renames are separate commits from the conversions (the `DA` rename came right after its conversion, `bb4ca4a7`). `func_80046F38` (FUNCTIONAL, `game_80043F34.c`) keeps its name: the types of the four entries of `D_8009A6C0` are not read.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80058C28` | `Moji_cmd_DA_call_if_flag` | func | behaviour: MojiCmdFn of opcode 0xDA: pushes the parse position + 3 on the second stack; when the scene flag `Moji_read_u16(position + 1)` is set the position becomes `D_8008BAA4[flag]`, else `D_8008CE58[0]` |
+| `0x800592FC` | `Moji_cmd_DC_list_choice_answer` | func | behaviour: MojiCmdFn of opcode 0xDC, the sibling of `Moji_cmd_D9_choice_answer` with the list offset `D_8009899C` (answer = entry of `D_800BE2F8` + 0x40; the effects 0x2001A / 0x2001B mark more entries above / below) |
+| `0x8005958C` | `Moji_cmd_E1_call_by_scenario_list` | func | behaviour: MojiCmdFn of opcode 0xE1: jumps to the text `D_8008CBA0[(s8)entry]` that an entry of the scenario-flag list (`D_800B5604 + offset`, or `D_800B5600` in mode 0) picks, after pushing the position + 3 |
+| `0x80058DEC` | `Moji_draw_DF_answer_list_build` | func | behaviour: MojiDrawFn of opcode 0xDF, the draw twin of `Moji_cmd_DF_answer_list_clear`: builds the answer list `D_800BE2F8` from the 64 bits of `D_800BE420` (count in `D_800989A8`, the rest 0xFF) |
+| `0x80059660` | `Moji_draw_E1_call_by_scenario_list` | func | behaviour: MojiDrawFn of opcode 0xE1, the draw twin of `Moji_cmd_E1_call_by_scenario_list` (stack `hBE`, compares the byte at +3 with `b71`) |
+| `0x80046F38` | same | func | kept: refills the per-type tables `D_8009A6C0` / `D_8009A710` of the stage effects from the scratchpad phase (+2); what the four types are is unknown |
