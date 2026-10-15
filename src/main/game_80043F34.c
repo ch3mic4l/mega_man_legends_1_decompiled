@@ -829,8 +829,8 @@ void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c); no match attempt (1,028 B, the standing
- * rule for stops over 1,000 B). */
-/* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). arg1: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
+ * rule for stops over 1,000 B). Proposed name: Stage_effect_spray (the effects it makes were not identified). */
+/* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
  * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
  * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
  * spray's records are kind 0x15, flags 0, +0x3A lowered by 0x14, colour 0x02808080, the six halfwords +0x1A..+0x26 cleared and the three +0x18/+0x20/+0x28 set to +0x3E;
@@ -838,25 +838,25 @@ void func_80031988(u8 *rec);
  * row[r & 0xF]: 5 or more frees the record again (func_80031988), else +0xA = type, +0x44 = the entry address, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E from D_80097EE0,
  * the velocity (+0x2C from rcos, +0x30 from rsin of the angle, times D_80097F1C[type] + (r & 3), shifted down 12), +0x2E = D_80097F24[type] + (r & 3), +0x34 = 5,
  * +0x32 and +0x36 cleared. */
-void func_80046B34(void *pos, u32 arg1) {
+void func_80046B34(void *pos, u32 spec) {
     u32 count;
     u32 step;
     u32 angle;
     u32 i;
-    u32 count2 = (arg1 >> 16) & 0xFF;
-    const u8 *row;
-    const u8 *row2 = D_8008A5A8 + (arg1 >> 24) * 16;
+    u32 count_b = (spec >> 16) & 0xFF;
+    const u8 *types_a;
+    const u8 *types_b = D_8008A5A8 + (spec >> 24) * 16;
     u8 *rec;
     u32 r;
     u32 type;
 
-    count = arg1 & 0xFF;
+    count = spec & 0xFF;
     if (count > 0x10) {
         count = 0x10;
     }
     step = D_80097EFA[count];
     angle = rand() & 0xFFF;
-    row = D_8008A5A8 + ((arg1 >> 8) & 0xFF) * 16;
+    types_a = D_8008A5A8 + ((spec >> 8) & 0xFF) * 16;
     for (i = 0; i < count; i++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -870,7 +870,7 @@ void func_80046B34(void *pos, u32 arg1) {
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         *(u16 *)(rec + 0x3A) -= 0x14;
         r = rand();
-        type = row[r & 0xF];
+        type = types_a[r & 0xF];
         if (type >= 5) {
             func_80031988(rec);
             continue;
@@ -897,7 +897,7 @@ void func_80046B34(void *pos, u32 arg1) {
         *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x3E);
         *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
     }
-    count = count2;
+    count = count_b;
     if (count > 0x10) {
         count = 0x10;
     }
@@ -916,7 +916,7 @@ void func_80046B34(void *pos, u32 arg1) {
         rec[9] = 0;
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         r = rand();
-        type = row2[r & 0xF];
+        type = types_b[r & 0xF];
         if (type >= 5) {
             func_80031988(rec);
             continue;

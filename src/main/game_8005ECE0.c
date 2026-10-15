@@ -304,10 +304,10 @@ void func_80062118(s32 n);
 
 /* A START-screen helper (state word `state_word`, whose record holds five pairs of "from" (+0x10, +0x13, ...) and "to" cells (+0x11, +0x14, ...) and the blended results in front of them): with the
  * step counter in byte 6 (signed) non-zero, every result cell (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35) is the "to" cell minus ((to - from) * counter >> 2) and the
- * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then arg1 == 0 draws the eight cells +0x12 ... +0x2D with func_80061A2C (x 0xCB, rows 0x28,
+ * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then mode == 0 draws the eight cells +0x12 ... +0x2D with func_80061A2C (x 0xCB, rows 0x28,
  * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through func_80061C50 (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
  * byte 5 is non-zero, func_80062118(byte 5). */
-void func_800602A4(u32 *state_word, s32 arg1) {
+void func_800602A4(u32 *state_word, s32 mode) {
     u8 last;
     s8 count = ST(6);
 
@@ -336,7 +336,7 @@ void func_800602A4(u32 *state_word, s32 arg1) {
         ST(0x32) = ST(0x31);
         ST(0x35) = ST(0x34);
     }
-    if (arg1 == 0) {
+    if (mode == 0) {
         func_80061A2C(0xCB, 0x28, ST(0x12), 0);
         func_80061A2C(0xCB, 0x28, ST(0x15), 1);
         func_80061A2C(0xCB, 0x32, ST(0x1A), 0);
@@ -357,7 +357,7 @@ void func_800602A4(u32 *state_word, s32 arg1) {
     }
 }
 
-/* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). func_8006147C clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740 (the screen is not identified); func_800602A4 was not read yet. */
+/* A START-screen helper: calls func_8006147C and then func_800602A4(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). func_8006147C clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740; func_800602A4 blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
 void func_800605DC(void) {
     func_8006147C(D_800A38F0);
     func_800602A4(D_800A38F0, 0);
@@ -662,8 +662,8 @@ extern u8 D_80098B2D, D_80098B31;
  * second runs unless the player is the one D_80098B2D names; otherwise the player D_80098B2D names gets D_80098B31 for the second call. */
 void func_8006147C(u32 *state_word) {
     u8 *players = D_800B51B0;
-    s32 n;
-    s32 sel;
+    s32 player_no;
+    s32 entry;
     s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
 
     ST(0x14) = 0;
@@ -675,34 +675,34 @@ void func_8006147C(u32 *state_word) {
     ST(0x2C) = 0;
     ST(0x29) = 0;
     if (D_80098A58 & 0x08000000) {
-        for (n = 0; n < count; n++) {
-            sel = (players + n)[0x450]; /* PS1-layout */
-            if (sel != 0) {
-                func_80061640(state_word, sel - 1);
-                func_80061740(state_word, sel - 1);
+        for (player_no = 0; player_no < count; player_no++) {
+            entry = (players + player_no)[0x450]; /* PS1-layout */
+            if (entry != 0) {
+                func_80061640(state_word, entry - 1);
+                func_80061740(state_word, entry - 1);
             }
         }
     } else if (D_80098B30 & 0x10000) {
-        for (n = 0; n < count; n++) {
-            sel = (players + n)[0x450]; /* PS1-layout */
-            if (sel != 0) {
-                func_80061640(state_word, sel - 1);
+        for (player_no = 0; player_no < count; player_no++) {
+            entry = (players + player_no)[0x450]; /* PS1-layout */
+            if (entry != 0) {
+                func_80061640(state_word, entry - 1);
             }
-            if (n != D_80098B2D && sel != 0) {
-                func_80061740(state_word, sel - 1);
+            if (player_no != D_80098B2D && entry != 0) {
+                func_80061740(state_word, entry - 1);
             }
         }
     } else {
-        for (n = 0; n < count; n++) {
-            sel = (players + n)[0x450]; /* PS1-layout */
-            if (sel != 0) {
-                func_80061640(state_word, sel - 1);
+        for (player_no = 0; player_no < count; player_no++) {
+            entry = (players + player_no)[0x450]; /* PS1-layout */
+            if (entry != 0) {
+                func_80061640(state_word, entry - 1);
             }
-            if (n == D_80098B2D) {
-                sel = D_80098B31;
+            if (player_no == D_80098B2D) {
+                entry = D_80098B31;
             }
-            if (sel != 0) {
-                func_80061740(state_word, sel - 1);
+            if (entry != 0) {
+                func_80061740(state_word, entry - 1);
             }
         }
     }
@@ -724,8 +724,8 @@ extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 byte
  * 8 * slot + 0x4F4 + k picks, and its flag is 1 when that byte is 0xFF (the cell then holds 0x58, "empty"), else 0. */
 void func_80061840(u32 *state_word, s32 slot) {
     u8 *player = D_800B51B0;
-    u16 *kind;
-    u8 *row;
+    u16 *row_sel;
+    u8 *picks;
     u8 *tbl;
     s32 row_off;
 
@@ -742,15 +742,15 @@ void func_80061840(u32 *state_word, s32 slot) {
         ST(0x31) = 0;
         return;
     }
-    kind = &D_8008DB08[slot];
-    row_off = *kind * 20; /* artificial local: with the product inline in the first column the registers differ */
-    row = player + slot * 8; /* PS1-layout: per-player words 8 bytes apart */
+    row_sel = &D_8008DB08[slot];
+    row_off = *row_sel * 20; /* artificial local: with the product inline in the first column the registers differ */
+    picks = player + slot * 8; /* PS1-layout: per-player words 8 bytes apart */
     tbl = D_8008D7E8;
-    ST(0x11) = Table_add(row_off, tbl)[(s8)row[0x4F4]];
-    ST(0x19) = Table_add(*kind * 20, tbl + 4)[(s8)row[0x4F5]];
-    ST(0x21) = Table_add(*kind * 20, tbl + 8)[(s8)row[0x4F6]];
-    ST(0x29) = Table_add(*kind * 20, tbl + 12)[(s8)row[0x4F7]];
-    ST(0x31) = Table_add(*kind * 20, tbl + 16)[(s8)row[0x4F8]];
+    ST(0x11) = Table_add(row_off, tbl)[(s8)picks[0x4F4]];
+    ST(0x19) = Table_add(*row_sel * 20, tbl + 4)[(s8)picks[0x4F5]];
+    ST(0x21) = Table_add(*row_sel * 20, tbl + 8)[(s8)picks[0x4F6]];
+    ST(0x29) = Table_add(*row_sel * 20, tbl + 12)[(s8)picks[0x4F7]];
+    ST(0x31) = Table_add(*row_sel * 20, tbl + 16)[(s8)picks[0x4F8]];
     if (ST(0x11) == 0xFF) {
         ST(0x11) = 0x58;
         ST(0x16) = 1;
