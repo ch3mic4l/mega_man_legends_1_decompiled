@@ -100,7 +100,7 @@ units:
     src/ovl/st05/text_801060D4.c.o: {abs-sym.bss: 32}
     src/ovl/st05/text_8010AECC.c.o: {abs-sym.bss: 2}
     src/ovl/st05/text_80116F7C.c.o: {abs-sym.bss: 8}
-    src/ovl/st05/text_8011A194.c.o: {abs-sym.bss: 46, abs-sym.data: 16}
+    src/ovl/st05/text_8011A194.c.o: {abs-sym.bss: 38, abs-sym.data: 16}
     src/ovl/st05/text_8012B314.c.o: {abs-sym.bss: 14}
   st06:
     asm/us/ovl/st06/data/data.data.s.o: {word.text: 34}
@@ -124,7 +124,6 @@ units:
     src/ovl/st08/text_8010B248.c.o: {abs-sym.bss: 26, abs-sym.data: 16}
   st09:
     asm/us/ovl/st09/data/data.data.s.o: {word.text: 2}
-    src/ovl/st09/text.c.o: {abs-sym.bss: 18}
     src/ovl/st09/text_801059D4.c.o: {abs-sym.bss: 2}
     src/ovl/st09/text_8010A13C.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
     src/ovl/st09/text_801178B4.c.o: {abs-sym.bss: 8}
@@ -185,7 +184,7 @@ units:
     src/ovl/st14/text_8010CB98.c.o: {abs-sym.bss: 6}
   st15:
     asm/us/ovl/st15/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 4}
-    src/ovl/st15/text.c.o: {abs-sym.bss: 12, abs-sym.data: 2, abs-sym.text: 2}
+    src/ovl/st15/text.c.o: {abs-sym.bss: 10, abs-sym.data: 2}
   st16:
     asm/us/ovl/st16/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 5}
     src/ovl/st16/text.c.o: {abs-sym.bss: 2}
@@ -193,7 +192,7 @@ units:
     asm/us/ovl/st17/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 6}
     src/ovl/st17/text.c.o: {abs-sym.bss: 2}
     src/ovl/st17/text_80101130.c.o: {abs-sym.bss: 2}
-    src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 48}
+    src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 34}
     src/ovl/st17/text_8011552C.c.o: {abs-sym.bss: 158}
     src/ovl/st17/text_80119474.c.o: {abs-sym.bss: 30}
   st18:
@@ -202,7 +201,7 @@ units:
   st19:
     asm/us/ovl/st19/data/data.data.s.o: {word.text: 17}
     src/ovl/st19/text.c.o: {abs-sym.bss: 6}
-    src/ovl/st19/text_80107898.c.o: {abs-sym.bss: 10}
+    src/ovl/st19/text_80107898.c.o: {abs-sym.bss: 4}
     src/ovl/st19/text_8010B7F4.c.o: {abs-sym.bss: 12, abs-sym.data: 16}
     src/ovl/st19/text_8010F628.c.o: {abs-sym.bss: 16}
     src/ovl/st19/text_801106C4.c.o: {abs-sym.bss: 74}
