@@ -4865,10 +4865,11 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
 
 extern u8 D_800BE2F8[];
 extern u32 D_8008CACC[];
+extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
 #ifdef NON_MATCHING
 extern s8 D_800C1B10[]; /* Game_work: the state byte */
-extern u8 D_800988F4, D_8009899C;
+extern u8 D_800988F4;
 void func_80060F84(u8 *arg0);
 void func_80061064(u8 *arg0);
 void func_80061144(u8 *arg0);
@@ -5333,7 +5334,31 @@ void func_800564C8(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800564C8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056558);
+/* A text-script command (3 bytes: the command, a slot, an index), the answer-list twin of func_800564C8 (START-CROSS path): starts the text of the slot named by the byte at +1 (func_8005382C) with the
+ * index (the byte at +2) plus the answer D_800BE2F8[b71 + D_8009899C]: when the slot's message data word (+0x44) is set, that data with the sum as the entry (a byte); else the text D_8008CACC[the sum, the
+ * answer as a signed byte] with no entry (0xFF). Steps the draw position by 3. */
+void func_80056558(MojiSlot *slot) {
+    u8 *cmd;
+    u32 text;
+    s32 entry;
+    u8 num;
+
+    text = slot->w44;
+    if (text != 0) {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        entry = cmd[2];
+        entry = entry + D_800BE2F8[slot->b71 + D_8009899C];
+        entry = entry & 0xFF;
+    } else {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        text = D_8008CACC[cmd[2] + ((s8 *)D_800BE2F8)[slot->b71 + D_8009899C]];
+        do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
+    }
+    func_8005382C(num, text, entry);
+    slot->draw += 3;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056610);
 
@@ -5807,8 +5832,6 @@ void Moji_draw_DB_glyph_pos(MojiSlot *slot) {
     slot->cy = Moji_read_u16(PS1_P(u8, slot->draw + 3));
     slot->draw += 5;
 }
-
-extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
 /* A MojiCmdFn of opcode 0xDF (one byte): clears D_8009899C and fills the 128-byte answer list D_800BE2F8 with 0xFF (no answer); the parse position steps by 1. Returns 1. */
 s32 Moji_cmd_DF_answer_list_clear(MojiSlot *slot) {
