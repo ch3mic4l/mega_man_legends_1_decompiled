@@ -1067,7 +1067,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 | 1 | `st05:func_80110154` | 108 B | MATCHING (an empty `case 2:` gives the original's search-tree dispatch) | none needed | entry 2 of the mode table `D_8013132C` | keeps its name |
 | 2 | `st05:func_801101C0` | 84 B | MATCHING | none needed | entry 3 of `D_8013132C` | keeps its name |
 | 3 | `st05:func_80110214` | 304 B | MATCHING (permuter: the no-op pair `sub++; sub--`, an empty `case 4:`, `int base`) | none needed | entry 4 of `D_8013132C` | keeps its name |
-| 4 | `st05:func_80105D08` | 292 B | MATCHING (the table expressions are inlined in the call) | none needed (its test double is `FTG_D` now) | called from the title/stage code (`void (*)(void)`, shared declaration in `include/ovl/st05obj.h`) | keeps its name |
+| 4 | `st05:func_80105D08` | 292 B | MATCHING (the table expressions are inlined in the call) | none needed (its test double is `FTG_D` now) | called twice from the title controller `func_80103B10` (`void (*)(void)`, shared declaration in `include/ovl/st05obj.h`) | keeps its name |
 | 5 | `st05:func_80107E08` | 488 B | MATCHING | none needed | the per-frame wrapper of the objects with the +0x348 sub-record (st00's `func_8010226C` is its twin) | keeps its name |
 | 6 | `support:func_801D9794` | 568 B | MATCHING (the list position is reached through `D_801DC212 + 0x56` in the first half; `func_8005C24C` is called without its `s8` prototype so the word is passed whole) | none needed (its test double is `FTG_D` now) | `Support_step_fn` | keeps its name |
 
