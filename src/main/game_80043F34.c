@@ -823,7 +823,25 @@ void func_8004602C(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800461A4);
+void func_80046890(u8 *rec);
+void func_800469A4(u8 *rec);
+void func_80046A0C(u8 *rec);
+
+/* The first step of a stage effect record (136 bytes): sets bit 1 of the flag byte, takes the stage-bank entry for the byte +3 (func_8002F9C4), counts the state byte +8 up,
+ * starts the effect 0x9B at the record's own position (+0x38, a StgPos), then runs func_80046890 (byte +3 not 0) or func_800469A4 and func_80046A0C, and sets the byte +0xB to 0xFF. */
+void func_800461A4(u8 *rec) {
+    rec[0] |= 2;
+    func_8002F9C4(rec, rec + 3);
+    rec[8]++;
+    func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
+    if (rec[3] != 0) {
+        func_80046890(rec);
+    } else {
+        func_800469A4(rec);
+    }
+    func_80046A0C(rec);
+    rec[0xB] = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004622C);
 
