@@ -439,7 +439,49 @@ void func_801150D4(u8 *arg0) {
     func_800319F4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_801150F4);
+void func_80017C30(u32 arg0);
+extern s16 D_80098A72;
+extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
+extern s8 D_800C356C[], D_800C356D[], D_800C356E[], D_800C356F[], D_800C3570[], D_800C3571[];
+extern u32 D_80118C80[];
+
+void func_801150F4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *flags;
+
+    switch (arg0->f08) {
+    case 0:
+        if (func_8001DA58(D_80118C80[arg0->f03]) != 0) {
+            /* the flag byte through a pointer: cc1 shares its address between the load and the store; PL_WORK->fBD |= 0x40 forms it twice */
+            flags = &((PL_WORK *)D_800B51B0)->fBD;
+            *flags |= 0x40;
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        }
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80017C30(0xA);
+            func_8001D854(0x10);
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        }
+        break;
+    case 2:
+        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+            D_800C356C[0] = 2;
+            D_800C356E[0] = 0x16;
+            D_800C356F[0] = (arg0->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
+            D_800C3560[0] = 0;
+            D_800C3562[0] = 0;
+            D_800C3564[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            *(u8 *)D_800C3571 = 0xFF; /* u8 store: an s8 store of 0xFF would load -1 */
+            *(u8 *)D_800C3570 = 0xFF;
+            func_800319F4((u8 *)arg0);
+        }
+        break;
+    }
+}
 
 u8 *func_800317AC(s32 arg0);
 void func_80115268(ObjHdr *arg0) {
