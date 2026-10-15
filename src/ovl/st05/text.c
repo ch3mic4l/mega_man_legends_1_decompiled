@@ -949,8 +949,8 @@ void func_80102588(TitleCtl *h) {
             D_80137DAC += 1;
         }
     }
-    D_800B5318 = D_80137DB4;
-    D_800B5319 = D_80137DB8;
+    ((PL_WORK *)D_800B51B0)->f168 = D_80137DB4;
+    ((PL_WORK *)D_800B51B0)->f169 = D_80137DB8;
 }
 
 void func_80102854(StgHdlRec *h) {

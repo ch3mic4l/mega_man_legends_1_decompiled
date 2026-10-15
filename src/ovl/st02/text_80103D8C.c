@@ -635,7 +635,7 @@ void func_8010592C(StgBurst *arg0) {
     y = arg0->y - ((s16)arg0->w >> 1);
     p->y0 = p->y1 = y;
     p->y2 = p->y3 = arg0->w + y;
-    u = arg0->tag << 5; /* read early, before the v stores: the scheduler then places the loads as the original does */
+    u = (u32)arg0->tag << 5; /* read early, before the v stores: the scheduler then places the loads as the original does */
     p->v2 = p->v3 = 0x1F;
     p->clut = 0x3C48;
     p->v0 = p->v1 = 0;
