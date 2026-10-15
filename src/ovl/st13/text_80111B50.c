@@ -13,6 +13,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "actorhelpers.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
@@ -213,7 +214,118 @@ extern u32 D_80118570[];
 void func_8010FB74(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
 void func_80110FF4(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80111B50);
+s32 func_8003648C(void *, u8 *);
+u8 *func_80031618(void);
+void func_8011341C(StgRec *);
+void func_801134E4(StgRec *);
+s32 func_8001DA58(u32 arg0);
+extern u32 D_801185DC[];
+extern s16 D_80118618;
+extern s16 D_8011861A;
+extern s16 D_8011861C;
+extern s16 D_8011861E;
+extern s8 Game_stage[];
+
+/* The sub-record at 0x4E0 as this handler uses it (PS1-layout: flags at 0, countdowns at 0x0A, 0x34 and 0x36, a flag id at 0x3C). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[8];
+    s16 f0A;        /* 0x0A */
+    u8 pad0C[0x28];
+    s16 f34;        /* 0x34 */
+    s16 f36;        /* 0x36 */
+    u8 pad38[4];
+    u16 f3C;        /* 0x3C */
+} StgSub4E0;
+PS1_LAYOUT(StgSub4E0, 0x3E);
+
+void func_80111B50(StgRec *arg0) {
+    StgSub4E0 *sub = (StgSub4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgFx *fx;
+
+    if ((sub->flags & 0x20) && (func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0)) { /* PS1-layout */
+        sub->flags |= 0x10;
+    } else {
+        sub->flags &= 0xFFEF;
+    }
+    if ((sub->flags & 2) && ((arg0->f03 & 0x80) || (func_8001DA58(sub->f3C) != 0))) {
+        func_801134E4(arg0);
+    }
+    if (Game_stage[0] == 0) {
+        /* both distances are computed before the flag test: the plain form in the condition loads them later (kept for the match) */
+        u32 dx = arg0->pos.x - D_80118618;
+        u32 dy = arg0->pos.z - D_8011861A;
+
+        if (!(sub->flags & 0x40) && (arg0->f6E > 0) && ((dx >= (u32)D_8011861C) || (dy >= (u32)D_8011861E))) {
+            arg0->f09 = 0xB;
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+            sub->flags |= 0x40;
+        }
+    }
+    PS1_FN(StgFn, D_801185DC[arg0->f09])(arg0);
+    if (sub->flags & 1) {
+        switch (arg0->f09) {
+        case 4:
+            if (!(sub->flags & 0x10)) {
+                arg0->f09 = 0xA;
+            } else {
+                goto set_state5;
+            }
+            goto clear_state;
+        case 11:
+            arg0->f09 = 1;
+            goto clear_state;
+        case 0:
+        case 10:
+            if (!(sub->flags & 0x10)) {
+                arg0->f09 = 0;
+            } else {
+                goto set_state5;
+            }
+            goto clear_state;
+        case 6:
+        case 7:
+        case 8:
+            if (arg0->f6E > 0) {
+            set_state5:
+                arg0->f09 = 5;
+                goto clear_state;
+            }
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x40;
+                fx->f38 = arg0->pos;
+            }
+            func_8003187C((u8 *)arg0);
+            func_80047228(arg0, &arg0->pos, arg0->f0D);
+            func_8001A050(0xA1, &arg0->pos);
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+            break;
+        default:
+            if (sub->flags & 0x10) {
+        case 5:
+                arg0->f09 = 3;
+            } else {
+                func_8011341C(arg0);
+            }
+        clear_state:
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+            break;
+        }
+        sub->flags &= 0xFFFE;
+    }
+    if (sub->f0A != 0) {
+        sub->f0A--;
+    }
+    if (sub->f34 != 0) {
+        sub->f34--;
+    }
+    if (sub->f36 != 0) {
+        sub->f36--;
+    }
+}
 
 void func_80111E70(u8 *arg0) {
     func_8003187C(arg0);
@@ -552,7 +664,6 @@ void func_80114040(ObjHdr *o) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80114088);
 
-s32 func_8001DA58(u32 arg0);
 void func_80114138(StgRec *arg0) {
     if (func_8001DA58(0x60DU) != 0) {
         arg0->f09 = 0;
