@@ -910,7 +910,7 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
 void func_80046A0C(u8 *rec) {
     u8 *table = D_80097EEC;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
-    u8 *kind_row = table + rec[3] * 8;
+    u8 *kind_row = table + rec[3] * 8; /* PS1-layout: rows of 8 bytes, four halfwords (the reach per entry) */
     s32 entry = rec[0xA] * 2;
     s32 dx = D_800B51C4[0] - pos->x;
     u16 reach = *(u16 *)(entry + kind_row);
@@ -932,10 +932,10 @@ void func_80046A0C(u8 *rec) {
     rec[8] = 5;
     if (rec[3] == 0) {
         base = D_8008A678;
-        func_80043294(*(u16 *)(entry + (base + D_800C1B6B[0] * 0x10)), 0, 0);
+        func_80043294(*(u16 *)(entry + (base + D_800C1B6B[0] * 0x10)), 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
     } else {
         base = D_8008A680;
-        func_80043340(*(u16 *)(entry + (base + (row16 = D_800C1B6B[0] * 0x10))), 0);
+        func_80043340(*(u16 *)(entry + (base + (row16 = D_800C1B6B[0] * 0x10))), 0); /* PS1-layout: rows of 16 bytes, halfword entries */
     }
 }
 #else
