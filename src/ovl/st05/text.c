@@ -5,6 +5,7 @@
 #include "memmap.h"
 #include "mojislot.h"
 #include "objhdr.h"
+#include "ovl/st05obj.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
@@ -1149,6 +1150,9 @@ void func_80030150(s32 *, s16 *);
 void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
+/* Runs the object calls that were queued: D_8012F454 is a bit mask (bit 31 is slot 0) of slots of the record table D_80138038 whose object has a pending call. For each set bit the object's kind
+ * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
+ * record, and the bit is cleared. The loop ends when the mask is empty. */
 void func_80105D08(void);
 void func_80105F2C(s32);
 void func_8010602C(s32, s32);
@@ -2227,7 +2231,31 @@ void func_80105C18(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105D08);
+void func_80105D08(void) {
+    s32 slot;
+    StgRec *obj;
+    s32 kind;
+
+    for (slot = 0; D_8012F454 != 0; slot++) {
+        if (D_8012F454 & ((1u << 31) >> slot)) {
+            obj = PS1_P(StgRec, D_80138038[slot]);
+            kind = func_8002FE74(obj->f01);
+            switch (kind) {
+            case 0x20: {
+                obj->f08 = 2;
+                PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[obj->f02]))[obj->f04])((ObjHdr *)obj);
+                break;
+            }
+            case 0x60: {
+                obj->f08 = 2;
+                PS1_FN(ObjCall, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60))))[obj->f02])((ObjHdr *)obj);
+                break;
+            }
+            }
+            D_8012F454 &= ~((1u << 31) >> slot);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105E2C);
 

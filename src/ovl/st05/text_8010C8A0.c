@@ -1539,6 +1539,45 @@ void func_801100FC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_80110154);
+/* Step handler of a stage object (entry 2 of the mode table D_8013132C): step 0 starts animation 0x11; step 1 waits until the byte at +0xA7 is negative (the animation has run out, as the
+ * other handlers of this table use it), then goes to step 2, back to animation 0 and sets the scene flag 0x61F; step 2 does nothing. Which object it is was not seen on screen. */
+void func_80110154(StgRec *obj) {
+    u8 st = obj->state;
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_801101C0);
+    switch (st) {
+    case 0:
+        obj->state = st + 1;
+        obj->fAC = 0x11;
+        break;
+    case 1:
+        if (obj->fA7 < 0) {
+            obj->state = st + 1;
+            obj->fAC = 0;
+            func_8001DA8C(0x61F);
+        }
+        break;
+    case 2: /* nothing to do in step 2; the empty case is also what gives the original's dispatch (a search tree, not a chain) */
+        break;
+    }
+}
+
+/* Step handler of a stage object (entry 3 of the mode table D_8013132C), the twin of func_80110154 without the scene flag: step 0 starts animation 0x12; step 1 waits until the byte at +0xA7
+ * is negative (the animation has run out), then goes to step 2 and animation 0; step 2 does nothing. */
+void func_801101C0(StgRec *obj) {
+    u8 st = obj->state;
+
+    switch (st) {
+    case 0:
+        obj->state = st + 1;
+        obj->fAC = 0x12;
+        break;
+    case 1:
+        if (obj->fA7 < 0) {
+            obj->state = st + 1;
+            obj->fAC = 0;
+        }
+        break;
+    case 2:
+        break;
+    }
+}

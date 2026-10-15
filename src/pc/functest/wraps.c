@@ -193,12 +193,14 @@ FtGenHook *ft_gen_hook;
 
 /* the callees of st00's func_80102FC0: same rule, a NULL hook calls the production function (func_80031518: the actor allocation inside the real func_80104078) */
 FtMove *ft_hook_func_8002FEA4;
+FtPosMove *ft_hook_func_8002FFC4;
 FtProbeRec *ft_hook_func_8004B414;
 FtProbeRec *ft_hook_func_80048E6C;
 FtSound *ft_hook_func_8001A050;
 FtAlloc *ft_hook_func_80031518;
 
 void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c);
 s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
 void __real_func_8001A050(s16 id, StgPos *pos);
@@ -209,6 +211,14 @@ void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
         ft_hook_func_8002FEA4(rec, a, b, c);
     } else {
         __real_func_8002FEA4(rec, a, b, c);
+    }
+}
+
+void __wrap_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s16 a, s16 b, s16 c) {
+    if (ft_hook_func_8002FFC4 != NULL) {
+        ft_hook_func_8002FFC4(pos, fix, ang, a, b, c);
+    } else {
+        __real_func_8002FFC4(pos, fix, ang, a, b, c);
     }
 }
 
@@ -330,7 +340,8 @@ FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
-FTG_V(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
+FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_V(FTG_5F2C, st05__func_80105F2C, (s32 a), (a), a, 0, 0)
 
 /* the callees of func_80118DE0 (st05_func_80118DE0.c): the generic hook again, and func_800341BC's own */
@@ -380,25 +391,25 @@ FTG_D(FTG_SUP_8E84, support__Support_roll_weapons_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1E0, support__Support_roll_item_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B5B8, support__Support_roll_car_menu, (void), (), 0, 0, 0)
 
-/* func_801D8F68's callees (support_func_801D8F68.c): func_801D952C (asm in its overlay: a cross-object stub, --wrap, FUNCTEST_GEN_WRAPS), func_801D9388 and func_801D9504 (C, in the same overlay: FTG_D,
+/* func_801D8F68's callees (support_func_801D8F68.c): func_801D952C, func_801D9388 and func_801D9504 (C, in the same overlay: FTG_D,
  * FUNCTEST_OVL_DOUBLES) and main's CD query (a cross-object call from the overlay: FTG_R, the hook's return value is the answer) */
 FTG_D(FTG_SUP_9388, support__func_801D9388, (void), (), 0, 0, 0)
-FTG_V(FTG_SUP_952C, support__func_801D952C, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_952C, support__func_801D952C, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_9504, support__func_801D9504, (void), (), 0, 0, 0)
 FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
 
-/* func_801DAB58's callees (support_func_801DAB58.c): the overlay's asm routines func_801D9794 and func_801D99CC (--wrap), func_801DB1C0 (C in the same overlay: FTG_D) and four routines of main (cross-object calls
+/* func_801DAB58's callees (support_func_801DAB58.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), the overlay's asm routine func_801D99CC (--wrap) and four routines of main (cross-object calls
  * from the overlay: --wrap; the first and last are C there, the other two asm; the production functions run in every other test) */
-FTG_V(FTG_SUP_9794, support__func_801D9794, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_9794, support__func_801D9794, (void), (), 0, 0, 0)
 FTG_V(FTG_SUP_99CC, support__func_801D99CC, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1C0, support__func_801DB1C0, (void), (), 0, 0, 0)
-FTG_V(FTG_C24C, func_8005C24C, (s8 value), (value), value, 0, 0)
+FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 FTG_V(FTG_43294, func_80043294, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 
-/* func_801D9C74's callees (support_func_801D9C74.c): the line draw (asm in its overlay: --wrap), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
-FTG_V(FTG_SUP_A7DC, support__func_801DA7DC, (u8 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
+/* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
+FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
 FTG_V(FTG_2A160, func_8002A160, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
 /* the library's matrix scale and Y rotation: each has its OWN hook (a NULL hook calls the library, whatever other hook is installed: st05_orb_shift runs a generic hook for its bank lookup and
  * relies on the real RotMatrixY), set only by the test that records them (support_func_801D9C74.c) */
@@ -578,6 +589,9 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001E4C4, func_8001E4C4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001E4C4, func_8001E4C4), "__wrap_func_8001E4C4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002FEA4, func_8002FEA4), "__real_func_8002FEA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8002FEA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8002FFC4, func_8002FFC4), "__real_func_8002FFC4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8002FFC4, func_8002FFC4), "__wrap_func_8002FFC4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002FFC4, func_8002FFC4), "the position hook vs the declaration of func_8002FFC4");
 _Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800341BC, func_800341BC), "__real_func_800341BC vs its declaration");
@@ -668,14 +682,14 @@ _Static_assert(FT_SAME_TYPE(support__func_801D9504, Support_step_fn), "support__
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9504, Support_step_fn), "__real_support__func_801D9504 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801DB1C0, Support_step_fn), "support__func_801DB1C0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DB1C0, Support_step_fn), "__real_support__func_801DB1C0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__wrap_support__func_801D952C, Support_step_fn), "__wrap_support__func_801D952C vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D952C, Support_step_fn), "__real_support__func_801D952C vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__wrap_support__func_801D9794, Support_step_fn), "__wrap_support__func_801D9794 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__func_801D952C, func_801D952C), "__real_support__func_801D952C vs its declaration");
+_Static_assert(FT_SAME_TYPE(support__func_801D952C, func_801D952C), "support__func_801D952C (the FTG_D double) vs its declaration");
+_Static_assert(FT_SAME_TYPE(support__func_801D9794, Support_step_fn), "support__func_801D9794 (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9794, Support_step_fn), "__real_support__func_801D9794 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__wrap_support__func_801D99CC, Support_step_fn), "__wrap_support__func_801D99CC vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D99CC, Support_step_fn), "__real_support__func_801D99CC vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_support__func_801DA7DC, func_801DA7DC), "__wrap_support__func_801DA7DC vs its declaration");
+_Static_assert(FT_SAME_TYPE(support__func_801DA7DC, func_801DA7DC), "support__func_801DA7DC (the FTG_D double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002A160, func_8002A160), "__real_func_8002A160 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002A160, func_8002A160), "__wrap_func_8002A160 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_ScaleMatrix, ScaleMatrix), "__real_ScaleMatrix vs its declaration");
@@ -897,6 +911,13 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031268, func_80031268), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_8003129C, func_8003129C), "__real_func_8003129C vs its declaration");
 
 /* st05_func_8010FE4C.c: the overlay's step (the double and its real alias) has the production type func_8010FF58 (include/ovl/st05obj.h), the dispatch type of the state table */
+_Static_assert(FT_SAME_TYPE(st05__func_80105D08, func_80105D08), "st05__func_80105D08 (the FTG_D double) vs func_80105D08");
+_Static_assert(FT_SAME_TYPE(__real_st05__func_80105D08, func_80105D08), "__real_st05__func_80105D08 vs func_80105D08");
+_Static_assert(FT_SAME_TYPE(func_80107E08, ObjCall), "func_80107E08 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, func_8010FF58), "st05__func_8010FF58 (the FTG_D double) vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FF58, func_8010FF58), "__real_st05__func_8010FF58 vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, StgFn), "st05__func_8010FF58 vs the StgFn of the state tables");
+/* st05_func_80116A2C.c: the second init's step */
+_Static_assert(FT_SAME_TYPE(st05__func_80116B70, func_80116B70), "st05__func_80116B70 (the FTG_D double) vs func_80116B70");
+_Static_assert(FT_SAME_TYPE(__real_st05__func_80116B70, func_80116B70), "__real_st05__func_80116B70 vs func_80116B70");
+_Static_assert(FT_SAME_TYPE(st05__func_80116B70, StgFn), "st05__func_80116B70 vs the StgFn of the state tables");

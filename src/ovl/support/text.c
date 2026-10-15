@@ -278,7 +278,7 @@ void func_801D87CC(void *arg0) {
 
 void func_801D881C(void *arg0) {}
 
-extern s16 D_801DC212;
+extern s16 D_801DC212[]; /* an array on purpose: func_801D952C reaches D_801DC29A (+0x88) from its address, and the compiler then keeps that address in a register */
 extern s32 D_801DC218;
 extern s32 D_801DC21C;
 extern s32 D_801DC230;
@@ -319,7 +319,7 @@ void func_801D8824(void) {
     case 0:
         Support_move_copy();
         D_801DC25C = 0x100;
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC24C = D_801EE814;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
@@ -365,7 +365,7 @@ void func_801D8824(void) {
         D_801DC250 = -0x96;
         D_801DC25C = 0x180;
         D_801DC264 = 0x80;
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC254 = 0;
         D_801DC260 = 0;
         D_801DC240 = D_801DC224;
@@ -375,8 +375,8 @@ void func_801D8824(void) {
         break;
     case 1:
     case 10:
-        D_801DC212 -= 1;
-        if (D_801DC212 == 0) {
+        D_801DC212[0] -= 1;
+        if (D_801DC212[0] == 0) {
             D_801DC209 += 1;
         }
         func_801D8B68();
@@ -396,13 +396,13 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8824);
 void func_801D8B68(void) {
     s32 temp_a0;
 
-    temp_a0 = 0x10 - D_801DC212;
-    D_801DC214 = (s32) ((D_801DC230 * D_801DC212) + (D_801DC24C * temp_a0)) >> 4;
-    D_801DC218 = (s32) ((D_801DC234 * D_801DC212) + (D_801DC250 * temp_a0)) >> 4;
-    D_801DC21C = (s32) ((D_801DC238 * D_801DC212) + (D_801DC254 * temp_a0)) >> 4;
-    D_801DC224 = (s32) ((D_801DC240 * D_801DC212) + (D_801DC25C * temp_a0)) >> 4;
-    D_801DC228 = (s32) ((D_801DC244 * D_801DC212) + (D_801DC260 * temp_a0)) >> 4;
-    D_801DC22C = (s32) ((D_801DC248 * D_801DC212) + (D_801DC264 * temp_a0)) >> 4;
+    temp_a0 = 0x10 - D_801DC212[0];
+    D_801DC214 = (s32) ((D_801DC230 * D_801DC212[0]) + (D_801DC24C * temp_a0)) >> 4;
+    D_801DC218 = (s32) ((D_801DC234 * D_801DC212[0]) + (D_801DC250 * temp_a0)) >> 4;
+    D_801DC21C = (s32) ((D_801DC238 * D_801DC212[0]) + (D_801DC254 * temp_a0)) >> 4;
+    D_801DC224 = (s32) ((D_801DC240 * D_801DC212[0]) + (D_801DC25C * temp_a0)) >> 4;
+    D_801DC228 = (s32) ((D_801DC244 * D_801DC212[0]) + (D_801DC260 * temp_a0)) >> 4;
+    D_801DC22C = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * temp_a0)) >> 4;
 }
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
@@ -487,7 +487,7 @@ void func_801D8F68(void) {
     case 0:
         Support_move_copy();
         D_801DC25C = 0xE0;
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC24C = D_801EE814 - 0x40;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
@@ -499,8 +499,8 @@ void func_801D8F68(void) {
         D_801DC254 = D_801EE818;
         break;
     case 1:
-        D_801DC212 -= 1;
-        if (D_801DC212 == 0) {
+        D_801DC212[0] -= 1;
+        if (D_801DC212[0] == 0) {
             D_801DC20B += 1;
         }
         func_801D8B68();
@@ -519,7 +519,7 @@ void func_801D8F68(void) {
         D_801DC292 = 0;
         D_801DC290 = 0;
         func_801D9388();
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC20B += 1;
         break;
     case 3:
@@ -558,7 +558,7 @@ void func_801D8F68(void) {
     case 7:
         Support_move_copy();
         D_801DC25C = 0x100;
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC24C = D_801EE814;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
@@ -570,8 +570,8 @@ void func_801D8F68(void) {
         D_801DC254 = D_801EE818;
         break;
     case 8:
-        D_801DC212 -= 1;
-        if (D_801DC212 == 0) {
+        D_801DC212[0] -= 1;
+        if (D_801DC212[0] == 0) {
             D_801DC20B += 1;
         }
         func_801D8B68();
@@ -622,6 +622,7 @@ void func_801D9388(void) {
     SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
     s32 i;
     s32 k200;
+    u32 sel;
 
     for (i = 0; i < 40; i++) {
         SupWorkRec *rec = &recs[i];
@@ -647,9 +648,10 @@ void func_801D9388(void) {
         func_8002FA10(rec, &rec->b3);
         rec->w8.step += 1;
     }
-    D_801DC212 = 0;
-    D_801DC29A = 0;
-    D_801DC268 = D_801DC0A4[D_800B5322[0]];
+    sel = D_801DC0A4[D_800B5322[0]]; /* loaded first: the array-typed D_801DC212 store could alias it */
+    D_801DC212[0] = 0;
+    D_801DC212[0x44] = 0; /* PS1-layout: D_801DC29A */
+    D_801DC268 = sel;
 }
 
 void func_801D9504(void) {
@@ -658,14 +660,145 @@ void func_801D9504(void) {
 
 void func_801D9524(void) {}
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D952C);
+extern u16 D_800C0C26, D_800C0C2A;
+extern u16 D_801DC088[];
+extern u16 D_801DC0C8[];
+extern s8 D_800B55FE;
+extern u8 D_800B55FF;
+extern u8 D_800B5320;
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9794);
+/* The cursor step of the weapon list of Roll's "Change Weapon" / "Enhance Weapon" screens (the Support_step_fn that func_801D8F68's step 4 runs when the CD is idle and D_801DC298 is neither 1 nor 2). Only while the
+ * scroll counter D_801DC212 is 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1, which moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position
+ * (D_801DC0C8[position]) is not owned (scene flag 0x4C0 + it clear) the scroll counter is just set to 16 * direction; otherwise, on a move, the counter is set the same way, the direction is cleared, the sound
+ * func_80053AA4(0) plays, the line's text starts (slot 0, entry D_801DC088[position] low byte) and the view angles D_801DC290..294 are cleared. Then the pad halfword D_800C0C2A: bit 0x1000 sets D_801DC298 = 2 (sound
+ * 0); bits 0x4008 take the weapon: sound 0, text entry 0x65, sound 0x88, D_801DC29C = 8, D_801DC298 = 1, the player's weapon byte D_800B5322 = the entry, func_80037594, and, when D_800B55FE is positive, func_8002EE90(8, 0x80),
+ * D_800B5320 = the weapon byte and D_800B55FF = 1 if that byte is positive, else 0, then func_8001F5E4. No result. The name stays `func_` (the screen's other steps have none either). */
+void func_801D952C(void) {
+    u16 *weapon_ptr; /* the locals' types and order are the ones that match (permuter) */
+    int pad;
+    u32 position;
+
+    if (D_801DC212[0] == 0) {
+        pad = D_800C0C26;
+        if (pad & 0x10) {
+            D_801DC29A = -1;
+        }
+        if (pad & 0x40) {
+            D_801DC29A = 1;
+        }
+        D_801DC268 += D_801DC212[0x44]; /* PS1-layout: D_801DC29A */
+        if ((s32)D_801DC268 >= 13) {
+            D_801DC268 = 0;
+        }
+        if ((s32)D_801DC268 < 0) {
+            D_801DC268 = 12;
+        }
+        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+            D_801DC212[0] = D_801DC212[0x44] * 16;
+        } else {
+            if (D_801DC212[0x44] != 0) {
+                D_801DC212[0] = D_801DC212[0x44] * 16;
+                D_801DC212[0x44] = 0;
+                func_80053AA4(0);
+                func_8005382C(0, SUPPORT_TEXT, (u8)D_801DC088[D_801DC268]);
+                D_801DC294 = 0;
+                D_801DC292 = 0;
+                D_801DC290 = 0;
+            }
+            if (D_800C0C2A & 0x1000) {
+                D_801DC298 = 2;
+                func_80053AA4(0);
+            }
+            if (D_800C0C2A & 0x4008) {
+                func_80053AA4(0);
+                func_8005382C(0, SUPPORT_TEXT, 0x65);
+                func_8001A008(0x88, 0, 0);
+                D_801DC29C = 8;
+                position = D_801DC268;
+                weapon_ptr = &D_801DC0C8[position];
+                D_801DC298 = 1;
+                D_800B5322[0] = *weapon_ptr;
+                func_80037594();
+                if (D_800B55FE > 0) {
+                    func_8002EE90(8, 0x80);
+                    D_800B5320 = (u8)D_800B5322[0];
+                    if ((s8)D_800B5320 > 0) {
+                        D_800B55FF = 1;
+                    } else {
+                        D_800B55FF = 0;
+                    }
+                    func_8001F5E4();
+                }
+            }
+        }
+    }
+}
+
+extern u16 D_8008D8EC[];
+extern u8 D_800B56A4[];
+void func_8005C224(s32 value);
+
+/* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of func_801DAB58; the twin of func_801D952C, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
+ * 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1 and moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position (scene flag
+ * 0x4C0 + D_801DC0C8[position]) is not owned the scroll counter is just set to 16 * direction. Otherwise, on a move, the counter is set the same way, the direction cleared, sound 0 played, the position
+ * given to func_8005C24C and the text entry 0x83 started in slot 0 (func_801D952C starts a per-weapon entry instead), and the view angles D_801DC290..294 cleared. Then the pad halfword D_800C0C2A: bit 0x1000
+ * sets D_801DC298 = 2, steps D_801DC20B and plays sounds 0 and 1; bits 0x4008 take the weapon: sound 0, ten times a halfword (picked from the table D_8008D8EC by the position
+ * and the weapon's byte in D_800B56A4; what func_8005C224 does with it was not read) is passed to func_8005C224, the text entry 0x99 starts, D_801DC29C = 8 and D_801DC298 = 1. No result; the name stays `func_` (the screen's other steps have none).
+ * The position is reached from the state block's address (as the original does: the first half through +0x56 of D_801DC212, the rest through the global) and func_8005C24C is called without its s8 prototype
+ * (the original passes the whole word). */
+void func_801D9794(void) {
+    int pad;
+    u32 position;
+
+    if (D_801DC212[0] == 0) {
+        pad = D_800C0C26;
+        if (pad & 0x10) {
+            D_801DC29A = -1;
+        }
+        if (pad & 0x40) {
+            D_801DC29A = 1;
+        }
+        *(u32 *)((u8 *)D_801DC212 + 0x56) += D_801DC212[0x44]; /* PS1-layout: D_801DC268 and D_801DC29A from the state block's address */
+        if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) >= 13) {
+            *(u32 *)((u8 *)D_801DC212 + 0x56) = 0;
+        }
+        if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) < 0) {
+            *(u32 *)((u8 *)D_801DC212 + 0x56) = 12;
+        }
+        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+            D_801DC212[0] = D_801DC212[0x44] * 16;
+        } else {
+            if (D_801DC212[0x44] != 0) {
+                D_801DC212[0] = D_801DC212[0x44] * 16;
+                D_801DC212[0x44] = 0;
+                func_80053AA4(0);
+                func_8005C24C(*(s32 *)((u8 *)D_801DC212 + 0x56)); /* the word is passed whole */
+                func_8005382C(0, SUPPORT_TEXT, 0x83);
+                D_801DC294 = 0;
+                D_801DC292 = 0;
+                D_801DC290 = 0;
+            }
+            if (D_800C0C2A & 0x1000) {
+                D_801DC298 = 2;
+                D_801DC20B += 1;
+                func_80053AA4(0);
+                func_80053AA4(1);
+            }
+            if (D_800C0C2A & 0x4008) {
+                func_80053AA4(0);
+                position = D_801DC268;
+                func_8005C224(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[D_801DC0C8[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
+                func_8005382C(0, SUPPORT_TEXT, 0x99);
+                D_801DC29C = 8;
+                D_801DC298 = 1;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D99CC);
 
 extern s16 D_801DC29E;
-extern u16 D_801DC0C8[];
 extern u8 D_800B56A4[];
 extern u8 D_8008D7E8[], D_8008D7E9[];
 extern u8 D_801DC158[], D_801DC159[];
@@ -677,7 +810,7 @@ typedef struct {
     u8 f02;             /* 0x02: D_801DC20A */
     u8 f03;             /* 0x03: D_801DC20B */
     u8 pad04[6];
-    s16 f0A;            /* 0x0A: D_801DC212 */
+    s16 f0A;            /* 0x0A: D_801DC212[0] */
     u8 pad0C[0x60 - 0xC];
     u32 sel;            /* 0x60: D_801DC268 */
     s16 x, y;           /* 0x64: D_801DC26C, D_801DC26E */
@@ -721,6 +854,10 @@ STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3
 #endif
 #define PH(p, f) (((s16 *)(p))[FT4_##f / 2])
 #define PB(p, f) (((u8 *)(p))[FT4_##f])
+
+/* the scratchpad word at +0x70: the next free primitive; at +0x3C: the head of the last quad's list */
+#define SUP_POOL ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+#define SUP_HEAD ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))
 
 #ifdef NON_MATCHING
 /* The draw below follows the original's loads and stores one by one, in its order: the pool pointer is a free word, so a primitive can lie over the state block, a table or the ordering table,
@@ -774,9 +911,6 @@ static inline void sup_st32(u32 *p, u32 v) {
 }
 #define SH(p, f, v) sup_st16(&PH(p, f), v)
 #define SB(p, f, v) sup_st8(&PB(p, f), v)
-/* the scratchpad word at +0x70: the next free primitive; at +0x3C: the head of the last quad's list */
-#define SUP_POOL ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
-#define SUP_HEAD ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))
 /* a table entry at a PS1 address: the table's address plus a displacement that may be negative (a wrapping u32 sum, as the original's register) */
 #define SUP_AT(table, disp) PS1_P(u8, PS1_A(table) + (u32)(disp))
 
@@ -1117,7 +1251,102 @@ void func_801D9C74(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801DA7DC.c; the build keeps the asm. Not matched in the time box (45 min by hand + 30 min permuter, best
+ * permuter score 3410 of a 892-byte function): the closest source differs in about 140 lines of the asm: the original keeps the pool address, the constants 0x2C808080, 0x9000000, 0xFFFFFF and the
+ * address of the state block's X halfword in registers (s0..s2, t2, t3, a3) across the two bar quads and uses a frame of 0x10; the C reloads or recomputes them. */
+/* Draws one gauge of the weapon list (func_801D9C74 calls it five times with `lit` 0 for the five lines of the chosen entry and once with 1 for the highlighted line; `y_off` is the line's
+ * vertical offset from the panel top, 12 * line). `len` is the gauge's length in pixels at rest (a byte of the entry table D_8008D7E8; 0xFF: the full gauge of 0x58 pixels, which also draws a box
+ * behind it); the gauge grows and shrinks with the scroll counter D_801DC212 (len * (16 - |scroll|) / 16, nothing is drawn below 4). In order: the box (one POLY_FT4 with the clut 0x3D09, only when
+ * the scroll counter is 0 and `lit` is 0), then the gauge's two quads (the body and its 2-pixel tip; `lit` picks the texture row 0 or 8), each from the scratchpad pool and linked into ot[2] of
+ * the display buffer. Reads the panel corner D_801DC26C/26E. What the gauges show (the weapon's figures, from their number and the table) was not seen on screen; no name. */
+void func_801DA7DC(s32 len, s32 y_off, s32 lit) {
+    POLY_FT4 *p;
+    s32 width, scale, quad;
+    u32 x, y, y2, tagw, right, buf;
+
+    if (len == 0xFF) {
+        if (sup_ld16s(&SUPSCR->f0A) == 0 && lit == 0) {
+            p = sup_prim_new();
+            sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+            x = sup_ld16u((u16 *)&SUPSCR->x) + 0x4E;
+            SH(p, x2, x);
+            SH(p, x0, x);
+            x = sup_ld16u((u16 *)&SUPSCR->x) + 0x76;
+            SH(p, x3, x);
+            SH(p, x1, x);
+            y = sup_ld16u((u16 *)&SUPSCR->y);
+            tagw = sup_ld32((u32 *)p);
+            y = y + (u32)(y_off + 0x60);
+            SH(p, y1, y);
+            SH(p, y0, y);
+            y2 = sup_ld16u((u16 *)&SUPSCR->y);
+            SB(p, u3, 0x28);
+            SB(p, u1, 0x28);
+            SB(p, v1, 0xE8);
+            SB(p, v0, 0xE8);
+            SB(p, v3, 0xF0);
+            SB(p, v2, 0xF0);
+            SH(p, clut, 0x3D09);
+            SB(p, u2, 0);
+            SB(p, u0, 0);
+            SH(p, tpage, 0xC);
+            y2 = y2 + (u32)(y_off + 0x60) + 8;
+            SH(p, y3, y2);
+            SH(p, y2, y2);
+            buf = sup_ld32(&D_80098934[0]);
+            sup_link(p, tagw, SUP_OT(buf));
+        }
+        len = 0x58;
+    }
+    scale = sup_ld16s(&SUPSCR->f0A);
+    scale = scale >= 0 ? 16 - scale : scale + 16;
+    width = (s32)((u32)len * (u32)scale);
+    width = width >= 0 ? width >> 4 : (width + 0xF) >> 4;
+    if (width < 4) {
+        return;
+    }
+    right = (u32)width + 0x36;
+    for (quad = 0; quad < 2; quad++) {
+        u32 xl = quad == 0 ? 0x36 : right - 2;
+        u32 xr = quad == 0 ? right - 2 : right;
+        u32 ul = quad == 0 ? 0x88 : 0xB8;
+        u32 ur = quad == 0 ? 0xB8 : 0xBA;
+
+        p = sup_prim_new();
+        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        x = sup_ld16u((u16 *)&SUPSCR->x) + xl;
+        SH(p, x2, x);
+        SH(p, x0, x);
+        x = sup_ld16u((u16 *)&SUPSCR->x) + xr;
+        SH(p, x3, x);
+        SH(p, x1, x);
+        y = sup_ld16u((u16 *)&SUPSCR->y);
+        tagw = sup_ld32((u32 *)p);
+        y = y + (u32)(y_off + 0x60);
+        SH(p, y1, y);
+        SH(p, y0, y);
+        y2 = sup_ld16u((u16 *)&SUPSCR->y);
+        SB(p, u2, ul);
+        SB(p, u0, ul);
+        SB(p, u3, ur);
+        SB(p, u1, ur);
+        SB(p, v1, (u32)lit << 3);
+        SB(p, v0, (u32)lit << 3);
+        SB(p, v3, ((u32)lit << 3) + 8);
+        SB(p, v2, ((u32)lit << 3) + 8);
+        buf = sup_ld32(&D_80098934[0]);
+        SH(p, clut, 0x3D09);
+        SH(p, tpage, 0xC);
+        y2 = y2 + (u32)(y_off + 0x60) + 8;
+        SH(p, y3, y2);
+        SH(p, y2, y2);
+        sup_link(p, tagw, SUP_OT(buf));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);
+#endif
 
 extern s32 D_801DC2A0;
 extern s16 D_801DC2A4;
@@ -1141,7 +1370,7 @@ void func_801DAB58(void) {
     case 0:
         Support_move_copy();
         D_801DC25C = 0xE0;
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC24C = D_801EE814 - 0x40;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
@@ -1153,8 +1382,8 @@ void func_801DAB58(void) {
         D_801DC254 = D_801EE818;
         break;
     case 1:
-        D_801DC212 -= 1;
-        if (D_801DC212 == 0) {
+        D_801DC212[0] -= 1;
+        if (D_801DC212[0] == 0) {
             D_801DC20B += 1;
         }
         func_801D8B68();
@@ -1173,7 +1402,7 @@ void func_801DAB58(void) {
         D_801DC292 = 0;
         D_801DC290 = 0;
         func_801D9388();
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC20B += 1;
         break;
     case 3:
@@ -1260,7 +1489,7 @@ void func_801DAB58(void) {
         func_80053AA4(3);
         Support_move_copy();
         D_801DC25C = 0x100;
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC24C = D_801EE814;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
@@ -1272,8 +1501,8 @@ void func_801DAB58(void) {
         D_801DC254 = D_801EE818;
         break;
     case 11:
-        D_801DC212 -= 1;
-        if (D_801DC212 == 0) {
+        D_801DC212[0] -= 1;
+        if (D_801DC212[0] == 0) {
             D_801DC20B += 1;
         }
         func_801D8B68();
@@ -1529,7 +1758,7 @@ void func_801DB8F8(void) {
         D_801DC25C = 0x100;
         D_801DC260 = -0x150;
         D_801DC264 = -0x20;
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
@@ -1568,7 +1797,7 @@ void func_801DB8F8(void) {
         D_801DC250 = -0x96;
         D_801DC25C = 0x180;
         D_801DC264 = 0x80;
-        D_801DC212 = 0x10;
+        D_801DC212[0] = 0x10;
         D_801DC254 = 0;
         D_801DC260 = 0;
         D_801DC240 = D_801DC224;
@@ -1578,8 +1807,8 @@ void func_801DB8F8(void) {
         break;
     case 1:
     case 10:
-        D_801DC212 -= 1;
-        if (D_801DC212 == 0) {
+        D_801DC212[0] -= 1;
+        if (D_801DC212[0] == 0) {
             D_801DC209 += 1;
         }
         func_801D8B68();

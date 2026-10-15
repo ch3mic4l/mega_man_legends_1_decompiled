@@ -6,6 +6,7 @@
 #include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
+#include "ovl/st05obj.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
 #include "ps1ptr.h"
@@ -771,7 +772,67 @@ void func_801169F0(StgRec *arg0) {
     PS1_FN(StgFn, D_801317FC[arg0->f08])(arg0);
 }
 
+extern s32 D_80137F58[4];
+extern u32 D_80131814[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/st05_func_80116A2C.c; the build keeps the asm. Not matched in the time box (45 min by hand + 30 min permuter, best
+ * permuter score 195): the original keeps the address of the sub-record at +0x348 in a callee-saved register across the call to func_8002FFC4, and every variant tried makes GCC fold
+ * `record + 0x348` into each use (the same failure as func_8010FE4C). */
+/* The init of a stage object (the same shape as func_8010FE4C, with a position): marks the record live (bit 1 of the first byte), looks its entry up with func_8002F9C4 (the address of byte
+ * +3 as the key, or 0 when that byte is 0), stores the words 0x158 and 0x15C and the halfword 0x15E, clears the sub-record at +0x348, copies the fixed-point position (+0x1C..+0x2B) to the
+ * scratch position D_80137F58 and the 16-bit position (+0x14) into the sub-record at +0xC, rounds them with func_8002FFC4 (angle: the halfword at +0x56, offsets 0x100, 0, 0), clears the
+ * work words, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 0 (func_800322A8) and runs one frame of it (func_80116B70). Name: unknown (which object it drives was not seen on screen). */
+void func_80116A2C(StgRec *obj) {
+    u8 *rec = (u8 *)obj;
+    u8 *sub = rec + 0x348; /* PS1-layout: the sub-record (flag halfword, word, a position at +0xC) */
+    u32 w0, w1, w2, w3;
+    s32 ang;
+
+    obj->f00 |= 2;
+    func_8002F9C4(rec, obj->f03 != 0 ? &obj->f03 : 0);
+    obj->f158 = 0x021A021A;
+    *(u32 *)(rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    obj->f15E = 0x4210;
+    *(u16 *)sub = 0;
+    *(u32 *)(sub + 4) = 0;
+    w0 = *(u32 *)(rec + 0x1C); /* PS1-layout: the four words of the fixed-point position, loaded together, then stored */
+    w1 = *(u32 *)(rec + 0x20);
+    w2 = *(u32 *)(rec + 0x24);
+    w3 = *(u32 *)(rec + 0x28);
+    PS1_ORDER();
+    ((u32 *)D_80137F58)[0] = w0;
+    ((u32 *)D_80137F58)[1] = w1;
+    ((u32 *)D_80137F58)[2] = w2;
+    ((u32 *)D_80137F58)[3] = w3;
+    PS1_ORDER();
+    w0 = *(u32 *)(rec + 0x14); /* PS1-layout: the 16-bit position (8 bytes), loaded together, then stored */
+    w1 = *(u32 *)(rec + 0x18);
+    PS1_ORDER();
+    *(u32 *)(sub + 0xC) = w0;
+    *(u32 *)(sub + 0x10) = w1;
+    PS1_ORDER();
+    ang = obj->f56;
+    func_8002FFC4((s16 *)(sub + 0xC), D_80137F58, ang, 0x100, 0, 0);
+    *(u16 *)(sub + 0xA) = 0;
+    obj->f6E = 0x80;
+    obj->fB0 = 0x80;
+    obj->fB2 = 0x80;
+    obj->f78 = PS1_A(D_80131814);
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)(rec + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
+    *(u32 *)(rec + 0x48) = 0; /* PS1-layout */
+    obj->f10 = 0;
+    obj->f08 = 1;
+    obj->f09 = 0;
+    *(u16 *)(rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
+    func_800322A8(rec, 0, 0);
+    func_80116B70(obj);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);
+#endif
 
 extern u32 D_80131808[];
 
@@ -846,7 +907,36 @@ void func_80116D10(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116DA4);
+/* A step handler of the stage object that the Item Development / Leave choices start (the state machine of func_80116A2C's object, one of the handlers D_80131808 picks by +9): step 0 (state byte +0xA = 0) moves to step 1,
+ * clears the animation byte +0xAC and copies the halfword at +0xC into the turn limit +0x64; steps 0 and 1 then turn the wander angle (the halfword at +0x352, the sub-record's +0xA) toward the player: func_80031BEC
+ * turns from the object's position (+0x14) to the player's (Player_work +0x14), starting from the heading +0x56 plus the wander angle, limited to +0x64, and the result is added to the wander angle (mod 0x1000).
+ * Then, while bit 2 of +0xF is set, +0xAC becomes 8 when bit 0x200000 of D_80098A58 (the text state) is set, otherwise 0 when the signed byte +0xA7 is negative. No result. Which object this is was not seen on screen (the
+ * name stays `func_`). */
+void func_80116DA4(StgRec *obj) {
+    u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record; its halfword at +0xA is the wander angle */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    char st = obj->state; /* plain char and int: the types that match (permuter) */
+    int base;
+
+    switch (st) {
+    case 0:
+        obj->state = st + 1;
+        obj->fAC = 0;
+        obj->f64 = *(u16 *)((u8 *)obj + 0xC); /* PS1-layout: the halfword over f0C/f0D */
+        /* fallthrough */
+    case 1:
+        base = obj->f56 + *(s16 *)(sub + 0xA);
+        *(u16 *)(sub + 0xA) = (*(u16 *)(sub + 0xA) + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, obj->f64)) & 0xFFF;
+        break;
+    }
+    if (obj->f0F & 2) {
+        if (D_80098A58 & 0x200000) {
+            obj->fAC = 8;
+        } else if (obj->fA7 < 0) {
+            obj->fAC = 0;
+        }
+    }
+}
 
 extern u32 D_80131820[];
 
