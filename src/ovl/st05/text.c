@@ -304,6 +304,7 @@ void func_80101330(StgRec *);
 void func_8001D854(u8);
 void func_80053AA4(s32);
 s32 func_80039E18(void);
+void func_80039C54(s32 *, s32, s32, s32);
 
 /* A state handler of the title (f04 is the state; every state but the last ends by stepping it): 0 runs func_80101330, 1 waits for the player's record (func_80042238)
  * and sets it up (kind 3, f09 0, f448 0x30), 2 waits for the object's callback or a finished CD read, 3 waits for the scene flag bit 0x08000000 to clear,
