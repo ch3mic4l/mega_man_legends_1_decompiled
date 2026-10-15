@@ -31,7 +31,7 @@ void func_80061640(u32 *state_word, s32 entry);
 void func_80061740(u32 *state_word, s32 entry);
 /* The two cell draws of func_800602A4 (src/main/game_8005ECE0.c, FUNCTIONAL, tests func_80061A2C.c / func_80061C50.c): a packet chain from the scratchpad's packet pointer, linked into the display
  * buffer's ordering table. Shared by their definitions, the caller and the tests. */
-void func_80061A2C(s32 x, s32 y, s32 value, s32 which);
-void func_80061C50(s32 x, s32 y, s32 value, s32 flag);
+void func_80061A2C(s32 x, s32 y, s32 width, s32 which);
+void func_80061C50(s32 x, s32 y, s32 width, s32 flag);
 
 #endif
