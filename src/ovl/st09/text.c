@@ -906,7 +906,144 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102844);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801029F0);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102B4C);
+#include "stgmove.h"
+s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
+
+/* The group at 0x328 of the record as func_80102B4C sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +4 and a
+ * second halfword at +8, the heading at +0x3C, the addresses of three objects at +0x40, +0x44 and +0x48, of the made record at +0x54 and of the player at +0x58. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0x2];
+    s16 f04;        /* 0x04 */
+    u8 pad06[0x2];
+    s16 f08;        /* 0x08 */
+    u8 pad0A[0x32];
+    u16 f3C;        /* 0x3C */
+    u8 pad3E[0x2];
+    u32 f40;        /* 0x40, address of an object (PS1_P) */
+    u32 f44;        /* 0x44, address of an object (PS1_P) */
+    u32 f48;        /* 0x48, address of an object (PS1_P) */
+    u8 pad4C[0x8];
+    u32 f54;        /* 0x54, address of the made record (PS1_P) */
+    u32 f58;        /* 0x58, address of the player record (PS1_P) */
+} Stg09Grp328C;
+PS1_LAYOUT(Stg09Grp328C, 0x5C);
+
+typedef struct {
+    s32 a, b, c, d;
+} Quad4; /* a 16-byte copy unit (four loads, then four stores) */
+PS1_LAYOUT(Quad4, 0x10);
+
+/* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
+ * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
+ * state 0), or the count runs out (state 2); state 2 slides it and, on a bounce (mask 0x1000), plays effect 0xB8 and, when group flag 0x200 and the player is within
+ * range, makes a record at +0x354/+0x37C; state 3 waits for flag 0x40; state 4 sets flag 1 and turns the heading by 0x400 (flag 8 picks the side). */
+void func_80102B4C(StgRec *arg0) {
+    Stg09Grp328C *g = (Stg09Grp328C *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s32 d;
+    s32 n;
+    s32 v;
+
+    *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        if (g->flags & 8) {
+            arg0->fAC = 0x18;
+            arg0->f48 = -0x1C;
+        } else {
+            arg0->fAC = 0x14;
+            arg0->f48 = 0x1C;
+        }
+        g->f04 = 5;
+        g->f08 = 0;
+        /* fallthrough */
+    case 1:
+        g->f04 = g->f04 - 1;
+        if (g->f04 < 0) {
+            arg0->state = 2;
+            arg0->fAC = arg0->fAC + 1;
+            g->f04 = 0xA;
+            func_8001A050(0xB7, &arg0->pos);
+            return;
+        }
+        func_8002FEA4((u8 *)arg0, 0x200, 0, 0);
+        func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        d = arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+        if (d >= 0) {
+            if (d < 0x21) {
+                return;
+            }
+            goto snap_back; /* both distance tests reach the same snap-back code */
+        }
+        if (*(s16 *)((u8 *)arg0 + 0x2E) - arg0->pos.y >= 0x21) { /* PS1-layout */
+snap_back:
+            arg0->f09 = 0xA;
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+            arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+            arg0->f20 = *(u32 *)&arg0->f38;
+            return;
+        }
+    default:
+        return;
+    case 2:
+        v = (u16)g->f04 - 1;
+        n = 5 - v;
+        g->f04 = v;
+        arg0->f46 = n * 4;
+        func_8002FEA4((u8 *)arg0, 0, (s32)((u32)n << 18) >> 12, arg0->f48 * 0x10);
+        if (func_8004B414((u8 *)arg0) & 0x1000) {
+            func_8001A050(0xB8, &arg0->pos);
+            if (g->flags & 0x200) {
+                if (func_80031DCC((u8 *)arg0 + 0x1C, (arg0->f56 + g->f3C) & 0xFFF, 0x18, PS1_P(u8, g->f58) + 0x1C, PS1_P(StgRec, g->f58)->f56, 0x300) != 0) { /* PS1-layout */
+                    g->flags &= 0xFDFF;
+                    g->f54 = PS1_A(func_80031518());
+                    if (g->f54 != 0) {
+                        *PS1_P(u8, g->f54) = 1;
+                        PS1_P(u8, g->f54)[2] = 9;
+                        PS1_P(u8, g->f54)[3] = 0;
+                        *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = arg0->pos; /* PS1-layout */
+                        *(Quad4 *)(PS1_P(u8, g->f54) + 0x1C) = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout: the four words at 0x1C..0x2B */
+                        func_8002FFC4((s16 *)(PS1_P(u8, g->f54) + 0x14), (s32 *)(PS1_P(u8, g->f54) + 0x1C), (arg0->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0); /* PS1-layout */
+                        PS1_P(StgRec, g->f54)->f64 = arg0->f56;
+                        PS1_P(StgRec, g->f40)->f0F |= 1;
+                        PS1_P(StgRec, g->f44)->f09 = 0;
+                        PS1_P(StgRec, g->f48)->f09 = 0;
+                    }
+                }
+            }
+            arg0->state = 3;
+            arg0->fAC = arg0->fAC + 1;
+            g->f04 = 4;
+            return;
+        }
+        break;
+    case 3:
+        g->f04 = g->f04 - 1;
+        if ((g->f04 < 0) && (g->flags & 0x40)) {
+            arg0->state = 4;
+            g->f04 = 0xF;
+        }
+        /* fallthrough */
+    case 4:
+        g->f04 = g->f04 - 1;
+        if (g->f04 < 0) {
+            g->flags |= 1;
+            if (g->flags & 0x40) {
+                if (g->flags & 8) {
+                    arg0->f56 = (u16)arg0->f56 + 0x400;
+                } else {
+                    arg0->f56 = (u16)arg0->f56 - 0x400;
+                }
+                arg0->f56 = (u16)arg0->f56 & 0xFFF;
+            }
+            g->flags &= 0xFFBF;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102F30);
 
