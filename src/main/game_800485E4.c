@@ -5621,7 +5621,12 @@ s32 func_8005861C(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058740);
+/* Entry 195 of the message command table D_8008AB08 (the table that holds func_8005861C at entry 89 and Moji_draw_C1_call at 176): pushes the draw position + 5 on the slot's stack (index hBE)
+ * and jumps the draw position by the label in the halfword +0xC2 (the table at +0x44), which func_8005861C stores. What the command is called in the game's terms is not known. */
+void func_80058740(MojiSlot *slot) {
+    slot->stack[slot->hBE++] = slot->draw + 5;
+    slot->draw = slot->w44 + *PS1_P(u16, slot->w44 + slot->sC2 * 2);
+}
 
 extern u32 D_80098B30; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared by the message commands func_80058788 and func_80058EA0 */
 
