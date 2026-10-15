@@ -376,33 +376,38 @@ void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
-void func_801065FC(ObjHdr *hdr) {
-    u8 *h = (u8 *)hdr; /* PS1-layout */
-    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
-    StgMove *m = (StgMove *)h; /* PS1-layout */
-    u8 *tail = h + 0x348; /* PS1-layout */
+/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_8010CA34, indexed by f08): copies fAC to fAD (the previous animation number), saves
+ * the position, fixed-point position and rotation (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and stores a random halfword (rand) at +0x34A. After the mode handler
+ * it restarts the animation when fAC changed (func_80032304; the plain tick func_80032538 otherwise), copies the halfword at +0x3E of the group at +0x348 (record +0x386) to the scratchpad
+ * halfword 0x132 and runs func_8003346C. With bit 3 of the group's flags it copies the vector at +0x180 into the group (+0xC) and queues the effect func_800341BC (0x20, flags
+ * 0x8000, the group's halfword at +8 or 0x4880000). Finally it draws the object (func_8002C8CC), queues the hit test func_80051B68 (kind 1, no id) and clears the group's word at +0x14. */
+void func_801065FC(ObjHdr *obj) {
+    u8 *bytes = (u8 *)obj; /* PS1-layout */
+    StgRec *rec = (StgRec *)bytes; /* PS1-layout */
+    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    u8 *grp = bytes + 0x348; /* PS1-layout */
 
-    arg0->fAD = arg0->fAC;
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    arg0->f15E = 0x4210;
-    *(u16 *)&arg0->sub.f2 = rand();
-    PS1_FN(StgFn, D_8010CA34[arg0->f08])(arg0);
-    if ((u8)arg0->fAD != (u8)arg0->fAC) {
-        func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+    rec->fAD = rec->fAC;
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
+    rec->f15E = 0x4210;
+    *(u16 *)&rec->sub.f2 = rand();
+    PS1_FN(StgFn, D_8010CA34[rec->f08])(rec);
+    if ((u8)rec->fAD != (u8)rec->fAC) {
+        func_80032304((u8 *)rec, (u8)rec->fAC, 0);
     } else {
-        func_80032538(arg0);
+        func_80032538(rec);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = *(u16 *)(tail + 0x3E); /* PS1-layout */
-    func_8003346C((u8 *)arg0);
-    if (*(u16 *)tail & 8) {
-        *(SVECTOR *)(tail + 0xC) = arg0->f180[0]; /* PS1-layout */
-        func_800341BC(tail + 0xC, 0x20, 0, 0x8000, arg0->f01, tail + 0x14, *(u16 *)(tail + 8) | 0x4880000, 0x800000, 0x80);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = *(u16 *)(grp + 0x3E); /* PS1-layout */
+    func_8003346C((u8 *)rec);
+    if (*(u16 *)grp & 8) {
+        *(SVECTOR *)(grp + 0xC) = rec->f180[0]; /* PS1-layout */
+        func_800341BC(grp + 0xC, 0x20, 0, 0x8000, rec->f01, grp + 0x14, *(u16 *)(grp + 8) | 0x4880000, 0x800000, 0x80);
     }
-    func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
-    func_80051B68((u8 *)arg0, 1, -1, 0);
-    *(u32 *)(tail + 0x14) = 0; /* PS1-layout */
+    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    func_80051B68((u8 *)rec, 1, -1, 0);
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
 }
 
 void func_80036478(u8 *, u8, u32);
