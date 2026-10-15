@@ -287,10 +287,12 @@ void func_80100EA4(StgRec *arg0) {
         } else {
             arg0->f56 = r;
         }
+        /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
         /* fall through */
     case 0:
         arg0->fAC = 4;
+        /* Matching form: f44 and f46 are stored again below before they are read; the first pair is kept because removing it changes nine lines and the size. */
         arg0->f44 = -0x100;
         arg0->f46 = 0x300;
         arg0->f0B = 0;
@@ -427,6 +429,7 @@ s32 func_8010139C(StgRec *arg0) {
                     i++;
                 } while (i < 4);
                 arg0->f09 = 3;
+                /* Matching form: the combined state/f0B halfword clear (two byte stores change eight lines and the size). */
                 *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
             }
             if (((StgSub *)t)->flags & 8) {
@@ -442,6 +445,7 @@ s32 func_8010139C(StgRec *arg0) {
                     }
                     t->fA = 0;
                 }
+                /* Matching form: the combined state/f0B halfword clear, as above. */
                 *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
             } else {
                 func_8001A050(0xA0, &arg0->pos);
@@ -541,7 +545,7 @@ void func_801017F0(StgRec *arg0) {
     Row12 *row = &D_80109C60[arg0->f02];
     StgSub *sub = &arg0->sub; /* kept for the final flag test only: the original holds the group address in a register across the calls (the first test reads arg0->sub directly) */
 
-    if (func_80103F5C(arg0, 0, arg0->f368) & 0xFF) {
+    if (func_80103F5C(arg0, 0, arg0->f368)) {
         arg0->fAD = arg0->fAC;
         ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
         ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -564,6 +568,7 @@ void func_801017F0(StgRec *arg0) {
         if (arg0->f00 & 2) {
             func_8002C8CC((u8 *)arg0, row->w0, row->w1, row->w2);
         }
+        /* Matching form: two calls in separate arms (one call with a conditional mode changes five lines and the size). */
         if (sub->flags & 2) {
             func_80051B68((u8 *)arg0, 1, -1, 0);
         } else {
