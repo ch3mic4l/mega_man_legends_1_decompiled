@@ -28,7 +28,7 @@ PS1_LAYOUT(St05P8, 8);
 typedef struct {
     u16 flags;      /* 0x00 */
     u16 f2;         /* 0x02: a random number each frame */
-    u32 f4;         /* 0x04 */
+    union { u32 w; s16 h; } f4; /* 0x04: cleared as a word by func_80111CEC, a countdown halfword in func_8011366C */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
     s16 fA;         /* 0x0A: a counter that counts down */
     St05P8 pos;     /* 0x0C */

@@ -511,7 +511,53 @@ void func_801134E0(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_8011366C);
+void func_8011366C(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    u8 b;
+
+    switch (obj->state) {
+    case 0:
+        b = PS1_P(u8, sub->f34)[0xF];
+        if (b & 0x20) {
+            obj->f08 = 1;
+            obj->f09 = 3;
+            ((StgStateHw *)obj)->state_f0B = 0;
+            break;
+        }
+        if (!(b & 0x10)) {
+            break;
+        }
+        /* fall through */
+    case 1:
+        obj->fAC = 1;
+        obj->state++;
+        sub->f4.h = 8;
+        sub->f8 = 0;
+        PS1_P(u8, sub->f34)[0xF] &= 0xEF;
+        func_8001A050(0xDF, &obj->pos);
+        /* fall through */
+    case 2:
+        if (!(PS1_P(u8, sub->f34)[0xF] & 0x10)) {
+            break;
+        }
+        PS1_P(u8, sub->f34)[0xF] &= 0xEF;
+        /* fall through */
+    case 3:
+        obj->state = 4;
+        obj->fAC = 2;
+        sub->f4.h = 8;
+        sub->f8 = 0;
+        func_8001A050(0xE0, &obj->pos);
+        /* fall through */
+    case 4:
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            obj->fAC = 0;
+            obj->state = 0;
+        }
+        break;
+    }
+}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);

@@ -637,7 +637,7 @@ void func_80111CEC(StgRec *obj) {
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f158 = 0x02000200;
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
-    sub->f4 = 0;
+    sub->f4.w = 0;
     *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout: a word over f8 and fA */
     sub->f14 = 0;
     sub->f18 = 0;
