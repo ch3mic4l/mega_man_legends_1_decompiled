@@ -3268,7 +3268,7 @@ void func_80109C2C(StgFx *arg0) {
 extern u8 D_8010EB0C[];
 extern u8 D_8010EB18[];
 
-void func_80109E8C(u8 *);
+void func_80109E8C(StgRec *);
 
 void func_80109D74(StgRec *arg0) {
     s32 sp10[3];
@@ -3302,10 +3302,53 @@ void func_80109D74(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_80109E8C((u8 *)arg0);
+    func_80109E8C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80109E8C);
+s32 func_80042238(u8 *);
+void func_8010AAC0(StgRec *);
+extern u32 D_8010EA74[];
+extern u8 D_8010EB08[];
+
+void func_80109E8C(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f0C == 0) {
+        func_8010AAC0(arg0);
+        PS1_FN(StgFn, D_8010EA74[arg0->f09])(arg0);
+        /* fB0 is read as u16 then cast to s16 (lhu + sll 16 in the original); the plain s16 field loads with lh */
+        if (*((u8 *)arg0 + 0xF0) == 0 /* PS1-layout */ && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)*(u16 *)&pl->fB0 / 2 &&
+            !(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x15);
+            *((u8 *)arg0 + 0xF0) = 1; /* PS1-layout */
+        }
+        if (sub->f25 != 0) {
+            if (pl->f71 >= 0) {
+                sub->f25 = 0;
+            }
+        }
+        if (pl->f71 < 0) {
+            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                func_80053A08(0, D_8010EB08[sub->f26]);
+                sub->f25 = 1;
+                if (sub->f26 != 2) {
+                    sub->f26 = sub->f26 + 1;
+                }
+            }
+        }
+        if (pl->f184 == PS1_A(arg0)) {
+            pl->f184 = 0;
+            if (!(D_80098A58 & 0x08000000)) {
+                pl->fBD |= 0x40;
+                func_80042238((u8 *)pl);
+                func_80053A08(0, 0x13);
+                arg0->f08 = 3;
+                arg0->f09 = 0;
+            }
+        }
+    }
+}
 
 void func_8010A054(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
