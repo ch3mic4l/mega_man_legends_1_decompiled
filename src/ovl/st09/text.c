@@ -300,7 +300,87 @@ void func_80100D14(s8 arg0) {
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100DF4);
+/* The two child records func_80100DF4 moves (halfwords at +0x1C..0x20, PS1-layout). */
+typedef struct {
+    u8 pad00[0x1C];
+    u16 x;          /* 0x1C */
+    u16 y;          /* 0x1E */
+    u16 z;          /* 0x20 */
+} Stg09Mark;
+
+/* The group at 0x328 of the record as func_80100DF4 sees it (PS1-layout, offsets from 0x328): the flags, a halfword at +8, the 8 bytes at +0xC and the word at
+ * +0x14 (the object func_800341BC is started on), the turn step at +0x3C, the addresses of the two child records at +0x44 and the loop index at +0x4C. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[6];
+    u16 f08;        /* 0x08 */
+    u8 pad0A[2];
+    StgPos fC;      /* 0x0C */
+    u32 f14;        /* 0x14 */
+    u8 pad18[0x24];
+    u16 turn;       /* 0x3C */
+    u8 pad3E[6];
+    u32 mark[2];    /* 0x44, addresses of Stg09Mark (PS1_P) */
+    s32 idx;        /* 0x4C */
+} Stg09GrpFx;
+PS1_LAYOUT(Stg09GrpFx, 0x50);
+
+extern u32 D_8011DDD4[];
+extern s16 D_8011DE2C[];
+extern StgPos D_8011E930;
+extern StgPos32 D_8011E938;
+void func_80032304(u8 *, s32, s32);
+void func_80032538(void *rec);
+void func_8003346C(u8 *);
+
+void func_80100DF4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    Stg09GrpFx *g;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    arg0->f32A = rand();
+    PS1_FN(StgFn, D_8011DDD4[arg0->f08])(arg0);
+    g = (Stg09GrpFx *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
+        func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032538(arg0);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = g->turn;
+    func_8003346C((u8 *)arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    g->idx = 0;
+    do {
+        D_8011E930 = ((StgMove *)arg0)->pos;
+        D_8011E938 = ((StgMove *)arg0)->fix;
+        arg0->f64 = (u16)arg0->f56;
+        ((StgMove *)arg0)->pos = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
+        ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
+        ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+        ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
+        arg0->f56 = (g->turn + (u16)arg0->f56) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0, -0x200, D_8011DE2C[g->idx]);
+        PS1_P(Stg09Mark, g->mark[g->idx])->x = ((StgMove *)arg0)->pos.x;
+        PS1_P(Stg09Mark, g->mark[g->idx])->y = ((StgMove *)arg0)->pos.y;
+        PS1_P(Stg09Mark, g->mark[g->idx])->z = ((StgMove *)arg0)->pos.z;
+        ((StgMove *)arg0)->pos = D_8011E930;
+        ((StgMove *)arg0)->fix = D_8011E938;
+        arg0->f56 = (u16)arg0->f64;
+        g->idx++;
+    } while (g->idx < 2);
+    if ((arg0->f00 & 2) && (g->flags & 4)) {
+        g->fC = *(StgPos *)&arg0->f180[0]; /* PS1-layout */
+        g->fC.y = (s16)(g->fC.y + 0x1E);
+        func_800341BC((u8 *)g + 0xC /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, (u8 *)g + 0x14 /* PS1-layout */, g->f08 | 0x4880000, 0x800000, 0);
+    }
+    g->f14 = 0;
+}
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
