@@ -794,6 +794,7 @@ typedef struct {
     s16 x3, y3;
     u16 uv3, pad3;
 } Ft4H;
+PS1_LAYOUT(Ft4H, 0x28);
 
 /* A SPRT with its texture word and size as words. */
 typedef struct {
@@ -801,6 +802,7 @@ typedef struct {
     s16 x0, y0;
     u32 uvclut, wh;
 } SprtW;
+PS1_LAYOUT(SprtW, 0x14);
 
 #ifdef NON_MATCHING /* FUNCTIONAL: 111 differing lines, 528 B built against the original's 548 (score 7778): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard.md); equiv: src/pc/functest/func_80061A2C.c */
 /* Draws two 8-pixel-high quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
