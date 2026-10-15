@@ -5670,7 +5670,24 @@ s32 Moji_cmd_DF_answer_list_clear(MojiSlot *slot) {
 }
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058DEC);
 
+extern u8 D_80098851;
+extern u32 D_80098B30; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared here */
+
+#ifdef NON_MATCHING /* FUNCTIONAL: 12 differing lines (score 430) after the time box, all 120 orderings of the five stores tried: the original loads b72, flags and w6C before its first store, gcc will not; equiv: src/pc/functest/func_80058EA0.c */
+/* A message command (a MojiCmdFn): ends the window's stretch of text with the flags 0x402800 set, steps the position counter b72 and the parse position by 5, stores 0xFF in D_80098851 and clears the
+ * window's bit (0x20000 << window number) of the pad word D_80098B30. Which command this is: not identified. */
+s32 func_80058EA0(MojiSlot *slot) {
+    slot->hBC = 0;
+    slot->b72 += 1;
+    slot->flags |= 0x402800;
+    slot->w6C += 5;
+    D_80098851 = 0xFF;
+    D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
 
