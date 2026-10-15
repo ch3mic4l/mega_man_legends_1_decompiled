@@ -833,7 +833,95 @@ void func_801078A0(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107990);
+void func_80107C24(StgRec *arg0);
+
+void func_80107990(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos *c4;
+    s32 turn;
+
+    if (func_8001DA58(0x618U) != 0) {
+        arg0->f08 = 0x1A;
+    }
+    switch (arg0->f08) {
+    case 0:
+        func_80107C24(arg0);
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 1:
+        if (func_8001DA58(0x60FU) != 0) {
+            /* the halfword position is stored first, then read back for the 16.16 copy (the original store/reload order) */
+            pl->savedPos.x = -0xE10;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = 0xE10;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+            c4 = (StgPos *)((u8 *)arg0 + 0xC4); /* PS1-layout */
+            /* fixed store order: x, z, y */
+            c4->x = -0xD80;
+            c4->z = 0x111D;
+            c4->y = -1;
+            arg0->f08 = 0x14;
+        }
+        break;
+    case 20:
+        if (func_8001DA58(0x611U) != 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x49);
+            func_800322A8((u8 *)arg0, 8, 0);
+            arg0->f09 = 1;
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 21:
+        if (D_800987B0 == 0) {
+            func_8001DA8C(0x612U);
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 22:
+        if (func_8001DA58(0x613U) != 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x4B);
+            func_800322A8((u8 *)arg0, 8, 0);
+            arg0->f09 = 1;
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 23:
+        if (D_800987B0 == 0) {
+            func_8001DA8C(0x614U);
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 24:
+        if (func_8001DA58(0x20U) != 0) {
+            turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4), arg0->f56, arg0->f64); /* PS1-layout */
+            arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+            if ((s16)turn == 0) {
+                func_800322A8((u8 *)arg0, 2, 0);
+                arg0->f44 = 0x140;
+                arg0->f09 = 1;
+                arg0->state = 0x28;
+                arg0->f08 = arg0->f08 + 1;
+            }
+        }
+        break;
+    case 25:
+        arg0->state = arg0->state - 1;
+        if (arg0->state == 0) {
+            arg0->f08 = arg0->f08 + 1;
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (arg0->fA4 == 3 || arg0->fA4 == 0xA) {
+            func_8001A050(0x10C, &arg0->pos);
+        }
+        break;
+    case 26:
+        func_80031824((u8 *)arg0);
+        break;
+    }
+}
 
 void func_80107C24(StgRec *arg0) {
     s16 temp_v0;

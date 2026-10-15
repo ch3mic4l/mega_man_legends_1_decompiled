@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
+#include "plwork.h"
 
 #include "ps1ptr.h"
 #include "memmap.h"
@@ -186,7 +187,69 @@ void func_801007B8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801007E0);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801008BC);
+void func_8002EE90(s32, s32);
+s32 func_8005382C(s32, u32, s32);
+void func_80053A30(void);
+void func_80067B7C(void);
+void func_80017C30(u32);
+extern s16 D_80098A72;
+extern u32 D_8008CE90;
+extern u8 D_800BBA90[];
+extern u8 D_800BBAC8;
+extern u8 D_800BBB00;
+extern u16 D_800C0C2A;
+
+void func_801008BC(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            D_800BBA90[0] &= 0xFC;
+            D_800BBAC8 |= 3;
+            func_8002EE90(0x56, 0x80);
+            func_80017C30(2);
+            *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+            arg0->f05++;
+        }
+        break;
+    case 1:
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0x12C) { /* PS1-layout */
+            func_80017C30(0xA);
+            arg0->f05++;
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            u8 *flags = D_800BBA90 + 0x38; /* the title record D_800BBAC8; kept as a pointer: the plain `D_800BBAC8 &= 0xFC` reloads the address for the store */
+
+            *flags &= 0xFC;
+            D_800BBB00 |= 3;
+            func_80017C30(2);
+            *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+            arg0->f05++;
+            func_80067B7C();
+            func_8005382C(0, D_8008CE90, -1);
+        }
+        break;
+    case 3:
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0x12C) { /* PS1-layout */
+            arg0->f05++;
+        }
+        break;
+    case 4:
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0x5DC || (D_800C0C2A & 8)) { /* PS1-layout */
+            func_80017C30(0xB);
+            arg0->f05++;
+        }
+        break;
+    case 5:
+        if (D_80098A72 == 0) {
+            arg0->f04++;
+            func_80053A30();
+        }
+        break;
+    }
+    *(s32 *)((u8 *)arg0 + 0xC) += 1; /* PS1-layout */
+}
 
 void func_8001E6C0(s32, s32, s32);
 void func_8001F20C(u8 *, u8 *);

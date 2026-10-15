@@ -1857,7 +1857,94 @@ void func_80104B2C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104B68);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104C9C);
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
+s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+extern u8 D_80117644[0x10];
+extern u8 D_80117645[];
+extern s32 D_80117654[3];
+
+/* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */
+typedef struct {
+    u8 pad0;
+    u8 f01;          /* 0x01 */
+    u8 pad2[6];
+    u8 f08;          /* 0x08 */
+    u8 pad9[0xF];
+    u32 f18;         /* 0x18 */
+    u16 f1C;         /* 0x1C */
+    u16 f1E;         /* 0x1E */
+    u16 f20;         /* 0x20 */
+    u8 f22;          /* 0x22 */
+    u8 f23;          /* 0x23 */
+    u16 f24;         /* 0x24 */
+    u8 pad26[8];
+    s16 f2E;         /* 0x2E */
+    u32 f30;         /* 0x30 */
+    u8 pad34[0xC];
+    u8 f40;          /* 0x40 */
+    u8 pad41[3];
+} StgFxSpark;
+PS1_LAYOUT(StgFxSpark, 0x44);
+
+/* PS1-layout: the part of the same record from 0x28 (angle, timers, the animation block at +8, the height base +0x12, the colour and frame bytes). */
+typedef struct {
+    s32 f0;          /* 0x28 */
+    u16 f4;          /* 0x2C */
+    s16 f6;          /* 0x2E */
+    s32 f8;          /* 0x30 */
+    u8 padC[6];
+    u16 f12;         /* 0x3A */
+    u8 pad14[4];
+    u8 f18;          /* 0x40 */
+    u8 f19;          /* 0x41 */
+    u16 f1A;         /* 0x42 */
+} StgFxSparkTail;
+PS1_LAYOUT(StgFxSparkTail, 0x1C);
+
+void func_80104C9C(StgRec *h) {
+    StgFxSpark *arg0 = (StgFxSpark *)h;
+    StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)arg0 + 0x28 /* PS1-layout */);
+    StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
+    s32 ang;
+
+    if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80117654, arg0->f01) == 0 && !(arg0->f30 & 0x02000000)) {
+        if (arg0->f2E >= 6) {
+            arg0->f40 = 0x80;
+        } else {
+            arg0->f40 = arg0->f2E * 0x10;
+        }
+        arg0->f18 = 0x2E000000 | ((u32)t->f18 << 16) | ((u32)t->f18 << 8) | t->f18;
+        t->f19 = t->f19 + 1;
+        if (t->f19 >= 7) {
+            t->f19 = 0;
+        }
+        arg0->f22 = D_80117644[t->f19 * 2];
+        arg0->f23 = D_80117645[t->f19 * 2];
+        arg0->f24 = arg0->f24 + 2;
+        t->f1A = t->f1A + 1;
+        ang = (t->f0 + ((s32)((u32)rsin((u32)(t->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
+        arg0->f1C = arg0->f1C + ((rsin(ang) * 0x28) >> 12);
+        arg0->f20 = arg0->f20 + ((rcos(ang) * 0x28) >> 12);
+        t->f4 = (t->f4 + 0x20) & 0xFFF;
+        arg0->f1E = t->f12 + ((rsin(t->f4) * 0x50) >> 12);
+        sp.x = arg0->f1C;
+        sp.y = arg0->f1E;
+        sp.z = arg0->f20;
+        PS1_RESIDUE(sp.w);
+        sp.y = func_80048EA4((u8 *)&sp, D_80117654, 0, arg0->f01);
+        if (sp.y < (s16)arg0->f1E) {
+            arg0->f1E = sp.y;
+        }
+        func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f24, 0, 0xA000, arg0->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
+        t->f8 = 0;
+        t->f6 = t->f6 - 1;
+        if (t->f6 == 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+    } else {
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104F10);
 

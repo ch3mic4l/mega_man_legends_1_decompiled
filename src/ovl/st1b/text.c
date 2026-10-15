@@ -3268,7 +3268,7 @@ void func_80109C2C(StgFx *arg0) {
 extern u8 D_8010EB0C[];
 extern u8 D_8010EB18[];
 
-void func_80109E8C(u8 *);
+void func_80109E8C(StgRec *);
 
 void func_80109D74(StgRec *arg0) {
     s32 sp10[3];
@@ -3302,10 +3302,53 @@ void func_80109D74(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_80109E8C((u8 *)arg0);
+    func_80109E8C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80109E8C);
+s32 func_80042238(u8 *);
+void func_8010AAC0(StgRec *);
+extern u32 D_8010EA74[];
+extern u8 D_8010EB08[];
+
+void func_80109E8C(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f0C == 0) {
+        func_8010AAC0(arg0);
+        PS1_FN(StgFn, D_8010EA74[arg0->f09])(arg0);
+        /* fB0 is read as u16 then cast to s16 (lhu + sll 16 in the original); the plain s16 field loads with lh */
+        if (*((u8 *)arg0 + 0xF0) == 0 /* PS1-layout */ && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)*(u16 *)&pl->fB0 / 2 &&
+            !(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x15);
+            *((u8 *)arg0 + 0xF0) = 1; /* PS1-layout */
+        }
+        if (sub->f25 != 0) {
+            if (pl->f71 >= 0) {
+                sub->f25 = 0;
+            }
+        }
+        if (pl->f71 < 0) {
+            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                func_80053A08(0, D_8010EB08[sub->f26]);
+                sub->f25 = 1;
+                if (sub->f26 != 2) {
+                    sub->f26 = sub->f26 + 1;
+                }
+            }
+        }
+        if (pl->f184 == PS1_A(arg0)) {
+            pl->f184 = 0;
+            if (!(D_80098A58 & 0x08000000)) {
+                pl->fBD |= 0x40;
+                func_80042238((u8 *)pl);
+                func_80053A08(0, 0x13);
+                arg0->f08 = 3;
+                arg0->f09 = 0;
+            }
+        }
+    }
+}
 
 void func_8010A054(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
@@ -3793,7 +3836,45 @@ void func_8010B998(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010B9DC);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010BB34);
+void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+extern u8 D_80113BFC[][8];
+extern u8 D_80113CFC[];
+
+void func_8010BB34(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    u8 *var_s1;
+
+    var_s1 = PS1_P(u8, D_80113CAC[arg0->f0C]) + arg0->f0D * 2;
+    if (*var_s1 != 0) {
+        func_8002DC84(sp18, arg0->f20, 0, D_80113CFC[arg0->f03]);
+        arg0->f0E = arg0->f0E - 1;
+        if ((s8)arg0->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
+            var_s1 += 2;
+            arg0->f0D = (u8)arg0->f0D + 1;
+            if (*var_s1 == 0xFF) {
+                arg0->f0D = 0;
+                var_s1 = PS1_P(u8, D_80113CAC[arg0->f0C]);
+            } else if (*var_s1 == 0) {
+                return;
+            }
+            arg0->f0E = *PS1_P(u8, D_80113CAC[arg0->f0C]);
+        }
+        func_8002DD1C(sp10, sp18[2], 0);
+        /* PS1-layout: var_s1 walks a script of byte pairs (frame time, tile index); var_s1[1] is the pair's index byte */
+        sp10[0] = D_80113BFC[(s8)var_s1[1]][0];
+        sp10[1] = D_80113BFC[(s8)var_s1[1]][1];
+        sp10[2] = D_80113BFC[(s8)var_s1[1]][2];
+        sp10[3] = D_80113BFC[(s8)var_s1[1]][3];
+        sp10[4] = D_80113BFC[(s8)var_s1[1]][4];
+        sp10[5] = D_80113BFC[(s8)var_s1[1]][5];
+        sp10[6] = D_80113BFC[(s8)var_s1[1]][6];
+        sp10[7] = D_80113BFC[(s8)var_s1[1]][7];
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+    }
+}
 
 s32 func_8010BDFC(void);
 extern s8 D_800C1B88;
