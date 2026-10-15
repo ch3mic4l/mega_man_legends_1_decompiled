@@ -817,10 +817,10 @@ extern u8 D_8011BF04[];
 
 /* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_8011BF04 (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1. */
-s32 func_80103FAC(StgRec *arg0) {
+s32 func_80103FAC(StgRec *rec) {
     s16 sum = 0;
     s16 i = 0;
-    s32 nib = arg0->f32A & 0xF;
+    s32 nib = rec->f32A & 0xF;
 
     do { /* the permuter's find: the empty do-while is what keeps cc1 from moving the exit's first store into the branch's delay slot */
     loop:
@@ -834,20 +834,20 @@ s32 func_80103FAC(StgRec *arg0) {
         goto loop;
     }
 done:
-    arg0->f09 = 2;
-    ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    rec->f09 = 2;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
     switch (i) {
     case 0:
-        arg0->f66 = 0;
+        rec->f66 = 0;
         break;
     case 1:
-        arg0->f66 = 0x10;
+        rec->f66 = 0x10;
         break;
     case 2:
-        arg0->f66 = -0x10;
+        rec->f66 = -0x10;
         break;
     default:
-        arg0->f09 = 0;
+        rec->f09 = 0;
         break;
     }
     return 1;

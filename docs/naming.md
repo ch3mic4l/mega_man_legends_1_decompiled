@@ -107,6 +107,12 @@ One rename, five kept names. The START screen's helpers and the actor slots they
 | `0x80047228` | same | func | kept: the row-list lookup by animation class that hands a row to `func_80046B34`; what the rows are is not read |
 | `0x80060618` | same | func (FUNCTIONAL) | kept: the START-DOWN step (7 sub-steps), the screen is not identified; test `src/pc/functest/func_80060618.c` |
 
+Locals and parameters of the functions finished in m7-userpath37 (the r2 naming pass; no function, global or field name changed, MATCH kept, `make check` identical):
+`st00:func_80103FAC` `arg0` -> `rec` (the actor record, as in `func_8010324C`); `func_80047228` `arg` -> `row_index` (the row of the 16-byte list), `r` -> `bytes` (the record as bytes), `off` -> `entry_off`
+(offset of the table entry), `row` -> `rows` (the list the entry points at); `func_80060248` `s` -> `rec` (the state word's record as bytes); `func_80060618` `v` -> `choice` (the choice byte
+`D_80098B2D`, whose copy `flags` the permuter's form shares) and `sel` -> `list_pos` (the list position, state byte +5). `tab` in `func_80047228` keeps its name (the table word, then the row's address:
+the artificial reuse is the matching form) and `state_word` / `player` / `slot` / `ans` / `pad` were already role names.
+
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
 get it when they match (the three `proposed` rows). No global or field was named: `D_80098A69` / `D_80098A6A` / `D_80098A6B` (phase, step, sub-step) are also the fade effect's bytes

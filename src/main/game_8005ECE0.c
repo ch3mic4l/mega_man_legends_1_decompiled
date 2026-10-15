@@ -282,19 +282,19 @@ s32 func_800600CC(u32 *state_word) {
 /* A START-screen helper: sets the byte at +6 of the state word's record to 3 and copies ten of its bytes (the byte at +0x12 to +0x10, +0x15 to +0x13, +0x1A to +0x18, +0x1D to +0x1B,
  * +0x22 to +0x20, +0x25 to +0x23, +0x2A to +0x28, +0x2D to +0x2B, +0x32 to +0x30, +0x35 to +0x33). What the record holds was not read, so the name stays. */
 void func_80060248(u32 *state_word) {
-    u8 *s = (u8 *)state_word; /* PS1-layout: the bytes of the state word's record */
+    u8 *rec = (u8 *)state_word; /* PS1-layout: the bytes of the state word's record */
 
-    s[6] = 3;
-    s[0x10] = s[0x12];
-    s[0x13] = s[0x15];
-    s[0x18] = s[0x1A];
-    s[0x1B] = s[0x1D];
-    s[0x20] = s[0x22];
-    s[0x23] = s[0x25];
-    s[0x28] = s[0x2A];
-    s[0x2B] = s[0x2D];
-    s[0x30] = s[0x32];
-    s[0x33] = s[0x35];
+    rec[6] = 3;
+    rec[0x10] = rec[0x12];
+    rec[0x13] = rec[0x15];
+    rec[0x18] = rec[0x1A];
+    rec[0x1B] = rec[0x1D];
+    rec[0x20] = rec[0x22];
+    rec[0x23] = rec[0x25];
+    rec[0x28] = rec[0x2A];
+    rec[0x2B] = rec[0x2D];
+    rec[0x30] = rec[0x32];
+    rec[0x33] = rec[0x35];
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_800602A4);
@@ -319,7 +319,7 @@ extern u8 D_80098B2D;
 s32 func_80060618(u32 *state_word) {
     s8 *player = (s8 *)D_800B51B0;
     u16 pad = D_800C0C2A[0];
-    u32 sel;
+    u32 list_pos;
     s32 flags;
 
     switch ((s8)ST(1)) {
@@ -335,7 +335,7 @@ s32 func_80060618(u32 *state_word) {
             return 0;
         }
         Cd_enqueue_7_file(0x16);
-        do {
+        do { /* artificial: the one-iteration loop is a form that moves the layout of the case nearer the asm; without it the C is 1,260 bytes and 46 lines off (score 343) against 16 (135) */
             if (player[0x170] != 0) {
                 func_8005382C(0, START_TEXT, 0x5C);
             } else {
@@ -399,23 +399,23 @@ s32 func_80060618(u32 *state_word) {
         break;
     case 3:
         {
-            u8 v = flags = D_80098B2D;
+            u8 choice = flags = D_80098B2D;
 
-            ST(4) = v;
-            ST(5) = v;
-            if (v != 0) {
-                ST(5) = v + 1;
+            ST(4) = choice;
+            ST(5) = choice;
+            if (choice != 0) {
+                ST(5) = choice + 1;
             }
         }
-        sel = ST(5);
-        if (ST(4) < 0xD && func_8001DA58(sel + 0x4C0) != 0) {
+        list_pos = ST(5);
+        if (ST(4) < 0xD && func_8001DA58(list_pos + 0x4C0) != 0) {
             Screen_fx_start(1, ST(4) + 9 | 0x20000);
-            if (player[0x172] == sel) {
+            if (player[0x172] == list_pos) {
                 Screen_fx_start(0, 0x2001C);
-                func_80061840(state_word, sel);
+                func_80061840(state_word, list_pos);
             } else {
                 func_80063F28(0);
-                func_80061840(state_word, sel);
+                func_80061840(state_word, list_pos);
             }
         } else {
             ST(5) = 0;
@@ -430,7 +430,7 @@ s32 func_80060618(u32 *state_word) {
             if (ST(4) == 0xD) {
                 func_8001A008(0x82, 1, 0);
                 ST(1) += 2;
-            } else if (func_8001DA58(sel + 0x4C0) != 0) {
+            } else if (func_8001DA58(list_pos + 0x4C0) != 0) {
                 func_8001A008(0x82, 1, 0);
                 func_8005382C(0, START_TEXT, ST(4) + 0xE4);
                 ST(1)++;
