@@ -21,13 +21,17 @@
 #include "runtime.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-s32 func_8005851C(MojiSlot *slot);
+/* the target has the production type (include/mojislot.h) and the dispatch type of the command tables */
+_Static_assert(FT_SAME_TYPE(func_8005851C, MojiCmdFn), "func_8005851C vs MojiCmdFn");
 
 #define TAB_A 0x8D8EC
 #define TAB_LO (TAB_A - 0x100)
-#define TAB_LEN (0x100 + 255 * 40 + 4 * 8 + 8 + 0x100) /* the row of bank 255, entry 4, plus margins */
+/* The window covers the highest row (bank 255, entry 4) plus the farthest halfword of the UNSIGNED control (pick 255: +510, so index 0x100 + 255 * 40 + 4 * 8 + 510 + 1 = 10,999
+ * from TAB_LO), which the zmode 4 fixture also WRITES, and a margin: init, snapshot, comparison and restoration all use the whole span. */
+#define TAB_LEN (0x100 + 255 * 40 + 4 * 8 + 255 * 2 + 2 + 0x100)
 #define BYT_A 0x8D029
 #define BYT_LO (BYT_A - 0x100)
 #define BYT_LEN 0x200
@@ -57,6 +61,7 @@ typedef struct {
 } Img;
 
 static Img before, want, saved;
+static u8 *ram_before; /* the whole of ps1ram before the test (the restoration control) */
 static u32 ncases, nneg, nsrc[3], ndiff_unsigned;
 
 static void snap(Img *m) {
@@ -76,6 +81,11 @@ static void restore(const Img *m) {
     memcpy(ps1ram + SCR_A, m->scr, SCR_LEN);
 }
 static u32 rd16(const Img *m, u32 a) { /* a: an address inside the table window (offset from RAM start) */
+    if (a < TAB_LO || a - TAB_LO + 1 >= TAB_LEN) {
+        fprintf(stderr, "func_8005851C test: the model reads the table at 0x%X, outside the image\n", a);
+        FT_CHECK(0);
+        return 0;
+    }
     return m->tab[a - TAB_LO] | (u32)m->tab[a - TAB_LO + 1] << 8;
 }
 
@@ -86,13 +96,24 @@ static u32 model(Img *m, u32 entry, int is_signed) {
     s32 pick = is_signed ? (s8)m->pck[pa - PCK_LO] : m->pck[pa - PCK_LO];
     u32 src;
 
+    if (pa < PCK_LO || pa - PCK_LO >= PCK_LEN) {
+        FT_CHECK(0);
+        return 0;
+    }
+
     if (rd16(m, row) == 0) {
         src = 0x97FEC;
     } else if (rd16(m, row + (u32)pick * 2u) == 0) {
         src = 0x97FE4;
     } else {
         src = 0x97FDC;
-        m->tpl[0x97FE2 - TPL_LO] = m->byt[BYT_A + (u32)pick - BYT_LO];
+        u32 ba = BYT_A + (u32)pick;
+
+        if (ba < BYT_LO || ba - BYT_LO >= BYT_LEN) {
+            FT_CHECK(0);
+            return 0;
+        }
+        m->tpl[0x97FE2 - TPL_LO] = m->byt[ba - BYT_LO];
     }
     memcpy(m->scr + 2, m->tpl + (src - TPL_LO), 8);
     return src;
@@ -127,11 +148,15 @@ static void run_case(u32 bank, u32 entry, u32 pickval, u32 zmode) {
     }
     if (zmode & 2) {
         u32 t = row + (u32)(s32)(s8)pickval * 2u;
+
+        FT_CHECK(t >= TAB_LO && t + 1 < TAB_LO + TAB_LEN);
         ps1ram[t] = 0;
         ps1ram[t + 1] = 0;
     }
     if (zmode & 4) { /* the halfword at the UNSIGNED displacement zero, the mutant's choice */
         u32 t = row + pickval * 2u;
+
+        FT_CHECK(t >= TAB_LO && t + 1 < TAB_LO + TAB_LEN);
         ps1ram[t] = 0;
         ps1ram[t + 1] = 0;
     }
@@ -162,8 +187,17 @@ static void run_case(u32 bank, u32 entry, u32 pickval, u32 zmode) {
 
 void functest_func_8005851C(void) {
     static const u32 BANKS[] = {0, 1, 2, 5, 255};
-    u32 b, e, p, z, i;
+    u32 b, e, p, z, i, tail_nonzero = 0, outside;
 
+    /* the restoration control: the whole window, including the tail only the unsigned control reaches (above the signed reach), starts as a nonzero pattern, and the whole of ps1ram is
+     * compared with this copy after the restoration, so a byte the test wrote and did not give back (the zmode 4 writes, the tail) is a failure */
+    ram_before = malloc(PS1_RAM_SIZE);
+    for (i = 0; i < TAB_LEN; i++)
+        ps1ram[TAB_LO + i] = (u8)(0x5A ^ i);
+    memcpy(ram_before, ps1ram, PS1_RAM_SIZE);
+    for (i = TAB_LEN - 0x200; i < TAB_LEN; i++)
+        tail_nonzero += ram_before[TAB_LO + i] != 0;
+    FT_CHECK(tail_nonzero > 0x100);
     snap(&saved);
     ncases = nneg = ndiff_unsigned = 0;
     nsrc[0] = nsrc[1] = nsrc[2] = 0;
@@ -183,4 +217,11 @@ void functest_func_8005851C(void) {
     FT_CHECK(nsrc[0] > 1000 && nsrc[1] > 1000 && nsrc[2] > 1000);
     FT_CHECK(ndiff_unsigned > 500); /* the unsigned-pick mutant is told from the real one */
     restore(&saved);
+    outside = 0;
+    for (i = 0; i < PS1_RAM_SIZE; i++)
+        outside += ps1ram[i] != ram_before[i];
+    if (outside)
+        fprintf(stderr, "func_8005851C test: %u byte(s) of ps1ram differ after the restoration\n", outside);
+    FT_CHECK(outside == 0);
+    free(ram_before);
 }

@@ -64,6 +64,9 @@ void func_8005AB78(MojiSlot *arg0);
 void func_8005ACA8(MojiSlot *arg0);
 s32 func_80054E54(MojiSlot *arg0);
 
+/* The message command that patches the 8 bytes after itself with one of three templates (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/func_8005851C.c, which asserts it against MojiCmdFn). */
+s32 func_8005851C(MojiSlot *slot);
+
 /* The frame command's step of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_8005B85C.c). */
 void func_8005B85C(MojiSlot *slot);
 
