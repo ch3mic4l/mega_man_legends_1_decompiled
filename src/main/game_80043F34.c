@@ -987,7 +987,7 @@ extern u32 D_8008A578[]; /* six words */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80046F38); the boot-rung RAM compare (M7) is pending. Not matched: best 23 differing lines (score 1180) after
- * hand forms (entry pointer, per-word symbols, declaration order) and about 40 minutes of the permuter (best 900 in its own scoring, no zero): gcc 2.x folds the entry pointer and the
+ * hand forms (entry pointer, per-word symbols, declaration order) and 25 minutes of the permuter (about 10,000 iterations, best 900 in its own scoring, no zero): gcc 2.x folds the entry pointer and the
  * word-offset constants differently from the original (the original steps one pointer by 0x14 twice, stores through it and through its +0x14, loads the loop's table addresses late).
  * Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
  * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (D_8008A378); then the six entries of D_8009A710 (four words each) repeat the six words of
