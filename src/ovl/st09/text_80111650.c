@@ -323,18 +323,19 @@ void func_80030150(s32 *, s16 *);
 s32 func_801135DC(StgRec *arg0);
 void func_80113878(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
-extern s16 D_800B5206[];
 extern u16 D_8011E278[], D_8011E27A[], D_8011E290[], D_8011E292[];
 
 void func_80112E7C(StgRec *arg0) {
     s32 sp10[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = arg0->f9C;
     StgFx *fx;
+    s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
     if (f & 0x20000000) {
-        arg0->f44 = (s32)((u32)-rsin(D_800B5206[0]) << 5) >> 4;
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        arg0->f44 = (s32)((u32)-rsin(*yaw) << 5) >> 4;
         arg0->f46 = -0x1000;
-        arg0->f48 = (s32)((u32)-rcos(D_800B5206[0]) << 5) >> 4;
+        arg0->f48 = (s32)((u32)-rcos(*yaw) << 5) >> 4;
         arg0->state = 1;
         arg0->f9C = 0;
     } else if (arg0->state != 0) {
@@ -398,12 +399,14 @@ void func_801131FC(StgRec *arg0) {
     u32 f = arg0->f9C;
     StgFx *fx;
     s32 c;
-    s16 m;
+    s16 m; /* holds a state byte and later a small signed selector as a halfword: an s32 local changes the code and the size */
+    s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
     if (f & 0x20000000) {
-        arg0->f44 = (s32)((u32)-rsin(D_800B5206[0]) << 5) >> 4;
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        arg0->f44 = (s32)((u32)-rsin(*yaw) << 5) >> 4;
         arg0->f46 = -0x1000;
-        arg0->f48 = (s32)((u32)-rcos(D_800B5206[0]) << 5) >> 4;
+        arg0->f48 = (s32)((u32)-rcos(*yaw) << 5) >> 4;
         arg0->state = 1;
         arg0->f08 = 1;
         arg0->f4C = 0;

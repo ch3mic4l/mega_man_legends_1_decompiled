@@ -382,7 +382,7 @@ void func_801012B4(StgRec *arg0) {
     Stg09Grp328 *g = (Stg09Grp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
     StgFx *fx;
     s32 base;
-    s16 turn;
+    s16 turn; /* the s32 bearing narrowed to a halfword, as in the original: an s32 local changes the code and the size */
 
     if (func_800364B0((u8 *)arg0 + 0x34C /* PS1-layout */, (u8 *)arg0, (arg0->f56 + (u16)arg0->f364) & 0xFFF) != 0) {
         arg0->f328 |= 0x100;
@@ -393,7 +393,7 @@ void func_801012B4(StgRec *arg0) {
         func_801031E8(arg0);
     }
     base = (arg0->f56 + g->f3C) & 0xFFF; /* a local: passed straight, cc1 narrows the load of f56 to lhu */
-    turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, base, 0x40);
+    turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, base, 0x40);
     arg0->f64 = turn;
     if (((g->f3C + turn + 0x500) & 0xFFF) < 0xA00) {
         g->f3C = g->f3C + turn;
@@ -929,11 +929,6 @@ typedef struct {
 } Stg09Grp328C;
 PS1_LAYOUT(Stg09Grp328C, 0x5C);
 
-typedef struct {
-    s32 a, b, c, d;
-} Quad4; /* a 16-byte copy unit (four loads, then four stores) */
-PS1_LAYOUT(Quad4, 0x10);
-
 /* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
  * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
  * state 0), or the count runs out (state 2); state 2 slides it and, on a bounce (mask 0x1000), plays effect 0xB8 and, when group flag 0x200 and the player is within
@@ -997,16 +992,17 @@ snap_back:
         if (func_8004B414((u8 *)arg0) & 0x1000) {
             func_8001A050(0xB8, &arg0->pos);
             if (g->flags & 0x200) {
-                if (func_80031DCC((u8 *)arg0 + 0x1C, (arg0->f56 + g->f3C) & 0xFFF, 0x18, PS1_P(u8, g->f58) + 0x1C, PS1_P(StgRec, g->f58)->f56, 0x300) != 0) { /* PS1-layout */
+                if (func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, (arg0->f56 + g->f3C) & 0xFFF, 0x18, PS1_P(u8, g->f58) + 0x1C /* PS1-layout */, PS1_P(StgRec, g->f58)->f56, 0x300) != 0) {
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {
+                        /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
                         *PS1_P(u8, g->f54) = 1;
                         PS1_P(u8, g->f54)[2] = 9;
                         PS1_P(u8, g->f54)[3] = 0;
                         *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = arg0->pos; /* PS1-layout */
-                        *(Quad4 *)(PS1_P(u8, g->f54) + 0x1C) = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout: the four words at 0x1C..0x2B */
-                        func_8002FFC4((s16 *)(PS1_P(u8, g->f54) + 0x14), (s32 *)(PS1_P(u8, g->f54) + 0x1C), (arg0->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0); /* PS1-layout */
+                        ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)arg0)->fix;
+                        func_8002FFC4((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (arg0->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                         PS1_P(StgRec, g->f54)->f64 = arg0->f56;
                         PS1_P(StgRec, g->f40)->f0F |= 1;
                         PS1_P(StgRec, g->f44)->f09 = 0;
