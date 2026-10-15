@@ -8,6 +8,7 @@
 #include "ovl/st05obj.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
+#include "playerpos.h"
 #include "plwork.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -288,13 +289,28 @@ void func_801013E0(StgHdlRec *arg0) {
     }
 }
 
+s32 func_80042238(u8 *);
+s32 func_8001DE84(void);
+void func_80042314(u8 *);
+extern u32 D_80098A58;
+extern u8 D_800A395C;
+void func_8001A008(s16, s32, s32);
+void Cd_enqueue_2(s32, s32, s32);
+void func_80030150(s32 *, s16 *);
+extern u16 D_800B5206;
+extern s16 D_800AD146;
+extern u8 D_80098788;
+void func_80101330(StgRec *);
+void func_8001D854(u8);
+void func_80053AA4(s32);
+s32 func_80039E18(void);
+
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101420);
 
 void func_801016E8(void) {}
 
 u8 *func_80031418(void);
 u8 *func_80031498(void);
-void func_80030150(s32 *, s16 *);
 
 void func_801016F0(void) {
     StgRec *temp_v0;
@@ -332,8 +348,6 @@ void func_801016F0(void) {
     }
 }
 
-s32 func_80042238(u8 *);
-s32 func_8001DE84(void);
 void Cd_enqueue_4_id(u32);
 s32 Cd_is_busy(void);
 s32 func_8001D878(void);
@@ -1157,10 +1171,8 @@ void func_801037CC(u8 *arg0) {
 }
 
 void func_8001DCD0(u32 n);
-void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
-extern u32 D_80098A58;
 
 void func_801038C4(TitleCtl *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1231,15 +1243,11 @@ void func_80103A58(TitleCtl *c) {
 }
 
 extern u32 D_800BC7F0;
-extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
 void func_8001E6C0(s32, s32, s32);
-void func_8001A008(s16, s32, s32);
 void func_8001F158(void);
-void func_80030150(s32 *, s16 *);
 void func_80063BA8(void);
-void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 /* Runs the object calls that were queued: D_8012F454 is a bit mask (bit 31 is slot 0) of slots of the record table D_80138038 whose object has a pending call. For each set bit the object's kind
  * (func_8002FE74 of its type byte f01) is 0x20 or 0x60: both set f08 = 2 and call a handler of a scratchpad table (0x58: two levels, indexed by f02 and f04; 0x60: one level, by f02) with the
