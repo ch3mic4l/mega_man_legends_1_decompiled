@@ -1183,7 +1183,7 @@ void func_80109288(StgRec *arg0) {
         arg0->state = 1;
         /* fallthrough */
     case 1:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (s->f4 >= 0) {
             return;
         }
@@ -1191,10 +1191,10 @@ void func_80109288(StgRec *arg0) {
         arg0->fAC = 0x18;
         arg0->f44 = 0xF;
         s->f4 = 0xF;
-        ((StgSubTail *)s)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+        ((StgSubTail *)s)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
         /* fallthrough */
     case 2:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (*(u32 *)((u8 *)s + 0x14) /* PS1-layout */ & 0x02000000) {
             arg0->f44 = 0;
         }
@@ -1216,7 +1216,7 @@ void func_80109288(StgRec *arg0) {
         }
         return;
     case 3:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (s->f4 < 0) {
             arg0->state = 4;
             s->f4 = 0x12;
@@ -1236,7 +1236,7 @@ void func_80109288(StgRec *arg0) {
         ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
         return;
     case 4:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (s->f4 < 0) {
             s->flags |= 1;
         }
@@ -1342,7 +1342,7 @@ void func_8010984C(StgRec *arg0) {
         }
         break;
     case 3:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (s->f4 >= 0) {
             break;
         }
@@ -1351,7 +1351,7 @@ void func_8010984C(StgRec *arg0) {
         arg0->fAC = 0x28;
         /* fallthrough */
     case 4:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (s->f4 >= 0) {
             break;
         }
@@ -1361,7 +1361,7 @@ void func_8010984C(StgRec *arg0) {
         break;
     }
     arg0->f00 |= 2;
-    s->f6 = ((u16)s->f6 + 1) & 3;
+    s->f6 = (s->f6 + 1) & 3;
     if (arg0->f6E <= 0) {
         if (s->f6 == 0) {
             arg0->f00 &= 0xFD;
@@ -1383,7 +1383,7 @@ void func_80109AE4(StgRec *arg0) {
         arg0->f46 = -0xE;
         /* fallthrough */
     case 1:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (s->f4 >= 0) {
             return;
         }
@@ -1425,6 +1425,7 @@ void func_80109AE4(StgRec *arg0) {
             arg0->fAC += 3;
             if (arg0->f0C != 0) {
                 StgRec *o;
+                /* s->u38.link is read again for each store, as the original does: one pointer for all four stores changes 17 listing lines and the size */
                 PS1_P(StgRec, s->u38.link)->f08 = 0;
                 o = PS1_P(StgRec, s->u38.link);
                 o->f64 = (arg0->f56 + 0x800) & 0xFFF;
@@ -1442,7 +1443,7 @@ void func_80109AE4(StgRec *arg0) {
         arg0->fAC += 2;
         return;
     case 4:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (s->f4 >= 0) {
             return;
         }
@@ -1452,7 +1453,7 @@ void func_80109AE4(StgRec *arg0) {
         arg0->fAC = 0x28;
         /* fallthrough */
     case 5:
-        s->f4 = (u16)s->f4 - 1;
+        s->f4 = s->f4 - 1;
         if (s->f4 < 0) {
             s->flags |= 1;
         }
