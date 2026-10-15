@@ -31,16 +31,99 @@ void func_8010093C(StgRec *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void func_80101D10(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_80102D3C);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void func_80032304(u8 *, s32, s32);
+extern u16 D_8011AF58[104];
+
+void func_80102D3C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 mode;
+    s8 step; /* a signed byte: the compares with 0x44 and 0x67 sign-extend it */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    switch (arg0->f08) {
+    case 4:
+        break;
+    case 0:
+        arg0->f03 = 1;
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3 /* PS1-layout */);
+        arg0->f158 = 0x02000200;
+        /* a word over f15C and f15E, then the halfword f15E over its upper half; kept as two stores for matching */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->fAD = 0xFF;
+        arg0->f78 = 0;
+        arg0->fAC = 0;
+        arg0->f0C = 0;
+        arg0->f0D = 1;
+        arg0->f0E = 0x38;
+        arg0->f0F = 0;
+        arg0->f08++;
+        /* fallthrough */
+    case 1:
+        /* f0E runs 0..0x67 (an index into the 104-entry table); the table lookup is written before the increment, which the asm reloads separately */
+        arg0->f58 = D_8011AF58[(s8)arg0->f0E] - 0x222;
+        step = arg0->f0E + 1;
+        arg0->f0E = step;
+        if ((s8)arg0->f0F < 2) {
+            if (step == 0x44) {
+                arg0->f0E = 0;
+                arg0->f0F++;
+            }
+        } else if (step == 0x67) {
+            arg0->f08++;
+        }
+        break;
+    case 2:
+        arg0->fAC = 8;
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        arg0->f08++;
+        break;
+    case 3:
+        if (arg0->fA4 == 8) {
+            arg0->f03 = 0;
+            func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3 /* PS1-layout */);
+            arg0->f158 = 0x02000200;
+            /* same word-then-halfword pair as in case 0 */
+            *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+            arg0->f15E = 0x4210;
+            arg0->f78 = 0;
+            arg0->fAC = 8;
+            arg0->fAD = 0xFF;
+            arg0->f0C = 8;
+            arg0->f08++;
+        }
+        break;
+    }
+    mode = arg0->fAC;
+    if (mode != arg0->fAD) {
+        if (arg0->f0D == 0) {
+            func_800322A8((u8 *)arg0, mode, arg0->f0C);
+            return;
+        }
+        func_80032304((u8 *)arg0, mode, arg0->f0C);
+        func_800334C4((u8 *)arg0);
+        return;
+    }
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+        return;
+    }
+    func_80032538(arg0);
+    func_800334C4((u8 *)arg0);
+}
 
 extern u32 D_8011B028[];
 
 void func_80102FD8(StgRec *arg0) {
     PS1_FN(StgFn, D_8011B028[arg0->f09])(arg0);
 }
-
-void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 void func_80103014(StgRec *arg0) {
     arg0->f158 = 0x02000200;
@@ -70,7 +153,66 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_80103108);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_80103520);
+void func_8010483C(void);
+extern u32 D_8011B03C[];
+
+void func_80103520(StgRec *arg0, s32 *arg1) {
+    u16 flags;
+    u16 flags0; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
+
+    if (*(u16 *)((u8 *)arg1 + 0x4) & 2) { /* PS1-layout */
+        func_8010483C();
+    }
+    switch ((u8)arg0->fAC) {
+    case 0:
+        flags0 = *(u16 *)((u8 *)arg1 + 0x4); /* PS1-layout */
+        if (flags0 & 0x20) {
+            arg0->fAC = 2;
+        } else if (flags0 & 4) {
+            arg0->fAC = 1;
+        }
+        break;
+    case 1:
+        flags = *(u16 *)((u8 *)arg1 + 0x4); /* PS1-layout */
+        if (flags & 0x10) {
+            *(u16 *)((u8 *)arg1 + 0x4) = (u16)(flags & 0xFFFB); /* PS1-layout */
+            arg0->fAC = 0;
+        } else if (flags & 0x20) {
+            arg0->fAC = 2;
+        } else if (arg0->fA7 == -1) {
+            if (flags & 4) {
+                arg0->fAC = 1;
+                arg0->fAD = 0xFF;
+            } else {
+                arg0->fAC = 0;
+            }
+        }
+        break;
+    case 2:
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 3;
+        }
+        break;
+    }
+    PS1_FN(StgFn2, D_8011B03C[arg0->f09])(arg0, arg1);
+    if (*(u16 *)((u8 *)arg1 + 0x4) & 1) { /* PS1-layout */
+        switch (arg0->f09) {
+        case 0:
+            arg0->f09 = 1;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+            break;
+        case 1:
+            arg0->f08 = 2;
+            arg0->f09 = 0;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+            break;
+        default:
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+            break;
+        }
+        *(u16 *)((u8 *)arg1 + 0x4) = (u16)(*(u16 *)((u8 *)arg1 + 0x4) & 0xFFFE); /* PS1-layout */
+    }
+}
 
 void func_80031824(u8 *arg0);
 
@@ -104,4 +246,74 @@ void func_801036EC(StgRec *arg0, s32 *arg1) {
     *(u16 *)((u8 *)arg1 + 0xA) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801037B4);
+void func_8002FEA4(u8 *, s32, s32, s32);
+u8 *func_80031618(void);
+
+void func_801037B4(StgRec *arg0, s32 *arg1) {
+    StgFx *fx;
+    s32 dx; /* s32: an s16 local adds a sign extension and a larger frame */
+
+    switch (arg0->state) {
+    case 0:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f38 = arg0->pos;
+        }
+        *(s16 *)((u8 *)arg1 + 0xE) = 0; /* PS1-layout */
+        if (arg0->pos.z < 0x400) {
+            arg0->f46 = 0;
+            /* the store is written in each arm: a shared local keeps the value in another register and delays the store */
+            if (arg0->pos.x < 0) {
+                arg0->f44 = -0x100;
+            } else {
+                arg0->f44 = 0x100;
+            }
+            arg0->f48 = -0x80;
+            arg0->f46 = 0;
+            arg0->state = 1;
+            return;
+        }
+        *(u16 *)((u8 *)arg1 + 0x4) = (u16)(*(u16 *)((u8 *)arg1 + 0x4) | 0x20); /* PS1-layout */
+        arg0->f46 = 0x80;
+        arg0->f48 = -0x200;
+        arg0->f44 = 0;
+        arg0->state = 2;
+        return;
+    case 1:
+        func_8002FEA4((u8 *)arg0, arg0->f48, 0, arg0->f44);
+        dx = arg0->pos.x;
+        if (dx < 0) {
+            dx = -dx;
+        }
+        if (dx >= 0x601 || arg0->pos.z >= 0x400) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x41;
+                fx->f38 = arg0->pos;
+            }
+            /* the same tail as the end of case 0, written again (the asm shares it by a jump; cc1 merges them) */
+            *(u16 *)((u8 *)arg1 + 0x4) = (u16)(*(u16 *)((u8 *)arg1 + 0x4) | 0x20); /* PS1-layout */
+            arg0->f46 = 0x80;
+            arg0->f48 = -0x200;
+            arg0->f44 = 0;
+            arg0->state = 2;
+        }
+        return;
+    case 2:
+        arg0->f46 = (s16)(arg0->f46 + 4);
+        if (*(s16 *)((u8 *)arg1 + 0xE) == 0x3C) { /* PS1-layout */
+            arg0->f48 = -0x400;
+        }
+        *(s16 *)((u8 *)arg1 + 0xE) = (s16)(*(u16 *)((u8 *)arg1 + 0xE) + 1); /* PS1-layout */
+        func_8002FEA4((u8 *)arg0, arg0->f48, arg0->f46, 0);
+        if (arg0->pos.y >= -0x7F) {
+            *(u16 *)((u8 *)arg1 + 0x4) = (u16)(*(u16 *)((u8 *)arg1 + 0x4) | 1); /* PS1-layout */
+        }
+        break;
+    }
+}
