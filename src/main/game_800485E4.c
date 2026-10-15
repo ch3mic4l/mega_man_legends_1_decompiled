@@ -6027,7 +6027,35 @@ void func_8005BCE4(MojiSlot *arg0, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BCE4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BF10);
+extern u32 D_8008AF24[]; /* the six decimal places, 100000 down to 1 */
+extern u8 D_8008AF3C[];  /* the blank glyph of a leading zero, by mode */
+extern u8 D_8008D028[];  /* glyph per digit */
+extern s32 D_800986F0;   /* set once a non-zero digit has been written (the leading-zero state) */
+
+void func_8005BF10(s32 mode, u32 value, s32 dst) {
+    u8 *p;
+    u32 *place;
+    u32 digit;
+    s32 one;
+
+    one = 1;
+    place = D_8008AF24;
+    p = PS1_P(u8, dst);
+    do {
+        digit = value / *place;
+        if (D_800986F0 == one || digit != 0) {
+            *p = D_8008D028[digit];
+            D_800986F0 = one;
+        } else {
+            *p = D_8008AF3C[mode];
+        }
+        value = value % *place;
+        place++;
+        p++;
+    } while (place < D_8008AF24 + 6);
+    D_800986F0 = 0;
+    PS1_P(u8, dst)[6] = D_8008D028[0];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
 
