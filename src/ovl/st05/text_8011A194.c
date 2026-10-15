@@ -21,6 +21,7 @@
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
+#include "actorhit.h"
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
@@ -2317,7 +2318,6 @@ extern u16 D_8013231C[];
 extern u16 D_8013231E[];
 extern u16 D_80132320[];
 
-u16 func_8004920C(void *);
 void func_80125724(StgRec *arg0) {
     VECTOR sc;
     MATRIX *temp_s1;
@@ -2342,7 +2342,7 @@ void func_80125724(StgRec *arg0) {
     arg0->pos.z = temp_z;
     arg0->f20 = (s32)((u32)arg0->pos.y << 0x10);
     arg0->f24 = (s32)((u32)arg0->pos.z << 0x10);
-    arg0->pos.y = func_8004920C((u8 *)arg0 + 0x14);
+    arg0->pos.y = func_8004920C(&arg0->pos.x);
     *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
     temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1);
