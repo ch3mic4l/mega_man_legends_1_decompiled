@@ -53,5 +53,7 @@ PS1_LAYOUT(St05Rec328, 0x60);
 void func_80112264(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
 void func_80111898(ObjHdr *h);
+/* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
+void func_801228EC(ObjHdr *h);
 
 #endif
