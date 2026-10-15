@@ -158,7 +158,57 @@ extern u8 D_800C4C48[];
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109A58);
+void func_80109A58(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    u8 *scene; /* the scene record's address is loaded into a register before the tests, as in the original */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    scene = D_800C4C48;
+    if (D_800C4C51 == 2) {
+        if (D_800C4C58 == 1) {
+            arg0->f00 |= 2;
+            func_8002F9C4((u8 *)arg0, NULL);
+            arg0->f158 = 0x02000200;
+            *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E */
+            arg0->f15E = 0x4210;
+            arg0->f78 = 0;
+            arg0->f44 = 0;
+            arg0->f46 = 0;
+            arg0->f48 = 0;
+            arg0->f0C = 0;
+            arg0->f0D = 0;
+            func_801098B4(sub, 0);
+            func_801098D4(sub, 0);
+            func_800322A8((u8 *)arg0, 5, 0);
+        } else if ((u32)(D_800C4C58 - 0x16) < 0x28 || D_800C4C58 >= 0x1AF) {
+            func_80032488(arg0);
+        }
+        switch (*(s32 *)(scene + 0x10)) { /* PS1-layout: the word at +0x10 of the scene record is D_800C4C58 */
+        case 0x14:
+        case 0x69:
+        case 0xB4:
+        case 0x12C:
+        case 0x1AE:
+            func_801098D4(sub, 1);
+            break;
+        case 0x10E:
+        case 0x4B:
+        case 0x1F4:
+            func_801098B4(sub, 1);
+            /* falls through */
+        case 0xA5:
+        case 0x17C:
+            func_801098D4(sub, 0);
+            break;
+        case 0x19A:
+            func_801098B4(sub, 1);
+            break;
+        }
+        func_801098F4(arg0, sub);
+    }
+}
 
 void func_8010A3A8(void *arg0, void *arg1);
 extern u32 D_8011BAF4[];
