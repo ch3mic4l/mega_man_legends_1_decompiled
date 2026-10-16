@@ -5110,13 +5110,35 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
     return (q << 24) | (r << 16) | (q << 8) | r;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D464);
+extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
+
+/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
+ * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
+u32 *func_8002D464(void) {
+    s32 n = D_800988FC[0];
+    u32 *cursor;
+    u32 prim;
+
+    if ((u32)n < 0x100) {
+        if (n >= 0) { /* codegen: always true here and both arms equal; the doubled read of the cursor is what makes the count's load and store use two lui (permuter 8 min) */
+            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            prim = *cursor;
+        } else {
+            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            prim = *cursor;
+        }
+        D_800988FC[0] = n + 1;
+        D_800BE6D8[n] = prim;
+        *cursor = prim + 0x28;
+        return PS1_P(u32, prim);
+    }
+    return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D4B8);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u32 D_800BE6D8[]; /* the queued effect records (addresses; this file's view of the list) */
 extern s32 D_800988FC[]; /* their count */
 extern u8 D_800C0DC0[];
 
