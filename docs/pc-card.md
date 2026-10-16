@@ -1219,6 +1219,36 @@ New type `St05P16` (`include/ovl/st05obj.h`, four words copied as one unit). No 
 
 **Left / the next stops.** Leave: `st05:func_801126CC` (1,164 B, FUNCTIONAL-first), then `func_80112444`, `func_80112B58`, `func_80113100`, `func_801132AC`. Enhance Weapon: `support:func_801D99CC` (680 B).
 
+### T9zd: Leave's turn-and-shoot sub-state and the window frame animations, Enhance Weapon's choice step (m7-card-t9zd: `st05:func_801126CC`, `support:func_801D99CC`, `main:func_80055B14`, `func_8005B454`, `func_8005B5D8`; five of the six allowed)
+
+Evidence tags as in T9p. The recipes are T9zc's (`build/t9zd/run.sh`, `enh.sh`, `cases.sh`: the same scripts with the output directory changed; Leave: `--support-at pass:7000` after the six Continue presses, then `pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`; Enhance Weapon: the T9zb presses, `33000`, `38000`, `43000` CROSS and, new here, `60500` DOWN and a CROSS every 2,000-ish frames from `61000` to `85000` (29 presses) to reach the weapon list and the column choice, 90,000 frames). Every stop was measured at the commit that cleared the previous one.
+
+**The stops and what they were [M].**
+
+| Choice | Stops cleared in this task, in order | Next stop now |
+|---|---|---|
+| **Support Car**, **Item Development / OK**, **Change Weapon** | not rerun (T9y / T9z / T9zc: none) | none |
+| **Leave** (9 presses with the six Continue ones, all down each time) | `st05:func_801126CC` (1,164 B, FUNCTIONAL), `main:func_80055B14` (156 B, MATCHING, opcode 0xA7 of the message command table), `main:func_8005B454` (388 B, MATCHING, draw handler `D_8008AAC0[1]`), `main:func_8005B5D8` (644 B, FUNCTIONAL, draw handler `D_8008AAC0[10]`) | **none**: 30,000 and 90,000 frames, exit status 0 at the frame limit, all 9 presses down |
+| **Enhance Weapon** | `support:func_801D99CC` (680 B, FUNCTIONAL) | **none** with the Normal Arm of the reference save: 90,000 frames, all 29 presses down, the screen shows "What do you want to enhance?" with "ENG N/A / Cannot be enhanced!" (the weapon list, the column choice and the text of a column are all reached); a weapon that can be enhanced (and the Zenny test that follows) was not tried [A] |
+
+The first Leave stop after `func_801126CC` was `func_80055B14` (the screen effect command of a message script, reached through the message window the sub-state starts); its window then ran the frame draw handlers `func_8005B454` and `func_8005B5D8`.
+
+**The functions.**
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_801126CC` | 1,164 B | FUNCTIONAL (near-match 250, `docs/hard.md`; `#ifdef NON_MATCHING` over the C, `INCLUDE_ASM` in the PS1 build) | `st05_func_801126CC.c`: 6,200 scenes on a model of the asm over the whole RAM (all states, turn results at the edges of both limits, shot placements over the sub-record, the object, the vector and the pointer itself), doubles for `func_80031BEC`, `func_80031CA4`, `func_80036470`, `func_80031518`, `func_8001A050`; 40 model mutants and 18 production mutants (one equivalent: `>= 0 ? (s16)yaw` against `> 0`) rejected; stray-store control | entry 1 of the sub-state table `D_80131398` (`StgFn`) | keeps its name |
+| 2 | `support:func_801D99CC` | 680 B | FUNCTIONAL (near-match 640, `docs/hard.md`) | `support_func_801D99CC.c`: 2,898 scenes over the whole RAM (the move flag, every pad combination, the column over its wrap edges, positions, the text state, the Zenny answer), doubles for `func_8005C224`, `func_8004327C`, `func_80053AA4` and `func_8005382C`; 50 model mutants and 12 production mutants (one equivalent, `col[0] + position`) rejected; stray-store control | step 5 of `func_801DAB58` (`Support_step_fn`) | keeps its name |
+| 3 | `main:func_80055B14` | 156 B | MATCHING | none needed | opcode 0xA7 of `D_8008A91C` (`MojiCmdFn`) | keeps its name (`Moji_cmd_A7_screen_fx` noted in `naming.md`) |
+| 4 | `main:func_8005B454` | 388 B | MATCHING (the three phase-1 byte updates in the order +0xB0, +0xB1, +0xB2 and the four corner stores of phase 0 in the order 2, 5, 6, 7 make the allocation) | none needed | `D_8008AAC0[1]` (`MojiDrawFn`) | keeps its name |
+| 5 | `main:func_8005B5D8` | 644 B | FUNCTIONAL (near-match 305, `docs/hard.md`) | `func_8005B5D8.c`: 3,000 scenes and 4 rows against a hand-derived list view and a model of the asm over the whole RAM and scratchpad (layer -128..127, KSEG1 buffers, corners and colours at the edges), 21 model mutants and 8 production mutants rejected; far-store controls. A KSEG1 write pointer comes back as KSEG0 (the C's `PS1_A` after the first DR_MODE) | `D_8008AAC0[10]` (`MojiDrawFn`) | keeps its name |
+
+New shared declarations: `func_8005C224`, `func_8004327C`, `func_80036470` (`gamehelpers.h`), `func_8005B5D8` (`mojislot.h`); `St05Rec328` gained `f4.hs[2]` and `f3A`. Generic functest doubles: `FTG_5C224`, `FTG_4327C`, `FTG_CA4`, `FTG_36470`; `func_801D99CC` is now `FTG_D` (the overlay's C). Near-matches: `st05:func_801126CC` (250), `support:func_801D99CC` (640), `main:func_8005B5D8` (305), in `docs/hard.md`.
+
+**The cases [M].** After the last code commit: two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (four presses), the scripted New Game (9,000 frames): all exit status 0 at the frame limit and every press went down; none stops.
+
+**Left / the next stops.** Leave: none reached in 90,000 frames; the other `D_80131398` sub-states (`func_80112444`, `func_80112B58`, `func_80113100`, `func_801132AC`) are still asm and are not reached by this run. Enhance Weapon: none with the Normal Arm; a weapon the Zenny can enhance, and the later steps, are the next thing to drive.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
