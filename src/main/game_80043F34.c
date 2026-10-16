@@ -843,6 +843,9 @@ void func_8004557C(u8 *rec) {
 /* States 5, 6 and 7 of the effect record (entries 5..7 of D_8008A290): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
  * the state moves up (5 and 6) or goes to 4 (7, which frees the record). State 5 also starts the sound 0x121 at the position +0x1C. Reached from the row 1 of D_80097DF0 (its next
  * state is 5): a record whose +3 is 1 at state 0 [M, debugger poke]. */
+/* Codegen of func_8004559C, func_80045608 and func_80045650 (all three): the table index is spelled `(fx->state - 5 << 2)`, not `(fx->state - 5) * 4`: with the multiplication all three
+ * lose the match and come out 8 B shorter (the `- 5` is folded into the address); the explicit shift keeps it a separate addiu. The +0x22 store comes before the +0x23 store and
+ * both before the state change (and in func_8004559C before the sound call) in the source, as in the asm. */
 void func_8004559C(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
