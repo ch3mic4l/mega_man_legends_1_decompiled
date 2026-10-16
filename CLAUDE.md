@@ -19,7 +19,7 @@ and every swarm worker reads it on each turn): details live in the docs it names
 Full reference (every command, option, output, exit code, safety rule): **`docs/commands.md`**. Read a command's row there before
 you run it for the first time or change it. Most used:
 - `make` (build into `build/us/`), `make check` (byte-identical rebuild + disc verify + -G tripwire + shift census; green before every commit),
-  `make pc-check` (64-bit syntax check + PC lint), `make pc` / `make pc-test`, `make hygiene`, `make progress`.
+  `make pc-check` (64-bit syntax check + PC lint), `make pc` / `make pc-test` (full; `make pc-test-quick` while iterating, ~85 s), `make hygiene`, `make progress`.
 - Per function: `.venv/bin/python tools/next.py`, `tools/decompile.py FUNC [--write]`, `tools/diff.py FUNC` (`-G N`, `--nonmatching`, `--unit`),
   `tools/permute.sh FUNC`, `tools/tablecheck.py` (table handlers' types), `tools/wrappers.py` (one-call wrappers in bulk).
 - Slow or system-touching (`make redux`, `tools/pc/jev_play.py` (paid API), `build/pc/pc_padinput --interactive` (the user's own check)): read
