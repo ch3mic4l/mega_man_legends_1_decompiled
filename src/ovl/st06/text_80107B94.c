@@ -232,6 +232,8 @@ extern u8 D_800B51B9;
 void func_80107B94(StgRec *arg0) {
     PL_WORK *pl;
     u8 st;
+    u8 *kind;
+    u8 *step;
 
     st = arg0->f04; /* read before pl is formed: the original loads the state byte first */
     pl = (PL_WORK *)D_800B51B0;
@@ -242,9 +244,11 @@ void func_80107B94(StgRec *arg0) {
         return;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
-            /* the original addresses these two through their own symbols, not off the PL_WORK base */
-            D_800B51B8 = 3;
-            D_800B51B9 = 0;
+            /* the two bytes are reached through field pointers formed here: stores through pl->kind / pl->f09 directly change the code */
+            kind = &((PL_WORK *)D_800B51B0)->kind;
+            step = &((PL_WORK *)D_800B51B0)->f09;
+            *kind = 3;
+            *step = 0;
             pl->f448 = 0x30;
             arg0->f04 += 1;
             func_80017C30(1);
@@ -571,10 +575,11 @@ void func_80108BF8(StgRec *arg0) {
         } else {
             arg0->f56 = r;
         }
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together; separate byte stores change eight lines and the size */
         /* fallthrough */
     case 0:
         arg0->fAC = 4;
+        /* the two speed stores are overwritten below before any use; removing them changes nine lines and the size */
         arg0->f44 = -0x100;
         arg0->f46 = 0x300;
         arg0->f0B = 0;

@@ -757,7 +757,7 @@ extern StgPos D_801258B8;
 void func_8011837C(StgRec *arg0) {
     StgTail440 *t = (StgTail440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 turn;
+    s16 turn; /* the bearing result stays a halfword: an s32 local changes 14 lines and the size */
     s16 y;
     s32 base;
     u16 cnt;
@@ -1723,6 +1723,7 @@ void func_8011B5F0(StgRec *arg0) {
     sv.vx = dir.vx;
     sv.vy = dir.vy;
     sv.vz = dir.vz;
+    PS1_RESIDUE(sv.pad); /* the copy below takes all eight bytes: the original leaves the fourth halfword as stack residue */
     *(SVECTOR *)((u8 *)arg0 + 0xCC) = sv; /* PS1-layout */
     tv = *(u16 *)(D_8012B0DA + arg0->f03 * 0x2C);
     arg0->f6E = tv;
@@ -1735,7 +1736,7 @@ void func_8011B5F0(StgRec *arg0) {
     arg0->f4E = (sv.vy * m) >> 4;
     arg0->f50 = (sv.vz * m) >> 4;
     arg0->f02 = D_8012B0D8[arg0->f03 * 0x2C];
-    func_8002F9C4((u8 *)arg0, PS1_P(u8, PS1_A(D_8012B0E8) - 0xF + arg0->f03 * 0x2C));
+    func_8002F9C4((u8 *)arg0, PS1_P(u8, PS1_A(D_8012B0E8) - 0xF + arg0->f03 * 0x2C)); /* PS1-layout: D_8012B0E8 - 0xF is D_8012B0D8 + 1, byte +1 of the 0x2C-byte descriptor rows that start at D_8012B0D8 */
     *(u16 *)((u8 *)arg0 + 0xAC) = arg0->pos.x; /* PS1-layout */
     arg0->fAE = arg0->pos.y;
     arg0->fB0 = arg0->pos.z;
