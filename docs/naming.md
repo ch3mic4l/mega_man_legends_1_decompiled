@@ -728,6 +728,19 @@ Six functions got their comments, readable locals and honest names ("The naming 
 | `0x8004622C` | same | func | kept: the move step of a stage effect record (velocities into speeds into the position at +0x38, the collision move `func_8004B5CC`, the vertical speed halved on a floor hit and a restart below 2); what the effect is is unknown |
 | `0x8004B5CC` | same | func | kept: the collision move of that record's position (the table entry of its kind as the box-test vector, `func_8004B6AC`, the corrected coordinates from the scratchpad); a general name needs the other callers read |
 
+### The new-variant stops of m7-userpath44 (m7-userpath44 r1, 2026-10-16)
+Seven functions got their comments and readable locals; none of the effects is identified well enough for a name, so the names stay ("The naming pass" above). `func_80043340` had no comment: it got one here.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80046890` | same | func | kept: the random turn and scale of a stage effect record's matrix (the arm of `func_800461A4` / `func_8004622C` for byte +3 not 0); the effect is unknown |
+| `0x8002D464` | same | func | kept: takes the next 0x28-byte primitive of a queued effect record; the queue is drawn by `func_8002D50C` |
+| `0x8002BD48` | `Stg_model_draw_start2` (proposed; the name `func_8002BD48` kept: its test and doubles carry it) | func (proposed) | behaviour: the twin of `func_8002B2C8` (proposed `Stg_model_draw_start`) for the list drawer `func_8002C0C4`; both call the static `stg_model_draw` |
+| `0x8002C0C4` | `Stg_model_draw_flat_colours` (proposed; kept) | func (proposed) | behaviour: the twin of `func_8002B644` (proposed `Stg_model_draw_gouraud`) that reads its colour table in order and uses the constant codes 0x36 / 0x3E |
+| `0x8003F7F0` | same | func | kept: the standing actor's action chooser, the second one next to `func_8003F5D8` |
+| `0x8005F210` | same | func | kept: a step of a START sub-screen (L2 then CROSS); the screen is not identified |
+| `0x80043340` | same | func | kept: adds an amount to a player record's halfword +0x6E, capped at +0xB0; probably the life, not confirmed |
+
 ### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
 Three functions got their comments and readable locals; the effects they belong to are not identified, so their names stay ("The naming pass" above).
 
