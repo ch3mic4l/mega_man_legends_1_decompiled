@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgsteer.h"
 #include "psyq/libc.h"
 #include "memmap.h"
 #include "playerpos.h"
@@ -140,10 +141,123 @@ void func_80105408(StgRec *arg0);
 void func_80105540(u8 *arg0);
 void func_8010563C(StgRec *arg0);
 void func_80105974(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105994);
-
+s32 func_80106474(StgRec *arg0);
+void func_801063F8(StgRec *arg0, u32 arg1);
+void func_8010652C(StgRec *arg0, u32 arg1);
+void func_801065B8(StgRec *arg0, s32 arg1);
+s32 func_80106628(StgRec *r);
+void func_8001E3F0(s32);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
+s32 func_800302E4(u8 *, u8 *);
+s32 func_8004B414(u8 *);
+
+void func_80105994(StgRec *arg0) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 turn;
+    u32 hit;
+    s8 limit;
+    s16 n;
+
+    if (sub->fC & 0x20000000) {
+        func_8001E3F0(2);
+        arg0->f08 = 6;
+        arg0->f09 = 0;
+        return;
+    }
+    if (func_80106474(arg0) != 0) {
+        arg0->f08 = 4;
+        arg0->f09 = 0;
+        return;
+    }
+    sub->f8 = func_80030254(D_800B51B0, arg0);
+    switch (arg0->f09) {
+    case 0:
+        sub->f4 = rand() & 0xFF;
+        arg0->f09 += 1;
+        /* fallthrough */
+    case 1:
+        if (!(func_80106628(arg0) & 0xFF)) {
+            return;
+        }
+        if (sub->f8 < 0x12C) {
+            arg0->f44 = 0x80;
+            if ((u8)arg0->fAC != 2) {
+                func_800322A8((u8 *)arg0, 2, 0);
+            }
+        } else {
+            arg0->f44 = 0x40;
+            if ((u8)arg0->fAC != 1) {
+                func_800322A8((u8 *)arg0, 1, 0);
+            }
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        func_8010652C(arg0, hit);
+        limit = arg0->f0D;
+        if (limit != 0 && limit < (func_800302E4((u8 *)&arg0->pos, (u8 *)&sub->target) >> 7)) {
+            arg0->f44 = 0x80;
+            if ((u8)arg0->fAC != 2) {
+                func_800322A8((u8 *)arg0, 2, 0);
+            }
+            sub->f4 = (s32)((u32)(u8)arg0->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)arg0->f0D * 4 changes the code (36 listing lines, the function size) */
+            arg0->f09 = 0xA;
+        } else {
+            func_801063F8(arg0, hit);
+            arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+            func_801065B8(arg0, hit);
+            if (arg0->f46 == 0) {
+                if (sub->f4 == 0) {
+                    arg0->f09 += 1;
+                    sub->f4 = (rand() & 0x1F) + 1;
+                    return;
+                }
+                sub->f4 = sub->f4 - 1;
+            }
+        }
+        break;
+    case 2:
+        if (arg0->fA7 < 0) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f44 = 0;
+            arg0->f46 = 0;
+            arg0->f09 += 1;
+        }
+    case 3:
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 == 0) {
+            arg0->f09 = 0;
+        }
+        break;
+    case 10:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&sub->target, arg0->f56, arg0->f64);
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if ((s16)turn == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 11:
+        if (!(func_80106628(arg0) & 0xFF)) {
+            break;
+        }
+    case 15:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_8010652C(arg0, func_8004B414((u8 *)arg0));
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 == 0) {
+            arg0->f09 = 0;
+        }
+        break;
+    case 20:
+        n = func_80031D5C(sub->f2, arg0->f56, arg0->f64);
+        arg0->f56 = (arg0->f56 + n) & 0xFFF;
+        if (n == 0) {
+            arg0->f09 = 1;
+        }
+        break;
+    }
+}
+
 void func_80105CF0(StgRec *arg0) {
     u32 temp_v0;
     u32 temp_v1;
@@ -320,7 +434,6 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106C1C);
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80109430[];
-s32 func_800302E4(u8 *, u8 *);
 void func_80106D50(StgRec *arg0) {
     s32 temp_a1;
     s32 temp_v0;
