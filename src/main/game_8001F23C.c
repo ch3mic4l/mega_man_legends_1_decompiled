@@ -4719,7 +4719,110 @@ void func_8002BD48(StgModelRec *rec, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002BD48);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002C0C4.c); the build keeps the asm. The sibling of func_8002B644 for func_8002BD48 (the same head, vertex copies and GTE
+ * sequence), flat in what it takes: the colour table w30 is read in order, three words per triangle record and four per quad record (not by vertex index), shaded by the same three scale bytes of w2C; the
+ * codes are the constants 0x36000000 (triangles) and 0x3E000000 (quads); the head word at +0xC is not masked, and the word at +0x18 carries 0x200000; no face is culled. The fourth argument is never read. */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
+    u8 *head = PS1_P(u8, list);
+    u32 *ctab = PS1_P(u32, w30);
+    u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records, indexed by byte in the loops below */
+    u32 w = *(u32 *)(head + 0xC);
+    u32 rs = (u32)w2C & 0xFF;
+    u32 gs = ((u32)w2C >> 8) & 0xFF;
+    u32 bs = ((u32)w2C >> 16) & 0xFF;
+    u32 n = head[0];
+    u16 *rec = PS1_P(u16, *(u32 *)(head + 4));
+    SVECTOR *sv = SPAD(0x100);
+    u32 *slot;
+    u32 *p;
+    u8 *idx;
+
+    gte_mtc2(6, 0x36000000u);
+    while (n != 0) {
+        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
+        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
+        gte_lwc2(0, sv, 0);
+        gte_lwc2(1, sv, 4);
+        gte_lwc2(2, sv, 8);
+        gte_lwc2(3, sv, 12);
+        gte_lwc2(4, sv, 16);
+        gte_lwc2(5, sv, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_nclip();
+        n--;
+        p = PS1_P(u32, *(u32 *)SPAD(0x70));
+        *(u32 *)SPAD(0x70) += 0x28;
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x14);
+        gte_swc2(14, p, 0x20);
+        gte_ld_wait();
+        gte_avsz3();
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        addPrimLen(slot, p, 9);
+        p[1] = 0x36000000u | stg_shade(ctab[0], rs, gs, bs);
+        p[4] = stg_shade(ctab[1], rs, gs, bs);
+        p[7] = stg_shade(ctab[2], rs, gs, bs);
+        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
+        p[6] = (w << 16) | rec[1] | 0x200000u;
+        p[9] = rec[2];
+        ctab += 3;
+        rec += 6;
+    }
+
+    n = head[1];
+    rec = PS1_P(u16, *(u32 *)(head + 8));
+    gte_mtc2(6, 0x3E000000u);
+    while (n != 0) {
+        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
+        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
+        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
+        gte_lwc2(0, sv, 0);
+        gte_lwc2(1, sv, 4);
+        gte_lwc2(2, sv, 8);
+        gte_lwc2(3, sv, 12);
+        gte_lwc2(4, sv, 16);
+        gte_lwc2(5, sv, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_nclip();
+        n--;
+        p = PS1_P(u32, *(u32 *)SPAD(0x70));
+        *(u32 *)SPAD(0x70) += 0x34;
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x14);
+        gte_swc2(14, p, 0x20);
+        gte_lwc2(0, sv, 24);
+        gte_lwc2(1, sv, 28);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, p, 0x2C);
+        gte_ld_wait();
+        gte_avsz4();
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        addPrimLen(slot, p, 12);
+        p[1] = 0x3E000000u | stg_shade(ctab[0], rs, gs, bs);
+        p[4] = stg_shade(ctab[1], rs, gs, bs);
+        p[7] = stg_shade(ctab[2], rs, gs, bs);
+        p[10] = stg_shade(ctab[3], rs, gs, bs);
+        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
+        p[6] = (w << 16) | rec[1] | 0x200000u;
+        p[9] = rec[2];
+        p[12] = rec[3];
+        ctab += 4;
+        rec += 6;
+    }
+}
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C0C4);
+#endif
 
 /* A 12-byte queue record at D_800ACE00 (PS1-layout). */
 typedef struct {
