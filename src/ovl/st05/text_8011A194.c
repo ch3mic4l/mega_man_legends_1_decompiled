@@ -948,7 +948,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C9B0);
 
 u8 *func_80031618(void);
 s32 func_800302E4(u8 *, u8 *);
-s16 func_80037BB4(StgMove *r);
 void func_80037738(s32 a, s32 b);
 
 void func_8011CC64(StgRec *arg0) {
@@ -980,7 +979,7 @@ void func_8011CC64(StgRec *arg0) {
     pos += 0x24; /* the effect's position copy at +0x38 */
     hit = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
     if (hit != 0) {
-        if (func_80037BB4(PS1_P(StgMove, hit)) != 0) {
+        if ((s16)func_80037BB4(hit) != 0) { /* the earlier s16 declaration sign-extended the result; kept for the match */
             func_80037738(hit, 0x190);
             *flags &= 0xFFBF;
         } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)fx + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
@@ -2427,7 +2426,7 @@ void func_80123F4C(StgMove *arg0) {
 
     temp_v0 = func_80049C24((u8 *)arg0);
     if (temp_v0 != 0) {
-        func_80037BB4(arg0);
+        func_80037BB4(PS1_A(arg0)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(temp_v0, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);

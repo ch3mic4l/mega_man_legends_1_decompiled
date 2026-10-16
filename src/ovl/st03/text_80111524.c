@@ -310,7 +310,6 @@ void func_80111930(StgRec *r) {
     }
 }
 
-void func_80037BB4(StgMove *r);
 void func_80037738(s32 a, s32 b);
 void func_80111A50(StgMove *arg0) {
     s32 temp_v0;
@@ -319,7 +318,7 @@ void func_80111A50(StgMove *arg0) {
 
     temp_v0 = func_80049C24((u8 *)arg0);
     if (temp_v0 != 0) {
-        func_80037BB4(arg0);
+        func_80037BB4(PS1_A(arg0)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(temp_v0, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);
