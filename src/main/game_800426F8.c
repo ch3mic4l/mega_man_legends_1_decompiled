@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "ps1ptr.h"
 #include "actorhelpers.h"
 #include "actoranim.h"

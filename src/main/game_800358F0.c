@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "gte.h"

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
@@ -105,7 +106,6 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CB98);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
 
-void func_80036470(u8 *);
 
 void func_8010D1E4(StgRec *arg0) {
     /* PS1-layout: sub is the record at +0x328; +4 is the flags f32C, +8 the timer f330, +0x28 the record at 0x350 */
