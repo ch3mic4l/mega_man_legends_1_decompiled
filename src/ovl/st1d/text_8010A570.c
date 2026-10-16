@@ -641,8 +641,9 @@ typedef struct {
     u8 pad10[0x4];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
+    u8 pad2C[0x28]; /* 0x2C: the helpers func_80030EE8 and func_80030968 write halfwords at 0x44..0x50 of the spawned record */
 } StgBurst;
-PS1_LAYOUT(StgBurst, 0x2C);
+PS1_LAYOUT(StgBurst, 0x54);
 
 void func_8010C9AC(StgRec *arg0, s32 arg1) {
     PL_WORK *pl;
