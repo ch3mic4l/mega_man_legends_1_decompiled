@@ -460,11 +460,12 @@ def test_times_inside_build_is_written(tmp_path, capsys):
 
 # ---- the quick tier (m7-pctest-quick): --quick, --since, --slow-over ----
 
-def quick_main(tmp_path, exe, capsys, monkeypatch, *args, changed=(), times=None):
-    """--quick with git replaced: `changed` is what git would report, `times` the last full run's seconds."""
+def quick_main(tmp_path, exe, capsys, monkeypatch, *args, changed=(), times=None, why=""):
+    """--quick with git replaced: `changed` is what git would report, `times` the last full run's seconds, `why` what the selector says
+    when every function must run."""
     monkeypatch.setattr(fp.functest_select, "default_base", lambda root: "0123456789abcdef")
     monkeypatch.setattr(fp.functest_select, "changed_files", lambda root, ref: list(changed))
-    monkeypatch.setattr(fp.functest_select, "changed_tests", lambda root, names, ch: ({c for c in ch if c in names}, []))
+    monkeypatch.setattr(fp.functest_select, "changed_tests", lambda root, names, ch: ({c for c in ch if c in names}, [], why))
     if times is not None:
         (tmp_path / "build" / "times.json").write_text(json.dumps(times))
     return run_main(tmp_path, exe, "--quick", *args, capsys=capsys)
@@ -523,14 +524,35 @@ def test_since_and_slow_over_need_quick(tmp_path, capsys):
         assert e.value.code == 2
 
 
-def test_quick_with_a_git_failure_falls_back_to_the_times(tmp_path, capsys, monkeypatch):
+def test_quick_with_a_git_failure_runs_every_function(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["a", "b"])
 
     def boom(root, ref):
         raise RuntimeError("no git")
     monkeypatch.setattr(fp.functest_select, "changed_files", boom)
     monkeypatch.setattr(fp.functest_select, "default_base", lambda root: "HEAD")
-    (tmp_path / "build" / "times.json").write_text(json.dumps({"a": 1.0, "b": 99.0}))
+    (tmp_path / "build" / "times.json").write_text(json.dumps({"a": 1.0, "b": 99.0}))        # b is slow and "changed": it must run
     code, out, err = run_main(tmp_path, exe, "--quick", capsys=capsys)
-    assert code == 0 and "cannot tell what changed" in err
-    assert out == "pc-functest QUICK: PASS (10 checks, 1 of 2 functions; 1 skipped, full run: make pc-test)\n"
+    assert code == 0 and "cannot tell what changed" in err and "every function runs" in err
+    assert out == ("pc-functest QUICK: PASS (20 checks, 2 of 2 functions; 0 skipped, all run because cannot tell what changed since HEAD (no git), "
+                   "full run: make pc-test)\n")
+
+
+def test_quick_with_a_bad_since_ref_runs_every_function(tmp_path, capsys, monkeypatch):
+    """The real git, a ref that does not exist: the slow function is not skipped and a failing one is found."""
+    exe = make_fake(tmp_path, ["a", "b"], {"b": {"kind": "fail", "checks": 5, "bad": 1}})
+    (tmp_path / "build" / "times.json").write_text(json.dumps({"a": 1.0, "b": 99.0}))
+    code, out, err = run_main(tmp_path, exe, "--quick", "--since", "no-such-ref", capsys=capsys)
+    assert code == 1 and "every function runs" in err
+    assert out.splitlines()[-1].startswith("pc-functest QUICK: FAIL (1 of 15 checks, 2 of 2 functions; 0 skipped, all run because")
+    assert "failed: b" in out.splitlines()[-1]
+
+
+def test_quick_runs_everything_when_the_selector_says_so(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "b", "c"])
+    code, out, err = quick_main(tmp_path, exe, capsys, monkeypatch, changed=["include/x.h"], times={"a": 1.0, "b": 99.0, "c": 99.0},
+                                why="include/x.h is part of src/pc/runtime/r.c, shared code")
+    assert code == 0
+    assert out == ("pc-functest QUICK: PASS (30 checks, 3 of 3 functions; 0 skipped, all run because include/x.h is part of src/pc/runtime/r.c, "
+                   "shared code, full run: make pc-test)\n")
+    assert "every function runs: include/x.h" in err
