@@ -209,13 +209,15 @@ extern u8 D_800B55F8;
 StgFx *func_8012B320(u16 *arg0, s8 arg1, s8 arg2, s16 arg3, s32 arg4, u8 arg5, u8 arg6);
 StgFx *func_8012B440(s16 arg0, s16 arg1, s8 arg2, s16 arg3, s32 arg4, s32 arg5);
 
-void func_80103ECC(StgRec *arg0) {
+/* Stage 1a start-up object, state f06 0..2: sets the player and the D_800B55xx globals, spawns three effects (func_8012B320),
+ * waits for D_80098A72; the frame counter f10 then spawns the func_8012B440 rings at fixed frames and animates the first effect. */
+void func_80103ECC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 pos[3];
     s16 y;
     s16 z;
 
-    switch (arg0->f06) {
+    switch (obj->f06) {
     case 0:
         y = -0xC1;
         z = 0x5DC;
@@ -240,32 +242,32 @@ void func_80103ECC(StgRec *arg0) {
         pos[0] = 0x96;
         pos[1] = y;
         pos[2] = z;
-        arg0->fA0 = PS1_A(func_8012B320((u16 *)pos, 0xA, 1, 0x14, -3, 1, 1));
+        obj->fA0 = PS1_A(func_8012B320((u16 *)pos, 0xA, 1, 0x14, -3, 1, 1));
         pos[0] = 0;
         pos[1] = y;
         pos[2] = 0x898;
-        arg0->f9C = PS1_A(func_8012B320((u16 *)pos, 4, 2, 0x14, -3, 1, 0));
+        obj->f9C = PS1_A(func_8012B320((u16 *)pos, 4, 2, 0x14, -3, 1, 0));
         pos[0] = -0x96;
         pos[1] = y;
         pos[2] = 0x960;
-        arg0->f98 = PS1_A(func_8012B320((u16 *)pos, 0xA, 1, 0x14, -3, 1, 0));
-        arg0->f06 = arg0->f06 + 1;
+        obj->f98 = PS1_A(func_8012B320((u16 *)pos, 0xA, 1, 0x14, -3, 1, 0));
+        obj->f06 = obj->f06 + 1;
         break;
     case 1:
         pl->f00 &= 0xFE;
-        arg0->f06 = arg0->f06 + 1;
+        obj->f06 = obj->f06 + 1;
         break;
     case 2:
         if (D_80098A72 == 0) {
             func_801039DC(4);
-            arg0->f05 = arg0->f05 + 1;
+            obj->f05 = obj->f05 + 1;
             D_80139710 &= ~0x80;
-            arg0->f06 = arg0->f06 + 1;
+            obj->f06 = obj->f06 + 1;
         }
         break;
     }
     func_80103A4C();
-    switch (arg0->f10) {
+    switch (obj->f10) {
     case 0x1E:
         func_8012B440(0, 0x50, 0, 0xF, 0x80, 3);
         break;
@@ -279,12 +281,12 @@ void func_80103ECC(StgRec *arg0) {
         func_8012B440(0, 0x32, 1, 0x14, 0x80, 6);
         break;
     }
-    if ((u32)(arg0->f10 - 0x1F) < 0x3BU) {
-        PS1_P(StgFx, arg0->fA0)->f0D = PS1_P(StgFx, arg0->fA0)->f0D + 1;
+    if ((u32)(obj->f10 - 0x1F) < 0x3BU) {
+        PS1_P(StgFx, obj->fA0)->f0D = PS1_P(StgFx, obj->fA0)->f0D + 1;
         return;
     }
-    if (arg0->f10 == 0x5A) {
-        func_80031988(PS1_P(u8, arg0->fA0));
+    if (obj->f10 == 0x5A) {
+        func_80031988(PS1_P(u8, obj->fA0));
     }
 }
 
