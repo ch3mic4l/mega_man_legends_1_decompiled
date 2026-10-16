@@ -5246,7 +5246,14 @@ s32 Moji_cmd_AC_var_set(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055CC4);
+/* A MojiCmdFn: clears the halfword +0xBC, sets the flag bits 0x404000, counts the byte +0x72 up and steps the parse position by 7. Returns 1. */
+s32 func_80055CC4(MojiSlot *slot) {
+    slot->hBC = 0;
+    slot->flags |= 0x404000;
+    slot->b72++;
+    slot->w6C += 7;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055CFC);
 
