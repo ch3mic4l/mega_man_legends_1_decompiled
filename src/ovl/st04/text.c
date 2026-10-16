@@ -87,9 +87,105 @@ void func_801004F4(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80100594);
-
+u8 *func_8001EB98(u8 *);
+s32 func_80042238(u8 *);
 void func_8010207C(s8);
+extern u8 D_8010C9DC[0x50];
+
+void func_80100594(StgRec *arg0) {
+    u8 *a;
+    u8 *b;
+    u32 flag;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f04) {
+    case 0:
+        func_8001DA8C(0xD);
+        func_8001DCD0(0x16);
+        if (func_8001DA58(0xC) != 0) {
+            func_8001DA8C(0x609);
+            func_8001DA8C(0x60A);
+            func_8001DA8C(0x60B);
+            func_8001DA8C(0x60C);
+            func_8001DA8C(0x60D);
+        }
+        if (func_8001DA58(9) != 0) {
+            func_80101E68(4);
+            arg0->f04 = 0xFF;
+            func_8010207C(1);
+            return;
+        }
+        if (func_8001DA58(0xF) != 0) {
+            func_80101E68(4);
+            arg0->f04 = 0xFF;
+        } else if (func_8001DA58(6) != 0) {
+            func_80101E68(3);
+            arg0->f04 = 0xFF;
+        } else if (func_8001DA58(1) != 0) {
+            func_80101E68(0x21);
+            arg0->f04 = 0xFF;
+        } else if (func_8001DA58(0x20) != 0) {
+            func_80101E68(0x22);
+            func_8010207C(2);
+            func_8010207C(3);
+            arg0->f04 = 0xFF;
+        } else if (func_8001DA58(0x46) != 0) {
+            func_80101E68(2);
+            if (func_8001DA58(0x20) != 0) {
+                arg0->f04 = 0xFF;
+            } else {
+                a = func_8001EB98(D_8010C9DC);
+                b = func_8001EB98(D_8010C9DC + 0x14);
+                *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
+                b = func_8001EB98(D_8010C9DC + 0x28);
+                *(StgPos *)(b + 0xC4) = ((StgMove *)a)->pos; /* PS1-layout */
+                func_8001EB98(D_8010C9DC + 0x3C);
+                arg0->f04 = 0xA;
+            }
+        } else {
+            if (func_8001DA58(0xC) != 0) {
+                func_80101E68(1);
+            } else {
+                func_80101E68(0);
+            }
+            arg0->f04 = 0xFF;
+        }
+        return;
+    case 10:
+        if (pl->pos.z < 0xE00) {
+            arg0->f04 = 0xB;
+            arg0->f05 = pl->f09 != 1;
+        }
+        break;
+    case 11:
+        if (func_80042238(D_800B51B0) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0 /* PS1-layout */;
+            flag = 0x610; /* set first, then overwritten: the plain if/else swaps the two li */
+            if (arg0->f05 == 0) {
+                flag = 0x60F;
+            }
+            func_8001DA8C(flag);
+            arg0->f04 = 0xC;
+        }
+        break;
+    case 12:
+        if (func_8001DA58(0x60F) == 0 && func_8001DA58(0x610) == 0) {
+            arg0->f04 = 0xA;
+            arg0->f05 = 0;
+        } else if (func_8001DA58(0x20) != 0) {
+            func_8010207C(2);
+            func_8010207C(3);
+            func_80101E68(0x1C);
+            arg0->f04 = 0xFF;
+        }
+        break;
+    case 0xFF: /* the finished state does nothing; the label is kept: with only four cases cc1 balances the tree differently */
+        break;
+    }
+}
 
 void func_80100890(StgRec *arg0) {
     s32 var_a0;
