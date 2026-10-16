@@ -708,6 +708,7 @@ typedef struct {
     u8 b24;
     u8 b08;
 } StgFxDef;
+PS1_LAYOUT(StgFxDef, 12);
 extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
 
 /* State 0 of the effect record that D_8008A290 dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
