@@ -67,7 +67,7 @@ units:
   shl_0b:
     src/ovl/shl_0b/text.c.o: {abs-sym.bss: 2}
   shl_0c:
-    src/ovl/shl_0c/text.c.o: {abs-sym.bss: 14}
+    src/ovl/shl_0c/text.c.o: {abs-sym.bss: 6}
   shl_0d:
     src/ovl/shl_0d/text.c.o: {abs-sym.bss: 8}
   st00:
@@ -91,7 +91,7 @@ units:
     src/ovl/st03/text_80111524.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
   st04:
     asm/us/ovl/st04/data/data.data.s.o: {word.bss: 1, word.text: 10}
-    src/ovl/st04/text.c.o: {abs-sym.bss: 20}
+    src/ovl/st04/text.c.o: {abs-sym.bss: 16}
     src/ovl/st04/text_801061D8.c.o: {abs-sym.bss: 8}
     src/ovl/st04/text_801094D8.c.o: {abs-sym.bss: 4}
   st05:
@@ -138,7 +138,6 @@ units:
     src/ovl/st0b/text_80101270.c.o: {abs-sym.bss: 4}
     src/ovl/st0b/text_8010A110.c.o: {abs-sym.bss: 10}
     src/ovl/st0b/text_80116A88.c.o: {abs-sym.bss: 10}
-    src/ovl/st0b/text_80118D40.c.o: {abs-sym.bss: 8}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
     src/ovl/st0c/text.c.o: {abs-sym.bss: 54}
@@ -191,7 +190,6 @@ units:
   st17:
     asm/us/ovl/st17/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 6}
     src/ovl/st17/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st17/text_80101130.c.o: {abs-sym.bss: 2}
     src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 34}
     src/ovl/st17/text_8011552C.c.o: {abs-sym.bss: 158}
     src/ovl/st17/text_80119474.c.o: {abs-sym.bss: 26}
