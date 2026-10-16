@@ -1082,7 +1082,93 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80108F90);
 
 INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", D_8010014C);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80109260);
+s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
+
+void func_80109260(StgRec *arg0) {
+    Stg09Tail *sub;
+    PL_WORK *pl;
+
+    sub = (Stg09Tail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 7;
+        sub->f4 = 0xC;
+        sub->f8 = 0;
+        func_80036470((u8 *)sub + 0x24); /* PS1-layout */
+    case 1:
+        sub->f4--;
+        if (sub->f4 < 0) {
+            arg0->state = 2;
+            arg0->fAC = (sub->f2 & 1) + 0xC;
+            sub->f4 = 6;
+            sub->flags |= 0x20;
+        } else {
+            if (sub->f4 >= 3) {
+                func_8002FEA4((u8 *)arg0, -0x50, 0, 0);
+                func_8004B414((u8 *)arg0);
+                arg0->pos.y = func_80048E6C((u8 *)arg0);
+                arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+                /* the height difference tested as both signs spelled out: an abs() local compiles to one compare */
+                if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                }
+            }
+            return;
+        }
+    case 2:
+        sub->f4--;
+        if (sub->f4 >= 0) {
+            return;
+        }
+        arg0->state = 3;
+        arg0->fAC += 2;
+        sub->f4 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout: f2 and cnt read together as a halfword (lhu) */ & 7) + 8;
+        if (func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, (u8 *)&pl->fix, pl->rot.y, 0x800) != 0) {
+            sub->f6 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 3) + 1;
+        } else {
+            sub->f6 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 7) + 3;
+        }
+    case 3:
+        sub->f4--;
+        if (sub->f4 < 0) {
+            sub->f6--;
+            if (sub->f6 < 0) {
+                arg0->state = 4;
+                arg0->fAC += 2;
+                sub->f4 = 0xD;
+            } else {
+                arg0->fAC ^= 1;
+                sub->f4 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 7) + 7;
+                return;
+            }
+        } else {
+            if (sub->flags & 0x10) {
+                sub->f6 = 0;
+            }
+            return;
+        }
+    case 4:
+        func_8002FEA4((u8 *)arg0, 0x33, 0, 0);
+        func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        /* the height difference tested as both signs spelled out: an abs() local compiles to one compare */
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        sub->f4--;
+        if (sub->f4 < 0) {
+            sub->flags |= 1;
+        }
+        break;
+    default:
+        break;
+    }
+}
 
 void func_801095E8(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -1150,7 +1236,95 @@ void func_801095E8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_8010981C);
+void func_8010981C(StgRec *arg0) {
+    Stg09Tail *sub;
+    s32 hit;
+
+    sub = (Stg09Tail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout: the word over f35C and f35E */ & 0x02000000) {
+        arg0->f350 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 7;
+        sub->f4 = 9;
+        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the translated per-kind record; stored before the flags clear (the other order schedules the flag load earlier) */
+        sub->flags &= 0xFFDF;
+    case 1:
+        sub->f4--;
+        if (sub->f4 < 0) {
+            arg0->state = 2;
+            arg0->fAC = 8;
+            sub->f4 = 0xB;
+        } else {
+            func_8002FEA4((u8 *)arg0, -0x50, 0, 0);
+            func_8004B414((u8 *)arg0);
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+            /* the height difference tested as both signs spelled out: an abs() local compiles to one compare */
+             if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                 ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                 ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+             }
+            return;
+        }
+    case 2:
+        sub->f4--;
+        if (sub->f4 >= 0) {
+            return;
+        }
+        arg0->state = 3;
+        arg0->fAC = 9;
+        sub->f4 = -3;
+        func_8002FEA4((u8 *)arg0, 0x640, -0x5A0, 0);
+        func_8004B414((u8 *)arg0);
+        func_8001A050(0xBA, &arg0->pos);
+        return;
+    case 3:
+        sub->f4++;
+        if (sub->f4 < 0) {
+            arg0->pos.y -= sub->f4 * sub->f4 * 4;
+        } else {
+            arg0->pos.y += sub->f4 * sub->f4 * 4;
+        }
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        func_8002FEA4((u8 *)arg0, 0x370, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (hit & 0x1000) {
+            arg0->state = 4;
+            arg0->fAC = 0xA;
+            sub->f4 = 0xA;
+            sub->f8 = 0;
+        }
+        if (sub->f14.w0 & 0x02000000) {
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            sub->f8 = 0;
+            return;
+        }
+        break;
+    case 4:
+        func_8002FEA4((u8 *)arg0, 0xA0, 0, 0);
+        func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        /* the height difference tested as both signs spelled out: an abs() local compiles to one compare */
+         if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+         }
+        sub->f4--;
+        if (sub->f4 <= 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 extern u8 D_8011DFB8[];
 
