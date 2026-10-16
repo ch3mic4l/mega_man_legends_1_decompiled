@@ -347,11 +347,116 @@ void func_8005F3D0(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F608);
+extern s8 D_800B531A; /* mode 9's byte */
+extern u8 D_800B531B; /* modes 10 (bit 2) and 11 (bit 1) */
+extern s8 D_800B531C; /* mode 12's byte */
+extern u8 D_8008DAF4[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
+
+/* The choice handler of func_8005F210 for the choices 1 to 4 (the four player settings; its own step in byte 2): 0 asks the scene flag 0x520 + D_8008DAF4[choice] (func_8001DA58): clear sounds the
+ * error cue 0x83 and goes on by 2; set opens the START_TEXT message that tells the setting (choice 1 D_800B531A: 0x32 off, 0x33 on; 2 bit 1 of D_800B531B: 0x38, 0x39; 3 bit 0 of D_800B531B: 0x34, 0x35;
+ * 4 D_800B531C: 0x48, 0x49) and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30; with the low byte zero) turns the setting round with a message (choice 1 toggles D_800B531A with
+ * 0x3C / 0x3D, 2 bit 1 of D_800B531B with 0x3E / 0x3F, 3 bit 0 of D_800B531B with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
+ * goes on by 1. Step 2 waits until the window's answer bit 27 is gone and sends the screen back to its sub-step 2. Returns nothing. */
+void func_8005F608(u32 *state_word) {
+    u8 *p;
+    s8 *q;
+
+    switch ((s8)ST(2)) {
+    case 0:
+        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+            switch (ST(4)) {
+            case 1:
+                if (D_800B531A != 0) {
+                    func_8005382C(0, START_TEXT, 0x33);
+                } else {
+                    func_8005382C(0, START_TEXT, 0x32);
+                }
+                break;
+            case 2:
+                if ((D_800B531B & 2)) {
+                    func_8005382C(0, START_TEXT, 0x39);
+                } else {
+                    func_8005382C(0, START_TEXT, 0x38);
+                }
+                break;
+            case 3:
+                if ((D_800B531B & 1)) {
+                    func_8005382C(0, START_TEXT, 0x35);
+                } else {
+                    func_8005382C(0, START_TEXT, 0x34);
+                }
+                break;
+            case 4:
+                if (D_800B531C != 0) {
+                    func_8005382C(0, START_TEXT, 0x49);
+                } else {
+                    func_8005382C(0, START_TEXT, 0x48);
+                }
+                break;
+            }
+            ST(2)++;
+            return;
+        }
+        func_8001A008(0x83, 1, 0);
+        ST(2) += 2;
+        return;
+    case 1:
+        if (D_80098A58 & 0x40000000) {
+            if ((D_80098A58 & 0xFF) == 0) {
+                switch (ST(4)) {
+                case 1:
+                    if (D_800B531A != 0) {
+                        func_8005382C(0, START_TEXT, 0x3D);
+                    } else {
+                        func_8005382C(0, START_TEXT, 0x3C);
+                    }
+                    p = &D_800B531A;
+                    *p ^= 1;
+                    break;
+                case 2:
+                    if ((D_800B531B & 2)) {
+                        func_8005382C(0, START_TEXT, 0x3F);
+                    } else {
+                        func_8005382C(0, START_TEXT, 0x3E);
+                    }
+                    p = &D_800B531B;
+                    *p ^= 2;
+                    break;
+                case 3:
+                    if ((D_800B531B & 1)) {
+                        func_8005382C(0, START_TEXT, 0x37);
+                    } else {
+                        func_8005382C(0, START_TEXT, 0x36);
+                    }
+                    p = &D_800B531B;
+                    *p ^= 1;
+                    break;
+                case 4:
+                    q = &D_800B531C;
+                    if (*q != 0) {
+                        func_8005382C(0, START_TEXT, 0x4B);
+                        *q = 0;
+                    } else {
+                        func_8005382C(0, START_TEXT, 0x4A);
+                        *q = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
+                    }
+                    break;
+                }
+            }
+            ST(2)++;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            ST(1) = 2;
+            ST(2) = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F9E8);
 
-extern u8 D_8008DAF4[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
 
 /* The choice handler of func_8005F210 for the choices 5 to 13 (byte 5 of the state word is the text entry the caller stored, byte 4 the choice): its own step (byte 2): 0 asks the scene flag
  * 0x520 + D_8008DAF4[choice] (func_8001DA58): set sounds the accept cue 0x82 and opens the START_TEXT message of entry byte 5, clear sounds the error cue 0x83; then goes to 1, which waits
