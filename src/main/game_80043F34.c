@@ -912,6 +912,7 @@ void func_80046438(u8 *rec) {
         rec[8]++;
         rec[0xB] = (rand() & 7) + 0x1E;
     }
+    /* PS1-layout: D_8008A618 is rows of 0x30 bytes (kind rec[3]) of 0xC-byte entries (rec[0xA]); D_8008A622 is the halfword at +0xA of the same entry */
     floor = func_80048EA4(rec + 0x38, (s32 *)(rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF);
     lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
@@ -944,6 +945,7 @@ void func_800465C8(u8 *rec) {
     if ((count & 0xFF) == 0) {
         rec[8]++;
     }
+    /* PS1-layout: D_8008A618 is rows of 0x30 bytes (kind rec[3]) of 0xC-byte entries (rec[0xA]); D_8008A622 is the halfword at +0xA of the same entry */
     floor = func_80048EA4(rec + 0x38, (s32 *)(rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF);
     lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
