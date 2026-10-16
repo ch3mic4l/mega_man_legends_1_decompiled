@@ -429,6 +429,9 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
 }
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
+/* st05_func_80111F80.c: the block test (declared locally by its callers; this is the prototype the wrapper pair is checked against) */
+s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
+FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
 /* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), func_80060248, func_80060EC0, func_80061840 and
  * func_800602A4 are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
@@ -761,6 +764,8 @@ _Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game
 _Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_add, Game_zenny_add), "__wrap_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037594, func_80037594), "__real_func_80037594 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037594, func_80037594), "__wrap_func_80037594 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800364B0, func_800364B0), "__real_func_800364B0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800364B0, func_800364B0), "__wrap_func_800364B0 vs its declaration");
 
 /* func_8003DC5C's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and func_8003E068's own, the observer around the production body (wraps.h) */
