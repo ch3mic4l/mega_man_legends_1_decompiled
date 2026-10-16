@@ -1449,7 +1449,7 @@ extern s16 D_801DC2A4;
  * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs func_801D99CC, clears D_801DC2A4, runs func_801DB1C0 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
  * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run func_801DB1C0 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
  * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[D_801DC268],
- * eight bytes a row, the column D_801DC29E), calls func_80043294 with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
+ * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
  * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of func_801D8F68); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
  * block's first word (back to the weapons menu). No arguments, no result. Proposed name Support_roll_enhance_weapon (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; FUNCTIONAL: the func_ name
  * stays; a run goes through steps 0..2 and stops at func_801D9388). */
@@ -1568,7 +1568,7 @@ void func_801DAB58(void) {
         break;
     case 8:
         D_800B56A4[(D_801DC0C8[D_801DC268] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
-        func_80043294(-D_801DC2A0, 0, 0);
+        Game_zenny_add(-D_801DC2A0, 0, 0);
         func_801DB1C0();
         func_80037594();
         func_8005382C(0, SUPPORT_TEXT, 0x87);

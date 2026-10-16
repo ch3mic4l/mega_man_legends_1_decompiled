@@ -18,7 +18,7 @@
  *     step 3 (0x83, 0x82), D_801DC29C = 8, D_801DC298 = 0, D_801DC20B = 4; 3: D_801DC298 = 0, D_801DC20B = 7, func_80053AA4(1); else nothing.
  *   - 6 and 9: func_801DB1C0(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC2A4 = 1.
  *   - 7: func_801DB1C0(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else D_801DC20B = 8.
- *   - 8: the byte at D_800B56A4 + (D_801DC0C8[D_801DC268] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); func_80043294(-D_801DC2A0, 0, 0);
+ *   - 8: the byte at D_800B56A4 + (D_801DC0C8[D_801DC268] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
  *     func_801DB1C0(); func_80037594(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); D_801DC20B (read AFTER the calls) counts up.
  *   - 12: the WORD D_801DC208 = 0x503.
  *

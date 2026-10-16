@@ -121,7 +121,7 @@ void func_80024E94(u8 *data, s32 depth);
 void func_80028F90(u8 *obj);
 
 /* Four routines the SUPPORT screen's "Enhance Weapon" step func_801DAB58 calls (the types are the ones its test wraps): func_80037594 (src/main/game_80037534.c, C, no arguments);
- * func_8005C24C (src/main/game_800485E4.c, C) takes a word and stores its low byte; func_80053AA4 (game_800485E4.c, asm) takes the number of a message slot (its low byte); func_80043294 (game_800426F8.c, asm) takes an
+ * func_8005C24C (src/main/game_800485E4.c, C) takes a word and stores its low byte; func_80053AA4 (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (game_800426F8.c, asm) takes an
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
 void func_80037594(void);
 void func_8005C24C(s32 value);
@@ -135,14 +135,14 @@ void func_80036470(u8 *block);
 /* Whether the Zenny D_800C1B2C fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's func_801D99CC calls it. */
 s32 func_8004327C(s32 cost);
-/* Adds amount to the Zenny D_800C1B2C (clamped to 999,999; mode 0), or to a counter by mode/which. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because func_80057B70 / func_80057BB4 match with it (void does not). */
-s32 func_80043294(s32 amount, s32 mode, s32 which);
-/* Matching form of func_80043294's spend counters (permuter, 12 min): the subtraction through an inline function keeps the load and the store of each counter from sharing one address register. (In a header:
+/* Adds amount to the Zenny D_800C1B2C when mode is 0 (a gain is clamped to 999,999; a payment is also counted in the spend counters Game_work + 0x20 / + 0x24 by which), and does nothing for another mode. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because Moji_cmd_C8_add_price_zenny / Moji_cmd_D2_pay_price_zenny match with it (void does not). */
+s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
+/* Matching form of Game_zenny_add's spend counters (permuter, 12 min): the subtraction through an inline function keeps the load and the store of each counter from sharing one address register. (In a header:
  * tools/gprobe.py takes the C functions of a source file for its MATCHING ones and an inlined helper there is "not defined".) */
 static inline s32 Zenny_spent_sub(s32 total, s32 cost) {
     return total - cost;
 }
-/* The sibling of func_80043294 for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); func_80046A0C calls it. */
+/* The sibling of Game_zenny_add for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); func_80046A0C calls it. */
 void func_80043340(s32 amount, s32 mode);
 /* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/func_80046A0C.c): rec is the host pointer of the record. */
 void func_80046A0C(u8 *rec);

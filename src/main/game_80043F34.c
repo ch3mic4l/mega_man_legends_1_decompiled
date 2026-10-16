@@ -896,7 +896,7 @@ void func_800469A4(u8 *rec) {
 }
 
 extern u8 D_80097EEC[];  /* per kind f03 four halfwords (8 bytes), indexed by f0A: the reach of the record's trigger box */
-extern u8 D_8008A678[];  /* 16 bytes a row (the row D_800C1B6B), halfwords indexed by f0A: the amount func_80043294 takes (kind 0) */
+extern u8 D_8008A678[];  /* 16 bytes a row (the row D_800C1B6B), halfwords indexed by f0A: the amount Game_zenny_add takes (kind 0) */
 extern u8 D_8008A680[];  /* the same table from its +8 (the first argument of func_80043340, other kinds) */
 extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
@@ -905,7 +905,7 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
  * forms and 30 minutes of the permuter (the placement of the `sll`/`addiu` pair of the limit, an extra register copy, the operand order of the last adds and the late formation of the table base differ). */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of D_80097EEC for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
- * Then the state byte f08 is 5 and the kind 0 takes the amount D_8008A678[row D_800C1B6B][f0A] with func_80043294 (mode 0, selector 0), any other kind the amount of D_8008A680
+ * Then the state byte f08 is 5 and the kind 0 takes the amount D_8008A678[row D_800C1B6B][f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680
  * with func_80043340. */
 void func_80046A0C(u8 *rec) {
     u8 *table = D_80097EEC;
@@ -932,7 +932,7 @@ void func_80046A0C(u8 *rec) {
     rec[8] = 5;
     if (rec[3] == 0) {
         base = D_8008A678;
-        func_80043294(*(u16 *)(entry + (base + D_800C1B6B[0] * 0x10)), 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
+        Game_zenny_add(*(u16 *)(entry + (base + D_800C1B6B[0] * 0x10)), 0, 0); /* PS1-layout: rows of 16 bytes, halfword entries */
     } else {
         base = D_8008A680;
         func_80043340(*(u16 *)(entry + (base + (row16 = D_800C1B6B[0] * 0x10))), 0); /* PS1-layout: rows of 16 bytes, halfword entries */

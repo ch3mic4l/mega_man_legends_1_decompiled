@@ -155,3 +155,7 @@ Moji_draw_BA_copy_game_word = 0x80057144; // type:func
 Moji_write_number = 0x8005BF10; // type:func
 Moji_cmd_A7_screen_fx = 0x80055B14; // type:func
 Moji_sub_01_frame_anim = 0x8005B454; // type:func
+Moji_cmd_C8_add_price_zenny = 0x80057B70; // type:func
+Moji_cmd_D2_pay_price_zenny = 0x80057BB4; // type:func
+Moji_draw_price_number = 0x80057BFC; // type:func
+Game_zenny_add = 0x80043294; // type:func

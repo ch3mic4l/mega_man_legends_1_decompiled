@@ -417,7 +417,7 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
-FTG_R(FTG_43294, func_80043294, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
+FTG_R(FTG_43294, Game_zenny_add, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 
@@ -748,8 +748,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004327C, func_8004327C), "__real_func_8004327C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004327C, func_8004327C), "__wrap_func_8004327C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80043294, func_80043294), "__real_func_80043294 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80043294, func_80043294), "__wrap_func_80043294 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game_zenny_add vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_add, Game_zenny_add), "__wrap_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037594, func_80037594), "__real_func_80037594 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037594, func_80037594), "__wrap_func_80037594 vs its declaration");
 

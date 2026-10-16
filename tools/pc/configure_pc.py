@@ -216,12 +216,12 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # func_801D8F68's test (src/pc/functest/support_func_801D8F68.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy",
                       # func_801DAB58's test (src/pc/functest/support_func_801DAB58.c): two more asm routines of the overlay and four routines of main
-                      "func_8005C24C", "func_80053AA4", "func_80043294", "func_80037594",
+                      "func_8005C24C", "func_80053AA4", "Game_zenny_add", "func_80037594",
                       # func_801D99CC's test (src/pc/functest/support_func_801D99CC.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
                       "func_8005C224", "func_8004327C",
                       # st05 func_801126CC's test (src/pc/functest/st05_func_801126CC.c): the pitch turn and the model-block routine of main (func_80031BEC, func_80031518 and func_8001A050 have their own hooks)
                       "func_80031CA4", "func_80036470",
-                      # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (func_80043294 is above)
+                      # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (Game_zenny_add is above)
                       "func_80043340",
                       # func_801D9C74's test (src/pc/functest/support_func_801D9C74.c): the line draw (C since m7-card-t9x: a FUNCTEST_OVL_DOUBLES entry, FTG_D), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
                       "func_8002A160", "ScaleMatrix", "RotMatrixY",
