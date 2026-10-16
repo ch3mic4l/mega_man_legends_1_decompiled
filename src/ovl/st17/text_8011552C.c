@@ -1214,6 +1214,9 @@ void func_80117EFC(StgRec *r) {
     func_8001F070();
 }
 
+/* A scene-start step of the stage-17 sequence (sub-step f05; the same opening as func_80116E28): 0, once D_80098A72 is 0, sets the player up (kind 3, mode f09 1, the saved position, fix and rotation words and the bytes at +0x168/+0x169, bit 0x10 of fBD), starts the screen
+ * effect (func_8003697C, func_80039820) and the CD (Cd_enqueue_2, and Cd_enqueue_6(0xB0) when bit 2 of the state byte is set); 1 resets the player (func_80042314, f76, the low two bits of f00),
+ * plays sound 0x5E and goes to 2 (CD wait) or 3 by that same bit; 2 waits for the CD to be idle; 3 sets the scene record's words (the D_800C356x group), bit 0x40 of fBD and clears f00. */
 void func_801180B4(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1692,6 +1695,9 @@ void func_80118EC0(StgRec *r) {
     func_8001F070();
 }
 
+/* A scene-start step of the stage-17 sequence (sub-step f05; the same opening as func_80116E28): 0, once D_80098A72 is 0, sets the player up (kind 3, mode f09 1, the saved position, fix and rotation words, bit 0x10 of fBD), starts the screen
+ * effect (func_8003697C, func_80039820) and the CD (Cd_enqueue_2, and Cd_enqueue_6(0xB1) when bit 2 of the state byte is set); 1 resets the player (func_80042314, f76, the low two bits of f00),
+ * plays sound 0x5E and goes to 2 (CD wait) or 3 by that same bit; 2 waits for the CD to be idle; 3 sets the scene record's words (the D_800C356x group), bit 0x40 of fBD and clears f00. */
 void func_80119068(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

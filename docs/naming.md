@@ -755,3 +755,8 @@ Five copies of one steering handler converted to C by m7-headers13 got a comment
 |---|---|---|---|
 | `st03 0x8010EC54`, `st12 0x80105994`, `st08 0x8010890C`, `st10 0x80108C68`, `st13 0x80110A10` | same | func | kept: the per-frame step of a walking stage object (sub-states 0, 1, 2, 3, 10, 11, 15, 20: random countdown, walk at 0x40/0x80 by the distance to the player, turn toward `sub->target` or the heading `sub->f2`); the object is unknown |
 | `StgSteerSub` (type) | new | type | named for its use: the 0x2C-byte block at +0x348 of the stage record as the steering handler sees it (flags, heading, countdown, distance, flag word, target position) |
+
+### The headers-pass-13 st17 conversions (m7-headers13 r1, 2026-10-16): names kept
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st17 0x801180B4`, `st17 0x80119068` | same | func | kept: scene-start steps of the stage-17 sequence (sub-step `f05`: player set-up and CD queue, player reset and sound 0x5E, CD wait, scene-record words); siblings of `func_80116E28`; the sequence's scene is unnamed. Parameter `obj`; the swarm's "needs header" reason was a stale-ELF refusal, no header was missing |
