@@ -189,9 +189,104 @@ extern u32 D_80098934[];
 void func_80103B9C(s8 arg0);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
-
 void func_80103A4C(void);
+extern s16 D_80098A72;
+extern u32 D_80139710;
+extern s8 D_800B51B8;
+extern u8 D_800B51B9;
+extern s8 D_800B5224;
+extern s8 D_800B5226;
+extern s32 D_800B55D8;
+extern s32 D_800B55DC;
+extern s32 D_800B55E0;
+extern u16 D_800B55E8;
+extern u16 D_800B55EA;
+extern u16 D_800B55EC;
+extern u16 D_800B55F0;
+extern u16 D_800B55F2;
+extern u16 D_800B55F4;
+extern u8 D_800B55F8;
+StgFx *func_8012B320(u16 *arg0, s8 arg1, s8 arg2, s16 arg3, s32 arg4, u8 arg5, u8 arg6);
+StgFx *func_8012B440(s16 arg0, s16 arg1, s8 arg2, s16 arg3, s32 arg4, s32 arg5);
+
+void func_80103ECC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 pos[3];
+    s16 y;
+    s16 z;
+
+    switch (arg0->f06) {
+    case 0:
+        y = -0xC1;
+        z = 0x5DC;
+        D_800B51B8 = 3;
+        D_800B51B9 = 1;
+        do { /* codegen: the block makes the compiler load y/z (li s1/s0) before the stores, as the original does */
+            D_800B55DC = 0xFF3F0000;
+            D_800B55E0 = 0x05DC0000;
+            D_800B55E8 = 0;
+            D_800B55EA = y;
+            D_800B55EC = z;
+            D_800B55F4 = (D_800B55F0 = (D_800B55D8 = 0));
+            D_800B55F2 = 0x800;
+            D_800B55F8 = 0x80;
+            D_800B5226 = 0;
+        } while (0);
+        D_800B5224 = 0;
+        pl->f00 |= 3;
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        func_80103A14(0);
+        func_801039DC(0);
+        pos[0] = 0x96;
+        pos[1] = y;
+        pos[2] = z;
+        arg0->fA0 = PS1_A(func_8012B320((u16 *)pos, 0xA, 1, 0x14, -3, 1, 1));
+        pos[0] = 0;
+        pos[1] = y;
+        pos[2] = 0x898;
+        arg0->f9C = PS1_A(func_8012B320((u16 *)pos, 4, 2, 0x14, -3, 1, 0));
+        pos[0] = -0x96;
+        pos[1] = y;
+        pos[2] = 0x960;
+        arg0->f98 = PS1_A(func_8012B320((u16 *)pos, 0xA, 1, 0x14, -3, 1, 0));
+        arg0->f06 = arg0->f06 + 1;
+        break;
+    case 1:
+        pl->f00 &= 0xFE;
+        arg0->f06 = arg0->f06 + 1;
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            func_801039DC(4);
+            arg0->f05 = arg0->f05 + 1;
+            D_80139710 &= ~0x80;
+            arg0->f06 = arg0->f06 + 1;
+        }
+        break;
+    }
+    func_80103A4C();
+    switch (arg0->f10) {
+    case 0x1E:
+        func_8012B440(0, 0x50, 0, 0xF, 0x80, 3);
+        break;
+    case 0x28:
+        func_8012B440(0, 0x28, 3, 0x14, 0x60, 4);
+        break;
+    case 0x2D:
+        func_8012B440(0, 0x50, 2, 0x14, 0x80, 4);
+        /* fallthrough */
+    case 0x41:
+        func_8012B440(0, 0x32, 1, 0x14, 0x80, 6);
+        break;
+    }
+    if ((u32)(arg0->f10 - 0x1F) < 0x3BU) {
+        PS1_P(StgFx, arg0->fA0)->f0D = PS1_P(StgFx, arg0->fA0)->f0D + 1;
+        return;
+    }
+    if (arg0->f10 == 0x5A) {
+        func_80031988(PS1_P(u8, arg0->fA0));
+    }
+}
 
 void func_80104238(StgRec *arg0) {
     switch (arg0->f10) {
