@@ -283,7 +283,7 @@ void func_80110A10(StgRec *arg0) {
             if ((u8)arg0->fAC != 2) {
                 func_800322A8((u8 *)arg0, 2, 0);
             }
-            sub->f4 = (s32)((u32)(u8)arg0->f0D << 0x18) >> 0x16;
+            sub->f4 = (s32)((u32)(u8)arg0->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)arg0->f0D * 4 changes the code (36 listing lines, the function size) */
             arg0->f09 = 0xA;
         } else {
             func_80111474(arg0, hit);
@@ -315,7 +315,7 @@ void func_80110A10(StgRec *arg0) {
     case 10:
         turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&sub->target, arg0->f56, arg0->f64);
         arg0->f56 = (arg0->f56 + turn) & 0xFFF;
-        if (((u32)turn << 0x10) == 0) {
+        if ((s16)turn == 0) {
             arg0->f09 = arg0->f09 + 1;
         }
         break;
@@ -334,7 +334,7 @@ void func_80110A10(StgRec *arg0) {
     case 20:
         n = func_80031D5C(sub->f2, arg0->f56, arg0->f64);
         arg0->f56 = (arg0->f56 + n) & 0xFFF;
-        if (((u32)(s32)n << 0x10) == 0) {
+        if (n == 0) {
             arg0->f09 = 1;
         }
         break;
