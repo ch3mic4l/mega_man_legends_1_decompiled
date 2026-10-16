@@ -348,7 +348,147 @@ void func_8010D050(StgRec *arg0);
 extern u32 D_80125184[];
 typedef void StgFnArg(StgRec *, s32);
 void func_8010D1F8(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D2E8);
+extern u8 D_800C4C48[];
+void func_8010D7E8(StgRec *r);
+
+void func_8010D2E8(StgRec *r, s32 arg1) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 n;
+    u8 nx; /* the advanced step, stored once at the shared tail (a plain r->f08++ in each arm is not cross-jumped like the original) */
+    u8 *scene = D_800C4C48;
+
+    if (scene[0] == 0) {
+        r->f08 = 0x1B;
+    }
+    switch (r->f08) {
+    case 0:
+        func_8010D7E8(r);
+        nx = r->f08 + 1;
+        goto store;
+    case 1:
+        if (scene[9] /* PS1-layout: byte 9 of the scene record */ == 2) {
+            pl->f00 &= 0xFD;
+            nx = r->f08 + 1;
+            goto store;
+        }
+        break;
+    case 2:
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + n) & 0xFFF;
+        if (((u32)n << 16) == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, 0x2A);
+            goto settle;
+        }
+        break;
+    case 3:
+    case 5:
+    case 9:
+    case 16:
+    case 18:
+    case 20:
+    case 22:
+    case 24:
+        if (!(D_80098A58 & 0x08000000)) {
+            nx = r->f08 + 1;
+            goto store;
+        }
+        break;
+    case 4:
+        func_80053A08(0, 0x2B);
+        goto settle;
+    case 6:
+        func_80053A08(0, 0x2C);
+        goto settle;
+    case 7:
+    case 13:
+    case 26:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F158();
+            pl->f00 |= 2;
+            nx = r->f08 + 1;
+            goto store;
+        }
+        break;
+    case 8:
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + n) & 0xFFF;
+        if (((u32)n << 16) == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, 0x2D);
+            goto settle;
+        }
+        break;
+    case 10:
+        func_80053A08(0, 0x2E);
+        goto settle;
+    case 11:
+        if (!(D_80098A58 & 0x08000000)) {
+            s32 t = *(s32 *)(scene + 0x1C); /* PS1-layout: word at +0x1C of the scene record */
+            if (t >= 0x103) {
+                r->f08++;
+                func_8001F158();
+                pl->f00 |= 2;
+            } else if (t < 0x100) {
+                *(s32 *)(scene + 0x1C) = 0x100; /* PS1-layout */
+            }
+        }
+        break;
+    case 12:
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + n) & 0xFFF;
+        if (((u32)n << 16) == 0 && func_8003A13C() == 0) {
+            pl->f00 &= 0xFD;
+            func_80053A08(0, 0x2F);
+            goto settle;
+        }
+        break;
+    case 14:
+        if (scene[9] /* PS1-layout: byte 9 of the scene record */ == 6) {
+            nx = r->f08 + 1;
+            goto store;
+        }
+        break;
+    case 15:
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + n) & 0xFFF;
+        if (((u32)n << 16) == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, 0x32);
+            pl->f00 &= 0xFD;
+            func_800322A8((u8 *)r, 8, 0); /* a second copy of the call: the shared one below sits behind its own argument setup */
+            goto tail;
+        }
+        break;
+    case 17:
+        func_80053A08(0, 0x59);
+        nx = r->f08 + 1;
+        goto store;
+    case 19:
+        func_80053A08(0, 0x33);
+        goto settle;
+    case 21:
+        func_80053A08(0, 0x34);
+        goto settle;
+    case 23:
+        func_80053A08(0, 0x35);
+        goto settle;
+    case 25:
+        func_80053A08(0, 0x36);
+settle:
+        func_800322A8((u8 *)r, 8, 0);
+tail:
+        r->f09 = 0;
+        nx = r->f08 + 1;
+store:
+        r->f08 = nx;
+        break;
+    case 27:
+        r->f02 = 0x14;
+        r->f04 = 2;
+        r->f03 = 0x80;
+        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: word store */
+        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: word store */
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D680);
 
