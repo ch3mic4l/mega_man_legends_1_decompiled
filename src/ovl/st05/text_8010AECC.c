@@ -538,7 +538,6 @@ void func_8010C1A8(ObjHdr *h) {
     *(u32 *)&arg0->f35C = 0;
 }
 
-void func_8010C37C(u8 *);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 
@@ -597,7 +596,7 @@ void func_8010C1F4(StgRec *arg0) {
         func_800322A8((u8 *)arg0, 0x21, 0);
         break;
     }
-    func_8010C37C((u8 *)arg0);
+    func_8010C37C(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010C37C);
