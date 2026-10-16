@@ -227,47 +227,52 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80105868);
 void func_80105794(StgRec *);
 s32 func_80105FA8(StgRec *);
 
-void func_80105CA8(StgRec *arg0, s32 arg1) {
+/* The step handler of a stage object that talks to the player (the same handler as st03 func_8010BF4C; which object it is was not seen): state f08
+ * 0 initialises the record (func_80105794), 1 waits until func_80105FA8 reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
+ * turn is done and func_8003A13C reports no pending request, plays sound 0x2A, starts animation 8 and goes to 3 with the sub-state f09 cleared, 3 waits
+ * for bit 27 of D_80098A58 to clear, calls func_80039E18 and goes to 4, which waits for func_8003A13C to go idle, clears bit 6 of the player's byte +0xBD,
+ * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The second argument is not used. */
+void func_80105CA8(StgRec *obj, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0;
 
-    switch (arg0->f08) {
+    switch (obj->f08) {
     case 0:
-        func_80105794(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_80105794(obj);
+        obj->f08 = obj->f08 + 1;
         break;
     case 1:
-        if (func_80105FA8(arg0) != 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (func_80105FA8(obj) != 0) {
+            obj->f08 = obj->f08 + 1;
         }
         break;
     case 2:
-        temp_v0 = func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)((u8 *)pl + 0x14), arg0->f56, arg0->f64); /* PS1-layout */
-        arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+        temp_v0 = func_80031BEC((SVECTOR *)((u8 *)obj + 0x14), (SVECTOR *)((u8 *)pl + 0x14), obj->f56, obj->f64); /* PS1-layout */
+        obj->f56 = (s16)(((u16)obj->f56 + temp_v0) & 0xFFF);
         if (((u32)temp_v0 << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
-                func_800322A8((u8 *)arg0, 8, 0);
-                arg0->f09 = 0;
-                arg0->f08 = arg0->f08 + 1;
+                func_800322A8((u8 *)obj, 8, 0);
+                obj->f09 = 0;
+                obj->f08 = obj->f08 + 1;
             }
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             func_80039E18();
-            arg0->f08 = arg0->f08 + 1;
+            obj->f08 = obj->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD = (u8)(pl->fBD & 0xBF);
             pl->f00 |= 2;
-            arg0->f08 = 1;
+            obj->f08 = 1;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0U);
+    func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
 void func_80105E10(StgRec *arg0, s32 arg1) {

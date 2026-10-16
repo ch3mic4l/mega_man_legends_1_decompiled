@@ -815,3 +815,8 @@ Five copies of one steering handler converted to C by m7-headers13 got a comment
 |---|---|---|---|
 | `st1b 0x801079C0` | same | func | kept: the same per-frame step of a walking stage object as `st03 0x8010EC54` (see that row; callees `func_801084A0` hit check, `func_80108654` ready check, `func_80108558`/`func_80108424`/`func_801085E4` move/steer passes, in the order of st03's `func_8010F734`, `F8E8`, `F7EC`, `F6B8`, `F878`); parameter `obj`, the comment above the function is the st03 one |
 | `st1a 0x80103ECC` | same | func | kept: no honest Capcom-style name yet (it initialises the player and the D_800B55xx block and spawns the effects of the stage-1a start-up); comment added, parameter `arg0` -> `obj` (m7-headers14) |
+
+### The headers-pass-15 st0c conversions (m7-headers15 r1, 2026-10-16): names kept
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x80105CA8` | same | func | kept: the step handler of a stage object that talks to the player, the same function as `st03 0x8010BF4C` (init, ready wait, turn toward the player with `func_80031BEC`, sound 0x2A and animation 8, a wait for `D_80098A58` bit 27, a final wait for `func_8003A13C`); which object it drives was not seen. Parameter `obj`, second argument `unused`; the comment above the function describes it. `func_80105794` is typed `void (StgRec *)` in the three st0c files that declare it |
