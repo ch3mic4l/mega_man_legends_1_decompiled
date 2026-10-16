@@ -5279,7 +5279,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
             slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
             slot->hBC = 0;
         } else {
-            held = *(u32 *)&slot->hB8; /* PS1-layout: +0xB8 word */
+            held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
             if ((held & 0x100010) == 0x10) {
                 if (slot->hBC >= 13) {
                     slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
@@ -5337,6 +5337,8 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
         }
         PS1_P(u8, slot->draw)[7] = 0x60;
         slot->w74 = slot->draw + 7;
+        /* codegen: no behaviour change; the original's redundant byte load/store
+           of shade must stay (without it the function is 976 B, not 980 B) */
         slot->shade += 0;
         slot->flags |= 0x800000;
         if (old != slot->b71) {
