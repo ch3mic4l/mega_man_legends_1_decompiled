@@ -416,7 +416,118 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801144C8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801146D8);
+void func_80114A7C(StgRec *, void *);
+void func_80114B70(StgRec *, void *);
+void func_80114B20(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80114B48(void *arg0, StgInitB *arg1, s32 arg2);
+
+void func_801146D8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 temp_a1;
+    u8 *temp_s1;
+    u8 *scene = D_800C4C48; /* kept in a local: the original holds the scene record base in a saved register across the calls */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at 0x4E0 */
+    switch (arg0->f08) {
+    case 0:
+        func_80114A7C(arg0, temp_s1);
+        break;
+    case 1:
+        arg0->fAD = 0xFF;
+        if (scene[9] == 0x1B && *(s32 *)(scene + 0x10) == 5) { /* PS1-layout */
+            func_80114B48(arg0, (StgInitB *)temp_s1, 2);
+            arg0->f08++;
+        }
+        break;
+    case 2:
+        if (scene[9] == 0x1B) {
+            switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
+            case 0x64:
+                func_80114B20(arg0, (StgInitA *)temp_s1, 1);
+                /* fallthrough */
+            case 0x1E:
+                func_80114B48(arg0, (StgInitB *)temp_s1, 2);
+                break;
+            case 0xD7:
+                func_80114B20(arg0, (StgInitA *)temp_s1, 0);
+                /* fallthrough */
+            case 0x32:
+            case 0x14:
+                func_80114B48(arg0, (StgInitB *)temp_s1, 0);
+                break;
+            case 0x3C:
+            case 0xFA:
+                func_80114B20(arg0, (StgInitA *)temp_s1, 3);
+                break;
+            }
+        }
+        if (scene[9] == 0x1D && *(s32 *)(scene + 0x10) == 1) { /* PS1-layout */
+            func_80114B20(arg0, (StgInitA *)temp_s1, 2);
+            func_80114B48(arg0, (StgInitB *)temp_s1, 1);
+            arg0->f08++;
+        }
+        break;
+    case 3:
+        if (*(s32 *)(scene + 0x10) == 0x19) { /* PS1-layout */
+            arg0->fAC = 2;
+            ((StgTabRec *)temp_s1)->f02 = 0;
+            func_80114B48(arg0, (StgInitB *)temp_s1, 3);
+            arg0->f08++;
+        }
+        break;
+    case 4:
+        if (arg0->fA4 == 0xF) {
+            ((StgTabRec *)temp_s1)->f02 = 0xF;
+            arg0->f08++;
+        }
+        break;
+    case 5:
+        arg0->fAD = 0xFF;
+        switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
+        case 0x82:
+            func_80114B48(arg0, (StgInitB *)temp_s1, 3);
+            arg0->f08++;
+            break;
+        case 0x5F:
+            func_80114B48(arg0, (StgInitB *)temp_s1, 1);
+            break;
+        case 0x6E:
+            func_80114B20(arg0, (StgInitA *)temp_s1, 4);
+            break;
+        }
+        break;
+    case 6:
+        switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
+        case 0x91:
+            func_80114B48(arg0, (StgInitB *)temp_s1, 1);
+            break;
+        case 0xA0:
+            func_80114B48(arg0, (StgInitB *)temp_s1, 3);
+            break;
+        case 0xC6:
+            func_80114B48(arg0, (StgInitB *)temp_s1, 1);
+            arg0->f08++;
+            break;
+        case 0xF0:
+            func_80114B20(arg0, (StgInitA *)temp_s1, 4);
+            break;
+        }
+        break;
+    case 7:
+        break;
+    }
+    func_80114B70(arg0, temp_s1);
+    temp_a1 = arg0->fAC;
+    if (temp_a1 != arg0->fAD) {
+        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)((StgTabRec *)temp_s1)->f02);
+    } else {
+        func_80032488(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114A7C);
 
