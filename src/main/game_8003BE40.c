@@ -1645,7 +1645,51 @@ void func_8003F5D8(u8 *rec) {
     func_80040574(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F7F0);
+/* The action chooser of an actor record while it stands (the second one next to func_8003F5D8): unless func_800411DC answers, a pad word +0x11C that shares a bit with the masks
+ * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs func_80040B68(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
+ * then (byte +0x174 & 0xC0 and byte +0x177 clear) func_800402C4 and func_8004030C(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
+ * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
+void func_8003F7F0(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+
+    if (func_800411DC(rec) == 0) {
+        if ((held & (*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) |
+                     (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)))) &&
+            func_80040B68(rec, 0) == 0) {
+            if (func_800406A8(rec) == 0 && func_80040380(rec) == 0 && func_800404FC(rec, 0) == 0) {
+                if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
+                    if (func_800402C4(rec) == 0 && func_8004030C(rec, 0) == 0) {
+                        if (rec[0xB] != 0) {
+                            if (held & *(u16 *)(rec + 0x124)) {
+                                if ((held & *(u16 *)(rec + 0x134)) == 0) {
+                                    rec[9] = 2;
+                                    *(u16 *)(rec + 0xA) = 0;
+                                    rec[0x112] = 0;
+                                }
+                            } else {
+                                goto clear;
+                            }
+                        } else if (held & *(u16 *)(rec + 0x126)) {
+                            if ((held & *(u16 *)(rec + 0x134)) == 0) {
+                                rec[9] = 2;
+                                *(u16 *)(rec + 0xA) = 0;
+                                rec[0x112] = 2;
+                            }
+                        } else {
+                            goto clear;
+                        }
+                    }
+                } else {
+                    goto clear;
+                }
+            }
+        } else {
+clear:
+            rec[9] = 0;
+            *(u16 *)(rec + 0xA) = 0;
+        }
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F97C.c (pc_functest); not matched (docs/hard.md). */
