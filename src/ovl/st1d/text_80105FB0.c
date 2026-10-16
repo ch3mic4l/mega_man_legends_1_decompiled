@@ -73,9 +73,204 @@ s32 rcos(s32);
 void func_80102E10(u8 *arg0);
 void func_80102EC0(u8 *arg0);
 void func_80105B78(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80105FB0);
+/* PS1-layout: the group at +0x328 counts its halfword at +4 down through phases 0-5 (wait, wait on a descriptor byte, turn towards the player
+ * with func_80031BEC while moving by 0x300 and following the ground, then switch to the next mode when the record leaves the ground or is blocked). */
+extern u32 D_80098844;
+void func_80105FB0(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
+    s32 a;
+    s32 b;
+    s32 h;
+    s32 step;
+    u16 t;
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_801062D4);
+    if (*(u32 *)(s + 0x14) & 0x02000000) { /* PS1-layout */
+        *(s16 *)(s + 8) = 0; /* PS1-layout */
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 2;
+        arg0->f64 = 0;
+        *(u16 *)(s + 4) = 5; /* PS1-layout */
+        *(s16 *)(s + 8) /* PS1-layout */ = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) /* PS1-layout */ * 16 + 0xA];
+    case 1:
+        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            arg0->state = 2;
+            *(u16 *)(s + 4) = 5; /* PS1-layout */
+        } else {
+            return;
+        }
+    case 2:
+        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) <= 0) {
+            arg0->state = 3;
+            func_8001A050(0xB4, &arg0->pos);
+            if (*(u16 *)s & 0x20) {
+                *(u16 *)(s + 4) = arg0->f0D; /* PS1-layout */
+                *(u16 *)s &= 0xFFDF;
+            } else {
+                *(u16 *)(s + 4) = 0x2D; /* PS1-layout */
+            }
+        }
+        return;
+    case 3:
+        if (*(s16 *)(s + 4) < 4) { /* PS1-layout */
+            arg0->state = 4;
+            arg0->f64 = 0x100;
+        }
+    case 4:
+        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            arg0->state = 5;
+            arg0->fAC = arg0->fAC + 1;
+            *(u16 *)(s + 4) = 0xA; /* PS1-layout */
+            *(s16 *)(s + 8) = 0; /* PS1-layout */
+        } else {
+            if (*(u32 *)(s + 0x14) & 0x02000000) { /* PS1-layout */
+                arg0->f09 = 6;
+                ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+                return;
+            }
+            step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f64);
+            *(s16 *)(s + 0x44) = step; /* PS1-layout */
+            arg0->f56 = (arg0->f56 + step) & 0xFFF;
+            func_8002FEA4((u8 *)arg0, 0x300, 0, 0);
+            *(s32 *)(s + 0x48) = func_8004B414((u8 *)arg0); /* PS1-layout */
+            h = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->pos.y = h;
+            ((StgMove *)arg0)->fix.y = (u32)h << 16;
+            a = ((StgMove *)arg0)->pos.y;
+            b = ((StgMove *)arg0)->pos2.y;
+            if ((a - b >= 0 ? a - b : b - a) > 0x20 /* abs() spelled out: a local d with -d compiles to negu */) {
+                arg0->f09 = 8;
+                ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+                arg0->f03 |= 0x40;
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                *(s16 *)(s + 4) = -1; /* PS1-layout */
+            }
+            if (*(s32 *)(s + 0x48) & 0xF00) { /* PS1-layout */
+                *(s16 *)(s + 4) = -1; /* PS1-layout */
+            }
+            return;
+        }
+    case 5:
+        if (arg0->f03 & 0x20) {
+            func_80031824((u8 *)arg0);
+        }
+        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            *(s16 *)(s + 0x34) = 0x1E; /* PS1-layout */
+            *(u16 *)s |= 1;
+        }
+        return;
+    }
+}
+
+void func_8010738C(StgRec *arg0);
+/* PS1-layout: the group at +0x328 counts the halfword at +4 down through phases 0-4 (walk up by -0x70 per step, wait, call func_8010738C, walk by the
+ * tick times -0x20, then at the end set a flag and read the byte at +0xC of the row of D_80098844 (by the byte +2) selected by the halfword at +6); each walk step
+ * moves the record, takes the ground height into y and resets the position from pos2/fix2 when it is more than 0x20 away from it. */
+void func_801062D4(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
+    s32 a;
+    s32 b;
+    s32 h;
+    u16 t;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x15;
+        *(u16 *)(s + 4) = 0xD; /* PS1-layout */
+        *(s16 *)(s + 8) = 0; /* PS1-layout */
+        func_8001A050(0xB1, &((StgMove *)arg0)->pos);
+    case 1:
+        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            arg0->state = 2;
+            if (*(s16 *)(s + 6) != 0) { /* PS1-layout */
+                *(u16 *)(s + 4) = 0; /* PS1-layout */
+            } else {
+                *(u16 *)(s + 4) = 0x10; /* PS1-layout */
+            }
+        } else {
+            /* The step is written out in each arm (cc1 cross-jumps the shared part); one shared copy or a goto changes the layout. */
+            func_8002FEA4((u8 *)arg0, -0x70, 0, 0);
+            func_8004B414((u8 *)arg0);
+            h = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->pos.y = h;
+            ((StgMove *)arg0)->fix.y = (u32)h << 16;
+            a = ((StgMove *)arg0)->pos.y;
+            b = ((StgMove *)arg0)->pos2.y;
+            if ((a - b >= 0 ? a - b : b - a) > 0x20 /* abs() spelled out: a local d with -d compiles to negu */) {
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+            return;
+        }
+    case 2:
+        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) <= 0) {
+            arg0->state = 3;
+            arg0->fAC = arg0->fAC + 1;
+            *(u16 *)(s + 4) = 0xB; /* PS1-layout */
+            func_8010738C(arg0);
+        }
+        return;
+    case 3:
+        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = t; /* PS1-layout */
+        if ((s16)t < 0) {
+            arg0->state = 4;
+            *(u16 *)(s + 4) = 6; /* PS1-layout */
+        } else {
+            /* the step again, written out per arm (see phase 1) */
+            func_8002FEA4((u8 *)arg0, -(s16)t * 0x20, 0, 0);
+            func_8004B414((u8 *)arg0);
+            h = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->pos.y = h;
+            ((StgMove *)arg0)->fix.y = (u32)h << 16;
+            a = ((StgMove *)arg0)->pos.y;
+            b = ((StgMove *)arg0)->pos2.y;
+            if ((a - b >= 0 ? a - b : b - a) > 0x20 /* abs() spelled out: a local d with -d compiles to negu */) {
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+            return;
+        }
+    case 4:
+        t = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            b = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xC]; /* PS1-layout */
+            *(u16 *)s |= 1;
+            *(s16 *)(s + 0x34) = b; /* PS1-layout */
+            return;
+        }
+        /* the step again, written out per arm (see phase 1) */
+        func_8002FEA4((u8 *)arg0, 0xE0, 0, 0);
+        func_8004B414((u8 *)arg0);
+        h = func_80048E6C((u8 *)arg0);
+        ((StgMove *)arg0)->pos.y = h;
+        ((StgMove *)arg0)->fix.y = (u32)h << 16;
+        a = ((StgMove *)arg0)->pos.y;
+        b = ((StgMove *)arg0)->pos2.y;
+        if ((a - b >= 0 ? a - b : b - a) > 0x20 /* abs() spelled out: a local d with -d compiles to negu */) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80106560);
 
@@ -111,7 +306,6 @@ void func_80106868(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80106968);
 
 extern u8 D_80114C64[];
-extern u32 D_80098844;
 extern u8 D_80114C58[];
 s32 func_8004B414(u8 *);
 void func_80106BA0(StgRec *arg0) {
