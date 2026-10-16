@@ -694,12 +694,12 @@ void func_80113100(StgRec *obj) {
         if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x10) {
             obj->state = 3;
         }
-        if (*(s16 *)&obj->fCA != 0) {
-            *(s16 *)&obj->fCA = *(s16 *)&obj->fCA - 1;
+        if (*(s16 *)((u8 *)obj + 0xCA) != 0) { /* PS1-layout: the halfword countdown at +0xCA (fCA is its low byte) */
+            *(s16 *)((u8 *)obj + 0xCA) = *(s16 *)((u8 *)obj + 0xCA) - 1;
         }
         break;
     case 3:
-        if (*(s16 *)&obj->fCA == 0) {
+        if (*(s16 *)((u8 *)obj + 0xCA) == 0) { /* PS1-layout */
             obj->state = 4;
             obj->f0F |= 0x40;
             obj->fAC = 2;
@@ -707,7 +707,7 @@ void func_80113100(StgRec *obj) {
             PS1_P(u8, D_80138094)[9] = 1;
             ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
         } else {
-            *(s16 *)&obj->fCA = *(s16 *)&obj->fCA - 1;
+            *(s16 *)((u8 *)obj + 0xCA) = *(s16 *)((u8 *)obj + 0xCA) - 1; /* PS1-layout */
         }
         break;
     case 4:
@@ -747,7 +747,7 @@ void func_801132AC(StgRec *obj) {
                     if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x50) {
                         obj->state = 2;
                         PS1_P(StgRec, sub->f44)->f0E = obj->f0D;
-                        *(St05P8 *)&PS1_P(StgRec, sub->f44)->f54 = *(St05P8 *)&obj->f54;
+                        *(St05P8 *)(PS1_P(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
                         PS1_P(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
                         PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
                         PS1_P(StgRec, sub->f44)->f09 = 0x12;
