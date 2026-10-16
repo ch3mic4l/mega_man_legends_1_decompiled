@@ -242,7 +242,21 @@ s32 Game_zenny_add(s32 amount, s32 mode, s32 which) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043340);
+extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
+
+void func_80043340(s32 amount, s32 mode) {
+    u8 *rec = D_800B51B0 + mode * 0x5F4; /* PS1-layout: the player records are 0x5F4 apart */
+    u16 v = *(u16 *)(rec + 0x6E) + amount;
+    u8 *p;
+
+    *(u16 *)(rec + 0x6E) = v;
+    if ((s16)v > ((PL_WORK *)rec)->fB0) {
+        *(u16 *)(p = rec + 0x6E) = ((PL_WORK *)rec)->fB0;
+    }
+    if (amount < 0 && mode == 0) {
+        D_800C1B5C[0] -= amount;
+    }
+}
 
 extern u32 D_8008A0CC[]; /* per record byte, PS1 code address of its handler */
 
