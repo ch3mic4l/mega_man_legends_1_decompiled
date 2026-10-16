@@ -413,16 +413,38 @@ FTG_D(FTG_SUP_952C, support__func_801D952C, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_9504, support__func_801D9504, (void), (), 0, 0, 0)
 FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
 
-/* func_801DAB58's callees (support_func_801DAB58.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), the overlay's asm routine func_801D99CC (--wrap) and four routines of main (cross-object calls
+/* func_801DAB58's callees (support_func_801DAB58.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), func_801D99CC (C since m7-card-t9zd: FTG_D) and four routines of main (cross-object calls
  * from the overlay: --wrap; the first and last are C there, the other two asm; the production functions run in every other test) */
 FTG_D(FTG_SUP_9794, support__func_801D9794, (void), (), 0, 0, 0)
-FTG_V(FTG_SUP_99CC, support__func_801D99CC, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_99CC, support__func_801D99CC, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1C0, support__func_801DB1C0, (void), (), 0, 0, 0)
 FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
-FTG_V(FTG_43294, func_80043294, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
+/* func_801D99CC's two main callees (support_func_801D99CC.c): the price setter and the Zenny test (its result is the hook's) */
+FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
+FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
+
+/* func_801126CC's two callees that no test replaced before (st05_func_801126CC.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
+ * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
+s32 __real_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
+}
+FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
+/* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
+ * fallthrough value would be undefined; no caller uses the result) */
+s32 __real_Game_zenny_add(s32 amount, s32 mode, s32 which);
+s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
+    if (ft_gen_hook != NULL) {
+        return (s32)ft_gen_hook(FTG_43294, FTG_ARG(amount), FTG_ARG(mode), FTG_ARG(which));
+    }
+    (void)__real_Game_zenny_add(amount, mode, which);
+    return 0;
+}
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
+/* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
+FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
 /* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), func_80060248, func_80060EC0, func_80061840 and
  * func_800602A4 are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
@@ -729,7 +751,7 @@ _Static_assert(FT_SAME_TYPE(__real_support__func_801D952C, func_801D952C), "__re
 _Static_assert(FT_SAME_TYPE(support__func_801D952C, func_801D952C), "support__func_801D952C (the FTG_D double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801D9794, Support_step_fn), "support__func_801D9794 (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9794, Support_step_fn), "__real_support__func_801D9794 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__wrap_support__func_801D99CC, Support_step_fn), "__wrap_support__func_801D99CC vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D99CC, Support_step_fn), "support__func_801D99CC (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D99CC, Support_step_fn), "__real_support__func_801D99CC vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801DA7DC, func_801DA7DC), "support__func_801DA7DC (the FTG_D double) vs its declaration");
@@ -745,10 +767,20 @@ _Static_assert(FT_SAME_TYPE(__real_func_8005C24C, func_8005C24C), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005C24C, func_8005C24C), "__wrap_func_8005C24C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053AA4, func_80053AA4), "__real_func_80053AA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053AA4, func_80053AA4), "__wrap_func_80053AA4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80043294, func_80043294), "__real_func_80043294 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80043294, func_80043294), "__wrap_func_80043294 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80031CA4, func_80031CA4), "__real_func_80031CA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031CA4, func_80031CA4), "__wrap_func_80031CA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80036470, func_80036470), "__real_func_80036470 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80036470, func_80036470), "__wrap_func_80036470 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8005C224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8004327C, func_8004327C), "__real_func_8004327C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8004327C, func_8004327C), "__wrap_func_8004327C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game_zenny_add vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_add, Game_zenny_add), "__wrap_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037594, func_80037594), "__real_func_80037594 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037594, func_80037594), "__wrap_func_80037594 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_800364B0, func_800364B0), "__real_func_800364B0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800364B0, func_800364B0), "__wrap_func_800364B0 vs its declaration");
 
 /* func_8003DC5C's four callees in its own translation unit (FUNCTEST_DOUBLES: the functest-only, -fno-inline copy of game_8003BE40.c has the symbols weakened and the production bodies as
  * `__real_<name>`): these strong definitions are what every call reaches, the caller's and func_8003E068's own, the observer around the production body (wraps.h) */

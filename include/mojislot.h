@@ -76,6 +76,9 @@ void func_80058F18(MojiSlot *slot);
 /* The frame command's step of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_8005B85C.c). */
 void func_8005B85C(MojiSlot *slot);
 
+/* The window frame's flash, the draw handler D_8008AAC0[10] of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_8005B5D8.c). */
+void func_8005B5D8(MojiSlot *slot);
+
 /* The text-request draw command of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_800564C8.c). */
 void func_800564C8(MojiSlot *slot);
 

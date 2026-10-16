@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
@@ -1792,7 +1793,6 @@ void func_80107A58(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80107C1C);
 
-s32 func_800364B0(u8 *, u8 *, s32);
 extern u32 D_8010D6A8[];
 
 void func_80107D58(StgRec *arg0) {

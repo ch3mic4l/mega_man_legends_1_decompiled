@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
@@ -1722,7 +1723,6 @@ void func_80110150(void *r) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_80110314);
 
-void func_8005C224(s32 value);
 extern s32 D_8011422C[]; /* 8-byte entries, extent unknown */
 extern s32 D_80114244;
 extern s32 D_80114248;

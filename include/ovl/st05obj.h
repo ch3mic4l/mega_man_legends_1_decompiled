@@ -19,6 +19,12 @@ s32 func_80116380(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask D_8012F454 once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
 /* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by func_801228EC): returns the object to its pool; StgFn, as the table's dispatch calls it. */
 void func_80122C34(StgRec *obj);
+/* Entry 3 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
+void func_801126CC(StgRec *obj);
+/* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state D_80131398[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
+void func_80111F80(StgRec *obj);
+/* Entry 5 of the same mode table (text_80111F80.c): the same step, which always goes back to sub-state 1; StgFn. */
+void func_8011214C(StgRec *obj);
 void func_80105D08(void);
 /* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in D_8012F454; the stage-start code calls it for slots 3, 4 and 5. */
 void func_80105F2C(s8 slot);
@@ -36,7 +42,7 @@ PS1_LAYOUT(St05P16, 16);
 typedef struct {
     u16 flags;      /* 0x00 */
     u16 f2;         /* 0x02: a random number each frame */
-    union { u32 w; s16 h; } f4; /* 0x04: cleared as a word by func_80111CEC, a countdown halfword in func_8011366C */
+    union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by func_80111CEC, a countdown halfword in func_8011366C and func_801126CC (hs[1], +6, is a second counter set to 0x5A there) */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
     s16 fA;         /* 0x0A: a counter that counts down */
     St05P8 pos;     /* 0x0C */
@@ -45,7 +51,7 @@ typedef struct {
     u8 pad1C[0x18];
     u32 f34;        /* 0x34, address of the near-object entry made by func_80036294 (PS1_P) */
     s16 f38;        /* 0x38: a counter that counts down */
-    u8 pad3A[2];
+    s16 f3A;        /* 0x3A: 3 or 5, the index of the vector at +0x180 (+0x198 / +0x1A8) that func_801126CC turns toward the player */
     u32 f3C;        /* 0x3C, the address of f40 */
     u16 f40[2];     /* 0x40 */
     u32 f44;        /* 0x44, address of the companion object made by func_80111CEC (PS1_P) */

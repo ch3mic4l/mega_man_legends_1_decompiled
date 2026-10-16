@@ -1057,8 +1057,8 @@ screenshot at pass 6300 (C6, picture only) shows the player facing a grey door-l
 button that closes it were not found). Every run of C1-C6 ends in the same state (x -106, z -9712, hp 46; the C6 run took a screenshot, which can change a run, and agrees). So the nearer door is **reached, not refused**; whether it opens, and whether a
 walk past it leads toward the transfer door at (-256, 0, -5376), is **unconfirmed**: no press script opens a door or reaches a request, and there is no goal field (`jev_agent` unchanged: a field from the flags would count message reads as progress).
 
-*Money, corrected.* The word 0x800C1B2C written by `func_80043294` (`func_80046A0C`+0xE8 at `pc=800432B8`, `ra=80046AF4`) goes 0 -> 5 at pass 5833, 5 -> 0xA at 5835, 0xA -> 0xF at 5868
-(old and new of the same store; r1 printed 0 -> 0 -> 5 -> 0xA because it logged the pre-store bytes of the next store as `new`). `func_80043294(amount, k, which)` adds `amount` to it (clamped to 999,999), or
+*Money, corrected.* The word 0x800C1B2C written by `Game_zenny_add` (`func_80046A0C`+0xE8 at `pc=800432B8`, `ra=80046AF4`) goes 0 -> 5 at pass 5833, 5 -> 0xA at 5835, 0xA -> 0xF at 5868
+(old and new of the same store; r1 printed 0 -> 0 -> 5 -> 0xA because it logged the pre-store bytes of the next store as `new`). `Game_zenny_add(amount, k, which)` adds `amount` to it (clamped to 999,999), or
 subtracts it from 0x800C1B30/34 for k = 0: a Zenny-style counter, not a progress or exit signal. The hand path's attack did not change it. No `Sce_flag` or record word changed at a kill.
 
 *Remains.* (a) Why the window at (-106, -9712) does not close with `CROSS` (which text it is, what closes it; a screenshot with the text drawn, or the window state words, would say); (b) whether, once it is closed, a hit

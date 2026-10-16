@@ -124,7 +124,13 @@ enum {
     /* st05_func_80116A2C.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
     /* func_80046A0C.c (the pick-up test of a stage effect record): the second pick-up routine (the first is FTG_43294) */
-    FTG_43340, FTG_N
+    FTG_43340,
+    /* support_func_801D99CC.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
+    FTG_5C224, FTG_4327C,
+    /* st05_func_801126CC.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine func_80036470 */
+    FTG_CA4, FTG_36470,
+    /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test func_800364B0 (main, FUNCTIONAL, called across objects from the overlay) */
+    FTG_364B0, FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */

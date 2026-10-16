@@ -736,7 +736,6 @@ void func_801D952C(void) {
 
 extern u16 D_8008D8EC[];
 extern u8 D_800B56A4[];
-void func_8005C224(s32 value);
 
 /* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of func_801DAB58; the twin of func_801D952C, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
  * 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1 and moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position (scene flag
@@ -796,7 +795,98 @@ void func_801D9794(void) {
     }
 }
 
+extern s16 D_801DC29E, D_801DC2A4;
+extern s32 D_801DC2A0;
+extern u8 D_801DC1E4[], D_801DC1F4[];
+
+#ifdef NON_MATCHING
+/* The choice step of the "Enhance Weapon" screen (step 5 of func_801DAB58, run every frame): the column D_801DC29E (0..4, wrapping) of the chosen weapon D_801DC268 picks which part to enhance. While
+ * D_801DC2A4 is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
+ * and the text is started when it moved. The price is ten times a halfword of the table D_8008D8EC (the row 5 * weapon + column, eight bytes a row, the byte of the table D_800B56A4 at weapon * 8 + column picks
+ * the halfword in it). On a move the sound 0 plays, the price goes to func_8005C224 and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte D_801DC1E4[weapon] for 1, 0x9C for 2, 0x9D for 3,
+ * the byte D_801DC1F4[weapon] for 4). Pad bit 0x1000: D_801DC298 = 2, the step byte D_801DC20B counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
+ * func_8004327C(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and D_801DC298 = 1; enough (zero) starts the entry 0x86, keeps the price in D_801DC2A0 and
+ * sets D_801DC298 = 3; in both cases D_801DC29C = 8. No arguments, no result. Proposed name Support_roll_enhance_choice (step 5 of Support_roll_enhance_weapon's func_801DAB58; FUNCTIONAL: the
+ * func_ name stays until it matches). */
+void func_801D99CC(void) {
+    s32 moved;
+    u32 pad;
+    s32 price;
+    u8 entry;
+    s16 *col;
+    u32 position;
+    u16 *pad_ptr;
+    u8 *step;
+
+    moved = 0;
+    if (D_801DC2A4 != 0) {
+        moved = 1;
+    } else {
+        pad = D_800C0C2A;
+        if (pad & 0x10) {
+            moved = 1;
+            D_801DC29E = (u16)D_801DC29E - 1;
+        }
+        if (pad & 0x40) {
+            moved = 1;
+            D_801DC29E = (u16)D_801DC29E + 1;
+        }
+        if (D_801DC29E < 0) {
+            D_801DC29E = 4;
+        }
+        if (D_801DC29E >= 5) {
+            D_801DC29E = 0;
+        }
+    }
+    position = D_801DC268;
+    col = &D_801DC29E;
+    price = *PS1_P(u16, PS1_A(D_8008D8EC) + D_800B56A4[D_801DC0C8[position] * 8 + D_801DC29E] * 2 + (D_801DC29E + position * 5) * 8) * 10;
+    if (moved != 0) {
+        func_80053AA4(0);
+        switch (*col) {
+        case 0:
+        default:
+            entry = 0x99;
+            break;
+        case 1:
+            entry = D_801DC1E4[D_801DC268];
+            break;
+        case 2:
+            entry = 0x9C;
+            break;
+        case 3:
+            entry = 0x9D;
+            break;
+        case 4:
+            entry = D_801DC1F4[D_801DC268];
+            break;
+        }
+        func_8005C224(price);
+        func_8005382C(0, SUPPORT_TEXT, entry);
+    }
+    pad_ptr = &D_800C0C2A;
+    if (*pad_ptr & 0x1000) {
+        step = &D_801DC20B;
+        D_801DC298 = 2;
+        *step += 1;
+        func_80053AA4(0);
+    }
+    if ((D_80098A58 & 0x20000) && (*pad_ptr & 0x4008)) {
+        func_80053AA4(0);
+        if (func_8004327C(-price) != 0) {
+            func_8005382C(0, SUPPORT_TEXT, 0x85);
+            D_801DC298 = 1;
+        } else {
+            D_801DC2A0 = price;
+            func_8005382C(0, SUPPORT_TEXT, 0x86);
+            D_801DC298 = 3;
+        }
+        D_801DC29C = 8;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D99CC);
+#endif
 
 extern s16 D_801DC29E;
 extern u8 D_800B56A4[];
@@ -1359,7 +1449,7 @@ extern s16 D_801DC2A4;
  * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs func_801D99CC, clears D_801DC2A4, runs func_801DB1C0 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
  * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run func_801DB1C0 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
  * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[D_801DC268],
- * eight bytes a row, the column D_801DC29E), calls func_80043294 with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
+ * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
  * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of func_801D8F68); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
  * block's first word (back to the weapons menu). No arguments, no result. Proposed name Support_roll_enhance_weapon (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; FUNCTIONAL: the func_ name
  * stays; a run goes through steps 0..2 and stops at func_801D9388). */
@@ -1478,7 +1568,7 @@ void func_801DAB58(void) {
         break;
     case 8:
         D_800B56A4[(D_801DC0C8[D_801DC268] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
-        func_80043294(-D_801DC2A0, 0, 0);
+        Game_zenny_add(-D_801DC2A0, 0, 0);
         func_801DB1C0();
         func_80037594();
         func_8005382C(0, SUPPORT_TEXT, 0x87);

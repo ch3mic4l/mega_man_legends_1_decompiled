@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
@@ -440,7 +441,6 @@ void Stg_obj_init_links(StgRec *obj) {
 
 void func_801031E8(StgRec *);
 extern u32 D_8011DDE8[];
-s32 func_800364B0(u8 *, u8 *, s32);
 
 /* The group at 0x328 of the record as the wrapper func_80101580 sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +0xA,
  * countdowns at +0x34 and +0x36, the heading at +0x3C, the halfword at +0x38, the addresses of three objects at +0x40, +0x44 and +0x48 and of the effect record at +0x50. */

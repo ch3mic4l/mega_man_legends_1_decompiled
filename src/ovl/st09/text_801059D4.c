@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
@@ -232,7 +233,6 @@ void func_80105D40(StgRec *arg0) {
     }
 }
 
-void func_80036470(u8 *);
 extern s16 D_8011DEFC[];
 extern s8 D_8011DF04[];
 

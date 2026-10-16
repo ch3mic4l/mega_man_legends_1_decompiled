@@ -219,7 +219,7 @@ void func_8010C1E8(StgRec *arg0) {
             func_8005382C(0, D_8008CE08, -1);
             arg0->state = 0x14;
         } else {
-            func_80043294(-0xA, 0, 0);
+            Game_zenny_add(-0xA, 0, 0);
             arg0->f0E = 0x10;
             arg0->state++;
         }

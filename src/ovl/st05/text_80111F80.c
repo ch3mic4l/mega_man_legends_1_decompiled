@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks, limits and flag values; the unit passed the hygiene check's 1024-literal limit
  * as more of its functions became C (the swarm run and lane 3 together). */
 #include "common.h"
+#include "gamehelpers.h"
 #include "actoranim.h"
 #include "memmap.h"
 #include "mojislot.h"
@@ -418,7 +419,6 @@ void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
 extern u32 D_80131398[];
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_80138078;
 extern u32 D_80138080;
 /* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when func_800364B0
@@ -552,13 +552,231 @@ void func_80112284(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112444);
 
+extern u32 D_801380A0[];
+extern u32 D_801380A4;
+extern u32 D_801380A8;
+extern s32 D_80138024;
+extern u8 D_801313D4[];
+extern u8 D_800B51B0[];
+#ifdef NON_MATCHING
+/* Sub-state 3 of the sub-record at +0x328 (D_80131398[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
+ * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
+ * of the three objects D_801380A0 / D_801380A4 / D_801380A8 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
+ * vector index 3 (negative; the pitch angle is the halfword at sub-record +0x40) and 5 (the one at +0x42), whose address goes to +0x3C. State 2 turns the heading +0x56 (limit 0x20) and that pitch angle (func_80031CA4,
+ * limit 0x10) toward the vector at +0x3E8 of the player's record; when sub-record +0x38 is 0 and both turns came to less than their limits, state 3 and the countdown +4 is read from the byte table D_801313D4
+ * by the byte +3. State 3 keeps turning the pitch; when D_80138024 equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
+ * by the side, the heading and the pitch angle plus 0x400 as +0x64 / +0x66, the vector copied as its position and as its 16.16 position, sound 0xE3) is made and +0x38 set to 5; then the countdown
+ * +4 runs out, and either state 4 comes (+4 = 0x1E) or, when D_80138024 is another number, the flags bit 0 is set and the byte +0xF bit 0 cleared. State 4 counts +4 down and, below 0, sets the flags bit 0, steps
+ * D_80138024 modulo 3 and clears the byte +0xF bit 0. Proposed name Stg_turn_shoot_substate (from the behaviour: it turns a vector of the object toward the player and drops a shot; which stage object this is
+ * is not known; FUNCTIONAL: the func_ name stays until it matches). */
+void func_801126CC(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    s32 yaw;
+    u16 pitch;
+    s8 kind;
+    u16 *ang;
+
+    sub->f54 = PS1_A(D_800B51B0);
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        sub->f8 = 0;
+        sub->flags |= 4;
+        func_80036470((u8 *)sub + 0x24);
+        sub->f4.hs[1] = 0x5A;
+        PS1_P(u8, D_801380A0[0])[0xF] |= 1;
+        PS1_P(u8, D_801380A4)[0xF] |= 1;
+        PS1_P(u8, D_801380A8)[0xF] |= 1;
+    case 1:
+        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x14), obj->f56, 0x800) < 0) {
+            sub->f3A = 3;
+            sub->f3C = PS1_A(&sub->f40[0]);
+        } else {
+            sub->f3A = 5;
+            sub->f3C = PS1_A(&sub->f40[1]);
+        }
+        obj->state = 2;
+    case 2:
+        yaw = func_80031BEC(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), obj->f56, 0x20);
+        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), *PS1_P(s16, sub->f3C), 0x10);
+        ang = PS1_P(u16, sub->f3C);
+        *ang = (*ang + pitch) & 0xFFF;
+        if (sub->f38 == 0) {
+            if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
+                if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
+                    obj->state = 3;
+                    sub->f4.h = D_801313D4[obj->f03];
+                }
+            }
+        }
+        break;
+    case 3:
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), *PS1_P(s16, sub->f3C), 0x10);
+        ang = PS1_P(u16, sub->f3C);
+        *ang = (*ang + pitch) & 0xFFF;
+        if (D_80138024 == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
+            sub->f50 = PS1_A(func_80031518());
+            if (sub->f50 != 0) {
+                PS1_P(StgRec, sub->f50)->f00 = 1;
+                PS1_P(StgRec, sub->f50)->f02 = 0x2E;
+                kind = 0x41;
+                if (3 == sub->f3A) {
+                    kind = 0x40;
+                }
+                PS1_P(StgRec, sub->f50)->f03 = kind;
+                PS1_P(StgRec, sub->f50)->f64 = obj->f56;
+                PS1_P(StgRec, sub->f50)->f66 = (*PS1_P(u16, sub->f3C) + 0x400) & 0xFFF;
+                *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)&obj->f180[sub->f3A];
+                PS1_P(StgRec, sub->f50)->f1C = (u32)PS1_P(StgRec, sub->f50)->pos.x << 16;
+                PS1_P(StgRec, sub->f50)->f20 = (u32)PS1_P(StgRec, sub->f50)->pos.y << 16;
+                PS1_P(StgRec, sub->f50)->f24 = (u32)PS1_P(StgRec, sub->f50)->pos.z << 16;
+                sub->f38 = 5;
+                func_8001A050(0xE3, &obj->pos);
+            }
+        }
+        if (sub->f4.h != 0) {
+            sub->f4.h--;
+            break;
+        }
+        if (D_80138024 == obj->f03) {
+            obj->state++;
+            sub->f4.h = 0x1E;
+            break;
+        }
+        sub->flags |= 1;
+        obj->f0F &= 0xFE;
+        break;
+    case 4:
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            sub->flags |= 1;
+            D_80138024 = (D_80138024 + 1) % 3;
+            obj->f0F &= 0xFE;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801126CC);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112B58);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80113100);
+extern u32 D_80138094;
+/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of func_8010FBC0 and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
+ * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
+ * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
+ * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;
+ * state 4 counts the halfword +4 down and, below 0, clears the byte +0xAC and the bits 1 and 4 of the byte +0xE and sets the sub-record's flags bit 0. */
+void func_80113100(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    s32 yaw;
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801132AC);
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 1;
+        sub->f8 = 0;
+    case 1:
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
+        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        if ((s16)yaw < 0) {
+            break;
+        }
+        if ((s16)yaw != 0) {
+            break;
+        }
+        obj->state = 2;
+        obj->f0E |= 0x10;
+    case 2:
+        if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x10) {
+            obj->state = 3;
+        }
+        if (*(s16 *)((u8 *)obj + 0xCA) != 0) { /* PS1-layout: the halfword countdown at +0xCA (fCA is its low byte) */
+            *(s16 *)((u8 *)obj + 0xCA) = *(s16 *)((u8 *)obj + 0xCA) - 1;
+        }
+        break;
+    case 3:
+        if (*(s16 *)((u8 *)obj + 0xCA) == 0) { /* PS1-layout */
+            obj->state = 4;
+            obj->f0F |= 0x40;
+            obj->fAC = 2;
+            sub->f4.h = 8;
+            PS1_P(u8, D_80138094)[9] = 1;
+            ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
+        } else {
+            *(s16 *)((u8 *)obj + 0xCA) = *(s16 *)((u8 *)obj + 0xCA) - 1; /* PS1-layout */
+        }
+        break;
+    case 4:
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            obj->fAC = 0;
+            obj->f0E &= 0xED;
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
+
+/* Sub-state 8 of the sub-record at +0x328 (D_80131398[8], so StgFn): selected by f09 = 8, which no store in the overlay's C or asm gives to this object class either (see func_80113100) [A] (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1, the sub-record's
+ * counter +8 to 0, its countdown +4 to 8 and bit 7 of the byte +0xE; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20)
+ * while the countdown runs down, and when it is 0 and the turn comes to 0 and that object has bit 4 or bit 6 in its byte +0xE, goes to state 2: the companion (the sub-record's address at +0x44) gets the byte
+ * +0xE = the byte +0xD, the 8 bytes +0x54 of the object, the height +0x16 = the object's halfword +0x182 - 0xD0 (also as the word +0x20 shifted up by 16), the byte +9 = 0x12 and the halfword +0xA = 0; state 2
+ * waits until the object linked at +0x36C has the byte +0xD equal to 1, then state 3, +0xAC = 2, countdown 8, bit 4 of the byte +0xE; state 3 counts down and below 0 clears +0xAC, bit 7 and bits 1 and 4 of the
+ * byte +0xE and sets the sub-record's flags bit 0. */
+void func_801132AC(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    s32 yaw;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 1;
+        sub->f8 = 0;
+        sub->f4.h = 8;
+        obj->f0E |= 0x80;
+    case 1:
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
+        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        if (sub->f4.h == 0) {
+            if ((s16)yaw >= 0) {
+                if ((s16)yaw == 0) {
+                    if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x50) {
+                        obj->state = 2;
+                        PS1_P(StgRec, sub->f44)->f0E = obj->f0D;
+                        *(St05P8 *)(PS1_P(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
+                        PS1_P(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
+                        PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
+                        PS1_P(StgRec, sub->f44)->f09 = 0x12;
+                        ((StgStateHw *)PS1_P(u8, sub->f44))->state_f0B = 0;
+                    }
+                }
+            }
+        } else {
+            sub->f4.h--;
+        }
+        break;
+    case 2:
+        if (PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x36C))->f0D == 1) { /* PS1-layout: the link word at +0x36C */
+            obj->state = 3;
+            obj->fAC = 2;
+            sub->f4.h = 8;
+            obj->f0E |= 0x10;
+        }
+        break;
+    case 3:
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            obj->fAC = 0;
+            obj->f0E &= 0x7F;
+            sub->flags |= 1;
+            obj->f0E &= 0xED;
+        }
+        break;
+    }
+}
 
 extern u8 D_800B51B0[];
 /* Sub-state 4 of func_8011214C (the sub-state table D_80131398, entry 4): the part turns toward the player. The sub-record's word +0x54 is set to the address of the player's
