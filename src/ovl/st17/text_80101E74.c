@@ -99,4 +99,77 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102974);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102A44);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102B28);
+void func_8002F9C4(u8 *, u8 *);
+void func_80032304(u8 *, s32, s32);
+extern u8 D_800C4C48[];
+
+void func_80102B28(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *sc;
+    u8 a;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    sc = D_800C4C48;
+    arg0->fAD = arg0->fAC;
+    switch (arg0->f08) {
+    case 0:
+        arg0->f03 = 1;
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->fAD = 0xFF;
+        arg0->f78 = 0;
+        arg0->fAC = 0;
+        arg0->f58 = -0x13F;
+        arg0->f08 += 1;
+        break;
+    case 1:
+        if (sc[7] == 1) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 2:
+        arg0->f58 += 0x3F;
+        if (sc[7] == 2) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 3:
+        arg0->f58 = 0x1F4;
+        if (sc[7] == 3) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 4:
+        arg0->f58 -= 0xAB;
+        if (sc[7] == 4) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 5:
+        arg0->f03 = 0;
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->fAC = 0;
+        arg0->fAD = 0xFF;
+        arg0->f08 += 1;
+    /* fall through */
+    case 6:
+        arg0->f58 -= 0xAB;
+        break;
+    }
+    a = arg0->fAC;
+    if (a != arg0->fAD) {
+        func_80032304((u8 *)arg0, a, 0);
+    } else {
+        func_80032538(arg0);
+    }
+    func_800334C4((u8 *)arg0);
+}
