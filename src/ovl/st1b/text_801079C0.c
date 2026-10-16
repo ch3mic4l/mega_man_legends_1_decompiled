@@ -377,6 +377,8 @@ void func_80108558(StgRec *arg0, u32 arg1);
 void func_801085E4(StgRec *arg0, s32 arg1);
 s32 func_80108654(StgRec *r);
 
+s32 func_80030254(u8 *, StgRec *);
+
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when bit 0x20000000
  * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
  * 0 draws a random countdown (sub->countdown) and falls into 1, which walks (speed f44 = 0x80 and animation 2 within 300 units of the player, else 0x40 and animation 1),
