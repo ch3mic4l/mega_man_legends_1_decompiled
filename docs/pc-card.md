@@ -1325,6 +1325,22 @@ So the Enhance Weapon path has no further stop for any weapon or column tried; *
 
 **Left / the next stops.** Enhance Weapon: none (every weapon and column tried). Leave: the sub-states 0, 2, 6, 7 and 8 are dead on the normal path; reached by a poke, the chain continues to `main:func_80045274` (entry 0 of `D_8008A290`, `game_80043F34.c`, lane 2's) and the other entries of the shot table `D_80132400` (0x80127190, 0x80127224, 0x801272A0, 0x801272A8, not reached yet). The text scripts that call the price commands: no reachable one found (above).
 
+### T9zg: the effect record a shot spawns, and the "rest of the shot table" (m7-card-t9zg: `main:func_80045274`; one of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zg/` (not committed; `leave.sh`, `pk5_6.sh`, `cnt.sh` are the T9zf scripts with the new paths).
+
+**A correction of T9zf [A, M].** The shot table `D_80132400` has **two** entries, `func_80126990` and `func_80126D98` (both C); the four functions T9zf listed after them (`func_80127190`, `func_80127224`, `func_801272A0`, `func_801272A8`) are the entries of the next table, `D_80132408` (`func_80127154` runs it by `f08`; the data table at `0x8012DC1C` points three objects' mode slots at `func_80127154`), a different object type. They were C already (`func_801272A0` and `func_801272A8` are empty). With a gdb breakpoint on `func_80127154`, `func_80127190` and `func_80127224` the Leave recipe of T9zd (90,000 frames, no poke) calls none of them [M]: nothing to convert there.
+
+**The stop [M].** The T9zf poke (`f09` = 6 on the mode-5 object, call 300) spawns the shot and its effect record (`func_80127054`); the next missing function is `main:func_80045274` (entry 0 of `D_8008A290`, `func_80045238`'s state table), now C. With it in, the same poke (60,000 frames) stops at `main:func_80045338` (200 B, entry 1 of `D_8008A290`): it is in `src/main/game_80043F34.c`, outside what this task allowed (that file for `func_80045274` only; lane 2 edits it), so the chain stops here.
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80045274` | 196 B | MATCHING (the row index an unsigned int: the asm keeps the loaded byte in the register unmasked; first try after the order of `+0xA = 0` after the `+0x23` copy) | none needed | `D_8008A290[0]` (`ObjFn` through `func_80045238`) | keeps its name |
+
+It reads the 12-byte rows of `D_80097DF0` (`StgFxDef`: the words for `+0x14` and `+0x18`, the bytes for `+0x22`, `+0x23`, `+0x24` and the next state `+8`).
+
+**Left / the next stops.** `main:func_80045338` (200 B), then `func_80045400`, `func_8004548C`, `func_8004559C`, `func_80045608`, `func_80045650` (the other entries of `D_8008A290`; `func_8004557C` is C), all lane 2's file; the poke recipe above reaches them. Enhance Weapon and the text scripts of the price commands: nothing new (T9zf).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
