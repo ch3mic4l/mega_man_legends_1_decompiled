@@ -85,7 +85,7 @@ units:
     src/ovl/st02/text_80103D8C.c.o: {abs-sym.bss: 2}
   st03:
     asm/us/ovl/st03/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 78}
-    src/ovl/st03/text.c.o: {abs-sym.bss: 54}
+    src/ovl/st03/text.c.o: {abs-sym.bss: 40}
     src/ovl/st03/text_801048E0.c.o: {abs-sym.bss: 8}
     src/ovl/st03/text_8010EC54.c.o: {abs-sym.bss: 2}
     src/ovl/st03/text_80111524.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
@@ -96,7 +96,7 @@ units:
     src/ovl/st04/text_801094D8.c.o: {abs-sym.bss: 4}
   st05:
     asm/us/ovl/st05/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 39}
-    src/ovl/st05/text.c.o: {abs-sym.bss: 72}
+    src/ovl/st05/text.c.o: {abs-sym.bss: 68}
     src/ovl/st05/text_801060D4.c.o: {abs-sym.bss: 32}
     src/ovl/st05/text_8010AECC.c.o: {abs-sym.bss: 2}
     src/ovl/st05/text_80116F7C.c.o: {abs-sym.bss: 8}
@@ -129,7 +129,7 @@ units:
     src/ovl/st09/text_801178B4.c.o: {abs-sym.bss: 8}
   st0a:
     asm/us/ovl/st0a/data/data.data.s.o: {word.text: 1}
-    src/ovl/st0a/text.c.o: {abs-sym.bss: 50}
+    src/ovl/st0a/text.c.o: {abs-sym.bss: 24}
     src/ovl/st0a/text_80108794.c.o: {abs-sym.bss: 34}
     src/ovl/st0a/text_8010F1F0.c.o: {abs-sym.bss: 8}
   st0b:
@@ -194,7 +194,7 @@ units:
     src/ovl/st17/text_80101130.c.o: {abs-sym.bss: 2}
     src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 34}
     src/ovl/st17/text_8011552C.c.o: {abs-sym.bss: 158}
-    src/ovl/st17/text_80119474.c.o: {abs-sym.bss: 30}
+    src/ovl/st17/text_80119474.c.o: {abs-sym.bss: 26}
   st18:
     asm/us/ovl/st18/data/data.data.s.o: {word.text: 3}
     src/ovl/st18/text.c.o: {abs-sym.bss: 4}
@@ -207,7 +207,7 @@ units:
     src/ovl/st19/text_801106C4.c.o: {abs-sym.bss: 74}
   st1a:
     asm/us/ovl/st1a/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 21}
-    src/ovl/st1a/text.c.o: {abs-sym.bss: 96}
+    src/ovl/st1a/text.c.o: {abs-sym.bss: 78}
     src/ovl/st1a/text_80103CB8.c.o: {abs-sym.bss: 74}
     src/ovl/st1a/text_80105278.c.o: {abs-sym.bss: 124}
     src/ovl/st1a/text_8010C530.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
