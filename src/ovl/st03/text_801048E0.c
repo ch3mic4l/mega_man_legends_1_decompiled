@@ -1896,7 +1896,6 @@ s16 func_8010A49C(StgRec *arg0, s32 arg1) {
     return D_80116DAC[arg0->f02];
 }
 
-s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/st03_func_8010A4EC.c). The match attempt stopped at 21 differing lines

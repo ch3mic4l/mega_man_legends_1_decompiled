@@ -290,7 +290,6 @@ void func_8010BE44(u8 *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
-void func_8010C37C(u8 *);
 extern u32 D_80098844;
 extern u8 D_80130B60[];
 void func_8002F9C4(u8 *, u8 *);
@@ -609,7 +608,6 @@ extern s16 D_8013192C[36];
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
  * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
 void func_80119A90(u8 *rec, u16 *s);
-s32 *func_80030058(s32 *, s32, s32, s32, s32);
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 /* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): func_80030058 turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
@@ -949,7 +947,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C9B0);
 
 u8 *func_80031618(void);
 s32 func_800302E4(u8 *, u8 *);
-s16 func_80037BB4(StgMove *r);
 void func_80037738(s32 a, s32 b);
 
 void func_8011CC64(StgRec *arg0) {
@@ -981,7 +978,7 @@ void func_8011CC64(StgRec *arg0) {
     pos += 0x24; /* the effect's position copy at +0x38 */
     hit = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
     if (hit != 0) {
-        if (func_80037BB4(PS1_P(StgMove, hit)) != 0) {
+        if ((s16)func_80037BB4(hit) != 0) { /* the earlier s16 declaration sign-extended the result; kept for the match */
             func_80037738(hit, 0x190);
             *flags &= 0xFFBF;
         } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)fx + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
@@ -2428,7 +2425,7 @@ void func_80123F4C(StgMove *arg0) {
 
     temp_v0 = func_80049C24((u8 *)arg0);
     if (temp_v0 != 0) {
-        func_80037BB4(arg0);
+        func_80037BB4(PS1_A(arg0)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         func_80037738(temp_v0, 0x8000);
         func_8001DA8C(0x30U);
         func_8001DA8C(0x31CU);

@@ -736,3 +736,33 @@ Three functions got their comments and readable locals; the effects they belong 
 | `0x80046438` | same | func | kept: the falling-height step of a stage effect record with a `rand()` restart of its countdown; the effect is unknown |
 | `0x800465C8` | same | func | kept: its blinking twin (flag bit 1 flips, no restart) |
 | `0x8002B644` | `Stg_model_draw_gouraud` (proposed; the name `func_8002B644` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the shaded list drawer that `func_8002B2C8` (proposed `Stg_model_draw_start`) calls; same head as `func_8002A6E8` (flat), one POLY_GT3 / POLY_GT4 per record; rename when it matches |
+
+### The header pass 12 (m7-headers12 r1, 2026-10-16)
+Functions converted to C by m7-headers12 got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: each is a per-frame step or state handler of a stage object whose kind the code does not identify.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8010C37C` | same | func | kept: the per-frame step of a stage object with the flag group at +0x348 (block test `func_8003648C` sets flag 0x10, handler `D_80130B48[f09]`, flag 1 puts sub-states 0..2 and 5 back to 4, a countdown at +0xA, the animation step `func_800322A8` / `func_80032488`, a shadow record queued with `func_800341BC`); the object is unknown |
+| `st06 0x8010FD0C` | same | func | kept: the two-state step (`state` 0/1, `f0B` first-frame flag) of a stage object that counts a countdown, steps by 0x100/0x200 and probes the hit word `func_80049C24`, spawns the effect by main's `func_80037BB4` result; the object is unknown |
+| `st1d 0x80102F24` | same | func | kept: the per-frame step of a stage object with the group at +0x328 that drives two child records (mode handler `D_80114BA0[f08]`, two turned/moved passes with `func_8002FEA4`, a queued shadow); the object is unknown |
+| `st1d 0x80103870` | same | func | kept: mode 2 of that object's handler table: frees the two children at +0x36C/+0x370 (`func_80031988`) after `func_80031824` |
+| `st03 0x8010AFC0` | same | func | kept: the 15-step sequence (`f08`) of a stage object that takes over the player (binds on `f184`, sets the title record's state byte `D_800989F8 + 4` to 4, shows messages 0xD..0x11 with `func_80053A08`, turns toward the player, then toward `D_80100294`, then walks); the object is unknown. The global `D_800989FC` the worker met is `TitleCtl.state` (the word that `D_800989F8`'s record reaches at +4), not a separate object |
+
+### The headers-pass-13 conversions (m7-headers13 r1, 2026-10-16): names kept
+Five copies of one steering handler converted to C by m7-headers13 got a comment and the parameter `obj`: `st03 0x8010EC54`, `st12 0x80105994`, `st08 0x8010890C`, `st10 0x80108C68` and the older `st13 0x80110A10`. **None is renamed**: the object is unknown (a walking stage object with the block at +0x348, `StgSteerSub` in `include/ovl/stgsteer.h`); the comment has the sub-states.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010EC54`, `st12 0x80105994`, `st08 0x8010890C`, `st10 0x80108C68`, `st13 0x80110A10` | same | func | kept: the per-frame step of a walking stage object (sub-states 0, 1, 2, 3, 10, 11, 15, 20: random countdown, walk at 0x40/0x80 by the distance to the player, turn toward `sub->target` or the heading `sub->heading`); the object is unknown |
+| `StgSteerSub` (type) | new | type | named for its use: the 0x2C-byte block at +0x348 of the stage record as the steering handler sees it (flags, heading, countdown, distance, flag word, target position) |
+| `StgSteerSub.f2`, `.f4`, `.f8` | `heading`, `countdown`, `dist` | field | named for their use (m7-headers13 r2): `f2` is the heading the turn state 20 steers toward (passed to `func_80031D5C` with the object's `f56`/`f64`); `f4` the countdown the walk/wait states draw at random and count down to 0; `f8` the distance to the player (`func_80030254`'s result, stored every frame, walk speed switches at 300). Types, order and `PS1_LAYOUT` unchanged; `fC` (flag word) keeps its offset name until its bits are read |
+
+### The headers-pass-13 st17 conversions (m7-headers13 r1, 2026-10-16): names kept
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st17 0x801180B4`, `st17 0x80119068` | same | func | kept: scene-start steps of the stage-17 sequence (sub-step `f05`: player set-up and CD queue, player reset and sound 0x5E, CD wait, scene-record words); siblings of `func_80116E28`; the sequence's scene is unnamed. Parameter `obj`; the swarm's "needs header" reason was a stale-ELF refusal, no header was missing |
+
+### The headers-pass-13 st0a conversion (m7-headers13 r1, 2026-10-16): name kept
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x80111C3C` | same | func | kept: the per-frame step of a thrown piece of the stage-0a effect family (launch on hit bit `0x20000000`, spawn effect and remove on a hit or `f7C`, 0x96-frame life); the object is unnamed. Parameter `obj`; the comment above the function describes it |

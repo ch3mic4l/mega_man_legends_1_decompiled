@@ -900,7 +900,6 @@ void func_8010B968(StgRec *arg0) {
     }
 }
 
-s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 u8 *func_80031518(void);
 extern u8 D_8011BD60[4];
 extern s16 D_8011BD64[4];

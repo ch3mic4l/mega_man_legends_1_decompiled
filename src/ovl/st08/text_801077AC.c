@@ -5,6 +5,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgsteer.h"
 #include "psyq/libc.h"
 #include "scene.h"
 #include "memmap.h"
@@ -546,9 +547,127 @@ void func_801088EC(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010890C);
-
+s32 func_801093EC(StgRec *arg0);
+void func_80109370(StgRec *arg0, u32 arg1);
+void func_801094A4(StgRec *arg0, u32 arg1);
+void func_80109530(StgRec *arg0, s32 arg1);
+s32 func_801095A0(StgRec *r);
+s32 func_8004B414(u8 *);
 s32 func_80030254(u8 *, StgRec *);
+
+/* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when bit 0x20000000
+ * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
+ * 0 draws a random countdown (sub->countdown) and falls into 1, which walks (speed f44 = 0x80 and animation 2 within 300 units of the player, else 0x40 and animation 1),
+ * moves the record and reads the hit mask; when the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
+ * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
+ * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
+ * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1. */
+void func_8010890C(StgRec *obj) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
+    s32 turn;
+    u32 hit;
+    s8 limit;
+    s16 n;
+
+    if (sub->fC & 0x20000000) {
+        func_8001E3F0(2);
+        obj->f08 = 6;
+        obj->f09 = 0;
+        return;
+    }
+    if (func_801093EC(obj) != 0) {
+        obj->f08 = 4;
+        obj->f09 = 0;
+        return;
+    }
+    sub->dist = func_80030254(D_800B51B0, obj);
+    switch (obj->f09) {
+    case 0:
+        sub->countdown = rand() & 0xFF;
+        obj->f09 += 1;
+        /* fallthrough */
+    case 1:
+        if (!(func_801095A0(obj) & 0xFF)) {
+            return;
+        }
+        if (sub->dist < 0x12C) {
+            obj->f44 = 0x80;
+            if ((u8)obj->fAC != 2) {
+                func_800322A8((u8 *)obj, 2, 0);
+            }
+        } else {
+            obj->f44 = 0x40;
+            if ((u8)obj->fAC != 1) {
+                func_800322A8((u8 *)obj, 1, 0);
+            }
+        }
+        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        hit = func_8004B414((u8 *)obj);
+        func_801094A4(obj, hit);
+        limit = obj->f0D;
+        if (limit != 0 && limit < (func_800302E4((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
+            obj->f44 = 0x80;
+            if ((u8)obj->fAC != 2) {
+                func_800322A8((u8 *)obj, 2, 0);
+            }
+            sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
+            obj->f09 = 0xA;
+        } else {
+            func_80109370(obj, hit);
+            obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+            func_80109530(obj, hit);
+            if (obj->f46 == 0) {
+                if (sub->countdown == 0) {
+                    obj->f09 += 1;
+                    sub->countdown = (rand() & 0x1F) + 1;
+                    return;
+                }
+                sub->countdown = sub->countdown - 1;
+            }
+        }
+        break;
+    case 2:
+        if (obj->fA7 < 0) {
+            func_800322A8((u8 *)obj, 0, 0);
+            obj->f44 = 0;
+            obj->f46 = 0;
+            obj->f09 += 1;
+        }
+    case 3:
+        sub->countdown = sub->countdown - 1;
+        if (sub->countdown == 0) {
+            obj->f09 = 0;
+        }
+        break;
+    case 10:
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        if ((s16)turn == 0) {
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 11:
+        if (!(func_801095A0(obj) & 0xFF)) {
+            break;
+        }
+    case 15:
+        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        func_801094A4(obj, func_8004B414((u8 *)obj));
+        sub->countdown = sub->countdown - 1;
+        if (sub->countdown == 0) {
+            obj->f09 = 0;
+        }
+        break;
+    case 20:
+        n = func_80031D5C(sub->heading, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + n) & 0xFFF;
+        if (n == 0) {
+            obj->f09 = 1;
+        }
+        break;
+    }
+}
+
 void func_80108C68(StgRec *arg0) {
     u32 temp_v0;
     u32 temp_v1;

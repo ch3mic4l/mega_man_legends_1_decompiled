@@ -4,6 +4,8 @@
 #include "memmap.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "stgmove.h"
+#include "actoranim.h"
 #include "scene.h"
 #include "objhdr.h"
 #include "psyq/libc.h"
@@ -310,7 +312,87 @@ void func_80102EC0(u8 *arg0) {
     *(u32 *)&arg0[0x24] = (u32)*(s16 *)&arg0[0x18] << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102F24);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_80032304(u8 *, s32, s32);
+void func_8003346C(u8 *);
+extern u32 D_80114BA0[];
+extern s16 D_80114BF8[];
+extern StgPos D_8011A698;
+extern StgPos32 D_8011A6A0;
+
+/* The sub-record at 0x328 of this kind of stage object (PS1-layout, 0x50 bytes seen): flags, a shadow record at 0xC, a turn rate at 0x3C, the addresses of two
+ * child records at 0x44 and a loop index at 0x4C. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0x6];
+    u16 f08;        /* 0x08 */
+    u8 pad0A[0x2];
+    StgPos pos;     /* 0x0C */
+    u32 f14;        /* 0x14 */
+    u8 pad18[0x24];
+    u16 f3C;        /* 0x3C */
+    u8 pad3E[0x6];
+    u32 f44[2];     /* 0x44, addresses of child records (PS1_P) */
+    s32 f4C;        /* 0x4C */
+} St1dRec328;
+PS1_LAYOUT(St1dRec328, 0x50);
+
+/* Per-frame step of a stage object with the group at +0x328 (St1dRec328) that drives two children (the records whose addresses sit at +0x36C and +0x370, freed by func_80103870): saves the animation index (fAD = fAC),
+ * the position, vector and rotation (pos2, fix2, rot2), sets the shade f15E, re-seeds f32A from rand() and runs the mode handler D_80114BA0[f08]. A changed animation
+ * index is applied with func_80032304, else func_80032538 steps the animation; the turn rate at +0x3C goes to the scratchpad halfword 0x13A and func_8003346C runs.
+ * Then, twice (the index lives in the group at +0x4C), the object is turned by the rate, moved by func_8002FEA4 using D_80114BF8[i] and its position copied to the
+ * child i (halfwords +0x1C/+0x1E/+0x20 of the child), and put back. With bit 1 of f00 and flag 4 of the group the shadow record (position raised by 0x1E) is queued. */
+void func_80102F24(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    St1dRec328 *sub;
+    u8 *child;
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f32A = rand();
+    PS1_FN(StgFn, D_80114BA0[obj->f08])(obj);
+    sub = (St1dRec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032538(obj);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = sub->f3C;
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    for (sub->f4C = 0; sub->f4C < 2; sub->f4C++) { /* the index lives in the record, as the asm tests memory each time */
+        D_8011A698 = ((StgMove *)obj)->pos;
+        D_8011A6A0 = ((StgMove *)obj)->fix;
+        obj->f64 = obj->f56;
+        ((StgMove *)obj)->pos = *(StgPos *)((u8 *)obj + 0x190); /* PS1-layout */
+        ((StgMove *)obj)->fix.x = (u32)(s32)((StgMove *)obj)->pos.x << 16;
+        ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 16;
+        ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 16;
+        obj->f56 = (sub->f3C + obj->f56) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0, -0x200, D_80114BF8[sub->f4C]);
+        /* the child is looked up again for each store: one shared pointer compiles to a different, shorter sequence */
+        child = PS1_P(u8, sub->f44[sub->f4C]);
+        *(u16 *)(child + 0x1C) = ((StgMove *)obj)->pos.x; /* PS1-layout */
+        child = PS1_P(u8, sub->f44[sub->f4C]);
+        *(u16 *)(child + 0x1E) = ((StgMove *)obj)->pos.y; /* PS1-layout */
+        child = PS1_P(u8, sub->f44[sub->f4C]);
+        *(u16 *)(child + 0x20) = ((StgMove *)obj)->pos.z; /* PS1-layout */
+        ((StgMove *)obj)->pos = D_8011A698;
+        ((StgMove *)obj)->fix = D_8011A6A0;
+        obj->f56 = (u16)obj->f64;
+    }
+    if ((obj->f00 & 2) && (sub->flags & 4)) {
+        sub->pos = *(StgPos *)((u8 *)obj + 0x180); /* PS1-layout */
+        sub->pos.y += 0x1E;
+        func_800341BC((u8 *)&sub->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)sub + 0x14 /* PS1-layout */, sub->f08 | 0x4880000, 0x800000, 0);
+    }
+    sub->f14 = 0;
+}
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
