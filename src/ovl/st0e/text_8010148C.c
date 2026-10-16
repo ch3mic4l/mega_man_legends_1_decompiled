@@ -2019,7 +2019,7 @@ void func_80108084(u8 *arg0) {
     func_80031824(arg0);
 }
 
-void func_801080A4(void) {}
+void func_801080A4(StgRec *arg0) {}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 s32 func_80048D08(s32 arg0, s16 *arg1);

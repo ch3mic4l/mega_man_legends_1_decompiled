@@ -153,7 +153,7 @@ void func_80107C48(void);
 void func_80107C50(void);
 extern u32 D_801104D4[];
 void func_80108084(u8 *arg0);
-void func_801080A4(void);
+void func_801080A4(StgRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 s32 func_80048D08(s32 arg0, s16 *arg1);
 s32 func_8003AC9C(s32 slot, s32 key);
