@@ -760,3 +760,8 @@ Five copies of one steering handler converted to C by m7-headers13 got a comment
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st17 0x801180B4`, `st17 0x80119068` | same | func | kept: scene-start steps of the stage-17 sequence (sub-step `f05`: player set-up and CD queue, player reset and sound 0x5E, CD wait, scene-record words); siblings of `func_80116E28`; the sequence's scene is unnamed. Parameter `obj`; the swarm's "needs header" reason was a stale-ELF refusal, no header was missing |
+
+### The headers-pass-13 st0a conversion (m7-headers13 r1, 2026-10-16): name kept
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x80111C3C` | same | func | kept: the per-frame step of a thrown piece of the stage-0a effect family (launch on hit bit `0x20000000`, spawn effect and remove on a hit or `f7C`, 0x96-frame life); the object is unnamed. Parameter `obj`; the comment above the function describes it |
