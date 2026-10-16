@@ -337,7 +337,7 @@ static int call_c(const Case *c, const Res *want, const char *what, int quiet) {
                 break;
             }
         for (k = 0; k < 64; k++)
-            if (!gte_equal(&g_c[k], &want->g[k]) && g_c[k] != want->g[k] && k != 8 && !(k >= 12 && k <= 15) && k != 24 && k != 28 && k != 29 && k != 63) {
+            if (g_c[k] != want->g[k] && k != 8 && !(k >= 12 && k <= 15) && k != 24 && k != 28 && k != 29 && k != 63) {
                 fprintf(stderr, "  GTE register %u: 0x%08X, want 0x%08X\n", k, g_c[k], want->g[k]);
                 break;
             }
