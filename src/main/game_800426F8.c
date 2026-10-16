@@ -249,12 +249,11 @@ extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
  * probably the life but that is not confirmed, so the name stays. */
 void func_80043340(s32 amount, s32 mode) {
     u8 *rec = D_800B51B0 + mode * 0x5F4; /* PS1-layout: the player records are 0x5F4 apart */
-    u16 v = *(u16 *)(rec + 0x6E) + amount;
-    u8 *p;
+    u16 v = *(u16 *)(rec + 0x6E) + amount; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
 
-    *(u16 *)(rec + 0x6E) = v;
+    *(u16 *)(rec + 0x6E) = v; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
     if ((s16)v > ((PL_WORK *)rec)->fB0) {
-        *(u16 *)(p = rec + 0x6E) = ((PL_WORK *)rec)->fB0;
+        *(u16 *)(rec + 0x6E) = ((PL_WORK *)rec)->fB0; /* PS1-layout: the same halfword */
     }
     if (amount < 0 && mode == 0) {
         D_800C1B5C[0] -= amount;

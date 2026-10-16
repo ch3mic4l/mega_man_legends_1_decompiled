@@ -999,25 +999,21 @@ void func_80046890(u8 *rec) {
     s32 scale_v;
     s32 turn_x;
     u8 *angle_x;
-    int yoff; /* codegen: the offset 0xC and the constants 0x40 / 0x3F in int locals (the form that matches; permuter 8 min) */
-    int ystep;
-    int ymask;
+    int ystep; /* codegen: the constant 0x40 in an int local (the plain constant differs by 7 lines, score 140; permuter 8 min) */
 
     mat = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
     r = rand();
     turn_x = *(u16 *)(rec + 0xE) + 0x80; /* PS1-layout: the record's own fE */
-    angle_x = rec + 0xE;
+    angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next three lines work on */
     *(u16 *)angle_x = turn_x;
     *(u16 *)angle_x = *(u16 *)angle_x + (r & 0x7F);
     rot.vx = *(u16 *)angle_x;
-    yoff = 0xC;
-    ymask = 0x3F;
     ystep = 0x40;
-    *(u16 *)(rec + 0xC) = *(u16 *)(rec + yoff) + ystep + (r & ymask);
-    rot.vy = *(u16 *)(rec + yoff);
+    *(u16 *)(rec + 0xC) = *(u16 *)(rec + 0xC) + ystep + (r & 0x3F); /* PS1-layout: the record's own fC */
+    rot.vy = *(u16 *)(rec + 0xC); /* PS1-layout: the record's own fC */
     rot.vz = 0;
     RotMatrix(&rot, &mat);
-    scale_v = *(s16 *)(rec + 0x3E);
+    scale_v = *(s16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
     scale.vz = scale_v;
     scale.vy = scale_v;
     scale.vx = scale_v;
