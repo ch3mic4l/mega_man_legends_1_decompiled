@@ -784,14 +784,15 @@ void func_80112B58(StgRec *obj) {
         *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
             shot = func_80031518();
-            *(u32 *)((u8 *)obj + 0x378) = PS1_A(shot); /* PS1-layout */
+            sub->f50 = PS1_A(shot);
             if (shot != 0) {
                 *shot = 1;
-                PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x378))->f02 = 0x2E; /* PS1-layout */
+                PS1_P(StgRec, sub->f50)->f02 = 0x2E;
+                /* matching form: the if/else with a store in each arm; a conditional expression (f03 = cond ? 0x40 : 0x41) is 16 bytes shorter and does not match (tried) */
                 if (3 == obj->f362) {
-                    PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x378))->f03 = 0x40; /* PS1-layout */
+                    PS1_P(StgRec, sub->f50)->f03 = 0x40;
                 } else {
-                    PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x378))->f03 = 0x41; /* PS1-layout */
+                    PS1_P(StgRec, sub->f50)->f03 = 0x41;
                 }
                 PS1_P(StgRec, sub->f50)->f64 = obj->f56;
                 PS1_P(StgRec, sub->f50)->f66 = (*PS1_P(u16, sub->f3C) + 0x400) & 0xFFF;
