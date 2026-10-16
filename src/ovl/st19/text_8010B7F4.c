@@ -627,7 +627,6 @@ void func_8010CB64(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CBA0);
 
-s32 func_8004327C(s32 arg0);
 void func_8010D6D8(u8 arg0, u8 arg1);
 extern s32 D_8008CACC[];
 extern s32 D_8008CE00;

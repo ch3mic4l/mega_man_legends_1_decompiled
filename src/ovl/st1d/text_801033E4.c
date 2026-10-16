@@ -8,6 +8,7 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "plwork.h"
+#include "gamehelpers.h"
 #include "stgturn.h"
 #include "playerpos.h"
 #include "psyq/libgpu.h"
@@ -95,7 +96,6 @@ typedef struct {
 } Stg1dGrp328D;
 PS1_LAYOUT(Stg1dGrp328D, 0x54);
 
-s32 func_800364B0(u8 *, u8 *, s32);
 void func_80105318(StgRec *arg0);
 extern u32 D_80114BB4[];
 
