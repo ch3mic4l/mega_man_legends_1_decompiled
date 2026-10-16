@@ -215,7 +215,9 @@ units:
     src/ovl/st1a/text_8012B97C.c.o: {abs-sym.bss: 2}
   st1b:
     asm/us/ovl/st1b/data/data.data.s.o: {word.text: 17}
-    src/ovl/st1b/text.c.o: {abs-sym.bss: 18, abs-sym.data: 4}
+    src/ovl/st1b/text.c.o: {abs-sym.bss: 24}
+    src/ovl/st1b/text_801079C0.c.o: {abs-sym.bss: 2}
+    src/ovl/st1b/text_8010A528.c.o: {abs-sym.bss: 4, abs-sym.data: 4}
   st1c:
     src/ovl/st1c/text.c.o: {abs-sym.bss: 2}
   st1d:
