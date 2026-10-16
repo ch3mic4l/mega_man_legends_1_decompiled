@@ -717,8 +717,8 @@ void func_80106E54(StgRec *arg0) {
             tail->f4 = left;
             arg0->f46 = (7 - left) * 2;
         }
-        func_8002FEA4(arg0, (u32)(s32)arg0->f44 << 4, (u32)(s32)arg0->f46 << 4, 0);
-        hit_mask = func_8004B414(arg0);
+        func_8002FEA4((u8 *)arg0, (u32)(s32)arg0->f44 << 4, (u32)(s32)arg0->f46 << 4, 0);
+        hit_mask = func_8004B414((u8 *)arg0);
         if (hit_mask != 0) {
             if (hit_mask & 0xF00) {
                 arg0->f44 = 0;
