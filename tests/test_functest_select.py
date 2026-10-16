@@ -1,0 +1,233 @@
+"""tools/pc/functest_select.py (the quick tier of `make pc-test-quick`): which functions a change selects, which are skipped, on a scratch tree
+and a scratch git repository (no build, no game data)."""
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("functest_select", ROOT / "tools/pc/functest_select.py")
+fs = importlib.util.module_from_spec(spec)
+sys.modules["functest_select"] = fs
+spec.loader.exec_module(fs)
+
+TESTS = ["func_8001F798", "func_80031418", "st05_func_80103B10", "st00_func_80103B10", "support_func_801D81B0", "func_800364B0", "fntwins"]
+OBJ = "build/pc/obj/"
+
+
+def write(root, rel, text):
+    p = Path(root) / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+# what the scratch build compiles: source -> (headers it includes); the test units include their own header chain
+UNITS = {
+    "src/pc/functest/func_8001F798.c": ["include/common.h", "src/pc/functest/functest.h", "src/pc/functest/fullmem.h"],
+    "src/pc/functest/func_80031418.c": ["include/common.h", "src/pc/functest/functest.h"],
+    "src/pc/functest/st05_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
+    "src/pc/functest/st00_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
+    "src/pc/functest/support_func_801D81B0.c": ["include/common.h", "src/pc/functest/functest.h"],
+    "src/pc/functest/func_800364B0.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],
+    "src/pc/functest/fntwins.c": ["include/common.h", "src/pc/functest/functest.h"],
+    "src/pc/functest/wraps.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],           # the shared harness
+    "src/pc/runtime/ram.c": ["include/common.h", "include/memmap.h"],                                                  # the runtime
+    "src/main/game_8001F000.c": ["include/common.h"],                                                                  # defines func_8001F798
+    "src/main/game_80031000.c": ["include/common.h"],                                                                  # defines func_80031418
+    "src/main/game_80036000.c": ["include/common.h", "include/gamehelpers.h"],                                         # defines func_800364B0
+    "src/main/untested.c": ["include/common.h", "include/onlyuntested.h"],                                             # defines no tested function
+    "src/ovl/st05/text_80103B10.c": ["include/common.h"],
+    "src/ovl/st00/text_80103B10.c": ["include/common.h"],
+    "src/ovl/support/text.c": ["include/common.h"],
+}
+SOURCES = {
+    "src/main/game_8001F000.c": "int x;\nvoid func_8001F798(int a) {\n}\n",
+    "src/main/game_80031000.c": "static int func_80031418_helper(void) { return 0; }\nint x = func_80031418(1);\nvoid func_80031418(void) {\n}\n",
+    "src/main/game_80036000.c": "s32 func_800364B0(s32 a) {\n}\n",
+    "src/main/untested.c": "void func_8009ABCD(void) {\n}\n",
+    "src/ovl/st05/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
+    "src/ovl/st00/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
+    "src/ovl/support/text.c": "void func_801D81B0(void) {\n}\n",
+}
+
+
+def ninja_text():
+    lines = ["rule cc", "  command = x", ""]
+    objs = []
+    for src in UNITS:
+        o = OBJ + src[:-2] + ".o"
+        objs.append(o)
+        lines.append(f"build {o}: cc {src}")
+    libs = [o for o in objs if "/functest/" not in o]
+    lines.append("build build/pc/libgame.a: ar " + " $\n    ".join(libs))
+    tests = [o for o in objs if "/functest/" in o]
+    lines.append("build build/pc/pc_functest: linkfunctest " + " $\n    ".join(tests) + " | build/pc/libgame.a")
+    # a unit of another program, not linked into pc_functest
+    lines.append(f"build {OBJ}src/pc/other/o.o: cc src/pc/other/o.c")
+    lines.append("build build/pc/pc_other: link " + OBJ + "src/pc/other/o.o")
+    return "\n".join(lines) + "\n"
+
+
+def fake_deps(root):
+    d = {OBJ + src[:-2] + ".o": [src] + hdrs for src, hdrs in UNITS.items()}
+    d[OBJ + "src/pc/other/o.o"] = ["src/pc/other/o.c", "include/other.h"]
+    return d
+
+
+@pytest.fixture
+def tree(tmp_path, monkeypatch):
+    write(tmp_path, "build/pc/build.ninja", ninja_text())
+    for src, text in SOURCES.items():
+        write(tmp_path, src, text)
+    monkeypatch.setattr(fs, "_ninja_deps", fake_deps)
+    return tmp_path
+
+
+def sel(tree, *changed, tests=TESTS):
+    return fs.changed_tests(tree, tests, list(changed))
+
+
+def test_a_changed_test_selects_itself_and_only_itself(tree):
+    assert sel(tree, "src/pc/functest/fntwins.c") == ({"fntwins"}, [], "")
+    assert sel(tree, "src/pc/functest/func_800364B0.c") == ({"func_800364B0"}, [], "")
+
+
+def test_a_header_selects_the_tests_whose_test_unit_or_production_unit_includes_it(tree):
+    got, unmapped, why = sel(tree, "include/gamehelpers.h")
+    assert why                                                  # wraps.c includes it too: the shared harness changed
+    # without the harness including it: the test's own unit and the production unit of the function both count
+    UNITS_BACKUP = dict(UNITS)
+    try:
+        UNITS["src/pc/functest/wraps.c"] = ["include/common.h", "src/pc/functest/functest.h"]
+        got, unmapped, why = sel(tree, "include/gamehelpers.h")
+        assert got == {"func_800364B0", "fntwins"} and why == "" and unmapped == []      # fntwins names no function: it depends on every non-test file
+        UNITS["src/pc/functest/func_800364B0.c"] = ["include/common.h", "src/pc/functest/functest.h"]       # only the production unit includes it
+        got, _, why = sel(tree, "include/gamehelpers.h")
+        assert got == {"func_800364B0", "fntwins"} and why == ""
+        got, _, why = sel(tree, "src/pc/functest/fullmem.h")      # a functest header: the one test whose unit includes it
+        assert got == {"func_8001F798"} and why == ""
+    finally:
+        UNITS.clear()
+        UNITS.update(UNITS_BACKUP)
+
+
+def test_a_slow_test_is_selected_by_an_include_change_through_the_real_selection(tree):
+    """The reviewer's control: an include/ change selects the slow test whose units include it, and `select` then runs it."""
+    UNITS["src/pc/functest/wraps.c"] = ["include/common.h", "src/pc/functest/functest.h"]
+    try:
+        hit, _, why = sel(tree, "include/gamehelpers.h")
+        assert why == "" and "func_800364B0" in hit
+        run, skipped = fs.select(["func_800364B0", "func_80031418"], {"func_800364B0": 53.3, "func_80031418": 80.0}, hit, 30.0)
+        assert run == ["func_800364B0"] and skipped == [("func_80031418", 80.0)]
+    finally:
+        UNITS["src/pc/functest/wraps.c"] = ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"]
+
+
+def test_a_shared_harness_or_runtime_file_runs_everything(tree):
+    for f in ("src/pc/functest/wraps.c", "src/pc/functest/functest.h", "src/pc/runtime/ram.c", "include/memmap.h", "include/common.h"):
+        got, _, why = sel(tree, f)
+        assert why and f in why, f
+
+
+def test_a_changed_production_file_selects_the_tests_named_for_what_it_defines(tree):
+    assert sel(tree, "src/main/game_8001F000.c")[0] == {"func_8001F798", "fntwins"}      # fntwins names no function: it depends on every non-test file
+    assert sel(tree, "src/ovl/st05/text_80103B10.c")[0] == {"st05_func_80103B10", "fntwins"}      # not st00's, the same address
+    assert sel(tree, "src/ovl/st00/text_80103B10.c")[0] == {"st00_func_80103B10", "fntwins"}
+    assert sel(tree, "src/ovl/support/text.c")[0] == {"support_func_801D81B0", "fntwins"}
+
+
+def test_a_call_or_a_helper_of_a_similar_name_is_not_a_definition(tree):
+    got, _, why = sel(tree, "src/main/game_80031000.c")
+    assert got == {"func_80031418", "fntwins"} and why == ""
+    write(tree, "src/main/game_80031000.c", "static int func_80031418_helper(void) { return 0; }\nint x = func_80031418(1);\n")
+    got, unmapped, why = sel(tree, "src/main/game_80031000.c")
+    assert got == set() and unmapped == ["src/main/game_80031000.c"] and why == ""
+
+
+def test_untested_production_code_and_a_file_in_no_unit_select_nothing_and_are_listed(tree):
+    changed = ["src/main/untested.c", "include/onlyuntested.h", "include/other.h", "src/pc/other/o.c", "include/nothing.h"]
+    got, unmapped, why = sel(tree, *changed)
+    assert got == set() and why == "" and sorted(unmapped) == sorted(changed)
+
+
+def test_notes_and_tools_select_nothing_and_notes_are_not_listed(tree):
+    got, unmapped, why = sel(tree, "docs/commands.md", "tests/test_x.py", "config/a.yaml", "tools/pc/x.py", "Makefile")
+    assert got == set() and why == "" and unmapped == ["tools/pc/x.py", "Makefile"]
+
+
+def test_a_deleted_code_file_still_selects_what_depended_on_it(tree):
+    assert sel(tree, "src/pc/functest/func_80031418.c")[0] == {"func_80031418"}
+    got, _, why = sel(tree, "src/pc/functest/gone.h")
+    assert got == set() and why == ""
+
+
+def test_an_unreadable_graph_runs_everything_only_when_code_changed(tree):
+    (tree / "build/pc/build.ninja").unlink()
+    got, unmapped, why = sel(tree, "src/main/game_8001F000.c")
+    assert got == set() and "unavailable" in why and "build.ninja" in why
+    assert sel(tree, "docs/x.md")[2] == ""
+
+
+def test_missing_recorded_dependencies_run_everything(tree, monkeypatch):
+    monkeypatch.setattr(fs, "_ninja_deps", lambda root: {})
+    assert "make pc" in sel(tree, "include/gamehelpers.h")[2]
+
+
+def test_ninja_deps_output_is_parsed(monkeypatch):
+    out = "build/pc/obj/a.o: #deps 2, deps mtime 1 (VALID)\n    src/a.c\n    include/x.h\n\nbuild/pc/obj/b.o: #deps 1, deps mtime 1 (STALE)\n    src/b.c\n\n"
+    monkeypatch.setattr(fs.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, out, ""))
+    assert fs._ninja_deps(".") == {"build/pc/obj/a.o": ["src/a.c", "include/x.h"], "build/pc/obj/b.o": ["src/b.c"]}
+    monkeypatch.setattr(fs.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "no"))
+    with pytest.raises(fs.GraphUnavailable):
+        fs._ninja_deps(".")
+
+
+def test_select_runs_changed_fast_and_unrecorded_and_skips_slow_unchanged():
+    names = ["fast", "slow", "slow_changed", "new", "edge"]
+    times = {"fast": 0.4, "slow": 90.0, "slow_changed": 300.0, "edge": 20.0}
+    run, skipped = fs.select(names, times, {"slow_changed"}, 20.0)
+    assert run == ["fast", "slow_changed", "new", "edge"] and skipped == [("slow", 90.0)]
+
+
+def test_select_with_no_times_skips_nothing():
+    run, skipped = fs.select(["a", "b"], {}, set(), 20.0)
+    assert run == ["a", "b"] and skipped == []
+
+
+def git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
+
+
+def test_changed_files_are_committed_since_the_ref_staged_unstaged_and_untracked(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "master")
+    for n in "abc":
+        write(tmp_path, n + ".c", "1\n")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    git(tmp_path, "checkout", "-q", "-b", "work")
+    write(tmp_path, "a.c", "2\n")
+    git(tmp_path, "commit", "-q", "-am", "a")
+    master = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "master"], capture_output=True, text=True).stdout.strip()
+    assert fs.default_base(tmp_path) == master
+    write(tmp_path, "b.c", "2\n")
+    git(tmp_path, "add", "b.c")
+    write(tmp_path, "c.c", "2\n")
+    write(tmp_path, "d.c", "new\n")
+    assert fs.changed_files(tmp_path, master) == ["a.c", "b.c", "c.c", "d.c"]
+    assert fs.changed_files(tmp_path, "HEAD") == ["b.c", "c.c", "d.c"]
+
+
+def test_default_base_without_master_is_head(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "other")
+    write(tmp_path, "a.c", "1\n")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    assert fs.default_base(tmp_path) == "HEAD"
+
+
+def test_a_bad_ref_raises(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "master")
+    with pytest.raises(RuntimeError):
+        fs.changed_files(tmp_path, "nosuchref")

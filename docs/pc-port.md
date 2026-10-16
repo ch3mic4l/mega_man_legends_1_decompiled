@@ -2701,6 +2701,14 @@ child leaves in its process group is killed when the child exits; the times file
 in its own process starts with fresh RAM and fresh statics, which is at least as strict as the shared process, **except** that it cannot see one test leaving state that
 disturbs the next. The serial full run, `build/pc/pc_functest` by hand, remains the way to catch that cross-test interference; run it when a test is added or changed
 in how it restores `ps1ram`, and now and then.
+
+**Quick tier (`make pc-test-quick`, m7-pctest-quick):** for iterating, `functest_par.py --quick` runs the functions that depend on a file changed since the merge-base with
+`master` (`tools/pc/functest_select.py`: the compiler's own dependency lists from `build.ninja` and `ninja -t deps`: the test's unit and the production function's unit,
+headers included; shared code such as the runtime, the harness or a header they include, and a git failure, run everything and say so on the QUICK line) and every function whose last full run took 30 s or less or has no time recorded; the 34 slowest unchanged ones are skipped and printed.
+Measured 2026-10-16 at 12 jobs: the full `make pc-test` 7:17 (functest 396 s, 35,622,900 checks, 227 functions); `make pc-test-quick` 83-86 s (functest 42-45 s,
+193 of 227 functions, 20,900,763 checks; the runtime programs ~21 s; `make pc` with nothing to build ~21 s). A uniform scenes knob was not added: the 254 test files fix
+their random counts in their own loops, and cutting them would weaken controls the full run keeps. The quick line is `pc-functest QUICK: PASS (N checks, M of T functions; K skipped,
+full run: make pc-test)`; a quick PASS is never a substitute for the full run before a commit that touches PC code or tests, or before a merge.
 A call that leaves `ps1ram` (a wrong table address, a mutated stride) stops the program through `ps1_fatal` before any PASS line: that is a failure too.
 
 **The rule for a test:** the expectation never comes from the C under test. It is derived from the original asm, read instruction by instruction, and where

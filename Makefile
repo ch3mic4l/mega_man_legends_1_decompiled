@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-libcard pc-card-image pc-gtemat pc-san pc-san-test shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-libcard pc-card-image pc-gtemat pc-san pc-san-test shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -69,6 +69,8 @@ help:
 	@echo "make pc-frame     pc_game --dump-at moments compared with Redux's display area at the same game moment (tools/pc/redux_frame.py, needs make redux)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
+	@echo "make pc-test-quick  make pc, the same runtime programs as pc-test, then only the changed and the fast functions of pc_functest (~1 min"
+	@echo "               instead of ~7; the last functest line names what was skipped); iterate with this, run make pc-test before a merge"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
 	@echo "               (link macros, ClearOTag/ClearOTagR/DrawOTag, the OT walker) and the software-GPU test (GP0/GP1, rasterizer, VRAM,"
 	@echo "               an OT scene; prints its VRAM checksum), the GTE test (hand-derived register and command cases) and the CD test (a synthetic disc"
@@ -295,7 +297,8 @@ pc-frame:
 	@if [ -n "$(REDUX)" ] || [ ! -f build/pc/frame/redux.json ] || [ config/pc_frame_moments.yaml -nt build/pc/frame/redux.json ] || [ redux/frame_probe.lua -nt build/pc/frame/redux.json ]; then $(PYTHON) tools/pc/redux_frame.py || exit $$?; fi
 	$(PYTHON) tools/pc/frame_run.py
 
-pc-test: pc
+# the runtime programs of pc-test and pc-test-quick (one list, so the quick tier never runs fewer suites than the full run)
+define PC_RUNTIME_TESTS
 	build/pc/pc_selftest
 	build/pc/pc_gputest
 	build/pc/pc_gpusoft
@@ -310,7 +313,18 @@ pc-test: pc
 	build/pc/pc_threadtest
 	build/pc/pc_sndtest
 	build/pc/pc_videotest
+endef
+
+pc-test: pc
+	$(PC_RUNTIME_TESTS)
 	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS)
+	build/pc/pc_cardtest
+
+# the quick tier (docs/commands.md, "make pc-test-quick"): the same runtime programs, then only part of pc_functest's functions (the changed ones and the
+# fast ones; the last line says how many were skipped). Not a substitute for pc-test before a merge or a commit that touches PC code or tests.
+pc-test-quick: pc
+	$(PC_RUNTIME_TESTS)
+	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS) --quick
 	build/pc/pc_cardtest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
