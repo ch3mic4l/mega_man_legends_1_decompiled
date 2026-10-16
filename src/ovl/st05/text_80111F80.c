@@ -866,7 +866,6 @@ void func_80112B58(StgRec *obj) {
     }
 }
 
-extern u32 D_80138094;
 /* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of func_8010FBC0 and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
  * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
@@ -1169,7 +1168,6 @@ extern u8 D_801317BA[];
 extern u8 D_8013143C[];
 extern u32 D_801380A0[];
 extern u32 D_801380B8[];
-extern u32 D_80138094;
 extern u32 D_801380A4;
 extern u32 D_80138020;
 
