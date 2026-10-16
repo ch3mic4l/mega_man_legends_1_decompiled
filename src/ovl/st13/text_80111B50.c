@@ -258,7 +258,7 @@ void func_80111B50(StgRec *arg0) {
 
         if (!(sub->flags & 0x40) && (arg0->f6E > 0) && ((dx >= (u32)D_8011861C) || (dy >= (u32)D_8011861E))) {
             arg0->f09 = 0xB;
-            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
             sub->flags |= 0x40;
         }
     }
@@ -301,7 +301,7 @@ void func_80111B50(StgRec *arg0) {
             func_8003187C((u8 *)arg0);
             func_80047228(arg0, &arg0->pos, arg0->f0D);
             func_8001A050(0xA1, &arg0->pos);
-            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
             break;
         default:
             if (sub->flags & 0x10) {
@@ -311,7 +311,7 @@ void func_80111B50(StgRec *arg0) {
                 func_8011341C(arg0);
             }
         clear_state:
-            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
             break;
         }
         sub->flags &= 0xFFFE;
@@ -548,7 +548,8 @@ void func_801139E8(StgGateRec *arg0) {
             pl->savedFix.y = 0xFF9F0000;
             pl->savedFix.z = 0xF00000;
             pl->fBD |= 0x10;
-            func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout: the whole vectors (three words, three halfwords) */
+            /* the stores go x, z, y: the order y, z of the plain form changes two lines */
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
             pl->savedRot.y = -0x800;
