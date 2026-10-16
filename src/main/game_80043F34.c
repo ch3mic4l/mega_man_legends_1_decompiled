@@ -694,7 +694,7 @@ void func_80045170(StgFx *fx) {
 extern u32 D_8008A290[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher of another effect record: calls D_8008A290[state] (byte 8 of `rec`). Eight entries: func_80045274, func_80045338, func_80045400,
- * func_8004548C (asm), func_8004557C (frees the record), func_8004559C, func_80045608, func_80045650 (asm). What the record is for is unknown. */
+ * func_8004548C, func_8004557C (frees the record), func_8004559C, func_80045608, func_80045650. What the record is for is unknown. */
 void func_80045238(u8 *rec) {
     PS1_FN(ObjFn, D_8008A290[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
@@ -838,7 +838,9 @@ void func_8004557C(u8 *rec) {
     func_80031988(rec);
 }
 
-/* States 5..8 of the effect record, the common step of the next two: +0x22 and +0x23 take the halfwords of the row f08 - 5 of D_80097E08 and D_80097E0A, and the state moves up by one. */
+/* States 5, 6 and 7 of the effect record (entries 5..7 of D_8008A290): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
+ * the state moves up (5 and 6) or goes to 4 (7, which frees the record). State 5 also starts the sound 0x121 at the position +0x1C. Reached from the row 1 of D_80097DF0 (its next
+ * state is 5): a record whose +3 is 1 at state 0 [M, debugger poke]. */
 void func_8004559C(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
