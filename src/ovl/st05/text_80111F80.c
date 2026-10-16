@@ -596,7 +596,7 @@ void func_80112444(StgRec *obj) {
                 PS1_P(u8, D_80138094)[9] = 3;
                 ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
                 *(St05P8 *)(PS1_P(u8, D_80138094) + 0x14) = *(St05P8 *)&obj->pos; /* PS1-layout */
-                *(St05P16 *)(PS1_P(u8, D_80138094) + 0x1C) = *(St05P16 *)&obj->f1C; /* PS1-layout */
+                *(St05P16 *)(PS1_P(u8, D_80138094) + 0x1C) = *(St05P16 *)((u8 *)obj + 0x1C); /* PS1-layout: the four words at 0x1C..0x28 */
             }
             sub->f4C = PS1_A(func_80031618());
             if (sub->f4C != 0) {
