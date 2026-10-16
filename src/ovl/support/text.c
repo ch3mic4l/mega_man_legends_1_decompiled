@@ -736,7 +736,6 @@ void func_801D952C(void) {
 
 extern u16 D_8008D8EC[];
 extern u8 D_800B56A4[];
-void func_8005C224(s32 value);
 
 /* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of func_801DAB58; the twin of func_801D952C, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
  * 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1 and moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position (scene flag
@@ -796,7 +795,97 @@ void func_801D9794(void) {
     }
 }
 
+extern s16 D_801DC29E, D_801DC2A4;
+extern s32 D_801DC2A0;
+extern u8 D_801DC1E4[], D_801DC1F4[];
+
+#ifdef NON_MATCHING
+/* The choice step of the "Enhance Weapon" screen (step 5 of func_801DAB58, run every frame): the column D_801DC29E (0..4, wrapping) of the chosen weapon D_801DC268 picks which part to enhance. While
+ * D_801DC2A4 is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
+ * and the text is started when it moved. The price is ten times a halfword of the table D_8008D8EC (the row 5 * weapon + column, eight bytes a row, the byte of the table D_800B56A4 at weapon * 8 + column picks
+ * the halfword in it). On a move the sound 0 plays, the price goes to func_8005C224 and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte D_801DC1E4[weapon] for 1, 0x9C for 2, 0x9D for 3,
+ * the byte D_801DC1F4[weapon] for 4). Pad bit 0x1000: D_801DC298 = 2, the step byte D_801DC20B counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
+ * func_8004327C(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and D_801DC298 = 1; enough (zero) starts the entry 0x86, keeps the price in D_801DC2A0 and
+ * sets D_801DC298 = 3; in both cases D_801DC29C = 8. No arguments, no result; the name stays func_. */
+void func_801D99CC(void) {
+    s32 moved;
+    u32 pad;
+    s32 price;
+    u8 entry;
+    s16 *col;
+    u32 position;
+    u16 *pad_ptr;
+    u8 *step;
+
+    moved = 0;
+    if (D_801DC2A4 != 0) {
+        moved = 1;
+    } else {
+        pad = D_800C0C2A;
+        if (pad & 0x10) {
+            moved = 1;
+            D_801DC29E = (u16)D_801DC29E - 1;
+        }
+        if (pad & 0x40) {
+            moved = 1;
+            D_801DC29E = (u16)D_801DC29E + 1;
+        }
+        if (D_801DC29E < 0) {
+            D_801DC29E = 4;
+        }
+        if (D_801DC29E >= 5) {
+            D_801DC29E = 0;
+        }
+    }
+    position = D_801DC268;
+    col = &D_801DC29E;
+    price = *PS1_P(u16, PS1_A(D_8008D8EC) + D_800B56A4[D_801DC0C8[position] * 8 + D_801DC29E] * 2 + (D_801DC29E + position * 5) * 8) * 10;
+    if (moved != 0) {
+        func_80053AA4(0);
+        switch (*col) {
+        case 0:
+        default:
+            entry = 0x99;
+            break;
+        case 1:
+            entry = D_801DC1E4[D_801DC268];
+            break;
+        case 2:
+            entry = 0x9C;
+            break;
+        case 3:
+            entry = 0x9D;
+            break;
+        case 4:
+            entry = D_801DC1F4[D_801DC268];
+            break;
+        }
+        func_8005C224(price);
+        func_8005382C(0, SUPPORT_TEXT, entry);
+    }
+    pad_ptr = &D_800C0C2A;
+    if (*pad_ptr & 0x1000) {
+        step = &D_801DC20B;
+        D_801DC298 = 2;
+        *step += 1;
+        func_80053AA4(0);
+    }
+    if ((D_80098A58 & 0x20000) && (*pad_ptr & 0x4008)) {
+        func_80053AA4(0);
+        if (func_8004327C(-price) != 0) {
+            func_8005382C(0, SUPPORT_TEXT, 0x85);
+            D_801DC298 = 1;
+        } else {
+            D_801DC2A0 = price;
+            func_8005382C(0, SUPPORT_TEXT, 0x86);
+            D_801DC298 = 3;
+        }
+        D_801DC29C = 8;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D99CC);
+#endif
 
 extern s16 D_801DC29E;
 extern u8 D_800B56A4[];

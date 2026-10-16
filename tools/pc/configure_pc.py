@@ -216,7 +216,9 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # func_801D8F68's test (src/pc/functest/support_func_801D8F68.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy",
                       # func_801DAB58's test (src/pc/functest/support_func_801DAB58.c): two more asm routines of the overlay and four routines of main
-                      "support__func_801D99CC", "func_8005C24C", "func_80053AA4", "func_80043294", "func_80037594",
+                      "func_8005C24C", "func_80053AA4", "func_80043294", "func_80037594",
+                      # func_801D99CC's test (src/pc/functest/support_func_801D99CC.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
+                      "func_8005C224", "func_8004327C",
                       # st05 func_801126CC's test (src/pc/functest/st05_func_801126CC.c): the pitch turn and the model-block routine of main (func_80031BEC, func_80031518 and func_8001A050 have their own hooks)
                       "func_80031CA4", "func_80036470",
                       # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (func_80043294 is above)
@@ -242,7 +244,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010FF58", "func_80116B70"]), ("st03", ["func_801007B4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (func_801D8824's test: src/pc/functest/support_func_801D8824.c)
-                        ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794"])]
+                        ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "func_801D99CC"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
 # "an address stored in an int" stay errors, as in make pc-check
 GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-Wno-unused-function",

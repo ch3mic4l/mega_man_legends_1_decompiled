@@ -399,13 +399,16 @@ FTG_D(FTG_SUP_952C, support__func_801D952C, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_9504, support__func_801D9504, (void), (), 0, 0, 0)
 FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
 
-/* func_801DAB58's callees (support_func_801DAB58.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), the overlay's asm routine func_801D99CC (--wrap) and four routines of main (cross-object calls
+/* func_801DAB58's callees (support_func_801DAB58.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), func_801D99CC (C since m7-card-t9zd: FTG_D) and four routines of main (cross-object calls
  * from the overlay: --wrap; the first and last are C there, the other two asm; the production functions run in every other test) */
 FTG_D(FTG_SUP_9794, support__func_801D9794, (void), (), 0, 0, 0)
-FTG_V(FTG_SUP_99CC, support__func_801D99CC, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_99CC, support__func_801D99CC, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1C0, support__func_801DB1C0, (void), (), 0, 0, 0)
 FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
+/* func_801D99CC's two main callees (support_func_801D99CC.c): the price setter and the Zenny test (its result is the hook's) */
+FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
+FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
 
 /* func_801126CC's two callees that no test replaced before (st05_func_801126CC.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
  * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
@@ -721,7 +724,7 @@ _Static_assert(FT_SAME_TYPE(__real_support__func_801D952C, func_801D952C), "__re
 _Static_assert(FT_SAME_TYPE(support__func_801D952C, func_801D952C), "support__func_801D952C (the FTG_D double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801D9794, Support_step_fn), "support__func_801D9794 (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9794, Support_step_fn), "__real_support__func_801D9794 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__wrap_support__func_801D99CC, Support_step_fn), "__wrap_support__func_801D99CC vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__func_801D99CC, Support_step_fn), "support__func_801D99CC (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D99CC, Support_step_fn), "__real_support__func_801D99CC vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801DA7DC, func_801DA7DC), "support__func_801DA7DC (the FTG_D double) vs its declaration");
@@ -741,6 +744,10 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031CA4, func_80031CA4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031CA4, func_80031CA4), "__wrap_func_80031CA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80036470, func_80036470), "__real_func_80036470 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80036470, func_80036470), "__wrap_func_80036470 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005C224, func_8005C224), "__real_func_8005C224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8005C224, func_8005C224), "__wrap_func_8005C224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8004327C, func_8004327C), "__real_func_8004327C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8004327C, func_8004327C), "__wrap_func_8004327C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80043294, func_80043294), "__real_func_80043294 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80043294, func_80043294), "__wrap_func_80043294 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037594, func_80037594), "__real_func_80037594 vs its declaration");

@@ -121,6 +121,8 @@ enum {
     FTG_ST05_6B70,
     /* func_80046A0C.c (the pick-up test of a stage effect record): the second pick-up routine (the first is FTG_43294) */
     FTG_43340,
+    /* support_func_801D99CC.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
+    FTG_5C224, FTG_4327C,
     /* st05_func_801126CC.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine func_80036470 */
     FTG_CA4, FTG_36470, FTG_N
 };
