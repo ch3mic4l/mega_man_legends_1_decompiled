@@ -694,3 +694,12 @@ Six functions got their comments, readable locals and honest names ("The naming 
 | `0x8002B2C8` | `Stg_model_draw_start` (proposed; the name `func_8002B2C8` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the draw start of a stage model (RTPS of its point with the scene camera, the depth picks the draw list +0x70 / +0x74 / +0x78 of the record's table, the model's rotation and the camera's translation are built in the scratchpad, then `func_8002B644` draws the list) |
 | `0x8004622C` | same | func | kept: the move step of a stage effect record (velocities into speeds into the position at +0x38, the collision move `func_8004B5CC`, the vertical speed halved on a floor hit and a restart below 2); what the effect is is unknown |
 | `0x8004B5CC` | same | func | kept: the collision move of that record's position (the table entry of its kind as the box-test vector, `func_8004B6AC`, the corrected coordinates from the scratchpad); a general name needs the other callers read |
+
+### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
+Three functions got their comments and readable locals; the effects they belong to are not identified, so their names stay ("The naming pass" above).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80046438` | same | func | kept: the falling-height step of a stage effect record with a `rand()` restart of its countdown; the effect is unknown |
+| `0x800465C8` | same | func | kept: its blinking twin (flag bit 1 flips, no restart) |
+| `0x8002B644` | `Stg_model_draw_gouraud` (proposed; the name `func_8002B644` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the shaded list drawer that `func_8002B2C8` (proposed `Stg_model_draw_start`) calls; same head as `func_8002A6E8` (flat), one POLY_GT3 / POLY_GT4 per record; rename when it matches |
