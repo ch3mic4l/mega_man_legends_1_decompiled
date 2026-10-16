@@ -281,9 +281,9 @@ void func_80105FE0(StgRec *arg0) {
     u8 temp_v1;
 
     func_801054B8((u8 *)arg0);
-    func_800322A8(&arg0->f00, 3, rand() & 3);
-    func_80105CA4(&arg0->f00, 1U);
-    func_80105C84(&arg0->f00, 0U);
+    func_800322A8((u8 *)arg0, 3, rand() & 3);
+    func_80105CA4((u8 *)arg0, 1U);
+    func_80105C84((u8 *)arg0, 0U);
     temp_v1 = arg0->f08 + 1;
     arg0->f46 = -0x10;
     arg0->f74 = 1;
