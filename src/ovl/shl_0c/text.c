@@ -44,18 +44,18 @@ void func_800D8A88(StgRec *arg0) {
         if (arg0->fC4 & 0x0C000000) {
             arg0->fB4 = 0x02E0E0E0;
             flagp = D_800B51B0 + 0x44C; /* PS1-layout */ /* address in a register shared by the load and the store, as in the other arm */
-            *flagp |= 3;
+            *flagp |= 3; /* PS1-layout */
         } else if (func_800D8E8C(arg0) & 0xFF) {
             flagp = D_800B51B0 + 0x44C; /* PS1-layout */
-            *flagp |= 1;
+            *flagp |= 1; /* PS1-layout */
         }
         timer = (s16 *)(D_800B51B0 + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
-        if (*timer == 0) {
+        if (*timer == 0) { /* PS1-layout */
             func_8001A050(0x135, &arg0->pos);
             func_80031930((u8 *)arg0);
         } else {
-            if (*timer != 0x7FFF) {
-                *timer -= 1;
+            if (*timer != 0x7FFF) { /* PS1-layout */
+                *timer -= 1; /* PS1-layout */
             }
             mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
             ang.vx = func_80039B80();
