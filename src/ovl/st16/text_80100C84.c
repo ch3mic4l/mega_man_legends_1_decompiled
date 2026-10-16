@@ -1,6 +1,8 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "plwork.h"
+#include "psyq/libc.h"
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
 void func_8010291C(StgRec *);
@@ -25,6 +27,105 @@ void func_80100668(StgHdlRec *arg0);
 void func_80100970(s8 arg0);
 void func_80100A74(void);
 void func_80100C44(StgHdlRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100C84", func_80100C84);
+void Cd_enqueue_2(s32, s32, s32);
+void Cd_enqueue_4_id(u32 id);
+void func_8001B33C(void);
+s32 func_8001D878(void);
+s32 func_8001DA58(u32 n);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32, s32, s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_80100BDC(StgHdlRec *);
+void func_80017C30(u32);
+extern s16 D_80098A72[];
+extern s8 D_800C1B8B;
+
+void func_80100C84(StgHdlRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* the record is seen as StgRec for its bytes 0 and 4 and as a word at 0x0C (PS1-layout); the calls take D_800B51B0 itself, not pl: through pl the address is kept in a register and the calls reuse it */
+
+    switch (((StgRec *)arg0)->f04) {
+    case 0:
+        if (func_80042238((u8 *)D_800B51B0) != 0) {
+            func_8001E6C0(0, 0, 0);
+            ((StgRec *)arg0)->f04++;
+        }
+        return;
+    case 1:
+        func_8001B33C();
+        switch ((rand() >> 8) & 1) {
+        case 0:
+            Cd_enqueue_4_id(0x2001001C);
+            break;
+        case 1:
+            Cd_enqueue_4_id(0x2001001D);
+            break;
+        }
+        ((StgRec *)arg0)->f04++;
+        return;
+    case 2:
+        if (func_8001D878() != 0) {
+            *(s32 *)((u8 *)arg0 + 0xC) = 2; /* PS1-layout */
+            ((StgRec *)arg0)->f04++;
+        }
+        return;
+    case 3:
+        *(s32 *)((u8 *)arg0 + 0xC) = *(s32 *)((u8 *)arg0 + 0xC) - 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
+            ((StgRec *)arg0)->f04++;
+        }
+        return;
+    case 4:
+        func_80017C30(2);
+        ((StgRec *)arg0)->f04++;
+        /* fallthrough */
+    case 5:
+        func_80100BDC(arg0);
+        ((StgRec *)arg0)->f04++;
+        /* fallthrough */
+    case 6:
+        if (D_80098A72[0] == 0) {
+            if (*PS1_P(u8, arg0->fA4) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
+                ((StgRec *)arg0)->f04 = 0xA;
+            }
+        }
+        /* fallthrough */
+    case 10:
+        func_80100C44(arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if (((StgRec *)arg0)->f04 == 0xA && D_80098A72[0] == 0) {
+            if (*D_800C1B62 == 7 && func_8001DA58(0x21) != 0) {
+                D_800C356E = 0x17;
+                D_800C356F = 3;
+                D_800C3560 = 0;
+                D_800C3562 = 0;
+                D_800C3564 = 0;
+                D_800C356A = 0;
+            } else {
+                D_800C356E = 0x1B;
+                D_800C356F = 6;
+                D_800C3560 = -0x40;
+                D_800C3562 = -1;
+                D_800C3564 = 0xC0;
+                D_800C356A = 0x800;
+            }
+            D_800C356C = 2;
+            D_800C356D = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            ((StgRec *)arg0)->f00 = 0;
+            D_800C1B8B = 0;
+            pl->f00 |= 1;
+            Cd_enqueue_2(0, 1, 0);
+            func_80042314((u8 *)D_800B51B0);
+        }
+        break;
+    }
+}
 
 void func_80100F60(void) {}
