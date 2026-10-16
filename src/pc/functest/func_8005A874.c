@@ -17,6 +17,7 @@
  * scratchpad are compared after every call (sf_diff, whose stray-byte controls go through the same detection function and must return the exact offset); the rows
  * add a collateral-store control inside the slot and in the scratchpad. 29 flawed models (one change each: a constant, a sign, a comparison, an order, a state)
  * must each be rejected by the literal rows and by the sweep.
+ * `func_8005B98C` is a second copy of the same asm (src/main/game_800485E4.c, a FUNCTIONAL that calls func_8005A874): every row and every sweep case runs through each of the two entries.
  * Fixture bounds (what is NOT varied): the slot is always one of the five at D_800BB6B8; the parse position points into a 0x40-byte script window at 0x130000
  * (the margin at +2 of it), or into the slot itself (any byte: the function's own earlier stores are what the margin read sees), or into another slot; the
  * neighbours of the slot and of D_80098A58 are random data it must not touch; the scratchpad holds random bytes it must not touch. */
@@ -27,6 +28,7 @@
 #include <stdlib.h>
 
 void func_8005A874(MojiSlot *m);
+void func_8005B98C(MojiSlot *m); /* a second copy of the same asm (src/main/game_800485E4.c): every other call goes through it */
 
 #define SCR 0x00130000u /* the script the parse position points into */
 #define SCR_LEN 0x40u
@@ -247,39 +249,50 @@ static void report(const char *what, u32 d) {
             d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
-static void call(u32 r) {
-    func_8005A874((MojiSlot *)(ps1ram + r));
+/* entry 0 is func_8005A874, entry 1 its twin func_8005B98C (the same asm) */
+static void call(u32 r, u32 entry) {
+    if (entry != 0) {
+        func_8005B98C((MojiSlot *)(ps1ram + r));
+    } else {
+        func_8005A874((MojiSlot *)(ps1ram + r));
+    }
 }
 
-/* one case: the image, the call, the complete-RAM and scratchpad comparison; `fl` selects a flawed model (the comparison then must fail somewhere) */
+/* one case: the image, the call, the complete-RAM and scratchpad comparison, once through each entry; `fl` selects a flawed model (the comparison then must fail somewhere) */
 static int run_case(SfImg *pre, u32 slot, int fl) {
     SfImg want;
-    u32 r = SF_REC + slot * SF_RECLEN, d, at;
+    u32 r = SF_REC + slot * SF_RECLEN, d, at, e;
+    int bad = 0;
 
     want = *pre;
     model(&want, r, fl);
-    sf_to_ram(pre);
-    call(r);
-    if (fl == 0) {
+    if (fl != 0) {
+        sf_to_ram(pre);
+        call(r, 0);
+        return sf_diff(&want) != 0;
+    }
+    for (e = 0; e < 2; e++) {
+        sf_to_ram(pre);
+        call(r, e);
         ncalls++;
         d = sf_diff(&want);
         if (d != 0) {
             char what[32];
 
-            snprintf(what, sizeof(what), "slot %u", slot);
+            snprintf(what, sizeof(what), "slot %u entry %u", slot, e);
             report(what, d);
+            bad = 1;
         }
         if ((ncalls & 63u) == 0) { /* a collateral store into the scratchpad after the call: the complete comparison must reject it */
             sf_to_ram(pre);
-            call(r);
+            call(r, e);
             at = sf_rng() % PS1_SCRATCH_SIZE;
             g_scratch[at] ^= 0x10u;
             FT_CHECK(sf_diff(&want) == PS1_RAM_SIZE + at + 1u);
             c_sp_ctl++;
         }
-        return d != 0;
     }
-    return sf_diff(&want) != 0;
+    return bad;
 }
 
 /* ---- the literal rows: hand-derived images, written without the model ---- */
@@ -421,33 +434,35 @@ static void literal_rows(void) {
             fprintf(stderr, "func_8005A874: model differs from literal row %u at 0x%X\n", i, sf_diff_img(&mi, &want) - 1u);
         }
         FT_CHECK(sf_diff_img(&mi, &want) == 0);
-        sf_to_ram(&pre);
-        call(r);
-        d = sf_diff(&want);
-        if (d != 0) {
-            char what[32];
+        for (k = 0; k < 2; k++) { /* each entry: func_8005A874, then its twin func_8005B98C */
+            sf_to_ram(&pre);
+            call(r, k);
+            d = sf_diff(&want);
+            if (d != 0) {
+                char what[32];
 
-            snprintf(what, sizeof(what), "literal row %u", i);
-            report(what, d);
+                snprintf(what, sizeof(what), "literal row %u entry %u", i, k);
+                report(what, d);
+            }
+            FT_CHECK(d == 0);
         }
-        FT_CHECK(d == 0);
         /* the collateral-store controls: one stray byte inside the slot, and three in the scratchpad, each rejected by the complete comparison */
         sf_to_ram(&pre);
-        call(r);
+        call(r, 0);
         ps1ram[r + 0x30u] ^= 0x01u;
         FT_CHECK(sf_diff(&want) == r + 0x30u + 1u);
         for (k = 0; k < 3; k++) {
             static const u32 SP_AT[3] = {0, 0x40, 0x1FFF};
 
             sf_to_ram(&pre);
-            call(r);
+            call(r, 0);
             g_scratch[SP_AT[k]] ^= 0x01u;
             FT_CHECK(sf_diff(&want) == PS1_RAM_SIZE + SP_AT[k] + 1u);
             c_sp_ctl++;
         }
         for (fl = 1; fl <= FLAW_MAX; fl++) {
             sf_to_ram(&pre);
-            call(r);
+            call(r, 0);
             {
                 SfImg fw = pre;
 

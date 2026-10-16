@@ -6671,7 +6671,16 @@ void func_8005B85C(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
 #endif
 
+/* A second copy of func_8005A874 (the message window's open/close animation step): its asm is the same instruction for instruction (the same 772 bytes, only the labels differ), so it is
+ * the same C. It is one more entry of the draw-handler table of the window frames, which the START list's choice 12 reaches (DOWN, DOWN, LEFT, CROSS in START-L2-CROSS, with the scene flag 0x53D set).
+ * FUNCTIONAL like func_8005A874: the call is the C of the original's twin, tested in src/pc/functest/func_8005A874.c, which runs every case through both entries. */
+#ifdef NON_MATCHING
+void func_8005B98C(MojiSlot *m) {
+    func_8005A874(m);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B98C);
+#endif
 
 extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
 
