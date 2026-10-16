@@ -33,6 +33,7 @@
 #include "stgqueue.h"
 #include "actorhelpers.h"
 #include "ovl/stgrec.h"
+#include "ovl/st05obj.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -42,6 +43,10 @@
 typedef uint64_t u64;
 
 void st05__func_801126CC(StgRec *obj);
+
+/* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the sub-state table D_80131398 */
+_Static_assert(FT_SAME_TYPE(st05__func_801126CC, func_801126CC), "st05__func_801126CC vs func_801126CC");
+_Static_assert(FT_SAME_TYPE(st05__func_801126CC, StgFn), "st05__func_801126CC vs StgFn");
 
 /* the new generic doubles of this test: the pitch turn and the model-block (func_80036470) routine */
 #define O_OBJ 0x001F0000u
