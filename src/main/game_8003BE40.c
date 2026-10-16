@@ -833,7 +833,57 @@ void func_8003D6DC(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D7D4);
+/* A turn action of an actor record (like func_8003D960 an action run by func_8003C88C; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte
+ * +0x112: 1 gives the step -0x80 and the wanted button word +0x12C, 2 gives +0x100 and +0x126, 3 gives +0x80 and +0x12E (any other value leaves the step and the word as they were) and goes on to phase 1.
+ * Phase 1 clears the word +0x164 unless the pad word +0x11C holds a button of it and none of the other direction words (+0x124, +0x126, +0x12C, +0x12E), adds the step +0x10E to the angle +0x56 and to the
+ * counter +0x116 (both masked to 12 bits) and, when the counter is back at 0, ends the turn: clears +0x112 and +0x9, sets the phase halfword +0xA to 0x100 when the word +0x164 is still set, else 0, and calls
+ * func_800423C8. Every call then, with no bit of 0xC0 in the signed byte +0x174 and +0x177 zero, clears +0xB4 and starts animation 0 (func_80041DDC). The name stays: the turn's use is not seen. */
+/* PS1-layout */
+void func_8003D7D4(u8 *rec) {
+    switch (rec[0xA]) {
+    case 0:
+        switch (*(s8 *)(rec + 0x112)) {
+        case 1:
+            *(s16 *)(rec + 0x10E) = -0x80;
+            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x12C);
+            break;
+        case 2:
+            *(u16 *)(rec + 0x10E) = 0x100;
+            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x126);
+            break;
+        case 3:
+            *(u16 *)(rec + 0x10E) = 0x80;
+            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x12E);
+            break;
+        }
+        rec[0xA]++;
+    case 1: {
+        u16 pad = *(u16 *)(rec + 0x11C);
+        s16 want = *(s16 *)(rec + 0x164);
+
+        if (!(pad & want) || (pad & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~want)) {
+            *(s16 *)(rec + 0x164) = 0;
+        }
+        *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0x10E)) & 0xFFF;
+        *(u16 *)(rec + 0x116) = (*(u16 *)(rec + 0x116) + *(u16 *)(rec + 0x10E)) & 0xFFF;
+        if (*(u16 *)(rec + 0x116) == 0) {
+            rec[0x112] = 0;
+            rec[0x9] = 0;
+            if (*(s16 *)(rec + 0x164) != 0) {
+                *(u16 *)(rec + 0xA) = 0x100;
+            } else {
+                *(u16 *)(rec + 0xA) = 0;
+            }
+            func_800423C8(rec);
+        }
+        break;
+    }
+    }
+    if (!(*(s8 *)(rec + 0x174) & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
+        *(u16 *)(rec + 0xB4) = 0;
+        func_80041DDC(rec, 0, 0, 0);
+    }
+}
 
 /* The side step of an actor record (an action of an actor record run by func_8003C88C, like func_8003CBF8; the play path reaches it by START presses and then RIGHT+CIRCLE held), PS1-layout.
  * The first call (phase byte +0xA is 0) sets the phase to 1, clears the halfword +0xB4 and sets bit 2 of +0x174. Then, with the pad word +0x11C: holding every button of the word pair
