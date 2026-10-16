@@ -929,7 +929,37 @@ void func_80046438(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800465C8);
+/* The twin of func_80046438 (388 bytes; st00-SQUARE): the countdown byte +0xB counts down with bit 1 of the flag byte flipped each step (the record blinks) and, at 0, the state byte +8 goes up (no restart, no rand());
+ * the fall, the collision move and the closing calls are the same. */
+void func_800465C8(u8 *rec) {
+    StgPos old;
+    s32 floor;
+    s32 lim;
+    s16 speed;
+    u8 count;
+
+    count = rec[0xB] - 1;
+    rec[0] ^= 2;
+    rec[0xB] = count;
+    if ((count & 0xFF) == 0) {
+        rec[8]++;
+    }
+    floor = func_80048EA4(rec + 0x38, (s32 *)(rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF);
+    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1;
+    old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
+    do { /* a block that only changes the scheduling: the permuter's form (as func_80046438) */
+        if (floor - lim > *(s16 *)(rec + 0x3A)) {
+            speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
+            *(s16 *)(rec + 0x2E) = speed;
+            *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed;
+        }
+        func_8004B5CC((StgPos *)(rec + 0x38), &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC);
+        func_80046A0C(rec);
+    } while (0);
+    if (rec[3] == 0) {
+        func_800469A4(rec);
+    }
+}
 
 /* Handler that frees its record (func_80031988). */
 void func_8004674C(u8 *rec) {
