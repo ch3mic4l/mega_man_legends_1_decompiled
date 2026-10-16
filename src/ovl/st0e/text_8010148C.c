@@ -2031,7 +2031,7 @@ void func_80107DE0(StgRec *obj) {
     MATRIX *mat;
 
     if (!(hit & 0x20000000)) {
-        damage = hit & 0xFFFFFF;
+        damage = hit & 0x00FFFFFF; /* the low 24 bits, not an OT link */
         if (damage != 0) {
             func_8001A050(0xA0, &obj->pos);
             if (((u32)func_80031F84(&obj->pos, (u8 *)obj + 0xDC /* PS1-layout: the bearing record the callee reads */, obj->f56, 0) >> 16) == 0) {
