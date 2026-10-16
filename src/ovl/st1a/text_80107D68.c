@@ -313,7 +313,7 @@ void func_80107D68(StgRec *arg0) {
                 *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: clears state and f0B */
                 break;
             }
-            *(s16 *)(s + 0x44) = func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)D_800B51C4, arg0->f56, arg0->f64); /* PS1-layout */
+            *(s16 *)(s + 0x44) = func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f64); /* PS1-layout */
             arg0->f56 = (arg0->f56 + *(s16 *)(s + 0x44)) & 0xFFF; /* PS1-layout */
             func_8002FEA4((u8 *)arg0, 0x300, 0, 0);
             *(s32 *)(s + 0x48) = func_8004B414((u8 *)arg0); /* PS1-layout */

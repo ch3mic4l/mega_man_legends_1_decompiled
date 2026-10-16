@@ -805,7 +805,7 @@ s32 func_8011C260(StgRec *arg0) {
     s32 v;
     s32 k;
     s32 fill;
-    u8 *p;
+    u32 p; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
 
     w = *(u32 *)((u8 *)arg0 + 0x458); /* PS1-layout */
     dmg = w & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
@@ -866,9 +866,9 @@ s32 func_8011C260(StgRec *arg0) {
             }
             fill = 0x7FFF; /* kept in a local, set before the loop counter, for the original register order */
             k = 0xF;
-            p = (u8 *)arg0 + 0x78; /* PS1-layout */
+            p = PS1_A(arg0) + 0x78;
             do {
-                *(s16 *)(p + 0x186) = fill; /* PS1-layout */
+                *PS1_P(s16, p + 0x186) = fill; /* PS1-layout */
                 k -= 1;
                 p -= 8;
             } while (k >= 0);
