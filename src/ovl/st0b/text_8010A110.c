@@ -899,7 +899,6 @@ void func_8010BED8(StgRec *arg0, s32 *arg1) {
 void func_8010BE88();
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-s32 func_800364B0(u8 *arg0, u8 *arg1, s32 arg2);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88: in state 0 it clears the
  * halfword sub+0x18, stores the record's heading f56 plus 0x800 (mod 0x1000) at sub+0x1A and goes to state 1. Then, unless the flag bit 0x800 of
@@ -953,7 +952,6 @@ void func_8010C060(StgRec *obj, s32 *sub) {
 }
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-s32 func_800364B0(u8 *arg0, u8 *arg1, s32 arg2);
 void func_8010BE88();
 void func_8010C264(u8 *arg0, u8 *arg1);
 void func_8010C3B0(u8 *arg0, u8 *arg1);

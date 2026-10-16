@@ -200,8 +200,6 @@ void func_80036478(u8 *arg0, u8 arg1, u32 arg2) {
     arg0[7] = 0;
 }
 
-s32 func_800364B0(u8 *, u8 *, s32);
-
 /* PS1-layout: func_800364B0 on the same two arguments and the halfword +0x56 of the second (an actor record) */
 s32 func_8003648C(void *arg0, u8 *arg1) {
     return func_800364B0(arg0, arg1, *(s16 *)(arg1 + 0x56));

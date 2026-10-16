@@ -132,6 +132,9 @@ void func_80053AA4(s32 slot);
 void func_8005C224(s32 value);
 /* Clears the byte +7 of the 8-byte block it is given (src/main/game_800358F0.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's func_801126CC) */
 void func_80036470(u8 *block);
+/* The chase-record step (src/main/game_800358F0.c, FUNCTIONAL, test src/pc/functest/func_800364B0.c): advances the 0x10-byte chase record blk that follows the actor record obj, for the signed heading arg2, and returns whether the record is still
+ * running (see the comment at the definition); the stage overlays call it on the block of an object's sub-record, and func_8003648C passes the halfword +0x56 of the object as the heading */
+s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 /* Whether the Zenny D_800C1B2C fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's func_801D99CC calls it. */
 s32 func_8004327C(s32 cost);

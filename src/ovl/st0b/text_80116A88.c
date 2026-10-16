@@ -290,7 +290,6 @@ void func_8010B470(StgRec *arg0);
 void func_8010B8D4(StgRec *arg0, s16 arg1);
 void func_8010BE88();
 s32 func_8003648C(void *arg0, u8 *arg1);
-s32 func_800364B0(u8 *arg0, u8 *arg1, s32 arg2);
 void func_8010C060(StgRec *arg0, s32 *arg1);
 void func_8010C264(u8 *arg0, u8 *arg1);
 void func_8010C3B0(u8 *arg0, u8 *arg1);

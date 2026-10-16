@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gamehelpers.h"
 #include "ps1ptr.h"
 #include "nearobj.h"
 #include "psyq/libgte.h"
@@ -665,7 +666,6 @@ void func_8010AAD8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010AC9C);
 
-s32 func_800364B0(u8 *, u8 *, s32);
 extern u32 D_801161C8[];
 
 void func_8010ADD8(StgRec *arg0) {

@@ -419,7 +419,6 @@ void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
 extern u32 D_80131398[];
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 extern u32 D_80138078;
 extern u32 D_80138080;
 /* Entry 1 of the mode table D_80131380 (the same step as func_8011214C, with a hand-over of the sub-state at the end): the flags bit 8 of the sub-record at +0x328 is set when func_800364B0
