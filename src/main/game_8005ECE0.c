@@ -296,7 +296,30 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F608);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F9E8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FAE4);
+extern u8 D_8008DAF4[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
+
+/* The choice handler of func_8005F210 for the choices 5 to 13 (byte 5 of the state word is the text entry the caller stored, byte 4 the choice): its own step (byte 2): 0 asks the scene flag
+ * 0x520 + D_8008DAF4[choice] (func_8001DA58): set sounds the accept cue 0x82 and opens the START_TEXT message of entry byte 5, clear sounds the error cue 0x83; then goes to 1, which waits
+ * until the window's answer bit 27 of D_80098A58 is gone and sends the screen back to its sub-step 2. Returns nothing. */
+void func_8005FAE4(u32 *state_word) {
+    switch ((s8)ST(2)) {
+    case 0:
+        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+            func_8001A008(0x82, 1, 0);
+            func_8005382C(0, START_TEXT, ST(5));
+        } else {
+            func_8001A008(0x83, 1, 0);
+        }
+        ST(2)++;
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            ST(1) = 2;
+            ST(2) = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FBB4);
 
