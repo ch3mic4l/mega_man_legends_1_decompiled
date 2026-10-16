@@ -24,6 +24,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "gamehelpers.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "r4.h"
@@ -37,9 +38,10 @@
 
 void st05__func_80111F80(StgRec *obj);
 void st05__func_8011214C(StgRec *obj);
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 
-/* the targets have the production types and the dispatch type of the mode table D_80131380 */
+/* the targets have the production types (ovl/st05obj.h) and the dispatch type of the mode table D_80131380 */
+_Static_assert(FT_SAME_TYPE(st05__func_80111F80, func_80111F80), "st05__func_80111F80 vs func_80111F80");
+_Static_assert(FT_SAME_TYPE(st05__func_8011214C, func_8011214C), "st05__func_8011214C vs func_8011214C");
 _Static_assert(FT_SAME_TYPE(st05__func_80111F80, StgFn), "st05__func_80111F80 vs StgFn");
 _Static_assert(FT_SAME_TYPE(st05__func_8011214C, StgFn), "st05__func_8011214C vs StgFn");
 

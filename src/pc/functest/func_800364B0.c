@@ -31,6 +31,7 @@
  * Fixture bounds: B, O and the player work are disjoint (B may lie over the flag byte and the answer halfword); the vector to the player is never zero when state 1 passes its gates (the library's VectorNormalS never returns for it;
  * the PC stops), and a component beyond +-0x687E never reaches it (the gates), so its sum of squares stays below 2^31. */
 #include "functest.h"
+#include "gamehelpers.h"
 #include "screenfix.h"
 #include "wraps.h"
 #include "psyq/libgte.h"
@@ -38,7 +39,6 @@
 #include <stdlib.h>
 #include "movecheck.h"
 
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
 
 #define BLK 0x000C8000u
 #define BLK_LEN 0x60u
