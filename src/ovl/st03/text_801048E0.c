@@ -724,7 +724,7 @@ void func_80106E54(StgRec *arg0) {
                 arg0->f44 = 0;
             }
             if (hit_mask & 0x1000) {
-                if ((*(u16 *)&tail->f2 & 0xF) == 0) {
+                if ((*(u16 *)((u8 *)tail + 2) & 0xF) == 0) { /* PS1-layout: the halfword at tail offset 2 (f2 and the byte after it) */
                     tail->f4 = 0xE;
                     arg0->state = 4;
                     arg0->fAC = arg0->fAC + 3;
