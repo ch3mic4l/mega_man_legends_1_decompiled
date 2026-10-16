@@ -809,7 +809,29 @@ void func_80045400(u8 *rec) {
     fx->f2A = 5;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004548C);
+/* State 3 of the effect record: moves it for 0x10 steps (the counter +0xA) while func_80049C54 finds no obstacle on the way (it is handed the position +0x1C twice, no vector and the
+ * byte +1): sets the two words +0x14 = 0x3D48002E and +0x18 from the counter (n << 3 | n << 11 | n << 19 | 0x2E000000), adds the acceleration halves +0x28..+0x2C to the velocity +0x30..+0x34
+ * and the velocity to the position, +0x26 += 8. When the counter ran out or the probe hit something, moves to state 4. */
+void func_8004548C(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+    int mid; /* the middle term kept in its own int: the plain one-expression forms schedule the shifts differently (permuter) */
+
+    if (func_80049C54(&rec[0x1C], &rec[0x1C], NULL, fx->f01) == 0) {
+        fx->f14 = 0x3D48002E;
+        fx->f18 = ((fx->f0A << 3) | (mid = (fx->f0A << 11) | 0x2E000000)) | (fx->f0A << 19);
+        if (fx->f0A-- != 0) {
+            fx->vx += fx->f28;
+            fx->x += fx->vx;
+            fx->vy += fx->f2A;
+            fx->y += fx->vy;
+            fx->vz += fx->f2C;
+            fx->z += fx->vz;
+            fx->f26 += 8;
+            return;
+        }
+    }
+    fx->f08++;
+}
 
 /* Handler that frees its record (func_80031988). */
 void func_8004557C(u8 *rec) {
