@@ -627,7 +627,66 @@ void func_80108910(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108964);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108AC8);
+extern u8 D_80114728[];
+extern u8 D_80114734[];
+extern u16 D_80114740[];
+void func_80108AC8(StgRec *arg0) {
+    s16 *tail; /* the pointer to +0x348 is taken early: the scheduling of the +0x350 store and the load of f03 depends on it (permuter) */
+    s16 temp_v0;
+    u16 temp_v1;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    temp_v1 = D_80114740[*(s8 *)&arg0->f0E];
+    arg0->f15E = 0x4210;
+    arg0->f78 = PS1_A(D_80114734);
+    *(u16 *)((u8 *)arg0 + 0x15C) = temp_v1; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x15A) = temp_v1; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x158) = temp_v1; /* PS1-layout */
+    temp_v0 = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (u32)(s32)temp_v0 << 0x10;
+    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
+    tail = (s16 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    arg0->f10 = PS1_A(D_80114728);
+    *(s32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f74 = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f08 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    *tail = 0;
+    *(u32 *)((u8 *)arg0 + 0x354) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
+    switch (arg0->f03) {
+    case 0: /* the label is only there for the compare tree (slti before the test of 2) */
+    default:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f08 = 7;
+        arg0->f00 &= 0xFD;
+        return;
+    }
+}
 
 void func_80108C48(u8 *arg0) {
     func_80031824(arg0);
