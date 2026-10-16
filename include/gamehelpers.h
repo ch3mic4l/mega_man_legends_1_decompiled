@@ -135,7 +135,8 @@ void func_80036470(u8 *block);
 /* Whether the Zenny D_800C1B2C fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's func_801D99CC calls it. */
 s32 func_8004327C(s32 cost);
-void func_80043294(s32 amount, s32 mode, s32 which);
+/* Adds amount to the Zenny D_800C1B2C (clamped to 999,999; mode 0), or to a counter by mode/which. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because func_80057B70 / func_80057BB4 match with it (void does not). */
+s32 func_80043294(s32 amount, s32 mode, s32 which);
 /* The sibling of func_80043294 for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); func_80046A0C calls it. */
 void func_80043340(s32 amount, s32 mode);
 /* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/func_80046A0C.c): rec is the host pointer of the record. */

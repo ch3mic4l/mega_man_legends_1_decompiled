@@ -417,7 +417,7 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
-FTG_V(FTG_43294, func_80043294, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
+FTG_R(FTG_43294, func_80043294, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 

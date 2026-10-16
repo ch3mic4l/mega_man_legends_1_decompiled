@@ -5478,11 +5478,30 @@ void Moji_draw_D0_call(MojiSlot *slot) {
     slot->draw = D_8008CBA4[PS1_P(u8, slot->draw)[1]];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057B70);
+extern s32 D_80098AF4;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BB4);
+/* A MojiCmdFn (the command table D_8008A91C holds it at the opcode 0xC8: (0x8008AC3C - 0x8008A91C) / 4): adds the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to func_8005C224) to the
+ * Zenny through func_80043294 (mode and selector 0), steps the parse position by 1 and returns 1. */
+s32 func_80057B70(MojiSlot *slot) {
+    func_80043294(D_80098AF4, 0, 0);
+    slot->w6C++;
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057BFC);
+/* A MojiCmdFn (opcode 0xD2: (0x8008AC64 - 0x8008A91C) / 4), the opposite of func_80057B70: takes the word D_80098AF4 off the Zenny (func_80043294 with the negated word), steps the parse position by 1 and returns 1. */
+s32 func_80057BB4(MojiSlot *slot) {
+    func_80043294(-D_80098AF4, 0, 0);
+    slot->w6C++;
+    return 1;
+}
+
+/* A MojiDrawFn (the draw table D_8008AAC4 holds it at the opcodes 0xC8, 0xD2 and 0xD3: (0x8008ADE4 - 0x8008AAC4) / 4 = 0xC8): the text carries a six-digit number field after the opcode, as for
+ * Moji_draw_BA_copy_game_word, and this one fills it with the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to func_8005C224) in mode 1. The draw position steps by 1
+ * (past the opcode) first; no result. */
+void func_80057BFC(MojiSlot *slot) {
+    slot->draw++;
+    Moji_write_number(1, D_80098AF4, slot->draw);
+}
 
 extern u8 D_800BE3DB[];
 
@@ -6610,7 +6629,6 @@ void func_8005C218(s32 value) {
     D_80098830 = value;
 }
 
-extern s32 D_80098AF4;
 
 /* Sets the word D_80098AF4. */
 void func_8005C224(s32 value) {
