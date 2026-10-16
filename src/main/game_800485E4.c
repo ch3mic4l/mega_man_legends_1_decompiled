@@ -5182,7 +5182,21 @@ s32 Moji_cmd_A6_stage_jump(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055B14);
+/* A MojiCmdFn, the screen effect command (opcode 0xA7; 9 bytes: [cmd, stop (halfword), slot (halfword), mode word]). With a nonzero stop halfword it stops the screen effect slot that the
+ * next halfword names, sign-extended (a negative one stops all four: func_80063F28). With a zero one it starts the effect: the slot (unsigned) and the mode word go to Screen_fx_start. The parse
+ * position steps by 9. Returns 1. */
+s32 func_80055B14(MojiSlot *slot) {
+    s32 slot_no;
+
+    if ((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1))) {
+        func_80063F28((s16)Moji_read_u16(PS1_P(u8, slot->w6C + 3)));
+    } else {
+        slot_no = (u16)Moji_read_u16(PS1_P(u8, slot->w6C + 3));
+        Screen_fx_start(slot_no, Moji_read_u32(PS1_P(u8, slot->w6C + 5)));
+    }
+    slot->w6C = slot->w6C + 9;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055BB0);
 
