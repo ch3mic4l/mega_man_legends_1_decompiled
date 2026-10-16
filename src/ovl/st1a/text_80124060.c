@@ -18,6 +18,7 @@
 #include "plwork.h"
 #include "gte.h"
 #include "stgqueue.h"
+#include "ovl/stgspawnpass.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, u8 *);
