@@ -816,7 +816,7 @@ void func_8004548C(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
     int mid; /* the middle term kept in its own int: the plain one-expression forms schedule the shifts differently (permuter) */
 
-    if (func_80049C54(&rec[0x1C], &rec[0x1C], NULL, fx->f01) == 0) {
+    if (func_80049C54(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
         fx->f14 = 0x3D48002E;
         fx->f18 = ((fx->f0A << 3) | (mid = (fx->f0A << 11) | 0x2E000000)) | (fx->f0A << 19);
         if (fx->f0A-- != 0) {
@@ -847,7 +847,7 @@ void func_8004559C(u8 *rec) {
     fx->f22 = *(u16 *)(D_80097E08 + (fx->f08 - 5 << 2));
     fx->f23 = *(u16 *)(D_80097E0A + (fx->f08 - 5 << 2));
     fx->f08++;
-    func_8001A050(0x121, (StgPos *)&rec[0x1C]);
+    func_8001A050(0x121, (StgPos *)&rec[0x1C]); /* PS1-layout: the position at +0x1C */
 }
 
 void func_80045608(u8 *rec) {
