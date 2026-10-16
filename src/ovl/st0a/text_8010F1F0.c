@@ -688,7 +688,7 @@ spawn:
         func_8011272C(obj, spawned);
     }
     obj->f00 = 0;
-    func_800318D8(&obj->f00);
+    func_800318D8((u8 *)obj);
     return;
 clear:
     obj->f7C = 0;
@@ -709,7 +709,7 @@ body:
         FX(obj)->f97 = D_80116502[(s8)obj->f0F * 2];
     }
     func_80112638(obj);
-    func_80030150((s32 *)((u8 *)obj + 0x34), (s16 *)((u8 *)obj + 0x2C)); /* PS1-layout */
+    func_80030150((s32 *)((u8 *)obj + 0x34) /* PS1-layout */, (s16 *)((u8 *)obj + 0x2C)); /* PS1-layout */
     func_80030150((s32 *)((u8 *)obj + 0x1C), (s16 *)&obj->pos); /* PS1-layout */
     if ((s16)func_8011239C(obj) != 0) {
         obj->f08 = 3;
