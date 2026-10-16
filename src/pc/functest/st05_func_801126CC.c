@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_801126CC` of the st05 overlay (src/ovl/st05/text_80111F80.c; the C symbol of the PC build is st05__func_801126CC): the turn-and-shoot sub-state
- * (entry 1 of the sub-state table D_80131398) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
+ * (entry 3 of the sub-state table D_80131398) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
  * (func_801126CC.s of the matching build's split and the jump table jtbl_8010045C):
  *
  *   - First, always: the word S+0x54 = 0x800B51B0 (the player's record). Then the step byte O+0xA (lbu) selects: 0..4 below, else nothing.
