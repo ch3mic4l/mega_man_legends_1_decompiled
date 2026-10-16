@@ -473,7 +473,119 @@ void func_801019F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101BE8);
+extern u8 D_80113EB0[4];
+extern u8 D_80113EB4[4][4];
+s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+
+/* The block at 0x348 of the record as this handler keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub.flags,
+ * sub.f4, f350, the word at 0x35C and the halfword at 0x37C). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0x2];
+    s16 f4;         /* 0x04 */
+    u8 pad6[0x2];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u8 padA[0xA];
+    u32 f14;        /* 0x14 (StgRec f35C, a word over f35C and f35E) */
+    u8 pad18[0x1C];
+    s16 f34;        /* 0x34 (StgRec f37C) */
+    u8 pad36[0x2];
+} St10Tail348b;
+PS1_LAYOUT(St10Tail348b, 0x38);
+
+void func_80101BE8(StgRec *arg0) {
+    St10Tail348b *t = (St10Tail348b *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    StgFx *fx;
+    s32 i;
+    s32 r;
+
+    switch (arg0->state) {
+    case 4:
+        if (!(t->f14 & 0x20000000)) {
+            if (t->f4 == D_80113EB0[arg0->f0B]) {
+                if (t->f34 < 3) {
+                    i = 0;
+                    do {
+                        fx = (StgFx *)func_80031618();
+                        if (fx == NULL) {
+                            break;
+                        }
+                        fx->kind = 3;
+                        fx->f2 = 0x83;
+                        fx->f3 = 0;
+                        fx->f1C = arg0->f180[D_80113EB4[arg0->f0B][i]].vx;
+                        fx->f1E = arg0->f180[D_80113EB4[arg0->f0B][i]].vy - i * 0xC;
+                        fx->f20 = arg0->f180[D_80113EB4[arg0->f0B][i]].vz;
+                        i++;
+                    } while (i < 4);
+                    arg0->f0B = (arg0->f0B + 1) & 3;
+                }
+            }
+            t->f4 = (t->f4 + 1) & 0x3F;
+        } else {
+            r = func_80031F84(&arg0->pos, (u8 *)t + 0x1C /* PS1-layout */, arg0->f56, 0);
+            if (r & 0xFFFF0000) {
+                arg0->f56 = (r + 0x800) & 0xFFF;
+            } else {
+                arg0->f56 = r;
+            }
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B in one halfword store */
+            goto enter_fall;
+        }
+        break;
+    case 0:
+enter_fall:
+        arg0->fAC = 4;
+        arg0->f44 = -0x100;
+        arg0->f46 = 0x300;
+        arg0->f0B = 0;
+        arg0->f110 = 7;
+        arg0->state++;
+        t->f8 = 0;
+        t->f4 = 0;
+        t->flags = (t->flags | 0x20) & 0xFFB3;
+        arg0->f44 = 0x100;
+        arg0->f46 = -0x300;
+        arg0->f4E = 0x80;
+        func_8001A050(0xA2, &arg0->pos);
+        /* fall through */
+    case 1:
+    case 2:
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+        arg0->f46 = arg0->f46 + arg0->f4E;
+        r = func_8004B414((u8 *)arg0);
+        if (r != 0) {
+            if (r & 0xF00) {
+                arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            }
+            if (r & 0x1000) {
+                if (!(t->flags & 0x40)) {
+                    t->flags = t->flags | 0x40;
+                    if (t->flags & 0x80) {
+                        if (t->f34 < 3) {
+                            t->f34 = t->f34 + 1;
+                            func_80047228(arg0, &arg0->pos, 1);
+                        }
+                    }
+                    t->flags = t->flags | 0x80;
+                }
+                func_8001A050(0xDA, &arg0->pos);
+                arg0->f44 = 0x60;
+                arg0->f46 = -0x200;
+                arg0->state++;
+            }
+        }
+        break;
+    case 3:
+        if (arg0->fA4 == 0) {
+            arg0->f0B = 0;
+            arg0->fAC = 5;
+            arg0->state++;
+        }
+        break;
+    }
+    arg0->f15E = 0x190C;
+}
 
 void func_80101F5C(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;
@@ -523,7 +635,6 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80098844;
 extern u8 D_80113EC4[4];
 
