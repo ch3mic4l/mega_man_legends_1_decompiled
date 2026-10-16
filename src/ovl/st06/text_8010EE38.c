@@ -5,6 +5,7 @@
 #include "stgmove.h"
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
+#include "movecheck.h"
 #include "psyq/libc.h"
 #include "actoranim.h"
 #include "scene.h"
@@ -431,4 +432,103 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F8B0);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010FCB4);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010FD0C);
+void func_80110734(StgPos *arg0);
+void func_80037738(s32 a, s32 b);
+void func_8001A050(s16 id, StgPos *pos);
+extern u8 D_800C4C48[];
+
+/* The part of the group at 0x328 this handler reads (PS1-layout): the flag halfword at +4 (StgRec f32C) and the halfword at +0xA (a flag bit 0 and a kind). */
+typedef struct {
+    u8 pad00[4];
+    u16 f04;
+    u8 pad06[4];
+    u16 f0A;
+} St06Hit328;
+
+void func_8010FD0C(StgRec *arg0) {
+    u8 done = 0;
+    St06Hit328 *grp = (St06Hit328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s32 hit;
+    s32 row;
+    StgPos *where;
+    u16 timer;
+
+    if (arg0->f0B == 0) {
+        arg0->f0B = 1;
+        switch (arg0->state) {
+        case 0:
+            arg0->fAC = 4;
+            arg0->f330 = 0x8D;
+            arg0->f332 = 0;
+            return;
+        case 1:
+            if (arg0->f332 & 1) {
+                arg0->fAC = 5;
+                return;
+            }
+            arg0->fAC = 6;
+            return;
+        }
+    } else {
+        switch (arg0->state) {
+        case 0:
+            timer = arg0->f330 - 1;
+            arg0->f330 = timer;
+            if ((s32)((u32)timer << 16) != 0) {
+                if (arg0->fA6 == 1) {
+                    arg0->f332 = arg0->f332 + 1;
+                    if (arg0->f03 == 0) {
+                        arg0->f44 = 0x100;
+                    } else {
+                        arg0->f44 = 0x200;
+                    }
+                    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+                    hit = func_80049C24((u8 *)arg0);
+                    if (hit != 0) {
+                        row = func_80037BB4(hit);
+                        if (D_800C4C48[0] == 0) {
+                            func_80037738(hit, 5);
+                            if (row != 0) {
+                                where = (StgPos *)&arg0->f180[2];
+                                if (!(grp->f0A & 1)) {
+                                    where = (StgPos *)&arg0->f180[4];
+                                }
+                                func_80110734(where);
+                                if (row >= 6) {
+                                    if ((s16)grp->f0A == 9) {
+                                        grp->f04 |= 0x400;
+                                    }
+                                } else {
+                                    done = 1;
+                                }
+                                func_8001A050(0xEC, &((StgMove *)arg0)->pos);
+                            } else {
+                                done = 1;
+                            }
+                        }
+                    } else {
+                        done = 1;
+                    }
+                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                    arg0->f44 = 0;
+                }
+            } else {
+                done = 1;
+            }
+            if (done != 0) {
+                arg0->f0B = 0;
+                arg0->state = arg0->state + 1;
+            }
+            return;
+        case 1:
+            if (arg0->fA7 == -1) {
+                *(u16 *)&arg0->state = 0; /* PS1-layout: state and f0B cleared together */
+                arg0->f332 = 0;
+                arg0->f330 = 0;
+                arg0->f32C |= 0x801;
+            }
+            break;
+        }
+    }
+}
