@@ -4377,7 +4377,7 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2) {
     while (n != 0) {
         u8 *idx = (u8 *)uv + 8;
 
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8);
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
         sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
         sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
         gte_lwc2(0, sv, 0);
@@ -4427,7 +4427,7 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2) {
     while (n != 0) {
         u8 *idx = (u8 *)uv + 8;
 
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8);
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
         sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
         sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
         sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
@@ -4603,7 +4603,7 @@ static u32 stg_shade(u32 c, u32 rs, u32 gs, u32 bs) {
 void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     u8 *head = PS1_P(u8, list);
     u32 *ctab = PS1_P(u32, w30);
-    u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10));
+    u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records (SVECTOR), indexed by byte in the loops below */
     u32 w = *(u32 *)(head + 0xC) & ~0x60u;
     u32 rs = (u32)w2C & 0xFF;
     u32 gs = ((u32)w2C >> 8) & 0xFF;
@@ -4619,8 +4619,8 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 
     gte_mtc2(6, code);
     while (n != 0) {
-        idx = (u8 *)rec + 8;
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8);
+        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
         sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
         sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
         gte_lwc2(0, sv, 0);
@@ -4657,8 +4657,8 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     code = (last >> 24 << 24) | 0x3C000000u;
     gte_mtc2(6, code);
     while (n != 0) {
-        idx = (u8 *)rec + 8;
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8);
+        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
         sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
         sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
         sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
