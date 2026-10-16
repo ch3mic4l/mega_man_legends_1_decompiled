@@ -688,3 +688,4 @@ Functions converted to C by m7-headers11 got their comments and readable locals 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0e 0x80107DE0` | same | func | kept: the per-frame step of a stage object that can be hurt (hit word at +0xD4: low 24 bits damage, bit 0x20000000 a state-only hit; hit points +0x6E; states 1 and 2; the handler `D_801104E0[state]`; a pair of markers drawn while the block at +0xCC has its flag); the object is unknown |
+| `st03 0x80106E54` | same | func | kept: the six-state slide-and-drift step of a stage object (timer at +0x34C, offset f44/f46, animation index fAC, hit mask from `func_8004B414`); the object is unknown |
