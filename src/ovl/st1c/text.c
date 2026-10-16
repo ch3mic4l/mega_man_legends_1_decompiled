@@ -1173,7 +1173,7 @@ void func_8001E3F0(s32);
 void func_80032488(void *rec);
 
 void func_80103178(StgRec *arg0) {
-    s32 v[3];
+    s32 v[4];
     s32 idx;
     u8 done = 0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1183,6 +1183,7 @@ void func_80103178(StgRec *arg0) {
         v[0] = arg0->pos.x;
         v[1] = arg0->pos.y - 0x92;
         v[2] = arg0->pos.z;
+        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; func_80039FFC copies it, so it is zero on the host */
         func_80039FAC(v, 0xD4, 0, 0);
         pl->f00 &= 0xFD;
         arg0->state++;

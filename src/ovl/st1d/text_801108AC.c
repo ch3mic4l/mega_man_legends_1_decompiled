@@ -392,7 +392,7 @@ extern Row3 D_801001DC;
 
 void func_80112294(StgRec *rec) {
     StgFx *arg0 = (StgFx *)rec; /* called through a StgRec handler table; the effect-record view */
-    s8 tab[2][8];
+    s8 tab[16]; /* two 8-byte rows */
     s32 k;
 
     arg0->kind |= 2;
@@ -450,21 +450,21 @@ void func_80112294(StgRec *rec) {
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */ /* halfword store over f0A/f0B, as the asm */
         arg0->f18 = 0x2E808080;
         arg0->f26 = 0;
-        *(Row3 *)tab[0] = D_801001D8;
-        *(Row3 *)tab[1] = D_801001DC;
-        PS1_RESIDUE(tab[0][3]); /* Original PS1 stack residue: only 3 bytes of each row are copied; zero on the host. */
-        PS1_RESIDUE(tab[0][4]);
-        PS1_RESIDUE(tab[0][5]);
-        PS1_RESIDUE(tab[0][6]);
-        PS1_RESIDUE(tab[0][7]);
-        PS1_RESIDUE(tab[1][3]);
-        PS1_RESIDUE(tab[1][4]);
-        PS1_RESIDUE(tab[1][5]);
-        PS1_RESIDUE(tab[1][6]);
-        PS1_RESIDUE(tab[1][7]);
+        *(Row3 *)&tab[0] = D_801001D8;
+        *(Row3 *)&tab[8] = D_801001DC;
+        PS1_RESIDUE(tab[3]); /* Original PS1 stack residue: only 3 bytes of each row are copied; zero on the host. */
+        PS1_RESIDUE(tab[4]);
+        PS1_RESIDUE(tab[5]);
+        PS1_RESIDUE(tab[6]);
+        PS1_RESIDUE(tab[7]);
+        PS1_RESIDUE(tab[11]);
+        PS1_RESIDUE(tab[12]);
+        PS1_RESIDUE(tab[13]);
+        PS1_RESIDUE(tab[14]);
+        PS1_RESIDUE(tab[15]);
         /* the table index is the signed byte f0C, read twice like the asm */
-        arg0->f24 = (u8)*(tab[0] + *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */);
-        arg0->f0C = (u8)(tab[0] + *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */)[8];
+        arg0->f24 = (u8)*(tab + *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */);
+        arg0->f0C = (u8)(tab + *(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */)[8];
         arg0->kind |= 0x20;
         return;
     case 4:

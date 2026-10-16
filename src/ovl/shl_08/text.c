@@ -120,6 +120,7 @@ void func_800D8AE0(StgRec *arg0) {
                     v.vz = v.vz >> 2;
                 }
                 VectorNormalS(&v, &dir);
+                PS1_RESIDUE(dir.pad); /* VectorNormalS leaves the halfword after the three coordinates alone: stack residue on the PS1, which func_80033F04 copies on; zero on the host */
                 func_80033F04(&out, &dir, (SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, 0x424, 0x0F746EA4);
                 *(SVECTOR *)((u8 *)arg0 + 0x44) = out; /* PS1-layout */
             } else {
