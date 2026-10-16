@@ -3354,7 +3354,37 @@ void Stg_near_obj_register(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127054);
+/* Spawns the effect record kind 1 / 0x85 for a shot (called by the shot's set-up func_80126990 with mode 0 and by its step with 1): the position (+0x14) goes to +0x1C of the new record and the
+ * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
+ * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42. */
+void func_80127054(StgRec *rec, s32 mode) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x85;
+        fx->f1C = *(u16 *)&rec->pos.x;
+        fx->f1E = *(u16 *)&rec->pos.y;
+        fx->f20 = *(u16 *)&rec->pos.z;
+        *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
+        *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
+        *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
+        if (rec->f03 == 0x40) {
+            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
+            fx->f3 = mode + 0x10;
+        } else if (rec->f03 == 0x41) {
+            fx->f40 = (rec->f64 - 0x400) & 0xFFF;
+            fx->f3 = mode + 0x10;
+        } else if (rec->f03 == 0x42) {
+            fx->f40 = 0xFFFF;
+            fx->f3 = mode + 0x10;
+        } else {
+            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
+            fx->f3 = mode;
+        }
+    }
+}
 
 extern u32 D_80132408[];
 
