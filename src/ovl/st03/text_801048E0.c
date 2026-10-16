@@ -497,7 +497,7 @@ void func_801065F8(StgRec *arg0) {
         arg0->fAC = 0x18;
         arg0->f44 = 0xF;
         sub->f4 = 0xF;
-        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the per-kind descriptor that D_80098844[f02] addresses */
         /* fall through */
     case 2:
         sub->f4 = sub->f4 - 1;
