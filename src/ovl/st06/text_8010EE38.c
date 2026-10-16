@@ -523,7 +523,7 @@ void func_8010FD0C(StgRec *arg0) {
             return;
         case 1:
             if (arg0->fA7 == -1) {
-                *(u16 *)&arg0->state = 0; /* PS1-layout: state and f0B cleared together */
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
                 arg0->f332 = 0;
                 arg0->f330 = 0;
                 arg0->f32C |= 0x801;
