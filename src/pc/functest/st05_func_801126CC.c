@@ -21,7 +21,9 @@
  * numbers. The five callees are recording doubles (the callee, its arguments as PS1 addresses, a snapshot of the object, the player pointer, the flag words) whose results come from the case and which then WRITE into
  * the object (the vector index and angle pointer, the player pointer, the counters, the heading, the flag bytes, the targets of the first state): an early read, a cached pointer or a store on the wrong side of a
  * call is seen. The shot record is placed apart or aimed over the sub-record, the object and the vector it copies (the stores into it change what a later load of the original reads). After the call the whole
- * RAM is compared with the shadow. Controls that must fail: model-only mutants (a wrong constant, bit, width or sign, a read moved across a call or a store, a missing or doubled call, a cached pointer) and a stray store. */
+ * RAM is compared with the shadow, and so is the whole scratchpad (a case fills it with a pattern of its own and puts it back as found). The turn doubles also record the 8 bytes each vector
+ * argument points at, read at the call (a player's +0x14 / +0x3E8, the alternate player, the object's vectors). Controls that must fail: model-only mutants (a wrong constant, bit, width or sign, a read moved across a call or a store, a missing or doubled call, a cached pointer), a stray store, a production write to the scratchpad
+ * (near and far offsets, during a call) and a consumed coordinate of either vector changed only for the duration of one turn call. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -106,6 +108,9 @@ static void snap_win(u8 *dst, const u8 *src) {
 }
 
 enum { K_36470 = 1, K_BEC, K_CA4, K_31518, K_SND };
+static int is_turn(int kind) {
+    return kind == K_BEC || kind == K_CA4;
+}
 
 typedef struct {
     u32 tag, state;
@@ -119,11 +124,31 @@ typedef struct {
     int kind;
     u32 a, b, c, d;
     u8 snap[SNAPSZ];
+    u8 vec[2][8]; /* the 8 bytes each vector argument (a, b) of a turn call points at, read at the call: the coordinates the real callee consumes (a player's +0x14 / +0x3E8, the alternate player, the object's vectors) */
 } Event;
 #define MAXEV 8
 static Event got[MAXEV], mod[MAXEV];
 static int ngot, nmod;
 static int snapshot_on;
+static int ctrl_vec, ctrl_call, ctrl_hit; /* the vector control: 0 off, 1 vector a, 2 vector b of the call number ctrl_call */
+static u32 ctrl_at;
+static int sp_inject = -1; /* the scratchpad control: the offset a production-side write flips during the call, -1 off */
+
+/* 8 bytes at a PS1 KSEG0 address of an image (zero outside the RAM: a flawed model's stray pointer is a difference, not a test error) */
+static void read_vec(u8 *dst, const u8 *img, u32 addr) {
+    if (addr >= PS1_KSEG0_BASE && addr - PS1_KSEG0_BASE <= PS1_RAM_SIZE - 8u)
+        memcpy(dst, img + (addr - PS1_KSEG0_BASE), 8);
+    else
+        memset(dst, 0, 8);
+}
+static void snap_vecs(Event *e, const u8 *img) {
+    if (is_turn(e->kind)) {
+        read_vec(e->vec[0], img, e->a);
+        read_vec(e->vec[1], img, e->b);
+    } else {
+        memset(e->vec, 0, sizeof e->vec);
+    }
+}
 
 static u32 hash(u32 tag, int kind, int idx) {
     u32 h = (tag * 2654435761u) ^ ((u32)kind * 0x9E3779B9u) ^ ((u32)(idx + 1) * 0x85EBCA6Bu);
@@ -185,8 +210,10 @@ static void model_event(u8 *img, int kind, u32 a, u32 b, u32 c, u32 d) {
     e->b = b;
     e->c = c;
     e->d = d;
-    if (snapshot_on)
+    if (snapshot_on) {
         snap_win(e->snap, img);
+        snap_vecs(e, img);
+    }
     effect(img, kind, nmod);
     nmod++;
 }
@@ -208,8 +235,19 @@ static void record_got(int kind, u32 a, u32 b, u32 c, u32 d) {
     e->b = b;
     e->c = c;
     e->d = d;
-    if (snapshot_on)
+    if (ctrl_vec != 0 && ngot == ctrl_call && is_turn(kind)) {
+        ctrl_at = (ctrl_vec == 1 ? a : b) - PS1_KSEG0_BASE;
+        ps1ram[ctrl_at] ^= 0x40; /* a consumed coordinate changes only for the duration of this call */
+        ctrl_hit++;
+    }
+    if (snapshot_on) {
         snap_win(e->snap, ps1ram);
+        snap_vecs(e, ps1ram);
+    }
+    if (ctrl_vec != 0 && ngot == ctrl_call && is_turn(kind))
+        ps1ram[ctrl_at] ^= 0x40; /* ... and is back before the double returns */
+    if (sp_inject >= 0 && ngot == 0)
+        g_scratch[sp_inject] ^= 0x5A; /* the scratchpad control: a production write (the first call stands in for the function's own store) */
     effect(ps1ram, kind, ngot);
     ngot++;
 }
@@ -501,8 +539,35 @@ static void fill(const Case *c) {
         shot_of_case = PS1K(O_SHOT);
 }
 
+/* the scratchpad: the function and its callees (the doubles) never touch it, so a case fills the whole 8 KiB with a pattern of its own, compares all of it after the production call
+ * and puts the scratchpad back as the test found it (on every path: a difference, a skipped case, a control) */
+static u8 sp_true[PS1_SCRATCH_SIZE];
+static u8 sp_pat[PS1_SCRATCH_SIZE];
+static void sp_fill(u32 tag) {
+    u32 x = tag * 0x9E3779B1u ^ 0x5CA7C4Du, i;
+
+    for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        sp_pat[i] = (u8)(x >> 9);
+    }
+    memcpy(g_scratch, sp_pat, PS1_SCRATCH_SIZE);
+}
+static u32 sp_find(void) { /* 0 equal, else the first differing offset + 1 */
+    u32 i;
+
+    for (i = 0; i < PS1_SCRATCH_SIZE; i++)
+        if (g_scratch[i] != sp_pat[i])
+            return i + 1;
+    return 0;
+}
+static void sp_restore(void) {
+    memcpy(g_scratch, sp_true, PS1_SCRATCH_SIZE);
+}
+
 static int run_case(const Case *c, int controls) {
-    u32 bad = 0;
+    u32 bad = 0, spd;
     int ok = 1, k;
 
     cur = c;
@@ -514,6 +579,7 @@ static int run_case(const Case *c, int controls) {
         return -1;
 
     ngot = 0;
+    sp_fill(c->tag);
     ft_gen_hook = gen_hook;
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_80031518 = h_alloc;
@@ -523,7 +589,14 @@ static int run_case(const Case *c, int controls) {
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_80031518 = NULL;
     ft_hook_func_8001A050 = NULL;
+    spd = sp_find();
+    sp_restore();
 
+    if (spd != 0) {
+        ok = 0;
+        if (!controls)
+            fprintf(stderr, "st05 func_801126CC: case %u: the scratchpad differs at 0x%X\n", c->tag, spd - 1);
+    }
     if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0) {
         for (bad = 0; ps1ram[bad] == shadow[bad]; bad++)
             ;
@@ -532,7 +605,7 @@ static int run_case(const Case *c, int controls) {
     if (ngot != nmod)
         ok = 0;
     for (k = 0; ok && k < nmod; k++)
-        if (got[k].kind != mod[k].kind || got[k].a != mod[k].a || got[k].b != mod[k].b || got[k].c != mod[k].c || got[k].d != mod[k].d || memcmp(got[k].snap, mod[k].snap, SNAPSZ) != 0)
+        if (got[k].kind != mod[k].kind || got[k].a != mod[k].a || got[k].b != mod[k].b || got[k].c != mod[k].c || got[k].d != mod[k].d || memcmp(got[k].snap, mod[k].snap, SNAPSZ) != 0 || memcmp(got[k].vec, mod[k].vec, sizeof got[k].vec) != 0)
             ok = 0;
     if (!ok && !controls)
         fprintf(stderr, "st05 func_801126CC: case %u (state %u mode 0x%X): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->state, c->mode, bad, ps1ram[bad], shadow[bad], ngot, nmod);
@@ -553,8 +626,10 @@ static void add(u32 state, u32 mode) {
 
 void functest_st05_func_801126CC(void) {
     unsigned i, w, s, bad = 0, skipped = 0, per[8] = {0};
+    int r, k;
 
     memcpy(shadow, ps1ram, PS1_RAM_SIZE);
+    memcpy(sp_true, g_scratch, PS1_SCRATCH_SIZE);
     for (s = 0; s < 8; s++)
         for (i = 0; i < 700; i++)
             add(s, s == 3 && i >= 350 ? 1 : 0);
@@ -579,6 +654,54 @@ void functest_st05_func_801126CC(void) {
             fprintf(stderr, "st05 func_801126CC: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
+    /* the vector controls: a coordinate the real callee consumes (a player's +0x14 / +0x3E8, the alternate player, the object's vectors) is changed only for the duration of one turn call and
+     * is back when the double returns, so the final RAM comparison cannot see it; the call-time record must. Every call of every state-0 case (BEC, BEC, CA4 are the calls 1, 2, 3 after the
+     * model-block call 0), both vector arguments each */
+    for (ctrl_call = 1; ctrl_call <= 3; ctrl_call++) {
+        for (ctrl_vec = 1; ctrl_vec <= 2; ctrl_vec++) {
+            unsigned tried = 0, caught = 0;
+
+            for (i = 0; i < ncase; i++) {
+                if (cases[i].state != 0)
+                    continue;
+                ctrl_hit = 0;
+                r = run_case(&cases[i], 1);
+                copy_win(ps1ram, keep);
+                if (r < 0 || ctrl_hit == 0)
+                    continue;
+                tried++;
+                if (r == 0)
+                    caught++;
+            }
+            if (tried == 0 || caught != tried)
+                fprintf(stderr, "st05 func_801126CC: the vector control (call %d, vector %d) caught %u of %u\n", ctrl_call, ctrl_vec, caught, tried);
+            FT_CHECK(tried >= 100 && caught == tried);
+        }
+    }
+    ctrl_vec = 0;
+    /* the scratchpad controls: a production-side write during the call, near the first words the stage code uses (0x0, 0x58, 0x60, 0x70) and far (0x1F00, 0x1FFF), must be seen; a state-1 case
+     * has calls to carry it */
+    for (k = 0; k < 6; k++) {
+        static const int OFFS[] = {0x0, 0x58, 0x60, 0x70, 0x1F00, 0x1FFF};
+        unsigned tried = 0, caught = 0;
+
+        sp_inject = OFFS[k];
+        for (i = 0; i < ncase; i++) {
+            if (cases[i].state != 1)
+                continue;
+            r = run_case(&cases[i], 1);
+            copy_win(ps1ram, keep);
+            if (r < 0)
+                continue;
+            tried++;
+            if (r == 0)
+                caught++;
+        }
+        if (tried == 0 || caught != tried)
+            fprintf(stderr, "st05 func_801126CC: the scratchpad control 0x%X caught %u of %u\n", OFFS[k], caught, tried);
+        FT_CHECK(tried >= 100 && caught == tried);
+    }
+    sp_inject = -1;
     /* the collateral-store control */
     cur = &cases[7];
     fill(&cases[7]);
@@ -587,6 +710,7 @@ void functest_st05_func_801126CC(void) {
     asm_model(shadow);
     FT_CHECK(!mbad);
     ngot = 0;
+    sp_fill(0x7777u);
     ft_gen_hook = gen_hook;
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_80031518 = h_alloc;
@@ -597,6 +721,14 @@ void functest_st05_func_801126CC(void) {
     ft_hook_func_80031518 = NULL;
     ft_hook_func_8001A050 = NULL;
     FT_CHECK(memcmp(ps1ram, shadow, PS1_RAM_SIZE) == 0);
+    FT_CHECK(sp_find() == 0);
+    g_scratch[0x1FFF] ^= 0x10; /* the controls of the whole-scratchpad comparison itself */
+    FT_CHECK(sp_find() == 0x1FFFu + 1u);
+    g_scratch[0x1FFF] ^= 0x10;
+    g_scratch[0] ^= 0x10;
+    FT_CHECK(sp_find() == 1u);
+    g_scratch[0] ^= 0x10;
+    sp_restore();
     ps1ram[0x1F8000] ^= 0x10;
     FT_CHECK(memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0);
     ps1ram[0x1F8000] ^= 0x10;
@@ -615,6 +747,7 @@ void functest_st05_func_801126CC(void) {
             bad++;
     }
     FT_CHECK(bad == 0);
+    FT_CHECK(memcmp(g_scratch, sp_true, PS1_SCRATCH_SIZE) == 0); /* the scratchpad is back as the test found it */
     FT_CHECK(skipped * 4 < ncase);
     for (i = 0; i < 6; i++)
         FT_CHECK(per[i] >= 200);
