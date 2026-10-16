@@ -1456,7 +1456,6 @@ void func_8010464C(St19Rec344 *arg0) {
     }
 }
 
-s32 *func_80030058(s32 *, s32, s32, s32, s32);
 
 typedef struct { s16 x, y, z; u16 ang; } StgSideRow; /* the table at D_80117A14: an offset and a heading per row */
 PS1_LAYOUT(StgSideRow, 8);

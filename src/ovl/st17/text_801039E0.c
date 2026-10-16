@@ -295,7 +295,6 @@ void func_80104498(StgRec *arg0, s32 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_8010483C);
 
-s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 void func_80104B34(s16 *arg0);
 
 void func_80104900(void *arg0, void *arg1) {

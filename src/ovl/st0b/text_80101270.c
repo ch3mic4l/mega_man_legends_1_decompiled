@@ -732,7 +732,6 @@ void func_801026E4(StgHdlRec *arg0) {
     func_8001F158();
 }
 
-s32 *func_80030058(s32 *, s32, s32, s32, s32);
 
 void func_80102704(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;

@@ -11,4 +11,8 @@ void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 void func_80030150(s32 *fix, s16 *pos);
 
+/* Turns the offset (a2, a3, d) by the angle ang (the arguments are narrowed to halfwords by the definition) into the four-word vector out (a VECTOR: all four words are
+ * written) and returns out (src/main/game_8001F23C.c; func_8002FEA4 and the overlays' movement steps call it). */
+s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+
 #endif
