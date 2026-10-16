@@ -481,7 +481,82 @@ void func_8005FAE4(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FBB4);
+extern u8 D_800C1B10; /* Game_work: the state byte (the record's address is taken below) */
+extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
+extern u32 D_80098958;
+void func_80016D64(void);
+void func_80019C20(void);
+void func_8001F23C(void);
+void func_8001F3C8(void);
+void func_8003B140(void);
+void func_8001B314(void);
+s32 func_8005FDE4(u8 *game);
+
+/* The choice handler of func_8005F210 for the choice 12 (its own step in byte 2): 0 asks the scene flag 0x520 + D_8008DAF4[choice] (func_8001DA58): set sounds the accept cue 0x82 and opens the
+ * START_TEXT message 0x4C and goes on by 1, clear sounds the error cue 0x83 and sends the screen back to its sub-step 2. Step 1 runs func_8005FDE4 on Game_work and opens the message 0x4D (result 0,
+ * goes on by 2), 0x4E (1) or 0x4F (2) and goes on by 1. Step 2 waits until the window's answer bit 27 of D_80098A58 is gone and sends the screen back to its sub-step 2. Step 3 waits the same,
+ * then runs func_8003B140, copies Game_work's bytes +0x79 and +0x7A to +0x50 and +0x51, calls func_80017C30(0x17) and func_8001D854(0x10) and goes on by 1. Step 4 leaves the screen: func_80016D64,
+ * func_8001B33C, func_8001B314, bit 11 of D_80098958 set, func_80019C20, func_8001F23C, func_8001F3C8, and Game_work's state becomes 5, sub-state 2. Returns nothing. */
+void func_8005FBB4(u32 *state_word) {
+    u8 *game = &D_800C1B10;
+
+    switch ((s8)ST(2)) {
+    case 0:
+        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+            func_8001A008(0x82, 1, 0);
+            func_8005382C(0, START_TEXT, 0x4C);
+            ST(2)++;
+        } else {
+            func_8001A008(0x83, 1, 0);
+            ST(1) = 2;
+            ST(2) = 0;
+        }
+        break;
+    case 1:
+        switch (func_8005FDE4(game)) {
+        case 0:
+            func_8005382C(0, START_TEXT, 0x4D);
+            ST(2) += 2;
+            break;
+        case 1:
+            func_8005382C(0, START_TEXT, 0x4E);
+            ST(2)++;
+            break;
+        case 2:
+            func_8005382C(0, START_TEXT, 0x4F);
+            ST(2)++;
+            break;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            ST(1) = 2;
+            ST(2) = 0;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8003B140();
+            game[0x50] = game[0x79]; /* PS1-layout: Game_work bytes */
+            game[0x51] = game[0x7A];
+            func_80017C30(0x17);
+            func_8001D854(0x10);
+            ST(2)++;
+        }
+        break;
+    case 4:
+        func_80016D64();
+        func_8001B33C();
+        func_8001B314();
+        D_80098958 |= 0x800;
+        func_80019C20();
+        func_8001F23C();
+        func_8001F3C8();
+        D_800C1B10 = 5;
+        D_800C1B11 = 2;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FDE4);
 
