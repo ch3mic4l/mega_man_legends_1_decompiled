@@ -5350,7 +5350,17 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
     slot->draw += 7;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800560D0);
+/* A MojiDrawFn: [cmd, variable, value]: the shade byte +0x78 becomes 0x80 when the game variable whose address is entry (byte +1) of D_8008D0D4 equals the byte at +2, else 0x40; the draw position steps by 3. */
+void func_800560D0(MojiSlot *slot) {
+    u8 *d = PS1_P(u8, slot->draw);
+    int same;
+    /* codegen: no behaviour change; the do { } while (0) and the int temporary keep the shade in v0 and the store ahead of the reload of draw */
+    do {
+        same = *PS1_P(u8, D_8008D0D4[d[1]]) == d[2];
+        slot->shade = same ? 0x80 : 0x40;
+    } while (0);
+    slot->draw += 3;
+}
 
 /* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 2. */
 s32 Moji_cmd_AF_newline_n(MojiSlot *slot) {
