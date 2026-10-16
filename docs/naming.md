@@ -783,6 +783,14 @@ Six functions got their comments and readable names. Two are renamed by their op
 | `0x8003D7D4` | same | func | kept: an actor turn action (phase 0 picks the step and the wanted button word by the stick state, phase 1 turns); the actor and the use are not identified |
 | `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
 
+### The bearing pair of m7-card-t9zi (m7-card-t9zi r1, 2026-10-16)
+Two functions got their comments and readable locals and parameters ("The naming pass" above). **Neither is renamed**: they are the word-position twins of `func_80031198` and `func_80031EF0`, which also keep their names, and no honest name distinguishes the pair from them without renaming all four (a separate `[sym]` step if wanted).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800310CC` | same | func | kept: the bearing (0..0xFFF) from `a` to `b`, both `VECTOR`s of 16.16 words (x +0, z +8): `catan(dx / (dz >> 12)) + 0x800`, the `dz == 0` case 0xC00 for `dx >= 0` else 0x400; the locals `dz`, `dx`, `result`; MATCHING |
+| `0x80031DCC` | same | func | kept: is the bearing from `a` to `b` (`func_800310CC`) inside two windows modulo 0x1000 (`((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1` and `((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2`); the shot / contact tests of many stages call it with the object's `+0x1C` and the player's `fix`; parameters `a`, `base1`, `w1`, `b`, `base2`, `w2` as in `func_80031EF0`, locals `ang`, `b2`, `d1`, `d2`; FUNCTIONAL |
+
 ### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
 Three functions got their comments and readable locals; the effects they belong to are not identified, so their names stay ("The naming pass" above).
 
