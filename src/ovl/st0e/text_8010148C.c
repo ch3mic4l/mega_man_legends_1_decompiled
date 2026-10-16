@@ -2034,7 +2034,7 @@ void func_80107DE0(StgRec *obj) {
         damage = hit & 0xFFFFFF;
         if (damage != 0) {
             func_8001A050(0xA0, &obj->pos);
-            if (((u32)func_80031F84(&obj->pos, (u8 *)&obj->fDC, obj->f56, 0) >> 16) == 0) {
+            if (((u32)func_80031F84(&obj->pos, (u8 *)obj + 0xDC /* PS1-layout: the bearing record the callee reads */, obj->f56, 0) >> 16) == 0) {
                 obj->f6E = obj->f6E - damage;
                 if (obj->f6E <= 0) {
                     obj->f09 = 1;
@@ -2066,12 +2066,12 @@ void func_80107DE0(StgRec *obj) {
                 }
             }
         }
-    } else if (((u32)func_80031F84(&obj->pos, (u8 *)&obj->fDC, obj->f56, 0) >> 16) == 0) {
+    } else if (((u32)func_80031F84(&obj->pos, (u8 *)obj + 0xDC /* PS1-layout: the bearing record the callee reads */, obj->f56, 0) >> 16) == 0) {
         obj->f09 = 1;
     }
     PS1_FN(StgFn, D_801104E0[obj->f09])(obj);
     mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)&obj->f54, mat);
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, mat);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
