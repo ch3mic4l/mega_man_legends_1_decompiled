@@ -1,3 +1,4 @@
+/* DATA-OK: decompiled overlay code, not a data dump. The hex literals are record offsets, flag masks, jump-case values and instruction immediates read from the asm; the 1,024-literal limit is passed only because the file is long (3,400+ lines of code). */
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
@@ -1760,7 +1761,74 @@ void func_8010E8A0(StgRec *arg0) {
     PS1_FN(StgFn, D_8011B610[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010E8DC);
+/* The 0x2C-byte rows of the spawn table that starts at D_8011B4BC, indexed by the object's f03 (PS1-layout): +0 the byte for f02, +1 the
+ * address func_8002F9C4 gets, +2 the speed stored at f6E, +4 a second speed, +0x10 (D_8011B4CC) the 12 bytes f78 points at, +0x1C the
+ * index of the handler in D_8011B5F0, +0x20 the byte for f0B. Each view below starts at its own symbol, as the original's references do. */
+extern u8 D_8011B4BC[];
+extern u16 D_8011B4BE[];
+extern s16 D_8011B4C0[];
+extern u8 D_8011B4CC[];
+extern u8 D_8011B4D8[];
+extern u8 D_8011B4DC[];
+extern u32 D_8011B5F0[];
+void func_8010F1F4(StgRec *arg0);
+
+void func_8010E8DC(StgRec *arg0) {
+    SVECTOR sp10;
+    VECTOR sp18;
+    VECTOR sp28;
+    s32 pad[8]; /* unused: the original's frame is 0x20 bytes larger than the locals */
+    u16 temp_v0;
+    s32 speed; /* one variable for both speeds, widened from the halfword: two variables take different registers */
+
+    *(s32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f78 = arg0->f03 * 0x2C + PS1_A(D_8011B4CC); /* PS1-layout: row of the 0x2C-byte spawn table */
+    sp10.vx = 0;
+    sp10.vy = 0;
+    sp10.vz = -0x1000;
+    PS1_RESIDUE(sp10.pad); /* the copy to +0xCC takes all 8 bytes */
+    ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &sp10, &sp28); /* PS1-layout */
+    VectorNormal(&sp28, &sp18);
+    sp10.vx = sp18.vx;
+    sp10.vy = sp18.vy;
+    sp10.vz = sp18.vz;
+    *(SVECTOR *)((u8 *)arg0 + 0xCC) = sp10; /* PS1-layout */
+    temp_v0 = D_8011B4BE[arg0->f03 * 0x16]; /* PS1-layout: row of the 0x2C-byte spawn table */
+    arg0->f6E = temp_v0;
+    speed = (s16)temp_v0;
+    arg0->f44 = (sp10.vx * speed) >> 4;
+    arg0->f46 = (sp10.vy * speed) >> 4;
+    arg0->f48 = (sp10.vz * speed) >> 4;
+    speed = D_8011B4C0[arg0->f03 * 0x16]; /* PS1-layout: row of the 0x2C-byte spawn table */
+    arg0->f4C = (sp10.vx * speed) >> 4;
+    arg0->f4E = (sp10.vy * speed) >> 4;
+    arg0->f50 = (sp10.vz * speed) >> 4;
+    arg0->f02 = D_8011B4BC[arg0->f03 * 0x2C]; /* PS1-layout: row of the 0x2C-byte spawn table */
+    func_8002F9C4((u8 *)arg0, PS1_P(u8, arg0->f03 * 0x2C + PS1_A(D_8011B4CC) - 0xF));
+    /* the three halfword copies come before f1C: this order keeps the original's load scheduling */
+    *(u16 *)((u8 *)arg0 + 0xAC) = arg0->pos.x; /* PS1-layout */
+    arg0->fAE = arg0->pos.y;
+    arg0->fB0 = arg0->pos.z;
+    arg0->f1C = (u32)(s32)arg0->pos.x << 16;
+    arg0->f02 = 0;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+    *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    arg0->fB4 = 0x808080;
+    arg0->f08++;
+    arg0->f0B = D_8011B4DC[arg0->f03 * 0x2C]; /* PS1-layout: row of the 0x2C-byte spawn table */
+    func_8010F1F4(arg0);
+    PS1_FN(StgFn, D_8011B5F0[D_8011B4D8[arg0->f03 * 0x2C]])(arg0); /* PS1-layout: row of the 0x2C-byte spawn table */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010EC84);
 
