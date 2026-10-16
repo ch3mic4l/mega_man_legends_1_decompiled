@@ -698,7 +698,44 @@ void func_80045238(u8 *rec) {
     PS1_FN(ObjFn, D_8008A290[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045274);
+/* One row of the defaults table D_80097DF0 (12 bytes, indexed by the record's byte +3): the words for +0x14 and +0x18, the byte pair for +0x22/+0x23, the half for +0x24
+ * (a byte in the table) and the next state for +8. */
+typedef struct {
+    u32 w14;
+    s32 w18;
+    u8 b22;
+    u8 b23;
+    u8 b24;
+    u8 b08;
+} StgFxDef;
+PS1_LAYOUT(StgFxDef, 12);
+extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
+
+/* State 0 of the effect record that D_8008A290 dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
+ * and +0x18, the bytes +0x22 and +0x23, +8 = the next state); +0x24 is the row's byte, or 0x40 when +3 is 0x10 or more, in which case +3 drops by 0x10 first and the row is picked by the
+ * lowered value. Clears +0xA. */
+void func_80045274(u8 *rec) {
+    StgFx *fx = (StgFx *)rec;
+    u32 row; /* an unsigned int, not a u8: the asm keeps the loaded byte in the register unmasked */
+    u8 lowered;
+
+    row = fx->f3;
+    fx->kind |= 0x22;
+    if (row >= 0x10) {
+        fx->f24 = 0x40;
+        lowered = fx->f3 - 0x10;
+        row = lowered & 0xFF;
+        fx->f3 = lowered;
+    } else {
+        fx->f24 = D_80097DF0[row].b24;
+    }
+    fx->f14 = D_80097DF0[row].w14;
+    fx->f18 = D_80097DF0[row].w18;
+    fx->f22 = D_80097DF0[row].b22;
+    fx->f23 = D_80097DF0[row].b23;
+    fx->f0A = 0;
+    fx->f08 = D_80097DF0[row].b08;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045338);
 

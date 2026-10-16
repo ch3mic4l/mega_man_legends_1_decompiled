@@ -3176,10 +3176,116 @@ void func_80126940(ObjHdr *h) {
     func_80051BAC((u8 *)(StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80126990);
 
-void func_80127054(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
+extern s8 D_800B56B7[], D_800B56B8[];
+extern u8 D_801323F4[];
+
+/* Entry 0 of the table D_80132400 (func_80126940 runs D_80132400[f08]; entry 1 is func_80126D98): the set-up of a shot of the stage objects (the kind 0x40/0x41 records
+ * that the sub-states of the +0x328 objects spawn, text_80111F80.c). It points the record at its table D_801323F4 (+0x78), clears +0xC4 and +0xC8 and sets flags 6 in the
+ * byte +0 and 0x20 in the byte +6. The aim is a pitch (the halfword +0x66 when bit 6 of the byte +3 is set, else the player's heading from func_80039B80, after
+ * Nearobj_mask_clear of the signed byte +0xD) and a yaw (+0x64 & 0xFFF), each spread by a random amount: +-4 steps of 2 for the shots with bit 6, else by the level D_800B56B8
+ * (0: +-2 steps, 1: +-4, other: +-8). RotMatrixYXZ builds the matrix at +0x8C from the two, ScaleMatrix scales it by 1.0, ApplyMatrix turns the unit vector (0, 0, -0x1000)
+ * and the result times 15/2 (25/4 for the shots with bit 6, or while D_800B56B7 is below 3) is the velocity (+0x44, +0x46, +0x48; func_80126D98 adds them shifted left by 8 to the fixed-point words). The shots with bit 6 also start 0x1C0 velocities ahead. Then the position halfwords come from the high halves of the fixed-point words (+0x1E, +0x22, +0x26)
+ * into +0x14 and +0xAC, the four fixed-point words 0x1C..0x28 are copied to 0x34..0x40 and the position to +0x2C, the colour word +0xB4 is set, func_8002F9C4 looks the table up
+ * (byte +2 = 0x82 while it does), byte +2 becomes 0x2E, the byte +0xB takes func_80037634(player, 2), the state byte +8 counts up and the record is registered
+ * (Stg_shot_fx_spawn with 0, Stg_near_obj_register) and the effect 0x120 starts at the position. */
+void Stg_shot_init(StgRec *r) {
+    SVECTOR rot;
+    VECTOR vec;
+    MATRIX *mtx;
+    u16 x;
+    u16 y;
+    u16 z;
+
+    r->fC4 = 0;
+    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    r->f78 = PS1_A(D_801323F4);
+    r->f00 |= 6;
+    r->f06 |= 0x20;
+    if (r->f03 & 0x40) {
+        rot.vx = r->f66;
+    } else {
+        Nearobj_mask_clear(r->f0D);
+        rot.vx = func_80039B80();
+    }
+    rot.vy = r->f64 & 0xFFF;
+    rot.vz = 0;
+    /* matching form: the f03 bit 6 test is made twice and every arm of the switch adds the spread to both angles itself, `case 2` sharing `default` (the range check of the
+     * jump needs the case). Tried and not matching: one mask and base chosen first and a single pair of additions (900 B against 1,032); one switch on `(f03 & 0x40) ? 1 : level`
+     * (984 B); the permuter (37,000 iterations, best score 1,845) found nothing nearer. */
+    if (r->f03 & 0x40) {
+        rot.vx += ((rand() & 7) - 4) * 2;
+        rot.vy += ((rand() & 7) - 4) * 2;
+    } else {
+        switch (D_800B56B8[0]) {
+        case 0:
+            rot.vx += ((rand() & 3) - 2) * 2;
+            rot.vy += ((rand() & 3) - 2) * 2;
+            break;
+        case 1:
+            rot.vx += ((rand() & 7) - 4) * 2;
+            rot.vy += ((rand() & 7) - 4) * 2;
+            break;
+        case 2:
+        default:
+            rot.vx += ((rand() & 0xF) - 8) * 2;
+            rot.vy += ((rand() & 0xF) - 8) * 2;
+            break;
+        }
+    }
+    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    RotMatrixYXZ(&rot, mtx);
+    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order gives 3 differing lines (score 16) */
+    vec.vy = 0x1000;
+    vec.vz = 0x1000;
+    vec.vx = 0x1000;
+    ScaleMatrix(mtx, &vec);
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = -0x1000;
+    ApplyMatrix(mtx, &rot, &vec);
+    if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
+        r->f44 = (u32)(vec.vx * 0xF) >> 1;
+        r->f46 = (u32)(vec.vy * 0xF) >> 1;
+        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+    } else {
+        r->f44 = (u32)(vec.vx * 0x19) >> 2;
+        r->f46 = (u32)(vec.vy * 0x19) >> 2;
+        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+    }
+    r->f4C = 0;
+    r->f4E = 0;
+    r->f50 = 0;
+    r->f7C = 0;
+    if (r->f03 & 0x40) {
+        r->f1C += r->f44 * 0x1C0;
+        r->f20 += r->f46 * 0x1C0;
+        r->f24 += r->f48 * 0x1C0;
+    }
+    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    r->pos.x = x;
+    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+    r->pos.y = y;
+    r->fAE = y;
+    r->pos.z = z;
+    r->fB0 = z;
+    *(St05P16 *)((u8 *)r + 0x34) = *(St05P16 *)((u8 *)r + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
+    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    r->fB4 = 0x02808080;
+    r->f02 = 0x82;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f02 = 0x2E;
+    r->f0B = func_80037634(D_800B51B0, 2);
+    r->f08++;
+    Stg_shot_fx_spawn(r, 0);
+    Stg_near_obj_register(r);
+    func_8001A050(0x120, &r->pos);
+}
+
 void func_80126D98(StgRec *r) {
     u16 x;
     u16 y;
@@ -3191,7 +3297,7 @@ void func_80126D98(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_80127054(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -3249,7 +3355,39 @@ void Stg_near_obj_register(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127054);
+/* Spawns the effect record kind 1 / 0x85 for a shot (called by the shot's set-up Stg_shot_init with mode 0 and by its step with 1): the position (+0x14) goes to +0x1C of the new record and the
+ * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
+ * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42. */
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x85;
+        fx->f1C = *(u16 *)&rec->pos.x;
+        fx->f1E = *(u16 *)&rec->pos.y;
+        fx->f20 = *(u16 *)&rec->pos.z;
+        *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
+        *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
+        *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
+        /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
+         * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
+        if (rec->f03 == 0x40) {
+            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
+            fx->f3 = mode + 0x10;
+        } else if (rec->f03 == 0x41) {
+            fx->f40 = (rec->f64 - 0x400) & 0xFFF;
+            fx->f3 = mode + 0x10;
+        } else if (rec->f03 == 0x42) {
+            fx->f40 = 0xFFFF;
+            fx->f3 = mode + 0x10;
+        } else {
+            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
+            fx->f3 = mode;
+        }
+    }
+}
 
 extern u32 D_80132408[];
 

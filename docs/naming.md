@@ -682,6 +682,16 @@ The opcode of a message command or draw handler is the index of its slot in `D_8
 | `0x80113100` | same | func | kept: sub-state 7 of `D_80131398` (f09 = 7; no store of 7 into `f09` of this class was found, so it comes from the creation data [A]): the object turns toward the vector `D_801380A0[f0D] + 0x14`, then waits for that object's bit 4 and counts `+0xCA` down; parameter `obj`, local `sub`, `yaw` |
 | `0x801132AC` | same | func | kept: sub-state 8 of `D_80131398` (f09 = 8, same): the same turn with a countdown, then the companion at the sub-record's `+0x44` gets the byte, the 8 bytes `+0x54` and the height `+0x182 - 0xD0`; parameter `obj`, locals `sub`, `yaw` |
 
+### Leave's sub-states 2 and 6 and the shot of the stage objects (m7-card-t9zf r1, 2026-10-16)
+All four are MATCHING and keep their names: no honest name says more than the table slot (which stage objects use the +0x328 sub-record, and what the shot is, is not known). Their comments (the block above each definition) were written with the conversion. **Correction of the T9ze rows above:** a creation value cannot start the sub-states 7 and 8 either: `func_80111CEC` (mode 0) overwrites `f08`/`f09` with 5/4, 1/3 or 1/1, so {0, 2, 6, 7, 8} are reached only by the hand-over of `func_80111F80` or by a debugger poke (`docs/pc-card.md`, T9zf).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80112444` | same | func | kept: sub-state 2 of `D_80131398` (f09 = 2), "the throw": sets up the animation, countdown and heading, restarts the companion and spawns a kind-5/0x42 object; reached only by a gdb poke of `f09` [M] |
+| `0x80112B58` | same | func | kept: sub-state 6 of `D_80131398` (f09 = 6), the second turn-and-shoot part (steps 0-3 of the byte +0xA, then the phase byte +0xB 0-4); reached only by a gdb poke of `f09` [M] |
+| `0x80126990` | `Stg_shot_init` (was `func_80126990`) | func | behaviour: entry 0 of the shot table `D_80132400` (`StgFn`, run by `func_80126940` by `f08`): the set-up of a shot (aim with a random spread, velocity, effect 0x120); entry 1 is `func_80126D98`. Renamed in m7-card-t9zf r2 (review finding 4: a MATCHING function gets its honest name now; the owner class is still unknown, so the name is generic) |
+| `0x80127054` | `Stg_shot_fx_spawn` (was `func_80127054`) | func | behaviour: spawns the effect record kind 1 / 0x85 for a shot (called with mode 0 by `Stg_shot_init` and with 1 by `func_80126D98`); renamed in m7-card-t9zf r2 (review finding 4) |
+
 ### The next START-screen and play-path stops (m7-userpath40 r1, 2026-10-15)
 Five functions of `game_800485E4.c` converted to C by m7-userpath40 got their comments, readable locals and honest names ("The naming pass" above); the opcode of each is derived from the handler tables: `D_8008A91C[cmd]` (commands, from 0x84) and `D_8008AAC4[cmd]` (draw) overlap in the data, so the opcode of a handler is the index of the table slot that holds its address (not the handler's code address): (slot − 0x8008A91C) / 4 for a command, (slot − 0x8008AAC4) / 4 for a draw handler (e.g. (0x8008AC84 − 0x8008A91C) / 4 = 0xDA). The symbol and C renames are separate commits from the conversions (the `DA` rename came right after its conversion, `bb4ca4a7`). `func_80046F38` (FUNCTIONAL, `game_80043F34.c`) keeps its name: the types of the four entries of `D_8009A6C0` are not read.
 
@@ -714,6 +724,14 @@ Functions converted to C by m7-headers11 got their comments and readable locals 
 | `st0e 0x80107DE0` | same | func | kept: the per-frame step of a stage object that can be hurt (hit word at +0xD4: low 24 bits damage, bit 0x20000000 a state-only hit; hit points +0x6E; states 1 and 2; the handler `D_801104E0[state]`; a pair of markers drawn while the block at +0xCC has its flag); the object is unknown |
 | `st03 0x80106E54` | same | func | kept: the six-state slide-and-drift step of a stage object (timer at +0x34C, offset f44/f46, animation index fAC, hit mask from `func_8004B414`); the object is unknown |
 | `st10 0x80108AC8` | same | func | kept: the initial state of a three-kind stage object (shade `D_80114740[f0E]` into +0x158..+0x15C, floor height into +0x16, state and animation by f03); the object is unknown |
+
+### The state-0 handler of the shot's effect record (m7-card-t9zg r1, 2026-10-16)
+`func_80045274` (MATCHING, 196 B) keeps its name: it is entry 0 of `D_8008A290`, the state table of an effect record; in the poke run it is the first handler to run after `func_80127054` spawned the shot's effect record (kind 1 / 0x85) [M], but the dispatch from the record's kind to `func_80045238` was not read and what the effect looks like is not known, so no honest name says more than the slot (`func_800450B0`, its twin of `D_8008A288`, keeps its name for the same reason). Comment written with the conversion; local `t` -> `lowered`; the table `D_80097DF0` is read as 12-byte rows `StgFxDef` (`w14`, `w18`, `b22`, `b23`, `b24`, `b08`, named by the record offsets they fill, since the meaning of the fields is not known).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80045274` | same | func | kept: state 0 of the effect record `D_8008A290` dispatches (`D_8008A290[0]`, run by `func_80045238`): sets the flag bits 0x22 and copies row `+3` of `D_80097DF0` into the record (the words +0x14/+0x18, the bytes +0x22/+0x23, +0x24 and the next state +8); a `+3` of 0x10 or more gives +0x24 = 0x40 and the row of `+3 - 0x10`; reached by the debugger poke of `docs/pc-card.md` T9zf/T9zg [M] |
+| `0x80097DF0` | same (`StgFxDef[]`) | data | kept: 12-byte defaults rows of that record, indexed by its byte +3; the row count is not known |
 
 ### The START-screen and play-path stops of m7-userpath42 (m7-userpath42 r1, 2026-10-15)
 Six functions got their comments, readable locals and honest names ("The naming pass" above). Opcodes: command table slots from 0xDC at 0x8008AC8C (4 bytes per opcode); draw slots (slot − 0x8008AAC4) / 4.

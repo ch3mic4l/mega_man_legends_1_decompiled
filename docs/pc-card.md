@@ -1283,6 +1283,64 @@ Evidence tags as in T9p. **The reference save owns only the Normal Arm [M].** Th
 
 **Left / the next stops.** Enhance Weapon: none with an enhanceable weapon and either Zenny answer; the other weapons and columns were not driven. Leave: the sub-states 2 (`func_80112444`) and 6 (`func_80112B58`) are still asm and, like 7 and 8, are not reached by the run (their selection is tested synthetically, above); the object data that makes an object start in them is the thing to look for.
 
+### T9zf: Leave's sub-states 2 and 6 and the shot they spawn, the other Enhance Weapon weapons and columns, the text scripts of the price commands (m7-card-t9zf: `st05:func_80112444`, `func_80112B58`, `func_80126990`, `func_80127054`; four of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zf/` (not committed).
+
+**A correction of T9ze [A, M].** T9ze wrote that the creation data of the stage objects could start the sub-states 2, 6, 7 and 8 of `D_80131398`. It cannot: `func_80111CEC` (mode 0, `text_80110D38.c`) overwrites `f08`/`f09` with 5/4 (when the byte +0xF of the near-object entry has bit 2), 1/3 (entry kind 2, which also sets `D_80138024`) or 1/1, whatever the creation data held. Sub-state 6 is entered by `func_80111F80`'s hand-over from the sub-states 0, 6, 7 and 8; nothing reachable enters 0, 2, 6, 7 or 8, so they form a cluster of dead code on the normal path. A probe run (Leave, all objects of the Continue path) found the mode-5 objects (`func_8011214C`) with `f08` 5 and `f09` 4 then 5 (about 4,179 calls) and three mode-1 objects (`func_80111F80`; `f09` 1, 1, 3; about 6 calls in all).
+
+**How they were reached anyway [M].** `build/t9zf/mkpoke.sh NAME MODE CALLNO F09` writes a gdb script that breaks on the object's step function (`MODE` 1 = `func_80111F80`, 5 = `func_8011214C`) and, at the CALLNO-th call, sets `f09` of that live object (an object the game made itself) to F09; run it as `PROGRAM=build/t9zf/NAME.sh build/t9zf/leave.sh TAG FRAMES` (Leave recipe of T9zd: six Continue presses on `fin_ref.mcd`, `--support-at pass:7000`, `9000 DOWN`, `9200 DOWN`, `9400 CROSS`). Mode 1, call 1, `f09` = 2 stopped at `st05:func_80112444`; mode 1, call 1, `f09` = 6 stopped at `st05:func_80112B58`. After both were C, the mode-5 object with `f09` = 6 (call 300) ran sub-state 6, spawned a shot, and stopped at `st05:Stg_shot_init` (called from `func_80126940`, which runs `D_80132400[f08]`), then at `st05:Stg_shot_fx_spawn`; with both converted, 40,000 frames ran to the frame limit and the next stop is **`main:func_80045274`** (196 B, `game_80043F34.c`, called through `func_800173B4`; entry 0 of the effect-record dispatcher table `D_8008A290`, in lane 2's file: not taken). Sub-state 6 alone (mode 1, 40,000 frames) ran with no stop.
+
+**The table `D_80132400`** (the shot object's mode table, run by `func_80126940` by `f08`): entries 0x80126990 (the set-up, now C), 0x80126D98 (`func_80126D98`, C since an earlier task), 0x80127190, 0x80127224, 0x801272A0, 0x801272A8; the shot set-up increments `f08`, so the step `func_80126D98` follows it. The rest of the table was not reached in the 40,000-frame run.
+
+**Enhance Weapon, the other weapons and columns [M]** (the T9ze injection: weapon flags 0x98 = 0xFF, 0x99 = 0xF8, Zenny 100,000, i.e. 1,000,000 on screen; 130,000 frames; all presses down; no stop in any run):
+
+| Weapon / column | Result | Zenny |
+|---|---|---|
+| Normal Arm, any column | "ATK/ENG N/A Cannot be enhanced!" | unchanged |
+| Powered Buster, ATK | "It'll cost 3500, OK?", paid; "ATK Level 2 ... Cost: 11000 zenny" | 1,000,000 -> 996,500 |
+| Machine Buster, ATK (T9ze) | cost 3400 | -> 996,600 |
+| Machine Buster, ENG | cost 3000; "ENG Level 2 ... Cost: 8000 zenny" | -> 997,000 |
+| Machine Buster, RNG | cost 2600; then "RNG Max Lvl Maxed out!" | -> 997,400 |
+| Machine Buster, RAPID | "RPD Level 2 ... Cost: 10000 zenny" (after paying 5000) | -> 995,000 |
+| Machine Buster, SPECIAL | "SPC Level 2 ... Cost: 2000 zenny" (after paying 1200) | -> 998,800 |
+| Drill Arm (weapon index 3), ATK | "ATK Level 2 ... Cost: 8000 zenny" (after paying 3000) | -> 997,000 |
+
+So the Enhance Weapon path has no further stop for any weapon or column tried; **Enhance Weapon: none**.
+
+**The text scripts of the price commands [A; names and offsets only].** The scripts are `..\MESS\*.MSG` chunks loaded at 0x80153000 (stages), 0x801E4000 (SUPPORT, `STFF_FD.MSG`) or 0x801F2000 (`STFF_FE.MSG`, SUB_KEY and SUB_WPN): a table of u16 entry offsets (entry n at `text + ((u16 *)text)[n]`, see `func_8005382C`) and command bytes of 0x84 and up run through `D_8008A91C`. Byte hits of 0xC8 (`Moji_cmd_C8_add_price_zenny`) and 0xD2 (`Moji_cmd_D2_pay_price_zenny`) in those chunks, which can also be operand bytes (unverified): ST03_06 (`st03_06.msg`, entries 200, 203, 205); ST04_00/B (`ST04_00.MSG`, entry 210 at 0x37A6) and ST04_00C-F (`ST04_FF.MSG`, entry 210 at 0x2AC1); ST05_00C (`st05_fe.msg`, entries 53 at 0xB3D and 55 at 0xC94) and ST05_00E-I (`st05_ff.msg`, entry 76 at 0xBD7); ST06_00/B/C/D (`st06_00.msg`, entry 13 at 0x71F); ST08_00/B/C (`st08_00.msg`, entry 9 at 0x4D9); **ST08_03/04 (`ST08_03.MSG`: C8 in entries 4, 6, 17, 19 at 0x549, 0x63A, 0xC50, 0xD35 and D2 in entries 26 and 35 at 0xFC9, 0x1258)**; ST09_00/03/05 (`st09_00.msg`, nine C8 hits from entry 31); ST0E (`ST0E_00.MSG`, entries 32, 33); ST0F_00 (entry 33 at 0x12F2); **ST13_00/B (`ST13_00.MSG`: D2 in entry 12 at 0x6DA, C8 in entries 32-35)**; ST14, ST14_00/B (`ST14_00.MSG`, entries 32-34); ST1A_00-02D (`ST1A_00.MSG`, entries 31, 32); SUB_KEY/SUB_WPN (`STFF_FE.MSG`, entries 47 at 0xCB6 and 243 at 0x37CD); SUPPORT/SUPPORT2 (`STFF_FD.MSG`, entry 47 at 0x182A). **Dynamic test [M]:** a gdb run (`build/t9zf/mke47.sh`) replaced the first SUPPORT text start by entry 47 and ran 30,000 and 45,000 frames with CROSS presses: `Moji_cmd_C8_add_price_zenny` and `Moji_cmd_D2_pay_price_zenny` were **never called** (that hit is an operand byte), as in T9ze. The Support code never starts entry 47 by itself (its table `D_801DC088` holds 0x6E..0x7B, and 1, 5, 10, 0xF, 0x10, 0x14.., 0x64, 0x65, 0x82-0x8F, 0x99). No reachable script was found that calls them; the stage candidates in bold (ST08_03, ST13_00) are where a shop or payment text is most likely, and stage texts cannot be started from the Support recipe, so they are not driven. That is the open item for the price commands.
+
+**The functions.**
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_80112444` | 648 B | MATCHING | none needed | `D_80131398[2]` (`StgFn`) | keeps its name |
+| 2 | `st05:func_80112B58` | 1,448 B | MATCHING (the shot record read through `+0x378`, `if`/`else` for the kind byte) | none needed | `D_80131398[6]` (`StgFn`) | keeps its name |
+| 3 | `st05:Stg_shot_init` | 1,032 B | MATCHING (the spread added in each arm of the switch, a `case 2` that shares the default, the four words copied as one unit) | none needed | `D_80132400[0]` (`StgFn`) | keeps its name (proposed `Stg_shot_init`) |
+| 4 | `st05:Stg_shot_fx_spawn` | 256 B | MATCHING (the yaw stored in each arm before the byte +3) | none needed | called by 3 and `func_80126D98` | keeps its name (proposed `Stg_shot_fx_spawn`) |
+
+`func_80112B58` also needed one declaration, `func_80031DCC` (main, 148 B, a view-cone test, still asm), and two byte tables (`D_801313C8`, `D_801313D8`). **What starts the sub-states:** 2 and 6 nothing on the normal path (a poke of `f09`, above); the shot's set-up `func_80126990` is started by `func_80126940` as soon as a shot record with `f08` = 0 exists, which sub-state 6 (and 3) creates.
+
+**The cases and checks [M].** After the last code commit (`func_80127054`): two saves slot 1 and slot 2 (60,000 frames, six and seven presses), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), without a card (60,000) and a scripted New Game (9,000): all exit status 0 at the frame limit with every press down, no `pc_missing_func`. `make check` green (251 files byte-identical, disc verified); `make pc-check` 203 files clean, 7 lint sites acknowledged; `make hygiene` exit 0; full `make pc-test` exit 0 (`pc-functest` PASS, 35,622,900 checks, 227 functions; `pc-cardtest` PASS, 12,110 checks); `tests/test_pc_card_host.py` and `tests/test_savesum_check.py` exit 0; `tools/tablecheck.py` 615 mismatches (none of the four functions among them).
+
+**Left / the next stops.** Enhance Weapon: none (every weapon and column tried). Leave: the sub-states 0, 2, 6, 7 and 8 are dead on the normal path; reached by a poke, the chain continues to `main:func_80045274` (entry 0 of `D_8008A290`, `game_80043F34.c`, lane 2's) and the other entries of the shot table `D_80132400` (0x80127190, 0x80127224, 0x801272A0, 0x801272A8, not reached yet). The text scripts that call the price commands: no reachable one found (above).
+
+### T9zg: the effect record a shot spawns, and the "rest of the shot table" (m7-card-t9zg: `main:func_80045274`; one of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zg/` (not committed; `leave.sh`, `pk5_6.sh`, `cnt.sh` are the T9zf scripts with the new paths).
+
+**A correction of T9zf [A, M].** The shot table `D_80132400` has **two** entries, `func_80126990` and `func_80126D98` (both C); the four functions T9zf listed after them (`func_80127190`, `func_80127224`, `func_801272A0`, `func_801272A8`) are the entries of the next table, `D_80132408` (`func_80127154` runs it by `f08`; the data table at `0x8012DC1C` points three objects' mode slots at `func_80127154`), a different object type. They were C already (`func_801272A0` and `func_801272A8` are empty). With a gdb breakpoint on `func_80127154`, `func_80127190` and `func_80127224` the Leave recipe of T9zd (90,000 frames, no poke) calls none of them [M]: nothing to convert there.
+
+**The stop [M].** The T9zf poke (`f09` = 6 on the mode-5 object, call 300) spawns the shot and its effect record (`func_80127054`); the next missing function is `main:func_80045274` (entry 0 of `D_8008A290`, `func_80045238`'s state table), now C. With it in, the same poke (60,000 frames) stops at `main:func_80045338` (200 B, entry 1 of `D_8008A290`): it is in `src/main/game_80043F34.c`, outside what this task allowed (that file for `func_80045274` only; lane 2 edits it), so the chain stops here.
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80045274` | 196 B | MATCHING (the row index an unsigned int: the asm keeps the loaded byte in the register unmasked; first try after the order of `+0xA = 0` after the `+0x23` copy) | none needed | `D_8008A290[0]` (`ObjFn` through `func_80045238`) | keeps its name |
+
+It reads the 12-byte rows of `D_80097DF0` (`StgFxDef`: the words for `+0x14` and `+0x18`, the bytes for `+0x22`, `+0x23`, `+0x24` and the next state `+8`).
+
+**Left / the next stops.** `main:func_80045338` (200 B), then `func_80045400`, `func_8004548C`, `func_8004559C`, `func_80045608`, `func_80045650` (the other entries of `D_8008A290`; `func_8004557C` is C), all lane 2's file; the poke recipe above reaches them. Enhance Weapon and the text scripts of the price commands: nothing new (T9zf).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).

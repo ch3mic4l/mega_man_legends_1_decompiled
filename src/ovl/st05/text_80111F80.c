@@ -549,7 +549,70 @@ void func_80112284(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112444);
+extern u32 D_80138094;
+void func_8002FEA4(u8 *, s32, s32, s32);
+u8 *func_80031618(void);
+/* Sub-state 2 of the sub-record at +0x328 (D_80131398[2], so StgFn; f09 = 2): the throw. No store of 2 into f09 of this object class exists in the overlay's C or asm, and the set-up func_80111CEC
+ * overwrites any creation value with 1, 3 or 4 [A]; it was reached by setting f09 = 2 with gdb on a live object of mode 1 (docs/pc-card.md, T9zf). State 0: state 1, the animation byte +0xAC = 0xA, the sub-record's
+ * countdown +4 = 0x3C and +8 = 0, bit 6 of the flags, the heading +0x56 = the heading of the object linked at +0x35C, func_80052528 on the object, and the byte +9 = 0xF in the object linked at +0x36C.
+ * State 1 (also the rest of state 0): when the countdown is 0x2B the flags' bit 7 is cleared and the companion (sub-record +0x44) is restarted: mode 0, bytes +3 and +4 = 1, the heading of the near-object
+ * entry at sub-record +0x34, its position the vector +0x188 of the object (and the fixed-point words +0x1C..+0x24 from it), func_8002FEA4 with -0x300, -0x400, and the effect 0xE4 at the object. Each frame the
+ * countdown steps down; below 0: with bit 6 of the byte +0xF the record D_80138094 names gets the byte +9 = 3, the halfword +0xA = 0, the object's position (+0x14, 8 bytes) and the four words +0x1C..+0x28;
+ * a new object (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42, its position the vector +0x180 of the object) is linked at sub-record +0x4C (none free: nothing); with bit 9 of the flags the
+ * object is given back (func_80031824); the byte +0xF is cleared and the bits 0 and 1 of the byte +0. */
+void func_80112444(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    u16 heading;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 0xA;
+        heading = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x35C))->f56; /* PS1-layout */
+        obj->f32C = 0x3C;
+        obj->f330 = 0;
+        sub->flags |= 0x40;
+        obj->f56 = heading;
+        func_80052528(PS1_A(obj));
+        PS1_P(u8, *(u32 *)((u8 *)obj + 0x36C))[9] = 0xF; /* PS1-layout */
+    case 1:
+        if (sub->f4.h == 0x2B) {
+            sub->flags &= 0xFF7F;
+            PS1_P(StgRec, sub->f44)->f08 = 0;
+            PS1_P(StgRec, sub->f44)->f03 = 1;
+            PS1_P(StgRec, sub->f44)->f04 = 1;
+            PS1_P(StgRec, sub->f44)->f56 = PS1_P(StgRec, sub->f34)->f56;
+            *(St05P8 *)&PS1_P(StgRec, sub->f44)->pos = *(St05P8 *)&obj->f180[1]; /* PS1-layout */
+            PS1_P(StgRec, sub->f44)->f1C = (u32)PS1_P(StgRec, sub->f44)->pos.x << 16;
+            PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
+            PS1_P(StgRec, sub->f44)->f24 = (u32)PS1_P(StgRec, sub->f44)->pos.z << 16;
+            func_8002FEA4(PS1_P(u8, sub->f44), -0x300, -0x400, 0);
+            func_8001A050(0xE4, &obj->pos);
+        }
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            if (obj->f0F & 0x40) {
+                PS1_P(u8, D_80138094)[9] = 3;
+                ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
+                *(St05P8 *)(PS1_P(u8, D_80138094) + 0x14) = *(St05P8 *)&obj->pos; /* PS1-layout */
+                *(St05P16 *)(PS1_P(u8, D_80138094) + 0x1C) = *(St05P16 *)((u8 *)obj + 0x1C); /* PS1-layout: the four words at 0x1C..0x28 */
+            }
+            sub->f4C = PS1_A(func_80031618());
+            if (sub->f4C != 0) {
+                *PS1_P(u8, sub->f4C) = 5;
+                PS1_P(StgRec, sub->f4C)->f02 = 0x80;
+                PS1_P(StgRec, sub->f4C)->f03 = 0x42;
+                *(St05P8 *)(PS1_P(u8, sub->f4C) + 0x38) = *(St05P8 *)&obj->f180[0]; /* PS1-layout */
+            }
+            if (sub->flags & 0x200) {
+                func_80031824((u8 *)obj);
+            }
+            obj->f0F = 0;
+            obj->f00 &= 0xFC;
+        }
+        break;
+    }
+}
 
 extern u32 D_801380A0[];
 extern u32 D_801380A4;
@@ -596,9 +659,9 @@ void func_801126CC(StgRec *obj) {
         }
         obj->state = 2;
     case 2:
-        yaw = func_80031BEC(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), obj->f56, 0x20);
+        yaw = func_80031BEC(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
-        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0) {
@@ -611,7 +674,7 @@ void func_801126CC(StgRec *obj) {
         }
         break;
     case 3:
-        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (D_80138024 == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
@@ -660,9 +723,149 @@ void func_801126CC(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801126CC);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112B58);
+extern u32 D_801313C8[];
+extern u8 D_801313D8[];
+s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
+/* Sub-state 6 of the sub-record at +0x328 (D_80131398[6], f09 = 6; the second turn-and-shoot part). No store of 6 into f09 comes from outside func_80111F80's hand-over
+ * (from sub-state 0, 6, 7 or 8 when a hit is pending), and the set-up func_80111CEC forces 1, 3 or 4 [A]; it was reached by setting f09 = 6 with gdb on a live object of mode 1 (docs/pc-card.md, T9zf). As in sub-state 3 the
+ * sub-record's word +0x54 is set to the address of the player's record first. Steps 0 to 3 of the byte +0xA: 0 starts it (state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at +0x34C, the halfword
+ * +6 = 0x5A); 1 picks the side by the turn toward the player (vector index 3, angle +0x40, or 5, angle +0x42); 2 turns the heading (limit 0x20) and that angle (limit 0x10) toward the player's vector +0x3E8 and, when
+ * the counter +0x38 is 0 and both turns came to less than their limits, goes to 3 with the countdown +4 from the byte table D_801313D8 by the byte +3; 3 keeps turning the angle and, when +0x38 is 0 and the
+ * word +0x80 is below D_801313C8[byte +3], makes a shot object like sub-state 3's (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41 by the side, +0x64 = the heading, +0x66 = the angle + 0x400, the vector
+ * as its position, sound 0xE3, +0x38 = 5); the countdown +4 steps down and below 0 the step goes back to 1, +0x38 = 0x2D and, unless the flags have bit 8, bit 0 of the flags is set. Then, whatever the step, unless bit 6 of the
+ * byte +0xF or bit 9 of the flags is set or the halfword +6 is not 0, the phase byte +0xB (0 to 4) runs: 0 waits until the word +0x80 is at most 0x200000 and func_80031DCC (main) says 0 (object, near-object heading, 0x600,
+ * player, player heading, 0x800), then phase 1 with bits 3 and 7 of the byte +0xE, the 8 bytes +0x54 of the object copied to the companion (+0x44), its height +0x16 = the object's +0x182 - 0xD0 (and the word +0x20 from it);
+ * 1 sound 0xDF, phase 2, the counter +0xC = 8, +0xAC = 1; 2 counts +0xC down and at 0 goes to phase 3 with the companion's byte +9 = 0x11 and halfword +0xA = 0; 3 waits for the companion's byte +0xD to be 1, then phase 4,
+ * +0xC = 8, +0xAC = 2; 4 counts +0xC down and at 0 goes to phase 0 with +0xAC = 0, bit 7 of the byte +0xE cleared, the halfword +6 = 0x5A and bit 3 of the byte +0xE cleared. Last, the halfword +6 counts down to 0. */
+void func_80112B58(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    s32 yaw;
+    u16 pitch;
+    s8 kind;
+    u16 *ang;
+    u8 *shot;
 
-extern u32 D_80138094;
+    sub->f54 = PS1_A(D_800B51B0);
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        sub->f8 = 0;
+        sub->flags |= 4;
+        func_80036470((u8 *)obj + 0x34C); /* PS1-layout */
+        sub->f4.hs[1] = 0x5A;
+    case 1:
+        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x14), obj->f56, 0x800) < 0) {
+            sub->f3A = 3;
+            sub->f3C = PS1_A(&sub->f40[0]);
+        } else {
+            sub->f3A = 5;
+            sub->f3C = PS1_A(&sub->f40[1]);
+        }
+        obj->state = 2;
+    case 2:
+        yaw = func_80031BEC(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
+        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
+        ang = PS1_P(u16, sub->f3C);
+        *ang = (*ang + pitch) & 0xFFF;
+        if (sub->f38 == 0) {
+            if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
+                if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
+                    obj->state = 3;
+                    sub->f4.h = D_801313D8[obj->f03];
+                }
+            }
+        }
+        break;
+    case 3:
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
+        ang = PS1_P(u16, sub->f3C);
+        *ang = (*ang + pitch) & 0xFFF;
+        if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
+            shot = func_80031518();
+            sub->f50 = PS1_A(shot);
+            if (shot != 0) {
+                *shot = 1;
+                PS1_P(StgRec, sub->f50)->f02 = 0x2E;
+                /* matching form: the if/else with a store in each arm; a conditional expression (f03 = cond ? 0x40 : 0x41) is 16 bytes shorter and does not match (tried) */
+                if (3 == obj->f362) {
+                    PS1_P(StgRec, sub->f50)->f03 = 0x40;
+                } else {
+                    PS1_P(StgRec, sub->f50)->f03 = 0x41;
+                }
+                PS1_P(StgRec, sub->f50)->f64 = obj->f56;
+                PS1_P(StgRec, sub->f50)->f66 = (*PS1_P(u16, sub->f3C) + 0x400) & 0xFFF;
+                *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)&obj->f180[sub->f3A];
+                PS1_P(StgRec, sub->f50)->f1C = (u32)PS1_P(StgRec, sub->f50)->pos.x << 16;
+                PS1_P(StgRec, sub->f50)->f20 = (u32)PS1_P(StgRec, sub->f50)->pos.y << 16;
+                PS1_P(StgRec, sub->f50)->f24 = (u32)PS1_P(StgRec, sub->f50)->pos.z << 16;
+                sub->f38 = 5;
+                func_8001A050(0xE3, &obj->pos);
+            }
+        }
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            obj->state = 1;
+            sub->f38 = 0x2D;
+            if (!(sub->flags & 0x100)) {
+                sub->flags |= 1;
+            }
+        }
+        break;
+    }
+    if (!(obj->f0F & 0x40) && !(sub->flags & 0x200) && sub->f4.hs[1] == 0) {
+        switch (obj->f0B) {
+        case 0:
+            if ((u32)obj->f80 > 0x200000) {
+                break;
+            }
+            if (func_80031DCC((u8 *)obj + 0x1C /* PS1-layout */, PS1_P(StgRec, sub->f34)->f56, 0x600, PS1_P(u8, sub->f54) + 0x1C /* PS1-layout */, PS1_P(StgRec, sub->f54)->f56, 0x800) != 0) {
+                break;
+            }
+            obj->f0B = 1;
+            obj->f0E |= 0x88;
+            *(St05P8 *)(PS1_P(u8, sub->f44) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout: the 8 bytes at +0x54 */
+            PS1_P(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
+            PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
+        case 1:
+            obj->f0B = 2;
+            obj->f0C = 8;
+            obj->fAC = 1;
+            func_8001A050(0xDF, &obj->pos);
+        case 2:
+            obj->f0C--;
+            if (obj->f0C != 0) {
+                break;
+            }
+            obj->f0B = 3;
+            PS1_P(StgRec, sub->f44)->f09 = 0x11;
+            ((StgStateHw *)PS1_P(u8, sub->f44))->state_f0B = 0;
+            break;
+        case 3:
+            if (PS1_P(StgRec, sub->f44)->f0D == 1) {
+                obj->f0B = 4;
+                obj->f0C = 8;
+                obj->fAC = 2;
+            }
+            break;
+        case 4:
+            obj->f0C--;
+            if (obj->f0C != 0) {
+                break;
+            }
+            obj->f0B = 0;
+            obj->fAC = 0;
+            obj->f0E &= 0x7F;
+            sub->f4.hs[1] = 0x5A;
+            obj->f0E &= 0xF7;
+            break;
+        }
+    }
+    if (sub->f4.hs[1] != 0) {
+        sub->f4.hs[1]--;
+    }
+}
+
 /* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of func_8010FBC0 and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
  * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
@@ -805,11 +1008,11 @@ void func_801134E0(StgRec *obj) {
         func_8001A050(0xE2, &obj->pos);
         /* fall through */
     case 2:
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), obj->f56, 0x80);
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x80);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
-        pitch_a = func_80031CA4((SVECTOR *)&obj->f180[3], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), sub->f40[0], 0x80);
+        pitch_a = func_80031CA4((SVECTOR *)&obj->f180[3], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), sub->f40[0], 0x80);
         sub->f40[0] = (sub->f40[0] + pitch_a) & 0xFFF;
-        pitch_b = func_80031CA4((SVECTOR *)&obj->f180[5], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), sub->f40[1], 0x80);
+        pitch_b = func_80031CA4((SVECTOR *)&obj->f180[5], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), sub->f40[1], 0x80);
         sub->f40[1] = (sub->f40[1] + pitch_b) & 0xFFF;
         if ((s16)yaw == 0 && (s16)pitch_a == 0 && (s16)pitch_b == 0) {
             obj->f09 = 5;
@@ -965,7 +1168,6 @@ extern u8 D_801317BA[];
 extern u8 D_8013143C[];
 extern u32 D_801380A0[];
 extern u32 D_801380B8[];
-extern u32 D_80138094;
 extern u32 D_801380A4;
 extern u32 D_80138020;
 
