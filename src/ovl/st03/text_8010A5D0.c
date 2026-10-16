@@ -410,6 +410,12 @@ void func_8010B2CC(StgRec *);
 void func_8001F158(void);
 void func_8001A050(s16 id, StgPos *pos);
 
+/* The 15-step sequence (f08) of a stage object that takes over the player: 0 runs func_8010B2CC; 1 waits for the player to be bound to this object (Player_work
+ * +0x184 == the object), frees the binding, sets the title record's state byte to 4 (D_800989F8 + 4, the word D_800989FC) and a countdown of 5 in the byte at +0xA;
+ * 2 counts it down, then turns the object toward the player (func_80031BEC returns the remaining turn); 3, 7 and 11 each print a message (func_80053A08 0xD, 0xF, 0x11)
+ * and start animation 8; 4, 6, 8, 10 and 12 wait until the message window flag 0x08000000 of D_80098A58 clears (4, 10 and 12 also call func_8001F158); 5 and 9 print
+ * messages 0xE and 0x10; 13 turns the object toward the point rodata vector D_80100294 and starts animation 1; 14 walks forward by 0x50 while the scene flag
+ * 0x1A is clear, with an effect when the move hit (fA6). With the flag 0x1A set the object is freed; the call func_80051B68 runs in every step. */
 void func_8010AFC0(StgRec *obj) {
     s32 pad[4]; /* matching form: the frame holds a 16-byte hole under the vector */
     SVECTOR target;
@@ -434,7 +440,7 @@ void func_8010AFC0(StgRec *obj) {
         if (obj->state == 0) {
             turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
             obj->f56 = (obj->f56 + turn) & 0xFFF;
-            if ((s32)((u32)turn << 16) == 0) {
+            if ((s32)((u32)turn << 16) == 0) { /* matching form: the remaining turn is tested through the shift, as the original does */
                 obj->f08 = obj->f08 + 1;
             }
         } else {
