@@ -743,3 +743,6 @@ Functions converted to C by m7-headers12 got their comments and readable locals 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st05 0x8010C37C` | same | func | kept: the per-frame step of a stage object with the flag group at +0x348 (block test `func_8003648C` sets flag 0x10, handler `D_80130B48[f09]`, flag 1 puts sub-states 0..2 and 5 back to 4, a countdown at +0xA, the animation step `func_800322A8` / `func_80032488`, a shadow record queued with `func_800341BC`); the object is unknown |
+| `st06 0x8010FD0C` | same | func | kept: the two-state step (`state` 0/1, `f0B` first-frame flag) of a stage object that counts a countdown, steps by 0x100/0x200 and probes the hit word `func_80049C24`, spawns the effect by main's `func_80037BB4` result; the object is unknown |
+| `st1d 0x80102F24` | same | func | kept: the per-frame step of a stage object with the group at +0x328 that drives two child records (mode handler `D_80114BA0[f08]`, two turned/moved passes with `func_8002FEA4`, a queued shadow); the object is unknown |
+| `st1d 0x80103870` | same | func | kept: mode 2 of that object's handler table: frees the two children at +0x36C/+0x370 (`func_80031988`) after `func_80031824` |

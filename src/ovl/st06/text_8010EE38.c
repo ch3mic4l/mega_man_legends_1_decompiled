@@ -445,88 +445,93 @@ typedef struct {
     u16 f0A;
 } St06Hit328;
 
-void func_8010FD0C(StgRec *arg0) {
-    u8 done = 0;
-    St06Hit328 *grp = (St06Hit328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
-    s32 hit;
-    s32 row;
-    StgPos *where;
-    u16 timer;
+/* Two-state step of a stage object with the flag group at +0x328, run through the table that holds it (f0B is 0 on the first frame of a state and 1 after; state is 0 or 1). First frame of state 0: animation 4, the countdown f330 = 0x8D, f332 = 0; of state 1: animation 5 or 6 by bit 0 of f332. State 0 then counts f330 down,
+ * and while fA6 == 1 counts f332 up, steps the object by 0x100 (0x200 when f03 is set) and probes the hit word func_80049C24 returns: with the scene byte D_800C4C48 clear
+ * it notes the hit (func_80037738) and, by main's func_80037BB4 result (tile_row, 0 = none), spawns the effect at the position at +0x190 or +0x1A0 (bit 0 of the flag
+ * halfword at +0x328+0xA picks) and sets bit 0x400 of f32C for kind 9 or finishes; the position is then restored from pos2/fix2. When it finishes (a miss, a hit
+ * of tile_row below 6, or the countdown out) the state advances. State 1 waits for fA7 == -1 and resets to state 0 with flags 0x801 set in f32C. */
+void func_8010FD0C(StgRec *obj) {
+    u8 finished = 0;
+    St06Hit328 *grp = (St06Hit328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    s32 hit_word;
+    s32 tile_row;
+    StgPos *spark_pos;
+    u16 countdown;
 
-    if (arg0->f0B == 0) {
-        arg0->f0B = 1;
-        switch (arg0->state) {
+    if (obj->f0B == 0) {
+        obj->f0B = 1;
+        switch (obj->state) {
         case 0:
-            arg0->fAC = 4;
-            arg0->f330 = 0x8D;
-            arg0->f332 = 0;
+            obj->fAC = 4;
+            obj->f330 = 0x8D;
+            obj->f332 = 0;
             return;
         case 1:
-            if (arg0->f332 & 1) {
-                arg0->fAC = 5;
+            if (obj->f332 & 1) {
+                obj->fAC = 5;
                 return;
             }
-            arg0->fAC = 6;
+            obj->fAC = 6;
             return;
         }
     } else {
-        switch (arg0->state) {
+        switch (obj->state) {
         case 0:
-            timer = arg0->f330 - 1;
-            arg0->f330 = timer;
-            if ((s32)((u32)timer << 16) != 0) {
-                if (arg0->fA6 == 1) {
-                    arg0->f332 = arg0->f332 + 1;
-                    if (arg0->f03 == 0) {
-                        arg0->f44 = 0x100;
+            countdown = obj->f330 - 1;
+            obj->f330 = countdown;
+            if ((s32)((u32)countdown << 16) != 0) { /* matching form: the countdown halfword is tested by the shift, as the original does */
+                if (obj->fA6 == 1) {
+                    obj->f332 = obj->f332 + 1;
+                    if (obj->f03 == 0) {
+                        obj->f44 = 0x100;
                     } else {
-                        arg0->f44 = 0x200;
+                        obj->f44 = 0x200;
                     }
-                    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-                    hit = func_80049C24((u8 *)arg0);
-                    if (hit != 0) {
-                        row = func_80037BB4(hit);
+                    func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+                    hit_word = func_80049C24((u8 *)obj);
+                    if (hit_word != 0) {
+                        tile_row = func_80037BB4(hit_word);
                         if (D_800C4C48[0] == 0) {
-                            func_80037738(hit, 5);
-                            if (row != 0) {
-                                where = (StgPos *)&arg0->f180[2];
+                            func_80037738(hit_word, 5);
+                            if (tile_row != 0) {
+                                spark_pos = (StgPos *)&obj->f180[2];
                                 if (!(grp->f0A & 1)) {
-                                    where = (StgPos *)&arg0->f180[4];
+                                    spark_pos = (StgPos *)&obj->f180[4];
                                 }
-                                func_80110734(where);
-                                if (row >= 6) {
+                                func_80110734(spark_pos);
+                                if (tile_row >= 6) {
                                     if ((s16)grp->f0A == 9) {
                                         grp->f04 |= 0x400;
                                     }
                                 } else {
-                                    done = 1;
+                                    finished = 1;
                                 }
-                                func_8001A050(0xEC, &((StgMove *)arg0)->pos);
+                                func_8001A050(0xEC, &((StgMove *)obj)->pos);
                             } else {
-                                done = 1;
+                                finished = 1;
                             }
                         }
                     } else {
-                        done = 1;
+                        finished = 1;
                     }
-                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
-                    arg0->f44 = 0;
+                    ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+                    ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
+                    obj->f44 = 0;
                 }
             } else {
-                done = 1;
+                finished = 1;
             }
-            if (done != 0) {
-                arg0->f0B = 0;
-                arg0->state = arg0->state + 1;
+            if (finished != 0) {
+                obj->f0B = 0;
+                obj->state = obj->state + 1;
             }
             return;
         case 1:
-            if (arg0->fA7 == -1) {
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
-                arg0->f332 = 0;
-                arg0->f330 = 0;
-                arg0->f32C |= 0x801;
+            if (obj->fA7 == -1) {
+                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+                obj->f332 = 0;
+                obj->f330 = 0;
+                obj->f32C |= 0x801;
             }
             break;
         }
