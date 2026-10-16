@@ -18,5 +18,8 @@ PS1_LAYOUT(StgModelRec, 0x34);
 /* The model draw step (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/func_8002B2C8.c) and its callee, the list drawer (asm; the test replaces it by a recording hook). */
 void func_8002B2C8(StgModelRec *rec, s32 flags);
 void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags);
+/* The twin (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/func_8002BD48.c) with its callee, the other list drawer (asm). */
+void func_8002BD48(StgModelRec *rec, s32 flags);
+void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags);
 
 #endif

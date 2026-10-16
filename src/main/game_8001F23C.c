@@ -4490,6 +4490,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002AB70);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002AEE4);
 
 #ifdef NON_MATCHING
+typedef void StgListFn(u32 list, s32 w30, s32 w2C, s32 flags);
+
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B2C8.c); the build keeps the asm. A handwritten function (GTE), the family of func_80023728: the original
  * loads the matrix through t0 and t4-t6 with no nop after a load, which cc1 cannot give from gte_ctc2 statements (docs/hard.md). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -4498,7 +4500,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002AEE4);
  * record's table, + 0x14, goes to scratchpad 0xE8 and the fog word at 0xE0 is D_800C0DC0[(depth / 128) & 0x1F] << 16. The model's own rotation (rot, applied to the three columns with the scene's
  * matrix in the registers) is stored as halfwords at scratchpad 0xC0..0xD0, the point (rotated without translation) plus the scene's words 0x1C..0x24 as the translation at 0xD4..0xDC, those eight
  * words become the GTE matrix and func_8002B644 draws the list (skipping 0x14 bytes times the pad halfword when bit 0x20 of the flags is set). */
-void func_8002B2C8(StgModelRec *rec, s32 flags) {
+static void stg_model_draw(StgModelRec *rec, s32 flags, StgListFn *draw_list) {
     u32 *words;
     u16 *out;
     u16 *cols;
@@ -4580,7 +4582,12 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
     if (flags & 0x20) {
         list += rec->pos.pad * 0x14;
     }
-    func_8002B644(list, rec->w30, rec->w2C, flags);
+    draw_list(list, rec->w30, rec->w2C, flags);
+}
+
+/* The model draw step whose list func_8002B644 draws (Gouraud); func_8002BD48 below is its twin for func_8002C0C4. */
+void func_8002B2C8(StgModelRec *rec, s32 flags) {
+    stg_model_draw(rec, flags, func_8002B644);
 }
 #undef SPAD
 #else
@@ -4702,7 +4709,15 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002B644);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002BD48.c); the build keeps the asm. The asm is word for word func_8002B2C8's (892 B, handwritten GTE) except
+ * the callee: the list goes to func_8002C0C4 (asm). Proposed name Stg_model_draw_start2. */
+void func_8002BD48(StgModelRec *rec, s32 flags) {
+    stg_model_draw(rec, flags, func_8002C0C4);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002BD48);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C0C4);
 

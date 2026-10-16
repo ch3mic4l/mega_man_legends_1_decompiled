@@ -196,6 +196,8 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func
                         "func_80039630", "func_80031268", "func_8003129C",
                         # func_80023728's camera aim (game_80037534.c, cross-object; src/pc/functest/func_80023728.c)
                         "func_80037FB4",
+                        # func_8002BD48's callee, the second list drawer (asm, in its own unit: the stub is undefined there; src/pc/functest/func_8002BD48.c)
+                        "func_8002C0C4",
                         # func_80023728 itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_func_801D8490.c)
                         "func_80023728"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`

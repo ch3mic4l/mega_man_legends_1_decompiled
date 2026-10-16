@@ -280,6 +280,17 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     }
 }
 
+FtDrawList *ft_hook_func_8002C0C4;
+void __real_func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags);
+
+void __wrap_func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
+    if (ft_hook_func_8002C0C4 != NULL) {
+        ft_hook_func_8002C0C4(list, w30, w2C, flags);
+    } else {
+        __real_func_8002C0C4(list, w30, w2C, flags);
+    }
+}
+
 u8 *__wrap_func_80031518(void) {
     return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();
 }
@@ -653,6 +664,9 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002B644, func_8002B644), "__real_func_8002B644 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8002B644, func_8002B644), "the list drawer's hook vs the declaration of func_8002B644");
+_Static_assert(FT_SAME_TYPE(__real_func_8002C0C4, func_8002C0C4), "__real_func_8002C0C4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8002C0C4, func_8002C0C4), "__wrap_func_8002C0C4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002C0C4, func_8002C0C4), "the second list drawer's hook vs the declaration of func_8002C0C4");
 _Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");

@@ -57,6 +57,8 @@ extern FtFree *ft_hook_func_80031824;
 /* the list drawer func_8002B644 (asm), called by func_8002B2C8 in its own unit (func_8002B2C8.c); NULL outside that test */
 typedef void FtDrawList(u32 list, s32 w30, s32 w2C, s32 flags);
 extern FtDrawList *ft_hook_func_8002B644;
+/* the second list drawer func_8002C0C4 (asm), called by func_8002BD48 (func_8002BD48.c); NULL outside that test */
+extern FtDrawList *ft_hook_func_8002C0C4;
 
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
