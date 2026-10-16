@@ -725,6 +725,14 @@ Functions converted to C by m7-headers11 got their comments and readable locals 
 | `st03 0x80106E54` | same | func | kept: the six-state slide-and-drift step of a stage object (timer at +0x34C, offset f44/f46, animation index fAC, hit mask from `func_8004B414`); the object is unknown |
 | `st10 0x80108AC8` | same | func | kept: the initial state of a three-kind stage object (shade `D_80114740[f0E]` into +0x158..+0x15C, floor height into +0x16, state and animation by f03); the object is unknown |
 
+### The state-0 handler of the shot's effect record (m7-card-t9zg r1, 2026-10-16)
+`func_80045274` (MATCHING, 196 B) keeps its name: it is entry 0 of `D_8008A290`, the state table of an effect record; in the poke run it is the first handler to run after `func_80127054` spawned the shot's effect record (kind 1 / 0x85) [M], but the dispatch from the record's kind to `func_80045238` was not read and what the effect looks like is not known, so no honest name says more than the slot (`func_800450B0`, its twin of `D_8008A288`, keeps its name for the same reason). Comment written with the conversion; local `t` -> `lowered`; the table `D_80097DF0` is read as 12-byte rows `StgFxDef` (`w14`, `w18`, `b22`, `b23`, `b24`, `b08`, named by the record offsets they fill, since the meaning of the fields is not known).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80045274` | same | func | kept: state 0 of the effect record `D_8008A290` dispatches (`D_8008A290[0]`, run by `func_80045238`): sets the flag bits 0x22 and copies row `+3` of `D_80097DF0` into the record (the words +0x14/+0x18, the bytes +0x22/+0x23, +0x24 and the next state +8); a `+3` of 0x10 or more gives +0x24 = 0x40 and the row of `+3 - 0x10`; reached by the debugger poke of `docs/pc-card.md` T9zf/T9zg [M] |
+| `0x80097DF0` | same (`StgFxDef[]`) | data | kept: 12-byte defaults rows of that record, indexed by its byte +3; the row count is not known |
+
 ### The START-screen and play-path stops of m7-userpath42 (m7-userpath42 r1, 2026-10-15)
 Six functions got their comments, readable locals and honest names ("The naming pass" above). Opcodes: command table slots from 0xDC at 0x8008AC8C (4 bytes per opcode); draw slots (slot − 0x8008AAC4) / 4.
 

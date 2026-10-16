@@ -714,16 +714,16 @@ extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/l
  * and +0x18, the bytes +0x22 and +0x23, +8 = the next state); +0x24 is the row's byte, or 0x40 when +3 is 0x10 or more, in which case +3 drops by 0x10 first and the row is picked by the
  * lowered value. Clears +0xA. */
 void func_80045274(StgFx *fx) {
-    u32 row;
-    u8 t;
+    u32 row; /* an unsigned int, not a u8: the asm keeps the loaded byte in the register unmasked */
+    u8 lowered;
 
     row = fx->f3;
     fx->kind |= 0x22;
     if (row >= 0x10) {
         fx->f24 = 0x40;
-        t = fx->f3 - 0x10;
-        row = t & 0xFF;
-        fx->f3 = t;
+        lowered = fx->f3 - 0x10;
+        row = lowered & 0xFF;
+        fx->f3 = lowered;
     } else {
         fx->f24 = D_80097DF0[row].b24;
     }
