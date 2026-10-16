@@ -23,6 +23,8 @@ void func_80122C34(StgRec *obj);
 void func_801126CC(StgRec *obj);
 /* Entry 2 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 2): the throw; StgFn, as the table's dispatch calls it. */
 void func_80112444(StgRec *obj);
+/* Entry 6 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 6): the second turn-and-shoot part; StgFn, as the table's dispatch calls it. */
+void func_80112B58(StgRec *obj);
 /* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state D_80131398[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
 void func_80111F80(StgRec *obj);
 /* Entry 5 of the same mode table (text_80111F80.c): the same step, which always goes back to sub-state 1; StgFn. */
