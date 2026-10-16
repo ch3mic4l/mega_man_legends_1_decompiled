@@ -897,7 +897,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, NULL);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, then f15E set below; storing f15C alone instead changes an instruction */
         arg0->f15E = 0x4210;
         arg0->fAC = 1;
         arg0->f78 = 0;

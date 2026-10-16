@@ -739,10 +739,11 @@ void func_80102658(StgRec *arg0) {
         } else {
             arg0->f56 = r;
         }
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together; separate byte stores change eight lines and the size */
         /* fall through */
     case 0:
         arg0->fAC = 4;
+        /* the two speed stores are overwritten below before any use; removing them changes nine lines and the size */
         arg0->f44 = -0x100;
         arg0->f46 = 0x300;
         arg0->f0B = 0;
