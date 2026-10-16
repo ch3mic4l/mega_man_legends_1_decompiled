@@ -665,7 +665,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801126CC);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112B58);
 
 extern u32 D_80138094;
-/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): func_8010FBC0 selects it (f09 = 7) for the stage object of kind f02 == 0x11 that D_800B5334 names (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
+/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of func_8010FBC0 and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
  * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
  * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;
@@ -721,7 +721,7 @@ void func_80113100(StgRec *obj) {
     }
 }
 
-/* Sub-state 8 of the sub-record at +0x328 (D_80131398[8], so StgFn): func_8010FBC0 selects it (f09 = 8) for the stage object of kind f02 == 0x49 that D_800B5334 names (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1, the sub-record's
+/* Sub-state 8 of the sub-record at +0x328 (D_80131398[8], so StgFn): selected by f09 = 8, which no store in the overlay's C or asm gives to this object class either (see func_80113100) [A] (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1, the sub-record's
  * counter +8 to 0, its countdown +4 to 8 and bit 7 of the byte +0xE; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20)
  * while the countdown runs down, and when it is 0 and the turn comes to 0 and that object has bit 4 or bit 6 in its byte +0xE, goes to state 2: the companion (the sub-record's address at +0x44) gets the byte
  * +0xE = the byte +0xD, the 8 bytes +0x54 of the object, the height +0x16 = the object's halfword +0x182 - 0xD0 (also as the word +0x20 shifted up by 16), the byte +9 = 0x12 and the halfword +0xA = 0; state 2

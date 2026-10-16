@@ -5496,7 +5496,7 @@ s32 Moji_cmd_D2_pay_price_zenny(MojiSlot *slot) {
 }
 
 /* A MojiDrawFn (the draw table D_8008AAC4 holds it at the opcodes 0xC8, 0xD2 and 0xD3: (0x8008ADE4 - 0x8008AAC4) / 4 = 0xC8): the text carries a six-digit number field after the opcode, as for
- * Moji_draw_BA_copy_game_word, and this one fills it with the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to func_8005C224) in mode 1. The draw position steps by 1
+ * Moji_draw_BA_copy_game_word, and this one fills it with the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to func_8005C224) in mode 1 (the glyph of 0 follows the six digits: the word 340 shows as 3400, the Zenny count being in tens). The draw position steps by 1
  * (past the opcode) first; no result. */
 void Moji_draw_price_number(MojiSlot *slot) {
     slot->draw++;
