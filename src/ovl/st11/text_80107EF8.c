@@ -303,7 +303,80 @@ void func_801089BC(ObjHdr *arg0) {
     *(u32 *)&r->f48 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80108A08);
+void func_80031A4C(u8 *arg0);
+extern u8 D_8010E184[];
+extern s8 Game_stage[];
+
+/* A row of the table at D_8010E1F0 (8 bytes, ended by a negative stage byte; PS1-layout). */
+typedef struct {
+    s8 stage;   /* 0x00 */
+    u8 f1;      /* 0x01 */
+    u8 f2;      /* 0x02 */
+    u8 f3;      /* 0x03 */
+    s16 f4;     /* 0x04 */
+    s16 f6;     /* 0x06 */
+} StgFxRow;
+PS1_LAYOUT(StgFxRow, 8);
+extern StgFxRow D_8010E1F0[];
+extern u8 D_8010E210[][4];
+
+void func_80108A08(StgRec *arg0) {
+    VECTOR sc;
+    u8 flags;
+    u8 idx; /* narrow search index, as the sibling in st10 */
+
+    flags = arg0->f00;
+    arg0->f00 = flags | 2;
+    if (arg0->f03 == 0) {
+        arg0->f00 = flags | 6;
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+        sc.vz = 0x300;
+        sc.vy = 0x300;
+        sc.vx = 0x300;
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc); /* PS1-layout */
+        RotMatrixX(0x400, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        arg0->f40 = 0x808080;
+    } else {
+        idx = 0;
+        while (D_8010E1F0[idx].stage != Game_stage[0]) {
+            if (D_8010E1F0[idx].stage < 0) {
+                func_80031A4C((u8 *)arg0);
+                return;
+            }
+            idx++;
+        }
+        arg0->f00 |= 0x28;
+        *(u8 *)((u8 *)arg0 + 0x22) = D_8010E210[arg0->f03][0]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x23) = D_8010E210[arg0->f03][1]; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x24) = D_8010E210[arg0->f03][2]; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x26) = D_8010E210[arg0->f03][3]; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x808080; /* PS1-layout; the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
+        *(s16 *)((u8 *)arg0 + 0x1C) = arg0->f38.x; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x1E) = arg0->f38.y; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) = arg0->f38.z; /* PS1-layout */
+        if (arg0->f03 != 3) {
+            *(u32 *)((u8 *)arg0 + 0x14) = /* PS1-layout */
+                ((((u32)(s32)D_8010E1F0[idx].f6 << 6) | (u32)(D_8010E1F0[idx].f4 / 16)) << 0x10) |
+                (((u32)D_8010E1F0[idx].f1 << 7) | ((u32)D_8010E1F0[idx].f2 << 5) | D_8010E1F0[idx].f3);
+        } else {
+            *(u32 *)((u8 *)arg0 + 0x14) = /* PS1-layout */
+                ((u32)D_8010E1F0[idx].f1 << 7) | ((u32)D_8010E1F0[idx].f2 << 5) | D_8010E1F0[idx].f3 | 0x3EC00000;
+            *(u16 *)((u8 *)arg0 + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E) - *(u16 *)((u8 *)arg0 + 0x24); /* PS1-layout */
+        }
+    }
+    arg0->f10 = (s32)PS1_A(D_8010E184);
+    *(s32 *)((u8 *)arg0 + 0x48) /* PS1-layout */ = 0;
+    *(s32 *)((u8 *)arg0 + 0x4C) /* PS1-layout */ = 0;
+    arg0->f08++;
+}
 
 void func_80109034(StgFx *fx);
 void func_80108CB8(StgRec *h) {
