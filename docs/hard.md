@@ -1248,7 +1248,7 @@ Notes:
 Six functions (the limit), two FUNCTIONAL-first or MATCHING-first by size: only `func_8006430C` (1,040 B) is over 1,000 B.
 
 **Variants.** Prefixes SHORT / FULL as in the userpath44 section. The two spares are now variants, with their text:
-- **START-L1** (SHORT + `pass:12957 START,8 pass:13610 CROSS,100 pass:14414 L1,4`, 11 presses): `func_80060B00` (368 B) -> `func_80055CC4` (56 B) -> `func_80055CFC` (980 B) -> stop at `func_800560D0` (88 B asm).
+- **START-L1** (SHORT + `pass:12957 START,8 pass:13610 CROSS,100 pass:14414 L1,4`, 11 presses): `func_80060B00` (368 B) -> `Moji_cmd_AD_choice_toggle` (56 B) -> `Moji_draw_AD_choice_toggle_cursor` (980 B) -> stop at `func_800560D0` (88 B asm).
 - **play R2/LEFT/CIRCLE/UP+CIRCLE** (V4: FULL + `pass:19255 R2,4 pass:19851 LEFT,600 pass:19971 CIRCLE,4 pass:20620 CIRCLE,30 pass:21023 UP+CIRCLE,30`, 29 presses): `func_8003D7D4` (396 B), then `frames 40000` with all 29 presses down (before it the last two did not go down).
 - START-L2-CROSS (13 presses): `func_8006430C` (1,040 B), then `frames 40000` (all 13 down).
 All ten variants (the five old ones, V5, V3, V2, V1 and V4) reach `frames 40000` with every press down except START-L1, which stops at `func_800560D0`. (Check at the tip with `tools/pc/game_run.py --frames 40000`, abort mode; `MML_PC_MISSING=log` hangs the run after the first stub, so it is no counter here.)
@@ -1266,9 +1266,9 @@ Not reached in any run: choices 12 (`func_8005FBB4`) and 14 to 17 (`func_8005FFB
 | function | size | tier | test | what the game does there | stop after it |
 |---|---|---|---|---|---|
 | `func_8006430C` | 1,040 B | FUNCTIONAL-first (over 1,000 B; not compared to a match) | `src/pc/functest/func_8006430C.c` (42 literal rows from an independent Python script, 2,400 random cases, about 59 flawed models each rejected at least 3 times, far-store controls; 2,532 checks) | the item grid's effect handler (kind 1 of `D_8008DD64`): one sprite per table entry on a grid of 6 columns and rows, its texture word chosen by the entry's mode and scene flags | START-L2-CROSS reaches `frames 40000` (13 presses down) |
-| `func_80060B00` | 368 B | MATCHING (first try) | none | a START screen step: CD set-up, text of file 0x16, the corner-row copy into the player record (`func_800425FC`), ends by clearing the state word | START-L1: `func_80055CC4` |
-| `func_80055CC4` | 56 B | MATCHING (first try) | none | a message command: clears a halfword, sets flag bits 0x404000, steps the parse position by 7 | START-L1: `func_80055CFC` |
-| `func_80055CFC` | 980 B | MATCHING (two fixes after the first diff of 7 lines: no `var` pointer in the two store arms, the index written `d[*var + 5]`) | none | the on/off menu cursor draw handler of a message script (the 7-byte sibling of `Moji_draw_96_choice_cursor`) | START-L1: `func_800560D0` (88 B asm) |
+| `func_80060B00` | 368 B | MATCHING (first try) | none | a START screen step: CD set-up, text of file 0x16, the corner-row copy into the player record (`func_800425FC`), ends by clearing the state word | START-L1: `Moji_cmd_AD_choice_toggle` |
+| `Moji_cmd_AD_choice_toggle` | 56 B | MATCHING (first try) | none | a message command: clears a halfword, sets flag bits 0x404000, steps the parse position by 7 | START-L1: `Moji_draw_AD_choice_toggle_cursor` |
+| `Moji_draw_AD_choice_toggle_cursor` | 980 B | MATCHING (two fixes after the first diff of 7 lines: no `var` pointer in the two store arms, the index written `d[*var + 5]`) | none | the on/off menu cursor draw handler of a message script (the 7-byte sibling of `Moji_draw_96_choice_cursor`) | START-L1: `func_800560D0` (88 B asm) |
 | `func_8003D7D4` | 396 B | MATCHING (one fix: the constant `-0x80` stored through an `s16` view) | none | an actor turn action: the turn step and the wanted button word by the stick state, angle and counter masked to 12 bits | V4 reaches `frames 40000` (29 presses down) |
 | `func_8005FAE4` | 208 B | MATCHING (first try) | none | the START list's handler for the choices 5 to 13: a scene flag picks the accept or the error cue and the message | START-L2-CROSS+ (DOWN, CROSS) reaches `frames 40000` |
 

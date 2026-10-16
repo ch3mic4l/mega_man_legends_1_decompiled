@@ -5246,8 +5246,8 @@ s32 Moji_cmd_AC_var_set(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn: clears the halfword +0xBC, sets the flag bits 0x404000, counts the byte +0x72 up and steps the parse position by 7. Returns 1. */
-s32 func_80055CC4(MojiSlot *slot) {
+/* A MojiCmdFn of opcode 0xAD (entry 0xAD of D_8008A91C; the setup of a menu of on/off entries of 7 bytes, the sibling of Moji_cmd_96_choice, whose draw handler is Moji_draw_AD_choice_toggle_cursor): clears the halfword +0xBC, sets the flag bits 0x404000, counts the byte +0x72 up and steps the parse position by 7. Returns 1. */
+s32 Moji_cmd_AD_choice_toggle(MojiSlot *slot) {
     slot->hBC = 0;
     slot->flags |= 0x404000;
     slot->b72++;
@@ -5255,12 +5255,12 @@ s32 func_80055CC4(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn: the on/off menu cursor of a message script (the 7-byte sibling of Moji_draw_96_choice_cursor, which it copies in the cursor moves: the pad edge halfword +0xBA and the held word +0xB8 with the repeat
+/* A MojiDrawFn of opcode 0xAD (entry 0xAD of D_8008AAC4): the on/off menu cursor of a message script (the 7-byte sibling of Moji_draw_96_choice_cursor, which it copies in the cursor moves: the pad edge halfword +0xBA and the held word +0xB8 with the repeat
  * counter +0xBC move the cursor byte +0x71 by the targets in the bytes at +2 of the script at the draw position +0x14). The pad edge bits 0x80 and 0x20 (not held, and not on the last entry +0x72 - 1) also set the
  * game variable whose address is entry (byte +3) of D_8008D0D4 to 0 or to 1, with the cue 0x82 when it changes; 0x4000 toggles it (cue 0x82, and clears the edge bit, unless on the last entry).
  * Then it starts the text of the entry through func_8005382C: the byte +4 is the window, the text address the slot's +0x44 (with the entry in the byte at variable + 5 as the index) or, without it, the entry
  * D_8008CACC[that byte]; sets the draw byte +7 (0xED, then 0x60), flag bit 0x800000, the cue 0x81 when the cursor moved, and ends with the draw position stepping by 7. */
-void func_80055CFC(MojiSlot *slot) {
+void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
     s16 old;
     s32 cur;
     u32 held;
