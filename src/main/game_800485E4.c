@@ -1137,7 +1137,30 @@ s32 func_8004B414(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B5CC);
+/* The collision move of a stage effect record's position (224 bytes): sets the box-test vector from `tab` (func_8004B3C0), then func_8004B6AC moves `dst` against the stage from `src`. A positive answer takes the corrected
+ * x (0x300 bits), z (0xC00) and y (0x3000) from the working position in the scratchpad (0xC0, 0xC4, 0xC2) into `dst`; a negative answer puts `src` back. The result is the answer. */
+s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
+    s32 r;
+
+    func_8004B3C0((Vec3i *)tab);
+    r = func_8004B6AC((SVECTOR *)dst, (SVECTOR *)src, mode, 0);
+    if (r != 0) {
+        if (r > 0) {
+            if (r & 0x300) {
+                dst->x = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+            }
+            if (r & 0xC00) {
+                dst->z = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+            }
+            if (r & 0x3000) {
+                dst->y = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+            }
+        } else {
+            *dst = *src;
+        }
+    }
+    return r;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */

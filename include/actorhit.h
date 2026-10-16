@@ -2,6 +2,7 @@
 #define ACTORHIT_H
 
 #include "psyq/libgte.h"
+#include "stgpos.h"
 
 /* The contact test of the actor records (src/main/game_800485E4.c): the record `target` is moved by the collision probes against the object `obj`; `obj` and `target` are PS1
  * addresses of 0x5F4-byte-class records read from queue words, so they are u32 (conventions C1); `obj2` is the id stored in the target's +0xC0 when it is the one that stopped
@@ -23,6 +24,10 @@ void func_8004A060(s16 *box, u16 arg1);
 /* The ground height under a point (src/main/game_800485E4.c): `p` addresses 8 bytes (the halfwords x, y, z and one more) that the function copies to scratchpad 0xC0; the result is the height of the
  * highest part below the point, 0x7FFF when there is none, or ~((tile & 0x1F00) >> 1) over a flat floor. One declaration for the definition, the callers in game_80043F34.c and the test. */
 s32 func_8004920C(s16 *p);
+
+/* The collision move of a stage effect record (src/main/game_800485E4.c): `tab` is the table entry (three words, the vector func_8004B3C0 keeps for the box tests) of the record's kind and entry, `src` the old and `dst`
+ * the new position (the answer replaces coordinates of `dst` with the corrected ones); the result is func_8004B6AC's (0 when nothing was hit, the bits 0x300 / 0xC00 / 0x3000 for the corrected x, z, y). */
+s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab);
 
 /* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);

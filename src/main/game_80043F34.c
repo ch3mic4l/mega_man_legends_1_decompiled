@@ -844,7 +844,6 @@ void func_800461A4(u8 *rec) {
     rec[0xB] = 0xFF;
 }
 
-s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, u8 *tab);
 extern u8 D_8008A618[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (524 bytes; st00-SQUARE): the velocities (halfwords +0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the position (+0x38, +0x3A, +0x3C);
