@@ -1,0 +1,22 @@
+#ifndef STGMODEL_H
+#define STGMODEL_H
+
+#include "common.h"
+#include "ps1ptr.h"
+#include "psyq/libgte.h"
+
+/* The record a model's draw step func_8002B2C8 takes (PS1-layout): the table of three lists at +0 (a PS1 address), a 3x3 rotation of halfwords with its translation at +4 (the MATRIX), the
+ * model's point (an SVECTOR at +0x24; its pad halfword +0x2A is also read, as the count of 0x14-byte entries to skip) and two words at +0x2C and +0x30 that are passed on. */
+typedef struct {
+    u32 lists;
+    MATRIX rot;
+    SVECTOR pos;
+    s32 w2C, w30;
+} StgModelRec;
+PS1_LAYOUT(StgModelRec, 0x34);
+
+/* The model draw step (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/func_8002B2C8.c) and its callee, the list drawer (asm; the test replaces it by a recording hook). */
+void func_8002B2C8(StgModelRec *rec, s32 flags);
+void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags);
+
+#endif

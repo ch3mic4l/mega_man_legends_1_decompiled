@@ -690,3 +690,25 @@ Functions converted to C by m7-headers11 got their comments and readable locals 
 | `st0e 0x80107DE0` | same | func | kept: the per-frame step of a stage object that can be hurt (hit word at +0xD4: low 24 bits damage, bit 0x20000000 a state-only hit; hit points +0x6E; states 1 and 2; the handler `D_801104E0[state]`; a pair of markers drawn while the block at +0xCC has its flag); the object is unknown |
 | `st03 0x80106E54` | same | func | kept: the six-state slide-and-drift step of a stage object (timer at +0x34C, offset f44/f46, animation index fAC, hit mask from `func_8004B414`); the object is unknown |
 | `st10 0x80108AC8` | same | func | kept: the initial state of a three-kind stage object (shade `D_80114740[f0E]` into +0x158..+0x15C, floor height into +0x16, state and animation by f03); the object is unknown |
+
+### The START-screen and play-path stops of m7-userpath42 (m7-userpath42 r1, 2026-10-15)
+Six functions got their comments, readable locals and honest names ("The naming pass" above). Opcodes: command table slots from 0xDC at 0x8008AC8C (4 bytes per opcode); draw slots (slot − 0x8008AAC4) / 4.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800594CC` | `Moji_cmd_E0_call_by_list_answer` (was `func_800594CC`) | func | behaviour: MojiCmdFn of opcode 0xE0 (slot 0x8008AC9C: 0xDC is at 0x8008AC8C, so 0xDD, 0xDE, 0xDF, 0xE0 follow at +4 each; the opcode was unread before), pushes the parse position + 1 on the slot's second stack and jumps to the text `D_8008CCA4[...]` that the list entry `D_8009899C` + the signed byte `b72` picks |
+| `0x80059530` | `Moji_draw_E0_call_by_list_answer` (was `func_80059530`) | func | behaviour: MojiDrawFn of opcode 0xE0 (slot 0x8008AE44: (0x8008AE44 − 0x8008AAC4) / 4 = 0xE0), the draw twin of the above (stack `hBE`, byte `b73`) |
+| `0x80056558` | `Moji_draw_DE_list_text_request` (was `func_80056558`) | func | behaviour: MojiDrawFn of opcode 0xDE (slot 0x8008AE3C: (0x8008AE3C − 0x8008AAC4) / 4 = 0xDE), the answer-list twin of `func_800564C8` (proposed `Moji_draw_text_request`, FUNCTIONAL): the entry or text is picked by the command byte plus the answer `D_800BE2F8[b71 + D_8009899C]` |
+| `0x80060E64` | same | func | kept: the START screen's answer-wait helper (pad halfword `D_800C0C2A` bit 0x8 or 0x1000: sound 0x83, windows closed, effects stopped, CD command 0x16, returns 1); the screen is not identified, so the name stays |
+| `0x8002B2C8` | `Stg_model_draw_start` (proposed; the name `func_8002B2C8` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the draw start of a stage model (RTPS of its point with the scene camera, the depth picks the draw list +0x70 / +0x74 / +0x78 of the record's table, the model's rotation and the camera's translation are built in the scratchpad, then `func_8002B644` draws the list) |
+| `0x8004622C` | same | func | kept: the move step of a stage effect record (velocities into speeds into the position at +0x38, the collision move `func_8004B5CC`, the vertical speed halved on a floor hit and a restart below 2); what the effect is is unknown |
+| `0x8004B5CC` | same | func | kept: the collision move of that record's position (the table entry of its kind as the box-test vector, `func_8004B6AC`, the corrected coordinates from the scratchpad); a general name needs the other callers read |
+
+### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
+Three functions got their comments and readable locals; the effects they belong to are not identified, so their names stay ("The naming pass" above).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80046438` | same | func | kept: the falling-height step of a stage effect record with a `rand()` restart of its countdown; the effect is unknown |
+| `0x800465C8` | same | func | kept: its blinking twin (flag bit 1 flips, no restart) |
+| `0x8002B644` | `Stg_model_draw_gouraud` (proposed; the name `func_8002B644` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the shaded list drawer that `func_8002B2C8` (proposed `Stg_model_draw_start`) calls; same head as `func_8002A6E8` (flat), one POLY_GT3 / POLY_GT4 per record; rename when it matches |

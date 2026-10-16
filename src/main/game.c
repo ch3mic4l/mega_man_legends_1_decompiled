@@ -549,7 +549,8 @@ extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below 
 extern TILE D_80098A28[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern s16 D_800C1B28[], D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
-extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[], D_800C1B6B[];
+extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[];
+extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void func_800665E8(void);
 void Cd_enqueue_6(s32 file);
@@ -1195,7 +1196,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80014394);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
  * attempted for a match (a long run of primitive field stores). Has a jump table (the switch on D_800C1B6B). */
 extern s16 D_800C1B28[];
-extern u8 D_800C1B6B[];
+extern s8 D_800C1B6B[];
 
 /* One textured quad of the menu's tab strip from the primitive buffer: the rectangle (xl, yt)-(xr, yb) showing the texture rectangle
  * (ul, vt)-(ur, vb) of the page (0, 0, 0x140, 0x100) with the clut at (clutx, 0x1F1), flat grey, linked into layer 2 of the display buffer. */

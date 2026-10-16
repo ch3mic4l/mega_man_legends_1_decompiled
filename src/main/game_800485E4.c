@@ -1137,7 +1137,30 @@ s32 func_8004B414(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B5CC);
+/* The collision move of a stage effect record's position (224 bytes): sets the box-test vector from `tab` (func_8004B3C0), then func_8004B6AC moves `dst` against the stage from `src`. A positive answer takes the corrected
+ * x (0x300 bits), z (0xC00) and y (0x3000) from the working position in the scratchpad (0xC0, 0xC4, 0xC2) into `dst`; a negative answer puts `src` back. The result is the answer. */
+s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
+    s32 r;
+
+    func_8004B3C0((Vec3i *)tab);
+    r = func_8004B6AC((SVECTOR *)dst, (SVECTOR *)src, mode, 0);
+    if (r != 0) {
+        if (r > 0) {
+            if (r & 0x300) {
+                dst->x = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+            }
+            if (r & 0xC00) {
+                dst->z = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+            }
+            if (r & 0x3000) {
+                dst->y = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+            }
+        } else {
+            *dst = *src;
+        }
+    }
+    return r;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */
@@ -4865,10 +4888,11 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
 
 extern u8 D_800BE2F8[];
 extern u32 D_8008CACC[];
+extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
 #ifdef NON_MATCHING
 extern s8 D_800C1B10[]; /* Game_work: the state byte */
-extern u8 D_800988F4, D_8009899C;
+extern u8 D_800988F4;
 void func_80060F84(u8 *arg0);
 void func_80061064(u8 *arg0);
 void func_80061144(u8 *arg0);
@@ -5333,7 +5357,31 @@ void func_800564C8(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800564C8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056558);
+/* A MojiDrawFn of opcode 0xDE (draw table slot 0x8008AE3C), a text-script command (3 bytes: the command, a slot, an index), the answer-list twin of func_800564C8 (START-CROSS path): starts the text of the slot named by the byte at +1 (func_8005382C) with the
+ * index (the byte at +2) plus the answer D_800BE2F8[b71 + D_8009899C]: when the slot's message data word (+0x44) is set, that data with the sum as the entry (a byte); else the text D_8008CACC[the sum, the
+ * answer as a signed byte] with no entry (0xFF). Steps the draw position by 3. */
+void Moji_draw_DE_list_text_request(MojiSlot *slot) {
+    u8 *cmd;
+    u32 text;
+    s32 entry;
+    u8 num;
+
+    text = slot->w44;
+    if (text != 0) {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        entry = cmd[2];
+        entry = entry + D_800BE2F8[slot->b71 + D_8009899C];
+        entry = entry & 0xFF;
+    } else {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        text = D_8008CACC[cmd[2] + ((s8 *)D_800BE2F8)[slot->b71 + D_8009899C]];
+        do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
+    }
+    func_8005382C(num, text, entry);
+    slot->draw += 3;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056610);
 
@@ -5808,8 +5856,6 @@ void Moji_draw_DB_glyph_pos(MojiSlot *slot) {
     slot->draw += 5;
 }
 
-extern u8 D_8009899C; /* a byte next to D_800988F4 */
-
 /* A MojiCmdFn of opcode 0xDF (one byte): clears D_8009899C and fills the 128-byte answer list D_800BE2F8 with 0xFF (no answer); the parse position steps by 1. Returns 1. */
 s32 Moji_cmd_DF_answer_list_clear(MojiSlot *slot) {
     s32 i;
@@ -6025,15 +6071,20 @@ s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
 extern s8 D_800BE2F7[]; /* the answer list D_800BE2F8 - 1: the index below is signed and may reach it */
 extern u32 D_8008CCA4[]; /* per answer: the PS1 address of a text */
 
-/* A MojiCmdFn, a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CCA4 that the list entry
+/* A MojiCmdFn of opcode 0xE0 (command table slot 0x8008AC9C), a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CCA4 that the list entry
  * D_8009899C + (the signed byte b72) picks (the byte before D_800BE2F8 is addressable through the signed index). Returns 1. */
-s32 func_800594CC(MojiSlot *slot) {
+s32 Moji_cmd_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
     slot->w6C = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b72]];
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059530);
+/* A MojiDrawFn of opcode 0xE0 (draw table slot 0x8008AE44), the draw-side twin of Moji_cmd_E0_call_by_list_answer (START-CROSS path): pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the text of the
+ * table D_8008CCA4 that the list entry D_8009899C + (the signed byte b73) picks. */
+void Moji_draw_E0_call_by_list_answer(MojiSlot *slot) {
+    slot->stack[slot->hBE++] = slot->draw + 1;
+    slot->draw = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b73]];
+}
 
 extern u8 D_800B5604[];
 extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */

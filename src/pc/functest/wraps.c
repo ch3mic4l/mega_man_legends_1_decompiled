@@ -6,6 +6,7 @@
 #include "actorhit.h"
 #include "stgqueue.h"
 #include "stgturn.h"
+#include "stgmodel.h"
 #include "actorhelpers.h"
 #include "cdqueue.h"
 #include "gamehelpers.h"
@@ -263,6 +264,19 @@ void __wrap_func_80031824(u8 *rec) {
         ft_hook_func_80031824(rec);
     } else {
         __real_func_80031824(rec);
+    }
+}
+
+FtDrawList *ft_hook_func_8002B644;
+void __real_func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags);
+
+/* func_8002B644 is C in its caller func_8002B2C8's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
+ * func_8002B2C8's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002B644.c) */
+void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
+    if (ft_hook_func_8002B644 != NULL) {
+        ft_hook_func_8002B644(list, w30, w2C, flags);
+    } else {
+        __real_func_8002B644(list, w30, w2C, flags);
     }
 }
 
@@ -615,6 +629,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8002B644, func_8002B644), "__real_func_8002B644 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002B644, func_8002B644), "the list drawer's hook vs the declaration of func_8002B644");
 _Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");
