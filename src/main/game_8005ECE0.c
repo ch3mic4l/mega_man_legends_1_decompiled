@@ -203,7 +203,91 @@ s32 func_8005ED9C(u32 *state_word) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F210);
+extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pair next to D_80098B30: the choice of this screen */
+void func_8005F3D0(u32 *state_word);
+void func_8005F608(u32 *state_word);
+void func_8005FAE4(u32 *state_word);
+void func_8005FBB4(u32 *state_word);
+void func_8005FFBC(u32 *state_word);
+
+/* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1),
+ * Cd_enqueue_6(0xCC)), 1 starts the file 0x16 once the CD queue is idle with message 0x19 and the screen effect 0x20002, 2 waits for an answer (D_80098A58 bit 30: the byte D_80098B2E is stored at
+ * byte 4 and the step goes to 3; with no answer func_80060E64 non-zero clears the state word, else func_80060EC0 runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 func_8005F608,
+ * 5 to 13 func_8005FAE4 with the code 0x45 (5), 0x46 (6 to 8) or 0x47 (9 to 11 and 13) in byte 5, 12 func_8005FBB4, 14 to 17 func_8005FFBC, any other choice nothing). Always returns 0. The
+ * screen is not identified, so the name stays. */
+s32 func_8005F210(u32 *state_word) {
+    s32 code;
+
+    switch ((s8)ST(1)) {
+    case 0:
+        func_80053A30();
+        func_80063F28(-1);
+        Cd_enqueue_6(0xCC);
+        ST(1)++;
+        break;
+    case 1:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_7_file(0x16);
+            func_8005382C(1, START_TEXT, 0x19);
+            Screen_fx_start(0, 0x20002);
+            ST(1)++;
+        }
+        break;
+    case 2:
+        if (D_80098A58 & 0x40000000) {
+            ST(1) = (s8)ST(1) + 1;
+            ST(4) = D_80098B2E;
+            goto choice;
+        }
+        if (func_80060E64() != 0) {
+            *state_word = 0;
+        } else {
+            func_80060EC0(state_word);
+        }
+        break;
+    case 3:
+choice:
+        switch (ST(4)) {
+        case 0:
+            func_8005F3D0(state_word);
+            return 0;
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+            func_8005F608(state_word);
+            return 0;
+        case 5:
+            code = 0x45;
+            goto code_set;
+        case 6:
+        case 7:
+        case 8:
+            code = 0x46;
+            goto code_set;
+        case 9:
+        case 10:
+        case 11:
+        case 13:
+            code = 0x47;
+code_set:
+            ST(5) = code;
+            func_8005FAE4(state_word);
+            return 0;
+        case 12:
+            func_8005FBB4(state_word);
+            return 0;
+        case 14:
+        case 15:
+        case 16:
+        case 17:
+            func_8005FFBC(state_word);
+            break;
+        }
+        break;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F3D0);
 
