@@ -10,6 +10,7 @@
 #include "psyq/libgte.h"
 #include "memmap.h"
 #include "gamehelpers.h"
+#include "movecheck.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -737,9 +738,76 @@ void func_80045274(u8 *rec) {
     fx->f08 = D_80097DF0[row].b08;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045338);
+/* The effect record of D_8008A290 as its states 1..7 see it (PS1-layout, 0x48 bytes): the position halfwords at 0x1C..0x20, the animation halves at 0x24..0x2C and the
+ * velocity halves at 0x30..0x34; +0x40 is the countdown word (0xFFFF frees the record in state 1). */
+typedef struct {
+    u8 f00;
+    u8 f01;
+    u8 pad2[0x6];
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 pad0B[0x9];
+    u32 f14;
+    u32 f18;
+    u16 x;
+    u16 y;
+    u16 z;
+    u8 f22;
+    u8 f23;
+    u16 f24;
+    u16 f26;
+    u16 f28;
+    u16 f2A;
+    u16 f2C;
+    u16 pad2E;
+    s16 vx;
+    s16 vy;
+    s16 vz;
+    u8 pad36[0xA];
+    u32 f40;
+    u8 pad44[0x4];
+} StgFxMv;
+PS1_LAYOUT(StgFxMv, 0x48);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045400);
+extern u8 D_80097E08[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 4 * (f08 - 5): the bytes for +0x22 and +0x23 of states 5..8 */
+extern u8 D_80097E0A[];
+
+/* State 1 of the effect record: when +0x40 is 0xFFFF frees the record (func_80031988); else sets the bytes +0x22 = 0xA0 and +0x23 = 0x40, moves to state 2 and, while the halfword +0x24 is
+ * 0x40 or more, moves the position (+0x1C..+0x20) back by the velocity halves +0x30..+0x34 divided by 256 (rounded toward 0); +0x24 halves. */
+void func_80045338(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+
+    if (fx->f40 == 0xFFFF) {
+        func_80031988(rec);
+    } else {
+        fx->f22 = 0xA0;
+        fx->f23 = 0x40;
+        fx->f08++;
+        if (fx->f24 >= 0x40) {
+            fx->x -= fx->vx / 256;
+            fx->y -= fx->vy / 256;
+            fx->z -= fx->vz / 256;
+        }
+        fx->f24 >>= 1;
+    }
+}
+
+/* State 2 of the effect record: +0x26 = rand() & 0x3F, +0xA = 0x10, state 3; the velocity is -sin / 512 (+0x30), (rand() & 3) - 0x14 (+0x32) and -cos / 512 (+0x34) of the angle
+ * word +0x40, the animation halves +0x28 and +0x2C are cleared and +0x2A = 5. */
+void func_80045400(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+
+    fx->f26 = rand() & 0x3F;
+    fx->f0A = 0x10;
+    fx->f08++;
+    fx->vx = (u32)(-rsin(fx->f40)) >> 9;
+    fx->vy = (rand() & 3) - 0x14;
+    fx->vz = (u32)(-rcos(fx->f40)) >> 9;
+    fx->f2C = 0;
+    fx->f28 = 0;
+    fx->f2A = 5;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004548C);
 
@@ -748,11 +816,31 @@ void func_8004557C(u8 *rec) {
     func_80031988(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004559C);
+/* States 5..8 of the effect record, the common step of the next two: +0x22 and +0x23 take the halfwords of the row f08 - 5 of D_80097E08 and D_80097E0A, and the state moves up by one. */
+void func_8004559C(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045608);
+    fx->f22 = *(u16 *)(D_80097E08 + (fx->f08 - 5 << 2));
+    fx->f23 = *(u16 *)(D_80097E0A + (fx->f08 - 5 << 2));
+    fx->f08++;
+    func_8001A050(0x121, (StgPos *)&rec[0x1C]);
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045650);
+void func_80045608(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+
+    fx->f22 = *(u16 *)(D_80097E08 + (fx->f08 - 5 << 2));
+    fx->f23 = *(u16 *)(D_80097E0A + (fx->f08 - 5 << 2));
+    fx->f08++;
+}
+
+void func_80045650(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+
+    fx->f22 = *(u16 *)(D_80097E08 + (fx->f08 - 5 << 2));
+    fx->f23 = *(u16 *)(D_80097E0A + (fx->f08 - 5 << 2));
+    fx->f08 = 4;
+}
 
 extern u32 D_8008A358[]; /* per record byte, PS1 code address of its handler */
 
