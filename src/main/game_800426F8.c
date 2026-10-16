@@ -217,7 +217,30 @@ s32 func_8004327C(s32 arg0) {
     return -(D_800C1B2C[0] < (u32)-arg0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043294);
+extern s32 D_800C1B30[], D_800C1B34[]; /* inside Game_work (+0x20, +0x24) */
+/* Adds amount to the Zenny (Game_work + 0x1C) when mode is 0 and nothing else is done for any other mode. A gain (amount above 0) caps the Zenny at 999,999. A cost (amount 0 or below) wraps the unsigned
+ * Zenny, and one that came out above 999,999 (a payment of more than the Zenny held) sets them to 0; the cost is also added up in the spend counter Game_work + 0x20 (which 0) or + 0x24 (which not 0): the counters
+ * count the Zenny spent. The result is a scratch value (the declaration in gamehelpers.h says why it is s32). */
+s32 func_80043294(s32 amount, s32 mode, s32 which) {
+    if (mode == 0) {
+        if (amount > 0) {
+            D_800C1B2C[0] += amount;
+            if (D_800C1B2C[0] > 999999) {
+                D_800C1B2C[0] = 999999;
+            }
+        } else {
+            D_800C1B2C[0] += amount;
+            if (D_800C1B2C[0] > 999999) {
+                D_800C1B2C[0] = 0;
+            }
+            if (which != 0) {
+                D_800C1B34[0] = Zenny_spent_sub(D_800C1B34[0], amount);
+            } else {
+                D_800C1B30[0] = Zenny_spent_sub(D_800C1B30[0], amount);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80043340);
 
