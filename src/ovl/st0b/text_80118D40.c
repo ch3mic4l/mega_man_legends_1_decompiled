@@ -437,10 +437,6 @@ s32 func_80042238(u8 *);
 void func_80118854(u8 *);
 void func_80118C34(StgHdlRec *);
 extern u8 D_80098788;
-extern s16 D_800B55DA;
-extern s16 D_800B55DE;
-extern s16 D_800B55E2;
-extern u16 D_800B55F2;
 extern s8 Game_stage[];
 
 void func_80118D40(StgHdlRec *arg0) {
@@ -486,13 +482,13 @@ void func_80118D40(StgHdlRec *arg0) {
         mode = &D_800C356C;
         if (*mode == -1) {
             /* s32 temporaries: a direct s16 -> s16 copy compiles to lhu, the original loads these three with lh */
-            s32 sx = D_800B55DA;
-            s32 sy = D_800B55DE;
-            s32 sz = D_800B55E2;
+            s32 sx = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.x)[1]; /* PS1-layout: upper halfword of the 16.16 x */
+            s32 sy = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.y)[1]; /* PS1-layout: upper halfword */
+            s32 sz = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.z)[1]; /* PS1-layout: upper halfword */
             D_800C3560 = sx;
             D_800C3562 = sy;
             D_800C3564 = sz;
-            D_800C356A = D_800B55F2;
+            D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
         }
         func_8001EC0C();
         func_8001F070();
