@@ -844,7 +844,57 @@ void func_800461A4(u8 *rec) {
     rec[0xB] = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004622C);
+s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, u8 *tab);
+extern u8 D_8008A618[]; /* not $gp in the asm: size over 32 or unsized */
+
+/* The move step of a stage effect record (524 bytes; st00-SQUARE): the velocities (halfwords +0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the position (+0x38, +0x3A, +0x3C);
+ * func_80046890 (byte +3 not 0) or func_800469A4 runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
+ * answer of the collision; when the answer has bit 0x1000, or the countdown byte +0xB reaches 0, the vertical speed is halved, and below 2 the record restarts (countdown 0x96, matrix reset as func_800469A4, state byte +8 up);
+ * func_8004AC8C turns the speed by the answer; func_80046A0C closes. */
+void func_8004622C(u8 *rec) {
+    StgPos dst;
+    StgPos src;
+    s32 hit;
+    u16 scale;
+
+    src = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
+    *(u16 *)(rec + 0x38) += (*(u16 *)(rec + 0x2C) += *(u16 *)(rec + 0x32));
+    *(u16 *)(rec + 0x3A) += (*(u16 *)(rec + 0x2E) += *(u16 *)(rec + 0x34));
+    *(u16 *)(rec + 0x3C) += (*(u16 *)(rec + 0x30) += *(u16 *)(rec + 0x36));
+    dst = *(StgPos *)(rec + 0x38);
+    if (rec[3] != 0) {
+        func_80046890(rec);
+    } else {
+        func_800469A4(rec);
+    }
+    hit = func_8004B5CC(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC);
+    if (hit != 0) {
+        *(u16 *)(rec + 0x38) = dst.x;
+        *(u16 *)(rec + 0x3A) = dst.y;
+        *(u16 *)(rec + 0x3C) = dst.z;
+        if ((hit & 0x1000) || --rec[0xB] == 0) {
+            if (((s32)(*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) {
+                rec[0xB] = 0x96;
+                scale = *(u16 *)(rec + 0x3E);
+                *(u16 *)(rec + 0x2E) = 0;
+                *(u16 *)(rec + 0x26) = 0;
+                *(u16 *)(rec + 0x24) = 0;
+                *(u16 *)(rec + 0x22) = 0;
+                *(u16 *)(rec + 0x1E) = 0;
+                *(u16 *)(rec + 0x1C) = 0;
+                *(u16 *)(rec + 0x1A) = 0;
+                rec[8]++;
+                *(u16 *)(rec + 0x28) = scale;
+                *(u16 *)(rec + 0x20) = scale;
+                *(u16 *)(rec + 0x18) = scale;
+                RotMatrixY(*(s16 *)(rec + 0xC), (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
+            }
+            *(u16 *)(rec + 0x2E) = (s32)(*(u16 *)(rec + 0x2E) << 16) >> 17;
+        }
+        func_8004AC8C((SVECTOR *)(rec + 0x2C), hit);
+    }
+    func_80046A0C(rec);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046438);
 
