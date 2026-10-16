@@ -598,7 +598,7 @@ void func_801043F8(StgRec *arg0) {
     PL_WORK *pl;
     u8 *s;
     s32 turn;
-    u16 c;
+    s32 c;
 
     s = (u8 *)arg0 + 0x328; /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;

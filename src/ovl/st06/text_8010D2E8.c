@@ -375,7 +375,7 @@ void func_8010D2E8(StgRec *r, s32 arg1) {
     case 2:
         n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = (r->f56 + n) & 0xFFF;
-        if (((u32)n << 16) == 0 && func_8003A13C() == 0) {
+        if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x2A);
             goto settle;
         }
@@ -412,7 +412,7 @@ void func_8010D2E8(StgRec *r, s32 arg1) {
     case 8:
         n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = (r->f56 + n) & 0xFFF;
-        if (((u32)n << 16) == 0 && func_8003A13C() == 0) {
+        if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x2D);
             goto settle;
         }
@@ -435,7 +435,7 @@ void func_8010D2E8(StgRec *r, s32 arg1) {
     case 12:
         n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = (r->f56 + n) & 0xFFF;
-        if (((u32)n << 16) == 0 && func_8003A13C() == 0) {
+        if ((s16)n == 0 && func_8003A13C() == 0) {
             pl->f00 &= 0xFD;
             func_80053A08(0, 0x2F);
             goto settle;
@@ -450,7 +450,7 @@ void func_8010D2E8(StgRec *r, s32 arg1) {
     case 15:
         n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = (r->f56 + n) & 0xFFF;
-        if (((u32)n << 16) == 0 && func_8003A13C() == 0) {
+        if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x32);
             pl->f00 &= 0xFD;
             func_800322A8((u8 *)r, 8, 0); /* a second copy of the call: the shared one below sits behind its own argument setup */

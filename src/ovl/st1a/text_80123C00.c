@@ -516,7 +516,7 @@ void func_80123C00(StgRec *arg0) {
         arg0->f4C = 0x60;
         arg0->state++;
         /* the parent address is read from the sub-record at each use (no shared local): a local par changes the register of the load */
-        s1->f4 = func_80030374((s16 *)&PS1_P(StgRec, s1->f34)->pos, D_800B51C4) / (arg0->f4C + 0x10);
+        s1->f4 = func_80030374((s16 *)&PS1_P(StgRec, s1->f34)->pos, (s16 *)&((PL_WORK *)D_800B51B0)->pos) / (arg0->f4C + 0x10);
         func_8001A050(0x1DA, &arg0->pos);
         /* fallthrough */
     case 1:

@@ -2031,7 +2031,7 @@ void func_801110B4(StgRec *arg0, s32 arg1) {
     s32 len;
     s32 ang;
     s32 sinv;
-    s8 v;
+    s32 v;
     u8 *e;
     StgBurstSub *sub;
     s32 flags;

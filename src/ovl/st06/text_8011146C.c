@@ -715,7 +715,7 @@ void func_801125AC(StgRec *arg0, s32 arg1) {
     case 6:
         n = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
         arg0->f56 = ((u16)arg0->f56 + n) & 0xFFF;
-        if (((u32)n << 0x10) == 0 && func_8003A13C() == 0) {
+        if ((s16)n == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x30);
             arg0->f09 = 0;
             arg0->f08 = arg0->f08 + 1;
@@ -730,7 +730,7 @@ void func_801125AC(StgRec *arg0, s32 arg1) {
             }
             n = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
             arg0->f56 = ((u16)arg0->f56 + n) & 0xFFF;
-            if (((u32)n << 0x10) == 0 && func_8003A13C() == 0) {
+            if ((s16)n == 0 && func_8003A13C() == 0) {
                 func_80053A08(0, 0x31);
                 func_800322A8((u8 *)arg0, 8, 0);
                 arg0->f09 = 0;
