@@ -19,14 +19,10 @@ INCLUDE_ASM("asm/us/ovl/shl_0c/nonmatchings/text", func_800D8840);
 
 void func_8001A050(s16 arg0, StgPos *arg1);
 s32 func_800D8E8C(StgRec *);
-extern u16 D_800B5206;
-extern u8 D_800B55FC[];
-extern s16 D_800B570A[];
 extern s32 D_800D908C[];
 
 s32 func_800D8D28(void);
 void func_800D8D74(StgRec *);
-extern u8 D_800B5578[];
 
 void func_800D8A88(StgRec *arg0) {
     MATRIX *mtx;
@@ -47,13 +43,13 @@ void func_800D8A88(StgRec *arg0) {
         arg0->fB4 = 0x02808080;
         if (arg0->fC4 & 0x0C000000) {
             arg0->fB4 = 0x02E0E0E0;
-            flagp = D_800B55FC; /* address in a register shared by the load and the store, as in the other arm */
+            flagp = D_800B51B0 + 0x44C; /* PS1-layout */ /* address in a register shared by the load and the store, as in the other arm */
             *flagp |= 3;
         } else if (func_800D8E8C(arg0) & 0xFF) {
-            flagp = D_800B55FC;
+            flagp = D_800B51B0 + 0x44C; /* PS1-layout */
             *flagp |= 1;
         }
-        timer = D_800B570A; /* the address is kept in a register across the load and the store; D_800B570A directly reloads it */
+        timer = (s16 *)(D_800B51B0 + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
         if (*timer == 0) {
             func_8001A050(0x135, &arg0->pos);
             func_80031930((u8 *)arg0);
@@ -64,7 +60,7 @@ void func_800D8A88(StgRec *arg0) {
             mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
             ang.vx = func_80039B80();
             ang.vz = 0;
-            ang.vy = D_800B5206 & 0xFFF;
+            ang.vy = (u16)((PL_WORK *)D_800B51B0)->rot.y & 0xFFF;
             RotMatrixYXZ(&ang, mtx);
             scl.vz = D_800D908C[(s8)arg0->f0F];
             scl.vy = scl.vz;
@@ -77,7 +73,7 @@ void func_800D8A88(StgRec *arg0) {
             arg0->f44 = (s16)((u32)(scl.vx * 5) >> 1);
             arg0->f46 = (s16)((u32)(scl.vy * 5) >> 1);
             arg0->f48 = (s16)((u32)(scl.vz * 5) >> 1);
-            tmp = *(StgPos *)D_800B5578;
+            tmp = ((PL_WORK *)D_800B51B0)->f3C8;
             ((StgMove *)arg0)->fix.x = (s32)((u32)(s32)tmp.x << 16) + (s32)((u32)(s32)arg0->f44 << 10);
             hx = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
             ((StgMove *)arg0)->fix.y = (s32)((u32)(s32)tmp.y << 16) + (s32)((u32)(s32)arg0->f46 << 10);
