@@ -71,6 +71,10 @@ s32 ft_real_func_8003AC24(s32 key);
 typedef s32 FtBearing(SVECTOR *a, SVECTOR *b);
 extern FtBearing *ft_hook_func_80031198;
 
+/* func_800310CC (the same bearing for word positions) likewise: the same functest-only copy, the production body kept as __real_func_800310CC (the test of func_80031DCC). */
+typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
+extern FtBearingW *ft_hook_func_800310CC;
+
 extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_func_80030628;
 extern FtSteer *ft_hook_func_80033F04;
