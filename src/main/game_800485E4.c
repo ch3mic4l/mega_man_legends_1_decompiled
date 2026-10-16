@@ -5357,10 +5357,10 @@ void func_800564C8(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800564C8);
 #endif
 
-/* A text-script command (3 bytes: the command, a slot, an index), the answer-list twin of func_800564C8 (START-CROSS path): starts the text of the slot named by the byte at +1 (func_8005382C) with the
+/* A MojiDrawFn of opcode 0xDE (draw table slot 0x8008AE3C), a text-script command (3 bytes: the command, a slot, an index), the answer-list twin of func_800564C8 (START-CROSS path): starts the text of the slot named by the byte at +1 (func_8005382C) with the
  * index (the byte at +2) plus the answer D_800BE2F8[b71 + D_8009899C]: when the slot's message data word (+0x44) is set, that data with the sum as the entry (a byte); else the text D_8008CACC[the sum, the
  * answer as a signed byte] with no entry (0xFF). Steps the draw position by 3. */
-void func_80056558(MojiSlot *slot) {
+void Moji_draw_DE_list_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
     s32 entry;
@@ -6071,17 +6071,17 @@ s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
 extern s8 D_800BE2F7[]; /* the answer list D_800BE2F8 - 1: the index below is signed and may reach it */
 extern u32 D_8008CCA4[]; /* per answer: the PS1 address of a text */
 
-/* A MojiCmdFn, a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CCA4 that the list entry
+/* A MojiCmdFn of opcode 0xE0 (command table slot 0x8008AC9C), a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CCA4 that the list entry
  * D_8009899C + (the signed byte b72) picks (the byte before D_800BE2F8 is addressable through the signed index). Returns 1. */
-s32 func_800594CC(MojiSlot *slot) {
+s32 Moji_cmd_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
     slot->w6C = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b72]];
     return 1;
 }
 
-/* A MojiDrawFn, the draw-side twin of func_800594CC (START-CROSS path): pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the text of the
+/* A MojiDrawFn of opcode 0xE0 (draw table slot 0x8008AE44), the draw-side twin of Moji_cmd_E0_call_by_list_answer (START-CROSS path): pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the text of the
  * table D_8008CCA4 that the list entry D_8009899C + (the signed byte b73) picks. */
-void func_80059530(MojiSlot *slot) {
+void Moji_draw_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
     slot->draw = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b73]];
 }
