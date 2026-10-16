@@ -635,60 +635,60 @@ extern u16 D_80114740[];
  * D_80114740[f0E], puts the record on the floor at its position (+0x16 from func_80048E6C, with the fixed-point copy at +0x20), keeps the position in +0x36C, sets the
  * word at +0x350 to 0x7FFFFFFF and the handler rows D_80114728 / D_80114734, then starts an animation and the state with it: kind 1 animation 3 state 3, kind 2 animation 2
  * state 7 (and bit 1 of f00 cleared), otherwise animation 1 state 1. */
-void func_80108AC8(StgRec *arg0) {
+void func_80108AC8(StgRec *obj) {
     s16 *tail; /* the pointer to +0x348 is taken early: the scheduling of the +0x350 store and the load of f03 depends on it (permuter) */
     s16 floor_y;
     u16 shade;
 
-    arg0->f54 = 0;
-    arg0->f56 = 0;
-    arg0->f58 = 0;
-    arg0->f64 = 0x40;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    shade = D_80114740[*(s8 *)&arg0->f0E];
-    arg0->f15E = 0x4210;
-    arg0->f78 = PS1_A(D_80114734);
-    *(u16 *)((u8 *)arg0 + 0x15C) = shade; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x15A) = shade; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x158) = shade; /* PS1-layout */
-    floor_y = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = floor_y;
-    arg0->f20 = (u32)(s32)floor_y << 0x10;
-    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
-    tail = (s16 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    arg0->f10 = PS1_A(D_80114728);
-    *(s32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f44 = 0;
-    arg0->f46 = 0;
-    arg0->f48 = 0;
-    arg0->f74 = 0;
-    arg0->f0E = 0;
-    arg0->f0F = 0;
-    arg0->f08 = 0;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
+    obj->f54 = 0;
+    obj->f56 = 0;
+    obj->f58 = 0;
+    obj->f64 = 0x40;
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, NULL);
+    shade = D_80114740[*(s8 *)&obj->f0E];
+    obj->f15E = 0x4210;
+    obj->f78 = PS1_A(D_80114734);
+    *(u16 *)((u8 *)obj + 0x15C) = shade; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x15A) = shade; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x158) = shade; /* PS1-layout */
+    floor_y = func_80048E6C((u8 *)obj);
+    obj->pos.y = floor_y;
+    obj->f20 = (u32)(s32)floor_y << 0x10;
+    *(StgPos *)((u8 *)obj + 0x36C) = obj->pos; /* PS1-layout */
+    tail = (s16 *)((u8 *)obj + 0x348); /* PS1-layout */
+    obj->f10 = PS1_A(D_80114728);
+    *(s32 *)((u8 *)obj + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f44 = 0;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    obj->f74 = 0;
+    obj->f0E = 0;
+    obj->f0F = 0;
+    obj->f08 = 0;
+    obj->f09 = 0;
+    obj->state = 0;
+    obj->f0B = 0;
     *tail = 0;
-    *(u32 *)((u8 *)arg0 + 0x354) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
-    switch (arg0->f03) {
+    *(u32 *)((u8 *)obj + 0x354) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x358) = 0; /* PS1-layout */
+    switch (obj->f03) {
     case 0: /* the label is only there for the compare tree (slti before the test of 2) */
     default:
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->f08 = 1;
+        func_800322A8((u8 *)obj, 1, 0);
+        obj->f08 = 1;
         return;
     case 1:
-        func_800322A8((u8 *)arg0, 3, 0);
-        arg0->f08 = 3;
+        func_800322A8((u8 *)obj, 3, 0);
+        obj->f08 = 3;
         return;
     case 2:
-        func_800322A8((u8 *)arg0, 2, 0);
-        arg0->f08 = 7;
-        arg0->f00 &= 0xFD;
+        func_800322A8((u8 *)obj, 2, 0);
+        obj->f08 = 7;
+        obj->f00 &= 0xFD;
         return;
     }
 }

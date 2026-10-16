@@ -669,26 +669,26 @@ void func_80106BBC(StgRec *arg0) {
     }
 }
 
-/* Per-frame step of a stage object that slides out and then drifts under its own movement (six states in arg0->state; the timer is tail->f4):
+/* Per-frame step of a stage object that slides out and then drifts under its own movement (six states in obj->state; the timer is tail->f4):
  * 0 sets up (timer 5, offset (8, -14)); 1 waits the timer out; 2 re-arms it (14) and slides the offset in (f46 = (7 - timer) * 2) until it
  * runs out; 3 moves the record by the offset (func_8002FEA4) and tests the hit mask (func_8004B414): 0xF00 zeroes the x offset, 0x1000 ends the
- * move, either to state 4 (timer 14, releases the linked object arg0->f0C holds) or, when the low nibble of the tail's halfword at +2 is set,
+ * move, either to state 4 (timer 14, releases the linked object obj->f0C holds) or, when the low nibble of the tail's halfword at +2 is set,
  * straight to state 5; 4 and 5 count down and the last sets bit 0 of tail->flags. fAC is the animation index (0x10.. per step). */
-void func_80106E54(StgRec *arg0) {
+void func_80106E54(StgRec *obj) {
     StgTail348 *tail;
     u16 timer;
     s32 left;
     s32 hit_mask;
 
-    tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record */
-    switch (arg0->state) {
+    tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record */
+    switch (obj->state) {
     case 0:
         tail->f4 = 5;
         tail->f8 = 0;
-        arg0->state = 1;
-        arg0->fAC = 0x10;
-        arg0->f44 = 8;
-        arg0->f46 = -0xE;
+        obj->state = 1;
+        obj->fAC = 0x10;
+        obj->f44 = 8;
+        obj->f46 = -0xE;
         /* fallthrough */
     case 1:
         timer = tail->f4 - 1;
@@ -697,49 +697,49 @@ void func_80106E54(StgRec *arg0) {
             return;
         }
         tail->f4 = 0xE;
-        arg0->state = 2;
-        arg0->fAC = 0x11;
+        obj->state = 2;
+        obj->fAC = 0x11;
         /* fallthrough */
     case 2:
         left = (u16)tail->f4 - 1;
         tail->f4 = left;
         if ((s16)left < 0) {
-            arg0->state = 3;
-            arg0->f44 = 0;
+            obj->state = 3;
+            obj->f44 = 0;
         } else {
-            arg0->f46 = (7 - left) * 2;
+            obj->f46 = (7 - left) * 2;
         }
         /* fallthrough */
     case 3:
-        if (arg0->state == 3) {
+        if (obj->state == 3) {
             left = (u16)tail->f4;
             left--; /* matching form: load, then decrement, then both stores */
             tail->f4 = left;
-            arg0->f46 = (7 - left) * 2;
+            obj->f46 = (7 - left) * 2;
         }
-        func_8002FEA4((u8 *)arg0, (u32)(s32)arg0->f44 << 4, (u32)(s32)arg0->f46 << 4, 0);
-        hit_mask = func_8004B414((u8 *)arg0);
+        func_8002FEA4((u8 *)obj, (u32)(s32)obj->f44 << 4, (u32)(s32)obj->f46 << 4, 0);
+        hit_mask = func_8004B414((u8 *)obj);
         if (hit_mask != 0) {
             if (hit_mask & 0xF00) {
-                arg0->f44 = 0;
+                obj->f44 = 0;
             }
             if (hit_mask & 0x1000) {
                 if ((*(u16 *)((u8 *)tail + 2) & 0xF) == 0) { /* PS1-layout: the halfword at tail offset 2 (f2 and the byte after it) */
                     tail->f4 = 0xE;
-                    arg0->state = 4;
-                    arg0->fAC = arg0->fAC + 3;
-                    if (arg0->f0C != 0) {
+                    obj->state = 4;
+                    obj->fAC = obj->fAC + 3;
+                    if (obj->f0C != 0) {
                         PS1_P(StgRec, tail->u38.link)->f08 = 0;
-                        PS1_P(StgRec, tail->u38.link)->f64 = (arg0->f56 + 0x800) & 0xFFF;
+                        PS1_P(StgRec, tail->u38.link)->f64 = (obj->f56 + 0x800) & 0xFFF;
                         PS1_P(StgRec, tail->u38.link)->f9C = 0x20;
                         PS1_P(StgRec, tail->u38.link)->fA0 = 0x10;
-                        arg0->f0C = 0;
+                        obj->f0C = 0;
                     }
-                    arg0->f110 = 7;
+                    obj->f110 = 7;
                 } else {
                     tail->f4 = 7;
-                    arg0->state = 5;
-                    arg0->fAC = arg0->fAC + 2;
+                    obj->state = 5;
+                    obj->fAC = obj->fAC + 2;
                 }
             }
         }
@@ -750,10 +750,10 @@ void func_80106E54(StgRec *arg0) {
         if ((s16)timer >= 0) {
             break;
         }
-        arg0->f110 = 6;
+        obj->f110 = 6;
         tail->f4 = 0x26;
-        arg0->state = 5;
-        arg0->fAC = 0x28;
+        obj->state = 5;
+        obj->fAC = 0x28;
         /* fallthrough */
     case 5:
         timer = tail->f4 - 1;
