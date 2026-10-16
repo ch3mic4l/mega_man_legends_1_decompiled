@@ -747,3 +747,11 @@ Functions converted to C by m7-headers12 got their comments and readable locals 
 | `st1d 0x80102F24` | same | func | kept: the per-frame step of a stage object with the group at +0x328 that drives two child records (mode handler `D_80114BA0[f08]`, two turned/moved passes with `func_8002FEA4`, a queued shadow); the object is unknown |
 | `st1d 0x80103870` | same | func | kept: mode 2 of that object's handler table: frees the two children at +0x36C/+0x370 (`func_80031988`) after `func_80031824` |
 | `st03 0x8010AFC0` | same | func | kept: the 15-step sequence (`f08`) of a stage object that takes over the player (binds on `f184`, sets the title record's state byte `D_800989F8 + 4` to 4, shows messages 0xD..0x11 with `func_80053A08`, turns toward the player, then toward `D_80100294`, then walks); the object is unknown. The global `D_800989FC` the worker met is `TitleCtl.state` (the word that `D_800989F8`'s record reaches at +4), not a separate object |
+
+### The headers-pass-13 conversions (m7-headers13 r1, 2026-10-16): names kept
+Five copies of one steering handler converted to C by m7-headers13 got a comment and the parameter `obj`: `st03 0x8010EC54`, `st12 0x80105994`, `st08 0x8010890C`, `st10 0x80108C68` and the older `st13 0x80110A10`. **None is renamed**: the object is unknown (a walking stage object with the block at +0x348, `StgSteerSub` in `include/ovl/stgsteer.h`); the comment has the sub-states.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st03 0x8010EC54`, `st12 0x80105994`, `st08 0x8010890C`, `st10 0x80108C68`, `st13 0x80110A10` | same | func | kept: the per-frame step of a walking stage object (sub-states 0, 1, 2, 3, 10, 11, 15, 20: random countdown, walk at 0x40/0x80 by the distance to the player, turn toward `sub->target` or the heading `sub->f2`); the object is unknown |
+| `StgSteerSub` (type) | new | type | named for its use: the 0x2C-byte block at +0x348 of the stage record as the steering handler sees it (flags, heading, countdown, distance, flag word, target position) |
