@@ -257,7 +257,6 @@ void func_8010DC54(StgRec *arg0);
 void func_8010DC74(StgRec *arg0);
 void func_8010E300(StgRec *arg0);
 s32 func_8010E3A8(StgRec *);
-extern s32 D_800989FC;
 
 void func_8010E198(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -288,7 +287,7 @@ void func_8010E198(StgRec *arg0) {
         if (func_8003A13C() == 0) {
             if ((u8)D_80098A58 == 0) {
                 arg0->f09 = arg0->f09 + 1;
-                *(s8 *)&D_800989FC = 0;
+                D_800989F8.state = 0;
                 func_8001DCD0(0x1FF);
             } else {
                 pl->fBD = (u8)(pl->fBD & 0xBF);
