@@ -13,6 +13,7 @@
 #include "playerpos.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "ovl/titlectl.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -398,7 +399,130 @@ extern u8 D_801197C0[];
 extern u8 D_8011909C[];
 void func_80112BD8(StgHdlRec *arg0);
 void func_80112CC0(StgHdlRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80112D00);
+void Cd_enqueue_2(s32, s32, s32);
+s32 Cd_is_busy(void);
+void func_8001E3F0(s32);
+void func_8001F580(s32, s32, s32);
+void func_80042314(u8 *);
+extern u8 D_80098788[];
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern s8 D_800C356C;
+extern s8 D_800C356D[];
+extern s8 D_800C356E;
+extern s8 D_800C356F;
+extern u8 D_800C3570;
+extern u8 D_800C3571;
+extern u8 D_8011F4DC;
+extern u8 D_8011F4E0;
+
+void func_80030150(s32 *fix, s16 *pos);
+
+void func_80112D00(StgHdlRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 lo170;
+    u8 lo171;
+
+    switch (c->state) {
+    case 0:
+        if (D_80098788[0] == 0 && func_80042238(D_800B51B0) != 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedFix.x = 0x02300000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0x017C0000;
+            pl->fBD |= 0x10;
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            lo170 = pl->f170;
+            lo171 = pl->f171;
+            pl->savedRot.y = 0x400;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->f448 = 0x30;
+            pl->f171 = 0;
+            pl->f170 = 0;
+            D_8011F4DC = lo170;
+            D_8011F4E0 = lo171;
+            func_8001E3F0(0xF);
+            func_8001E6C0(0, 0, 0);
+            func_8002EE90(0x56, 0x80);
+            func_80053A30();
+            c->state++;
+        }
+        return;
+    case 1:
+        func_8001F580(0xB6, 1, 1);
+        c->state++;
+        return;
+    case 2:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_4_id(0x20010014);
+            c->state++;
+        }
+        return;
+    case 3:
+        if (func_8001D878() != 0) {
+            c->f0C = 5;
+            c->state++;
+        }
+        return;
+    case 4:
+        if (--c->f0C == 0) {
+            c->state++;
+        }
+        return;
+    case 5:
+        func_80017C30(5);
+        pl->f00 |= 2;
+        c->state++;
+        /* fallthrough */
+    case 6:
+        func_80112BD8((StgHdlRec *)c); /* via c, not arg0: a second copy of the pointer takes another saved register */
+        c->state++;
+        /* fallthrough */
+    case 7:
+        if (D_80098A72 == 0 && (*PS1_P(u8, c->cb) == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(0xB);
+            c->state = 0xA;
+        }
+        /* fallthrough */
+    case 10:
+        func_80112CC0((StgHdlRec *)c);
+        func_8001EC0C();
+        func_8001F070();
+        if (c->state == 0xA && D_80098A72 == 0) {
+            D_800C356C = 2; /* stored first to match: the constant 2 is then loaded before 0x19 and 3 */
+            D_800C356E = 0x19;
+            D_800C356F = 3;
+            D_800C3560 = 0;
+            D_800C3562 = 0;
+            D_800C3564 = 0;
+            D_800C356A = 0;
+            D_800C356D[0] = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            c->f00 = 0;
+            pl->savedFix.x = 0x01040000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0x017C0000;
+            pl->f170 = D_8011F4DC;
+            pl->f171 = D_8011F4E0;
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->savedRot.y = 0;
+            func_8002EE90(0x56, 0x80);
+            Cd_enqueue_2(0, 1, 0);
+            func_80042314(D_800B51B0);
+        }
+        break;
+    default:
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113048);
 
