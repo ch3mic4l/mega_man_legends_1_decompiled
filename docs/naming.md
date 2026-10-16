@@ -771,6 +771,18 @@ Six functions got their comments and readable names. Two are renamed by their op
 | `0x8003D7D4` | same | func | kept: an actor turn action (phase 0 picks the step and the wanted button word by the stick state, phase 1 turns); the actor and the use are not identified |
 | `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
 
+### The stops of m7-userpath46 (m7-userpath46 r1, 2026-10-16)
+Six functions got their comments and readable locals; one is renamed by its opcode, the others keep their names (the START list and the window frame animations are not identified); `func_8005B98C` is FUNCTIONAL, its twin `func_8005A874` too, so their names stay proposals.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800560D0` | `Moji_draw_AE_var_shade` (was `func_800560D0`) | func | behaviour: MojiDrawFn of opcode 0xAE (entry 0xAE of `D_8008AAC4`: `0x8008AD7C - 0x8008AAC4 = 0x2B8`, `/ 4 = 0xAE`; its command, entry 0xAE of `D_8008A91C`, is `Moji_cmd_skip3`): shade byte +0x78 = 0x80 when the game variable `D_8008D0D4[byte +1]` equals the byte at +2, else 0x40; the draw position steps by 3 (the neighbours 0xAC / 0xAD use the same variable table) |
+| `0x8005F3D0` | same | func | kept: the handler of `func_8005F210` for the choice 0 (the gauge `D_800B521E` filled from the count `D_800C1B8C`); the list is not identified |
+| `0x8005F608` | same | func | kept: the handler for the choices 1 to 4 (the four player settings `D_800B531A`, `D_800B531B` bits 1 and 0, `D_800B531C`) |
+| `0x8005FFBC` | same | func | kept: the handler for the choices 14 to 17 (three scene flags, message 0x47) |
+| `0x8005FBB4` | same | func | kept: the handler for the choice 12 (scene flag 0x53D, `func_8005FDE4`'s answer picks the message, then `Game_work` state 5 sub 2) |
+| `0x8005B98C` | `Moji_sub_08_frame_open_close` (proposed; the name `func_8005B98C` kept: it calls `func_8005A874`) | func (proposed) | behaviour: FUNCTIONAL; entry 8 of `D_8008AAC0` (`0x8008AAE0 - 0x8008AAC0 = 0x20`), the same asm as entry 0 (`func_8005A874`, proposed `Moji_sub_00_frame_open_close`): the window frame's open / close animation step; rename both when `func_8005A874` matches |
+
 ### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
 Three functions got their comments and readable locals; the effects they belong to are not identified, so their names stay ("The naming pass" above).
 

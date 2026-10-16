@@ -5352,8 +5352,9 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
     slot->draw += 7;
 }
 
-/* A MojiDrawFn: [cmd, variable, value]: the shade byte +0x78 becomes 0x80 when the game variable whose address is entry (byte +1) of D_8008D0D4 equals the byte at +2, else 0x40; the draw position steps by 3. */
-void func_800560D0(MojiSlot *slot) {
+/* A MojiDrawFn of opcode 0xAE (entry 0xAE of D_8008AAC4; its command is Moji_cmd_skip3, the script is [opcode, variable, value]): the shade byte +0x78 becomes 0x80 when the game variable whose address is entry (byte +1)
+ * of D_8008D0D4 equals the byte at +2, else 0x40 (the entries of the on/off menu are drawn dim or bright by it); the draw position steps by 3. */
+void Moji_draw_AE_var_shade(MojiSlot *slot) {
     u8 *d = PS1_P(u8, slot->draw);
     int same;
     /* codegen: no behaviour change; the do { } while (0) and the int temporary keep the shade in v0 and the store ahead of the reload of draw */
