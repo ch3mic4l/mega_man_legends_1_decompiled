@@ -191,6 +191,7 @@ void func_8010EB28(StgRec *arg0);
 typedef struct {
     s8 b[3];
 } Tri3;
+PS1_LAYOUT(Tri3, 3);
 extern Tri3 D_801002D0;
 extern Tri3 D_801002D4;
 

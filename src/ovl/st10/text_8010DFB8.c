@@ -240,6 +240,7 @@ void func_8010DFB8(StgRec *arg0) {
         if (D_80098A58 & 0x08000000) {
             if (arg0->f03 == 0) {
                 m = (u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */;
+                /* the matrix is cleared as eight words in this order (0, 2, 4, 1, 3, 5, 6, 7): typed MATRIX halfword stores change 24 listing lines and shrink the function by 16 bytes */
                 m[0] = 0x1000;
                 m[2] = 0x1000;
                 m[4] = 0x1000;
