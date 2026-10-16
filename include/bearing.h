@@ -6,6 +6,10 @@
 /* The bearing from the position halfwords (x, y, z, pad) of a to those of b, 0..0xFFF (reads the x and z halfwords of both, writes nothing). */
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 
+/* The same bearing for positions held as 16.16 words: x at +0 and z at +8 of each VECTOR (the z difference is shifted right by 12 before the division, the x difference is not;
+ * 0..0xFFF; reads a and b, writes nothing). func_80031DCC is func_80031EF0's twin on it. */
+s32 func_800310CC(VECTOR *a, VECTOR *b);
+
 /* Is the bearing t of func_80031198 inside two windows? Result 1 when both inequalities hold, else 0 (all sums in 32 bits, the mask 0xFFF applied to the sum):
  *   ((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1  and  ((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2.
  * A negative halfword limit contains nothing. For a small positive halfword w the window is the interval of half-width w centred on base1 (resp. base2 - 0x800)

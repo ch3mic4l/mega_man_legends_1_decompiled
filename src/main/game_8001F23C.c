@@ -6292,7 +6292,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030D30);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_80030EE8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_800310CC);
+/* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: func_80031198's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
+ * is 0xC00 for dx >= 0, else 0x400). */
+s32 func_800310CC(VECTOR *a, VECTOR *b) {
+    s32 dz = (b->vz - a->vz) >> 12;
+    s32 dx = b->vx - a->vx;
+    s32 result;
+
+    if (dz > 0) {
+        result = catan(dx / dz) + 0x800;
+    } else if (dz < 0) {
+        result = (0x1000 - catan(-dx / dz)) & 0xFFF;
+    } else {
+        result = (dx >= 0) ? 0xC00 : 0x400;
+    }
+    return result;
+}
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     s32 dz = (b->vz - a->vz) << 4;
