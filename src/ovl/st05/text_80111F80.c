@@ -584,9 +584,9 @@ void func_80112444(StgRec *obj) {
             PS1_P(StgRec, sub->f44)->f04 = 1;
             PS1_P(StgRec, sub->f44)->f56 = PS1_P(StgRec, sub->f34)->f56;
             *(St05P8 *)&PS1_P(StgRec, sub->f44)->pos = *(St05P8 *)&obj->f180[1]; /* PS1-layout */
-            PS1_P(StgRec, sub->f44)->f1C = PS1_P(StgRec, sub->f44)->pos.x << 16;
-            PS1_P(StgRec, sub->f44)->f20 = PS1_P(StgRec, sub->f44)->pos.y << 16;
-            PS1_P(StgRec, sub->f44)->f24 = PS1_P(StgRec, sub->f44)->pos.z << 16;
+            PS1_P(StgRec, sub->f44)->f1C = (u32)PS1_P(StgRec, sub->f44)->pos.x << 16;
+            PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
+            PS1_P(StgRec, sub->f44)->f24 = (u32)PS1_P(StgRec, sub->f44)->pos.z << 16;
             func_8002FEA4(PS1_P(u8, sub->f44), -0x300, -0x400, 0);
             func_8001A050(0xE4, &obj->pos);
         }
