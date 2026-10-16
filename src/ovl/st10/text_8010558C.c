@@ -176,7 +176,7 @@ void func_801059CC(StgRec *arg0) {
     case 2:
         turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
         arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-        if (((u32)turn << 0x10) == 0) {
+        if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
                 func_800322A8((u8 *)arg0, 8, 0);
@@ -280,7 +280,7 @@ void func_80105FE0(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
 
-    func_801054B8(&arg0->f00);
+    func_801054B8((u8 *)arg0);
     func_800322A8(&arg0->f00, 3, rand() & 3);
     func_80105CA4(&arg0->f00, 1U);
     func_80105C84(&arg0->f00, 0U);

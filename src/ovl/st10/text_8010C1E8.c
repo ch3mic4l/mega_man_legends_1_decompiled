@@ -625,6 +625,7 @@ void func_8010D410(StgRec *arg0) {
             *(s32 *)((u8 *)obj + 0x48) /* PS1-layout */ = 0;
             *(s32 *)((u8 *)obj + 0x4C) /* PS1-layout */ = 0;
             func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+            /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
             *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
             *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
             *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
@@ -639,6 +640,7 @@ void func_8010D410(StgRec *arg0) {
             func_80031A4C((u8 *)arg0);
             return;
         }
+        /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
         *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
@@ -762,13 +764,14 @@ extern u8 D_80114A40[][4];
 void func_8010DC1C(StgRec *arg0) {
     VECTOR sc;
     u8 flags;
-    u8 idx;
+    u8 idx; /* narrow search index: a word-sized idx changes 46 lines and the size */
 
     flags = arg0->f00;
     arg0->f00 = flags | 2;
     if (arg0->f03 == 0) {
         arg0->f00 = flags | 6;
         func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+        /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
         *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
@@ -777,6 +780,7 @@ void func_8010DC1C(StgRec *arg0) {
         *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+        /* the scale is stored z, y, x: the order x, y, z changes two lines */
         sc.vz = 0x300;
         sc.vy = 0x300;
         sc.vx = 0x300;
