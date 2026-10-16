@@ -974,7 +974,86 @@ void func_8010E460(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E480);
+extern u32 D_8011E0F0[];
+
+typedef struct { u32 w0, w4; } Stg09Obj; /* the 8 bytes func_800341BC reads and ORs at the object address it is handed */
+PS1_LAYOUT(Stg09Obj, 8);
+
+/* The effect group of the record from +0x348 as func_8010E480 sees it (PS1-layout, offsets from 0x348): the flags, a flag word (halfword) at +0x10 and a halfword
+ * at +0x14 that the effects OR into their colour word, the 8-byte positions at +0x18 and the objects at +0x20 and +0x30 the effect func_800341BC is started on. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0xE];
+    u16 f10;        /* 0x10 */
+    u8 pad12[0x2];
+    s16 f14;        /* 0x14 */
+    u8 pad16[0x2];
+    StgPos f18;     /* 0x18 */
+    Stg09Obj f20;   /* 0x20 */
+    u8 pad28[0x8];
+    Stg09Obj f30;   /* 0x30 */
+} Stg09Eff;
+PS1_LAYOUT(Stg09Eff, 0x38);
+
+void func_8010E480(ObjHdr *obj) {
+    StgRec *arg0 = (StgRec *)obj;
+    Stg09Eff *s;
+    s32 h;
+    s32 d;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    arg0->pad75[0] = arg0->f74;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011E0F0[arg0->f08])(arg0);
+    s = (Stg09Eff *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 16;
+    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 16;
+    if (func_8003648C((u8 *)arg0 + 0x388 /* PS1-layout */, (u8 *)arg0) != 0) {
+        arg0->sub.flags |= 0x20; /* one store per arm: the jump pass merges them, a shared temporary takes another register */
+    } else {
+        arg0->sub.flags &= 0xFFDF;
+    }
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
+        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    func_8004B414((u8 *)arg0);
+    h = func_80048E6C((u8 *)arg0);
+    if ((s8)arg0->f74 == 0) {
+        d = arg0->pos.y - (s16)h;
+        if (d >= 0) {
+            if (d < 0x101) {
+                /* near enough: the empty arm and the goto keep the original's two tests apart (the plain form compiles differently) */
+            } else {
+                goto drop_target;
+            }
+        } else if ((s16)h - arg0->pos.y >= 0x101) {
+drop_target:
+            arg0->f03 = 0;
+        }
+        if ((arg0->pos.y >= (s16)h) || (arg0->pos.y = arg0->pos.y + 0x28, ((s16)h < arg0->pos.y) != 0)) {
+            arg0->pos.y = h;
+        }
+    }
+    func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    if (s->flags & 1) {
+        s->f18 = *(StgPos *)&arg0->f180[0]; /* PS1-layout: the 8-byte vector at 0x180 */
+        func_800341BC((u8 *)s + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, arg0->f01, (u8 *)s + 0x20 /* PS1-layout */, s->f10 | 0x04880000, 0x800000, 0);
+        if (s->flags & 2) {
+            s->f18.x = (u16)s->f18.x + ((rsin(arg0->f56 + 0x800) * 0x64) >> 12);
+            s->f18.z = (u16)s->f18.z + ((rcos(arg0->f56 + 0x800) * 0x64) >> 12);
+            func_800341BC((u8 *)s + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, (u8 *)s + 0x30 /* PS1-layout */, s->f14 | 0x04880000, 0x800000, 0);
+        }
+    }
+    s->f20.w0 = 0;
+    s->f30.w0 = 0;
+}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80036478(u8 *, u8, u32);
@@ -1465,7 +1544,8 @@ void func_8010F888(StgRec *r) {
     }
 }
 
-void func_8010F8B4(u8 *arg0) {
+void func_8010F8B4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80047148(arg0, arg0 + 0x180);
     func_80031824(arg0);
 }

@@ -2,6 +2,11 @@
 #include "ps1ptr.h"
 #include "ovl/shlrec.h"
 #include "ovl/stgrec.h"
+#include "psyq/libgte.h"
+#include "psyq/libc.h"
+#include "actorhelpers.h"
+#include "stgqueue.h"
+#include "plwork.h"
 
 extern s8 D_800B56E4;
 extern u8 D_800D90F0[];
@@ -15,9 +20,137 @@ void func_800D8804(StgRec *arg0) {
     func_80051BAC((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8854);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800D8E38(StgRec *arg0);
+extern u8 D_800D90CC[0x1C];
 
-INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8AE0);
+void func_800D8854(StgRec *arg0) {
+    SVECTOR sv;
+    VECTOR dir;
+    MATRIX *mtx;
+    s32 base;
+
+    arg0->f78 = PS1_A(D_800D90CC);
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f06 |= 0x20;
+    base = func_80039B80();
+    sv.vx = base + ((rand() & 7) - 4) * 2;
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    sv.vy = ((u16)arg0->f64 & 0xFFF) + ((rand() & 7) - 4) * 2;
+    sv.vz = 0;
+    RotMatrixYXZ(&sv, mtx);
+    sv.vx = 0;
+    sv.vy = 0;
+    sv.vz = -0x1000;
+    ApplyMatrix(mtx, &sv, &dir);
+    arg0->f44 = dir.vx;
+    arg0->f46 = dir.vy;
+    arg0->f48 = dir.vz;
+    dir.vy = 0x200;
+    dir.vz = 0x200;
+    dir.vx = 0x200;
+    ScaleMatrix(mtx, &dir);
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f7C = 0;
+    arg0->pos.x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
+    *(u16 *)((u8 *)arg0 + 0xAC) = arg0->pos.x; /* PS1-layout: fAC is a signed byte, the copy is a halfword */
+    arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    arg0->fAE = arg0->pos.y;
+    arg0->pos.z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->fB0 = arg0->pos.z;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    arg0->fB4 = 0x808080;
+    func_8002F9C4((u8 *)arg0, 0);
+    if (arg0->f03 >= 0x80 && (*(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ | (u32)arg0->fC0) == 0) {
+        Nearobj_mask_clear(arg0->f0D);
+        arg0->f03 = 0;
+    }
+    arg0->f0B = func_80037634(D_800B51B0, 8);
+    arg0->f08 = arg0->f08 + 1;
+    func_800D8E38(arg0);
+    func_8001A050(0x12D, &arg0->pos);
+}
+
+void func_800D8F0C(ShlSrc *arg0);
+void func_800D8F98(StgRec *arg0);
+extern s8 D_800B56E6;
+extern u16 D_800D90D8[];
+
+void func_800D8AE0(StgRec *arg0) {
+    VECTOR v;
+    SVECTOR dir;
+    SVECTOR out;
+    u8 *e;
+    s32 t;
+    u16 x, y, z; /* each loaded halfword is held for both of its stores: re-reading pos.x costs an extra load */
+
+    if (func_80037694((u8 *)arg0, 0x20) != 0 || arg0->f7C != 0) {
+        func_80031930((u8 *)arg0);
+        if (arg0->f03 >= 0x80) {
+            Nearobj_mask_clear(arg0->f0D);
+        }
+        func_800D8F0C((ShlSrc *)arg0);
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    /* each slot is copied from the one before it */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+    e = (u8 *)arg0 + 0x88; /* PS1-layout */
+    if (arg0->f0B-- != 0) {
+        if (arg0->f03 >= 0x80) {
+            if ((*(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ | (u32)arg0->fC0) != 0) {
+                v.vx = arg0->fBC - arg0->pos.x;
+                v.vy = arg0->fBE - arg0->pos.y;
+                v.vz = (s16)arg0->fC0 - arg0->pos.z;
+                if ((u32)(v.vx + 0x687E) > 0xD0FC || (u32)(v.vy + 0x687E) > 0xD0FC || (u32)(v.vz + 0x687E) > 0xD0FC) {
+                    v.vx = v.vx >> 2;
+                    v.vy = v.vy >> 2;
+                    v.vz = v.vz >> 2;
+                }
+                VectorNormalS(&v, &dir);
+                PS1_RESIDUE(dir.pad); /* VectorNormalS leaves the halfword after the three coordinates alone: stack residue on the PS1, which func_80033F04 copies on; zero on the host */
+                func_80033F04(&out, &dir, (SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, 0x424, 0x0F746EA4);
+                *(SVECTOR *)((u8 *)arg0 + 0x44) = out; /* PS1-layout */
+            } else {
+                Nearobj_mask_clear(arg0->f0D);
+                arg0->f03 = 0;
+            }
+        }
+        t = D_800D90D8[D_800B56E6];
+        arg0->f1C = arg0->f1C + arg0->f44 * t * 0x10;
+        x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
+        arg0->f20 = arg0->f20 + arg0->f46 * t * 0x10;
+        arg0->pos.x = x;
+        arg0->f24 = arg0->f24 + arg0->f48 * t * 0x10;
+        *(u16 *)(e + 0x24) = x; /* PS1-layout */
+        y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+        arg0->pos.y = y;
+        *(u16 *)(e + 0x26) = y; /* PS1-layout */
+        z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+        arg0->pos.z = z;
+        *(u16 *)(e + 0x28) = z; /* PS1-layout */
+    } else {
+        func_80031930((u8 *)arg0);
+        if (arg0->f03 >= 0x80) {
+            Nearobj_mask_clear(arg0->f0D);
+        }
+        return;
+    }
+    func_800D8E38(arg0);
+    func_800D8F98(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8E38);
 

@@ -188,7 +188,96 @@ void func_8010CE48(StgRec *arg0);
 void func_8010DAE8(StgRec *arg0);
 extern u32 D_80114A80[];
 void func_8010EB28(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010EB64", func_8010EB64);
+typedef struct {
+    s8 b[3];
+} Tri3;
+PS1_LAYOUT(Tri3, 3);
+extern Tri3 D_801002D0;
+extern Tri3 D_801002D4;
+
+void func_8010EB64(StgRec *r) {
+    StgFx *arg0 = (StgFx *)r; /* the table calls this handler with the record; this view is the effect layout it fills */
+    struct {
+        Tri3 a;
+        s8 pad[5]; /* unused: gives the 16-byte frame and puts b at +8 */
+        Tri3 b;
+    } sp;
+
+    arg0->kind |= 2;
+    switch (arg0->f3) {
+    case 0:
+        arg0->f14 = 0x3D48000E;
+        arg0->f22 = 0x40;
+        arg0->f23 = 0x20;
+        arg0->f24 = 0x30;
+        arg0->f08 = 1;
+        arg0->f18 = 0x2E808080;
+        arg0->f0B = 3;
+        return;
+    case 1:
+        arg0->f24 = 1;
+        arg0->f08 = 2;
+        arg0->f09 = 1;
+        arg0->f22 = 0x40;
+        arg0->f23 = 0x20;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        arg0->f14 = 0x3D48000E; /* stored after the others: cc1 schedules the f0C load right after it, as the original */
+        switch ((s8)arg0->f0C) {
+        case 0:
+            arg0->f18 = 0x2E000080;
+            arg0->f26 = 8;
+            return;
+        case 1:
+            arg0->f18 = 0x2E008000;
+            arg0->f26 = 0x800;
+            return;
+        case 2:
+            arg0->f18 = 0x2E008080;
+            arg0->f26 = 0x808;
+            return;
+        }
+        break;
+    case 2:
+        /* the stores sit in this order (f14 first, f18 in the middle) so cc1 schedules them as the original does */
+        arg0->f14 = 0x3D48000E;
+        arg0->f09 = arg0->f3;
+        arg0->f22 = 0x40;
+        arg0->f23 = 0x20;
+        arg0->f18 = 0x2E000080;
+        arg0->f08 = 3;
+        arg0->f26 = 0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        arg0->f24 = 0x28;
+        return;
+    case 3:
+        arg0->f14 = 0x3D48002E;
+        arg0->f22 = 0xE0;
+        arg0->f23 = 0x60;
+        arg0->f08 = 4;
+        arg0->f09 = 0xC;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        arg0->f18 = 0x2E808080;
+        arg0->f26 = 0;
+        sp.a = D_801002D0;
+        sp.b = D_801002D4;
+        arg0->f24 = ((u8 *)&sp)[(s8)arg0->f0C];
+        arg0->f0C = (((u8 *)&sp) + (s8)arg0->f0C)[8]; /* index added to the base first, then the +8 offset, as the original */
+        arg0->kind |= 0x20;
+        return;
+    case 4:
+        arg0->f14 = 0x3D08000E;
+        arg0->f22 = 0xE0;
+        arg0->f23 = 0x20;
+        arg0->f08 = 3;
+        arg0->f18 = 0x2E000080;
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        arg0->f26 = 0;
+        arg0->f24 = 0x28;
+        arg0->kind |= 0x20;
+        return;
+    }
+}
 
 void func_8010EDF4(StgRec *arg0) {
     arg0->f0B--;

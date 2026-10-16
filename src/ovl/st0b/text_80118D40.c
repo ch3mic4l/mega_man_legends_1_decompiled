@@ -429,4 +429,101 @@ extern u32 D_8011C41C[];
 void func_8011853C(StgRec *arg0);
 void func_80118578(void);
 void func_80118D00(StgHdlRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80118D40", func_80118D40);
+void Cd_enqueue_4_id(u32);
+void func_8001B314(void);
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+s32 func_80042238(u8 *);
+void func_80118854(u8 *);
+void func_80118C34(StgHdlRec *);
+extern u8 D_80098788;
+extern s8 Game_stage[];
+
+void func_80118D40(StgHdlRec *arg0) {
+    s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
+    switch (((StgRec *)arg0)->f04) {
+    case 0:
+        if (func_80042238((u8 *)D_800B51B0) != 0) {
+            func_8001D854(0x10U);
+            func_8001B314();
+            if (Game_stage[0] == 0xB) {
+                Cd_enqueue_4_id(0x20010013);
+            } else {
+                Cd_enqueue_4_id(0x2000000E);
+            }
+            ((StgRec *)arg0)->f04 += 1;
+        }
+        return;
+    case 1:
+        if (func_8001D878() != 0) {
+            *(s32 *)((u8 *)arg0 + 0xC) = 0x17; /* PS1-layout */
+            ((StgRec *)arg0)->f04 += 1;
+        }
+        return;
+    case 2:
+        *(s32 *)((u8 *)arg0 + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
+            ((StgRec *)arg0)->f04 += 1;
+        }
+        return;
+    case 3:
+        func_80118C34(arg0);
+        ((StgRec *)arg0)->f04 += 1;
+        /* fallthrough */
+    case 4:
+        if (D_80098A72 == 0 && (*PS1_P(u8, arg0->fA4) == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(0xAU);
+            ((StgRec *)arg0)->f04 += 1;
+        }
+        /* fallthrough */
+    case 5:
+        func_80118D00(arg0);
+        func_80118854((u8 *)D_800B51B0);
+        mode = &D_800C356C;
+        if (*mode == -1) {
+            /* s32 temporaries: a direct s16 -> s16 copy compiles to lhu, the original loads these three with lh */
+            s32 sx = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.x)[1]; /* PS1-layout: upper halfword of the 16.16 x */
+            s32 sy = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.y)[1]; /* PS1-layout: upper halfword */
+            s32 sz = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.z)[1]; /* PS1-layout: upper halfword */
+            D_800C3560 = sx;
+            D_800C3562 = sy;
+            D_800C3564 = sz;
+            D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        if (((StgRec *)arg0)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
+            if (Game_stage[0] == 0xB) {
+                *mode = 2;
+                D_800C356E = 0x14;
+                D_800C3560 = 0x100;
+                D_800C3562 = -1;
+                D_800C3564 = -0x7300;
+                D_800C356F = 0;
+                D_800C356A = 0;
+                /* the three stores below are written in both arms (cross-jumped back); a shared tail loads the constants after the join */
+                D_800C356D = 0;
+                D_800C3571 = 0xFF;
+                D_800C3570 = 2;
+            } else {
+                *mode = 2;
+                D_800C356E = 0xE;
+                D_800C3560 = -0xC6B;
+                D_800C3562 = -0x181;
+                D_800C3564 = 0xB00;
+                D_800C356A = 0x400;
+                D_800C356F = 0;
+                D_800C356D = 0;
+                D_800C3571 = 0xFF;
+                D_800C3570 = 2;
+            }
+            ((StgRec *)arg0)->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314((u8 *)D_800B51B0);
+        }
+        return;
+    default:
+        return;
+    }
+}

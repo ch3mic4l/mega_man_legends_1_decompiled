@@ -556,7 +556,134 @@ void func_801279E8(StgRec *arg0);
 void func_80127A68(StgRec *arg0);
 extern u32 D_80133690[];
 void func_80127AA8(StgRec *h);
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80127AE4);
+void func_8001D854(u8);
+s32 func_80042238(u8 *);
+extern u8 D_80098788;
+extern u16 D_800C0F96[];
+extern u8 D_801336A8[];
+
+void func_80127AE4(StgFx *arg0) {
+    StgRec *h = (StgRec *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s8 cnt;  /* narrow: the zero test then compiles to sll 24, not andi 0xFF as the plain h->f0E form does */
+    s32 ang; /* signed int: a (u16 & 0xFFF) compare would be unsigned (sltiu), the original is signed (slti) */
+
+    switch (h->f09) {
+    case 0:
+        if (func_8001DA58(0x57U) == 0) {
+            h->f09 = h->f09 + 1;
+            return;
+        }
+        h->f09 = 0xFF;
+        return;
+    case 1:
+        if (D_800C1C84[0] & 0x20) {
+            D_800C1C84[0] &= ~0x20;
+            h->f09 = h->f09 + 1;
+            return;
+        }
+        return;
+    case 2:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            h->f09 = h->f09 + 1;
+            return;
+        }
+        return;
+    case 3:
+        pl->f09 = pl->f09 + 1;
+        h->f09 = h->f09 + 1;
+        return;
+    case 4:
+        D_800C0F96[0] = 0;
+        pl->fBD |= 0x20;
+        h->f09 = h->f09 + 1;
+        return;
+    case 5:
+        if (*(s8 *)&h->f0E == 0x20) {
+            func_8001A008(0x105, 0, 0);
+        }
+        cnt = h->f0E - 1;
+        h->f0E = cnt;
+        if (cnt == 0) {
+            func_8001A008(0x185, 0, 0);
+            func_8003AC9C(func_80048C60((s16 *)D_801336A8), 0x10060400);
+            func_8003AC9C(func_80048C60((s16 *)(D_801336A8 + 8)), 0x10060500);
+            h->f0F = 0;
+            if (pl->rot.y < 0x800) {
+                h->f09 = 6;
+            } else if (pl->rot.y < 0x801) {
+                h->f09 = 8;
+            } else {
+                h->f09 = 7;
+            }
+            return;
+        }
+        return;
+    case 6:
+        ang = (u16)pl->rot.y;
+        if ((ang & 0xFFF) >= 0x801) {
+            D_800C0F96[0] = 0;
+            pl->fBD |= 0x10;
+            pl->savedPos = pl->pos;
+            pl->savedFix = pl->fix;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            h->f09 = 8;
+            return;
+        }
+        D_800C0F96[0] = pl->f12A;
+        return;
+    case 7:
+        ang = (u16)pl->rot.y;
+        if ((ang & 0xFFF) < 0x800) {
+            D_800C0F96[0] = 0;
+            pl->fBD |= 0x10;
+            pl->savedPos = pl->pos;
+            pl->savedFix = pl->fix;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            h->f09 = 8;
+            return;
+        }
+        D_800C0F96[0] = pl->f128;
+        return;
+    case 8:
+        func_8001D854(0x10);
+        h->f09 = h->f09 + 1;
+        /* fallthrough */
+    case 9:
+        D_800C0F96[0] = pl->f124;
+        if (pl->pos.z >= 0x301) {
+            D_800C0F96[0] = 0;
+            h->f09 = h->f09 + 1;
+        }
+        return;
+    case 10:
+        D_800C0F96[0] = 0;
+        h->f0F = h->f0F + 1;
+        if ((s8)h->f0F == 0xF) {
+            h->f0E = 0x20;
+            func_8003AC9C(func_80048C60((s16 *)D_801336A8), 0x60400);
+            func_8003AC9C(func_80048C60((s16 *)(D_801336A8 + 8)), 0x60500);
+            h->f09 = h->f09 + 1;
+            return;
+        }
+        return;
+    case 11:
+        if (D_80098788 == 0) {
+            func_8001DA8C(0x57U);
+            h->f09 = 0xFF;
+            return;
+        }
+        return;
+    default:
+        return;
+    }
+}
 
 void func_80127EA4(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;

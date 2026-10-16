@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 
 extern u16 D_800B52CC;
 extern u16 D_800B52EC;
@@ -16,7 +17,81 @@ void func_800D8804(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_0c/nonmatchings/text", func_800D8840);
 
-INCLUDE_ASM("asm/us/ovl/shl_0c/nonmatchings/text", func_800D8A88);
+void func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_800D8E8C(StgRec *);
+extern s32 D_800D908C[];
+
+s32 func_800D8D28(void);
+void func_800D8D74(StgRec *);
+
+void func_800D8A88(StgRec *arg0) {
+    MATRIX *mtx;
+    u8 *sub;
+    SVECTOR ang;
+    StgPos tmp;
+    VECTOR scl;
+    u16 h;
+    u16 hx;
+    s16 *timer;
+    u8 *flagp;
+
+    sub = (u8 *)arg0 + 0x88; /* PS1-layout */
+    if ((func_800D8D28() & 0xFF) != 0) {
+        func_8001A050(0x135, &arg0->pos);
+        func_80031930((u8 *)arg0);
+    } else {
+        arg0->fB4 = 0x02808080;
+        if (arg0->fC4 & 0x0C000000) {
+            arg0->fB4 = 0x02E0E0E0;
+            flagp = D_800B51B0 + 0x44C; /* PS1-layout */ /* address in a register shared by the load and the store, as in the other arm */
+            *flagp |= 3; /* PS1-layout */
+        } else if (func_800D8E8C(arg0) & 0xFF) {
+            flagp = D_800B51B0 + 0x44C; /* PS1-layout */
+            *flagp |= 1; /* PS1-layout */
+        }
+        timer = (s16 *)(D_800B51B0 + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
+        if (*timer == 0) { /* PS1-layout */
+            func_8001A050(0x135, &arg0->pos);
+            func_80031930((u8 *)arg0);
+        } else {
+            if (*timer != 0x7FFF) { /* PS1-layout */
+                *timer -= 1; /* PS1-layout */
+            }
+            mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+            ang.vx = func_80039B80();
+            ang.vz = 0;
+            ang.vy = (u16)((PL_WORK *)D_800B51B0)->rot.y & 0xFFF;
+            RotMatrixYXZ(&ang, mtx);
+            scl.vz = D_800D908C[(s8)arg0->f0F];
+            scl.vy = scl.vz;
+            scl.vx = scl.vz;
+            ScaleMatrix(mtx, &scl);
+            ang.vx = 0;
+            ang.vy = 0;
+            ang.vz = -0x1000;
+            ApplyMatrix(mtx, &ang, &scl);
+            arg0->f44 = (s16)((u32)(scl.vx * 5) >> 1);
+            arg0->f46 = (s16)((u32)(scl.vy * 5) >> 1);
+            arg0->f48 = (s16)((u32)(scl.vz * 5) >> 1);
+            tmp = ((PL_WORK *)D_800B51B0)->f3C8;
+            ((StgMove *)arg0)->fix.x = (s32)((u32)(s32)tmp.x << 16) + (s32)((u32)(s32)arg0->f44 << 10);
+            hx = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
+            ((StgMove *)arg0)->fix.y = (s32)((u32)(s32)tmp.y << 16) + (s32)((u32)(s32)arg0->f46 << 10);
+            ((StgMove *)arg0)->fix.z = (s32)((u32)(s32)tmp.z << 16) + (s32)((u32)(s32)arg0->f48 << 10);
+            ((StgMove *)arg0)->pos.x = hx;
+            *(u16 *)(sub + 0x24) = hx; /* PS1-layout */
+            h = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+            ((StgMove *)arg0)->pos.y = h;
+            *(u16 *)(sub + 0x26) = h; /* PS1-layout */
+            h = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+            ((StgMove *)arg0)->pos.z = h;
+            *(u16 *)(sub + 0x28) = h; /* PS1-layout */
+            ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+            ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+            func_800D8D74(arg0);
+        }
+    }
+}
 
 /* Returns 0 when the flag halfwords 0x52CC and 0x52EC share a bit and func_8004324C returns nonzero for the player record; otherwise 1. */
 s32 func_800D8D28(void) {

@@ -161,7 +161,48 @@ void func_80101B44(StgRec *arg0) {
     func_80101D04(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80101D04);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_80032488(void *);
+void func_80051B68(u8 *, s32, s32, u32);
+u8 func_80104470(StgRec *, s32, s32);
+void func_801042C8(StgRec *arg0);
+extern u32 D_80108BE4[][3];
+extern u32 D_8010914C[];
+
+void func_80101D04(StgRec *arg0) {
+    u32 *entry = D_80108BE4[arg0->f02];
+    StgSub *sub = &arg0->sub; /* the original keeps the sub-record address in a register for the final flags test */
+
+    if (func_80104470(arg0, 0, arg0->f368) & 0xFF) {
+        arg0->fAD = arg0->fAC;
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        if (arg0->sub.flags & 2) {
+            func_801042C8(arg0);
+        }
+        PS1_FN(StgFn, D_8010914C[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            s16 y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = y;
+            arg0->f20 = (u32)y << 0x10;
+        }
+        if (arg0->fAD != (u8)arg0->fAC) {
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, entry[0], entry[1], entry[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_80101EC0(u8 *arg0) {
     func_80031824(arg0);
@@ -273,7 +314,6 @@ void func_80102118(StgRec *arg0) {
     }
 }
 
-u8 func_80104470(StgRec *, s32, s32);
 void func_8010227C(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -369,7 +409,6 @@ void func_801025CC(StgRec *arg0) {
     }
 }
 
-u8 func_80104470(StgRec *, s32, s32);
 s32 func_801043E0(u8);
 void func_80102688(StgRec *arg0) {
     if (--arg0->f350 == 0) {
@@ -555,7 +594,6 @@ void func_80102C78(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + delta) & 0xFFF;
 }
 
-u8 func_80104470(StgRec *, s32, s32);
 void func_80102D20(StgRec *arg0) {
     if (--arg0->f350 == 0) {
         if (func_80104470(arg0, 0x40, 0x64)) {

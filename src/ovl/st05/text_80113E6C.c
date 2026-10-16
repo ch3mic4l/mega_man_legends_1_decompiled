@@ -677,7 +677,64 @@ void func_80115DD8(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115E98);
+/* Four flag bytes: a byte-aligned type so that the copy of D_801004E0 is an lwl/lwr pair. */
+typedef struct { u8 b[4]; } St05Hit4;
+PS1_LAYOUT(St05Hit4, 4);
+extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by func_801160F8 */
+
+s16 func_80115E98(StgRec *r) {
+    St05Hit4 hit4 = D_801004E0;
+    u8 *s2 = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
+    s16 n; /* n, i and m stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
+    s16 i;
+    s16 m;
+    s8 e;
+
+    if (r->f03 == 1) {
+        u32 k = (u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
+        e = (PS1_P(s8, r->f340) + k)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
+        if (e != -1 && *(s8 *)((u8 *)r + 0x351) != e && !(*(u16 *)((u8 *)r + 0x358) & (0x8000 >> k))) { /* PS1-layout */
+            hit4.b[k] = 1;
+            n = 1;
+            goto clear_flags; /* the shared tail: skip the scan */
+        }
+    }
+    n = 0;
+    i = 0;
+    do { /* a do-while with i++ at the end: the for form puts the skip branch on a different target */
+        e = (PS1_P(s8, *(u32 *)(s2 + 0x38)) + i)[0xC]; /* PS1-layout */
+        if (e != -1) {
+            if ((s8)s2[0x49] != e) { /* PS1-layout */
+                if (!(*(u16 *)(s2 + 0x50) & (0x8000 >> i))) { /* PS1-layout */
+                    hit4.b[i] = 1;
+                    n++;
+                }
+            }
+        }
+        i++;
+    } while (i < 4);
+    if (r->f03 == 0) {
+        u8 *p = &hit4.b[(u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
+        if (*p != 0 && n >= 2) {
+            *p = 0;
+            n--;
+        }
+    }
+clear_flags:
+    *(u16 *)(s2 + 0x50) = 0; /* PS1-layout */
+    if (n == 0) {
+        return 4;
+    }
+    m = (s32)(*(u16 *)(s2 + 2) & 3) % n; /* PS1-layout */
+    n = 0;
+    for (i = 0; i < 4; i++) {
+        n += hit4.b[i];
+        if (m < n) {
+            break;
+        }
+    }
+    return i;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801160F8);
 
@@ -1035,3 +1092,4 @@ extern u32 D_80131820[];
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116E8C);
 
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_80113E6C", D_801004E0);
+

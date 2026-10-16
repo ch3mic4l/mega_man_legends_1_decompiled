@@ -509,7 +509,71 @@ void func_80103FE4(ObjHdr *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104030);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104154);
+#include "nearobj.h"
+#include "actoranim.h"
+s32 func_8003648C(void *, u8 *);
+void func_8010490C(u8 *);
+void func_800322A8(u8 *, s32, s32);
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
+extern u32 D_8011597C[];
+
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout): remembers the animation (+0xAC into +0xAD), copies the motion block
+ * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows func_8003648C on +0x34C into group flag 0x10, runs
+ * func_8010490C with group flag 4, the state handler (row D_8011597C), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
+ * (func_80031824); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (func_800322A8) if it changed or else steps it
+ * (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
+ * and starts the effect func_800341BC on it. */
+void func_80104154(u8 *arg0) {
+    u8 *s;
+
+    ((StgRec *)arg0)->fAD = ((StgRec *)arg0)->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    ((StgRec *)arg0)->f15E = 0x4210;
+    s = (u8 *)arg0 + 0x328; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x32A) = rand(); /* PS1-layout */
+    if (func_8003648C((u8 *)arg0 + 0x34C, (u8 *)arg0) != 0) { /* PS1-layout */
+        *(u16 *)s = *(u16 *)s | 0x10;
+    } else {
+        *(u16 *)s = *(u16 *)s & 0xFFEF;
+    }
+    if (*(u16 *)s & 4) {
+        func_8010490C((u8 *)arg0);
+    }
+    PS1_FN(StgFn, D_8011597C[((StgRec *)arg0)->f09])((StgRec *)arg0);
+    if (*(u16 *)s & 1) {
+        switch (((StgRec *)arg0)->f09) {
+        case 0:
+            ((StgRec *)arg0)->f09 = 0;
+            break;
+        case 1:
+        case 2:
+            func_80031824((u8 *)arg0);
+            break;
+        }
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+        *(u16 *)s = *(u16 *)s & 0xFFFE;
+    }
+    if (*(s16 *)(s + 0xA) != 0) { /* PS1-layout */
+        *(u16 *)(s + 0xA) -= 1; /* PS1-layout */
+    }
+    if (((StgRec *)arg0)->fAD != *(u8 *)&((StgRec *)arg0)->fAC) {
+        func_800322A8((u8 *)arg0, *(u8 *)&((StgRec *)arg0)->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (((StgRec *)arg0)->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    if ((((StgRec *)arg0)->f00 & 1) && (*(u16 *)s & 2)) {
+        *(P8 *)(s + 0xC) = *(P8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+        *(u16 *)(s + 0xE) -= 0x28; /* PS1-layout */
+        func_800341BC(s + 0xC /* PS1-layout */, 0x28, 0, 0x8000, ((StgRec *)arg0)->f01, s + 0x14 /* PS1-layout */, 0x04000000, 0x800000, 0); /* PS1-layout */
+    }
+}
+
 
 void func_801043B8(u8 *arg0) {
     func_80031824(arg0);
@@ -522,7 +586,98 @@ void func_801043D8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801043F8);
+#include "stgqueue.h"
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the object record of func_80031518 goes to the group's +0x3C, +0x364 of the record):
+ * phase 0 sets +0xAC = 9, the group's +0x4 = 0xA and +0x6 = 0 and starts the object (byte +0 = 1, +2 = 6, +3 = 0x81, +8 = 4; group flag 0x20 when there is one) and falls
+ * into phase 1, which counts +0x4 down (below 0: next phase), counts +0x6 up, moves the record (func_8002FEA4 0xC0) and gives the object the record's words +0x1C..+0x28
+ * with the height +0x16 less 0x64 as its +0x20 (<< 16) and func_80030150 on its +0x1C / +0x14. Phase 2 turns +0x56 toward the player (limit 0x80) and, within 0x80
+ * of the angle, sets +0xAC = 0x30 and the counter 0xF. Phase 3 counts down; at 0 the object gets +3 = 0x80, +8 = 0, +0x64 = the yaw, +0x9C = 0x20 and +0xA0 = 0xC
+ * (group flag 0x20 clears) and the animation goes to 9. Phase 4 turns toward the group's +0x34, done: counter 0xA. Phase 5 counts +0x4 down and +0x6 down and moves the
+ * record. Phase 6 sets group flag 1 and byte +0xF bit 1 of the object at the group's +0x40. Plays sound 0xD7 with byte +0xA6. */
+void func_801043F8(StgRec *arg0) {
+    PL_WORK *pl;
+    u8 *s;
+    s32 turn;
+    s32 c;
+
+    s = (u8 *)arg0 + 0x328; /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 9;
+        arg0->state++;
+        *(s16 *)(s + 4) = 0xA; /* PS1-layout */
+        *(s16 *)(s + 6) = 0; /* PS1-layout */
+        *(u32 *)(s + 0x3C) = PS1_A(func_80031518()); /* PS1-layout */
+        if (*(u32 *)(s + 0x3C) != 0) { /* PS1-layout */
+            PS1_P(u8, *(u32 *)(s + 0x3C))[0] = 1; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(s + 0x3C))[2] = 6; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(s + 0x3C))[3] = 0x81; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(s + 0x3C))[8] = 4; /* PS1-layout */
+            *(u16 *)s |= 0x20;
+        }
+        /* fall through */
+    case 1:
+        *(u16 *)(s + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
+            arg0->state++;
+        }
+        *(u16 *)(s + 6) += 1; /* PS1-layout */
+        func_8002FEA4((u8 *)arg0, 0xC0, 0, 0);
+        ((StgMove *)PS1_P(u8, *(u32 *)(s + 0x3C)))->fix = ((StgMove *)arg0)->fix; /* PS1-layout */
+        *(u32 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0x20) = (u32)(s32)(arg0->pos.y - 0x64) << 16; /* PS1-layout */
+        func_80030150((s32 *)(PS1_P(u8, *(u32 *)(s + 0x3C /* PS1-layout */)) + 0x1C), (s16 *)(PS1_P(u8, *(u32 *)(s + 0x3C /* PS1-layout */)) + 0x14)); /* PS1-layout */
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x80);
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if ((s16)turn >= 0 ? (s16)turn < 0x80 : -(s16)turn < 0x80) {
+            arg0->fAC = 0x30;
+            arg0->state++;
+            *(s16 *)(s + 4) = 0xF; /* PS1-layout */
+        }
+        break;
+    case 3:
+        *(u16 *)(s + 4) -= 1; /* PS1-layout */
+        if ((s32)((u32)*(u16 *)(s + 4) << 16) == 0) { /* PS1-layout; the shifted halfword: the plain (s16) test compiles to an andi mask instead of the original sll */
+            if (*(u16 *)s & 0x20) {
+                PS1_P(u8, *(u32 *)(s + 0x3C))[3] = 0x80; /* PS1-layout */
+                PS1_P(u8, *(u32 *)(s + 0x3C))[8] = 0; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0x64) = arg0->f56; /* PS1-layout */
+                *(u32 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0x9C) = 0x20; /* PS1-layout */
+                *(u32 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0xA0) = 0xC; /* PS1-layout */
+                *(u16 *)s &= 0xFFDF;
+            }
+            arg0->fAC = 9;
+            arg0->state++;
+        }
+        break;
+    case 4:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(s + 0x34), arg0->f56, 0x80); /* PS1-layout */
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if ((s16)turn == 0) {
+            arg0->state++;
+            *(s16 *)(s + 4) = 0xA; /* PS1-layout */
+        }
+        break;
+    case 5:
+        *(u16 *)(s + 6) -= 1; /* PS1-layout; first: the original loads +6 before +4 and stores it in the branch delay slot */
+        c = *(u16 *)(s + 4) - 1; /* PS1-layout */
+        *(u16 *)(s + 4) = c; /* PS1-layout */
+        if ((s16)c < 0) {
+            arg0->state++;
+        }
+        func_8002FEA4((u8 *)arg0, 0xC0, 0, 0);
+        break;
+    case 6:
+        *(u16 *)s |= 1;
+        PS1_P(u8, *(u32 *)(s + 0x40))[0xF] |= 2; /* PS1-layout */
+        break;
+    }
+    if (arg0->fA6 != 0) {
+        func_8001A050(0xD7, &arg0->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104740);
 
@@ -547,7 +702,6 @@ typedef struct {
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 extern u8 D_80115EE4[];
-void func_800322A8(u8 *, s32, s32);
 void func_80104C14(StgRec *);
 void func_80104A54(StgRec *arg0) {
     StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */

@@ -14,6 +14,8 @@
 #include "playerpos.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "gamehelpers.h"
+#include "mojislot.h"
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "bearing.h"
@@ -625,7 +627,131 @@ void func_8010CB64(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CBA0);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CCF0);
+s32 func_8004327C(s32 arg0);
+void func_8010D6D8(u8 arg0, u8 arg1);
+extern s32 D_8008CACC[];
+extern s32 D_8008CE00;
+extern s32 D_8008CE04;
+extern s32 D_8008CE08;
+extern s32 D_8008CE3C;
+
+void func_8010CCF0(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (r->state) {
+    case 0:
+        pl->f09 = 0x10;
+        *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        r->state++;
+        break;
+    case 1:
+        func_8005382C(0, D_8008CACC[r->f0B], -1);
+        r->state++;
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            if ((D_80098A58 & 0xFF) == 0) {
+                r->state++;
+            } else {
+                r->state = 0x14;
+            }
+        }
+        break;
+    case 3:
+        if (func_8004327C(-0xA) < 0) {
+            func_8005382C(0, D_8008CE08, -1);
+            r->state = 0x14;
+        } else {
+            func_80043294(-0xA, 0, 0);
+            r->f0E = 0x10;
+            r->state++;
+        }
+        break;
+    case 4:
+        pl->f09 = 0x11;
+        *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        r->state++;
+        break;
+    case 5:
+        if (pl->fA7 < 0) {
+            r->f0E = 0x10;
+            r->state++;
+        }
+        break;
+    case 6:
+        /* the asm loads f0E as a signed byte (lb); the plain u8 form compiles differently */
+        if (*(s8 *)&r->f0E == 0) {
+            func_8001A050(0x13E, &r->f38);
+            r->f0E = 0x10;
+            r->state++;
+        } else {
+            r->f0E = *(s8 *)&r->f0E - 1;
+        }
+        break;
+    case 7:
+        if (*(s8 *)&r->f0E != 0) {
+            r->f0E = *(s8 *)&r->f0E - 1;
+        } else {
+            func_8005382C(0, D_8008CE00, -1);
+            r->state++;
+        }
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f09 = 0x14;
+            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            func_8005382C(0, D_8008CE04, -1);
+            func_8001A050(0x13F, &r->f38);
+            func_80043340(pl->fB0, 0);
+            r->f0C |= 1;
+            func_8010D6D8(*(u8 *)&r->f0D, 2); /* f0D is s8; the call takes the byte unsigned */
+            r->state++;
+        }
+        break;
+    case 9:
+        if (pl->fA7 < 0) {
+            r->state++;
+        }
+        break;
+    case 10:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8005382C(0, D_8008CE3C, -1);
+            pl->f09 = 0x13;
+            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            r->state++;
+        }
+        break;
+    case 11:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (pl->fA7 < 0) {
+                r->state = 0x14;
+            }
+        }
+        break;
+    case 20:
+        if (!(D_80098A58 & 0x08000000)) {
+            r->state++;
+        }
+        break;
+    case 21:
+        if (func_8003A13C() == 0) {
+            pl->f09 = 0;
+            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f184 = 0;
+            r->f08 = 1;
+            r->f09 = 0;
+            r->state = 0;
+        }
+        break;
+    }
+    if ((u32)(pl->f09 - 0xB) < 2U) {
+        func_80053A30();
+        pl->f184 = 0;
+        r->f08 = 1;
+        r->f09 = 0;
+        r->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CFF8);
 

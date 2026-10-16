@@ -593,7 +593,98 @@ void func_80117300(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_8011754C);
+void func_8005D620(u8 *, s32, s32, s32, s32);
+void func_8005D6E8(u8 *);
+void func_80117E2C(StgRec *);
+extern u32 D_80120368;
+
+void func_8011754C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        if (D_800C1B61[0] == 3) {
+            arg0->f0C = 0;
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 1:
+        if (func_80117B14(arg0, 2) != 0) {
+            func_80053A08(4, 7);
+            arg0->f0C = (u8)(arg0->f0C + 1);
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 2:
+        if (func_80117B14(arg0, 2) != 0) {
+            if (D_80098A58 & 0x800000) {
+                func_80053AA4(4);
+                Cd_enqueue_2(0, 1, 0);
+            }
+            func_80053A08(4, 9);
+            func_8005D620(PS1_P(u8, D_80120368), 0, 0, 0x50, 0x2C400040);
+            PS1_P(StgRec, D_80120368)->f0E = 1;
+            arg0->f1C = 0;
+            arg0->f0B = 0;
+            arg0->f0C = (u8)(arg0->f0C + 1);
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 3:
+        func_80117E2C(arg0);
+        if (PS1_P(StgRec, D_80120368)->f6E <= 0) {
+            if (func_80117DFC() != 0) {
+                if (D_80098A58 & 0x800000) {
+                    func_80053AA4(4);
+                    Cd_enqueue_2(0, 1, 0);
+                }
+                arg0->f0B = 0;
+                arg0->state = (u8)(arg0->state + 1);
+            } else {
+                arg0->f09 = 5;
+                arg0->state = 0;
+            }
+        }
+        break;
+    case 4:
+        if (func_80042238((u8 *)pl) != 0) {
+            func_80053A08(0, 0x1F);
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001D854(0x10U);
+            func_8001A008(0x101, 0, 0);
+            func_80017C30(0xAU);
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 6:
+        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+            PS1_P(StgRec, D_80120368)->f08 = 2;
+            func_8005D87C();
+            func_8005D6E8(PS1_P(u8, D_80120368));
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 7:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            arg0->state = (u8)(arg0->state + 1);
+        }
+        break;
+    case 8:
+        func_8001DA8C(0x1DU);
+        arg0->f08 = 2;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        break;
+    }
+    if (arg0->state < 4) {
+        func_80117DD8(arg0);
+    }
+}
 
 void func_800423A0(u8 *);
 extern s8 D_800B5325;
