@@ -10,10 +10,10 @@
  * (sub, f350, f354 and the target position at f36C). Reach it with a cast of (u8 *)rec + 0x348 tagged PS1-layout. */
 typedef struct {
     u16 flags;      /* 0x00 */
-    s16 f2;         /* 0x02 (StgRec sub.f2), the target heading */
-    s16 f4;         /* 0x04, a countdown */
+    s16 heading;    /* 0x02 (StgRec sub.f2), the target heading: the turn state 20 steers toward it, func_80031D5C(heading, f56, f64) */
+    s16 countdown;  /* 0x04, frames left in the current walk/wait: drawn at random (rand() & 0xFF, or 1..32), counted down to 0 */
     u8 pad6[0x2];
-    u32 f8;         /* 0x08 (StgRec f350, a distance) */
+    u32 dist;       /* 0x08 (StgRec f350), the distance to the player (func_80030254 result, stored each frame; walk speed switches at 300) */
     u32 fC;         /* 0x0C (StgRec f354, a flag word) */
     u8 pad10[0x14];
     StgPos target;  /* 0x24 (StgRec f36C) */

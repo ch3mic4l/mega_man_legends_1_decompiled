@@ -753,8 +753,9 @@ Five copies of one steering handler converted to C by m7-headers13 got a comment
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `st03 0x8010EC54`, `st12 0x80105994`, `st08 0x8010890C`, `st10 0x80108C68`, `st13 0x80110A10` | same | func | kept: the per-frame step of a walking stage object (sub-states 0, 1, 2, 3, 10, 11, 15, 20: random countdown, walk at 0x40/0x80 by the distance to the player, turn toward `sub->target` or the heading `sub->f2`); the object is unknown |
+| `st03 0x8010EC54`, `st12 0x80105994`, `st08 0x8010890C`, `st10 0x80108C68`, `st13 0x80110A10` | same | func | kept: the per-frame step of a walking stage object (sub-states 0, 1, 2, 3, 10, 11, 15, 20: random countdown, walk at 0x40/0x80 by the distance to the player, turn toward `sub->target` or the heading `sub->heading`); the object is unknown |
 | `StgSteerSub` (type) | new | type | named for its use: the 0x2C-byte block at +0x348 of the stage record as the steering handler sees it (flags, heading, countdown, distance, flag word, target position) |
+| `StgSteerSub.f2`, `.f4`, `.f8` | `heading`, `countdown`, `dist` | field | named for their use (m7-headers13 r2): `f2` is the heading the turn state 20 steers toward (passed to `func_80031D5C` with the object's `f56`/`f64`); `f4` the countdown the walk/wait states draw at random and count down to 0; `f8` the distance to the player (`func_80030254`'s result, stored every frame, walk speed switches at 300). Types, order and `PS1_LAYOUT` unchanged; `fC` (flag word) keeps its offset name until its bits are read |
 
 ### The headers-pass-13 st17 conversions (m7-headers13 r1, 2026-10-16): names kept
 | Address | Kept name | Kind | Source |
