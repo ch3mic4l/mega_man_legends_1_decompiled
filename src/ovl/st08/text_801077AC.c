@@ -13,6 +13,7 @@
 #include "plwork.h"
 #include "mojislot.h"
 #include "actorhelpers.h"
+#include "actorhit.h"
 #include "psyq/libgpu.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
@@ -673,7 +674,6 @@ void func_80109710(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010974C);
 
-s16 func_8004920C(void *);
 void func_8010A418(StgRec *, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80113FD4[];
@@ -699,7 +699,7 @@ void func_801099DC(StgRec *arg0) {
     arg0->f58 = 0;
     arg0->f54 = 0;
     PS1_FN(StgFnPA, D_80113FD4[arg0->f09])(arg0, temp_a1);
-    ((StgMove *)arg0)->pos.y = func_8004920C((u8 *)arg0 + 0x14);
+    ((StgMove *)arg0)->pos.y = func_8004920C((s16 *)&((StgMove *)arg0)->pos);
     func_8010A418(arg0, 0x100);
     temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C);
     ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
