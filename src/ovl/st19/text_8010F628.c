@@ -287,7 +287,93 @@ extern u32 D_80118338[];
 void func_8010ED28(ObjHdr *h);
 extern u32 D_80118348[];
 void func_8010F5EC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010F628);
+/* Two three-byte rows of the table at D_80100420 / D_80100424 (PS1-layout), copied to the stack with a gap of five bytes between them. */
+typedef struct { s8 a, b, c; } StgTri;
+PS1_LAYOUT(StgTri, 3);
+typedef struct { StgTri lo; u8 pad[5]; StgTri hi; } StgTri2;
+extern StgTri D_80100420;
+extern StgTri D_80100424;
+
+/* Sets up a sprite effect record by its kind (f3): colour words, size, timing and the sub-mode in f0C; kind 3 picks f24 and a new f0C from a
+ * two-row byte table indexed by the old f0C. */
+void func_8010F628(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    StgTri2 loc;
+
+    arg0->kind |= 2;
+    switch (arg0->f3) {
+    case 0:
+        arg0->f14 = 0x3D48000E;
+        arg0->f22 = 0x40;
+        arg0->f23 = 0x20;
+        arg0->f24 = 0x30;
+        arg0->f08 = 1;
+        arg0->f18 = 0x2E808080;
+        arg0->f0B = 3;
+        return;
+    case 1:
+        arg0->f24 = 1;
+        arg0->f08 = 2;
+        arg0->f09 = 1;
+        arg0->f22 = 0x40;
+        arg0->f23 = 0x20;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        arg0->f14 = 0x3D48000E;
+        switch (*(s8 *)&arg0->f0C) {
+        case 0:
+            arg0->f18 = 0x2E000080;
+            arg0->f26 = 8;
+            return;
+        case 1:
+            arg0->f18 = 0x2E008000;
+            arg0->f26 = 0x800;
+            return;
+        case 2:
+            arg0->f18 = 0x2E008080;
+            arg0->f26 = 0x808;
+            return;
+        }
+        break;
+    case 2:
+        arg0->f14 = 0x3D48000E;
+        arg0->f22 = 0x40;
+        arg0->f18 = 0x2E000080;
+        arg0->f23 = 0x20;
+        arg0->f08 = 3;
+        arg0->f26 = 0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        arg0->f24 = 0x28;
+        arg0->f09 = arg0->f3;
+        return;
+    case 3:
+        arg0->f14 = 0x3D48002E;
+        arg0->f22 = 0xE0;
+        arg0->f23 = 0x60;
+        arg0->f08 = 4;
+        arg0->f09 = 0xC;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        arg0->f18 = 0x2E808080;
+        arg0->f26 = 0;
+        loc.lo = D_80100420;
+        loc.hi = D_80100424;
+        arg0->f24 = (u8)((s8 *)&loc)[*(s8 *)&arg0->f0C];
+        arg0->f0C = *((s8 *)&loc + *(s8 *)&arg0->f0C + 8);
+        arg0->kind |= 0x20;
+        return;
+    case 4:
+        arg0->f14 = 0x3D08000E;
+        arg0->f22 = 0xE0;
+        arg0->f23 = 0x20;
+        arg0->f08 = 3;
+        arg0->f18 = 0x2E000080;
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over f0A and f0B */
+        arg0->f26 = 0;
+        arg0->f24 = 0x28;
+        arg0->kind |= 0x20;
+        return;
+    }
+}
 
 void func_8010F8B8(StgRec *arg0) {
     arg0->f0B--;
