@@ -614,7 +614,50 @@ s32 func_80060618(u32 *state_word) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060B00);
+extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
+extern s8 D_800C1B64[]; /* inside Game_work: one byte */
+void func_800425FC(void *rec, s32 row);
+
+/* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
+ * prepares the screen (func_80053A30, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
+ * an answer (D_80098A58 bit 30) or button bit 3 of the pad halfword D_800C0C2A (which also sounds the cue 0x83), then closes the window, copies the row D_800C1B64 of the table D_8008A04C into the
+ * player record's 16 halfwords at +0x124 (func_800425FC) and queues Cd_enqueue_6(0x16), else lets func_80060EC0 poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
+s32 func_80060B00(u32 *state_word) {
+    switch ((s8)ST(1)) {
+    case 0:
+        func_80053A30();
+        func_80063F28(-1);
+        Cd_enqueue_6(0xCC);
+        ST(1)++;
+        break;
+    case 1:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_7_file(0x16);
+            func_8005382C(0, D_8008CB64[0], -1);
+            ST(1)++;
+        }
+        break;
+    case 2:
+        if ((D_80098A58 & 0x40000000) || (D_800C0C2A[0] & 8)) {
+            if (D_800C0C2A[0] & 8) {
+                func_8001A008(0x83, 1, 0);
+            }
+            func_80053A30();
+            func_800425FC(D_800B51B0, D_800C1B64[0]);
+            Cd_enqueue_6(0x16);
+            ST(1)++;
+        } else {
+            func_80060EC0(state_word);
+        }
+        break;
+    case 3:
+        if (Cd_is_busy() == 0) {
+            *state_word = 0;
+        }
+        break;
+    }
+    return 0;
+}
 
 extern u32 D_8008CE78;
 extern u32 D_8008CE84;
