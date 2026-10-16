@@ -52,7 +52,7 @@ void func_80101130(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9EC((u8 *)arg0, NULL);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
         arg0->f15E = 0x4210;
         arg0->f78 = 0;
         arg0->f44 = 0;
@@ -101,7 +101,7 @@ void func_8010130C(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9EC((u8 *)arg0, NULL);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
         arg0->f15E = 0x4210;
         arg0->f78 = 0;
         arg0->f44 = 0;

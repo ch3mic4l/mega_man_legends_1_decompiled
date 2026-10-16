@@ -66,7 +66,7 @@ void func_80106B70(ObjHdr *h) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match, one final word store changes the code */
         arg0->f15E = 0x4210;
         arg0->fAC = 4;
         arg0->f78 = 0;
@@ -101,7 +101,7 @@ void func_80106B70(ObjHdr *h) {
         }
         break;
     case 4:
-        if (sc[9] == 5) {
+        if (sc[9] == 5) { /* PS1-layout: scene byte +9 */
             v = *(s32 *)(sc + 0x10); /* PS1-layout */
             if (v == 1) {
                 func_80106EBC(arg0, (StgInitB *)t, 3);
@@ -111,16 +111,16 @@ void func_80106B70(ObjHdr *h) {
         }
         switch (arg0->fA4) {
         case 3:
-            sc[7] = 1;
+            sc[7] = 1; /* PS1-layout: scene byte +7 */
             break;
         case 0x11:
-            sc[7] = 2;
+            sc[7] = 2; /* PS1-layout: scene byte +7 */
             break;
         case 0x19:
-            sc[7] = 3;
+            sc[7] = 3; /* PS1-layout: scene byte +7 */
             break;
         case 0x20:
-            sc[7] = 4;
+            sc[7] = 4; /* PS1-layout: scene byte +7 */
             break;
         }
         break;
