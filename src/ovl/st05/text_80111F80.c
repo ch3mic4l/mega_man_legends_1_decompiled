@@ -550,7 +550,70 @@ void func_80112284(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112444);
+extern u32 D_80138094;
+void func_8002FEA4(u8 *, s32, s32, s32);
+u8 *func_80031618(void);
+/* Sub-state 2 of the sub-record at +0x328 (D_80131398[2], so StgFn; f09 = 2): the throw. No store of 2 into f09 of this object class exists in the overlay's C or asm, and the set-up func_80111CEC
+ * overwrites any creation value with 1, 3 or 4 [A]; it was reached by setting f09 = 2 with gdb on a live object of mode 1 (docs/pc-card.md, T9zf). State 0: state 1, the animation byte +0xAC = 0xA, the sub-record's
+ * countdown +4 = 0x3C and +8 = 0, bit 6 of the flags, the heading +0x56 = the heading of the object linked at +0x35C, func_80052528 on the object, and the byte +9 = 0xF in the object linked at +0x36C.
+ * State 1 (also the rest of state 0): when the countdown is 0x2B the flags' bit 7 is cleared and the companion (sub-record +0x44) is restarted: mode 0, bytes +3 and +4 = 1, the heading of the near-object
+ * entry at sub-record +0x34, its position the vector +0x188 of the object (and the fixed-point words +0x1C..+0x24 from it), func_8002FEA4 with -0x300, -0x400, and the effect 0xE4 at the object. Each frame the
+ * countdown steps down; below 0: with bit 6 of the byte +0xF the record D_80138094 names gets the byte +9 = 3, the halfword +0xA = 0, the object's position (+0x14, 8 bytes) and the four words +0x1C..+0x28;
+ * a new object (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42, its position the vector +0x180 of the object) is linked at sub-record +0x4C (none free: nothing); with bit 9 of the flags the
+ * object is given back (func_80031824); the byte +0xF is cleared and the bits 0 and 1 of the byte +0. */
+void func_80112444(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    u16 heading;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 0xA;
+        heading = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x35C))->f56; /* PS1-layout */
+        obj->f32C = 0x3C;
+        obj->f330 = 0;
+        sub->flags |= 0x40;
+        obj->f56 = heading;
+        func_80052528(PS1_A(obj));
+        PS1_P(u8, *(u32 *)((u8 *)obj + 0x36C))[9] = 0xF; /* PS1-layout */
+    case 1:
+        if (sub->f4.h == 0x2B) {
+            sub->flags &= 0xFF7F;
+            PS1_P(StgRec, sub->f44)->f08 = 0;
+            PS1_P(StgRec, sub->f44)->f03 = 1;
+            PS1_P(StgRec, sub->f44)->f04 = 1;
+            PS1_P(StgRec, sub->f44)->f56 = PS1_P(StgRec, sub->f34)->f56;
+            *(St05P8 *)&PS1_P(StgRec, sub->f44)->pos = *(St05P8 *)&obj->f180[1]; /* PS1-layout */
+            PS1_P(StgRec, sub->f44)->f1C = PS1_P(StgRec, sub->f44)->pos.x << 16;
+            PS1_P(StgRec, sub->f44)->f20 = PS1_P(StgRec, sub->f44)->pos.y << 16;
+            PS1_P(StgRec, sub->f44)->f24 = PS1_P(StgRec, sub->f44)->pos.z << 16;
+            func_8002FEA4(PS1_P(u8, sub->f44), -0x300, -0x400, 0);
+            func_8001A050(0xE4, &obj->pos);
+        }
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            if (obj->f0F & 0x40) {
+                PS1_P(u8, D_80138094)[9] = 3;
+                ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
+                *(St05P8 *)(PS1_P(u8, D_80138094) + 0x14) = *(St05P8 *)&obj->pos; /* PS1-layout */
+                *(St05P16 *)(PS1_P(u8, D_80138094) + 0x1C) = *(St05P16 *)&obj->f1C; /* PS1-layout */
+            }
+            sub->f4C = PS1_A(func_80031618());
+            if (sub->f4C != 0) {
+                *PS1_P(u8, sub->f4C) = 5;
+                PS1_P(StgRec, sub->f4C)->f02 = 0x80;
+                PS1_P(StgRec, sub->f4C)->f03 = 0x42;
+                *(St05P8 *)(PS1_P(u8, sub->f4C) + 0x38) = *(St05P8 *)&obj->f180[0]; /* PS1-layout */
+            }
+            if (sub->flags & 0x200) {
+                func_80031824((u8 *)obj);
+            }
+            obj->f0F = 0;
+            obj->f00 &= 0xFC;
+        }
+        break;
+    }
+}
 
 extern u32 D_801380A0[];
 extern u32 D_801380A4;
