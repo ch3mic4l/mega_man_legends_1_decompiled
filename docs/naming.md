@@ -809,3 +809,8 @@ Five copies of one steering handler converted to C by m7-headers13 got a comment
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0a 0x80111C3C` | same | func | kept: the per-frame step of a thrown piece of the stage-0a effect family (launch on hit bit `0x20000000`, spawn effect and remove on a hit or `f7C`, 0x96-frame life); the object is unnamed. Parameter `obj`; the comment above the function describes it |
+
+### The headers-pass-14 st1b conversion (m7-headers14 r1, 2026-10-16): name kept
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x801079C0` | same | func | kept: the same per-frame step of a walking stage object as `st03 0x8010EC54` (see that row; callees `func_801084A0` hit check, `func_80108654` ready check, `func_80108558`/`func_80108424`/`func_801085E4` move/steer passes, in the order of st03's `func_8010F734`, `F8E8`, `F7EC`, `F6B8`, `F878`); parameter `obj`, the comment above the function is the st03 one |
