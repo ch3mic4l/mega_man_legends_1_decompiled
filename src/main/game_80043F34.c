@@ -713,7 +713,8 @@ extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/l
 /* State 0 of the effect record that D_8008A290 dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
  * and +0x18, the bytes +0x22 and +0x23, +8 = the next state); +0x24 is the row's byte, or 0x40 when +3 is 0x10 or more, in which case +3 drops by 0x10 first and the row is picked by the
  * lowered value. Clears +0xA. */
-void func_80045274(StgFx *fx) {
+void func_80045274(u8 *rec) {
+    StgFx *fx = (StgFx *)rec;
     u32 row; /* an unsigned int, not a u8: the asm keeps the loaded byte in the register unmasked */
     u8 lowered;
 
