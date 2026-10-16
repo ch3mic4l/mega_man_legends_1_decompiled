@@ -560,7 +560,7 @@ extern s32 D_80138024;
 extern u8 D_801313D4[];
 extern u8 D_800B51B0[];
 #ifdef NON_MATCHING
-/* Sub-state 1 of the sub-record at +0x328 (entry of the sub-state table D_80131398 with the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
+/* Sub-state 3 of the sub-record at +0x328 (D_80131398[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
  * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
  * of the three objects D_801380A0 / D_801380A4 / D_801380A8 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
  * vector index 3 (negative; the pitch angle is the halfword at sub-record +0x40) and 5 (the one at +0x42), whose address goes to +0x3C. State 2 turns the heading +0x56 (limit 0x20) and that pitch angle (func_80031CA4,
@@ -664,9 +664,120 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801126CC);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112B58);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80113100);
+extern u32 D_80138094;
+/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): func_8010FBC0 selects it (f09 = 7) for the stage object of kind f02 == 0x11 that D_800B5334 names (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
+ * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
+ * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
+ * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;
+ * state 4 counts the halfword +4 down and, below 0, clears the byte +0xAC and the bits 1 and 4 of the byte +0xE and sets the sub-record's flags bit 0. */
+void func_80113100(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    s32 yaw;
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801132AC);
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 1;
+        sub->f8 = 0;
+    case 1:
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
+        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        if ((s16)yaw < 0) {
+            break;
+        }
+        if ((s16)yaw != 0) {
+            break;
+        }
+        obj->state = 2;
+        obj->f0E |= 0x10;
+    case 2:
+        if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x10) {
+            obj->state = 3;
+        }
+        if (*(s16 *)&obj->fCA != 0) {
+            *(s16 *)&obj->fCA = *(s16 *)&obj->fCA - 1;
+        }
+        break;
+    case 3:
+        if (*(s16 *)&obj->fCA == 0) {
+            obj->state = 4;
+            obj->f0F |= 0x40;
+            obj->fAC = 2;
+            sub->f4.h = 8;
+            PS1_P(u8, D_80138094)[9] = 1;
+            ((StgStateHw *)PS1_P(u8, D_80138094))->state_f0B = 0;
+        } else {
+            *(s16 *)&obj->fCA = *(s16 *)&obj->fCA - 1;
+        }
+        break;
+    case 4:
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            obj->fAC = 0;
+            obj->f0E &= 0xED;
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
+
+/* Sub-state 8 of the sub-record at +0x328 (D_80131398[8], so StgFn): func_8010FBC0 selects it (f09 = 8) for the stage object of kind f02 == 0x49 that D_800B5334 names (docs/pc-card.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1, the sub-record's
+ * counter +8 to 0, its countdown +4 to 8 and bit 7 of the byte +0xE; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20)
+ * while the countdown runs down, and when it is 0 and the turn comes to 0 and that object has bit 4 or bit 6 in its byte +0xE, goes to state 2: the companion (the sub-record's address at +0x44) gets the byte
+ * +0xE = the byte +0xD, the 8 bytes +0x54 of the object, the height +0x16 = the object's halfword +0x182 - 0xD0 (also as the word +0x20 shifted up by 16), the byte +9 = 0x12 and the halfword +0xA = 0; state 2
+ * waits until the object linked at +0x36C has the byte +0xD equal to 1, then state 3, +0xAC = 2, countdown 8, bit 4 of the byte +0xE; state 3 counts down and below 0 clears +0xAC, bit 7 and bits 1 and 4 of the
+ * byte +0xE and sets the sub-record's flags bit 0. */
+void func_801132AC(StgRec *obj) {
+    St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    s32 yaw;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 1;
+        sub->f8 = 0;
+        sub->f4.h = 8;
+        obj->f0E |= 0x80;
+    case 1:
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, D_801380A0[obj->f0D]) + 0x14), obj->f56, 0x20);
+        obj->f56 = (obj->f56 + yaw) & 0xFFF;
+        if (sub->f4.h == 0) {
+            if ((s16)yaw >= 0) {
+                if ((s16)yaw == 0) {
+                    if (PS1_P(u8, D_801380A0[obj->f0D])[0xE] & 0x50) {
+                        obj->state = 2;
+                        PS1_P(StgRec, sub->f44)->f0E = obj->f0D;
+                        *(St05P8 *)&PS1_P(StgRec, sub->f44)->f54 = *(St05P8 *)&obj->f54;
+                        PS1_P(StgRec, sub->f44)->pos.y = (u16)obj->f180[0].vy - 0xD0;
+                        PS1_P(StgRec, sub->f44)->f20 = (u32)PS1_P(StgRec, sub->f44)->pos.y << 16;
+                        PS1_P(StgRec, sub->f44)->f09 = 0x12;
+                        ((StgStateHw *)PS1_P(u8, sub->f44))->state_f0B = 0;
+                    }
+                }
+            }
+        } else {
+            sub->f4.h--;
+        }
+        break;
+    case 2:
+        if (PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x36C))->f0D == 1) { /* PS1-layout: the link word at +0x36C */
+            obj->state = 3;
+            obj->fAC = 2;
+            sub->f4.h = 8;
+            obj->f0E |= 0x10;
+        }
+        break;
+    case 3:
+        sub->f4.h--;
+        if (sub->f4.h < 0) {
+            obj->fAC = 0;
+            obj->f0E &= 0x7F;
+            sub->flags |= 1;
+            obj->f0E &= 0xED;
+        }
+        break;
+    }
+}
 
 extern u8 D_800B51B0[];
 /* Sub-state 4 of func_8011214C (the sub-state table D_80131398, entry 4): the part turns toward the player. The sub-record's word +0x54 is set to the address of the player's
