@@ -1169,7 +1169,83 @@ void func_80102F50(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102FD0);
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80103178);
+void func_8001E3F0(s32);
+void func_80032488(void *rec);
+
+void func_80103178(StgRec *arg0) {
+    s32 v[3];
+    s32 idx;
+    u8 done = 0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->state) {
+    case 0:
+        v[0] = arg0->pos.x;
+        v[1] = arg0->pos.y - 0x92;
+        v[2] = arg0->pos.z;
+        func_80039FAC(v, 0xD4, 0, 0);
+        pl->f00 &= 0xFD;
+        arg0->state++;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            if ((func_80102DF8() & 0xFF) == 0xFF) {
+                arg0->f0C = 1;
+                arg0->state = 3;
+            } else {
+                func_800322A8((u8 *)arg0, 0xB, 0);
+                arg0->f0C = 0x1E;
+                arg0->state++;
+            }
+        }
+        break;
+    case 2:
+        if (--arg0->f0C == 0) {
+            arg0->f0C = 0xF;
+            func_800322A8((u8 *)arg0, 0xC, 0);
+            arg0->state++;
+        }
+        break;
+    case 3:
+        if (--arg0->f0C == 0) {
+            func_800322A8((u8 *)arg0, 8, 0);
+            idx = func_80102DF8() & 0xFF;
+            if (idx == 0xFF) {
+                func_80063BC8((s32)PS1_A(&arg0->pos), 1, 0, 2);
+            } else {
+                func_80063BC8((s32)PS1_A(&arg0->pos), 1, 0, idx + 3);
+            }
+            arg0->state++;
+        }
+        break;
+    case 4:
+        if (D_800987B0 == 0) {
+            func_80039E18();
+            idx = func_80102DF8() & 0xFF;
+            if (idx != 0xFF && *(u8 *)&D_80098A58 == 0) { /* low byte of the message-window flags (lbu) */
+                func_8001DA8C(idx + 0x38);
+                func_8001DCD0(idx + 0x54B);
+                func_8001E3F0(0x19);
+            }
+            pl->f00 |= 2;
+            arg0->state++;
+        }
+        break;
+    case 5:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            func_800322A8((u8 *)arg0, 0, 0);
+            done = 1;
+            func_8001DA8C(0x40);
+            arg0->f09 = 0;
+            arg0->state = 0;
+        }
+        break;
+    }
+    if (done == 0) {
+        func_80032488(arg0);
+    }
+}
 
 extern u32 D_8010446C[];
 
