@@ -988,7 +988,42 @@ void func_80046848(u8 *rec) {
     func_80031988(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046890);
+/* The turn matrix of a stage effect record, the arm of func_800461A4 / func_8004622C for the byte +3 not 0 (the other arm is func_800469A4): the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
+ * +0xE (0x80 + rand() & 0x7F) and +0xC (0x40 + rand() & 0x3F) of the record, RotMatrix builds the rotation (x = +0xE, y = +0xC, z = 0) in the copy, ScaleMatrix scales it by the halfword +0x3E on all three axes,
+ * and the copy goes back. */
+void func_80046890(u8 *rec) {
+    SVECTOR rot;
+    MATRIX mat;
+    VECTOR scale;
+    s32 r;
+    s32 scale_v;
+    s32 turn_x;
+    u8 *angle_x;
+    int yoff; /* codegen: the offset 0xC and the constants 0x40 / 0x3F in int locals (the form that matches; permuter 8 min) */
+    int ystep;
+    int ymask;
+
+    mat = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
+    r = rand();
+    turn_x = *(u16 *)(rec + 0xE) + 0x80; /* PS1-layout: the record's own fE */
+    angle_x = rec + 0xE;
+    *(u16 *)angle_x = turn_x;
+    *(u16 *)angle_x = *(u16 *)angle_x + (r & 0x7F);
+    rot.vx = *(u16 *)angle_x;
+    yoff = 0xC;
+    ymask = 0x3F;
+    ystep = 0x40;
+    *(u16 *)(rec + 0xC) = *(u16 *)(rec + yoff) + ystep + (r & ymask);
+    rot.vy = *(u16 *)(rec + yoff);
+    rot.vz = 0;
+    RotMatrix(&rot, &mat);
+    scale_v = *(s16 *)(rec + 0x3E);
+    scale.vz = scale_v;
+    scale.vy = scale_v;
+    scale.vx = scale_v;
+    ScaleMatrix(&mat, &scale);
+    *(MATRIX *)(rec + 0x18) = mat; /* PS1-layout: the matrix at +0x18 */
+}
 
 /* The turn matrix of a stage effect record (104 bytes), what func_800461A4 runs when the byte +3 is zero (the other arm is func_80046890): the 3x3 matrix at +0x18 is the scale matrix (the halfword +0x3E on the diagonal, zero elsewhere),
  * rotated about Y by the halfword +0xC, which then grows by 0x100. */
