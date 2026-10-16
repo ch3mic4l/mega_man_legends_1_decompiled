@@ -1214,7 +1214,69 @@ void func_80117EFC(StgRec *r) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801180B4);
+void func_801180B4(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (obj->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            pl->kind = 3;
+            pl->f09 = 1; /* stored here, ahead of the saved-position words, so the constant 1 is loaded first as in the original */
+            pl->savedPos.y = -0x5C1;
+            pl->savedFix.y = 0xFA3F0000;
+            pl->savedPos.x = 0;
+            pl->savedPos.z = 0;
+            pl->savedFix.x = 0;
+            pl->savedFix.z = 0;
+            pl->savedRot.z = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->f448 = 0;
+            pl->f168 = 0;
+            pl->f169 = 0;
+            pl->fBD |= 0x10;
+            func_8003697C();
+            D_800A395C = 1;
+            func_80039820();
+            Cd_enqueue_2(0, 1, 0);
+            if (obj->state & 2) {
+                Cd_enqueue_6(0xB0);
+            }
+            obj->f05 += 1;
+        }
+        break;
+    case 1:
+        func_80042314((u8 *)pl);
+        pl->f76 = 0;
+        pl->f00 &= 0xFC;
+        func_8002EE90(0x5E, 0x80);
+        if (obj->state & 2) {
+            obj->f05 = 2;
+        } else {
+            obj->f05 = 3;
+        }
+        break;
+    case 2:
+        if (Cd_is_busy() == 0) {
+            obj->f05 += 1;
+        }
+        break;
+    case 3:
+        D_800C356C[0] = -1;
+        D_800C356E[0] = 0x17;
+        D_800C356F[0] = 3;
+        D_800C3562[0] = -0x5C1;
+        D_800C356A[0] = 0x800;
+        D_800C3560[0] = 0;
+        D_800C3564[0] = 0;
+        D_800C356D[0] = 0;
+        D_800C3571[0] = 0xFF;
+        D_800C3570[0] = 0xFF;
+        pl->fBD |= 0x40;
+        obj->f00 = 0;
+        break;
+    }
+}
 
 void func_80118310(StgRec *arg0) {
     if (arg0->f10 == 1) {
@@ -1630,7 +1692,67 @@ void func_80118EC0(StgRec *r) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80119068);
+void func_80119068(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (obj->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            pl->kind = 3;
+            pl->f09 = 1; /* stored here, ahead of the saved-position words, so the constant 1 is loaded first as in the original */
+            pl->savedPos.y = -0x5C1;
+            pl->savedFix.y = 0xFA3F0000;
+            pl->savedPos.x = 0;
+            pl->savedPos.z = 0;
+            pl->savedFix.x = 0;
+            pl->savedFix.z = 0;
+            pl->savedRot.z = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->f448 = 0;
+            pl->fBD |= 0x10;
+            func_8003697C();
+            D_800A395C = 1;
+            func_80039820();
+            Cd_enqueue_2(0, 1, 0);
+            if (obj->state & 2) {
+                Cd_enqueue_6(0xB1);
+            }
+            obj->f05 += 1;
+        }
+        break;
+    case 1:
+        func_80042314((u8 *)pl);
+        pl->f76 = 0;
+        pl->f00 &= 0xFC;
+        func_8002EE90(0x5E, 0x80);
+        if (obj->state & 2) {
+            obj->f05 = 2;
+        } else {
+            obj->f05 = 3;
+        }
+        break;
+    case 2:
+        if (Cd_is_busy() == 0) {
+            obj->f05 += 1;
+        }
+        break;
+    case 3:
+        D_800C356C[0] = -1;
+        D_800C356E[0] = 0x17;
+        D_800C356F[0] = 3;
+        D_800C3562[0] = -0x5C1;
+        D_800C356A[0] = 0x800;
+        D_800C3560[0] = 0;
+        D_800C3564[0] = 0;
+        D_800C356D[0] = 0;
+        D_800C3571[0] = 0xFF;
+        D_800C3570[0] = 0xFF;
+        pl->fBD |= 0x40;
+        obj->f00 = 0;
+        break;
+    }
+}
 
 void func_801192B4(StgRec *arg0) {}
 
