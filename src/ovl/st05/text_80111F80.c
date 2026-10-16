@@ -660,9 +660,9 @@ void func_801126CC(StgRec *obj) {
         }
         obj->state = 2;
     case 2:
-        yaw = func_80031BEC(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), obj->f56, 0x20);
+        yaw = func_80031BEC(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
-        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0) {
@@ -675,7 +675,7 @@ void func_801126CC(StgRec *obj) {
         }
         break;
     case 3:
-        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (D_80138024 == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
@@ -764,9 +764,9 @@ void func_80112B58(StgRec *obj) {
         }
         obj->state = 2;
     case 2:
-        yaw = func_80031BEC(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), obj->f56, 0x20);
+        yaw = func_80031BEC(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
-        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0) {
@@ -779,7 +779,7 @@ void func_80112B58(StgRec *obj) {
         }
         break;
     case 3:
-        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(D_800B51B0 + 0x3E8), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(&obj->f180[sub->f3A], (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
@@ -1008,11 +1008,11 @@ void func_801134E0(StgRec *obj) {
         func_8001A050(0xE2, &obj->pos);
         /* fall through */
     case 2:
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), obj->f56, 0x80);
+        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x80);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
-        pitch_a = func_80031CA4((SVECTOR *)&obj->f180[3], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), sub->f40[0], 0x80);
+        pitch_a = func_80031CA4((SVECTOR *)&obj->f180[3], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), sub->f40[0], 0x80);
         sub->f40[0] = (sub->f40[0] + pitch_a) & 0xFFF;
-        pitch_b = func_80031CA4((SVECTOR *)&obj->f180[5], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8), sub->f40[1], 0x80);
+        pitch_b = func_80031CA4((SVECTOR *)&obj->f180[5], (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), sub->f40[1], 0x80);
         sub->f40[1] = (sub->f40[1] + pitch_b) & 0xFFF;
         if ((s16)yaw == 0 && (s16)pitch_a == 0 && (s16)pitch_b == 0) {
             obj->f09 = 5;
