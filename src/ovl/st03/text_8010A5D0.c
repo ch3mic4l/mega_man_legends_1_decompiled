@@ -385,14 +385,14 @@ void func_8010AB8C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010ACFC);
 
-void func_8010AFC0(u8 *);
+void func_8010AFC0(StgRec *);
 void func_8010AEEC(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
-    func_8010AFC0(r);
+    func_8010AFC0((StgRec *)r);
     if (((StgRec *)arg0)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }
@@ -405,7 +405,120 @@ void func_8010AEEC(ObjHdr *arg0) {
 
 INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", D_80100294);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AFC0);
+extern SVECTOR D_80100294;
+void func_8010B2CC(StgRec *);
+void func_8001F158(void);
+void func_8001A050(s16 id, StgPos *pos);
+
+void func_8010AFC0(StgRec *obj) {
+    s32 pad[4]; /* matching form: the frame holds a 16-byte hole under the vector */
+    SVECTOR target;
+    PL_WORK *pl;
+    s32 turn;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (obj->f08) {
+    case 0:
+        func_8010B2CC(obj);
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 1:
+        if (pl->f184 == PS1_A(obj)) {
+            pl->f184 = 0;
+            D_800989F8.state = 4;
+            obj->state = 5; /* here the byte at +0xA is a countdown */
+            obj->f08 = obj->f08 + 1;
+        }
+        break;
+    case 2:
+        if (obj->state == 0) {
+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+            obj->f56 = (obj->f56 + turn) & 0xFFF;
+            if ((s32)((u32)turn << 16) == 0) {
+                obj->f08 = obj->f08 + 1;
+            }
+        } else {
+            obj->state = obj->state - 1;
+        }
+        break;
+    case 3:
+        func_80053A08(0, 0xD);
+        func_800322A8((u8 *)obj, 8, 0);
+        obj->f09 = 0;
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F158();
+            obj->f08 = obj->f08 + 1;
+        }
+        break;
+    case 5:
+        func_80053A08(0, 0xE);
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            obj->f08 = obj->f08 + 1;
+        }
+        break;
+    case 7:
+        func_80053A08(0, 0xF);
+        func_800322A8((u8 *)obj, 8, 0);
+        obj->f09 = 0;
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            obj->f08 = obj->f08 + 1;
+        }
+        break;
+    case 9:
+        func_80053A08(0, 0x10);
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 10:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F158();
+            obj->f08 = obj->f08 + 1;
+        }
+        break;
+    case 11:
+        func_80053A08(0, 0x11);
+        func_800322A8((u8 *)obj, 8, 0);
+        obj->f09 = 0;
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 12:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F158();
+            obj->f08 = obj->f08 + 1;
+        }
+        break;
+    case 13:
+        target = D_80100294;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, &target, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        if ((s32)((u32)turn << 16) == 0) {
+            func_800322A8((u8 *)obj, 1, 0);
+            obj->f09 = 0;
+            obj->f08 = obj->f08 + 1;
+        }
+        break;
+    case 14:
+        if (func_8001DA58(0x1AU) == 0) {
+            func_8002FEA4((u8 *)obj, 0x50, 0, 0);
+            if (obj->fA6 != 0) {
+                func_8001A050(0x111, &obj->pos);
+            }
+        }
+        break;
+    }
+    if (func_8001DA58(0x1AU) != 0) {
+        func_80031824((u8 *)obj);
+    }
+    func_80051B68((u8 *)obj, 1, -1, 0);
+}
 
 extern s32 D_801170AC;
 
