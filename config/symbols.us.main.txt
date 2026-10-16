@@ -153,3 +153,5 @@ Moji_cmd_AC_var_set = 0x80055C80; // type:func
 Moji_cmd_DF_answer_list_clear = 0x80058DB4; // type:func
 Moji_draw_BA_copy_game_word = 0x80057144; // type:func
 Moji_write_number = 0x8005BF10; // type:func
+Moji_cmd_A7_screen_fx = 0x80055B14; // type:func
+Moji_sub_01_frame_anim = 0x8005B454; // type:func

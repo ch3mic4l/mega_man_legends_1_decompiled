@@ -806,7 +806,8 @@ extern u8 D_801DC1E4[], D_801DC1F4[];
  * the halfword in it). On a move the sound 0 plays, the price goes to func_8005C224 and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte D_801DC1E4[weapon] for 1, 0x9C for 2, 0x9D for 3,
  * the byte D_801DC1F4[weapon] for 4). Pad bit 0x1000: D_801DC298 = 2, the step byte D_801DC20B counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
  * func_8004327C(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and D_801DC298 = 1; enough (zero) starts the entry 0x86, keeps the price in D_801DC2A0 and
- * sets D_801DC298 = 3; in both cases D_801DC29C = 8. No arguments, no result; the name stays func_. */
+ * sets D_801DC298 = 3; in both cases D_801DC29C = 8. No arguments, no result. Proposed name Support_roll_enhance_choice (step 5 of Support_roll_enhance_weapon's func_801DAB58; FUNCTIONAL: the
+ * func_ name stays until it matches). */
 void func_801D99CC(void) {
     s32 moved;
     u32 pad;

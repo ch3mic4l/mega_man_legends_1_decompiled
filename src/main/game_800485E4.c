@@ -5185,7 +5185,7 @@ s32 Moji_cmd_A6_stage_jump(MojiSlot *slot) {
 /* A MojiCmdFn, the screen effect command (opcode 0xA7; 9 bytes: [cmd, stop (halfword), slot (halfword), mode word]). With a nonzero stop halfword it stops the screen effect slot that the
  * next halfword names, sign-extended (a negative one stops all four: func_80063F28). With a zero one it starts the effect: the slot (unsigned) and the mode word go to Screen_fx_start. The parse
  * position steps by 9. Returns 1. */
-s32 func_80055B14(MojiSlot *slot) {
+s32 Moji_cmd_A7_screen_fx(MojiSlot *slot) {
     s32 slot_no;
 
     if ((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1))) {
@@ -6324,7 +6324,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
  * bytes +0xB0..+0xB2 cleared, sets flags 0x14000000, saves flag bit 27 at +0x80 and sets it; phase 1 grows the three bytes +0xB0..+0xB2 by 8 a call (flag 0x10000000) until the
  * first reaches 0x80 (then flags 0x02000000 is set, bit 27 is restored from the saved word and the parse position moves on 3); phase 2 shrinks them by 8 and clears the flags
  * 0x06000000 when the first is zero. */
-void func_8005B454(MojiSlot *m) {
+void Moji_sub_01_frame_anim(MojiSlot *m) {
     u32 *saved = (u32 *)m->pad80; /* PS1-layout: the word at +0x80 */
 
     switch (m->b7D) {
@@ -6373,7 +6373,8 @@ void func_8005B454(MojiSlot *m) {
  * corners quad[0..7] as they are (no window origin added) is linked into the layer's ordering table between two DR_MODEs (the texture page at 0x3C0, 0x100) that follow it:
  * the first is linked before the quad, the second after, so the quad is drawn between them (the second one has the transparency mode 2: GetTPage(0, 2, ..)).
  * FUNCTIONAL: the best C is 305 permuter points from the asm (the third link's display-buffer load: the asm loads the buffer pointer once for both of its table reads, the C either reloads
- * it or caches the symbol's address in a register); docs/hard.md. Equivalence test: src/pc/functest/func_8005B5D8.c. */
+ * it or caches the symbol's address in a register); docs/hard.md. Equivalence test: src/pc/functest/func_8005B5D8.c. Proposed name Moji_sub_0A_frame_flash (sub-opcode 10 of the table D_8008AAC0,
+ * as Moji_sub_01_frame_anim is sub-opcode 1; FUNCTIONAL: the func_ name stays until it matches). */
 #ifdef NON_MATCHING
 void func_8005B5D8(MojiSlot *r) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));

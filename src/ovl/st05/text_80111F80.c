@@ -568,7 +568,8 @@ extern u8 D_800B51B0[];
  * by the byte +3. State 3 keeps turning the pitch; when D_80138024 equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
  * by the side, the heading and the pitch angle plus 0x400 as +0x64 / +0x66, the vector copied as its position and as its 16.16 position, sound 0xE3) is made and +0x38 set to 5; then the countdown
  * +4 runs out, and either state 4 comes (+4 = 0x1E) or, when D_80138024 is another number, the flags bit 0 is set and the byte +0xF bit 0 cleared. State 4 counts +4 down and, below 0, sets the flags bit 0, steps
- * D_80138024 modulo 3 and clears the byte +0xF bit 0. */
+ * D_80138024 modulo 3 and clears the byte +0xF bit 0. Proposed name Stg_turn_shoot_substate (from the behaviour: it turns a vector of the object toward the player and drops a shot; which stage object this is
+ * is not known; FUNCTIONAL: the func_ name stays until it matches). */
 void func_801126CC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
