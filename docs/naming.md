@@ -736,3 +736,10 @@ Three functions got their comments and readable locals; the effects they belong 
 | `0x80046438` | same | func | kept: the falling-height step of a stage effect record with a `rand()` restart of its countdown; the effect is unknown |
 | `0x800465C8` | same | func | kept: its blinking twin (flag bit 1 flips, no restart) |
 | `0x8002B644` | `Stg_model_draw_gouraud` (proposed; the name `func_8002B644` kept: its test and doubles carry it) | func (proposed) | behaviour: FUNCTIONAL, the shaded list drawer that `func_8002B2C8` (proposed `Stg_model_draw_start`) calls; same head as `func_8002A6E8` (flat), one POLY_GT3 / POLY_GT4 per record; rename when it matches |
+
+### The header pass 12 (m7-headers12 r1, 2026-10-16)
+Functions converted to C by m7-headers12 got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: each is a per-frame step or state handler of a stage object whose kind the code does not identify.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8010C37C` | same | func | kept: the per-frame step of a stage object with the flag group at +0x348 (block test `func_8003648C` sets flag 0x10, handler `D_80130B48[f09]`, flag 1 puts sub-states 0..2 and 5 back to 4, a countdown at +0xA, the animation step `func_800322A8` / `func_80032488`, a shadow record queued with `func_800341BC`); the object is unknown |

@@ -602,60 +602,67 @@ void func_8010C1F4(StgRec *arg0) {
 void func_8010D1A8(StgRec *);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-void func_8010C37C(StgRec *arg0) {
-    StgTail348 *sub;
-    StgPos *tp;
-    u8 temp_a1;
+/* Per-frame step of a stage object with the flag group at +0x348 (the tail: flags, a countdown at +0xA, the shadow position at +0xC, the link at +0x14):
+ * saves the last animation index and the position, vector and rotation (pos2, fix2, rot2), re-seeds the halfword at +0x34A from rand(), sets or clears flag 0x10
+ * by the block test func_8003648C on the record at +0x36C (only while flag 0x20 is clear), runs func_8010D1A8 when flag 4 is set, and then the handler of
+ * D_80130B48[f09]. Flag 1 (the handler finished) puts sub-states 0..2, 4 and 5 back to 4, clears state/f0B and the flag; the countdown at +0xA runs down.
+ * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
+ * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init func_8010C1F4
+ * and through the state table D_80130B3C. */
+void func_8010C37C(StgRec *obj) {
+    StgTail348 *tail;
+    StgPos *shadow_pos;
+    u8 anim;
 
-    arg0->fAD = arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    *(u16 *)&arg0->sub.f2 = rand();
-    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
-    if (!(sub->flags & 0x20) && func_8003648C((u8 *)arg0 + 0x36C, (u8 *)arg0) != 0) { /* PS1-layout */
-        sub->flags |= 0x10;
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)&obj->sub.f2 = rand();
+    tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub and the tail (+0xC position, +0x14 flags/link) from the record base */
+    if (!(tail->flags & 0x20) && func_8003648C((u8 *)obj + 0x36C, (u8 *)obj) != 0) { /* PS1-layout */
+        tail->flags |= 0x10;
     } else {
-        sub->flags &= 0xFFEF;
+        tail->flags &= 0xFFEF;
     }
-    if (sub->flags & 4) {
-        func_8010D1A8(arg0);
+    if (tail->flags & 4) {
+        func_8010D1A8(obj);
     }
-    PS1_FN(StgFn, D_80130B3C[3 + arg0->f09])(arg0); /* the handler table starts at D_80130B48, entry 3 of D_80130B3C */
-    if (sub->flags & 1) {
-        switch (arg0->f09) {
+    PS1_FN(StgFn, D_80130B3C[3 + obj->f09])(obj); /* the handler table starts at D_80130B48, entry 3 of D_80130B3C */
+    if (tail->flags & 1) {
+        switch (obj->f09) { /* matching form: the compare tree of this switch is the original's (an if chain gives other branches) */
         case 0:
         case 1:
         case 2:
         case 4:
         case 5:
-            arg0->f09 = 4;
+            obj->f09 = 4;
             break;
         }
-        *(u16 *)&arg0->state = 0; /* state and f0B together */
-        sub->flags &= 0xFFFE;
+        *(u16 *)&obj->state = 0; /* state and f0B together */
+        tail->flags &= 0xFFFE;
     }
-    if (sub->fA != 0) {
-        sub->fA = sub->fA - 1;
+    if (tail->fA != 0) {
+        tail->fA = tail->fA - 1;
     }
-    temp_a1 = arg0->fAC;
-    if (arg0->fAD != temp_a1) {
-        func_800322A8((u8 *)arg0, temp_a1, 0);
+    anim = obj->fAC;
+    if (obj->fAD != anim) {
+        func_800322A8((u8 *)obj, anim, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    if ((arg0->f00 & 1) && (sub->flags & 2)) {
-        tp = (StgPos *)((u8 *)sub + 0xC); /* PS1-layout */
-        *tp = arg0->pos;
-        tp->y -= 0x28;
-        if (sub->flags & 0x20) {
-            func_800341BC((u8 *)tp, 0x28, 0, 0x8000, arg0->f01, (u8 *)sub + 0x14, 0x04000000, 0x800000, 0x80);
+    if ((obj->f00 & 1) && (tail->flags & 2)) {
+        shadow_pos = (StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
+        *shadow_pos = obj->pos;
+        shadow_pos->y -= 0x28;
+        if (tail->flags & 0x20) { /* matching form: the call is written out in both arms (the last argument is 0x80 or 0) */
+            func_800341BC((u8 *)shadow_pos, 0x28, 0, 0x8000, obj->f01, (u8 *)tail + 0x14, 0x04000000, 0x800000, 0x80);
         } else {
-            func_800341BC((u8 *)tp, 0x28, 0, 0x8000, arg0->f01, (u8 *)sub + 0x14, 0x04000000, 0x800000, 0);
+            func_800341BC((u8 *)shadow_pos, 0x28, 0, 0x8000, obj->f01, (u8 *)tail + 0x14, 0x04000000, 0x800000, 0);
         }
     }
 }
