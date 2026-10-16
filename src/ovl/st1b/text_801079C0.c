@@ -492,7 +492,6 @@ void func_801079C0(StgRec *obj) {
     }
 }
 
-s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 
 void func_80107D1C(StgRec *arg0) {
