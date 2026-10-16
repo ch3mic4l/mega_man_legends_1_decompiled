@@ -290,7 +290,62 @@ code_set:
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F3D0);
+extern u8 D_800C1B8C; /* a count (one byte) */
+extern s16 D_800B5260; /* the gauge maximum (Player_work halfword; scalars here: the file is -G0, and the asm reloads the address at each use) */
+extern s16 D_800B521E; /* the gauge value */
+
+/* The choice handler of func_8005F210 for the choice 0 (its own step in byte 2): 0 asks the scene flag 0x524 (func_8001DA58): clear sounds the error cue 0x83 and goes on by 2; set with the
+ * Player_work halfword D_800B521E equal to D_800B5260 sounds the accept cue 0x82 with the START_TEXT message 0x40 and goes on by 2; otherwise with the count D_800C1B8C zero the same with message 0x41
+ * and 2, else message 0x42 without a cue and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30) with a zero low byte, moves the units: the shortfall of D_800B521E (low
+ * nibble cleared) to D_800B5260, in 16ths, is taken from the count D_800C1B8C (message 0x43, D_800B521E set to D_800B5260), or, when the count is smaller, all of the count is added (message 0x44, count 0);
+ * any answer in the window goes on by 1. Step 2 waits until the window's answer bit 27 is gone and sends the screen back to its sub-step 2. Returns nothing. */
+void func_8005F3D0(u32 *state_word) {
+    switch ((s8)ST(2)) {
+    case 0:
+        if (func_8001DA58(0x524) == 0) {
+            func_8001A008(0x83, 1, 0);
+            ST(2) += 2;
+            return;
+        }
+        if (D_800B521E == D_800B5260) {
+            func_8001A008(0x82, 1, 0);
+            func_8005382C(0, START_TEXT, 0x40);
+            ST(2) += 2;
+            return;
+        }
+        if (D_800C1B8C == 0) {
+            func_8001A008(0x82, 1, 0);
+            func_8005382C(0, START_TEXT, 0x41);
+            ST(2) += 2;
+            return;
+        }
+        func_8005382C(0, START_TEXT, 0x42);
+        ST(2)++;
+        return;
+    case 1:
+        if (D_80098A58 & 0x40000000) {
+            if ((D_80098A58 & 0xFF) == 0) {
+                if (D_800C1B8C < ((D_800B5260 - ((u16)D_800B521E & 0xF0)) >> 4)) {
+                    func_8005382C(0, START_TEXT, 0x44);
+                    D_800B521E = ((u16)D_800B521E & 0xF0) + D_800C1B8C * 0x10;
+                    D_800C1B8C = 0;
+                } else {
+                    func_8005382C(0, START_TEXT, 0x43);
+                    D_800C1B8C -= (D_800B5260 - ((u16)D_800B521E & 0xF0)) >> 4;
+                    D_800B521E = D_800B5260;
+                }
+            }
+            ST(2)++;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            ST(1) = 2;
+            ST(2) = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F608);
 
@@ -1115,8 +1170,8 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 void func_80061E0C(void) {
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     u32 *prim = start;
-    s32 last_cell = ((s16)D_800B5260[0] - 1) >> 4;
-    s32 life = D_800B521E[0];
+    s32 last_cell = (D_800B5260 - 1) >> 4;
+    s32 life = D_800B521E;
     s32 i = 0;
     u32 buf, last_tag, ot_tag;
     P_TAG *ot;

@@ -17,6 +17,8 @@
 #include "stgmove.h"
 #include "startscr.h"
 
+extern u16 D_800B5260[]; /* outside the gp window: [] keeps lui addressing (game_8005ECE0.c is -G0 and declares scalars) */
+extern s16 D_800B521E[]; /* Player_work halfwords (outside the gp window: []) */
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses and masks; the unit passed the hygiene check's 1024-literal
