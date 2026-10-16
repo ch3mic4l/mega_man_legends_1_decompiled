@@ -3,6 +3,7 @@
 (docs/pc-port.md, "FUNCTIONAL equivalence tests"; docs/commands.md). `make pc-test` runs this in place of the serial full run.
 
   .venv/bin/python tools/pc/functest_par.py [-j N] [--timeout S] [--list-timeout S] [--mem-gb G] [-v] [--times FILE] [--binary PATH]
+                                            [--quick [--since REF] [--slow-over S]]
 
 At most N processes at once (default and cap: `tools/pc/jobs.py`'s PC_JOBS, 12; the Makefile passes its clamped `$(PC_JOBS)`), each niced to 19,
 in its own process group, with an address-space cap (RLIMIT_AS, default 4 GiB) and a wall-clock timeout (default 1800 s). The longest
@@ -11,6 +12,10 @@ A failing function's whole output is printed, the others' only with `-v`. The la
 `pc-functest: PASS (N checks, M function(s))` or `pc-functest: FAIL (F of N checks, M function(s)); failed: ...`.
 A child passes only with exit 0, no `pc-functest: FAIL` line at all, and exactly one `pc-functest: PASS (N checks, 1 function(s))` line with
 N > 0 (every real test makes checks); anything else is a failure with the reason.
+`--quick` (`make pc-test-quick`) runs a subset (`functest_select.py`): the functions whose test or production source changed since `--since REF`
+(default the merge-base with master, plus uncommitted changes) and every function whose last full run took `--slow-over` seconds (default 30)
+or less or has no recorded time; the rest are listed as skipped. Its last line says so: `pc-functest QUICK: PASS (N checks, M of T functions;
+K skipped, full run: make pc-test)` (or `FAIL`), never the full run's `pc-functest: PASS` line.
 Exit 0 PASS, 1 FAIL (a child that fails, crashes, times out, or breaks that rule), 2 setup error (no binary, no usable or timely `--list`, a
 `--times` file outside this checkout's `build/`, a child that cannot be started), 130 cancelled.
 `--list` and every child run in their own process group; what is left of a group is killed when its leader exits (success, crash or timeout)
@@ -31,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jobs import PC_JOBS as JOBS_MAX  # noqa: E402
+import functest_select  # noqa: E402
 
 BUILD_DIR = ROOT / "build"          # the only place the times file (and its .tmp) may live; tests point it elsewhere
 DEFAULT_BINARY = BUILD_DIR / "pc/pc_functest"
@@ -38,6 +44,7 @@ DEFAULT_TIMES = BUILD_DIR / "pc/functest-times.json"
 TIMEOUT = 1800.0
 LIST_TIMEOUT = 60.0
 MEM_GB = 4.0
+SLOW_OVER = 30.0                    # --quick skips the functions whose last full run took longer than this many seconds
 
 PASS_LINE_RE = re.compile(r"^pc-functest: PASS.*$", re.M)
 PASS_RE = re.compile(r"^pc-functest: PASS \((\d+) checks?, (\d+) function\(s\)\)\s*$")
@@ -262,8 +269,9 @@ def discover(sup, binary, timeout, mem_bytes, poll=0.05):
     return names, ""
 
 
-def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None):
-    """Run every function; returns (exit code, summary line); (130, None) when cancelled."""
+def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None):
+    """Run every function of `names`; returns (exit code, summary line); (130, None) when cancelled. `quick` is None for a full run, else
+    (listed, skipped): the number of functions `--list` gave and the number left out, for the summary line."""
     out = out or sys.stdout
     times = load_times(times_file)
     pending = order(names, times)
@@ -299,8 +307,35 @@ def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=
     if failed:
         bad = sum(j.status[2] for j in failed)
         names_ = ", ".join(f"{j.name} ({j.status[3]})" for j in sorted(failed, key=lambda j: j.name))
+        if quick:
+            return 1, f"pc-functest QUICK: FAIL ({bad} of {checks} checks, {len(done)} of {quick[0]} functions; {quick[1]} skipped, full run: make pc-test); failed: {names_}"
         return 1, f"pc-functest: FAIL ({bad} of {checks} checks, {len(done)} function(s)); failed: {names_}"
+    if quick:
+        return 0, f"pc-functest QUICK: PASS ({checks} checks, {len(done)} of {quick[0]} functions; {quick[1]} skipped, full run: make pc-test)"
     return 0, f"pc-functest: PASS ({checks} checks, {len(done)} function(s))"
+
+
+def quick_names(names, times, since, slow_over, root=ROOT):
+    """The quick tier: (the names to run, the number skipped). Prints what was selected because it changed, what changed but selects nothing and
+    what was skipped (name and last seconds), to stderr, before anything runs."""
+    base = since or functest_select.default_base(root)
+    try:
+        changed = functest_select.changed_files(root, base)
+    except RuntimeError as e:
+        print(f"functest_par: --quick: cannot tell what changed ({e}); only the recorded times choose", file=sys.stderr)
+        base, changed = None, []
+    hit, unmapped = functest_select.changed_tests(root, names, changed)
+    run_, skipped = functest_select.select(names, times, hit, slow_over)
+    if base:
+        shown = sorted(hit)[:12]
+        print(f"functest_par: --quick: {len(changed)} file(s) changed since {base[:12]}; {len(hit)} function(s) selected as changed: "
+              f"{', '.join(shown) or 'none'}{', ...' if len(hit) > len(shown) else ''}", file=sys.stderr)
+    if unmapped:
+        print(f"functest_par: --quick: {len(unmapped)} changed file(s) select no test (only the full run covers them): {', '.join(unmapped[:8])}"
+              f"{', ...' if len(unmapped) > 8 else ''}", file=sys.stderr)
+    print(f"functest_par: --quick: skipped (last full run over {slow_over:g} s, not changed): "
+          f"{', '.join(f'{n} {t:.0f}s' for n, t in sorted(skipped, key=lambda x: -x[1])) or 'none'}", file=sys.stderr)
+    return run_, len(skipped)
 
 
 def main(argv=None):
@@ -312,7 +347,12 @@ def main(argv=None):
     ap.add_argument("-v", "--verbose", action="store_true", help="print every function's output, not only a failure's")
     ap.add_argument("--times", default=str(DEFAULT_TIMES), help="file of the last run's seconds per function, must be inside build/ (default %(default)s)")
     ap.add_argument("--binary", default=str(DEFAULT_BINARY), help="the pc_functest program (default %(default)s)")
+    ap.add_argument("--quick", action="store_true", help="the quick tier: changed functions, and those the last full run took --slow-over seconds or less to run")
+    ap.add_argument("--since", default=None, metavar="REF", help="with --quick: the base ref of 'changed' (default the merge-base of HEAD with master)")
+    ap.add_argument("--slow-over", type=float, default=SLOW_OVER, metavar="S", help="with --quick: skip functions whose last recorded time is over S seconds (default %(default)s)")
     a = ap.parse_args(argv)
+    if (a.since is not None or a.slow_over != SLOW_OVER) and not a.quick:
+        ap.error("--since and --slow-over need --quick")
     binary = Path(a.binary)
     if not os.access(binary, os.X_OK):
         print(f"functest_par: {binary} is not built (make pc)", file=sys.stderr)
@@ -333,7 +373,10 @@ def main(argv=None):
                     return 130
                 print(f"functest_par: {why}", file=sys.stderr)
                 return 2
-            code, line = run(sup, names, binary, jobs, a.timeout, mem_bytes, a.verbose, times_file)
+            listed, quick = len(names), None
+            if a.quick:
+                names, quick = quick_names(names, load_times(times_file), a.since, a.slow_over)
+            code, line = run(sup, names, binary, jobs, a.timeout, mem_bytes, a.verbose, times_file, quick=(listed, quick) if a.quick else None)
             if line is None:
                 print("functest_par: interrupted", file=sys.stderr)
                 return code
@@ -341,7 +384,7 @@ def main(argv=None):
         print(f"functest_par: cannot start a test program: {e}; every running child was killed", file=sys.stderr)
         return 2
     print(line)
-    print(f"functest_par: {len(names)} function(s), {jobs} at once, {time.monotonic() - t0:.0f} s wall", file=sys.stderr)
+    print(f"functest_par: {len(names)} function(s) run, {jobs} at once, {time.monotonic() - t0:.0f} s wall", file=sys.stderr)
     return code
 
 

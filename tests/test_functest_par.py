@@ -456,3 +456,81 @@ def test_times_inside_build_is_written(tmp_path, capsys):
     code = fp.main(["--binary", str(exe), "--times", str(tmp_path / "build" / "pc" / "t.json"), "--mem-gb", "0"])
     assert code == 0 and set(json.loads((tmp_path / "build" / "pc" / "t.json").read_text())) == {"a"}
     assert not (tmp_path / "build" / "pc" / "t.json.tmp").exists()
+
+
+# ---- the quick tier (m7-pctest-quick): --quick, --since, --slow-over ----
+
+def quick_main(tmp_path, exe, capsys, monkeypatch, *args, changed=(), times=None):
+    """--quick with git replaced: `changed` is what git would report, `times` the last full run's seconds."""
+    monkeypatch.setattr(fp.functest_select, "default_base", lambda root: "0123456789abcdef")
+    monkeypatch.setattr(fp.functest_select, "changed_files", lambda root, ref: list(changed))
+    monkeypatch.setattr(fp.functest_select, "changed_tests", lambda root, names, ch: ({c for c in ch if c in names}, []))
+    if times is not None:
+        (tmp_path / "build" / "times.json").write_text(json.dumps(times))
+    return run_main(tmp_path, exe, "--quick", *args, capsys=capsys)
+
+
+def test_quick_skips_the_slow_ones_and_says_so_on_the_last_line(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "b", "c", "d"], {"a": {"checks": 5}, "b": {"checks": 7}})
+    code, out, err = quick_main(tmp_path, exe, capsys, monkeypatch, times={"a": 1.0, "b": 2.0, "c": 300.0, "d": 40.5})
+    assert code == 0
+    assert out == "pc-functest QUICK: PASS (12 checks, 2 of 4 functions; 2 skipped, full run: make pc-test)\n"
+    assert "c 300s, d 40s" in err or "c 300s, d 41s" in err
+    assert "pc-functest: PASS" not in out                       # never the full run's line
+
+
+def test_quick_runs_a_changed_slow_function_and_a_function_without_a_time(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "b", "c"])
+    code, out, err = quick_main(tmp_path, exe, capsys, monkeypatch, changed=["c"], times={"a": 1.0, "b": 99.0, "c": 99.0})
+    assert code == 0 and out == "pc-functest QUICK: PASS (20 checks, 2 of 3 functions; 1 skipped, full run: make pc-test)\n"
+    assert "1 function(s) selected as changed: c" in err and "b 99s" in err
+    code, out, _ = quick_main(tmp_path, exe, capsys, monkeypatch, times={})      # no times: nothing skipped
+    assert out == "pc-functest QUICK: PASS (30 checks, 3 of 3 functions; 0 skipped, full run: make pc-test)\n"
+
+
+def test_quick_failure_is_labelled_too_and_fails(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "b", "c"], {"a": {"kind": "fail", "checks": 50, "bad": 4}})
+    code, out, _ = quick_main(tmp_path, exe, capsys, monkeypatch, times={"a": 1.0, "b": 1.0, "c": 200.0})
+    assert code == 1
+    assert out.splitlines()[-1] == "pc-functest QUICK: FAIL (4 of 60 checks, 2 of 3 functions; 1 skipped, full run: make pc-test); failed: a (exit 1)"
+
+
+def test_quick_slow_over_moves_the_cut(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "b"])
+    _, out, _ = quick_main(tmp_path, exe, capsys, monkeypatch, "--slow-over", "0.5", times={"a": 1.0, "b": 0.2})
+    assert out == "pc-functest QUICK: PASS (10 checks, 1 of 2 functions; 1 skipped, full run: make pc-test)\n"
+
+
+def test_quick_updates_only_the_times_of_what_it_ran(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "b"])
+    quick_main(tmp_path, exe, capsys, monkeypatch, times={"a": 1.0, "b": 250.0})
+    t = json.loads((tmp_path / "build" / "times.json").read_text())
+    assert t["b"] == 250.0 and t["a"] != 1.0 or t["a"] == 0.0
+
+
+def test_the_full_run_is_unchanged_by_the_quick_options(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a", "b"])
+    (tmp_path / "build" / "times.json").write_text(json.dumps({"a": 1.0, "b": 999.0}))
+    code, out, _ = run_main(tmp_path, exe, capsys=capsys)
+    assert code == 0 and out == "pc-functest: PASS (20 checks, 2 function(s))\n"
+
+
+def test_since_and_slow_over_need_quick(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a"])
+    for opt in (["--since", "HEAD"], ["--slow-over", "5"]):
+        with pytest.raises(SystemExit) as e:
+            run_main(tmp_path, exe, *opt, capsys=capsys)
+        assert e.value.code == 2
+
+
+def test_quick_with_a_git_failure_falls_back_to_the_times(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "b"])
+
+    def boom(root, ref):
+        raise RuntimeError("no git")
+    monkeypatch.setattr(fp.functest_select, "changed_files", boom)
+    monkeypatch.setattr(fp.functest_select, "default_base", lambda root: "HEAD")
+    (tmp_path / "build" / "times.json").write_text(json.dumps({"a": 1.0, "b": 99.0}))
+    code, out, err = run_main(tmp_path, exe, "--quick", capsys=capsys)
+    assert code == 0 and "cannot tell what changed" in err
+    assert out == "pc-functest QUICK: PASS (10 checks, 1 of 2 functions; 1 skipped, full run: make pc-test)\n"
