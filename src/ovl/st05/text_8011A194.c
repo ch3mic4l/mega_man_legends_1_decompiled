@@ -3215,6 +3215,9 @@ void func_80126990(StgRec *r) {
     }
     rot.vy = r->f64 & 0xFFF;
     rot.vz = 0;
+    /* matching form: the f03 bit 6 test is made twice and every arm of the switch adds the spread to both angles itself, `case 2` sharing `default` (the range check of the
+     * jump needs the case). Tried and not matching: one mask and base chosen first and a single pair of additions (900 B against 1,032); one switch on `(f03 & 0x40) ? 1 : level`
+     * (984 B); the permuter (37,000 iterations, best score 1,845) found nothing nearer. */
     if (r->f03 & 0x40) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
@@ -3237,6 +3240,7 @@ void func_80126990(StgRec *r) {
     }
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, mtx);
+    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order gives 3 differing lines (score 16) */
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
@@ -3370,6 +3374,8 @@ void func_80127054(StgRec *rec, s32 mode) {
         *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
         *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
         *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
+        /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
+         * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
         if (rec->f03 == 0x40) {
             fx->f40 = (rec->f64 + 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
