@@ -447,13 +447,15 @@ void func_80101618(StgRec *arg0) {
 
     if (fx->f0B != 0) {
         fx->f0B--;
+        /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
         *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
-        fx->f20 = (fx->f0B << 0xC) / 24;
-        RotMatrixY(((s32)*(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
+        RotMatrixY(((u32)(s32)*(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
+        /* separate offset counters (a1 = 4 * i, a2 = 0xC * i) kept as the original computes them; offsets derived from i change 32 lines and the size */
         i = 0;
         a1 = 0;
         a2 = 0;
@@ -493,13 +495,14 @@ void func_801017AC(StgRec *arg0) {
 
     if (fx->f0B < 0x18U) {
         fx->f0B++;
+        /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
         *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
-        fx->f20 = (fx->f0B << 0xC) / 24;
-        RotMatrixY(((s32)*(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
+        RotMatrixY(((u32)(s32)*(s8 *)((u8 *)arg0 + 0xC) /* PS1-layout */) << 0xA, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
         /* separate offset counters (a1 = 4 * i, a2 = 0xC * i) kept as the original computes them; an indexed for loop gets a pointer cursor */
         i = 0;
         a1 = 0;
