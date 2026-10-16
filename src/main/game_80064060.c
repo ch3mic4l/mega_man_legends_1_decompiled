@@ -34,16 +34,17 @@ void func_80064060(void) {
     }
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 6 differing lines of the asm (size 540 B) after the time box: the register of the gauge value in the third mode (v1, the original takes a0); equiv: src/pc/functest/func_800640F0.c */
 /* The display buffer D_80098934 points at (PS1-layout, partial): the ordering table starts at 0x70. */
 typedef struct {
     u8 pad0[0x70];
     P_TAG ot[8];
 } FxDB;
 PS1_LAYOUT(FxDB, 0x90);
+extern u32 D_80098934[];
+
+#ifdef NON_MATCHING /* FUNCTIONAL: 6 differing lines of the asm (size 540 B) after the time box: the register of the gauge value in the third mode (v1, the original takes a0); equiv: src/pc/functest/func_800640F0.c */
 extern u16 D_800B5260[]; /* the gauge maximum: a signed halfword */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
-extern u32 D_80098934[];
 
 /* The screen-effect handler for the START screen's strip (kind 0 of D_8008DD64; the record's word is a table of 16-byte FxStripEntry, negative mode ends the table): draws one sprite packet (code 0x64, grey)
  * per entry behind a draw-mode packet whose word is 0xE1000000 | the record's parameter byte, from the scratchpad's primitive pointer, and links the chain into the ordering table slot (the record's mode
@@ -109,7 +110,121 @@ void func_800640F0(EffectRec *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
 #endif
 
+#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm, not tried for a match: START-L2-CROSS's stop, m7-userpath45); equiv: src/pc/functest/func_8006430C.c */
+extern u8 D_800C1B8C[]; /* a count shown by modes 5 and 6 (one byte; incomplete array keeps absolute addressing) */
+extern u8 D_800C1B8D[]; /* the count shown by modes 7 and 8 */
+extern s8 D_800B531A[]; /* mode 9's byte */
+extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
+extern s8 D_800B531C[]; /* mode 12's byte */
+
+/* The screen-effect handler for the item grid (kind 1 of D_8008DD64, the sibling of func_800640F0; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
+ * sprite packet (code 0x64, grey) per kept entry behind a draw-mode packet 0xE100000C, from the scratchpad's primitive pointer (the packets are 0x28 bytes apart), and links the chain into the ordering
+ * table slot (the record's mode byte) of the display buffer. The entry's cell number puts the sprite on a grid of 6 columns (0x2C apart, from x 0x22) and rows (0x28 apart, from y 0x3C) plus the entry's
+ * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (func_8001DA58, three queries per entry) and the entry's mode choose
+ * the texture word or drop the sprite (a dropped one is overwritten by the next): 0 and 13 the flag f (0: the fallback word 0x3C484080 without it, 13: dropped); 1 the three flags together (the
+ * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
+ * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
+ * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in func_800640F0). No match was tried (over 1,000 bytes, FUNCTIONAL-first).
+ * Proposed name: Fx_grid_draw. */
+void func_8006430C(EffectRec *rec) {
+    FxItemEntry *ent = PS1_P(FxItemEntry, rec->word);
+    u32 *prim;
+    u32 *start;
+    u32 buf;
+
+    prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    prim[1] = 0xE100000C;
+    setaddr(prim, 0);
+    setlen(prim, 2);
+    prim[2] = 0;
+    catPrim(prim, prim + 10);
+    start = prim;
+    prim += 10;
+    do {
+        u32 cell = ent->cell;
+        s32 flag = ent->flag;
+        s32 first, sum, n;
+        u32 tex;
+
+        catPrim(prim, prim + 10);
+        setlen(prim, 4);
+        prim[1] = 0x64808080;
+        prim[2] = (u32)((s32)(cell % 6) * 0x2C + ent->dx + 0x22) | ((u32)((s32)(cell / 6) * 0x28 + ent->dy + 0x3C) << 16);
+        prim[4] = ent->size;
+        first = func_8001DA58(flag);
+        sum = first + func_8001DA58(flag + 1) + func_8001DA58(flag + 2);
+        switch (ent->mode) {
+        case 0:
+        case 13:
+            if (first != 0) {
+                tex = ent->tex;
+            } else if (ent->mode == 0) {
+                tex = 0x3C484080;
+            } else {
+                goto skip;
+            }
+            break;
+        case 1:
+            tex = sum != 0 ? ent->tex : 0x3C484080;
+            break;
+        case 2:
+            if (sum == 0) goto skip;
+            tex = ent->tex;
+            break;
+        case 3:
+            if (sum == 0) goto skip;
+            tex = ent->tex + (sum - 1) * 8;
+            break;
+        case 4:
+            tex = sum != 0 ? ent->tex + ((sum - 1) << 5) : 0x3C484080;
+            break;
+        case 5:
+        case 7:
+            n = ent->mode == 5 ? D_800C1B8C[0] : D_800C1B8D[0];
+            if (first == 0 || n < 10) goto skip;
+            tex = ent->tex + (n / 10) * 8;
+            break;
+        case 6:
+        case 8:
+            n = ent->mode == 6 ? D_800C1B8C[0] : D_800C1B8D[0];
+            if (first == 0) goto skip;
+            tex = ent->tex + (n % 10) * 8;
+            break;
+        case 9:
+            n = D_800B531A[0];
+            goto flagged;
+        case 10:
+            n = D_800B531B[0] & 2;
+            goto flagged;
+        case 11:
+            n = D_800B531B[0] & 1;
+            goto flagged;
+        case 12:
+            n = D_800B531C[0];
+        flagged:
+            if (first == 0 || n == 0) goto skip;
+            tex = ent->tex;
+            break;
+        default:
+            goto skip;
+        }
+        prim[3] = tex;
+        prim += 10;
+    skip:
+        ent++;
+    } while (ent->mode >= 0);
+    buf = D_80098934[0];
+    {
+        FxDB *db = PS1_P(FxDB, buf);
+        u32 *last = prim - 10;
+
+        addPrims(&db->ot[rec->mode], start, last);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006430C);
+#endif
 
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */
 /* one word each: $gp-relative here; game_80043F34.c declares them unsized (absolute addressing), a compatible type */

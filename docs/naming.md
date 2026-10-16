@@ -746,6 +746,31 @@ Six functions got their comments, readable locals and honest names ("The naming 
 | `0x8004622C` | same | func | kept: the move step of a stage effect record (velocities into speeds into the position at +0x38, the collision move `func_8004B5CC`, the vertical speed halved on a floor hit and a restart below 2); what the effect is is unknown |
 | `0x8004B5CC` | same | func | kept: the collision move of that record's position (the table entry of its kind as the box-test vector, `func_8004B6AC`, the corrected coordinates from the scratchpad); a general name needs the other callers read |
 
+### The new-variant stops of m7-userpath44 (m7-userpath44 r1, 2026-10-16)
+Seven functions got their comments and readable locals; none of the effects is identified well enough for a name, so the names stay ("The naming pass" above). `func_80043340` had no comment: it got one here.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80046890` | same | func | kept: the random turn and scale of a stage effect record's matrix (the arm of `func_800461A4` / `func_8004622C` for byte +3 not 0); the effect is unknown |
+| `0x8002D464` | same | func | kept: takes the next 0x28-byte primitive of a queued effect record; the queue is drawn by `func_8002D50C` |
+| `0x8002BD48` | `Stg_model_draw_start2` (proposed; the name `func_8002BD48` kept: its test and doubles carry it) | func (proposed) | behaviour: the twin of `func_8002B2C8` (proposed `Stg_model_draw_start`) for the list drawer `func_8002C0C4`; both call the static `stg_model_draw` |
+| `0x8002C0C4` | `Stg_model_draw_flat_colours` (proposed; kept) | func (proposed) | behaviour: the twin of `func_8002B644` (proposed `Stg_model_draw_gouraud`) that reads its colour table in order and uses the constant codes 0x36 / 0x3E |
+| `0x8003F7F0` | same | func | kept: the standing actor's action chooser, the second one next to `func_8003F5D8` |
+| `0x8005F210` | same | func | kept: a step of a START sub-screen (L2 then CROSS); the screen is not identified |
+| `0x80043340` | same | func | kept: adds an amount to a player record's halfword +0x6E, capped at +0xB0; probably the life, not confirmed |
+
+### The stops of m7-userpath45 (m7-userpath45 r1, 2026-10-16)
+Six functions got their comments and readable names. Two are renamed by their opcode, the others keep their names (the screens and actors they belong to are not identified); `func_8006430C` is FUNCTIONAL, so its name is a proposal.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80055CC4` | `Moji_cmd_AD_choice_toggle` (was `func_80055CC4`) | func | behaviour: MojiCmdFn of opcode 0xAD (entry 0xAD of `D_8008A91C`: `0x8008ABD0 - 0x8008A91C = 0x2B4`, `/ 4 = 0xAD`); the same setup as `Moji_cmd_96_choice` (clear +0xBC, bump +0x72, flags 0x404000, parse position +7) for the seven-byte on/off entries that its draw handler reads |
+| `0x80055CFC` | `Moji_draw_AD_choice_toggle_cursor` (was `func_80055CFC`) | func | behaviour: MojiDrawFn of opcode 0xAD (entry 0xAD of `D_8008AAC4`: `0x8008AD78 - 0x8008AAC4 = 0x2B4`); the cursor moves of `Moji_draw_96_choice_cursor`, plus the set / clear / toggle of a game variable (`D_8008D0D4[byte +3]`) on the pad edge bits 0x80, 0x20 and 0x4000 |
+| `0x8006430C` | `Fx_grid_draw` (proposed; the name `func_8006430C` kept: its test and the `D_8008DD64` table carry it) | func (proposed) | behaviour: the effect handler `func_80064060` calls through `D_8008DD64[1]` (a sibling of `Fx_strip_draw`): one sprite per 16-byte table entry on a grid of 6 columns, its texture word chosen by the entry's mode and scene flags; what the grid is on screen was not seen (START-L2-CROSS) |
+| `0x80060B00` | same | func | kept: a START screen step (L1 route of the sweep): the screen is not identified |
+| `0x8003D7D4` | same | func | kept: an actor turn action (phase 0 picks the step and the wanted button word by the stick state, phase 1 turns); the actor and the use are not identified |
+| `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
+
 ### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
 Three functions got their comments and readable locals; the effects they belong to are not identified, so their names stay ("The naming pass" above).
 

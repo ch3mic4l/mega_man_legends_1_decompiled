@@ -833,7 +833,57 @@ void func_8003D6DC(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D7D4);
+/* A turn action of an actor record (like func_8003D960 an action run by func_8003C88C; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte
+ * +0x112: 1 gives the step -0x80 and the wanted button word +0x12C, 2 gives +0x100 and +0x126, 3 gives +0x80 and +0x12E (any other value leaves the step and the word as they were) and goes on to phase 1.
+ * Phase 1 clears the word +0x164 unless the pad word +0x11C holds a button of it and none of the other direction words (+0x124, +0x126, +0x12C, +0x12E), adds the step +0x10E to the angle +0x56 and to the
+ * counter +0x116 (both masked to 12 bits) and, when the counter is back at 0, ends the turn: clears +0x112 and +0x9, sets the phase halfword +0xA to 0x100 when the word +0x164 is still set, else 0, and calls
+ * func_800423C8. Every call then, with no bit of 0xC0 in the signed byte +0x174 and +0x177 zero, clears +0xB4 and starts animation 0 (func_80041DDC). The name stays: the turn's use is not seen. */
+/* PS1-layout */
+void func_8003D7D4(u8 *rec) {
+    switch (rec[0xA]) {
+    case 0:
+        switch (*(s8 *)(rec + 0x112)) {
+        case 1:
+            *(s16 *)(rec + 0x10E) = -0x80;
+            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x12C);
+            break;
+        case 2:
+            *(u16 *)(rec + 0x10E) = 0x100;
+            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x126);
+            break;
+        case 3:
+            *(u16 *)(rec + 0x10E) = 0x80;
+            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x12E);
+            break;
+        }
+        rec[0xA]++;
+    case 1: {
+        u16 pad = *(u16 *)(rec + 0x11C);
+        s16 want = *(s16 *)(rec + 0x164);
+
+        if (!(pad & want) || (pad & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~want)) {
+            *(s16 *)(rec + 0x164) = 0;
+        }
+        *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0x10E)) & 0xFFF;
+        *(u16 *)(rec + 0x116) = (*(u16 *)(rec + 0x116) + *(u16 *)(rec + 0x10E)) & 0xFFF;
+        if (*(u16 *)(rec + 0x116) == 0) {
+            rec[0x112] = 0;
+            rec[0x9] = 0;
+            if (*(s16 *)(rec + 0x164) != 0) {
+                *(u16 *)(rec + 0xA) = 0x100;
+            } else {
+                *(u16 *)(rec + 0xA) = 0;
+            }
+            func_800423C8(rec);
+        }
+        break;
+    }
+    }
+    if (!(*(s8 *)(rec + 0x174) & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
+        *(u16 *)(rec + 0xB4) = 0;
+        func_80041DDC(rec, 0, 0, 0);
+    }
+}
 
 /* The side step of an actor record (an action of an actor record run by func_8003C88C, like func_8003CBF8; the play path reaches it by START presses and then RIGHT+CIRCLE held), PS1-layout.
  * The first call (phase byte +0xA is 0) sets the phase to 1, clears the halfword +0xB4 and sets bit 2 of +0x174. Then, with the pad word +0x11C: holding every button of the word pair
@@ -1645,7 +1695,75 @@ void func_8003F5D8(u8 *rec) {
     func_80040574(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F7F0);
+/* The part of an actor record (PS1-layout) that func_8003F7F0 reads and writes: the step byte +9, the delay halfword +0xA (its high byte +0xB is read through `rec`), the facing +0x112, the held pad word +0x11C and the button masks. */
+typedef struct {
+    u8 pad0[9];
+    u8 f09;
+    u16 f0A;
+    u8 f0C_pad[0x112 - 0xC];
+    u8 f112;
+    u8 pad113[0x11C - 0x113];
+    u16 f11C;
+    u8 pad11E[0x124 - 0x11E];
+    u16 f124, f126;
+    u8 pad128[0x12C - 0x128];
+    u16 f12C, f12E;
+    u8 pad130[0x134 - 0x130];
+    u16 f134;
+    u8 pad136[0x138 - 0x136];
+    u16 f138, f13A, f13C;
+    u8 pad13E[0x174 - 0x13E];
+    s8 f174;
+    u8 pad175[0x177 - 0x175];
+    s8 f177;
+} ActStand;
+PS1_LAYOUT(ActStand, 0x178);
+
+/* The action chooser of an actor record while it stands (the second one next to func_8003F5D8): unless func_800411DC answers, a pad word +0x11C that shares a bit with the masks
+ * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs func_80040B68(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
+ * then (byte +0x174 & 0xC0 and byte +0x177 clear) func_800402C4 and func_8004030C(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
+ * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
+void func_8003F7F0(u8 *rec) {
+    ActStand *a = (ActStand *)rec;
+    u16 held = a->f11C;
+
+    if (func_800411DC(rec) == 0) {
+        if ((held & (a->f138 | ((a->f124 | a->f126) | (a->f12C | a->f12E)) | (a->f13A | a->f13C))) &&
+            func_80040B68(rec, 0) == 0) {
+            if (func_800406A8(rec) == 0 && func_80040380(rec) == 0 && func_800404FC(rec, 0) == 0) {
+                if ((a->f174 & 0xC0) == 0 && a->f177 == 0) {
+                    if (func_800402C4(rec) == 0 && func_8004030C(rec, 0) == 0) {
+                        if (rec[0xB] != 0) { /* PS1-layout: the high byte of the halfword +0xA (f0A) */
+                            if (held & a->f124) {
+                                if ((held & a->f134) == 0) {
+                                    a->f09 = 2;
+                                    a->f0A = 0;
+                                    a->f112 = 0;
+                                }
+                            } else {
+                                goto clear;
+                            }
+                        } else if (held & a->f126) {
+                            if ((held & a->f134) == 0) {
+                                a->f09 = 2;
+                                a->f0A = 0;
+                                a->f112 = 2;
+                            }
+                        } else {
+                            goto clear;
+                        }
+                    }
+                } else {
+                    goto clear;
+                }
+            }
+        } else {
+clear:
+            a->f09 = 0;
+            a->f0A = 0;
+        }
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F97C.c (pc_functest); not matched (docs/hard.md). */

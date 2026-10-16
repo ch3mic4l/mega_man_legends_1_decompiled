@@ -4490,6 +4490,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002AB70);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002AEE4);
 
 #ifdef NON_MATCHING
+typedef void StgListFn(u32 list, s32 w30, s32 w2C, s32 flags);
+
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B2C8.c); the build keeps the asm. A handwritten function (GTE), the family of func_80023728: the original
  * loads the matrix through t0 and t4-t6 with no nop after a load, which cc1 cannot give from gte_ctc2 statements (docs/hard.md). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -4498,7 +4500,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002AEE4);
  * record's table, + 0x14, goes to scratchpad 0xE8 and the fog word at 0xE0 is D_800C0DC0[(depth / 128) & 0x1F] << 16. The model's own rotation (rot, applied to the three columns with the scene's
  * matrix in the registers) is stored as halfwords at scratchpad 0xC0..0xD0, the point (rotated without translation) plus the scene's words 0x1C..0x24 as the translation at 0xD4..0xDC, those eight
  * words become the GTE matrix and func_8002B644 draws the list (skipping 0x14 bytes times the pad halfword when bit 0x20 of the flags is set). */
-void func_8002B2C8(StgModelRec *rec, s32 flags) {
+static void stg_model_draw(StgModelRec *rec, s32 flags, StgListFn *draw_list) {
     u32 *words;
     u16 *out;
     u16 *cols;
@@ -4580,7 +4582,12 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
     if (flags & 0x20) {
         list += rec->pos.pad * 0x14;
     }
-    func_8002B644(list, rec->w30, rec->w2C, flags);
+    draw_list(list, rec->w30, rec->w2C, flags);
+}
+
+/* The model draw step whose list func_8002B644 draws (Gouraud); func_8002BD48 below is its twin for func_8002C0C4. */
+void func_8002B2C8(StgModelRec *rec, s32 flags) {
+    stg_model_draw(rec, flags, func_8002B644);
 }
 #undef SPAD
 #else
@@ -4702,9 +4709,120 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002B644);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002BD48.c); the build keeps the asm. The asm is word for word func_8002B2C8's (892 B, handwritten GTE) except
+ * the callee: the list goes to func_8002C0C4 (asm). Proposed name Stg_model_draw_start2. */
+void func_8002BD48(StgModelRec *rec, s32 flags) {
+    stg_model_draw(rec, flags, func_8002C0C4);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002BD48);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002C0C4.c); the build keeps the asm. The sibling of func_8002B644 for func_8002BD48 (the same head, vertex copies and GTE
+ * sequence), flat in what it takes: the colour table w30 is read in order, three words per triangle record and four per quad record (not by vertex index), shaded by the same three scale bytes of w2C; the
+ * codes are the constants 0x36000000 (triangles) and 0x3E000000 (quads); the head word at +0xC is not masked, and the word at +0x18 carries 0x200000; no face is culled. The fourth argument is never read. */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
+    u8 *head = PS1_P(u8, list);
+    u32 *ctab = PS1_P(u32, w30);
+    u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records, indexed by byte in the loops below */
+    u32 w = *(u32 *)(head + 0xC); /* PS1-layout: the list header: counts at +0 (triangles) and +1 (quads), record pointers at +4 (triangles) and +8 (quads), the head word at +0xC, the vertex pointer at +0x10 */
+    u32 rs = (u32)w2C & 0xFF;
+    u32 gs = ((u32)w2C >> 8) & 0xFF;
+    u32 bs = ((u32)w2C >> 16) & 0xFF;
+    u32 n = head[0]; /* PS1-layout: the list header's triangle count (+0) */
+    u16 *rec = PS1_P(u16, *(u32 *)(head + 4)); /* PS1-layout: the list header's triangle record pointer (+4) */
+    SVECTOR *sv = SPAD(0x100);
+    u32 *slot;
+    u32 *p;
+    u8 *idx;
+
+    gte_mtc2(6, 0x36000000u);
+    while (n != 0) {
+        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8); /* PS1-layout: as the line above */
+        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8); /* PS1-layout: as the line above */
+        gte_lwc2(0, sv, 0);
+        gte_lwc2(1, sv, 4);
+        gte_lwc2(2, sv, 8);
+        gte_lwc2(3, sv, 12);
+        gte_lwc2(4, sv, 16);
+        gte_lwc2(5, sv, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_nclip();
+        n--;
+        p = PS1_P(u32, *(u32 *)SPAD(0x70));
+        *(u32 *)SPAD(0x70) += 0x28;
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x14);
+        gte_swc2(14, p, 0x20);
+        gte_ld_wait();
+        gte_avsz3();
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        addPrimLen(slot, p, 9);
+        p[1] = 0x36000000u | stg_shade(ctab[0], rs, gs, bs);
+        p[4] = stg_shade(ctab[1], rs, gs, bs);
+        p[7] = stg_shade(ctab[2], rs, gs, bs);
+        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
+        p[6] = (w << 16) | rec[1] | 0x200000u;
+        p[9] = rec[2];
+        ctab += 3;
+        rec += 6;
+    }
+
+    n = head[1]; /* PS1-layout: the list header's quad count (+1) */
+    rec = PS1_P(u16, *(u32 *)(head + 8)); /* PS1-layout: the list header's quad record pointer (+8) */
+    gte_mtc2(6, 0x3E000000u);
+    while (n != 0) {
+        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8); /* PS1-layout: as the line above */
+        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8); /* PS1-layout: as the line above */
+        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8); /* PS1-layout: as the line above */
+        gte_lwc2(0, sv, 0);
+        gte_lwc2(1, sv, 4);
+        gte_lwc2(2, sv, 8);
+        gte_lwc2(3, sv, 12);
+        gte_lwc2(4, sv, 16);
+        gte_lwc2(5, sv, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_nclip();
+        n--;
+        p = PS1_P(u32, *(u32 *)SPAD(0x70));
+        *(u32 *)SPAD(0x70) += 0x34;
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x14);
+        gte_swc2(14, p, 0x20);
+        gte_lwc2(0, sv, 24);
+        gte_lwc2(1, sv, 28);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, p, 0x2C);
+        gte_ld_wait();
+        gte_avsz4();
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        addPrimLen(slot, p, 12);
+        p[1] = 0x3E000000u | stg_shade(ctab[0], rs, gs, bs);
+        p[4] = stg_shade(ctab[1], rs, gs, bs);
+        p[7] = stg_shade(ctab[2], rs, gs, bs);
+        p[10] = stg_shade(ctab[3], rs, gs, bs);
+        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
+        p[6] = (w << 16) | rec[1] | 0x200000u;
+        p[9] = rec[2];
+        p[12] = rec[3];
+        ctab += 4;
+        rec += 6;
+    }
+}
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C0C4);
+#endif
 
 /* A 12-byte queue record at D_800ACE00 (PS1-layout). */
 typedef struct {
@@ -5110,13 +5228,35 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
     return (q << 24) | (r << 16) | (q << 8) | r;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D464);
+extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
+
+/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
+ * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
+u32 *func_8002D464(void) {
+    s32 n = D_800988FC[0];
+    u32 *cursor;
+    u32 prim;
+
+    if ((u32)n < 0x100) {
+        if (n >= 0) { /* codegen: always true here and both arms equal; the doubled read of the cursor is what makes the count's load and store use two lui (permuter 8 min) */
+            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            prim = *cursor;
+        } else {
+            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            prim = *cursor;
+        }
+        D_800988FC[0] = n + 1;
+        D_800BE6D8[n] = prim;
+        *cursor = prim + 0x28;
+        return PS1_P(u32, prim);
+    }
+    return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002D4B8);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u32 D_800BE6D8[]; /* the queued effect records (addresses; this file's view of the list) */
 extern s32 D_800988FC[]; /* their count */
 extern u8 D_800C0DC0[];
 
