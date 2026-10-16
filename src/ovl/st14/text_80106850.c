@@ -91,11 +91,11 @@ void func_80106850(StgRec *arg0) {
         arg0->fAC = 2;
         arg0->f64 = 0;
         *(u16 *)(s + 4) = 5; /* PS1-layout */
-        *(s16 *)(s + 8) /* PS1-layout */ = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) /* PS1-layout */ * 16 + 0xA];
+        *(s16 *)(s + 8) /* PS1-layout */ = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) /* PS1-layout */ * 16 + 0xA]; /* PS1-layout: byte +0xA of the 16-byte descriptor row the halfword at s + 6 selects */
         /* fallthrough */
     case 1:
         *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)(s + 4) << 16) >= 0) { /* PS1-layout */
+        if ((s16)*(u16 *)(s + 4) >= 0) { /* PS1-layout */
             break;
         }
         arg0->state = 2;
@@ -103,7 +103,7 @@ void func_80106850(StgRec *arg0) {
         /* fallthrough */
     case 2:
         *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)(s + 4) << 16) > 0) { /* PS1-layout */
+        if ((s16)*(u16 *)(s + 4) > 0) { /* PS1-layout */
             break;
         }
         arg0->state = 3;
@@ -123,7 +123,7 @@ void func_80106850(StgRec *arg0) {
         /* fallthrough */
     case 4:
         *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)(s + 4) << 16) < 0) { /* PS1-layout */
+        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
             arg0->state = 5;
             arg0->fAC++;
             *(u16 *)(s + 4) = 0xA; /* PS1-layout */
@@ -161,7 +161,7 @@ void func_80106850(StgRec *arg0) {
             func_80031824((u8 *)arg0);
         }
         *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)(s + 4) << 16) < 0) { /* PS1-layout */
+        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
             *(u16 *)(s + 0x34) = 0x1E; /* PS1-layout */
             *(u16 *)s |= 1; /* PS1-layout */
         }
@@ -186,7 +186,7 @@ void func_80106B74(StgRec *arg0) {
         /* fallthrough */
     case 1:
         *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)(s + 4) << 16) < 0) { /* PS1-layout */
+        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
             arg0->state = 2;
             if (*(s16 *)(s + 6) != 0) { /* PS1-layout */
                 *(u16 *)(s + 4) = 0; /* PS1-layout */
@@ -208,7 +208,7 @@ void func_80106B74(StgRec *arg0) {
         }
     case 2:
         *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)(s + 4) << 16) <= 0) { /* PS1-layout */
+        if ((s16)*(u16 *)(s + 4) <= 0) { /* PS1-layout */
             arg0->state = 3;
             arg0->fAC++;
             *(u16 *)(s + 4) = 0xB; /* PS1-layout */
@@ -235,7 +235,7 @@ void func_80106B74(StgRec *arg0) {
         }
     case 4:
         *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)(s + 4) << 16) < 0) { /* PS1-layout */
+        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
             /* table byte read before the flag store, kept for the match */
             t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[*(s16 *)(s + 6) * 16 + 0xC]; /* PS1-layout */
             *(u16 *)s |= 1; /* PS1-layout */
