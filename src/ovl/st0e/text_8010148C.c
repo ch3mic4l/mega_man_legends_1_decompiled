@@ -2047,9 +2047,9 @@ void func_80107DE0(StgRec *obj) {
                             obj->state = 1;
                             obj->f4C = obj->f4C + 5;
                         } else {
-                            *(u8 *)(marker + 0x2E) = 0;
+                            *(u8 *)(marker + 0x2E) = 0; /* PS1-layout */
                             obj->f4C = 5;
-                            *(u16 *)(marker + 0x28) = 0;
+                            *(u16 *)(marker + 0x28) = 0; /* PS1-layout */
                             obj->f54 = 0;
                             obj->f5C = 0;
                             obj->state = 0;
@@ -2070,25 +2070,25 @@ void func_80107DE0(StgRec *obj) {
         obj->f09 = 1;
     }
     PS1_FN(StgFn, D_801104E0[obj->f09])(obj);
-    mat = (MATRIX *)((u8 *)obj + 0x8C);
+    mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&obj->f54, mat);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
     ScaleMatrix(mat, (VECTOR *)scale);
-    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14);
+    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
     func_80051B68((u8 *)obj, 1, -1, 0);
-    if (*(u8 *)(marker + 0x2F) != 0) {
+    if (*(u8 *)(marker + 0x2F) != 0) { /* PS1-layout */
         *(u16 *)marker = obj->pos.x;
-        *(u16 *)(marker + 2) = obj->pos.y - 0x78;
-        *(u16 *)(marker + 4) = obj->pos.z;
-        func_800341BC(marker, 0x78, 0, 0x8000, obj->f01, marker + 8, 0x04080000, 0x800000, 0x80);
+        *(u16 *)(marker + 2) = obj->pos.y - 0x78; /* PS1-layout */
+        *(u16 *)(marker + 4) = obj->pos.z; /* PS1-layout */
+        func_800341BC(marker, 0x78, 0, 0x8000, obj->f01, marker + 8, 0x04080000, 0x800000, 0x80); /* PS1-layout */
         *(u16 *)marker = obj->pos.x;
-        *(u16 *)(marker + 2) = obj->pos.y - 0x168;
-        *(u16 *)(marker + 4) = obj->pos.z;
-        func_800341BC(marker, 0x78, 0, 0x8000, obj->f01, marker + 8, 0x04080000, 0x800000, 0x80);
+        *(u16 *)(marker + 2) = obj->pos.y - 0x168; /* PS1-layout */
+        *(u16 *)(marker + 4) = obj->pos.z; /* PS1-layout */
+        func_800341BC(marker, 0x78, 0, 0x8000, obj->f01, marker + 8, 0x04080000, 0x800000, 0x80); /* PS1-layout */
     }
-    *(s32 *)(marker + 8) = 0;
+    *(s32 *)(marker + 8) = 0; /* PS1-layout */
 }
 
 void func_80108084(u8 *arg0) {
