@@ -276,7 +276,7 @@ void func_8010CD68(u8 *arg0) {
             ((StgRec *)arg0)->f08++;
         }
         break;
-    case 3:
+    case 3: /* cases 3 and 5 stay separate copies: one shared body (grouped labels) shrinks the function from 696 to 608 bytes */
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
             ((StgRec *)arg0)->f08++;
@@ -290,7 +290,7 @@ void func_8010CD68(u8 *arg0) {
             ((StgRec *)arg0)->f08++;
         }
         break;
-    case 5:
+    case 5: /* a copy of case 3, kept separate for the match */
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
             ((StgRec *)arg0)->f08++;

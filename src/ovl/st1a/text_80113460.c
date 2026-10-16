@@ -444,7 +444,7 @@ void func_801146D8(ObjHdr *h) {
         }
         break;
     case 2:
-        if (scene[9] == 0x1B) {
+        if (scene[9] == 0x1B) { /* PS1-layout: scene byte +9 */
             switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
             case 0x64:
                 func_80114B20(arg0, (StgInitA *)temp_s1, 1);

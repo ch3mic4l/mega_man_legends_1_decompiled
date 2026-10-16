@@ -434,7 +434,7 @@ void func_801107A0(void *h) {
         if (sub->f04 & 0x400) {
             sub->f04 &= 0xFBFF;
             arg0->f09 = 4;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together; kept as one halfword store for the match, two named byte stores change 16 listing lines and grow the function from 692 to 704 bytes */
             return;
         }
         goto flag_tests;
@@ -447,7 +447,7 @@ void func_801107A0(void *h) {
         if (sub->f04 & 0x200) {
             sub->f04 &= 0xFDFF;
             arg0->f09 = 3;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together; kept as one halfword store for the match, two named byte stores change 16 listing lines and grow the function from 692 to 704 bytes */
             return;
         }
         if (sub->f04 & 0x1000) {
@@ -492,13 +492,13 @@ void func_801107A0(void *h) {
         }
         if (arg0->f09 == 0) {
             arg0->f09 = 6;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together; a halfword store for the match, see the first one above */
             sub->f3D = 1;
             sub->f04 |= 0x100;
             return;
         }
         arg0->f09 = 1;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together; a halfword store for the match, see the first one above */
         sub->f08 = 0x4000;
         sub->f3D = 0;
         sub->f04 &= 0xFEFF;

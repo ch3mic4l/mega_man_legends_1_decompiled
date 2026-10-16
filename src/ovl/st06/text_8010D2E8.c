@@ -484,8 +484,8 @@ store:
         r->f02 = 0x14;
         r->f04 = 2;
         r->f03 = 0x80;
-        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: word store */
-        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: word store */
+        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: word store; named byte stores for these four bytes change 8 listing lines and grow the function by 12 bytes */
+        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: word store; the same holds for these four bytes (each group was tried separately) */
         break;
     }
 }

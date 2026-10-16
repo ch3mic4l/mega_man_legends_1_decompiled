@@ -693,14 +693,14 @@ void func_801125AC(StgRec *arg0, s32 arg1) {
         }
         break;
     case 3:
-        if (scene[9] == 1) {
+        if (scene[9] == 1) { /* PS1-layout: scene byte +9 */
             arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64)) & 0xFFF;
         } else {
             arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 4:
-        if (scene[9] == 3) {
+        if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
             arg0->pos.x = 0xA0;
             arg0->pos.z = -0x12C;
             arg0->f56 = 0x700;
@@ -708,7 +708,7 @@ void func_801125AC(StgRec *arg0, s32 arg1) {
         }
         break;
     case 5:
-        if (scene[9] == 5) {
+        if (scene[9] == 5) { /* PS1-layout: scene byte +9 */
             arg0->f08 = arg0->f08 + 1;
         }
         break;
