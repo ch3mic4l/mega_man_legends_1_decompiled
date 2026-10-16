@@ -230,7 +230,7 @@ s32 func_8004B414(u8 *);
 s32 func_8010614C(StgRec *arg0, u32 *arg1);
 extern u32 D_8010D654[];
 void func_80106220(StgRec *arg0);
-void func_80105794(void);
+void func_80105794(StgRec *);
 void func_801062BC(StgRec *arg0);
 void func_80106350(StgRec *r);
 extern u32 D_8010D674[];
