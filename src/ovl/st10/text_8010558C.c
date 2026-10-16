@@ -630,10 +630,15 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108964);
 extern u8 D_80114728[];
 extern u8 D_80114734[];
 extern u16 D_80114740[];
+/* The initial state of a stage object of three kinds (f03: 1 and 2 are the special kinds, anything else the default): clears the motion block (turn, speeds, the
+ * halfwords at +0x6E, +0xB0 and +0xB2, the state bytes and the sub-record at +0x348), sets the colour word 0x4210 and the three halfwords at +0x158..+0x15C to the shade
+ * D_80114740[f0E], puts the record on the floor at its position (+0x16 from func_80048E6C, with the fixed-point copy at +0x20), keeps the position in +0x36C, sets the
+ * word at +0x350 to 0x7FFFFFFF and the handler rows D_80114728 / D_80114734, then starts an animation and the state with it: kind 1 animation 3 state 3, kind 2 animation 2
+ * state 7 (and bit 1 of f00 cleared), otherwise animation 1 state 1. */
 void func_80108AC8(StgRec *arg0) {
     s16 *tail; /* the pointer to +0x348 is taken early: the scheduling of the +0x350 store and the load of f03 depends on it (permuter) */
-    s16 temp_v0;
-    u16 temp_v1;
+    s16 floor_y;
+    u16 shade;
 
     arg0->f54 = 0;
     arg0->f56 = 0;
@@ -641,15 +646,15 @@ void func_80108AC8(StgRec *arg0) {
     arg0->f64 = 0x40;
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
-    temp_v1 = D_80114740[*(s8 *)&arg0->f0E];
+    shade = D_80114740[*(s8 *)&arg0->f0E];
     arg0->f15E = 0x4210;
     arg0->f78 = PS1_A(D_80114734);
-    *(u16 *)((u8 *)arg0 + 0x15C) = temp_v1; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x15A) = temp_v1; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x158) = temp_v1; /* PS1-layout */
-    temp_v0 = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = temp_v0;
-    arg0->f20 = (u32)(s32)temp_v0 << 0x10;
+    *(u16 *)((u8 *)arg0 + 0x15C) = shade; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x15A) = shade; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x158) = shade; /* PS1-layout */
+    floor_y = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = floor_y;
+    arg0->f20 = (u32)(s32)floor_y << 0x10;
     *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
     tail = (s16 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     arg0->f10 = PS1_A(D_80114728);
