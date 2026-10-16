@@ -323,13 +323,14 @@ extern u8 D_8010E210[][4];
 void func_80108A08(StgRec *arg0) {
     VECTOR sc;
     u8 flags;
-    u8 idx; /* narrow search index, as the sibling in st10 */
+    u8 idx; /* narrow index: an s32 index changes the code (46 listing lines, the function size) */
 
     flags = arg0->f00;
     arg0->f00 = flags | 2;
     if (arg0->f03 == 0) {
         arg0->f00 = flags | 6;
         func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+        /* the matrix is cleared as words in this order: typed halfword stores (with the alignment halfword and the translation words) change 39 listing lines and the size */
         *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */

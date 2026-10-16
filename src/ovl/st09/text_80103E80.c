@@ -92,7 +92,7 @@ void func_80103E80(StgRec *arg0) {
         arg0->fAC = 2;
         arg0->f64 = 0;
         g->timer = 5;
-        g->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[g->f06 * 16 + 0xA];
+        g->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[g->f06 * 16 + 0xA]; /* PS1-layout: descriptor row (16 bytes), byte +0xA */
         /* fallthrough */
     case 1:
         g->timer--;
@@ -245,7 +245,7 @@ void func_801041A4(StgRec *arg0) {
     case 4:
         g->timer--;
         if (g->timer < 0) {
-            b = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[g->f06 * 16 + 0xC];
+            b = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[g->f06 * 16 + 0xC]; /* PS1-layout: descriptor row (16 bytes), byte +0xC */
             g->flags |= 1;
             g->f34 = b;
             return;
