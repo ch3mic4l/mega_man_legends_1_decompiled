@@ -225,7 +225,80 @@ void func_80107E08(StgRec *arg0);
 extern u32 D_801247E4[];
 void func_80107AF0(StgRec *arg0);
 void func_80107B54(StgHdlRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80107B94);
+void func_80107E8C(StgRec *arg0);
+void func_80053AA4(s32);
+extern u8 D_800B51B8;
+extern u8 D_800B51B9;
+void func_80107B94(StgRec *arg0) {
+    PL_WORK *pl;
+    u8 st;
+    u8 *kind;
+    u8 *step;
+
+    st = arg0->f04; /* read before pl is formed: the original loads the state byte first */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (st) {
+    case 0:
+        func_80107AF0(arg0);
+        arg0->f04 += 1;
+        return;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            /* the two bytes are reached through field pointers formed here: stores through pl->kind / pl->f09 directly change the code */
+            kind = &((PL_WORK *)D_800B51B0)->kind;
+            step = &((PL_WORK *)D_800B51B0)->f09;
+            *kind = 3;
+            *step = 0;
+            pl->f448 = 0x30;
+            arg0->f04 += 1;
+            func_80017C30(1);
+        }
+        return;
+    case 2:
+        if (D_80098A72 == 0) {
+            arg0->f04 += 1;
+        }
+        return;
+    case 3:
+        if (arg0->f08 != 0xFF) {
+            if (func_8001DE84() != 0 && arg0->state == 1 && D_80098A72 == 0) {
+                func_80053AA4(0);
+                func_80017C30(9);
+            advance_state:
+                arg0->f04 += 1;
+                return;
+            }
+            func_80107B54((StgHdlRec *)arg0);
+            if (arg0->f07 != 0) {
+                func_8001EC0C();
+            }
+            func_8001F070();
+            return;
+        }
+        goto advance_state;
+    case 4:
+        if (D_80098A72 == 0) {
+            func_8001DCD0(0x243);
+            func_8001DCD0(0x244);
+            func_8001DCD0(0x245);
+            func_80017C30(1);
+            D_800A395C = 1;
+            func_80039820();
+            arg0->f04 += 1;
+            func_80031824(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x24 + arg0->f06 * 4))); /* PS1-layout: the address table f24.. of the record, indexed by f06 */
+            func_8002EE90(0x56, 0xA);
+            func_80107E8C(arg0);
+            func_80039820();
+        }
+        return;
+    case 5:
+        if (D_80098A72 == 0) {
+            func_80042314(D_800B51B0);
+            arg0->f00 = 0;
+        }
+        return;
+    }
+}
 
 s32 func_80107DB0(void) {
     if (func_8001DA58(0x243) != 0) {
@@ -276,8 +349,6 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80107F24);
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108074);
 
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
-extern u8 D_800B51B8;
-extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
 extern u8 D_80124824[];
@@ -303,7 +374,6 @@ void func_80108170(StgHdlRec *arg0) {
     }
 }
 
-void func_80053AA4(s32);
 void func_80108074(u8 *);
 extern s32 D_800989FC;
 
@@ -456,7 +526,112 @@ void func_80108A00(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108BF8);
+s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+extern u8 D_80124984[];
+extern u8 D_80124988[];
+
+void func_80108BF8(StgRec *arg0) {
+    StgTail348 *sub;
+    StgFx *fx;
+    s32 r;
+    s32 i;
+    s32 off;
+    u32 f;
+    u32 g;
+    u8 *tab;
+
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub and the tail from the record base */
+    switch (arg0->state) {
+    case 4:
+        if (!(*(u32 *)((u8 *)sub + 0x14) & 0x20000000)) { /* PS1-layout */
+            if (sub->f4 == D_80124984[arg0->f0B]) {
+                i = 0; /* set before the test: the original zeroes the counter in the branch's delay slot */
+                if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout: halfword at +0x34 of the tail (record 0x37C) */ /* PS1-layout */
+                    tab = D_80124988; /* a pointer local keeps the base register added after f0B * 4 (a plain D_80124988 + f0B * 4 + i is reassociated) */
+                    off = 0;
+                    do {
+                        fx = (StgFx *)func_80031618();
+                        if (fx == NULL) {
+                            break;
+                        }
+                        fx->kind = 3;
+                        fx->f2 = 0x83;
+                        fx->f3 = 0;
+                        fx->f1C = (u16)arg0->f180[*(arg0->f0B * 4 + tab + i)].vx;
+                        fx->f1E = (u16)arg0->f180[*(arg0->f0B * 4 + tab + i)].vy - off;
+                        fx->f20 = (u16)arg0->f180[*(arg0->f0B * 4 + tab + i)].vz;
+                        i++;
+                        off += 0xC;
+                    } while (i < 4);
+                    arg0->f0B = (arg0->f0B + 1) & 3;
+                }
+            }
+            sub->f4 = (sub->f4 + 1) & 0x3F;
+            break;
+        }
+        r = func_80031F84(&arg0->pos, (u8 *)sub + 0x1C, arg0->f56, 0); /* PS1-layout */
+        if (r & 0xFFFF0000) {
+            arg0->f56 = (r + 0x800) & 0xFFF;
+        } else {
+            arg0->f56 = r;
+        }
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together; separate byte stores change eight lines and the size */
+        /* fallthrough */
+    case 0:
+        arg0->fAC = 4;
+        /* the two speed stores are overwritten below before any use; removing them changes nine lines and the size */
+        arg0->f44 = -0x100;
+        arg0->f46 = 0x300;
+        arg0->f0B = 0;
+        arg0->f110 = 7;
+        arg0->state += 1;
+        sub->f8 = 0;
+        sub->f4 = 0;
+        sub->flags = (sub->flags | 0x20) & 0xFFB3;
+        arg0->f44 = 0x100;
+        arg0->f46 = -0x300;
+        arg0->f4E = 0x80;
+        func_8001A050(0xA2, &arg0->pos);
+        /* fallthrough */
+    case 1:
+    case 2:
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+        arg0->f46 = arg0->f46 + arg0->f4E;
+        r = func_8004B414((u8 *)arg0);
+        if (r != 0) {
+            if (r & 0xF00) {
+                arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            }
+            if (r & 0x1000) {
+                f = sub->flags;
+                if (!(f & 0x40)) {
+                    g = f | 0x40; /* separate temporary: the original keeps the old flags word and the ORed one in two registers */
+                    sub->flags = g;
+                    if (g & 0x80) {
+                        if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout: halfword at +0x34 of the tail (record 0x37C) */
+                            *(s16 *)((u8 *)sub + 0x34) += 1; /* PS1-layout */
+                            func_80047228(arg0, &arg0->pos, 1);
+                        }
+                    }
+                    sub->flags |= 0x80;
+                }
+                func_8001A050(0xDA, &arg0->pos);
+                arg0->f44 = 0x60;
+                arg0->f46 = -0x200;
+                arg0->state += 1;
+            }
+        }
+        break;
+    case 3:
+        if (arg0->fA4 == 0) {
+            arg0->f0B = 0;
+            arg0->fAC = 5;
+            arg0->state += 1;
+        }
+        break;
+    }
+    arg0->f15E = 0x190C;
+}
 
 void func_80108F6C(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;

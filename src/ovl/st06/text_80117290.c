@@ -660,7 +660,7 @@ void func_80117F4C(StgRec *arg0) {
 }
 
 void func_80037738(s32, s32);
-s32 func_80118708(StgRec *, u8 *);
+s32 func_80118708(StgRec *, ...); /* func_801180F8 passes the player record as a second argument, func_8011837C none */
 s32 func_801187D4(StgRec *arg0);
 extern s16 D_800BBD38[];
 extern u32 D_8009884C;
@@ -668,14 +668,22 @@ extern u32 D_8009884C;
 /* The tail of the record from 0x440 (PS1-layout: offsets from 0x440 in the comments): the flag word, a counter, a halfword and a word. */
 typedef struct {
     u16 f00;        /* 0x00 (0x440) */
-    u8 pad02[2];
+    u16 f02;        /* 0x02 */
     s16 f04;        /* 0x04 (0x444) */
-    u8 pad06[8];
+    u8 pad06[6];
+    u16 f0C;        /* 0x0C */
     u16 f0E;        /* 0x0E (0x44E) */
-    u8 pad10[0x6C];
+    u8 pad10[0x40];
+    StgPos f50;     /* 0x50 (0x490) */
+    u8 pad58[0x20];
+    u32 f78;        /* 0x78 */
     s32 f7C;        /* 0x7C (0x4BC) */
+    u16 f80;        /* 0x80 */
+    u8 pad82[6];
+    u16 f88;        /* 0x88 */
+    u8 pad8A[0x16];
 } StgTail440;
-PS1_LAYOUT(StgTail440, 0x80);
+PS1_LAYOUT(StgTail440, 0xA0);
 
 void func_801180F8(StgRec *arg0) {
     StgTail440 *t = (StgTail440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
@@ -743,7 +751,113 @@ void func_801180F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011837C);
+extern s16 D_800BBCF8[];
+extern StgPos D_801258B8;
+
+void func_8011837C(StgRec *arg0) {
+    StgTail440 *t = (StgTail440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 turn; /* the bearing result stays a halfword: an s32 local changes 14 lines and the size */
+    s16 y;
+    s32 base;
+    u16 cnt;
+    u8 st; /* narrow copy of the state byte: the switch and the first increment use it, as the original does */
+
+    if (t->f00 & 0x400) {
+        t->f50 = D_801258B8;
+    } else {
+        t->f50 = pl->pos;
+    }
+    st = arg0->state;
+    switch (st) {
+    case 0:
+        arg0->state = st + 1;
+        arg0->fAC = 0;
+        arg0->f4C = 0;
+        t->f00 = t->f00 | 0x20;
+        /* fallthrough */
+    case 1:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&t->f50, arg0->f56, 0x60);
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        if (turn < 0x60) {
+            if (!(t->f02 & 1) || t->f0C != 0) {
+                arg0->state = arg0->state + 1;
+                t->f04 = 0;
+                return;
+            }
+            /* the f0D store and the flag set repeat in each arm below, as the original has them (cc1 merges the tails) */
+            arg0->f0D = 3;
+            t->f00 = t->f00 | 1;
+            return;
+        }
+        return;
+    case 2:
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&t->f50, arg0->f56, 0x20)) & 0xFFF;
+        if (t->f0C == 0 && !(t->f00 & 0x400) && (u32)arg0->f80 <= 0x7FFFF) {
+            arg0->f0D = 1;
+            t->f00 = t->f00 | 1;
+            return;
+        }
+        if (t->f0C == 0 && (*(u32 *)t /* the flag word f00 with f02 */ & 0x500) == 0x100) {
+            if ((u32)arg0->f80 <= 0x7FFFF) {
+                arg0->f0D = 1;
+            } else if (t->f88 != 2) {
+                if ((u32)arg0->f80 <= 0x1FFFFF) {
+                    arg0->f0D = 2;
+                } else {
+                    arg0->f0D = 3;
+                }
+            } else {
+                arg0->f0D = 3;
+            }
+            t->f00 = t->f00 | 1;
+            return;
+        }
+        if (func_80118708(arg0) != 0) {
+            arg0->f0D = 5;
+            t->f00 = t->f00 | 1;
+            return;
+        }
+        if (t->f78 & 0xF00) {
+            cnt = t->f80 + 1; /* the count is read before the flag word and stored after it, as the original does */
+            t->f00 = t->f00 & 0xFBFF;
+            t->f80 = cnt;
+        } else {
+            t->f80 = 0;
+        }
+        base = func_80048E6C((u8 *)arg0) - 0x200; /* separate statement: keeps the -0x200 before the f80 product */
+        y = (base - (t->f80 * 8)) - (u16)arg0->pos.y;
+        arg0->f4E = y;
+        if (y >= 0) {
+            if (y >= 0x41) {
+                goto clamp;
+            }
+        } else if (-y >= 0x41) {
+clamp:
+            y = arg0->f4E; /* read back from the record, as the original does */
+            if (y < 0) {
+                if (y < -8) {
+                    arg0->f4E = -0x80;
+                } else {
+                    goto scale;
+                }
+            } else {
+                if (y < 9) {
+scale:
+                    arg0->f4E = (u32)y << 4;
+                } else {
+                    arg0->f4E = 0x80;
+                }
+            }
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f4C + 0x100, ((D_800BBCF8[t->f04] * 5) >> 7) + arg0->f4E, 0);
+        t->f04 = (t->f04 + 1) & 0x3F;
+        if (arg0->f4C < 0x80) {
+            arg0->f4C = arg0->f4C + 0x10;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80118708);
 
@@ -1578,7 +1692,71 @@ void func_8011B5B4(StgRec *arg0) {
     PS1_FN(StgFn, D_8012B22C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011B5F0);
+extern u8 D_8012B0D8[];
+extern u8 D_8012B0DA[];
+extern u8 D_8012B0DC[];
+extern u8 D_8012B0E8[];
+extern u8 D_8012B0F4[];
+extern u8 D_8012B0F8[];
+extern u32 D_8012B20C[];
+void func_8011BF08(u8 *arg0);
+
+void func_8011B5F0(StgRec *arg0) {
+    SVECTOR sv;
+    VECTOR dir;
+    VECTOR out;
+    u16 tv;
+    s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
+    s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
+
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f78 = PS1_A(D_8012B0E8) + arg0->f03 * 0x2C;
+    sv.vx = 0;
+    sv.vy = 0;
+    sv.vz = -0x1000;
+    ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, &sv, &out);
+    VectorNormal(&out, &dir);
+    sv.vx = dir.vx;
+    sv.vy = dir.vy;
+    sv.vz = dir.vz;
+    PS1_RESIDUE(sv.pad); /* the copy below takes all eight bytes: the original leaves the fourth halfword as stack residue */
+    *(SVECTOR *)((u8 *)arg0 + 0xCC) = sv; /* PS1-layout */
+    tv = *(u16 *)(D_8012B0DA + arg0->f03 * 0x2C);
+    arg0->f6E = tv;
+    m = (s16)tv;
+    arg0->f44 = (sv.vx * m) >> 4;
+    arg0->f46 = (sv.vy * m) >> 4;
+    arg0->f48 = (sv.vz * m) >> 4;
+    m = *(s16 *)(D_8012B0DC + arg0->f03 * 0x2C);
+    arg0->f4C = (sv.vx * m) >> 4;
+    arg0->f4E = (sv.vy * m) >> 4;
+    arg0->f50 = (sv.vz * m) >> 4;
+    arg0->f02 = D_8012B0D8[arg0->f03 * 0x2C];
+    func_8002F9C4((u8 *)arg0, PS1_P(u8, PS1_A(D_8012B0E8) - 0xF + arg0->f03 * 0x2C)); /* PS1-layout: D_8012B0E8 - 0xF is D_8012B0D8 + 1, byte +1 of the 0x2C-byte descriptor rows that start at D_8012B0D8 */
+    *(u16 *)((u8 *)arg0 + 0xAC) = arg0->pos.x; /* PS1-layout */
+    arg0->fAE = arg0->pos.y;
+    arg0->fB0 = arg0->pos.z;
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10; /* store order kept for the match (the halfword copies first) */
+    arg0->f02 = 0;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    /* each slot is copied from the one before it, not all from arg0->pos: that changes 12 lines */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    arg0->fB4 = 0x808080;
+    arg0->f08 = arg0->f08 + 1;
+    arg0->f0B = D_8012B0F8[arg0->f03 * 0x2C];
+    func_8011BF08((u8 *)arg0);
+    PS1_FN(StgFn, D_8012B20C[D_8012B0F4[arg0->f03 * 0x2C]])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011B998);
 

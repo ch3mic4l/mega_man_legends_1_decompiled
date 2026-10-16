@@ -884,7 +884,123 @@ void func_80103828(ObjHdr *h) {
     func_80032488(h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_8010390C);
+s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2);
+
+/* arg1 is the address of the scene record (u16 at +8, u8 at +9, the word at +0x10 are read); the state byte f08 steps the object's animation script. */
+void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
+    StgPos32 v;
+    StgPos p;
+
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, NULL);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, then f15E set below; storing f15C alone instead changes an instruction */
+        arg0->f15E = 0x4210;
+        arg0->fAC = 1;
+        arg0->f78 = 0;
+        arg0->fAD = 0xFF;
+        func_80103C90(arg0, arg2, 0);
+        arg0->f08 = (u8)(arg0->f08 + 1);
+        break;
+    case 1:
+        func_8002FEA4((u8 *)arg0, 0x2E, 0, 0);
+        if (*(s32 *)(PS1_P(u8, arg1) + 0x10) >= 0xD) { /* PS1-layout */
+            arg0->f56 = (u16)arg0->f56 - 0x16;
+        }
+        if (*(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x20) { /* PS1-layout */
+            arg0->fAC = 2;
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        }
+        break;
+    case 2:
+        if (arg0->fA4 < 0x11U) {
+            func_80030058((s32 *)&v, arg0->f56 - 0x1B8, 0x2E, 0, 0);
+            func_80030150((s32 *)&v, (s16 *)&p);
+            arg0->pos.x = (u16)arg0->pos.x + (u16)p.x;
+            arg0->pos.z = (u16)arg0->pos.z + (u16)p.z;
+            ((StgMove *)arg0)->fix.x += v.x;
+            ((StgMove *)arg0)->fix.z += v.z;
+        }
+        if (PS1_P(u8, arg1)[9] == 4) { /* PS1-layout: scene record */
+            s32 sel = *(s32 *)(PS1_P(u8, arg1) + 0x10); /* PS1-layout */
+            if (sel == 0x69) {
+                func_80103C90(arg0, arg2, 1);
+                return;
+            }
+            if (sel == 0xB4) {
+                arg0->fAC = 3;
+                arg0->f08 = (u8)(arg0->f08 + 1);
+            }
+        }
+        break;
+    case 3:
+        if (arg0->fA4 == 0x19) {
+            func_80103C90(arg0, arg2, 2);
+        } else if (arg0->fA4 == 0x1A) {
+            func_80103C90(arg0, arg2, 3);
+        }
+        if (*(u16 *)(PS1_P(u8, arg1) + 8) == 1) { /* PS1-layout */
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        }
+        break;
+    case 4:
+        if (PS1_P(u8, arg1)[9] == 1) { /* PS1-layout: scene record */
+            switch (*(s32 *)(PS1_P(u8, arg1) + 0x10)) { /* PS1-layout */
+            case 0x78:
+            case 0xB4:
+            case 0x10E:
+                func_80103C90(arg0, arg2, 4);
+                return;
+            case 0x118:
+                arg0->f08 = (u8)(arg0->f08 + 1);
+                break;
+            }
+        }
+        break;
+    case 5:
+        if ((PS1_P(u8, arg1)[9] == 2) && (*(s32 *)(PS1_P(u8, arg1) + 0x10) == 1)) { /* PS1-layout */
+            arg0->fAC = 6;
+            *(s16 *)((u8 *)arg2 + 2) = 0; /* PS1-layout */
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        }
+        break;
+    case 6:
+        arg0->fAD = 0xFF;
+        if (PS1_P(u8, arg1)[9] == 2) { /* PS1-layout: scene record */
+            s32 sel = *(s32 *)(PS1_P(u8, arg1) + 0x10); /* PS1-layout */
+            if ((sel == 0x23) || (sel == 0x46)) {
+                func_80103C90(arg0, arg2, 4);
+                return;
+            }
+            if (sel == 0x96) {
+                arg0->f08 = (u8)(arg0->f08 + 1);
+            }
+        }
+        break;
+    case 7:
+        if ((PS1_P(u8, arg1)[9] == 2) && (*(s32 *)(PS1_P(u8, arg1) + 0x10) == 0xE6)) { /* PS1-layout */
+            arg0->fAC = 4;
+            *(s16 *)((u8 *)arg2 + 2) = 0; /* PS1-layout */
+            func_80103C90(arg0, arg2, 5);
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        }
+        break;
+    case 8:
+        if (arg0->fA7 == -1) {
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        }
+        break;
+    case 9:
+        func_80103C90(arg0, arg2, 5);
+        arg0->f08 = (u8)(arg0->f08 + 1);
+        break;
+    case 10:
+        break;
+    }
+}
 
 extern u32 D_8010D7B8[];
 void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2) {

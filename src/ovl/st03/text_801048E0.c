@@ -201,7 +201,85 @@ void func_80105178(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105694);
+void func_80107878(StgRec *);
+s32 func_80107978(StgRec *);
+
+void func_80105694(StgRec *arg0) {
+    StgTail348 *sub;
+
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail from the record base */
+    if (arg0->sub.flags & 4) {
+        func_80107978(arg0);
+    }
+    PS1_FN(StgFn, D_80116864[3 + arg0->f09])(arg0); /* the handler table starts at D_80116870, entry 3 of D_80116864 */
+    if (arg0->sub.flags & 1) {
+        switch (arg0->f09) {
+        case 8:
+            func_80031824((u8 *)arg0);
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            break;
+        case 5:
+        case 6:
+        case 7:
+            if (arg0->f03 < 2) {
+                if (arg0->f0C == 0) {
+                    goto set_mode_3;
+                }
+            }
+            goto set_mode_2;
+        case 9:
+        case 10:
+        case 11:
+            if (arg0->f6E > 0) {
+                arg0->f66 = 0x80;
+                arg0->f09 = 5;
+            } else {
+                sub->flags &= 0xFFFB;
+                arg0->f09 = 8;
+            }
+            goto clear_state;
+        case 13:
+        case 14:
+            if (arg0->f0D != 0) {
+                arg0->f0D = arg0->f0D - 1;
+                goto clear_state;
+            }
+            /* fall through */
+        default:
+            if (sub->flags & 0x10) {
+                if (arg0->f03 < 2 && arg0->f0C == 0) {
+set_mode_3:
+                    arg0->f09 = 3;
+                    goto clear_state;
+                }
+set_mode_2:
+                arg0->f09 = 2;
+                goto clear_state;
+            } else if (arg0->f03 & 1) {
+                arg0->f09 = 0;
+            } else {
+                arg0->f09 = 1;
+                func_80107878(arg0);
+            }
+clear_state:
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            break;
+        }
+        sub->flags &= 0xFFFE;
+    }
+    if (arg0->f0C != 0) {
+        /* the link word is reloaded at every access, as the original does (the callee-visible stores may alias it) */
+        PS1_P(StgRec, sub->u38.link)->pos.x = arg0->pos.x;
+        PS1_P(StgRec, sub->u38.link)->pos.y = arg0->pos.y - 0x64;
+        PS1_P(StgRec, sub->u38.link)->pos.z = arg0->pos.z;
+        PS1_P(StgRec, sub->u38.link)->f1C = (u32)PS1_P(StgRec, sub->u38.link)->pos.x << 16;
+        PS1_P(StgRec, sub->u38.link)->f20 = (u32)PS1_P(StgRec, sub->u38.link)->pos.y << 16;
+        PS1_P(StgRec, sub->u38.link)->f24 = (u32)PS1_P(StgRec, sub->u38.link)->pos.z << 16;
+    }
+    if (sub->fA != 0) {
+        sub->fA--;
+    }
+}
 
 void func_80105900(StgRec *arg0) {
     if (*(s8 *)((u8 *)arg0 + 0xC) != 0) { /* PS1-layout */
@@ -390,7 +468,90 @@ void func_80106508(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_801065F8);
+extern u32 D_80098844;
+
+void func_801065F8(StgRec *arg0) {
+    StgTail348 *sub;
+    s32 hit;
+    s16 y;
+    s32 d;
+    u16 t;
+
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail from the record base */
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
+        arg0->f350 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        sub->f4 = 0xF;
+        arg0->fAC = 0x15;
+        arg0->state = 1;
+        /* fall through */
+    case 1:
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if ((s32)((u32)t << 16) >= 0) {
+            return;
+        }
+        arg0->state = 2;
+        arg0->fAC = 0x18;
+        arg0->f44 = 0xF;
+        sub->f4 = 0xF;
+        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the per-kind descriptor that D_80098844[f02] addresses */
+        /* fall through */
+    case 2:
+        sub->f4 = sub->f4 - 1;
+        if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
+            arg0->f44 = 0;
+        }
+        d = 8 - *(u16 *)&sub->f4;
+        arg0->f46 = d * 4;
+        /* the offset is the halfword that f46 receives, narrowed again for the call (the plain d * 0x40 differs) */
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s16)(d * 4) * 0x10, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit == 0) {
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (!(hit & 0x1000)) {
+            return;
+        }
+        sub->f4 = 0xF;
+        sub->f8 = 0;
+        arg0->fAC = 0x17;
+        arg0->state = 3;
+        return;
+    case 3:
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if ((s32)((u32)t << 16) < 0) {
+            arg0->state = 4;
+            sub->f4 = 0x12;
+            arg0->fAC = 0x23;
+        } else if (arg0->f44 != 0) {
+            arg0->f44 = arg0->f44 - 1;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, 0, 0);
+        func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x11) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        return;
+    case 4:
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if ((s32)((u32)t << 16) < 0) {
+            sub->flags |= 1;
+        }
+        return;
+    }
+}
 
 void func_80106880(StgRec *arg0) {
     StgSub *sub;
@@ -428,9 +589,181 @@ void func_80106880(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106950);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106BBC);
+void func_80106BBC(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail from the record base */
+    s32 n;
+    s32 hit;
+    s32 t;
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80106E54);
+    switch (arg0->state) {
+    case 0:
+        sub->f4 = 4;
+        sub->f6 = 0;
+        sub->f8 = 0;
+        sub->flags &= 0xFFF7;
+        arg0->state = 1;
+        arg0->fAC = 0x25;
+        arg0->f44 = -0xB;
+        arg0->f46 = -0x18;
+        arg0->f110 = 7;
+        arg0->f56 &= 0xFFF;
+        if (arg0->f0C != 0) {
+            /* the link is re-read for each store, as the original does */
+            PS1_P(StgRec, sub->u38.link)->f08 = 0;
+            PS1_P(StgRec, sub->u38.link)->f64 = (arg0->f56 + 0x800) & 0xFFF;
+            PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
+            PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
+            arg0->f0C = 0;
+        }
+        /* fallthrough */
+    case 1:
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 >= 0) {
+            if (sub->f4 < 2) {
+                func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+                func_8004B414((u8 *)arg0);
+            }
+        } else {
+            sub->f4 = 0xB;
+            arg0->state = 2;
+            arg0->fAC = 0x26;
+        case 2:
+            t = (u16)sub->f4 - 1; /* codegen: the unsigned halfword load, no mask before the subtract (a u16 local masks it) */
+            n = 8 - t;
+            sub->f4 = t;
+            arg0->f46 = n * 8;
+            func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s32)((u32)n << 19) >> 12, 0);
+            hit = func_8004B414((u8 *)arg0);
+            if (hit != 0) {
+                if (hit & 0xF00) {
+                    arg0->f44 = 0;
+                }
+                if ((hit & 0x1000) && sub->f4 <= 0) {
+                    sub->f4 = 0x26;
+                    arg0->state = 3;
+                    arg0->fAC = 0x27;
+                }
+            }
+        }
+        break;
+    case 3:
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->f4 = 0x11;
+            arg0->state = 4;
+            arg0->fAC = 0x28;
+        case 4:
+            sub->f4 = sub->f4 - 1;
+            if (sub->f4 < 0) {
+                sub->flags |= 1;
+                arg0->f110 = 6;
+                sub->flags |= 8;
+            }
+        }
+        break;
+    }
+    arg0->f00 |= 2;
+    sub->f6 = (sub->f6 + 1) & 3;
+    if (arg0->f6E <= 0 && sub->f6 == 0) {
+        arg0->f00 &= 0xFD;
+    }
+}
+
+/* Per-frame step of a stage object that slides out and then drifts under its own movement (six states in obj->state; the timer is tail->f4):
+ * 0 sets up (timer 5, offset (8, -14)); 1 waits the timer out; 2 re-arms it (14) and slides the offset in (f46 = (7 - timer) * 2) until it
+ * runs out; 3 moves the record by the offset (func_8002FEA4) and tests the hit mask (func_8004B414): 0xF00 zeroes the x offset, 0x1000 ends the
+ * move, either to state 4 (timer 14, releases the linked object obj->f0C holds) or, when the low nibble of the tail's halfword at +2 is set,
+ * straight to state 5; 4 and 5 count down and the last sets bit 0 of tail->flags. fAC is the animation index (0x10.. per step). */
+void func_80106E54(StgRec *obj) {
+    StgTail348 *tail;
+    u16 timer;
+    s32 left;
+    s32 hit_mask;
+
+    tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record */
+    switch (obj->state) {
+    case 0:
+        tail->f4 = 5;
+        tail->f8 = 0;
+        obj->state = 1;
+        obj->fAC = 0x10;
+        obj->f44 = 8;
+        obj->f46 = -0xE;
+        /* fallthrough */
+    case 1:
+        timer = tail->f4 - 1;
+        tail->f4 = timer;
+        if ((s16)timer >= 0) {
+            return;
+        }
+        tail->f4 = 0xE;
+        obj->state = 2;
+        obj->fAC = 0x11;
+        /* fallthrough */
+    case 2:
+        left = (u16)tail->f4 - 1;
+        tail->f4 = left;
+        if ((s16)left < 0) {
+            obj->state = 3;
+            obj->f44 = 0;
+        } else {
+            obj->f46 = (7 - left) * 2;
+        }
+        /* fallthrough */
+    case 3:
+        if (obj->state == 3) {
+            left = (u16)tail->f4;
+            left--; /* matching form: load, then decrement, then both stores */
+            tail->f4 = left;
+            obj->f46 = (7 - left) * 2;
+        }
+        func_8002FEA4((u8 *)obj, (u32)(s32)obj->f44 << 4, (u32)(s32)obj->f46 << 4, 0);
+        hit_mask = func_8004B414((u8 *)obj);
+        if (hit_mask != 0) {
+            if (hit_mask & 0xF00) {
+                obj->f44 = 0;
+            }
+            if (hit_mask & 0x1000) {
+                if ((*(u16 *)((u8 *)tail + 2) & 0xF) == 0) { /* PS1-layout: the halfword at tail offset 2 (f2 and the byte after it) */
+                    tail->f4 = 0xE;
+                    obj->state = 4;
+                    obj->fAC = obj->fAC + 3;
+                    if (obj->f0C != 0) {
+                        PS1_P(StgRec, tail->u38.link)->f08 = 0;
+                        PS1_P(StgRec, tail->u38.link)->f64 = (obj->f56 + 0x800) & 0xFFF;
+                        PS1_P(StgRec, tail->u38.link)->f9C = 0x20;
+                        PS1_P(StgRec, tail->u38.link)->fA0 = 0x10;
+                        obj->f0C = 0;
+                    }
+                    obj->f110 = 7;
+                } else {
+                    tail->f4 = 7;
+                    obj->state = 5;
+                    obj->fAC = obj->fAC + 2;
+                }
+            }
+        }
+        break;
+    case 4:
+        timer = tail->f4 - 1;
+        tail->f4 = timer;
+        if ((s16)timer >= 0) {
+            break;
+        }
+        obj->f110 = 6;
+        tail->f4 = 0x26;
+        obj->state = 5;
+        obj->fAC = 0x28;
+        /* fallthrough */
+    case 5:
+        timer = tail->f4 - 1;
+        tail->f4 = timer;
+        if ((s16)timer < 0) {
+            tail->flags |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_801070B4);
 
@@ -446,7 +779,6 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010758C);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80107878);
 
-extern u32 D_80098844;
 extern SVECTOR D_80100244;
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 

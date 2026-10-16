@@ -681,3 +681,12 @@ Six functions got their comments, readable locals and honest names ("The naming 
 | `0x800461A4` | same | func | kept: the first step of a stage effect record (flag bit 1, the bank entry for the kind, state +8 up by one, the effect 0x9B at the record's position, kind 0 turn matrix `func_800469A4` or `func_80046890`, then the pick-up test `func_80046A0C`); what the effect is (a drop that falls and turns?) is unknown |
 | `0x800469A4` | same | func | kept: the turn matrix of that record (scale `f3E` on the diagonal, rotation about Y by `f0C`, `f0C` += 0x100 per call) |
 | `0x80046A0C` | same | func | kept: the pick-up test of that record: the player (`D_800B51C4..C8`) inside the box `reach = D_80097EEC[kind][entry]` (x, z: reach + 0x32; y: from −reach to reach + 0x96) sets the state `f08` to 5 and hands the amount of `D_8008A678` (kind 0, `func_80043294`: Zenny) or `D_8008A680` (other kinds, `func_80043340`) to the pick-up routine; "pick-up" is the reading of the Zenny add in `func_80043294`, not attested |
+
+### The headers-pass-11 conversions (m7-headers11 r1, 2026-10-15): names kept
+Functions converted to C by m7-headers11 got their comments and readable locals and parameters ("The naming pass" above). None is renamed unless a row says so.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x80107DE0` | same | func | kept: the per-frame step of a stage object that can be hurt (hit word at +0xD4: low 24 bits damage, bit 0x20000000 a state-only hit; hit points +0x6E; states 1 and 2; the handler `D_801104E0[state]`; a pair of markers drawn while the block at +0xCC has its flag); the object is unknown |
+| `st03 0x80106E54` | same | func | kept: the six-state slide-and-drift step of a stage object (timer at +0x34C, offset f44/f46, animation index fAC, hit mask from `func_8004B414`); the object is unknown |
+| `st10 0x80108AC8` | same | func | kept: the initial state of a three-kind stage object (shade `D_80114740[f0E]` into +0x158..+0x15C, floor height into +0x16, state and animation by f03); the object is unknown |

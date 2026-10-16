@@ -305,7 +305,104 @@ void func_80102064(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801021D4);
+s32 func_80042238(u8 *);
+u16 func_80050C2C(u8 *);
+void func_80052528(s32);
+extern s32 D_80098A58;
+extern u8 D_801102C8[];
+extern u8 D_801102D4[];
+void func_8010D9F8(s32, s32, s32, void *);
+
+void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 temp_v0_3;
+    u8 *temp_v0;
+    u8 *temp_v0_2;
+    void *temp_s0;
+
+    if (arg0->pos.x > 0) {
+        temp_v0 = func_80031618();
+        if (temp_v0 != NULL) {
+            temp_v0[0] = 5; /* PS1-layout */
+            temp_v0[2] = 0x80; /* PS1-layout */
+            temp_v0[3] = 0x40; /* PS1-layout */
+            *(Bytes8 *)(temp_v0 + 0x38) = *(Bytes8 *)((u8 *)arg0 + 0x188); /* PS1-layout */
+        }
+        temp_s0 = (u8 *)arg0 + 0x188 /* PS1-layout */;
+        func_8010D9F8(0, 1, 2, temp_s0);
+        func_8010D9F8(0, 2, 2, temp_s0);
+        func_8010D9F8(0, 3, 4, temp_s0);
+        temp_v0_2 = func_80031518();
+        if (temp_v0_2 != NULL) {
+            temp_v0_2[0] = 1; /* PS1-layout */
+            temp_v0_2[2] = 0x2A; /* PS1-layout */
+            temp_v0_2[3] = 1; /* PS1-layout */
+            *(Bytes8 *)(temp_v0_2 + 0x14) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+            temp_v0_2[0xC] = 3; /* PS1-layout */
+        }
+        func_80052528((s32)PS1_A(arg0));
+        arg0->f08 = 2;
+        return;
+    }
+    if (func_8001DA58(0x60C) != 0) {
+        if (arg0->f09 == 0) {
+            func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+            arg0->f46 = arg0->f46 + arg0->f4E;
+            func_8004B414((u8 *)arg0);
+            temp_v0_3 = func_80048E6C((u8 *)arg0);
+            if ((temp_v0_3 - *(s16 *)((u8 *)arg0 + 0x2E) /* PS1-layout */) < 0x10) {
+                arg0->pos.y = temp_v0_3;
+                arg0->f20 = (u32)temp_v0_3 << 0x10;
+                arg0->f74 = 0;
+                arg0->f09 = 1;
+                func_8001A050(0x187, &arg0->pos);
+            }
+        } else {
+            func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+            func_8004B414((u8 *)arg0);
+        }
+    }
+    func_80032488(arg0);
+    arg0->f78 = PS1_A(D_801102D4);
+    func_80050C2C((u8 *)arg0);
+    arg0->f78 = PS1_A(D_801102C8);
+    func_80051B68((u8 *)arg0, 1, 0, 0);
+    if (arg0->f09 != 0) {
+        if (func_80048E6C((u8 *)arg0) != *(s16 *)((u8 *)arg0 + 0x2E) /* PS1-layout */) {
+            arg0->f46 = arg0->f46 + 0xC;
+        } else if (arg0->f46 != 0) {
+            func_8001A050(0x187, &arg0->pos);
+            arg0->f46 = 0;
+        }
+    }
+    switch (arg0->state) {
+    case 0:
+        if (pl->f184 == PS1_A(arg0)) {
+            pl->f184 = 0;
+            arg0->state = 2;
+        }
+        break;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x1A);
+            arg0->state = 3;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f184 = 0;
+            arg0->state = 0;
+        }
+        break;
+    }
+}
 
 extern u32 D_800B5334;
 
@@ -1916,13 +2013,89 @@ void func_80107C58(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107C94);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107DE0);
+s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+extern u32 D_801104E0[];
+
+/* The per-frame step of a stage object that can be hurt (st0e; a handler of the overlay's object table). The word at +0xD4 is the hit word: the low 24 bits are the
+ * damage taken this frame and bit 0x20000000 marks a hit that only changes the state. With damage the hit sound 0xA0 plays at the object's position and, when the
+ * bearing test func_80031F84 passes, the hit points (+0x6E) drop by the damage: at zero or below the state (+9) becomes 1 and the turn speed (+0x4C) is cleared;
+ * otherwise state 2 is entered; if it already was state 2 and the previous angle (+0x5C) is at least 0x1000 and below the current one (+0x54, the first angle of
+ * the matrix) the turn goes on (+0x4C grows by 5), anything else restarts the motion (+0x4C = 5, both angles and the sub-state cleared). The handler of the state, D_801104E0[state], then runs; the rest builds the object's matrix (angles at
+ * +0x54, unit scale at +0x8C), copies the position to +0xAC and, while the marker block at +0xCC has its flag byte (+0x2F) set, draws the pair of 0x78-wide
+ * markers at the object's position, 0x78 and 0x168 above it. The kind of object is unknown. */
+void func_80107DE0(StgRec *obj) {
+    u8 *marker = (u8 *)obj + 0xCC; /* PS1-layout: the marker block (position halfwords, +0x28 and +0x2E counters, +0x2F flag) */
+    u32 hit = obj->fD4;
+    u32 damage;
+    s32 scale[3];
+    MATRIX *mat;
+
+    if (!(hit & 0x20000000)) {
+        damage = hit & 0x00FFFFFF; /* the low 24 bits, not an OT link */
+        if (damage != 0) {
+            func_8001A050(0xA0, &obj->pos);
+            if (((u32)func_80031F84(&obj->pos, (u8 *)obj + 0xDC /* PS1-layout: the bearing record the callee reads */, obj->f56, 0) >> 16) == 0) {
+                obj->f6E = obj->f6E - damage;
+                if (obj->f6E <= 0) {
+                    obj->f09 = 1;
+                    obj->f4C = 0;
+                } else {
+                    if (obj->f09 == 2) {
+                        /* f54 > f5C is the written operand order of the match */
+                        if (obj->f54 > obj->f5C && obj->f5C >= 0x1000) {
+                            *(s16 *)&obj->fF4 = 0;
+                            obj->state = 1;
+                            obj->f4C = obj->f4C + 5;
+                        } else {
+                            *(u8 *)(marker + 0x2E) = 0; /* PS1-layout */
+                            obj->f4C = 5;
+                            *(u16 *)(marker + 0x28) = 0; /* PS1-layout */
+                            obj->f54 = 0;
+                            obj->f5C = 0;
+                            obj->state = 0;
+                        }
+                    } else {
+                        *((u8 *)obj + 0xFA) = 0; /* PS1-layout: the byte the marker block calls +0x2E */
+                        obj->f4C = 5;
+                        *(s16 *)&obj->fF4 = 0;
+                        obj->f54 = 0;
+                        obj->f5C = 0;
+                        obj->state = 0;
+                    }
+                    obj->f09 = 2;
+                }
+            }
+        }
+    } else if (((u32)func_80031F84(&obj->pos, (u8 *)obj + 0xDC /* PS1-layout: the bearing record the callee reads */, obj->f56, 0) >> 16) == 0) {
+        obj->f09 = 1;
+    }
+    PS1_FN(StgFn, D_801104E0[obj->f09])(obj);
+    mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, mat);
+    scale[0] = 0x1000;
+    scale[1] = 0x1000;
+    scale[2] = 0x1000;
+    ScaleMatrix(mat, (VECTOR *)scale);
+    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
+    func_80051B68((u8 *)obj, 1, -1, 0);
+    if (*(u8 *)(marker + 0x2F) != 0) { /* PS1-layout */
+        *(u16 *)marker = obj->pos.x;
+        *(u16 *)(marker + 2) = obj->pos.y - 0x78; /* PS1-layout */
+        *(u16 *)(marker + 4) = obj->pos.z; /* PS1-layout */
+        func_800341BC(marker, 0x78, 0, 0x8000, obj->f01, marker + 8, 0x04080000, 0x800000, 0x80); /* PS1-layout */
+        *(u16 *)marker = obj->pos.x;
+        *(u16 *)(marker + 2) = obj->pos.y - 0x168; /* PS1-layout */
+        *(u16 *)(marker + 4) = obj->pos.z; /* PS1-layout */
+        func_800341BC(marker, 0x78, 0, 0x8000, obj->f01, marker + 8, 0x04080000, 0x800000, 0x80); /* PS1-layout */
+    }
+    *(s32 *)(marker + 8) = 0; /* PS1-layout */
+}
 
 void func_80108084(u8 *arg0) {
     func_80031824(arg0);
 }
 
-void func_801080A4(void) {}
+void func_801080A4(StgRec *arg0) {}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 s32 func_80048D08(s32 arg0, s16 *arg1);
@@ -2188,8 +2361,6 @@ void func_80108A44(StgRec *src) {
         n->f58 = 0;
     }
 }
-
-void func_8010D9F8(s32, s32, s32, void *);
 
 extern u8 D_80110524[];
 

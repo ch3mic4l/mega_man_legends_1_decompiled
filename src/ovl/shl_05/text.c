@@ -3,6 +3,7 @@
 #include "actorhelpers.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "stgqueue.h"
 #include "playerpos.h"
 #include "scene.h"
 #include "mojislot.h"
@@ -73,7 +74,83 @@ INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8DF4);
 
 INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8FEC);
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D90B0);
+extern s8 Game_stage[];
+void func_800D94C0(StgRec *arg0);
+void func_800D9574(StgRec *arg0, StgFx *arg1);
+
+/* The 0x34 bytes from 0x88 of the record, copied whole into an effect record from 0x14 (PS1-layout). */
+typedef struct {
+    u32 w[13];
+} StgCopy34;
+PS1_LAYOUT(StgCopy34, 0x34);
+
+s32 func_800D90B0(StgRec *arg0) {
+    s32 ret;
+    s32 mask;
+    s32 v;
+    s32 t;
+    u32 k;
+    StgFx *fx;
+
+    ret = 0;
+    arg0->f74 = 1;
+    func_800D94C0(arg0);
+    mask = func_8004B414((u8 *)arg0);
+    if (mask != 0) {
+        if (mask & 0x1000) {
+            v = arg0->f46;
+            if (v >= 0 ? v < 0x1001 : -v < 0x1001) {
+                ret = 1;
+                arg0->f44 = 0;
+                arg0->f46 = 0;
+                arg0->f48 = 0;
+                arg0->f4C = 0;
+                arg0->f4E = 0;
+                arg0->f50 = 0;
+            } else {
+                t = arg0->f46 * 0xA0;
+                k = (u32)t >> 8;
+                if (t < 0) {
+                    k = (u32)-t >> 8;
+                }
+                arg0->f46 = k;
+                arg0->f44 = (s32)((u32)(u16)arg0->f44 << 16) >> 17;
+                arg0->f48 = (s32)((u32)(u16)arg0->f48 << 16) >> 17;
+            }
+            if (Game_stage[0] == 0xB && arg0->pos.y == -1) {
+                func_80031930((u8 *)arg0);
+                func_8001A050(0x102, &arg0->pos);
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+                }
+                func_800D9574(arg0, fx);
+            } else {
+                func_8001A050(0x129, &arg0->pos);
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 0;
+                    *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+                }
+            }
+        } else {
+            if (Game_stage[0] != 0xB || arg0->pos.y != -1) {
+                func_8001A050(0x129, &arg0->pos);
+            }
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x83;
+                fx->f3 = 0;
+                *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)arg0 + 0x88); /* PS1-layout */
+            }
+        }
+        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), mask); /* PS1-layout: the callee reads the whole 8-byte vector */
+    }
+    return ret;
+}
 
 void func_800D935C(StgRec *arg0) {
     arg0->f44 += arg0->f4C;

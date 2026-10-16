@@ -2879,7 +2879,72 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EEAC);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EF4C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
+extern u32 D_8011852C[];
+
+void func_8010EFD4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
+    u8 *ext;
+    u8 next;
+    s32 ground;
+    s16 y;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011852C[arg0->f08])(arg0);
+    ext = (u8 *)arg0 + 0x348; /* PS1-layout */
+    /* the fixed-point position from the 16-bit one; stored x, y, z as the original schedules them (z first compiles differently) */
+    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 16;
+    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 16;
+    if (func_8003648C((u8 *)arg0 + 0x388 /* PS1-layout */, (u8 *)arg0)) {
+        arg0->sub.flags = arg0->sub.flags | 0x20;
+    } else {
+        arg0->sub.flags = arg0->sub.flags & 0xFFDF;
+    }
+    next = arg0->fAC;
+    if (arg0->fAD != next) {
+        func_800322A8((u8 *)arg0, next, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    func_8004B414((u8 *)arg0);
+    ground = func_80048E6C((u8 *)arg0);
+    if (*(s8 *)&arg0->f74 == 0) {
+        s32 d = arg0->pos.y - (s16)ground;
+
+        /* the distance test written as a conditional with the two differences, as the original branches on the sign first */
+        if (d >= 0 ? d > 0x100 : (s16)ground - arg0->pos.y > 0x100) {
+            arg0->f03 = 0;
+        }
+        y = arg0->pos.y;
+        if (y < (s16)ground) {
+            arg0->pos.y = y + 0x28;
+            if ((s16)ground < arg0->pos.y) {
+                arg0->pos.y = ground;
+            }
+        } else {
+            arg0->pos.y = ground;
+        }
+    }
+    func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    /* the flag halfword is read through ext (the original keeps the group's address in a register; arg0->sub.flags would use the record's base) */
+    if (*(u16 *)ext & 1) { /* PS1-layout */
+        *(StgPos *)(ext + 0x18) = *(StgPos *)&arg0->f180[0]; /* PS1-layout */
+        func_800341BC(ext + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, arg0->f01, ext + 0x20 /* PS1-layout */, *(u16 *)(ext + 0x10) /* PS1-layout */ | 0x04880000, 0x800000, 0);
+        if (*(u16 *)ext & 2) { /* PS1-layout */
+            *(u16 *)(ext + 0x18) = *(u16 *)(ext + 0x18) + (rsin(arg0->f56 + 0x800) * 0x64 >> 12); /* PS1-layout */
+            *(u16 *)(ext + 0x1C) = *(u16 *)(ext + 0x1C) + (rcos(arg0->f56 + 0x800) * 0x64 >> 12); /* PS1-layout */
+            func_800341BC(ext + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, ext + 0x30 /* PS1-layout */, *(s16 *)(ext + 0x14) /* PS1-layout */ | 0x04880000, 0x800000, 0);
+        }
+    }
+    *(s32 *)(ext + 0x20) = 0; /* PS1-layout */
+    *(s32 *)(ext + 0x30) = 0; /* PS1-layout */
+}
 
 extern u8 D_80118520[];
 
@@ -3401,9 +3466,9 @@ void func_801103DC(StgRec *r) {
 
 void func_80047148(void *, void *);
 
-void func_80110408(u8 *arg0) {
-    func_80047148(arg0, arg0 + 0x180);
-    func_80031824(arg0);
+void func_80110408(StgRec *arg0) {
+    func_80047148(arg0, &arg0->f180[0]);
+    func_80031824((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8011043C);
