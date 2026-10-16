@@ -417,7 +417,16 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
-FTG_R(FTG_43294, Game_zenny_add, (s32 amount, s32 mode, s32 which), (amount, mode, which), amount, mode, which)
+/* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
+ * fallthrough value would be undefined; no caller uses the result) */
+s32 __real_Game_zenny_add(s32 amount, s32 mode, s32 which);
+s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
+    if (ft_gen_hook != NULL) {
+        return (s32)ft_gen_hook(FTG_43294, FTG_ARG(amount), FTG_ARG(mode), FTG_ARG(which));
+    }
+    (void)__real_Game_zenny_add(amount, mode, which);
+    return 0;
+}
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 
