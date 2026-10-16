@@ -128,6 +128,8 @@ void func_8005C24C(s32 value);
 /* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): func_80060618 passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void func_8005C218(s32 value);
 void func_80053AA4(s32 slot);
+/* Clears the byte +7 of the 8-byte block it is given (src/main/game_800358F0.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's func_801126CC) */
+void func_80036470(u8 *block);
 void func_80043294(s32 amount, s32 mode, s32 which);
 /* The sibling of func_80043294 for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); func_80046A0C calls it. */
 void func_80043340(s32 amount, s32 mode);
