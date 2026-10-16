@@ -6320,7 +6320,54 @@ void func_8005ACA8(MojiSlot *r) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B454);
+/* A MojiDrawFn (entry 1 of D_8008AAC4), the open/close animation of a window frame (b7D = the phase 0..2): phase 0 sets the frame to the whole 320 x 240 screen with the
+ * bytes +0xB0..+0xB2 cleared, sets flags 0x14000000, saves flag bit 27 at +0x80 and sets it; phase 1 grows the three bytes +0xB0..+0xB2 by 8 a call (flag 0x10000000) until the
+ * first reaches 0x80 (then flags 0x02000000 is set, bit 27 is restored from the saved word and the parse position moves on 3); phase 2 shrinks them by 8 and clears the flags
+ * 0x06000000 when the first is zero. */
+void func_8005B454(MojiSlot *m) {
+    u32 *saved = (u32 *)m->pad80; /* PS1-layout: the word at +0x80 */
+
+    switch (m->b7D) {
+    case 0:
+        m->quad[2] = 0x140;
+        m->quad[5] = 0xF0;
+        m->quad[6] = 0x140;
+        m->quad[7] = 0xF0;
+        ((u8 *)m->prim)[0x18] = 0; /* PS1-layout: the byte at +0xB0 */
+        ((u8 *)m->prim)[0x19] = 0;
+        ((u8 *)m->prim)[0x1A] = 0;
+        m->quad[0] = 0;
+        m->quad[1] = 0;
+        m->quad[3] = 0;
+        m->quad[4] = 0;
+        m->flags |= 0x14000000;
+        *saved = m->flags & 0x08000000;
+        m->b7D++;
+        m->flags |= 0x08000000;
+        break;
+    case 1:
+        m->flags |= 0x10000000;
+        ((u8 *)m->prim)[0x18] += 8;
+        ((u8 *)m->prim)[0x19] += 8;
+        ((u8 *)m->prim)[0x1A] += 8;
+        if (((u8 *)m->prim)[0x18] == 0x80) {
+            m->flags |= 0x12000000;
+            m->flags = (m->flags & 0xF7FFFFFF) | *saved;
+            m->b7D++;
+            m->w6C += 3;
+        }
+        break;
+    case 2:
+        m->flags |= 0x10000000;
+        ((u8 *)m->prim)[0x18] -= 8;
+        ((u8 *)m->prim)[0x19] -= 8;
+        ((u8 *)m->prim)[0x1A] -= 8;
+        if (((u8 *)m->prim)[0x18] == 0) {
+            m->flags &= 0xF9FFFFFF;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B5D8);
 
