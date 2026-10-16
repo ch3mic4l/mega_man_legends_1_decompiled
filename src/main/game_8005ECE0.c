@@ -257,6 +257,7 @@ choice:
         case 4:
             func_8005F608(state_word);
             return 0;
+        /* codegen: the three arms that call func_8005FAE4 share one tail (`code` into ST(5), then the call and the return); direct stores and calls in each arm differ by 20 lines (score 410) */
         case 5:
             code = 0x45;
             goto code_set;
