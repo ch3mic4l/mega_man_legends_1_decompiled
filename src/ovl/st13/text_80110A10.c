@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgsteer.h"
 #include "ovl/titlectl.h"
 #include "stgqueue.h"
 #include "scene.h"
@@ -221,22 +222,8 @@ void func_801115A8(StgRec *arg0, u32 arg1);
 void func_80111634(StgRec *arg0, s32 arg1);
 s32 func_801116A4(StgRec *r);
 
-/* The block at 0x348 of the record as this handler keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f354
- * and the target position at f36C). */
-typedef struct {
-    u16 flags;      /* 0x00 */
-    s16 f2;         /* 0x02 */
-    s16 f4;         /* 0x04, a countdown */
-    u8 pad6[0x2];
-    u32 f8;         /* 0x08 (StgRec f350, a distance) */
-    u32 fC;         /* 0x0C (StgRec f354, a flag word) */
-    u8 pad10[0x14];
-    StgPos target;  /* 0x24 (StgRec f36C) */
-} StgSub110A10;
-PS1_LAYOUT(StgSub110A10, 0x2C);
-
 void func_80110A10(StgRec *arg0) {
-    StgSub110A10 *sub = (StgSub110A10 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
     s8 limit;
