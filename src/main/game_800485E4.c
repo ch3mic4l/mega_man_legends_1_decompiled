@@ -5359,7 +5359,7 @@ void Moji_draw_AE_var_shade(MojiSlot *slot) {
     int same;
     /* codegen: no behaviour change; the do { } while (0) and the int temporary keep the shade in v0 and the store ahead of the reload of draw */
     do {
-        same = *PS1_P(u8, D_8008D0D4[d[1]]) == d[2];
+        same = *PS1_P(u8, D_8008D0D4[d[1]]) == d[2]; /* PS1-layout: the script bytes +1 and +2 of the opcode */
         slot->shade = same ? 0x80 : 0x40;
     } while (0);
     slot->draw += 3;

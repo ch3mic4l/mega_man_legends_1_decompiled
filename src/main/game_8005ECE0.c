@@ -347,9 +347,9 @@ void func_8005F3D0(u32 *state_word) {
     }
 }
 
-extern s8 D_800B531A; /* mode 9's byte */
-extern u8 D_800B531B; /* modes 10 (bit 2) and 11 (bit 1) */
-extern s8 D_800B531C; /* mode 12's byte */
+extern s8 D_800B531A[]; /* mode 9's byte */
+extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
+extern s8 D_800B531C[]; /* mode 12's byte */
 extern u8 D_8008DAF4[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
 
 /* The choice handler of func_8005F210 for the choices 1 to 4 (the four player settings; its own step in byte 2): 0 asks the scene flag 0x520 + D_8008DAF4[choice] (func_8001DA58): clear sounds the
@@ -366,28 +366,28 @@ void func_8005F608(u32 *state_word) {
         if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
             switch (ST(4)) {
             case 1:
-                if (D_800B531A != 0) {
+                if (D_800B531A[0] != 0) {
                     func_8005382C(0, START_TEXT, 0x33);
                 } else {
                     func_8005382C(0, START_TEXT, 0x32);
                 }
                 break;
             case 2:
-                if ((D_800B531B & 2)) {
+                if ((D_800B531B[0] & 2)) {
                     func_8005382C(0, START_TEXT, 0x39);
                 } else {
                     func_8005382C(0, START_TEXT, 0x38);
                 }
                 break;
             case 3:
-                if ((D_800B531B & 1)) {
+                if ((D_800B531B[0] & 1)) {
                     func_8005382C(0, START_TEXT, 0x35);
                 } else {
                     func_8005382C(0, START_TEXT, 0x34);
                 }
                 break;
             case 4:
-                if (D_800B531C != 0) {
+                if (D_800B531C[0] != 0) {
                     func_8005382C(0, START_TEXT, 0x49);
                 } else {
                     func_8005382C(0, START_TEXT, 0x48);
@@ -405,34 +405,34 @@ void func_8005F608(u32 *state_word) {
             if ((D_80098A58 & 0xFF) == 0) {
                 switch (ST(4)) {
                 case 1:
-                    if (D_800B531A != 0) {
+                    if (D_800B531A[0] != 0) {
                         func_8005382C(0, START_TEXT, 0x3D);
                     } else {
                         func_8005382C(0, START_TEXT, 0x3C);
                     }
-                    p = &D_800B531A;
+                    p = (u8 *)D_800B531A;
                     *p ^= 1;
                     break;
                 case 2:
-                    if ((D_800B531B & 2)) {
+                    if ((D_800B531B[0] & 2)) {
                         func_8005382C(0, START_TEXT, 0x3F);
                     } else {
                         func_8005382C(0, START_TEXT, 0x3E);
                     }
-                    p = &D_800B531B;
+                    p = D_800B531B;
                     *p ^= 2;
                     break;
                 case 3:
-                    if ((D_800B531B & 1)) {
+                    if ((D_800B531B[0] & 1)) {
                         func_8005382C(0, START_TEXT, 0x37);
                     } else {
                         func_8005382C(0, START_TEXT, 0x36);
                     }
-                    p = &D_800B531B;
+                    p = D_800B531B;
                     *p ^= 1;
                     break;
                 case 4:
-                    q = &D_800B531C;
+                    q = D_800B531C;
                     if (*q != 0) {
                         func_8005382C(0, START_TEXT, 0x4B);
                         *q = 0;
@@ -481,7 +481,7 @@ void func_8005FAE4(u32 *state_word) {
     }
 }
 
-extern u8 D_800C1B10; /* Game_work: the state byte (the record's address is taken below) */
+extern u8 D_800C1B10[]; /* Game_work's bytes (the state byte is the first) */
 extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
 extern u32 D_80098958;
 void func_80016D64(void);
@@ -498,7 +498,7 @@ s32 func_8005FDE4(u8 *game);
  * then runs func_8003B140, copies Game_work's bytes +0x79 and +0x7A to +0x50 and +0x51, calls func_80017C30(0x17) and func_8001D854(0x10) and goes on by 1. Step 4 leaves the screen: func_80016D64,
  * func_8001B33C, func_8001B314, bit 11 of D_80098958 set, func_80019C20, func_8001F23C, func_8001F3C8, and Game_work's state becomes 5, sub-state 2. Returns nothing. */
 void func_8005FBB4(u32 *state_word) {
-    u8 *game = &D_800C1B10;
+    u8 *game = D_800C1B10;
 
     switch ((s8)ST(2)) {
     case 0:
@@ -552,7 +552,7 @@ void func_8005FBB4(u32 *state_word) {
         func_80019C20();
         func_8001F23C();
         func_8001F3C8();
-        D_800C1B10 = 5;
+        D_800C1B10[0] = 5;
         D_800C1B11 = 2;
         break;
     }
@@ -943,7 +943,6 @@ extern u32 D_8008CE84;
 extern s16 D_80098AA8;
 void func_80013420(void);
 void func_80012F78(void (*fn)(void));
-void func_8001B314(void);
 void func_800665E8(void);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
