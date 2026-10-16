@@ -33,9 +33,97 @@ void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
 void func_8010093C(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101130);
+void func_8002FEA4(u8 *, s32, s32, s32);
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void func_8002F9EC(u8 *, u8 *);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *rec);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_8010130C);
+void func_80101130(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *r = (StgMove *)arg0;
+
+    r->pos2 = r->pos;
+    r->fix2 = r->fix;
+    r->rot2 = r->rot;
+    arg0->fAD = arg0->fAC;
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9EC((u8 *)arg0, NULL);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->f44 = 0;
+        arg0->f48 = 0xC0;
+        func_800322A8((u8 *)arg0, 1, 0x2E);
+        arg0->f08++;
+        break;
+    case 2:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, arg0->f48);
+        /* fallthrough */
+    case 1:
+        func_80032488(arg0);
+        break;
+    case 3:
+        if (arg0->f0C < 0x40) {
+            arg0->f58 += 3;
+            arg0->f0C++;
+        }
+        if (arg0->f0D < 0x3C) {
+            arg0->f44 -= 8;
+            arg0->f48 += 0x10;
+            arg0->f0D++;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, arg0->f48);
+        /* fallthrough */
+    case 4:
+        func_80032538(arg0);
+        func_800334C4((u8 *)arg0);
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
+
+void func_80053158(u8 *rec, s32 arg1);
+extern u32 D_800C4C6C[];
+
+void func_8010130C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *r = (StgMove *)arg0;
+
+    r->pos2 = r->pos;
+    r->fix2 = r->fix;
+    r->rot2 = r->rot;
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9EC((u8 *)arg0, NULL);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->f44 = 0;
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f08++;
+        return;
+    case 1:
+        r->pos.x -= 5;
+        r->fix.x = (u32)(u16)r->pos.x << 16;
+        r->fix.y = (u32)(s32)r->pos.y << 16;
+        r->fix.z = (u32)(s32)r->pos.z << 16;
+        func_80053158(PS1_P(u8, D_800C4C6C[2]), (s32)PS1_A(arg0));
+        /* fallthrough */
+    case 2:
+        func_80032488(arg0);
+        return;
+    }
+}
 
 extern u32 D_8011AEF0[];
 
@@ -52,8 +140,6 @@ void func_8010147C(ObjHdr *h) {
 }
 
 void func_80101990(StgRec *arg0);
-void func_8002F9EC(u8 *, u8 *);
-void func_800322A8(u8 *, s32, s32);
 extern u8 D_800C4C50;
 
 void func_80101534(StgRec *arg0) {
