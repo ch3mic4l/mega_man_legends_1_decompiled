@@ -895,7 +895,39 @@ void func_8004622C(u8 *rec) {
     func_80046A0C(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046438);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* game_800485E4.c, asm */
+extern u8 D_8008A622[]; /* the halfword at +0xA of the table entry: not $gp in the asm */
+
+/* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
+ * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
+ * func_8004B5CC moves the old position (copied before to the stack) to the new one against the stage, func_80046A0C closes and, for the kind 0, func_800469A4 turns the matrix. */
+void func_80046438(u8 *rec) {
+    StgPos old;
+    s32 floor;
+    s32 lim;
+    s16 speed;
+
+    rec[0xB]--;
+    if (rec[0xB] == 0) {
+        rec[8]++;
+        rec[0xB] = (rand() & 7) + 0x1E;
+    }
+    floor = func_80048EA4(rec + 0x38, (s32 *)(rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF);
+    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1;
+    old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
+    do { /* a block that only changes the scheduling: the permuter's form */
+        if (floor - lim > *(s16 *)(rec + 0x3A)) {
+            speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
+            *(s16 *)(rec + 0x2E) = speed;
+            *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed;
+        }
+        func_8004B5CC((StgPos *)(rec + 0x38), &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC);
+        func_80046A0C(rec);
+    } while (0);
+    if (rec[3] == 0) {
+        func_800469A4(rec);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800465C8);
 
