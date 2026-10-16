@@ -15,8 +15,8 @@
  * Two kinds of expectation. (1) `construct()`: the step written out from the description (final image and call kinds, arguments). (2) `asm_model()`: the asm's loads and stores in order on a shadow copy
  * of the RAM (3,000+ cases). The five callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE the pad halfword, the text state word, the column, the position,
  * the step byte (new values per case, kind and call number), so that an early read or a store on the wrong side of a call is seen; func_8004327C returns the case's value. After the call the whole RAM is
- * compared with the shadow (a stray store anywhere fails). Controls that must fail: 50 model-only mutants (wrong bit, constant, width, sign, table index, order of a read or a store around a call, a
- * missing or a doubled call, the wrong entry, the wrong callee argument) and a stray store. */
+ * compared with the shadow (a stray store anywhere fails), and so is the whole scratchpad (a case fills it with a pattern of its own and puts it back as found). Controls that must fail: 50 model-only mutants (wrong bit, constant, width, sign, table index, order of a read or a store around a call, a
+ * missing or a doubled call, the wrong entry, the wrong callee argument), a stray store and a production write to the scratchpad (near and far offsets, during a call). */
 #include "functest.h"
 
 #include "common.h"
@@ -118,6 +118,7 @@ typedef struct {
 static Event got[MAXEV], mod[MAXEV];
 static int ngot, nmod;
 static int snapshot_on;
+static int sp_inject = -1; /* the scratchpad control: the offset a production-side write flips during the first call, -1 off */
 
 static u32 hash(u32 tag, int kind, int idx) {
     u32 h = (tag * 2654435761u) ^ ((u32)kind * 0x9E3779B9u) ^ ((u32)(idx + 1) * 0x85EBCA6Bu);
@@ -166,6 +167,8 @@ static long long hook(int kind, long long a, long long b, long long c) {
     e->c = (u32)c;
     if (snapshot_on)
         snap_win(e->snap, ps1ram);
+    if (sp_inject >= 0 && ngot == 0)
+        g_scratch[sp_inject] ^= 0x5A; /* a production write to the scratchpad during the call */
     effect(ps1ram, kind, ngot);
     ngot++;
     return kind == FTG_4327C ? (long long)(s32)cur->pay : 0;
@@ -401,8 +404,35 @@ static void fill(const Case *c) {
     wr32(ps1ram, O_SEL, c->pos);
 }
 
+/* the scratchpad: the function and its callees (the doubles) never touch it, so a case fills the whole 8 KiB with a pattern of its own, compares all of it after the production call and puts the
+ * scratchpad back as the test found it (on every path: a difference, a skipped case, a control) */
+static u8 sp_true[PS1_SCRATCH_SIZE];
+static u8 sp_pat[PS1_SCRATCH_SIZE];
+static void sp_fill(u32 tag) {
+    u32 x = tag * 0x9E3779B1u ^ 0x5CA7C4Du, i;
+
+    for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        sp_pat[i] = (u8)(x >> 9);
+    }
+    memcpy(g_scratch, sp_pat, PS1_SCRATCH_SIZE);
+}
+static u32 sp_find(void) { /* 0 equal, else the first differing offset + 1 */
+    u32 i;
+
+    for (i = 0; i < PS1_SCRATCH_SIZE; i++)
+        if (g_scratch[i] != sp_pat[i])
+            return i + 1;
+    return 0;
+}
+static void sp_restore(void) {
+    memcpy(g_scratch, sp_true, PS1_SCRATCH_SIZE);
+}
+
 static int run_case(const Case *c, int controls) {
-    u32 bad = 0;
+    u32 bad = 0, spd;
     int ok = 1, k;
 
     cur = c;
@@ -432,10 +462,18 @@ static int run_case(const Case *c, int controls) {
     }
 
     ngot = 0;
+    sp_fill(c->tag);
     ft_gen_hook = hook;
     __real_support__func_801D99CC();
     ft_gen_hook = NULL;
+    spd = sp_find();
+    sp_restore();
 
+    if (spd != 0) {
+        ok = 0;
+        if (!controls)
+            fprintf(stderr, "support func_801D99CC: case %u: the scratchpad differs at 0x%X\n", c->tag, spd - 1);
+    }
     if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0) {
         for (bad = 0; ps1ram[bad] == shadow[bad]; bad++)
             ;
@@ -481,6 +519,7 @@ void functest_support_func_801D99CC(void) {
     unsigned i, j, k, w, bad = 0, skipped = 0, per[4] = {0};
     static u8 keep[PS1_RAM_SIZE];
 
+    memcpy(sp_true, g_scratch, PS1_SCRATCH_SIZE);
     /* the pad, the move flag and the column in full; the rest rotates through its edge values */
     for (i = 0; i < N(A2A4S); i++)
         for (j = 0; j < N(PADS); j++)
@@ -514,6 +553,31 @@ void functest_support_func_801D99CC(void) {
             fprintf(stderr, "support func_801D99CC: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
+    /* the scratchpad controls: a production-side write during the first call, near the first words the game code uses (0x0, 0x58, 0x60, 0x70) and far (0x1F00, 0x1FFF), must be seen; the cases
+     * with the move flag set (a2a4 != 0) make calls to carry it */
+    for (k = 0; k < 6; k++) {
+        static const int OFFS[] = {0x0, 0x58, 0x60, 0x70, 0x1F00, 0x1FFF};
+        unsigned tried = 0, caught = 0;
+
+        sp_inject = OFFS[k];
+        for (i = 0; i < ncase; i++) {
+            int r;
+
+            if (cases[i].a2a4 == 0)
+                continue;
+            r = run_case(&cases[i], 1);
+            copy_win(ps1ram, keep);
+            if (r < 0)
+                continue;
+            tried++;
+            if (r == 0)
+                caught++;
+        }
+        if (tried == 0 || caught != tried)
+            fprintf(stderr, "support func_801D99CC: the scratchpad control 0x%X caught %u of %u\n", OFFS[k], caught, tried);
+        FT_CHECK(tried >= 100 && caught == tried);
+    }
+    sp_inject = -1;
     /* the collateral-store control: a stray store after the call must be seen by the whole-RAM comparison */
     cur = &cases[7];
     fill(&cases[7]);
@@ -522,10 +586,19 @@ void functest_support_func_801D99CC(void) {
     asm_model(shadow);
     FT_CHECK(!mbad);
     ngot = 0;
+    sp_fill(0x7777u);
     ft_gen_hook = hook;
     __real_support__func_801D99CC();
     ft_gen_hook = NULL;
     FT_CHECK(memcmp(ps1ram, shadow, PS1_RAM_SIZE) == 0);
+    FT_CHECK(sp_find() == 0);
+    g_scratch[0x1FFF] ^= 0x10; /* the controls of the whole-scratchpad comparison itself */
+    FT_CHECK(sp_find() == 0x1FFFu + 1u);
+    g_scratch[0x1FFF] ^= 0x10;
+    g_scratch[0] ^= 0x10;
+    FT_CHECK(sp_find() == 1u);
+    g_scratch[0] ^= 0x10;
+    sp_restore();
     ps1ram[0x1DC2B0] ^= 0x10;
     FT_CHECK(memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0);
     ps1ram[0x1DC2B0] ^= 0x10;
@@ -544,6 +617,7 @@ void functest_support_func_801D99CC(void) {
             bad++;
     }
     FT_CHECK(bad == 0);
+    FT_CHECK(memcmp(g_scratch, sp_true, PS1_SCRATCH_SIZE) == 0); /* the scratchpad is back as the test found it */
     FT_CHECK(skipped * 20 < ncase);
     for (i = 0; i < 4; i++)
         FT_CHECK(per[i] >= 35);
