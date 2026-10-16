@@ -1341,6 +1341,27 @@ It reads the 12-byte rows of `D_80097DF0` (`StgFxDef`: the words for `+0x14` and
 
 **Left / the next stops.** `main:func_80045338` (200 B), then `func_80045400`, `func_8004548C`, `func_8004559C`, `func_80045608`, `func_80045650` (the other entries of `D_8008A290`; `func_8004557C` is C), all lane 2's file; the poke recipe above reaches them. Enhance Weapon and the text scripts of the price commands: nothing new (T9zf).
 
+### T9zh: the other states of the shot's effect record, and the absrefs list (m7-card-t9zh: `main:func_80045338`, `func_80045400`, `func_8004548C`, `func_8004559C`, `func_80045608`, `func_80045650`; six of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zg/` (not committed): `leave.sh`, `pk5_6.sh` (the T9zf poke), `pkc.gdb` (call counts on the entries) and `pkd.gdb` (the same with +3 poked to 1 at state 0).
+
+**The stop [M].** T9zg ended at `main:func_80045338` (entry 1 of `D_8008A290`). All six are MATCHING in `src/main/game_80043F34.c`, over a shared `StgFxMv` view of the 0x48-byte record (halfword fields at +0x1C..+0x20, +0x24..+0x2C, +0x30..+0x34).
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80045338` | 200 B | MATCHING (first try) | none needed | `D_8008A290[1]` (`ObjFn`) | kept |
+| 2 | `main:func_80045400` | 140 B | MATCHING (first try) | none needed | `D_8008A290[2]` | kept |
+| 3 | `main:func_8004548C` | 240 B | MATCHING (after the permuter, 79,611 iterations: the colour word's middle term in its own `int` temp) | none needed | `D_8008A290[3]` | kept |
+| 4 | `main:func_8004559C` | 108 B | MATCHING (`<< 2` spelled out so the `- 5` stays an `addiu`; the `+0x23` store before the state increment) | none needed | `D_8008A290[5]` | kept |
+| 5 | `main:func_80045608` | 72 B | MATCHING (same) | none needed | `D_8008A290[6]` | kept |
+| 6 | `main:func_80045650` | 76 B | MATCHING (same) | none needed | `D_8008A290[7]` | kept |
+
+**Measurements [M]** (gdb breakpoint counts, Leave recipe, poke `f09` = 6 on the mode-5 object at call 300, 60,000 frames): the record's state 0 sees `+3` = 0x10, so row 0 of `D_80097DF0` is used and the next state is 1; counts at the stop: `func_80045274` 1, `func_80045338` 1, `func_80045400` 1, `func_8004548C` 16 (the counter's 0x10 steps and the exit), `func_8004557C` 1, **`func_8004559C`, `func_80045608`, `func_80045650` 0**. **These three were converted before this count was made** (the brief's rule is measure first): row 1 of the defaults table has next state 5 [A, read from the main image], so the three are the states of a record whose `+3` is 1 at state 0, and a second poke (`+3` := 1 at state 0, `pkd.gdb`) calls each once and ends in `func_8004557C` [M]. No ordinary run has been seen to create such a record.
+
+**Next stop [M].** Both pokes now stop at `main:func_80031DCC` (148 B, asm; several overlays call it with a position at `+0x1C` of their own record, e.g. `st1a:text_8010C530.c:945`, `st09:text_801059D4.c:1129`; which caller the run reached was not read), outside the six. Then whatever it calls.
+
+**The absrefs list.** `game_80043F34.c.o` `abs-sym.sdata` fell from 28 to 22 sites (the count is the tool's; why it fell was not traced); `tools/absrefs.py --update` lowered `config/shift_acknowledged.us.yaml` by that one number, and `make check` shows no absrefs note for the file.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
