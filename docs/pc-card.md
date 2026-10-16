@@ -1362,6 +1362,25 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zg/` (not committed
 
 **The absrefs list.** `game_80043F34.c.o` `abs-sym.sdata` fell from 28 to 22 sites (the count is the tool's; why it fell was not traced); `tools/absrefs.py --update` lowered `config/shift_acknowledged.us.yaml` by that one number, and `make check` shows no absrefs note for the file.
 
+### T9zi: the bearing-window test and the end of both pokes (m7-card-t9zi: `main:func_80031DCC`, `func_800310CC`; two of the six allowed, plus the T9zh review fixes)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zi/` (not committed): `leave.sh`, `pkbt.gdb` (the T9zf poke with a backtrace at `func_80031DCC`), `cases.sh` (the T9p cases).
+
+**The caller [M].** With the T9zh tree and the T9zf poke (`f09` = 6 on the mode-5 object at call 300, 60,000 frames) the stop at `main:func_80031DCC` was reached from `st05:func_80112B58` (`text_80111F80.c:822`, Leave sub-state 6, case 0 of the phase byte `f0B`), through `func_8011214C` and `func_80111898` and the main loop's `func_80016FD4`. The arguments: the object's position at `+0x1C`, its heading `f56` of the record at `sub->f34`, the limit 0x600, the shot record's position at `+0x1C` and its heading, 0x800.
+
+| # | Function | Size | Tier | Test | Name |
+|---|---|---|---|---|---|
+| 1 | `main:func_800310CC` | 204 B | MATCHING (first try) | none (matching; the callee of 2) | kept |
+| 2 | `main:func_80031DCC` | 148 B | FUNCTIONAL | `src/pc/functest/func_80031DCC.c`, 336,053 checks, 48,002 calls | kept |
+
+`func_800310CC` is `func_80031198`'s twin on positions of 16.16 words (x at +0, z at +8 of each `VECTOR`): `dz = (b.z - a.z) >> 12`, `dx = b.x - a.x`, then `catan(dx / dz) + 0x800` for `dz > 0`, `(0x1000 - catan(-dx / dz)) & 0xFFF` for `dz < 0` and 0xC00 / 0x400 for `dz == 0`; declared in `include/bearing.h`. `func_80031DCC` is `func_80031EF0`'s twin on it (the same two inequalities, `bearing.h`). Not matched: 10 differing lines (score 255); the asm keeps the bearing in `v1` and the result in `v0` from the start, cc1 swaps them (one `move v0, v1` more). `base2 - 0x800` kept unfolded in its own `u32` temp is what brought it from 22 lines (`func_80031EF0`'s best, `docs/hard.md`) to 10: the same trick may help `func_80031EF0`. The permuter ran 30 minutes at `-j12` (best 145, with a `long long` bearing that is not the same code); the other forms tried (an explicit `r`, nested ifs, `&&`, early returns) are in `docs/hard.md`.
+
+**The test** is `func_80031EF0`'s with the callee `func_800310CC` as a recording double (`FUNCTEST_DOUBLES` entry, `ft_hook_func_800310CC` in `wraps.c`): positions are four `s32` words, within +-0x3FFFFFFF so no difference of the real callee overflows, the literal rows' `dz` values are `+-0x100000 >> 12`. The same two expectations (by construction in 64-bit arithmetic; the asm's registers), no-write check, seven controls and eight flawed models. Mutants of the C (8; 2 GiB, `ulimit -t 150`, one at a time, source restored): `func_800310CC(b, a)`, `base2` without 0x800, strict `<`, the first limit unsigned, the mask 0x7FF, `w2` for `w1` in the first limit, `base2` for `base1`, the first window dropped: all 8 killed.
+
+**Both pokes now run on [M].** After the two conversions the T9zf poke (`f09` = 6, 60,000 frames) and the T9zh second poke (+3 := 1 at state 0, `pkd.gdb`) both reach `frames 60000` with no `pc_missing_func` (all nine presses down); `func_80031DCC` is called 1,204 times in the first. No stop is left on either poke, so nothing further was converted (the rule: an entry no run or poke reaches is not converted).
+
+**Next stop.** None on these pokes. The next stops are in other paths: a poke of another `f09` of the mode-5 object, Leave's other sub-states and Enhance Weapon's other weapons (T9zf), and the play path from `func_8002FFC4` (lane 2).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
