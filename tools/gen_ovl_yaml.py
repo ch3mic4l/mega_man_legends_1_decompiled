@@ -57,6 +57,9 @@ MAIN_HEADER = 0x800
 SHL_CODE_OFFSET = 4
 SUPPORT_CODE_OFFSET = 0x130
 JR_RA = 0x03E00008
+# Stage units whose code starts before the entry in the resident table: the entry is a later function, the functions before it
+# follow the last jump table directly (st1b: eight functions at 0x21c..0x7a8, the entry 0x7a8 is the ninth). {unit id: code start}.
+CODE_BEFORE_ENTRY = {"st1b": 0x21C}
 PROLOGUE_MASK, PROLOGUE = 0xFFFF8000, 0x27BD8000   # addiu $sp,$sp,-N
 
 
@@ -93,7 +96,7 @@ def analyze(unit, payload, entry_offset=None):
     words = struct.unpack(f"<{size // 4}I", payload)
     kind = unit["kind"]
     if kind == "stage":
-        start = entry_offset
+        start = CODE_BEFORE_ENTRY.get(unit["id"], entry_offset)
     elif kind == "shl":
         start = SHL_CODE_OFFSET
     elif kind == "support":

@@ -34,6 +34,15 @@ def test_analyze_stage_uses_the_entry_and_ends_after_the_last_return_delay_slot(
     assert gen.analyze(unit("stage", 48), payload(words), entry_offset=0x10) == (0x10, 0x20)
 
 
+def test_analyze_stage_with_code_before_the_entry_starts_at_the_listed_offset():
+    start = gen.CODE_BEFORE_ENTRY["st1b"]
+    words = [0x13] + [0] * (start // 4 - 1) + [JR_RA, NOP, PROLOGUE, 0, JR_RA, NOP, 0x11111111, 0]
+    p = payload(words)
+    # the resident table's entry (the third function) is ignored for this unit; any other id still starts at the entry
+    assert gen.analyze(unit("stage", len(p), uid="st1b"), p, entry_offset=start + 8) == (start, start + 24)
+    assert gen.analyze(unit("stage", len(p), uid="st01"), p, entry_offset=start + 8) == (start + 8, start + 24)
+
+
 def test_analyze_shl_code_starts_after_the_id_word():
     words = [5, PROLOGUE, JR_RA, NOP, 0, 0, 0, 0]
     assert gen.analyze(unit("shl", 32, "shl_02"), payload(words)) == (4, 16)
