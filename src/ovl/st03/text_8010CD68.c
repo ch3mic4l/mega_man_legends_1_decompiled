@@ -240,7 +240,102 @@ void func_8010C934(StgRec *arg0);
 void func_8010C954(StgRec *arg0);
 void func_8001A050(s16 id, StgPos *pos);
 void func_8010CB4C(ObjHdr *arg0);
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010CD68);
+void func_8001F158(void);
+void func_8010D020(StgRec *arg0);
+void func_8010D0B4(StgRec *arg0);
+extern u8 D_800C4C51;
+
+void func_8010CD68(u8 *arg0) {
+    s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
+    s16 step;
+
+    switch (((StgRec *)arg0)->f08) {
+    case 0:
+        func_8010D020((StgRec *)arg0);
+        func_800322A8(arg0, 1, 0);
+        ((StgRec *)arg0)->f09 = 0;
+        ((StgRec *)arg0)->state = 0x46;
+        ((StgRec *)arg0)->f08++;
+        break;
+    case 1:
+        func_8002FEA4(arg0, 0x50, 0, 0);
+        func_8010D0B4((StgRec *)arg0);
+        ((StgRec *)arg0)->state--;
+        if (((StgRec *)arg0)->state == 0) {
+            func_800322A8(arg0, 8, 0);
+            func_80053A08(0, 0xB1);
+            ((StgRec *)arg0)->f09 = 0;
+            ((StgRec *)arg0)->f08++;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_800322A8(arg0, 8, 0);
+            func_80053A08(0, 0xB2);
+            ((StgRec *)arg0)->f09 = 0;
+            ((StgRec *)arg0)->f08++;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F158();
+            ((StgRec *)arg0)->f08++;
+        }
+        break;
+    case 4:
+        if (D_800C4C51 == 2) {
+            func_800322A8(arg0, 8, 0);
+            func_80053A08(0, 0xB4);
+            ((StgRec *)arg0)->f09 = 0;
+            ((StgRec *)arg0)->f08++;
+        }
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F158();
+            ((StgRec *)arg0)->f08++;
+        }
+        break;
+    case 6:
+        if (D_800C4C51 == 4) {
+            func_800322A8(arg0, 8, 0);
+            func_80053A08(0, 0xB6);
+            ((StgRec *)arg0)->f09 = 0;
+            ((StgRec *)arg0)->f08++;
+        }
+        break;
+    case 7:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_800322A8(arg0, 1, 0);
+            ((StgRec *)arg0)->f09 = 0;
+            ((StgRec *)arg0)->state = 0x3C;
+            ((StgRec *)arg0)->f08++;
+        }
+        break;
+    case 8:
+        step = func_80031D5C(0x834, ((StgRec *)arg0)->f56, ((StgRec *)arg0)->f64);
+        ((StgRec *)arg0)->f56 = ((u16)((StgRec *)arg0)->f56 + step) & 0xFFF;
+        if (step == 0) {
+            ((StgRec *)arg0)->f08++;
+        }
+        /* fallthrough */
+    case 9:
+        func_8002FEA4(arg0, 0x50, 0, 0);
+        func_8010D0B4((StgRec *)arg0);
+        ((StgRec *)arg0)->state--;
+        if (((StgRec *)arg0)->state == 0) {
+            func_8001F158();
+            ((StgRec *)arg0)->f08 = 0xA;
+        }
+        break;
+    case 10:
+        func_80031824(arg0);
+        break;
+    default:
+        break;
+    }
+    func_80051B68(arg0, 1, -1, 0U);
+}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
