@@ -2016,71 +2016,79 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107C94);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_801104E0[];
 
-void func_80107DE0(StgRec *arg0) {
-    u8 *blk = (u8 *)arg0 + 0xCC; /* PS1-layout */
-    u32 flags = arg0->fD4;
-    u32 amount;
-    s32 sp28[3];
-    MATRIX *m;
+/* The per-frame step of a stage object that can be hurt (st0e; a handler of the overlay's object table). The word at +0xD4 is the hit word: the low 24 bits are the
+ * damage taken this frame and bit 0x20000000 marks a hit that only changes the state. With damage the hit sound 0xA0 plays at the object's position and, when the
+ * bearing test func_80031F84 passes, the hit points (+0x6E) drop by the damage: at zero or below the state (+9) becomes 1 and the turn speed (+0x4C) is cleared;
+ * otherwise state 2 is entered; if it already was state 2 and the previous angle (+0x5C) is at least 0x1000 and below the current one (+0x54, the first angle of
+ * the matrix) the turn goes on (+0x4C grows by 5), anything else restarts the motion (+0x4C = 5, both angles and the sub-state cleared). The handler of the state, D_801104E0[state], then runs; the rest builds the object's matrix (angles at
+ * +0x54, unit scale at +0x8C), copies the position to +0xAC and, while the marker block at +0xCC has its flag byte (+0x2F) set, draws the pair of 0x78-wide
+ * markers at the object's position, 0x78 and 0x168 above it. The kind of object is unknown. */
+void func_80107DE0(StgRec *obj) {
+    u8 *marker = (u8 *)obj + 0xCC; /* PS1-layout: the marker block (position halfwords, +0x28 and +0x2E counters, +0x2F flag) */
+    u32 hit = obj->fD4;
+    u32 damage;
+    s32 scale[3];
+    MATRIX *mat;
 
-    if (!(flags & 0x20000000)) {
-        amount = flags & 0xFFFFFF;
-        if (amount != 0) {
-            func_8001A050(0xA0, &arg0->pos);
-            if (((u32)func_80031F84(&arg0->pos, (u8 *)&arg0->fDC, arg0->f56, 0) >> 16) == 0) {
-                arg0->f6E = arg0->f6E - amount;
-                if (arg0->f6E <= 0) {
-                    arg0->f09 = 1;
-                    arg0->f4C = 0;
+    if (!(hit & 0x20000000)) {
+        damage = hit & 0xFFFFFF;
+        if (damage != 0) {
+            func_8001A050(0xA0, &obj->pos);
+            if (((u32)func_80031F84(&obj->pos, (u8 *)&obj->fDC, obj->f56, 0) >> 16) == 0) {
+                obj->f6E = obj->f6E - damage;
+                if (obj->f6E <= 0) {
+                    obj->f09 = 1;
+                    obj->f4C = 0;
                 } else {
-                    if (arg0->f09 == 2) {
-                        if (arg0->f54 > arg0->f5C && arg0->f5C >= 0x1000) {
-                            *(s16 *)&arg0->fF4 = 0;
-                            arg0->state = 1;
-                            arg0->f4C = arg0->f4C + 5;
+                    if (obj->f09 == 2) {
+                        /* f54 > f5C is the written operand order of the match */
+                        if (obj->f54 > obj->f5C && obj->f5C >= 0x1000) {
+                            *(s16 *)&obj->fF4 = 0;
+                            obj->state = 1;
+                            obj->f4C = obj->f4C + 5;
                         } else {
-                            *(u8 *)(blk + 0x2E) = 0;
-                            arg0->f4C = 5;
-                            *(u16 *)(blk + 0x28) = 0;
-                            arg0->f54 = 0;
-                            arg0->f5C = 0;
-                            arg0->state = 0;
+                            *(u8 *)(marker + 0x2E) = 0;
+                            obj->f4C = 5;
+                            *(u16 *)(marker + 0x28) = 0;
+                            obj->f54 = 0;
+                            obj->f5C = 0;
+                            obj->state = 0;
                         }
                     } else {
-                        *((u8 *)arg0 + 0xFA) = 0; /* PS1-layout */
-                        arg0->f4C = 5;
-                        *(s16 *)&arg0->fF4 = 0;
-                        arg0->f54 = 0;
-                        arg0->f5C = 0;
-                        arg0->state = 0;
+                        *((u8 *)obj + 0xFA) = 0; /* PS1-layout: the byte the marker block calls +0x2E */
+                        obj->f4C = 5;
+                        *(s16 *)&obj->fF4 = 0;
+                        obj->f54 = 0;
+                        obj->f5C = 0;
+                        obj->state = 0;
                     }
-                    arg0->f09 = 2;
+                    obj->f09 = 2;
                 }
             }
         }
-    } else if (((u32)func_80031F84(&arg0->pos, (u8 *)&arg0->fDC, arg0->f56, 0) >> 16) == 0) {
-        arg0->f09 = 1;
+    } else if (((u32)func_80031F84(&obj->pos, (u8 *)&obj->fDC, obj->f56, 0) >> 16) == 0) {
+        obj->f09 = 1;
     }
-    PS1_FN(StgFn, D_801104E0[arg0->f09])(arg0);
-    m = (MATRIX *)((u8 *)arg0 + 0x8C);
-    RotMatrixYXZ((SVECTOR *)&arg0->f54, m);
-    sp28[0] = 0x1000;
-    sp28[1] = 0x1000;
-    sp28[2] = 0x1000;
-    ScaleMatrix(m, (VECTOR *)sp28);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
-    func_80051B68((u8 *)arg0, 1, -1, 0);
-    if (*(u8 *)(blk + 0x2F) != 0) {
-        *(u16 *)blk = arg0->pos.x;
-        *(u16 *)(blk + 2) = arg0->pos.y - 0x78;
-        *(u16 *)(blk + 4) = arg0->pos.z;
-        func_800341BC(blk, 0x78, 0, 0x8000, arg0->f01, blk + 8, 0x04080000, 0x800000, 0x80);
-        *(u16 *)blk = arg0->pos.x;
-        *(u16 *)(blk + 2) = arg0->pos.y - 0x168;
-        *(u16 *)(blk + 4) = arg0->pos.z;
-        func_800341BC(blk, 0x78, 0, 0x8000, arg0->f01, blk + 8, 0x04080000, 0x800000, 0x80);
+    PS1_FN(StgFn, D_801104E0[obj->f09])(obj);
+    mat = (MATRIX *)((u8 *)obj + 0x8C);
+    RotMatrixYXZ((SVECTOR *)&obj->f54, mat);
+    scale[0] = 0x1000;
+    scale[1] = 0x1000;
+    scale[2] = 0x1000;
+    ScaleMatrix(mat, (VECTOR *)scale);
+    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14);
+    func_80051B68((u8 *)obj, 1, -1, 0);
+    if (*(u8 *)(marker + 0x2F) != 0) {
+        *(u16 *)marker = obj->pos.x;
+        *(u16 *)(marker + 2) = obj->pos.y - 0x78;
+        *(u16 *)(marker + 4) = obj->pos.z;
+        func_800341BC(marker, 0x78, 0, 0x8000, obj->f01, marker + 8, 0x04080000, 0x800000, 0x80);
+        *(u16 *)marker = obj->pos.x;
+        *(u16 *)(marker + 2) = obj->pos.y - 0x168;
+        *(u16 *)(marker + 4) = obj->pos.z;
+        func_800341BC(marker, 0x78, 0, 0x8000, obj->f01, marker + 8, 0x04080000, 0x800000, 0x80);
     }
-    *(s32 *)(blk + 8) = 0;
+    *(s32 *)(marker + 8) = 0;
 }
 
 void func_80108084(u8 *arg0) {
