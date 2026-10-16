@@ -20,7 +20,7 @@
  * the far-store controls rejected; (2) `model()` (the asm's accesses on copies of the scratchpad and of the GTE register file) against the C on seeded random cases: the whole RAM and
  * scratchpad at the call and at the end, the GTE registers (but IR0, the SXY FIFO and MAC0, which RTPS writes with its division and the test does not model, the IRGB / ORGB registers
  * and the flag register) and the call log; (3) the flawed models F_* (each reads or tests the way a careless reading of the asm would), each differing from the C on at least three runs.
- * func_8002B644 is asm in the same unit: a `ld --wrap` recording hook (wraps.c, ft_hook_func_8002B644) that saves the RAM, the scratchpad and the GTE registers at the call. Neither expectation calls the C. */
+ * func_8002B644 is C in the same unit (a FUNCTEST_DOUBLES entry; its own test is func_8002B644.c): a recording hook (wraps.c, ft_hook_func_8002B644, set by this test) that saves the RAM, the scratchpad and the GTE registers at the call. Neither expectation calls the C. */
 #include "chain.h"
 #include "fullmem.h"
 #include "gte_state.h"

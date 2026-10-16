@@ -4587,7 +4587,120 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002B2C8);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B644.c); the build keeps the asm. A handwritten function (GTE), the family of func_8002A6E8 (the same head: counts, two record
+ * lists, +0xC word, vertex table), called by func_8002B2C8 with the list pointer, the colour table (w30) and the shade word (w2C). */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+/* The Gouraud-shaded sibling of func_8002A6E8: draws a mesh into the ordering table at scratchpad 0x3C from the write pointer at scratchpad 0x70, one POLY_GT3 (0x28 bytes, tag length 9, code 0x34) per triangle
+ * record and one POLY_GT4 (0x34 bytes, length 12, code 0x3C) per quad record; no face is culled (NCLIP runs, its result is not read). Each vertex's colour is the word w30[vertex index], each channel scaled
+ * by a byte of w2C (bits 0..7, 8..15, 16..23) and shifted right by 7; the code byte of the first colour word is the top byte of w2C | 0x34, and of the quads the top byte of the last triangle's third
+ * colour (0 when a triangle was drawn, as the colour has no top byte) or else of w2C, | 0x3C. The halfwords of the record go to +0xC (with the high half of the head's +0xC word, bits 5 and 6 cleared,
+ * and the fog word at scratchpad 0xE0), +0x18 (with that word's low half in the top), +0x24 and, for a quad, +0x30. */
+static u32 stg_shade(u32 c, u32 rs, u32 gs, u32 bs) {
+    return (((c & 0xFF) * rs >> 7) & 0xFF) | ((((c & 0xFF00) * gs) >> 7) & 0xFF00) | ((((c & 0xFF0000) * bs) >> 7) & 0xFF0000);
+}
+
+void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
+    u8 *head = PS1_P(u8, list);
+    u32 *ctab = PS1_P(u32, w30);
+    u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10));
+    u32 w = *(u32 *)(head + 0xC) & ~0x60u;
+    u32 rs = (u32)w2C & 0xFF;
+    u32 gs = ((u32)w2C >> 8) & 0xFF;
+    u32 bs = ((u32)w2C >> 16) & 0xFF;
+    u32 n = head[0];
+    u16 *rec = PS1_P(u16, *(u32 *)(head + 4));
+    u32 last = (u32)w2C;
+    u32 code = ((u32)w2C >> 24 << 24) | 0x34000000u;
+    SVECTOR *sv = SPAD(0x100);
+    u32 *slot;
+    u32 *p;
+    u8 *idx;
+
+    gte_mtc2(6, code);
+    while (n != 0) {
+        idx = (u8 *)rec + 8;
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8);
+        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
+        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
+        gte_lwc2(0, sv, 0);
+        gte_lwc2(1, sv, 4);
+        gte_lwc2(2, sv, 8);
+        gte_lwc2(3, sv, 12);
+        gte_lwc2(4, sv, 16);
+        gte_lwc2(5, sv, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_nclip();
+        n--;
+        p = PS1_P(u32, *(u32 *)SPAD(0x70));
+        *(u32 *)SPAD(0x70) += 0x28;
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x14);
+        gte_swc2(14, p, 0x20);
+        gte_ld_wait();
+        gte_avsz3();
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        addPrimLen(slot, p, 9);
+        p[1] = code | stg_shade(ctab[idx[0]], rs, gs, bs);
+        p[4] = stg_shade(ctab[idx[1]], rs, gs, bs);
+        last = stg_shade(ctab[idx[2]], rs, gs, bs);
+        p[7] = last;
+        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
+        p[6] = (w << 16) | rec[1];
+        p[9] = rec[2];
+        rec += 6;
+    }
+
+    n = head[1];
+    rec = PS1_P(u16, *(u32 *)(head + 8));
+    code = (last >> 24 << 24) | 0x3C000000u;
+    gte_mtc2(6, code);
+    while (n != 0) {
+        idx = (u8 *)rec + 8;
+        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8);
+        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
+        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
+        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
+        gte_lwc2(0, sv, 0);
+        gte_lwc2(1, sv, 4);
+        gte_lwc2(2, sv, 8);
+        gte_lwc2(3, sv, 12);
+        gte_lwc2(4, sv, 16);
+        gte_lwc2(5, sv, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_nclip();
+        n--;
+        p = PS1_P(u32, *(u32 *)SPAD(0x70));
+        *(u32 *)SPAD(0x70) += 0x34;
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x14);
+        gte_swc2(14, p, 0x20);
+        gte_lwc2(0, sv, 24);
+        gte_lwc2(1, sv, 28);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, p, 0x2C);
+        gte_ld_wait();
+        gte_avsz4();
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        addPrimLen(slot, p, 12);
+        p[1] = code | stg_shade(ctab[idx[0]], rs, gs, bs);
+        p[4] = stg_shade(ctab[idx[1]], rs, gs, bs);
+        p[7] = stg_shade(ctab[idx[2]], rs, gs, bs);
+        p[10] = stg_shade(ctab[idx[3]], rs, gs, bs);
+        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
+        p[6] = (w << 16) | rec[1];
+        p[9] = rec[2];
+        p[12] = rec[3];
+        rec += 6;
+    }
+}
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002B644);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002BD48);
 
