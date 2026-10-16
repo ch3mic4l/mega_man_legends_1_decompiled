@@ -43,6 +43,10 @@ def test_analyze_stage_with_code_before_the_entry_starts_at_the_listed_offset():
     assert gen.analyze(unit("stage", len(p), uid="st01"), p, entry_offset=start + 8) == (start + 8, start + 24)
 
 
+def test_code_before_entry_lists_st0c_and_st1b():
+    assert gen.CODE_BEFORE_ENTRY == {"st1b": 0x21C, "st0c": 0x12C}
+
+
 def test_analyze_shl_code_starts_after_the_id_word():
     words = [5, PROLOGUE, JR_RA, NOP, 0, 0, 0, 0]
     assert gen.analyze(unit("shl", 32, "shl_02"), payload(words)) == (4, 16)

@@ -140,7 +140,9 @@ units:
     src/ovl/st0b/text_80116A88.c.o: {abs-sym.bss: 10}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
-    src/ovl/st0c/text.c.o: {abs-sym.bss: 54}
+    src/ovl/st0c/text.c.o: {abs-sym.bss: 36}
+    src/ovl/st0c/text_80105868.c.o: {abs-sym.bss: 26}
+    src/ovl/st0c/text_80109B1C.c.o: {abs-sym.bss: 8}
   st0d:
     asm/us/ovl/st0d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 42}
     src/ovl/st0d/text.c.o: {abs-sym.bss: 26}
