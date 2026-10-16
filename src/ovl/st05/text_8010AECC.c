@@ -321,6 +321,7 @@ void func_8010B0C4(StgRec *arg0) {
         /* fall through */
     case 0:
         arg0->fAC = 4;
+        /* the first f44/f46 pair is overwritten below, but the stores must stay for matching: without them the function is 16 bytes shorter */
         arg0->f44 = -0x100;
         arg0->f46 = 0x300;
         arg0->f0B = 0;
@@ -598,10 +599,6 @@ void func_8010C1F4(StgRec *arg0) {
     }
     func_8010C37C((u8 *)arg0);
 }
-
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
-void func_8010D1A8(u8 *);
-extern u32 D_80130B48[];
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010C37C);
 

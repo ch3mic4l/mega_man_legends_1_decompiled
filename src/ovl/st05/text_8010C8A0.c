@@ -414,6 +414,7 @@ void func_8010CA98(StgRec *arg0) {
         /* fall through */
     case 0:
         arg0->fAC = 4;
+        /* the first f44/f46 pair is overwritten later, but the stores must stay for matching: without them the function is 16 bytes shorter */
         arg0->f44 = -0x100;
         arg0->f46 = 0x300;
         arg0->f0B = 0;

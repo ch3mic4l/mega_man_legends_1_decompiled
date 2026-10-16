@@ -679,19 +679,20 @@ void func_80115DD8(StgRec *r) {
 
 /* Four flag bytes: a byte-aligned type so that the copy of D_801004E0 is an lwl/lwr pair. */
 typedef struct { u8 b[4]; } St05Hit4;
+PS1_LAYOUT(St05Hit4, 4);
 extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by func_801160F8 */
 
 s16 func_80115E98(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
     u8 *s2 = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
-    s16 n;
+    s16 n; /* n, i and m stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
     s16 i;
     s16 m;
     s8 e;
 
     if (r->f03 == 1) {
         u32 k = (u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
-        e = (PS1_P(s8, r->f340) + k)[0xC];
+        e = (PS1_P(s8, r->f340) + k)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
         if (e != -1 && *(s8 *)((u8 *)r + 0x351) != e && !(*(u16 *)((u8 *)r + 0x358) & (0x8000 >> k))) { /* PS1-layout */
             hit4.b[k] = 1;
             n = 1;
