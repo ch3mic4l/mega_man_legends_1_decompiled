@@ -411,7 +411,113 @@ void func_80110734(StgPos *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_801107A0);
+/* st06 view of the group at 0x328 of the stage record (PS1-layout): the flag halfword at +4 (StgRec f32C), the halfword at +6 (f32E, also read as a byte),
+ * the timer at +8 (f330) and the direction byte at +0x3D (the high byte of f364). */
+typedef struct {
+    u8 pad00[4];
+    u16 f04;
+    u16 f06;
+    s16 f08;
+    u8 pad0A[0x33];
+    s8 f3D;
+} StgSub328;
+PS1_LAYOUT(StgSub328, 0x3E);
+
+void func_801107A0(void *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgSub328 *sub;
+
+    sub = (StgSub328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    arg0->f330 = 0;
+    switch (arg0->f09) {
+    case 3:
+        if (sub->f04 & 0x400) {
+            sub->f04 &= 0xFBFF;
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+            return;
+        }
+        goto flag_tests;
+    case 0:
+    case 1:
+    case 4:
+    case 5:
+    case 6:
+    flag_tests:
+        if (sub->f04 & 0x200) {
+            sub->f04 &= 0xFDFF;
+            arg0->f09 = 3;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+            return;
+        }
+        if (sub->f04 & 0x1000) {
+            sub->f04 = (sub->f04 & 0xEFFF) | 0x100;
+            sub->f3D = -1;
+            arg0->f09 = 5;
+            arg0->f03 = 0;
+            sub->f08 = (u32)sub->f06 % 0x70 + 0x10;
+            return;
+        }
+        if (arg0->f03 == 0) {
+            if (sub->f04 & 0x800) {
+                sub->f04 &= 0xF6FF;
+                arg0->f09 = 1;
+                sub->f08 = 0x78;
+                sub->f3D = 0;
+                return;
+            }
+            arg0->state = *(u8 *)&sub->f06 & 7;
+            if (arg0->state < 6U && (sub->f04 & 0x40)) {
+                sub->f04 &= 0xFEFF;
+                arg0->f09 = 1;
+                sub->f08 = 0x78;
+                if (arg0->state & 2) {
+                    sub->f3D = 1;
+                } else if (arg0->state & 4) {
+                    sub->f3D = -1;
+                } else {
+                    sub->f3D = 0;
+                }
+                return;
+            }
+            sub->f04 |= 0x100;
+            arg0->f09 = 2;
+            sub->f08 = (u32)sub->f06 % 0x3F + 0x10;
+            if (arg0->state & 1) {
+                sub->f3D = 1;
+            } else {
+                sub->f3D = -1;
+            }
+            return;
+        }
+        if (arg0->f09 == 0) {
+            arg0->f09 = 6;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            sub->f3D = 1;
+            sub->f04 |= 0x100;
+            return;
+        }
+        arg0->f09 = 1;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        sub->f08 = 0x4000;
+        sub->f3D = 0;
+        sub->f04 &= 0xFEFF;
+        return;
+    case 2:
+        arg0->state = *(u8 *)&sub->f06 % 6;
+        sub->f04 &= 0xFEFF;
+        arg0->f09 = 1;
+        sub->f08 = 0x78;
+        if (arg0->state & 2) {
+            sub->f3D = 1;
+        } else if (arg0->state & 4) {
+            sub->f3D = -1;
+        } else {
+            sub->f3D = 0;
+        }
+        return;
+    }
+}
 
 extern u32 D_80098844;
 
