@@ -866,7 +866,7 @@ void func_8004622C(u8 *rec) {
     } else {
         func_800469A4(rec);
     }
-    hit = func_8004B5CC(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC);
+    hit = func_8004B5CC(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout: D_8008A618 is rows of 0x30 bytes per kind, 0xC per entry */
     if (hit != 0) {
         *(u16 *)(rec + 0x38) = dst.x;
         *(u16 *)(rec + 0x3A) = dst.y;
