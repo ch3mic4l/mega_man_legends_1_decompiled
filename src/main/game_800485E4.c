@@ -6320,7 +6320,7 @@ void func_8005ACA8(MojiSlot *r) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
 #endif
 
-/* A MojiDrawFn (entry 1 of D_8008AAC4), the open/close animation of a window frame (b7D = the phase 0..2): phase 0 sets the frame to the whole 320 x 240 screen with the
+/* A MojiDrawFn (the draw handler at 0x8008AAC4: D_8008AAC0[1]), the open/close animation of a window frame (b7D = the phase 0..2): phase 0 sets the frame to the whole 320 x 240 screen with the
  * bytes +0xB0..+0xB2 cleared, sets flags 0x14000000, saves flag bit 27 at +0x80 and sets it; phase 1 grows the three bytes +0xB0..+0xB2 by 8 a call (flag 0x10000000) until the
  * first reaches 0x80 (then flags 0x02000000 is set, bit 27 is restored from the saved word and the parse position moves on 3); phase 2 shrinks them by 8 and clears the flags
  * 0x06000000 when the first is zero. */
@@ -6369,7 +6369,51 @@ void func_8005B454(MojiSlot *m) {
     }
 }
 
+/* A MojiDrawFn (the draw handler at 0x8008AAE8: D_8008AAC0[10]), the flash of a window frame: one semi-transparent flat quad (prim[0], 0x18 bytes) with the colour bytes +0xB0..+0xB2 and the
+ * corners quad[0..7] as they are (no window origin added) is linked into the layer's ordering table between two DR_MODEs (the texture page at 0x3C0, 0x100) that follow it:
+ * the first is linked before the quad, the second after, so the quad is drawn between them (the second one has the transparency mode 2: GetTPage(0, 2, ..)).
+ * FUNCTIONAL: the best C is 305 permuter points from the asm (the third link's display-buffer load: the asm loads the buffer pointer once for both of its table reads, the C either reloads
+ * it or caches the symbol's address in a register); docs/hard.md. Equivalence test: src/pc/functest/func_8005B5D8.c. */
+#ifdef NON_MATCHING
+void func_8005B5D8(MojiSlot *r) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 p;
+    u32 q;
+    DR_MODE *mode;
+    MojiDB *db;
+
+    q = *prim_ptr;
+    *prim_ptr = q + 0x18;
+    r->prim[0] = q;
+    PS1_P(u8, r->prim[0])[3] = 5;
+    PS1_P(u8, r->prim[0])[7] = 0x28;
+    PS1_P(u8, r->prim[0])[7] |= 2;
+    PS1_P(u8, r->prim[0])[4] = ((u8 *)r->prim)[0x18]; /* PS1-layout: the byte at +0xB0 */
+    PS1_P(u8, r->prim[0])[5] = ((u8 *)r->prim)[0x19];
+    PS1_P(u8, r->prim[0])[6] = ((u8 *)r->prim)[0x1A];
+    mode = PS1_P(DR_MODE, *prim_ptr);
+    *prim_ptr = PS1_A(mode + 1);
+    SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
+    db = PS1_P(MojiDB, D_80098934[0]);
+    addPrim(&db->ot[r->layer], mode);
+    PS1_P(POLY_F4, r->prim[0])->x0 = r->quad[0];
+    PS1_P(POLY_F4, r->prim[0])->y0 = r->quad[1];
+    PS1_P(POLY_F4, r->prim[0])->x1 = r->quad[2];
+    PS1_P(POLY_F4, r->prim[0])->y1 = r->quad[3];
+    PS1_P(POLY_F4, r->prim[0])->x2 = r->quad[4];
+    PS1_P(POLY_F4, r->prim[0])->y2 = r->quad[5];
+    PS1_P(POLY_F4, r->prim[0])->x3 = r->quad[6];
+    PS1_P(POLY_F4, r->prim[0])->y3 = r->quad[7];
+    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
+    p = *prim_ptr;
+    *prim_ptr = p + 0xC;
+    mode = PS1_P(DR_MODE, p);
+    SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
+    addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[r->layer], mode);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B5D8);
+#endif
 
 /* The frame command's step (b7D = 0 then 2): at 0 it reads the half-size from the text (the byte after the command), skips the 3 bytes, sets the frame's half-width and half-height (+0xB4,
  * +0xB6), marks D_80098A58 (bit 0x200000) and fills the frame's four corners around the origin, the width and height in 12-pixel cells (+0x7E/+0x7F) past it; at 2 it changes the flags
