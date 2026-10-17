@@ -34,6 +34,10 @@ void func_8011214C(StgRec *obj);
 /* The per-frame step of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_8010AECC.c): an entry of the state table D_80130B3C (func_8010C1A8 dispatches by f08),
  * so StgFn, and the call that ends the init func_8010C1F4. */
 void func_8010C37C(StgRec *obj);
+/* Entry 1 of the mode table D_80130AAC (src/ovl/st05/text_801060D4.c): the per-frame step of the object that func_8010A860 sets up (the throw's object), run by func_8010A814; StgFn. */
+void func_8010A9EC(StgRec *obj);
+/* The sub-record routine func_8010A9EC runs when the flags +0x348 have bits 2 and 8 set (src/ovl/st05/text_8010AECC.c, asm for now); it takes the object. */
+void func_8010B5BC(StgRec *obj);
 void func_80105D08(void);
 /* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in D_8012F454; the stage-start code calls it for slots 3, 4 and 5. */
 void func_80105F2C(s8 slot);

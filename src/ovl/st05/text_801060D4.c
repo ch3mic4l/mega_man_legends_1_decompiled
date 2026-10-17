@@ -1670,7 +1670,6 @@ void func_8010A814(ObjHdr *h) {
 }
 
 extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */
-void func_8010A9EC(StgRec *);
 
 /* Entry 0 of the mode table D_80130AAC (func_8010A814 runs D_80130AAC[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
  * func_80112444) makes (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42). It sets flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), clears
@@ -1731,7 +1730,61 @@ void func_8010A860(StgRec *obj) {
     func_8010A9EC(obj);
 }
 
+extern u32 D_80130AB8[];
+#ifdef NON_MATCHING
+/* The per-frame step of the object func_8010A860 sets up (the twin of func_80107E08 for the mode table D_80130AAC; the mode handler here is chosen by f09 through D_80130AB8): the previous position, fixed
+ * position and heading are saved to +0x2C/+0x34/+0x5C, the colour halfword is 0x4210 and a random halfword is stored at +0x34A. With bits 2 and 8 of the sub-record's flags func_8010B5BC runs, then
+ * D_80130AB8[f09]. A handler that set bit 0 of the flags sends a mode below 3 or 4 to 4, clears the state and the bit. The object is given back (func_80031824) when its countdown +0x37E is 0, the word
+ * +0x80 is above 0x800000 and bit 7 of the byte +6 is clear; the countdowns +0x352 and +0x37E step down; the animation is advanced (func_80032488) or restarted when the handler changed the number
+ * (func_800322A8); bit 1 of f00 starts the sound/effect func_8002C8CC and bit 0 with flags bit 1 queues the shadow primitive (func_800341BC). */
+void func_8010A9EC(StgRec *obj) {
+    u8 *sub;
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
+    sub = (u8 *)obj + 0x348; /* PS1-layout */
+    if ((*(u16 *)sub & 0x104) == 0x104) {
+        func_8010B5BC(obj);
+    }
+    PS1_FN(StgFn, D_80130AB8[obj->f09])(obj);
+    if (*(u16 *)sub & 1) {
+        s32 mode = obj->f09;
+        if (mode >= 0 && (mode < 3 || mode == 4)) {
+            obj->f09 = 4;
+        }
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)sub &= 0xFFFE;
+    }
+    if (*(u16 *)(sub + 0x36) == 0 && (u32)obj->f80 > 0x800000 && !(obj->f06 & 0x80)) {
+        func_80031824((u8 *)obj);
+    }
+    if (*(s16 *)(sub + 0xA) != 0) {
+        *(s16 *)(sub + 0xA) -= 1;
+    }
+    if (*(u16 *)(sub + 0x36) != 0) {
+        *(u16 *)(sub + 0x36) -= 1;
+    }
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032488(obj);
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (*(u16 *)sub & 2)) {
+        *(P8 *)(sub + 0xC) = *(P8 *)((u8 *)obj + 0x14); /* PS1-layout */
+        *(u16 *)(sub + 0xE) -= 0x28;
+        func_800341BC(sub + 0xC, 0x28, 0, 0x8000, ((u8 *)obj)[1], sub + 0x14, 0x4000000, 0x800000, 0x80);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A9EC);
+#endif
 
 void func_8010AC70(StgRec *h) {
     u8 *arg0 = (u8 *)h;
