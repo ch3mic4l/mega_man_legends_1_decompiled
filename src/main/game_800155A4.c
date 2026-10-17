@@ -85,7 +85,8 @@ extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[], D_800BF118[], 
 extern u32 D_80089820[], D_80089858[];
 extern u32 D_800C1B1C[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
-extern s8 D_800C356C, D_800C356D;
+extern s8 D_800C356C[];
+extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void func_80012E98();
 s32 func_800665FC(s32);
@@ -131,7 +132,7 @@ void func_80015634(GameRec *rec) {
     rec->s6C = -1;
     rec->b81 = 0;
     rec->b83 = 0;
-    D_800C356C = 0;
+    D_800C356C[0] = 0;
     func_8002E7A8(1);
     if (mode == 0) {
         func_800664BC();
@@ -190,7 +191,7 @@ void func_80015840(GameRec *rec) {
 
     switch (rec->sub) {
     case 0:
-        if (D_800C356D == 0) {
+        if (D_800C356D[0] == 0) {
             rec->b51 = (s8)D_800C356F[0];
             rec->b52 = rec->b53;
             func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
@@ -614,7 +615,7 @@ void Support_screen_state(GameRec *rec) {
         if (D_80098A72 == 0 && Cd_is_busy() == 0) {
             pl->fBD &= 0xBF;
             func_80038648();
-            if (D_800C356C == 0) {
+            if (D_800C356C[0] == 0) {
                 func_80017C30(1);
                 rec->state = 3;
                 rec->sub = 1;
@@ -630,7 +631,7 @@ void Support_screen_state(GameRec *rec) {
 
 void func_80016434(s32 arg0) {
     if (arg0 == 2) {
-        D_800C356C = 3;
+        D_800C356C[0] = 3;
         D_800C356E[0] = 0x18;
         D_800C3562 = -1;
         D_800C3570 = 0xFF;
@@ -639,7 +640,7 @@ void func_80016434(s32 arg0) {
         D_800C3560 = 0;
         D_800C3564 = 0;
         D_800C356A = 0;
-        D_800C356D = 0;
+        D_800C356D[0] = 0;
         D_800C1B8A[0] = 1;
     }
 }
