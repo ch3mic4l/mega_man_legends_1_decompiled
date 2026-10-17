@@ -12,30 +12,8 @@
 #include "psyq/libgpu.h"
 #include "plwork.h"
 #include "gte.h"
+#include "ovl/st0e_decls.h"
 
-s32 func_8003648C(void *, u8 *);
-
-void func_80103500(StgRec *);
-
-
-void func_80107C58(StgRec *arg0);
-
-void func_800319F4(u8 *arg0);
-
-void func_80031988(u8 *arg0);
-
-void func_80031A4C(u8 *arg0);
-
-void func_800318D8(u8 *arg0);
-
-void func_80031824(u8 *arg0);
-
-extern u8 D_8010F508[];
-extern u8 D_8010F608[];
-extern u8 D_8010F624[];
-extern u8 D_8010F6E4[];
-extern u8 D_8010F748[];
-extern u8 D_8010F7D0[];
 void func_8010010C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010F508);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010F608);
@@ -47,15 +25,10 @@ void func_8010010C(void) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100174);
 
-extern u32 D_800989FC;
 void func_8010030C(void) {
     D_800989FC = 0;
 }
 
-extern s8 D_800C1B62[];
-extern s8 D_800C1B61[];
-extern u32 D_8010FF04[];
-extern u8 D_800989F8[];
 void func_8010031C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010FF04[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
@@ -92,8 +65,6 @@ void func_80100534(StgRec *arg0) {
     }
 }
 
-extern u32 D_8010FF44[];
-
 void func_80100564(StgRec *arg0) {
     PS1_FN(StgFn, D_8010FF44[arg0->f04])(arg0);
 }
@@ -101,23 +72,6 @@ void func_80100564(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801005A0);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801007A8);
-
-void Cd_enqueue_2(s32, s32, s32);
-void func_80017C30(u32);
-void func_8001D854(u8);
-void func_8001D974(void);
-void func_8001E3F0(s32);
-void func_8001EC0C(void);
-void func_8001F070(void);
-void func_8002EE90(s32, s32);
-void func_8003187C(u8 *);
-void func_8003697C(void);
-void func_80039820(void);
-void func_80042314(u8 *);
-void func_8001DA8C(u32);
-extern s16 D_80098A72;
-extern s8 D_800A395C;
-extern u8 D_800B51B0[];
 
 void func_80100870(StgRec *arg0) {
     u8 temp_v1;
@@ -217,10 +171,6 @@ void func_80100AE8(StgRec *arg0) {
     }
 }
 
-void func_80032488(void *);
-void func_801010D8(void *, void *);
-extern u32 D_80110150[];
-
 void func_80100B38(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500;
 
@@ -233,7 +183,6 @@ void func_80100B38(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100BAC);
 
-void func_800322A8(u8 *, s32, s32);
 void func_80100CA8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -252,8 +201,6 @@ void func_80100CA8(StgRec *arg0) {
     m->rot2 = m->rot;
 }
 
-extern s32 D_800C4C58;
-void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2);
 void func_80100D88(StgRec *arg0) {
     StgRec *temp_s1 = (StgRec *)((u8 *)arg0 + 0x500); /* PS1-layout */
 
@@ -304,9 +251,6 @@ void func_80100EE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100F50);
 
-extern s32 D_8011024C[];
-extern s32 D_80110270[];
-
 void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2) {
     arg1->f04 = 0;
     arg1->f00 = 0;
@@ -319,14 +263,6 @@ void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2) {
 }
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801010D8);
-
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
-
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-typedef void StgFnV1(StgRec *, s32);
-extern u32 D_80110294[];
 
 void func_80101224(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -351,13 +287,6 @@ void func_80101224(ObjHdr *h) {
     }
 }
 
-void func_8002F9C4(u8 *, u8 *);
-s32 func_80048E6C(u8 *);
-extern u8 D_801102BC[];
-extern u8 D_801102B0[];
-void func_80036478(u8 *, u8, u32);
-void *func_80101E6C(void *, s32, s16, s16, s32);
-extern u32 D_80098844;
 void func_801012F0(StgRec *arg0) {
     StgPos sp18;
     s32 h;
