@@ -65,6 +65,7 @@
  * turned into `!=`; the +0xBD test as `> 0`; the high-nibble test as `& 0xE0`. 47 further mutations (the angle window, each `q` skip, request bytes, flag numbers, table masks and values, the gate tests, ...) were run against the final test: all fail, 45 of them
  * also a fixture row each (the other two by the random cases only before their rows were moved to a distinguishing nibble). The pool call's mask as 0x57, 0x5E, 0x16, 0x46, 0x36, 0x52, 0x100 and its flags as 4, 1, 7, 0xD, 0x85, and the call removed: all fail (the former survivor 0x57 included). */
 #include "functest.h"
+#include "gauge.h"
 #include "trigscene.h"
 
 #include "psyq/libgpu.h"
@@ -85,7 +86,7 @@ u16 func_80050C2C(u8 *rec);
 s32 func_8004E304(s16 *box, s32 arg1);
 
 extern u8 D_800C3558[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
-extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], D_800C1B78[], D_800C1B7A[], D_800B521E[], Game_stage[];
+extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], D_800C1B78[], D_800C1B7A[], Game_stage[];
 extern u32 Cd_request_tail;
 extern u8 D_800987E8[], D_80098B20[], D_800987CC[], D_80098838[], D_8009CF88[];
 extern u8 D_800B51B0[], D_8009F108[], D_800C3580[], D_800BFB20[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
@@ -917,7 +918,7 @@ static void run_case(void) {
     memcpy(in.tab, D_8008AA44, 0x80);
     D_800C1B10[0] = pct(50) ? 3 : (u8)rnd(0, 6);
     D_800C1B62[0] = pct(50) ? 0 : (u8)(1 + rng() % 5);
-    p16(D_800B521E, 0, pct(25) ? (u32)(0x10000 - 1 - (int)(rng() % 9)) : rng() % 100);
+    p16((u8 *)D_800B521E, 0, pct(25) ? (u32)(0x10000 - 1 - (int)(rng() % 9)) : rng() % 100);
     Game_stage[0] = pct(30) ? 0xE : (u8)rnd(0, 20);
     for (k = 0; k < 0x100; k++)
         D_800C4C48[k] = (u8)rng();
@@ -932,7 +933,7 @@ static void run_case(void) {
     in.qaddr = PS1_A(Cd_request_queue);
     in.b1e0 = D_800C1B10[0];
     in.b62 = D_800C1B62[0];
-    in.h521e = (s16)g16s(D_800B521E, 0);
+    in.h521e = (s16)g16s((u8 *)D_800B521E, 0);
     in.stage = (u8)Game_stage[0];
     in.ent = PS1_KSEG0_BASE + ENT;
     memcpy(area_before, ps1ram + TS_AREA, TS_AREA_LEN);
@@ -1293,7 +1294,7 @@ static void fx_run(const Fx *x) {
         D_8008AA44[k] = (u8)(7 * k + 3);
     D_800C1B10[0] = x->b1e0;
     D_800C1B62[0] = 0;
-    p16(D_800B521E, 0, 5);
+    p16((u8 *)D_800B521E, 0, 5);
     Game_stage[0] = (s8)x->stage;
     memset(D_800C4C48, 0xA5, 0x100);
     memset(D_800C3558, 0xC3, 0x20);
@@ -1355,7 +1356,7 @@ static void fx_run(const Fx *x) {
     in.ent = PS1_KSEG0_BASE + ENT;
     in.b1e0 = D_800C1B10[0];
     in.b62 = D_800C1B62[0];
-    in.h521e = (s16)g16s(D_800B521E, 0);
+    in.h521e = (s16)g16s((u8 *)D_800B521E, 0);
     in.stage = (u8)Game_stage[0];
     in.qaddr = PS1_A(Cd_request_queue);
     memcpy(in.tab, D_8008AA44, 0x80);

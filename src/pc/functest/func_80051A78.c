@@ -19,6 +19,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "gauge.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -41,7 +42,7 @@ typedef char Stg_ent_size_is_0x18[sizeof(Stg_ent) == 0x18 ? 1 : -1];
 
 s32 func_80051A78(Stg_ent *ent);
 
-extern u8 Sce_flag[], D_800C4C48[], D_800C1B62[], D_800B521E[];
+extern u8 Sce_flag[], D_800C4C48[], D_800C1B62[];
 
 #define ENT_OFF 0x00148000u
 
