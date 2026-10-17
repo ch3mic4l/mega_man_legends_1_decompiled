@@ -592,18 +592,25 @@ typedef struct {
 } StgSubHit;
 PS1_LAYOUT(StgSubHit, 0x38);
 
-void func_80102568(StgRec *arg0) {
-    StgSubHit *s = (StgSubHit *)((u8 *)arg0 + 0x348); /* PS1-layout */
+/* The state handler of a stage object that launches itself and hops (the same function as st11 func_80100EA4; which object it is was not seen), on the state byte f0A with the
+ * group at 0x348: state 4 spawns four effects (kind 3) at the vectors of obj->f180 that the row D_8010CEA4[f0B] names, one row each time the counter sub->f4 reaches
+ * D_8010CEA0[f0B] (while fewer than 3 hits are counted in sub->f34), and advances f0B modulo 4 and the counter modulo 0x40; when bit 0x20000000 of the group's word at 0x14 is set it
+ * instead turns toward the bearing func_80031F84 gives and falls into state 0 (animation 4, launch velocity (0x100, -0x300), sound 0xA2); states 1 and 2 move the record
+ * (func_8002FEA4, vertical speed f46 += f4E), read the hit mask (func_8004B414): a wall (0xF00) half-turns the heading f56, the ground (0x1000) counts a hit once (sound 0xDA, func_80047228
+ * from the second landing on), sets the small hop velocity (0x60, -0x200) and goes to the next state; state 3 waits for the byte fA4 to clear, then sets animation 5. Every call sets
+ * the colour word f15E = 0x190C. */
+void func_80102568(StgRec *obj) {
+    StgSubHit *sub = (StgSubHit *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 i;
     s32 hit;
     s32 r;
     StgFx *fx;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 4:
-        if (!(s->f14 & 0x20000000)) {
-            if (s->f4 == D_8010CEA0[arg0->f0B]) {
-                if (s->f34 < 3) {
+        if (!(sub->f14 & 0x20000000)) {
+            if (sub->f4 == D_8010CEA0[obj->f0B]) {
+                if (sub->f34 < 3) {
                     i = 0;
                     do {
                         fx = (StgFx *)func_80031618();
@@ -613,78 +620,78 @@ void func_80102568(StgRec *arg0) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = (u16)arg0->f180[D_8010CEA4[arg0->f0B][i]].vx;
-                        fx->f1E = (u16)arg0->f180[D_8010CEA4[arg0->f0B][i]].vy - i * 0xC;
-                        fx->f20 = (u16)arg0->f180[D_8010CEA4[arg0->f0B][i]].vz;
+                        fx->f1C = (u16)obj->f180[D_8010CEA4[obj->f0B][i]].vx;
+                        fx->f1E = (u16)obj->f180[D_8010CEA4[obj->f0B][i]].vy - i * 0xC;
+                        fx->f20 = (u16)obj->f180[D_8010CEA4[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
-                    arg0->f0B = (arg0->f0B + 1) & 3;
+                    obj->f0B = (obj->f0B + 1) & 3;
                 }
             }
-            s->f4 = ((u16)s->f4 + 1) & 0x3F;
+            sub->f4 = ((u16)sub->f4 + 1) & 0x3F;
             break;
         }
-        r = func_80031F84(&arg0->pos, (u8 *)s + 0x1C /* PS1-layout */, arg0->f56, 0);
+        r = func_80031F84(&obj->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
         if (r & 0xFFFF0000) {
-            arg0->f56 = (r + 0x800) & 0xFFF;
+            obj->f56 = (r + 0x800) & 0xFFF;
         } else {
-            arg0->f56 = r;
+            obj->f56 = r;
         }
         /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
         /* fall through */
     case 0:
-        arg0->fAC = 4;
+        obj->fAC = 4;
         /* Matching form: f44 and f46 are stored again below before they are read; the first pair is kept because removing it changes nine lines and the size. */
-        arg0->f44 = -0x100;
-        arg0->f46 = 0x300;
-        arg0->f0B = 0;
-        arg0->f110 = 7;
-        arg0->state++;
-        s->f8 = 0;
-        s->f4 = 0;
-        s->flags = (s->flags | 0x20) & 0xFFB3;
-        arg0->f44 = 0x100;
-        arg0->f46 = -0x300;
-        arg0->f4E = 0x80;
-        func_8001A050(0xA2, &arg0->pos);
+        obj->f44 = -0x100;
+        obj->f46 = 0x300;
+        obj->f0B = 0;
+        obj->f110 = 7;
+        obj->state++;
+        sub->f8 = 0;
+        sub->f4 = 0;
+        sub->flags = (sub->flags | 0x20) & 0xFFB3;
+        obj->f44 = 0x100;
+        obj->f46 = -0x300;
+        obj->f4E = 0x80;
+        func_8001A050(0xA2, &obj->pos);
         /* fall through */
     case 1:
     case 2:
-        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
-        arg0->f46 = (u16)arg0->f46 + (u16)arg0->f4E;
-        hit = func_8004B414((u8 *)arg0);
+        func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+        obj->f46 = (u16)obj->f46 + (u16)obj->f4E;
+        hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
-                arg0->f56 = ((u16)arg0->f56 + 0x800) & 0xFFF;
+                obj->f56 = ((u16)obj->f56 + 0x800) & 0xFFF;
             }
             if (hit & 0x1000) {
-                if (!(s->flags & 0x40)) {
-                    s->flags |= 0x40;
-                    if (s->flags & 0x80) {
-                        if (s->f34 < 3) {
-                            s->f34++;
-                            func_80047228((u8 *)arg0, &arg0->pos, 1);
+                if (!(sub->flags & 0x40)) {
+                    sub->flags |= 0x40;
+                    if (sub->flags & 0x80) {
+                        if (sub->f34 < 3) {
+                            sub->f34++;
+                            func_80047228((u8 *)obj, &obj->pos, 1);
                         }
                     }
-                    s->flags |= 0x80;
+                    sub->flags |= 0x80;
                 }
-                func_8001A050(0xDA, &arg0->pos);
-                arg0->f44 = 0x60;
-                arg0->f46 = -0x200;
-                arg0->state++;
+                func_8001A050(0xDA, &obj->pos);
+                obj->f44 = 0x60;
+                obj->f46 = -0x200;
+                obj->state++;
             }
         }
         break;
     case 3:
-        if (arg0->fA4 == 0) {
-            arg0->f0B = 0;
-            arg0->fAC = 5;
-            arg0->state++;
+        if (obj->fA4 == 0) {
+            obj->f0B = 0;
+            obj->fAC = 5;
+            obj->state++;
         }
         break;
     }
-    arg0->f15E = 0x190C;
+    obj->f15E = 0x190C;
 }
 
 void func_801028DC(StgRec *arg0) {
