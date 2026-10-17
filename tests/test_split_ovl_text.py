@@ -1,4 +1,5 @@
 """tools/split_ovl_text.py: cutting an overlay's text.c along its splat yaml, on invented C (no game code)."""
+import re
 import sys
 from pathlib import Path
 
@@ -207,3 +208,75 @@ def test_split_cuts_at_a_named_function_found_by_address():
     assert '"asm/us/ovl/st99/nonmatchings/text_80100020", Zz_asm' in out["text_80100020"]
     assert out["text_80100060"].index("void Zz_c(Rec *r) {") > out["text_80100060"].index("#include")
     assert "Zz_c(Rec *r) {" not in out["text_80100020"]
+
+
+# ---- functions splat's stubs have and the source lacks (a CODE_BEFORE_ENTRY unit: the code before the old text.c's first function) --------
+def test_place_asm_adds_the_missing_functions_before_the_one_that_follows_them_in_the_stub():
+    stub = (_asm("text", "func_80100000") + _asm("text", "func_80100008") + _asm("text", "func_80100010")      # before the first function of the source
+            + _asm("text", "func_80100020") + _asm("text", "func_80100030") + _asm("text", "func_80100038"))   # one in the middle, one at the end
+    src = (HEAD + "void func_80100010(Rec *r) {\n    r->a = 1;\n}\n\n" + _asm("text", "func_80100020") + "/* about it */\n"
+           + "void func_80100030(Rec *r) { /* a ; in the comment */\n    r->a = 2;\n}\n")
+    out = sp.place_asm(src, stub, "st99", "text")
+    order = list(dict.fromkeys(re.findall(r"func_8010(\w{4})", out)))
+    assert order == ["0000", "0008", "0010", "0020", "0030", "0038"]                    # address order kept, the C functions stay where they are
+    assert out.count("void func_80100010(Rec *r) {") == 1 and "r->a = 2;" in out
+    assert '"asm/us/ovl/st99/nonmatchings/text", func_80100000);\n\nINCLUDE_ASM("asm/us/ovl/st99/nonmatchings/text", func_80100008);' in out
+    assert out.rstrip().endswith('func_80100038);')
+    assert sp.place_asm(out, stub, "st99", "text") == out                               # idempotent
+    assert sp.missing_functions(out, stub) == [] and [n for n, _ in sp.missing_functions(src, stub)] == ["func_80100000", "func_80100008", "func_80100038"]
+
+
+def test_place_asm_sees_a_named_function_by_name_and_by_address():
+    stub = _asm("text", "Zz_row") + _asm("text", "func_80100020")
+    src = HEAD + _asm("text", "Zz_row") + "void func_80100020(Rec *r) {\n}\n"
+    assert sp.missing_functions(src, stub, {"Zz_row": 0x80100000}) == []
+    assert sp.missing_functions(HEAD + "void func_80100020(Rec *r) {\n}\n", stub, {"Zz_row": 0x80100000}) == [("Zz_row", 0x80100000)]
+
+
+@pytest.fixture
+def two_units(tmp_path, monkeypatch):
+    """Two fake units whose code starts before the first function of their old text.c: `stA` is cut in two files (the missing functions
+    are the first ones of its first file and the first of its second), `stB` is one file, as the st1b / st0c tree looked before the fix."""
+    import yaml
+    units, stubs = [], {}
+    shape = {"stA": [("text", 0), ("text_80100040", 0x40)], "stB": [("text", 0)]}
+    for uid, files in shape.items():
+        (tmp_path / "src" / "ovl" / uid).mkdir(parents=True)
+        sub = lambda kind: [[off, kind, name] for name, off in files]
+        cfg = {"options": {"migrate_rodata_to_functions": True}, "segments": [{"name": f"{uid}_text", "subsegments": sub(".rodata") + sub("c")}]}
+        (tmp_path / f"{uid}.yaml").write_text(yaml.safe_dump(cfg))
+        units.append({"id": uid, "vram": "0x80100000"})
+    asm = lambda uid, name, *fns: "".join(_asm(name, f).replace("st99", uid) for f in fns).replace("/tmp/s/", "")
+    stubs["stA"] = {"text": HEAD + asm("stA", "text", "func_80100000", "func_80100008", "func_80100010", "func_80100020"),
+                    "text_80100040": HEAD + asm("stA", "text_80100040", "func_80100040", "func_80100048", "func_80100060")}
+    stubs["stB"] = {"text": HEAD + asm("stB", "text", "func_80100000", "func_80100008", "func_80100010", "func_80100020")}
+    # the old text.c of each unit: the first two functions of the code are not in it (stA's second file also lacks its second function)
+    old = lambda uid, *fns: HEAD + "".join(_asm("text", f).replace("st99", uid) for f in fns)
+    (tmp_path / "src" / "ovl" / "stA" / "text.c").write_text(old("stA", "func_80100010", "func_80100020", "func_80100040", "func_80100060"))
+    (tmp_path / "src" / "ovl" / "stB" / "text.c").write_text(old("stB", "func_80100010", "func_80100020"))
+    monkeypatch.setattr(sp, "ROOT", tmp_path)
+    monkeypatch.setattr(sp.gen, "load_units", lambda version="us": units)
+    monkeypatch.setattr(sp.gen, "splat_yaml_path", lambda version, uid: tmp_path / f"{uid}.yaml")
+    monkeypatch.setattr(sp, "scratch_stubs", lambda uid, version, path: stubs[uid])
+    return tmp_path / "src" / "ovl"
+
+
+def _functions(path):
+    return re.findall(r"func_(\w{8})", path.read_text())
+
+
+def test_main_inserts_the_functions_a_code_before_entry_unit_exposes_and_check_notices_their_absence(two_units, capsys):
+    assert sp.main(["--check"]) == 1                                                   # not split, and functions are missing
+    assert sp.main([]) == 0
+    assert _functions(two_units / "stB" / "text.c") == ["80100000", "80100008", "80100010", "80100020"]
+    assert _functions(two_units / "stA" / "text.c") == ["80100000", "80100008", "80100010", "80100020"]
+    assert _functions(two_units / "stA" / "text_80100040.c") == ["80100040", "80100048", "80100060"]
+    assert 'nonmatchings/text_80100040", func_80100040' in (two_units / "stA" / "text_80100040.c").read_text()
+    assert sp.main(["--check"]) == 0
+    before = {p: p.read_text() for p in two_units.glob("*/*.c")}
+    assert sp.main([]) == 0 and {p: p.read_text() for p in two_units.glob("*/*.c")} == before     # nothing changes on a second run
+    path = two_units / "stB" / "text.c"
+    path.write_text(path.read_text().replace(_asm("text", "func_80100008").replace("st99", "stB"), ""))   # one function lost again
+    capsys.readouterr()
+    assert sp.main(["--check"]) == 1 and "stB/text: func_80100008 (a function of splat's stub) is missing" in capsys.readouterr().err
+    assert sp.main([]) == 0 and path.read_text() == before[path]                       # and the tool puts it back where it was

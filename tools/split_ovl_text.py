@@ -8,11 +8,13 @@ address lies in its range, in the order they have in `text.c`, and an `INCLUDE_A
 `nonmatchings` folder. The cut goes before the `INCLUDE_ASM` of the function the yaml starts the file at (before its
 `#ifdef NON_MATCHING` when it is FUNCTIONAL, and before a comment block that sits right above it). Nothing but the
 placement of lines changes: a C function stays what it was. The INCLUDE_RODATA lines of a file that is cut are removed first and
-regenerated from splat's stubs, so a blob is in exactly one file under that file's folder (`--check` fails on any other state). When the yaml later gains a translation unit (the generator found another
+regenerated from splat's stubs, so a blob is in exactly one file under that file's folder (`--check` fails on any other state). A function
+splat's stub of a file has that the file lacks (the functions a `CODE_BEFORE_ENTRY` unit newly exposes before the old `text.c`'s first one) is
+added as an `INCLUDE_ASM` before the function that follows it in the stub; `--check` fails while one is missing. When the yaml later gains a translation unit (the generator found another
 parity transition), the missing file is cut out of the file before it in the yaml, which holds its first function.
 
 Usage: split_ovl_text.py [--version us] [--unit ID ...] [--check]
-  --check   exit 1 if some unit's files do not match its yaml (a file missing, or a function in the wrong file); writes nothing
+  --check   exit 1 if some unit's files do not match its yaml (a file missing, a function in the wrong file or one of splat's stub missing); writes nothing
 """
 import argparse
 import re
@@ -221,6 +223,68 @@ def scratch_stubs(uid, version, cfg_path):
         return {f.stem: f.read_text() for f in sorted(src.glob("*.c"))}
 
 
+def stub_functions(stub, syms=None):
+    """[(name, address or None)] of the `INCLUDE_ASM` lines of a splat stub, in order."""
+    out = []
+    for ln in stub.splitlines():
+        if m := INCLUDE_ASM.match(ln):
+            f = line_function(ln, syms)
+            out.append((m.group(2), f[1] if f else None))
+    return out
+
+
+def file_functions(lines, syms=None):
+    """({name}, {address}, {address: first line of its item}) of the functions the items of a C file, as lines, hold."""
+    names, addrs, where = set(), set(), {}
+    for kind, a, b in chunks(lines):
+        if kind != "item":
+            continue
+        for ln in lines[a:b]:
+            if m := INCLUDE_ASM.match(ln):
+                names.add(m.group(2))
+            if f := line_function(ln, syms) or line_function(strip_noise(ln, False)[0].rstrip() + "\n", syms):     # a comment after the head may hold a ';'
+                names.add(f[0])
+                addrs.add(f[1])
+                where.setdefault(f[1], block_start(lines, a))
+                break
+    return names, addrs, where
+
+
+def missing_functions(text, stub, syms=None):
+    """[(name, address or None)] of the functions of `stub` (splat's stub of the same file) that `text` has neither as an `INCLUDE_ASM`
+    nor as a definition (by name, or by address when the symbol files give one)."""
+    names, addrs, _ = file_functions(text.splitlines(keepends=True), syms)
+    return [(n, a) for n, a in stub_functions(stub, syms) if n not in names and (a is None or a not in addrs)]
+
+
+def place_asm(text, stub, uid, name, syms=None):
+    """`text` (one translation unit's C file) with an `INCLUDE_ASM` line for each function of `stub` (splat's stub of the same file) that
+    it lacks, before the item of the function that follows it in the stub (several missing ones in a row keep the stub's order), or at the
+    end if none does. The code before the first function of the old `text.c` is the case: a unit whose yaml starts its code earlier
+    (`CODE_BEFORE_ENTRY`) has functions there that no source line names. The C functions already in the file stay as they are."""
+    lines = text.splitlines(keepends=True)
+    missing = {n for n, _ in missing_functions(text, stub, syms)}
+    if not missing:
+        return text
+    _, _, where = file_functions(lines, syms)
+    funcs = stub_functions(stub, syms)
+    inserts = {}                                        # line index (or len(lines)) -> [lines]
+    for k, (fname, _) in enumerate(funcs):
+        if fname not in missing:
+            continue
+        at = next((where[a] for _, a in funcs[k + 1:] if a in where), None)
+        entry = f'INCLUDE_ASM("asm/us/ovl/{uid}/nonmatchings/{name}", {fname});\n\n'
+        inserts.setdefault(len(lines) if at is None else at, []).append(entry)
+    out, tail = [], inserts.pop(len(lines), [])
+    for i, ln in enumerate(lines):
+        out += inserts.get(i, [])
+        out.append(ln)
+    if tail:
+        out.append("\n" if out and not out[-1].endswith("\n\n") else "")
+        out += tail
+    return "".join(out).rstrip("\n") + "\n"
+
+
 def place_rodata(text, stub, uid, name, syms=None):
     """`text` (one translation unit's C file) with the INCLUDE_RODATA lines of `stub` (splat's stub of the same file) that it lacks,
     each before the item of the function that follows it in the stub, or at the end if none does. `syms` names the functions that are not
@@ -352,6 +416,11 @@ def main(argv=None):
             stubs = scratch_stubs(u["id"], args.version, gen.splat_yaml_path(args.version, u["id"]))
             for name, _ in files:
                 path = folder / f"{name}.c"
+                for m, _ in missing_functions(path.read_text(), stubs[name], syms):
+                    if args.check:
+                        bad.append(f"{u['id']}/{name}: {m} (a function of splat's stub) is missing")
+                if not args.check:
+                    path.write_text(place_asm(path.read_text(), stubs[name], u["id"], name, syms))
                 new = place_rodata(path.read_text(), stubs[name], u["id"], name, syms)
                 if new != path.read_text():
                     if args.check:
