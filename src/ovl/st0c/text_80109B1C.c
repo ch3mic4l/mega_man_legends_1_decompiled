@@ -301,7 +301,152 @@ extern u8 D_8010D738[];
 void func_8010979C(StgRec *arg0);
 void func_8010A048(StgMove *arg0);
 void func_80109814(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80109B1C", func_80109B1C);
+void func_8001D648(u32);
+extern u8 D_8010D730[];
+void func_80109B1C(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout */
+    u8 st;
+
+    switch (*((u8 *)r + 0xEC) /* PS1-layout */) {
+    case 2:
+        st = r->state;
+        if (st == 0) {
+            if (!(D_80098A58 & 0x08000000)) {
+                func_80053A08(0, 0x17);
+                r->f44 = 0;
+                r->state = r->state + 1;
+            }
+        } else if (st == 1) {
+            if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) {
+                r->state = st + 1;
+                func_8001D648(0x140006);
+            }
+        } else if (st == 2) {
+            func_80053A08(0, 0x16);
+            r->state = r->state + 1;
+        } else if (st == 3) {
+            if (!(D_80098A58 & 0x08000000)) {
+                r->f09 = 0;
+                func_8001A050(0x17C, &r->pos);
+                r->f44 = 0;
+                func_8010979C(r);
+                r->state = 0;
+            }
+        }
+        break;
+    case 5:
+        if (!(sub[0x22] & 2)) {
+            r->state = r->state + 1;
+        } else {
+            if (sub[0x23] == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub[0x23] = 1;
+            }
+            r->f44 = 0;
+        }
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub[0x23] = 0;
+            func_8010979C(r);
+            r->state = 0;
+        }
+        break;
+    case 7:
+        if (!(sub[0x22] & 4)) {
+            r->state = r->state + 1;
+        } else {
+            if (sub[0x23] == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub[0x23] = 1;
+            }
+            r->f44 = 0;
+        }
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub[0x23] = 0;
+            func_8010979C(r);
+            r->state = 0;
+        }
+        break;
+    case 10:
+        if (!(sub[0x22] & 8)) {
+            r->state = r->state + 1;
+        } else {
+            if (sub[0x23] == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub[0x23] = 1;
+            }
+            r->f44 = 0;
+        }
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub[0x23] = 0;
+            func_8010979C(r);
+            r->state = 0;
+            func_8001D648(0x140009);
+        }
+        break;
+    case 12:
+        if (r->state == 0) {
+            if (sub[0x23] == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub[0x23] = 1;
+            }
+            if (!(D_80098A58 & 0x08000000)) {
+                s32 d;
+                r->state = r->state + 1;
+                func_80053A08(0, 0x18);
+                d = func_800302E4(D_8010D730 + sub[0x20] * 8, D_8010D730 + 0x10 + sub[0x20] * 8);
+                *(s32 *)(sub + 0x10) = d;
+                *(s32 *)(sub + 0x14) = d;
+                r->f44 = 0;
+            }
+        } else if (r->state == 1) {
+            if (!(D_80098A58 & 0x08000000)) {
+                r->f09 = 4;
+                func_8001A050(0x17B, &r->pos);
+                r->state = r->state + 1;
+            }
+        } else {
+            if (*(s8 *)(sub + 0x21) != 0) {
+                *(s8 *)(sub + 0x21) = *(s8 *)(sub + 0x21) - 1;
+            } else {
+                r->f09 = 1;
+                r->f4C = 0xF;
+                func_8001A050(0x17E, &r->pos);
+                r->state = 0;
+            }
+        }
+        break;
+    case 13:
+        if (r->f44 > 0) {
+            func_8002FEA4((u8 *)r, r->f44, 0, 0);
+            r->f44 = (u16)r->f44 - (u16)r->f4C;
+        } else {
+            r->f03 = 1;
+            r->f44 = 0;
+            r->f08 = 0;
+            r->f09 = 0;
+            r->state = 0;
+            D_800C1B89[0] = 0xC;
+            D_800C1B8A[0] = 0;
+        }
+        break;
+    default:
+        r->f09 = 0;
+        func_8010979C(r);
+        break;
+    }
+}
 
 extern u8 D_8010D740[];
 void func_80109F28(StgRec *r) {
