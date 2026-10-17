@@ -145,8 +145,8 @@ void func_801040F8(StgRec *arg0) {
         /* fallthrough */
     case 1:
         arg0->f56 = (u16)((u16)arg0->f56 + 0x80) & 0xFFF;
-        t = (u16)a1->f04 - 1; /* PS1-layout */
-        a1->f04 = t; /* PS1-layout */
+        t = (u16)a1->f04 - 1;
+        a1->f04 = t;
         if ((s16)t <= 0) {
             a1->f00 = a1->f00 | 1;
         }
