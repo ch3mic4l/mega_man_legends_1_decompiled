@@ -1324,9 +1324,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC9C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
 
-extern u8 D_800C1B74[], D_800C1B75[]; /* the stage 5 / stage 6 timer set-up requests (func_8003B5B4 clears them); outside the gp window */
+extern u8 D_800C1B75[]; /* the stage 6 timer set-up request, the byte after the word D_800C1B74 (scene.h) starts (func_8003B5B4 clears it); outside the gp window */
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
-extern u32 D_800C1B48[], D_800C1B4C[]; /* the stage 5 / 6 counters, in the word block after Game_work's frame counter */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
@@ -1357,7 +1356,7 @@ void func_8003AD14(void) {
     s32 tagged;
     u32 *p;
 
-    if (*(u16 *)D_800C1B74 != 0) { /* PS1-layout: the halfword of the bytes D_800C1B74 / D_800C1B75 */
+    if (*(u16 *)D_800C1B74 != 0) { /* PS1-layout: the low halfword of the word D_800C1B74, the bytes D_800C1B74 / D_800C1B75 */
         func_8003B5B4();
     }
     stage = Game_stage[0];
@@ -1603,12 +1602,12 @@ void func_8003B5B4(void) {
     s8 *stage_byte;
 
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
-        if (Game_stage[0] == 5 && D_800C1B74[0] != 0) {
-            D_800C1B74[0] = 0;
+        if (Game_stage[0] == 5 && ((u8 *)D_800C1B74)[0] != 0) { /* PS1-layout: the low byte of the word */
+            ((u8 *)D_800C1B74)[0] = 0;
             func_8003B8B0((u32 *)(Game_stage - 0x1C), 0xC8, D_80089F64[0], 5, 0x240); /* PS1-layout: the records ahead of Game_stage */
             stage_byte = Game_stage + 0x16;
             tag = D_80089F68[0];
-            n = D_800C1B48[0] / 150;
+            n = ((u32 *)D_800C1B48)[0] / 150; /* unsigned */
             o = 0xC;
             for (i = 1; i < 0x800; i++, o += 0xC) {
                 u32 obj = *(u32 *)(D_8015C008 + o);
@@ -1642,7 +1641,7 @@ void func_8003B5B4(void) {
             func_8003B8B0((u32 *)(Game_stage - 0x20), 0xFA, D_80089F74[0], 6, 0x23F);
             stage_byte = Game_stage + 0x17;
             tag = D_80089F78[0];
-            n = D_800C1B4C[0] / 180;
+            n = ((u32 *)D_800C1B4C)[0] / 180; /* unsigned */
             o = 0xC;
             for (i = 1; i < 0x800; i++, o += 0xC) {
                 u32 obj = *(u32 *)(D_8015C008 + o);

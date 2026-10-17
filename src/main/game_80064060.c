@@ -765,8 +765,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
 extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
-extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], D_800C1B48[], D_800C1B4C[], D_800C1B5C[];
-extern s32 D_800C1B74[];
+extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], D_800C1B5C[];
 extern u8 D_800C1B76[], D_800C1B77[];
 extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
 extern u8 D_800C3570[];

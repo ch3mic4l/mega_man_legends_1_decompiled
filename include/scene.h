@@ -41,6 +41,11 @@ extern s32 D_800C4C4C;
  * one needs an explicit (s8) cast. */
 extern u8 D_800C1B89[], D_800C1B8A[], D_800C1B8B[];
 
+/* Game_work's stage 5 / stage 6 counters (+0x38, +0x3C) and the word at +0x64 whose low halfword holds the two timer set-up request bytes (D_800C1B74, D_800C1B75; the bytes at +0x66 / +0x67 follow
+ * as D_800C1B76 / D_800C1B77): signed words, as the save loader (game_80064060.c) copies them, one declaration for every unit (unsized: outside the gp window, `[]` keeps absolute addressing at
+ * -G32). The counters are divided as unsigned and the requests are tested and cleared as bytes or a halfword: those views are taken at the access site (game_80037534.c). */
+extern s32 D_800C1B48[], D_800C1B4C[], D_800C1B74[];
+
 /* The entry point index (Game_work +0x51, Game_stage + 1): a signed byte, one declaration for every unit (an unsized array: main's -G32 unit game_800485E4.c
  * addresses it absolutely; the overlays and the other main units declare it themselves, the same type). */
 extern s8 D_800C1B61[];
