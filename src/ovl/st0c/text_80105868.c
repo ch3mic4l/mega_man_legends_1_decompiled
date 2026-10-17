@@ -141,7 +141,7 @@ extern u8 D_8010D520[];
 void func_801032C8(StgRec *arg0);
 void func_8010342C(StgRec *arg0);
 void func_80103510(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80103538(StgRec *arg0);
 void func_801035B4(StgRec *arg0);
 void func_80103630(StgRec *arg0);
@@ -222,10 +222,163 @@ extern u8 D_8010D398[];
 s16 func_801055D0(StgRec *arg0, s32 arg1);
 extern u32 D_8010D64C[];
 void func_801056C8(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80105868);
-
 void func_80105794(StgRec *);
 s32 func_80105FA8(StgRec *);
+void func_80105E10(StgRec *, s32);
+void func_80105E98(StgRec *);
+void func_80105F60(u8 *, u8);
+void func_80105F80(u8 *, u8);
+void func_801060D8(StgRec *, u32);
+s32 func_8010614C(StgRec *, u32 *);
+
+/* The block at 0x348 of the record as func_80105868 keeps its address in a register (PS1-layout: a word of flags at the start and three heading steps at 0x18, 0x1A, 0x1C). */
+typedef struct {
+    u32 f00;
+    u8 pad04[0x14];
+    s16 f18;
+    s16 f1A;
+    s16 f1C;
+} St0cTail1;
+
+void func_80105868(StgRec *arg0) {
+    St0cTail1 *sub = (St0cTail1 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 sp10;
+    u32 arg1;
+    s16 temp_v0;
+    u32 temp_v1_3;
+    u8 temp_v0_2;
+    u8 temp_v1_2;
+
+    switch (arg0->f08) {
+    case 0:
+        func_80105794(arg0);
+        func_800322A8(&arg0->f00, 1, 0);
+        func_80105F80(&arg0->f00, 0);
+        func_80105F60(&arg0->f00, 1);
+        arg0->f08 = 1;
+    default:
+        goto block_42;
+    case 1:
+        arg0->f54 = ((u16)arg0->f54 + sub->f18) & 0xFFF;
+        arg0->f56 = ((u16)arg0->f56 + sub->f1A) & 0xFFF;
+        arg0->f58 = ((u16)arg0->f58 + sub->f1C) & 0xFFF;
+        if (!(func_8010614C(arg0, &sp10) & 0xFF)) {
+            temp_v0 = func_80048E6C(&arg0->f00);
+            arg0->pos.y = temp_v0;
+            arg0->f20 = temp_v0 << 0x10;
+            if (sp10 != 0) {
+                func_80105E10(arg0, sp10);
+            }
+            func_80105E98(arg0);
+            func_80032488(arg0);
+            temp_v0_2 = arg0->f09;
+            if (temp_v0_2 == 0) {
+                arg0->f08 = 2;
+            } else {
+                arg0->f09 = temp_v0_2 - 1;
+            }
+            goto block_42;
+        }
+        return;
+    case 2:
+        if (arg0->f09 == 0xA) {
+            func_80105E10(arg0, 0);
+            arg0->f08 = 1;
+            arg0->f09 = rand() & 0x3F;
+        }
+        func_80105E98(arg0);
+        arg0->f09 += 1;
+        goto block_42;
+    case 3:
+        sp10 = (s16)func_80031BEC((SVECTOR *)((u8 *)pl + 0x14), (SVECTOR *)&arg0->pos, arg0->f56, arg0->f64);
+        arg0->f56 = ((u16)arg0->f56 + sp10) & 0xFFF;
+        if (!(func_8010614C(arg0, &sp10) & 0xFF)) {
+            temp_v0 = func_80048E6C(&arg0->f00);
+            arg0->pos.y = temp_v0;
+            arg0->f20 = temp_v0 << 0x10;
+            if (sp10 != 0) {
+                func_80105E10(arg0, sp10);
+            }
+            func_80105E98(arg0);
+block_41:
+            func_80032488(arg0);
+            goto block_42;
+        }
+        return;
+    case 4:
+        temp_v1_2 = arg0->fA4;
+        if ((temp_v1_2 == 0) || (temp_v1_2 == 8)) {
+            func_8001A050(0x109, &arg0->pos);
+            func_800322A8(&arg0->f00, 4, 0);
+            func_80105F80(&arg0->f00, 1);
+            func_80105F60(&arg0->f00, 1);
+            arg0->f46 = -0x100;
+            arg0->f74 = 1;
+            arg0->f08 += 1;
+        } else {
+            func_80032488(arg0);
+        }
+        if (!(func_8010614C(arg0, &sp10) & 0xFF)) {
+            temp_v0 = func_80048E6C(&arg0->f00);
+            arg0->pos.y = temp_v0;
+            do { arg1 = sp10; } while (0); /* codegen: puts the load after the pos.y store (permuter) */
+            arg0->f20 = temp_v0 << 0x10;
+            goto block_27;
+        }
+        return;
+    case 5:
+        if (arg0->fA7 < 0) {
+            func_800322A8(&arg0->f00, 3, 0);
+            func_80105F80(&arg0->f00, 1);
+            func_80105F60(&arg0->f00, 0);
+            arg0->f08 += 1;
+        } else {
+            func_80032488(arg0);
+        }
+        if (!(func_8010614C(arg0, &sp10) & 0xFF)) {
+            arg1 = sp10;
+block_27:
+            if (arg1 != 0) {
+                func_80105E10(arg0, arg1);
+                sub->f00 = 0;
+                return;
+            }
+            goto block_42;
+        }
+        return;
+    case 6:
+        arg0->f56 = ((u16)arg0->f56 + sub->f1A) & 0xFFF;
+        temp_v0 = func_80048E6C(&arg0->f00);
+        temp_v1_3 = temp_v0 - 0x258;
+        sp10 = temp_v1_3;
+        if (temp_v1_3 < (u32)arg0->pos.y) {
+            arg0->f46 = -0x100;
+        } else if ((u32)arg0->pos.y < temp_v1_3) {
+            arg0->f46 = 0x40;
+        } else {
+            arg0->f46 = 0;
+        }
+        if (!(func_8010614C(arg0, &sp10) & 0xFF)) {
+            if ((sp10 != 0) || !(arg0->f09 & 0x3F)) {
+                func_80105E10(arg0, sp10);
+            }
+            func_801060D8(arg0, sp10);
+            arg0->f09 += 1;
+            goto block_41;
+        }
+        return;
+    case 8:
+        sp10 = func_80031D5C(arg0->f66, arg0->f56, arg0->f64);
+        arg0->f56 = ((u16)arg0->f56 + sp10) & 0xFFF;
+        if (sp10 == 0) {
+            arg0->f08 = 6;
+        }
+        func_80032488(arg0);
+    }
+block_42:
+    sub->f00 = 0;
+}
 
 /* The step handler of a stage object that talks to the player (the same handler as st03 func_8010BF4C; which object it is was not seen): state f08
  * 0 initialises the record (func_80105794), 1 waits until func_80105FA8 reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
@@ -367,7 +520,6 @@ void func_801062BC(StgRec *arg0) {
     func_8001A050(0x109, &arg0->pos);
 }
 
-s32 func_8010614C(StgRec *arg0, u32 *arg1);
 void func_80106350(StgRec *r) {
     u32 sp10;
     u32 temp_v0;
