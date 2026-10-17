@@ -271,7 +271,7 @@ void func_80101224(ObjHdr *h) {
     s32 temp_a0;
     s32 temp_a1;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)&arg0->pos; /* PS1-layout */
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     temp_v0 = arg0->f1C;
     temp_v1 = (s32)arg0->f20;
     temp_a0 = (s32)arg0->f24;
@@ -280,7 +280,7 @@ void func_80101224(ObjHdr *h) {
     *(s32 *)((u8 *)arg0 + 0x38) = temp_v1; /* PS1-layout: f38 as s32 */
     *(s32 *)((u8 *)arg0 + 0x3C) = temp_a0; /* PS1-layout */
     arg0->f40 = temp_a1;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFnV1, D_80110294[arg0->f03])(arg0, temp_a1);
     if (*((u8 *)arg0) & 2) {
         func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);

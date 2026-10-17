@@ -211,7 +211,7 @@ void func_80102064(ObjHdr *h) {
     s32 temp_a2;
     u8 idx;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)&arg0->pos; /* PS1-layout */
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     temp_v0 = arg0->f1C;
     temp_v1 = (s32)arg0->f20;
     temp_a1 = (s32)arg0->f24;
@@ -220,7 +220,7 @@ void func_80102064(ObjHdr *h) {
     *(s32 *)((u8 *)arg0 + 0x38) = temp_v1; /* PS1-layout: f38 as s32 */
     *(s32 *)((u8 *)arg0 + 0x3C) = temp_a1; /* PS1-layout */
     arg0->f40 = temp_a2;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     idx = arg0->f08;
     temp_v1 = 0x4200;
     arg0->f15E = temp_v1;
@@ -1708,7 +1708,7 @@ void func_8010766C(ObjHdr *h) {
     s32 temp_a1;
     s32 temp_e6;
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)&arg0->pos; /* PS1-layout */
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     temp_v0 = arg0->f1C;
     temp_v1 = (s32)arg0->f20;
     temp_a0 = (s32)arg0->f24;
@@ -1717,7 +1717,7 @@ void func_8010766C(ObjHdr *h) {
     *(s32 *)((u8 *)arg0 + 0x38) = temp_v1; /* PS1-layout: f38 as s32 */
     *(s32 *)((u8 *)arg0 + 0x3C) = temp_a0; /* PS1-layout */
     arg0->f40 = temp_a1;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFnV1, D_80110498[arg0->f08])(arg0, temp_a1);
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)&arg0->pos; /* PS1-layout */
     temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
@@ -1973,7 +1973,7 @@ void func_8010834C(StgRec *arg0) {
 }
 
 void func_801083EC(StgRec *arg0) {
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFn, D_801104F8[arg0->f09])(arg0);
 }
 
