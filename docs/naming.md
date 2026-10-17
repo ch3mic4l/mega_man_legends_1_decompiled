@@ -881,4 +881,13 @@ Six functions converted to C by m7-userpath48 got their comments and readable lo
 | `main 0x8004678C` | same | func | kept: rising phase of an effect record's hop (size shrinks by `D_80097EE0[type] / 8`, speed += gravity, state + 1 at the top of the arc); which effect is unknown |
 | `main 0x8001663C`, `main 0x800169AC` | same | func | kept: main states 8 (SELECT menu, `func_8006259C` / `func_800625DC` asm) and 10 (twin of state 9, game-over scene) |
 | `st00 0x801126DC`, `st00 0x801127A0`, `st00 0x801128CC` | same | func | kept: the door object's states 2 to 4 (timer f0B = 0x10 in each phase, matrix scale coefficient at +0x18 plus rotation about Y from f0C; state 2 ends with sound 0x185 and clears event 0x7B2, state 3 plays 0x106 and sets 0x7B2, state 4 ends with 0x186 and clears 0x7B2; 0x105 belongs to state 1) |
-| `D_800C356E`, `D_800C356F` | same | data | kept: the request record's stage index and entry point bytes; `u8 []` in `include/stgreq_ids.h` |
+| `D_800C356E`, `D_800C356F` | same | data | kept: the request record's stage index and entry point bytes; `s8 []` in `include/stgreq_ids.h` (was `u8 []` until m7-userpath48 r2) |
+
+### The userpath49 conversions (m7-userpath49 r1, 2026-10-17): names kept
+Seven functions of `src/ovl/st00/text_80111718.c` converted to C, each with its comment and readable locals (`record_words`, `next_state`; "The naming pass" above). **None is renamed** (the objects are not identified beyond their behaviour: a door and a model that scales about Y).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st00 0x80112968` | same | func | kept: the door object's state 5 (puts the IDX node of the tile in word +0x44 back to the word kept at +0x2C by the init, state back to 0); `D_8011C928` is the door's state table (0 `func_801124B0` init, 1 `func_80112568`, 2 `func_801126DC`, 3 `func_801127A0`, 4 `func_801128CC`, 5 this) |
+| `st00 0x80112994`, `st00 0x801129D4`, `st00 0x80112B28` | same | func | kept: the object-loop handler of the kind-2 slot of the pool `D_800BF118` (`D_8011A6CC[2]`), its init and its per-pass step: an object that scales a model about Y, the percent in f0D; what it is in the game is not known (reached only by a memory poke) |
+| `st00 0x80112AB4`, `st00 0x80112AC0`, `st00 0x80112AF4` | same | func | kept: entries 0..2 of the sub-state table `D_8011C94C` of that object (take f0C; count f0D down to 10; count f0D up to 100) |
