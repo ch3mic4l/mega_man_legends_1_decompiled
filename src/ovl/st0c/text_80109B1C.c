@@ -813,7 +813,7 @@ void func_8010B064(StgRec *rec) {
         Tri3 a;
         s8 pad[5]; /* unused: gives the 16-byte frame and puts b at +8 */
         Tri3 b;
-    } sp;
+    } tables;
 
     fx->kind |= 2;
     switch (fx->f3) {
@@ -870,10 +870,10 @@ void func_8010B064(StgRec *rec) {
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        sp.a = D_801000E4;
-        sp.b = D_801000E8;
-        fx->f24 = ((u8 *)&sp)[(s8)fx->f0C];
-        fx->f0C = (((u8 *)&sp) + (s8)fx->f0C)[8]; /* index added to the base first, then the +8 offset, as the original */
+        tables.a = D_801000E4;
+        tables.b = D_801000E8;
+        fx->f24 = ((u8 *)&tables)[(s8)fx->f0C];
+        fx->f0C = (((u8 *)&tables) + (s8)fx->f0C)[8]; /* index added to the base first, then the +8 offset, as the original */
         fx->kind |= 0x20;
         return;
     case 4:
