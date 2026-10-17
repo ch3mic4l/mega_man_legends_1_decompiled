@@ -2088,3 +2088,47 @@ def test_the_cleanup_trap_never_closes_a_pane_titled_as_the_automater(tmp_path):
     assert proc.returncode != 0
     assert "cleanup: run failed" in proc.stderr and "never closing it" in proc.stderr
     assert "w9:p999" not in closes(st)
+
+
+# ---- m7-cycle r2: the title of a pane is read even when its agent is not registered
+
+def test_an_orphan_record_whose_unregistered_pane_is_titled_as_the_automater_is_not_closed(tmp_path):
+    # w9:p999 hosts no registered agent (`agent get` says agent_not_found) but `pane get` shows the restored title
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")],
+                        pane_fields={"w9:p999": {"terminal_title_stripped": "MML Automater"}})
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "never closing it" in proc.stderr
+    assert any(c[:3] == ["pane", "get", "w9:p999"] for c in st["calls"])  # its title was inspected
+
+
+def test_the_cleanup_trap_never_closes_an_unregistered_pane_titled_as_the_automater(tmp_path):
+    proc, st = run_team(tmp_path, split_returns=[None, "w9:p999"], start_failures=[{"code": "agent_start_failed"}],
+                        pane_fields={"w9:p999": {"terminal_title_stripped": "MML Automater"}})
+    assert proc.returncode != 0
+    assert "cleanup: run failed" in proc.stderr and "never closing it" in proc.stderr
+    assert "w9:p999" not in closes(st)
+
+
+def test_an_unusable_title_lookup_keeps_the_orphan_pane(tmp_path):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], pane_get_fails=["w9:p999"])
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "never closing it" in proc.stderr
+
+
+def test_an_unusable_title_lookup_keeps_the_pane_in_the_cleanup_trap(tmp_path):
+    proc, st = run_team(tmp_path, split_returns=[None, "w9:p999"], start_failures=[{"code": "agent_start_failed"}], pane_get_fails=["w9:p999"])
+    assert proc.returncode != 0
+    assert "w9:p999" not in closes(st) and "never closing it" in proc.stderr
+
+
+def test_an_unregistered_pane_titled_as_the_automater_is_reported_and_never_touched(tmp_path):
+    proc, st = run_team(tmp_path, pane_fields={"w9:p999": {"terminal_title_stripped": "MML Automater"}})
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: pane w9:p999 is the retired" in proc.stderr and "not registered" in proc.stderr
+    assert "w9:p999" not in closes(st)
+
+
+def test_a_pane_whose_title_cannot_be_read_is_reported_as_unchecked(tmp_path):
+    proc, st = run_team(tmp_path, pane_get_fails=["w9:p999"])
+    assert proc.returncode == 0, proc.stderr
+    assert "could not read the title of pane w9:p999" in proc.stderr

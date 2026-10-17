@@ -166,14 +166,27 @@ die() {
   exit 1
 }
 
-# Succeeds only if pane $1's current agent is positively NOT the retired mml-automater (named so, or titled
-# "MML Automater"): that pane must never be closed, whatever pane_id/terminal_id a recorded entry carries. Fails closed: identity
-# must be positively established, by either the documented `agent_not_found` error (a bare, nameless
-# shell) or a well-formed success whose `.result.agent` object has a `name` field (a string, or an
-# explicit null for an unnamed agent) that isn't mml-automater and a title that isn't "MML Automater". Missing fields, invalid JSON and any
-# other failed lookup all count as "might be", so callers leave the pane alone.
+# Succeeds only if pane $1 is positively NOT the retired mml-automater (named so, or titled "MML Automater"): that
+# pane must never be closed, whatever pane_id/terminal_id a recorded entry carries. Fails closed: identity
+# must be positively established. The pane TITLE is read first, with `pane get`, which answers even while the agent is
+# not registered (a Herdr restart restores the title but not the agent name, and the SessionStart hook runs before the
+# registration): a title that starts with "MML Automater", an unusable lookup (anything but a well-formed pane object
+# or the documented `pane_not_found`) and a title lookup without a pane object all count as "might be". Then
+# `agent get`: the documented `agent_not_found` error (a bare, nameless shell) or a well-formed success whose
+# `.result.agent` object has a `name` field (a string, or an explicit null for an unnamed agent) that isn't
+# mml-automater and a title that isn't "MML Automater". Missing fields, invalid JSON and any other failed lookup
+# count as "might be", so callers leave the pane alone. A pane that no longer exists is not the automater.
 pane_is_not_automater() {
   local out ec=0 code name title
+  out="$(herdr pane get "$1" 2>&1)" || ec=$?
+  if [[ "$ec" -ne 0 ]]; then
+    code="$(printf '%s' "$out" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
+    [[ "$code" == "pane_not_found" ]] && return 0
+    return 1
+  fi
+  title="$(printf '%s' "$out" | jq -er '.result.pane | if type == "object" then (.terminal_title_stripped // "") else error("no pane object") end' 2>/dev/null)" || return 1
+  case "$title" in "$AUTOMATER_TITLE"*) return 1 ;; esac
+  ec=0
   out="$(herdr agent get "$1" 2>&1)" || ec=$?
   if [[ "$ec" -ne 0 ]]; then
     code="$(printf '%s' "$out" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
@@ -184,7 +197,8 @@ pane_is_not_automater() {
     | if type == "object" and has("name") and ((.name | type) == "string" or .name == null)
       then (.name // "") else error("no agent identity") end' 2>/dev/null)" || return 1
   title="$(printf '%s' "$out" | jq -r '.result.agent.terminal_title_stripped // ""' 2>/dev/null)" || return 1
-  [[ "$name" != "$AUTOMATER_NAME" && "$name" != "mml-automater" && "$title" != "$AUTOMATER_TITLE" ]]
+  case "$title" in "$AUTOMATER_TITLE"*) return 1 ;; esac
+  [[ "$name" != "$AUTOMATER_NAME" && "$name" != "mml-automater" ]]
 }
 
 # EXIT trap: if we die (or the shell exits some other nonzero way) after step 3 has started
@@ -415,11 +429,27 @@ for rec in "${kept_records[@]}"; do printf '%s\n' "$rec" >> "$STATE_FILE"; done
 # renamed here: it is only reported, and the orchestrator closes it by hand once the cycle is verified. While it
 # stays in our tab the worker columns are split off the orchestrator beside it and the layout is not tidy.
 warn_if_automater() {
-  local panes pane
+  local panes pane warned=" " pl title out
   panes="$(printf '%s' "$list_json" | jq -r --arg n "$AUTOMATER_NAME" --arg t "$AUTOMATER_TITLE" --arg o "${HERDR_PANE_ID:-}" \
-    '.result.agents[]? | select(type == "object" and .pane_id != $o and ((.name // "") == $n or (.terminal_title_stripped // "") == $t)) | .pane_id' 2>/dev/null)" || return 0
+    '.result.agents[]? | select(type == "object" and .pane_id != $o and ((.name // "") == $n or ((.terminal_title_stripped // "") | startswith($t)))) | .pane_id' 2>/dev/null)" || panes=""
   for pane in $panes; do
+    warned+="$pane "
     log "WARN: pane $pane is the retired $AUTOMATER_NAME (titled \"$AUTOMATER_TITLE\" or named so); leaving it alone, never closing it. Close it by hand when the cycle (tools/session_cycle.py) is verified; until then the layout is not tidy"
+  done
+  # a titled pane whose agent is not registered is not in `agent list`: read every other pane's title too
+  if ! pl="$(herdr pane list 2>/dev/null | jq -r '.result.panes[]? | .pane_id' 2>/dev/null)"; then
+    log "WARN: could not list the panes to look for an unregistered retired $AUTOMATER_NAME"
+    return 0
+  fi
+  for pane in $pl; do
+    [[ "$pane" == "${HERDR_PANE_ID:-}" || "$warned" == *" $pane "* ]] && continue
+    if ! out="$(herdr pane get "$pane" 2>/dev/null)" || ! title="$(printf '%s' "$out" | jq -er '.result.pane | if type == "object" then (.terminal_title_stripped // "") else error("x") end' 2>/dev/null)"; then
+      log "WARN: could not read the title of pane $pane (a retired $AUTOMATER_NAME would not be reported)"
+      continue
+    fi
+    case "$title" in
+      "$AUTOMATER_TITLE"*) log "WARN: pane $pane is the retired $AUTOMATER_NAME (titled \"$AUTOMATER_TITLE\", its agent not registered); leaving it alone, never closing it. Close it by hand when the cycle (tools/session_cycle.py) is verified; until then the layout is not tidy" ;;
+    esac
   done
 }
 warn_if_automater
