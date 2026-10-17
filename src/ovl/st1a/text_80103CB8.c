@@ -103,7 +103,7 @@ void func_80104238(StgRec *arg0) {
     switch (arg0->f10) {
     case 0:
         arg0->f06 = 0;
-        D_800B51B0[0] |= 1;
+        ((PL_WORK *)D_800B51B0)->f00 |= 1;
         func_80103A14(4);
         func_801039DC(1);
         break;
@@ -141,7 +141,7 @@ void func_80104378(StgRec *arg0) {
     temp_s0 = PS1_P(StgMove, arg0->f24);
     if (arg0->f10 == 0) {
         func_80103B34(0xB, 0, 0, 0, 0U);
-        D_800B51B0[0] &= 0xFD;
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_8001EAE8(D_8012FF8C);
         temp_s0->pos.y = -0x64;
         temp_s0->pos.x = 0;

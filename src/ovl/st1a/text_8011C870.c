@@ -332,11 +332,11 @@ void func_8011F208(void) {
 
     temp_v0 = func_80031518();
     if (temp_v0 != NULL) {
-        temp_v0[0] = 1;
-        temp_v0[2] = 0x32;
-        temp_v0[3] = 1;
-        *(StgPos *)&temp_v0[0x14] = *(StgPos *)D_800B51C4;
-        *(u16 *)&temp_v0[0x16] = (u16)(*(u16 *)&temp_v0[0x16] - 0x3E8);
+        temp_v0[0] = 1; /* PS1-layout */
+        temp_v0[2] = 0x32; /* PS1-layout */
+        temp_v0[3] = 1; /* PS1-layout */
+        *(StgPos *)&temp_v0[0x14] = *(StgPos *)D_800B51C4; /* PS1-layout */
+        *(u16 *)&temp_v0[0x16] = (u16)(*(u16 *)&temp_v0[0x16] - 0x3E8); /* PS1-layout */
     }
 }
 
@@ -385,10 +385,10 @@ void func_8011F3E0(ObjHdr *h) {
     case 0:
         arg0->f00 |= 2;
         func_8002F9C4((u8 *) arg0, NULL);
-        *(s32 *) &arg0->f44 = 0; /* PS1-layout: a word store over f44 and f46 */
-        *(s32 *) &arg0->f48 = 0; /* PS1-layout: a word store over f48 and f4A */
+        *(s32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word store over f44 and f46 */
+        *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word store over f48 and f4A */
         arg0->f158 = 0x02000200;
-        *(u32 *) &arg0->f15C = 0x42100200; /* PS1-layout: a word store over f15C and f15E */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word store over f15C and f15E */
         arg0->f78 = 0;
         func_800322A8((u8 *) arg0, 0x14, 0);
         arg0->f0C = 0;
@@ -967,7 +967,7 @@ void func_80122D44(StgRec *arg0) {
         func_800318D8((u8 *)arg0);
         return;
     }
-    arg0->fB4 = 0x02000000 | (t << 16) | (t << 8) | t;
+    arg0->fB4 = 0x02000000 | ((u32)t << 16) | ((u32)t << 8) | t;
 }
 
 void func_80122DA4(StgRec *arg0) {
