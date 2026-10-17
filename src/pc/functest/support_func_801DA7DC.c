@@ -136,8 +136,13 @@ static u32 m_new(void) {
 }
 /* the link into ot[2] of the buffer at `db`: the head is read, the tag word (read earlier) stored with its address, the head read again and stored with p */
 static void m_link(u32 p, u32 tagw, u32 db) {
-    u32 o = ld32(db + 0x78), o2;
+    u32 o, o2;
 
+    if (db & 3u) { /* a buffer word that is not a word address is outside the game's domain (the C reads the head through a word pointer: misaligned access, UB; the sanitizer build rejects it) */
+        mbad = 1;
+        return;
+    }
+    o = ld32(db + 0x78);
     tagw = (tagw & ~ADDR24) | (o & ADDR24);
     st32(p, tagw);
     o2 = ld32(db + 0x78);
