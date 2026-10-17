@@ -784,6 +784,18 @@ Six functions got their comments and readable names. Two are renamed by their op
 | `0x8003D7D4` | same | func | kept: an actor turn action (phase 0 picks the step and the wanted button word by the stick state, phase 1 turns); the actor and the use are not identified |
 | `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
 
+### The throw's object of m7-card-t9zj (m7-card-t9zj r1, 2026-10-17)
+Six functions of st05's object that Leave's mode-5 object spawns through `D_80130AAC` (the poke path of "T9zj" in `docs/pc-card.md`) got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: what the object is on screen was not seen (the sub-record at +0x348, the sub-state tables `D_80130AAC` and `D_80130AB8` and the twins of `func_80107E08` are the evidence), so the `func_` names stay; the tables keep theirs.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8010A860` | same | func | kept: entry 0 of `D_80130AAC`, the set-up of the object (the bank wrapper `func_8002F9C4`, the draw words, the hit points from the record `D_80098844` gives for f02, the mode `f08 = 1`, `f09` by the byte +3: 0, 2 (clearing flags bit 8) or 3, then `func_8010A9EC`); parameter `obj` |
+| `st05 0x8010A9EC` | same | func | kept (FUNCTIONAL, `st05_func_8010A9EC.c`): entry 1 of `D_80130AAC`, the per-frame step (the twin of `func_80107E08`): previous-frame copies, the damage handler `func_8010B5BC`, the mode handler `D_80130AB8[f09]`, the countdowns, the animation, the effect and the shadow primitive; parameter `obj`, local `sub` |
+| `st05 0x8010AECC` | same | func | kept: entry 2 of `D_80130AB8`, the hop (animation 0x25..0x28); parameter `obj` (was `arg0`), locals `t` (the tail sub-record), `c`, `d`, `rise`, `hit` |
+| `st05 0x8010ACFC` | same | func | kept: entry 1 of `D_80130AB8`, a flatter hop (animation 0x21..0x23); same locals |
+| `st05 0x8010B5BC` | same | func | kept: the damage handler `func_8010A9EC` calls with sub flags bits 2 and 8 (the low 24 bits of +0x35C are the damage, bits 27..29 the "takes the hit" mask): hit points +0x6E, four effect objects on death, the turn on bit 3; parameter `obj` (was `arg0`), locals `t`, `m` (the damage, then the limit byte), `w`, `fx`, `i`, `r`, `a` |
+| `st05 0x80122FE4` | same | func | kept: a mode handler of `D_80132190` (through `func_80122BA4`): a falling record's hop (the speed f46 = -0x32 and the acceleration f4E = 4 added each frame, the floor hit sets state 2 and bit 0 of fBC); parameter `obj` (was `arg0`), local `y` |
+
 ### The bearing pair of m7-card-t9zi (m7-card-t9zi r1, 2026-10-16)
 Two functions got their comments and readable locals and parameters ("The naming pass" above). **Neither is renamed**: they are the word-position twins of `func_80031198` and `func_80031EF0`, which also keep their names, and no honest name distinguishes the pair from them without renaming all four (a separate `[sym]` step if wanted).
 
