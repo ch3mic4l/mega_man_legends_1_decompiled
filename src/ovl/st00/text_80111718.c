@@ -972,67 +972,70 @@ void func_80112568(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112568);
 #endif
 
-/* State 2 of the stage object that func_80112568 opens (the door: state 1 sets +8 = 2 and +0xB = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
- * of 0x1000 with the halfword at +0x18 = +0xB * 0x100, turned about Y by (signed byte +0xC) * 0x400; +0xB counts down and at 0 the state moves on (+8 up by 1), bit 2 of the
- * flag byte +0 is cleared, sound 0x185, event 0x7B2 is set and the IDX entry of the tile in +0x44 gets the node word +0x30. */
+/* State 2 of the stage object that func_80112568 opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
+ * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
+ * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (func_8001DCD0) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
 void func_801126DC(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
-    s32 *w = (s32 *)door;
+    s32 *record_words = (s32 *)door;
 
-    w[6] = 0x1000;
-    w[8] = 0x1000;
-    w[10] = 0x1000;
-    w[7] = 0;
-    w[9] = 0;
-    *(s16 *)&w[6] = (u32)door->f0B << 8;
-    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&w[6]);
+    record_words[6] = 0x1000;
+    record_words[8] = 0x1000;
+    record_words[10] = 0x1000;
+    record_words[7] = 0;
+    record_words[9] = 0;
+    *(s16 *)&record_words[6] = (u32)door->f0B << 8;
+    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
     door->f0B -= 1;
     if (door->f0B == 0) {
         door->f08 += 1;
         door->f00 &= 0xFD;
         func_8001A008(0x185, 0, 0);
         func_8001DCD0(0x7B2);
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
     }
 }
 
-/* The door's state 3 (after the opening of func_801126DC): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the
- * player's tile is no longer the one kept in word +0x44 (that arm also sets 0x7B1). The start is the same either way: timer f0B = 0x10, the matrix rebuilt
- * about Y by f0C, f08 + 1, flag 2 set, event 0x7B2, sound 0x106 at the door's point. (Named from the asm; which phase follows is for the next state.) */
+/* The door's state 3 (after func_801126DC): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the player's tile is no longer the one
+ * kept in word +0x44 (that arm also clears event 0x7B1 with func_8001DCD0). The start is the same either way: timer f0B = 0x10, the matrix rebuilt (scale 0x1000, the
+ * coefficient at +0x18 set to 0, rotated about Y by f0C), f08 + 1, the mask 0x02 set in the flag byte f00, event 0x7B2 set (func_8001DA8C), sound 0x106 at the door's point
+ * (+0x38). (Named from the asm; what the next state does with the phase is for that state.) */
 void func_801127A0(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the word at 0x44 of the record */
-    s32 *w = (s32 *)door;
+    s32 *record_words = (s32 *)door;
 
     if (func_8001DA58(0x7B0) != 0) {
         if (func_8001DA58(0x7B1) == 0) {
             door->f0B = 0x10;
-            w[6] = 0x1000;
-            w[8] = 0x1000;
-            w[10] = 0x1000;
-            w[7] = 0;
-            w[9] = 0;
-            *(s16 *)&w[6] = 0;
+            record_words[6] = 0x1000;
+            record_words[8] = 0x1000;
+            record_words[10] = 0x1000;
+            record_words[7] = 0;
+            record_words[9] = 0;
+            *(s16 *)&record_words[6] = 0;
+            /* codegen: the original counts f08 up in a block of its own just before the rotation call (a byte temporary stored first); the other forms tried left 8 differing lines */
             {
-                u8 n = door->f08 + 1;
-                door->f08 = n;
-                RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&w[6]);
+                u8 next_state = door->f08 + 1;
+                door->f08 = next_state;
+                RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
             }
             door->f00 |= 2;
             func_8001DA8C(0x7B2);
             func_8001A050(0x106, &door->f38);
         }
-    } else if (w[17] != func_80048C60((s16 *)D_800B51C4)) {
+    } else if (record_words[17] != func_80048C60((s16 *)D_800B51C4)) {
         door->f0B = 0x10;
-        w[6] = 0x1000;
-        w[8] = 0x1000;
-        w[10] = 0x1000;
-        w[7] = 0;
-        w[9] = 0;
-        *(s16 *)&w[6] = 0;
+        record_words[6] = 0x1000;
+        record_words[8] = 0x1000;
+        record_words[10] = 0x1000;
+        record_words[7] = 0;
+        record_words[9] = 0;
+        *(s16 *)&record_words[6] = 0;
+        /* codegen: as in the arm above (the block with the byte temporary before the rotation call) */
         {
-            u8 n = door->f08 + 1;
-            door->f08 = n;
-            RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&w[6]);
+            u8 next_state = door->f08 + 1;
+            door->f08 = next_state;
+            RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
         }
         door->f00 |= 2;
         func_8001DA8C(0x7B2);
@@ -1041,19 +1044,19 @@ void func_801127A0(StgRec *door) {
     }
 }
 
-/* The door's state 4: the opening animation; the matrix is rebuilt about Y by f0C with the angle (0x10 - f0B) << 8 at +0x18, f0B counts down, and at 0 the
- * state advances (f08 + 1) with sound 0x186 and event 0x7B2. */
+/* The door's state 4: each pass the matrix is rebuilt as a scale of 0x1000 whose coefficient at +0x18 is (0x10 - f0B) * 0x100 (it grows as f0B counts down: state 2's
+ * progression reversed), rotated about Y by f0C. When f0B reaches 0: f08 + 1, sound 0x186 (func_8001A008), event 0x7B2 cleared (func_8001DCD0). */
 void func_801128CC(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record */
-    s32 *w = (s32 *)door;
+    s32 *record_words = (s32 *)door;
 
-    w[6] = 0x1000;
-    w[8] = 0x1000;
-    w[10] = 0x1000;
-    w[7] = 0;
-    w[9] = 0;
-    *(s16 *)&w[6] = (0x10 - door->f0B) << 8;
-    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&w[6]);
+    record_words[6] = 0x1000;
+    record_words[8] = 0x1000;
+    record_words[10] = 0x1000;
+    record_words[7] = 0;
+    record_words[9] = 0;
+    *(s16 *)&record_words[6] = (0x10 - door->f0B) << 8;
+    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
     door->f0B -= 1;
     if (door->f0B == 0) {
         door->f08 += 1;
