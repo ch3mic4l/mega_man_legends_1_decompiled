@@ -317,7 +317,7 @@ void func_8010AECC(StgRec *obj) {
         rise = 8 - d;
         t->f4 = d;
         obj->f46 = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (rise << 19) >> 12, 0);
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {

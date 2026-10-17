@@ -1759,14 +1759,14 @@ void func_8010A9EC(StgRec *obj) {
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
         *(u16 *)sub &= 0xFFFE;
     }
-    if (*(u16 *)(sub + 0x36) == 0 && (u32)obj->f80 > 0x800000 && !(obj->f06 & 0x80)) {
+    if (*(u16 *)(sub + 0x36) == 0 && (u32)obj->f80 > 0x800000 && !(obj->f06 & 0x80)) { /* PS1-layout */
         func_80031824((u8 *)obj);
     }
-    if (*(s16 *)(sub + 0xA) != 0) {
-        *(s16 *)(sub + 0xA) -= 1;
+    if (*(s16 *)(sub + 0xA) != 0) { /* PS1-layout */
+        *(s16 *)(sub + 0xA) -= 1; /* PS1-layout */
     }
-    if (*(u16 *)(sub + 0x36) != 0) {
-        *(u16 *)(sub + 0x36) -= 1;
+    if (*(u16 *)(sub + 0x36) != 0) { /* PS1-layout */
+        *(u16 *)(sub + 0x36) -= 1; /* PS1-layout */
     }
     if (obj->fAD != *(u8 *)&obj->fAC) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
@@ -1778,7 +1778,8 @@ void func_8010A9EC(StgRec *obj) {
     }
     if ((obj->f00 & 1) && (*(u16 *)sub & 2)) {
         *(P8 *)(sub + 0xC) = *(P8 *)((u8 *)obj + 0x14); /* PS1-layout */
-        *(u16 *)(sub + 0xE) -= 0x28;
+        *(u16 *)(sub + 0xE) -= 0x28; /* PS1-layout */
+        /* PS1-layout: the sub-record's +0xC position copy and +0x14 flag word, by address */
         func_800341BC(sub + 0xC, 0x28, 0, 0x8000, ((u8 *)obj)[1], sub + 0x14, 0x4000000, 0x800000, 0x80);
     }
 }
@@ -1832,7 +1833,7 @@ void func_8010ACFC(StgRec *obj) {
         rise = 4 - d;
         t->f4 = d;
         obj->f46 = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (rise << 19) >> 12, 0);
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
