@@ -490,7 +490,70 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B5BC);
+extern u32 D_80098844;
+/* The damage handler of the object func_8010A860 sets up (called by func_8010A9EC when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
+ * hit it takes. The hit points +0x6E (the previous value goes to +0xB2) run out: the object's flags lose bits 2 and 3, four effect objects (func_80031618, kind 1, +2 = 0x83, +3 = 3) are made at the f180
+ * positions D_80130AEC picks and the mode becomes 3. With flag bit 3 it adds the damage to the counter +0x352 and, when that reaches the limit (byte +0x19 of the record D_80098844 gives for f02) or the link
+ * word's bit 29 is set, turns by the result of func_80031F84 (mode 1 or 2). Always returns 1. */
+extern u8 D_80130AEC[4]; /* the four f180 indexes the shower below takes its positions from */
+s32 func_8010B5BC(StgRec *arg0) {
+    StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    StgFx *fx;
+    s16 i;
+    s32 r;
+    s16 a;
+    u32 w;
+    u32 m;
+
+    w = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout */
+    m = w & 0xFFFFFF;
+    if (m != 0) {
+        if (w & 0x38000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E = arg0->f6E - m;
+            if ((s16)arg0->f6E <= 0) {
+                t->flags &= 0xFFF3;
+                arg0->fB2 = -1;
+                arg0->f6E = -1;
+                m = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0x19];
+                i = 0;
+                do {
+                    fx = (StgFx *)func_80031618();
+                    if (fx == NULL) {
+                        break;
+                    }
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 3;
+                    fx->f1C = arg0->f180[D_80130AEC[i]].vx;
+                    fx->f1E = arg0->f180[D_80130AEC[i]].vy - i * 0xC;
+                    fx->f20 = arg0->f180[D_80130AEC[i]].vz;
+                    i++;
+                } while (i < 4);
+                arg0->f09 = 3;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+            }
+            if (t->flags & 8) {
+                a = t->fA + m;
+                t->fA = a;
+                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || !(a < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0x19])) {
+                    func_8001A050(0xA2, &((StgMove *)arg0)->pos);
+                    r = func_80031F84(&((StgMove *)arg0)->pos, (u8 *)t + 0x1C /* PS1-layout */, arg0->f56, 0);
+                    arg0->f56 = r + 0x800;
+                    arg0->f09 = (r & 0xFFFF0000) ? 1 : 2;
+                    t->fA = 0;
+                }
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            } else {
+                func_8001A050(0xA0, &((StgMove *)arg0)->pos);
+            }
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &((StgMove *)arg0)->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_80130AF0[];
 void func_8010B814(StgRec *arg0) {
@@ -607,7 +670,6 @@ void func_8010C1A8(ObjHdr *h) {
     *(u32 *)&arg0->f35C = 0;
 }
 
-extern u32 D_80098844;
 extern u8 D_80130B60[];
 
 void func_8002F9C4(u8 *, u8 *);
