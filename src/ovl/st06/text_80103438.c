@@ -13,127 +13,14 @@
 #include "ovl/titlectl.h"
 #include "playerpos.h"
 #include "plwork.h"
-void func_800322A8(u8 *, s32, s32);
-s32 func_8001DE84(void);
-void func_8001F070(void);
-void func_80115E04(StgRec *);
-s16 func_8010BC60(StgRec *, s32);
-void func_80053A30(void);
-s32 func_80053A08(s32, s32);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
-extern s8 D_800C1B10;
-void func_8011C060(void *arg0);
-void func_8001F158(void);
-void func_8001EC0C(void);
-void func_800318D8(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_8003187C(u8 *arg0);
-void func_80031824(u8 *arg0);
-extern u8 D_80121BD8[];
-extern u8 D_80121D14[];
-extern u8 D_80121D4C[];
-extern u8 D_80121E0C[];
-extern u8 D_80121E40[];
-extern u8 D_80121E64[];
-void func_801004B4(void);
-extern TitleCtl D_800989F8;
-typedef s32 TitleFnR(TitleCtl *);
-extern s8 D_800C1B61[];
-extern s8 D_800C1B62;
-extern u32 D_80122610[];
-extern u32 D_80122650[];
-void func_80100764(void);
-void func_801010E4(u8 *);
-void func_8001DA8C(u32);
-extern u8 D_8012271C[];
-void func_80100928(TitleCtl *h);
-void func_80100ADC(TitleCtl *h);
-s32 func_80048E18();
-void func_8010214C();
-void func_80102288();
-extern s32 D_80122668;
-void func_80100B38(TitleCtl *h);
-extern s32 D_80122678;
-void func_80100CE8(TitleCtl *h);
-void func_80100D78(TitleCtl *h);
-extern s32 D_80122680;
-void func_80100D94(TitleCtl *h);
-void func_80100E24(TitleCtl *h);
-void func_80100EB4(TitleCtl *h);
-void func_80100F44(TitleCtl *h);
-s32 func_80100FD4(TitleCtl *h);
-void func_801011D8(s32 *arg0);
-extern s32 D_80122688;
-s32 func_80101084(TitleCtl *arg0);
-s32 func_801010C4(TitleCtl *arg0);
-u8 *func_80031418(void);
-extern u32 D_8012BEC8;
-extern u32 D_8012BECC;
-void func_80101294(void);
-void func_8010130C(void);
-void func_80101470(void);
-void func_801012CC(StgRec *arg0);
-void func_80101A38(StgHdlRec *arg0);
-void func_8001DCD0(u32);
-extern u32 D_8012BE98;
-void func_8010205C(StgRec *arg0);
-void func_80102124(StgHdlRec *arg0);
-extern s32 D_801228A4;
-void func_80102238(void);
-extern u8 D_8012B990[];
-extern u32 D_80123188[];
-void func_80102388(s32 arg0, s32 arg1);
-void func_801023D0(s32 arg0);
-extern u32 D_801231D4[];
-void func_80102430(StgRec *arg0);
-void func_8010263C(StgRec *arg0);
-void func_80102878(StgHdlRec *arg0);
-void func_80102898(StgHdlRec *arg0);
-extern u16 D_800B52D4;
-extern u16 D_800C0F96[];
-void func_801028B8(StgHdlRec *h);
-extern u32 D_80123490[];
-void func_80102A34(StgRec *arg0);
-s32 func_80042238(u8 *);
-void func_80102A70(StgRec *r);
-void func_80102C5C(StgRec *arg0);
-void Cd_enqueue_2(s32, s32, s32);
-void func_8003697C(void);
-void func_80039820(void);
-void func_80042314(u8 *);
-extern s8 D_800A395C;
-void func_80102CE8(StgRec *arg0);
-void func_80102EB8(StgRec *arg0);
-void func_8003A264(void);
-s32 func_801188E4(StgRec *);
-void func_80102F5C(StgRec *arg0);
-void func_8010313C(StgRec *arg0);
-void func_80103164(StgRec *arg0);
-void func_801031C4(StgRec *arg0);
-void func_80103238(StgHdlRec *arg0);
-void func_80103240(StgHdlRec *h);
-void func_80103280(StgHdlRec *h);
-void func_80017C30(u32);
-void func_80103304(StgHdlRec *h);
-void func_80103384(void);
-void func_8002EE90(s32 a, s32 b);
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
-extern u32 D_800BC7F0;
-extern u8 D_80123944[], D_801239C0[];
-void func_8010338C(StgRec *arg0);
-void func_801033F8(StgHdlRec *arg0);
+#include "ovl/st06_decls.h"
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80103438);
-
-extern u32 D_801239E8[];
 
 void func_80103710(StgRec *arg0) {
     PS1_FN(StgFn, D_801239E8[arg0->f04])(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_8010374C);
-
-void func_80017C30(u32 arg0);
-void func_8001EC0C(void);
 
 void func_80103904(StgRec *r) {
     u32 var_a0;
@@ -154,11 +41,6 @@ skip_reset:
     func_8001EC0C();
     func_8001F070();
 }
-
-extern s16 D_80098A72;
-extern s8 D_800C356C;
-extern u8 D_800BBA90[];
-void func_80103ED0(s8 arg0);
 
 void func_80103998(StgRec *arg0) {
     u8 temp_v1;
@@ -189,12 +71,6 @@ void func_80103998(StgRec *arg0) {
 }
 
 void func_80103A84(StgHdlRec *arg0) {}
-
-u8 *func_8001EAE8(u8 *rec);
-void func_80031824(u8 *arg0);
-void func_80103ED0(s8 arg0);
-extern u8 D_800BBA90[];
-extern u8 D_80123A08[];
 
 void func_80103A8C(StgHdlRec *h) {
     StgRec *temp_v1;
@@ -259,11 +135,6 @@ void func_80103BE4(StgHdlRec *h) {
         temp_v1->f0D = 0;
     }
 }
-
-extern u8 D_800BBAB0[0x38 * 5]; /* the title records at D_800BBA90 + 0x20 (0x38-byte stride, PS1-layout): the walk writes halfwords at +0 and +2 of records 1..4 */
-extern u8 D_800BBAB2[0x38 * 5]; /* the same records at +0x22 */
-extern u8 D_80123A1C;
-extern u8 D_80123EF6[6]; /* byte, halfword at +2, halfword at +4 */
 
 void func_80103C34(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -395,17 +266,6 @@ void func_80103EA4(StgHdlRec *h) {
     }
 }
 
-extern s16 D_800C3560;
-extern s16 D_800C3562;
-extern s16 D_800C3564;
-extern s16 D_800C356A;
-extern s8 D_800C356C;
-extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
-extern u8 D_800C3570;
-extern u8 D_800C3571;
-
 void func_80103ED0(s8 arg0) {
     D_800C356C = -1;
     D_800C356E = 6;
@@ -420,9 +280,6 @@ void func_80103ED0(s8 arg0) {
 }
 
 void func_80103F34(StgHdlRec *arg0) {}
-
-extern u8 D_800B55F8;
-extern u32 D_80098A58;
 
 void func_80103F3C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -446,8 +303,6 @@ void func_80103F98(StgHdlRec *h) {
         func_8001F158();
     }
 }
-
-extern u8 D_80123EFC[];
 
 void func_8010400C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
@@ -524,8 +379,6 @@ void func_801046DC(StgHdlRec *h) {
         func_8001F158();
     }
 }
-
-void func_8001F158(void);
 
 void func_8010478C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
@@ -813,14 +666,6 @@ void func_80105C14(void) {
 }
 
 void func_80105C34(void) {}
-
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
-void func_8001E390(s32 arg0);
-extern u32 D_800BC7F0;
-extern s32 D_80123F74;
-extern s32 D_8012411C;
-extern s32 D_801242C4;
-extern s32 D_80124374;
 
 void func_80105C3C(StgRec *arg0) {
     func_8001E6C0(0, 0, 0);
