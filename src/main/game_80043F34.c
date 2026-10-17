@@ -1129,7 +1129,31 @@ void func_8004676C(u8 *rec) {
     rec[8]++;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004678C);
+extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
+
+void func_8004678C(u8 *rec) {
+    s32 half;
+    s16 speed;
+
+    *(s16 *)(rec + 0x26) = 0; /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28) */
+    *(s16 *)(rec + 0x24) = 0;
+    *(s16 *)(rec + 0x22) = 0;
+    *(s16 *)(rec + 0x1E) = 0;
+    *(s16 *)(rec + 0x1C) = 0;
+    *(s16 *)(rec + 0x1A) = 0;
+    half = (s16)*(u16 *)(rec + 0x3E) >> 1;
+    *(s16 *)(rec + 0x28) = half;
+    *(s16 *)(rec + 0x18) = half;
+    *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
+    RotMatrixY(0x180, (MATRIX *)(rec + 0x18));
+    speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
+    *(s16 *)(rec + 0x2E) = speed;
+    *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed;
+    *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (D_80097EE0[rec[0xA]] >> 3);
+    if (*(s16 *)(rec + 0x2E) >= 0) {
+        rec[8]++;
+    }
+}
 
 /* Starts the effect 0x9D (0x9E when the byte at +3 is not 0) at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
 void func_80046848(u8 *rec) {
@@ -1242,7 +1266,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046A0C);
 
 extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
-extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
 extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
 extern u32 D_8009A6C0[]; /* 0x14-byte entries (five words) per type (the first spray) */
