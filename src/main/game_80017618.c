@@ -3156,17 +3156,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DD88);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DDC0);
 
-extern s16 D_800B521E;
 extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
 extern s32 D_800C4C54, D_800C4C58, D_800C4C5C, D_800C4C60, D_800C4C64, D_800C4CEC;
 
-/* Unless the halfword D_800B521E is negative: starts a transition of mode `mode` on the record D_800C4C48 (byte 0 = 1, byte 1 = mode, the other fields cleared, a 16-word block cleared). */
+/* Unless the player's life (the halfword D_800B521E, Player_work + 0x6E; read through the record in place, this unit is -G0) is negative: starts a transition of mode `mode` on the record D_800C4C48 (byte 0 = 1, byte 1 = mode, the other fields cleared, a 16-word block cleared). */
 void func_8001DDE4(s32 mode) {
     u8 *rec;
     s32 *clear_word;
     s32 i;
 
-    if (D_800B521E >= 0) {
+    if (((PL_WORK *)D_800B51B0)->life >= 0) {
         i = 15;
         rec = D_800C4C48;
         clear_word = (s32 *)(rec + 0x3C);

@@ -32,7 +32,9 @@ typedef struct {
     StgPos32 ang;   /* 0x44, the angles as 16.16 (rot is their upper halves) */
     StgPos rot;     /* 0x54 */
     StgPos rot2;    /* 0x5C */
-    u8 pad64[0xD];
+    u8 pad64[0xA];
+    s16 life;       /* 0x6E, the life (negative when the player is out; D_800B521E in the asm), against the maximum fB0 */
+    u8 pad70[0x1];
     s8 f71;         /* 0x71, signed: tested for sign */
     u8 pad72[0x2];
     u8 f74;         /* 0x74 */
@@ -120,6 +122,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, fix2) == 0x34, plwork_off_fix2);
 STATIC_ASSERT(STG_OFF(PL_WORK, ang) == 0x44, plwork_off_ang);
 STATIC_ASSERT(STG_OFF(PL_WORK, rot) == 0x54, plwork_off_rot);
 STATIC_ASSERT(STG_OFF(PL_WORK, rot2) == 0x5C, plwork_off_rot2);
+STATIC_ASSERT(STG_OFF(PL_WORK, life) == 0x6E, plwork_off_life);
 STATIC_ASSERT(STG_OFF(PL_WORK, f71) == 0x71, plwork_off_f71);
 STATIC_ASSERT(STG_OFF(PL_WORK, f74) == 0x74, plwork_off_f74);
 STATIC_ASSERT(STG_OFF(PL_WORK, f75) == 0x75, plwork_off_f75);

@@ -9,6 +9,7 @@
 #include "scene.h"
 #include "mojislot.h"
 #include "plwork.h"
+#include "gauge.h"
 #include "gamehelpers.h"
 
 
@@ -43,7 +44,6 @@ PS1_LAYOUT(FxDB, 0x90);
 extern u32 D_80098934[];
 
 #ifdef NON_MATCHING /* FUNCTIONAL: 6 differing lines of the asm (size 540 B) after the time box: the register of the gauge value in the third mode (v1, the original takes a0); equiv: src/pc/functest/func_800640F0.c */
-extern u16 D_800B5260[]; /* the gauge maximum: a signed halfword */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 
 /* The screen-effect handler for the START screen's strip (kind 0 of D_8008DD64; the record's word is a table of 16-byte FxStripEntry, negative mode ends the table): draws one sprite packet (code 0x64, grey)
@@ -111,7 +111,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
 #endif
 
 #ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm, not tried for a match: START-L2-CROSS's stop, m7-userpath45); equiv: src/pc/functest/func_8006430C.c */
-extern u8 D_800C1B8C[]; /* a count shown by modes 5 and 6 (one byte; incomplete array keeps absolute addressing) */
 extern u8 D_800C1B8D[]; /* the count shown by modes 7 and 8 */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
@@ -777,7 +776,7 @@ extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
 extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
 extern u8 D_800C1B62[], D_800C1B63[], D_800C1B64[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
-extern u8 D_800C1B88[], D_800C1B8C[], D_800C1B8D[], D_800C356E[], D_800C356F[];
+extern u8 D_800C1B88[], D_800C1B8D[], D_800C356E[], D_800C356F[];
 extern s8 D_800C356D[];
 
 void func_80065AA8(void) {

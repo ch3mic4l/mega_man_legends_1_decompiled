@@ -3,11 +3,12 @@
 
 #include "common.h"
 
-/* The gauge maximum (Player_work + 0xB0), the gauge value (Player_work + 0x6E) and the count shown on the START screen, as scalars under names of their own that the assembler labels D_800B5260, D_800B521E
- * and D_800C1B8C: every other unit declares those three symbols as arrays (game_800485E4.c, game_80064060.c: outside the gp window, `[]` keeps absolute addressing), but an element subscript or a cast of
- * the array has its address CSE'd into a register, where the original (this file is -G0) reloads it with a `lui` at every use, which only a scalar access gives. One symbol, one declaration per name. */
-extern u8 Start_count asm("D_800C1B8C");
-extern s16 Gauge_max asm("D_800B5260");
-extern s16 Gauge_value asm("D_800B521E");
+/* The player's gauge and the START screen's count, declared once for every unit that reads them as objects of their own: unsized arrays (outside the gp window, `[]` keeps absolute addressing at
+ * -G32), under the symbols the asm uses. Two of them are fields of the player's record (PL_WORK in plwork.h: life at +0x6E, fB0 the maximum at +0xB0) and the count is a byte of Game_work (+0x7C).
+ * The -G0 unit game_8005ECE0.c (and game_80017618.c) read them through the record in place instead (a struct member of a global gets a `lui` at every use, an array element does not). A signed
+ * read of the maximum takes an (s16) cast. */
+extern u16 D_800B5260[]; /* the gauge maximum, a signed halfword (PL_WORK fB0) */
+extern s16 D_800B521E[]; /* the gauge value, the player's life (PL_WORK life) */
+extern u8 D_800C1B8C[];  /* the count shown on the START screen and by modes 5 and 6 of the screen effects */
 
 #endif

@@ -11,6 +11,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "actoranim.h"
+#include "gauge.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
@@ -3182,7 +3183,6 @@ clear:
     return ret;
 }
 
-extern s16 D_800B521E[]; /* not $gp in the asm: [] */
 extern s8 D_800B55F9[];  /* not $gp in the asm: [] */
 
 /* Sets the flag D_800B55F9 and returns 1, unless the halfword D_800B521E is negative: then returns 0. */

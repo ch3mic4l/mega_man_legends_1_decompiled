@@ -16,9 +16,20 @@
 #include "actorhit.h"
 #include "stgmove.h"
 #include "startscr.h"
-#include "gauge.h"
 #include "cdqueue.h"
 #include "sndseq.h"
+
+/* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record D_800B51B0, Game_work D_800C1B10): the
+ * original (this unit is -G0) loads the address of each with its own `lui` at every access, which a struct member of a global gives and an element of an array of its own
+ * (D_800B5260 and the like) does not (cc1 keeps the array's address in a register). The asm names the three D_800B521E, D_800B5260 and D_800C1B8C. */
+typedef struct {
+    u8 pad00[0x7C];
+    u8 start_count; /* 0x7C, the count shown on the START screen (D_800C1B8C) */
+} GAME_WORK_START;
+PS1_LAYOUT(GAME_WORK_START, 0x7D);
+#define PLAYER_LIFE (((PL_WORK *)D_800B51B0)->life)
+#define PLAYER_LIFE_MAX (((PL_WORK *)D_800B51B0)->fB0)
+#define START_COUNT (((GAME_WORK_START *)D_800C1B10)->start_count)
 
 extern u32 D_80098B30; /* the pad word of the START screen's choices (bits 0x10000, 0x40000, 0x80000 are tested; the low byte is the choice the third step stores) */
 
@@ -305,13 +316,13 @@ void func_8005F3D0(u32 *state_word) {
             ST(2) += 2;
             return;
         }
-        if (Gauge_value == Gauge_max) {
+        if (PLAYER_LIFE == PLAYER_LIFE_MAX) {
             func_8001A008(0x82, 1, 0);
             func_8005382C(0, START_TEXT, 0x40);
             ST(2) += 2;
             return;
         }
-        if (Start_count == 0) {
+        if (START_COUNT == 0) {
             func_8001A008(0x82, 1, 0);
             func_8005382C(0, START_TEXT, 0x41);
             ST(2) += 2;
@@ -323,14 +334,14 @@ void func_8005F3D0(u32 *state_word) {
     case 1:
         if (D_80098A58 & 0x40000000) {
             if ((D_80098A58 & 0xFF) == 0) {
-                if (Start_count < ((Gauge_max - ((u16)Gauge_value & 0xF0)) >> 4)) {
+                if (START_COUNT < ((PLAYER_LIFE_MAX - ((u16)PLAYER_LIFE & 0xF0)) >> 4)) {
                     func_8005382C(0, START_TEXT, 0x44);
-                    Gauge_value = ((u16)Gauge_value & 0xF0) + Start_count * 0x10;
-                    Start_count = 0;
+                    PLAYER_LIFE = ((u16)PLAYER_LIFE & 0xF0) + START_COUNT * 0x10;
+                    START_COUNT = 0;
                 } else {
                     func_8005382C(0, START_TEXT, 0x43);
-                    Start_count -= (Gauge_max - ((u16)Gauge_value & 0xF0)) >> 4;
-                    Gauge_value = Gauge_max;
+                    START_COUNT -= (PLAYER_LIFE_MAX - ((u16)PLAYER_LIFE & 0xF0)) >> 4;
+                    PLAYER_LIFE = PLAYER_LIFE_MAX;
                 }
             }
             ST(2)++;
@@ -1445,8 +1456,8 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 void func_80061E0C(void) {
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     u32 *prim = start;
-    s32 last_cell = (Gauge_max - 1) >> 4;
-    s32 life = Gauge_value;
+    s32 last_cell = (PLAYER_LIFE_MAX - 1) >> 4;
+    s32 life = PLAYER_LIFE;
     s32 i = 0;
     u32 buf, last_tag, ot_tag;
     P_TAG *ot;
