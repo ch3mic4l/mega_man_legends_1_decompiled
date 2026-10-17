@@ -689,7 +689,51 @@ void func_80016528(GameRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_8001663C);
+void func_8006259C(void);
+s32 func_800625DC(void);
+
+void func_8001663C(GameRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->sub) {
+    case 0:
+        pl->fBD |= 0x40;
+        func_80053A30();
+        func_80063EF0();
+        func_80017C30(0);
+        func_8001B2F0(0x10);
+        func_8001B2F0(0x16);
+        func_8001B2F0(0x17);
+        Cd_enqueue_6(((s8)rec->b52 < 9) ? 0x21 : 0x23);
+        rec->sub = (u8)rec->sub + 1;
+        break;
+    case 1:
+        if (Cd_is_busy() == 0) {
+            func_8006259C();
+            rec->sub = (u8)rec->sub + 1;
+        }
+        break;
+    case 2:
+        if (func_800625DC() != 0) {
+            pl->fBD &= 0xBF;
+            func_80053A30();
+            func_80063F28(-1);
+            rec->sub = (u8)rec->sub + 1;
+        }
+        break;
+    case 3:
+        Cd_enqueue_6(0x15);
+        rec->sub = (u8)rec->sub + 1;
+        break;
+    case 4:
+        if (Cd_is_busy() == 0) {
+            func_80062490((u8 *)pl);
+            rec->state = 3;
+            rec->sub = 1;
+        }
+        break;
+    }
+}
 
 /* A per-frame step of an actor record (PS1-layout; step byte +1, the halfwords +6 and +8 a timer): 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
  * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after Game_over_draw); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
@@ -761,7 +805,71 @@ wait:
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800169AC);
+/* The twin of func_80016798 (main state 10 as that one is state 9): the same eight steps, but step 0 plays func_80017C30(0xF) instead of 0xB. */
+void func_800169AC(u8 *rec) {
+    switch (*(s8 *)(rec + 1)) {
+    case 0:
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
+        func_80015DB4();
+        Cd_enqueue_7_file(0x19);
+        func_80017C30(0xF);
+        *(u16 *)(rec + 8) = 0x78;
+        rec[1]++;
+        break;
+    case 1:
+        func_80015DB4();
+        func_80016E90();
+        *(u16 *)(rec + 8) -= 2;
+        if (*(s16 *)(rec + 8) < 0) {
+            *(u16 *)(rec + 8) = 0;
+        }
+        goto wait;
+    case 2:
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
+        D_80098A70 = 0;
+        func_80053A30();
+        func_80063BA8();
+        func_80063EF0();
+        Cd_enqueue_2(0, 1, 0);
+        func_8001B33C();
+        func_8001B314();
+        Cd_enqueue_6(0x19);
+        Cd_wait_idle();
+        *(u16 *)(rec + 6) = 0x96;
+        rec[1]++;
+#ifdef VERSION_PC
+        PC_HOOK(sound_request, 0x41);
+#else
+        ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
+#endif
+        func_80017C30(2);
+        break;
+    case 3:
+        Game_over_draw();
+        func_80016D0C(rec);
+        break;
+    case 4:
+        Game_over_draw();
+        if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
+            rec[1]++;
+            func_8001D854(0x10);
+            func_80017C30(0xA);
+        }
+        break;
+    case 5:
+        Game_over_draw();
+wait:
+        if (D_80098A72 == 0 && D_80098788 == 0) {
+            rec[1]++;
+        }
+        break;
+    case 6:
+        func_8001DCD0(0x1FE);
+        D_80098AA8 = 1;
+        func_80012F78(func_80013420);
+        break;
+    }
+}
 
 void func_80016BC0(void) {
     u32 v = D_800C1B1C[0] + 1;
