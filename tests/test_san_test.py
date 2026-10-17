@@ -492,6 +492,9 @@ open(os.path.join(here, "seen.log"), "a").write("%s %s\n" % (name, os.environ.ge
 if kind == "report":
     print("src/x.c:7:3: runtime error: load of misaligned address 0x1 for type 'u32'", file=sys.stderr)
     print("pc-functest: PASS (3 checks, 1 function(s))")
+elif kind == "sleep":
+    import time
+    time.sleep(60)
 elif kind == "halt":
     print("src/x.c:7:3: runtime error: member access within misaligned address")
     sys.exit(1)
@@ -572,3 +575,25 @@ def test_a_functest_list_that_fails_is_a_failure_of_the_program(san_root, capsys
     rep = san_test.Report()
     san_test.run_functest(rep, build, san_test.environment(), 30, 2)
     assert rep.failed == ["pc_functest"] and "exit 2" in capsys.readouterr().out
+
+
+def test_a_total_timeout_keeps_the_failures_found_before_it(san_root, capsys, monkeypatch):
+    """The real scheduler, one job: `a_bad` fails at once (a sanitizer halt), then the slow functions run into the total timeout. The failure
+    is named in the label and in `rep.failed`, its output is printed, and the FAIL line says it was the timeout."""
+    monkeypatch.setattr(san_test, "FUNCTEST_FACTOR", 1)
+    build = san_root(["a_bad", "slow1", "slow2", "slow3"], {"a_bad": "halt", "slow1": "sleep", "slow2": "sleep", "slow3": "sleep"})
+    rep = san_test.Report()
+    san_test.run_functest(rep, build, san_test.environment(), 3, 1)
+    out = capsys.readouterr().out
+    assert rep.failed == ["pc_functest [a_bad]"]
+    assert "pc-san: pc_functest [a_bad] FAIL: timeout after 3 s" in out
+    assert "--- a_bad: FAIL" in out and "member access within misaligned address" in out      # the finished failure's whole output
+    assert "slow" not in out.split("FAIL: timeout", 1)[1].split("\n", 1)[1].replace("functest_par: interrupted", "")  # the unfinished ones are not blamed
+
+
+def test_a_total_timeout_without_any_finished_failure_is_still_the_program_failing(san_root, capsys, monkeypatch):
+    monkeypatch.setattr(san_test, "FUNCTEST_FACTOR", 1)
+    build = san_root(["slow1", "slow2"], {"slow1": "sleep", "slow2": "sleep"})
+    rep = san_test.Report()
+    san_test.run_functest(rep, build, san_test.environment(), 2, 1)
+    assert rep.failed == ["pc_functest"] and "timeout after 2 s" in capsys.readouterr().out

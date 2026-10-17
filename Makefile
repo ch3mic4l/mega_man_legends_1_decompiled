@@ -334,7 +334,7 @@ pc-san:
 	nice -n 19 ninja -f build/pc-san/build.ninja -j$(PC_JOBS)
 
 pc-san-test: pc-san
-	$(PYTHON) tools/pc/san_test.py
+	$(PYTHON) tools/pc/san_test.py --functest-jobs $(PC_JOBS)
 
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-redux.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh

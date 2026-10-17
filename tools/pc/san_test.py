@@ -287,20 +287,23 @@ def run_functest(rep, build, env, timeout, jobs):
             "--fail-on", SANITIZER_REPORT.pattern]
     code, out, err, secs = run(argv, env, timeout * FUNCTEST_FACTOR)
     line = last_line(out)
-    if code is None:
-        rep.fail(name, f"timeout after {timeout * FUNCTEST_FACTOR:g} s", out, err)
-    elif code == 0 and re.match(r"pc-functest: PASS", line):
+    if code == 0 and re.match(r"pc-functest: PASS", line):
         rep.ok(name, secs, f"{line[:80]}; {jobs} at once")
-    else:
-        m = re.search(r"; failed: (.*)$", line)
-        funcs = re.findall(r"(\w+) \(", m.group(1)) if m else []
-        label = f"{name} [{', '.join(funcs)}]" if funcs else name
-        rep.failed.append(label)
-        print(f"pc-san: {label} FAIL: exit {code}: {line[:200]}")
-        if out.strip():
-            print(out.rstrip("\n"))             # every failing function's whole output, as functest_par printed it
-        if err.strip():
-            print(tail(err, 10))
+        return
+    # functest_par prints a `--- NAME: FAIL (...)` heading and the whole output of each failing function as it finishes, so those headings name the
+    # failures also when the run was cut short (the total timeout, a signal) and there is no summary line
+    funcs = re.findall(r"^--- (\S+): FAIL\b", out, re.M)
+    m = re.search(r"; failed: (.*)$", line)
+    if not funcs and m:
+        funcs = re.findall(r"(\w+) \(", m.group(1))
+    label = f"{name} [{', '.join(funcs)}]" if funcs else name
+    rep.failed.append(label)
+    why = f"timeout after {timeout * FUNCTEST_FACTOR:g} s (the failures found before it are below)" if code is None else f"exit {code}: {line[:200]}"
+    print(f"pc-san: {label} FAIL: {why}")
+    if out.strip():
+        print(out.rstrip("\n"))             # every failing function's whole output, as functest_par printed it
+    if err.strip():
+        print(tail(err, 10))
 
 
 def run_controls(rep, build, env, timeout):
