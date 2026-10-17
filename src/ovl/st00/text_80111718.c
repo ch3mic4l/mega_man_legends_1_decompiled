@@ -983,7 +983,7 @@ void func_801126DC(StgRec *door) {
     w[10] = 0x1000;
     w[7] = 0;
     w[9] = 0;
-    *(s16 *)&w[6] = door->f0B << 8;
+    *(s16 *)&w[6] = (u32)door->f0B << 8;
     RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&w[6]);
     door->f0B -= 1;
     if (door->f0B == 0) {

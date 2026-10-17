@@ -1139,7 +1139,8 @@ void func_8004678C(u8 *rec) {
     s32 half_size;
     s16 vspeed;
 
-    *(s16 *)(rec + 0x26) = 0; /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28) */
+    /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28), the speed +0x2E, the gravity +0x34, the height +0x3A, the size +0x3E, the type +0xA and the state +8 */
+    *(s16 *)(rec + 0x26) = 0;
     *(s16 *)(rec + 0x24) = 0;
     *(s16 *)(rec + 0x22) = 0;
     *(s16 *)(rec + 0x1E) = 0;
@@ -1155,7 +1156,7 @@ void func_8004678C(u8 *rec) {
     *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + vspeed;
     *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (D_80097EE0[rec[0xA]] >> 3);
     if (*(s16 *)(rec + 0x2E) >= 0) {
-        rec[8]++;
+        rec[8]++; /* PS1-layout */
     }
 }
 

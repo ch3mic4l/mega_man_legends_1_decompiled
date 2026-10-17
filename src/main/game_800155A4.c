@@ -813,21 +813,22 @@ wait:
 
 /* The twin of func_80016798 (main state 10 as that one is state 9): the same eight steps, but step 0 plays func_80017C30(0xF) instead of 0xB. */
 void func_800169AC(u8 *rec) {
+    /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
     switch (*(s8 *)(rec + 1)) {
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
         func_80015DB4();
         Cd_enqueue_7_file(0x19);
         func_80017C30(0xF);
-        *(u16 *)(rec + 8) = 0x78;
-        rec[1]++;
+        *(u16 *)(rec + 8) = 0x78; /* PS1-layout */
+        rec[1]++; /* PS1-layout */
         break;
     case 1:
         func_80015DB4();
         func_80016E90();
-        *(u16 *)(rec + 8) -= 2;
-        if (*(s16 *)(rec + 8) < 0) {
-            *(u16 *)(rec + 8) = 0;
+        *(u16 *)(rec + 8) -= 2; /* PS1-layout */
+        if (*(s16 *)(rec + 8) < 0) { /* PS1-layout */
+            *(u16 *)(rec + 8) = 0; /* PS1-layout */
         }
         goto wait;
     case 2:
@@ -841,8 +842,8 @@ void func_800169AC(u8 *rec) {
         func_8001B314();
         Cd_enqueue_6(0x19);
         Cd_wait_idle();
-        *(u16 *)(rec + 6) = 0x96;
-        rec[1]++;
+        *(u16 *)(rec + 6) = 0x96; /* PS1-layout */
+        rec[1]++; /* PS1-layout */
 #ifdef VERSION_PC
         PC_HOOK(sound_request, 0x41);
 #else
@@ -857,7 +858,7 @@ void func_800169AC(u8 *rec) {
     case 4:
         Game_over_draw();
         if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
-            rec[1]++;
+            rec[1]++; /* PS1-layout */
             func_8001D854(0x10);
             func_80017C30(0xA);
         }
@@ -866,7 +867,7 @@ void func_800169AC(u8 *rec) {
         Game_over_draw();
 wait:
         if (D_80098A72 == 0 && D_80098788 == 0) {
-            rec[1]++;
+            rec[1]++; /* PS1-layout */
         }
         break;
     case 6:
