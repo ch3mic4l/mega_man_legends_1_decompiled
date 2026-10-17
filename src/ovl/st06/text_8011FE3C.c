@@ -35,14 +35,14 @@ void func_80120248(StgRec *r) {
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     func_80120368((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, D_8012B88C + sub[0x20] * 8);
+    v = func_800302E4((u8 *)&r->pos, D_8012B88C + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_8012B88C + sub[0x20] * 8 - 8);
+        v = func_800302E4((u8 *)&r->pos, D_8012B88C + sub[0x20] * 8 - 8); /* PS1-layout */
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
-        sub[0x21] = 0x3C;
+        sub[0x21] = 0x3C; /* PS1-layout */
         *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
         r->f44 = 0;
     }
@@ -131,8 +131,8 @@ void func_801207D4(StgRec *arg0) {
     switch (temp_v1) {
     case 0:
         arg0->state = (u8)(temp_a0 + 1);
-        *(u32 *)&arg0->f44 = 0; /* PS1-layout */
-        *(u32 *)&arg0->f48 = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(arg0)) {
@@ -170,7 +170,7 @@ void func_80120A2C(StgFx *arg0, s16 arg1) {
 
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
     scale.vx = arg1;
     scale.vy = arg1;
     scale.vz = arg1;

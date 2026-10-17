@@ -45,8 +45,8 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010EB68);
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010ECE8);
 
 void func_8010EDEC(u8 *arg0) {
-    if (arg0[8] == 0) {
+    if (arg0[8] == 0) { /* PS1-layout */
         func_8010EF94((StgRec *)arg0);
-        arg0[8] = (u8)(arg0[8] + 1);
+        arg0[8] = (u8)(arg0[8] + 1); /* PS1-layout */
     }
 }

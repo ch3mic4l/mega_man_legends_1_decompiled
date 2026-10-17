@@ -55,7 +55,7 @@ void func_80113784(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f10 = PS1_A(D_80125440);
     arg0->f158 = 0x01D701D7;
-    *(u32 *)&arg0->f15C = 0x1D7; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout */
     m->rot.x = 0;
     m->rot.z = 0;
     m->fix.x = (s32)((u32)m->pos.x << 16);
@@ -105,7 +105,7 @@ void func_80113B34(StgRec *arg0) {
     temp_v0 = func_80031D5C((s32) D_8012BA88, (s32) arg0->f56, (s32) arg0->f64);
     arg0->f56 = ((u16) arg0->f56 + temp_v0) & 0xFFF;
     if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
-        func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x14), 1, 0, (s32) arg0->f0C);
+        func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x14), 1, 0, (s32) arg0->f0C); /* PS1-layout */
         func_800322A8((u8 *)arg0, 8, 0);
         arg0->f09 = 1;
         arg0->f08 += 1;

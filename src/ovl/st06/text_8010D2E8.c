@@ -169,7 +169,7 @@ void func_8010D7E8(StgRec *r) {
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, 0);
     r->f158 = 0x02000200;
-    *(u32 *)&r->f15C = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
     r->f15E = 0x4210;
     r->f78 = 0;
     t = func_80048E6C((u8 *)r);
@@ -201,7 +201,7 @@ void func_8010DAE0(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
     m->rot.x = 0;
     m->rot.z = 0;
     m->fix.x = (s32)((u32)m->pos.x << 16);

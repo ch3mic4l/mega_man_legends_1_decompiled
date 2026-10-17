@@ -24,7 +24,7 @@ void func_8010246C(StgRec *arg0) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(&D_801231F4);
         ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_80123240);
-        *(u32 *)&arg0->f0C = 0; /* PS1-layout: a word over f0C..f0F */
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
         arg0->state = 0;
         arg0->f05 += 1;
         /* fall through */
@@ -251,7 +251,7 @@ void func_80102F5C(StgRec *arg0) {
     func_80042314(D_800B51B0);
     func_8001DCD0(0x621U);
     func_801188E4(temp_s0);
-    func_8003187C(&temp_s0->f00);
+    func_8003187C((u8 *)temp_s0);
     arg0->f00 = 0;
 }
 
@@ -282,7 +282,7 @@ void func_801031C4(StgRec *arg0) {
     StgMove *c;
 
     if (arg0->f10 == 0) {
-        D_800B51B0[0] |= 2;
+        ((PL_WORK *)D_800B51B0)->f00 |= 2;
         c = PS1_P(StgMove, arg0->f24);
         c->pos.x = 0x200;
         c->pos.y = -0x708;
@@ -342,7 +342,7 @@ void func_8010338C(StgRec *arg0) {
     ((StgHdlRec *)arg0)->fA4 = PS1_A(D_801239C0);
     arg0->f0B = 0;
     arg0->state = 0;
-    *(u32 *)&arg0->f0C = 0; /* PS1-layout: a word over f0C..f0F */
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
     arg0->state = 0;
     func_8002EE90(0x56, 0x80);
 }

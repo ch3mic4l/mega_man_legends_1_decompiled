@@ -48,20 +48,20 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010C698", func_8010CCC8);
 void func_8010CD90(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0;
+        *(s8 *)(arg0 + 0x107) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0x107) = -1;
+        *(s8 *)(arg0 + 0x107) = -1; /* PS1-layout */
     }
 }
 
 void func_8010CDB0(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0;
-        *(s8 *)(arg0 + 0x103) = 0;
+        *(s8 *)(arg0 + 0xFF) = 0; /* PS1-layout */
+        *(s8 *)(arg0 + 0x103) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1;
-        *(s8 *)(arg0 + 0x103) = -1;
+        *(s8 *)(arg0 + 0xFF) = -1; /* PS1-layout */
+        *(s8 *)(arg0 + 0x103) = -1; /* PS1-layout */
     }
 }
 
@@ -70,9 +70,9 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010C698", func_8010CDD8);
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010C698", func_8010CF08);
 
 s32 func_8010CF7C(StgRec *arg0, u32 *arg1) {
-    func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
+    func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, 0);
     if (func_80048DAC(&arg0->pos) != 0) {
-        func_80031824(&arg0->f00);
+        func_80031824((u8 *)arg0);
         return 1;
     }
     *arg1 = func_8004B414((u8 *) arg0);
@@ -93,9 +93,9 @@ void func_8010D0EC(StgRec *arg0) {
     u8 temp_v1;
 
     func_8010C5C4();
-    func_800322A8(&arg0->f00, 3, rand() & 3);
-    func_8010CDB0(&arg0->f00, 1U);
-    func_8010CD90(&arg0->f00, 0U);
+    func_800322A8((u8 *)arg0, 3, rand() & 3);
+    func_8010CDB0((u8 *)arg0, 1U);
+    func_8010CD90((u8 *)arg0, 0U);
     temp_v1 = arg0->f08 + 1;
     arg0->f46 = -0x10;
     arg0->f74 = 1;

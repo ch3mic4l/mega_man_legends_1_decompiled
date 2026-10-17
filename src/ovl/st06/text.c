@@ -205,8 +205,8 @@ void func_801011D8(s32 *arg0) {
         d->f02 = src->f01;
         d->f04 = src->f02;
         d->f03 = src->f04;
-        *(u32 *)&d->pos.x = *(u32 *)&src->f0C; /* PS1-layout */
-        *(u32 *)&d->f0C = *(u32 *)&src->f08; /* PS1-layout */
+        *(u32 *)&d->pos.x = *(u32 *)((u8 *)src + 0xC); /* PS1-layout */
+        *(u32 *)((u8 *)d + 0xC) = *(u32 *)((u8 *)src + 0x8); /* PS1-layout */
         d->pos.z = (u16)p->z;
         m->rot.y = (u16)p->w;
         m->fix.x = (s32)((u32)p->x << 16);

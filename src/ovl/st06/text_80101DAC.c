@@ -29,7 +29,7 @@ void func_80101F1C(StgRec *arg0) {
             func_8001DCD0(0x608U);
             func_8001DA8C(0x607U);
             s->f09 = 3;
-            *(u16 *)&s->state = 0; /* PS1-layout */
+            *(u16 *)((u8 *)s + 0xA) = 0; /* PS1-layout */
             s->f0D = 0;
             arg0->f02++;
         }
@@ -39,7 +39,7 @@ void func_80101F1C(StgRec *arg0) {
             func_8001DCD0(0x608U);
             func_8001DCD0(0x607U);
             s->f09 = 3;
-            *(u16 *)&s->state = 0; /* PS1-layout */
+            *(u16 *)((u8 *)s + 0xA) = 0; /* PS1-layout */
             s->f0D = 1;
             s->f56 = 0;
             arg0->f02++;
@@ -49,7 +49,7 @@ void func_80101F1C(StgRec *arg0) {
         if (func_8001DA58(0x608U) != 0) {
             func_8001DCD0(0x608U);
             s->f09 = 1;
-            *(u16 *)&s->state = 0; /* PS1-layout */
+            *(u16 *)((u8 *)s + 0xA) = 0; /* PS1-layout */
             func_80053A08(0, 0xB);
             arg0->f02++;
         }
@@ -72,15 +72,15 @@ void func_8010205C(StgRec *arg0) {
     temp_v1 = (s8)arg0->f02;
     switch (temp_v1) {
     case 0:
-        *(u16 *)&arg0->f08 = 0x258; /* PS1-layout: halfword at 0x08 */
+        *(u16 *)((u8 *)arg0 + 0x8) = 0x258; /* PS1-layout: halfword at 0x08 */
         arg0->f02 = arg0->f02 + 1;
         /* fallthrough */
     case 1:
-        temp_v0 = *(u16 *)&arg0->f08 - 1;
-        *(u16 *)&arg0->f08 = temp_v0; /* PS1-layout */
+        temp_v0 = *(u16 *)((u8 *)arg0 + 0x8) - 1; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x8) = temp_v0; /* PS1-layout */
         if ((s32)((u32)temp_v0 << 16) == 0) {
             d->f09 = 2;
-            *(u16 *)&d->state = 0;
+            *(u16 *)((u8 *)d + 0xA) = 0; /* PS1-layout */
             arg0->f02 = arg0->f02 + 1;
         }
         break;

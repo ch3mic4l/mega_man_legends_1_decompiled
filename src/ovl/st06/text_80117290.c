@@ -26,12 +26,12 @@ void func_80117784(u8 *arg0) {
 }
 
 void func_801177A4(u8 *arg0) {
-    u8 cnt = arg0[0xA];
+    u8 cnt = arg0[0xA]; /* PS1-layout */
 
     if (cnt == 0) {
-        arg0[0xA] = cnt + 1;
-        arg0[0xAC] = 0;
-        *(u16 *)(arg0 + 0x440) |= 0x20;
+        arg0[0xA] = cnt + 1; /* PS1-layout */
+        arg0[0xAC] = 0; /* PS1-layout */
+        *(u16 *)(arg0 + 0x440) |= 0x20; /* PS1-layout */
     }
 }
 
@@ -361,11 +361,11 @@ s32 func_801187D4(StgRec *arg0) {
 
     temp_v0 = func_80031618();
     if (temp_v0 != NULL) {
-        temp_v0[0] = 5;
-        temp_v0[2] = 0x80;
-        temp_v0[3] = 0x42;
-        temp_v0[0xC] = 1;
-        temp_v0[0xD] = 1;
+        temp_v0[0] = 5; /* PS1-layout */
+        temp_v0[2] = 0x80; /* PS1-layout */
+        temp_v0[3] = 0x42; /* PS1-layout */
+        temp_v0[0xC] = 1; /* PS1-layout */
+        temp_v0[0xD] = 1; /* PS1-layout */
         if (arg0->fA6 == 1) {
             *(StgPos *)(temp_v0 + 0x38) = *(StgPos *)((u8 *)arg0 + 0x1A8); /* PS1-layout */
             return 0;
@@ -385,20 +385,20 @@ s32 func_801188E4(StgRec *arg0) {
     rec = (u8 *)arg0; /* PS1-layout: byte offsets into the record and the new object */
     temp_v0 = func_80031498();
     if (temp_v0 != NULL) {
-        temp_v0[0x00] = 1;
-        temp_v0[0x02] = 0xD;
-        temp_v0[0x04] = 1;
-        temp_v0[0x03] = 0;
-        temp_a0 = rec[0xA4];
-        temp_v0[0x0F] = 1;
-        temp_v0[0x0C] = temp_a0;
-        *(s32 *)(temp_v0 + 0x1C) = (s32)((u32)*(s16 *)(rec + 0x14) << 16);
-        *(s32 *)(temp_v0 + 0x20) = (s32)((u32)*(s16 *)(rec + 0x16) << 16);
-        *(s32 *)(temp_v0 + 0x24) = (s32)((u32)*(s16 *)(rec + 0x18) << 16);
-        *(u16 *)(temp_v0 + 0x56) = *(u16 *)(rec + 0x56);
-        func_80030150((s32 *)(temp_v0 + 0x1C), (s16 *)(temp_v0 + 0x14));
-        *(u16 *)(temp_v0 + 0xB0) = 0;
-        *(u16 *)(temp_v0 + 0x6E) = 0;
+        temp_v0[0x00] = 1; /* PS1-layout */
+        temp_v0[0x02] = 0xD; /* PS1-layout */
+        temp_v0[0x04] = 1; /* PS1-layout */
+        temp_v0[0x03] = 0; /* PS1-layout */
+        temp_a0 = rec[0xA4]; /* PS1-layout */
+        temp_v0[0x0F] = 1; /* PS1-layout */
+        temp_v0[0x0C] = temp_a0; /* PS1-layout */
+        *(s32 *)(temp_v0 + 0x1C) = (s32)((u32)*(s16 *)(rec + 0x14) << 16); /* PS1-layout */
+        *(s32 *)(temp_v0 + 0x20) = (s32)((u32)*(s16 *)(rec + 0x16) << 16); /* PS1-layout */
+        *(s32 *)(temp_v0 + 0x24) = (s32)((u32)*(s16 *)(rec + 0x18) << 16); /* PS1-layout */
+        *(u16 *)(temp_v0 + 0x56) = *(u16 *)(rec + 0x56); /* PS1-layout */
+        func_80030150((s32 *)(temp_v0 + 0x1C) /* PS1-layout */, (s16 *)(temp_v0 + 0x14) /* PS1-layout */);
+        *(u16 *)(temp_v0 + 0xB0) = 0; /* PS1-layout */
+        *(u16 *)(temp_v0 + 0x6E) = 0; /* PS1-layout */
         func_8005D620(temp_v0, 0, 0, 0x50, 0x305880);
     } else {
         return 1;
@@ -520,7 +520,7 @@ void func_80118EEC(StgRec *arg0) {
     St05Cube *o = (St05Cube *)arg0;
 
     o->f00 |= 6;
-    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout */
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
@@ -1180,7 +1180,7 @@ void func_8011BEE8(void *arg0) {
 }
 
 void func_8011BF08(u8 *arg0) {
-    func_800341BC(arg0 + 0x14, D_8012B0F7[arg0[3] * 0x2C], 0, 0x8000, arg0[1], arg0 + 0xC4, D_8012B0F9[arg0[3] * 0x2C] | 0x040A0000, 0, 0x80);
+    func_800341BC(arg0 + 0x14 /* PS1-layout */, D_8012B0F7[arg0[3] /* PS1-layout */ * 0x2C], 0, 0x8000, arg0[1] /* PS1-layout */, arg0 + 0xC4 /* PS1-layout */, D_8012B0F9[arg0[3] /* PS1-layout */ * 0x2C] | 0x040A0000, 0, 0x80);
     *(u32 *)(arg0 + 0xC4) = 0; /* PS1-layout */
 }
 
@@ -1597,13 +1597,13 @@ void func_8011E128(StgRec *h) {
     *(s32 *)(arg0 + 0x74) = 0; /* PS1-layout */
     *(s16 *)(arg0 + 0x54) = 0; /* PS1-layout */
     *(s16 *)(arg0 + 0x58) = 0; /* PS1-layout */
-    arg0[0] |= 4;
+    arg0[0] |= 4; /* PS1-layout */
     *(s16 *)(arg0 + 0x56) = (s16)((arg0[0xC] << 9) & 0xE00); /* PS1-layout */
     func_8002F9C4(arg0, NULL);
-    temp_s1 = arg0 + 0x8C;
+    temp_s1 = arg0 + 0x8C; /* PS1-layout */
     *(s16 *)(arg0 + 0xBC) = 0; /* PS1-layout */
     *(s32 *)(arg0 + 0xC0) = 0; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)(arg0 + 0x54), (MATRIX *)temp_s1);
+    RotMatrixYXZ((SVECTOR *)(arg0 + 0x54), (MATRIX *)temp_s1); /* PS1-layout */
     sp10[0] = 0x200;
     sp10[1] = 0x200;
     sp10[2] = 0x200;
@@ -1611,8 +1611,8 @@ void func_8011E128(StgRec *h) {
     *(s16 *)(arg0 + 0x6E) = 0x400; /* PS1-layout */
     *(s32 *)(arg0 + 0x78) = (s32)PS1_A(D_8012B6E8); /* PS1-layout */
     *(s32 *)(arg0 + 0x10) = 0; /* PS1-layout */
-    arg0[0x8] = 1;
-    arg0[0x9] = 0;
+    arg0[0x8] = 1; /* PS1-layout */
+    arg0[0x9] = 0; /* PS1-layout */
     *(s16 *)(arg0 + 0xA) = 0; /* PS1-layout */
     *(s32 *)(arg0 + 0xB4) = 0x808080; /* PS1-layout */
 }
@@ -1625,7 +1625,7 @@ void func_8011E228(StgRec *r) {
     *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
     if (*(u16 *)&r->fBC & 1) {
         r->f09 = 0;
-        *(u16 *)&r->state = 0;
+        *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
         *(u16 *)&r->fBC &= 0xFFFE;
     }
 }
@@ -1783,7 +1783,7 @@ void func_8011F688(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     *(u8 *)((u8 *)arg0 + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54 /* PS1-layout */), (MATRIX *)((u8 *)arg0 + 0x8C /* PS1-layout */));
     sp10[0] = 0x200;
     sp10[1] = 0x200;
     sp10[2] = 0x200;
@@ -1854,7 +1854,7 @@ void func_8011FABC(StgRec *arg0) {
 
     arg0->f56 = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */, (SVECTOR *)(D_8012B884 + *((u8 *)arg0 + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)arg0 + 0x9) /* PS1-layout */ = 1;
-    temp_a1 = *((u8 *)arg0 + 0xEC) * 8;
+    temp_a1 = *((u8 *)arg0 + 0xEC) * 8; /* PS1-layout */
     temp_v0 = func_800302E4(D_8012B884 + temp_a1 - 8, D_8012B884 + temp_a1);
     *(s32 *)((u8 *)arg0 + 0xDC) /* PS1-layout */ = temp_v0;
     *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = temp_v0;

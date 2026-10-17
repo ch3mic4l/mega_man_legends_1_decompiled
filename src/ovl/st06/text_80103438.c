@@ -382,7 +382,7 @@ void func_801046DC(StgHdlRec *h) {
 
 void func_8010478C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
-        D_800B51B0[0] |= 2;
+        ((PL_WORK *)D_800B51B0)->f00 |= 2;
     }
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -584,7 +584,7 @@ void func_801055D0(StgHdlRec *h) {
 
 void func_80105680(StgRec *arg0) {
     if (arg0->f10 == 1) {
-        D_800B51B0[0] |= 2;
+        ((PL_WORK *)D_800B51B0)->f00 |= 2;
     }
     if (arg0->f10 == 0x10) {
         PS1_P(StgRec, arg0->f2C)->f0E = 8;

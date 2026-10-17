@@ -111,10 +111,10 @@ void func_80107418(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     s8 *temp_s0;
 
-    switch (arg0[5]) {
+    switch (arg0[5]) { /* PS1-layout */
     case 0:
         func_80106A44(0x1A9, -0x301, 0x1940, 0x800);
-        arg0[5] = arg0[5] + 1;
+        arg0[5] = arg0[5] + 1; /* PS1-layout */
         break;
     case 1:
         temp_s0 = &D_800C356C;
@@ -126,7 +126,7 @@ void func_80107418(StgRec *h) {
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
-            arg0[0] = 0;
+            arg0[0] = 0; /* PS1-layout */
         }
         break;
     }
@@ -182,8 +182,8 @@ void func_80107834(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
         if ((s8)func_80107DB0() != -1) {
             func_80053A08(0, 0x4B);
-            PS1_P(StgRec, *(u32 *)((rec[6] * 4) + rec + 0x24))->f0E = 8;
-            PS1_P(StgRec, *(u32 *)((rec[6] * 4) + rec + 0x24))->f0D = 1;
+            PS1_P(StgRec, *(u32 *)((rec[6] * 4) + rec + 0x24))->f0E = 8; /* PS1-layout */
+            PS1_P(StgRec, *(u32 *)((rec[6] * 4) + rec + 0x24))->f0D = 1; /* PS1-layout */
             return;
         }
         func_80017C30(9);
@@ -232,7 +232,7 @@ void func_80107AF0(StgRec *arg0) {
     ((StgHdlRec *)arg0)->fA4 = PS1_A(D_801247E4);
     arg0->f0B = 0;
     arg0->state = 0;
-    *(u32 *)&arg0->f0C = 0; /* PS1-layout: a word over f0C..f0F */
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
     arg0->f07 = 0;
     arg0->state = 0;
     func_8002EE90(0x56, 5);
