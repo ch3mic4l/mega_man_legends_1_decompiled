@@ -87,7 +87,7 @@ static u8 keep_scr[PS1_SCRATCH_SIZE];
 static Log c_log, m_log;
 static const Case *cur;
 static Log *curlog;
-static u32 nth_of[64];
+static u32 nth_of[FTG_N + 1]; /* by hook kind: the kinds grew past 64 (pc-san) */
 static u32 cur_rec;
 static int flaw;
 
