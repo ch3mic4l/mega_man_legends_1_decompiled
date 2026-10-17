@@ -10,6 +10,7 @@
 #include "movecheck.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "scene.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -1326,17 +1327,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
 extern u8 D_800C1B74[], D_800C1B75[]; /* the stage 5 / stage 6 timer set-up requests (func_8003B5B4 clears them); outside the gp window */
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 extern u32 D_800C1B48[], D_800C1B4C[]; /* the stage 5 / 6 counters, in the word block after Game_work's frame counter */
-void func_8003B8B0(s32 *rec, s32 a1, s32 a2, s32 a3, s32 flag);
-void func_8003BA58(s32 *rec, s32 a1, s32 a2, s32 a3);
+void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
+void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
-void func_8003B540(s32 stage, s32 rec, s32 state);
+s32 func_8003B540(s32 stage, s32 rec, s32 state);
+extern s8 Game_stage[], D_80089F04[];
+extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58 */
+extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
  * Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling. */
-extern s8 Game_stage[], D_80089F04[];
 extern u32 D_80089F24[]; /* 16 words, each turned into a table entry by func_8003AC24 */
-extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 arg0);
 s32 func_8003B2D4(s32 arg0, s32 arg1);
@@ -1488,7 +1490,39 @@ void func_8003B278(s32 arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B2D4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B360);
+/* The choice recorded for the stage window record `rec` (a 2-bit field in the group's bitmap D_800BD3B8, set by func_8003B540): -1 for no record or no group in this stage, 0 when the record's
+ * object halfword has no id (its low 12 bits), else the choice 0..3. */
+s32 func_8003B360(s32 rec) {
+    s32 grp;
+    u8 *row;
+    u32 word;
+
+    if (rec < 0) {
+        return -1;
+    }
+    grp = D_80089F04[Game_stage[0]];
+    if (grp < 0) {
+        return -1;
+    }
+    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + rec * 12) & 0xFFF) != 0) { /* PS1-layout: the halfword at +6 of record rec */
+        row = (u8 *)D_800BD3B8 + (grp << 9);
+        word = *((u32 *)row + (rec >> 4));
+        switch ((word >> ((rec & 0xF) * 2)) & 3) {
+        case 1:
+            return 1;
+        case 0:
+            return 0;
+        case 2:
+            return 2;
+        case 3:
+            return 3;
+        default:
+            return -1;
+        }
+    }
+    return 0;
+}
+
 
 extern s8 Game_stage[], D_80089F04[];
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
@@ -1527,7 +1561,32 @@ s32 func_8003B420(s32 arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B540.c (pc_functest). Not matched: the best C found (the permuter reached 15 of 35) keeps the group row and the word
+ * address in other registers than the original (docs/hard.md, m7-userpath47). */
+/* Sets the 2-bit choice of the stage window record `rec` to `state` (not masked: a state above 3 reaches the neighbouring pairs) in the stage's group of D_800BD3B8; returns 1, or -1 for a
+ * negative record or a stage without a group. */
+s32 func_8003B540(s32 stage, s32 rec, s32 state) {
+    u8 *row;
+    u32 *word;
+    s32 sh;
+
+    if (rec < 0) {
+        return -1;
+    }
+    stage = D_80089F04[stage];
+    if (stage < 0) {
+        return -1;
+    }
+    row = (u8 *)D_800BD3B8 + (stage << 9); /* PS1-layout: a group is 0x200 bytes */
+    word = (u32 *)row + (rec >> 4);
+    sh = (rec & 0xF) * 2;
+    *word = (*word & ~(3 << sh)) | (state << sh);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B540);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this routine is compiled with absolute (non-gp, `lui` at every use) addressing, as at -G0, inside this -G32 unit: the flags D_800C1B74 / D_800C1B75 are read and stored with their own
@@ -1546,7 +1605,7 @@ void func_8003B5B4(void) {
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
         if (Game_stage[0] == 5 && D_800C1B74[0] != 0) {
             D_800C1B74[0] = 0;
-            func_8003B8B0((s32 *)(Game_stage - 0x1C), 0xC8, D_80089F64[0], 5, 0x240); /* PS1-layout: the records ahead of Game_stage */
+            func_8003B8B0((u32 *)(Game_stage - 0x1C), 0xC8, D_80089F64[0], 5, 0x240); /* PS1-layout: the records ahead of Game_stage */
             stage_byte = Game_stage + 0x16;
             tag = D_80089F68[0];
             n = D_800C1B48[0] / 150;
@@ -1578,9 +1637,9 @@ void func_8003B5B4(void) {
         }
         if (Game_stage[0] == 6 && D_800C1B75[0] != 0) {
             D_800C1B75[0] = 0;
-            func_8003BA58((s32 *)(Game_stage - 0x28), 0x1F4, D_80089F6C[0], 6);
-            func_8003B8B0((s32 *)(Game_stage - 0x24), 0xC8, D_80089F70[0], 6, 0x23E);
-            func_8003B8B0((s32 *)(Game_stage - 0x20), 0xFA, D_80089F74[0], 6, 0x23F);
+            func_8003BA58((u32 *)(Game_stage - 0x28), 0x1F4, D_80089F6C[0], 6);
+            func_8003B8B0((u32 *)(Game_stage - 0x24), 0xC8, D_80089F70[0], 6, 0x23E);
+            func_8003B8B0((u32 *)(Game_stage - 0x20), 0xFA, D_80089F74[0], 6, 0x23F);
             stage_byte = Game_stage + 0x17;
             tag = D_80089F78[0];
             n = D_800C1B4C[0] / 180;
@@ -1616,9 +1675,152 @@ void func_8003B5B4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B5B4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B8B0);
+/* Arms the stage-window record `rec` (a word counter) for the scene flags `flag`..`flag + 6`: the counter's size against the limit gives a level (0 empty, 1 up to half the limit, 2 below the limit,
+ * 3 the limit or more), and the walk over the records of D_8015C008 from 1 (it stops at the first record without an object address) hands func_8003B540 the level for each record whose object's word
+ * has the tag. The first such record asks func_8003B360 and the answer moves the level: 1 caps it at 2, 2 caps it at 3 (when it was 3 takes the limit off the counter and sets the scene flag
+ * flag + 6), 3 ends everything, any other lowers a non-zero level to 1. After the walk sets the scene flag `flag` for the levels below 3, else clears it. */
+void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
+    s32 o, ans, first;
+    u32 i, level, count, obj;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003BA58);
+    count = rec[0];
+    if (count == 0) {
+        level = 0;
+    } else if (count <= (limit >> 1)) {
+        level = 1;
+    } else {
+        level = 3;
+        if (count < limit) {
+            level = 2;
+        }
+    }
+    i = 1;
+    first = 1;
+    o = 0xC;
+    for (; i < 0x800; i++, o += 0xC) {
+        obj = *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + o); /* PS1-layout: the node word of record i, o = 12 * i */
+        if (obj == 0) {
+            return;
+        }
+        if ((*PS1_P(u32, obj) & 0xFFFF0000) == tag) {
+            if (first) {
+                first = 0;
+                ans = func_8003B360(i);
+                if (ans == 1) {
+                    goto one;
+                }
+                if (ans < 2) {
+                    goto dflt;
+                }
+                if (ans == 2) {
+                    goto two;
+                }
+                if (ans == 3) {
+                    return;
+                }
+            dflt:
+                if (level != 0) {
+                    level = 1;
+                }
+                goto done;
+            one:
+                if (level >= 2) {
+                    level = 2;
+                }
+                goto done;
+            two:
+                if (level >= 3) {
+                    level = 3;
+                    rec[0] = rec[0] - limit;
+                    func_8001DA8C(flag + 6);
+                }
+            done:;
+            }
+            func_8003B540(stage, i, level);
+        }
+    }
+    if (level < 3) {
+        func_8001DA8C(flag);
+    } else {
+        func_8001DCD0(flag);
+    }
+}
+
+/* The stage 6 twin of func_8003B8B0 for the record `rec` and the scene flags 0x243 (counter taken off) / 0x23D (set below level 3, else cleared): the same level from the counter against `limit`, the
+ * same walk with the first tagged record asking func_8003B360, but the walk ends at the first record without an object address and then goes on, and a tagged record's object also names a slot (bits
+ * 15..8 of its word) in a seven-entry list of records; the first record whose object's first word is 0x40400 asks. After the walk func_8003B540 gets each listed record with the level's seven states of
+ * D_80097D74. */
+void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
+    u32 tbl[7];
+    u32 *p;
+    u32 i, level, count, w;
+    s32 first, ans;
+
+    count = rec[0];
+    if (count == 0) {
+        level = 0;
+    } else if (count <= (limit >> 1)) {
+        level = 1;
+    } else {
+        level = 3;
+        if (count < limit) {
+            level = 2;
+        }
+    }
+    i = 1;
+    first = 1;
+    p = &((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].node;
+    for (; i < 0x800; i++, p += 3) {
+        if (*p == 0) {
+            break;
+        }
+        w = *PS1_P(u32, *p);
+        if ((w & 0xFFFF0000) == tag) {
+            tbl[(w >> 8) & 0xFF] = i;
+            if (*PS1_P(u32, *p) == 0x40400 && first) {
+                first = 0;
+                ans = func_8003B360(i);
+                if (ans == 1) {
+                    goto one;
+                }
+                if (ans < 2) {
+                    goto dflt;
+                }
+                if (ans == 2) {
+                    goto two;
+                }
+                if (ans == 3) {
+                    return;
+                }
+            dflt:
+                if (level != 0) {
+                    level = 1;
+                }
+                goto done;
+            one:
+                if (level >= 2) {
+                    level = 2;
+                }
+                goto done;
+            two:
+                if (level >= 3) {
+                    level = 3;
+                    rec[0] = rec[0] - limit;
+                    func_8001DA8C(0x243);
+                }
+            done:;
+            }
+        }
+    }
+    for (i = 0; i < 7; i++) {
+        func_8003B540(6, tbl[i], D_80097D74[level][i]);
+    }
+    if (level < 3) {
+        func_8001DA8C(0x23D);
+    } else {
+        func_8001DCD0(0x23D);
+    }
+}
 
 extern s8 Game_stage[];
 extern s32 D_80089F7C[], D_80089F80[], D_80089F84[], D_80089F88[], D_80089F8C[], D_80089F90[]; /* six words in the stage-5 and stage-6 set-up; extents unknown */

@@ -983,35 +983,35 @@ s32 __real_func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3) {
     return ft_hook_func_80042154 != NULL ? ft_hook_func_80042154(rec, a1, a2, a3) : __real_func_80042154(rec, a1, a2, a3);
 }
-/* func_8003B5B4's four asm callees (wraps.h, FTT_*), all in its own unit, where they are stubs on the PC: the hook when a test sets one, else the production function */
+/* func_8003B5B4's four callees (wraps.h, FTT_*), all C in its own unit (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
 FtTimerHook *ft_hook_func_8003B5B4;
 s32 __real_func_8003B360(s32 rec);
-void __real_func_8003B540(s32 stage, s32 rec, s32 state);
-void __real_func_8003B8B0(s32 *rec, s32 a1, s32 a2, s32 a3, s32 flag);
-void __real_func_8003BA58(s32 *rec, s32 a1, s32 a2, s32 a3);
+s32 __real_func_8003B540(s32 stage, s32 rec, s32 state);
+void __real_func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
+void __real_func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 
-s32 __wrap_func_8003B360(s32 rec) {
+s32 func_8003B360(s32 rec) {
     return ft_hook_func_8003B5B4 != NULL ? (s32)ft_hook_func_8003B5B4(FTT_B360, rec, 0, 0, 0, 0) : __real_func_8003B360(rec);
 }
-void __wrap_func_8003B540(s32 stage, s32 rec, s32 state) {
+s32 func_8003B540(s32 stage, s32 rec, s32 state) {
     if (ft_hook_func_8003B5B4 != NULL) {
         ft_hook_func_8003B5B4(FTT_B540, stage, rec, state, 0, 0);
+        return 1;
+    }
+    return __real_func_8003B540(stage, rec, state);
+}
+void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
+    if (ft_hook_func_8003B5B4 != NULL) {
+        ft_hook_func_8003B5B4(FTT_B8B0, FTG_ARG(rec), limit, tag, stage, flag);
     } else {
-        __real_func_8003B540(stage, rec, state);
+        __real_func_8003B8B0(rec, limit, tag, stage, flag);
     }
 }
-void __wrap_func_8003B8B0(s32 *rec, s32 a1, s32 a2, s32 a3, s32 flag) {
+void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
     if (ft_hook_func_8003B5B4 != NULL) {
-        ft_hook_func_8003B5B4(FTT_B8B0, FTG_ARG(rec), a1, a2, a3, flag);
+        ft_hook_func_8003B5B4(FTT_BA58, FTG_ARG(rec), limit, tag, stage, 0);
     } else {
-        __real_func_8003B8B0(rec, a1, a2, a3, flag);
-    }
-}
-void __wrap_func_8003BA58(s32 *rec, s32 a1, s32 a2, s32 a3) {
-    if (ft_hook_func_8003B5B4 != NULL) {
-        ft_hook_func_8003B5B4(FTT_BA58, FTG_ARG(rec), a1, a2, a3, 0);
-    } else {
-        __real_func_8003BA58(rec, a1, a2, a3);
+        __real_func_8003BA58(rec, limit, tag, stage);
     }
 }
 FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
