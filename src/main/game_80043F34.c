@@ -1131,9 +1131,13 @@ void func_8004676C(u8 *rec) {
 
 extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
 
+/* The rising phase of a hopping effect record (the state after func_8004676C, which set the vertical speed +0x2E = -0x28 and the gravity +0x34 = 5): the
+ * record's matrix at +0x18 is rebuilt each frame, scaled by the size halfword +0x3E (half of it on two axes, all of it on the third) and turned 0x180 about
+ * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by D_80097EE0[type] / 8 (type = byte +0xA); once the speed is
+ * no longer negative (the top of the arc) the state byte +8 goes up. Which effect it is is not known. Reached by the variant START-SQUP-HOLD. */
 void func_8004678C(u8 *rec) {
-    s32 half;
-    s16 speed;
+    s32 half_size;
+    s16 vspeed;
 
     *(s16 *)(rec + 0x26) = 0; /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28) */
     *(s16 *)(rec + 0x24) = 0;
@@ -1141,14 +1145,14 @@ void func_8004678C(u8 *rec) {
     *(s16 *)(rec + 0x1E) = 0;
     *(s16 *)(rec + 0x1C) = 0;
     *(s16 *)(rec + 0x1A) = 0;
-    half = (s16)*(u16 *)(rec + 0x3E) >> 1;
-    *(s16 *)(rec + 0x28) = half;
-    *(s16 *)(rec + 0x18) = half;
+    half_size = (s16)*(u16 *)(rec + 0x3E) >> 1;
+    *(s16 *)(rec + 0x28) = half_size;
+    *(s16 *)(rec + 0x18) = half_size;
     *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
     RotMatrixY(0x180, (MATRIX *)(rec + 0x18));
-    speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
-    *(s16 *)(rec + 0x2E) = speed;
-    *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed;
+    vspeed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
+    *(s16 *)(rec + 0x2E) = vspeed;
+    *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + vspeed;
     *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (D_80097EE0[rec[0xA]] >> 3);
     if (*(s16 *)(rec + 0x2E) >= 0) {
         rec[8]++;

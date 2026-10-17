@@ -693,6 +693,11 @@ void func_80016528(GameRec *rec) {
 void func_8006259C(void);
 s32 func_800625DC(void);
 
+/* Main-loop state 8 (D_80082114[8]): a full-screen menu entered with SELECT in play when the map flag D_80098004 is 0 (func_800158F0; state 7 shows the map
+ * otherwise). Steps by rec->sub: 0 freezes the player (PL_WORK fBD bit 0x40), clears the effects and queues the screen's CD file (0x21, or 0x23 when the
+ * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (func_8006259C); 2 runs the menu until it is left (func_800625DC returns nonzero),
+ * then unfreezes the player; 3 queues CD file 0x15; 4 waits for it and goes back to state 3, step 1 (play). What the menu offers is for the two asm
+ * callees to say. Reached by the --state-at poke of docs/hard.md (state 8). */
 void func_8001663C(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
