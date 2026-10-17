@@ -14,6 +14,7 @@
 #include "playerpos.h"
 #include "gte.h"
 #include "psyq/libgpu.h"
+#include "bearing.h"
 void func_800322A8(u8 *, s32, s32);
 void func_8010E068(u8 *);
 void func_8010944C(u8 *arg0);
@@ -835,12 +836,11 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109878);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_801098C8);
 
-s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 void func_80109B00(u8 *);
 void func_80109C28(u8 *);
 void func_80109990(StgRec *arg0) {
-    if ((func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
+    if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
             arg0->state = 0;

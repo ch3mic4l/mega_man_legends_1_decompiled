@@ -19,6 +19,7 @@
 #include "nearobj.h"
 #include "gamehelpers.h"
 #include "mojislot.h"
+#include "bearing.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -483,7 +484,6 @@ void func_80106F6C(StgRec *arg0) {
 
 extern s16 D_800B5206[];
 s32 func_800302E4(u8 *, u8 *);
-s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 s32 func_80048D08(s32 arg0, s16 *arg1);
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
@@ -493,13 +493,13 @@ s32 func_80048D08(s32 arg0, s16 *arg1);
 void Stg_player_contact(StgRec *obj) {
     s32 obj_pos16[3];
     s16 fx_offset[3];
-    u8 *player = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+    PL_WORK *player = (PL_WORK *)D_800B51B0; /* kept across the calls */
 
-    if (func_800302E4(player + 0x14, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
+    if (func_800302E4((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
-        if (func_80031DCC((u8 *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, player + 0x1C, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
+        if (func_80031DCC((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
             obj->f09 = 1;
             if (obj->f0C == 0) {
                 fx_offset[0] = -0x900;
@@ -2607,7 +2607,7 @@ void func_8010DEF4(u8 *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
 void func_8010DC5C(StgRec *arg0) {
-    if ((func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
+    if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
             arg0->state = 0;

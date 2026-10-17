@@ -1341,6 +1341,65 @@ It reads the 12-byte rows of `D_80097DF0` (`StgFxDef`: the words for `+0x14` and
 
 **Left / the next stops.** `main:func_80045338` (200 B), then `func_80045400`, `func_8004548C`, `func_8004559C`, `func_80045608`, `func_80045650` (the other entries of `D_8008A290`; `func_8004557C` is C), all lane 2's file; the poke recipe above reaches them. Enhance Weapon and the text scripts of the price commands: nothing new (T9zf).
 
+### T9zh: the other states of the shot's effect record, and the absrefs list (m7-card-t9zh: `main:func_80045338`, `func_80045400`, `func_8004548C`, `func_8004559C`, `func_80045608`, `func_80045650`; six of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zg/` (not committed): `leave.sh`, `pk5_6.sh` (the T9zf poke), `pkc.gdb` (call counts on the entries) and `pkd.gdb` (the same with +3 poked to 1 at state 0).
+
+**The stop [M].** T9zg ended at `main:func_80045338` (entry 1 of `D_8008A290`). All six are MATCHING in `src/main/game_80043F34.c`, over a shared `StgFxMv` view of the 0x48-byte record (halfword fields at +0x1C..+0x20, +0x24..+0x2C, +0x30..+0x34).
+
+| # | Function | Size | Tier | Test | Table type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80045338` | 200 B | MATCHING (first try) | none needed | `D_8008A290[1]` (`ObjFn`) | kept |
+| 2 | `main:func_80045400` | 140 B | MATCHING (first try) | none needed | `D_8008A290[2]` | kept |
+| 3 | `main:func_8004548C` | 240 B | MATCHING (after the permuter, 79,611 iterations: the colour word's middle term in its own `int` temp) | none needed | `D_8008A290[3]` | kept |
+| 4 | `main:func_8004559C` | 108 B | MATCHING (`<< 2` spelled out so the `- 5` stays an `addiu`; the `+0x23` store before the state increment) | none needed | `D_8008A290[5]` | kept |
+| 5 | `main:func_80045608` | 72 B | MATCHING (same) | none needed | `D_8008A290[6]` | kept |
+| 6 | `main:func_80045650` | 76 B | MATCHING (same) | none needed | `D_8008A290[7]` | kept |
+
+**Measurements [M]** (gdb breakpoint counts, Leave recipe, poke `f09` = 6 on the mode-5 object at call 300, 60,000 frames): the record's state 0 sees `+3` = 0x10, so row 0 of `D_80097DF0` is used and the next state is 1; counts at the stop: `func_80045274` 1, `func_80045338` 1, `func_80045400` 1, `func_8004548C` 16 (entries counted; why the 16th was the last, the counter or the probe, was not recorded), `func_8004557C` 1, **`func_8004559C`, `func_80045608`, `func_80045650` 0**. **These three were converted before this count was made** (the brief's rule is measure first): row 1 of the defaults table has next state 5 [A, read from the main image], so the three are the states of a record whose `+3` is 1 at state 0, and a second poke (`+3` := 1 at state 0, `pkd.gdb`) calls each once and ends in `func_8004557C` [M]. No ordinary run has been seen to create such a record.
+
+**Next stop [M].** Both pokes now stop at `main:func_80031DCC` (148 B, asm; several overlays call it with a position at `+0x1C` of their own record, e.g. `st1a:text_8010C530.c:945`, `st09:text_801059D4.c:1129`; which caller the run reached was not read), outside the six. Then whatever it calls.
+
+**The absrefs list.** `game_80043F34.c.o` `abs-sym.sdata` fell from 28 to 22 sites (the count is the tool's; why it fell was not traced); `tools/absrefs.py --update` lowered `config/shift_acknowledged.us.yaml` by that one number, and `make check` shows no absrefs note for the file.
+
+### T9zi: the bearing-window test and the end of both pokes (m7-card-t9zi: `main:func_80031DCC`, `func_800310CC`; two of the six allowed, plus the T9zh review fixes)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zi/` (not committed): `leave.sh`, `pkbt.gdb` (the T9zf poke with a backtrace at `func_80031DCC`), `cases.sh` (the T9p cases).
+
+**The caller [M].** With the T9zh tree and the T9zf poke (`f09` = 6 on the mode-5 object at call 300, 60,000 frames) the stop at `main:func_80031DCC` was reached from `st05:func_80112B58` (`text_80111F80.c:822`, Leave sub-state 6, case 0 of the phase byte `f0B`), through `func_8011214C` and `func_80111898` and the main loop's `func_80016FD4`. The arguments: the object's position at `+0x1C`, its heading `f56` of the record at `sub->f34`, the limit 0x600, the shot record's position at `+0x1C` and its heading, 0x800.
+
+| # | Function | Size | Tier | Test | Name |
+|---|---|---|---|---|---|
+| 1 | `main:func_800310CC` | 204 B | MATCHING (first try) | none (matching; the callee of 2) | kept |
+| 2 | `main:func_80031DCC` | 148 B | FUNCTIONAL | `src/pc/functest/func_80031DCC.c`, 336,053 checks, 48,002 calls | kept |
+
+`func_800310CC` is `func_80031198`'s twin on positions of 16.16 words (x at +0, z at +8 of each `VECTOR`): `dz = (b.z - a.z) >> 12`, `dx = b.x - a.x`, then `catan(dx / dz) + 0x800` for `dz > 0`, `(0x1000 - catan(-dx / dz)) & 0xFFF` for `dz < 0` and 0xC00 / 0x400 for `dz == 0`; declared in `include/bearing.h`. `func_80031DCC` is `func_80031EF0`'s twin on it (the same two inequalities, `bearing.h`). Not matched: 10 differing lines (score 255); the asm keeps the bearing in `v1` and the result in `v0` from the start, cc1 swaps them (one `move v0, v1` more). `base2 - 0x800` kept unfolded in its own `u32` temp is what brought it from 22 lines (`func_80031EF0`'s best, `docs/hard.md`) to 10: the same trick may help `func_80031EF0`. The permuter ran 30 minutes at `-j12` (best 145, with a `long long` bearing that is not the same code); the other forms tried (an explicit `r`, nested ifs, `&&`, early returns) are in `docs/hard.md`.
+
+**The test** is `func_80031EF0`'s with the callee `func_800310CC` as a recording double (`FUNCTEST_DOUBLES` entry, `ft_hook_func_800310CC` in `wraps.c`): positions are four `s32` words, within +-0x3FFFFFFF so no difference of the real callee overflows, the literal rows' `dz` values are `+-0x100000 >> 12`. The same two expectations (by construction in 64-bit arithmetic; the asm's registers), no-write check, seven controls and eight flawed models. Mutants of the C (8; 2 GiB, `ulimit -t 150`, one at a time, source restored): `func_800310CC(b, a)`, `base2` without 0x800, strict `<`, the first limit unsigned, the mask 0x7FF, `w2` for `w1` in the first limit, `base2` for `base1`, the first window dropped: all 8 killed.
+
+**Both pokes now run on [M].** After the two conversions the T9zf poke (`f09` = 6, 60,000 frames) and the T9zh second poke (+3 := 1 at state 0, `pkd.gdb`) both reach `frames 60000` with no `pc_missing_func` (all nine presses down); `func_80031DCC` is called 1,204 times in the first. No stop is left on either poke, so nothing further was converted (the rule: an entry no run or poke reaches is not converted).
+
+**Next stop.** None on these pokes. The next stops are in other paths: a poke of another `f09` of the mode-5 object, Leave's other sub-states and Enhance Weapon's other weapons (T9zf), and the play path from `func_8002FFC4` (lane 2).
+
+**T9zi, review r2 [M] (m7-card-t9zi r2: the address representation of `func_80031DCC`'s callers, and a test window).** The review of the first round found that the native body of `func_80031DCC` (`VECTOR *` positions) was called with emulated addresses by `st0a:func_8010E164` and `st0a:func_8010E8A0` (a 6 x `s32` declaration and `PS1_A(...)` arguments): on the PC `func_800310CC` dereferenced `0x800c001c` and crashed (the reviewer's reproduction, SIGSEGV in both). Fixed in `d766c135`: the prototype is now in `include/bearing.h` next to `func_800310CC` (positions as `VECTOR *`, host pointers; a value read from data goes through `PS1_P(VECTOR, v)` first), the 21 overlay declarations are removed (the three st0a files that only declared it, and `st0b/text_8010A110.c`'s `func_800310CC(s32 *, u8 *)`), and every call site passes `(VECTOR *)` casts; all 251 files stay byte-identical (`make check`). The audit of every caller:
+
+| Caller | Position arguments | Verdict |
+|---|---|---|
+| `st0a/text_80108794.c` `func_8010E164`, `func_8010E8A0` | `PS1_A(&rec->fix)`, `PS1_A(&pl->fix)`, `PS1_A(rec + 0x1C)`, `PS1_A(pl + 0x1C)` | **wrong (emulated addresses): fixed**, now `(VECTOR *)&rec->fix` etc. |
+| `st0a/text_80113D90.c`, `text_80114268.c`, `text_8010F1F0.c` | declaration only, no call | declaration removed |
+| `st05/text_80111F80.c:821` | `(u8 *)obj + 0x1C`; `PS1_P(u8, sub->f54) + 0x1C` (`sub->f54` is the player's record: `func_80112B58` stores `PS1_A(D_800B51B0)` there at `:747`, and the shot is in `sub->f50`; followed with `PS1_P`, C1) | host pointers |
+| `st09/text.c:1080`, `st1d/text_801033E4.c:338` | record `+0x1C`; `PS1_P(u8 / PL_WORK, g->f58)` (C1) | host pointers |
+| `st09/text_801059D4.c`, `text_8010A13C.c` (2), `text_80115014.c`; `st0e/text_8010148C.c` (3), `st13/text.c` (2), `st13/text_80104F90.c:2610` (`func_8010DC5C`), `st14/text_80108290.c` (2), `st19/text.c:1830`, `st1a/text_80113460.c`, `text_8010C530.c`, `st1d/text_80105FB0.c`, `text_8010A570.c` | `(u8 *)rec + 0x1C`; `&pl->fix`, `&((PL_WORK *)pl)->fix`, `&((PL_WORK *)D_800B51B0)->fix`, `D_800B51CC` (a data symbol, host pointer) | host pointers (`D_800B51B0`, `D_800B51CC` are data symbols the PC link places inside the arena: `nm` of `pc_functest` gives `0x3fda21b0` and `0x3fda21cc`) |
+| `st19/text.c:1847` (`func_80105E30`) | record `+0x2F4` (the position in 16.16 stored just before, from `f180[k]`), `&pl->fix` | host pointers |
+| `st0e/text_80109094.c:603`, `st13/text_80104F90.c:502`, `st14/text_801011D4.c:456` | `obj_pos16`, a local `s32[3]` (the position in 16.16), and `&player->fix` | host pointers; the 12-byte local is read only at `+0` and `+8`, as `func_800310CC` documents |
+| `st0b/text_8010A110.c:1012-1017` (`func_800310CC`) | `aim`, a local `s32[3]`, and `(u8 *)pl + 0x1C` | host pointers; the declaration is now `bearing.h` |
+| `main/game_80031618.c:365` (`func_80031DCC` -> `func_800310CC`) | forwards its two pointers | host pointers |
+| callers inside `INCLUDE_ASM` functions | not in the PC build (stubs, `pc_missing_func`) | a mismatch cannot arise until one is converted; it then meets the shared prototype |
+
+**Coverage through the two st0a callers [M]** (`src/pc/functest/st0a_func_8010E164.c`, `pc_functest --only st0a_func_8010E164`, commit `bd0233bf`): both functions run on the PC build over synthetic records in ps1ram, into the real `func_80031DCC` and the real `func_800310CC` (the recording double of `func_800310CC` of `func_80031DCC`'s own test, which forwards): 24,026 calls (literal window-edge rows with the arctangent table at zero, the four combinations of `func_8010E8A0`'s skip condition, 24,000 seeded calls with the first window's distance aimed at 0x7FF, 0x800, 0x801 or random; each function inside / outside the window 9,030 / 2,980 times, 573 skips). The expectation is the C of the two functions over the case's bytes, the window arithmetic written independently (modular distances in 64-bit arithmetic), the bearing from the production `func_800310CC` on the same records; the record region (0x500 bytes), the command queue (`func_8001A050`'s record and the write end) are compared with the expected image and the rest of RAM and the scratchpad must be unchanged (every 16th case). The double checks that `func_800310CC` is called exactly once (not at all on the skip path) with the pointers `ps1ram + record + 0x1C` and `ps1ram + Player_work + 0x1C`; a wrong pointer is counted and not dereferenced, so the old form is a failed check and not a crash. **Mutants of the production C** (each rebuilt with `make pc`, run, then the file restored): the old call form (`(VECTOR *)(unsigned long)PS1_A(...)`, which compiles) in `func_8010E164` and in `func_8010E8A0` (both: `wrong pointers 1` on the first literal row, 12,010 and 11,443 of 24,034 checks pass), the two positions swapped, the first window's base without `+ 0x400`, its width 0x3FF, `+0x482` for `+0x484`, the skip comparison inverted, the player position at `+0x18`: all eight fail the test (1,147 to 12,010 of 24,034 checks pass); the 32-bit form `(VECTOR *)PS1_A(...)` does not compile on the PC build (`-Werror=int-to-pointer-cast`), which is the second line of defence.
+
+**The window of `func_80031DCC`'s test [M]** (`352a6a83`): `WIN` was 0x108 (copied from the halfword-position test) and stopped short of the second `VECTOR`'s `vz` and `pad`; it is `POS_B - POS_A + sizeof(VECTOR)` = 0x110 now, with window-only negative controls for every word of both records and the last window byte, and `CTL_AFTER_WINDOW` (the first byte after the second record) is still outside it. With `WIN` put back to 0x108 the new controls fail (3 checks).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).

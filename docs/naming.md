@@ -733,6 +733,18 @@ Functions converted to C by m7-headers11 got their comments and readable locals 
 | `0x80045274` | same | func | kept: state 0 of the effect record `D_8008A290` dispatches (`D_8008A290[0]`, run by `func_80045238`): sets the flag bits 0x22 and copies row `+3` of `D_80097DF0` into the record (the words +0x14/+0x18, the bytes +0x22/+0x23, +0x24 and the next state +8); a `+3` of 0x10 or more gives +0x24 = 0x40 and the row of `+3 - 0x10`; reached by the debugger poke of `docs/pc-card.md` T9zf/T9zg [M] |
 | `0x80097DF0` | same (`StgFxDef[]`) | data | kept: 12-byte defaults rows of that record, indexed by its byte +3; the row count is not known |
 
+### The other states of the shot's effect record (m7-card-t9zh r1, 2026-10-16)
+The six handlers of `D_8008A290` after state 0 got their comments, a shared `StgFxMv` view (halfword position/animation/velocity fields) and readable locals. **None is renamed**: the record's purpose is still unread (the dispatch from the record's kind to `func_80045238` was never found), and "effect record state N" says no more than the address does.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80045338` | same | func | kept: state 1 (`D_8008A290[1]`): +0x40 == 0xFFFF frees the record (`func_80031988`); else bytes +0x22/+0x23 = 0xA0/0x40, state 2, and while the halfword +0x24 is 0x40 or more the position +0x1C..+0x20 moves back by the velocity halves +0x30..+0x34 / 256; +0x24 halves [M: one call in the poke run] |
+| `0x80045400` | same | func | kept: state 2: +0x26 = rand() & 0x3F, +0xA = 0x10, state 3; velocity = (-rsin / 512, (rand() & 3) - 0x14, -rcos / 512) of the angle word +0x40; animation halves cleared and +0x2A = 5 [M: one call] |
+| `0x8004548C` | same | func | kept: state 3: while `func_80049C54` (position +0x1C twice, no vector, byte +1) finds nothing and the counter +0xA is not 0: colour words +0x14 = 0x3D48002E and +0x18 from the counter, velocity += acceleration, position += velocity, +0x26 += 8; else state 4 [M: 16 calls; the cause of the exit (counter or probe) not measured] |
+| `0x8004559C`, `0x80045608`, `0x80045650` | same | func | kept: states 5, 6, 7: +0x22/+0x23 from the row (state - 5) of `D_80097E08`/`D_80097E0A`; 5 and 6 move on, 7 sets state 4 (frees); 5 also plays sound 0x121 at +0x1C. Reached only from row 1 of `D_80097DF0` (next state 5): a gdb poke of +3 = 1 at state 0 calls each once [M]; the run without the poke (a record whose +3 is 0x10 at state 0) takes states 0..3 and 4 |
+| `0x80097E08` / `0x80097E0A` | same (`u8[]`, two halfword tables) | data | kept: the halfwords at +0 and +2 of 4-byte rows; the pair of the three rows is the +0x22/+0x23 bytes of states 5..7 |
+| `StgFxMv` fields (T9zh r2) | `state` (+8), `steps_left` (+0xA), `acc_x`/`acc_y`/`acc_z` (+0x28/+0x2A/+0x2C) | field | evidence: +8 is incremented or set by every handler and is the index `func_80045238` dispatches on (`D_8008A290`); +0xA is set to 0x10 in state 2 and counted down in state 3, which ends the state at 0; +0x28..+0x2C are added to the velocity halves +0x30..+0x34 each step in state 3 (state 2 clears x and z, sets y to 5). `f40` and the byte pair `f22`/`f23` keep their offset names (their wider roles are unread) |
+
 ### The START-screen and play-path stops of m7-userpath42 (m7-userpath42 r1, 2026-10-15)
 Six functions got their comments, readable locals and honest names ("The naming pass" above). Opcodes: command table slots from 0xDC at 0x8008AC8C (4 bytes per opcode); draw slots (slot − 0x8008AAC4) / 4.
 
@@ -770,6 +782,14 @@ Six functions got their comments and readable names. Two are renamed by their op
 | `0x80060B00` | same | func | kept: a START screen step (L1 route of the sweep): the screen is not identified |
 | `0x8003D7D4` | same | func | kept: an actor turn action (phase 0 picks the step and the wanted button word by the stick state, phase 1 turns); the actor and the use are not identified |
 | `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
+
+### The bearing pair of m7-card-t9zi (m7-card-t9zi r1, 2026-10-16)
+Two functions got their comments and readable locals and parameters ("The naming pass" above). **Neither is renamed**: they are the word-position twins of `func_80031198` and `func_80031EF0`, which also keep their names, and no honest name distinguishes the pair from them without renaming all four (a separate `[sym]` step if wanted).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800310CC` | same | func | kept: the bearing (0..0xFFF) from `a` to `b`, both `VECTOR`s of 16.16 words (x +0, z +8): `catan(dx / (dz >> 12)) + 0x800`, the `dz == 0` case 0xC00 for `dx >= 0` else 0x400; the locals `dz`, `dx`, `result`; MATCHING |
+| `0x80031DCC` | same | func | kept: is the bearing from `a` to `b` (`func_800310CC`) inside two windows modulo 0x1000 (`((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1` and `((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2`); the shot / contact tests of many stages call it with the object's `+0x1C` and the player's `fix`; parameters `a`, `base1`, `w1`, `b`, `base2`, `w2` as in `func_80031EF0`, locals `ang`, `b2`, `d1`, `d2`; FUNCTIONAL |
 
 ### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
 Three functions got their comments and readable locals; the effects they belong to are not identified, so their names stay ("The naming pass" above).

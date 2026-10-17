@@ -278,7 +278,6 @@ void func_8010BB70(StgRec *);
 void func_8010BC6C(StgRec *arg0);
 void func_8010CBB4(void);
 void func_8010E584(StgRec *arg0);
-s32 func_80031DCC(s32, s32, s32, s32, s32, s32);
 extern s16 D_800B5206;
 extern s8 D_800B5226;
 extern s32 D_800B5270;

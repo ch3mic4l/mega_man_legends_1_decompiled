@@ -10,6 +10,7 @@
 #include "psyq/libgte.h"
 #include "memmap.h"
 #include "gamehelpers.h"
+#include "movecheck.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -693,7 +694,7 @@ void func_80045170(StgFx *fx) {
 extern u32 D_8008A290[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher of another effect record: calls D_8008A290[state] (byte 8 of `rec`). Eight entries: func_80045274, func_80045338, func_80045400,
- * func_8004548C (asm), func_8004557C (frees the record), func_8004559C, func_80045608, func_80045650 (asm). What the record is for is unknown. */
+ * func_8004548C, func_8004557C (frees the record), func_8004559C, func_80045608, func_80045650. What the record is for is unknown. */
 void func_80045238(u8 *rec) {
     PS1_FN(ObjFn, D_8008A290[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
@@ -737,22 +738,138 @@ void func_80045274(u8 *rec) {
     fx->f08 = D_80097DF0[row].b08;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045338);
+/* The effect record of D_8008A290 as its states 1..7 see it (PS1-layout, 0x48 bytes): the position halfwords at 0x1C..0x20, the animation halves at 0x24..0x2C and the
+ * velocity halves at 0x30..0x34; +0x40 is a word that state 1 compares with 0xFFFF (which frees the record) and state 2 takes as the angle for rsin/rcos (kept as f40: its wider role is unread).
+ * The named fields are the ones these handlers establish: state (+8) is the dispatch index into D_8008A290, steps_left (+0xA) the movement steps remaining in state 3 (set to 0x10 in state 2,
+ * counted down there), and acc_x/acc_y/acc_z (+0x28/+0x2A/+0x2C) the acceleration added to the velocity halves each step in state 3 (cleared and set to 5 for y in state 2). */
+typedef struct {
+    u8 f00;
+    u8 f01;
+    u8 pad2[0x6];
+    u8 state;
+    u8 f09;
+    u8 steps_left;
+    u8 pad0B[0x9];
+    u32 f14;
+    u32 f18;
+    u16 x;
+    u16 y;
+    u16 z;
+    u8 f22;
+    u8 f23;
+    u16 f24;
+    u16 f26;
+    u16 acc_x;
+    u16 acc_y;
+    u16 acc_z;
+    u16 pad2E;
+    s16 vx;
+    s16 vy;
+    s16 vz;
+    u8 pad36[0xA];
+    u32 f40;
+    u8 pad44[0x4];
+} StgFxMv;
+PS1_LAYOUT(StgFxMv, 0x48);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045400);
+extern u8 D_80097E08[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 4 * (state - 5): the bytes for +0x22 and +0x23 of states 5..8 */
+extern u8 D_80097E0A[];
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004548C);
+/* State 1 of the effect record: when +0x40 is 0xFFFF frees the record (func_80031988); else sets the bytes +0x22 = 0xA0 and +0x23 = 0x40, moves to state 2 and, while the halfword +0x24 is
+ * 0x40 or more, moves the position (+0x1C..+0x20) back by the velocity halves +0x30..+0x34 divided by 256 (rounded toward 0); +0x24 halves. */
+void func_80045338(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+
+    if (fx->f40 == 0xFFFF) {
+        func_80031988(rec);
+    } else {
+        fx->f22 = 0xA0;
+        fx->f23 = 0x40;
+        fx->state++;
+        if (fx->f24 >= 0x40) {
+            fx->x -= fx->vx / 256;
+            fx->y -= fx->vy / 256;
+            fx->z -= fx->vz / 256;
+        }
+        fx->f24 >>= 1;
+    }
+}
+
+/* State 2 of the effect record: +0x26 = rand() & 0x3F, +0xA = 0x10, state 3; the velocity is -sin / 512 (+0x30), (rand() & 3) - 0x14 (+0x32) and -cos / 512 (+0x34) of the angle
+ * word +0x40, the animation halves +0x28 and +0x2C are cleared and +0x2A = 5. */
+void func_80045400(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+
+    fx->f26 = rand() & 0x3F;
+    fx->steps_left = 0x10;
+    fx->state++;
+    fx->vx = (u32)(-rsin(fx->f40)) >> 9;
+    fx->vy = (rand() & 3) - 0x14;
+    fx->vz = (u32)(-rcos(fx->f40)) >> 9;
+    fx->acc_z = 0;
+    fx->acc_x = 0;
+    fx->acc_y = 5;
+}
+
+/* State 3 of the effect record: moves it for 0x10 steps (the counter +0xA) while func_80049C54 finds no obstacle on the way (it is handed the position +0x1C twice, no vector and the
+ * byte +1): sets the two words +0x14 = 0x3D48002E and +0x18 from the counter (n << 3 | n << 11 | n << 19 | 0x2E000000), adds the acceleration halves +0x28..+0x2C to the velocity +0x30..+0x34
+ * and the velocity to the position, +0x26 += 8. When the counter ran out or the probe hit something, moves to state 4. */
+void func_8004548C(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+    int mid; /* the middle term kept in its own int: the plain one-expression forms schedule the shifts differently (permuter) */
+
+    if (func_80049C54(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
+        fx->f14 = 0x3D48002E;
+        fx->f18 = ((fx->steps_left << 3) | (mid = (fx->steps_left << 11) | 0x2E000000)) | (fx->steps_left << 19);
+        if (fx->steps_left-- != 0) {
+            fx->vx += fx->acc_x;
+            fx->x += fx->vx;
+            fx->vy += fx->acc_y;
+            fx->y += fx->vy;
+            fx->vz += fx->acc_z;
+            fx->z += fx->vz;
+            fx->f26 += 8;
+            return;
+        }
+    }
+    fx->state++;
+}
 
 /* Handler that frees its record (func_80031988). */
 void func_8004557C(u8 *rec) {
     func_80031988(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004559C);
+/* States 5, 6 and 7 of the effect record (entries 5..7 of D_8008A290): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
+ * the state moves up (5 and 6) or goes to 4 (7, which frees the record). State 5 also starts the sound 0x121 at the position +0x1C. Reached from the row 1 of D_80097DF0 (its next
+ * state is 5): a record whose +3 is 1 at state 0 [M, debugger poke]. */
+/* Codegen of func_8004559C, func_80045608 and func_80045650 (all three): the table index is spelled `(fx->state - 5 << 2)`, not `(fx->state - 5) * 4`: with the multiplication all three
+ * lose the match and come out 8 B shorter (the `- 5` is folded into the address); the explicit shift keeps it a separate addiu. The +0x22 store comes before the +0x23 store and
+ * both before the state change (and in func_8004559C before the sound call) in the source, as in the asm. */
+void func_8004559C(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045608);
+    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
+    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
+    fx->state++;
+    func_8001A050(0x121, (StgPos *)&rec[0x1C]); /* PS1-layout: the position at +0x1C */
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045650);
+void func_80045608(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+
+    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
+    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
+    fx->state++;
+}
+
+void func_80045650(u8 *rec) {
+    StgFxMv *fx = (StgFxMv *)rec;
+
+    fx->f22 = *(u16 *)(D_80097E08 + (fx->state - 5 << 2));
+    fx->f23 = *(u16 *)(D_80097E0A + (fx->state - 5 << 2));
+    fx->state = 4;
+}
 
 extern u32 D_8008A358[]; /* per record byte, PS1 code address of its handler */
 

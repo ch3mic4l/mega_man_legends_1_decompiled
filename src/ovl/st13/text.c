@@ -13,6 +13,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "bearing.h"
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
 void func_8010D718(u8 *);
@@ -481,7 +482,6 @@ void func_8010127C(StgRec *arg0) {
 }
 
 extern u8 D_800B51B0[];
-s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 extern s16 D_800B5206[];
 void func_80101B28(StgRec *arg0, s32 arg1);
 void func_80101BF8(StgRec *arg0);
@@ -502,7 +502,7 @@ void func_801012E8(StgRec *arg0) {
 
     temp_a1 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20)) & 0xFFF;
     arg0->f56 = temp_a1;
-    temp_a0 = func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, (s32)temp_a1, 0x400, (u8 *)&pl->fix, (s32)D_800B5206[0], 0x800);
+    temp_a0 = func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (s32)temp_a1, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800);
     if (arg0->f06 & 0x80) {
         temp_v1 = *(u16 *)(e + 0x38);
         if (temp_v1 < 0x1EU) {
@@ -1610,7 +1610,7 @@ void func_80104240(StgRec *arg0) {
             temp_v0_2 = (u16) (temp_v0_2 - 1);
             *(u16 *)((u8 *)arg0 + 0xD2) = temp_v0_2; /* PS1-layout */
             func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
-            if (func_80031DCC((u8 *)&arg0->f1C, arg0->f56, 0x400, pl + 0x1C, (s32) D_800B5206[0], 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) arg0->f80 <= 0x9C40U) {
                     func_80103FAC(arg0);
                 }

@@ -16,6 +16,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "stgqueue.h"
+#include "bearing.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern u8 D_80130610[];
 s32 func_8003648C(void *, u8 *);
@@ -865,7 +866,6 @@ void func_80116E50(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
 }
 
-s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 extern s16 D_800B5206[];
 void func_80117820(StgRec *arg0);
 void func_80117868(StgRec *r);
@@ -886,7 +886,7 @@ void func_80116EBC(StgRec *arg0) {
 
     temp_a1 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20)) & 0xFFF;
     arg0->f56 = temp_a1;
-    temp_a0 = func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, (s32)temp_a1, 0x400, (u8 *)&pl->fix, (s32)D_800B5206[0], 0x800);
+    temp_a0 = func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (s32)temp_a1, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800);
     if (arg0->f06 & 0x80) {
         temp_v1 = *(u16 *)(e + 0x38);
         if (temp_v1 < 0x1EU) {

@@ -354,7 +354,24 @@ s16 func_80031D5C(s32 arg0, s32 arg1, s32 arg2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031D5C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031DCC); the stage-rung RAM compare (M7) is pending. Not matched: 10 differing lines at best (score 255; the permuter's
+ * 30 minutes found nothing better that is the same code): the asm keeps the bearing in v1 and the result in v0 from the start (`move v0, zero` right after the call), cc1 keeps the bearing
+ * in v0 and the result in v1, with one `move v0, v1` more at the end. Everything else is the asm's: `base2 - 0x800` kept unfolded in its own temp (the one-expression form folds it and
+ * costs 22 lines), the second window's distance computed before the first test. */
+/* Is the bearing from a to b (func_800310CC, 0..0xFFF, positions of 16.16 words) inside two windows modulo 0x1000? func_80031EF0's twin on word positions; the inequalities are the same
+ * (bearing.h): ((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1 and ((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2. The sums are done on unsigned words (the original wraps). */
+s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
+    u32 ang = func_800310CC(a, b);
+    u32 b2 = (u32)base2 - 0x800;
+    u32 d2 = ((u32)w2 + (ang - b2)) & 0xFFF;
+    u32 d1 = ((u32)w1 + (ang - (u32)base1)) & 0xFFF;
+
+    return (s32)d1 <= (s32)((u32)w1 << 0x10) >> 0xF && (s32)d2 <= (s32)((u32)w2 << 0x10) >> 0xF;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031DCC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031E60);
 

@@ -91,6 +91,14 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     return ft_hook_func_80031198 != NULL ? ft_hook_func_80031198(a, b) : __real_func_80031198(a, b);
 }
 
+/* func_800310CC is in the same unit (FUNCTEST_DOUBLES): the same arrangement for func_80031DCC's test */
+FtBearingW *ft_hook_func_800310CC;
+s32 __real_func_800310CC(VECTOR *a, VECTOR *b);
+
+s32 func_800310CC(VECTOR *a, VECTOR *b) {
+    return ft_hook_func_800310CC != NULL ? ft_hook_func_800310CC(a, b) : __real_func_800310CC(a, b);
+}
+
 void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
     if (ft_hook_func_80047228 != NULL) {
         ft_hook_func_80047228(rec, pos, arg);
