@@ -16,6 +16,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/stganim.h"
+#include "bearing.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *arg0);
 void func_80113410(StgRec *);
@@ -973,7 +974,6 @@ void func_8010C1EC(StgRec *obj, s32 *sub) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C264);
 
-s32 func_800310CC(s32 *, u8 *);
 
 /* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
  * at 0x18 and a heading at 0x1A. */
@@ -1009,12 +1009,12 @@ void func_8010C3B0(u8 *arg0, u8 *arg1) {
             aim[1] = (u32)(s32)((StgRec *)arg0)->f180[3].vy << 16;
             aim[2] = (u32)(s32)((StgRec *)arg0)->f180[3].vz << 16;
             /* the heading difference is recomputed with a fresh call in each arm: the original calls func_800310CC three times */
-            if ((s16)((StgChase *)arg1)->f1A - func_800310CC(aim, (u8 *)pl + 0x1C /* PS1-layout */) < 0) {
-                if (func_800310CC(aim, (u8 *)pl + 0x1C /* PS1-layout */) - (s16)((StgChase *)arg1)->f1A >= 0x20) {
+            if ((s16)((StgChase *)arg1)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)pl + 0x1C /* PS1-layout */)) < 0) {
+                if (func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)pl + 0x1C /* PS1-layout */)) - (s16)((StgChase *)arg1)->f1A >= 0x20) {
                     ((StgChase *)arg1)->f18++;
                     return;
                 }
-            } else if ((s16)((StgChase *)arg1)->f1A - func_800310CC(aim, (u8 *)pl + 0x1C /* PS1-layout */) >= 0x20) {
+            } else if ((s16)((StgChase *)arg1)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)pl + 0x1C /* PS1-layout */)) >= 0x20) {
                 ((StgChase *)arg1)->f18++;
                 return;
             }

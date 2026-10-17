@@ -13,6 +13,7 @@
 #include "plwork.h"
 #include "playerpos.h"
 #include "actorhelpers.h"
+#include "bearing.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -406,7 +407,6 @@ void func_8011678C(StgRec *arg0) {
 }
 
 extern u8 D_800B51B0[];
-s32 func_80031DCC(u8 *arg0, s32 arg1, s32 arg2, u8 *arg3, s32 arg4, s32 arg5);
 extern s16 D_800B5206[];
 void func_8011656C(StgRec *arg0);
 void func_80116800(StgRec *arg0) {
@@ -428,7 +428,7 @@ void func_80116800(StgRec *arg0) {
             temp_v0_2 = (u16) (temp_v0_2 - 1);
             *(u16 *)((u8 *)arg0 + 0xD2) = temp_v0_2; /* PS1-layout */
             func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
-            if (func_80031DCC((u8 *)&arg0->f1C, arg0->f56, 0x400, pl + 0x1C, (s32) D_800B5206[0], 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)&arg0->f1C, arg0->f56, 0x400, (VECTOR *)(pl + 0x1C), (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) arg0->f80 <= 0x9C40U) {
                     func_8011656C(arg0);
                 }

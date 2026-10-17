@@ -17,4 +17,10 @@ s32 func_800310CC(VECTOR *a, VECTOR *b);
  * limit takes only the halfword. Reads a and b like func_80031198, writes nothing. */
 s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2);
 
+/* Is the bearing from a to b (func_800310CC, positions of 16.16 words) inside two windows? func_80031EF0's twin on word positions, with the same arguments and result
+ * (base2 is again taken as base2 - 0x800). a and b are host pointers to records whose words at +0 and +8 are read (only those; a caller may pass a 12-byte s32[3], a
+ * stage object's position record at +0x1C, or the player's at Player_work + 0x1C). An emulated address (PS1_A) is not a pointer here: a value read from data goes through
+ * PS1_P(VECTOR, v) first (C1). Reads only; writes nothing. */
+s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
+
 #endif

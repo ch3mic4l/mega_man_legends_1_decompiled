@@ -250,7 +250,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104974);
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104B20);
 
 #include "stgmove.h"
-s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
+#include "bearing.h"
 
 /* The group at 0x328 of the record as func_80104C7C sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +4 and a
  * second halfword at +8, the heading at +0x3C, the addresses of three objects at +0x40, +0x44 and +0x48, of the made record at +0x54 and of the player at +0x58. */
@@ -335,7 +335,7 @@ snap_back:
         if (func_8004B414((u8 *)arg0) & 0x1000) {
             func_8001A050(0xB8, &arg0->pos);
             if (g->flags & 0x200) {
-                if (func_80031DCC((u8 *)arg0 + 0x1C /* PS1-layout */, (arg0->f56 + g->f3C) & 0xFFF, 0x18, (u8 *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
+                if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (arg0->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {

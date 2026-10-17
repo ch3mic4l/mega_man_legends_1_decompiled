@@ -15,6 +15,7 @@
 #include "actoranim.h"
 #include "actorhelpers.h"
 #include "stgqueue.h"
+#include "bearing.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
@@ -1321,7 +1322,6 @@ void func_8010DC08(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DD20);
 
-s32 func_80031DCC(s32, s32, s32, s32, s32, s32);
 extern s16 D_800B5206;
 
 void func_8010E164(StgRec *arg0) {
@@ -1330,7 +1330,7 @@ void func_8010E164(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
         arg0->state++;
-        if (func_80031DCC((s32)PS1_A(&((StgMove *)arg0)->fix), (arg0->f56 + 0x400) & 0xFFF, 0x400, (s32)PS1_A(&pl->fix), D_800B5206, 0x800) != 0) {
+        if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, (arg0->f56 + 0x400) & 0xFFF, 0x400, (VECTOR *)&pl->fix, D_800B5206, 0x800) != 0) {
             arg0->fAC = 6;
             arg0->f440 = (u16)((arg0->f440 | 0x40) & 0xFFDF);
         } else {
@@ -1464,7 +1464,7 @@ s32 func_8010E8A0(StgRecF440 *arg0) {
     u16 *p = &arg0->f440;
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(arg0))) || (func_80031DCC((s32)PS1_A((u8 *)arg0 + 0x1C), arg0->f484, 0x400, (s32)PS1_A(pl + 0x1C), D_800B5206, 0x800) != 0)) {
+    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(arg0))) || (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f484, 0x400, (VECTOR *)(pl + 0x1C /* PS1-layout */), D_800B5206, 0x800) != 0)) {
         *p = (u16)(*p & 0xFF7F);
     } else {
         arg0->f440 = (u16)(arg0->f440 | 0x80);

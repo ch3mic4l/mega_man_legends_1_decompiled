@@ -725,7 +725,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801126CC);
 
 extern u32 D_801313C8[];
 extern u8 D_801313D8[];
-s32 func_80031DCC(u8 *a, s32 b, s32 c, u8 *d, s32 e, s32 f);
 /* Sub-state 6 of the sub-record at +0x328 (D_80131398[6], f09 = 6; the second turn-and-shoot part). No store of 6 into f09 comes from outside func_80111F80's hand-over
  * (from sub-state 0, 6, 7 or 8 when a hit is pending), and the set-up func_80111CEC forces 1, 3 or 4 [A]; it was reached by setting f09 = 6 with gdb on a live object of mode 1 (docs/pc-card.md, T9zf). As in sub-state 3 the
  * sub-record's word +0x54 is set to the address of the player's record first. Steps 0 to 3 of the byte +0xA: 0 starts it (state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at +0x34C, the halfword
@@ -819,7 +818,7 @@ void func_80112B58(StgRec *obj) {
             if ((u32)obj->f80 > 0x200000) {
                 break;
             }
-            if (func_80031DCC((u8 *)obj + 0x1C /* PS1-layout */, PS1_P(StgRec, sub->f34)->f56, 0x600, PS1_P(u8, sub->f54) + 0x1C /* PS1-layout */, PS1_P(StgRec, sub->f54)->f56, 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), PS1_P(StgRec, sub->f34)->f56, 0x600, (VECTOR *)(PS1_P(u8, sub->f54) + 0x1C /* PS1-layout */), PS1_P(StgRec, sub->f54)->f56, 0x800) != 0) {
                 break;
             }
             obj->f0B = 1;

@@ -34,7 +34,6 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2); /* not in bearing.h: the stage overlays declare it with u8 * */
 s32 __real_func_800310CC(VECTOR *a, VECTOR *b);
 extern s32 D_80092B64[12];
 
