@@ -50,20 +50,20 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_80105B0C);
 void func_80105BD4(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0;
+        *(s8 *)(arg0 + 0x107) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0x107) = -1;
+        *(s8 *)(arg0 + 0x107) = -1; /* PS1-layout */
     }
 }
 
 void func_80105BF4(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0;
-        *(s8 *)(arg0 + 0x103) = 0;
+        *(s8 *)(arg0 + 0xFF) = 0; /* PS1-layout */
+        *(s8 *)(arg0 + 0x103) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1;
-        *(s8 *)(arg0 + 0x103) = -1;
+        *(s8 *)(arg0 + 0xFF) = -1; /* PS1-layout */
+        *(s8 *)(arg0 + 0x103) = -1; /* PS1-layout */
     }
 }
 

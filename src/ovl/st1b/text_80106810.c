@@ -90,7 +90,7 @@ void func_80106D08(StgRec *arg0) {
 void func_80106D54(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E794[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
-        func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: three words */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout: three halfwords */);
         func_80032488(arg0);
     }
 }

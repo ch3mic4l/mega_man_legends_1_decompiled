@@ -98,20 +98,20 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80105E98);
 void func_80105F60(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0;
+        *(s8 *)(arg0 + 0x107) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0x107) = -1;
+        *(s8 *)(arg0 + 0x107) = -1; /* PS1-layout */
     }
 }
 
 void func_80105F80(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0;
-        *(s8 *)(arg0 + 0x103) = 0;
+        *(s8 *)(arg0 + 0xFF) = 0; /* PS1-layout */
+        *(s8 *)(arg0 + 0x103) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1;
-        *(s8 *)(arg0 + 0x103) = -1;
+        *(s8 *)(arg0 + 0xFF) = -1; /* PS1-layout */
+        *(s8 *)(arg0 + 0x103) = -1; /* PS1-layout */
     }
 }
 
@@ -530,7 +530,7 @@ void func_80109368(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     *(u8 *)((u8 *)arg0 + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */);
     sp10[0] = 0x200;
     sp10[1] = 0x200;
     sp10[2] = 0x200;
@@ -601,7 +601,7 @@ void func_8010979C(StgRec *arg0) {
 
     arg0->f56 = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010D738 + *((u8 *)arg0 + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
     *((u8 *)arg0 + 0x9) /* PS1-layout */ = 1;
-    temp_a1 = *((u8 *)arg0 + 0xEC) * 8;
+    temp_a1 = *((u8 *)arg0 + 0xEC) /* PS1-layout */ * 8;
     temp_v0 = func_800302E4(D_8010D738 + temp_a1 - 8, D_8010D738 + temp_a1);
     *(s32 *)((u8 *)arg0 + 0xDC) /* PS1-layout */ = temp_v0;
     *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = temp_v0;
