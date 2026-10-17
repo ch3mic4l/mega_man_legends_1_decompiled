@@ -63,6 +63,15 @@ def test_make_pc_jobs_is_clamped_for_every_ninja_line_and_the_export(tmp_path, v
         assert set(js) == {expected}, (target, js)
 
 
+@pytest.mark.parametrize("value,expected", CLAMPS)
+def test_make_pc_san_test_passes_the_clamped_job_count_to_the_sanitized_functest(value, expected):
+    """`make PC_JOBS=4 pc-san-test` starts at most 4 sanitized functest children: the recipe hands the clamped value to san_test.py."""
+    args = [] if value is None else [f"PC_JOBS={value}"]
+    r = subprocess.run(["make", "-n", *args, "pc-san-test"], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    js = re.findall(r"tools/pc/san_test\.py --functest-jobs (\S+)", r.stdout)
+    assert js == [expected], (js, r.stdout, r.stderr)
+
+
 # the cap and every helper of the clamp are `override`: no command-line or environment definition of them can raise or disable the cap
 HELPERS = ["PC_JOBS_MAX", "_pc_jobs_valid", "_pc_strip0", "_pc_nodigits", "_pc_jobs_in"]
 

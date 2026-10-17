@@ -540,7 +540,7 @@ a game data symbol (it is not an input of `gen_syms.py`).
 ## Sanitizers
 
 M6 exit criterion: every test and check program is clean under ASan+UBSan (r3 section D (4)). `make pc-san` builds them in their own tree,
-`make pc-san-test` runs them (`tools/pc/san_test.py`; ~410 s after the build, measured 2026-10-17: `pc_functest` 354 s, its 234 functions at 12 processes at once; before m7-sanpar it was one serial process, ~1,040 s, and the first finding stopped it, so the functions after it went unchecked; the rest ~56 s, the longest `pc_libgtetest` ~10 s and the GTE replay stream ~13 s; the sanitized tree builds in minutes after a header change, ~6 s when nothing changed).
+`make pc-san-test` runs them (`tools/pc/san_test.py`; ~410 s after the build, measured 2026-10-17: `pc_functest` 354 s, its 234 functions at 12 processes at once; before m7-sanpar it was one serial process, measured on the same machine and sources at ~630 s for `pc_functest` (686 s for the whole `san_test.py`) and cut short by the first finding, so the functions after it went unchecked (a serial run to the end would take ~1,040 s: a separate figure, not the comparison); the rest ~56 s, the longest `pc_libgtetest` ~10 s and the GTE replay stream ~13 s; the sanitized tree builds in minutes after a header change, ~6 s when nothing changed).
 
 **Flags** (`configure_pc.py --sanitize`, default build dir `build/pc-san`; the unit's flags are otherwise those of `build/pc`):
 compile `-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -U_FORTIFY_SOURCE`, link
