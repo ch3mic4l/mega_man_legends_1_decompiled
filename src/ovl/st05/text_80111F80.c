@@ -20,6 +20,10 @@
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
+
+/* The vector at index n of the record's f180 table, n a halfword the record holds (f3A: the game sets 3 or 5, the asm takes any value and the test feeds -2..5): the address is the record's +0x180 plus a
+ * signed byte displacement of 8 * n, which stays inside the record, not a pointer formed from the array outside its bounds. */
+#define F180_AT(obj, n) ((SVECTOR *)((u8 *)(obj) + 0x180 + (s32)(n) * 8)) /* PS1-layout */
 extern u16 Game_stage;
 void func_80052528(s32 arg0);
 void func_80105C18(s32);
@@ -659,10 +663,10 @@ void func_801126CC(StgRec *obj) {
         }
         obj->state = 2;
     case 2:
-        /* f3A is 3 or 5 in the game, but the asm takes any halfword: pointer arithmetic on the array, not an index into it (the functest feeds -2..5; pc-san checks array bounds) */
-        yaw = func_80031BEC((obj->f180 + sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
+        /* f3A is 3 or 5 in the game, but the asm takes any halfword (the functest feeds -2..5): the vector is F180_AT, a byte displacement inside the record (see its definition) */
+        yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
-        pitch = func_80031CA4((obj->f180 + sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0) {
@@ -675,7 +679,7 @@ void func_801126CC(StgRec *obj) {
         }
         break;
     case 3:
-        pitch = func_80031CA4((obj->f180 + sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (D_80138024 == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
@@ -690,7 +694,7 @@ void func_801126CC(StgRec *obj) {
                 PS1_P(StgRec, sub->f50)->f03 = kind;
                 PS1_P(StgRec, sub->f50)->f64 = obj->f56;
                 PS1_P(StgRec, sub->f50)->f66 = (*PS1_P(u16, sub->f3C) + 0x400) & 0xFFF;
-                *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)(obj->f180 + sub->f3A);
+                *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)F180_AT(obj, sub->f3A);
                 PS1_P(StgRec, sub->f50)->f1C = (u32)PS1_P(StgRec, sub->f50)->pos.x << 16;
                 PS1_P(StgRec, sub->f50)->f20 = (u32)PS1_P(StgRec, sub->f50)->pos.y << 16;
                 PS1_P(StgRec, sub->f50)->f24 = (u32)PS1_P(StgRec, sub->f50)->pos.z << 16;
@@ -763,10 +767,10 @@ void func_80112B58(StgRec *obj) {
         }
         obj->state = 2;
     case 2:
-        /* f3A is 3 or 5 in the game, but the asm takes any halfword: pointer arithmetic on the array, not an index into it (the functest feeds -2..5; pc-san checks array bounds) */
-        yaw = func_80031BEC((obj->f180 + sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
+        /* f3A is 3 or 5 in the game, but the asm takes any halfword (the functest feeds -2..5): the vector is F180_AT, a byte displacement inside the record (see its definition) */
+        yaw = func_80031BEC(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
-        pitch = func_80031CA4((obj->f180 + sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(PS1_P(u8, sub->f54) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0) {
@@ -779,7 +783,7 @@ void func_80112B58(StgRec *obj) {
         }
         break;
     case 3:
-        pitch = func_80031CA4((obj->f180 + sub->f3A), (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
+        pitch = func_80031CA4(F180_AT(obj, sub->f3A), (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->f3C), 0x10);
         ang = PS1_P(u16, sub->f3C);
         *ang = (*ang + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < D_801313C8[obj->f03]) {
@@ -796,7 +800,7 @@ void func_80112B58(StgRec *obj) {
                 }
                 PS1_P(StgRec, sub->f50)->f64 = obj->f56;
                 PS1_P(StgRec, sub->f50)->f66 = (*PS1_P(u16, sub->f3C) + 0x400) & 0xFFF;
-                *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)(obj->f180 + sub->f3A);
+                *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)F180_AT(obj, sub->f3A);
                 PS1_P(StgRec, sub->f50)->f1C = (u32)PS1_P(StgRec, sub->f50)->pos.x << 16;
                 PS1_P(StgRec, sub->f50)->f20 = (u32)PS1_P(StgRec, sub->f50)->pos.y << 16;
                 PS1_P(StgRec, sub->f50)->f24 = (u32)PS1_P(StgRec, sub->f50)->pos.z << 16;
