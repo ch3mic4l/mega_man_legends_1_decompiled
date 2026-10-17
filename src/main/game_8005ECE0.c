@@ -562,71 +562,71 @@ s32 func_8005FDE4(u8 *game) {
     if (((s8 *)game)[0x78] == 0) { /* PS1-layout: Game_work bytes */
         return 2;
     }
-    switch ((s8)(game[0x50] - 3)) {
+    switch ((s8)(game[0x50] - 3)) { /* PS1-layout */
     case 0:
     case 24:
-        if (func_8001DA58(0x318) != 0 && ((s8 *)game)[0x51] < 3) {
+        if (func_8001DA58(0x318) != 0 && ((s8 *)game)[0x51] < 3) { /* PS1-layout */
             if (func_8001DA58(0x55) != 0) {
-                game[0x79] = 0x1B;
+                game[0x79] = 0x1B; /* PS1-layout */
             } else {
-                game[0x79] = 3;
+                game[0x79] = 3; /* PS1-layout */
             }
-            game[0x7A] = 1;
+            game[0x7A] = 1; /* PS1-layout */
             return 0;
         }
         return 2;
     case 2:
         if (func_8001DA58(0x319) != 0) {
             ret = 0;
-            game[0x79] = 5;
-            game[0x7A] = 0;
+            game[0x79] = 5; /* PS1-layout */
+            game[0x7A] = 0; /* PS1-layout */
             return ret;
         }
         return 2;
     case 3:
         if (func_8001DA58(0x31A) != 0) {
             ret = 0;
-            game[0x79] = 6;
-            game[0x7A] = 0;
+            game[0x79] = 6; /* PS1-layout */
+            game[0x7A] = 0; /* PS1-layout */
             return ret;
         }
         return 2;
     case 5:
-        if (func_8001DA58(0x31B) != 0 && (((s8 *)game)[0x51] < 3 || ((s8 *)game)[0x51] == 5)) {
+        if (func_8001DA58(0x31B) != 0 && (((s8 *)game)[0x51] < 3 || ((s8 *)game)[0x51] == 5)) { /* PS1-layout */
             ret = 0;
-            game[0x79] = 8;
-            game[0x7A] = 0;
+            game[0x79] = 8; /* PS1-layout */
+            game[0x7A] = 0; /* PS1-layout */
             return ret;
         }
         return 2;
     case 9:
-        if (func_8001DA58(0x31C) != 0 && ((s8 *)game)[0x51] == 0) {
+        if (func_8001DA58(0x31C) != 0 && ((s8 *)game)[0x51] == 0) { /* PS1-layout */
             ret = 0;
-            game[0x79] = 0xC;
-            game[0x7A] = 0;
+            game[0x79] = 0xC; /* PS1-layout */
+            game[0x7A] = 0; /* PS1-layout */
             return ret;
         }
         return 2;
     case 12:
         if (func_8001DA58(0x31A) != 0) {
             ret = 0;
-            game[0x79] = 6;
-            game[0x7A] = 0;
+            game[0x79] = 6; /* PS1-layout */
+            game[0x7A] = 0; /* PS1-layout */
             return ret;
         }
         return 2;
     case 15:
         if (func_8001DA58(0x31F) != 0) {
             ret = 0;
-            game[0x79] = 0x12;
-            game[0x7A] = 0;
+            game[0x79] = 0x12; /* PS1-layout */
+            game[0x7A] = 0; /* PS1-layout */
             return ret;
         }
         return 2;
     case 22:
-        if (func_8001DA58(0x31D) != 0 && ((s8 *)game)[0x51] >= 2) {
+        if (func_8001DA58(0x31D) != 0 && ((s8 *)game)[0x51] >= 2) { /* PS1-layout */
             game[0x79] = 0x19; /* PS1-layout: Game_work bytes */
-            game[0x7A] = 3;
+            game[0x7A] = 3; /* PS1-layout */
             return 0;
         }
         return 2;

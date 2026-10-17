@@ -1505,7 +1505,7 @@ s32 func_8003B360(s32 rec) {
         return -1;
     }
     if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + rec * 12) & 0xFFF) != 0) { /* PS1-layout: the halfword at +6 of record rec */
-        row = (u8 *)D_800BD3B8 + (grp << 9);
+        row = (u8 *)D_800BD3B8 + ((u32)grp << 9);
         word = *((u32 *)row + (rec >> 4));
         switch ((word >> ((rec & 0xF) * 2)) & 3) {
         case 1:
@@ -1578,10 +1578,10 @@ s32 func_8003B540(s32 stage, s32 rec, s32 state) {
     if (stage < 0) {
         return -1;
     }
-    row = (u8 *)D_800BD3B8 + (stage << 9); /* PS1-layout: a group is 0x200 bytes */
+    row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
     word = (u32 *)row + (rec >> 4);
     sh = (rec & 0xF) * 2;
-    *word = (*word & ~(3 << sh)) | (state << sh);
+    *word = (*word & ~(3 << sh)) | ((u32)state << sh);
     return 1;
 }
 #else
@@ -1625,7 +1625,7 @@ void func_8003B5B4(void) {
                         if (n != 0) {
                             n--;
                             sel = 1;
-                            stage_byte[0]--;
+                            stage_byte[0]--; /* PS1-layout */
                             *(s32 *)(stage_byte - 0x2E) -= 0x96;
                         }
                     } else {
@@ -1659,7 +1659,7 @@ void func_8003B5B4(void) {
                         if (n != 0) {
                             n--;
                             sel = 1;
-                            stage_byte[0]--;
+                            stage_byte[0]--; /* PS1-layout */
                             *(s32 *)(stage_byte - 0x2B) -= 0xB4;
                         }
                     } else {
