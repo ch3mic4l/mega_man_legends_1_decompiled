@@ -2197,7 +2197,35 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122FE4);
+/* A mode handler of the overlay's table (the hop of a falling record): in state 0 it sets state 1, the speed f46 = -0x32, the acceleration f4E = 4 and bit 1 of the flags byte f00. Each frame the speed f46 is added to
+ * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (func_80122BA4
+ * then sends the record back to mode 0). */
+void func_80122FE4(StgRec *arg0) {
+    s32 state;
+    u16 y;
+
+    state = arg0->state;
+    if (state != 1) { /* the two-case switch written as the compare chain the original dispatch produces (see Stg_move_hit_step) */
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        arg0->state = 1;
+        arg0->f46 = -0x32;
+        arg0->f00 |= 2;
+        arg0->f4E = 4;
+    }
+    y = ((StgMove *)arg0)->pos.y + arg0->f46;
+    ((StgMove *)arg0)->pos.y = y;
+    arg0->f20 = (u32)y << 16;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    if (func_8004B414((u8 *)arg0) & 0x1000) {
+        arg0->state = 2;
+        arg0->fBC = arg0->fBC | 1;
+    }
+}
 
 void func_80123094(StgRec *arg0) {
     if (arg0->state == 0) {
