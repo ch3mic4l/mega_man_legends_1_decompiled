@@ -10,6 +10,7 @@
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "sndseq.h"
+#include "stgreq_ids.h"
 
 /* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
@@ -33,7 +34,7 @@ typedef struct {
 } SpawnRec;
 
 /* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as func_80015634 and func_80015734 use it. */
-typedef struct {
+typedef struct GameRec {
     s8 state;       /* 0x00, indexes the handler table */
     s8 sub;         /* 0x01 */
     u8 pad2[2];
@@ -84,7 +85,8 @@ extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[], D_800BF118[], 
 extern u32 D_80089820[], D_80089858[];
 extern u32 D_800C1B1C[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
-extern s8 D_800C356C, D_800C356D, D_800C356E, D_800C356F;
+extern s8 D_800C356C[];
+extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void func_80012E98();
 s32 func_800665FC(s32);
@@ -130,7 +132,7 @@ void func_80015634(GameRec *rec) {
     rec->s6C = -1;
     rec->b81 = 0;
     rec->b83 = 0;
-    D_800C356C = 0;
+    D_800C356C[0] = 0;
     func_8002E7A8(1);
     if (mode == 0) {
         func_800664BC();
@@ -189,8 +191,8 @@ void func_80015840(GameRec *rec) {
 
     switch (rec->sub) {
     case 0:
-        if (D_800C356D == 0) {
-            rec->b51 = D_800C356F;
+        if (D_800C356D[0] == 0) {
+            rec->b51 = D_800C356F[0];
             rec->b52 = rec->b53;
             func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
         }
@@ -613,7 +615,7 @@ void Support_screen_state(GameRec *rec) {
         if (D_80098A72 == 0 && Cd_is_busy() == 0) {
             pl->fBD &= 0xBF;
             func_80038648();
-            if (D_800C356C == 0) {
+            if (D_800C356C[0] == 0) {
                 func_80017C30(1);
                 rec->state = 3;
                 rec->sub = 1;
@@ -629,16 +631,16 @@ void Support_screen_state(GameRec *rec) {
 
 void func_80016434(s32 arg0) {
     if (arg0 == 2) {
-        D_800C356C = 3;
-        D_800C356E = 0x18;
+        D_800C356C[0] = 3;
+        D_800C356E[0] = 0x18;
         D_800C3562 = -1;
         D_800C3570 = 0xFF;
         D_800C1B89[0] = 0x1B;
-        D_800C356F = 0;
+        D_800C356F[0] = 0;
         D_800C3560 = 0;
         D_800C3564 = 0;
         D_800C356A = 0;
-        D_800C356D = 0;
+        D_800C356D[0] = 0;
         D_800C1B8A[0] = 1;
     }
 }
@@ -689,14 +691,65 @@ void func_80016528(GameRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_8001663C);
+void func_8006259C(void);
+s32 func_800625DC(void);
+
+/* Main-loop state 8 (D_80082114[8]): a full-screen menu entered with SELECT in play when the map flag D_80098004 is 0 (func_800158F0; state 7 shows the map
+ * otherwise). Steps by rec->sub: 0 freezes the player (PL_WORK fBD bit 0x40), clears the effects and queues the screen's CD file (0x21, or 0x23 when the
+ * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (func_8006259C); 2 runs the menu until it is left (func_800625DC returns nonzero),
+ * then unfreezes the player; 3 queues CD file 0x15; 4 waits for it and goes back to state 3, step 1 (play). What the menu offers is for the two asm
+ * callees to say. Reached by the --state-at poke of docs/hard.md (state 8). */
+void func_8001663C(GameRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->sub) {
+    case 0:
+        pl->fBD |= 0x40;
+        func_80053A30();
+        func_80063EF0();
+        func_80017C30(0);
+        func_8001B2F0(0x10);
+        func_8001B2F0(0x16);
+        func_8001B2F0(0x17);
+        Cd_enqueue_6(((s8)rec->b52 < 9) ? 0x21 : 0x23);
+        rec->sub = (u8)rec->sub + 1;
+        break;
+    case 1:
+        if (Cd_is_busy() == 0) {
+            func_8006259C();
+            rec->sub = (u8)rec->sub + 1;
+        }
+        break;
+    case 2:
+        if (func_800625DC() != 0) {
+            pl->fBD &= 0xBF;
+            func_80053A30();
+            func_80063F28(-1);
+            rec->sub = (u8)rec->sub + 1;
+        }
+        break;
+    case 3:
+        Cd_enqueue_6(0x15);
+        rec->sub = (u8)rec->sub + 1;
+        break;
+    case 4:
+        if (Cd_is_busy() == 0) {
+            func_80062490((u8 *)pl);
+            rec->state = 3;
+            rec->sub = 1;
+        }
+        break;
+    }
+}
 
 /* A per-frame step of an actor record (PS1-layout; step byte +1, the halfwords +6 and +8 a timer): 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
  * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after Game_over_draw); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
  * func_80053A30, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
  * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
  * func_80012F78(func_80013420)). Every other step byte does nothing. */
-void func_80016798(u8 *rec) {
+void func_80016798(GameRec *game) {
+    u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
+
     switch (*(s8 *)(rec + 1)) {
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
@@ -761,7 +814,73 @@ wait:
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800169AC);
+/* The twin of func_80016798 (main state 10 as that one is state 9): the same eight steps, but step 0 plays func_80017C30(0xF) instead of 0xB. */
+void func_800169AC(GameRec *game) {
+    u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
+
+    switch (*(s8 *)(rec + 1)) {
+    case 0:
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
+        func_80015DB4();
+        Cd_enqueue_7_file(0x19);
+        func_80017C30(0xF);
+        *(u16 *)(rec + 8) = 0x78; /* PS1-layout */
+        rec[1]++; /* PS1-layout */
+        break;
+    case 1:
+        func_80015DB4();
+        func_80016E90();
+        *(u16 *)(rec + 8) -= 2; /* PS1-layout */
+        if (*(s16 *)(rec + 8) < 0) { /* PS1-layout */
+            *(u16 *)(rec + 8) = 0; /* PS1-layout */
+        }
+        goto wait;
+    case 2:
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
+        D_80098A70 = 0;
+        func_80053A30();
+        func_80063BA8();
+        func_80063EF0();
+        Cd_enqueue_2(0, 1, 0);
+        func_8001B33C();
+        func_8001B314();
+        Cd_enqueue_6(0x19);
+        Cd_wait_idle();
+        *(u16 *)(rec + 6) = 0x96; /* PS1-layout */
+        rec[1]++; /* PS1-layout */
+#ifdef VERSION_PC
+        PC_HOOK(sound_request, 0x41);
+#else
+        ((void (*)())func_8001A008)(0x41); /* the original passes a0 alone: an unprototyped call keeps its instruction stream */
+#endif
+        func_80017C30(2);
+        break;
+    case 3:
+        Game_over_draw();
+        func_80016D0C(rec);
+        break;
+    case 4:
+        Game_over_draw();
+        if ((D_800C0C2A & 8) || func_8001A0A8(0) == 0) {
+            rec[1]++; /* PS1-layout */
+            func_8001D854(0x10);
+            func_80017C30(0xA);
+        }
+        break;
+    case 5:
+        Game_over_draw();
+wait:
+        if (D_80098A72 == 0 && D_80098788 == 0) {
+            rec[1]++; /* PS1-layout */
+        }
+        break;
+    case 6:
+        func_8001DCD0(0x1FE);
+        D_80098AA8 = 1;
+        func_80012F78(func_80013420);
+        break;
+    }
+}
 
 void func_80016BC0(void) {
     u32 v = D_800C1B1C[0] + 1;

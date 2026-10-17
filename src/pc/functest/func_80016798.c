@@ -178,7 +178,7 @@ void functest_func_80016798(void) {
         fresh(qoff);
         ps1ram[REC + 1] = 2;
         memcpy(before_q, ps1ram + QBASE, QLEN);
-        func_80016798(ps1ram + REC);
+        func_80016798((struct GameRec *)(ps1ram + REC));
         FT_CHECK(nev == NWANT);
         for (k = 0; k < NWANT && k < nev; k++) {
             FT_CHECK(ev[k].kind == want[k].kind);
@@ -207,7 +207,7 @@ void functest_func_80016798(void) {
     /* the queue full: the production request is dropped, everything else of the step as before */
     fresh(QSENT);
     ps1ram[REC + 1] = 2;
-    func_80016798(ps1ram + REC);
+    func_80016798((struct GameRec *)(ps1ram + REC));
     FT_CHECK(nev == NWANT && ev[8].kind == FTG_A008 && ev[8].b == 0 && ev[8].c == 0);
     FT_CHECK(get32(QPTR) == PS1_KSEG0_BASE + QSENT);
     for (k = 0; k < QLEN; k++) {
@@ -224,7 +224,7 @@ void functest_func_80016798(void) {
         ps1ram[REC + 1] = idle_steps[i];
         memcpy(before_rec, ps1ram + REC, RECLEN);
         memcpy(before_q, ps1ram + QBASE, QLEN);
-        func_80016798(ps1ram + REC);
+        func_80016798((struct GameRec *)(ps1ram + REC));
         FT_CHECK(nev == 0);
         FT_CHECK(memcmp(ps1ram + REC, before_rec, RECLEN) == 0);
         FT_CHECK(memcmp(ps1ram + QBASE, before_q, QLEN) == 0);

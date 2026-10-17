@@ -878,3 +878,29 @@ Five copies of one steering handler converted to C by m7-headers13 got a comment
 | `st0c 0x801019A8` | same | func | kept: the step handler of the stage-start scene (the same function as `st0b 0x80118D40`: queues the stage's CD file, waits, runs the record's handler table, copies the player's saved position into the camera words and sets camera mode 2 with the stage's fixed camera); no honest short name for the scene yet. Parameter `hdl`; the comment above the function describes it |
 | `st0c 0x80102568` | same | func | kept: the state handler of a stage object that launches itself, hops and spawns four effects from a vector table (the same function as `st11 0x80100EA4`, which has the same comment); which object it is was not seen. Parameter `obj`, locals `sub` (the group at +0x348, `StgSubHit`), `i`, `hit`, `r`, `fx`; the comment above the function describes it. The `StgSubHit` typedef moved above the function (it was not in st0c yet) |
 | `st0c 0x80109B1C` | same | func | kept: the mode-driven behaviour step of a stage object (a mode byte at +0xEC: 2, 5, 7, 10, 12, 13; waits on `D_80098A58` bit 27 and on flag bits of the byte at +0xEE, plays effects 0x17B..0x17E and sounds, calls `func_8010979C`); no twin in another overlay (the `st08` function of the same address is an unrelated wrapper), which object it is was not seen. Parameter `obj`, locals `sub` (the bytes at +0xCC), `st`, `dist`; the comment above the function describes it. Matching form: the state chain of mode 2 is an `if`/`else` on a `u8` copy |
+
+### The userpath48 conversions (m7-userpath48 r1, 2026-10-17): names kept
+Six functions converted to C by m7-userpath48 got their comments and readable locals and parameters ("The naming pass" above). **None is renamed** (the objects behind them are not identified): `func_8004678C` is the rising phase of a hopping effect record (locals `half_size`, `vspeed`; the record is whatever `func_8004676C` starts, not read), `func_8001663C` is main state 8 of `D_80082114`, a full-screen menu entered with SELECT in play (its two callees `func_8006259C`, `func_800625DC` are asm and unread: a name such as `Menu_...` would guess what it offers), `func_800169AC` the twin of `func_80016798` for state 10, and `st00 func_801126DC`, `func_801127A0`, `func_801128CC` are states 2, 3 and 4 of the door object whose state 1 is `func_80112568` (parameter `arg0` -> `door`; fields keep offset names). The door's fields are tied to the events 0x7B1 / 0x7B2 and the trigger test of `func_80050C2C` only by the comments.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8004678C` | same | func | kept: rising phase of an effect record's hop (size shrinks by `D_80097EE0[type] / 8`, speed += gravity, state + 1 at the top of the arc); which effect is unknown |
+| `main 0x8001663C`, `main 0x800169AC` | same | func | kept: main states 8 (SELECT menu, `func_8006259C` / `func_800625DC` asm) and 10 (twin of state 9, game-over scene) |
+| `st00 0x801126DC`, `st00 0x801127A0`, `st00 0x801128CC` | same | func | kept: the door object's states 2 to 4 (timer f0B = 0x10 in each phase, matrix scale coefficient at +0x18 plus rotation about Y from f0C; state 2 ends with sound 0x185 and clears event 0x7B2, state 3 plays 0x106 and sets 0x7B2, state 4 ends with 0x186 and clears 0x7B2; 0x105 belongs to state 1) |
+| `D_800C356E`, `D_800C356F` | same | data | kept: the request record's stage index and entry point bytes; `s8 []` in `include/stgreq_ids.h` (was `u8 []` until m7-userpath48 r2) |
+
+### The userpath49 conversions (m7-userpath49 r1, 2026-10-17): names kept
+Seven functions of `src/ovl/st00/text_80111718.c` converted to C, each with its comment and readable locals (`record_words`, `next_state`; "The naming pass" above). **None is renamed** (the objects are not identified beyond their behaviour: a door and a model that scales about Y).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st00 0x80112968` | same | func | kept: the door object's state 5 (puts the IDX node of the tile in word +0x44 back to the word kept at +0x2C by the init, state back to 0); `D_8011C928` is the door's state table (0 `func_801124B0` init, 1 `func_80112568`, 2 `func_801126DC`, 3 `func_801127A0`, 4 `func_801128CC`, 5 this) |
+| `st00 0x80112994`, `st00 0x801129D4`, `st00 0x80112B28` | same | func | kept: the object-loop handler of the kind-2 slot of the pool `D_800BF118` (`D_8011A6CC[2]`), its init and its per-pass step: an object that scales a model about Y, the percent in f0D; what it is in the game is not known (reached only by a memory poke) |
+| `st00 0x80112AB4`, `st00 0x80112AC0`, `st00 0x80112AF4` | same | func | kept: entries 0..2 of the sub-state table `D_8011C94C` of that object (take f0C; count f0D down to 10; count f0D up to 100) |
+
+### func_8006259C (m7-userpath49 r2/r3, 2026-10-17): back to asm, name kept
+The r2 conversion (MATCHING with an `__asm__("D_800987F4")` second name) was reverted in r3: the alias idiom is not accepted (`docs/hard.md`, state 8 stops), and no single declaration matches. The function is `INCLUDE_ASM` again, so there is nothing to name yet. What r2 read from the asm for the day it goes FUNCTIONAL: `D_800987F0` is the step (a byte read and written through `$gp`, cleared as a word by this function), `D_800987F4` the mode (word cleared, then its low byte set from `D_800C1B62`), `D_800987F5` the cursor byte; what the menu offers is for `func_800625DC` (and `func_80062880`, `func_800627D8`) to say, so the names stay.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8006259C` | same | func | kept: resets the state-8 menu (step word 0, mode word 0, mode byte = `D_800C1B62` >= 9); asm |

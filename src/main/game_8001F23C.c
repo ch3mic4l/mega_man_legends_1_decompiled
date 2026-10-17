@@ -19,6 +19,7 @@
 #include "actorhit.h"
 #include "gamehelpers.h"
 #include "cdqueue.h"
+#include "stgreq_ids.h"
 #include "stgmodel.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
@@ -210,15 +211,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F5E4);
 extern s16 D_800C1B78[]; /* the loaded sound-bank id */
 extern s16 D_800C1B7A[]; /* the second id */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
-extern u8 D_800C356E[]; /* the stage index of the request record (D_800C3558's +0x16) */
-extern u8 D_800C356F[]; /* its entry index (+0x17) */
 
 /* Queues the request's sound file: the bank id of the table D_800893BC[D_800C356E] when it is not the loaded one (D_800C1B78), else the entry's
  * id (+1 + D_800C356F) when it is not negative and not the second id loaded (D_800C1B7A). */
 void func_8001F6C4(void) {
-    s16 *tab = PS1_P(s16, D_800893BC[D_800C356E[0]]);
+    s16 *tab = PS1_P(s16, D_800893BC[((u8 *)D_800C356E)[0]]); /* PS1-layout: unsigned view (lbu) of the signed request byte */
     s32 id = tab[0];
-    s32 entry = D_800C356F[0];
+    s32 entry = ((u8 *)D_800C356F)[0]; /* PS1-layout: unsigned view of the entry byte */
 
     if (D_800C1B78[0] == id) {
         id = tab[entry + 1];

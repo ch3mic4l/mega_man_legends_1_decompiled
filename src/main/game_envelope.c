@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "stgreq_ids.h"
 
 /* Prefix of an actor record that the state handlers below touch (PS1-layout): a word at +0x10 that is zero while the handler may change the
  * state, the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64. */
@@ -35,8 +36,6 @@ extern s16 D_800C3564[]; /* extent unknown; incomplete array preserves absolute 
 extern s16 D_800C356A[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s8 D_800C356C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s8 D_800C356D[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s8 D_800C356E[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s8 D_800C356F[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u8 D_800C3570[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u8 D_800C3571[]; /* extent unknown; incomplete array preserves absolute addressing */
 

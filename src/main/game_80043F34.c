@@ -1129,7 +1129,36 @@ void func_8004676C(u8 *rec) {
     rec[8]++;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004678C);
+extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
+
+/* The rising phase of a hopping effect record (the state after func_8004676C, which set the vertical speed +0x2E = -0x28 and the gravity +0x34 = 5): the
+ * record's matrix at +0x18 is rebuilt each frame, scaled by the size halfword +0x3E (half of it on two axes, all of it on the third) and turned 0x180 about
+ * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by D_80097EE0[type] / 8 (type = byte +0xA); once the speed is
+ * no longer negative (the top of the arc) the state byte +8 goes up. Which effect it is is not known. Reached by the variant START-SQUP-HOLD. */
+void func_8004678C(u8 *rec) {
+    s32 half_size;
+    s16 vspeed;
+
+    /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28), the speed +0x2E, the gravity +0x34, the height +0x3A, the size +0x3E, the type +0xA and the state +8 */
+    *(s16 *)(rec + 0x26) = 0;
+    *(s16 *)(rec + 0x24) = 0;
+    *(s16 *)(rec + 0x22) = 0;
+    *(s16 *)(rec + 0x1E) = 0;
+    *(s16 *)(rec + 0x1C) = 0;
+    *(s16 *)(rec + 0x1A) = 0;
+    half_size = (s16)*(u16 *)(rec + 0x3E) >> 1;
+    *(s16 *)(rec + 0x28) = half_size;
+    *(s16 *)(rec + 0x18) = half_size;
+    *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
+    RotMatrixY(0x180, (MATRIX *)(rec + 0x18));
+    vspeed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
+    *(s16 *)(rec + 0x2E) = vspeed;
+    *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + vspeed;
+    *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (D_80097EE0[rec[0xA]] >> 3);
+    if (*(s16 *)(rec + 0x2E) >= 0) {
+        rec[8]++; /* PS1-layout */
+    }
+}
 
 /* Starts the effect 0x9D (0x9E when the byte at +3 is not 0) at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
 void func_80046848(u8 *rec) {
@@ -1242,7 +1271,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046A0C);
 
 extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
-extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
 extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
 extern u32 D_8009A6C0[]; /* 0x14-byte entries (five words) per type (the first spray) */

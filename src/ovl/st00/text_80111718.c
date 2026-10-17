@@ -24,6 +24,7 @@
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "stgreq_ids.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -116,7 +117,7 @@ extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
 extern u8 D_8011B377[];
 void func_8001E6C0(s32, s32, s32);
 extern s16 D_80098A72;
-extern s8 D_800C356F[], D_800C356C[], D_800C356E[], D_800C3570[];
+extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
 s32 func_80042238(u8 *);
@@ -971,25 +972,194 @@ void func_80112568(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112568);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801126DC);
+/* State 2 of the stage object that func_80112568 opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
+ * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
+ * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (func_8001DCD0) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
+void func_801126DC(StgRec *door) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801127A0);
+    record_words[6] = 0x1000;
+    record_words[8] = 0x1000;
+    record_words[10] = 0x1000;
+    record_words[7] = 0;
+    record_words[9] = 0;
+    *(s16 *)&record_words[6] = (u32)door->f0B << 8;
+    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
+    door->f0B -= 1;
+    if (door->f0B == 0) {
+        door->f08 += 1;
+        door->f00 &= 0xFD;
+        func_8001A008(0x185, 0, 0);
+        func_8001DCD0(0x7B2);
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801128CC);
+/* The door's state 3 (after func_801126DC): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the player's tile is no longer the one
+ * kept in word +0x44 (that arm also clears event 0x7B1 with func_8001DCD0). The start is the same either way: timer f0B = 0x10, the matrix rebuilt (scale 0x1000, the
+ * coefficient at +0x18 set to 0, rotated about Y by f0C), f08 + 1, the mask 0x02 set in the flag byte f00, event 0x7B2 set (func_8001DA8C), sound 0x106 at the door's point
+ * (+0x38). (Named from the asm; what the next state does with the phase is for that state.) */
+void func_801127A0(StgRec *door) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the word at 0x44 of the record */
+    s32 *record_words = (s32 *)door;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112968);
+    if (func_8001DA58(0x7B0) != 0) {
+        if (func_8001DA58(0x7B1) == 0) {
+            door->f0B = 0x10;
+            record_words[6] = 0x1000;
+            record_words[8] = 0x1000;
+            record_words[10] = 0x1000;
+            record_words[7] = 0;
+            record_words[9] = 0;
+            *(s16 *)&record_words[6] = 0;
+            /* codegen: the original counts f08 up in a block of its own just before the rotation call (a byte temporary stored first); the other forms tried left 8 differing lines */
+            {
+                u8 next_state = door->f08 + 1;
+                door->f08 = next_state;
+                RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
+            }
+            door->f00 |= 2;
+            func_8001DA8C(0x7B2);
+            func_8001A050(0x106, &door->f38);
+        }
+    } else if (record_words[17] != func_80048C60((s16 *)D_800B51C4)) {
+        door->f0B = 0x10;
+        record_words[6] = 0x1000;
+        record_words[8] = 0x1000;
+        record_words[10] = 0x1000;
+        record_words[7] = 0;
+        record_words[9] = 0;
+        *(s16 *)&record_words[6] = 0;
+        /* codegen: as in the arm above (the block with the byte temporary before the rotation call) */
+        {
+            u8 next_state = door->f08 + 1;
+            door->f08 = next_state;
+            RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
+        }
+        door->f00 |= 2;
+        func_8001DA8C(0x7B2);
+        func_8001A050(0x106, &door->f38);
+        func_8001DCD0(0x7B1);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112994);
+/* The door's state 4: each pass the matrix is rebuilt as a scale of 0x1000 whose coefficient at +0x18 is (0x10 - f0B) * 0x100 (it grows as f0B counts down: state 2's
+ * progression reversed), rotated about Y by f0C. When f0B reaches 0: f08 + 1, sound 0x186 (func_8001A008), event 0x7B2 cleared (func_8001DCD0). */
+void func_801128CC(StgRec *door) {
+    /* PS1-layout: the matrix words at 0x18..0x28 of the record */
+    s32 *record_words = (s32 *)door;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801129D4);
+    record_words[6] = 0x1000;
+    record_words[8] = 0x1000;
+    record_words[10] = 0x1000;
+    record_words[7] = 0;
+    record_words[9] = 0;
+    *(s16 *)&record_words[6] = (0x10 - door->f0B) << 8;
+    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
+    door->f0B -= 1;
+    if (door->f0B == 0) {
+        door->f08 += 1;
+        func_8001A008(0x186, 0, 0);
+        func_8001DCD0(0x7B2);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112AB4);
+/* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (func_801124B0) and returns the door to its
+ * state 0. */
+void func_80112968(StgRec *door) {
+    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112AC0);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    door->f08 = 0;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112AF4);
+void func_801129D4(StgRec *);
+void func_80112B28(StgRec *);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112B28);
+/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (func_801129D4), later passes run func_80112B28. */
+void func_80112994(ObjHdr *h) {
+    if (((StgRec *)h)->f08 != 0) {
+        func_80112B28((StgRec *)h);
+    } else {
+        func_801129D4((StgRec *)h);
+    }
+}
+
+extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
+
+/* The init of the scaling object (func_80112994 state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
+ * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, the matrix words +0x18..+0x28 a plain scale of 0x1000 and
+ * the words +0x2C..+0x34 cleared, f08 + 1. */
+void func_801129D4(StgRec *obj) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x2C..0x34 of the record */
+    s32 *record_words = (s32 *)obj;
+    u8 next_state;
+    u16 z;
+
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, &obj->f03);
+    /* codegen: the do/while (0) shape (as a macro of the original would expand) is what gives the colour constant and the table halfword z the target's registers (a1 and a0 swapped
+     * otherwise); found by the permuter */
+    do {
+        obj->f38.x = D_8011C940[obj->f03 * 3];
+        obj->f38.y = D_8011C942[obj->f03 * 3];
+        z = D_8011C944[obj->f03 * 3];
+        next_state = obj->f08;
+        obj->f08 = next_state + 1;
+        obj->f0D = 100;
+        obj->f40 = 0x2C808080;
+        record_words[6] = 0x1000;
+        record_words[7] = 0;
+        record_words[8] = 0x1000;
+        record_words[9] = 0;
+        record_words[10] = 0x1000;
+        record_words[11] = 0;
+        record_words[12] = 0;
+        record_words[13] = 0;
+    } while (0);
+    obj->f38.z = z;
+}
+
+/* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
+void func_80112AB4(StgRec *obj) {
+    obj->f09 = obj->f0C;
+}
+
+/* Entry 1 of D_8011C94C: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
+void func_80112AC0(StgRec *obj) {
+    if (obj->f0D != 10) {
+        obj->f0D -= 1;
+    } else {
+        obj->f09 = 0;
+        obj->f0C = 0;
+    }
+}
+
+/* Entry 2 of D_8011C94C: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
+void func_80112AF4(StgRec *obj) {
+    if (obj->f0D == 100) {
+        obj->f09 = 0;
+        obj->f0C = 0;
+    } else {
+        obj->f0D += 1;
+    }
+}
+
+extern u32 D_8011C94C[];
+
+/* The per-pass step of the scaling object: runs the sub-state D_8011C94C[f09], then the x and z scale halfwords of the matrix (+0x18 and +0x28) are f0D percent of 0x1000. */
+void func_80112B28(StgRec *obj) {
+    /* PS1-layout: the matrix words at 0x18 and 0x28 of the record */
+    s32 *record_words = (s32 *)obj;
+    s32 scale;
+
+    PS1_FN(StgFn, D_8011C94C[obj->f09])(obj);
+    scale = (s32)((u32)obj->f0D << 12) / 100;
+    *(s16 *)&record_words[6] = scale;
+    *(s16 *)&record_words[10] = scale;
+}
 
 /* An object-loop handler (D_8011A6CC[3], slot 0x6C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80112B9C(ObjHdr *h) {
