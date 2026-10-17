@@ -215,9 +215,9 @@ extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, the
 /* Queues the request's sound file: the bank id of the table D_800893BC[D_800C356E] when it is not the loaded one (D_800C1B78), else the entry's
  * id (+1 + D_800C356F) when it is not negative and not the second id loaded (D_800C1B7A). */
 void func_8001F6C4(void) {
-    s16 *tab = PS1_P(s16, D_800893BC[((u8 *)D_800C356E)[0]]); /* unsigned view of the signed byte (lbu) */
+    s16 *tab = PS1_P(s16, D_800893BC[((u8 *)D_800C356E)[0]]); /* PS1-layout: unsigned view (lbu) of the signed request byte */
     s32 id = tab[0];
-    s32 entry = ((u8 *)D_800C356F)[0];
+    s32 entry = ((u8 *)D_800C356F)[0]; /* PS1-layout: unsigned view of the entry byte */
 
     if (D_800C1B78[0] == id) {
         id = tab[entry + 1];
