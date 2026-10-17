@@ -1040,7 +1040,26 @@ void func_801127A0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801128CC);
+/* The door's state 4: the opening animation; the matrix is rebuilt about Y by f0C with the angle (0x10 - f0B) << 8 at +0x18, f0B counts down, and at 0 the
+ * state advances (f08 + 1) with sound 0x186 and event 0x7B2. */
+void func_801128CC(StgRec *arg0) {
+    /* PS1-layout: the matrix words at 0x18..0x28 of the record */
+    s32 *w = (s32 *)arg0;
+
+    w[6] = 0x1000;
+    w[8] = 0x1000;
+    w[10] = 0x1000;
+    w[7] = 0;
+    w[9] = 0;
+    *(s16 *)&w[6] = (0x10 - arg0->f0B) << 8;
+    RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
+    arg0->f0B -= 1;
+    if (arg0->f0B == 0) {
+        arg0->f08 += 1;
+        func_8001A008(0x186, 0, 0);
+        func_8001DCD0(0x7B2);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112968);
 
