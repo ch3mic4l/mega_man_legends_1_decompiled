@@ -1603,7 +1603,7 @@ void func_8003B5B4(void) {
 
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
         if (Game_stage[0] == 5 && ((u8 *)D_800C1B74)[0] != 0) { /* PS1-layout: the low byte of the word */
-            ((u8 *)D_800C1B74)[0] = 0;
+            ((u8 *)D_800C1B74)[0] = 0; /* PS1-layout */
             func_8003B8B0((u32 *)(Game_stage - 0x1C), 0xC8, D_80089F64[0], 5, 0x240); /* PS1-layout: the records ahead of Game_stage */
             stage_byte = Game_stage + 0x16;
             tag = D_80089F68[0];
