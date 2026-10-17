@@ -17,7 +17,24 @@
 #include "stgmove.h"
 #include "startscr.h"
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_8006259C);
+extern s32 D_800987F0; /* the menu's step (low byte): a small scalar, so $gp-relative at -G32 */
+extern s32 D_800987F4[]; /* extent unknown; incomplete array preserves absolute addressing */
+/* the same symbol read as a byte: with one C name cc1 shares the base register of the two stores (a different object code), a second name for the
+ * symbol keeps each store on its own lui/$at as the original has them */
+extern s8 D_800987F4b[] __asm__("D_800987F4");
+extern s8 D_800C1B62[];
+
+/* Resets the state-8 menu: clears the step word (D_800987F0) and the word at D_800987F4, then sets its low byte (the menu mode) to 0 when the
+ * signed byte D_800C1B62 is below 9, else 1. */
+void func_8006259C(void) {
+    D_800987F0 = 0;
+    D_800987F4[0] = 0;
+    if (D_800C1B62[0] < 9) {
+        D_800987F4b[0] = 0;
+    } else {
+        D_800987F4b[0] = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800625DC);
 
