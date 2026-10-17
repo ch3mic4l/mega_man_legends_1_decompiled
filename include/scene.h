@@ -5,6 +5,10 @@
 
 /* Main's scene control (src/main/game_80017618.c). Shared by the definitions and every caller, so that all see the one type. */
 
+/* The stage's main step and its per-frame step (src/main/game_8001F23C.c); callers discard the results. */
+s32 func_8001F23C(void);
+s32 func_8001F3C8(void);
+
 /* Sets scene flag n (and the flags that follow from it). */
 void func_8001DA8C(u32 n);
 

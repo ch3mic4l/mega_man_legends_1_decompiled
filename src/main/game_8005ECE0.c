@@ -486,8 +486,6 @@ extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
 extern u32 D_80098958;
 void func_80016D64(void);
 void func_80019C20(void);
-void func_8001F23C(void);
-void func_8001F3C8(void);
 void func_8003B140(void);
 void func_8001B314(void);
 s32 func_8005FDE4(u8 *game);

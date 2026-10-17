@@ -65,7 +65,6 @@ extern SpawnRec D_800C3558;
 void func_80015EE8(PL_WORK *, SpawnRec *, s32);
 void func_80016D64(void);
 void func_80038648(void);
-void func_8001F3C8(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70, D_80098AA8;
@@ -155,8 +154,6 @@ void func_80015634(GameRec *rec) {
     func_8001DA8C(0x38A);
     func_8001DA8C(0x3C7);
 }
-
-void func_8001F23C(void);
 
 void func_80015734(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
