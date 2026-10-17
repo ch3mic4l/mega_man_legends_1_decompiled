@@ -322,6 +322,28 @@ static void sw(u32 a, u32 v) {
 
 #define OA PS1K(O_OBJ)
 #define SA PS1K(O_SUB)
+/* the pointer at S+0x50 read again: the stores through it may have changed it (a shot that overlaps the pointer); a pointer that is not a word address is outside the game's domain (the original's
+ * halfword and word accesses would trap, and the C reads the record through it: pc-san), so the case is skipped like one that left RAM */
+static u32 lq(void) {
+    u32 v = lw(SA + 0x50);
+
+    if (v & 3) {
+        mbad = 1;
+        return 0xFFFFFFFFu; /* the later accesses go to the junk bytes: the skipped case leaves no stores in the shadow RAM */
+    }
+    return v;
+}
+
+/* the angle pointer at S+0x3C (halfword accesses): the same for an odd one */
+static u32 la(void) {
+    u32 v = lw(SA + 0x3C);
+
+    if (v & 1) {
+        mbad = 1;
+        return 0xFFFFFFFFu;
+    }
+    return v;
+}
 
 static u32 shot_of_case; /* what func_80031518 returns in this case (PS1 address, 0 = none) */
 static u32 shot_addr(void) {
@@ -335,14 +357,14 @@ static int abs_lt(s32 v, s32 lim) {
 /* the pitch turn and the angle update of states 2 and 3 */
 static s32 pitch_turn(u8 *img) {
     u32 idx = (u32)lh(SA + 0x3A);
-    u32 ang = lw(SA + 0x3C);
+    u32 ang = la();
     u32 tgt = lw(SA + 0x54) + (g_wrong == 20 ? 0x3E0u : 0x3E8u);
     u32 base = (u32)lh(ang);
     s32 p;
 
     model_event(img, K_CA4, OA + idx * 8 + 0x180, tgt, base & 0xFFFF, g_wrong == 21 ? 0x20 : 0x10);
     p = result(K_CA4, nmod - 1);
-    ang = lw(SA + 0x3C);
+    ang = la();
     sh(ang, (lhu(ang) + (u32)p + (g_wrong == 23 ? 1u : 0u)) & (g_wrong == 22 ? 0xFFFFu : 0xFFFu));
     return p;
 }
@@ -424,30 +446,30 @@ static void asm_model(u8 *img) {
                 u32 a0, a1;
 
                 sb(q + 0, 1);
-                q = g_wrong == 24 ? q0 : lw(SA + 0x50);
+                q = g_wrong == 24 ? q0 : lq();
                 sb(q + 2, g_wrong == 25 ? 0x2F : 0x2E);
                 v = (u32)lh(SA + 0x3A);
-                q = g_wrong == 24 ? q0 : lw(SA + 0x50);
+                q = g_wrong == 24 ? q0 : lq();
                 sb(q + 3, (g_wrong == 26 ? v == 5 : v == 3) ? 0x40 : 0x41);
-                q = g_wrong == 24 ? q0 : lw(SA + 0x50);
+                q = g_wrong == 24 ? q0 : lq();
                 sh(q + 0x64, lhu(OA + 0x56));
-                v = lw(SA + 0x3C);
+                v = la();
                 v = lhu(v);
-                q = g_wrong == 24 ? q0 : lw(SA + 0x50);
+                q = g_wrong == 24 ? q0 : lq();
                 sh(q + 0x66, (v + (g_wrong == 27 ? 0x401 : 0x400)) & 0xFFF);
                 v = (u32)lh(SA + 0x3A);
-                q = g_wrong == 24 ? q0 : lw(SA + 0x50);
+                q = g_wrong == 24 ? q0 : lq();
                 a0 = lw(OA + v * 8 + 0x180);
                 a1 = lw(OA + v * 8 + 0x184);
                 sw(q + 0x14, a0);
                 if (g_wrong == 28)
                     a1 = lw(OA + v * 8 + 0x184); /* the second word loaded after the first store */
                 sw(q + 0x18, g_wrong == 29 ? a0 : a1);
-                q = g_wrong == 24 ? q0 : lw(SA + 0x50);
+                q = g_wrong == 24 ? q0 : lq();
                 sw(q + 0x1C, (u32)lh(q + 0x14) << 16);
-                q = g_wrong == 24 ? q0 : lw(SA + 0x50);
+                q = g_wrong == 24 ? q0 : lq();
                 sw(q + 0x20, (u32)lh(q + (g_wrong == 30 ? 0x14 : 0x16)) << 16);
-                q = g_wrong == 24 ? q0 : lw(SA + 0x50);
+                q = g_wrong == 24 ? q0 : lq();
                 sw(q + 0x24, (u32)lh(q + 0x18) << 16);
                 if (g_wrong == 31) {
                     model_event(img, K_SND, 0xE3, OA + 0x14, 0, 0);
