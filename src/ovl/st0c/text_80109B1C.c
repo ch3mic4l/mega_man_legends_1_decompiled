@@ -648,86 +648,91 @@ PS1_LAYOUT(Tri3, 3);
 extern Tri3 D_801000E4;
 extern Tri3 D_801000E8;
 
-void func_8010B064(StgRec *r) {
-    StgFx *arg0 = (StgFx *)r; /* the table calls this handler with the record; this view is the effect layout it fills */
+/* The set-up step of a short effect (the same function as st10 func_8010EB64; the effect is not identified): the record is an
+ * StgFx slot, its sub-type byte f3 picks the set-up. It always sets bit 1 of the kind byte, then fills the shape word f14, the colour word f18 (a 0x2E command with its
+ * rgb), the two size bytes f22/f23, the lifetime/height f24, the colour step f26 and the state f08 (and f09 and the byte pair f0A/f0B): sub-type 0 and 1 make the plain
+ * shapes (1 picks one of three colours by f0C: red, green, yellow), 2 the third shape, 3 the larger one: it reads a lifetime and a new f0C from the two byte triples
+ * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit. */
+void func_8010B064(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
     struct {
         Tri3 a;
         s8 pad[5]; /* unused: gives the 16-byte frame and puts b at +8 */
         Tri3 b;
     } sp;
 
-    arg0->kind |= 2;
-    switch (arg0->f3) {
+    fx->kind |= 2;
+    switch (fx->f3) {
     case 0:
-        arg0->f14 = 0x3D48000E;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f24 = 0x30;
-        arg0->f08 = 1;
-        arg0->f18 = 0x2E808080;
-        arg0->f0B = 3;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f24 = 0x30;
+        fx->f08 = 1;
+        fx->f18 = 0x2E808080;
+        fx->f0B = 3;
         return;
     case 1:
-        arg0->f24 = 1;
-        arg0->f08 = 2;
-        arg0->f09 = 1;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        arg0->f14 = 0x3D48000E; /* stored after the others: cc1 schedules the f0C load right after it, as the original */
-        switch ((s8)arg0->f0C) {
+        fx->f24 = 1;
+        fx->f08 = 2;
+        fx->f09 = 1;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        fx->f14 = 0x3D48000E; /* stored after the others: cc1 schedules the f0C load right after it, as the original */
+        switch ((s8)fx->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
             return;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
             return;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
             return;
         }
         break;
     case 2:
         /* the stores sit in this order (f14 first, f18 in the middle) so cc1 schedules them as the original does */
-        arg0->f14 = 0x3D48000E;
-        arg0->f09 = arg0->f3;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f18 = 0x2E000080;
-        arg0->f08 = 3;
-        arg0->f26 = 0x10;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        arg0->f24 = 0x28;
+        fx->f14 = 0x3D48000E;
+        fx->f09 = fx->f3;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f18 = 0x2E000080;
+        fx->f08 = 3;
+        fx->f26 = 0x10;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        fx->f24 = 0x28;
         return;
     case 3:
-        arg0->f14 = 0x3D48002E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x60;
-        arg0->f08 = 4;
-        arg0->f09 = 0xC;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        arg0->f18 = 0x2E808080;
-        arg0->f26 = 0;
+        fx->f14 = 0x3D48002E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x60;
+        fx->f08 = 4;
+        fx->f09 = 0xC;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        fx->f18 = 0x2E808080;
+        fx->f26 = 0;
         sp.a = D_801000E4;
         sp.b = D_801000E8;
-        arg0->f24 = ((u8 *)&sp)[(s8)arg0->f0C];
-        arg0->f0C = (((u8 *)&sp) + (s8)arg0->f0C)[8]; /* index added to the base first, then the +8 offset, as the original */
-        arg0->kind |= 0x20;
+        fx->f24 = ((u8 *)&sp)[(s8)fx->f0C];
+        fx->f0C = (((u8 *)&sp) + (s8)fx->f0C)[8]; /* index added to the base first, then the +8 offset, as the original */
+        fx->kind |= 0x20;
         return;
     case 4:
-        arg0->f14 = 0x3D08000E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x20;
-        arg0->f08 = 3;
-        arg0->f18 = 0x2E000080;
-        arg0->f09 = 0;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        arg0->f26 = 0;
-        arg0->f24 = 0x28;
-        arg0->kind |= 0x20;
+        fx->f14 = 0x3D08000E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f09 = 0;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        fx->f26 = 0;
+        fx->f24 = 0x28;
+        fx->kind |= 0x20;
         return;
     }
 }
