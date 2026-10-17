@@ -995,7 +995,50 @@ void func_801126DC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801127A0);
+/* The door's state 3 (after the opening of func_801126DC): starts the next phase when event 0x7B0 is set and 0x7B1 is not, or, with 0x7B0 clear, when the
+ * player's tile is no longer the one kept in word +0x44 (that arm also sets 0x7B1). The start is the same either way: timer f0B = 0x10, the matrix rebuilt
+ * about Y by f0C, f08 + 1, flag 2 set, event 0x7B2, sound 0x106 at the door's point. (Named from the asm; which phase follows is for the next state.) */
+void func_801127A0(StgRec *arg0) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the word at 0x44 of the record */
+    s32 *w = (s32 *)arg0;
+
+    if (func_8001DA58(0x7B0) != 0) {
+        if (func_8001DA58(0x7B1) == 0) {
+            arg0->f0B = 0x10;
+            w[6] = 0x1000;
+            w[8] = 0x1000;
+            w[10] = 0x1000;
+            w[7] = 0;
+            w[9] = 0;
+            *(s16 *)&w[6] = 0;
+            {
+                u8 n = arg0->f08 + 1;
+                arg0->f08 = n;
+                RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
+            }
+            arg0->f00 |= 2;
+            func_8001DA8C(0x7B2);
+            func_8001A050(0x106, &arg0->f38);
+        }
+    } else if (w[17] != func_80048C60((s16 *)D_800B51C4)) {
+        arg0->f0B = 0x10;
+        w[6] = 0x1000;
+        w[8] = 0x1000;
+        w[10] = 0x1000;
+        w[7] = 0;
+        w[9] = 0;
+        *(s16 *)&w[6] = 0;
+        {
+            u8 n = arg0->f08 + 1;
+            arg0->f08 = n;
+            RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
+        }
+        arg0->f00 |= 2;
+        func_8001DA8C(0x7B2);
+        func_8001A050(0x106, &arg0->f38);
+        func_8001DCD0(0x7B1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801128CC);
 
