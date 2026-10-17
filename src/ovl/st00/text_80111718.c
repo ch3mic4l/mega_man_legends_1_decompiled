@@ -1065,17 +1065,43 @@ void func_801128CC(StgRec *door) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112968);
+/* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (func_801124B0) and returns the door to its
+ * state 0. */
+void func_80112968(StgRec *door) {
+    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
+
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    door->f08 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112994);
-
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801129D4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112AB4);
+/* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
+void func_80112AB4(StgRec *obj) {
+    obj->f09 = obj->f0C;
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112AC0);
+/* Entry 1 of D_8011C94C: the scale kind f0D (percent) counts down to 10, then the sub-state and f0C go back to 0. */
+void func_80112AC0(StgRec *obj) {
+    if (obj->f0D != 10) {
+        obj->f0D -= 1;
+    } else {
+        obj->f09 = 0;
+        obj->f0C = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112AF4);
+/* Entry 2 of D_8011C94C: the scale kind f0D (percent) counts up to 100, then the sub-state and f0C go back to 0. */
+void func_80112AF4(StgRec *obj) {
+    if (obj->f0D == 100) {
+        obj->f09 = 0;
+        obj->f0C = 0;
+    } else {
+        obj->f0D += 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112B28);
 
