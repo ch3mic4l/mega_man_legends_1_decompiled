@@ -4893,7 +4893,6 @@ extern u32 D_8008CACC[];
 extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
 #ifdef NON_MATCHING
-extern s8 D_800C1B10[]; /* Game_work: the state byte */
 extern u8 D_800988F4;
 void func_80060F84(u8 *arg0);
 void func_80061064(u8 *arg0);

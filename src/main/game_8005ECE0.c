@@ -479,7 +479,6 @@ void func_8005FAE4(u32 *state_word) {
     }
 }
 
-extern u8 D_800C1B10[]; /* Game_work's bytes (the state byte is the first) */
 extern s8 D_800C1B11; /* Game_work + 1: the sub-state */
 extern u32 D_80098958;
 void func_80016D64(void);
@@ -494,7 +493,7 @@ s32 func_8005FDE4(u8 *game);
  * then runs func_8003B140, copies Game_work's bytes +0x79 and +0x7A to +0x50 and +0x51, calls func_80017C30(0x17) and func_8001D854(0x10) and goes on by 1. Step 4 leaves the screen: func_80016D64,
  * func_8001B33C, func_8001B314, bit 11 of D_80098958 set, func_80019C20, func_8001F23C, func_8001F3C8, and Game_work's state becomes 5, sub-state 2. Returns nothing. */
 void func_8005FBB4(u32 *state_word) {
-    u8 *game = D_800C1B10;
+    u8 *game = (u8 *)D_800C1B10; /* PS1-layout: Game_work as bytes */
 
     switch ((s8)ST(2)) {
     case 0:
