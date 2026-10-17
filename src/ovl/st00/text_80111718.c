@@ -1075,8 +1075,52 @@ void func_80112968(StgRec *door) {
     door->f08 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112994);
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801129D4);
+void func_801129D4(StgRec *);
+void func_80112B28(StgRec *);
+
+/* An object-loop handler (D_8011A6CC[2], slot 0x6C): the object that scales a model about the Y axis; state 0 is the init (func_801129D4), later passes run func_80112B28. */
+void func_80112994(StgRec *obj) {
+    if (obj->f08 != 0) {
+        func_80112B28(obj);
+    } else {
+        func_801129D4(obj);
+    }
+}
+
+extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
+
+/* The init of the scaling object (func_80112994 state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
+ * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, the matrix words +0x18..+0x28 a plain scale of 0x1000 and
+ * the words +0x2C..+0x34 cleared, f08 + 1. */
+void func_801129D4(StgRec *obj) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x2C..0x34 of the record */
+    s32 *record_words = (s32 *)obj;
+    u8 next_state;
+    u16 z;
+
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, &obj->f03);
+    /* codegen: the do/while (0) shape (as a macro of the original would expand) is what gives the colour constant and the table halfword z the target's registers (a1 and a0 swapped
+     * otherwise); found by the permuter */
+    do {
+        obj->f38.x = D_8011C940[obj->f03 * 3];
+        obj->f38.y = D_8011C942[obj->f03 * 3];
+        z = D_8011C944[obj->f03 * 3];
+        next_state = obj->f08;
+        obj->f08 = next_state + 1;
+        obj->f0D = 100;
+        obj->f40 = 0x2C808080;
+        record_words[6] = 0x1000;
+        record_words[7] = 0;
+        record_words[8] = 0x1000;
+        record_words[9] = 0;
+        record_words[10] = 0x1000;
+        record_words[11] = 0;
+        record_words[12] = 0;
+        record_words[13] = 0;
+    } while (0);
+    obj->f38.z = z;
+}
 
 /* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
 void func_80112AB4(StgRec *obj) {
@@ -1103,7 +1147,19 @@ void func_80112AF4(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112B28);
+extern u32 D_8011C94C[];
+
+/* The per-pass step of the scaling object: runs the sub-state D_8011C94C[f09], then the x and z scale halfwords of the matrix (+0x18 and +0x28) are f0D percent of 0x1000. */
+void func_80112B28(StgRec *obj) {
+    /* PS1-layout: the matrix words at 0x18 and 0x28 of the record */
+    s32 *record_words = (s32 *)obj;
+    s32 scale;
+
+    PS1_FN(StgFn, D_8011C94C[obj->f09])(obj);
+    scale = ((s32)obj->f0D << 12) / 100;
+    *(s16 *)&record_words[6] = scale;
+    *(s16 *)&record_words[10] = scale;
+}
 
 /* An object-loop handler (D_8011A6CC[3], slot 0x6C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80112B9C(ObjHdr *h) {
