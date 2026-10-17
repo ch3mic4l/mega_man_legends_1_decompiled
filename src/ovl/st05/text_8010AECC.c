@@ -270,8 +270,6 @@ void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
 void func_8010AC70(StgRec *h);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010AECC);
-
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u8 D_80130AD8[4]; /* the f4 value that triggers the spawn, by f0B */
 extern u8 D_80130ADC[4][4]; /* four rows of four f180 indexes, by f0B */
@@ -279,6 +277,77 @@ u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_80047228(void *rec, void *pos, s32 arg);
+
+/* Sub-state 2 of D_80130AB8 (the mode handler table of func_8010A9EC) of the object func_8010A860 sets up, a hop: state 0 sets the animation 0x25, the offset pair +0x44 / +0x46 (-0xB, -0x18), +0x110 = 7, the
+ * countdown +4 = 4, clears the sub-record's +8 and its flags bit 3. State 1 counts down; at 1 and 0 the record is moved by the pair (func_8002FEA4, then the collision func_8004B414); below 0 the countdown becomes 0xB and the
+ * animation 0x26. State 2 moves it by f44 * 0x10 and a rise growing by 8 per step (+0x46 = (8 - countdown) * 8), stopping the forward step (+0x44 = 0) on a wall hit (bits 8..11 of the result); on a floor hit
+ * (bit 12) with the countdown spent the countdown is 0x26 and the animation 0x27. State 3 counts 0x26 down to the animation 0x28 and the countdown 0x11, state 4 counts it down and sets the flags 0x109 and +0x110 = 6. */
+void func_8010AECC(StgRec *arg0) {
+    StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u16 c;
+    s32 d;
+    s32 rise;
+    s32 hit;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 0x25;
+        arg0->f44 = -0xB;
+        arg0->f46 = -0x18;
+        arg0->f110 = 7;
+        arg0->state = arg0->state + 1;
+        t->f4 = 4;
+        t->f8 = 0;
+        t->flags = t->flags & 0xFFF7;
+    case 1:
+        c = t->f4 - 1;
+        t->f4 = c;
+        if ((s16)c >= 0) {
+            if ((s16)c < 2) {
+                func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+                func_8004B414((u8 *)arg0);
+            }
+            return;
+        }
+        t->f4 = 0xB;
+        arg0->fAC = 0x26;
+        arg0->state = arg0->state + 1;
+    case 2:
+        d = *(u16 *)&t->f4 - 1;
+        rise = 8 - d;
+        t->f4 = d;
+        arg0->f46 = rise * 8;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (rise << 19) >> 12, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                arg0->f44 = 0;
+            }
+            if ((hit & 0x1000) && t->f4 <= 0) {
+                t->f4 = 0x26;
+                arg0->fAC = 0x27;
+                arg0->state = arg0->state + 1;
+            }
+        }
+        break;
+    case 3:
+        c = t->f4 - 1;
+        t->f4 = c;
+        if ((s16)c < 0) {
+            t->f4 = 0x11;
+            arg0->fAC = 0x28;
+            arg0->state = arg0->state + 1;
+    case 4:
+            c = t->f4 - 1;
+            t->f4 = c;
+            if ((s16)c < 0) {
+                t->flags = t->flags | 0x109;
+                arg0->f110 = 6;
+            }
+        }
+        break;
+    }
+}
 
 void func_8010B0C4(StgRec *arg0) {
     StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
