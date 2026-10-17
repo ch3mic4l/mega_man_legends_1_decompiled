@@ -52,6 +52,7 @@ class SimHerdr:
                   "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "terminal_title_stripped": "MML Orchestrator"}
         self.events = sorted(events, key=lambda e: e[0])
         self.clear, self.lands_after, self.prompts, self.screen_text = clear, prompt_lands_after, 0, screen
+        self.screen_reads, self.screen_ok_reads = 0, None  # screen_ok_reads: reads that succeed before every later one fails
         clock.hooks.append(self.tick)
 
     def set(self, **f):
@@ -88,6 +89,9 @@ class SimHerdr:
         self.calls.append(("keys", pane) + keys)
 
     def screen(self, pane):
+        self.screen_reads += 1
+        if self.screen_ok_reads is not None and self.screen_reads > self.screen_ok_reads:
+            raise OSError("herdr agent read failed (simulated)")  # what the real Herdr.screen() does
         return self.screen_text
 
     def sent(self):
@@ -116,6 +120,10 @@ def make(checkout, tmp_path, **kw):
     sim.a["cwd"] = str(checkout)
     log = sc.Log(tmp_path / "cycle.log")
     return sc.Cycle(sim, log, clock, PANE, checkout, o), sim, clock
+
+
+def sent_texts(sim):
+    return [c[2] for c in sim.sent() if c[0] == "prompt"]
 
 
 def log_text(tmp_path):
@@ -256,6 +264,159 @@ def test_dry_run_sends_and_waits_for_nothing(checkout, tmp_path):
     cyc.run()
     assert sim.sent() == [] and clock.t == 0
     assert "dry run: would" in log_text(tmp_path)
+
+
+# -- m7-cycle r2: the gate before every send, the lifecycle of a prompt, a failed read, the deadline ----------------
+
+LONG = "\n".join(f"a long line of the old conversation number {i}" for i in range(6))
+
+
+def test_activity_during_the_screen_read_before_the_clear_restarts_the_settle(checkout, tmp_path):
+    # no session id: the screen is read before /clear (up to 30 s); the agent starts working meanwhile
+    cyc, sim, clock = make(checkout, tmp_path, screen=LONG)
+    sim.a["agent_session"] = None
+    state_at_send, reads = [], []
+    orig_screen, orig_prompt = sim.screen, sim.prompt
+
+    def screen(pane):
+        reads.append(clock.t)
+        if len(reads) == 1:
+            sim.set(agent_status="working")
+            sim.at(2, agent_status="done")  # the notification turn ends 2 s later
+        return orig_screen(pane)
+
+    sim.screen = screen
+    sim.prompt = lambda p, t: (state_at_send.append((t, sim.a["agent_status"], clock.t)), orig_prompt(p, t))
+    cyc.run()
+    t, status, when = state_at_send[0]
+    assert t == "/clear" and status == "done"  # never while the agent was working
+    assert when >= reads[0] + 2 + cyc.o.settle  # a new settle counted from the end of that activity
+    assert len(reads) >= 2
+
+
+def test_the_retry_is_not_sent_to_a_pane_that_became_a_worker_during_the_landing_wait(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        if t == sc.DEFAULT_PROMPT and sim.prompts == 1:
+            sim.at(10.5, name="mml-coder2")  # after the last poll of the landing wait, before the retry
+        return r
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="pane changed"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert not [c for c in sim.sent() if c[0] == "keys"]  # not even the ctrl+u
+
+
+def test_a_turn_that_finished_before_the_first_poll_counts_as_landed(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        if t == sc.DEFAULT_PROMPT:
+            sim.calls.append(("prompt", p, t))
+            sim.prompts += 1
+            sim.set(agent_status="working")
+            sim.set(agent_status="idle")  # a whole turn inside the submit call
+            return None
+        return orig(p, t)
+
+    sim.prompt = prompt
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]  # sent once
+    assert not [c for c in sim.sent() if c[0] == "keys"]
+
+
+def test_a_completed_turn_counted_by_the_agent_is_delivery_without_a_state_change_seen(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        if t == sc.DEFAULT_PROMPT:
+            sim.calls.append(("prompt", p, t))
+            sim.a["completion_seq"] = 3  # herdr counted a finished turn; the state counter we polled before did not move
+            return None
+        return orig(p, t)
+
+    sim.prompt = prompt
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+
+
+def test_the_prompt_commands_own_answer_can_show_the_turn(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        if t == sc.DEFAULT_PROMPT:
+            sim.calls.append(("prompt", p, t))
+            return dict(sim.a, agent_status="working")  # the snapshot herdr answered with
+        return orig(p, t)
+
+    sim.prompt = prompt
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+
+
+def test_a_prompt_with_no_sign_of_a_turn_is_still_retried_once(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=2)
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT, sc.DEFAULT_PROMPT]
+
+
+def test_a_failed_screen_read_is_not_proof_that_the_clear_took(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, screen=LONG, clear="ignored")
+    sim.a["agent_session"] = None
+    sim.screen_ok_reads = 1  # the read before the /clear works, every later one fails
+    with pytest.raises(sc.Failed, match="did not take"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear"]  # no pickup prompt into the old session
+
+
+def test_a_blank_screen_is_not_proof_either(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, screen=LONG, clear="ignored")
+    sim.a["agent_session"] = None
+    reads = []
+    sim.screen = lambda pane: (reads.append(1), LONG if len(reads) == 1 else "")[1]
+    with pytest.raises(sc.Failed, match="did not take"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear"]
+
+
+def test_without_a_session_id_and_an_unreadable_screen_nothing_is_sent(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, screen=LONG)
+    sim.a["agent_session"] = None
+    sim.screen_ok_reads = 0
+    with pytest.raises(sc.Failed, match="could not be verified"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_the_deadline_expires_during_the_landing_wait_and_no_retry_follows(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99, o=opts(timeout=0.3))  # 18 s
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert not [c for c in sim.sent() if c[0] == "keys"]
+    assert clock.t <= 18 + 1e-6  # sleeps are cut at the deadline, polling stops there
+
+
+def test_a_herdr_call_never_outlives_the_overall_deadline(tmp_path, monkeypatch):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "herdr").write_text("#!/bin/sh\nsleep 5\n")
+    (bin_dir / "herdr").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
+    h = sc.Herdr()
+    h.limit = time.monotonic() + 0.4
+    t0 = time.monotonic()
+    assert h.run("agent", "get", PANE)[0] == 124 and time.monotonic() - t0 < 3
+    h.limit = time.monotonic() - 1
+    t0 = time.monotonic()
+    assert h.run("agent", "get", PANE)[0] == 124 and time.monotonic() - t0 < 0.5  # not even started
 
 
 # -- layer 2: the command against a fake herdr on PATH -------------------------------------------------------------

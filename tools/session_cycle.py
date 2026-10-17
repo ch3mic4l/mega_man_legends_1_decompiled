@@ -77,11 +77,19 @@ class Herdr:
     def __init__(self, session=None, timeout=30):
         self.prefix = ["herdr"] + (["--session", session] if session else [])
         self.timeout = timeout
+        self.limit = None  # time.monotonic() value after which no call may run (the cycle's overall deadline)
 
     def run(self, *args):
-        """(exit code, parsed JSON or None, raw stdout+stderr). A hung call counts as exit 124."""
+        """(exit code, parsed JSON or None, raw stdout+stderr). A hung call counts as exit 124, and so does a call
+        that would end after `limit`: its timeout is cut to the time left."""
+        timeout = self.timeout
+        if self.limit is not None:
+            left = self.limit - time.monotonic()
+            if left <= 0:
+                return 124, None, "past the overall deadline"
+            timeout = min(timeout, left)
         try:
-            p = subprocess.run(self.prefix + list(args), capture_output=True, text=True, timeout=self.timeout, stdin=subprocess.DEVNULL)
+            p = subprocess.run(self.prefix + list(args), capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             return 124, None, "timeout"
         except OSError as e:
@@ -105,9 +113,13 @@ class Herdr:
         raise OSError(f"herdr agent get {pane} failed (exit {rc}): {raw[:200]}")
 
     def prompt(self, pane, text):
-        rc, _, raw = self.run("agent", "prompt", pane, text)
+        """Submits `text`; returns the agent's record as of the submission (herdr's `agent_prompted` answer: its state
+        and counters then, a turn that is just starting or has already finished included) or None when the answer has none."""
+        rc, js, raw = self.run("agent", "prompt", pane, text)
         if rc != 0:
             raise OSError(f"herdr agent prompt {pane} failed (exit {rc}): {raw[:200]}")
+        agent = js.get("result", {}).get("agent") if isinstance(js, dict) and isinstance(js.get("result"), dict) else None
+        return agent if isinstance(agent, dict) else None
 
     def keys(self, pane, *keys):
         rc, _, raw = self.run("agent", "send-keys", pane, *keys)
@@ -115,8 +127,11 @@ class Herdr:
             raise OSError(f"herdr agent send-keys {pane} failed (exit {rc}): {raw[:200]}")
 
     def screen(self, pane):
+        """The visible screen text; OSError when it cannot be read (an empty string is a screen, a failure is not)."""
         rc, _, raw = self.run("agent", "read", pane, "--source", "visible", "--lines", "60")
-        return raw if rc == 0 else ""
+        if rc != 0:
+            raise OSError(f"herdr agent read {pane} failed (exit {rc}): {raw[:200]}")
+        return raw
 
 
 def session_of(agent):
@@ -162,11 +177,42 @@ class Cycle:
     def __init__(self, herdr, log, clock, pane, checkout, opts):
         self.h, self.log, self.clock, self.pane, self.checkout, self.o = herdr, log, clock, pane, checkout, opts
         self.deadline = clock.now() + opts.timeout * 60
+        if hasattr(herdr, "limit"):
+            herdr.limit = self.deadline  # the same monotonic clock: no herdr call outlives the overall deadline
 
     # -- helpers -----------------------------------------------------------------------------------------------
     def check_time(self, what):
-        if self.clock.now() > self.deadline:
+        if self.clock.now() >= self.deadline:
             raise Failed(f"overall timeout ({self.o.timeout:g} min) while {what}")
+
+    def sleep(self, seconds):
+        """Sleeps, but never past the overall deadline (the caller's next check_time then fails)."""
+        self.clock.sleep(max(0.0, min(seconds, self.deadline - self.clock.now())))
+
+    def gate(self, what, ref):
+        """The fresh lookup made immediately before every send: the agent record when the pane still hosts the
+        orchestrator (Failed otherwise), the deadline is not past, HANDOFF.md is fresh, the agent is ready for input and
+        nothing happened since `ref` (same session, same state-change counter); None when something did (the caller waits
+        for a new settle) or the lookup gave no answer."""
+        self.check_time(what)
+        handoff_age(self.checkout, self.o.max_handoff_age)
+        a = self.poll()
+        if a is None or a.get("agent_status") not in READY or a.get("interactive_ready", True) is False:
+            return None
+        if session_of(a) != session_of(ref) or a.get("state_change_seq") != ref.get("state_change_seq"):
+            return None
+        return a
+
+    def delivered(self, a, base):
+        """True when `a` (a record polled, or the answer of the prompt command) shows the prompt sent after `base` was
+        read started a turn, one still running or already finished: working/blocked, a completed turn counted, or any
+        state change since."""
+        if a.get("agent_status") in ("working", "blocked"):
+            return True
+        if (a.get("completion_seq") or 0) > (base.get("completion_seq") or 0):
+            return True
+        seq0 = base.get("state_change_seq")
+        return seq0 is not None and a.get("state_change_seq") is not None and a.get("state_change_seq") != seq0
 
     def poll(self):
         """The pane's agent now, identity re-checked (Failed if it stopped being the orchestrator), or None while
@@ -210,7 +256,7 @@ class Cycle:
             else:
                 since = None
             last_seq = seq
-            self.clock.sleep(self.o.poll)
+            self.sleep(self.o.poll)
 
     # -- the steps -----------------------------------------------------------------------------------------------
     def run(self):
@@ -225,13 +271,22 @@ class Cycle:
                 f"wait for a new session id and idle, send {o.prompt!r} (retry once if it does not start a turn); sending nothing")
             return
 
-        # (a) never interrupt a turn
-        a = self.wait_ready("waiting for the turn to end", o.settle)
-        handoff_age(self.checkout, o.max_handoff_age)
-        old = session_of(a)
-        before = self.h.screen(self.pane) if old is None else ""
-        if old is None:
-            log("WARN: the agent reports no session id; the /clear will be judged by the screen instead")
+        # (a) never interrupt a turn; every send is preceded by a fresh gate (identity, readiness, the state-change
+        # counter, HANDOFF.md, the deadline), and anything that happened in between restarts the settle time
+        while True:
+            a = self.wait_ready("waiting for the turn to end", o.settle)
+            handoff_age(self.checkout, o.max_handoff_age)
+            old = session_of(a)
+            before = None
+            if old is None:
+                log("WARN: the agent reports no session id; the /clear will be judged by the screen instead")
+                try:
+                    before = self.h.screen(self.pane)
+                except OSError as e:
+                    raise Failed(f"no session id and the screen cannot be read, so the /clear could not be verified; nothing was sent: {e}")
+            if self.gate("checking the agent before the /clear", a) is not None:
+                break
+            log("the agent was active again before the /clear could be sent; waiting for a new settle")
 
         # (b) /clear, by pane id (the name is lost on /clear)
         log(f"sending '/clear' to pane {self.pane} (session {old})")
@@ -242,27 +297,45 @@ class Cycle:
         self.wait_cleared(old, before)
 
         # (c) the new session, ready and idle (the SessionStart hook starts team.sh --background; not waited for)
-        a = self.wait_ready("waiting for the new session", o.ready_settle, need_session_change_from=old if old else None,
-                            give_up=o.ready_timeout)
-        log(f"new session {session_of(a)} is ready")
+        while True:
+            a = self.wait_ready("waiting for the new session", o.ready_settle, need_session_change_from=old if old else None,
+                                give_up=o.ready_timeout)
+            log(f"new session {session_of(a)} is ready")
+            if self.gate("checking the new session before the pickup prompt", a) is not None:
+                break
+            log("the new session was active again before the prompt could be sent; waiting for a new settle")
 
-        # (d) the pickup prompt; it landed when the agent starts working
+        # (d) the pickup prompt; it landed when a turn started (still running or already finished)
+        base = a
         for attempt in (1, 2):
             if attempt == 2:
                 log("retrying: clearing the input line (ctrl+u) and sending the prompt again")
+                if self.gate("checking the agent before the retry", base) is None:
+                    # something happened since the first send, or the lookup gave no answer: it may have landed after all
+                    cur = self.poll()
+                    if cur is not None and self.delivered(cur, base):
+                        log("the pickup prompt landed (a state change was seen at the retry gate). Cycle done.")
+                        return
+                    raise Failed("could not establish that no turn started before the retry; not resending (the pickup prompt may or may not have landed)")
                 try:
                     self.h.keys(self.pane, "ctrl+u")
                 except OSError as e:
                     log(f"WARN: {e}")
+                if self.gate("checking the agent before the retry prompt", base) is None:
+                    raise Failed("the agent changed while the input line was cleared; not resending")
             log(f"sending the pickup prompt (attempt {attempt}): {o.prompt!r}")
+            ack = None
             try:
-                self.h.prompt(self.pane, o.prompt)
+                ack = self.h.prompt(self.pane, o.prompt)
             except OSError as e:
                 log(f"WARN: {e}")
-            if self.landed():
-                log("the pickup prompt landed: the agent is working. Cycle done.")
+            if isinstance(ack, dict) and self.delivered(ack, base):
+                log("the pickup prompt landed (herdr's answer shows the turn). Cycle done.")
                 return
-            log(f"WARN: the agent did not start working within {o.land_timeout:g} s of attempt {attempt}")
+            if self.landed(base):
+                log("the pickup prompt landed: a turn started. Cycle done.")
+                return
+            log(f"WARN: no turn started within {o.land_timeout:g} s of attempt {attempt}")
         raise Failed("the pickup prompt did not land after one retry; the new session is waiting at its prompt")
 
     def wait_cleared(self, old, before):
@@ -280,24 +353,34 @@ class Cycle:
                     return
             if self.clock.now() > end:
                 raise Failed(f"the /clear did not take within {self.o.clear_timeout:g} s (session still {old}); nothing else was sent")
-            self.clock.sleep(self.o.poll)
+            self.sleep(self.o.poll)
 
     def screen_is_fresh(self, before):
-        """True when most of the long lines the screen showed before the /clear are gone."""
+        """True only on positive evidence: the screen was read, shows something, and most of the long lines it showed
+        before the /clear are gone. A failed read is not evidence (False)."""
         lines = {ln.strip() for ln in before.splitlines() if len(ln.strip()) >= 20}
         if not lines:
             return False
-        now = self.h.screen(self.pane)
+        try:
+            now = self.h.screen(self.pane)
+        except OSError as e:
+            self.log(f"WARN: {e}")
+            return False
+        if not now.strip():
+            return False
         left = sum(1 for ln in lines if ln in now)
         return left * 5 <= len(lines)
 
-    def landed(self):
+    def landed(self, base):
+        """Polls for `land_timeout` s (never past the overall deadline) for a sign that the prompt sent after `base` started
+        a turn."""
         end = self.clock.now() + self.o.land_timeout
         while self.clock.now() <= end:
+            self.check_time("waiting for the pickup prompt to land")
             a = self.poll()
-            if a is not None and a.get("agent_status") in ("working", "blocked"):
+            if a is not None and self.delivered(a, base):
                 return True
-            self.clock.sleep(self.o.poll)
+            self.sleep(self.o.poll)
         return False
 
 
