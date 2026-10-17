@@ -1464,7 +1464,7 @@ s32 func_8010E8A0(StgRecF440 *arg0) {
     u16 *p = &arg0->f440;
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(arg0))) || (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f484, 0x400, (VECTOR *)(pl + 0x1C /* PS1-layout */), D_800B5206, 0x800) != 0)) {
+    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(arg0))) || (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f484, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, D_800B5206, 0x800) != 0)) {
         *p = (u16)(*p & 0xFF7F);
     } else {
         arg0->f440 = (u16)(arg0->f440 | 0x80);

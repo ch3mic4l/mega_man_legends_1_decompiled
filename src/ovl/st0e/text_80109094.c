@@ -594,13 +594,13 @@ s32 func_800302E4(u8 *, u8 *);
 void Stg_player_contact(StgRec *obj) {
     s32 obj_pos16[3];
     s16 fx_offset[3];
-    u8 *player = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+    PL_WORK *player = (PL_WORK *)D_800B51B0; /* kept across the calls */
 
-    if (func_800302E4(player + 0x14, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
+    if (func_800302E4((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
-        if (func_80031DCC((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)(player + 0x1C), D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
+        if (func_80031DCC((VECTOR *)obj_pos16, *(s16 *)((u8 *)obj + 0x32) + 0x400, 0x100, (VECTOR *)&player->fix, D_800B5206[0], 0x800) != 0) { /* PS1-layout: halfword at +0x32 */
             obj->f09 = 1;
             if (obj->f0C == 0) {
                 fx_offset[0] = -0x900;
