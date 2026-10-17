@@ -13,7 +13,12 @@ nonzero), every link with the same, SDL3 not instrumented (the normal tree's sta
      FAIL with the report they name, and the `none` control must pass: a tree where the sanitizers found nothing proves nothing unless
      they are live in it;
   2. the programs `make pc-test` runs (pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest, pc_cdtest, pc_xatest, pc_xaplay --dummy,
-     pc_padtest, pc_padinput, pc_datatest, pc_threadtest, pc_libgtetest, pc_sndtest, pc_videotest, pc_functest, pc_cardtest), each must exit 0 with its own PASS line and no sanitizer report;
+     pc_padtest, pc_padinput, pc_datatest, pc_threadtest, pc_libgtetest, pc_sndtest, pc_videotest, pc_functest, pc_cardtest), each must exit 0 with its own PASS line and no sanitizer report.
+     `pc_functest` is one program in the count but runs one function per process through `functest_par.py` (the scheduler `make pc-test` uses; `run_functest`):
+     up to `--functest-jobs` (default the PC_JOBS cap, 12) children at once at nice 19, longest first (the sanitized timings are kept in
+     build/pc-san/functest-times.json, apart from the normal build's), the sanitizer environment inherited, no RLIMIT_AS (ASan reserves ~14 TiB of address
+     space; a child peaks at 40-65 MB resident), and a child fails on any sanitizer report in its output as well as on functest_par's own rules. A UBSan
+     halt therefore stops one function, not the run: every failing function is named in the FAIL line and its whole output printed;
   3. `pc_gtetest --replay` on the vector stream of `make pc-gte` (seed 1, `--gte-count` vectors, default all 60,000: 11.7 million
      operations; written under build/pc-san/gte/), and its output must equal the normal build's replay of the same stream byte for byte
      (build/pc/pc_gtetest, when built; else only the sanitizer run counts, and the line says so);
@@ -53,13 +58,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+from jobs import PC_JOBS as JOBS_MAX  # noqa: E402    (the one parallel-job cap)
 import cd_check  # noqa: E402    (under_build: the no-symlink containment rule the other wrappers use)
 import smoke     # noqa: E402    (process-group kill and the terminating-signal guard)
 
 PYTHON = str(ROOT / ".venv" / "bin" / "python")
 DEFAULT_DIR = "build/pc-san"
 TIMEOUT = 900
-FUNCTEST_FACTOR = 4  # pc_functest's per-function tests run ~15 min sanitized (145 functions, 23.6 million checks, 1038 s for the whole run): four times the per-program timeout
+FUNCTEST_FACTOR = 4  # the whole parallel pc_functest run may take this many times the per-program timeout (it took 1038 s as one serial process, 145 functions, 23.6 million checks)
+FUNCTEST_CHILD_FACTOR = 2   # one sanitized function's own timeout, in per-program timeouts (functest_par's default, 1800 s, at the default --timeout)
+FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (12); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
 CUE = "disks/us/MML.cue"
 DISC_XML = "extract/us/disc.xml"
 NORMAL_REPLAY = "build/pc/pc_gtetest"
@@ -264,6 +272,37 @@ def check_program(rep, name, argv, env, timeout, summary=None):
         rep.ok(name, secs, last_line(out)[:110])
 
 
+def run_functest(rep, build, env, timeout, jobs):
+    """The sanitized `pc_functest` as one program of the count, run one function per process by `functest_par.py` (the scheduler `make pc-test`
+    uses: `--list`, `--only F`, longest first, process groups, timeouts, nice 19, the PC_JOBS cap). Differences from the normal run: the children
+    inherit `env` (ASAN_OPTIONS/UBSAN_OPTIONS), `--mem-gb 0` (ASan reserves terabytes of address space, so RLIMIT_AS cannot bound a child; `jobs` bounds
+    the memory instead), `--times` is a file of the sanitized timings under the build directory, and a child also fails on any sanitizer report in its
+    output (`--fail-on`), so one function's finding does not hide the others (UBSan halts the child, not the run) and every failing function is listed
+    with its whole output. The program passes only on functest_par's own PASS line."""
+    rel = build.relative_to(ROOT).as_posix()
+    rep.programs += 1
+    name = "pc_functest"
+    argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_par.py"), "-j", str(jobs), "--binary", f"{rel}/pc_functest",
+            "--times", f"{rel}/functest-times.json", "--mem-gb", "0", "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
+            "--fail-on", SANITIZER_REPORT.pattern]
+    code, out, err, secs = run(argv, env, timeout * FUNCTEST_FACTOR)
+    line = last_line(out)
+    if code is None:
+        rep.fail(name, f"timeout after {timeout * FUNCTEST_FACTOR:g} s", out, err)
+    elif code == 0 and re.match(r"pc-functest: PASS", line):
+        rep.ok(name, secs, f"{line[:80]}; {jobs} at once")
+    else:
+        m = re.search(r"; failed: (.*)$", line)
+        funcs = re.findall(r"(\w+) \(", m.group(1)) if m else []
+        label = f"{name} [{', '.join(funcs)}]" if funcs else name
+        rep.failed.append(label)
+        print(f"pc-san: {label} FAIL: exit {code}: {line[:200]}")
+        if out.strip():
+            print(out.rstrip("\n"))             # every failing function's whole output, as functest_par printed it
+        if err.strip():
+            print(tail(err, 10))
+
+
 def run_controls(rep, build, env, timeout):
     prog = str(build / "pc_santest")
     for control, report in CONTROLS:
@@ -403,7 +442,8 @@ def main(argv=None):
     ap.add_argument("--build-dir", default=DEFAULT_DIR, help="the sanitizer tree (default %(default)s)")
     ap.add_argument("--gte-count", type=int, default=None, help="vectors of the GTE replay stream (default: all, 60,000)")
     ap.add_argument("--no-disc", action="store_true", help="skip the check programs on the disc image")
-    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: four times that)")
+    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: each function twice that, the whole run four times)")
+    ap.add_argument("--functest-jobs", type=int, default=FUNCTEST_JOBS, help="pc_functest children at once (default %(default)s, clamped by functest_par to 1..PC_JOBS)")
     args = ap.parse_args(argv)
     try:
         build = (ROOT / args.build_dir).resolve()
@@ -454,7 +494,7 @@ def main(argv=None):
         check_program(rep, "pc_libgtetest", [str(build / "pc_libgtetest")], env, t, r"pc-libgtetest: PASS")
         check_program(rep, "pc_sndtest", [str(build / "pc_sndtest")], env, t, r"pc-sndtest: PASS")
         check_program(rep, "pc_videotest", [str(build / "pc_videotest"), f"{w}/videotest-work"], env, t, r"pc-videotest: PASS")
-        check_program(rep, "pc_functest", [str(build / "pc_functest")], env, t * FUNCTEST_FACTOR, r"pc-functest: PASS")
+        run_functest(rep, build, env, t, args.functest_jobs)
         check_program(rep, "pc_cardtest", [str(build / "pc_cardtest")], env, t, r"pc-cardtest: PASS")
         run_replay(rep, build, env, t, count)
 

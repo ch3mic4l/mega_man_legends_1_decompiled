@@ -81,6 +81,15 @@ elif kind == "crashleft":
 elif kind == "mem":
     x = bytearray(2 << 30)
     print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
+elif kind == "report":
+    print("x.c:1:1: runtime error: shift exponent 40 is too large for 32-bit type 'int'", file=sys.stderr)
+    print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
+elif kind == "reportexit":
+    print("==1==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x1")
+    sys.exit(1)
+elif kind == "env":
+    print("asan=" + os.environ.get("ASAN_OPTIONS", "unset") + " ubsan=" + os.environ.get("UBSAN_OPTIONS", "unset"))
+    print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
 elif kind == "grandchild":
     import subprocess
     subprocess.Popen(["sleep", "600.77"])
@@ -556,3 +565,55 @@ def test_quick_runs_everything_when_the_selector_says_so(tmp_path, capsys, monke
     assert out == ("pc-functest QUICK: PASS (30 checks, 3 of 3 functions; 0 skipped, all run because include/x.h is part of src/pc/runtime/r.c, "
                    "shared code, full run: make pc-test)\n")
     assert "every function runs: include/x.h" in err
+
+
+# ---- --fail-on (m7-sanpar r1): the sanitizer run's way to fail a child on a report in its output ----
+
+SAN = r"AddressSanitizer|LeakSanitizer|runtime error:|UndefinedBehaviorSanitizer"
+
+
+def test_fail_on_fails_a_child_that_passes_with_a_report_in_its_output(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a", "b", "c"], {"b": {"kind": "report"}})
+    code, out, _ = run_main(tmp_path, exe, "--fail-on", SAN, capsys=capsys)
+    assert code == 1
+    assert "runtime error: shift exponent 40" in out                              # b's whole output is printed
+    last = out.splitlines()[-1]
+    assert last.startswith("pc-functest: FAIL (") and "failed: b (output matches /" in last and "a (" not in last and "c (" not in last
+    assert "x.c:1:1: runtime error: shift exponent 40 is too large" in last      # the reason names the first matching line
+
+
+def test_without_fail_on_the_same_child_passes(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a", "b"], {"b": {"kind": "report"}})
+    code, out, _ = run_main(tmp_path, exe, capsys=capsys)
+    assert code == 0 and out == "pc-functest: PASS (20 checks, 2 function(s))\n"
+
+
+def test_fail_on_reports_every_failing_function_not_only_the_first(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a", "b", "c", "d"], {"a": {"kind": "report"}, "c": {"kind": "reportexit"}, "d": {"kind": "fail", "bad": 1}})
+    code, out, _ = run_main(tmp_path, exe, "--fail-on", SAN, "-j", "1", capsys=capsys)
+    assert code == 1
+    for needle in ("--- a: FAIL", "--- c: FAIL", "--- d: FAIL", "AddressSanitizer: heap-buffer-overflow", "FAIL check x in d"):
+        assert needle in out
+    last = out.splitlines()[-1]
+    assert last.startswith("pc-functest: FAIL (") and "a (" in last and "c (exit 1, output matches" in last and "d (exit 1)" in last and "b (" not in last
+
+
+def test_fail_on_leaves_clean_children_alone(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a", "b"])
+    code, out, _ = run_main(tmp_path, exe, "--fail-on", SAN, capsys=capsys)
+    assert code == 0 and out == "pc-functest: PASS (20 checks, 2 function(s))\n"
+
+
+def test_a_bad_fail_on_regex_is_a_usage_error(tmp_path, capsys):
+    exe = make_fake(tmp_path, ["a"])
+    with pytest.raises(SystemExit) as e:
+        fp.main(["--binary", str(exe), "--fail-on", "("])
+    assert e.value.code == 2 and "--fail-on" in capsys.readouterr().err
+
+
+def test_the_children_inherit_the_environment(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("ASAN_OPTIONS", "detect_leaks=1:x=y")
+    monkeypatch.setenv("UBSAN_OPTIONS", "halt_on_error=1")
+    exe = make_fake(tmp_path, ["a"], {"a": {"kind": "env"}})
+    code, out, _ = run_main(tmp_path, exe, "-v", capsys=capsys)
+    assert code == 0 and "asan=detect_leaks=1:x=y ubsan=halt_on_error=1" in out

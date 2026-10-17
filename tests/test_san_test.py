@@ -472,3 +472,103 @@ def test_a_game_that_neither_stopped_nor_returned_or_missed_a_press_fails(tmp_pa
 def test_a_game_that_leaves_no_log_is_a_failure(tmp_path, monkeypatch, capsys):
     assert len(run_game_of(fake_game(tmp_path, monkeypatch, write_log=False)).failed) == 1
     assert "no log" in capsys.readouterr().out
+
+
+# ---- the parallel sanitized pc_functest (m7-sanpar r1) ------------------------------------------------------------------------------
+
+import shutil  # noqa: E402
+
+FAKE_FUNCTEST = r'''#!{python}
+import json, os, sys
+here = os.path.dirname(os.path.abspath(__file__))
+cfg = json.load(open(os.path.join(here, "fake.json")))
+a = sys.argv[1:]
+if a == ["--list"]:
+    print("\n".join(cfg["names"]))
+    sys.exit(0)
+name = a[1]
+kind = cfg["behaviour"].get(name, "pass")
+open(os.path.join(here, "seen.log"), "a").write("%s %s\n" % (name, os.environ.get("ASAN_OPTIONS", "unset")))
+if kind == "report":
+    print("src/x.c:7:3: runtime error: load of misaligned address 0x1 for type 'u32'", file=sys.stderr)
+    print("pc-functest: PASS (3 checks, 1 function(s))")
+elif kind == "halt":
+    print("src/x.c:7:3: runtime error: member access within misaligned address")
+    sys.exit(1)
+else:
+    print("pc-functest: PASS (5 checks, 1 function(s))")
+'''
+
+
+@pytest.fixture
+def san_root(tmp_path, monkeypatch):
+    """A scratch checkout holding functest_par.py and its imports, a sanitizer build directory with a fake pc_functest."""
+    pc = tmp_path / "tools" / "pc"
+    pc.mkdir(parents=True)
+    for f in ("functest_par.py", "functest_select.py", "jobs.py"):
+        shutil.copy(ROOT / "tools" / "pc" / f, pc / f)
+    build = tmp_path / "build" / "pc-san"
+    build.mkdir(parents=True)
+    exe = build / "pc_functest"
+    exe.write_text(FAKE_FUNCTEST.format(python=sys.executable))
+    exe.chmod(0o755)
+    monkeypatch.setattr(san_test, "ROOT", tmp_path)
+    monkeypatch.setattr(san_test, "PYTHON", sys.executable)
+
+    def configure(names, behaviour=None):
+        import json
+        (build / "fake.json").write_text(json.dumps({"names": names, "behaviour": behaviour or {}}))
+        return build
+    return configure
+
+
+def test_functest_runs_one_process_per_function_with_the_sanitizer_environment(san_root, capsys):
+    build = san_root(["a", "b", "c"])
+    rep = san_test.Report()
+    env = san_test.environment()
+    san_test.run_functest(rep, build, env, 30, 2)
+    out = capsys.readouterr().out
+    assert rep.failed == [] and rep.programs == 1                     # one program in the count, as before
+    assert out.startswith("pc-san: pc_functest ok (") and "pc-functest: PASS (15 checks, 3 function(s))" in out and "2 at once" in out
+    seen = sorted((build / "seen.log").read_text().splitlines())
+    assert [l.split()[0] for l in seen] == ["a", "b", "c"]
+    assert all(l.split(" ", 1)[1] == env["ASAN_OPTIONS"] for l in seen)      # ASAN_OPTIONS reached every child
+
+
+def test_a_sanitizer_report_in_an_otherwise_passing_child_fails_it(san_root, capsys):
+    build = san_root(["a", "b"], {"b": "report"})
+    rep = san_test.Report()
+    san_test.run_functest(rep, build, san_test.environment(), 30, 2)
+    out = capsys.readouterr().out
+    assert rep.failed == ["pc_functest [b]"]
+    assert "pc-san: pc_functest [b] FAIL" in out and "runtime error: load of misaligned address" in out
+
+
+def test_every_failing_function_is_named_and_printed(san_root, capsys):
+    build = san_root(["a", "b", "c", "d"], {"a": "halt", "c": "report"})
+    rep = san_test.Report()
+    san_test.run_functest(rep, build, san_test.environment(), 30, 4)
+    out = capsys.readouterr().out
+    assert rep.failed == ["pc_functest [a, c]"]
+    assert "--- a: FAIL" in out and "--- c: FAIL" in out and "--- b" not in out
+    assert "member access within misaligned address" in out and "load of misaligned address" in out      # both outputs, not only the first
+
+
+def test_the_sanitized_timings_have_a_file_of_their_own(san_root, capsys):
+    build = san_root(["a", "b"])
+    normal = build.parent / "pc"
+    normal.mkdir()
+    (normal / "functest-times.json").write_text("{\"a\": 99.0}\n")
+    san_test.run_functest(san_test.Report(), build, san_test.environment(), 30, 2)
+    capsys.readouterr()
+    import json
+    times = json.loads((build / "functest-times.json").read_text())
+    assert set(times) == {"a", "b"} and times["a"] < 50                    # this run's seconds, not the normal build's 99
+    assert json.loads((normal / "functest-times.json").read_text()) == {"a": 99.0}
+
+
+def test_a_functest_list_that_fails_is_a_failure_of_the_program(san_root, capsys):
+    build = san_root([])                                                    # no usable list: functest_par exits 2
+    rep = san_test.Report()
+    san_test.run_functest(rep, build, san_test.environment(), 30, 2)
+    assert rep.failed == ["pc_functest"] and "exit 2" in capsys.readouterr().out

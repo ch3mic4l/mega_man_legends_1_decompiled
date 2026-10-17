@@ -3,13 +3,17 @@
 (docs/pc-port.md, "FUNCTIONAL equivalence tests"; docs/commands.md). `make pc-test` runs this in place of the serial full run.
 
   .venv/bin/python tools/pc/functest_par.py [-j N] [--timeout S] [--list-timeout S] [--mem-gb G] [-v] [--times FILE] [--binary PATH]
-                                            [--quick [--since REF] [--slow-over S]]
+                                            [--fail-on REGEX] [--quick [--since REF] [--slow-over S]]
 
 At most N processes at once (default and cap: `tools/pc/jobs.py`'s PC_JOBS, 12; the Makefile passes its clamped `$(PC_JOBS)`), each niced to 19,
 in its own process group, with an address-space cap (RLIMIT_AS, default 4 GiB) and a wall-clock timeout (default 1800 s). The longest
 functions start first (seconds of the last run, kept in `build/pc/functest-times.json`; a function with no recorded time goes first).
 A failing function's whole output is printed, the others' only with `-v`. The last line is the same summary the serial program prints:
 `pc-functest: PASS (N checks, M function(s))` or `pc-functest: FAIL (F of N checks, M function(s)); failed: ...`.
+`--fail-on REGEX` (`make pc-san-test` passes the sanitizers' report pattern, with `--binary build/pc-san/pc_functest`, `--times build/pc-san/functest-times.json`
+and `--mem-gb 0`: ASan reserves terabytes of address space, so RLIMIT_AS cannot bound it) fails a child whose output (stdout and stderr merged) matches
+REGEX at all, whatever its exit status and PASS line say; the reason names the first matching line. The children inherit the environment, so
+`ASAN_OPTIONS`/`UBSAN_OPTIONS` reach them.
 A child passes only with exit 0, no `pc-functest: FAIL` line at all, and exactly one `pc-functest: PASS (N checks, 1 function(s))` line with
 N > 0 (every real test makes checks); anything else is a failure with the reason.
 `--quick` (`make pc-test-quick`) runs a subset (`functest_select.py`): the functions that depend (by the compiler's own dependency lists) on a file
@@ -203,9 +207,9 @@ class Child:
         return self.reap()
 
 
-def classify(rc, out, timed_out, seconds):
+def classify(rc, out, timed_out, seconds, fail_on=None):
     """(ok, checks, failed_checks, reason) of a finished one-function child. A pass is rc 0, no FAIL line at all, exactly one PASS line,
-    naming exactly 1 function, with more than 0 checks."""
+    naming exactly 1 function, with more than 0 checks, and (with `fail_on`, a compiled regex) no line matching it."""
     if timed_out:
         return False, 0, 0, f"timeout after {seconds:.0f} s"
     if rc < 0:
@@ -214,6 +218,10 @@ def classify(rc, out, timed_out, seconds):
         except ValueError:
             sig = str(-rc)
         return False, 0, 0, f"killed by {sig}"
+    hit = fail_on.search(out) if fail_on else None
+    if hit:
+        line = next((l for l in out.splitlines() if fail_on.search(l)), hit.group(0)).strip()
+        return False, 0, 0, f"output matches /{fail_on.pattern}/: {line[:150]}" if rc == 0 else f"exit {rc}, output matches /{fail_on.pattern}/: {line[:150]}"
     fail_lines, pass_lines = FAIL_LINE_RE.findall(out), PASS_LINE_RE.findall(out)
     if rc != 0:
         m = FAIL_RE.match(fail_lines[-1]) if fail_lines else None
@@ -238,15 +246,16 @@ def classify(rc, out, timed_out, seconds):
 
 
 class Job(Child):
-    def __init__(self, sup, name, binary, mem_bytes):
+    def __init__(self, sup, name, binary, mem_bytes, fail_on=None):
         super().__init__(sup, [str(binary), "--only", name], name, mem_bytes)
         self.name = name
+        self.fail_on = fail_on
         self.status = None
         self.output = ""
 
     def finish(self, rc):
         self.output = self.text()
-        self.status = classify(rc, self.output, self.timed_out, self.seconds)
+        self.status = classify(rc, self.output, self.timed_out, self.seconds, self.fail_on)
         self.close()
 
 
@@ -276,7 +285,7 @@ def quick_tail(quick):
     return f"{skipped} skipped, " + (f"all run because {why}, " if why else "") + "full run: make pc-test"
 
 
-def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None):
+def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=0.05, out=None, quick=None, fail_on=None):
     """Run every function of `names`; returns (exit code, summary line); (130, None) when cancelled. `quick` is None for a full run, else
     (listed, skipped, why): the number of functions `--list` gave, the number left out and, when the quick tier ran everything, the reason, for the
     summary line."""
@@ -288,7 +297,7 @@ def run(sup, names, binary, jobs, timeout, mem_bytes, verbose, times_file, poll=
         if sup.signum:
             return 130, None
         while pending and len(running) < jobs and not sup.signum:
-            running.append(Job(sup, pending.pop(0), binary, mem_bytes))
+            running.append(Job(sup, pending.pop(0), binary, mem_bytes, fail_on))
         time.sleep(poll)
         for j in list(running):
             rc = j.poll(timeout)
@@ -359,12 +368,17 @@ def main(argv=None):
     ap.add_argument("-v", "--verbose", action="store_true", help="print every function's output, not only a failure's")
     ap.add_argument("--times", default=str(DEFAULT_TIMES), help="file of the last run's seconds per function, must be inside build/ (default %(default)s)")
     ap.add_argument("--binary", default=str(DEFAULT_BINARY), help="the pc_functest program (default %(default)s)")
+    ap.add_argument("--fail-on", default=None, metavar="REGEX", help="a child whose output matches this regular expression fails (default: none)")
     ap.add_argument("--quick", action="store_true", help="the quick tier: changed functions, and those the last full run took --slow-over seconds or less to run")
     ap.add_argument("--since", default=None, metavar="REF", help="with --quick: the base ref of 'changed' (default the merge-base of HEAD with master)")
     ap.add_argument("--slow-over", type=float, default=SLOW_OVER, metavar="S", help="with --quick: skip functions whose last recorded time is over S seconds (default %(default)s)")
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != SLOW_OVER) and not a.quick:
         ap.error("--since and --slow-over need --quick")
+    try:
+        fail_on = re.compile(a.fail_on) if a.fail_on else None
+    except re.error as e:
+        ap.error(f"--fail-on: {e}")
     binary = Path(a.binary)
     if not os.access(binary, os.X_OK):
         print(f"functest_par: {binary} is not built (make pc)", file=sys.stderr)
@@ -389,7 +403,7 @@ def main(argv=None):
             if a.quick:
                 names, skipped, why = quick_names(names, load_times(times_file), a.since, a.slow_over)
                 quick = (listed, skipped, why)
-            code, line = run(sup, names, binary, jobs, a.timeout, mem_bytes, a.verbose, times_file, quick=quick)
+            code, line = run(sup, names, binary, jobs, a.timeout, mem_bytes, a.verbose, times_file, quick=quick, fail_on=fail_on)
             if line is None:
                 print("functest_par: interrupted", file=sys.stderr)
                 return code
