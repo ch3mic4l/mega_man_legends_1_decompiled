@@ -194,6 +194,8 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func
                         # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; func_8003F224 and func_8003F188 are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
                         # func_80031268 and func_8003129C are in game_8001F23C.c, func_80039630 in game_80037534.c
                         "func_80039630", "func_80031268", "func_8003129C",
+                        # the four asm callees of func_8003B5B4 (game_80037534.c, its own unit: src/pc/functest/func_8003B5B4.c; one hook, ft_hook_func_8003B5B4)
+                        "func_8003B360", "func_8003B540", "func_8003B8B0", "func_8003BA58",
                         # func_80023728's camera aim (game_80037534.c, cross-object; src/pc/functest/func_80023728.c)
                         "func_80037FB4",
                         # func_80023728 itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_func_801D8490.c)
