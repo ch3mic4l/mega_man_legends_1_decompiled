@@ -2,16 +2,14 @@
 # (Re)creates the Herdr agent team: mml-orchestrator (this pane), mml-coder, mml-coder2 (a second coder
 # in the ~/MML1-decomp worktree), mml-coder3 (a third, PC-port coder in the ~/MML1-lane3 worktree),
 # mml-coder4 (a fourth, in the ~/MML1-lane4 worktree), mml-reviewer, mml-reviewer2 and mml-reviewer3 (more
-# Codex reviewers). A hand-launched pane, mml-automater, is never created or closed here; when it sits in
-# our tab it is parked in a temporary tab while the worker columns are split off, then put back below
-# the orchestrator. (An automater that lost its agent name, an unnamed agent pane in our tab titled exactly
-# "MML Automater", is given the name back first.) Every pane ends up the same size: one column per lane,
-# the lane's coder with its reviewer directly below, and every column (the orchestrator's too) has the same
-# width:
+# Codex reviewers). The hand-launched mml-automater is retired (tools/session_cycle.py replaced it): a pane
+# still named so or titled "MML Automater" is only reported (WARN) and never closed, moved or renamed here, and
+# this script never runs from it. Every pane ends up the same size: one column per lane, the lane's coder with
+# its reviewer directly below, and every column has the same width; the orchestrator is alone in its column,
+# full height:
 #   orchestrator | coder    | coder2    | coder3    | (coder4, alone, when enabled)
-#   automater    | reviewer | reviewer2 | reviewer3 |
-# (no automater: the orchestrator alone in its column; a missing member leaves its partner alone in the
-# column, full height; a lane with neither member is dropped.)
+#                | reviewer | reviewer2 | reviewer3 |
+# (a missing member leaves its partner alone in the column, full height; a lane with neither member is dropped.)
 # No-op unless HERDR_ENV=1, MML_ROLE is unset (i.e. we ARE the orchestrator) and MML_TEAM != 0.
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
@@ -46,6 +44,16 @@ get_own_name() {
   printf '%s' "$out" | jq -r '.result.agent.name // empty' 2>/dev/null || return 1
 }
 
+# Prints our own pane's session title (what the pane shows, e.g. "MML Automater") and returns 0; empty output +
+# success when herdr has no title for it; nonzero when the lookup itself failed. `pane get`, not `agent get`: the
+# pane answers even before its agent has registered, which is exactly when the SessionStart hook runs.
+get_own_title() {
+  [[ -n "${HERDR_PANE_ID:-}" ]] || return 1
+  local out
+  out="$(herdr pane get "$HERDR_PANE_ID" 2>/dev/null)" || return 1
+  printf '%s' "$out" | jq -r '.result.pane.terminal_title_stripped // empty' 2>/dev/null || return 1
+}
+
 # Agent names. MML_TEAM_PREFIX is a test seam (tests/test_team_sh.py, throwaway-workspace runs): another
 # prefix keeps a test run from finding, closing or renaming the live team's agents by name.
 TEAM_PREFIX="${MML_TEAM_PREFIX:-mml}"
@@ -58,25 +66,30 @@ REVIEWER_NAME="$TEAM_PREFIX-reviewer"
 REVIEWER2_NAME="$TEAM_PREFIX-reviewer2"
 REVIEWER3_NAME="$TEAM_PREFIX-reviewer3"
 AUTOMATER_NAME="$TEAM_PREFIX-automater"
+AUTOMATER_TITLE="MML Automater"
 
-# A Herdr restart restores pane names (mml-coder*, mml-reviewer*, mml-automater) but not per-pane env,
-# so a worker pane can come back with MML_ROLE unset (the automater's MML_TEAM=0 is lost the same
-# way); pane name is the authoritative check, MML_ROLE only a
+# A Herdr restart restores pane names and titles (mml-coder*, mml-reviewer*, "MML Coder 2", ...; the retired
+# mml-automater too) but not per-pane env, so a worker pane can come back with MML_ROLE unset and, as the
+# automater did on 2026-10-17, with no agent name at all (a nameless pane ran this script and built the columns
+# around itself); the pane name and the session title are the authoritative checks, MML_ROLE only a
 # fast-path hint. Per review finding P1: if the name lookup itself fails (herdr unreachable), that
 # must abort should_run(), not fall through to orchestrator mode -- acting as orchestrator is
 # destructive (it closes and recreates the whole team), so ambiguity must block, not default through.
-# Any coder / reviewer name is refused by pattern, so a future coder5 or reviewer4 pane never runs it.
+# Any coder / reviewer name or title is refused by pattern, so a future coder5 or reviewer4 pane never runs it.
 should_run() {
   [[ "${HERDR_ENV:-}" == "1" ]] || return 1
   [[ -v MML_ROLE ]] && return 1
-  local name
-  if ! name="$(get_own_name)"; then
+  local name title
+  if ! name="$(get_own_name)" || ! title="$(get_own_title)"; then
     log "should_run: could not confirm our own pane's identity (herdr lookup failed); refusing to run"
     return 1
   fi
   case "$name" in
     mml-coder*|mml-reviewer*|mml-automater) return 1 ;;
     "$TEAM_PREFIX"-coder*|"$TEAM_PREFIX"-reviewer*|"$AUTOMATER_NAME") return 1 ;;
+  esac
+  case "$title" in
+    "MML Automater"*|"MML Coder"*|"MML Reviewer"*) return 1 ;;
   esac
   [[ "${MML_TEAM:-}" != "0" ]] || return 1
   return 0
@@ -141,13 +154,6 @@ STATE_FILE="$FILE_BASE.panes"
 created_pane_ids=()
 setup_ok=0
 
-# The automater, parked in a temporary tab of its own while the worker columns are split off (see
-# park_automater below). Both are empty unless a park is outstanding: `automater_home_tab` is the tab
-# it must go back to (ours), `automater_pane` its pane id there.
-automater_pane=""
-automater_terminal=""   # its terminal_id, captured before any park: the identity every recovery candidate must match
-automater_home_tab=""
-
 # NONFATAL_WORKER is set (inside a subshell) while a worker whose failure the team survives is brought up: its
 # failure then ends only that subshell, which the caller turns into a WARN.
 NONFATAL_WORKER=""
@@ -160,14 +166,14 @@ die() {
   exit 1
 }
 
-# Succeeds only if pane $1's current agent is positively NOT mml-automater: the user's fourth pane
-# must never be closed, whatever pane_id/terminal_id a recorded entry carries. Fails closed: identity
+# Succeeds only if pane $1's current agent is positively NOT the retired mml-automater (named so, or titled
+# "MML Automater"): that pane must never be closed, whatever pane_id/terminal_id a recorded entry carries. Fails closed: identity
 # must be positively established, by either the documented `agent_not_found` error (a bare, nameless
 # shell) or a well-formed success whose `.result.agent` object has a `name` field (a string, or an
-# explicit null for an unnamed agent) that isn't mml-automater. Missing fields, invalid JSON and any
+# explicit null for an unnamed agent) that isn't mml-automater and a title that isn't "MML Automater". Missing fields, invalid JSON and any
 # other failed lookup all count as "might be", so callers leave the pane alone.
 pane_is_not_automater() {
-  local out ec=0 code name
+  local out ec=0 code name title
   out="$(herdr agent get "$1" 2>&1)" || ec=$?
   if [[ "$ec" -ne 0 ]]; then
     code="$(printf '%s' "$out" | jq -r '.error.code // empty' 2>/dev/null)" || code=""
@@ -177,144 +183,8 @@ pane_is_not_automater() {
   name="$(printf '%s' "$out" | jq -er '.result.agent
     | if type == "object" and has("name") and ((.name | type) == "string" or .name == null)
       then (.name // "") else error("no agent identity") end' 2>/dev/null)" || return 1
-  [[ "$name" != "$AUTOMATER_NAME" && "$name" != "mml-automater" ]]
-}
-
-# Runs `herdr pane move ARGS...` and succeeds only if herdr says the pane moved (`changed` true): a refused
-# move (changed:false, e.g. reason same_tab) is a failure too, though herdr exits 0 for it. Prints the answer.
-herdr_move_pane() {
-  local out
-  out="$(herdr pane move "$@" 2>&1)" || { printf '%s' "$out"; return 1; }
-  printf '%s' "$out"
-  [[ "$(printf '%s' "$out" | jq -r '.result.move_result.changed // false' 2>/dev/null)" == "true" ]]
-}
-
-# Where the automater is now: prints "<pane_id> <tab_id>" and returns 0 only if a pane is positively identified
-# as it: the agent registry's pane for its name, or else the pane id we know, each answering `pane get` with its
-# own id, a tab AND the terminal_id captured before the park (a pane id can be reused by another terminal after a
-# Herdr restart, so the id alone proves nothing), within AUTOMATER_LOOKUPS tries. Returns 2 when a candidate
-# answered with a different terminal and none matched (the unrelated pane must be neither moved nor counted),
-# 1 for any other failed or inconsistent lookup.
-AUTOMATER_LOOKUPS=3
-automater_location() {
-  local attempt cand reg got pid tab term mismatch=0 c
-  for attempt in $(seq 1 "$AUTOMATER_LOOKUPS"); do
-    reg="$(herdr agent get "$AUTOMATER_NAME" 2>/dev/null | jq -r '.result.agent.pane_id // empty' 2>/dev/null)" || reg=""
-    for c in "$reg" "$automater_pane"; do
-      [[ -n "$c" ]] || continue
-      cand="$c"
-      if got="$(herdr pane get "$cand" 2>/dev/null)"; then
-        pid="$(printf '%s' "$got" | jq -r '.result.pane.pane_id // empty' 2>/dev/null)" || pid=""
-        tab="$(printf '%s' "$got" | jq -r '.result.pane.tab_id // empty' 2>/dev/null)" || tab=""
-        term="$(printf '%s' "$got" | jq -r '.result.pane.terminal_id // empty' 2>/dev/null)" || term=""
-        if [[ "$pid" == "$cand" && -n "$tab" && -n "$term" ]]; then
-          if [[ -n "$automater_terminal" && "$term" == "$automater_terminal" ]]; then
-            printf '%s %s' "$pid" "$tab"
-            return 0
-          fi
-          mismatch=1
-        fi
-      fi
-    done
-    [[ "$attempt" -lt "$AUTOMATER_LOOKUPS" ]] && sleep 1
-  done
-  [[ "$mismatch" == "1" ]] && return 2
-  return 1
-}
-
-# Puts a parked automater back in the orchestrator's tab, below the orchestrator (the left column of the
-# layout), and clears the pending restoration. A no-op when none is pending, and it never returns nonzero: it
-# also runs from the EXIT trap, first, so that any failure of this script returns the user's live session to our
-# tab. The obligation (`automater_home_tab`) is recorded before the park is requested and cleared only once the
-# pane is positively home: by a confirmed move, or by a lookup showing it in that tab. After
-# AUTOMATER_RESTORE_ATTEMPTS failures the automater is left where it is (never closed) and the way back is logged
-# loudly, also when its location cannot be confirmed.
-AUTOMATER_RESTORE_ATTEMPTS=3
-restore_automater() {
-  [[ -n "$automater_home_tab" ]] || return 0
-  local out attempt loc rc
-  for attempt in $(seq 1 "$AUTOMATER_RESTORE_ATTEMPTS"); do
-    # every attempt needs a fresh, successful terminal-identity confirmation first: a pane is moved only when
-    # it is positively the automater's terminal (a failed lookup is not evidence the saved pane id is still ours)
-    loc="$(automater_location)" && rc=0 || rc=$?
-    if [[ "$rc" == "2" ]]; then
-      automater_lost_terminal
-      return 0
-    elif [[ "$rc" == "0" ]]; then
-      automater_pane="${loc% *}"
-      if [[ "${loc#* }" == "$automater_home_tab" ]]; then
-        log "$AUTOMATER_NAME is already in tab $automater_home_tab; nothing to put back"
-        automater_home_tab=""
-        return 0
-      fi
-      if out="$(herdr_move_pane "$automater_pane" --tab "$automater_home_tab" --target-pane "${HERDR_PANE_ID:-}" \
-          --split down --ratio 0.5 --no-focus)"; then
-        log "$AUTOMATER_NAME is back in tab $automater_home_tab, below the orchestrator"
-        automater_home_tab=""
-        return 0
-      fi
-      log "WARN: moving $AUTOMATER_NAME back to tab $automater_home_tab failed (attempt $attempt/$AUTOMATER_RESTORE_ATTEMPTS): $out"
-    else
-      log "WARN: could not confirm $AUTOMATER_NAME's terminal before moving it back (attempt $attempt/$AUTOMATER_RESTORE_ATTEMPTS); moving nothing"
-    fi
-    [[ "$attempt" -lt "$AUTOMATER_RESTORE_ATTEMPTS" ]] && sleep 1
-  done
-  loc="$(automater_location)" && rc=0 || rc=$?
-  if [[ "$rc" == "0" ]]; then
-    automater_pane="${loc% *}"
-    if [[ "${loc#* }" == "$automater_home_tab" ]]; then
-      log "$AUTOMATER_NAME is in tab $automater_home_tab after all; nothing to put back"
-      automater_home_tab=""
-      return 0
-    fi
-    log "ERROR: $AUTOMATER_NAME (pane $automater_pane) is STILL PARKED in a tab of its own; it is not closed. Put it back with: herdr pane move $automater_pane --tab $automater_home_tab --target-pane ${HERDR_PANE_ID:-<orchestrator pane>} --split down --ratio 0.5"
-  elif [[ "$rc" == "2" ]]; then
-    automater_lost_terminal
-    return 0
-  else
-    log "ERROR: $AUTOMATER_NAME may be STILL PARKED: its terminal ($automater_terminal) could not be confirmed, so nothing was moved; it is not closed. Find its pane (herdr agent get $AUTOMATER_NAME, or herdr pane list) and put it back with: herdr pane move <its pane> --tab $automater_home_tab --target-pane ${HERDR_PANE_ID:-<orchestrator pane>} --split down --ratio 0.5"
-  fi
-  automater_home_tab=""
-  return 0
-}
-
-# The only pane answering at the automater's known id is a different terminal (the id was reused): it is left
-# alone, the restoration is given up, and the way back is logged.
-automater_lost_terminal() {
-  log "ERROR: pane $automater_pane is no longer $AUTOMATER_NAME's terminal ($automater_terminal; the pane id was reused) and the original could not be located; nothing was moved and the real $AUTOMATER_NAME may be STILL PARKED. Find its pane (herdr agent get $AUTOMATER_NAME, or herdr pane list) and put it back with: herdr pane move <its pane> --tab $automater_home_tab --target-pane ${HERDR_PANE_ID:-<orchestrator pane>} --split down --ratio 0.5"
-  automater_home_tab=""
-}
-
-# Moves the automater out of our tab into a new tab of its own, so the worker columns can be split off the
-# orchestrator as the tab's root split. Only called when the tab holds exactly the orchestrator and the
-# automater (automater_parkable). The way back (`automater_home_tab`) is recorded BEFORE the move is requested,
-# so that an interrupt or a lost answer cannot leave the automater out without a pending restoration. A failed
-# move is reconciled by looking where the automater is: still in our tab clears the obligation, anywhere else (or
-# unknown) keeps it for restore_automater.
-park_automater() {
-  local out new_pane loc rc
-  automater_home_tab="$own_tab_id"
-  if out="$(herdr_move_pane "$automater_pane" --new-tab --label "$AUTOMATER_NAME (parked by team.sh)" --no-focus)"; then
-    new_pane="$(printf '%s' "$out" | jq -r '.result.move_result.pane.pane_id // empty' 2>/dev/null)" || new_pane=""
-    [[ -z "$new_pane" ]] || automater_pane="$new_pane"
-    log "$AUTOMATER_NAME parked in a temporary tab (pane $automater_pane)"
-    return 0
-  fi
-  log "WARN: could not park $AUTOMATER_NAME ($out); leaving it where it is"
-  loc="$(automater_location)" && rc=0 || rc=$?
-  if [[ "$rc" == "0" ]]; then
-    automater_pane="${loc% *}"
-    if [[ "${loc#* }" == "$own_tab_id" ]]; then
-      automater_home_tab=""
-    else
-      log "WARN: $AUTOMATER_NAME is in tab ${loc#* }, not ours: the failed move did move it; it will be put back"
-    fi
-  elif [[ "$rc" == "2" ]]; then
-    automater_lost_terminal
-  else
-    log "WARN: could not confirm where $AUTOMATER_NAME is after the failed move; it stays marked for restoration"
-  fi
-  return 1
+  title="$(printf '%s' "$out" | jq -r '.result.agent.terminal_title_stripped // ""' 2>/dev/null)" || return 1
+  [[ "$name" != "$AUTOMATER_NAME" && "$name" != "mml-automater" && "$title" != "$AUTOMATER_TITLE" ]]
 }
 
 # EXIT trap: if we die (or the shell exits some other nonzero way) after step 3 has started
@@ -328,8 +198,6 @@ park_automater() {
 # pane alone rather than risk closing the wrong one.
 cleanup_on_failure() {
   local ec=$?
-  # The user's live session first, on any exit: if it is still parked, put it back (a no-op otherwise).
-  restore_automater
   [[ "$setup_ok" == "1" ]] && return
   [[ "${#created_pane_ids[@]}" -eq 0 ]] && return
   log "cleanup: run failed (exit $ec) after creating ${#created_pane_ids[@]} pane(s); revalidating identity before closing"
@@ -369,7 +237,7 @@ cleanup_on_failure() {
   done
 }
 trap cleanup_on_failure EXIT
-# A signal runs the EXIT trap too (a pending park must be undone): bash only does that for a trap'd signal.
+# A signal runs the EXIT trap too (the panes created so far are closed): bash only does that for a trap'd signal.
 trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'exit 129' HUP
@@ -493,86 +361,12 @@ for name in "${close_names[@]}"; do
   fi
 done
 
-# Step 2a: an automater that lost its agent name (a Herdr restart can restore the pane but not the name) is an agent
-# pane in our tab with no name whose session title is exactly "MML Automater". When no agent is named mml-automater
-# and exactly one such pane sits in our tab, it gets the name back (and the agent list is read again), so the rest of
-# the run finds it as usual. Each candidate of the (earlier) agent list is looked up afresh: the same pane, still no
-# agent name, the exact title, and `pane get` agrees (same pane, same terminal, our tab). A candidate that is
-# confirmed not to match (named since, another title, another tab) is left alone. A lookup that fails or answers
-# something malformed or inconsistent leaves its identity unknown, and then uniqueness is unknown: nothing is
-# renamed (WARN). Zero or several matches: nothing is renamed. The automater is never closed.
-AUTOMATER_TITLE="MML Automater"
-# automater_candidate PANE OWN_TAB: 0 = matches, 1 = confirmed not the automater, 2 = identity unknown
-automater_candidate() {
-  local pane="$1" own_tab="$2" got pane_got a_pane a_name a_term title p_pane p_term p_tab
-  got="$(herdr agent get "$pane" 2>/dev/null)" || return 2
-  a_pane="$(printf '%s' "$got" | jq -r 'if (.result.agent | type) == "object" and (.result.agent.pane_id | type) == "string" then .result.agent.pane_id else empty end' 2>/dev/null)" || return 2
-  [[ -n "$a_pane" && "$a_pane" == "$pane" ]] || return 2
-  # Raw field types are checked before any default: an absent or null name is unnamed, a nonempty string is named, anything
-  # else (empty string, boolean, number, ...) leaves the identity unknown; a title must be a string, any string but ours is a
-  # non-match; both terminal IDs must be nonempty strings and equal.
-  a_name="$(printf '%s' "$got" | jq -r '.result.agent.name | if . == null then "unnamed" elif type == "string" and . != "" then "named" else "?" end' 2>/dev/null)" || return 2
-  case "$a_name" in
-    unnamed) ;;
-    named) return 1 ;;
-    *) return 2 ;;
-  esac
-  title="$(printf '%s' "$got" | jq -r --arg t "$AUTOMATER_TITLE" '.result.agent.terminal_title_stripped | if type != "string" then "?" elif . == $t then "match" else "other" end' 2>/dev/null)" || return 2
-  case "$title" in
-    match) ;;
-    other) return 1 ;;
-    *) return 2 ;;
-  esac
-  a_term="$(printf '%s' "$got" | jq -r '.result.agent.terminal_id | if type == "string" and . != "" then . else empty end' 2>/dev/null)" || return 2
-  [[ -n "$a_term" ]] || return 2
-  pane_got="$(herdr pane get "$pane" 2>/dev/null)" || return 2
-  p_pane="$(printf '%s' "$pane_got" | jq -r 'if (.result.pane | type) == "object" and (.result.pane.pane_id | type) == "string" then .result.pane.pane_id else empty end' 2>/dev/null)" || return 2
-  p_term="$(printf '%s' "$pane_got" | jq -r '.result.pane.terminal_id | if type == "string" and . != "" then . else empty end' 2>/dev/null)" || return 2
-  p_tab="$(printf '%s' "$pane_got" | jq -r 'if (.result.pane.tab_id | type) == "string" then .result.pane.tab_id else empty end' 2>/dev/null)" || return 2
-  [[ "$p_pane" == "$pane" && -n "$p_term" && "$a_term" == "$p_term" && -n "$p_tab" ]] || return 2
-  [[ "$p_tab" == "$own_tab" ]] || return 1
-  return 0
-}
-adopt_unnamed_automater() {
-  local n own_tab cands pane matches=() out rc
-  n="$(printf '%s' "$list_json" | jq -r --arg n "$AUTOMATER_NAME" '[.result.agents[]? | select(.name == $n)] | length' 2>/dev/null)" || return 0
-  [[ "$n" == "0" ]] || return 0
-  own_tab="$(herdr pane get "${HERDR_PANE_ID:-}" 2>/dev/null | jq -r '.result.pane.tab_id // empty' 2>/dev/null)" || own_tab=""
-  [[ -n "$own_tab" ]] || return 0
-  cands="$(printf '%s' "$list_json" | jq -r --arg o "${HERDR_PANE_ID:-}" \
-    '.result.agents[]? | select(type == "object" and ((.name // "") == "") and (.pane_id | type) == "string" and .pane_id != $o) | .pane_id' 2>/dev/null)" || return 0
-  for pane in $cands; do
-    rc=0
-    automater_candidate "$pane" "$own_tab" || rc=$?
-    case "$rc" in
-      0) matches+=("$pane") ;;
-      1) ;;
-      *) log "WARN: could not tell whether unnamed pane $pane is the \"$AUTOMATER_TITLE\" (lookup failed or inconsistent); renaming none"
-         return 0 ;;
-    esac
-  done
-  if [[ "${#matches[@]}" == "0" ]]; then
-    return 0
-  fi
-  if [[ "${#matches[@]}" != "1" ]]; then
-    log "WARN: ${#matches[@]} unnamed \"$AUTOMATER_TITLE\" panes in our tab (${matches[*]}); renaming none"
-    return 0
-  fi
-  if ! out="$(herdr agent rename "${matches[0]}" "$AUTOMATER_NAME" 2>&1)"; then
-    log "WARN: could not give the unnamed \"$AUTOMATER_TITLE\" pane ${matches[0]} the name $AUTOMATER_NAME ($out); building the layout without it"
-    return 0
-  fi
-  log "pane ${matches[0]} is an unnamed \"$AUTOMATER_TITLE\" in our tab; renamed it $AUTOMATER_NAME"
-  list_json="$(herdr agent list 2>/dev/null)" || { log "WARN: could not read the agent list again after the rename"; return 0; }
-}
-adopt_unnamed_automater
-
 # Step 2b: close orphans the name-based pass above can't see. If a worker's agent process exited
 # (e.g. Codex self-updating and quitting), its pane survives as a nameless bare shell forever --
 # `herdr agent list` no longer knows about it. We recorded pane_id+terminal_id for every pane we
 # created in STATE_FILE; a live pane matching BOTH is safe to close (pane_ids can be reused after
 # a Herdr restart, so pane_id alone isn't enough evidence it's the same pane), as long as it isn't
-# our own pane, isn't the user's mml-automater and wasn't already closed above.
+# our own pane, isn't the retired mml-automater (by name or title) and wasn't already closed above.
 kept_records=()
 if [[ -s "$STATE_FILE" ]]; then
   log "checking $STATE_FILE for orphaned panes from previous runs"
@@ -616,78 +410,33 @@ fi
 : > "$STATE_FILE"
 for rec in "${kept_records[@]}"; do printf '%s\n' "$rec" >> "$STATE_FILE"; done
 
-# Step 2c: look for the user's hand-launched automater. "Present" means it resolves to a live pane in the
-# same tab as us; absent, in another tab, or any failed/ambiguous lookup means the layout without it.
-# Never an error, and it is never closed: it is only moved when it can be put straight back (see below).
-own_tab_id=""
-find_automater() {
-  local own_json auto_json n auto_pane auto_json_pane auto_tab auto_term
-  own_json="$(herdr pane get "$HERDR_PANE_ID" 2>/dev/null)" || { log "automater lookup: could not read our own pane; building the layout without it"; return 0; }
-  own_tab_id="$(printf '%s' "$own_json" | jq -r '.result.pane.tab_id // empty' 2>/dev/null)" || own_tab_id=""
-  [[ -n "$own_tab_id" ]] || { log "automater lookup: our own pane has no tab_id; building the layout without it"; return 0; }
-  n="$(printf '%s' "$list_json" | jq -r --arg n "$AUTOMATER_NAME" '[.result.agents[]? | select(.name == $n)] | length' 2>/dev/null)" \
-    || { log "automater lookup: could not parse the agent list; building the layout without it"; return 0; }
-  if [[ "$n" == "0" ]]; then
-    log "no $AUTOMATER_NAME agent; building the layout without it"
-    return 0
-  fi
-  if [[ "$n" != "1" ]]; then
-    log "WARN: $n agents named $AUTOMATER_NAME (ambiguous); building the layout without it"
-    return 0
-  fi
-  auto_pane="$(printf '%s' "$list_json" | jq -r --arg n "$AUTOMATER_NAME" '[.result.agents[]? | select(.name == $n) | .pane_id] | first // empty')"
-  [[ -n "$auto_pane" && "$auto_pane" != "$HERDR_PANE_ID" ]] || { log "automater lookup: unusable pane '$auto_pane'; building the layout without it"; return 0; }
-  auto_json="$(herdr pane get "$auto_pane" 2>/dev/null)" || { log "WARN: could not read $AUTOMATER_NAME pane $auto_pane; building the layout without it"; return 0; }
-  auto_json_pane="$(printf '%s' "$auto_json" | jq -r '.result.pane.pane_id // empty' 2>/dev/null)" || auto_json_pane=""
-  auto_tab="$(printf '%s' "$auto_json" | jq -r '.result.pane.tab_id // empty' 2>/dev/null)" || auto_tab=""
-  auto_term="$(printf '%s' "$auto_json" | jq -r '.result.pane.terminal_id // empty' 2>/dev/null)" || auto_term=""
-  if [[ "$auto_json_pane" != "$auto_pane" || -z "$auto_tab" || -z "$auto_term" ]]; then
-    log "WARN: $AUTOMATER_NAME pane lookup was inconsistent; building the layout without it"
-    return 0
-  fi
-  if [[ "$auto_tab" != "$own_tab_id" ]]; then
-    log "$AUTOMATER_NAME ($auto_pane) is in tab $auto_tab, not ours ($own_tab_id); building the layout without it"
-    return 0
-  fi
-  automater_pane="$auto_pane"
-  automater_terminal="$auto_term"
-  log "$AUTOMATER_NAME found in our tab ($own_tab_id): pane $automater_pane"
+# Step 2c: the retired mml-automater (tools/session_cycle.py replaced it). A pane still named so, or titled
+# exactly "MML Automater" (a Herdr restart can restore the title but not the name), is never closed, moved or
+# renamed here: it is only reported, and the orchestrator closes it by hand once the cycle is verified. While it
+# stays in our tab the worker columns are split off the orchestrator beside it and the layout is not tidy.
+warn_if_automater() {
+  local panes pane
+  panes="$(printf '%s' "$list_json" | jq -r --arg n "$AUTOMATER_NAME" --arg t "$AUTOMATER_TITLE" --arg o "${HERDR_PANE_ID:-}" \
+    '.result.agents[]? | select(type == "object" and .pane_id != $o and ((.name // "") == $n or (.terminal_title_stripped // "") == $t)) | .pane_id' 2>/dev/null)" || return 0
+  for pane in $panes; do
+    log "WARN: pane $pane is the retired $AUTOMATER_NAME (titled \"$AUTOMATER_TITLE\" or named so); leaving it alone, never closing it. Close it by hand when the cycle (tools/session_cycle.py) is verified; until then the layout is not tidy"
+  done
 }
-find_automater
-
-# The automater is moved (parked in a tab of its own, then put back below us) only in the one case where
-# the result is known: our tab holds exactly the orchestrator and the automater, the automater directly below.
-# In any other arrangement (a third pane, the automater beside us, an unreadable layout) it stays where it is,
-# the worker columns are split off the orchestrator next to it, and that is a WARN, not an error. Layout is
-# cosmetic: nothing here is fatal.
-automater_parkable() {
-  local layout verdict
-  layout="$(herdr pane layout --pane "$HERDR_PANE_ID" 2>/dev/null)" || { log "WARN: could not read the pane layout; leaving $AUTOMATER_NAME where it is"; return 1; }
-  verdict="$(printf '%s' "$layout" | jq -r --arg o "$HERDR_PANE_ID" --arg a "$automater_pane" '
-    ([.result.layout.panes[]?] | length) as $n
-    | ([.result.layout.panes[]? | select(.pane_id == $o) | .rect] | first) as $or
-    | ([.result.layout.panes[]? | select(.pane_id == $a) | .rect] | first) as $ar
-    | if $or == null or $ar == null then "unknown"
-      elif $n != 2 then "other panes"
-      elif $ar.x == $or.x and $ar.y >= ($or.y + $or.height) then "yes" else "not below" end' 2>/dev/null)" || verdict="unknown"
-  [[ "$verdict" == "yes" ]] && return 0
-  log "WARN: $AUTOMATER_NAME is not alone below the orchestrator in our tab ($verdict); leaving it where it is and splitting the worker column off the orchestrator beside it"
-  return 1
-}
+warn_if_automater
 
 # The grid is built so that all columns have the same width and all panes of a column the same height, so the
 # expected ratio of a split follows from where it sits. With C worker columns the tree is a chain of right
 # splits, orchestrator column | (column 0 | (column 1 | ...)): the root split (its origin, the top-left pane, is
 # the orchestrator) holds 1 of C+1 columns, the right split whose origin is the top pane of worker column j
-# holds 1 of C-j; every down split (orchestrator over automater, the two workers of a column) is 0.5. After the
+# holds 1 of C-j; every down split (the two workers of a column) is 0.5. After the
 # splits, fix every split whose stored ratio is off its expected one (beyond a small tolerance for integer cell
 # rounding): one per pass with `pane resize` on the pane at that split's origin, moving its edge by the
 # difference (--amount is a ratio delta, not an absolute: verified 2026-10-02), then re-read; give up with a WARN
-# after a few passes or on any error. Only splits made of our own panes are judged (the orchestrator, the
-# workers, and the automater when it sat alone below us): a split that also holds some other pane of the tab
-# (the automater beside us, a third pane) is the user's and is left alone.
+# after a few passes or on any error. Only splits made of our own panes are judged (the orchestrator and the
+# workers): a split that also holds some other pane of the tab (a leftover automater, a third pane) is the user's
+# and is left alone.
 LAYOUT_TOLERANCE=0.02
-LAYOUT_PASSES=8   # the full grid has seven splits (the automater, three columns, three pairs), each fixed in a pass of its own
+LAYOUT_PASSES=8   # the full grid has six splits (three columns, three pairs), each fixed in a pass of its own
 # jq program: prints "<split id>|<origin pane>|<direction>|<amount>" for the first off split, nothing when all
 # are in place. Arguments: tol, o (the orchestrator pane), tops (the top pane of each worker column, in column
 # order), c (the number of worker columns), ours (every pane id that may sit inside a split we judge).
@@ -713,7 +462,7 @@ OFF_SPLIT_JQ='
      ((if .d < 0 then -.d else .d end) | tostring)] | join("|")'
 equalise_layout() {
   local pass layout bad id pane dir amount ec ours_json
-  ours_json="$(printf '%s\n' "$HERDR_PANE_ID" "${w_pane[@]}" "${automater_in_layout:+$automater_pane}" | jq -R . | jq -sc .)"
+  ours_json="$(printf '%s\n' "$HERDR_PANE_ID" "${w_pane[@]}" | jq -R . | jq -sc .)"
   for pass in $(seq 1 "$LAYOUT_PASSES"); do
     layout="$(herdr pane layout --pane "$HERDR_PANE_ID" 2>/dev/null)" || { log "WARN: could not read the pane layout to equalise it"; return 0; }
     bad="$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg o "$HERDR_PANE_ID" --argjson tops "$tops_json" --argjson c "$n_cols" --argjson ours "$ours_json" "$OFF_SPLIT_JQ" 2>/dev/null)" \
@@ -744,10 +493,8 @@ equalise_layout() {
 
 # Step 3: the worker columns, right of us, one per lane: coder over reviewer, coder2 over reviewer2, coder3 over
 # reviewer3 (the ones present), then coder4 alone when enabled (see the header). A lane with only one member
-# leaves it alone in its column, full height; a lane with neither is dropped. With the automater alone below us
-# in our tab, it is parked first (so the first split can be the tab's root, a full-height right split) and put
-# back below the orchestrator right after the splits, before any agent starts: the window in which it is out of
-# our tab is a few herdr calls, and restore_automater also runs from the EXIT trap. MML_ROLE is only a fast-path
+# leaves it alone in its column, full height; a lane with neither is dropped. The orchestrator is alone in its
+# column, so the first split (it, to the right) is a full-height one. MML_ROLE is only a fast-path
 # hint for a worker that still has it (see should_run() above); pane name is what actually matters. The extra
 # coders' panes start in their worktrees, the others in ours.
 w_label=(); w_name=(); w_dir=(); w_env=()
@@ -811,14 +558,6 @@ make_worker() {
   w_term[$1]="$new_terminal"
 }
 
-automater_in_layout=""   # set when the automater is known to sit alone below us (its splits are then ours to judge)
-if [[ -n "$automater_pane" ]]; then
-  if automater_parkable; then
-    automater_in_layout=1
-    park_automater || true
-  fi
-fi
-
 # The columns first, as a chain of right splits: the first lane's top splits the orchestrator's pane (which keeps
 # 1 of the C+1 columns), each next column's top splits the previous column's top (which keeps 1 of the columns
 # left, itself included); then the second pane of each two-pane column goes under its top, half and half.
@@ -852,7 +591,6 @@ for ((i = 0; i < n_workers; i++)); do
   esac
 done
 
-restore_automater
 equalise_layout
 
 # Step 4: start the agents.
