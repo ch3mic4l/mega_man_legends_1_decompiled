@@ -262,9 +262,9 @@ void func_80105868(StgRec *obj) {
     switch (obj->f08) {
     case 0:
         func_80105794(obj);
-        func_800322A8(&obj->f00, 1, 0);
-        func_80105F80(&obj->f00, 0);
-        func_80105F60(&obj->f00, 1);
+        func_800322A8((u8 *)obj, 1, 0);
+        func_80105F80((u8 *)obj, 0);
+        func_80105F60((u8 *)obj, 1);
         obj->f08 = 1;
     default:
         goto block_42;
@@ -273,9 +273,9 @@ void func_80105868(StgRec *obj) {
         obj->f56 = ((u16)obj->f56 + tail->f1A) & 0xFFF;
         obj->f58 = ((u16)obj->f58 + tail->f1C) & 0xFFF;
         if (!(func_8010614C(obj, &hit) & 0xFF)) {
-            y = func_80048E6C(&obj->f00);
+            y = func_80048E6C((u8 *)obj);
             obj->pos.y = y;
-            obj->f20 = y << 0x10;
+            obj->f20 = (u32)(s32)y << 0x10;
             if (hit != 0) {
                 func_80105E10(obj, hit);
             }
@@ -300,12 +300,12 @@ void func_80105868(StgRec *obj) {
         obj->f09 += 1;
         goto block_42;
     case 3:
-        hit = (s16)func_80031BEC((SVECTOR *)((u8 *)pl + 0x14), (SVECTOR *)&obj->pos, obj->f56, obj->f64);
+        hit = (s16)func_80031BEC((SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, (SVECTOR *)&obj->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + hit) & 0xFFF;
         if (!(func_8010614C(obj, &hit) & 0xFF)) {
-            y = func_80048E6C(&obj->f00);
+            y = func_80048E6C((u8 *)obj);
             obj->pos.y = y;
-            obj->f20 = y << 0x10;
+            obj->f20 = (u32)(s32)y << 0x10;
             if (hit != 0) {
                 func_80105E10(obj, hit);
             }
@@ -319,9 +319,9 @@ block_41:
         anim = obj->fA4;
         if ((anim == 0) || (anim == 8)) {
             func_8001A050(0x109, &obj->pos);
-            func_800322A8(&obj->f00, 4, 0);
-            func_80105F80(&obj->f00, 1);
-            func_80105F60(&obj->f00, 1);
+            func_800322A8((u8 *)obj, 4, 0);
+            func_80105F80((u8 *)obj, 1);
+            func_80105F60((u8 *)obj, 1);
             obj->f46 = -0x100;
             obj->f74 = 1;
             obj->f08 += 1;
@@ -329,18 +329,18 @@ block_41:
             func_80032488(obj);
         }
         if (!(func_8010614C(obj, &hit) & 0xFF)) {
-            y = func_80048E6C(&obj->f00);
+            y = func_80048E6C((u8 *)obj);
             obj->pos.y = y;
             do { hit_now = hit; } while (0); /* codegen: puts the load after the pos.y store (permuter) */
-            obj->f20 = y << 0x10;
+            obj->f20 = (u32)(s32)y << 0x10;
             goto block_27;
         }
         return;
     case 5:
         if (obj->fA7 < 0) {
-            func_800322A8(&obj->f00, 3, 0);
-            func_80105F80(&obj->f00, 1);
-            func_80105F60(&obj->f00, 0);
+            func_800322A8((u8 *)obj, 3, 0);
+            func_80105F80((u8 *)obj, 1);
+            func_80105F60((u8 *)obj, 0);
             obj->f08 += 1;
         } else {
             func_80032488(obj);
@@ -358,7 +358,7 @@ block_27:
         return;
     case 6:
         obj->f56 = ((u16)obj->f56 + tail->f1A) & 0xFFF;
-        y = func_80048E6C(&obj->f00);
+        y = func_80048E6C((u8 *)obj);
         target_y = y - 0x258;
         hit = target_y;
         if (target_y < (u32)obj->pos.y) {
@@ -393,8 +393,8 @@ block_42:
  * 0 initialises the record (func_80105794), 1 waits until func_80105FA8 reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
  * turn is done and func_8003A13C reports no pending request, plays sound 0x2A, starts animation 8 and goes to 3 with the sub-state f09 cleared, 3 waits
  * for bit 27 of D_80098A58 to clear, calls func_80039E18 and goes to 4, which waits for func_8003A13C to go idle, clears bit 6 of the player's byte +0xBD,
- * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The second argument is not used. */
-void func_80105CA8(StgRec *obj, s32 unused) {
+ * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The handler table calls it with the record alone. */
+void func_80105CA8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0;
 
@@ -409,7 +409,7 @@ void func_80105CA8(StgRec *obj, s32 unused) {
         }
         break;
     case 2:
-        temp_v0 = func_80031BEC((SVECTOR *)((u8 *)obj + 0x14), (SVECTOR *)((u8 *)pl + 0x14), obj->f56, obj->f64); /* PS1-layout */
+        temp_v0 = func_80031BEC((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, obj->f56, obj->f64);
         obj->f56 = (s16)(((u16)obj->f56 + temp_v0) & 0xFFF);
         if (((u32)temp_v0 << 0x10) == 0) {
             if (func_8003A13C() == 0) {

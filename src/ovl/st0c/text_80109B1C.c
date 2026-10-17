@@ -326,7 +326,7 @@ void func_80109B1C(StgRec *obj) {
                 obj->state = obj->state + 1;
             }
         } else if (st == 1) {
-            if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) {
+            if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                 obj->state = st + 1;
                 func_8001D648(0x140006);
             }
@@ -344,12 +344,12 @@ void func_80109B1C(StgRec *obj) {
         }
         break;
     case 5:
-        if (!(sub[0x22] & 2)) {
+        if (!(sub[0x22] & 2)) { /* PS1-layout */
             obj->state = obj->state + 1;
         } else {
-            if (sub[0x23] == 0) {
+            if (sub[0x23] == 0) { /* PS1-layout */
                 func_8001A050(0x17D, &obj->pos);
-                sub[0x23] = 1;
+                sub[0x23] = 1; /* PS1-layout */
             }
             obj->f44 = 0;
         }
@@ -358,18 +358,18 @@ void func_80109B1C(StgRec *obj) {
             if (obj->f44 == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
-            sub[0x23] = 0;
+            sub[0x23] = 0; /* PS1-layout */
             func_8010979C(obj);
             obj->state = 0;
         }
         break;
     case 7:
-        if (!(sub[0x22] & 4)) {
+        if (!(sub[0x22] & 4)) { /* PS1-layout */
             obj->state = obj->state + 1;
         } else {
-            if (sub[0x23] == 0) {
+            if (sub[0x23] == 0) { /* PS1-layout */
                 func_8001A050(0x17D, &obj->pos);
-                sub[0x23] = 1;
+                sub[0x23] = 1; /* PS1-layout */
             }
             obj->f44 = 0;
         }
@@ -378,18 +378,18 @@ void func_80109B1C(StgRec *obj) {
             if (obj->f44 == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
-            sub[0x23] = 0;
+            sub[0x23] = 0; /* PS1-layout */
             func_8010979C(obj);
             obj->state = 0;
         }
         break;
     case 10:
-        if (!(sub[0x22] & 8)) {
+        if (!(sub[0x22] & 8)) { /* PS1-layout */
             obj->state = obj->state + 1;
         } else {
-            if (sub[0x23] == 0) {
+            if (sub[0x23] == 0) { /* PS1-layout */
                 func_8001A050(0x17D, &obj->pos);
-                sub[0x23] = 1;
+                sub[0x23] = 1; /* PS1-layout */
             }
             obj->f44 = 0;
         }
@@ -398,7 +398,7 @@ void func_80109B1C(StgRec *obj) {
             if (obj->f44 == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
-            sub[0x23] = 0;
+            sub[0x23] = 0; /* PS1-layout */
             func_8010979C(obj);
             obj->state = 0;
             func_8001D648(0x140009);
@@ -406,17 +406,17 @@ void func_80109B1C(StgRec *obj) {
         break;
     case 12:
         if (obj->state == 0) {
-            if (sub[0x23] == 0) {
+            if (sub[0x23] == 0) { /* PS1-layout */
                 func_8001A050(0x17D, &obj->pos);
-                sub[0x23] = 1;
+                sub[0x23] = 1; /* PS1-layout */
             }
             if (!(D_80098A58 & 0x08000000)) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(D_8010D730 + sub[0x20] * 8, D_8010D730 + 0x10 + sub[0x20] * 8);
-                *(s32 *)(sub + 0x10) = dist;
-                *(s32 *)(sub + 0x14) = dist;
+                dist = func_800302E4(D_8010D730 + sub[0x20] /* PS1-layout */ * 8, D_8010D730 + 0x10 + sub[0x20] * 8); /* PS1-layout */
+                *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
+                *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
                 obj->f44 = 0;
             }
         } else if (obj->state == 1) {
@@ -426,8 +426,8 @@ void func_80109B1C(StgRec *obj) {
                 obj->state = obj->state + 1;
             }
         } else {
-            if (*(s8 *)(sub + 0x21) != 0) {
-                *(s8 *)(sub + 0x21) = *(s8 *)(sub + 0x21) - 1;
+            if (*(s8 *)(sub + 0x21) != 0) { /* PS1-layout */
+                *(s8 *)(sub + 0x21) = *(s8 *)(sub + 0x21) - 1; /* PS1-layout */
             } else {
                 obj->f09 = 1;
                 obj->f4C = 0xF;
