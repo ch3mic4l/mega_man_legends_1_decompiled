@@ -34,7 +34,7 @@ typedef struct {
 } SpawnRec;
 
 /* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as func_80015634 and func_80015734 use it. */
-typedef struct {
+typedef struct GameRec {
     s8 state;       /* 0x00, indexes the handler table */
     s8 sub;         /* 0x01 */
     u8 pad2[2];
@@ -747,7 +747,9 @@ void func_8001663C(GameRec *rec) {
  * func_80053A30, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
  * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
  * func_80012F78(func_80013420)). Every other step byte does nothing. */
-void func_80016798(u8 *rec) {
+void func_80016798(GameRec *game) {
+    u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
+
     switch (*(s8 *)(rec + 1)) {
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
@@ -813,8 +815,9 @@ wait:
 }
 
 /* The twin of func_80016798 (main state 10 as that one is state 9): the same eight steps, but step 0 plays func_80017C30(0xF) instead of 0xB. */
-void func_800169AC(u8 *rec) {
-    /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
+void func_800169AC(GameRec *game) {
+    u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
+
     switch (*(s8 *)(rec + 1)) {
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
