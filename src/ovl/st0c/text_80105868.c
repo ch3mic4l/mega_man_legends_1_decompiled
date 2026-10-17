@@ -141,9 +141,7 @@ extern u8 D_8010D520[];
 void func_801032C8(StgRec *arg0);
 void func_8010342C(StgRec *arg0);
 void func_80103510(u8 *arg0);
-/* func_80105868 needs the result as an int (no sll/sra after the call: the original's file declared it so, the other st0c files and the definition say s16). The
- * turn is within -0x1000..0x1000, so the unextended eax of the PC build equals the extended value (xdeclcheck reports this one declaration on purpose). */
-s32 func_80031D5C(s32, s32, s32);
+s16 func_80031D5C(s32, s32, s32);
 void func_80103538(StgRec *arg0);
 void func_801035B4(StgRec *arg0);
 void func_80103630(StgRec *arg0);
@@ -224,170 +222,10 @@ extern u8 D_8010D398[];
 s16 func_801055D0(StgRec *arg0, s32 arg1);
 extern u32 D_8010D64C[];
 void func_801056C8(ObjHdr *h);
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80105868);
+
 void func_80105794(StgRec *);
 s32 func_80105FA8(StgRec *);
-void func_80105E10(StgRec *, s32);
-void func_80105E98(StgRec *);
-void func_80105F60(u8 *, u8);
-void func_80105F80(u8 *, u8);
-void func_801060D8(StgRec *, u32);
-s32 func_8010614C(StgRec *, u32 *);
-
-/* The block at 0x348 of the record as func_80105868 keeps its address in a register (PS1-layout: a word of flags at the start and three heading steps at 0x18, 0x1A, 0x1C). */
-typedef struct {
-    u32 f00;
-    u8 pad04[0x14];
-    s16 f18;
-    s16 f1A;
-    s16 f1C;
-} St0cTail1;
-
-/* The mode handler of a ground-hugging stage object (which object it is was not seen). State f08: 0 initialises the record (func_80105794, animation 1) and
- * sets state 1; 1 advances the headings f54/f56/f58 by the steps in the tail block at +0x360..0x364, follows the ground height (func_80048E6C) and counts f09 down
- * to state 2; 2 waits until f09 reaches 0xA, then draws a random count (rand & 0x3F) and returns to 1; 3 turns toward the player (func_80031BEC) and moves like 1;
- * 4 and 5 play animations 4 and 3 (4 also plays sound 0x109) and move; 6 holds a height 0x258 above the ground (f46 is the vertical speed: -0x100, 0x40 or 0);
- * 8 turns in place (func_80031D5C) and goes back to 6. hit is the value func_8010614C stores (func_8004B414 of the record); a nonzero one goes to func_80105E10.
- * When func_8010614C returns nonzero (func_80031824 was called on the record) nothing else is done; every other path clears the first word of the tail block at
- * +0x348. What the tail words and the animations stand for is not known. */
-void func_80105868(StgRec *obj) {
-    St0cTail1 *tail = (St0cTail1 *)((u8 *)obj + 0x348); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 hit;
-    u32 hit_now;
-    s16 y;
-    u32 target_y;
-    u8 count;
-    u8 anim;
-
-    switch (obj->f08) {
-    case 0:
-        func_80105794(obj);
-        func_800322A8((u8 *)obj, 1, 0);
-        func_80105F80((u8 *)obj, 0);
-        func_80105F60((u8 *)obj, 1);
-        obj->f08 = 1;
-    default:
-        goto block_42;
-    case 1:
-        obj->f54 = ((u16)obj->f54 + tail->f18) & 0xFFF;
-        obj->f56 = ((u16)obj->f56 + tail->f1A) & 0xFFF;
-        obj->f58 = ((u16)obj->f58 + tail->f1C) & 0xFFF;
-        if (!(func_8010614C(obj, &hit) & 0xFF)) {
-            y = func_80048E6C((u8 *)obj);
-            obj->pos.y = y;
-            obj->f20 = (u32)(s32)y << 0x10;
-            if (hit != 0) {
-                func_80105E10(obj, hit);
-            }
-            func_80105E98(obj);
-            func_80032488(obj);
-            count = obj->f09;
-            if (count == 0) {
-                obj->f08 = 2;
-            } else {
-                obj->f09 = count - 1;
-            }
-            goto block_42;
-        }
-        return;
-    case 2:
-        if (obj->f09 == 0xA) {
-            func_80105E10(obj, 0);
-            obj->f08 = 1;
-            obj->f09 = rand() & 0x3F;
-        }
-        func_80105E98(obj);
-        obj->f09 += 1;
-        goto block_42;
-    case 3:
-        hit = (s16)func_80031BEC((SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, (SVECTOR *)&obj->pos, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + hit) & 0xFFF;
-        if (!(func_8010614C(obj, &hit) & 0xFF)) {
-            y = func_80048E6C((u8 *)obj);
-            obj->pos.y = y;
-            obj->f20 = (u32)(s32)y << 0x10;
-            if (hit != 0) {
-                func_80105E10(obj, hit);
-            }
-            func_80105E98(obj);
-block_41:
-            func_80032488(obj);
-            goto block_42;
-        }
-        return;
-    case 4:
-        anim = obj->fA4;
-        if ((anim == 0) || (anim == 8)) {
-            func_8001A050(0x109, &obj->pos);
-            func_800322A8((u8 *)obj, 4, 0);
-            func_80105F80((u8 *)obj, 1);
-            func_80105F60((u8 *)obj, 1);
-            obj->f46 = -0x100;
-            obj->f74 = 1;
-            obj->f08 += 1;
-        } else {
-            func_80032488(obj);
-        }
-        if (!(func_8010614C(obj, &hit) & 0xFF)) {
-            y = func_80048E6C((u8 *)obj);
-            obj->pos.y = y;
-            do { hit_now = hit; } while (0); /* codegen: puts the load after the pos.y store (permuter) */
-            obj->f20 = (u32)(s32)y << 0x10;
-            goto block_27;
-        }
-        return;
-    case 5:
-        if (obj->fA7 < 0) {
-            func_800322A8((u8 *)obj, 3, 0);
-            func_80105F80((u8 *)obj, 1);
-            func_80105F60((u8 *)obj, 0);
-            obj->f08 += 1;
-        } else {
-            func_80032488(obj);
-        }
-        if (!(func_8010614C(obj, &hit) & 0xFF)) {
-            hit_now = hit;
-block_27:
-            if (hit_now != 0) {
-                func_80105E10(obj, hit_now);
-                tail->f00 = 0;
-                return;
-            }
-            goto block_42;
-        }
-        return;
-    case 6:
-        obj->f56 = ((u16)obj->f56 + tail->f1A) & 0xFFF;
-        y = func_80048E6C((u8 *)obj);
-        target_y = y - 0x258;
-        hit = target_y;
-        if (target_y < (u32)obj->pos.y) {
-            obj->f46 = -0x100;
-        } else if ((u32)obj->pos.y < target_y) {
-            obj->f46 = 0x40;
-        } else {
-            obj->f46 = 0;
-        }
-        if (!(func_8010614C(obj, &hit) & 0xFF)) {
-            if ((hit != 0) || !(obj->f09 & 0x3F)) {
-                func_80105E10(obj, hit);
-            }
-            func_801060D8(obj, hit);
-            obj->f09 += 1;
-            goto block_41;
-        }
-        return;
-    case 8:
-        hit = func_80031D5C(obj->f66, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + hit) & 0xFFF;
-        if (hit == 0) {
-            obj->f08 = 6;
-        }
-        func_80032488(obj);
-    }
-block_42:
-    tail->f00 = 0;
-}
 
 /* The step handler of a stage object that talks to the player (the same handler as st03 func_8010BF4C; which object it is was not seen): state f08
  * 0 initialises the record (func_80105794), 1 waits until func_80105FA8 reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
@@ -396,7 +234,7 @@ block_42:
  * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The handler table calls it with the record alone. */
 void func_80105CA8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 temp_v0;
+    s32 turn;
 
     switch (obj->f08) {
     case 0:
@@ -409,9 +247,9 @@ void func_80105CA8(StgRec *obj) {
         }
         break;
     case 2:
-        temp_v0 = func_80031BEC((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, obj->f56, obj->f64);
-        obj->f56 = (s16)(((u16)obj->f56 + temp_v0) & 0xFFF);
-        if (((u32)temp_v0 << 0x10) == 0) {
+        turn = func_80031BEC((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, obj->f56, obj->f64);
+        obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF);
+        if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
                 func_800322A8((u8 *)obj, 8, 0);
@@ -529,6 +367,7 @@ void func_801062BC(StgRec *arg0) {
     func_8001A050(0x109, &arg0->pos);
 }
 
+s32 func_8010614C(StgRec *arg0, u32 *arg1);
 void func_80106350(StgRec *r) {
     u32 sp10;
     u32 temp_v0;
