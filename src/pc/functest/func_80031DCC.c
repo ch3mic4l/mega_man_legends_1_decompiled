@@ -17,7 +17,7 @@
  * calls, over the real `catan` HLE) or returns a scripted bearing (any t in 0..0xFFF, so every distance is aimed exactly). The literal rows pin the real bearing by hand (arctangent
  * words at zero: dz = (bz - az) >> 12 > 0: 0x800; dz < 0: 0; dz == 0: 0xC00 for dx >= 0, 0x400 below). Positions stay within +-0x3FFFFFFF so no difference of the real callee overflows.
  *
- * No write: all of PS1 RAM and the scratchpad are compared before and after for the literal rows, every sweep call and one random call in 32; the other calls compare the 0x108
+ * No write: all of PS1 RAM and the scratchpad are compared before and after for the literal rows, every sweep call and one random call in 32; the other calls compare the 0x110
  * bytes around the records. Seven controls (the double flips one byte during the call) show the check sees a stray store. Eight flawed models must each be rejected by the sweep. */
 #include "functest.h"
 
@@ -39,7 +39,7 @@ extern s32 D_80092B64[12];
 
 #define POS_A 0x000C0000u
 #define POS_B 0x000C0100u
-#define WIN 0x108u /* the bytes from POS_A that every call compares: both records and the gap between them */
+#define WIN (POS_B - POS_A + (u32)sizeof(VECTOR)) /* the bytes from POS_A that every call compares: both records (the last word of the second included) and the gap between them: 0x110 */
 
 static u32 rng_state = 0x31DCCu;
 static u32 rng(void) {
@@ -275,6 +275,30 @@ static void check_controls(void) {
             fprintf(stderr, "func_80031DCC: the control \"%s\" was not seen by the no-write check\n", ctl_name[ctl]);
         FT_CHECK(seen_changed);
         FT_CHECK(clean_after);
+    }
+    /* the window-only check (snapshot(0)) sees a stray store in every word of both records, including the second record's last words (vz and pad), and in the last byte of the window */
+    {
+        static const u32 inside[] = {0, 4, 8, 12, POS_B - POS_A, POS_B - POS_A + 4, POS_B - POS_A + 8, POS_B - POS_A + 12, WIN - 1};
+        u32 i;
+        for (i = 0; i < sizeof(inside) / sizeof(inside[0]); i++) {
+            put_pos(POS_A, 0, 5, 0);
+            put_pos(POS_B, 0, 9, 0x100);
+            snapshot(0);
+            ps1ram[POS_A + inside[i]] ^= 0x5A;
+            if (!changed())
+                fprintf(stderr, "func_80031DCC: a store at window byte 0x%X was not seen by the window-only check\n", inside[i]);
+            FT_CHECK(changed());
+            ps1ram[POS_A + inside[i]] ^= 0x5A;
+            FT_CHECK(!changed());
+        }
+        /* CTL_AFTER_WINDOW is the first byte after the second record: the window-only check does not cover it (the full check does: the controls above) */
+        FT_CHECK(WIN == POS_B - POS_A + 16);
+        put_pos(POS_A, 0, 5, 0);
+        put_pos(POS_B, 0, 9, 0x100);
+        snapshot(0);
+        flip(CTL_AFTER_WINDOW);
+        FT_CHECK(!changed());
+        flip(CTL_AFTER_WINDOW);
     }
     /* the window-only check is blind to a store outside it (which is why the rows and sweeps use the full one) */
     put_pos(POS_A, 0, 5, 0);
