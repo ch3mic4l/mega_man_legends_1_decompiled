@@ -14,150 +14,11 @@
 #include "actorhelpers.h"
 #include "psyq/libgpu.h"
 #include "gte.h"
-void func_800322A8(u8 *, s32, s32);
-void func_8010E068(u8 *);
-void func_8010944C(u8 *);
-void func_80031988(u8 *arg0);
-void func_800319F4(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
-void func_8003187C(u8 *arg0);
-extern s8 D_800B5320;
-extern s32 D_801140A4;
-extern s32 D_80114244;
-extern s32 D_801142A4;
-extern s32 D_801142CC;
-extern s32 D_8011430C;
-extern s32 D_80114394;
-void func_80100288(void);
-extern s32 D_800989FC;
-void func_80100460(void);
-extern s8 D_800C1B62[];
-extern s8 D_800C1B61[];
-extern u32 D_80114A28[];
-extern u8 D_800989F8[];
-void func_80100470(void);
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
-void func_801004C4(StgRec *h);
-void func_80100554(StgRec *h);
-void func_801005E4(StgRec *h);
-void func_80100674(StgRec *arg0);
-void func_8010067C(StgRec *arg0);
-void func_80100684(StgRec *arg0);
-extern u32 D_80114A68[];
-void func_8010068C(ObjHdr *h);
-void func_80100E38(StgRec *h);
-extern u32 D_80114A80[];
-void func_80100FE0(StgRec *arg0);
-void func_8010253C(u8 *arg0);
-void func_801027AC(StgRec *h);
-extern u32 D_80114AA8[];
-/* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
- * D_80114AA8[byte +9] runs on the record. */
-void func_801029F4(StgRec *h);
-void func_80102A84(StgRec *h);
-void func_80102B08(StgRec *arg0);
-extern u8 D_80114AB0[];
-extern u8 D_80114AB2[];
-extern u8 D_80114AB4[];
-extern u8 D_80114AB6[];
-/* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
- * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
-void func_80102D5C(u8 *arg0);
-s32 rsin(s32);
-s32 rcos(s32);
-/* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
- * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
- * at +0x14, +0x16 and +0x18 shifted up by 16. */
-void func_80102E10(u8 *arg0);
-void func_80102EC0(u8 *arg0);
-void func_80105B78(u8 *arg0);
-extern u32 D_80114C88[];
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_80107EB8(StgRec *arg0);
-void func_8010911C(u8 *arg0);
-void func_80109590(StgRec *arg0);
-void func_80109BF4(StgRec *arg0);
-extern u32 D_80114D14[];
-void func_80109D7C(StgRec *arg0);
-void func_80109E60(StgRec *arg0);
-void func_80109E7C(StgRec *arg0);
-void func_80109EA4(StgRec *arg0);
-void func_8010A41C(StgRec *arg0);
-void func_8010AA80(StgRec *);
-void func_8010B5B4(u8 *arg0);
-extern u32 D_80114D68[];
-void func_8010B6BC(StgRec *arg0);
-void func_80032304(u8 *, s32, s32);
-void func_8010B6F8(StgRec *arg0);
-void func_8010B75C(StgRec *arg0);
-extern u32 D_80114DC0[];
-typedef struct {
-    u8 b[8];
-} Bytes8U; /* unaligned-capable 8-byte copy unit */
-/* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
- * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
- * the word at +0x350 is cleared. */
-void func_8010B8D0(ObjHdr *h);
-void func_8010BE74(StgRec *h);
-void func_80047148(void *, void *);
-extern u8 D_80114DF0[];
-extern u8 D_80114DF1[];
-void func_8010C84C(StgRec *r);
-void func_8010D084(u8 *arg0);
-void func_8010DD38(u8 *arg0);
-void func_8010E0F0(StgRec *arg0);
-void func_8010E1AC(StgRec *arg0);
-/* PS1-layout: the halfword at +0x56 steps 0x80 toward the one at +0x380 (then it is masked to 12 bits); when they meet, the
- * halfword at +0x44 is set to 0x80 and the byte at +0xAC to 1. */
-void func_8010E1DC(u8 *arg0);
-void func_8010E804(StgRec *arg0);
-extern u32 D_80114EA8[];
-void func_8010E98C(StgRec *arg0);
-void func_8010EA70(StgRec *arg0);
-void func_8010EA8C(StgRec *arg0);
-void func_8010EAB4(StgRec *arg0);
-void func_8010F02C(StgRec *arg0);
-void func_8010F110(StgRec *arg0);
-void func_8010F690(u8 *arg0);
-void func_8010F6D0(u8 *arg0);
-extern u32 D_80114EFC[];
-void func_8010F918(StgRec *arg0);
-void func_8010FE4C(StgRec *arg0, StgFx *arg1);
-void func_8010FE8C(StgRec *arg0, StgFx *arg1);
-extern u32 D_80114F08[];
-void func_8010FEBC(StgRec *arg0);
-void func_80110850(u8 *arg0);
-extern u32 D_80114F24[];
-void func_80110870(StgRec *arg0);
+#include "ovl/st1d_decls.h"
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801108AC);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
 
-/* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
-typedef struct {
-    s8 id;       /* 0x00: becomes the object's byte 0 */
-    u8 cls;      /* 0x01: the object class: 0x20, 0x40, 0x60 or 0xE0 (any other: the entry is skipped) */
-    u8 b2, b3;   /* 0x02, 0x03: the object's bytes 2 and 3 */
-    u8 b4, b5;   /* 0x04, 0x05: its bytes 4 and 5 (classes 0x20 and 0x40 only) */
-    u8 pad6;
-    u8 b7;       /* 0x07: the object's halfwords +0x56 and +0x5E get it << 4 (classes 0x20, 0x40, 0x60) */
-    u32 w8;      /* 0x08: the object's word +0xC */
-    s16 x, y, z; /* 0x0C, 0x0E, 0x10: the position */
-    u16 pad12;
-    u32 flag;    /* 0x14: a scene flag number: when set, the entry is skipped */
-} StgSpawnEnt;
-PS1_LAYOUT(StgSpawnEnt, 0x18);
-typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
-PS1_LAYOUT(P8, 8);
-/* The header of a stage's spawn list (PS1-layout): the list at +8. */
-typedef struct {
-    u16 h0, h2;
-    u32 pad4;
-    u32 list; /* 0x08: the PS1 address of the StgSpawnEnt list */
-} StgSpawnHdr;
-PS1_LAYOUT(StgSpawnHdr, 12);
 #define SPAWN_B0(o)         \
     (o)[0] = e->id;         \
     PS1_ORDER();            \
@@ -206,10 +67,6 @@ PS1_LAYOUT(StgSpawnHdr, 12);
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
 extern u8 D_8011A6D8[];
-u8 *func_80031418(void);
-u8 *func_80031498(void);
-u8 *func_80031518(void);
-u8 *func_80031734(void);
 void func_80110E64(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -319,23 +176,6 @@ void func_80111BA8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111BEC);
 
-void func_80042314(u8 *arg0);
-extern s16 D_800C3560[];
-extern s16 D_800C3562[];
-extern s16 D_800C3564[];
-extern s16 D_800C356A[];
-extern s8 D_800C356C; /* scalar as main's game_800155A4.c: [0] twice in one block shares the address and breaks the match */
-extern s8 D_800C356D[];
-extern s8 D_800C356E[];
-extern s8 D_800C356F[];
-extern u8 D_800C3570[];
-extern u8 D_800C3571[];
-extern u8 D_80115258[];
-extern u8 D_8011525A[];
-extern u8 D_8011525C[];
-extern u8 D_8011525E[];
-extern u8 D_80115260[];
-
 void func_80111C1C(StgRec *arg0) {
     s32 temp_v0;
     u8 temp_v1;
@@ -373,8 +213,6 @@ void func_80111D6C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111D78);
 
-extern u32 D_801152A0[];
-
 void func_80112258(StgRec *arg0) {
     PS1_FN(StgFn, D_801152A0[arg0->f08])(arg0);
 }
@@ -382,13 +220,6 @@ void func_80112258(StgRec *arg0) {
 INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001D8);
 
 INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001DC);
-
-typedef struct {
-    s8 b[3];
-} Row3;
-PS1_LAYOUT(Row3, 3);
-extern Row3 D_801001D8;
-extern Row3 D_801001DC;
 
 void func_80112294(StgRec *rec) {
     StgFx *arg0 = (StgFx *)rec; /* called through a StgRec handler table; the effect-record view */
@@ -513,16 +344,12 @@ void func_801126C0(StgRec *arg0) {
     arg0->f09--;
 }
 
-extern u32 D_8011557C[];
-
 void func_80112730(StgRec *arg0) {
     PS1_FN(StgFn, D_8011557C[arg0->f08])(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_8011276C);
 
-s32 func_80112A64(StgAnim *a);
-void func_80112870(StgRec *);
 void func_80112808(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -535,7 +362,6 @@ void func_80112808(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80112870);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80112A64(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->f20);
@@ -558,13 +384,9 @@ s32 func_80112A64(StgAnim *a) {
     return 0;
 }
 
-extern u32 D_80115584[];
-
 void func_80112B18(StgRec *arg0) {
     PS1_FN(StgFn, D_80115584[arg0->f08])(arg0);
 }
-
-extern u32 D_8011558C[];
 
 void func_80112B54(StgFx *arg0) {
     PS1_FN(StgFxFn, D_8011558C[arg0->f3])(arg0);

@@ -14,82 +14,10 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "playerpos.h"
-void func_800322A8(u8 *, s32, s32);
-void func_8010E068(u8 *arg0);
-void func_8010944C(u8 *);
-void func_80031988(u8 *arg0);
-void func_800319F4(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
-void func_8003187C(u8 *arg0);
-extern s8 D_800B5320;
-extern s32 D_801140A4;
-extern s32 D_80114244;
-extern s32 D_801142A4;
-extern s32 D_801142CC;
-extern s32 D_8011430C;
-extern s32 D_80114394;
-void func_80100288(void);
-extern s32 D_800989FC;
-void func_80100460(void);
-extern s8 D_800C1B62[];
-extern s8 D_800C1B61[];
-extern u32 D_80114A28[];
-extern u8 D_800989F8[];
-void func_80100470(void);
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
-void func_801004C4(StgRec *h);
-void func_80100554(StgRec *h);
-void func_801005E4(StgRec *h);
-void func_80100674(StgRec *arg0);
-void func_8010067C(StgRec *arg0);
-void func_80100684(StgRec *arg0);
-extern u32 D_80114A68[];
-void func_8010068C(ObjHdr *h);
-void func_80100E38(StgRec *h);
-extern u32 D_80114A80[];
-void func_80100FE0(StgRec *arg0);
-void func_8010253C(u8 *arg0);
-void func_801027AC(StgRec *h);
-extern u32 D_80114AA8[];
-/* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
- * D_80114AA8[byte +9] runs on the record. */
-void func_801029F4(StgRec *h);
-void func_80102A84(StgRec *h);
-void func_80102B08(StgRec *arg0);
-extern u8 D_80114AB0[];
-extern u8 D_80114AB2[];
-extern u8 D_80114AB4[];
-extern u8 D_80114AB6[];
-/* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
- * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
-void func_80102D5C(u8 *arg0);
-s32 rsin(s32);
-s32 rcos(s32);
-/* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
- * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
- * at +0x14, +0x16 and +0x18 shifted up by 16. */
-void func_80102E10(u8 *arg0);
-void func_80102EC0(u8 *arg0);
-void func_80105B78(u8 *arg0);
-extern u32 D_80114C88[];
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_80107EB8(StgRec *arg0);
-void func_8010911C(u8 *arg0);
-void func_80109590(StgRec *arg0);
-void func_80109BF4(StgRec *arg0);
-extern u32 D_80114D14[];
-void func_80109D7C(StgRec *arg0);
-void func_80109E60(StgRec *arg0);
-void func_80109E7C(StgRec *arg0);
-void func_80109EA4(StgRec *arg0);
-void func_8010A41C(StgRec *arg0);
+#include "ovl/st1d_decls.h"
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A570);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A844);
-
-extern u32 D_80114D3C[];
 
 void func_8010A8CC(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
@@ -174,9 +102,6 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010ABE0);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AC80);
 
-typedef void StgFnU8(u8 *);
-extern u32 D_80114D50[];
-
 void func_8010AD08(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -191,11 +116,6 @@ void func_8010AD08(ObjHdr *h) {
     *(u32 *)((u8 *)arg0 + 0x330) = 0; /* PS1-layout */
     arg0->f338 = 0;
 }
-
-void func_80032304(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
-void func_80033598(u8 *rec, MATRIX *m);
-extern u32 D_80098844;
 
 void func_8010ADCC(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -268,8 +188,6 @@ void func_8010B5D4(StgRec *arg0) {
     }
 }
 
-extern u32 D_80114D68[];
-
 void func_8010B6BC(StgRec *arg0) {
     PS1_FN(StgFn, D_80114D68[arg0->state])(arg0);
 }
@@ -294,12 +212,6 @@ void func_8010B75C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B77C);
 
-extern u32 D_80114DC0[];
-
-typedef struct {
-    u8 b[8];
-} Bytes8U; /* unaligned-capable 8-byte copy unit */
-
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
@@ -318,30 +230,6 @@ void func_8010B8D0(ObjHdr *h) {
 }
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B988);
-
-void func_8002C8CC(u8 *, s32, s32, s32);
-s32 func_8003648C(void *, u8 *);
-void func_80032488(void *);
-s32 func_8004B414(u8 *);
-s32 func_80048E6C(u8 *);
-extern u32 D_80114DCC[];
-
-/* The group at 0x348 of the record through its flags at +0x6C (PS1-layout, 0x70 bytes from the record offset 0x348). */
-typedef struct {
-    u16 f00;
-    s16 f02;
-    s16 f04;
-    u8 pad06[0x2];
-    u32 f08;
-    u8 pad0C[0x54];
-    s32 f60;
-    s16 f64;
-    u16 f66;
-    u8 pad68[0x4];
-    u8 f6C;
-    u8 pad6D[0x3];
-} StgActTail;
-PS1_LAYOUT(StgActTail, 0x70);
 
 void func_8010BAEC(StgRec *arg0) {
     StgActTail *s;
@@ -570,10 +458,6 @@ void func_8010C7B0(StgRec *r) {
     }
 }
 
-void func_80047148(void *, void *);
-extern u8 D_80114DF0[];
-extern u8 D_80114DF1[];
-
 void func_8010C84C(StgRec *r) {
     StgFx *fx;
     u8 temp_s2;
@@ -615,35 +499,6 @@ void func_8010C84C(StgRec *r) {
     }
     r->f1D8 = (s16)(r->f1D8 - 1);
 }
-
-void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
-void func_80030EE8(u8 *, StgPos *, s32);
-u8 *func_80031518(void);
-extern u16 D_80114E00[];
-
-/* The effect record func_80031518 returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
- * 16.16 position at +0x1C). */
-/* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
-typedef struct {
-    u8 pad0[0x6A];
-    u16 f6A;
-} StgBurstSub;
-PS1_LAYOUT(StgBurstSub, 0x6C);
-
-typedef struct {
-    u8 kind;        /* 0x00 */
-    u8 pad1;
-    u8 f2;          /* 0x02 */
-    u8 pad3;
-    u8 f4;          /* 0x04 */
-    u8 pad5[0xA];
-    s8 fF;          /* 0x0F */
-    u8 pad10[0x4];
-    StgPos pos;     /* 0x14 */
-    StgPos32 fix;   /* 0x1C */
-    u8 pad2C[0x28]; /* 0x2C: the helpers func_80030EE8 and func_80030968 write halfwords at 0x44..0x50 of the spawned record */
-} StgBurst;
-PS1_LAYOUT(StgBurst, 0x54);
 
 void func_8010C9AC(StgRec *arg0, s32 arg1) {
     PL_WORK *pl;
@@ -731,8 +586,6 @@ void func_8010C9AC(StgRec *arg0, s32 arg1) {
     }
 }
 
-extern u32 D_80114E2C[];
-
 void func_8010CD64(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -749,8 +602,6 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
 void func_8010D084(u8 *arg0) {
     func_80031824(arg0);
 }
-
-extern u32 D_80114E44[];
 
 void func_8010D0A4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -791,11 +642,6 @@ void func_8010D0A4(ObjHdr *h) {
     }
     *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout */
 }
-
-void func_8003354C(void);
-void func_80036478(u8 *, u8, u32);
-void func_8010D424(u8 *);
-extern u8 D_80114E38[];
 
 void func_8010D27C(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -859,7 +705,6 @@ void func_8010DD38(u8 *arg0) {
     func_80031824(arg0);
 }
 
-extern s8 Game_stage[];
 void func_8010DD58(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *temp_s1;
@@ -887,7 +732,6 @@ void func_8010DD58(u8 *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010DE14);
 
-void func_8010E1DC(u8 *arg0);
 void func_8010DF00(StgRec *arg0) {
     s8 timer;
     s32 grp;
@@ -1009,7 +853,6 @@ void func_8010E1DC(u8 *arg0) {
     *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF);
 }
 
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_8010E278(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
 
@@ -1053,9 +896,6 @@ void func_8010E4E4(StgRec *arg0) {
     arg0->state = 2;
     arg0->f382 = 0x10;
 }
-
-void func_8010E838(u8 *);
-void func_8010E710(StgRec *arg0);
 
 void func_8010E5AC(StgRec *arg0) {
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (arg0->f1DE == 0)) {
@@ -1129,8 +969,6 @@ void func_8010E804(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E838);
 
-extern u32 D_80114EA8[];
-
 void func_8010E98C(StgRec *arg0) {
     PS1_FN(StgFn, D_80114EA8[arg0->state])(arg0);
 }
@@ -1200,8 +1038,6 @@ void func_8010ED3C(StgRec *r) {
         }
     }
 }
-
-extern u32 D_80114EC4[];
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80114EC4 indexed by the state byte +0xA): runs the state
  * handler, then for a record of type 2 (byte +3) fades its colour halfword f15E: three bytes at +0x64..+0x66 hold the 5-bit red, green and blue levels, the colour is

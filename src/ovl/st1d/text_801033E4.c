@@ -14,90 +14,7 @@
 #include "psyq/libgpu.h"
 #include "gte.h"
 #include "actorhelpers.h"
-void func_800322A8(u8 *, s32, s32);
-void func_8010E068(u8 *);
-void func_8010944C(u8 *);
-void func_80031988(u8 *arg0);
-void func_800319F4(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
-void func_8003187C(u8 *arg0);
-extern s8 D_800B5320;
-extern s32 D_801140A4;
-extern s32 D_80114244;
-extern s32 D_801142A4;
-extern s32 D_801142CC;
-extern s32 D_8011430C;
-extern s32 D_80114394;
-void func_80100288(void);
-extern s32 D_800989FC;
-void func_80100460(void);
-extern s8 D_800C1B62[];
-extern s8 D_800C1B61[];
-extern u32 D_80114A28[];
-extern u8 D_800989F8[];
-void func_80100470(void);
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
-void func_801004C4(StgRec *h);
-void func_80100554(StgRec *h);
-void func_801005E4(StgRec *h);
-void func_80100674(StgRec *arg0);
-void func_8010067C(StgRec *arg0);
-void func_80100684(StgRec *arg0);
-extern u32 D_80114A68[];
-void func_8010068C(ObjHdr *h);
-void func_80100E38(StgRec *h);
-extern u32 D_80114A80[];
-void func_80100FE0(StgRec *arg0);
-void func_8010253C(u8 *arg0);
-void func_801027AC(StgRec *h);
-extern u32 D_80114AA8[];
-/* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
- * D_80114AA8[byte +9] runs on the record. */
-void func_801029F4(StgRec *h);
-void func_80102A84(StgRec *h);
-void func_80102B08(StgRec *arg0);
-extern u8 D_80114AB0[];
-extern u8 D_80114AB2[];
-extern u8 D_80114AB4[];
-extern u8 D_80114AB6[];
-/* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
- * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
-void func_80102D5C(u8 *arg0);
-s32 rsin(s32);
-s32 rcos(s32);
-/* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
- * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
- * at +0x14, +0x16 and +0x18 shifted up by 16. */
-void func_80102E10(u8 *arg0);
-void func_80102EC0(u8 *arg0);
-/* The group at 0x328 of the record as func_801033E4 and func_80105914 see it (PS1-layout, offsets from 0x328): the flags at the start, the halfword at +6
- * (a table index, func_80047228's argument), the countdown halfwords at +0xA, +0x34, +0x36 and +0x38, the heading at +0x3C, the addresses of three objects at
- * +0x40, +0x44 and +0x48 and of the made effect record at +0x50 (the latter two functions' StgFx pool slot). */
-typedef struct {
-    u16 flags;      /* 0x00 */
-    u8 pad02[0x4];
-    s16 f06;        /* 0x06 */
-    u8 pad08[0x2];
-    s16 f0A;        /* 0x0A */
-    u8 pad0C[0x28];
-    s16 f34;        /* 0x34 */
-    s16 f36;        /* 0x36 */
-    u16 f38;        /* 0x38 */
-    u8 pad3A[0x2];
-    u16 f3C;        /* 0x3C */
-    u8 pad3E[0x2];
-    u32 f40;        /* 0x40, address of an object (PS1_P) */
-    u32 f44;        /* 0x44, address of an object (PS1_P) */
-    u32 f48;        /* 0x48, address of an object (PS1_P) */
-    u8 pad4C[0x4];
-    u32 f50;        /* 0x50, address of the made effect record (PS1_P) */
-} Stg1dGrp328D;
-PS1_LAYOUT(Stg1dGrp328D, 0x54);
-
-void func_80105318(StgRec *arg0);
-extern u32 D_80114BB4[];
+#include "ovl/st1d_decls.h"
 
 void func_801033E4(StgRec *arg0) {
     PL_WORK *pl;
@@ -249,29 +166,6 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104974);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104B20);
 
-#include "stgmove.h"
-#include "bearing.h"
-
-/* The group at 0x328 of the record as func_80104C7C sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +4 and a
- * second halfword at +8, the heading at +0x3C, the addresses of three objects at +0x40, +0x44 and +0x48, of the made record at +0x54 and of the player at +0x58. */
-typedef struct {
-    u16 flags;      /* 0x00 */
-    u8 pad02[0x2];
-    s16 f04;        /* 0x04 */
-    u8 pad06[0x2];
-    s16 f08;        /* 0x08 */
-    u8 pad0A[0x32];
-    u16 f3C;        /* 0x3C */
-    u8 pad3E[0x2];
-    u32 f40;        /* 0x40, address of an object (PS1_P) */
-    u32 f44;        /* 0x44, address of an object (PS1_P) */
-    u32 f48;        /* 0x48, address of an object (PS1_P) */
-    u8 pad4C[0x8];
-    u32 f54;        /* 0x54, address of the made record (PS1_P) */
-    u32 f58;        /* 0x58, address of the player record (PS1_P) */
-} Stg1dGrp328C;
-PS1_LAYOUT(Stg1dGrp328C, 0x5C);
-
 /* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
  * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
  * state 0), or the count runs out (state 2); state 2 slides it and, on a bounce (mask 0x1000), plays effect 0xB8 and, when group flag 0x200 and the player is within
@@ -386,7 +280,6 @@ snap_back:
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105060);
 
-extern u8 D_80114BFC[];
 s32 func_801052A0(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
 
@@ -404,11 +297,6 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105318);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105580);
 
-void func_8002F9C4(u8 *, u8 *);
-void func_80036478(u8 *, u8, u32);
-extern u32 D_80098844;
-extern u8 D_80114C40[];
-s32 func_80048E6C(u8 *);
 void func_80105724(StgRec *arg0) {
     u8 *s;
     s32 v;
@@ -468,11 +356,6 @@ void func_80105724(StgRec *arg0) {
     }
     arg0->f15E = 0x4210;
 }
-
-s32 func_8003648C(void *, u8 *);
-void func_801072C0(StgRec *);
-s32 func_801074C4(StgRec *arg0);
-extern u32 D_80114C14[];
 
 void func_80105914(StgRec *arg0) {
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
@@ -546,7 +429,6 @@ void func_80105B78(u8 *arg0) {
     func_80031824(arg0);
 }
 
-s32 func_8001DA58(u32 n);
 void func_80105B98(StgRec *arg0) {
     s32 var_v0;
     u16 temp_v0;
