@@ -574,7 +574,118 @@ void func_80102370(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80102568);
+s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+void func_8001A050(s16 id, StgPos *pos);
+extern u8 D_8010CEA0[4];
+extern u8 D_8010CEA4[][4];
+
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[2];
+    s16 f4;         /* 0x04 */
+    u8 pad6[2];
+    s16 f8;         /* 0x08 */
+    u8 padA[0xA];
+    u32 f14;        /* 0x14 */
+    u8 pad18[0x1C];
+    s16 f34;        /* 0x34 */
+} StgSubHit;
+PS1_LAYOUT(StgSubHit, 0x38);
+
+void func_80102568(StgRec *arg0) {
+    StgSubHit *s = (StgSubHit *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 i;
+    s32 hit;
+    s32 r;
+    StgFx *fx;
+
+    switch (arg0->state) {
+    case 4:
+        if (!(s->f14 & 0x20000000)) {
+            if (s->f4 == D_8010CEA0[arg0->f0B]) {
+                if (s->f34 < 3) {
+                    i = 0;
+                    do {
+                        fx = (StgFx *)func_80031618();
+                        if (fx == NULL) {
+                            break;
+                        }
+                        fx->kind = 3;
+                        fx->f2 = 0x83;
+                        fx->f3 = 0;
+                        fx->f1C = (u16)arg0->f180[D_8010CEA4[arg0->f0B][i]].vx;
+                        fx->f1E = (u16)arg0->f180[D_8010CEA4[arg0->f0B][i]].vy - i * 0xC;
+                        fx->f20 = (u16)arg0->f180[D_8010CEA4[arg0->f0B][i]].vz;
+                        i++;
+                    } while (i < 4);
+                    arg0->f0B = (arg0->f0B + 1) & 3;
+                }
+            }
+            s->f4 = ((u16)s->f4 + 1) & 0x3F;
+            break;
+        }
+        r = func_80031F84(&arg0->pos, (u8 *)s + 0x1C /* PS1-layout */, arg0->f56, 0);
+        if (r & 0xFFFF0000) {
+            arg0->f56 = (r + 0x800) & 0xFFF;
+        } else {
+            arg0->f56 = r;
+        }
+        /* Matching form: one halfword clear over state and f0B (the two byte stores change eight listing lines and the size). */
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        /* fall through */
+    case 0:
+        arg0->fAC = 4;
+        /* Matching form: f44 and f46 are stored again below before they are read; the first pair is kept because removing it changes nine lines and the size. */
+        arg0->f44 = -0x100;
+        arg0->f46 = 0x300;
+        arg0->f0B = 0;
+        arg0->f110 = 7;
+        arg0->state++;
+        s->f8 = 0;
+        s->f4 = 0;
+        s->flags = (s->flags | 0x20) & 0xFFB3;
+        arg0->f44 = 0x100;
+        arg0->f46 = -0x300;
+        arg0->f4E = 0x80;
+        func_8001A050(0xA2, &arg0->pos);
+        /* fall through */
+    case 1:
+    case 2:
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+        arg0->f46 = (u16)arg0->f46 + (u16)arg0->f4E;
+        hit = func_8004B414((u8 *)arg0);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                arg0->f56 = ((u16)arg0->f56 + 0x800) & 0xFFF;
+            }
+            if (hit & 0x1000) {
+                if (!(s->flags & 0x40)) {
+                    s->flags |= 0x40;
+                    if (s->flags & 0x80) {
+                        if (s->f34 < 3) {
+                            s->f34++;
+                            func_80047228((u8 *)arg0, &arg0->pos, 1);
+                        }
+                    }
+                    s->flags |= 0x80;
+                }
+                func_8001A050(0xDA, &arg0->pos);
+                arg0->f44 = 0x60;
+                arg0->f46 = -0x200;
+                arg0->state++;
+            }
+        }
+        break;
+    case 3:
+        if (arg0->fA4 == 0) {
+            arg0->f0B = 0;
+            arg0->fAC = 5;
+            arg0->state++;
+        }
+        break;
+    }
+    arg0->f15E = 0x190C;
+}
 
 void func_801028DC(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;
@@ -624,8 +735,6 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-void func_8001A050(s16 id, StgPos *pos);
 extern u32 D_80098844;
 extern u8 D_8010CEB4[4];
 
