@@ -891,3 +891,10 @@ Seven functions of `src/ovl/st00/text_80111718.c` converted to C, each with its 
 | `st00 0x80112968` | same | func | kept: the door object's state 5 (puts the IDX node of the tile in word +0x44 back to the word kept at +0x2C by the init, state back to 0); `D_8011C928` is the door's state table (0 `func_801124B0` init, 1 `func_80112568`, 2 `func_801126DC`, 3 `func_801127A0`, 4 `func_801128CC`, 5 this) |
 | `st00 0x80112994`, `st00 0x801129D4`, `st00 0x80112B28` | same | func | kept: the object-loop handler of the kind-2 slot of the pool `D_800BF118` (`D_8011A6CC[2]`), its init and its per-pass step: an object that scales a model about Y, the percent in f0D; what it is in the game is not known (reached only by a memory poke) |
 | `st00 0x80112AB4`, `st00 0x80112AC0`, `st00 0x80112AF4` | same | func | kept: entries 0..2 of the sub-state table `D_8011C94C` of that object (take f0C; count f0D down to 10; count f0D up to 100) |
+
+### func_8006259C (m7-userpath49 r2, 2026-10-17): name kept
+`main 0x8006259C` was converted to C (MATCHING at `-G32`) with its comment; it has no locals or parameters. **It is not renamed**: it resets the state-8 SELECT menu (step word, mode byte), but what the menu offers is for its asm partner `func_800625DC` (and the callees `func_80062880`, `func_800627D8`) to say, and a `Menu_` name would guess. The globals keep `D_`: `D_800987F0` is the step (a byte read and written through `$gp`, and cleared as a word by this function), `D_800987F4` the mode (word cleared, then its low byte set from `D_800C1B62`), `D_800987F5` the cursor byte; the second C name `D_800987F4b` is an `__asm__` alias of the same symbol (see the source comment), not a second object.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8006259C` | same | func | kept: resets the state-8 menu (step word 0, mode word 0, mode byte = `D_800C1B62` >= 9) |
