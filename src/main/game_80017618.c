@@ -3047,7 +3047,7 @@ s32 func_8001DA58(u32 flag) {
 /* Matching stopped at 12 differing lines: the target does not fill the first branch's delay slot (the store stays above the compare);
  * the permuter's only better result read an uninitialised variable (docs/hard.md). The form tried: `u32 n`, a `u8 *p` and a `s8 *sum`. */
 extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
-extern s8 D_800B531C;
+extern s8 D_800B531C[]; /* mode 12's byte (an array in every unit; this body is FUNCTIONAL, the address is a pointer anyway) */
 
 /* Set scene flag n (bit n & 7 from the top of byte n >> 3 of the flag array), then apply the flags that follow from it:
  * a flag in 0x500..0x51F is recorded in the first free slot of D_800B5604, 0x53A..0x53C recompute D_800B531C, and the flags
@@ -3066,7 +3066,7 @@ void func_8001DA8C(u32 n) {
             }
         }
     }
-    sum = &D_800B531C;
+    sum = D_800B531C;
     if (*sum != 0 && (n - 0x53A) < 3) {
         *sum = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
     }
@@ -3156,17 +3156,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DD88);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DDC0);
 
-extern s16 D_800B521E;
 extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
 extern s32 D_800C4C54, D_800C4C58, D_800C4C5C, D_800C4C60, D_800C4C64, D_800C4CEC;
 
-/* Unless the halfword D_800B521E is negative: starts a transition of mode `mode` on the record D_800C4C48 (byte 0 = 1, byte 1 = mode, the other fields cleared, a 16-word block cleared). */
+/* Unless the player's life (the halfword D_800B521E, Player_work + 0x6E; read through the record in place, this unit is -G0) is negative: starts a transition of mode `mode` on the record D_800C4C48 (byte 0 = 1, byte 1 = mode, the other fields cleared, a 16-word block cleared). */
 void func_8001DDE4(s32 mode) {
     u8 *rec;
     s32 *clear_word;
     s32 i;
 
-    if (D_800B521E >= 0) {
+    if (((PL_WORK *)D_800B51B0)->life >= 0) {
         i = 15;
         rec = D_800C4C48;
         clear_word = (s32 *)(rec + 0x3C);

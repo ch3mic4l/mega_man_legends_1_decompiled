@@ -511,7 +511,50 @@ void func_80102864(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102884);
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_80102AE0's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),
+ * +0xAC = 0, the group's +0x4 = 0x1E and +0x8 = 0 and clears bit 7 of +0x3. Phase 1 counts the group's +0x4 down and sets group flag 1 when it goes below 0. Phase 2 sets group flag 0x20 and,
+ * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (func_8001DA58), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
+ * the record goes to +0x9 = 3, +0xA = 0. */
+void func_80102884(StgRec *rec) {
+    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 trigger;
+    u16 countdown;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        if (rec->f03 & 0x80) {
+            rec->state = 2;
+        }
+        rec->fAC = 0;
+        *(s16 *)((u8 *)rec + 0x32C) = 0x1E; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+        rec->f03 &= 0x7F;
+    case 1:
+        countdown = *(u16 *)(group + 4) - 1; /* PS1-layout */
+        *(u16 *)(group + 4) = countdown; /* PS1-layout */
+        if ((s16)countdown < 0) {
+            *(u16 *)group |= 1;
+        }
+        break;
+    case 2:
+        *(u16 *)group |= 0x20;
+        if (rec->f03 & 0x20) {
+            trigger = func_8001DA58(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
+        } else {
+            if ((u32)rec->f80 <= 0x31FFFF) {
+                goto set;
+            }
+            trigger = *(u32 *)((u8 *)rec + 0x33C) & 0xFFFFFF; /* PS1-layout */
+        }
+        if (trigger != 0) {
+set:
+            rec->f09 = 3;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
@@ -540,4 +583,50 @@ void func_801029B4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102AE0);
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_80103B58's; the byte +0xA is the phase, 0 sets +0xAC = 1 and the group's +0x8 = 0 and falls into 1).
+ * Phase 1 plays sound 0xB0 when +0xA6 is 1, turns +0x56 by the constant +0x66, moves the record (func_8002FEA4), takes func_8004B414's result into the group's +0x48 and the height
+ * +0x16 from func_80048E6C. A height more than 0x20 from +0x2E restores the motion block from its second copy and, like a +0x48 with bits 0xF00, sends the record to +0x9 = 1, +0xA = 0 and
+ * +0xE = 4 (group flag 0x10 set) or 2; otherwise group flag 0x10 set also sets flag 1. */
+void func_80102AE0(StgRec *rec) {
+    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 height;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 1;
+        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+    case 1:
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB0, &rec->pos);
+        }
+        rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
+        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            if (*(u16 *)group & 0x10) {
+                rec->f0E = 4;
+            } else {
+                rec->f0E = 2;
+            }
+        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            if (*(u16 *)group & 0x10) {
+                rec->f0E = 4;
+            } else {
+                rec->f0E = 2;
+            }
+        } else if (*(u16 *)group & 0x10) {
+            *(u16 *)group |= 1;
+        }
+        break;
+    }
+}

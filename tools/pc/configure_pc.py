@@ -155,6 +155,8 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
                     # func_8003A918 (the lit item), called by func_8003A744 in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
+                    # the four callees of func_8003B5B4 (game_80037534.c, its own unit: src/pc/functest/func_8003B5B4.c; one hook, ft_hook_func_8003B5B4); func_8003B360, func_8003B8B0 and func_8003BA58 are C (MATCHING) and func_8003B540 FUNCTIONAL
+                    ("src/main/game_80037534.c", "func_8003B360", "real"), ("src/main/game_80037534.c", "func_8003B540", "real"), ("src/main/game_80037534.c", "func_8003B8B0", "real"), ("src/main/game_80037534.c", "func_8003BA58", "real"),
                     # the four callees of func_8003DC5C that live in its own translation unit (its test observes every call: wraps.c, ft_obs_pre/ft_obs_post)
                     ("src/main/game_8003BE40.c", "func_800423A0", "real"), ("src/main/game_8003BE40.c", "func_800423C8", "real"),
                     ("src/main/game_8003BE40.c", "func_80041DDC", "real"), ("src/main/game_8003BE40.c", "func_8003E068", "real"),

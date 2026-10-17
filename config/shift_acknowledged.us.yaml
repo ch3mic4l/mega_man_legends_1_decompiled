@@ -31,7 +31,7 @@ units:
     src/main/game.c.o: {abs-sym.bss: 96, abs-sym.data: 4}
     src/main/game_80014AC0.c.o: {abs-sym.bss: 4}
     src/main/game_800155A4.c.o: {abs-sym.bss: 50, lui.bss: 2}
-    src/main/game_80017618.c.o: {abs-sym.bss: 416, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
+    src/main/game_80017618.c.o: {abs-sym.bss: 414, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
     src/main/game_8001F23C.c.o: {abs-sym.bss: 161, lui.bss: 3}
     src/main/game_8003450C.c.o: {abs-sym.bss: 18, abs-sym.data: 4, abs-sym.sdata: 2}
     src/main/game_8003545C.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
@@ -42,7 +42,7 @@ units:
     src/main/game_80043F34.c.o: {abs-sym.bss: 12, abs-sym.data: 18, abs-sym.sdata: 22}
     src/main/game_80047318.c.o: {abs-sym.bss: 14, abs-sym.data: 20}
     src/main/game_800485E4.c.o: {abs-sym.bss: 267, abs-sym.data: 42, abs-sym.sdata: 28}
-    src/main/game_8005ECE0.c.o: {abs-sym.bss: 68, abs-sym.data: 30}
+    src/main/game_8005ECE0.c.o: {abs-sym.bss: 56, abs-sym.data: 30}
     src/main/game_8006259C.c.o: {abs-sym.bss: 76, abs-sym.data: 4}
     src/main/game_80064060.c.o: {abs-sym.bss: 144, abs-sym.data: 10, abs-sym.sdata: 20}
     src/main/game_envelope.c.o: {abs-sym.bss: 28}

@@ -546,6 +546,7 @@ Three globals named in M5 that are not CD-loader names (their users are other un
 | `0x800C1B60` | `Game_stage` | data | behaviour: signed byte at `Game_work+0x50` (`Game_work` 0x800C1B10). The stage-entry function `func_8001F23C` loads it (`lb`) and uses it as the index into `D_800896D4` (halfwords, by 2) and `D_800893BC` (pointers, by 4); `Game_work+0x51` (0x800C1B61) is the area read beside it; `docs/stages.md` ("$s1 as a stage index"). Values seen on the original disc: 0 before the game's overlay runs, 1 while the title screen shows (the title is stage 1's overlay, `st01`), 0 on the New Game menu and in the first stage's opening. It is the stage index, not a title flag |
 | `0x80098888` | `Frame_vsync_count` | data | behaviour: a word. `func_800123FC` (installed with `VSyncCallback` by `func_80011F04` and `func_80012C80`) adds 1 and returns it, once per vsync; the main loop `func_80011C90` spins until it is >= the byte at `0x1F800001` (scratchpad, the frames-per-update count) and then stores 0 (`0x80011D0C`). So it counts vsyncs since the last game frame ended, and the main loop's zeroing is the game-frame heartbeat. Seen in Redux on the original disc (first stage, 600 vsyncs): a value other than the previous one + 1 (a zeroing) at least every 14 vsyncs, usually every 1-2; with the guest looped on a `j .` the count kept rising by 1 each vsync and no zeroing was seen in 300 vsyncs while the RAM checksum changed every vsync. Name is behavioural, not attested |
 | `0x800B51B0` | `PL_WORK` | type | TCRF's published source excerpts name the player work type `PL_WORK` (CLAUDE.md "Names", `docs/PLAN.md` "Names"); behaviour: the 0x5F4-byte record at `Player_work` shares the actor mover part (pos 0x14, fix 0x1C, rot 0x54) with the stage records. The type is `include/plwork.h`; the symbol keeps `D_800B51B0` (its other members have their own symbols, `D_800B51C4`, `D_800B521E`), no rename |
+| `0x800B521E` | `PL_WORK.life` | field | behaviour + data: the halfword at Player_work + 0x6E climbs by 2 a call towards the maximum at +0xB0 (`PL_WORK.fB0`) in `Player_life_charge`, the START screen's gauge tops it up from the count, and `func_80051A78` leaves it negative when the player is out; the START screen's `func_8005F3D0` / `func_80061E0C` and `func_8001DDE4` (-G0) read it as `((PL_WORK *)D_800B51B0)->life` (m7-userpath47 r2); no symbol of its own in C. The name is ours (Capcom's is not attested) |
 | `0x80047BF8` | `Math_distance_3s16` | func | behaviour: the square root (`SquareRoot0`) of the summed squared differences of two triples of `s16`, i.e. the distance between two points; callers pass two position triples |
 | `0x800320B8` | `Actor_anim_start` | func | behaviour: starts animation `anim_id` (entry `entry_idx`) of an actor record: picks the animation's table from the number (high nibble, two record flags), stores the table, the entry, the number and the entry's first word in the record, then rebuilds the pose (`func_800329D4`) and draws it (`func_800325D4`) |
 | `0x800321C8` | `Actor_anim_select` | func | behaviour: the same choice of table and entry as `Actor_anim_start` (stores table, entry, number and the entry's first word in the record) without the pose rebuild; the second parameter is unused |
@@ -790,6 +791,31 @@ Two functions got their comments and readable locals and parameters ("The naming
 |---|---|---|---|
 | `0x800310CC` | same | func | kept: the bearing (0..0xFFF) from `a` to `b`, both `VECTOR`s of 16.16 words (x +0, z +8): `catan(dx / (dz >> 12)) + 0x800`, the `dz == 0` case 0xC00 for `dx >= 0` else 0x400; the locals `dz`, `dx`, `result`; MATCHING |
 | `0x80031DCC` | same | func | kept: is the bearing from `a` to `b` (`func_800310CC`) inside two windows modulo 0x1000 (`((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1` and `((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2`); the shot / contact tests of many stages call it with the object's `+0x1C` and the player's `fix`; parameters `a`, `base1`, `w1`, `b`, `base2`, `w2` as in `func_80031EF0`, locals `ang`, `b2`, `d1`, `d2`; FUNCTIONAL |
+
+### The stops of m7-userpath47 (m7-userpath47 r1, 2026-10-16)
+Nine functions got their comments and readable locals; none is renamed (the stage window records, the START list and the actor slot's kind are not identified); `func_8003B5B4` and `func_8003B540` are FUNCTIONAL, so a name would only be a proposal and the evidence does not carry one.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8005FDE4` | same | func | kept: picks the message of the START choice 12 from `Game_work` (+0x78, +0x50, +0x51) and sets the +0x79 / +0x7A pairs; the meaning of the pairs is not identified |
+| `0x8003B360` | same | func | kept: the choice (0..3) recorded for a stage window record in the bitmap `D_800BD3B8`; "stage window" is the working name of the comment, not a Capcom name |
+| `0x8003B540` | same | func | kept: FUNCTIONAL; the setter of that choice |
+| `0x8003B8B0`, `0x8003BA58` | same | func | kept: arm a stage-window record from a word counter for the scene flags `flag`..`flag + 6` (stage 5) / 0x243, 0x23D (stage 6) |
+| `0x8003B5B4` | same | func | kept: FUNCTIONAL; the stage 5 / 6 timer set-up that `func_8003AD14` calls when `D_800C1B74` / `D_800C1B75` is set |
+| `0x80102884` | same | func | kept: an st00 actor slot's state handler (set-up and count-down, then a flag-tested hand-over to +0x9 = 3); the actor's kind is not identified |
+| `0x80102AE0` | same | func | kept: an st00 actor slot's state handler, the twin of `func_80103B58` with a constant turn |
+
+### The stops of m7-userpath46 (m7-userpath46 r1, 2026-10-16)
+Six functions got their comments and readable locals; one is renamed by its opcode, the others keep their names (the START list and the window frame animations are not identified); `func_8005B98C` is FUNCTIONAL, its twin `func_8005A874` too, so their names stay proposals.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800560D0` | `Moji_draw_AE_var_shade` (was `func_800560D0`) | func | behaviour: MojiDrawFn of opcode 0xAE (entry 0xAE of `D_8008AAC4`: `0x8008AD7C - 0x8008AAC4 = 0x2B8`, `/ 4 = 0xAE`; its command, entry 0xAE of `D_8008A91C`, is `Moji_cmd_skip3`): shade byte +0x78 = 0x80 when the game variable `D_8008D0D4[byte +1]` equals the byte at +2, else 0x40; the draw position steps by 3 (the neighbours 0xAC / 0xAD use the same variable table) |
+| `0x8005F3D0` | same | func | kept: the handler of `func_8005F210` for the choice 0 (the gauge `D_800B521E` filled from the count `D_800C1B8C`); the list is not identified |
+| `0x8005F608` | same | func | kept: the handler for the choices 1 to 4 (the four player settings `D_800B531A`, `D_800B531B` bits 1 and 0, `D_800B531C`) |
+| `0x8005FFBC` | same | func | kept: the handler for the choices 14 to 17 (three scene flags, message 0x47) |
+| `0x8005FBB4` | same | func | kept: the handler for the choice 12 (scene flag 0x53D, `func_8005FDE4`'s answer picks the message, then `Game_work` state 5 sub 2) |
+| `0x8005B98C` | `Moji_sub_08_frame_open_close` (proposed; the name `func_8005B98C` kept: it calls `func_8005A874`) | func (proposed) | behaviour: FUNCTIONAL; entry 8 of `D_8008AAC0` (`0x8008AAE0 - 0x8008AAC0 = 0x20`), the same asm as entry 0 (`func_8005A874`, proposed `Moji_sub_00_frame_open_close`): the window frame's open / close animation step; rename both when `func_8005A874` matches |
 
 ### The START-screen and play-path stops of m7-userpath43 (m7-userpath43 r1, 2026-10-15)
 Three functions got their comments and readable locals; the effects they belong to are not identified, so their names stay ("The naming pass" above).

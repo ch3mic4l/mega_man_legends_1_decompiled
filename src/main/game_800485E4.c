@@ -16,6 +16,7 @@
 #include "actorhit.h"
 #include "stgmove.h"
 #include "startscr.h"
+#include "gauge.h"
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
@@ -4832,7 +4833,7 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
                 slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
                 slot->hBC = 0;
             } else {
-                held = *(u32 *)&slot->hB8; /* PS1-layout: +0xB8 word */
+                held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
                 if ((held & 0x100010) == 0x10) {
                     if (slot->hBC >= 13) {
                         slot->b71 = PS1_P(u8, slot->draw)[2] >> 4;
@@ -4891,7 +4892,6 @@ extern u32 D_8008CACC[];
 extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
 #ifdef NON_MATCHING
-extern s8 D_800C1B10[]; /* Game_work: the state byte */
 extern u8 D_800988F4;
 void func_80060F84(u8 *arg0);
 void func_80061064(u8 *arg0);
@@ -5350,7 +5350,18 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
     slot->draw += 7;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800560D0);
+/* A MojiDrawFn of opcode 0xAE (entry 0xAE of D_8008AAC4; its command is Moji_cmd_skip3, the script is [opcode, variable, value]): the shade byte +0x78 becomes 0x80 when the game variable whose address is entry (byte +1)
+ * of D_8008D0D4 equals the byte at +2, else 0x40 (the entries of the on/off menu are drawn dim or bright by it); the draw position steps by 3. */
+void Moji_draw_AE_var_shade(MojiSlot *slot) {
+    u8 *script = PS1_P(u8, slot->draw);
+    int same;
+    /* codegen: no behaviour change; the do { } while (0) and the int temporary keep the shade in v0 and the store ahead of the reload of draw */
+    do {
+        same = *PS1_P(u8, D_8008D0D4[script[1]]) == script[2]; /* PS1-layout: the script bytes +1 and +2 of the opcode */
+        slot->shade = same ? 0x80 : 0x40;
+    } while (0);
+    slot->draw += 3;
+}
 
 /* A MojiCmdFn: bumps the byte at +0x3B and steps the parse position by 2. */
 s32 Moji_cmd_AF_newline_n(MojiSlot *slot) {
@@ -5848,7 +5859,7 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
                     slot->b71 = PS1_P(u8, slot->draw)[1];
                     slot->hBC = 0;
                 } else {
-                    held = *(u32 *)&slot->hB8; /* PS1-layout: +0xB8 word */
+                    held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
                     if ((held & 0x100010) == 0x10) {
                         if (slot->hBC >= 13) {
                             slot->b71 = PS1_P(u8, slot->draw)[1];
@@ -6080,7 +6091,7 @@ void func_80058F18(MojiSlot *slot) {
                 slot->b71 = PS1_P(u8, slot->draw)[1];
                 goto up;
             }
-            held = *(u32 *)&slot->hB8; /* PS1-layout: +0xB8 word */
+            held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
             if ((held & 0x100010) == 0x10) {
                 if (slot->hBC >= 13) {
                     slot->hBC = 12;
@@ -6659,7 +6670,16 @@ void func_8005B85C(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
 #endif
 
+/* A second copy of func_8005A874 (the message window's open/close animation step): its asm is the same instruction for instruction (the same 772 bytes, only the labels differ), so it is
+ * the same C. It is one more entry of the draw-handler table of the window frames, which the START list's choice 12 reaches (DOWN, DOWN, LEFT, CROSS in START-L2-CROSS, with the scene flag 0x53D set).
+ * FUNCTIONAL like func_8005A874: the call is the C of the original's twin, tested in src/pc/functest/func_8005A874.c, which runs every case through both entries. */
+#ifdef NON_MATCHING
+void func_8005B98C(MojiSlot *slot) {
+    func_8005A874(slot);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B98C);
+#endif
 
 extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
 
