@@ -3047,7 +3047,7 @@ s32 func_8001DA58(u32 flag) {
 /* Matching stopped at 12 differing lines: the target does not fill the first branch's delay slot (the store stays above the compare);
  * the permuter's only better result read an uninitialised variable (docs/hard.md). The form tried: `u32 n`, a `u8 *p` and a `s8 *sum`. */
 extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
-extern s8 D_800B531C;
+extern s8 D_800B531C[]; /* mode 12's byte (an array in every unit; this body is FUNCTIONAL, the address is a pointer anyway) */
 
 /* Set scene flag n (bit n & 7 from the top of byte n >> 3 of the flag array), then apply the flags that follow from it:
  * a flag in 0x500..0x51F is recorded in the first free slot of D_800B5604, 0x53A..0x53C recompute D_800B531C, and the flags
@@ -3066,7 +3066,7 @@ void func_8001DA8C(u32 n) {
             }
         }
     }
-    sum = &D_800B531C;
+    sum = D_800B531C;
     if (*sum != 0 && (n - 0x53A) < 3) {
         *sum = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
     }
