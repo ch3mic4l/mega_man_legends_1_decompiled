@@ -1156,7 +1156,7 @@ void func_80112B28(StgRec *obj) {
     s32 scale;
 
     PS1_FN(StgFn, D_8011C94C[obj->f09])(obj);
-    scale = ((s32)obj->f0D << 12) / 100;
+    scale = (s32)((u32)obj->f0D << 12) / 100;
     *(s16 *)&record_words[6] = scale;
     *(s16 *)&record_words[10] = scale;
 }
