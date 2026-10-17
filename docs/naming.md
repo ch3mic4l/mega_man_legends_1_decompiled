@@ -771,6 +771,19 @@ Six functions got their comments and readable names. Two are renamed by their op
 | `0x8003D7D4` | same | func | kept: an actor turn action (phase 0 picks the step and the wanted button word by the stick state, phase 1 turns); the actor and the use are not identified |
 | `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
 
+### The stops of m7-userpath47 (m7-userpath47 r1, 2026-10-16)
+Nine functions got their comments and readable locals; none is renamed (the stage window records, the START list and the actor slot's kind are not identified); `func_8003B5B4` and `func_8003B540` are FUNCTIONAL, so a name would only be a proposal and the evidence does not carry one.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8005FDE4` | same | func | kept: picks the message of the START choice 12 from `Game_work` (+0x78, +0x50, +0x51) and sets the +0x79 / +0x7A pairs; the meaning of the pairs is not identified |
+| `0x8003B360` | same | func | kept: the choice (0..3) recorded for a stage window record in the bitmap `D_800BD3B8`; "stage window" is the working name of the comment, not a Capcom name |
+| `0x8003B540` | same | func | kept: FUNCTIONAL; the setter of that choice |
+| `0x8003B8B0`, `0x8003BA58` | same | func | kept: arm a stage-window record from a word counter for the scene flags `flag`..`flag + 6` (stage 5) / 0x243, 0x23D (stage 6) |
+| `0x8003B5B4` | same | func | kept: FUNCTIONAL; the stage 5 / 6 timer set-up that `func_8003AD14` calls when `D_800C1B74` / `D_800C1B75` is set |
+| `0x80102884` | same | func | kept: an st00 actor slot's state handler (set-up and count-down, then a flag-tested hand-over to +0x9 = 3); the actor's kind is not identified |
+| `0x80102AE0` | same | func | kept: an st00 actor slot's state handler, the twin of `func_80103B58` with a constant turn |
+
 ### The stops of m7-userpath46 (m7-userpath46 r1, 2026-10-16)
 Six functions got their comments and readable locals; one is renamed by its opcode, the others keep their names (the START list and the window frame animations are not identified); `func_8005B98C` is FUNCTIONAL, its twin `func_8005A874` too, so their names stay proposals.
 
