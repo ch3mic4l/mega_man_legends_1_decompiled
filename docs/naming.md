@@ -455,6 +455,12 @@ Kept (address names, reasons in the names1 r1 report): `game_80014AC0.c` (stage-
 that calls a named main function uses the name and links. Do not write `word:` or any other `key:` in a comment: splat
 parses it as an attribute and stops (`Missing attribute value in 'word:'`).
 
+Declarations of the split overlays `st0c` and `st1b` live once per overlay in `include/ovl/st0c_decls.h` and `include/ovl/st1b_decls.h`
+(m7-headers16: the types and asserts, then the externs sorted by name, then the function prototypes sorted by name; every split `text_*.c`
+includes it after its own includes; a new extern or prototype of these overlays goes there, in its sorted place, not into a `.c` file).
+Scalar externs whose address is used are declared as arrays (`extern u8 D_8010C608[];`), so an `&` of them stays a plain pointer; a
+byte view of a record that does not follow the record's type carries `/* PS1-layout */` (C7).
+
 ## Renaming a symbol (what the build does)
 1. Add the line to the symbols file. `configure.py` re-runs splat when that file's mtime is newer than splat's stamp
    (`splat_inputs`: the yaml, the symbol files, the EXE), so a plain `make` does it, for the main unit and every overlay.
