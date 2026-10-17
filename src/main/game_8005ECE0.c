@@ -558,7 +558,87 @@ void func_8005FBB4(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005FDE4);
+/* Which message the choice 12 opens (func_8005FBB4, step 1), from Game_work: 2 (nothing to say) while the byte +0x78 is 0; otherwise the byte +0x50, less 3, picks a case: it asks a scene flag
+ * (0x318, 0x319, 0x31A, 0x31B, 0x31C, 0x31F, 0x31D), some also want a range of the byte +0x51, and when they hold the bytes +0x79 / +0x7A get a pair (3 or 0x1B / 1, 5 / 0, 6 / 0, 8 / 0, 0xC / 0,
+ * 0x12 / 0, 0x19 / 3) and the result is 0; a failed ask returns 2, a value of +0x50 outside the listed ones returns 1. */
+s32 func_8005FDE4(u8 *game) {
+    s32 ret; /* codegen: the 0 is set before the stores, so each case keeps its own `move v0,zero` and only the two byte stores are cross-jumped into one tail */
+
+    if (((s8 *)game)[0x78] == 0) { /* PS1-layout: Game_work bytes */
+        return 2;
+    }
+    switch ((s8)(game[0x50] - 3)) {
+    case 0:
+    case 24:
+        if (func_8001DA58(0x318) != 0 && ((s8 *)game)[0x51] < 3) {
+            if (func_8001DA58(0x55) != 0) {
+                game[0x79] = 0x1B;
+            } else {
+                game[0x79] = 3;
+            }
+            game[0x7A] = 1;
+            return 0;
+        }
+        return 2;
+    case 2:
+        if (func_8001DA58(0x319) != 0) {
+            ret = 0;
+            game[0x79] = 5;
+            game[0x7A] = 0;
+            return ret;
+        }
+        return 2;
+    case 3:
+        if (func_8001DA58(0x31A) != 0) {
+            ret = 0;
+            game[0x79] = 6;
+            game[0x7A] = 0;
+            return ret;
+        }
+        return 2;
+    case 5:
+        if (func_8001DA58(0x31B) != 0 && (((s8 *)game)[0x51] < 3 || ((s8 *)game)[0x51] == 5)) {
+            ret = 0;
+            game[0x79] = 8;
+            game[0x7A] = 0;
+            return ret;
+        }
+        return 2;
+    case 9:
+        if (func_8001DA58(0x31C) != 0 && ((s8 *)game)[0x51] == 0) {
+            ret = 0;
+            game[0x79] = 0xC;
+            game[0x7A] = 0;
+            return ret;
+        }
+        return 2;
+    case 12:
+        if (func_8001DA58(0x31A) != 0) {
+            ret = 0;
+            game[0x79] = 6;
+            game[0x7A] = 0;
+            return ret;
+        }
+        return 2;
+    case 15:
+        if (func_8001DA58(0x31F) != 0) {
+            ret = 0;
+            game[0x79] = 0x12;
+            game[0x7A] = 0;
+            return ret;
+        }
+        return 2;
+    case 22:
+        if (func_8001DA58(0x31D) != 0 && ((s8 *)game)[0x51] >= 2) {
+            game[0x79] = 0x19; /* PS1-layout: Game_work bytes */
+            game[0x7A] = 3;
+            return 0;
+        }
+        return 2;
+    default:
+        return 1;
+    }
+}
 
 /* The choice handler of func_8005F210 for the choices 14 to 17 (its own step in byte 2): 0 asks the three scene flags 0x520 + D_8008DAF4[choice] and the two after it (func_8001DA58): any set sounds the
  * accept cue 0x82 and opens the START_TEXT message 0x47, none sounds the error cue 0x83; goes on by 1. Step 1 waits until the window's answer bit 27 of D_80098A58 is gone and sends the screen
