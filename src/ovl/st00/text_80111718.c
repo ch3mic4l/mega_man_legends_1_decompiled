@@ -971,7 +971,29 @@ void func_80112568(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112568);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801126DC);
+/* State 2 of the stage object that func_80112568 opens (the door: state 1 sets +8 = 2 and +0xB = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
+ * of 0x1000 with the halfword at +0x18 = +0xB * 0x100, turned about Y by (signed byte +0xC) * 0x400; +0xB counts down and at 0 the state moves on (+8 up by 1), bit 2 of the
+ * flag byte +0 is cleared, sound 0x185, event 0x7B2 is set and the IDX entry of the tile in +0x44 gets the node word +0x30. */
+void func_801126DC(StgRec *arg0) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
+    s32 *w = (s32 *)arg0;
+
+    w[6] = 0x1000;
+    w[8] = 0x1000;
+    w[10] = 0x1000;
+    w[7] = 0;
+    w[9] = 0;
+    *(s16 *)&w[6] = arg0->f0B << 8;
+    RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
+    arg0->f0B -= 1;
+    if (arg0->f0B == 0) {
+        arg0->f08 += 1;
+        arg0->f00 &= 0xFD;
+        func_8001A008(0x185, 0, 0);
+        func_8001DCD0(0x7B2);
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801127A0);
 
