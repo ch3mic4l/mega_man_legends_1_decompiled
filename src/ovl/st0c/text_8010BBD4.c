@@ -363,7 +363,101 @@ extern u32 D_8010D848[];
 void func_8010B7EC(ObjHdr *arg0);
 void func_8010BE64(StgFx *fx);
 void func_8010BAE8(StgRec *h);
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_8010BBD4", func_8010BBD4);
+void func_80031A4C(u8 *);
+void func_80042314(u8 *);
+void func_8005C150(s32, s32, u32, s32);
+extern u32 D_8010D8B0[];
+extern u32 D_8010D8F0[];
+
+void func_8010BBD4(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    VECTOR sc;
+    u32 *m;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0 /* PS1-layout */;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x34;
+        arg0->state = 0;
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 2:
+        if (arg0->state >= 0x11U) {
+            /* f09 and f00 are read into locals first so the loads come in the original's order (f09, then f00) */
+            u8 n = arg0->f09 + 1;
+            u8 fl = arg0->f00;
+            arg0->state = 0;
+            arg0->f00 = fl & 0xFD;
+            arg0->f09 = n;
+        } else {
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 3:
+        if (pl->fA7 < 0) {
+            func_8005C150(2, 0, D_8010D8F0[arg0->f03], 0);
+            if (arg0->f03 == 0) {
+                arg0->f00 |= 2;
+                arg0->f38.x = pl->pos.x;
+                arg0->f38.y = pl->pos.y - 0xC8;
+                arg0->f38.z = pl->pos.z;
+            }
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 4:
+        if (D_80098A58 & 0x08000000) {
+            if (arg0->f03 == 0) {
+                m = (u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */;
+                /* the matrix is cleared as eight words in this order (0, 2, 4, 1, 3, 5, 6, 7): typed MATRIX halfword stores change 24 listing lines and shrink the function by 16 bytes */
+                m[0] = 0x1000;
+                m[2] = 0x1000;
+                m[4] = 0x1000;
+                m[1] = 0;
+                m[3] = 0;
+                m[5] = 0;
+                m[6] = 0;
+                m[7] = 0;
+                sc.vz = 0x400;
+                sc.vy = 0x400;
+                sc.vx = 0x400;
+                ScaleMatrix((MATRIX *)m, &sc);
+                RotMatrixZ(0, (MATRIX *)m);
+                RotMatrixY((u32)arg0->state << 4, (MATRIX *)m);
+                RotMatrixX(0, (MATRIX *)m);
+            }
+            arg0->state = arg0->state + 0xA;
+        } else {
+            if (arg0->f03 == 0) {
+                pl->f448 = 0x35;
+                arg0->f09 = arg0->f09 + 1;
+            } else {
+                arg0->f09 = 0xA;
+            }
+            arg0->f00 &= 0xFD;
+        }
+        break;
+    case 5:
+        if (pl->fA7 < 0) {
+            arg0->f09 = 0xA;
+        }
+        break;
+    case 10:
+        func_8001DA8C(D_8010D8B0[arg0->f03]);
+        func_80042314((u8 *)pl);
+        pl->f184 = 0;
+        pl->f00 |= 2;
+        func_80031A4C((u8 *)arg0);
+        break;
+    }
+}
 
 void func_8010BE64(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
