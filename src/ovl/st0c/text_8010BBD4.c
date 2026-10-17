@@ -369,53 +369,60 @@ void func_8005C150(s32, s32, u32, s32);
 extern u32 D_8010D8B0[];
 extern u32 D_8010D8F0[];
 
-void func_8010BBD4(StgRec *arg0) {
+/* The step of a scene object that takes the player over for a short sequence (the same function as st10 func_8010DFB8; which scene it belongs to was not seen), on the
+ * step byte f09 and the counter f0A (state); f03 is the variant, 0 the full one. 0 waits until func_80042238 lets the player be set (player kind 3, step 0), 1 gives the
+ * player animation 0x34 and clears the counter, 2 counts 17 frames and clears bit 1 of f00, 3 waits for the player's animation byte fA7 to go negative (animation end), starts the
+ * variant's effect (func_8005C150 with the entry of D_8010D8F0) and, for the full variant, marks the record live (bit 1) and takes the player's position with y - 0xC8 as f38,
+ * 4 turns the record's matrix about Y by 16 times the counter (reset to a 0x400-scaled identity first in the full variant) for as long as bit 27 of D_80098A58 is set and
+ * adds 10 to the counter, else gives the player animation 0x35 and goes to 5 (full variant) or straight to 10, 5 waits for the animation end and goes to 10, which plays the
+ * variant's entry of D_8010D8B0 (func_8001DA8C), releases the player (func_80042314, f184 cleared, kind bit 1 set) and removes the record (func_80031A4C). */
+void func_8010BBD4(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR sc;
     u32 *m;
 
-    switch (arg0->f09) {
+    switch (obj->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             *(u32 *)((u8 *)pl + 0xC) = 0 /* PS1-layout */;
-            arg0->f09 = arg0->f09 + 1;
+            obj->f09 = obj->f09 + 1;
         }
         break;
     case 1:
         pl->f448 = 0x34;
-        arg0->state = 0;
-        arg0->f09 = arg0->f09 + 1;
+        obj->state = 0;
+        obj->f09 = obj->f09 + 1;
         break;
     case 2:
-        if (arg0->state >= 0x11U) {
+        if (obj->state >= 0x11U) {
             /* f09 and f00 are read into locals first so the loads come in the original's order (f09, then f00) */
-            u8 n = arg0->f09 + 1;
-            u8 fl = arg0->f00;
-            arg0->state = 0;
-            arg0->f00 = fl & 0xFD;
-            arg0->f09 = n;
+            u8 n = obj->f09 + 1;
+            u8 fl = obj->f00;
+            obj->state = 0;
+            obj->f00 = fl & 0xFD;
+            obj->f09 = n;
         } else {
-            arg0->state = arg0->state + 1;
+            obj->state = obj->state + 1;
         }
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_8005C150(2, 0, D_8010D8F0[arg0->f03], 0);
-            if (arg0->f03 == 0) {
-                arg0->f00 |= 2;
-                arg0->f38.x = pl->pos.x;
-                arg0->f38.y = pl->pos.y - 0xC8;
-                arg0->f38.z = pl->pos.z;
+            func_8005C150(2, 0, D_8010D8F0[obj->f03], 0);
+            if (obj->f03 == 0) {
+                obj->f00 |= 2;
+                obj->f38.x = pl->pos.x;
+                obj->f38.y = pl->pos.y - 0xC8;
+                obj->f38.z = pl->pos.z;
             }
-            arg0->f09 = arg0->f09 + 1;
+            obj->f09 = obj->f09 + 1;
         }
         break;
     case 4:
         if (D_80098A58 & 0x08000000) {
-            if (arg0->f03 == 0) {
-                m = (u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */;
+            if (obj->f03 == 0) {
+                m = (u32 *)((u8 *)obj + 0x18) /* PS1-layout */;
                 /* the matrix is cleared as eight words in this order (0, 2, 4, 1, 3, 5, 6, 7): typed MATRIX halfword stores change 24 listing lines and shrink the function by 16 bytes */
                 m[0] = 0x1000;
                 m[2] = 0x1000;
@@ -430,31 +437,31 @@ void func_8010BBD4(StgRec *arg0) {
                 sc.vx = 0x400;
                 ScaleMatrix((MATRIX *)m, &sc);
                 RotMatrixZ(0, (MATRIX *)m);
-                RotMatrixY((u32)arg0->state << 4, (MATRIX *)m);
+                RotMatrixY((u32)obj->state << 4, (MATRIX *)m);
                 RotMatrixX(0, (MATRIX *)m);
             }
-            arg0->state = arg0->state + 0xA;
+            obj->state = obj->state + 0xA;
         } else {
-            if (arg0->f03 == 0) {
+            if (obj->f03 == 0) {
                 pl->f448 = 0x35;
-                arg0->f09 = arg0->f09 + 1;
+                obj->f09 = obj->f09 + 1;
             } else {
-                arg0->f09 = 0xA;
+                obj->f09 = 0xA;
             }
-            arg0->f00 &= 0xFD;
+            obj->f00 &= 0xFD;
         }
         break;
     case 5:
         if (pl->fA7 < 0) {
-            arg0->f09 = 0xA;
+            obj->f09 = 0xA;
         }
         break;
     case 10:
-        func_8001DA8C(D_8010D8B0[arg0->f03]);
+        func_8001DA8C(D_8010D8B0[obj->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
-        func_80031A4C((u8 *)arg0);
+        func_80031A4C((u8 *)obj);
         break;
     }
 }
