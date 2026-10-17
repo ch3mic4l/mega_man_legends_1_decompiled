@@ -1793,6 +1793,67 @@ void func_8010AC70(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010AC90);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010ACFC);
+/* Sub-state 1 of D_80130AB8 (the mode handler table of func_8010A9EC) of the object func_8010A860 sets up: the twin of func_8010AECC's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
+ * the offset pair +0x44 / +0x46 (0xD, -0x18), +0x110 = 7, the countdown +4 = 4, clears the sub-record's +8 and flags bit 3. State 1 counts down (at 1 and 0 the record is moved by the pair), below 0 the countdown
+ * is 7 and the animation 0x22. State 2 moves it by f44 * 0x10 and a rise of (4 - countdown) * 8, stopping the forward step on a wall hit; on the floor hit (bit 12) with the countdown spent the countdown is 0x12 and
+ * the animation 0x23. State 3 counts the countdown down and below 0 sets +0x110 = 6 and the flags bits 0, 3 and 8. */
+void func_8010ACFC(StgRec *arg0) {
+    StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u16 c;
+    s32 d;
+    s32 rise;
+    s32 hit;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = arg0->state + 1;
+        arg0->fAC = 0x21;
+        arg0->f44 = 0xD;
+        arg0->f46 = -0x18;
+        arg0->f110 = 7;
+        t->f4 = 4;
+        t->f8 = 0;
+        t->flags = t->flags & 0xFFF7;
+    case 1:
+        c = t->f4 - 1;
+        t->f4 = c;
+        if ((s16)c >= 0) {
+            if ((s16)c < 2) {
+                func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+                func_8004B414((u8 *)arg0);
+            }
+            return;
+        }
+        t->f4 = 7;
+        arg0->fAC = 0x22;
+        arg0->state = arg0->state + 1;
+    case 2:
+        d = *(u16 *)&t->f4 - 1;
+        rise = 4 - d;
+        t->f4 = d;
+        arg0->f46 = rise * 8;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (rise << 19) >> 12, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                arg0->f44 = 0;
+            }
+            if ((hit & 0x1000) && t->f4 <= 0) {
+                t->f4 = 0x12;
+                arg0->fAC = 0x23;
+                arg0->state = arg0->state + 1;
+            }
+        }
+        break;
+    case 3:
+        c = t->f4 - 1;
+        t->f4 = c;
+        if ((s16)c < 0) {
+            arg0->f110 = 6;
+            t->flags = t->flags | 0x109;
+        }
+        break;
+    }
+}
 
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_80100384);
