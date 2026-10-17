@@ -1137,14 +1137,14 @@ void func_8010F110(StgRec *rec) {
     u8 *arg0 = (u8 *)rec; /* PS1-layout byte view */
     /* PS1-layout: bytes at +0x09, +0x0A, +0x0F, +0x384, +0x385, +0xAC, +0xCA and a sign-tested byte at +0xA7, a halfword at +0x44 */
     if ((s8)arg0[0xA7] == -1) {
-        arg0[0xAC] = 1; /* PS1-layout */
+        rec->fAC = 1;
         func_800322A8(arg0, 1, 0);
-        *(s16 *)&arg0[0x44] = 0x80; /* PS1-layout */
-        arg0[0x09] = 0; /* PS1-layout */
-        arg0[0x0A] = 0; /* PS1-layout */
-        arg0[0x0F] = 0; /* PS1-layout */
-        arg0[0x385] = 0x78; /* PS1-layout */
+        rec->f44 = 0x80;
+        rec->f09 = 0;
+        rec->state = 0;
+        rec->f0F = 0;
+        rec->f385 = 0x78;
         arg0[0x384] = 0; /* PS1-layout */
-        arg0[0xCA] &= 0xFC; /* PS1-layout */
+        rec->fCA &= 0xFC;
     }
 }

@@ -102,8 +102,8 @@ s32 func_80113CF8(StgRec *arg0) {
     if (temp_v0 != NULL) {
         m = (StgMove *)temp_v0;
         r = (StgMove *)arg0;
-        temp_v0[0] = 3; /* PS1-layout */
-        temp_v0[2] = 6; /* PS1-layout */
+        ((ObjHdr *)temp_v0)->flag = 3;
+        ((ObjHdr *)temp_v0)->kind = 6;
         temp_v0[3] = 0; /* PS1-layout */
         func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
         r->pos.y -= 0x3C;

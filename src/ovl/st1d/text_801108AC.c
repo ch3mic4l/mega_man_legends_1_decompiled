@@ -46,7 +46,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
     OW(o, 0x3C) = t;                                     \
     OW(o, 0x24) = t;                                     \
     PS1_ORDER();                                         \
-    *(P8 *)((o) + 0x2C) = *(P8 *)((u8 *)e + 0xC); /* PS1-layout */ \
+    *(P8 *)((o) + 0x2C) = *(P8 *)((u8 *)e + 0xC); /* PS1-layout: an 8-byte copy over x, y, z and pad12 */ \
     PS1_ORDER();                                         \
     *(P8 *)((o) + 0x14) = *(P8 *)((o) + 0x2C);           \
     OH(o, 0x5C) = 0;                                     \
@@ -126,7 +126,7 @@ void func_80110E64(StgRec *arg0) {
                         SPAWN_B0(o);
                         OW(o, 0xC) = e->w8;
                         PS1_ORDER();
-                        *(P8 *)(o + 0x38) = *(P8 *)((u8 *)e + 0xC); /* PS1-layout */
+                        *(P8 *)(o + 0x38) = *(P8 *)((u8 *)e + 0xC); /* PS1-layout: an 8-byte copy over x, y, z and pad12 */
                         PS1_ORDER();
                         h = e->x;
                         code = o[1]; /* PS1-layout */

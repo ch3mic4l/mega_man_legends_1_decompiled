@@ -36,19 +36,19 @@ void func_80100470(void) {
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
 void func_801004C4(StgRec *h) {
     u8 *arg0 = (u8 *)h;
-    switch (arg0[0x4]) { /* PS1-layout */
+    switch (h->f04) {
     case 0:
         if (func_8001DA58(0x66U) == 0) {
             func_8001E460(0, 1, 0);
-            arg0[0x4] = arg0[0x4] + 1; /* PS1-layout */
+            h->f04 = h->f04 + 1;
         } else {
-            arg0[0x4] = 0xFF; /* PS1-layout */
+            h->f04 = 0xFF;
         }
         break;
     case 1:
         if (func_8001DA58(0x616U) != 0) {
             func_8001E460(0, 0, 0);
-            arg0[0x4] = 0xFF; /* PS1-layout */
+            h->f04 = 0xFF;
         }
         break;
     }
@@ -57,19 +57,19 @@ void func_801004C4(StgRec *h) {
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x67 and step to 1, 1: wait for flag 0x617 and end at 0xFF) */
 void func_80100554(StgRec *h) {
     u8 *arg0 = (u8 *)h;
-    switch (arg0[0x4]) { /* PS1-layout */
+    switch (h->f04) {
     case 0:
         if (func_8001DA58(0x67U) == 0) {
             func_8001E460(0, 1, 0);
-            arg0[0x4] = arg0[0x4] + 1; /* PS1-layout */
+            h->f04 = h->f04 + 1;
         } else {
-            arg0[0x4] = 0xFF; /* PS1-layout */
+            h->f04 = 0xFF;
         }
         break;
     case 1:
         if (func_8001DA58(0x617U) != 0) {
             func_8001E460(0, 0, 0);
-            arg0[0x4] = 0xFF; /* PS1-layout */
+            h->f04 = 0xFF;
         }
         break;
     }
@@ -78,19 +78,19 @@ void func_80100554(StgRec *h) {
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
 void func_801005E4(StgRec *h) {
     u8 *arg0 = (u8 *)h;
-    switch (arg0[0x4]) { /* PS1-layout */
+    switch (h->f04) {
     case 0:
         if (func_8001DA58(0x68U) == 0) {
             func_8001E460(0, 1, 0);
-            arg0[0x4] = arg0[0x4] + 1; /* PS1-layout */
+            h->f04 = h->f04 + 1;
         } else {
-            arg0[0x4] = 0xFF; /* PS1-layout */
+            h->f04 = 0xFF;
         }
         break;
     case 1:
         if (func_8001DA58(0x618U) != 0) {
             func_8001E460(0, 0, 0);
-            arg0[0x4] = 0xFF; /* PS1-layout */
+            h->f04 = 0xFF;
         }
         break;
     }
@@ -169,19 +169,19 @@ void func_801027AC(StgRec *h) {
     u8 temp;
 
     if (arg0[0x43A] == 0xFF) { /* PS1-layout */
-        arg0[0xAC] = 7; /* PS1-layout */
-        arg0[0x0C] |= 2; /* PS1-layout */
+        h->fAC = 7;
+        h->f0C |= 2;
         func_800322A8(arg0, 7, 0);
-        arg0[0x0B] = 3; /* PS1-layout */
+        h->f0B = 3;
     } else {
-        arg0[0xAC] = 2; /* PS1-layout */
+        h->fAC = 2;
         func_800322A8(arg0, 2, 0);
         temp = arg0[0x43A]; /* PS1-layout */
-        if (((s8)arg0[0x0E] == temp) || ((s8)arg0[0x0D] == temp)) { /* PS1-layout */
+        if (((s8)h->f0E == temp) || ((s8)(u8)h->f0D == temp)) {
             func_80036294(temp)[0x0E] = 0x42;
         }
     }
-    arg0[0x0B] = arg0[0x0B] + 1; /* PS1-layout */
+    h->f0B = h->f0B + 1;
 }
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
@@ -190,12 +190,12 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
  * D_80114AA8[byte +9] runs on the record. */
 void func_801029F4(StgRec *h) {
     if (*(s16 *)&((u8 *)h)[0x430] >= 0x5A) { /* PS1-layout */
-        ((u8 *)h)[0xAC] = 4; /* PS1-layout */
+        h->fAC = 4;
         func_800322A8((u8 *)h, 4, 0);
-        ((u8 *)h)[0x0B] = ((u8 *)h)[0x0B] + 1; /* PS1-layout */
+        h->f0B = h->f0B + 1;
         return;
     }
-    PS1_FN(StgFn, D_80114AA8[((u8 *)h)[0x09]])((StgRec *)(u8 *)h); /* PS1-layout */
+    PS1_FN(StgFn, D_80114AA8[h->f09])((StgRec *)(u8 *)h);
     *(s16 *)&((u8 *)h)[0x430] = (s16)(*(u16 *)&((u8 *)h)[0x430] + 1); /* PS1-layout */
 }
 
@@ -206,16 +206,16 @@ void func_80102A84(StgRec *h) {
 
     /* PS1-layout: bytes at +0x0A, +0x0B, +0x0C, +0xAC, +0x42E, +0x43B and +0xA7 (signed), a halfword at +0x44 and +0x426 (halved, rounded toward zero) */
     if ((s8)arg0[0xA7] == -1) {
-        arg0[0xAC] = 1; /* PS1-layout */
+        h->fAC = 1;
         func_800322A8(arg0, 1, 0);
-        *(s16 *)&arg0[0x44] = 0xC; /* PS1-layout */
+        h->f44 = 0xC;
         temp_v1 = *(u16 *)&arg0[0x426]; /* PS1-layout */
-        arg0[0x0A] = 0; /* PS1-layout */
-        arg0[0x0B] = 0; /* PS1-layout */
+        h->state = 0;
+        h->f0B = 0;
         arg0[0x43B] = 0; /* PS1-layout */
         *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
         t16 = (u32)temp_v1 << 0x10;
-        arg0[0x0C] &= 0x3F; /* PS1-layout */
+        h->f0C &= 0x3F;
         *(u16 *)&arg0[0x426] = (u16)((((s32)t16 >> 0x10) + (s32)(t16 >> 0x1F)) >> 1); /* PS1-layout */
     }
 }
