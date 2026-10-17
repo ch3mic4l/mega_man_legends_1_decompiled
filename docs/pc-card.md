@@ -1400,6 +1400,45 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zi/` (not committed
 
 **The window of `func_80031DCC`'s test [M]** (`352a6a83`): `WIN` was 0x108 (copied from the halfword-position test) and stopped short of the second `VECTOR`'s `vz` and `pad`; it is `POS_B - POS_A + sizeof(VECTOR)` = 0x110 now, with window-only negative controls for every word of both records and the last window byte, and `CTL_AFTER_WINDOW` (the first byte after the second record) is still outside it. With `WIN` put back to 0x108 the new controls fail (3 checks).
 
+### T9zj: the throw's object, more of Leave's mode-5 pokes, all Enhance Weapon columns, and the pc-san findings (m7-card-t9zj: `st05:func_8010A860`, `func_8010AECC`, `func_8010A9EC`, `func_8010B5BC`, `func_8010ACFC`, `func_80122FE4`; six of the six allowed, plus the `func_80031EF0` temp trick and the pc-san addenda)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zj/` (not committed): `leave.sh` (T9zi's recipe with a private card copy per run), `mkp.sh NAME M CALL F09 [F08]` (writes the gdb poke script and its wrapper; `LINKS=1` also sets a synthetic link, suffix `_L`), `one.sh` (poke + 60,000 frames + one summary line in `sweep2.sum`), `enh.sh W C` (Enhance Weapon: weapon W, column C), `*_cnt.gdb` (entry counters).
+
+**The pokes (the T9zf recipe: after the Leave recipe, `func_8011214C`'s Nth call on the mode-5 object has `f09` replaced by V; 60,000 frames, no card writes) [M].** Calls N = 300 / 1,000 / 3,000 (and 1,001, 1,002, 2,000, 2,001, 2,002, 4,000, 4,001, 4,002 for V = 0, 1, 2, 3, 6, 7, 8) and, on the mode-1 object, calls 1, 3, 5, each with V = 0..8. Results:
+
+| V (sub-state) | Result |
+|---|---|
+| 0, 1, 3, 6 | all N reach 60,000 frames with no missing function (V = 3: `func_801126CC` runs 73 times at N = 300; V = 6: `func_80112B58` 1,294 times) |
+| 2 (the throw, `func_80112444`) | at N = 1,000 and 1,001, 2,000 and 2,002 the first run stopped at `st05:func_8010A860` (index 766): `func_80112444` makes the object (`func_80031618`: +0 = 5, +2 = 0x80, +3 = 0x42) linked at sub-record +0x4C, whose handler `func_8010A814` runs `D_80130AAC[f08]`; N = 300 and N = 1,002 stop with SIGSEGV in `func_80112444` (`text_80111F80.c:577`, the link word at +0x36C is 0: a poke of an inconsistent state, not a missing function); N = 2,001 and 4,000..4,002 clean |
+| 7, 8 | SIGSEGV with null pointers of the poked state (`D_801380A0[f0D]` in `func_80113100` / `func_80031198`, the link at +0x36C in `func_801132AC`) except N = 4,000 / 4,001 at V = 8; with the synthetic link (`LINKS=1`: `_L`) all clean at 60,000 frames (N = 300, 1,000, 4,000; `func_80113100` and `func_801132AC` entered) |
+
+The segmentation faults are host crashes on a state the game never builds (the poke writes `f09` without the set-up the previous sub-state does), not missing functions; the one at V = 2 is the same kind (`PS1_P(u8, *(u32 *)(obj + 0x36C))[9] = 0xF` through a link of 0).
+
+**The chain of stops on the V = 2 pokes [M].** `func_8010A860` (N = 1,000; index 766) -> `func_8010AECC` (the run with the synthetic link, `p5_1000_2_L`; index 768; sub-state 2 of the table `D_80130AB8`, run by `func_8010A9EC`) -> after `func_8010A9EC` became C, `func_8010B5BC` (`text_801060D4.c:1751`, which `func_8010A9EC` calls when the sub flags have bits 2 and 8) -> `func_8010ACFC` (index 767, `:1753`, entry 1 of `D_80130AB8`). After the six conversions the poke at N = 1,000 and 2,002 reaches 60,000 frames clean: the entry counters of the run at N = 1,000 are `func_8010A860` 1, `func_8010A9EC` 1,043, `func_8010B5BC` 972, `func_8010B438` 852 (C before), `func_8010ACFC` 120, `func_8010AECC` 71, `func_8010B0C4` 0, `func_80122FE4` 0; at N = 2,002: 1, 709, 638, 578, 60, 71, 0, 0. The pokes at N = 1,001 and 2,000 stop in another object (`func_801228EC` -> `func_80122BA4` -> table `D_80132190`): `func_80122FE4` (29 entries before the next stop, converted) and then **`st05:func_80122C54`** (524 B; index 863), which is the next stop.
+
+| # | Function | Size | Tier | Test | Table / type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_8010A860` | 396 B | MATCHING | none (matching) | entry 0 of `D_80130AAC`, `StgFn` | kept |
+| 2 | `st05:func_8010AECC` | 504 B | MATCHING | none | entry 2 of `D_80130AB8`, `StgFn` | kept |
+| 3 | `st05:func_8010A9EC` | 644 B | FUNCTIONAL (6 differing lines, score 240; `docs/hard.md`) | `src/pc/functest/st05_func_8010A9EC.c`: 6,007 cases, 7 literal rows, 63 stray-byte controls, 27 flawed models all rejected; PASS 30,154 checks; 17 hand mutations of the C all fail it | entry 1 of `D_80130AAC`, `StgFn` | kept |
+| 4 | `st05:func_8010B5BC` | 600 B | MATCHING | none (the test of 3 treats it as a recording double) | called by 3, `s32 (StgRec *)` | kept |
+| 5 | `st05:func_8010ACFC` | 464 B | MATCHING (first try; a twin of 2) | none | entry 1 of `D_80130AB8`, `StgFn` | kept |
+| 6 | `st05:func_80122FE4` | 176 B | MATCHING (first try) | none | entry of `D_80132190`, `StgFn` | kept |
+
+`func_8010A9EC`'s test needed two doubles in `wraps.c`: main's effect starter `func_8002C8CC` (a `--wrap` double, the fourth argument in the upper half of the hook's third) and the overlay's `func_8010B5BC` (a recording double of the overlay, the `FUNCTEST_OVL_DOUBLES` entry, once it became C). The `== 4` half of the mode test (`mode == 4`) is not observable (it stores 4 over 4); the model says so.
+
+**The `func_80031EF0` temp trick [M].** `base2 - 0x800` in its own `u32` and the two distances in locals take `func_80031EF0` from 22 to 10 differing lines (score 255), as in `func_80031DCC`; only the register choice differs. Not MATCHING (the permuter, 30 minutes, best 145 with a `long long` bearing); the variants are in `docs/hard.md`. Its test still passes (336,053 checks).
+
+**Enhance Weapon, every column [M].** The T9zf path (`--press` chain of `enh.sh`: the weapon list moved W times DOWN, the grid C times DOWN, three confirm presses) for the weapons 1 (Machine Buster), 5 (Spread Buster), 7 (Active Buster) and 9 (Grand Grenade) in all five columns, and column 0 (ATK) of all 13 weapons (0..12): **29 runs, 130,000 frames each, no `pc_missing_func`, every press went down**. The screenshots read as the original's screen: "ATK Level 2 / Increase firepower / Cost 89000 zenny" with 955,000 zenny for Spread Buster, "SPC Level 2 / Increase homing capability / Cost 30000 zenny" for Active Buster, "ATK Max Lvl / Maxed out!" for Grand Grenade, "RPD N/A / Cannot be enhanced!" for its rapid column and "ATK N/A" for the Normal Arm.
+
+**pc-san (Addenda 1 and 2) [M].** `make pc-san-test` failed first in `support:func_801DA7DC`'s test (the user's `ci_local --pc`), then (mml-coder's parallel sanitized run) in two more; all three are fixed in commits ending `(m7-card-t9zj r1, pc-san)`:
+- `func_801DA7DC`: the `add_buf` cases (mutant 6) lay a primitive over `D_80098934` so the buffer word can be odd; `SUP_OT(db)` made a member access through that pointer and `sup_link` read the head through a misaligned word pointer. `SUP_OT` is now the byte address plus `STG_OFF(SupDB, ot[2])` (PS1-layout tag; `make check` byte-identical), **and** the test's model skips such a case like one that left RAM (29 of 2,748 scenes; the original never has a misaligned buffer word, and changing `sup_link` itself would risk the MATCHING codegen: a deviation from the brief's preferred form, which would not have been enough alone).
+- `st05_func_8010FE4C`: `nth_of[64]` in the test, the hook kinds (`FTG_*`) had grown past 64; sized by `FTG_N + 1`.
+- `st05:func_801126CC`: `obj->f180[sub->f3A]` with `f3A` = -2..5 (the game only sets 3 and 5; the asm takes any halfword and the test feeds the rest): the vector is `obj->f180 + sub->f3A` now (the same address, no array-bounds check; FUNCTIONAL, `make check` byte-identical), and the test's model skips a case in which a shot overlaps the pointers at +0x50 / +0x3C so that they are no longer word / halfword aligned (the original would trap).
+Findings in another lane's code: none. The full `make pc-san-test` then passed (22 programs, 12 negative controls, 3,535 s under load).
+
+**Next stop.** `st05:func_80122C54` (524 B), on the pokes at N = 1,001 and 2,000 with V = 2 (`func_80122BA4`'s mode table `D_80132190`). The other V = 2 pokes and the V = 0, 1, 3, 6 pokes run clean to 60,000 frames.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
