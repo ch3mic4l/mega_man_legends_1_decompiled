@@ -141,6 +141,8 @@ extern u8 D_8010D520[];
 void func_801032C8(StgRec *arg0);
 void func_8010342C(StgRec *arg0);
 void func_80103510(u8 *arg0);
+/* func_80105868 needs the result as an int (no sll/sra after the call: the original's file declared it so, the other st0c files and the definition say s16). The
+ * turn is within -0x1000..0x1000, so the unextended eax of the PC build equals the extended value (xdeclcheck reports this one declaration on purpose). */
 s32 func_80031D5C(s32, s32, s32);
 void func_80103538(StgRec *arg0);
 void func_801035B4(StgRec *arg0);
