@@ -35,10 +35,10 @@ void func_8010F5DC(StgRec *arg0) {
         *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
     }
     arg0->state = 1;
-    temp_s2[0x3F] = 1;
-    temp_s1[0] = 0x10;
-    temp_s1[1] = 0x10;
-    temp_s1[2] = 0x10;
+    temp_s2[0x3F] = 1; /* PS1-layout */
+    temp_s1[0] = 0x10; /* PS1-layout */
+    temp_s1[1] = 0x10; /* PS1-layout */
+    temp_s1[2] = 0x10; /* PS1-layout */
 }
 
 void func_8010F690(u8 *arg0) {

@@ -46,7 +46,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
     OW(o, 0x3C) = t;                                     \
     OW(o, 0x24) = t;                                     \
     PS1_ORDER();                                         \
-    *(P8 *)((o) + 0x2C) = *(P8 *)((u8 *)e + 0xC);        \
+    *(P8 *)((o) + 0x2C) = *(P8 *)((u8 *)e + 0xC); /* PS1-layout */ \
     PS1_ORDER();                                         \
     *(P8 *)((o) + 0x14) = *(P8 *)((o) + 0x2C);           \
     OH(o, 0x5C) = 0;                                     \
@@ -70,7 +70,7 @@ extern u8 D_8011A6D8[];
 void func_80110E64(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)arg0 + 0x18));
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)arg0 + 0x18)); /* PS1-layout */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = D_8011A6D8;
     u8 *w = (u8 *)arg0 + 0x14;
@@ -126,10 +126,10 @@ void func_80110E64(StgRec *arg0) {
                         SPAWN_B0(o);
                         OW(o, 0xC) = e->w8;
                         PS1_ORDER();
-                        *(P8 *)(o + 0x38) = *(P8 *)((u8 *)e + 0xC);
+                        *(P8 *)(o + 0x38) = *(P8 *)((u8 *)e + 0xC); /* PS1-layout */
                         PS1_ORDER();
                         h = e->x;
-                        code = o[1];
+                        code = o[1]; /* PS1-layout */
                         OH(o, 0x1C) = h;
                         PS1_ORDER();
                         OH(o, 0x1E) = e->y;
@@ -150,9 +150,9 @@ void func_80110E64(StgRec *arg0) {
     *(s8 *)pair = -1;
     pair[1] = 0xFF;
     PS1_ORDER();
-    w[8] = hdr->h2;
+    w[8] = hdr->h2; /* PS1-layout */
     PS1_ORDER();
-    w[9] = hdr->h0;
+    w[9] = hdr->h0; /* PS1-layout */
     arg0->f08 = 1;
 }
 
@@ -380,7 +380,7 @@ s32 func_80112A64(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->f20);
     a->fC = c->dur;
     a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 

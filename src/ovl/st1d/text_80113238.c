@@ -19,26 +19,26 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113238);
 void func_80113670(u8 *arg0) {
     u8 *temp_s1;
 
-    arg0[0xAD] = arg0[0xAC];
-    temp_s1 = arg0 + 0x308;
-    *(u16 *)&arg0[0x15E] = 0x4210;
-    if (arg0[0x8] != 0) {
-        if (func_8003648C(&arg0[0x328], arg0) != 0) {
-            *(u16 *)&arg0[0x308] = (u16)(*(u16 *)&arg0[0x308] | 1);
+    arg0[0xAD] = arg0[0xAC]; /* PS1-layout */
+    temp_s1 = arg0 + 0x308; /* PS1-layout */
+    *(u16 *)&arg0[0x15E] = 0x4210; /* PS1-layout */
+    if (arg0[0x8] != 0) { /* PS1-layout */
+        if (func_8003648C(&arg0[0x328], arg0) != 0) { /* PS1-layout */
+            *(u16 *)&arg0[0x308] = (u16)(*(u16 *)&arg0[0x308] | 1); /* PS1-layout */
         } else {
-            *(u16 *)&arg0[0x308] = (u16)(*(u16 *)&arg0[0x308] & 0xFFFE);
+            *(u16 *)&arg0[0x308] = (u16)(*(u16 *)&arg0[0x308] & 0xFFFE); /* PS1-layout */
         }
     }
-    PS1_FN(StgFn, D_801155CC[arg0[0x8]])((StgRec *)arg0);
-    if (arg0[0x8] == 0) {
+    PS1_FN(StgFn, D_801155CC[arg0[0x8]])((StgRec *)arg0); /* PS1-layout */
+    if (arg0[0x8] == 0) { /* PS1-layout */
         func_80051B68(arg0, 1, -1, 0x01000000);
     } else {
-        func_800341BC(&temp_s1[8], *(s16 *)&temp_s1[0x16], 0, 0x8000, arg0[0x1], &temp_s1[0x18], *(s32 *)&temp_s1[0x4], 0, 0);
+        func_800341BC(&temp_s1[8] /* PS1-layout */, *(s16 *)&temp_s1[0x16] /* PS1-layout */, 0, 0x8000, arg0[0x1] /* PS1-layout */, &temp_s1[0x18] /* PS1-layout */, *(s32 *)&temp_s1[0x4] /* PS1-layout */, 0, 0);
     }
-    if (arg0[0xAD] == arg0[0xAC]) {
+    if (arg0[0xAD] == arg0[0xAC]) { /* PS1-layout */
         func_80032488(arg0);
     }
-    *(u32 *)&temp_s1[0x18] = 0;
+    *(u32 *)&temp_s1[0x18] = 0; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
@@ -102,9 +102,9 @@ s32 func_80113CF8(StgRec *arg0) {
     if (temp_v0 != NULL) {
         m = (StgMove *)temp_v0;
         r = (StgMove *)arg0;
-        temp_v0[0] = 3;
-        temp_v0[2] = 6;
-        temp_v0[3] = 0;
+        temp_v0[0] = 3; /* PS1-layout */
+        temp_v0[2] = 6; /* PS1-layout */
+        temp_v0[3] = 0; /* PS1-layout */
         func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;

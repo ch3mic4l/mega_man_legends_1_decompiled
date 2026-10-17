@@ -68,10 +68,10 @@ void func_8010A9CC(StgRec *arg0) {
         *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
     }
     arg0->state = 1;
-    temp_s2[0x3F] = 1;
-    temp_s1[0] = 0x10;
-    temp_s1[1] = 0x10;
-    temp_s1[2] = 0x10;
+    temp_s2[0x3F] = 1; /* PS1-layout */
+    temp_s1[0] = 0x10; /* PS1-layout */
+    temp_s1[1] = 0x10; /* PS1-layout */
+    temp_s1[2] = 0x10; /* PS1-layout */
 }
 
 void func_8010AA80(StgRec *arg0) {
@@ -217,16 +217,16 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B77C);
  * the word at +0x350 is cleared. */
 void func_8010B8D0(ObjHdr *h) {
     u8 *arg0 = (u8 *)h;
-    *(Bytes8U *)&arg0[0x2C] = *(Bytes8U *)&arg0[0x14];
-    *(u32 *)&arg0[0x34] = *(u32 *)&arg0[0x1C];
-    *(u32 *)&arg0[0x38] = *(u32 *)&arg0[0x20];
-    *(u32 *)&arg0[0x3C] = *(u32 *)&arg0[0x24];
-    *(u32 *)&arg0[0x40] = *(u32 *)&arg0[0x28];
-    *(Bytes8U *)&arg0[0x5C] = *(Bytes8U *)&arg0[0x54];
-    *(u16 *)&arg0[0x15E] = 0x4210;
-    *(s16 *)&arg0[0x3B2] = (s16)rand();
-    PS1_FN(StgFn, D_80114DC0[arg0[0x08]])((StgRec *)arg0);
-    *(u32 *)&arg0[0x350] = 0;
+    *(Bytes8U *)&arg0[0x2C] = *(Bytes8U *)&arg0[0x14]; /* PS1-layout */
+    *(u32 *)&arg0[0x34] = *(u32 *)&arg0[0x1C]; /* PS1-layout */
+    *(u32 *)&arg0[0x38] = *(u32 *)&arg0[0x20]; /* PS1-layout */
+    *(u32 *)&arg0[0x3C] = *(u32 *)&arg0[0x24]; /* PS1-layout */
+    *(u32 *)&arg0[0x40] = *(u32 *)&arg0[0x28]; /* PS1-layout */
+    *(Bytes8U *)&arg0[0x5C] = *(Bytes8U *)&arg0[0x54]; /* PS1-layout */
+    *(u16 *)&arg0[0x15E] = 0x4210; /* PS1-layout */
+    *(s16 *)&arg0[0x3B2] = (s16)rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_80114DC0[arg0[0x08]])((StgRec *)arg0); /* PS1-layout */
+    *(u32 *)&arg0[0x350] = 0; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B988);
@@ -375,9 +375,9 @@ void func_8010BE94(StgRec *arg0) {
             func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         }
     }
-    flags = s2[0x6C];
+    flags = s2[0x6C]; /* PS1-layout */
     if (flags & 0x10) {
-        s2[0x6C] = flags | 0x20;
+        s2[0x6C] = flags | 0x20; /* PS1-layout */
         arg0->f09 = 2;
         arg0->f0B = 0;
         *tmr = 0;
@@ -494,7 +494,7 @@ void func_8010C84C(StgRec *r) {
             }
         }
         *(s16 *)temp_s1 = 4;
-        temp_s1[5] = temp_s1[5] + 1;
+        temp_s1[5] = temp_s1[5] + 1; /* PS1-layout */
         return;
     }
     r->f1D8 = (s16)(r->f1D8 - 1);
@@ -724,9 +724,9 @@ void func_8010DD58(u8 *h) {
     }
     if (arg0->f03 == 2) {
         *(s16 *)&arg0->f15E = -0x8000;
-        temp_s1[2] = 0;
-        temp_s1[1] = 0;
-        temp_s1[0] = 0;
+        temp_s1[2] = 0; /* PS1-layout */
+        temp_s1[1] = 0; /* PS1-layout */
+        temp_s1[0] = 0; /* PS1-layout */
     }
 }
 
@@ -836,21 +836,21 @@ void func_8010E1DC(u8 *arg0) {
     s16 target;
     s16 next;
 
-    pos = *(s16 *)&arg0[0x56];
-    target = *(s16 *)&arg0[0x380];
+    pos = *(s16 *)&arg0[0x56]; /* PS1-layout */
+    target = *(s16 *)&arg0[0x380]; /* PS1-layout */
     if (pos == target) {
-        *(s16 *)&arg0[0x44] = 0x80;
-        arg0[0x0A] = 0;
-        arg0[0x0F] = 0;
-        arg0[0x384] = 0;
-        arg0[0xAC] = 1;
-        arg0[0xCA] = (u8)(arg0[0xCA] & 0xFE);
+        *(s16 *)&arg0[0x44] = 0x80; /* PS1-layout */
+        arg0[0x0A] = 0; /* PS1-layout */
+        arg0[0x0F] = 0; /* PS1-layout */
+        arg0[0x384] = 0; /* PS1-layout */
+        arg0[0xAC] = 1; /* PS1-layout */
+        arg0[0xCA] = (u8)(arg0[0xCA] & 0xFE); /* PS1-layout */
         func_800322A8(arg0, 1, 0);
     } else {
         next = (target < pos) ? (pos - 0x80) : (pos + 0x80);
-        *(s16 *)&arg0[0x56] = next;
+        *(s16 *)&arg0[0x56] = next; /* PS1-layout */
     }
-    *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF);
+    *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF); /* PS1-layout */
 }
 
 void func_8010E278(StgRec *arg0) {
@@ -1016,12 +1016,12 @@ void func_8010ED3C(StgRec *r) {
     }
     if (r->f03 == 2) {
         c0 = (u8 *)&r->f64;
-        c1 = c0 + 1;
+        c1 = c0 + 1; /* PS1-layout */
         c2 = (u8 *)&r->f66;
         a = *c0 & 0x1F;
         b = *c1 & 0x1F;
         c = *c2 & 0x1F;
-        r->f15E = a | (b << 5) | (c << 10);
+        r->f15E = a | ((u32)b << 5) | ((u32)c << 10);
         *c0 -= 4;
         *c1 -= 4;
         if ((s8)*c0 < 0) {
@@ -1137,14 +1137,14 @@ void func_8010F110(StgRec *rec) {
     u8 *arg0 = (u8 *)rec; /* PS1-layout byte view */
     /* PS1-layout: bytes at +0x09, +0x0A, +0x0F, +0x384, +0x385, +0xAC, +0xCA and a sign-tested byte at +0xA7, a halfword at +0x44 */
     if ((s8)arg0[0xA7] == -1) {
-        arg0[0xAC] = 1;
+        arg0[0xAC] = 1; /* PS1-layout */
         func_800322A8(arg0, 1, 0);
-        *(s16 *)&arg0[0x44] = 0x80;
-        arg0[0x09] = 0;
-        arg0[0x0A] = 0;
-        arg0[0x0F] = 0;
-        arg0[0x385] = 0x78;
-        arg0[0x384] = 0;
-        arg0[0xCA] &= 0xFC;
+        *(s16 *)&arg0[0x44] = 0x80; /* PS1-layout */
+        arg0[0x09] = 0; /* PS1-layout */
+        arg0[0x0A] = 0; /* PS1-layout */
+        arg0[0x0F] = 0; /* PS1-layout */
+        arg0[0x385] = 0x78; /* PS1-layout */
+        arg0[0x384] = 0; /* PS1-layout */
+        arg0[0xCA] &= 0xFC; /* PS1-layout */
     }
 }

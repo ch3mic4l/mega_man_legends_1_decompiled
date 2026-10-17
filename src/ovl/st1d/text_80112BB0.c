@@ -81,8 +81,8 @@ void func_80112F64(ObjHdr *arg0) {
     do {
         p = func_800317AC(i);
         if (p != NULL) {
-            p[0] = 1;
-            p[2] = 0;
+            p[0] = 1; /* PS1-layout */
+            p[2] = 0; /* PS1-layout */
             break;
         }
     } while (--i >= 0);
@@ -102,7 +102,7 @@ void func_8011309C(StgRec *arg0) {
     arg0->f00 |= 6;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
     arg0->f15E = 0x4210;
     h = func_80048E6C((u8 *)arg0);
     arg0->pos.y = h;
@@ -119,10 +119,10 @@ void func_8011309C(StgRec *arg0) {
     *(s16 *)((u8 *)arg0 + 0x31A) = -0x48; /* PS1-layout */
     arg0->f31E = 0x48;
     arg0->f31C = 0;
-    *(u32 *)&arg0->f30C = 0x08880000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30C) = 0x08880000; /* PS1-layout */
     arg0->f30A = 0;
-    func_80036478((u8 *)arg0 + 0x328, 0, -0x60);
-    func_80113C18(&sp18, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318), *(s16 *)((u8 *)arg0 + 0x31A), (s16)arg0->f31C);
+    func_80036478((u8 *)arg0 + 0x328, 0, -0x60); /* PS1-layout */
+    func_80113C18(&sp18, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318) /* PS1-layout */, *(s16 *)((u8 *)arg0 + 0x31A) /* PS1-layout */, (s16)arg0->f31C);
     *(StgPos *)((u8 *)arg0 + 0x310) = sp18; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x310) += (u16)arg0->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x312) += (u16)arg0->pos.y; /* PS1-layout */
