@@ -283,9 +283,9 @@ void func_80047228(void *rec, void *pos, s32 arg);
  * animation 0x26. State 2 moves it by f44 * 0x10 and a rise growing by 8 per step (+0x46 = (8 - countdown) * 8), stopping the forward step (+0x44 = 0) on a wall hit (bits 8..11 of the result); on a floor hit
  * (bit 12) with the countdown spent the countdown is 0x26 and the animation 0x27. State 3 counts 0x26 down to the animation 0x28 and the countdown 0x11, state 4 counts it down and sets the flags 0x109 and +0x110 = 6. */
 void func_8010AECC(StgRec *obj) {
-    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u16 c;
-    s32 d;
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u16 countdown;
+    s32 next_countdown;
     s32 rise;
     s32 hit;
 
@@ -296,26 +296,26 @@ void func_8010AECC(StgRec *obj) {
         obj->f46 = -0x18;
         obj->f110 = 7;
         obj->state = obj->state + 1;
-        t->f4 = 4;
-        t->f8 = 0;
-        t->flags = t->flags & 0xFFF7;
+        sub->f4 = 4;
+        sub->f8 = 0;
+        sub->flags = sub->flags & 0xFFF7;
     case 1:
-        c = t->f4 - 1;
-        t->f4 = c;
-        if ((s16)c >= 0) {
-            if ((s16)c < 2) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
             }
             return;
         }
-        t->f4 = 0xB;
+        sub->f4 = 0xB;
         obj->fAC = 0x26;
         obj->state = obj->state + 1;
     case 2:
-        d = *(u16 *)&t->f4 - 1;
-        rise = 8 - d;
-        t->f4 = d;
+        next_countdown = *(u16 *)&sub->f4 - 1;
+        rise = 8 - next_countdown;
+        sub->f4 = next_countdown;
         obj->f46 = rise * 8;
         func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
@@ -323,25 +323,25 @@ void func_8010AECC(StgRec *obj) {
             if (hit & 0xF00) {
                 obj->f44 = 0;
             }
-            if ((hit & 0x1000) && t->f4 <= 0) {
-                t->f4 = 0x26;
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x26;
                 obj->fAC = 0x27;
                 obj->state = obj->state + 1;
             }
         }
         break;
     case 3:
-        c = t->f4 - 1;
-        t->f4 = c;
-        if ((s16)c < 0) {
-            t->f4 = 0x11;
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
+            sub->f4 = 0x11;
             obj->fAC = 0x28;
             obj->state = obj->state + 1;
     case 4:
-            c = t->f4 - 1;
-            t->f4 = c;
-            if ((s16)c < 0) {
-                t->flags = t->flags | 0x109;
+            countdown = sub->f4 - 1;
+            sub->f4 = countdown;
+            if ((s16)countdown < 0) {
+                sub->flags = sub->flags | 0x109;
                 obj->f110 = 6;
             }
         }
@@ -497,25 +497,25 @@ extern u32 D_80098844;
  * word's bit 29 is set, turns by the result of func_80031F84 (mode 1 or 2). Always returns 1. */
 extern u8 D_80130AEC[4]; /* the four f180 indexes the shower below takes its positions from */
 s32 func_8010B5BC(StgRec *obj) {
-    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
     s16 i;
-    s32 r;
-    s16 a;
-    u32 w;
-    u32 m;
+    s32 turn_result;
+    s16 damage_total;
+    u32 damage_word;
+    u32 damage;
 
-    w = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout */
-    m = w & 0xFFFFFF;
-    if (m != 0) {
-        if (w & 0x38000000) {
+    damage_word = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout */
+    damage = damage_word & 0xFFFFFF;
+    if (damage != 0) {
+        if (damage_word & 0x38000000) {
             obj->fB2 = obj->f6E;
-            obj->f6E = obj->f6E - m;
+            obj->f6E = obj->f6E - damage;
             if ((s16)obj->f6E <= 0) {
-                t->flags &= 0xFFF3;
+                sub->flags &= 0xFFF3;
                 obj->fB2 = -1;
                 obj->f6E = -1;
-                m = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19];
+                damage = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19]; /* the variable now holds the counter limit, which the code below adds (the asm reuses the register) */
                 i = 0;
                 do {
                     fx = (StgFx *)func_80031618();
@@ -533,15 +533,15 @@ s32 func_8010B5BC(StgRec *obj) {
                 obj->f09 = 3;
                 *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
             }
-            if (t->flags & 8) {
-                a = t->fA + m;
-                t->fA = a;
-                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || !(a < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
+            if (sub->flags & 8) {
+                damage_total = sub->fA + damage;
+                sub->fA = damage_total;
+                if ((*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
                     func_8001A050(0xA2, &((StgMove *)obj)->pos);
-                    r = func_80031F84(&((StgMove *)obj)->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->f56, 0);
-                    obj->f56 = r + 0x800;
-                    obj->f09 = (r & 0xFFFF0000) ? 1 : 2;
-                    t->fA = 0;
+                    turn_result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
+                    obj->f56 = turn_result + 0x800;
+                    obj->f09 = (turn_result & 0xFFFF0000) ? 1 : 2;
+                    sub->fA = 0;
                 }
                 *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
             } else {

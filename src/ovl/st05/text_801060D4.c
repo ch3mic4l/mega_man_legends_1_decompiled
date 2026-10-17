@@ -1817,9 +1817,9 @@ void func_8010AC90(StgRec *obj) {
  * is 7 and the animation 0x22. State 2 moves it by f44 * 0x10 and a rise of (4 - countdown) * 8, stopping the forward step on a wall hit; on the floor hit (bit 12) with the countdown spent the countdown is 0x12 and
  * the animation 0x23. State 3 counts the countdown down and below 0 sets +0x110 = 6 and the flags bits 0, 3 and 8. */
 void func_8010ACFC(StgRec *obj) {
-    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u16 c;
-    s32 d;
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u16 countdown;
+    s32 next_countdown;
     s32 rise;
     s32 hit;
 
@@ -1830,26 +1830,26 @@ void func_8010ACFC(StgRec *obj) {
         obj->f44 = 0xD;
         obj->f46 = -0x18;
         obj->f110 = 7;
-        t->f4 = 4;
-        t->f8 = 0;
-        t->flags = t->flags & 0xFFF7;
+        sub->f4 = 4;
+        sub->f8 = 0;
+        sub->flags = sub->flags & 0xFFF7;
     case 1:
-        c = t->f4 - 1;
-        t->f4 = c;
-        if ((s16)c >= 0) {
-            if ((s16)c < 2) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
             }
             return;
         }
-        t->f4 = 7;
+        sub->f4 = 7;
         obj->fAC = 0x22;
         obj->state = obj->state + 1;
     case 2:
-        d = *(u16 *)&t->f4 - 1;
-        rise = 4 - d;
-        t->f4 = d;
+        next_countdown = *(u16 *)&sub->f4 - 1;
+        rise = 4 - next_countdown;
+        sub->f4 = next_countdown;
         obj->f46 = rise * 8;
         func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
@@ -1857,19 +1857,19 @@ void func_8010ACFC(StgRec *obj) {
             if (hit & 0xF00) {
                 obj->f44 = 0;
             }
-            if ((hit & 0x1000) && t->f4 <= 0) {
-                t->f4 = 0x12;
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x12;
                 obj->fAC = 0x23;
                 obj->state = obj->state + 1;
             }
         }
         break;
     case 3:
-        c = t->f4 - 1;
-        t->f4 = c;
-        if ((s16)c < 0) {
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
             obj->f110 = 6;
-            t->flags = t->flags | 0x109;
+            sub->flags = sub->flags | 0x109;
         }
         break;
     }
