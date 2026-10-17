@@ -1331,7 +1331,7 @@ void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 func_8003B540(s32 stage, s32 rec, s32 state);
 extern s8 Game_stage[], D_80089F04[];
-extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58 */
+extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by func_8003BA58; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
@@ -1597,7 +1597,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B540);
  * answer: 1 gives the state 2, 2 and 3 the state 3, any other the state 1 for as many records as the counter allows (D_800C1B48 / 150 in stage 5, D_800C1B4C / 180 in stage 6; each one
  * takes one off the byte D_800C1B76 / D_800C1B77 and 0x96 / 0xB4 off the word D_800C1B48 / D_800C1B4C) and 0 for the rest; func_8003B540 gets the stage, the record and the state. */
 void func_8003B5B4(void) {
-    s32 i, o, sel, n, ans;
+    s32 i, record_offset, sel, remaining_units, ans;
     u32 tag;
     s8 *stage_byte;
 
@@ -1607,10 +1607,10 @@ void func_8003B5B4(void) {
             func_8003B8B0((u32 *)(Game_stage - 0x1C), 0xC8, D_80089F64[0], 5, 0x240); /* PS1-layout: the records ahead of Game_stage */
             stage_byte = Game_stage + 0x16;
             tag = D_80089F68[0];
-            n = ((u32 *)D_800C1B48)[0] / 150; /* unsigned */
-            o = 0xC;
-            for (i = 1; i < 0x800; i++, o += 0xC) {
-                u32 obj = *(u32 *)(D_8015C008 + o);
+            remaining_units = ((u32 *)D_800C1B48)[0] / 150; /* unsigned */
+            record_offset = 0xC;
+            for (i = 1; i < 0x800; i++, record_offset += 0xC) {
+                u32 obj = *(u32 *)(D_8015C008 + record_offset);
 
                 if (obj == 0) {
                     break;
@@ -1621,8 +1621,8 @@ void func_8003B5B4(void) {
                     if (ans == 1) {
                         sel = 2;
                     } else if (ans < 2 || ans >= 4) {
-                        if (n != 0) {
-                            n--;
+                        if (remaining_units != 0) {
+                            remaining_units--;
                             sel = 1;
                             stage_byte[0]--; /* PS1-layout */
                             *(s32 *)(stage_byte - 0x2E) -= 0x96;
@@ -1641,10 +1641,10 @@ void func_8003B5B4(void) {
             func_8003B8B0((u32 *)(Game_stage - 0x20), 0xFA, D_80089F74[0], 6, 0x23F);
             stage_byte = Game_stage + 0x17;
             tag = D_80089F78[0];
-            n = ((u32 *)D_800C1B4C)[0] / 180; /* unsigned */
-            o = 0xC;
-            for (i = 1; i < 0x800; i++, o += 0xC) {
-                u32 obj = *(u32 *)(D_8015C008 + o);
+            remaining_units = ((u32 *)D_800C1B4C)[0] / 180; /* unsigned */
+            record_offset = 0xC;
+            for (i = 1; i < 0x800; i++, record_offset += 0xC) {
+                u32 obj = *(u32 *)(D_8015C008 + record_offset);
 
                 if (obj == 0) {
                     break;
@@ -1655,8 +1655,8 @@ void func_8003B5B4(void) {
                     if (ans == 1) {
                         sel = 2;
                     } else if (ans < 2 || ans >= 4) {
-                        if (n != 0) {
-                            n--;
+                        if (remaining_units != 0) {
+                            remaining_units--;
                             sel = 1;
                             stage_byte[0]--; /* PS1-layout */
                             *(s32 *)(stage_byte - 0x2B) -= 0xB4;
@@ -1679,7 +1679,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B5B4);
  * has the tag. The first such record asks func_8003B360 and the answer moves the level: 1 caps it at 2, 2 caps it at 3 (when it was 3 takes the limit off the counter and sets the scene flag
  * flag + 6), 3 ends everything, any other lowers a non-zero level to 1. After the walk sets the scene flag `flag` for the levels below 3, else clears it. */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
-    s32 o, ans, first;
+    s32 record_offset, ans, first;
     u32 i, level, count, obj;
 
     count = rec[0];
@@ -1695,15 +1695,16 @@ void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
     }
     i = 1;
     first = 1;
-    o = 0xC;
-    for (; i < 0x800; i++, o += 0xC) {
-        obj = *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + o); /* PS1-layout: the node word of record i, o = 12 * i */
+    record_offset = 0xC;
+    for (; i < 0x800; i++, record_offset += 0xC) {
+        obj = *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + record_offset); /* PS1-layout: the node word of record i, record_offset = 12 * i */
         if (obj == 0) {
             return;
         }
         if ((*PS1_P(u32, obj) & 0xFFFF0000) == tag) {
             if (first) {
                 first = 0;
+                /* The answer dispatch is written as gotos: the asm tests 1, then < 2, then 2, then 3, and lays the arms out as default, 1, 2; this is the form that reproduces both orders. */
                 ans = func_8003B360(i);
                 if (ans == 1) {
                     goto one;
@@ -1751,8 +1752,8 @@ void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
  * D_80097D74. */
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
     u32 tbl[7];
-    u32 *p;
-    u32 i, level, count, w;
+    u32 *node_word;
+    u32 i, level, count, object_word;
     s32 first, ans;
 
     count = rec[0];
@@ -1768,16 +1769,17 @@ void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
     }
     i = 1;
     first = 1;
-    p = &((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].node;
-    for (; i < 0x800; i++, p += 3) {
-        if (*p == 0) {
+    node_word = &((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[1].node;
+    for (; i < 0x800; i++, node_word += 3) {
+        if (*node_word == 0) {
             break;
         }
-        w = *PS1_P(u32, *p);
-        if ((w & 0xFFFF0000) == tag) {
-            tbl[(w >> 8) & 0xFF] = i;
-            if (*PS1_P(u32, *p) == 0x40400 && first) {
+        object_word = *PS1_P(u32, *node_word);
+        if ((object_word & 0xFFFF0000) == tag) {
+            tbl[(object_word >> 8) & 0xFF] = i;
+            if (*PS1_P(u32, *node_word) == 0x40400 && first) {
                 first = 0;
+                /* The same goto dispatch as func_8003B8B0 (the asm's order of tests and arms). */
                 ans = func_8003B360(i);
                 if (ans == 1) {
                     goto one;
