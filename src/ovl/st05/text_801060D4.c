@@ -1792,7 +1792,25 @@ void func_8010AC70(StgRec *h) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010AC90);
+/* Mode 0 of D_80130AB8 (the mode handler table of func_8010A9EC, entry 0) of the object func_8010A860 sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the
+ * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, func_8010B5BC reads the same word) are not zero, it sets bit 0 of the flags, which func_8010A9EC answers by
+ * sending the mode (0) to 4 and clearing the state. Reached by a poke (f09 := 0 on the throw's object, T9zk), not by the game's own throw, whose mode is 1 or 2 from the start. */
+void func_8010AC90(StgRec *obj) {
+    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u8 state = obj->state;
+
+    switch (state) {
+    case 0:
+        obj->state = state + 1;
+        obj->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if ((t->flags & 0x10) || (*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0xFFFFFF) != 0) {
+            t->flags |= 1;
+        }
+        break;
+    }
+}
 
 /* Sub-state 1 of D_80130AB8 (the mode handler table of func_8010A9EC) of the object func_8010A860 sets up: the twin of func_8010AECC's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
  * the offset pair +0x44 / +0x46 (0xD, -0x18), +0x110 = 7, the countdown +4 = 4, clears the sub-record's +8 and flags bit 3. State 1 counts down (at 1 and 0 the record is moved by the pair), below 0 the countdown
