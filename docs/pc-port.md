@@ -540,7 +540,7 @@ a game data symbol (it is not an input of `gen_syms.py`).
 ## Sanitizers
 
 M6 exit criterion: every test and check program is clean under ASan+UBSan (r3 section D (4)). `make pc-san` builds them in their own tree,
-`make pc-san-test` runs them (`tools/pc/san_test.py`; ~100-120 s after the build: the longest are `pc_functest` ~46 s, `pc_libgtetest` ~10 s, the GTE replay stream ~15 s; the build ~6 s from scratch with SDL3 present, ~45 s with the game).
+`make pc-san-test` runs them (`tools/pc/san_test.py`; ~410 s after the build, measured 2026-10-17: `pc_functest` 354 s, its 234 functions at 12 processes at once; before m7-sanpar it was one serial process, ~1,040 s, and the first finding stopped it, so the functions after it went unchecked; the rest ~56 s, the longest `pc_libgtetest` ~10 s and the GTE replay stream ~13 s; the sanitized tree builds in minutes after a header change, ~6 s when nothing changed).
 
 **Flags** (`configure_pc.py --sanitize`, default build dir `build/pc-san`; the unit's flags are otherwise those of `build/pc`):
 compile `-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -U_FORTIFY_SOURCE`, link
@@ -571,6 +571,19 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    and a heap use after free (ASan), a leak (LeakSanitizer), an out-of-bounds index, a shift by the type's width, a division by zero a misaligned load
    (UBSan) and an overrun inside a coroutine (ASan) must each stop with the report they name. A tree that finds nothing proves nothing unless the sanitizers are live in it.
 2. `pc_selftest`, `pc_gputest`, `pc_gpusoft`, `pc_gtetest`, `pc_cdtest`, `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest`, `pc_padinput`, `pc_datatest`, `pc_threadtest`, `pc_libgtetest`: exit 0, their own PASS line, no sanitizer text on stderr.
+   **`pc_functest` runs in parallel** (`run_functest`; m7-sanpar): one process per function through `functest_par.py` (the scheduler of `make pc-test`: `--list`,
+   `--only F`, longest first, process groups, timeouts, `PC_JOBS` cap, nice 19; one program in the count, the summary line is unchanged). What differs from the
+   normal run: (a) the children inherit the environment, so `ASAN_OPTIONS`/`UBSAN_OPTIONS` are exactly the ones `san_test.py` sets; (b) **no `RLIMIT_AS`**:
+   ASan reserves ~14 TiB of address space for its shadow (`ulimit -v` of 4, 16 or 32 GiB each end in `ReserveShadowMemoryRange failed`), so the normal run's 4 GiB
+   cap cannot apply; measured instead, a sanitized child peaks at 40-65 MB resident (`func_8003430C` 65 MB, `func_80067174` 57 MB, `func_80051F08` 54 MB,
+   `st05_func_80103B10` 50 MB, `func_80054E54` 40 MB: the five longest-running or largest), so 12 at once is under 1 GB and the CPU, not memory, is the limit
+   (`--functest-jobs N` lowers it); (c) a child **fails on any sanitizer report in its output** (`functest_par.py --fail-on`, the pattern `SANITIZER_REPORT`; stderr is
+   merged into the child's output) on top of functest_par's rules (exit 0, exactly one PASS line for one function with checks, no FAIL line); (d) the sanitized
+   timings live in `build/pc-san/functest-times.json`, never in the normal build's file. A UBSan report halts one child, not the run, so the FAIL line is
+   `pc-san: pc_functest [f1, f2] FAIL: ...` followed by every failing function's whole output. Measured 2026-10-17 on `c0eb7972`+4 header commits: 234 functions, 12
+   at once, 354 s wall (the longest function, `func_800364B0`, 242 s; the children sum to 3,793 s); three functions fail (findings, not fixed by m7-sanpar):
+   `support_func_801DA7DC` (`support/text.c:1434`, a misaligned `SupDB` access: mml-coder3), `st05_func_8010FE4C` (`src/pc/functest/st05_func_8010FE4C.c:126`, index 64
+   out of bounds for `u32 [64]`) and `st05_func_801126CC` (`st05/text_80111F80.c:662`, index -2 out of bounds for `SVECTOR [11]`).
 3. `pc_gtetest --replay` on `make pc-gte`'s stream (seed 1, 60,000 vectors, 11.7 million operations; `--gte-count N` for fewer; written under `build/pc-san/gte/`), whose
    output must equal the normal build's replay byte for byte (when `build/pc/pc_gtetest` exists).
 4. `pc-cd`, `pc-xa`, `pc-data` and `pc-gtelib` through their wrappers (`--program build/pc-san/<program> --out build/pc-san/<dir> --no-build`) on the sanitized
