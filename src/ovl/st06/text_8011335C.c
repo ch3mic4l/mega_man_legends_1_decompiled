@@ -55,7 +55,7 @@ void func_80113784(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f10 = PS1_A(D_80125440);
     arg0->f158 = 0x01D701D7;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout: a word over f15C and f15E */
     m->rot.x = 0;
     m->rot.z = 0;
     m->fix.x = (s32)((u32)m->pos.x << 16);

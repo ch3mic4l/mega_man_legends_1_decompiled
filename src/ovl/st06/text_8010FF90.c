@@ -176,7 +176,7 @@ void func_80110BA4(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->f15E = 0x4210;
     ((StgRec *)h)->f32E = rand();
-    *(u32 *)((u8 *)((StgRec *)h) + 0x360) = SquareRoot0(((StgRec *)h)->f80); /* PS1-layout */
+    *(u32 *)((u8 *)((StgRec *)h) + 0x360) = SquareRoot0(((StgRec *)h)->f80);
     PS1_FN(StgFn, D_8012524C[((StgRec *)h)->f08])((StgRec *)h);
     temp_v1 = ((StgRec *)h)->fAD;
     var_a1 = ((StgRec *)h)->fAC;
@@ -207,7 +207,7 @@ void func_80110E20(StgRec *arg0) {
     PS1_FN(StgFn, D_8012525C[arg0->f09])(arg0);
     temp_a0 = arg0->f32C;
     if (!(temp_a0 & 0x200) && (arg0->f09 != 3)) {
-        if ((temp_a0 & 0x80) && (*(u32 *)((u8 *)arg0 + 0x360) < 0x800U)) { /* PS1-layout */
+        if ((temp_a0 & 0x80) && (*(u32 *)((u8 *)arg0 + 0x360) < 0x800U)) { /* PS1-layout: a word over f360 and f362 */
             func_80111A30(arg0);
         } else {
             func_80111AFC(arg0);
@@ -245,7 +245,7 @@ void func_801110D8(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f44 = 0xC0;
         func_8002FEA4((u8 *)arg0, 0xC0, 0, 0);
-        if ((*(s16 *)(temp_s1 + 0xA) == 0) || (*(s16 *)(temp_s1 + 0xA) == 0x578)) { /* PS1-layout */
+        if ((arg0->f332 == 0) || (arg0->f332 == 0x578)) {
             arg0->f00 &= 0xFD;
         }
         if (*(s16 *)(temp_s1 + 0xA) == 0x3E8) { /* PS1-layout */
@@ -256,7 +256,7 @@ void func_801110D8(StgRec *arg0) {
         arg0->fAC = 0xA;
         arg0->f44 = 0xC0;
         func_8002FEA4((u8 *)arg0, 0xC0, 0, 0);
-        if (*(s16 *)(temp_s1 + 0xA) == 0x44C) { /* PS1-layout */
+        if (arg0->f332 == 0x44C) {
             arg0->f00 &= 0xFD;
         }
         break;

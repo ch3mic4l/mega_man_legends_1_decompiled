@@ -131,8 +131,8 @@ void func_801207D4(StgRec *arg0) {
     switch (temp_v1) {
     case 0:
         arg0->state = (u8)(temp_a0 + 1);
-        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(arg0)) {

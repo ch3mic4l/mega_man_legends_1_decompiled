@@ -199,7 +199,7 @@ void func_801081B0(StgHdlRec *arg0) {
 void func_80108348(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80124958[arg0->f08])(arg0);
-    *(u32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout: a word over f35C and f35E */
 }
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108394);

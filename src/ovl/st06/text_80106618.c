@@ -111,10 +111,10 @@ void func_80107418(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     s8 *temp_s0;
 
-    switch (arg0[5]) { /* PS1-layout */
+    switch (h->f05) {
     case 0:
         func_80106A44(0x1A9, -0x301, 0x1940, 0x800);
-        arg0[5] = arg0[5] + 1; /* PS1-layout */
+        h->f05 = h->f05 + 1;
         break;
     case 1:
         temp_s0 = &D_800C356C;
@@ -126,7 +126,7 @@ void func_80107418(StgRec *h) {
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
-            arg0[0] = 0; /* PS1-layout */
+            h->f00 = 0;
         }
         break;
     }
