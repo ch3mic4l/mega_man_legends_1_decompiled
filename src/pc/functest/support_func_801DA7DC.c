@@ -80,7 +80,7 @@ static u8 keep_sc[SCSZ];
 
 /* ---- the model's memory: the asm's accesses by PS1 address on the shadow RAM and scratchpad; an address outside both marks the scene bad (skipped) ---- */
 static u8 *mram, *msc;
-static int mbad;
+static int mbad; /* why the scene is skipped, the first reason found: 0 = none, 1 = an address outside RAM and the scratchpad, 2 = a buffer word that is not word aligned */
 static u8 mjunk[8];
 
 static u8 *mp(u64 a, u32 n) {
@@ -88,7 +88,8 @@ static u8 *mp(u64 a, u32 n) {
         return mram + (a - PS1_KSEG0_BASE);
     if (a >= PS1_SCRATCH_BASE && a - PS1_SCRATCH_BASE <= PS1_SCRATCH_SIZE - n)
         return msc + (a - PS1_SCRATCH_BASE);
-    mbad = 1;
+    if (mbad == 0)
+        mbad = 1;
     memset(mjunk, 0, sizeof mjunk);
     return mjunk;
 }
@@ -139,7 +140,8 @@ static void m_link(u32 p, u32 tagw, u32 db) {
     u32 o, o2;
 
     if (db & 3u) { /* a buffer word that is not a word address is outside the game's domain (the C reads the head through a word pointer: misaligned access, UB; the sanitizer build rejects it) */
-        mbad = 1;
+        if (mbad == 0)
+            mbad = 2;
         return;
     }
     o = ld32(db + 0x78);
@@ -286,10 +288,10 @@ static long first_diff(const u8 *a, const u8 *b, size_t n) {
     return -1;
 }
 
-static unsigned n_skipped, n_valid;
+static unsigned n_skipped_ram, n_skipped_align, n_valid;
 static int tamper_ram = -1, tamper_sc = -1; /* the controls: a byte flipped between the call and the comparison */
 
-/* one scene: 1 = the call and the model agree, 0 = they differ, -1 = the model left RAM and the scratchpad (nothing was called) */
+/* one scene: 1 = the call and the model agree, 0 = they differ, -1 = the model left RAM and the scratchpad or met a misaligned buffer word (nothing was called) */
 static int run_case(const Case *c, int quiet) {
     long bad_r, bad_s;
 
@@ -303,7 +305,7 @@ static int run_case(const Case *c, int quiet) {
         model(shadow, shadow_sc, c->id, c->off, c->flag);
         g_wrong = w;
         if (mbad) {
-            n_skipped++;
+            *(mbad == 1 ? &n_skipped_ram : &n_skipped_align) += 1;
             return -1;
         }
         memcpy(shadow, ps1ram, PS1_RAM_SIZE);
@@ -311,7 +313,7 @@ static int run_case(const Case *c, int quiet) {
     }
     model(shadow, shadow_sc, c->id, c->off, c->flag);
     if (mbad) {
-        n_skipped++;
+        *(mbad == 1 ? &n_skipped_ram : &n_skipped_align) += 1;
         return -1;
     }
     support__func_801DA7DC(c->id, c->off, c->flag);
@@ -610,7 +612,7 @@ void functest_support_func_801DA7DC(void) {
             wr32(g_scratch, j, rnd());
     }
     FT_CHECK(run_all(0, &nf));
-    printf("support func_801DA7DC: %u scenes (%u skipped: the model left RAM); overlap classes passed/all:", n_valid, n_skipped);
+    printf("support func_801DA7DC: %u scenes (%u skipped: the model left RAM, %u skipped: a buffer word not word aligned); overlap classes passed/all:", n_valid, n_skipped_ram, n_skipped_align);
     for (i = 0; i <= NOV; i++)
         printf(" %u/%u", ov_ok[i], ov_all[i]);
     printf("\n");
