@@ -332,8 +332,8 @@ void func_8011F208(void) {
 
     temp_v0 = func_80031518();
     if (temp_v0 != NULL) {
-        temp_v0[0] = 1; /* PS1-layout */
-        temp_v0[2] = 0x32; /* PS1-layout */
+        ((ObjHdr *)temp_v0)->flag = 1;
+        ((ObjHdr *)temp_v0)->kind = 0x32;
         temp_v0[3] = 1; /* PS1-layout */
         *(StgPos *)&temp_v0[0x14] = *(StgPos *)D_800B51C4; /* PS1-layout */
         *(u16 *)&temp_v0[0x16] = (u16)(*(u16 *)&temp_v0[0x16] - 0x3E8); /* PS1-layout */

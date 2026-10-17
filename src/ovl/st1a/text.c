@@ -415,8 +415,8 @@ void func_80101AC0(StgRec *arg0) {
         temp_a0 = func_80031618();
         if (temp_a0 != NULL) {
             temp_v1 = PS1_P(u8, arg0->f24);
-            temp_a0[0] = 1; /* PS1-layout */
-            temp_a0[2] = 0x1C; /* PS1-layout */
+            ((ObjHdr *)temp_a0)->flag = 1;
+            ((ObjHdr *)temp_a0)->kind = 0x1C;
             temp_a0[3] = 2; /* PS1-layout */
             temp_v0 = temp_v1[1]; /* PS1-layout */
             temp_a0[0xD] = 0; /* PS1-layout */
@@ -798,10 +798,10 @@ void func_8010282C(StgRec *arg0, s32 arg1) {
 
     temp_v0 = func_80031618();
     if (temp_v0 != NULL) {
-        temp_v0[0] = 1; /* PS1-layout */
-        temp_v0[2] = 0x20; /* PS1-layout */
+        ((ObjHdr *)temp_v0)->flag = 1;
+        ((ObjHdr *)temp_v0)->kind = 0x20;
         temp_v0[3] = (s8)arg1; /* PS1-layout */
-        temp_v0[6] = temp_v0[6] | 0x20; /* PS1-layout */
+        ((ObjHdr *)temp_v0)->mask = ((ObjHdr *)temp_v0)->mask | 0x20;
         arg0->fA0 = PS1_A(temp_v0);
     }
 }
@@ -972,11 +972,11 @@ void func_80102E8C(StgRec *arg0) {
         PS1_P(StgMove, arg0->f28)->rot.y = 0x800;
         temp_v0 = (StgRec *)func_8001EAE8(D_8012F7CC);
         temp_v1_u8 = PS1_P(StgRec, arg0->f28)->f01;
-        *(u32 *)((u8 *)temp_v0 + 0x48) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)temp_v0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
         temp_v0->f0C = temp_v1_u8;
     } else {
         temp_v1 = PS1_P(StgRec, arg0->f2C);
-        *(s32 *)((u8 *)temp_v1 + 0x48) += 0x10; /* PS1-layout */
+        *(s32 *)((u8 *)temp_v1 + 0x48) += 0x10; /* PS1-layout: a word over f48 and f4A */
     }
 }
 
@@ -991,7 +991,7 @@ void func_80102F20(StgRec *arg0) {
         func_8010282C(arg0, 3);
         temp_v0 = (StgRec *)func_8001EAE8(D_8012F7E0);
         temp_v0->f09 = 1;
-        *(u32 *)((u8 *)temp_v0 + 0x48) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)temp_v0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
         D_800BBAC8 = 3;
         D_800BBAD4 = 0;
         D_800BBAD6 = 0;
@@ -1012,7 +1012,7 @@ void func_80102FEC(StgRec *arg0) {
         func_80031988(PS1_P(u8, arg0->fA0));
         temp_v0 = (StgRec *)func_8001EAE8(D_8012F7F4);
         temp_v0->f09 = 2;
-        *(u32 *)((u8 *)temp_v0 + 0x48) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)temp_v0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
         D_800BBAC8 = 0;
         D_800BBB00 = 3;
         D_800BBB0C = 0;

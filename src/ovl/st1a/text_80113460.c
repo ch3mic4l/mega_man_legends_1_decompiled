@@ -218,7 +218,7 @@ void func_80115970(ObjHdr *h) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fAD = arg0->fAC;
-    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    temp_s1 = arg0->f4E0;
     PS1_FN(StgFnArgs, D_80132870[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_801165FC(arg0, temp_s1);
     temp_a1 = arg0->fAC;
@@ -381,7 +381,7 @@ void func_80116C10(StgRec *r) {
     u8 *temp_s1;
     s32 temp_v0;
 
-    temp_s1 = (u8 *)r + 0x4E0; /* PS1-layout */
+    temp_s1 = r->f4E0;
     *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ = 0;
     if (func_8004B414((u8 *)r) & 0xF00) {
         *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 1;

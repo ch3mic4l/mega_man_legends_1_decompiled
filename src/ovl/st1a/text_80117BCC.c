@@ -125,7 +125,7 @@ void func_80118440(ObjHdr *h) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fAD = arg0->fAC;
-    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    temp_s1 = arg0->f4E0;
     PS1_FN(StgFnArgs, D_80132C30[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_80119114(arg0, temp_s1);
     temp_a1 = arg0->fAC;

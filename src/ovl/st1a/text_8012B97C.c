@@ -125,8 +125,8 @@ void func_8012C2EC(ObjHdr *arg0) {
     do {
         p = func_800317AC(i);
         if (p != NULL) {
-            p[0] = 1; /* PS1-layout */
-            p[2] = 0; /* PS1-layout */
+            ((ObjHdr *)p)->flag = 1;
+            ((ObjHdr *)p)->kind = 0;
             break;
         }
     } while (--i >= 0);
