@@ -134,7 +134,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103FD8);
 
 void func_801040F8(StgRec *arg0) {
     u16 t;
-    u8 *a1 = (u8 *)arg0 + 0x328; /* PS1-layout */
+    StgGrp328 *a1 = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
 
     switch (arg0->state) {
     case 0:
@@ -145,10 +145,10 @@ void func_801040F8(StgRec *arg0) {
         /* fallthrough */
     case 1:
         arg0->f56 = (u16)((u16)arg0->f56 + 0x80) & 0xFFF;
-        t = *(u16 *)(a1 + 4) - 1; /* PS1-layout */
-        *(u16 *)(a1 + 4) = t; /* PS1-layout */
+        t = (u16)a1->f04 - 1; /* PS1-layout */
+        a1->f04 = t; /* PS1-layout */
         if ((s16)t <= 0) {
-            *(u16 *)a1 = *(u16 *)a1 | 1;
+            a1->f00 = a1->f00 | 1;
         }
         break;
     }
@@ -432,9 +432,9 @@ void func_80105B78(u8 *arg0) {
 void func_80105B98(StgRec *arg0) {
     s32 var_v0;
     u16 temp_v0;
-    u16 *temp_a0;
+    StgGrp328 *temp_a0;
 
-    temp_a0 = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    temp_a0 = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
     switch (arg0->state) {
     case 0:
         arg0->state = 1;
@@ -447,10 +447,10 @@ void func_80105B98(StgRec *arg0) {
         arg0->f03 = (u8)(arg0->f03 & 0x7F);
         /* fallthrough */
     case 1:
-        temp_v0 = temp_a0[2] - 1;
-        temp_a0[2] = temp_v0;
+        temp_v0 = temp_a0->f04 - 1;
+        temp_a0->f04 = temp_v0;
         if ((s16)temp_v0 < 0) {
-            temp_a0[0] |= 1;
+            temp_a0->f00 |= 1;
             return;
         }
         return;
