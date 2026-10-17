@@ -1336,7 +1336,7 @@ Notes:
 - **`func_80102AE0` minimal presses** (SHORT prefix, then a held L1 followed by a held direction): `pass:13318 L2+L1,30 pass:13596 DOWN,600` (variant `START-L2L1-DOWN`); also `pass:14595 DOWN+L1,100 pass:16174 UP,600` and `pass:12686 L1,600 pass:13133 RIGHT,8 pass:17082 RIGHT,600`.
 
 ### The door, the SELECT menu and `func_8004678C` (m7-userpath48 r1)
-- **Done.** `func_8004678C` (188 B, MATCHING first try; the rising phase of a hopping effect record, the state after `func_8004676C`), `func_8001663C` (348 B, MATCHING; main state 8) and `func_800169AC` (532 B, MATCHING; main state 10, the exact twin of `func_80016798` with `func_80017C30(0xF)` in step 0), and the door object of `st00`: `func_801126DC` (196 B, the user's stop, state 2), `func_801127A0` (300 B, state 3; the permuter and 12 minutes of hand variants stayed at 8 lines, the form that matched computes `u8 n = f08 + 1; f08 = n;` in a block just before `RotMatrixY(...)`) and `func_801128CC` (156 B, state 4). `D_800C356E` / `D_800C356F` are `u8 []` in `include/stgreq_ids.h` for every main unit (the one signed read, `rec->b51 = (s8)D_800C356F[0]`, casts at its site; `Stg_req` b16/b17 in `game_800485E4.c` is a view of the request record `D_800C3558`, not a declaration of the symbols; the overlays still declare `s8`, `src/ovl` is not this lane's). The lines this touched made xdeclcheck report two more, fixed in the same way: `D_800C356C` / `D_800C356D` are `s8 []` in every main unit now (scalars before in `game_800155A4.c` and `game_80017618.c`), and the duplicate `D_800C1B8D[]` in `game_80064060.c` is gone.
+- **Done.** `func_8004678C` (188 B, MATCHING first try; the rising phase of a hopping effect record, the state after `func_8004676C`), `func_8001663C` (348 B, MATCHING; main state 8) and `func_800169AC` (532 B, MATCHING; main state 10, the exact twin of `func_80016798` with `func_80017C30(0xF)` in step 0), and the door object of `st00`: `func_801126DC` (196 B, the user's stop, state 2), `func_801127A0` (300 B, state 3; the permuter and 12 minutes of hand variants stayed at 8 lines, the form that matched computes `u8 n = f08 + 1; f08 = n;` in a block just before `RotMatrixY(...)`) and `func_801128CC` (156 B, state 4). `D_800C356E` / `D_800C356F` were `u8 []` in `include/stgreq_ids.h` for every main unit (superseded by the userpath48 r2 section below: `s8 []`; the one signed read, `rec->b51 = (s8)D_800C356F[0]`, cast at its site then; `Stg_req` b16/b17 in `game_800485E4.c` is a view of the request record `D_800C3558`, not a declaration of the symbols; the overlays still declare `s8`, `src/ovl` is not this lane's). The lines this touched made xdeclcheck report two more, fixed in the same way: `D_800C356C` / `D_800C356D` are `s8 []` in every main unit now (scalars before in `game_800155A4.c` and `game_80017618.c`), and the duplicate `D_800C1B8D[]` in `game_80064060.c` is gone.
 - **The user's stop was the door's state 2.** `st00:func_80112568` is the door object's state 1: it waits for the scene event 0x7B1 and for the player's tile (`func_80048C60`) to be the word at +0x44 of the record, then sets `f08 = 2`, `f0B = 0x10`, event 0x7B2 and sound 0x105; `func_801126DC` (state 2) rebuilds the object's matrix about Y for 16 frames, then `f08 = 3`; `func_801127A0` (state 3) starts the next phase (timer 0x10, sound 0x106, event 0x7B2) and `func_801128CC` (state 4) counts it down (the angle `(0x10 - f0B) << 8`, sound 0x186). The door objects come in leaf pairs (`f03` = 0 / 1) of four kinds (`f0D` 17..20) at x = -384 / -128: kind 17 at z = -9456, 18 at -8464, 19 at -5360, 20 at -4368. The stage's trigger list (scratchpad 0x50: three entries on the START screen's stage) holds the entries (-256, 0, -9472) and (-256, 0, -8448), both flags 0 and angle 0, and (-256, 0, -5376) angle 2048 with flags 0x8000 and a destination (a stage change, not a door open). `func_80050C2C` type 3 sets event 0x7B1 for an entry with flags bit 15 clear when the player's heading (+0x56) is within 0x200 of the entry's angle or of that plus 0x800 and the player's z has passed the entry's z in the heading's direction (the `q` tests), and `func_800519E4` accepts.
 - **The scripted poke (`DOOR`, a gdb script outside the repo, `tools/pc/game_run.py --program WRAPPER --frames 14000` with the SHORT prefix of the variants).** At the first call of `st00__func_80112568` for a record with `f0D == 17` and `f08 == 1`, once the count of `func_800158F0` calls is above 6000 (past the prefix's last press), the script ORs 0x40 into byte 0xF6 of `Sce_flag` (event 0x7B1; the bits are most-significant first) and copies the door's point (+0x38, three halfwords) to the player's point `D_800B51C4`: the door sees the request and the tile, and runs states 2, 3 and 4 on its own. With `MML_PC_MISSING=log` the stops in turn were `func_801126DC` (before its C), `func_801127A0`, `func_801128CC`, and at the tip **`st00:func_80112968`** (44 B), the first of the next stops (`func_80112968` 44 B, `func_80112994` 64 B, `func_801129D4` 224 B, `func_80112AB4` 12 B, `func_80112AC0` 52 B, `func_80112AF4` 52 B, `func_80112B28` 116 B, all in `src/ovl/st00/text_80111718.c`). The same poke for the kind-18 leaf at (-128, -8464) reached no stop in 20,000 frames (not investigated).
 - **A real press script into the door was not found.** A teleport of the player to (-256, -1, -8100) with heading 2048 or 3072 (set after the prefix's last press: the prefix's `UP,100` at pass 4600 moves the player if the teleport is earlier) and a held UP from pass 9000 walks him to z = -8415 and no further: the closed door's collision, 33 units short of the trigger's centre, while the `q` test of `func_80050C2C` needs z <= -8448 for a heading near 2048, so event 0x7B1 is never set; a held LEFT or UP+LEFT gives the same track, so the pad direction does not steer there (the camera or the corridor does). Without a teleport, UP from the start walks into the corridor's corner where a Horokko kills him (GAME OVER by vblank 22000..24000; the same with the FULL prefix at vblank 14000). The user reached the door's state 2 by hand, so the real route exists: the user's presses were not recorded.
@@ -1530,3 +1530,86 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
 - `st09:func_801196C0` (924 B, about 126 lines) and `func_8011A09C` (932 B, about 93 lines): spill slots and the table-scan loops match; the early `lb` loads and the pointer copy of the row cursor do not.
 - `st05:func_801008F4`, `func_80103B10`: FUNCTIONAL already (inside `NON_MATCHING`); not retried.
 - **`st1b:func_801079C0`**: resolved in m7-headers14 (the unit split, `docs/rodata.md` "Overlays"; MATCHING with the st03 `func_8010EC54` form). Kept as a record of the cause: a `switch` function in a three-part unit overflows the chunk (0x14054 against 0x14000).
+
+### m7-userpath48 r2: the canonical type of `D_800C356E` / `D_800C356F` (review finding 2)
+`include/stgreq_ids.h` declares both as **`s8 []`** now. Why signed: 79 overlay files and `st00` already declare them `s8` (scalars in most, arrays in st0a, st0e, st12-st15, st17, st1d, st13), only `st0c` has `u8` for the stage index; the entry point can be -1; the stage index is below 0x80. Reads that need the unsigned byte are `(u8 *)` views at their site (`func_8001F6C4`: `lbu` of both bytes; `func_80019C20`, FUNCTIONAL, keeps its `(u8)` casts); the one signed read (`rec->b51 = D_800C356F[0]`) lost its cast. Every main unit and every `src/ovl/st00/` file includes the header (the comma lists in st00 are split), `xdeclcheck.py /dev/null include/stgreq_ids.h src/ovl/st00` and `... src/main` are clean, every MATCH holds (`make check`).
+**Follow-up for mml-coder's declaration-header passes (not edited here, `src/ovl` outside st00):** each file below declares the pair itself; include `stgreq_ids.h` and drop the lines (file: line, which byte, scalar or array, sign). Scalars are `s8 X;`, which in these -G0 units addresses like the array, but the two forms are incompatible in one program, so the header's array form must win; `st0c` has the stage index `u8`, so its reads need the same `(u8 *)` view only where they were unsigned already.
+  - `src/ovl/st02/text.c`: 91 E scalar s8; 92 F scalar s8
+  - `src/ovl/st02/text_80103D8C.c`: 45 E scalar s8; 46 F scalar s8
+  - `src/ovl/st05/text.c`: 987 E scalar s8; 988 F scalar s8
+  - `src/ovl/st05/text_801060D4.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/text_8010AECC.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/text_8010C8A0.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/text_80110214.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/text_80110D38.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/text_80111F80.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/text_80113E6C.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/text_80116F7C.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/text_8011A194.c`: 134 E scalar s8; 135 F scalar s8
+  - `src/ovl/st05/text_8012AB24.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/text_8012B314.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/text_8012BD2C.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st06/text.c`: 341 E scalar s8; 342 F scalar s8
+  - `src/ovl/st06/text_80103438.c`: 404 E scalar s8; 405 F scalar s8
+  - `src/ovl/st06/text_80105D20.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/text_80106618.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/text_80107B94.c`: 158 E scalar s8; 159 F scalar s8
+  - `src/ovl/st06/text_8010C698.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/text_8010D2E8.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/text_8010E4C4.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/text_8010EE38.c`: 158 E scalar s8; 159 F scalar s8
+  - `src/ovl/st06/text_8010FF90.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/text_8011146C.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/text_8011335C.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/text_80113EA0.c`: 157 E scalar s8; 158 F scalar s8
+  - `src/ovl/st06/text_801142A8.c`: 160 E scalar s8; 161 F scalar s8
+  - `src/ovl/st06/text_80116DD4.c`: 159 E scalar s8; 160 F scalar s8
+  - `src/ovl/st06/text_80117290.c`: 162 E scalar s8; 163 F scalar s8
+  - `src/ovl/st06/text_8011FE3C.c`: 160 E scalar s8; 161 F scalar s8
+  - `src/ovl/st07/text.c`: 507 E scalar s8; 507 F scalar s8
+  - `src/ovl/st08/text.c`: 119 E scalar s8; 120 F scalar s8
+  - `src/ovl/st08/text_80102498.c`: 58 E scalar s8; 59 F scalar s8
+  - `src/ovl/st08/text_801077AC.c`: 61 E scalar s8; 62 F scalar s8
+  - `src/ovl/st08/text_8010B248.c`: 61 E scalar s8; 62 F scalar s8
+  - `src/ovl/st08/text_801105AC.c`: 57 E scalar s8; 58 F scalar s8
+  - `src/ovl/st0a/text_80114268.c`: 341 E arr s8; 342 F arr s8
+  - `src/ovl/st0b/text.c`: 407 E scalar s8; 408 F scalar s8
+  - `src/ovl/st0b/text_80101270.c`: 95 E scalar s8; 96 F scalar s8; 486 E scalar s8; 487 F scalar s8
+  - `src/ovl/st0b/text_8010A110.c`: 97 E scalar s8; 98 F scalar s8
+  - `src/ovl/st0b/text_80116A88.c`: 94 E scalar s8; 95 F scalar s8
+  - `src/ovl/st0b/text_80118D40.c`: 94 E scalar s8; 95 F scalar s8
+  - `src/ovl/st0c/text.c`: 231 E scalar u8; 232 F scalar s8
+  - `src/ovl/st0c/text_80105868.c`: 74 E scalar u8; 75 F scalar s8
+  - `src/ovl/st0c/text_80109B1C.c`: 74 E scalar u8; 75 F scalar s8
+  - `src/ovl/st0c/text_8010BBD4.c`: 74 E scalar u8; 75 F scalar s8
+  - `src/ovl/st0d/text.c`: 270 E scalar s8; 271 F scalar s8
+  - `src/ovl/st0d/text_80104C9C.c`: 60 E scalar s8; 61 F scalar s8
+  - `src/ovl/st0e/text_80109094.c`: 441 E arr s8; 444 F arr s8
+  - `src/ovl/st12/text.c`: 102 E arr s8; 103 F arr s8
+  - `src/ovl/st13/text_80104F90.c`: 354 E arr s8; 354 F arr s8
+  - `src/ovl/st13/text_80111B50.c`: 523 E arr s8; 523 F arr s8
+  - `src/ovl/st13/text_8011417C.c`: 581 E arr s8; 581 F arr s8
+  - `src/ovl/st14/text_801011D4.c`: 306 E arr s8; 309 F arr s8
+  - `src/ovl/st15/text.c`: 85 E arr s8; 86 F arr s8
+  - `src/ovl/st16/text.c`: 67 E scalar s8; 67 F scalar s8
+  - `src/ovl/st16/text_80100C84.c`: 23 E scalar s8; 23 F scalar s8
+  - `src/ovl/st16/text_80100F68.c`: 28 E scalar s8; 28 F scalar s8
+  - `src/ovl/st17/text_8011552C.c`: 819 F arr s8; 821 E arr s8
+  - `src/ovl/st17/text_80119474.c`: 283 E arr s8; 284 F arr s8
+  - `src/ovl/st19/text_801106C4.c`: 748 E scalar s8; 749 F scalar s8
+  - `src/ovl/st19/text_80112D00.c`: 414 E scalar s8; 415 F scalar s8
+  - `src/ovl/st1a/text.c`: 823 E scalar s8; 824 F scalar s8
+  - `src/ovl/st1a/text_80103CB8.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st1a/text_80105278.c`: 132 E scalar s8; 133 F scalar s8
+  - `src/ovl/st1a/text_80107D68.c`: 133 E scalar s8; 134 F scalar s8
+  - `src/ovl/st1a/text_8010C530.c`: 136 E scalar s8; 137 F scalar s8
+  - `src/ovl/st1a/text_80113460.c`: 133 E scalar s8; 134 F scalar s8
+  - `src/ovl/st1a/text_80117BCC.c`: 132 E scalar s8; 133 F scalar s8
+  - `src/ovl/st1a/text_8011C870.c`: 133 E scalar s8; 134 F scalar s8
+  - `src/ovl/st1a/text_80123C00.c`: 133 E scalar s8; 134 F scalar s8
+  - `src/ovl/st1a/text_80124060.c`: 135 E scalar s8; 136 F scalar s8
+  - `src/ovl/st1a/text_80127AE4.c`: 133 E scalar s8; 134 F scalar s8
+  - `src/ovl/st1a/text_8012B97C.c`: 134 E scalar s8; 135 F scalar s8
+  - `src/ovl/st1d/text_801108AC.c`: 329 E arr s8; 330 F arr s8
+  - `src/ovl/st1d/text_80112BB0.c`: 138 E arr s8; 139 F arr s8
+  - `src/ovl/st1d/text_80113238.c`: 139 E arr s8; 140 F arr s8

@@ -192,7 +192,7 @@ void func_80015840(GameRec *rec) {
     switch (rec->sub) {
     case 0:
         if (D_800C356D[0] == 0) {
-            rec->b51 = (s8)D_800C356F[0];
+            rec->b51 = D_800C356F[0];
             rec->b52 = rec->b53;
             func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
         }
