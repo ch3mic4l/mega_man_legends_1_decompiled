@@ -391,14 +391,19 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80102134);
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801021A0);
 
+/* The one-shot step handler of a stage object that hops (the same handler as st05 func_8010C8A0; which object it is was not seen), on the state byte f0A with the
+ * countdown sub->f4: 0 sets animation 0x25 and the velocity pair f44/f46 and falls into 1, which counts 4 frames down, moving the record each frame (func_8002FEA4,
+ * func_8004B414); 2 (animation 0x26, 12 frames) is the arc: the vertical speed f46 grows by 8 a frame, a hit mask with bits 0xF00 (a wall) zeroes the horizontal speed f44,
+ * and bit 0x1000 (the ground) once the countdown has run out starts state 3 (animation 0x27, 39 frames); 3 then 4 (animation 0x28, 18 frames) are plain waits, after which
+ * the flags get 0x109 and f110 becomes 6 (the object is done). Any other state does nothing. */
 void func_80102370(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348) /* PS1-layout */;
-    s32 temp_v0_2;
-    s32 temp_v0_3;
-    u16 temp_v0;
-    u16 temp_v0_4;
-    u16 temp_v0_5;
-    s32 temp_v1_2;
+    s32 step;
+    s32 hit;
+    u16 left1;
+    u16 left3;
+    u16 left4;
+    s32 left2;
 
     switch (obj->state) {
     case 0:
@@ -412,10 +417,10 @@ void func_80102370(StgRec *obj) {
         sub->flags = (u16)(sub->flags & 0xFFF7);
         /* fallthrough */
     case 1:
-        temp_v0 = sub->f4 - 1;
-        sub->f4 = temp_v0;
-        if ((s16)temp_v0 >= 0) {
-            if ((s16)temp_v0 < 2) {
+        left1 = sub->f4 - 1;
+        sub->f4 = left1;
+        if ((s16)left1 >= 0) {
+            if ((s16)left1 < 2) {
                 func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
                 func_8004B414((u8 *)obj);
                 return;
@@ -425,17 +430,17 @@ void func_80102370(StgRec *obj) {
             obj->fAC = 0x26;
             obj->state = (u8)(obj->state + 1);
         case 2:
-            temp_v1_2 = (u16)sub->f4 - 1;
-            temp_v0_2 = 8 - temp_v1_2;
-            sub->f4 = temp_v1_2;
-            obj->f46 = (s16)(temp_v0_2 * 8);
-            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)temp_v0_2 << 0x13) >> 0xC, 0);
-            temp_v0_3 = func_8004B414((u8 *)obj);
-            if (temp_v0_3 != 0) {
-                if (temp_v0_3 & 0xF00) {
+            left2 = (u16)sub->f4 - 1;
+            step = 8 - left2;
+            sub->f4 = left2;
+            obj->f46 = (s16)(step * 8);
+            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
+            hit = func_8004B414((u8 *)obj);
+            if (hit != 0) {
+                if (hit & 0xF00) {
                     obj->f44 = 0;
                 }
-                if ((temp_v0_3 & 0x1000) && ((s16)sub->f4 <= 0)) {
+                if ((hit & 0x1000) && ((s16)sub->f4 <= 0)) {
                     sub->f4 = 0x26;
                     obj->fAC = 0x27;
                     obj->state = (u8)(obj->state + 1);
@@ -448,16 +453,16 @@ void func_80102370(StgRec *obj) {
         }
         break;
     case 3:
-        temp_v0_4 = sub->f4 - 1;
-        sub->f4 = temp_v0_4;
-        if ((s16)temp_v0_4 < 0) {
+        left3 = sub->f4 - 1;
+        sub->f4 = left3;
+        if ((s16)left3 < 0) {
             sub->f4 = 0x11;
             obj->fAC = 0x28;
             obj->state = (u8)(obj->state + 1);
         case 4:
-            temp_v0_5 = sub->f4 - 1;
-            sub->f4 = temp_v0_5;
-            if ((s16)temp_v0_5 < 0) {
+            left4 = sub->f4 - 1;
+            sub->f4 = left4;
+            if ((s16)left4 < 0) {
                 sub->flags = (u16)(sub->flags | 0x109);
                 obj->f110 = 6;
             }
