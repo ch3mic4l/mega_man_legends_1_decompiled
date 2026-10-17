@@ -10,6 +10,7 @@
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "sndseq.h"
+#include "stgreq_ids.h"
 
 /* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
@@ -84,7 +85,7 @@ extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[], D_800BF118[], 
 extern u32 D_80089820[], D_80089858[];
 extern u32 D_800C1B1C[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
-extern s8 D_800C356C, D_800C356D, D_800C356E, D_800C356F;
+extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570;
 void func_80012E98();
 s32 func_800665FC(s32);
@@ -190,7 +191,7 @@ void func_80015840(GameRec *rec) {
     switch (rec->sub) {
     case 0:
         if (D_800C356D == 0) {
-            rec->b51 = D_800C356F;
+            rec->b51 = (s8)D_800C356F[0];
             rec->b52 = rec->b53;
             func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
         }
@@ -630,11 +631,11 @@ void Support_screen_state(GameRec *rec) {
 void func_80016434(s32 arg0) {
     if (arg0 == 2) {
         D_800C356C = 3;
-        D_800C356E = 0x18;
+        D_800C356E[0] = 0x18;
         D_800C3562 = -1;
         D_800C3570 = 0xFF;
         D_800C1B89[0] = 0x1B;
-        D_800C356F = 0;
+        D_800C356F[0] = 0;
         D_800C3560 = 0;
         D_800C3564 = 0;
         D_800C356A = 0;
