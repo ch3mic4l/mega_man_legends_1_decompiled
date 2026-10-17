@@ -1078,12 +1078,12 @@ void func_80112968(StgRec *door) {
 void func_801129D4(StgRec *);
 void func_80112B28(StgRec *);
 
-/* An object-loop handler (D_8011A6CC[2], slot 0x6C): the object that scales a model about the Y axis; state 0 is the init (func_801129D4), later passes run func_80112B28. */
-void func_80112994(StgRec *obj) {
-    if (obj->f08 != 0) {
-        func_80112B28(obj);
+/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (func_801129D4), later passes run func_80112B28. */
+void func_80112994(ObjHdr *h) {
+    if (((StgRec *)h)->f08 != 0) {
+        func_80112B28((StgRec *)h);
     } else {
-        func_801129D4(obj);
+        func_801129D4((StgRec *)h);
     }
 }
 
