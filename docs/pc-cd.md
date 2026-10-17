@@ -355,6 +355,8 @@ through the CD layer, the decoder, CdMix and SDL3:
 
     build/pc/pc_xaplay --listen --cue disks/us/MML.cue --lba 52979 --count 672 --file 1 --channel 0
 
+The user's listen (2026-10-17): all 20 WAVs of `disks-us-MML` through `paplay`: clear speech, normal pitch and speed, no crackle, hiss bursts or clicks.
+
 `pc_xaplay` needs one of `--listen` (the default audio device) and `--dummy` (SDL's dummy audio driver: no sound), so it never plays by accident; `--volume N` (default 0x80) is the CdMix volume,
 `--expect-bytes N` checks the number of bytes queued. It opens an `SDL_AudioStream` (S16, 2 channels, the stream's own rate: SDL resamples to the device), sets `CdMix(vol, 0, vol, 0)`, reads with the game's
 pattern and moves the model while less than about a quarter of a second of audio is queued, so it plays at the stream's speed. Because it runs at the audio's speed, a long stream takes as long as the audio: there is no total time limit but a **progress watchdog**
