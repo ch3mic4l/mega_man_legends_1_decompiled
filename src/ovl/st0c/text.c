@@ -378,9 +378,16 @@ extern s16 D_800C3562;
 extern s16 D_800C3564;
 extern s16 D_800C356A;
 
-void func_801019A8(StgHdlRec *arg0) {
+/* The step handler of the stage-start scene (the same function as st0b func_80118D40; the stage is 0xB or another, by Game_stage), on the step byte f04 of its record: 0 waits until
+ * func_80042238 lets the player be set, calls func_8001D854 (0x10) and func_8001B314 and queues the CD file 0x20010013 (stage 0xB) or 0x2000000E, 1 waits for func_8001D878 and loads the
+ * word at +0xC with 0x17, 2 counts it down to 0, 3 runs func_8010189C on the record, 4 waits until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
+ * done, then calls func_80017C30 (10), 5 (also run every frame from 3 on) runs the handler of the table at fA4 (func_80101968), func_801014BC on the player, copies the player's saved
+ * position and rotation into the camera words D_800C3560.. while the camera mode D_800C356C is -1, runs func_8001EC0C and func_8001F070 and, in step 5 with D_80098A72 and D_80098788 clear,
+ * sets camera mode 2 with the stage's fixed camera (stage 0xB: 0x14, (0x100, -1, -0x7300), rotation 0; else 0xE, (-0xC6B, -0x181, 0xB00), rotation 0x400), clears the record's f00 (so it
+ * stops), queues Cd_enqueue_2 (0, 1, 0), sets bit 0 of the player's first byte and calls func_80042314. */
+void func_801019A8(StgHdlRec *hdl) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
-    switch (((StgRec *)arg0)->f04) {
+    switch (((StgRec *)hdl)->f04) {
     case 0:
         if (func_80042238((u8 *)D_800B51B0) != 0) {
             func_8001D854(0x10U);
@@ -390,33 +397,33 @@ void func_801019A8(StgHdlRec *arg0) {
             } else {
                 Cd_enqueue_4_id(0x2000000E);
             }
-            ((StgRec *)arg0)->f04 += 1;
+            ((StgRec *)hdl)->f04 += 1;
         }
         return;
     case 1:
         if (func_8001D878() != 0) {
-            *(s32 *)((u8 *)arg0 + 0xC) = 0x17; /* PS1-layout */
-            ((StgRec *)arg0)->f04 += 1;
+            *(s32 *)((u8 *)hdl + 0xC) = 0x17; /* PS1-layout */
+            ((StgRec *)hdl)->f04 += 1;
         }
         return;
     case 2:
-        *(s32 *)((u8 *)arg0 + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
-            ((StgRec *)arg0)->f04 += 1;
+        *(s32 *)((u8 *)hdl + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)hdl + 0xC) == 0) { /* PS1-layout */
+            ((StgRec *)hdl)->f04 += 1;
         }
         return;
     case 3:
-        func_8010189C(arg0);
-        ((StgRec *)arg0)->f04 += 1;
+        func_8010189C(hdl);
+        ((StgRec *)hdl)->f04 += 1;
         /* fallthrough */
     case 4:
-        if (D_80098A72 == 0 && (*PS1_P(u8, arg0->fA4) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || func_8001DE84() != 0)) {
             func_80017C30(0xAU);
-            ((StgRec *)arg0)->f04 += 1;
+            ((StgRec *)hdl)->f04 += 1;
         }
         /* fallthrough */
     case 5:
-        func_80101968(arg0);
+        func_80101968(hdl);
         func_801014BC((u8 *)D_800B51B0);
         mode = &D_800C356C;
         if (*mode == -1) {
@@ -431,7 +438,7 @@ void func_801019A8(StgHdlRec *arg0) {
         }
         func_8001EC0C();
         func_8001F070();
-        if (((StgRec *)arg0)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
+        if (((StgRec *)hdl)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
             if (Game_stage[0] == 0xB) {
                 *mode = 2;
                 D_800C356E = 0x14;
@@ -456,7 +463,7 @@ void func_801019A8(StgHdlRec *arg0) {
                 D_800C3571 = 0xFF;
                 D_800C3570 = 2;
             }
-            ((StgRec *)arg0)->f00 = 0;
+            ((StgRec *)hdl)->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314((u8 *)D_800B51B0);
