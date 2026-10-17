@@ -5354,11 +5354,11 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
 /* A MojiDrawFn of opcode 0xAE (entry 0xAE of D_8008AAC4; its command is Moji_cmd_skip3, the script is [opcode, variable, value]): the shade byte +0x78 becomes 0x80 when the game variable whose address is entry (byte +1)
  * of D_8008D0D4 equals the byte at +2, else 0x40 (the entries of the on/off menu are drawn dim or bright by it); the draw position steps by 3. */
 void Moji_draw_AE_var_shade(MojiSlot *slot) {
-    u8 *d = PS1_P(u8, slot->draw);
+    u8 *script = PS1_P(u8, slot->draw);
     int same;
     /* codegen: no behaviour change; the do { } while (0) and the int temporary keep the shade in v0 and the store ahead of the reload of draw */
     do {
-        same = *PS1_P(u8, D_8008D0D4[d[1]]) == d[2]; /* PS1-layout: the script bytes +1 and +2 of the opcode */
+        same = *PS1_P(u8, D_8008D0D4[script[1]]) == script[2]; /* PS1-layout: the script bytes +1 and +2 of the opcode */
         slot->shade = same ? 0x80 : 0x40;
     } while (0);
     slot->draw += 3;
@@ -6675,8 +6675,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
  * the same C. It is one more entry of the draw-handler table of the window frames, which the START list's choice 12 reaches (DOWN, DOWN, LEFT, CROSS in START-L2-CROSS, with the scene flag 0x53D set).
  * FUNCTIONAL like func_8005A874: the call is the C of the original's twin, tested in src/pc/functest/func_8005A874.c, which runs every case through both entries. */
 #ifdef NON_MATCHING
-void func_8005B98C(MojiSlot *m) {
-    func_8005A874(m);
+void func_8005B98C(MojiSlot *slot) {
+    func_8005A874(slot);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B98C);

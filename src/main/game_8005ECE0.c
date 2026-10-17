@@ -356,8 +356,8 @@ extern u8 D_8008DAF4[]; /* a byte table: the scene flag base (the flag is +0x520
  * 0x3C / 0x3D, 2 bit 1 of D_800B531B with 0x3E / 0x3F, 3 bit 0 of D_800B531B with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
  * goes on by 1. Step 2 waits until the window's answer bit 27 is gone and sends the screen back to its sub-step 2. Returns nothing. */
 void func_8005F608(u32 *state_word) {
-    u8 *p;
-    s8 *q;
+    u8 *setting_byte; /* codegen: a pointer set after the message call (lui; addiu), as the original does */
+    s8 *setting_level;
 
     switch ((s8)ST(2)) {
     case 0:
@@ -408,8 +408,8 @@ void func_8005F608(u32 *state_word) {
                     } else {
                         func_8005382C(0, START_TEXT, 0x3C);
                     }
-                    p = (u8 *)D_800B531A;
-                    *p ^= 1;
+                    setting_byte = (u8 *)D_800B531A;
+                    *setting_byte ^= 1;
                     break;
                 case 2:
                     if ((D_800B531B[0] & 2)) {
@@ -417,8 +417,8 @@ void func_8005F608(u32 *state_word) {
                     } else {
                         func_8005382C(0, START_TEXT, 0x3E);
                     }
-                    p = D_800B531B;
-                    *p ^= 2;
+                    setting_byte = D_800B531B;
+                    *setting_byte ^= 2;
                     break;
                 case 3:
                     if ((D_800B531B[0] & 1)) {
@@ -426,17 +426,17 @@ void func_8005F608(u32 *state_word) {
                     } else {
                         func_8005382C(0, START_TEXT, 0x36);
                     }
-                    p = D_800B531B;
-                    *p ^= 1;
+                    setting_byte = D_800B531B;
+                    *setting_byte ^= 1;
                     break;
                 case 4:
-                    q = D_800B531C;
-                    if (*q != 0) {
+                    setting_level = D_800B531C;
+                    if (*setting_level != 0) {
                         func_8005382C(0, START_TEXT, 0x4B);
-                        *q = 0;
+                        *setting_level = 0;
                     } else {
                         func_8005382C(0, START_TEXT, 0x4A);
-                        *q = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
+                        *setting_level = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
                     }
                     break;
                 }
