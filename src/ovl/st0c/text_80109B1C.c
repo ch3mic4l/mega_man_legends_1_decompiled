@@ -303,147 +303,156 @@ void func_8010A048(StgMove *arg0);
 void func_80109814(StgRec *arg0);
 void func_8001D648(u32);
 extern u8 D_8010D730[];
-void func_80109B1C(StgRec *r) {
-    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout */
+/* The behaviour step of a stage object that goes through scripted modes (no twin of it was found in another overlay; which object it is was not seen). The byte at +0xEC is the mode.
+ * Mode 2 is a four-step sequence on the state byte f0A: state 0 waits for bit 27 of D_80098A58 to clear, plays sound 0x17 and stops the speed f44; state 1 waits for bit 0 of the
+ * flag byte sub[0x22] (+0xEE) and the D_80098A58 bit to clear and calls func_8001D648 (0x140006); state 2 plays sound 0x16; state 3 waits for the D_80098A58 bit, plays effect 0x17C and
+ * calls the handler func_8010979C, back to state 0. Modes 5, 7 and 10 each wait for one bit (2, 4, 8) of sub[0x22] to clear (while it is set the speed is held at 0 and effect 0x17D
+ * plays once, sub[0x23] marks it), then reset f09, play effect 0x17C if stopped and call func_8010979C (mode 10 also calls func_8001D648 (0x140009)). Mode 12 is a three-state
+ * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance func_800302E4 gives between two entries of the table D_8010D730 (index sub[0x20])
+ * in the words at +0xDC and +0xE0; state 1 plays effect 0x17B with f09 = 4; state 2 counts the byte sub[0x21] down, then f09 = 1, f4C = 0xF, effect 0x17E. Mode 13 slows the speed f44 by f4C
+ * while it is positive (moving the record, func_8002FEA4), then stops: f03 = 1, f08, f09 and f0A cleared and D_800C1B89/D_800C1B8A set to 0xC and 0. Any other mode resets f09 and calls
+ * func_8010979C. */
+void func_80109B1C(StgRec *obj) {
+    u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st;
 
-    switch (*((u8 *)r + 0xEC) /* PS1-layout */) {
+    switch (*((u8 *)obj + 0xEC) /* PS1-layout */) {
     case 2:
-        st = r->state;
+        st = obj->state;
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
                 func_80053A08(0, 0x17);
-                r->f44 = 0;
-                r->state = r->state + 1;
+                obj->f44 = 0;
+                obj->state = obj->state + 1;
             }
         } else if (st == 1) {
             if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) {
-                r->state = st + 1;
+                obj->state = st + 1;
                 func_8001D648(0x140006);
             }
         } else if (st == 2) {
             func_80053A08(0, 0x16);
-            r->state = r->state + 1;
+            obj->state = obj->state + 1;
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
-                r->f09 = 0;
-                func_8001A050(0x17C, &r->pos);
-                r->f44 = 0;
-                func_8010979C(r);
-                r->state = 0;
+                obj->f09 = 0;
+                func_8001A050(0x17C, &obj->pos);
+                obj->f44 = 0;
+                func_8010979C(obj);
+                obj->state = 0;
             }
         }
         break;
     case 5:
         if (!(sub[0x22] & 2)) {
-            r->state = r->state + 1;
+            obj->state = obj->state + 1;
         } else {
             if (sub[0x23] == 0) {
-                func_8001A050(0x17D, &r->pos);
+                func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1;
             }
-            r->f44 = 0;
+            obj->f44 = 0;
         }
-        if (r->state != 0) {
-            r->f09 = 0;
-            if (r->f44 == 0) {
-                func_8001A050(0x17C, &r->pos);
+        if (obj->state != 0) {
+            obj->f09 = 0;
+            if (obj->f44 == 0) {
+                func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0;
-            func_8010979C(r);
-            r->state = 0;
+            func_8010979C(obj);
+            obj->state = 0;
         }
         break;
     case 7:
         if (!(sub[0x22] & 4)) {
-            r->state = r->state + 1;
+            obj->state = obj->state + 1;
         } else {
             if (sub[0x23] == 0) {
-                func_8001A050(0x17D, &r->pos);
+                func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1;
             }
-            r->f44 = 0;
+            obj->f44 = 0;
         }
-        if (r->state != 0) {
-            r->f09 = 0;
-            if (r->f44 == 0) {
-                func_8001A050(0x17C, &r->pos);
+        if (obj->state != 0) {
+            obj->f09 = 0;
+            if (obj->f44 == 0) {
+                func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0;
-            func_8010979C(r);
-            r->state = 0;
+            func_8010979C(obj);
+            obj->state = 0;
         }
         break;
     case 10:
         if (!(sub[0x22] & 8)) {
-            r->state = r->state + 1;
+            obj->state = obj->state + 1;
         } else {
             if (sub[0x23] == 0) {
-                func_8001A050(0x17D, &r->pos);
+                func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1;
             }
-            r->f44 = 0;
+            obj->f44 = 0;
         }
-        if (r->state != 0) {
-            r->f09 = 0;
-            if (r->f44 == 0) {
-                func_8001A050(0x17C, &r->pos);
+        if (obj->state != 0) {
+            obj->f09 = 0;
+            if (obj->f44 == 0) {
+                func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0;
-            func_8010979C(r);
-            r->state = 0;
+            func_8010979C(obj);
+            obj->state = 0;
             func_8001D648(0x140009);
         }
         break;
     case 12:
-        if (r->state == 0) {
+        if (obj->state == 0) {
             if (sub[0x23] == 0) {
-                func_8001A050(0x17D, &r->pos);
+                func_8001A050(0x17D, &obj->pos);
                 sub[0x23] = 1;
             }
             if (!(D_80098A58 & 0x08000000)) {
-                s32 d;
-                r->state = r->state + 1;
+                s32 dist;
+                obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                d = func_800302E4(D_8010D730 + sub[0x20] * 8, D_8010D730 + 0x10 + sub[0x20] * 8);
-                *(s32 *)(sub + 0x10) = d;
-                *(s32 *)(sub + 0x14) = d;
-                r->f44 = 0;
+                dist = func_800302E4(D_8010D730 + sub[0x20] * 8, D_8010D730 + 0x10 + sub[0x20] * 8);
+                *(s32 *)(sub + 0x10) = dist;
+                *(s32 *)(sub + 0x14) = dist;
+                obj->f44 = 0;
             }
-        } else if (r->state == 1) {
+        } else if (obj->state == 1) {
             if (!(D_80098A58 & 0x08000000)) {
-                r->f09 = 4;
-                func_8001A050(0x17B, &r->pos);
-                r->state = r->state + 1;
+                obj->f09 = 4;
+                func_8001A050(0x17B, &obj->pos);
+                obj->state = obj->state + 1;
             }
         } else {
             if (*(s8 *)(sub + 0x21) != 0) {
                 *(s8 *)(sub + 0x21) = *(s8 *)(sub + 0x21) - 1;
             } else {
-                r->f09 = 1;
-                r->f4C = 0xF;
-                func_8001A050(0x17E, &r->pos);
-                r->state = 0;
+                obj->f09 = 1;
+                obj->f4C = 0xF;
+                func_8001A050(0x17E, &obj->pos);
+                obj->state = 0;
             }
         }
         break;
     case 13:
-        if (r->f44 > 0) {
-            func_8002FEA4((u8 *)r, r->f44, 0, 0);
-            r->f44 = (u16)r->f44 - (u16)r->f4C;
+        if (obj->f44 > 0) {
+            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+            obj->f44 = (u16)obj->f44 - (u16)obj->f4C;
         } else {
-            r->f03 = 1;
-            r->f44 = 0;
-            r->f08 = 0;
-            r->f09 = 0;
-            r->state = 0;
+            obj->f03 = 1;
+            obj->f44 = 0;
+            obj->f08 = 0;
+            obj->f09 = 0;
+            obj->state = 0;
             D_800C1B89[0] = 0xC;
             D_800C1B8A[0] = 0;
         }
         break;
     default:
-        r->f09 = 0;
-        func_8010979C(r);
+        obj->f09 = 0;
+        func_8010979C(obj);
         break;
     }
 }
