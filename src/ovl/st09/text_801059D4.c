@@ -1075,9 +1075,90 @@ void func_80108C70(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80108C90);
+void func_80108C90(StgRec *arg0) {
+    StgSub *sub;
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80108D0C);
+    sub = &arg0->sub;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        sub->f4 = 0x3C;
+        arg0->f350 = 0;
+        sub->flags = sub->flags & 0xFFDF;
+        /* fall through */
+    case 1:
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags = sub->flags | 1;
+        }
+        break;
+    }
+}
+
+void func_80108D0C(StgRec *arg0) {
+    StgSub *sub;
+    s32 hit;
+    s32 y;
+    s32 d;
+
+    sub = &arg0->sub;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f44 = 0x30;
+        arg0->f4C = 4;
+        sub->f4 = 0x32;
+        sub->f6 = 0x19;
+        arg0->f350 = 0;
+        sub->flags = sub->flags & 0xFFDF;
+        /* fall through */
+    case 1:
+        sub->f6 = sub->f6 - 1;
+        if (sub->f6 < 0) {
+            sub->f6 = 0x19;
+            arg0->f44 = 0x30;
+        }
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        arg0->f44 = arg0->f44 + arg0->f4C;
+        hit = func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        ((StgMove *)arg0)->pos.y = y;
+        ((StgMove *)arg0)->fix.y = (u32)y << 16;
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        d = ((StgMove *)arg0)->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (d > 0x20) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+            return;
+        }
+        /* The turn-and-snap block is written in both arms (a single |d| test or a shared tail changes the branch layout and compare registers). */
+        if (d >= 0) {
+            if (d > 0x20) {
+                arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+        } else if (((StgMove *)arg0)->pos2.y - ((StgMove *)arg0)->pos.y > 0x20) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags = sub->flags | 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80108F90);
 
