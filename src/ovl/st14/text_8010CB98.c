@@ -800,7 +800,19 @@ void func_8010F268(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F424);
+void func_8010F424(StgRec *arg0) {
+    if (func_8010F934() == 0) {
+        arg0->f56 = (arg0->f56 + 8) & 0xFFF;
+        if (arg0->fA4 == 0xD) {
+            func_8001A050(0x199, &arg0->pos);
+            *(u32 *)((u8 *)arg0 + 0x560) /* PS1-layout */ = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
+        }
+        if (arg0->fA7 != 0) {
+            *(u32 *)((u8 *)arg0 + 0x560) /* PS1-layout */ = 0;
+            func_8010F888(arg0);
+        }
+    }
+}
 
 void func_8010F4C4(StgRec *arg0) {
     if (arg0->fA7 != 0) {
@@ -808,7 +820,31 @@ void func_8010F4C4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F4F4);
+void func_80047148(void *, void *);
+void func_8005D4E8(void);
+void func_8005D6E8(void *);
+
+void func_8010F4F4(StgRec *arg0) {
+    StgFx *fx;
+
+    if (arg0->fA7 != 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0;
+            fx->f38 = arg0->pos;
+            fx->f0D = 2;
+        }
+        func_80047148(arg0, &arg0->pos);
+        func_8005D4E8();
+        func_8005D6E8(arg0);
+        arg0->f08 = 2;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f00 = arg0->f00 & 0xFD;
+    }
+}
 
 extern u32 D_80115E10[];
 
@@ -901,7 +937,22 @@ void func_8010F9AC(StgRec *r) {
     r->f56 = (r->f56 + turn) & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F9F8);
+void func_8001D854(u8);
+void func_8003187C(u8 *);
+extern u8 D_80098788;
+
+void func_8010F9F8(StgRec *arg0) {
+    if (arg0->f09 == 0) {
+        if (D_80098788 == 0) {
+            func_8001D854(0x10);
+            arg0->f09 = arg0->f09 + 1;
+        }
+    } else if (D_80098788 == 0) {
+        func_8001DA8C(0x50);
+        func_8001A008(0x27, 0, 0);
+        func_8003187C((u8 *)arg0);
+    }
+}
 
 void func_80051BAC(u8 *rec);
 extern u32 D_80115E60[];
