@@ -171,7 +171,8 @@ die() {
 # must be positively established. The pane TITLE is read first, with `pane get`, which answers even while the agent is
 # not registered (a Herdr restart restores the title but not the agent name, and the SessionStart hook runs before the
 # registration): a title that starts with "MML Automater", an unusable lookup (anything but a well-formed pane object
-# or the documented `pane_not_found`) and a title lookup without a pane object all count as "might be". Then
+# or the documented `pane_not_found`) and a pane object whose `terminal_title_stripped` is missing or not a string
+# (null, false, a number) all count as "might be". Then
 # `agent get`: the documented `agent_not_found` error (a bare, nameless shell) or a well-formed success whose
 # `.result.agent` object has a `name` field (a string, or an explicit null for an unnamed agent) that isn't
 # mml-automater and a title that isn't "MML Automater". Missing fields, invalid JSON and any other failed lookup
@@ -184,7 +185,7 @@ pane_is_not_automater() {
     [[ "$code" == "pane_not_found" ]] && return 0
     return 1
   fi
-  title="$(printf '%s' "$out" | jq -er '.result.pane | if type == "object" then (.terminal_title_stripped // "") else error("no pane object") end' 2>/dev/null)" || return 1
+  title="$(printf '%s' "$out" | jq -er '.result.pane | if type == "object" and has("terminal_title_stripped") and (.terminal_title_stripped | type) == "string" then .terminal_title_stripped else error("no pane title") end' 2>/dev/null)" || return 1
   case "$title" in "$AUTOMATER_TITLE"*) return 1 ;; esac
   ec=0
   out="$(herdr agent get "$1" 2>&1)" || ec=$?
@@ -443,7 +444,7 @@ warn_if_automater() {
   fi
   for pane in $pl; do
     [[ "$pane" == "${HERDR_PANE_ID:-}" || "$warned" == *" $pane "* ]] && continue
-    if ! out="$(herdr pane get "$pane" 2>/dev/null)" || ! title="$(printf '%s' "$out" | jq -er '.result.pane | if type == "object" then (.terminal_title_stripped // "") else error("x") end' 2>/dev/null)"; then
+    if ! out="$(herdr pane get "$pane" 2>/dev/null)" || ! title="$(printf '%s' "$out" | jq -er '.result.pane | if type == "object" and has("terminal_title_stripped") and (.terminal_title_stripped | type) == "string" then .terminal_title_stripped else error("x") end' 2>/dev/null)"; then
       log "WARN: could not read the title of pane $pane (a retired $AUTOMATER_NAME would not be reported)"
       continue
     fi

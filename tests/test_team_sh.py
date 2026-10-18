@@ -233,7 +233,7 @@ STUB = textwrap.dedent(
             fail("internal_error", "simulated")
         if p not in st["panes"]:
             fail("pane_not_found")
-        out({"pane": override({"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p)}, st["pane_fields"].get(p))})
+        out({"pane": override({"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p), "terminal_title_stripped": "pane " + p}, st["pane_fields"].get(p))})
     elif cmd == ["pane", "layout"]:
         p = args[args.index("--pane") + 1]
         if p not in st["panes"]:
@@ -2132,3 +2132,33 @@ def test_a_pane_whose_title_cannot_be_read_is_reported_as_unchecked(tmp_path):
     proc, st = run_team(tmp_path, pane_get_fails=["w9:p999"])
     assert proc.returncode == 0, proc.stderr
     assert "could not read the title of pane w9:p999" in proc.stderr
+
+
+# ---- m7-cycle r3: the title field must exist and be a string (a missing, null, false or numeric one is no evidence)
+
+BAD_TITLES = ["DELETE", None, False, 0, 7]
+
+
+@pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
+def test_an_orphan_record_with_a_missing_or_non_string_title_keeps_its_pane(tmp_path, title):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")],
+                        pane_fields={"w9:p999": {"terminal_title_stripped": title}})
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "never closing it" in proc.stderr
+
+
+@pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
+def test_the_cleanup_trap_keeps_a_pane_with_a_missing_or_non_string_title(tmp_path, title):
+    proc, st = run_team(tmp_path, split_returns=[None, "w9:p999"], start_failures=[{"code": "agent_start_failed"}],
+                        pane_fields={"w9:p999": {"terminal_title_stripped": title}})
+    assert proc.returncode != 0
+    assert "cleanup: run failed" in proc.stderr and "never closing it" in proc.stderr
+    assert "w9:p999" not in closes(st)
+
+
+@pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
+def test_the_inventory_warns_for_a_pane_with_a_missing_or_non_string_title(tmp_path, title):
+    proc, st = run_team(tmp_path, pane_fields={"w9:p999": {"terminal_title_stripped": title}})
+    assert proc.returncode == 0, proc.stderr
+    assert "could not read the title of pane w9:p999" in proc.stderr
+    assert "w9:p999" not in closes(st)
