@@ -219,8 +219,8 @@ void func_8010B8D0(ObjHdr *h) {
     u8 *arg0 = (u8 *)h;
     *(Bytes8U *)&arg0[0x2C] = *(Bytes8U *)&arg0[0x14]; /* PS1-layout: an unaligned 8-byte copy from +0x14 to +0x2C (see the comment above the function) */
     ((StgRec *)arg0)->f34 = (u32)((StgRec *)arg0)->f1C;
-    *(u32 *)&arg0[0x38] = ((StgRec *)arg0)->f20; /* PS1-layout: the word at the start of f38 */
-    *(u32 *)&arg0[0x3C] = ((StgRec *)arg0)->f24; /* PS1-layout: a word inside f38 */
+    ((StgMove *)arg0)->fix2.y = ((StgRec *)arg0)->f20;
+    ((StgMove *)arg0)->fix2.z = ((StgRec *)arg0)->f24;
     ((StgRec *)arg0)->f40 = ((StgRec *)arg0)->f28;
     *(Bytes8U *)&arg0[0x5C] = *(Bytes8U *)&arg0[0x54]; /* PS1-layout: an unaligned 8-byte copy from +0x54 to +0x5C (see the comment above the function) */
     ((StgRec *)arg0)->f15E = 0x4210;
@@ -610,8 +610,8 @@ void func_8010D0A4(ObjHdr *h) {
 
     *(Bytes8U *)((u8 *)arg0 + 0x2C) = *(Bytes8U *)((u8 *)arg0 + 0x14); /* PS1-layout */
     arg0->f34 = (u32)arg0->f1C;
-    *(u32 *)((u8 *)arg0 + 0x38) = arg0->f20; /* PS1-layout: the word at the start of f38 */
-    *(u32 *)((u8 *)arg0 + 0x3C) = arg0->f24; /* PS1-layout: a word inside f38 */
+    ((StgMove *)arg0)->fix2.y = arg0->f20;
+    ((StgMove *)arg0)->fix2.z = arg0->f24;
     arg0->f40 = arg0->f28;
     *(Bytes8U *)((u8 *)arg0 + 0x5C) = *(Bytes8U *)((u8 *)arg0 + 0x54); /* PS1-layout */
     arg0->f15E = 0x4210;

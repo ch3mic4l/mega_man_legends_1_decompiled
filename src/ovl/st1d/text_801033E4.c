@@ -305,8 +305,8 @@ void func_80105724(StgRec *arg0) {
     arg0->f54 = 0;
     arg0->f58 = 0;
     *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: f64 as u32 */
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: f44 as u32 */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: f48 as u32 */
+    ((StgMove *)arg0)->ang.x = 0;
+    ((StgMove *)arg0)->ang.y = 0;
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
