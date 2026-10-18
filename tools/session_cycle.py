@@ -26,6 +26,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 DEFAULT_PROMPT = "/pickup then start the next steps from HANDOFF.md"
+WHY_EVERY = 30.0  # seconds between two "why it is still waiting" log lines
 READY = ("idle", "done")  # herdr states in which the agent takes input
 WORKER_NAME = re.compile(r"coder|reviewer|automater")  # any agent name containing one is a worker's
 # The titles team.sh and the user give the workers, by the same prefix rule as team.sh's should_run ("MML Coder"*, "MML Reviewer"*,
@@ -149,6 +150,14 @@ class Herdr:
         return raw
 
 
+    def prompt_screen(self, pane):
+        """The visible screen with its styling (SGR escapes), for `screen_prompt`; OSError when it cannot be read."""
+        rc, _, raw = self.run("agent", "read", pane, "--source", "visible", "--lines", "60", "--format", "ansi")
+        if rc != 0:
+            raise OSError(f"herdr agent read {pane} failed (exit {rc}): {raw[:200]}")
+        return raw
+
+
 class Unusable(Exception):
     """A herdr record does not have the shape this script relies on: it is "unknown", and unknown always means refuse,
     abort or wait, never send."""
@@ -180,9 +189,11 @@ def parse_agent(rec, pane=None, terminal=None):
     then asks `pane get`) or a nonempty string (equal to `terminal` when given: the pinned terminal), `agent` a nonempty string, `name` a string or null/absent (herdr
     omits it for an unnamed agent) and nothing else, `terminal_title_stripped` a string ("" is a title), `cwd` a nonempty
     absolute path, `agent_session` absent/null or an object whose `value` is a string or null. Activity and readiness
-    evidence is not an identity: `agent_status` (a string), `interactive_ready` (a bool), `state_change_seq` and
-    `completion_seq` (integers) are None here when missing or of another type, and every decision that needs them
-    (settled, ready, delivered, unchanged) treats None as "cannot tell": it waits, and never sends or retries on it."""
+    evidence is not an identity: `agent_status` (a string, else None), `interactive_ready` (a bool; null or absent is None,
+    "herdr does not report it" (an agent not started by `herdr agent start`), which Cycle.poll settles from the screen; any
+    other type is False), `state_change_seq` and `completion_seq` (integers; `completion_seq` null is absent: herdr sends null while
+    a turn runs and before the first completion) are None here when missing or of another type, and every decision that needs
+    them (settled, ready, delivered, unchanged) treats None as "cannot tell": it waits, and never sends or retries on it."""
     if not isinstance(rec, dict):
         raise Unusable("the agent record is not an object")
     pid = rec.get("pane_id")
@@ -215,10 +226,13 @@ def parse_agent(rec, pane=None, terminal=None):
         raise Unusable(f"the agent record's session id is not a string ({sv!r})")
     status = rec.get("agent_status")
     ready = rec.get("interactive_ready")
+    if ready is not None and not isinstance(ready, bool):
+        ready = False  # a value of another type is an answer, and not "ready"; only null/absent is "not reported"
+    comp = rec.get("completion_seq")
     return {"pane_id": pid, "terminal": term, "agent": kind, "name": name, "title": title, "cwd": cwd, "session": sv or None,
-            "status": status if isinstance(status, str) else None, "ready": ready if isinstance(ready, bool) else None,
-            "state_seq": _int(rec.get("state_change_seq")), "completion_seq": _int(rec.get("completion_seq")),
-            "completion_bad": "completion_seq" in rec and _int(rec.get("completion_seq")) is None}
+            "status": status if isinstance(status, str) else None, "ready": ready,
+            "state_seq": _int(rec.get("state_change_seq")), "completion_seq": _int(comp),
+            "completion_bad": comp is not None and _int(comp) is None}
 
 
 def parse_pane(rec, pane):
@@ -280,7 +294,8 @@ def refuse_worker(agent, pane):
 
 
 def is_ready(a):
-    """Ready for input: a state herdr takes input in and `interactive_ready` exactly true (missing, null, 0 and "false" are not)."""
+    """Ready for input: a state herdr takes input in and `interactive_ready` exactly true: herdr's own, or (when herdr does not report
+    it) the one Cycle.poll sets from the screen. Null/absent (not yet settled from the screen), false, 0 and "false" are not."""
     return a["status"] in READY and a["ready"] is True
 
 
@@ -300,6 +315,116 @@ def unchanged(a, ref):
     if a is None or not is_ready(a) or not has_counters(ref) or not has_counters(a):
         return False
     return a["session"] == ref["session"] and a["state_seq"] == ref["state_seq"] and a["completion_seq"] == ref["completion_seq"]
+
+
+SGR = re.compile(r"\x1b\[([0-9;:]*)m")
+RULE = re.compile(r"[─━]{20,}")
+# A rule that carries the session name (`/rename`): rule characters, one space, the title, one space, rule characters (Claude Code draws
+# "──── MML Orchestrator ─"). The title holds no rule character and no `❯` (a name that does is not a rule: the screen is refused) and no
+# control character; at least 20 rule characters in all.
+TITLED_RULE = re.compile(r"[─━]+ [^─━❯\x00-\x1f\x7f\s](?:[^─━❯\x00-\x1f\x7f]{0,78}[^─━❯\x00-\x1f\x7f\s])? [─━]+")
+
+
+def is_rule(line):
+    """A rule line of the input box: 20+ rule characters, or rule characters around one space-padded title."""
+    line = line.strip()
+    if RULE.fullmatch(line):
+        return True
+    return bool(TITLED_RULE.fullmatch(line)) and sum(ch in "─━" for ch in line) >= 20
+# The passive footer forms seen below the input box on real screens (2.1.302): the mode line `⏵⏵ auto mode on (shift+tab to cycle)`, the
+# background-shell notice `2 shells · ↓ to manage`, `/rc`, `Ctrl+Y to paste deleted text`, in any order, separated by spaces or ` · `.
+# A footer line made of anything else (another `❯` line or box, `search prompts:`, a menu or approval text, another mode) is refused.
+_FOOTER_ITEM = r"(?:⏵⏵ auto mode on|\(shift\+tab to cycle\)|Ctrl\+Y to paste deleted text|/rc|[0-9]+ shells?|↓ to manage)"
+FOOTER_LINE = re.compile(rf"{_FOOTER_ITEM}(?:(?:\s*·\s*|\s+){_FOOTER_ITEM})*")
+NOT_AN_INPUT_SCREEN = re.compile(r"esc to interrupt|esc to cancel|enter to (select|confirm)|to navigate|\(y/n\)|\[y/n\]", re.I)
+RUNNING_LINE = re.compile(r"^[^\w\s]\s.*(…|\.\.\.)")  # a spinner or tool line ("✻ Cooking… (2s · thinking)", "⎿  Running…")
+
+
+# Claude Code's built-in placeholder in an empty input box (2.1.302 draws `Try "<one of these>"` dim; the example file is the user's
+# frequently modified file, or `<filepath>`; the text is a real screen's only for `how does <filepath> work?`, the rest is the renderer's
+# own list). Any other dim text is not a placeholder: voice dictation draws its interim draft dim, so dim alone proves nothing.
+_EXAMPLE_FILE = r"(?:<filepath>|[A-Za-z0-9_./@+-]{1,100})"
+PLACEHOLDER = re.compile(
+    r'Try "(?:fix lint errors|fix typecheck errors|how do I log an error\?|create a util logging\.py that\.\.\.'
+    rf'|how does {_EXAMPLE_FILE} work\?|refactor {_EXAMPLE_FILE}|edit {_EXAMPLE_FILE} to\.\.\.|write a test for {_EXAMPLE_FILE})"')
+
+
+def _typed_after_prompt(line):
+    """None when the input line (`❯` then the rest) holds nothing, or exactly one of Claude Code's built-in placeholders drawn dim
+    (SGR 2); otherwise the first character that is (or may be) pending input: any non-dim text, and any dim text that is not the placeholder."""
+    dim, seen, text = False, False, ""
+    for tok in re.split(r"(\x1b\[[0-9;:]*m)", line):
+        m = SGR.fullmatch(tok)
+        if m:
+            codes = m.group(1).split(";") if m.group(1) else ["0"]
+            i = 0
+            while i < len(codes):
+                c = codes[i].split(":")[0] or "0"
+                if c in ("38", "48", "58"):  # a colour: its arguments are not attributes
+                    mode = codes[i + 1] if i + 1 < len(codes) else ""
+                    i += 1 + (2 if mode == "5" else 4 if mode == "2" else 0)
+                    continue
+                if c == "2":
+                    dim = True
+                elif c in ("0", "22"):
+                    dim = False
+                i += 1
+            continue
+        for ch in tok:
+            if not seen:
+                seen = ch == "❯"
+            elif not ch.isspace():
+                if not dim:
+                    return ch
+                text += ch
+            elif text:
+                text += " "
+    text = text.strip()
+    return None if not text or PLACEHOLDER.fullmatch(text) else text[0]
+
+
+def screen_prompt(ansi):
+    """(True, "") when `ansi` (the visible screen with its SGR styling) shows Claude Code's input box with nothing typed in it and
+    nothing running or asking, else (False, why). Only positively recognised forms pass, everything else is "not ready": the screen
+    must END in the box (a rule line, exactly one line starting with `❯`, a rule line; a rule may carry the session name,
+    `──── MML Orchestrator ─`) followed by at most 6 footer lines, each made only of the known passive footer items (`FOOTER_LINE`:
+    the mode line, `N shells · ↓ to manage`, `/rc`, `Ctrl+Y to paste deleted text`; another `❯` line or box, `search prompts:`, a
+    menu or approval text, `esc to interrupt` all refuse); after the `❯` nothing, or exactly one built-in placeholder drawn dim
+    (`PLACEHOLDER`: any other text, dim or not, is pending input); only SGR escapes. A menu or a question (herdr can call those
+    `idle` or `blocked`) has no such box at the bottom."""
+    if not isinstance(ansi, str) or not ansi.strip():
+        return False, "the screen is empty"
+    if "\x1b" in SGR.sub("", ansi):
+        return False, "the screen has an escape sequence that is not styling"
+    raw = [ln.rstrip("\r") for ln in ansi.split("\n")]  # CRLF reads end every line in \r
+    if any("\r" in ln for ln in raw):
+        return False, "a carriage return inside a line"
+    plain = [SGR.sub("", ln).replace("\xa0", " ").rstrip() for ln in raw]
+    end = len(plain)
+    while end and not plain[end - 1].strip():
+        end -= 1
+    rules = [i for i in range(end) if is_rule(plain[i])]
+    if not rules:
+        return False, "no input box on the screen"
+    bottom = rules[-1]
+    footer = [ln for ln in plain[bottom + 1:end] if ln.strip()]
+    if len(footer) > 6:
+        return False, "more than 6 lines below the input box (a menu or a question?)"
+    for ln in footer:
+        if NOT_AN_INPUT_SCREEN.search(ln):
+            return False, f"the footer says a turn is running or a question is open ({ln.strip()[:60]!r})"
+    for ln in footer:
+        if not FOOTER_LINE.fullmatch(ln.strip()):
+            return False, f"the footer holds something that is not a known passive footer line ({ln.strip()[:60]!r})"
+    if bottom < 2 or not is_rule(plain[bottom - 2]) or not plain[bottom - 1].startswith("❯"):
+        return False, "the last rule line does not close an input box of one `❯` line"
+    typed = _typed_after_prompt(raw[bottom - 1])
+    if typed is not None:
+        return False, f"the input line holds typed text (starting {typed!r})"
+    above = next((plain[i].strip() for i in range(bottom - 3, -1, -1) if plain[i].strip()), "")
+    if NOT_AN_INPUT_SCREEN.search(above) or RUNNING_LINE.match(above):
+        return False, f"a turn looks to be running ({above[:60]!r})"
+    return True, ""
 
 
 def handoff_age(checkout, limit):
@@ -397,13 +522,46 @@ class Cycle:
                 check_agent(a, self.pane, self.checkout)
             except Refused as e:
                 raise Failed(f"the pane changed under the cycle: {e}")
+            if a["status"] in READY and a["ready"] is None:
+                self.settle_ready_from_screen(a)
         return a
+
+    def settle_ready_from_screen(self, a):
+        """herdr does not report `interactive_ready` for an agent it did not start itself (null or absent in every state): that is
+        "not reported", not "not ready". For a ready state the record then gets `ready` True only on positive evidence, a fresh read
+        of the pinned pane that `screen_prompt` accepts (Claude Code's empty input box and nothing else); a failed read, a question,
+        a menu, typed text or a running turn leave it None (not ready), with the reason in `ready_why` for the log."""
+        try:
+            ok, why = screen_prompt(self.h.prompt_screen(self.pane))
+        except OSError as e:
+            a["ready_why"] = f"interactive_ready is not reported and the screen cannot be read ({e})"
+            return
+        if ok:
+            a["ready"] = True
+        else:
+            a["ready_why"] = f"interactive_ready is not reported and there is no empty input prompt on the screen ({why})"
+
+    def why_not_waiting(self, a, need_session_change_from, since, last_seq, settle):
+        """One sentence on what a wait is waiting for (for the log)."""
+        if a is None:
+            return "the pane has no readable agent record"
+        if a["status"] not in READY:
+            return f"the agent is {a['status']}, not idle/done"
+        if not is_ready(a):
+            return "not ready: " + (a.get("ready_why") or f"interactive_ready is {a['ready']!r}")
+        if not has_counters(a):
+            return "not ready: state_change_seq/completion_seq are not usable integers"
+        if need_session_change_from is not None and a["session"] in (None, need_session_change_from):
+            return f"the session id has not changed yet (still {a['session']})"
+        if since is not None and last_seq is not None and a["state_seq"] != last_seq:
+            return "state_change_seq moved; the settle restarts"
+        return f"ready; settling ({self.clock.now() - since:.0f} of {settle:g} s)" if since is not None else "ready; settling"
 
     def wait_ready(self, what, settle, need_session_change_from=None, give_up=None):
         """Waits until the agent is ready for input and stays so for `settle` seconds (any other state, a lost
         agent or a state change restarts it); returns the agent record. With `need_session_change_from`, the
         session id must also differ from it."""
-        since, last_seq, last_state = None, None, None
+        since, last_seq, last_state, last_why_at = None, None, None, None
         limit = self.clock.now() + give_up if give_up else None
         while True:
             self.check_time(what)
@@ -425,6 +583,9 @@ class Cycle:
                     return a
             else:
                 since = None
+            if last_why_at is None or self.clock.now() - last_why_at >= WHY_EVERY:  # say why it waits, at most every 30 s
+                self.log(f"{what}: {self.why_not_waiting(a, need_session_change_from, since, last_seq, settle)}")
+                last_why_at = self.clock.now()
             last_seq = seq
             self.sleep(self.o.poll)
 

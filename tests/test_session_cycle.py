@@ -56,6 +56,7 @@ class SimHerdr:
         self.clear, self.lands_after, self.prompts, self.screen_text = clear, prompt_lands_after, 0, screen
         self.pane_terminal = None  # what `pane get` reports as the terminal (None: TERM)
         self.screen_reads, self.screen_ok_reads = 0, None  # screen_ok_reads: reads that succeed before every later one fails
+        self.prompt_text, self.prompt_reads, self.prompt_fails = "", 0, False  # the styled screen Cycle.poll judges a null interactive_ready by
         clock.hooks.append(self.tick)
 
     def set(self, **f):
@@ -104,6 +105,13 @@ class SimHerdr:
         if self.screen_ok_reads is not None and self.screen_reads > self.screen_ok_reads:
             raise OSError("herdr agent read failed (simulated)")  # what the real Herdr.screen() does
         return self.screen_text
+
+    def prompt_screen(self, pane):
+        self.calls.append(("prompt_screen", pane))
+        self.prompt_reads += 1
+        if self.prompt_fails:
+            raise OSError("herdr agent read failed (simulated)")
+        return self.prompt_text() if callable(self.prompt_text) else self.prompt_text
 
     def sent(self):
         return [c for c in self.calls if c[0] in ("prompt", "keys")]
@@ -883,14 +891,14 @@ def test_the_agent_parser_rejects_another_panes_record():
 def test_an_unusable_activity_counter_is_unknown_and_never_counts_as_evidence(field, bad):
     a = sc.parse_agent(raw_agent(**{field: bad}))
     assert a["state_seq" if field == "state_change_seq" else "completion_seq"] is None
-    # herdr omits completion_seq until the agent has completed a turn: absent is a known state, a mistyped one is not
-    assert sc.has_counters(a) == (field == "completion_seq" and bad == "<missing>")
+    # herdr omits completion_seq (or sends null) until the agent has completed a turn: absent is a known state, a mistyped one is not
+    assert sc.has_counters(a) == (field == "completion_seq" and bad in ("<missing>", None))
 
 
 @pytest.mark.parametrize("bad", BAD_READY, ids=repr)
 def test_only_a_boolean_true_is_interactive_ready(bad):
     a = sc.parse_agent(raw_agent(interactive_ready=bad))
-    assert a["ready"] is None and not sc.is_ready(a)
+    assert a["ready"] is (None if bad in ("<missing>", None) else False) and not sc.is_ready(a)  # null/absent: "not reported" (m7-cycle r11)
     assert sc.is_ready(sc.parse_agent(raw_agent(interactive_ready=True)))
     assert not sc.is_ready(sc.parse_agent(raw_agent(interactive_ready=False)))
 
@@ -1134,7 +1142,7 @@ def test_a_herdr_without_the_activity_counters_is_never_sent_to(env):
     assert r.returncode == 1 and "overall timeout" in r.stderr and env.sends() == [], r.stderr
 
 
-@pytest.mark.parametrize("bad", [None, "1", 1.5, True, [1]], ids=repr)
+@pytest.mark.parametrize("bad", ["1", 1.5, True, [1]], ids=repr)
 def test_a_mistyped_completion_counter_never_settles_and_nothing_is_sent(checkout, tmp_path, bad):
     ev = [(8, {"agent_status": "working"}), (9, {"agent_status": "done"})]
     cyc, sim, clock = make(checkout, tmp_path, events=ev, o=opts(timeout=1))
@@ -1512,3 +1520,550 @@ def test_send_cannot_be_called_without_a_reference_record(checkout, tmp_path):
     with pytest.raises(TypeError):
         cyc.send("sending", "prompt", "/clear")
     assert sim.sent() == []
+
+
+# -- m7-cycle r11: interactive_ready null/absent is "not reported"; readiness then needs positive evidence on the screen -----------
+# Real screens of Claude Code 2.1.302 (read with `herdr agent read --source visible --format ansi` from a Claude started by a shell command
+# in an isolated herdr session, which gets no `interactive_ready`), the bottom of each, styling kept; {R} is a rule line of 119 box characters
+# and {SP} a run of padding spaces. They hold no game data.
+R = "─" * 119
+SP = " " * 80
+
+
+def real(text):
+    return text.replace("{R}", R).replace("{SP}", SP)
+
+
+SCREEN_PLACEHOLDER = real('\n\x1b[0m\x1b[38;2;136;136;136m{R}\x1b[0m\n❯\xa0\x1b[0m\x1b[2mTry "how does <filepath> work?"\x1b[0m\n\x1b[0m\x1b[38;2;136;136;136m{R}\x1b[0m\n  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m\x1b[38;2;153;153;153m (shift+tab to cycle)\x1b[0m{SP}\x1b[0m\x1b[38;2;153;153;153mCtrl+Y to paste deleted text\x1b[0m\n{SP}\x1b[0m\x1b[38;2;78;186;101m/rc\x1b[0m')
+
+SCREEN_AFTER_A_TURN = real('  She takes her time. She always does. The voice waits for her, the way it always has, and the kettle sits quietly on\n  the stove, keeping its own slow heat.\n\n\x1b[0m\x1b[38;2;153;153;153m✻\x1b[0m \x1b[0m\x1b[38;2;153;153;153mBrewed for 11s · done 8:25 AM\x1b[0m\n\n\x1b[0m\x1b[38;2;136;136;136m{R}\x1b[0m\n❯\xa0\n\x1b[0m\x1b[38;2;136;136;136m{R}\x1b[0m\n  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m\x1b[38;2;153;153;153m (shift+tab to cycle)\x1b[0m{SP}\x1b[0m\x1b[38;2;78;186;101m/rc\x1b[0m')
+
+SCREEN_TYPED_TEXT = real('\n\n\x1b[0m\x1b[38;2;136;136;136m{R}\x1b[0m\n❯\xa0hello typed\n\x1b[0m\x1b[38;2;136;136;136m{R}\x1b[0m\n  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m\x1b[38;2;153;153;153m (shift+tab to cycle)\x1b[0m{SP}\x1b[0m\x1b[38;2;78;186;101m/rc\x1b[0m')
+
+SCREEN_WORKING = real('\x1b[0m\x1b[38;2;153;153;153m\x1b[48;2;55;55;55m❯ \x1b[0m\x1b[38;2;255;255;255m\x1b[48;2;55;55;55mwrite a 400 word story about a cat, slowly\x1b[0m\x1b[48;2;55;55;55m{SP}\x1b[0m\n\n\x1b[0m\x1b[38;2;215;119;87m✻\x1b[0m \x1b[0m\x1b[38;2;215;119;87mKerfuffling… \x1b[0m\x1b[38;2;153;153;153m(2s · \x1b[0m\x1b[38;2;157;157;157mthinking with medium effort\x1b[0m\x1b[38;2;153;153;153m)\x1b[0m\n\n\x1b[0m\x1b[38;2;136;136;136m{R}\x1b[0m\n\x1b[0m\x1b[38;2;153;153;153m❯\xa0\x1b[0m\n\x1b[0m\x1b[38;2;136;136;136m{R}\x1b[0m\n  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m\x1b[38;2;153;153;153m (shift+tab to cycle) · esc to interrupt{SP}Ctrl+Y to paste deleted text\x1b[0m\n{SP}\x1b[0m\x1b[38;2;78;186;101m/rc\x1b[0m')
+
+SCREEN_QUESTION = real('\x1b[0m\x1b[38;2;153;153;153m{R}\x1b[0m\n\x1b[0m\x1b[38;2;0;0;0m\x1b[48;2;177;185;249m ☐ Color \x1b[0m\n\n\x1b[0m\x1b[1m\x1b[38;2;255;255;255mRed or blue?\x1b[0m\n\n\x1b[0m\x1b[38;2;177;185;249m❯\x1b[0m \x1b[0m\x1b[38;2;153;153;153m1.\x1b[0m \x1b[0m\x1b[38;2;177;185;249mRed\x1b[0m\n     \x1b[0m\x1b[38;2;153;153;153mChoose red\x1b[0m\n  \x1b[0m\x1b[38;2;153;153;153m2. \x1b[0mBlue\n     \x1b[0m\x1b[38;2;153;153;153mChoose blue\x1b[0m\n  \x1b[0m\x1b[38;2;153;153;153m3. Type something.\x1b[0m\n\x1b[0m\x1b[38;2;153;153;153m{R}\x1b[0m\n  4. Chat about this\n\n\x1b[0m\x1b[38;2;153;153;153mEnter to select · ↑/↓ to navigate · Esc to cancel\x1b[0m')
+
+SCREEN_MENU = real('\x1b[0m\x1b[38;2;153;153;153m\x1b[48;2;55;55;55m❯ \x1b[0m\x1b[38;2;255;255;255m\x1b[48;2;55;55;55m/model\x1b[0m\x1b[48;2;55;55;55m{SP}\x1b[0m\n\n\x1b[0m\x1b[38;2;177;185;249m{R}\x1b[0m\n  \x1b[0m\x1b[1m\x1b[38;2;177;185;249mSelect model\x1b[0m\n  \x1b[0m\x1b[38;2;153;153;153mSwitch between Claude models. Your pick becomes the default for new sessions. For other/previous model names, \x1b[0m\n  \x1b[0m\x1b[38;2;153;153;153mspecify with --model.\x1b[0m\n\n    \x1b[0m\x1b[38;2;153;153;153m1.  \x1b[0mDefault (recommended)  \x1b[0m\x1b[38;2;153;153;153mHaiku 5.5\x1b[0m\n    \x1b[0m\x1b[38;2;153;153;153m2.  \x1b[0mOpus 5.5               \x1b[0m\x1b[38;2;153;153;153mFor complex work and everyday tasks\x1b[0m\n    \x1b[0m\x1b[38;2;153;153;153m3.  \x1b[0mFable 5.1              \x1b[0m\x1b[38;2;153;153;153mFor your toughest challenges\x1b[0m\n    \x1b[0m\x1b[38;2;153;153;153m4.  \x1b[0mSonnet 5.5             \x1b[0m\x1b[38;2;153;153;153mMost efficient for simpler tasks\x1b[0m\n  \x1b[0m\x1b[38;2;177;185;249m❯\x1b[0m \x1b[0m\x1b[38;2;153;153;153m5.  \x1b[0m\x1b[38;2;78;186;101mHaiku 5.5\x1b[0m \x1b[0m\x1b[38;2;78;186;101m✔\x1b[0m            \x1b[0m\x1b[38;2;153;153;153mFastest for quick answers\x1b[0m\n    \x1b[0m\x1b[38;2;153;153;153m6.  \x1b[0mHaiku 4.5              \x1b[0m\x1b[38;2;153;153;153mFastest for quick answers\x1b[0m\n    \x1b[0m\x1b[38;2;153;153;153m7.  \x1b[0mSonnet 5               \x1b[0m\x1b[38;2;153;153;153mEfficient for routine tasks\x1b[0m\n    \x1b[0m\x1b[38;2;153;153;153m8.  \x1b[0mOpus 5                 \x1b[0m\x1b[38;2;153;153;153mBest for everyday, complex tasks\x1b[0m\n    \x1b[0m\x1b[38;2;153;153;153m9.  \x1b[0mFable 5                \x1b[0m\x1b[38;2;153;153;153mMost capable for your hardest and longest-running tasks\x1b[0m\n  \x1b[0m\x1b[38;2;153;153;153m↓ 10. \x1b[0mOpus 4.8               \x1b[0m\x1b[38;2;153;153;153mBest for everyday, complex tasks\x1b[0m\n     \x1b[0m\x1b[38;2;153;153;153m… +3 models\x1b[0m\n\n  \x1b[0m\x1b[38;2;215;119;87m◐\x1b[0m\x1b[38;2;153;153;153m Medium effort (default)\x1b[0m\x1b[38;2;80;80;80m ←/→ to adjust\x1b[0m\n\n  \x1b[0m\x1b[38;2;153;153;153mEnter to set as default · s to use this session only · Esc to cancel\x1b[0m')
+
+SCREENS_NOT_READY = {
+    "no screen at all": "",
+    "typed text": SCREEN_TYPED_TEXT,
+    "a turn running": SCREEN_WORKING,
+    "a question": SCREEN_QUESTION,
+    "a menu": SCREEN_MENU,
+}
+
+
+def replay_live_records(sim, clock):
+    """The samples of the first live cycle (.team/m7-cycle-live1-records.jsonl): `interactive_ready` null in every state, `completion_seq`
+    null while a turn runs and an integer (= state_change_seq) once it ended."""
+    sim.a.update(agent_status="working", interactive_ready=None, completion_seq=None, state_change_seq=640)
+    sim.events = []
+    sim.at(8, agent_status="done", interactive_ready=None, completion_seq=641, state_change_seq=641)
+    sim.set = lambda **f: sim.a.update(f)  # the counters are the recorded ones, not bumped by the simulation
+
+
+def test_screen_prompt_accepts_the_real_empty_input_boxes():
+    for screen in (SCREEN_PLACEHOLDER, SCREEN_AFTER_A_TURN):
+        assert sc.screen_prompt(screen) == (True, "")
+
+
+@pytest.mark.parametrize("name", SCREENS_NOT_READY)
+def test_screen_prompt_rejects_the_real_screens_that_are_not_an_empty_input_box(name):
+    ok, why = sc.screen_prompt(SCREENS_NOT_READY[name])
+    assert not ok and why
+
+
+def test_screen_prompt_reasons_name_what_it_saw():
+    assert "typed text" in sc.screen_prompt(SCREEN_TYPED_TEXT)[1]
+    assert "esc to interrupt" in sc.screen_prompt(SCREEN_WORKING)[1]
+    assert "Enter to select" in sc.screen_prompt(SCREEN_QUESTION)[1]
+    assert "below the input box" in sc.screen_prompt(SCREEN_MENU)[1]
+
+
+def box(input_line, footer="  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m", above="\x1b[0m✻ Brewed for 11s · done 8:25 AM\x1b[0m\n"):
+    return f"{above}\n{R}\n{input_line}\n{R}\n{footer}"
+
+
+@pytest.mark.parametrize("screen,ok", [
+    (box("❯\xa0"), True),
+    (box("❯"), True),
+    (box('❯\xa0\x1b[2mTry "how does <filepath> work?"\x1b[0m'), True),  # dim: the built-in placeholder (and only it, see the r12 addendum)
+    (box("❯\xa0\x1b[2mTry something\x1b[0m"), False),  # dim, but not a placeholder
+    (box("❯\xa0\x1b[22mx"), False),
+    (box("❯\xa0\x1b[2mTry something\x1b[22mx"), False),  # typed text after the placeholder's dim ended
+    (box("❯\xa0\x1b[38;2;2;2;2mx\x1b[0m"), False),  # a colour whose arguments contain a 2 is not dim
+    (box("❯\xa0\x1b[38;5;2mx\x1b[0m"), False),
+    (box("❯\xa0\x1b[2m[Pasted text #1 +20 lines]\x1b[0m"), False),  # dim or not, pasted content is content
+    (box("❯\xa0hello"), False),
+    (box("❯\xa0\x1b[7mh\x1b[0mello"), False),
+    (box(" ❯\xa0"), False),  # the prompt character must start the line
+    (box("> "), False),
+    (box("❯\xa0\n❯\xa0"), False),  # two lines in the box: multi-line input
+    (box("❯\xa0", footer="  ⏵⏵ auto mode on · esc to interrupt"), False),
+    (box("❯\xa0", footer="Do you want to proceed? (y/n)"), False),
+    (box("❯\xa0", above="\x1b[0m✻ Cooking… (2s · thinking)\x1b[0m\n"), False),
+    (box("❯\xa0", above="  ⎿  Running…\n"), False),
+    (box("❯\xa0", footer="a\nb\nc\nd\ne\nf\ng"), False),  # too much below the box
+    (box("❯\xa0", footer="\x1b[2Jcleared"), False),  # an escape that is not styling
+    (f"{R}\n❯\xa0\n{R}", True),
+    (f"❯\xa0\n{R}", False),  # no top rule
+    (f"{R}\n❯\xa0", False),  # no bottom rule
+    ("", False),
+    ("   \n  \n", False),
+    (None, False),
+    (b"\x1b[0m", False),
+], ids=range(27))
+def test_screen_prompt_is_fail_closed(screen, ok):
+    assert sc.screen_prompt(screen)[0] is ok
+
+
+def test_the_last_input_box_decides_not_an_earlier_one():
+    # the scrollback above holds an old, empty-looking box; the live one has text in it
+    assert sc.screen_prompt(box("❯\xa0") + "\n" + box("❯\xa0typing"))[0] is False
+    assert sc.screen_prompt(box("❯\xa0typing") + "\n" + box("❯\xa0"))[0] is True
+
+
+@pytest.mark.parametrize("ready", [None, "<missing>"], ids=["null", "absent"])
+def test_a_ready_state_with_interactive_ready_not_reported_runs_the_cycle_when_the_screen_shows_the_empty_prompt(checkout, tmp_path, ready):
+    cyc, sim, clock = make(checkout, tmp_path, status="working")
+    sim.a.pop("interactive_ready") if ready == "<missing>" else sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    sim.at(8, agent_status="done")
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert "Cycle done" in log_text(tmp_path)
+    assert sim.a.get("interactive_ready") is None  # the cycle read the screen; the record herdr gave was not rewritten
+
+
+def test_the_live_records_replayed_run_the_cycle_with_a_prompt_on_the_screen(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    replay_live_records(sim, clock)
+    sim.prompt_text = SCREEN_AFTER_A_TURN
+    stamp_sends(sim, clock)
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert sim.sent_at[0][0] >= 8 + cyc.o.settle  # not before the turn ended and settled
+
+
+@pytest.mark.parametrize("name", SCREENS_NOT_READY)
+def test_the_live_records_replayed_send_nothing_without_the_prompt_on_the_screen(checkout, tmp_path, name):
+    cyc, sim, clock = make(checkout, tmp_path, o=opts(timeout=2))
+    replay_live_records(sim, clock)
+    sim.prompt_text = SCREENS_NOT_READY[name]
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
+    assert sim.prompt_reads > 0
+
+
+def test_an_unreadable_screen_is_not_ready(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, o=opts(timeout=2))
+    sim.a.update(interactive_ready=None)
+    sim.prompt_fails = True
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
+    assert "the screen cannot be read" in log_text(tmp_path)
+
+
+@pytest.mark.parametrize("ready", [False, 0, 1, "true", "yes"], ids=repr)
+def test_a_reported_interactive_ready_that_is_not_true_is_not_overruled_by_the_screen(checkout, tmp_path, ready):
+    cyc, sim, clock = make(checkout, tmp_path, o=opts(timeout=2))
+    sim.a.update(interactive_ready=ready)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == [] and sim.prompt_reads == 0
+
+
+def test_a_true_interactive_ready_and_a_working_agent_read_no_screen(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(5, {"agent_status": "done"})])
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    sim.at(0, interactive_ready=True)
+    reads_while_working = []
+    clock.hooks.append(lambda t: reads_while_working.append(sim.prompt_reads) if t < 5 else None)
+    cyc.run()
+    assert set(reads_while_working) == {0}  # no read while the agent is working
+    assert sim.prompt_reads == 0  # and none once herdr reports interactive_ready itself
+
+
+def test_typed_text_at_the_last_read_before_the_clear_sends_nothing_and_restarts_the_settle(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    stamp_sends(sim, clock)
+    hit = []
+
+    def type_something():
+        hit.append(clock.t)
+        sim.prompt_text = SCREEN_TYPED_TEXT
+        clock.hooks.append(lambda t: setattr(sim, "prompt_text", SCREEN_PLACEHOLDER) if t >= hit[0] + 6 else None)
+
+    after_gate(cyc, "/clear", type_something)
+    cyc.run()
+    clears = [t for t, x in sim.sent_at if x == "/clear"]
+    assert len(clears) == 1 and hit
+    assert clears[0] >= hit[0] + 6 + cyc.o.settle, "the /clear went out while text was typed, or without a new settle after it"
+    assert "nothing sent, waiting for a new settle" in log_text(tmp_path)
+
+
+def test_typed_text_at_the_last_read_before_the_first_pickup_sends_nothing_and_restarts_the_settle(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    stamp_sends(sim, clock)
+    hit = []
+
+    def type_something():
+        hit.append(clock.t)
+        sim.prompt_text = SCREEN_TYPED_TEXT
+        clock.hooks.append(lambda t: setattr(sim, "prompt_text", SCREEN_PLACEHOLDER) if t >= hit[0] + 4 else None)
+
+    after_gate(cyc, "new session", type_something)
+    cyc.run()
+    pickups = [t for t, x in sim.sent_at if x == sc.DEFAULT_PROMPT]
+    assert len(pickups) == 1 and hit
+    assert pickups[0] >= hit[0] + 4 + cyc.o.ready_settle
+
+
+@pytest.mark.parametrize("gate_text,sent_keys", [("before the retry", 0), ("before the retry prompt", 1)])
+def test_typed_text_at_the_last_read_before_a_retry_write_aborts_without_the_write(checkout, tmp_path, gate_text, sent_keys):
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    after_gate(cyc, gate_text, lambda: setattr(sim, "prompt_text", SCREEN_TYPED_TEXT))
+    with pytest.raises(sc.Failed, match="may or may not have landed"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert len([c for c in sim.sent() if c[0] == "keys"]) == sent_keys
+
+
+def test_a_question_that_opens_after_the_clear_holds_the_pickup_back(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a.update(interactive_ready=None)
+    state = {"cleared_at": None}
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        if t == "/clear":
+            state["cleared_at"] = clock.t
+        return r
+
+    sim.prompt = prompt
+    sim.prompt_text = lambda: SCREEN_QUESTION if state["cleared_at"] is not None and clock.t < state["cleared_at"] + 40 else SCREEN_PLACEHOLDER
+    stamp_sends(sim, clock)
+    cyc.run()
+    pickups = [t for t, x in sim.sent_at if x == sc.DEFAULT_PROMPT]
+    assert len(pickups) == 1 and pickups[0] >= state["cleared_at"] + 40
+
+
+# -- the reason a wait is still waiting, in the log (at most every 30 s) -------------------------------------------------------------
+
+def test_a_stuck_wait_says_why_in_the_log(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, o=opts(timeout=2))
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_TYPED_TEXT
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    lines = [ln for ln in log_text(tmp_path).splitlines() if "not ready:" in ln]
+    assert "waiting for the turn to end: not ready: interactive_ready is not reported and there is no empty input prompt on the screen (the input line holds typed text" in lines[0]
+    assert 3 <= len(lines) <= 5, lines  # 120 s of virtual time, one line per 30 s (the spacing is checked on the virtual clock below)
+
+
+def test_the_why_line_is_throttled_on_the_clock_the_cycle_uses(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, o=opts(timeout=2))
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_QUESTION
+    seen = []
+    orig = cyc.log
+    cyc.log = lambda m: (seen.append((clock.t, m)) if "not ready:" in m else None, orig(m))[1]
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    times = [t for t, _ in seen]
+    assert len(times) >= 3 and all(b - a >= 30 for a, b in zip(times, times[1:])), times
+    assert "Enter to select" in seen[0][1]
+
+
+def test_a_state_change_that_restarts_the_settle_is_named(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, o=opts(timeout=2))
+    clock.hooks.append(lambda t: sim.set() if int(t) % 5 == 0 and t == int(t) else None)  # the counter moves every 5 s: never settles
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert "state_change_seq moved" in log_text(tmp_path)
+
+
+def test_a_working_agent_is_named_in_the_why_line(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working", o=opts(timeout=1))
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert "the agent is working, not idle/done" in log_text(tmp_path)
+
+
+def test_a_missing_agent_record_is_named_in_the_why_line(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working", o=opts(timeout=1))
+    clock.hooks.append(lambda t: setattr(sim, "a", None) if t >= 3 else None)
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert "the pane has no readable agent record" in log_text(tmp_path)
+
+
+@pytest.mark.parametrize("screen,ok", [(SCREEN_AFTER_A_TURN, True), (SCREEN_TYPED_TEXT, False)], ids=["empty prompt", "typed text"])
+def test_the_command_against_the_fake_herdr_with_interactive_ready_not_reported(env, screen, ok):
+    env.st["agents"][PANE]["interactive_ready"] = None
+    env.st["agents"][PANE]["completion_seq"] = None
+    env.st["screen"] = screen
+    env.save()
+    r = env.run("--foreground", "--timeout", "0.05", *FAST)
+    if ok:
+        assert r.returncode == 0, r.stderr
+        assert [s[3] for s in env.sends() if s[1] == "prompt"] == ["/clear", sc.DEFAULT_PROMPT]
+    else:
+        assert r.returncode == 1 and "overall timeout" in r.stderr and env.sends() == [], r.stderr
+        assert "there is no empty input prompt on the screen" in env.log()
+    assert any(c[:2] == ["agent", "read"] and "--format" in c and "ansi" in c for c in env.load()["calls"])
+
+
+def test_the_screen_is_only_read_by_pane_id():
+    # a source test: the readiness read is by the pinned pane id (self.pane), never by a name that /clear loses
+    text = Path(sc.__file__).read_text()
+    assert "self.h.prompt_screen(self.pane)" in text and "prompt_screen(self.name" not in text
+
+
+# -- m7-cycle r12: the orchestrator's own live screen (a /rename'd session: the title is drawn into the top rule; CRLF; background shells) ----
+# The bottom 9 lines of `herdr agent read wC:p1 --source visible --lines 60 --format ansi`, verbatim (the orchestrator's pane, idle, 2026-10-18 08:41:
+# its last reply line, `Churned ... 2 shells`, `still running`, the titled top rule, the empty input line, the rule, the footer). No game data.
+SCREEN_LIVE_ORCH = '  then we retry the live cycle with you watching.\r\n\r\n\x1b[0m\x1b[38;2;153;153;153m✻ Churned for 1m 17s · done 8:41 AM · 2 shells \x1b[0m\r\n  \x1b[0m\x1b[38;2;153;153;153mstill running\x1b[0m\r\n\r\n\x1b[0m\x1b[38;2;136;136;136m──────────────────────────────── MML Orchestrator ─\x1b[0m\r\n❯\xa0\r\n\x1b[0m\x1b[38;2;136;136;136m───────────────────────────────────────────────────\x1b[0m\r\n  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m\x1b[38;2;153;153;153m · \x1b[0m\x1b[38;2;0;204;204m2 shells\x1b[0m\x1b[38;2;153;153;153m · ↓ to manage\x1b[0m'
+LIVE_TITLED_RULE = "──────────────────────────────── MML Orchestrator ─"
+
+
+def test_the_live_orchestrator_screen_is_accepted():
+    assert "\r\n" in SCREEN_LIVE_ORCH and LIVE_TITLED_RULE in SCREEN_LIVE_ORCH
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH) == (True, "")
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH.replace("\r\n", "\n")) == (True, "")  # the same read without the CRs
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH + "\r\n") == (True, "")  # and with a trailing newline
+
+
+def live(**sub):
+    s = SCREEN_LIVE_ORCH
+    for old, new in sub.items():
+        old = {"top": LIVE_TITLED_RULE, "input": "❯\xa0\r\n", "above": "still running", "footer": " · ↓ to manage"}[old]
+        assert old in s
+        s = s.replace(old, new)
+    return s
+
+
+def untitled_bottom_and_titled_bottom():
+    bottom = "\x1b[38;2;136;136;136m" + "─" * 51 + "\x1b[0m"
+    assert bottom in SCREEN_LIVE_ORCH
+    return SCREEN_LIVE_ORCH.replace(bottom, "\x1b[38;2;136;136;136m" + "─" * 40 + " MML Orchestrator " + "─" * 3 + "\x1b[0m")
+
+
+LIVE_VARIANTS = [
+    # (name, screen, accepted)
+    ("typed text in the box", live(input="❯\xa0hello typed\r\n"), False),
+    ("typed text, the first char only", live(input="❯\xa0x\r\n"), False),
+    ("a question UI instead of the box", live(top="  Enter to select · ↑/↓ to navigate · Esc to cancel", input="  1. Red\r\n"), False),
+    ("a titled rule but no ❯ line", live(input="  no prompt here\r\n"), False),
+    ("a titled rule and nothing above the box but a spinner", live(above="✻ Cooking… (2s · thinking)"), False),
+    ("a tool line with a background shell above the box", live(above="  ⎿  Running…"), False),
+    ("esc to interrupt in the footer", live(footer=" · esc to interrupt"), False),
+    ("a titled bottom rule too", untitled_bottom_and_titled_bottom(), True),
+    ("a different title", live(top=LIVE_TITLED_RULE.replace("MML Orchestrator", "x")), True),
+    ("a long title", live(top="─" * 30 + " " + "word " * 15 + "word ─"), True),
+    ("a footer without the shells part", live(footer=""), True),
+    ("no shells at all above", live(above="done"), True),
+]
+
+
+@pytest.mark.parametrize("name,screen,ok", LIVE_VARIANTS, ids=[v[0] for v in LIVE_VARIANTS])
+def test_the_live_orchestrator_screen_variants(name, screen, ok):
+    assert sc.screen_prompt(screen)[0] is ok, sc.screen_prompt(screen)
+
+
+def test_a_typed_text_reason_names_it_and_a_missing_prompt_names_the_box():
+    assert "typed text" in sc.screen_prompt(live(input="❯\xa0hello typed\r\n"))[1]
+    assert "does not close an input box" in sc.screen_prompt(live(input="  no prompt here\r\n"))[1]
+
+
+@pytest.mark.parametrize("title", [
+    "A ❯ B",  # a title with the prompt character: not a rule (the line is not accepted), so no box is found
+    "A ─ B",  # a title with a rule character: the line splits into two rule runs and a word, which is not a titled rule
+    "A ━ B",
+    "A\x07B",  # a control character
+    " padded",  # more than one padding space
+    "padded  ",
+    "",  # no title: "─── ─"
+    "x" * 81,  # longer than a name is (80 is the limit)
+])
+def test_a_title_with_a_prompt_or_rule_character_or_junk_is_refused_not_trusted(title):
+    top = "─" * 30 + " " + title + " ─"
+    ok, why = sc.screen_prompt(live(top=top))
+    assert not ok and why
+    assert not sc.is_rule(top)
+
+
+def test_is_rule():
+    for ok in ("─" * 20, "━" * 119, "─" * 40 + " MML Orchestrator ─", "─ x " + "─" * 30, "─" * 10 + " a b c " + "─" * 10, "  " + "─" * 25 + "  "):
+        assert sc.is_rule(ok), ok
+    for bad in ("", "─" * 19, "─" * 5 + " x " + "─" * 5, "x " + "─" * 30, "─" * 30 + " x", "─" * 30 + "  x ─", "─" * 30 + " ❯ ─", "- " * 30):
+        assert not sc.is_rule(bad), bad
+
+
+def test_a_cr_inside_a_line_is_refused():
+    ok, why = sc.screen_prompt(SCREEN_LIVE_ORCH.replace("still running", "still\rrunning"))
+    assert not ok and "carriage return" in why
+
+
+def test_every_earlier_screen_is_classified_as_before():
+    assert [sc.screen_prompt(s)[0] for s in (SCREEN_PLACEHOLDER, SCREEN_AFTER_A_TURN, SCREEN_TYPED_TEXT, SCREEN_WORKING, SCREEN_QUESTION, SCREEN_MENU)] \
+        == [True, True, False, False, False, False]
+    assert sc.screen_prompt(SCREEN_PLACEHOLDER.replace("\n", "\r\n"))[0] is True  # CRLF reads of the old fixtures too
+    assert sc.screen_prompt(SCREEN_WORKING.replace("\n", "\r\n"))[0] is False
+
+
+def test_the_live_orchestrator_screen_runs_the_cycle(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_LIVE_ORCH
+    sim.at(8, agent_status="done")
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+
+
+def test_the_live_orchestrator_screen_with_typed_text_sends_nothing(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = live(input="❯\xa0hello typed\r\n")
+    sim.at(8, agent_status="done")
+    with pytest.raises(sc.Failed):
+        cyc.run()
+    assert sim.sent() == []
+
+
+# -- m7-cycle r12, addendum 1 (the r11 review): only positively recognised forms pass -------------------------------------------------
+NEW_TYPED_BOX = box("❯\xa0") + f"\n{R}\n❯\xa0unfinished input\n{R}\n  ⏵⏵ auto mode on"  # an older empty box, then a new box with typed text
+BELOW_BAD = {
+    "an older empty box and then a typed ❯ line": box("❯\xa0") + "\n❯\xa0unfinished input",
+    "an older empty box and a new box with typed text": NEW_TYPED_BOX,
+    "an empty box and a second empty prompt line below it": box("❯\xa0") + "\n❯\xa0",
+    "history search": box("❯\xa0", footer="  search prompts: unmatched search"),
+    "history search, no match": box("❯\xa0", footer="  no matching prompt: unmatched"),
+    "a menu line": box("❯\xa0", footer="  1. Yes\n  2. No"),
+    "unknown text": box("❯\xa0", footer="  something we have never seen"),
+    "a mode this parser has no real screen for": box("❯\xa0", footer="  ⏵⏵ plan mode on (shift+tab to cycle)"),
+    "a known item plus unknown text": box("❯\xa0", footer="  ⏵⏵ auto mode on · rm -rf"),
+    "a known item inside other text": box("❯\xa0", footer="  hello /rc"),
+    "a footer line that is a box rule": box("❯\xa0", footer=R),
+}
+DIM_BAD = {
+    "dim pending input": box("❯\xa0\x1b[2munfinished input\x1b[22m"),
+    "dim interim dictation, not bracketed": box("❯\xa0\x1b[2mturn the heating on\x1b[0m"),
+    "dim interim dictation up to the end of the line": box("❯\xa0\x1b[2mwhat is the status"),
+    "dim text after the placeholder": box('❯\xa0\x1b[2mTry "fix lint errors" and more\x1b[0m'),
+    "dim text before the placeholder": box('❯\xa0\x1b[2mplease Try "fix lint errors"\x1b[0m'),
+    "a placeholder-like text that is not on the list": box('❯\xa0\x1b[2mTry "format the disk"\x1b[0m'),
+    "an example file with a space": box('❯\xa0\x1b[2mTry "refactor a b"\x1b[0m'),
+    "a placeholder drawn not dim": box('❯\xa0Try "fix lint errors"'),
+    "a placeholder in two styles": box('❯\xa0\x1b[2mTry "fix\x1b[22m lint errors"'),
+    "a dim prompt suggestion": box("❯\xa0\x1b[2mrun the tests\x1b[0m"),
+    "a bracket": box("❯\xa0\x1b[2m[Pasted text #1 +20 lines]\x1b[0m"),
+}
+PLACEHOLDERS_OK = [
+    'Try "how does <filepath> work?"', 'Try "fix lint errors"', 'Try "fix typecheck errors"', 'Try "how do I log an error?"',
+    'Try "create a util logging.py that..."', 'Try "refactor <filepath>"', 'Try "edit <filepath> to..."', 'Try "write a test for <filepath>"',
+    'Try "how does tools/session_cycle.py work?"', 'Try "refactor src/main.c"', 'Try "write a test for docs/x-y_z.md"',
+]
+
+
+@pytest.mark.parametrize("name", list(BELOW_BAD) + list(DIM_BAD))
+def test_addendum_screens_are_refused_by_the_parser(name):
+    ok, why = sc.screen_prompt({**BELOW_BAD, **DIM_BAD}[name])
+    assert not ok and why
+
+
+@pytest.mark.parametrize("text", PLACEHOLDERS_OK)
+def test_every_builtin_placeholder_is_accepted_dim(text):
+    assert sc.screen_prompt(box(f"❯\xa0\x1b[0m\x1b[2m{text}\x1b[0m")) == (True, "")
+    assert sc.screen_prompt(box(f"❯\xa0\x1b[2m{text}")) == (True, "")
+
+
+@pytest.mark.parametrize("footer", [
+    "  ⏵⏵ auto mode on",
+    "  ⏵⏵ auto mode on (shift+tab to cycle)" + " " * 80 + "Ctrl+Y to paste deleted text\n" + " " * 80 + "/rc",
+    "  ⏵⏵ auto mode on · 2 shells · ↓ to manage",
+    "  ⏵⏵ auto mode on · 1 shell · ↓ to manage",
+    "  /rc",
+    "",
+])
+def test_the_known_passive_footers_are_accepted(footer):
+    assert sc.screen_prompt(box("❯\xa0", footer=footer)) == (True, "")
+
+
+@pytest.mark.parametrize("name", list(BELOW_BAD) + list(DIM_BAD))
+def test_addendum_screens_never_run_the_cycle(checkout, tmp_path, name):
+    cyc, sim, clock = make(checkout, tmp_path, status="done")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = {**BELOW_BAD, **DIM_BAD}[name]
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+@pytest.mark.parametrize("name", ["an older empty box and then a typed ❯ line", "history search", "dim pending input", "dim interim dictation, not bracketed"])
+def test_addendum_screens_at_the_last_read_before_the_clear_send_nothing_and_restart_the_settle(checkout, tmp_path, name):
+    bad = {**BELOW_BAD, **DIM_BAD}[name]
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    stamp_sends(sim, clock)
+    hit = []
+
+    def appear():
+        hit.append(clock.t)
+        sim.prompt_text = bad
+        clock.hooks.append(lambda t: setattr(sim, "prompt_text", SCREEN_PLACEHOLDER) if t >= hit[0] + 6 else None)
+
+    after_gate(cyc, "/clear", appear)
+    cyc.run()
+    clears = [t for t, x in sim.sent_at if x == "/clear"]
+    assert len(clears) == 1 and hit
+    assert clears[0] >= hit[0] + 6 + cyc.o.settle
+
+
+@pytest.mark.parametrize("name", ["an older empty box and a new box with typed text", "history search, no match", "dim pending input"])
+@pytest.mark.parametrize("gate_text,sent_keys", [("before the retry", 0), ("before the retry prompt", 1)])
+def test_addendum_screens_at_the_last_read_before_a_retry_write_abort_without_the_write(checkout, tmp_path, name, gate_text, sent_keys):
+    bad = {**BELOW_BAD, **DIM_BAD}[name]
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    after_gate(cyc, gate_text, lambda: setattr(sim, "prompt_text", bad))
+    with pytest.raises(sc.Failed, match="may or may not have landed"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert len([c for c in sim.sent() if c[0] == "keys"]) == sent_keys
+
+
+@pytest.mark.parametrize("name", ["history search", "dim pending input"])
+def test_addendum_screens_at_the_last_read_before_the_first_pickup_send_nothing_and_restart_the_settle(checkout, tmp_path, name):
+    bad = {**BELOW_BAD, **DIM_BAD}[name]
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    stamp_sends(sim, clock)
+    hit = []
+
+    def appear():
+        hit.append(clock.t)
+        sim.prompt_text = bad
+        clock.hooks.append(lambda t: setattr(sim, "prompt_text", SCREEN_PLACEHOLDER) if t >= hit[0] + 4 else None)
+
+    after_gate(cyc, "new session", appear)
+    cyc.run()
+    pickups = [t for t, x in sim.sent_at if x == sc.DEFAULT_PROMPT]
+    assert len(pickups) == 1 and hit
+    assert pickups[0] >= hit[0] + 4 + cyc.o.ready_settle
