@@ -178,7 +178,7 @@ void func_80119714(StgRec *arg0) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     for (i = 15; i >= 0; i--) {
-        *(s16 *)((u8 *)arg0 + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 */
+        *(s16 *)((u8 *)arg0 + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
     }
     s->f02 = rand();
     func_8005D4C0();

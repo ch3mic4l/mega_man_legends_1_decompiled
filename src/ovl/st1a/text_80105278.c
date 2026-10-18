@@ -610,8 +610,8 @@ void func_801076CC(StgRec *arg0) {
                 PS1_P(StgFx, s->f40)->f38 = arg0->pos;
             }
             func_80031824((u8 *)arg0);
-            func_80047228(arg0, (u8 *)arg0 + 0x180 /* PS1-layout: the address of record +0x180 passed to func_80047228 as a byte pointer */, s->f06); /* PS1-layout: the address of record +0x180 passed to func_80047228 as a byte pointer */
-            func_8001A050(0xA1, (StgPos *)((u8 *)arg0 + 0x180)); /* PS1-layout */
+            func_80047228(arg0, (u8 *)&arg0->f180[0], s->f06);
+            func_8001A050(0xA1, (StgPos *)&arg0->f180[0]);
         }
     }
 }

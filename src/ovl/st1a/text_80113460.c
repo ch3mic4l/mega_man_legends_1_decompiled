@@ -52,7 +52,7 @@ void func_801146D8(ObjHdr *h) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fAD = arg0->fAC;
-    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at 0x4E0 */
+    temp_s1 = arg0->f4E0;
     switch (arg0->f08) {
     case 0:
         func_80114A7C(arg0, temp_s1);
@@ -296,7 +296,7 @@ void func_80116780(StgRec *arg0) {
     temp_v0 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     arg0->fB2 = 0;
     arg0->f74 = 0;
-    *(u32 *)((u8 *)arg0 + 0x4F0) = 0; /* PS1-layout */
+    *(u32 *)&arg0->f4E0[0x10] = 0;
     *(u32 *)((u8 *)arg0 + 0x4F4) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x500) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x504) = 0; /* PS1-layout */
@@ -319,7 +319,7 @@ void func_801169B0(StgRec *arg0) {
     s32 s1;
     u8 *s2;
 
-    s2 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    s2 = arg0->f4E0;
     if (arg0->f0D != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
             t = arg0->fB2;
@@ -416,7 +416,7 @@ void func_80116D48(StgRec *r) {
 
     flag = 0;
     if (r->f0D != 0) {
-        flag = *(u32 *)((u8 *)r + 0x4F0) != 0; /* PS1-layout */
+        flag = *(u32 *)&r->f4E0[0x10] != 0;
     }
     if (r->f6E != r->fB0) {
         flag = 1;
@@ -457,7 +457,7 @@ void func_80116E50(StgRec *arg0) {
 
 void func_80116EBC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *e = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
+    u8 *e = arg0->f4E0;
     s16 temp_a1;
     s32 temp_a0;
     u16 temp_v0;
@@ -525,7 +525,7 @@ void func_801170E0(StgRec *arg0) {
     u8 temp_v0;
 
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)D_800B51C4, arg0->f56, 0x40)) & 0xFFF); /* PS1-layout */
-    if ((*(u32 *)((u8 *)arg0 + 0x4F0) != 0) && (arg0->f06 & 0x80)) { /* PS1-layout */
+    if ((*(u32 *)&arg0->f4E0[0x10] != 0) && (arg0->f06 & 0x80)) {
         if (rand() & 1) {
             func_80117820(arg0);
             return;

@@ -882,7 +882,7 @@ void func_8010EE8C(StgRec *arg0) {
             ((ObjHdr *)temp_v0)->flag = 1;
             ((ObjHdr *)temp_v0)->kind = 9;
             temp_v0[3] = 3; /* PS1-layout: pad3 of the pool header (ObjHdr) */
-            m->pos = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
+            m->pos = *(StgPos *)&arg0->f180[1];
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
@@ -1770,7 +1770,7 @@ void func_80111F60(StgRec *arg0, s32 arg1) {
     arg0->state = 0;
     v = D_801321B8[arg1];
     arg0->f0B = 0;
-    *(u32 *)((u8 *)arg0 + 0x4) = v; /* PS1-layout: a word over f04 and pad5 */
+    *(u32 *)((u8 *)arg0 + 0x4) = v; /* PS1-layout: a word over f04..f07 */
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111F80);
