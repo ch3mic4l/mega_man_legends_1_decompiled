@@ -3566,4 +3566,38 @@ void func_80109FAC(StgRec *arg0) {
     PS1_FN(StgFn2, D_8011B3A8[arg0->f03])(arg0, &arg0->f88);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109FE8);
+void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
+extern s16 D_800C1B6C;
+extern u16 D_800C1B6E;
+
+void func_80109FE8(StgRec *arg0, s32 *arg1) {
+    s32 m;
+    s32 q;
+    u8 i;
+    u8 j;
+    u8 n;
+    u8 count; /* narrow like the original's byte counter: a u32 count swaps s3/s4 and the temp register of q * 3 */
+
+    m = (s16)D_800C1B6E;
+    q = m / 4;
+    if (q >= D_800C1B6C) {
+        count = 3;
+    } else if (m / 2 >= D_800C1B6C) {
+        count = 2;
+    } else {
+        count = (q * 3) >= D_800C1B6C;
+    }
+    i = 0;
+    if (count != 0) {
+        do {
+            n = *((u8 *)arg1 + i + 4) >> 3; /* PS1-layout */
+            for (j = 0; j < n; j++) {
+                func_8010A558((StgRec *)arg1, i, j);
+            }
+            if (*((u8 *)arg1 + i + 4) < 0x40) { /* PS1-layout */
+                *((u8 *)arg1 + i + 4) += 1; /* PS1-layout */
+            }
+            i++;
+        } while ((u32)i < count); /* unsigned compare of the narrow count (sltu) */
+    }
+}
