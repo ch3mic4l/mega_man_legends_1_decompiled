@@ -20,22 +20,20 @@ automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to re
 logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator with
 `claude -n "MML Orchestrator"`; `/rc` comes for free from the user-level `remoteControlAtStartup`
 setting (project settings only honor `false`, so this is set in `~/.claude/settings.json`, not here).
-The user may also run a hand-launched `mml-automater`; the script never closes it (it
-refuses to even from the orphan and cleanup paths). The layout (user decision 2026-10-09) is a grid of equal panes, all in
-one tab: the orchestrator's column on the left with the automater below it, then one column per lane numbered left to right,
-each coder with its reviewer directly below:
+The hand-launched `mml-automater` is **retired** (2026-10-17): `tools/session_cycle.py` does what it did (see
+"Session cycle" below), and `tools/team.sh` no longer parks, renames or moves it. A pane still named `mml-automater`
+or titled `MML Automater` is never closed, and `team.sh` logs a WARN for it; close it by hand once the cycle is verified.
+The layout (user decisions 2026-10-09 and 2026-10-17) is a grid of equal panes, all in one tab: the orchestrator
+alone in the left column at full height, then one column per lane numbered left to right, each coder with its reviewer
+directly below:
 ```
-orchestrator | coder    | coder2    | coder3
-automater    | reviewer | reviewer2 | reviewer3
+             | coder    | coder2    | coder3
+orchestrator |----------|-----------|----------
+             | reviewer | reviewer2 | reviewer3
 ```
 `tools/team.sh` builds exactly this (a lane with a missing member leaves the other alone in its column, full height; a
-retired coder4, if enabled, gets a column of its own after the lanes) and closes and recreates reviewer3 with the others. An
-automater that lost its `mml-automater` agent name (an unnamed agent pane in our tab titled exactly `MML Automater`) is
-given the name back (`herdr agent rename <pane> mml-automater`) before the layout is built, only when exactly one candidate
-passes a fresh lookup (same pane, still no name: the field absent or null, the exact title, and `pane get` agrees: same pane,
-the same nonempty terminal ID in both answers, our tab). A candidate named since the listing (a nonempty name), with
-another title string or in another tab is left alone; a failed or malformed lookup of any candidate (a field of the wrong
-type: an empty or non-string name, a non-string or missing title, a missing, empty or unequal terminal ID) makes uniqueness unknown, so nothing is renamed (WARN) and the run goes on without the automater. Fallback, if a pane ends up out of place anyway (a
+retired coder4, if enabled, gets a column of its own after the lanes) and closes and recreates reviewer3 with the others.
+Fallback, if a pane ends up out of place anyway (a
 run that failed partway, a pane made by hand): move a pane from another tab with `herdr pane move <pane> --tab <tab> --split down --target-pane <pane above>`
 (a move within the same tab is refused; park the pane in a new tab first), then `herdr pane swap --source-pane A --target-pane B` into place;
 a reviewer3 made by hand needs `/new`, `/rename MML Reviewer 3` and the "Reviewer brief" prompt.
@@ -43,21 +41,49 @@ The hook can't set the session name or `/rc` itself, which is why the orchestrat
 hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, naming
 absolute report paths under this checkout's `.team/`) and every diff to a reviewer (`mml-reviewer`, `mml-reviewer2` or `mml-reviewer3`) before
 committing — see `docs/team.md` for the roles and the review loop. If your own pane is named
-`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3` or `mml-automater` (the authoritative check — a Herdr restart restores pane
-names but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
+`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3` or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater` (the authoritative check — a Herdr restart restores pane
+names and titles but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
 
-**Automater role.** `mml-automater` is a Claude session (Haiku 5.5, medium effort: `--model claude-haiku-5-5 --effort medium`) that drives the orchestrator pane via `herdr`
-(load the `herdr` skill; target by pane ID, since the `mml-orchestrator` agent name vanishes on `/clear`).
-It does no coding, committing or pushing. When the orchestrator reports "done" (a task or batch), it:
-1. prompts the orchestrator to do the end-of-session handoff (`HANDOFF.md`, archive the old one) and waits
-   for "handoff done";
-2. sends `/clear` to the orchestrator's pane (the `SessionStart` hook recreates the coder/coder2/coder3/reviewer/reviewer2/reviewer3 panes);
-3. runs `/pickup` there with the instruction to start the next task from `HANDOFF.md`.
+**Session cycle (`tools/session_cycle.py`, replaces the automater; user 2026-10-17).** At the end of a task or batch the
+orchestrator writes `HANDOFF.md` itself (archiving the previous one), then, as its last tool call, runs
+`.venv/bin/python tools/session_cycle.py --pane "$HERDR_PANE_ID"` and ends its turn. The script returns at once; a detached copy
+(its own session, so it outlives the `/clear` and the kill of the old session's process group) then:
+1. waits until the orchestrator's agent is `idle`/`done` and stays so for the settle time (10 s; any other state, or a state change between
+   two polls, restarts it), so it never interrupts a turn;
+2. sends `/clear` to the pane **by pane id** (the agent name may be lost on `/clear`) and checks that it took: the pane's
+   `agent_session.value` changes (if herdr reports none, the screen must show a fresh session);
+3. waits for the new session to be ready and idle (the `SessionStart` hook starts `team.sh --background`; the cycle does not wait for the team);
+4. sends `/pickup then start the next steps from HANDOFF.md` (`--prompt` to override), checks the agent starts working, and if not clears
+   the input line (`ctrl+u`) and sends it once more.
+It logs every step to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-cycle.log`. Guards (exit 2, nothing sent): the pane must host a `claude` agent
+whose cwd is this checkout, not a worker (name or title), `HANDOFF.md` must be younger than 60 minutes, no other cycle running (lock),
+`MML_ROLE` unset (set at all, even empty, refuses), and a calling pane that is a worker is refused. **Strict records (m7-cycle r5):** every herdr record the
+cycle acts on goes through one parser (`parse_agent`; `parse_pane` for a calling pane without an agent). It accepts a record only with a nonempty
+`pane_id` (the pinned one, once resolved: `--pane` may name the agent, but it is resolved once, confirmed by a second lookup by id, and every later record
+must carry that same id), an `agent` kind string, a `name` that is a string or null/absent, a `terminal_title_stripped` string, a nonempty **absolute**
+`cwd` and an `agent_session` that is absent or an object with a string or null `value`; anything else is "unknown" and refuses (before the cycle) or aborts
+(`pane changed`, after nothing more is sent). **One guarded write path and a pinned terminal (m7-cycle r6):** the cycle pins the pane's `terminal_id` together
+with its pane id when it resolves `--pane` (an agent answer without a terminal id gets it from a validated `pane get`; a malformed or missing id anywhere
+is a refusal; the detached copy gets `--pane` and a hidden `--terminal` and refuses if the pane has another terminal). Every later record carries both. The
+only code that calls `herdr agent prompt` or `agent send-keys` is `Cycle.send`: it polls the agent afresh, and sends only if it still parses for the pinned
+pane **and terminal** and its name is the orchestrator's (the name seen at the start, or none or `mml-orchestrator`, because a `/clear` loses it); a terminal
+replaced before the `/clear` or before the pickup prompt stops the cycle with nothing more sent (exit 1). **The whole gate at the last read (m7-cycle r7):**
+`Cycle.send` takes the reference record its phase was judged from and applies the *whole* gate to its own fresh read, not identity only: ready
+(`interactive_ready` exactly `true`, a ready status), known activity counters, the same session, equal `state_change_seq` and `completion_seq`. Before
+the `/clear` or the first pickup prompt, activity in that read (a busy agent, a fast completed turn, a new session) sends nothing and restarts the
+settle. Before a retry's `ctrl+u` or second prompt, a turn found in that read (working/blocked, a counted completion, a state change) means the pickup
+prompt landed (the cycle is done, no second send); a read that is neither unchanged nor a turn aborts (Failed: the prompt may or may not have landed). The worker-title prefix is `MML Coder`,
+`MML Reviewer`, `MML Automater` with no word boundary, as in `team.sh` (`MML Coder2`, `MML Reviewer3` are workers too). `interactive_ready` counts only as exactly `true`, and `state_change_seq` (the counter herdr always sends) only as an integer; an absent or
+mistyped one is "cannot tell": the session never settles (the cycle times out with nothing sent), the final gate does not pass, and a prompt that might
+have started a turn is never retried. `completion_seq` is sent only once an agent has completed a turn (herdr 0.9.5), so absent is compared as it is
+(absent == absent) and a present non-integer is unknown. Options, exit codes and the rest: `docs/commands.md`.
 
 ## Older overview
 
-Up to eight Herdr panes (plus the optional automater, below: nine in all) share this repo and this CLAUDE.md:
+*(Where this section talks about `mml-automater`, parking it or renaming it, that is retired: `tools/session_cycle.py` replaced it on 2026-10-17 and `tools/team.sh` no longer touches such a pane. "Current setup" above wins.)*
+
+Up to eight Herdr panes share this repo and this CLAUDE.md:
 
 - **mml-orchestrator** — the user's Claude session. Talks to the user, breaks work into tasks,
   delegates to the coders, and routes every diff to the reviewer before it's committed.
@@ -78,57 +104,41 @@ Up to eight Herdr panes (plus the optional automater, below: nine in all) share 
 - **mml-reviewer3** — a third Codex reviewer, the same way (`MML Reviewer 3`, `MML_REVIEWER3=0`).
 
 Auto-compaction starts at 300k tokens for every agent: `autoCompactWindow` in `.claude/settings.json` for the
-Claude sessions (orchestrator, coders, automater), `-c model_auto_compact_token_limit=300000` in `tools/team.sh`
+Claude sessions (orchestrator, coders), `-c model_auto_compact_token_limit=300000` in `tools/team.sh`
 for the reviewer.
 
-- **mml-automater** (optional) — Claude Haiku 5.5, medium effort: a Claude session the user launches by hand
-  (`MML_ROLE=automater MML_TEAM=0 claude --model claude-haiku-5-5 --effort medium -n "MML Automater"`).
-  `tools/team.sh` never creates, briefs or closes it.
+- **mml-automater** — *retired 2026-10-17* (replaced by `tools/session_cycle.py`): it was a Claude Haiku 5.5 session the user
+  launched by hand that ran the handoff, `/clear` and `/pickup` cycle. `tools/team.sh` never created, briefed or closed it, and
+  now only logs a WARN for a leftover pane.
 
 `tools/team.sh` (run automatically by the `SessionStart` hook, or by hand to restart) creates and
 briefs the coder, coder2, coder3, coder4, reviewer, reviewer2 and reviewer3 panes. See "Current setup" above for how it's
 wired up.
 
-**Layout.** A grid of equal panes: the orchestrator's column on the left, then one column per lane, left to right,
+**Layout.** A grid of equal panes: the orchestrator alone in the left column at full height, then one column per lane, left to right,
 each coder with its reviewer directly below (coder over reviewer, coder2 over reviewer2, coder3 over reviewer3, then a
 retired coder4, if enabled, alone in a column of its own); every column has the same width and every pane of a column the
 same height. A lane with only one member (coder2 left out, say) leaves it alone in its column, full height; a lane with neither
-is dropped. With `mml-automater` alone below the orchestrator in its tab it is the orchestrator column's lower half:
+is dropped.
 
 ```
-orchestrator | coder    | coder2    | coder3
-automater    | reviewer | reviewer2 | reviewer3
+             | coder    | coder2    | coder3
+orchestrator |----------|-----------|----------
+             | reviewer | reviewer2 | reviewer3
 ```
 
 The tree is a chain of right splits, orchestrator column | (coder column | (coder3 column | (reviewer column))), so with C worker columns
 the root split gives the orchestrator column 1 of C+1 (`0.25` for three worker columns, the default team; `0.3333` for two; `0.5` for one; `0.2` for four) and the split between
-worker column j (numbered from 0) and the ones after it keeps 1 of C-j for column j (`0.5` for the last two columns); every down split (orchestrator over
-automater, the two workers of a column) is `0.5`. The orchestrator is the pane running the script and
-cannot be moved, and `herdr pane split` splits only the pane it is given, so a root right split exists only
-while the automater is out of the tab: the script **parks** it (`herdr pane move <pane> --new-tab --label ...
---no-focus`; the pane id, its terminal and the running session stay as they are) and builds the columns first: the
-coder is split right of the orchestrator (`--ratio` the orchestrator's share, `0.25` with three lanes), the top of
+worker column j (numbered from 0) and the ones after it keeps 1 of C-j for column j (`0.5` for the last two columns); every down split (the two workers of a column) is `0.5`. The orchestrator is the pane running the script and
+cannot be moved, and `herdr pane split` splits only the pane it is given; alone in its column it is full height, so the root
+right split is a full-height split. The coder is split right of the orchestrator (`--ratio` the orchestrator's share, `0.25` with three lanes), the top of
 the next column (coder2, or reviewer2 when coder2 is out) right of the coder (the coder's share of the worker columns still to come: `0.3333` with three
 columns), the top of the last column right of that one (`0.5`); then the second pane of each column down from its top
 (`0.5`). With two lanes the shares are `0.3333` and `0.5`. That is the creation order (coder, coder2, coder3,
-then reviewer, reviewer2, reviewer3 with the default team; the state file lists the panes in it). Then it **puts the automater back** below the orchestrator
-(`herdr pane move <pane> --tab <our tab> --target-pane <orchestrator> --split down --ratio 0.5 --no-focus`; the
-temporary tab disappears when it empties) before any agent is started: the automater is out of our tab for a few
-herdr calls only. A move counts only if herdr answers `changed: true` (a refused move, `changed: false`
-with a reason such as `same_tab`, exits 0). It is parked only in the one arrangement where the result is known:
-our tab holds exactly the orchestrator and the automater, directly below; any other arrangement (a third pane,
-the automater beside the orchestrator, an unreadable layout) is a logged WARN and the automater stays where it is,
-the worker columns being split off the orchestrator next to it. If parking fails, nothing was moved (a failed
-move that did move it is detected and counts as parked). Putting it back is retried
-(`AUTOMATER_RESTORE_ATTEMPTS`), and it also runs first in the `EXIT` trap, so any failure of the script
-(a failed split, a failed agent start) returns the automater to our tab before the trap closes the panes the run
-created. If it still cannot be put back it stays in its own temporary tab, and the log has an `ERROR` line with
-the `herdr pane move` command that fixes it; it is never closed.
-
-Without an automater in our tab (none, one in another tab, or a failed or ambiguous lookup) the root split is
-the same right split and the worker columns stand next to a full-height orchestrator. If coder2, coder3, coder4,
-reviewer2 or reviewer3 is left out (below), the lanes present keep their order. The trees by lane (`O` the orchestrator
-column, which is orchestrator over automater when the automater is there; `a/b` is a column of `a` over `b`):
+then reviewer, reviewer2, reviewer3 with the default team; the state file lists the panes in it). A leftover
+`mml-automater` pane (named so, or titled `MML Automater`) is never closed, moved or renamed: it is a logged WARN, and while it stays in our tab
+the columns are split off the orchestrator beside it and the layout is not tidy. If coder2, coder3, coder4,
+reviewer2 or reviewer3 is left out (below), the lanes present keep their order. The trees by lane (`O` the orchestrator's column; `a/b` is a column of `a` over `b`):
 
 | lanes present | columns | root split (O's share) | tree |
 |---|---|---|---|
@@ -143,8 +153,7 @@ After the splits the script reads `herdr pane layout` and fixes any split whose 
 one (beyond a small tolerance) with `herdr pane resize`; a failed fix is a logged WARN, never fatal. The expected
 ratio follows from where a split sits, keyed by the split's direction and its origin (the top-left pane): a down
 split is `0.5`; the right split whose origin is the orchestrator holds 1 of C+1, the one whose origin is the top pane
-of worker column j (from 0) holds 1 of C-j. Only splits made of our own panes (the orchestrator, the workers, and the automater
-when it sat alone below us) are judged: a split that also holds another pane of the tab (the automater beside us, a
+of worker column j (from 0) holds 1 of C-j. Only splits made of our own panes (the orchestrator and the workers) are judged: a split that also holds another pane of the tab (a leftover automater, a
 third pane) is the user's and is left alone. Measured on herdr
 (2026-10-02): `--ratio` is the share of the *existing* pane (the first child); `pane resize --amount` is a
 **delta of the split's own ratio**, not an absolute value (`--direction down --amount 0.1` took 0.5 to 0.6, `up
@@ -193,8 +202,8 @@ name and through the state file, so a pane left over from a previous run never s
 and creates; `tests/test_team_sh.py` and any throwaway-workspace run use another prefix so they can never find
 the live team by name. The state file, lock and log are per prefix too (`$CACHE_DIR/<prefix>-team.panes`,
 `.lock`, `.log`; the default prefix keeps `mml-team.*`), so a prefixed run neither closes nor rewrites the live
-team's recorded panes. `should_run()` still refuses the real `mml-coder*` / `mml-reviewer*` names, and the real `mml-automater`
-is never closed, whatever the prefix. `MML_TEAM_TITLE_SLEEP` (default 1) is the seconds between the title reads after reviewer2's and reviewer3's `/rename`; the tests set it to 0.
+team's recorded panes. `should_run()` still refuses the real `mml-coder*` / `mml-reviewer*` names and titles, and the real `mml-automater`
+(or a pane titled `MML Automater`) is never closed, whatever the prefix. `MML_TEAM_TITLE_SLEEP` (default 1) is the seconds between the title reads after reviewer2's and reviewer3's `/rename`; the tests set it to 0.
 
 ## Report files and `tools/await.sh`
 
@@ -247,13 +256,13 @@ would tell the orchestrator the worker is done when it may still be editing.
 ## Herdr restarts
 
 Herdr restarts its server occasionally and restores every pane via `claude --resume` / `codex
-resume`. Pane names (`mml-orchestrator`, `mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3`, `mml-automater`) survive a restart (the automater's can be lost: `team.sh` then renames an unnamed pane titled `MML Automater` in our tab); per-pane env
+resume`. Pane names (`mml-orchestrator`, `mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3`) survive a restart (the retired automater's was lost on 2026-10-17: a pane titled `MML Automater` with no agent name ran `team.sh` from its own `SessionStart` hook and built the columns around itself, hence the title check below); per-pane env
 set with `pane split --env` (`MML_ROLE`) does not. Inside Codex this is worse than a simple loss: the
 env a worker sees belongs to whichever Codex process started the shared `app-server` daemon, which
 may be a pane from a different project entirely. So `MML_ROLE` is only ever a fast-path hint, never
 load-bearing: `tools/team.sh`'s `should_run()` checks our own pane's Herdr agent name
-(`herdr agent get "$HERDR_PANE_ID"` → `.result.agent.name`) and refuses to act as orchestrator from a
-pane named `mml-coder*`, `mml-reviewer*` (so a future coder5 or reviewer4 is covered) or `mml-automater` (the automater's `MML_TEAM=0` is lost the same way), or if that lookup itself fails — ambiguity must block, not
+(`herdr agent get "$HERDR_PANE_ID"` → `.result.agent.name`) and session title (`herdr pane get` → `.result.pane.terminal_title_stripped`, which answers even before the agent has registered) and refuses to act as orchestrator from a
+pane named `mml-coder*`, `mml-reviewer*` (so a future coder5 or reviewer4 is covered) or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater`, or if either lookup itself fails — ambiguity must block, not
 default through, since acting as orchestrator from a worker pane is destructive (it closes and
 recreates the whole team).
 
@@ -274,6 +283,50 @@ so keep `lane3` rebased onto a master that has the `mml-coder3` refusal; until t
 `lane4`: keep `lane4` rebased onto a master that has the `mml-coder4` and `mml-reviewer2` refusal.
 
 ## Orphan pane cleanup
+
+**Strict records (m7-cycle r5).** `tools/team.sh` reads herdr records only through `strict_rec` / `strict_list` (jq definitions `JQ_DEFS`): a pane
+record needs nonempty whitespace-free string `pane_id` and `terminal_id` and a string `terminal_title_stripped`; an agent record a string `pane_id`, a
+`name` that is a string or null/absent and a string title; a list entry ids and a `name` of that kind; one malformed entry makes the whole list unknown.
+Unknown always means refuse / keep the pane / do not close / do not retry: an unusable `agent list` stops the run before anything is closed, an unusable
+`pane list` closes no orphan (the records are kept), a split answer that does not parse stops the run (nothing is recorded), and our own agent record
+(`get_own_name`: must carry our pane id; `agent_not_found` is the only "not registered yet") that does not parse refuses to run. Every close, in the
+name-based pass, the orphan pass and the failure trap, goes through `safe_close PANE TERMINAL AGENTS LABEL`, a wrapper of the one guarded write
+function below; a pane that cannot be proven is left alone, and in the name-based pass the run then stops instead of building a second team beside it.
+
+**One guarded write path (m7-cycle r6).** Every herdr call in `tools/team.sh` that changes anything (`pane close`, `pane split`, `pane resize`,
+`agent start`, `agent prompt` (including `/rename` and the briefs), `agent rename`) is made by `herdr_write PANE TERMINAL AGENTS LABEL VERB ARGS...` and
+nowhere else (`tests/test_team_sh.py` greps the script for it). Targets are always **pane ids**, never agent names. Immediately before the write
+it reads, each strictly parsed: `agent get PANE` (what is registered there; a `terminal_id` the record carries must be the expected one), then `pane get PANE`
+(the pane exists and its terminal is the expected one), and writes only if all of them agree: the registered state is one of `AGENTS` (`|`-separated:
+`@none` no agent, `@unnamed`, an exact name, or `@any` for our own pane only). It refuses (writes nothing, logs why) when a read fails or is
+unusable, when the terminal is not the expected one, when the pane is the retired automater (name or title), and, on our own pane, for anything but
+our own rename/split/resize on the terminal we started with or when the name or title is a worker's. Returns 95 (replaced terminal), 96 (pane gone), 97
+(refused or unknown) or herdr's own exit code. A mismatch or unknown never turns into a write, a retry or a drop of a record. The orphan pass keeps a
+record whose pane lookup was unknown (`safe_close` 1) or whose close failed, and drops it only when the pane is confirmed gone or has a different
+terminal; the next run closes it once the lookup works again. The final rename of the orchestrator (step 7) happens only when our agent record parses
+(unknown: warn and leave it), is not a worker's or the automater's (name or title), and the terminal is still ours; otherwise it warns and does nothing.
+Worker-title prefixes are the shared `is_worker_identity` (`mml-coder*`, `mml-reviewer*`, `mml-automater`, titles `MML Coder*`, `MML Reviewer*`,
+`MML Automater`; `session_cycle.py` agrees). **Layout:** `pane layout` is parsed by one strict parser before any ownership or resize decision: unique
+pane ids, numeric rectangles with positive size, unique nonempty split ids, direction `right`/`down`, ratio strictly between 0 and 1, and every pane of
+ours present. A layout that does not parse is a WARN and nothing is resized or moved; a pane whose rectangle is unusable is never taken for ours.
+**A resize moves the whole split (m7-cycle r7):** before it, every *member* pane of the split (each pane inside its rectangle, not only the origin the resize
+is addressed to) is checked with `herdr_check` (the reads and refusals of `herdr_write` without the write: pane id and terminal as recorded, the agent
+state one that we put there, `@none|@unnamed` for a worker pane we split off, `@any` for our own pane); an unknown or replaced member leaves the split, and
+the layout, alone (WARN, nothing resized). **Contradicting reads (r7):** an agent answer and a pane answer that name different terminals are *unknown*, not
+a replacement: `herdr_write` refuses (97, nothing written) and the orphan pass keeps the record. Replacement is established only by consistent reads: the
+pane answer names another terminal and the agent answer does not contradict it (it names that terminal, none, or our expected one while a second pane read
+gives the same other terminal again); the record is dropped then, and only then.
+
+**Fallback inventory (reads that can influence a write, and why none can authorize one).** `agent list` / `pane list` discovery (finds candidates only;
+every candidate goes through `herdr_write`'s own fresh reads), `reviewer_name_holder_state`, `reviewer_pane_is_vacant` / `reviewer_pane_is_ours` (decide
+whether the reviewer start may be *retried*; the retry is again a `herdr_write` addressed by pane id with its own reads), `reviewer_title_is_set`
+(decides whether to send `/rename` again or to accept; a failed read means "not set", and the send is guarded), `get_own_name` (our own identity at the
+start; the final rename re-reads through `read_agent_state`), `warn_if_automater` (logging), `error_code` (classifies an error already returned by a
+guarded write), `read_layout` (a layout is only used after the strict parser, and only feeds `herdr_write` resizes, each guarded, after `herdr_check` of every
+member pane of the split: a read of the layout alone never authorizes a resize), `herdr_check` (reads only; its result gates a resize, which is itself a guarded
+write). In `session_cycle.py`: the readiness, settle, counter and screen reads decide *when* to try and only ever lead to `Cycle.send`, which re-reads identity
+**and applies the whole gate of its phase** (readiness, session, counters) to its own fresh read before writing; the prompt acknowledgement counts as evidence only
+if it parses for the pinned pane and terminal. What stays is the inherent gap between the last validating read and the CLI call (herdr has no compare-and-swap).
 
 Step 2's name-based close only finds a worker pane if `herdr agent list` still knows its agent
 name. If a worker's agent process exits on its own (e.g. Codex self-updating and quitting) before
@@ -325,19 +378,10 @@ immediately, for a direct foreground run), it takes a non-blocking `flock` on
 (e.g. a rapid `/clear` firing the `SessionStart` hook more than once) logs and exits 0 rather than
 racing the first to close and recreate the same panes.
 
-**Parking the automater.** The way back (the orchestrator's tab) is recorded *before* the `pane move --new-tab`
-is requested, and cleared only once the automater is positively home: by a confirmed move back, or by a lookup
-(`agent get mml-automater`, then `pane get` of that pane, `AUTOMATER_LOOKUPS` tries) showing it in that tab. Every
-candidate pane, from the registry or the saved pane id, must also carry the `terminal_id` captured before the
-park (a pane id can be reused after a Herdr restart): a pane with another terminal is never moved and never
-counted as the automater, and if the original terminal cannot be located the restoration is given up with an
-`ERROR` and the recovery command. A
-move whose answer is an error is reconciled the same way: still in our tab clears the record, elsewhere or
-unknown keeps it for the restoration. `restore_automater` makes `AUTOMATER_RESTORE_ATTEMPTS` attempts, each
-needing a fresh successful terminal-identity lookup first (an unconfirmed identity moves nothing), looks once more, and otherwise logs an `ERROR` with the `herdr pane
-move` command to run (worded "may be STILL PARKED" when its location could not be confirmed). It also runs from
-the `EXIT` trap, which `SIGTERM`, `SIGINT` and `SIGHUP` now reach (exit 143/130/129), so an interrupt during
-the move still puts the automater back.
+**Retired: parking the automater.** Until 2026-10-17 `team.sh` parked a hand-launched `mml-automater` in a temporary tab while the
+columns were split off and put it back (with a recorded way back, terminal-identity checks and an `EXIT`-trap restoration), and
+renamed an unnamed pane titled `MML Automater`. All of that is gone with the automater; the automater refusal inside `herdr_write` (read from the pane and the agent record) remains as a
+fail-closed guard (by name and by title) in the orphan and cleanup passes so a stale record can never close such a pane.
 
 ## Coder brief
 

@@ -460,6 +460,11 @@ Declarations of the split overlays `st0c` and `st1b` live once per overlay in `i
 includes it after its own includes; a new extern or prototype of these overlays goes there, in its sorted place, not into a `.c` file).
 Scalar externs whose address is used are declared as arrays (`extern u8 D_8010C608[];`), so an `&` of them stays a plain pointer; a
 byte view of a record that does not follow the record's type carries `/* PS1-layout */` (C7).
+The same holds for `st0e`, `st1a`, `st06` and `st1d` (m7-headers17): `include/ovl/st0e_decls.h`, `st1a_decls.h`, `st06_decls.h` and
+`st1d_decls.h`, one per overlay, written by hoisting every file-scope type, extern and prototype out of the overlay's `src/ovl/<ov>/*.c`
+(the asm-only functions that were `()` there got their real parameter lists; a prototype whose parameter type would change a call site's
+codegen, such as a `char` one, uses `s32`). A byte view the code really takes across a record's fields carries `/* PS1-layout */` or, when
+the stage-record field at that offset has another type, `/* PS1-layout: fNN as <type> */`.
 
 ## Renaming a symbol (what the build does)
 1. Add the line to the symbols file. `configure.py` re-runs splat when that file's mtime is newer than splat's stamp

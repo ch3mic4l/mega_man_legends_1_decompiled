@@ -78,9 +78,9 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
 ## Agent team (Herdr)
 Roles, layout, briefs and the review loop: **`docs/team.md`** ("Current setup" first). In short: **mml-orchestrator** talks to the user
 and delegates; coders **mml-coder**, **mml-coder2** (`~/MML1-decomp`, branch `decomp`), **mml-coder3** (`~/MML1-lane3`, branch `lane3`);
-Codex reviewers **mml-reviewer**, **mml-reviewer2**, **mml-reviewer3** review every diff, never edit or commit; **mml-automater** (hand-launched)
-runs handoff → `/clear` → `/pickup` when the orchestrator reports done. coder4 is retired: never dispatch to it.
+Codex reviewers **mml-reviewer**, **mml-reviewer2**, **mml-reviewer3** review every diff, never edit or commit. At the end of a session the orchestrator writes
+`HANDOFF.md`, then runs `tools/session_cycle.py --pane "$HERDR_PANE_ID"` (handoff → `/clear` → `/pickup`; the retired `mml-automater` is gone). coder4 is retired: never dispatch to it.
 **If your own pane is named** `mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3` or
-`mml-automater` (the authoritative check; `MML_ROLE` is only a hint), you are not the orchestrator: read `docs/team.md` and don't start the team.
+`mml-automater` (or titled `MML Automater`) (the authoritative check; `MML_ROLE` is only a hint), you are not the orchestrator: read `docs/team.md` and don't start the team.
 A Haiku swarm worker (a subagent) follows its worker brief instead of the team and session workflow; the golden rules and the C
 conventions above still apply to it.
