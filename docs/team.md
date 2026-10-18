@@ -70,14 +70,26 @@ only code that calls `herdr agent prompt` or `agent send-keys` is `Cycle.send`: 
 pane **and terminal** and its name is the orchestrator's (the name seen at the start, or none or `mml-orchestrator`, because a `/clear` loses it); a terminal
 replaced before the `/clear` or before the pickup prompt stops the cycle with nothing more sent (exit 1). **The whole gate at the last read (m7-cycle r7):**
 `Cycle.send` takes the reference record its phase was judged from and applies the *whole* gate to its own fresh read, not identity only: ready
-(`interactive_ready` exactly `true`, a ready status), known activity counters, the same session, equal `state_change_seq` and `completion_seq`. Before
+(`interactive_ready` true, herdr's own or settled from the screen as below, and a ready status), known activity counters, the same session, equal `state_change_seq` and `completion_seq`. Before
 the `/clear` or the first pickup prompt, activity in that read (a busy agent, a fast completed turn, a new session) sends nothing and restarts the
 settle. Before a retry's `ctrl+u` or second prompt, a turn found in that read (working/blocked, a counted completion, a state change) means the pickup
 prompt landed (the cycle is done, no second send); a read that is neither unchanged nor a turn aborts (Failed: the prompt may or may not have landed). The worker-title prefix is `MML Coder`,
-`MML Reviewer`, `MML Automater` with no word boundary, as in `team.sh` (`MML Coder2`, `MML Reviewer3` are workers too). `interactive_ready` counts only as exactly `true`, and `state_change_seq` (the counter herdr always sends) only as an integer; an absent or
+`MML Reviewer`, `MML Automater` with no word boundary, as in `team.sh` (`MML Coder2`, `MML Reviewer3` are workers too). `state_change_seq` (the counter herdr always sends) counts only as an integer; an absent or
 mistyped one is "cannot tell": the session never settles (the cycle times out with nothing sent), the final gate does not pass, and a prompt that might
 have started a turn is never retried. `completion_seq` is sent only once an agent has completed a turn (herdr 0.9.5), so absent is compared as it is
-(absent == absent) and a present non-integer is unknown. Options, exit codes and the rest: `docs/commands.md`.
+(absent == absent) and a present non-integer is unknown; a `null` `completion_seq` (herdr sends one while a turn runs) is absent.
+**`interactive_ready` null or absent is "not reported" (m7-cycle r11).** herdr sets `interactive_ready` only for an agent it started itself (`herdr agent start`);
+the orchestrator's Claude, started by a shell command, has it null or absent in every state (the first live cycle, 2026-10-18, waited on it for 68 s and sent
+nothing). `true` stays ready. `false`, or a value of another type, stays "not ready", and the screen never overrules it. For a ready state (`idle`/`done`) with
+it null or absent, `Cycle.poll` (so the settle before the `/clear`, the new session's readiness, `Cycle.send`'s last read and `unchanged` alike) reads the pinned
+pane (`herdr agent read PANE --source visible --lines 60 --format ansi`) and `screen_prompt` accepts only Claude Code's empty input box: the screen ends in a rule
+line, exactly one line starting with `❯`, a rule line, then at most 6 footer lines (the mode line, `/rc`); nothing after the `❯` but whitespace or dim (SGR 2) text
+(the placeholder `Try "how does <filepath> work?"`, a prompt suggestion; a colour such as `38;2;2;2;2` is not dim, a dim `[Pasted ...]` is content); no footer or
+spinner line saying `esc to interrupt`, `Esc to cancel`, `Enter to select`, `(y/n)` or `Foo… (2s`; only SGR escapes. A question or approval UI, a menu (`/model`:
+herdr calls it `idle`), a running tool, a typed input line, an empty or unreadable read, an escape that is not styling: not ready, nothing sent. The record herdr
+gave is not rewritten; a working agent costs no read. **Why it waits (m7-cycle r11):** while a settle is not met the cycle logs the reason at most every 30 s
+(`not ready: interactive_ready is not reported and there is no empty input prompt on the screen (the input line holds typed text ...)`, `the agent is working`,
+`state_change_seq moved; the settle restarts`, `the session id has not changed yet`), so a stuck cycle is diagnosable from `mml-cycle.log`. Options, exit codes and the rest: `docs/commands.md`.
 
 ## Older overview
 
