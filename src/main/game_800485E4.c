@@ -29,9 +29,62 @@ typedef struct {
     s32 z;
 } Vec3i;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800485E4);
+typedef void TransFn(u8 *rec);
+extern u32 D_8008A778[]; /* per transition kind (byte +4 of the record): PS1 code address of its handler */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048620);
+/* The handler of the scene record's mode that opening a door starts (func_8001D990 reaches it through D_80089024 every frame while a scene transition runs, with
+ * the scene record D_800C4C48; seen at the second door of the game, opened with the CIRCLE button): hands the record to the routine that its byte +4 (the phase
+ * of the transition) names in D_8008A778. Phase 0 is func_80048620. */
+void func_800485E4(u8 *rec) {
+    PS1_FN(TransFn, D_8008A778[rec[4]])(rec);
+}
+
+/* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
+typedef struct {
+    s16 pos[4]; /* 0x00 D_800C3558 */
+    s16 dst[4]; /* 0x08 D_800C3560 */
+    u16 h10;    /* 0x10 D_800C3568 */
+    u16 ang;    /* 0x12 D_800C356A */
+    s8 mode;    /* 0x14 D_800C356C */
+    s8 b15;     /* 0x15 D_800C356D */
+    u8 b16;     /* 0x16 D_800C356E */
+    u8 b17;     /* 0x17 D_800C356F */
+    u8 b18;     /* 0x18 D_800C3570 */
+    u8 b19;     /* 0x19 D_800C3571 */
+} Stg_req;
+PS1_LAYOUT(Stg_req, 0x1A);
+
+extern Stg_req D_800C3558[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
+extern u32 D_8008A9D4[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
+extern u32 D_8008A9F4[]; /* the routine table the record's +0xA4 is set to */
+extern u32 D_800BC7F0[];
+s32 func_80042238(u8 *rec);
+
+/* Phase 0 of the scene transition that a door starts (the scene record D_800C4C48, which func_800485E4 dispatches on its byte +4 = 0; byte +5 is the step): step 0 sets bits 0 and 1 (|= 3) of the player's flag byte +6, runs
+ * func_8002EE90(8, 0x80) and steps on; step 1 (also reached by falling through from step 0) waits for func_80042238 on the player to answer nonzero, then copies the
+ * word D_8008A9D4[(s16)h10 >> 10] of the request record into D_800BC7F0, points the record's +0xA4 at D_8008A9F4, clears its word +0xC and step byte +5, and
+ * moves byte +4 on to the next phase (func_80048704, the next stop). Any other step does nothing. */
+void func_80048620(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    Stg_req *req = D_800C3558;
+
+    switch (rec[5]) {
+    case 0:
+        pl->f06 |= 3;
+        func_8002EE90(8, 0x80);
+        rec[5] = rec[5] + 1;
+        /* fallthrough */
+    case 1:
+        if (func_80042238(D_800B51B0) != 0) {
+            D_800BC7F0[0] = D_8008A9D4[(s16)req->h10 >> 10];
+            *(u32 *)(rec + 0xA4) = PS1_A(D_8008A9F4); /* PS1-layout */
+            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+            rec[5] = 0;
+            rec[4] = rec[4] + 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048704);
 
@@ -2997,24 +3050,9 @@ typedef struct {
 } Stg_ent;
 PS1_LAYOUT(Stg_ent, 0x18);
 
-/* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
-typedef struct {
-    s16 pos[4]; /* 0x00 D_800C3558 */
-    s16 dst[4]; /* 0x08 D_800C3560 */
-    u16 h10;    /* 0x10 D_800C3568 */
-    u16 ang;    /* 0x12 D_800C356A */
-    s8 mode;    /* 0x14 D_800C356C */
-    s8 b15;     /* 0x15 D_800C356D */
-    u8 b16;     /* 0x16 D_800C356E */
-    u8 b17;     /* 0x17 D_800C356F */
-    u8 b18;     /* 0x18 D_800C3570 */
-    u8 b19;     /* 0x19 D_800C3571 */
-} Stg_req;
-PS1_LAYOUT(Stg_req, 0x1A);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
-extern Stg_req D_800C3558[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
