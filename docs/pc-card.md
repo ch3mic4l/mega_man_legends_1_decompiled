@@ -1450,7 +1450,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zk/` (not committed
 | 0 | `func_80122C54` ~974 times, clean |
 | 1, 2, 3 | `func_80122E60` / `Stg_move_hit_step` (1-964 times) / `func_80122FE4` (30-993 times), all `f0A` = 0..3, clean |
 | 4, `f0A` = 1, 2, 3 | `func_80123094` 964 times, clean |
-| 4, `f0A` = 0 | stops, in turn, at `func_8005D7C0` (via `func_801038C4`, state 1), `func_8011A9EC` (index 828; object loop `func_80017094` <- `func_80015DB4` <- `func_800158F0`), `func_8011ADB4` (its mode handler, entry 0 of `D_80131988`), `func_8002F9EC` (its bank wrapper); with all four converted the run stops at `func_8002CA10` (main, 264 B, `game_8001F23C.c`; the shadow draw at the sixth `func_8011A9EC` line `func_8002CA10(&v, 0x12C, 0x200, 0)`) |
+| 4, `f0A` = 0 | stops, in turn, at `func_8005D7C0` (via `func_801038C4`, state 1), `func_8011A9EC` (index 828; object loop `func_80017094` <- `func_80015DB4` <- `func_800158F0`), `func_8011ADB4` (its mode handler, entry 0 of `D_80131988`), `func_8002F9EC` (its bank wrapper); with all four converted the run stops at `func_8002CA10` (main, 264 B, `game_8001F23C.c`; the shadow draw `func_8002CA10(&v, 0x12C, 0x200, 0)` of `func_8011A9EC`) |
 | 5 | `func_80122E74` 964 times, clean |
 
 Re-running the set-up (`f08` := 0 at calls 100 and 600) and `f08` := 2 (`func_80122C34`) are clean. On the throw's object (`func_8010A9EC`'s, calls 50 and 400 of the V = 2 run at N = 1,000): `f09` := 0 stopped at `func_8010AC90` (index 766; then clean, entered 994 and 644 times), `f09` := 3 (`func_8010B0C4`) and 4 (`func_8010B438`) are clean, `f08` := 2 at call 50 enters `func_8010AC70` once, clean.

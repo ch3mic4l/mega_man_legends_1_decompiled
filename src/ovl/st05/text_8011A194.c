@@ -688,11 +688,11 @@ void func_8011A9EC(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     do {
-        *(u16 *)((u8 *)obj + (i << 3) + 0x186) = 0x4210; /* PS1-layout */
+        *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x4210; /* PS1-layout */
         i++;
     } while (i < 14);
-    *(u16 *)(sub + 2) = rand();
-    *(s32 *)(sub + 0xE0) = SquareRoot0(obj->f80);
+    *(u16 *)(sub + 2) = rand(); /* PS1-layout */
+    *(s32 *)(sub + 0xE0) = SquareRoot0(obj->f80); /* PS1-layout */
     PS1_FN(StgFn, D_80131988[obj->f08])(obj);
     prev = obj->fAD;
     cur = *(u8 *)&obj->fAC;
@@ -712,7 +712,7 @@ void func_8011A9EC(StgRec *obj) {
             break;
         }
     }
-    *(s8 *)(sub + 0xEC) = i;
+    *(s8 *)(sub + 0xEC) = i; /* PS1-layout */
     ox = (s16)obj->pos.x >> 9;
     for (i = 0; i < 4; i++) {
         if (!(ox < D_801319D4[i].minx) && ox < D_801319D4[i].maxx && !((oz = (s16)obj->pos.z >> 9) < D_801319D4[i].minz) && oz < D_801319D4[i].maxz) {
@@ -722,7 +722,7 @@ void func_8011A9EC(StgRec *obj) {
     if (i == 4) {
         i = 3;
     }
-    *(s8 *)(sub + 0xED) = i;
+    *(s8 *)(sub + 0xED) = i; /* PS1-layout */
     if (*(u16 *)sub & 0x100) {
         v = *(SVECTOR *)((u8 *)obj + 0x180); /* PS1-layout */
         v.vy += 0x1E0;
@@ -756,7 +756,7 @@ void func_8011ADB4(StgRec *obj) {
     sub = (u8 *)obj + 0x440; /* PS1-layout */
     obj->f54 = 0;
     if (obj->f03 == 0) {
-        obj->f56 = (obj->f0C << 9) & 0xE00;
+        obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     }
     obj->f58 = 0;
     *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
@@ -769,15 +769,15 @@ void func_8011ADB4(StgRec *obj) {
     obj->f158 = 0x04000400;
     *(u32 *)((u8 *)obj + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E */
     *(u16 *)sub = 0x19E;
-    *(u32 *)(sub + 4) = 0;
-    *(u32 *)(sub + 8) = 0;
+    *(u32 *)(sub + 4) = 0; /* PS1-layout */
+    *(u32 *)(sub + 8) = 0; /* PS1-layout */
     i = 0;
     do {
-        *(u32 *)(sub + (i << 4) + 0x10) = 0;
-        *(u32 *)(sub + (i << 4) + 0x14) = 0;
+        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x10) = 0;
+        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x14) = 0;
         i++;
     } while (i < 9);
-    func_80036478(sub + 0xA0, 0xA, -0x1F4);
+    func_80036478(sub + 0xA0, 0xA, -0x1F4); /* PS1-layout */
     hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
     obj->f78 = PS1_A(D_801319C8);
     obj->f6E = hp;
@@ -803,15 +803,15 @@ void func_8011ADB4(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     i = 0;
     do {
-        *(u16 *)((u8 *)obj + (i << 3) + 0x186) = 0x4210; /* PS1-layout */
+        *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x4210; /* PS1-layout */
         i++;
     } while (i < 14);
     obj->f15E = 0;
-    sub[0xED] = 1;
-    sub[0xEE] = 1;
-    sub[0xEB] = 0;
-    sub[0xEA] = 0;
-    *(u16 *)(sub + 4) = 0xF;
+    sub[0xED] = 1; /* PS1-layout */
+    sub[0xEE] = 1; /* PS1-layout */
+    sub[0xEB] = 0; /* PS1-layout */
+    sub[0xEA] = 0; /* PS1-layout */
+    *(u16 *)(sub + 4) = 0xF; /* PS1-layout */
 }
 
 extern u32 D_80131998[];
@@ -1281,7 +1281,6 @@ s32 func_8011D580(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D6F8);
 
-extern u32 D_8009884C;
 
 s32 func_8011D830(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x440; /* PS1-layout: the effect sub-record */
@@ -2309,7 +2308,7 @@ void func_80122C34(StgRec *obj) {
  * Nearest build 16 differing lines (score 325), 524 B, same size: the first loads of the touch test (the object's x, the player's x and y, the object's z) come in another order and the player's pointer is in
  * a2 against a3 (`docs/hard.md`). */
 void func_80122C54(StgRec *obj) {
-    StgSub *sub = (StgSub *)&obj->fBC; /* PS1-layout: the flag/counter group at +0xBC */
+    StgSub *sub = (StgSub *)((u8 *)obj + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 dx;
     s32 dz;
@@ -2893,7 +2892,6 @@ void func_80124C8C(StgRec *arg0) {
 }
 
 extern u32 D_80132294[];
-void func_8002CA10(void *, s32, s32, s32);
 
 /* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_80132294[f08], then
  * rebuilds the object's matrix from scratch: the scale (the halfword at +0xE6 in all three axes) times the rotation from the angles at +0x54, with the position
