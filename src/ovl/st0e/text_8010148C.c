@@ -242,9 +242,9 @@ void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2) {
             ((ObjHdr *)temp_v0)->flag = 5;
             ((ObjHdr *)temp_v0)->kind = 0x80;
             temp_v0->f3 = 0x40;
-            *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)((u8 *)arg0 + 0x188); /* PS1-layout: an 8-byte copy of the position at +0x188 of the record */
+            *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)&arg0->f180[1];
         }
-        temp_s0 = (u8 *)arg0 + 0x188 /* PS1-layout */;
+        temp_s0 = (u8 *)&arg0->f180[1];
         func_8010D9F8(0, 1, 2, temp_s0);
         func_8010D9F8(0, 2, 2, temp_s0);
         func_8010D9F8(0, 3, 4, temp_s0);
@@ -876,7 +876,7 @@ void func_80104F10(StgRec *arg0) {
         ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
         arg0->f40 = arg0->f28;
     } while (0);
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
     arg0->fAD = arg0->fAC;
     arg0->f15E = 0x4210;
@@ -1297,7 +1297,7 @@ void func_801060DC(StgRec *arg0) {
     temp_a1 = (s32)arg0->f28;
     do { } while (0); /* permuter: an empty statement here fixes the register order and the colour constant */
     arg0->f40 = temp_a1;
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fB4 = 0x808080;
     *(u8 *)((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
     func_80106380(arg0, temp_a1);
@@ -1310,7 +1310,7 @@ void func_801060DC(StgRec *arg0) {
         *(u8 *)&arg0->fCC = (u8)(temp_v1 + 1);
         *(u16 *)&arg0->fAE = (u16)(*(u16 *)&arg0->fAE + D_80110430[temp_v1]);
         *(u8 *)&arg0->fCC = (u8)(*(u8 *)&arg0->fCC & 0x1F);
-        RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
+        RotMatrixYXZ((SVECTOR *)&((StgMove *)arg0)->rot, temp_s0);
         sp10[0] = 0x200;
         sp10[1] = 0x200;
         sp10[2] = 0x200;
@@ -1742,7 +1742,7 @@ void func_8010766C(ObjHdr *h) {
     sp10[5] = 0;
     sp10[6] = 0;
     sp10[7] = 0;
-    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)sp10); /* PS1-layout: an SVECTOR over f54, f56 and f58 */
+    RotMatrix((SVECTOR *)&((StgMove *)arg0)->rot, (MATRIX *)sp10);
     MulMatrix(temp_s1, (MATRIX *)sp10);
     if (*(u8 *)arg0 & 2) {
         func_8002CA10((u8 *)arg0 + 0xAC, 0x30, 0x200, arg0->f56); /* PS1-layout: the address of fAC passed to func_8002CA10 as a byte pointer */
@@ -1767,7 +1767,7 @@ void func_801078A8(StgRec *arg0) {
     arg0->f00 |= 6;
     func_8002F9C4((u8 *)arg0, NULL);
     m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, m);
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)arg0)->rot, m);
     sp10[0] = 0x1000;
     sp10[1] = 0x1000;
     sp10[2] = 0x1000;
@@ -1792,7 +1792,7 @@ void func_801079BC(StgRec *arg0) {
         *(u16 *)&arg0->f54 = (u16)((*(u16 *)&arg0->f54 + 0x1E) & 0xFFF);
     }
     temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout: a MATRIX over ... (f8C .. fA8) */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout: an SVECTOR over f54, f56 and f58 */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)arg0)->rot, temp_s0);
     sp28[0] = 0x1000;
     sp28[1] = 0x1000;
     sp28[2] = 0x1000;
@@ -1947,7 +1947,7 @@ void func_801082D8(StgRec *arg0) {
 
     PS1_FN(StgFn, D_801104EC[arg0->f08])(arg0);
     m = (u8 *)arg0 + 0x8C; /* PS1-layout: the sub-record at +0x8C */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)m); /* PS1-layout: an SVECTOR over f54, f56 and f58 */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)arg0)->rot, (MATRIX *)m);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
@@ -2068,7 +2068,7 @@ void func_80108694(StgRec *arg0) {
         func_800341BC((u8 *)arg0 + 0xE0 /* PS1-layout */, 0x80, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xE8 /* PS1-layout */, 0x04080000, 0, 0);
         *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
         m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-        RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), m); /* PS1-layout */
+        RotMatrix((SVECTOR *)&((StgMove *)arg0)->rot, m);
         sp28.vx = 0x200;
         sp28.vy = 0x200;
         sp28.vz = 0x200;
