@@ -182,7 +182,10 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
                     ("src/main/game_8005ECE0.c", "func_80060248", "real"),
                     ("src/main/game_8005ECE0.c", "func_80060EC0", "real"),
                     ("src/main/game_8005ECE0.c", "func_80061840", "real"),
-                    ("src/main/game_8005ECE0.c", "func_800602A4", "real")]
+                    ("src/main/game_8005ECE0.c", "func_800602A4", "real"),
+                    # func_800627D8 (MATCHING) and func_80062880 (FUNCTIONAL), the SELECT menu's two draws, called by func_800625DC in its own unit (that test records the calls: wraps.c, FTG_627D8, FTG_62880)
+                    ("src/main/game_8006259C.c", "func_800627D8", "real"),
+                    ("src/main/game_8006259C.c", "func_80062880", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
@@ -234,8 +237,6 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, func_80060EC0, func_80061840, func_800602A4: FUNCTEST_DOUBLES)
                       # and func_8001DA58 (FUNCTEST_FIXED_WRAPS, its own hook)
                       "func_80063F28", "Cd_enqueue_7_file", "Screen_fx_start", "func_8005C218",
-                      # func_800625DC's test (src/pc/functest/func_800625DC.c): the SELECT menu's two asm draws (Cd_enqueue_6, Cd_is_busy and func_8001A008 are above)
-                      "func_80062880", "func_800627D8",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of

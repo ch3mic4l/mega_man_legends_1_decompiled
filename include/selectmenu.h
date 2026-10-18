@@ -17,7 +17,7 @@ PS1_LAYOUT(SelectMenu, 8);
 
 void func_8006259C(void);
 s32 func_800625DC(void);
-/* the menu's two draws (asm, called by func_800625DC's step 0): func_800627D8 queues a full-screen quad, func_80062880 reads Game_work and draws the entries */
+/* the menu's two draws, called by func_800625DC's step 0: func_800627D8 queues a quad over x 0x20..0x11F, y 0..0xF0; func_80062880 queues a 16 x 16 quad at the corner that the game stage selects */
 void func_800627D8(void);
 void func_80062880(void);
 

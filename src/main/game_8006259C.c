@@ -94,9 +94,130 @@ s32 func_800625DC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800625DC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800627D8);
 
+typedef struct {
+    s16 x;
+    s16 y;
+} MenuMark;
+
+/* A textured quad (POLY_FT4) with its texture-coordinate pairs as halfwords (v << 8 | u), the way the two SELECT menu draws write them. */
+typedef struct {
+    u32 tag;
+    u32 rgbc;
+    s16 x0, y0;
+    u16 uv0, clut;
+    s16 x1, y1;
+    u16 uv1, tpage;
+    s16 x2, y2;
+    u16 uv2, pad0;
+    s16 x3, y3;
+    u16 uv3, pad1;
+} MenuQuad;
+PS1_LAYOUT(MenuQuad, 0x28);
+
+typedef struct {
+    u8 pad0[0x50];
+    s8 b50; /* the area index (Game_stage) */
+    s8 b51; /* the entry point index */
+} MenuGameWork;
+
+/* Draws the SELECT menu's backdrop: one flat-grey textured quad over x 0x20..0x11F, y 0..0xF0 (texture page word 0x8C, clut word 0x3E80, v 0 at both
+ * top corners), linked into the third entry of the current display buffer's ordering table. Takes the next 0x28 bytes of the primitive buffer through
+ * the scratchpad cursor (+0x70). */
+void func_800627D8(void) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    MenuQuad *quad = PS1_P(MenuQuad, *prim_ptr);
+    DispBuf *disp_buf;
+
+    *prim_ptr = PS1_A((u8 *)quad + 0x28);
+    quad->tag = 0x09000000;
+    quad->x2 = 0x20;
+    quad->x0 = 0x20;
+    quad->x3 = 0x11F;
+    quad->x1 = 0x11F;
+    quad->y3 = 0xF0;
+    quad->y2 = 0xF0;
+    quad->tpage = 0x8C;
+    quad->uv1 = 0xFF;
+    quad->uv2 = 0xF000;
+    quad->rgbc = 0x2C808080;
+    quad->uv0 = 0;
+    quad->uv3 = 0xF0FF;
+    disp_buf = PS1_P(DispBuf, D_80098934[0]);
+    quad->y1 = 0;
+    quad->y0 = 0;
+    quad->clut = 0x3E80;
+    AddPrim(&disp_buf->ot, quad);
+}
+
+#ifdef NON_MATCHING
+extern MenuMark D_8008DB34[]; /* per index: the corner (x, y) of the 16 x 16 marker drawn for it */
+
+/* Draws a 16 x 16 marker quad (texture page word 0x8C, clut word 0x3E80, flat grey, v 0xF0..0xFF, u from the scratchpad halfword at +2: (value & 7) << 4)
+ * at the corner (x + 0x18 .. x + 0x27, y - 8 .. y + 7) that D_8008DB34 gives for the index the game stage selects: stage 3 and 27 use the entry point
+ * index (b51) capped at 3, stage 15 uses 6, stage 19 uses 10, stage 28 uses 8, stages 23 and 29 draw nothing, any other stage uses the area index (b50).
+ * FUNCTIONAL: the match attempt stopped at 50 differing lines (tools/diff.py score 310, after 45 minutes by hand and two permuter runs of 25 and 15 minutes): cc1 allocates other registers for the
+ * vertex sums (t1/a3/v1 where the original has v1/a3/t0), hoists the load of the cursor above the load of y, and stores the pairs y3/y2 and the last texture halfword in other places; equiv:
+ * src/pc/functest/func_80062880.c. */
+void func_80062880(void) {
+    MenuGameWork *work = (MenuGameWork *)D_800C1B10;
+    u32 *prim_ptr;
+    MenuQuad *quad;
+    DispBuf *disp_buf;
+    s32 idx;
+    s32 x;
+    s32 y;
+    s32 frame;
+
+    switch ((s8)((u8)work->b50 - 3)) {
+    case 0:
+    case 24:
+        idx = work->b51 < 3 ? work->b51 : 3;
+        break;
+    case 12:
+        idx = 6;
+        break;
+    case 16:
+        idx = 10;
+        break;
+    case 25:
+        idx = 8;
+        break;
+    case 20:
+    case 26:
+        return;
+    default:
+        idx = work->b50;
+        break;
+    }
+    x = D_8008DB34[idx].x;
+    y = D_8008DB34[idx].y;
+    prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    quad = PS1_P(MenuQuad, *prim_ptr);
+    *prim_ptr = PS1_A((u8 *)quad + 0x28);
+    frame = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 7) << 4;
+    quad->tag = 0x09000000;
+    quad->tpage = 0x8C;
+    quad->rgbc = 0x2C808080;
+    quad->x0 = x + 0x18;
+    quad->x1 = x + 0x27;
+    quad->x2 = x + 0x18;
+    quad->x3 = x + 0x27;
+    quad->y0 = y - 8;
+    quad->y1 = y - 8;
+    quad->y2 = y + 7;
+    quad->y3 = y + 7;
+    quad->uv0 = frame | 0xF000;
+    quad->uv1 = (frame + 0xF) | 0xF000;
+    quad->uv2 = frame | 0xFF00;
+    quad->uv3 = (frame + 0xF) | 0xFF00;
+    disp_buf = PS1_P(DispBuf, D_80098934[0]);
+    quad->clut = 0x3E80;
+    AddPrim(&disp_buf->ot, quad);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062880);
+#endif
 
 extern s32 D_800C4C10[]; /* extent unknown; incomplete array preserves absolute addressing */
 
