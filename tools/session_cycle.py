@@ -332,9 +332,19 @@ def is_rule(line):
         return True
     return bool(TITLED_RULE.fullmatch(line)) and sum(ch in "─━" for ch in line) >= 20
 # The passive footer forms seen below the input box on real screens (2.1.302): the mode line `⏵⏵ auto mode on (shift+tab to cycle)`, the
-# background-shell notice `2 shells · ↓ to manage`, `/rc`, `Ctrl+Y to paste deleted text`, in any order, separated by spaces or ` · `.
+# background-shell notice `2 shells · ↓ to manage`, `/rc`, `Ctrl+Y to paste deleted text`, the context notice (`5% until auto-compact`, below), in any
+# order, separated by spaces or ` · `.
 # A footer line made of anything else (another `❯` line or box, `search prompts:`, a menu or approval text, another mode) is refused.
-_FOOTER_ITEM = r"(?:⏵⏵ auto mode on|\(shift\+tab to cycle\)|Ctrl\+Y to paste deleted text|/rc|[0-9]+ shells?|↓ to manage)"
+# The context notice Claude Code draws on its own line below the footer, right-aligned (grey), when the context fills (2.1.302 renderer,
+# the token-warning component: `${pct}% until auto-compact`, or `${pct}% context used` when auto-compact does not apply, then ` · /model <alias>`
+# when a bigger-context model is on offer; the error-coloured `Context low (N% remaining)` with ` · Run /compact to compact & continue` or
+# ` · /model <alias>` when the context is nearly full). Seen on a real screen (2026-10-18 09:02): `5% until auto-compact`. The rest are the
+# renderer's exact strings, not yet seen on a screen; the model alias is any run of name characters.
+_PCT = r"(?:100|[1-9]?[0-9])"
+_MODEL_HINT = r"(?: · /model [A-Za-z0-9._\[\]-]+)"
+_CONTEXT_NOTICE = (rf"(?:{_PCT}% (?:until auto-compact|context used){_MODEL_HINT}?"
+                   rf"|Context low \({_PCT}% remaining\)(?: · Run /compact to compact & continue|{_MODEL_HINT})?)")
+_FOOTER_ITEM = rf"(?:⏵⏵ auto mode on|\(shift\+tab to cycle\)|Ctrl\+Y to paste deleted text|/rc|[0-9]+ shells?|↓ to manage|{_CONTEXT_NOTICE})"
 FOOTER_LINE = re.compile(rf"{_FOOTER_ITEM}(?:(?:\s*·\s*|\s+){_FOOTER_ITEM})*")
 NOT_AN_INPUT_SCREEN = re.compile(r"esc to interrupt|esc to cancel|enter to (select|confirm)|to navigate|\(y/n\)|\[y/n\]", re.I)
 RUNNING_LINE = re.compile(r"^[^\w\s]\s.*(…|\.\.\.)")  # a spinner or tool line ("✻ Cooking… (2s · thinking)", "⎿  Running…")
