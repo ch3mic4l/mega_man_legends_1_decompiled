@@ -1397,7 +1397,33 @@ void func_8010BE28(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BE64);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BF78);
+void func_8010BF78(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 v[3];
+    SVECTOR *rec_pos;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        rec_pos = (SVECTOR *)&arg0->pos;
+        D_800B5334 = 0;
+        pl->f00 &= 0xFD;
+        D_800B526D |= 0x80;
+        /* codegen: the coordinates are read through s16 views of the members (plain member reads are scheduled above the flag stores) */
+        v[0] = *(s16 *)&arg0->f180[0].vx;
+        v[1] = *(s16 *)&arg0->f180[0].vy - 0x20;
+        v[2] = *(s16 *)&arg0->f180[0].vz;
+        func_80039FAC(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        func_800322A8((u8 *)arg0, 1, 0);
+        D_8012BA08 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
+        arg0->f08 = 2;
+        return;
+    }
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+        return;
+    }
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+}
 
 void func_8010C090(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
