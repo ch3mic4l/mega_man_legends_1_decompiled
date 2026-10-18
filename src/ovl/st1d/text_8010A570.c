@@ -17,7 +17,20 @@
 #include "ovl/st1d_decls.h"
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A570);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A844);
+void func_8010A844(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x40;
+        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_80047148(arg0, (u8 *)arg0 + 0x180); /* PS1-layout */
+    }
+    arg0->f08 = 2;
+    arg0->f00 &= 0xFD;
+}
 
 void func_8010A8CC(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
