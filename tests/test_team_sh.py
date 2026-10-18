@@ -49,6 +49,7 @@ the other pane's name); agent_not_running and unrelated errors behave as before;
 
 import json
 import os
+import re
 import subprocess
 import textwrap
 import time
@@ -68,6 +69,7 @@ STUB = textwrap.dedent(
     st = json.load(open(state_path))
     args = sys.argv[1:]
     st["calls"].append(args)
+    st.setdefault("raw_calls", []).append(args)  # `calls` shows a prompt's target by the agent name registered there; this is what was typed
 
     def save():
         json.dump(st, open(state_path, "w"))
@@ -188,6 +190,8 @@ STUB = textwrap.dedent(
     elif cmd == ["agent", "get"]:
         a = by_target(args[2])
         if not a:
+            if args[2] in st["flip_on_agent_get"]:  # (a pane that hosts no agent yet is replaced just after this read)
+                st["panes"][args[2]] = st["flip_on_agent_get"].pop(args[2])
             fail("agent_not_found")
         if args[2] in st["name_on_get"]:  # the agent is registered under this name just before it is read
             a["name"] = st["name_on_get"][args[2]]
@@ -195,6 +199,8 @@ STUB = textwrap.dedent(
         # a registered agent's record carries its session title, as the real herdr's does (m7-cycle r4: no title is no evidence)
         rec = {"terminal_title_stripped": "agent " + a["pane_id"]}
         rec.update({k: v for k, v in a.items() if k not in ("unnamed_listed",) and not (k == "name" and not v)})
+        if args[2] in st["flip_on_agent_get"]:  # the pane is replaced by another terminal right after this read
+            st["panes"][a["pane_id"]] = st["flip_on_agent_get"].pop(args[2])
         out({"agent": override(rec, st["agent_fields"].get(args[2]))})
     elif cmd == ["agent", "list"] and st.get("list_mode"):
         if st["list_mode"] == "fail":
@@ -250,7 +256,18 @@ STUB = textwrap.dedent(
         tab = tab_of(p)
         panes, splits = [], []
         place(st["tabs"][tab], dict(AREA), panes, splits, "split_0")
-        out({"layout": {"area": dict(AREA), "panes": panes, "splits": splits, "tab_id": tab}})
+        lay = {"area": dict(AREA), "panes": panes, "splits": splits, "tab_id": tab}
+        ed = st["layout_edit"]
+        if ed:  # scenario: what the layout answer gets wrong (m7-cycle r6)
+            lay["panes"] = [override(q, ed.get("panes", {}).get(q["pane_id"])) for q in panes if q["pane_id"] not in ed.get("drop_panes", [])]
+            lay["panes"] += ed.get("extra_panes", [])
+            lay["splits"] = [override(q, ed.get("splits", {}).get(q["id"])) for q in splits]
+            lay = override(lay, ed.get("top"))
+            if "raw" in ed:
+                save()
+                print(ed["raw"])
+                sys.exit(0)
+        out({"layout": lay})
     elif cmd == ["pane", "resize"]:
         # exactly: resize --pane <id> --direction left|right|up|down --amount <positive float>
         try:
@@ -328,16 +345,23 @@ STUB = textwrap.dedent(
                              "terminal_title_stripped": "Codex"})
         out({"agent": {"name": name}})
     elif cmd == ["agent", "prompt"]:
-        if args[2] in st["brief_fail_names"]:
+        # m7-cycle r6: prompts are addressed by pane id; the scenarios below key on the name registered there
+        target = by_target(args[2])
+        tname = target["name"] if target else None
+        if tname:
+            st["calls"][-1] = args[:2] + [tname] + args[3:]
+        if tname in st["brief_fail_names"]:
             fail("agent_prompt_timeout", "simulated")
-        if args[2] == "mml-reviewer" and "/rename" in args[3]:
+        if target is None:
+            fail("agent_not_found", "agent target does not currently host an agent")
+        if tname == "mml-reviewer" and "/rename" in args[3]:
             sc = st["prompt_failures"].pop(0) if st["prompt_failures"] else None
             if sc:
                 fail(sc["code"])  # the dead process's registration stays as it was
-        if args[2] == "mml-reviewer" and "/rename" not in args[3]:
+        if tname == "mml-reviewer" and "/rename" not in args[3]:
             sc = st["brief_failures"].pop(0) if st["brief_failures"] else None
             if sc:
-                pane = [p for p, t in st["panes"].items() if t != "term_1" and p not in ("w9:p999", "w9:p50")][-1]
+                pane = target["pane_id"]
                 if sc.get("vanish"):
                     st["agents"] = [a for a in st["agents"] if a["name"] != "mml-reviewer"]
                 if sc.get("holder") == "other":
@@ -355,10 +379,19 @@ STUB = textwrap.dedent(
                 if sc.get("pane_get_mode"):  # what `pane get <reviewer pane>` answers from now on
                     st["pane_get_mode"], st["pane_get_pane"] = sc["pane_get_mode"], pane
                 fail(sc["code"])
+        if tname == "mml-reviewer" and "Reviewer brief" in args[3]:  # scenario: what changes once the reviewer is briefed (the last step before step 7)
+            for key, val in st["after_brief"].items():
+                st[key] = dict(st[key], **val) if isinstance(st[key], dict) else val
+        if st["rebind_name_on_prompt"] and not st.get("rebound"):  # scenario: the name now belongs to another pane
+            st["rebound"] = True
+            for q in st["agents"]:
+                if q["name"] == st["rebind_name_on_prompt"]:
+                    q["name"] = ""
+            st["agents"].append({"name": st["rebind_name_on_prompt"], "pane_id": "w9:p999", "terminal_id": "term_999"})
         a = by_target(args[2])
         if a and args[3].startswith("/rename "):  # the title shows what /rename set, unless told to ignore it
-            if st["rename_ignore"].get(args[2], 0) > 0:
-                st["rename_ignore"][args[2]] -= 1
+            if st["rename_ignore"].get(a["name"], 0) > 0:
+                st["rename_ignore"][a["name"]] -= 1
             else:
                 a["terminal_title_stripped"] = args[3][len("/rename "):] + " | MML1"
         out({"ok": True})
@@ -405,7 +438,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              cache_files=None,
              clear_failures=(), rename_ignore=None, reviewer3=False, start_failures3=(),
              automater_unnamed=None, extra_in_tab=False, extra_unnamed=(), name_on_get=None, pane_get_fails=(),
-             agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None):
+             agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None,
+             flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -433,7 +467,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
             tabs["w9:t2"] = "w9:p50"
     if third_pane:
         panes["w9:p60"] = "term_60"
-        tabs["w9:t1"] = {"d": "right", "r": 0.5, "a": tabs["w9:t1"], "b": "w9:p60"}
+        tabs["w9:t1"] = {"d": "right", "r": third_ratio, "a": tabs["w9:t1"], "b": "w9:p60"}
     for name, pane in extra_agents:  # existing agents on panes the stub already knows (e.g. a live coder2)
         panes[pane] = "term_" + pane.split("p")[-1]
         agents.append({"name": name, "pane_id": pane, "terminal_id": panes[pane]})
@@ -472,6 +506,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "pane_get_fails": list(pane_get_fails), "agent_fields": dict(agent_fields or {}),
         "pane_fields": dict(pane_fields or {}), "list_mode": list_mode, "list_pane": "w9:p1",
         "pane_list_mode": pane_list_mode, "split_fields": dict(split_fields or {}),
+        "flip_on_agent_get": dict(flip_on_agent_get or {}), "after_brief": dict(after_brief or {}),
+        "rebind_name_on_prompt": rebind_name_on_prompt, "layout_edit": layout_edit,
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -489,6 +525,19 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         env["MML_REVIEWER3"] = "0"
     if env_extra:
         env.update(env_extra)
+    (tmp_path / "env.json").write_text(json.dumps(env))
+    proc = subprocess.run(["bash", str(TEAM_SH)], env=env, capture_output=True, text=True, timeout=60)
+    return proc, json.loads(state.read_text())
+
+
+def run_again(tmp_path, mutate):
+    """Runs the script once more in the world the last run_team left (the same stub state and cache directory) after
+    mutate(state) changed the stub's state: a later run of the same orchestrator."""
+    state = tmp_path / "state.json"
+    st = json.loads(state.read_text())
+    mutate(st)
+    state.write_text(json.dumps(st))
+    env = json.loads((tmp_path / "env.json").read_text())
     proc = subprocess.run(["bash", str(TEAM_SH)], env=env, capture_output=True, text=True, timeout=60)
     return proc, json.loads(state.read_text())
 
@@ -573,9 +622,16 @@ def test_other_errors_are_fatal(tmp_path, code):
     assert len(starts(st)) == 1 and not clears(st)
 
 
+def reviewer_panes(st):
+    """The panes `agent start mml-reviewer` was called for."""
+    return {opt(c, "--pane") for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer"]}
+
+
 def prompts(st, kind):
-    """`agent prompt mml-reviewer` calls: kind "rename" (/rename) or "brief"."""
-    return [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-reviewer"]
+    """`agent prompt` calls to the reviewer's pane (prompts go by pane id since m7-cycle r6): kind "rename" (/rename)
+    or "brief"."""
+    panes = reviewer_panes(st) | {"mml-reviewer"}  # st["calls"] shows a prompt's target as the name registered there
+    return [c for c in st["calls"] if c[:2] == ["agent", "prompt"] and c[2] in panes
             and (("/rename" in c[3]) == (kind == "rename"))]
 
 
@@ -1786,7 +1842,10 @@ def test_reviewer2_failure_is_not_fatal(tmp_path, scenario):
 
 
 def _calls_of(st, name):
-    return [(i, c) for i, c in enumerate(st["calls"]) if c[2:3] == [name] and c[:2] in (["agent", "prompt"], ["agent", "get"])]
+    # prompts show the name registered at the target; reads are by pane id
+    panes = {a["pane_id"] for a in st["agents"] if a["name"] == name}
+    return [(i, c) for i, c in enumerate(st["calls"])
+            if (c[2:3] == [name] and c[:2] == ["agent", "prompt"]) or (c[2:3] and c[2] in panes and c[:2] == ["agent", "get"])]
 
 
 def test_reviewer2_is_accepted_only_once_its_title_is_observed(tmp_path):
@@ -1795,7 +1854,8 @@ def test_reviewer2_is_accepted_only_once_its_title_is_observed(tmp_path):
     calls = _calls_of(st, "mml-reviewer2")
     kinds = [("rename" if c[0] == "agent" and c[1] == "prompt" and "/rename" in c[3] else
               "brief" if c[1] == "prompt" else "get") for _, c in calls]
-    assert kinds == ["rename", "get", "brief"]  # read back before the brief
+    collapsed = [k for i, k in enumerate(kinds) if i == 0 or k != kinds[i - 1]]  # the guard reads before each write too
+    assert collapsed == ["get", "rename", "get", "brief"]  # read back before the brief
     assert 'mml-reviewer2 title is "MML Reviewer 2"' in proc.stderr
 
 
@@ -2197,7 +2257,7 @@ def test_startup_with_an_empty_own_title_still_runs(tmp_path):
 
 @pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
 def test_an_orphan_record_whose_agent_has_an_unusable_title_keeps_its_pane(tmp_path, title):
-    # the pane title is fine but the registered agent's record has none: pane_is_not_automater reads both and fails closed
+    # the pane title is fine but the registered agent's record has none: the guard reads both and fails closed
     proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], bystander_title="whatever",
                         agent_fields={"w9:p999": {"terminal_title_stripped": title}})
     assert proc.returncode == 0, proc.stderr
@@ -2404,3 +2464,331 @@ def test_two_agents_holding_one_name_stop_the_run_without_closing_either(tmp_pat
     proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999"), ("mml-coder", "w9:p998")])
     assert proc.returncode != 0 and "more than one agent holds the name mml-coder" in proc.stderr
     assert not closes(st)
+
+
+# ---- m7-cycle r6: one guarded write path -------------------------------------------------------------------------
+# Every herdr call that changes anything is made by herdr_write, addressed by pane id, after a fresh strict read of
+# that pane. The cases are the eight reproductions of .team/m7-cycle-r5-review.md.
+
+WRITE_VERBS = {("pane", "close"), ("pane", "split"), ("pane", "resize"), ("agent", "start"), ("agent", "prompt"), ("agent", "rename"),
+               ("agent", "send-keys"), ("agent", "send-text"), ("pane", "move")}
+
+
+def raw_writes(st):
+    """(index, call) of every write in the raw call log (what was typed, prompt targets as pane ids)."""
+    return [(i, c) for i, c in enumerate(st["raw_calls"]) if tuple(c[:2]) in WRITE_VERBS]
+
+
+def write_target(call):
+    if call[:2] in (["agent", "start"],) or call[:2] in (["pane", "split"], ["pane", "resize"]):
+        return opt(call, "--pane")
+    return call[2]
+
+
+def assert_every_write_follows_a_read_of_its_pane(st):
+    """The stub's call log: each write is immediately preceded by `pane get <the pane it targets>` (and that by an agent
+    read of it), by pane id."""
+    writes = raw_writes(st)
+    assert writes
+    for i, c in writes:
+        target = write_target(c)
+        assert re.fullmatch(r"w9:p\d+", target), f"write {c} is not addressed by a pane id"
+        assert st["raw_calls"][i - 1] == ["pane", "get", target], f"write {c} is not preceded by a pane get of {target}: {st['raw_calls'][i - 1]}"
+        assert st["raw_calls"][i - 2] == ["agent", "get", target], f"write {c} has no agent read of {target} before the pane read"
+
+
+def test_every_write_follows_a_fresh_read_of_its_pane_by_pane_id(tmp_path):
+    proc, st = run_team(tmp_path, coder2="ok", reviewer2=True, ratio_override={0: 0.25})
+    assert proc.returncode == 0, proc.stderr
+    assert_every_write_follows_a_read_of_its_pane(st)
+    verbs = {tuple(c[:2]) for _, c in raw_writes(st)}
+    assert {("pane", "split"), ("pane", "resize"), ("agent", "start"), ("agent", "prompt"), ("agent", "rename")} <= verbs
+
+
+def test_every_write_follows_a_fresh_read_with_closes_and_the_failure_trap(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], orphans=[("mml-reviewer", "w9:p998", "term_998")],
+                        brief_failures=[{"code": "agent_prompt_timeout"}])
+    assert proc.returncode != 0
+    assert any(c[:2] == ["pane", "close"] for _, c in raw_writes(st))
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+def test_the_orchestrators_own_renames_follow_a_fresh_read_of_our_pane(tmp_path):
+    proc, st = run_team(tmp_path, after_brief={"agent_fields": {"w9:p1": {"name": "claude"}}})
+    assert proc.returncode == 0, proc.stderr
+    renames = [c for _, c in raw_writes(st) if c[:3] == ["agent", "rename", "w9:p1"]]
+    assert len(renames) == 2 and "orchestrator name was lost" in proc.stderr and "re-applied" in proc.stderr
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+def _script_lines():
+    return (TEAM_SH).read_text().splitlines()
+
+
+def test_no_herdr_write_call_exists_outside_the_guarded_function():
+    """grep-style, over the script: a command line that runs a changing herdr verb appears only inside herdr_write (comments,
+    log and die texts do not count). Every other caller goes through herdr_write / safe_close / run_herdr herdr_write."""
+    lines = _script_lines()
+    start = next(i for i, ln in enumerate(lines) if ln.startswith("herdr_write() {"))
+    end = next(i for i in range(start, len(lines)) if lines[i] == "}")
+    pat = re.compile(r"(^|[\s(;&|!`])herdr\s+(pane\s+(close|split|resize|move|send-text|send-keys)|agent\s+(prompt|rename|start|send-text|send-keys|stop|kill))\b")
+    offenders = []
+    for i, ln in enumerate(lines):
+        if start <= i <= end or ln.lstrip().startswith("#"):
+            continue
+        code = re.sub(r"\b(log|die)\s+\"[^\"\n]*(\"|$)", "", ln)  # message texts
+        if pat.search(code):
+            offenders.append((i + 1, ln.strip()))
+    assert not offenders, offenders
+    body = "\n".join(lines[start:end + 1])
+    assert body.count("herdr pane close") == 1 and body.count("herdr agent prompt") == 1
+    # and nothing builds a herdr command out of a variable that could hold a write verb outside it
+    assert not [i + 1 for i, ln in enumerate(lines) if re.search(r"\$HERDR_BIN|\bcommand herdr\b|\bexec herdr\b", ln)]
+
+
+def test_every_pane_close_goes_through_safe_close_and_the_guard():
+    lines = _script_lines()
+    users = [i + 1 for i, ln in enumerate(lines) if "pane close" in ln and not ln.lstrip().startswith("#")]
+    text = "\n".join(lines)
+    assert "herdr pane close" in text
+    # `pane close` appears in the guard's dispatch and in log/die texts only
+    for n in users:
+        ln = lines[n - 1]
+        assert "herdr pane close \"$pane\"" in ln or re.search(r"\b(log|die)\b", ln), (n, ln)
+
+
+# finding 1: the terminal is checked by the last read before the close, whatever read comes before it
+
+@pytest.mark.parametrize("path", ["name", "orphan", "trap"])
+def test_a_terminal_replaced_between_the_reads_and_the_close_is_not_closed(tmp_path, path):
+    if path == "name":
+        proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], flip_on_agent_get={"w9:p999": "term_reused"})
+        assert proc.returncode != 0 and not splits_of(st)
+        pane = "w9:p999"
+    elif path == "orphan":
+        proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], flip_on_agent_get={"w9:p999": "term_reused"})
+        assert proc.returncode == 0, proc.stderr
+        pane = "w9:p999"
+    else:
+        proc, st = run_team(tmp_path, brief_failures=[{"code": "agent_prompt_timeout"}], flip_on_agent_get={"w9:p12": "term_reused"})
+        assert proc.returncode != 0 and "cleanup: run failed" in proc.stderr
+        pane = "w9:p12"
+        assert "w9:p11" in closes(st)  # the pane that is still ours is cleaned up
+    assert pane not in closes(st) and "no longer matches" in proc.stderr
+    assert pane in st["panes"]
+
+
+@pytest.mark.parametrize("fields", [{"terminal_id": "term_other"}, {"terminal_id": 7}, {"terminal_id": ""}, {"terminal_id": None}],
+                         ids=["other", "number", "empty", "null"])
+def test_an_agent_record_that_names_another_or_an_unusable_terminal_is_not_closed(tmp_path, fields):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], agent_fields={"w9:p999": fields})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st) and not splits_of(st)
+
+
+# finding 3: name-based cleanup needs the current registration to be the worker we discovered
+
+def test_a_name_registered_to_another_agent_at_the_fresh_read_is_not_closed(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], name_on_get={"w9:p999": "bystander"})
+    assert proc.returncode != 0
+    assert "w9:p999" not in closes(st) and "w9:p999" in st["panes"] and not splits_of(st)
+    assert "hosts 'bystander'" in proc.stderr
+
+
+def test_an_orphan_pane_that_now_hosts_another_agent_is_kept_with_its_record(tmp_path):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], extra_agents=[("bystander", "w9:p999")])
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st)
+    assert "mml-coder w9:p999 term_999\n" in (tmp_path / "cache" / "mml-team.panes").read_text()
+
+
+# finding 4: team prompts go to the recorded pane, after a check of what is registered there
+
+def test_prompts_starts_and_renames_are_addressed_by_pane_id_never_by_name(tmp_path):
+    proc, st = run_team(tmp_path, coder2="ok", coder3="ok", coder4="ok", reviewer2=True, reviewer3=True,
+                        start_failures=[STALE], clear_failures=[CLEAR_GONE])
+    assert proc.returncode == 0, proc.stderr
+    for call in st["raw_calls"]:
+        if call[:2] in (["agent", "prompt"], ["agent", "rename"]):
+            assert re.fullmatch(r"w9:p\d+", call[2]), call
+        if call[:2] == ["agent", "start"]:
+            assert re.fullmatch(r"w9:p\d+", opt(call, "--pane"))
+    assert any(c[:2] == ["agent", "rename"] and "--clear" in c for c in st["raw_calls"])
+    briefs = [c for c in st["raw_calls"] if c[:2] == ["agent", "prompt"] and "/rename" not in c[3]]
+    assert len(briefs) == 7  # coder, coder2, coder3, coder4, reviewer, reviewer2, reviewer3
+
+
+def test_a_name_rebound_to_another_pane_before_the_first_reviewer_prompt_delivers_nothing_there(tmp_path):
+    # review r5 finding 4: the prompts were sent to "mml-reviewer", whoever held that name by then
+    proc, st = run_team(tmp_path, rebind_name_on_prompt="mml-reviewer")
+    assert proc.returncode == 0, proc.stderr
+    assert not [c for c in st["raw_calls"] if c[:2] == ["agent", "prompt"] and c[2] == "w9:p999"]
+    assert [c for c in st["raw_calls"] if c[:2] == ["agent", "prompt"] and c[2] == "w9:p12" and "Reviewer brief" in c[3]]
+
+
+@pytest.mark.parametrize("pane,step", [("w9:p12", "reviewer"), ("w9:p11", "coder")])
+def test_a_pane_whose_agent_is_registered_under_another_name_gets_no_prompt(tmp_path, pane, step):
+    proc, st = run_team(tmp_path, name_on_get={pane: "bystander"})
+    assert proc.returncode != 0
+    assert not [c for c in st["raw_calls"] if c[:2] == ["agent", "prompt"] and c[2] == pane]
+    assert "hosts 'bystander'" in proc.stderr
+
+
+def test_coder2_is_not_briefed_when_its_pane_hosts_another_agent_and_the_run_carries_on(tmp_path):
+    proc, st = run_team(tmp_path, coder2="ok", name_on_get={"w9:p12": "bystander"})
+    assert proc.returncode == 0, proc.stderr
+    assert not [c for c in st["raw_calls"] if c[:2] == ["agent", "prompt"] and c[2] == "w9:p12"]
+    assert "WARN: could not brief mml-coder2" in proc.stderr
+
+
+def test_a_reviewer_pane_whose_terminal_was_replaced_before_a_prompt_gets_none(tmp_path):
+    proc, st = run_team(tmp_path, flip_on_agent_get={"w9:p12": "term_reused"})
+    assert proc.returncode != 0
+    assert not [c for c in st["raw_calls"] if c[:2] == ["agent", "prompt"] and c[2] == "w9:p12"]
+
+
+# finding 5: the final orchestrator rename needs a usable, unprotected, same-terminal identity
+
+def renames_of_own_pane(st):
+    return [c for c in st["raw_calls"] if c[:3] == ["agent", "rename", "w9:p1"]]
+
+
+def test_a_lost_name_is_reapplied_once_on_the_same_terminal(tmp_path):
+    proc, st = run_team(tmp_path, after_brief={"agent_fields": {"w9:p1": {"name": "claude"}}})
+    assert proc.returncode == 0, proc.stderr
+    assert len(renames_of_own_pane(st)) == 2
+
+
+@pytest.mark.parametrize("mode", ["name_number", "invalid_json", "agent_null", "no_result", "fail_other"])
+def test_an_unusable_final_lookup_is_warned_about_and_the_registration_left_alone(tmp_path, mode):
+    proc, st = run_team(tmp_path, after_brief={"agent_get_modes": {"w9:p1": mode}})
+    assert proc.returncode == 0, proc.stderr
+    assert len(renames_of_own_pane(st)) == 1  # step 1's only
+    assert "leaving the registration alone" in proc.stderr and "re-applying anyway" not in proc.stderr
+
+
+@pytest.mark.parametrize("name", ["mml-automater", "mml-coder", "mml-coder2", "mml-reviewer", "mml-reviewer3"])
+def test_a_protected_name_at_the_final_lookup_is_never_renamed(tmp_path, name):
+    proc, st = run_team(tmp_path, after_brief={"agent_fields": {"w9:p1": {"name": name}}})
+    assert proc.returncode == 0, proc.stderr
+    assert len(renames_of_own_pane(st)) == 1
+    assert "not renaming it" in proc.stderr
+
+
+@pytest.mark.parametrize("title", ["MML Automater", "MML Coder 2", "MML Reviewer 3", "MML Coder2"])
+def test_a_protected_title_at_the_final_lookup_is_never_renamed(tmp_path, title):
+    proc, st = run_team(tmp_path, after_brief={"agent_fields": {"w9:p1": {"name": "claude", "terminal_title_stripped": title}}})
+    assert proc.returncode == 0, proc.stderr
+    assert len(renames_of_own_pane(st)) == 1 and "not renaming it" in proc.stderr
+
+
+def test_our_own_terminal_changed_by_the_final_rename_is_not_renamed(tmp_path):
+    proc, st = run_team(tmp_path, after_brief={"agent_fields": {"w9:p1": {"name": "claude"}}, "pane_fields": {"w9:p1": {"terminal_id": "term_new"}}})
+    assert proc.returncode == 0, proc.stderr
+    assert len(renames_of_own_pane(st)) == 1
+    assert "no longer matches" in proc.stderr and "could not re-apply orchestrator name" in proc.stderr
+
+
+# finding 6: a record survives an unknown lookup; only a confirmed disappearance or replacement drops it
+
+def state_records(tmp_path):
+    return (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()
+
+
+@pytest.mark.parametrize("kw", [
+    {"pane_get_fails": ["w9:p999"]},
+    {"agent_get_modes": {"w9:p999": "fail_other"}},
+    {"agent_get_modes": {"w9:p999": "invalid_json"}},
+    {"pane_fields": {"w9:p999": {"terminal_title_stripped": 7}}},
+], ids=["pane-get-fails", "agent-get-fails", "agent-get-invalid", "title-unusable"])
+def test_an_orphan_record_survives_an_unknown_lookup_and_is_cleaned_up_once_it_recovers(tmp_path, kw):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], **kw)
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "w9:p999" in st["panes"]
+    assert "mml-coder w9:p999 term_999" in state_records(tmp_path)
+    first_calls = len(st["calls"])
+
+    def recover(state):
+        state["pane_get_fails"], state["agent_get_modes"], state["pane_fields"] = [], {}, {}
+
+    proc2, st2 = run_again(tmp_path, recover)
+    assert proc2.returncode == 0, proc2.stderr
+    assert "w9:p999" in [c[2] for c in st2["calls"][first_calls:] if c[:2] == ["pane", "close"]]
+    assert "w9:p999" not in st2["panes"]
+    assert "mml-coder w9:p999 term_999" not in state_records(tmp_path)
+
+
+def test_an_orphan_record_for_a_pane_that_is_gone_is_dropped(tmp_path):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p77", "term_77")])
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p77" not in " ".join(state_records(tmp_path))
+
+
+def test_an_orphan_record_whose_pane_now_has_another_terminal_is_dropped(tmp_path):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_old")])
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "w9:p999" not in " ".join(state_records(tmp_path))
+
+
+def test_an_orphan_record_for_a_pane_that_was_closed_is_dropped(tmp_path):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")])
+    assert proc.returncode == 0, proc.stderr  # control: closed and dropped
+    assert "w9:p999" in closes(st) and "w9:p999" not in " ".join(state_records(tmp_path))
+
+
+# finding 8: the layout is parsed strictly before it is used as ownership evidence
+
+def rect(**kw):
+    return dict({"x": 0, "y": 0, "width": 10, "height": 10}, **kw)
+
+
+BAD_LAYOUTS = {
+    "outsider-x-null": {"panes": {"w9:p60": {"rect": rect(x=None)}}},
+    "outsider-rect-missing": {"panes": {"w9:p60": {"rect": "DELETE"}}},
+    "outsider-rect-null": {"panes": {"w9:p60": {"rect": None}}},
+    "outsider-width-string": {"panes": {"w9:p60": {"rect": rect(width="10")}}},
+    "outsider-width-zero": {"panes": {"w9:p60": {"rect": rect(width=0)}}},
+    "outsider-height-negative": {"panes": {"w9:p60": {"rect": rect(height=-5)}}},
+    "outsider-y-bool": {"panes": {"w9:p60": {"rect": rect(y=True)}}},
+    "pane-id-number": {"panes": {"w9:p60": {"pane_id": 7}}},
+    "pane-id-missing": {"panes": {"w9:p60": {"pane_id": "DELETE"}}},
+    "duplicate-pane": {"extra_panes": [{"pane_id": "w9:p60", "rect": rect()}]},
+    "our-pane-dropped": {"drop_panes": ["w9:p1"]},
+    "split-ratio-string": {"splits": {"split_0": {"ratio": "0.5"}}},
+    "split-ratio-high": {"splits": {"split_0": {"ratio": 1.5}}},
+    "split-ratio-zero": {"splits": {"split_0": {"ratio": 0}}},
+    "split-direction": {"splits": {"split_0": {"direction": "sideways"}}},
+    "split-id-empty": {"splits": {"split_0": {"id": ""}}},
+    "split-id-missing": {"splits": {"split_0": {"id": "DELETE"}}},
+    "split-rect-null": {"splits": {"split_0": {"rect": None}}},
+    "split-rect-x-string": {"splits": {"split_0": {"rect": rect(x="0")}}},
+    "splits-object": {"top": {"splits": {}}},
+    "splits-null": {"top": {"splits": None}},
+    "panes-null": {"top": {"panes": None}},
+    "panes-empty": {"top": {"panes": []}},
+    "raw-not-json": {"raw": "not json"},
+    "raw-no-layout": {"raw": '{"result":{}}'},
+    "raw-layout-array": {"raw": '{"result":{"layout":[]}}'},
+}
+
+
+def test_the_reproduction_of_finding_8_changes_nothing(tmp_path):
+    # the user's split at ratio 0.7 holds the unrelated pane w9:p60 whose reported x is null: it used to be read as "ours"
+    proc, st = run_team(tmp_path, third_pane=True, third_ratio=0.7, layout_edit=BAD_LAYOUTS["outsider-x-null"])
+    assert proc.returncode == 0, proc.stderr
+    assert not resizes(st) and st["tabs"]["w9:t1"]["r"] == 0.7
+    assert "WARN: could not read a usable pane layout" in proc.stderr
+
+
+def test_a_well_formed_layout_with_the_users_split_still_leaves_it_alone(tmp_path):
+    proc, st = run_team(tmp_path, third_pane=True, third_ratio=0.7)
+    assert proc.returncode == 0, proc.stderr
+    assert not resizes(st) and st["tabs"]["w9:t1"]["r"] == 0.7
+
+
+@pytest.mark.parametrize("name", sorted(BAD_LAYOUTS))
+def test_an_unusable_layout_only_warns_and_resizes_nothing(tmp_path, name):
+    # ratio_override makes the coder's split off its expected ratio, so a layout that was believed would be corrected
+    proc, st = run_team(tmp_path, third_pane=True, third_ratio=0.7, ratio_override={0: 0.25}, layout_edit=BAD_LAYOUTS[name])
+    assert proc.returncode == 0, proc.stderr
+    assert not resizes(st), [c for c in st["calls"] if c[:2] == ["pane", "resize"]]
+    assert "WARN: could not read a usable pane layout" in proc.stderr
