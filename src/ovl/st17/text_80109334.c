@@ -1102,4 +1102,14 @@ void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C1C4);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C30C);
+void func_8010C30C(StgRec *arg0, u8 *arg1) {
+    s8 i;
+    s32 off;
+
+    i = 0;
+    do {
+        off = i * 8; /* the source offset is a separate local and the destination recomputes i * 8: this keeps the two address adds in the original operand order */
+        *(Bytes8 *)(arg1 + i * 8 + 4) = *(Bytes8 *)((u8 *)arg0 + off + 0x188); /* PS1-layout */
+        i++;
+    } while (i < 9);
+}
