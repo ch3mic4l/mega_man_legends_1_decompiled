@@ -16,9 +16,13 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010021C);
+void func_8010021C(void) {
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80100224);
+}
+
+void func_80100224(void) {
+
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010022C);
 
@@ -30,7 +34,11 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801004B4);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80100724);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010076C);
+extern u32 D_8010C574[];
+
+void func_8010076C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010C574[arg0->f04])(arg0);
+}
 
 void func_801007A8(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C608);
