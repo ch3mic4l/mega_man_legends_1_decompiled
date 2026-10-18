@@ -516,7 +516,74 @@ void func_80104FE4(u8 *arg0) {
     arg0[8]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104FF8);
+void func_80104FF8(StgRec *arg0) {
+    s32 mtx[8]; /* the MATRIX, built by word stores */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    StgFx *fx;
+    u16 ang;
+
+    parent = PS1_P(StgMove, arg0->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)arg0)->pos2.x;
+    in.vy = ((StgMove *)arg0)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)arg0)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 6;
+        fx->f3 = 2;
+        fx->f0C = 6;
+        fx->f0D = 1;
+        fx->f0E = 0;
+        fx->f0F = 0;
+        if (Game_stage == 0x16) {
+            fx->f14 = 0x3CC80027;
+        } else {
+            fx->f14 = 0x3C880026;
+        }
+        fx->f24 = 0x90;
+        fx->f22 = 0xA0;
+        fx->f23 = 0x20;
+        fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
+        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f18 = 0x2E808080;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 6;
+        fx->f3 = 2;
+        fx->f0C = 6;
+        fx->f0D = 1;
+        fx->f0E = 1;
+        fx->f0F = 0;
+        if (Game_stage == 0x16) {
+            fx->f14 = 0x3CC80027;
+        } else {
+            fx->f14 = 0x3C880026;
+        }
+        fx->f24 = 0x24;
+        fx->f22 = 0xA0;
+        fx->f23 = 0x20;
+        fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
+        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f18 = 0x2E808080;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_801051EC);
 
