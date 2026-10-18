@@ -281,8 +281,8 @@ void func_80101AF4(StgHdlRec *arg0) {
             func_801023D0(2);
             func_80102238();
             D_800C356C = 2; /* stored first in the source (the constant 2 gets its register before 6) */
-            D_800C356E = 6;
-            D_800C356F = 1;
+            D_800C356E[0] = 6;
+            D_800C356F[0] = 1;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;

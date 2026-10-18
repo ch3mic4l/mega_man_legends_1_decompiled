@@ -21,6 +21,7 @@
 #include "nearobj.h"
 #include "mojislot.h"
 #include "psyq/libgpu.h"
+#include "stgreq_ids.h"
 
 /* The declarations shared by the code files of the st06 overlay (src/ovl/st06/): its types, the data its code reads and every function it calls. */
 typedef s32 TitleFnR(TitleCtl *);
@@ -172,8 +173,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u8 D_800C4C48[];

@@ -23,6 +23,7 @@
 #include "psyq/libgte.h"
 #include "stagedata.h"
 #include "ovl/stganim.h"
+#include "stgreq_ids.h"
 
 /* The declarations shared by the code files of the st1d overlay (src/ovl/st1d/): its types, the data its code reads and every function it calls. */
 /* The sub-record at 0x328 of this kind of stage object (PS1-layout, 0x50 bytes seen): flags, a shadow record at 0xC, a turn rate at 0x3C, the addresses of two
@@ -183,8 +184,6 @@ extern s16 D_800C3564[];
 extern s16 D_800C356A[];
 extern s8 D_800C356C; /* scalar as main's game_800155A4.c: [0] twice in one block shares the address and breaks the match */
 extern s8 D_800C356D[];
-extern s8 D_800C356E[];
-extern s8 D_800C356F[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 extern Row3 D_801001D8;
