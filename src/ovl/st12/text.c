@@ -73,7 +73,21 @@ void func_801004BC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100510);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801005BC);
+extern u8 D_801087A8[];
+extern s16 D_801087C0[];
+extern s32 D_801087E0[];
+
+void func_801005BC(StgRec *arg0) {
+    s32 i;
+
+    if (arg0->f04 == 0) {
+        for (i = 0; i < 4; i++) {
+            func_8003AC9C(func_80048C60(&D_801087C0[i * 4]), D_801087E0[i]);
+        }
+        func_8001DF10(D_801087A8);
+        arg0->f04++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100664);
 
