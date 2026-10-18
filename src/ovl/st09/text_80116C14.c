@@ -1,4 +1,5 @@
 #include "common.h"
+#include "plwork.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
@@ -256,7 +257,15 @@ void func_8011720C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80117248);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80117300);
+s32 func_80048C60(s16 *);
+
+void func_80117300(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (func_80048C60((s16 *)&pl->pos) == *(u16 *)((u8 *)arg0 + 0xC) /* PS1-layout */) {
+        arg0->f04 += 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80117354);
 
