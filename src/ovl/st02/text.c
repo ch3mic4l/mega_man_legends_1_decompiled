@@ -9,6 +9,7 @@
 #include "psyq/libgte.h"
 #include "stagedata.h"
 #include "plwork.h"
+#include "stgreq_ids.h"
 
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
@@ -88,15 +89,13 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_801002C8(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E = 2;
-    D_800C356F = arg0;
+    D_800C356E[0] = 2;
+    D_800C356F[0] = arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;

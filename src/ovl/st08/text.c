@@ -12,6 +12,7 @@
 #include "objhdr.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "stgreq_ids.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 s32 func_80048E6C(u8 *arg0);
@@ -116,15 +117,13 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 
 void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C356C = 2;
-    D_800C356E = arg0;
-    D_800C356F = arg1;
+    D_800C356E[0] = arg0;
+    D_800C356F[0] = arg1;
     D_800C3560 = arg2;
     D_800C3562 = arg3;
     D_800C356A = 0;
@@ -499,8 +498,8 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101508);
 
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C356C = 1;
-    D_800C356E = 8;
-    D_800C356F = 2;
+    D_800C356E[0] = 8;
+    D_800C356F[0] = 2;
     D_800C3560 = arg0;
     D_800C3562 = arg1;
     D_800C3564 = arg2;
