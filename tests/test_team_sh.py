@@ -2530,25 +2530,36 @@ def _script_lines():
     return (TEAM_SH).read_text().splitlines()
 
 
-WRITE_VERBS_BY_NOUN = {"pane": {"close", "split", "resize", "move", "send-text", "send-keys"},
-                       "agent": {"prompt", "rename", "start", "send-text", "send-keys", "stop", "kill"}}
+# The only herdr calls team.sh may make outside herdr_write (m7-cycle r9: an allowlist, not a list of writes): reads. Each entry is
+# used by the script (test_every_allowed_herdr_read_is_used checks it), so the list cannot grow ahead of the script.
+HERDR_READS = {("pane", "get"), ("pane", "list"), ("pane", "layout"), ("agent", "get"), ("agent", "list")}
+HERDR_GLOBAL_OPTIONS = {"--session": 1}          # option -> number of value words that follow it
+HERDR_WORDS = {"herdr", "$HERDR_BIN", "${HERDR_BIN}"}
+
+
+REDIRECTION = re.compile(r"&>>?|<<<|<<-?|<>|<&-?|<|>>|>&-?|>\||>")
 
 
 def shell_commands(text):
     """(first line, words) of every simple command in a shell script, split the way bash splits it (m7-cycle r8): a
     backslash-newline vanishes without a space (`herdr pa\\`+`ne` is one word), a comment runs to its newline whatever it ends
     with, quotes are removed from the words (a quoted message is ONE word), `;` `&` `|` `(` `)` and newlines end a command, and
-    the commands inside `$(...)` and backticks (also inside double quotes) are commands of their own. `$((...))` is opaque."""
+    the commands inside `$(...)`, backticks and `<(...)`/`>(...)` (also inside double quotes and `${...}`) are commands of their own.
+    `$((...))` is opaque. Redirections (m7-cycle r9: `N>file`, `>file`, `>>file`, `2>&1`, `<file`, `<<<word`, `&>file`, a redirection
+    operator followed by its target word) are not words of the command. A heredoc is refused (its body is not shell)."""
     cmds = []
     n = len(text)
-    # frame: [kind, words, current word or None, line of the command's first word]
-    stack = [["top", [], None, 0]]
+    # frame: [kind, words, current word or None, line of the command's first word, the next word is a redirection target]
+    stack = [["top", [], None, 0, False]]
     line = 1
     i = 0
 
     def end_word(f):
         if f[2] is not None:
-            f[1].append(f[2])
+            if f[4]:
+                f[4] = False
+            else:
+                f[1].append(f[2])
             f[2] = None
 
     def end_cmd(f):
@@ -2556,6 +2567,7 @@ def shell_commands(text):
         if f[1]:
             cmds.append((f[3], f[1]))
         f[1] = []
+        f[4] = False
 
     def add(f, ch):
         if f[2] is None:
@@ -2570,6 +2582,42 @@ def shell_commands(text):
         while j < n and depth:
             depth += {"(": 1, ")": -1}.get(text[j], 0)
             j += 1
+        return j
+
+    def brace_param(j, f):
+        """j is at the `${`; the whole expansion is one piece of the word (kept as written); `$(...)` inside it still runs."""
+        nonlocal line
+        start = j
+        j += 2
+        depth = 1
+        while j < n and depth:
+            c = text[j]
+            if c == "\\":
+                line += text.count("\n", j, j + 2)
+                j += 2
+            elif c == "'":
+                k = text.find("'", j + 1)
+                k = n if k < 0 else k
+                line += text.count("\n", j, k)
+                j = k + 1
+            elif c == '"':
+                j = double_quoted(j + 1, ["dq", [], None, line, False])
+            elif text.startswith("$((", j):
+                j = skip_arith(j + 3)
+            elif text.startswith("$(", j) or c == "`":
+                sub = ["`" if c == "`" else "$(", [], None, line, False]
+                stack.append(sub)
+                j = code(j + (1 if c == "`" else 2), sub)
+            elif text.startswith("${", j):
+                depth += 1
+                j += 2
+            else:
+                if c == "}":
+                    depth -= 1
+                elif c == "\n":
+                    line += 1
+                j += 1
+        add(f, text[start:j])
         return j
 
     def double_quoted(j, f):
@@ -2589,9 +2637,11 @@ def shell_commands(text):
             elif text.startswith("$((", j):
                 add(f, "$((..))")
                 j = skip_arith(j + 3)
+            elif text.startswith("${", j):
+                j = brace_param(j, f)
             elif text.startswith("$(", j) or c == "`":
                 add(f, "$(..)")
-                sub = ["`" if c == "`" else "$(", [], None, line]
+                sub = ["`" if c == "`" else "$(", [], None, line, False]
                 stack.append(sub)
                 j = code(j + (1 if c == "`" else 2), sub)
             else:
@@ -2627,13 +2677,31 @@ def shell_commands(text):
             elif text.startswith("$((", j):
                 add(f, "$((..))")
                 j = skip_arith(j + 3)
+            elif text.startswith("${", j):
+                j = brace_param(j, f)
+            elif c in "<>" and text.startswith("(", j + 1):
+                add(f, "$(..)")                                  # process substitution
+                sub = ["$(", [], None, line, False]
+                stack.append(sub)
+                j = code(j + 2, sub)
+            elif c in "<>" or text.startswith("&>", j):
+                if f[2] is not None and f[2].isdigit():
+                    f[2] = None                                  # the file descriptor number of `2>file`
+                else:
+                    end_word(f)
+                op = REDIRECTION.match(text, j)
+                if op.group().startswith("<<") and not op.group().startswith("<<<"):
+                    raise ValueError(f"line {line}: a heredoc: the checker does not read its body")
+                if not op.group().endswith("-"):
+                    f[4] = True
+                j = op.end()
             elif text.startswith("$(", j) or c == "`":
                 if c == "`" and f[0] == "`":
                     end_cmd(f)
                     stack.pop()
                     return j + 1
                 add(f, "$(..)")
-                sub = ["`" if c == "`" else "$(", [], None, line]
+                sub = ["`" if c == "`" else "$(", [], None, line, False]
                 stack.append(sub)
                 j = code(j + (1 if c == "`" else 2), sub)
             elif c in " \t":
@@ -2662,15 +2730,26 @@ def shell_commands(text):
     return cmds
 
 
-def herdr_write_calls(words):
-    """Each (noun, verb) a command's words run through the herdr CLI (option words between are skipped)."""
-    found = []
+def herdr_call_problems(words):
+    """Why each herdr call among a command's words is not a known read ([] when every one is): after the herdr word, the global
+    options (HERDR_GLOBAL_OPTIONS, with their values) are skipped, then the next two words must be a noun and verb of
+    HERDR_READS. A write, an unknown verb, an unknown option or a word that is not plainly a noun (`$verb`, `$(..)`) is a problem."""
+    problems = []
     for k, w in enumerate(words):
-        if w == "herdr":
-            rest = [x for x in words[k + 1:] if not x.startswith("-")]
-            if len(rest) >= 2 and rest[1] in WRITE_VERBS_BY_NOUN.get(rest[0], ()):
-                found.append((rest[0], rest[1]))
-    return found
+        if w not in HERDR_WORDS:
+            continue
+        rest = words[k + 1:]
+        i = 0
+        while i < len(rest) and rest[i].startswith("-"):
+            opt = rest[i].split("=", 1)[0]
+            if opt not in HERDR_GLOBAL_OPTIONS:
+                problems.append(f"unknown option {rest[i]!r}")
+                break
+            i += 1 if "=" in rest[i] else 1 + HERDR_GLOBAL_OPTIONS[opt]
+        else:
+            if tuple(rest[i:i + 2]) not in HERDR_READS:
+                problems.append(f"{' '.join(rest[i:i + 2]) or 'nothing'!r} is not a known read")
+    return problems
 
 
 def guarded_function_lines(text):
@@ -2680,11 +2759,12 @@ def guarded_function_lines(text):
     return start, end
 
 
-def unguarded_writes(text):
-    """(line, words) of every command that runs a changing herdr verb outside herdr_write. Comments, and log and die message
-    texts (one quoted word), are not commands."""
+def unsafe_herdr_calls(text):
+    """(line, words, problems) of every command outside herdr_write that runs herdr as anything but a known read. Comments, and
+    log and die message texts (one quoted word), are not commands."""
     start, end = guarded_function_lines(text)
-    return [(n, words) for n, words in shell_commands(text) if not start <= n <= end and herdr_write_calls(words)]
+    return [(n, words, herdr_call_problems(words)) for n, words in shell_commands(text)
+            if not start <= n <= end and herdr_call_problems(words)]
 
 
 def unguarded_pane_close_words(text):
@@ -2696,10 +2776,11 @@ def unguarded_pane_close_words(text):
 
 
 def test_no_herdr_write_call_exists_outside_the_guarded_function():
-    """Over the script split into shell commands (shell_commands): a command that runs a changing herdr verb appears only inside
-    herdr_write. Every other caller goes through herdr_write / safe_close / run_herdr herdr_write."""
+    """Over the script split into shell commands (shell_commands): every command outside herdr_write that has a herdr word is a
+    known read (herdr_call_problems; unknown = refuse). Every other caller goes through herdr_write / safe_close / run_herdr
+    herdr_write."""
     text = TEAM_SH.read_text()
-    assert not unguarded_writes(text), unguarded_writes(text)
+    assert not unsafe_herdr_calls(text), unsafe_herdr_calls(text)
     lines = _script_lines()
     start = next(i for i, ln in enumerate(lines) if ln.startswith("herdr_write() {"))
     end = next(i for i in range(start, len(lines)) if lines[i] == "}")
@@ -2725,18 +2806,74 @@ def test_no_herdr_write_call_exists_outside_the_guarded_function():
     "(herdr pane split --pane w9:p1 --direction right)",           # subshell
     "herdr pane resize --pane w9:p1 --amount 0.1 --direction left | cat",
     "herdr --no-color pane close w9:p999",                         # an option before the noun
+    "herdr --session example agent prompt w9:p1 hello",            # a global option with a value before the noun (m7-cycle r8 review)
+    "herdr 2>/dev/null agent prompt w9:p1 hello",                  # a redirection before the noun (m7-cycle r8 review)
+    "herdr --frobnicate agent list",                               # an unknown option, even before a read
+    "herdr --session",                                             # a global option without its value, nothing after it
+    "herdr agent frobnicate w9:p1",                                # an unknown verb
+    "herdr frobnicate list",                                       # an unknown noun
+    "herdr agent",                                                 # no verb
+    "herdr agent prompt >/dev/null w9:p1 hello",                   # a redirection after the verb
+    "herdr agent prompt w9:p1 hello 2>&1",
+    "herdr agent prompt w9:p1 hello &>/dev/null",
+    "herdr agent prompt w9:p1 hello >> out.log",
+    ">/dev/null herdr agent prompt w9:p1 hello",                   # a redirection in front of the command word
+    "2> err.log herdr --session x pane close w9:p999",             # a spaced redirection, then an option value
+    "herdr pane \"$verb\" w9:p999",                                # the verb is not a plain word
+    "herdr $noun close w9:p999",
+    "herdr agent get w9:p1 && herdr agent prompt w9:p1 hello",     # a read does not excuse the next call
+    "x=$(herdr agent get w9:p1 2>&1; herdr agent prompt w9:p1 hello)",
+    "cat <(herdr agent prompt w9:p1 hello)",                       # process substitution
+    "run_herdr herdr agent prompt w9:p1 hello",                    # wrapped
+    "${HERDR_BIN} agent prompt w9:p1 hello",
+    "log \"${x:-$(herdr agent prompt w9:p1 hello)}\"",             # a command substitution inside a parameter expansion
 ], ids=["one-line", "continued", "continued-twice", "after-semicolon", "inline-if", "split-word", "comment-backslash", "quoted-words",
-        "quoted-command", "substitution", "substitution-in-message", "backticks", "subshell", "piped", "option-first"])
+        "quoted-command", "substitution", "substitution-in-message", "backticks", "subshell", "piped", "option-first",
+        "session-option", "redirect-first", "unknown-option", "option-without-value", "unknown-verb", "unknown-noun", "no-verb",
+        "redirect-after-verb", "redirect-dup", "redirect-both", "redirect-append", "redirect-before-command", "spaced-redirect",
+        "dynamic-verb", "dynamic-noun", "read-then-write", "write-after-read-in-substitution", "process-substitution", "wrapped",
+        "bin-variable", "parameter-expansion"])
 def test_the_structural_test_rejects_an_unguarded_write_in_any_spelling(added):
     text = TEAM_SH.read_text()
-    assert unguarded_writes(text) == []
-    assert unguarded_writes(text + "\n" + added + "\n"), f"{added!r} was not recognized as an unguarded write"
+    assert unsafe_herdr_calls(text) == []
+    assert unsafe_herdr_calls(text + "\n" + added + "\n"), f"{added!r} was not recognized as an unguarded write"
+
+
+@pytest.mark.parametrize("added", [
+    "herdr pane get w9:p1",
+    "herdr agent get w9:p1 2>/dev/null",
+    "herdr 2>/dev/null agent list",                                # the reviewer's redirection, with a read
+    "herdr --session example agent list",                          # the reviewer's option, with a read
+    "herdr --session=example pane layout --pane w9:p1 2>&1",
+    "x=$(herdr pane list 2>/dev/null | cat)",
+    "out=\"$(herdr agent get \"$1\" 2>&1)\" || ec=$?",
+    "run_herdr herdr agent list",
+    "herdr agent list >\"$tmp\" 2>&1 </dev/null",
+    "herdr agent list &>/dev/null",
+    "herdr agent get w9:p1 | jq -r .result",
+    "while read -r p; do herdr pane get \"$p\"; done < <(herdr pane list)",
+], ids=["pane-get", "redirect-after", "redirect-before", "session-before", "session-equals", "pipe", "assigned", "wrapped",
+        "redirects", "both-redirect", "piped", "process-substitution"])
+def test_the_structural_test_accepts_a_known_read_in_any_spelling(added):
+    text = TEAM_SH.read_text()
+    assert unsafe_herdr_calls(text + "\n" + added + "\n") == []
+
+
+def test_every_allowed_herdr_read_is_used_by_the_script():
+    text = TEAM_SH.read_text()
+    used = {tuple(words[k + 1:k + 3]) for _, words in shell_commands(text) for k, w in enumerate(words) if w in HERDR_WORDS}
+    assert HERDR_READS <= used, sorted(HERDR_READS - used)
+
+
+def test_the_structural_test_refuses_a_heredoc_it_cannot_read():
+    with pytest.raises(ValueError, match="heredoc"):
+        shell_commands("cat <<EOF\nherdr pane close x\nEOF\n")
 
 
 def test_the_structural_test_ignores_comments_and_message_texts_but_not_a_continued_write_after_them():
     text = TEAM_SH.read_text()
-    assert unguarded_writes(text + '\n# herdr pane close w9:p999\nlog "herdr pane close w9:p999"\n') == []
-    assert unguarded_writes(text + '\nlog "x" \\\n  && herdr pane close w9:p999\n')
+    assert unsafe_herdr_calls(text + '\n# herdr pane close w9:p999\nlog "herdr pane close w9:p999"\n') == []
+    assert unsafe_herdr_calls(text + '\nlog "x" \\\n  && herdr pane close w9:p999\n')
 
 
 @pytest.mark.parametrize("added", [
@@ -2748,13 +2885,21 @@ def test_the_structural_test_ignores_comments_and_message_texts_but_not_a_contin
 ], ids=["continued-message", "multi-line-message", "single-quoted", "escaped-spaces", "arithmetic"])
 def test_the_structural_test_does_not_flag_text_that_bash_never_runs(added):
     text = TEAM_SH.read_text()
-    assert unguarded_writes(text + "\n" + added + "\n") == []
+    assert unsafe_herdr_calls(text + "\n" + added + "\n") == []
 
 
 def test_the_tokenizer_splits_words_the_way_bash_does():
     cmds = shell_commands('herdr pa\\\nne close "a b" \'c d\' e\\ f # note \\\nnext one; x=$(cat y | wc) z\n')
     assert cmds == [(1, ["herdr", "pane", "close", "a b", "c d", "e f"]), (3, ["next", "one"]), (3, ["cat", "y"]), (3, ["wc"]),
                     (3, ["x=$(..)", "z"])]
+
+
+def test_the_tokenizer_removes_redirections_from_the_words():
+    cmds = shell_commands('herdr 2>/dev/null agent >"$f" list 2>&1 &>o >>a.log <in <<<"$x" 3>&- >&2 1>& 2 b\n'
+                          'echo ${x:-<none>} ${y//>/ } "${z:-<unset>}" >/dev/null\n'
+                          'cat <(herdr pane list) >(wc) a2>b\n')
+    assert cmds == [(1, ["herdr", "agent", "list", "b"]), (2, ["echo", "${x:-<none>}", "${y//>/ }", "${z:-<unset>}"]),
+                    (3, ["herdr", "pane", "list"]), (3, ["wc"]), (3, ["cat", "$(..)", "$(..)", "a2"])]
 
 
 def test_every_pane_close_goes_through_safe_close_and_the_guard():
