@@ -1589,7 +1589,8 @@ def box(input_line, footer="  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b
 @pytest.mark.parametrize("screen,ok", [
     (box("❯\xa0"), True),
     (box("❯"), True),
-    (box("❯\xa0\x1b[2mTry something\x1b[0m"), True),  # dim: a placeholder or a prompt suggestion
+    (box('❯\xa0\x1b[2mTry "how does <filepath> work?"\x1b[0m'), True),  # dim: the built-in placeholder (and only it, see the r12 addendum)
+    (box("❯\xa0\x1b[2mTry something\x1b[0m"), False),  # dim, but not a placeholder
     (box("❯\xa0\x1b[22mx"), False),
     (box("❯\xa0\x1b[2mTry something\x1b[22mx"), False),  # typed text after the placeholder's dim ended
     (box("❯\xa0\x1b[38;2;2;2;2mx\x1b[0m"), False),  # a colour whose arguments contain a 2 is not dim
@@ -1613,7 +1614,7 @@ def box(input_line, footer="  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b
     ("   \n  \n", False),
     (None, False),
     (b"\x1b[0m", False),
-], ids=range(26))
+], ids=range(27))
 def test_screen_prompt_is_fail_closed(screen, ok):
     assert sc.screen_prompt(screen)[0] is ok
 
@@ -1941,3 +1942,128 @@ def test_the_live_orchestrator_screen_with_typed_text_sends_nothing(checkout, tm
     with pytest.raises(sc.Failed):
         cyc.run()
     assert sim.sent() == []
+
+
+# -- m7-cycle r12, addendum 1 (the r11 review): only positively recognised forms pass -------------------------------------------------
+NEW_TYPED_BOX = box("❯\xa0") + f"\n{R}\n❯\xa0unfinished input\n{R}\n  ⏵⏵ auto mode on"  # an older empty box, then a new box with typed text
+BELOW_BAD = {
+    "an older empty box and then a typed ❯ line": box("❯\xa0") + "\n❯\xa0unfinished input",
+    "an older empty box and a new box with typed text": NEW_TYPED_BOX,
+    "an empty box and a second empty prompt line below it": box("❯\xa0") + "\n❯\xa0",
+    "history search": box("❯\xa0", footer="  search prompts: unmatched search"),
+    "history search, no match": box("❯\xa0", footer="  no matching prompt: unmatched"),
+    "a menu line": box("❯\xa0", footer="  1. Yes\n  2. No"),
+    "unknown text": box("❯\xa0", footer="  something we have never seen"),
+    "a mode this parser has no real screen for": box("❯\xa0", footer="  ⏵⏵ plan mode on (shift+tab to cycle)"),
+    "a known item plus unknown text": box("❯\xa0", footer="  ⏵⏵ auto mode on · rm -rf"),
+    "a known item inside other text": box("❯\xa0", footer="  hello /rc"),
+    "a footer line that is a box rule": box("❯\xa0", footer=R),
+}
+DIM_BAD = {
+    "dim pending input": box("❯\xa0\x1b[2munfinished input\x1b[22m"),
+    "dim interim dictation, not bracketed": box("❯\xa0\x1b[2mturn the heating on\x1b[0m"),
+    "dim interim dictation up to the end of the line": box("❯\xa0\x1b[2mwhat is the status"),
+    "dim text after the placeholder": box('❯\xa0\x1b[2mTry "fix lint errors" and more\x1b[0m'),
+    "dim text before the placeholder": box('❯\xa0\x1b[2mplease Try "fix lint errors"\x1b[0m'),
+    "a placeholder-like text that is not on the list": box('❯\xa0\x1b[2mTry "format the disk"\x1b[0m'),
+    "an example file with a space": box('❯\xa0\x1b[2mTry "refactor a b"\x1b[0m'),
+    "a placeholder drawn not dim": box('❯\xa0Try "fix lint errors"'),
+    "a placeholder in two styles": box('❯\xa0\x1b[2mTry "fix\x1b[22m lint errors"'),
+    "a dim prompt suggestion": box("❯\xa0\x1b[2mrun the tests\x1b[0m"),
+    "a bracket": box("❯\xa0\x1b[2m[Pasted text #1 +20 lines]\x1b[0m"),
+}
+PLACEHOLDERS_OK = [
+    'Try "how does <filepath> work?"', 'Try "fix lint errors"', 'Try "fix typecheck errors"', 'Try "how do I log an error?"',
+    'Try "create a util logging.py that..."', 'Try "refactor <filepath>"', 'Try "edit <filepath> to..."', 'Try "write a test for <filepath>"',
+    'Try "how does tools/session_cycle.py work?"', 'Try "refactor src/main.c"', 'Try "write a test for docs/x-y_z.md"',
+]
+
+
+@pytest.mark.parametrize("name", list(BELOW_BAD) + list(DIM_BAD))
+def test_addendum_screens_are_refused_by_the_parser(name):
+    ok, why = sc.screen_prompt({**BELOW_BAD, **DIM_BAD}[name])
+    assert not ok and why
+
+
+@pytest.mark.parametrize("text", PLACEHOLDERS_OK)
+def test_every_builtin_placeholder_is_accepted_dim(text):
+    assert sc.screen_prompt(box(f"❯\xa0\x1b[0m\x1b[2m{text}\x1b[0m")) == (True, "")
+    assert sc.screen_prompt(box(f"❯\xa0\x1b[2m{text}")) == (True, "")
+
+
+@pytest.mark.parametrize("footer", [
+    "  ⏵⏵ auto mode on",
+    "  ⏵⏵ auto mode on (shift+tab to cycle)" + " " * 80 + "Ctrl+Y to paste deleted text\n" + " " * 80 + "/rc",
+    "  ⏵⏵ auto mode on · 2 shells · ↓ to manage",
+    "  ⏵⏵ auto mode on · 1 shell · ↓ to manage",
+    "  /rc",
+    "",
+])
+def test_the_known_passive_footers_are_accepted(footer):
+    assert sc.screen_prompt(box("❯\xa0", footer=footer)) == (True, "")
+
+
+@pytest.mark.parametrize("name", list(BELOW_BAD) + list(DIM_BAD))
+def test_addendum_screens_never_run_the_cycle(checkout, tmp_path, name):
+    cyc, sim, clock = make(checkout, tmp_path, status="done")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = {**BELOW_BAD, **DIM_BAD}[name]
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+@pytest.mark.parametrize("name", ["an older empty box and then a typed ❯ line", "history search", "dim pending input", "dim interim dictation, not bracketed"])
+def test_addendum_screens_at_the_last_read_before_the_clear_send_nothing_and_restart_the_settle(checkout, tmp_path, name):
+    bad = {**BELOW_BAD, **DIM_BAD}[name]
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    stamp_sends(sim, clock)
+    hit = []
+
+    def appear():
+        hit.append(clock.t)
+        sim.prompt_text = bad
+        clock.hooks.append(lambda t: setattr(sim, "prompt_text", SCREEN_PLACEHOLDER) if t >= hit[0] + 6 else None)
+
+    after_gate(cyc, "/clear", appear)
+    cyc.run()
+    clears = [t for t, x in sim.sent_at if x == "/clear"]
+    assert len(clears) == 1 and hit
+    assert clears[0] >= hit[0] + 6 + cyc.o.settle
+
+
+@pytest.mark.parametrize("name", ["an older empty box and a new box with typed text", "history search, no match", "dim pending input"])
+@pytest.mark.parametrize("gate_text,sent_keys", [("before the retry", 0), ("before the retry prompt", 1)])
+def test_addendum_screens_at_the_last_read_before_a_retry_write_abort_without_the_write(checkout, tmp_path, name, gate_text, sent_keys):
+    bad = {**BELOW_BAD, **DIM_BAD}[name]
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    after_gate(cyc, gate_text, lambda: setattr(sim, "prompt_text", bad))
+    with pytest.raises(sc.Failed, match="may or may not have landed"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert len([c for c in sim.sent() if c[0] == "keys"]) == sent_keys
+
+
+@pytest.mark.parametrize("name", ["history search", "dim pending input"])
+def test_addendum_screens_at_the_last_read_before_the_first_pickup_send_nothing_and_restart_the_settle(checkout, tmp_path, name):
+    bad = {**BELOW_BAD, **DIM_BAD}[name]
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_PLACEHOLDER
+    stamp_sends(sim, clock)
+    hit = []
+
+    def appear():
+        hit.append(clock.t)
+        sim.prompt_text = bad
+        clock.hooks.append(lambda t: setattr(sim, "prompt_text", SCREEN_PLACEHOLDER) if t >= hit[0] + 4 else None)
+
+    after_gate(cyc, "new session", appear)
+    cyc.run()
+    pickups = [t for t, x in sim.sent_at if x == sc.DEFAULT_PROMPT]
+    assert len(pickups) == 1 and hit
+    assert pickups[0] >= hit[0] + 4 + cyc.o.ready_settle

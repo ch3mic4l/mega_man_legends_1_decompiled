@@ -331,13 +331,27 @@ def is_rule(line):
     if RULE.fullmatch(line):
         return True
     return bool(TITLED_RULE.fullmatch(line)) and sum(ch in "─━" for ch in line) >= 20
+# The passive footer forms seen below the input box on real screens (2.1.302): the mode line `⏵⏵ auto mode on (shift+tab to cycle)`, the
+# background-shell notice `2 shells · ↓ to manage`, `/rc`, `Ctrl+Y to paste deleted text`, in any order, separated by spaces or ` · `.
+# A footer line made of anything else (another `❯` line or box, `search prompts:`, a menu or approval text, another mode) is refused.
+_FOOTER_ITEM = r"(?:⏵⏵ auto mode on|\(shift\+tab to cycle\)|Ctrl\+Y to paste deleted text|/rc|[0-9]+ shells?|↓ to manage)"
+FOOTER_LINE = re.compile(rf"{_FOOTER_ITEM}(?:(?:\s*·\s*|\s+){_FOOTER_ITEM})*")
 NOT_AN_INPUT_SCREEN = re.compile(r"esc to interrupt|esc to cancel|enter to (select|confirm)|to navigate|\(y/n\)|\[y/n\]", re.I)
 RUNNING_LINE = re.compile(r"^[^\w\s]\s.*(…|\.\.\.)")  # a spinner or tool line ("✻ Cooking… (2s · thinking)", "⎿  Running…")
 
 
+# Claude Code's built-in placeholder in an empty input box (2.1.302 draws `Try "<one of these>"` dim; the example file is the user's
+# frequently modified file, or `<filepath>`; the text is a real screen's only for `how does <filepath> work?`, the rest is the renderer's
+# own list). Any other dim text is not a placeholder: voice dictation draws its interim draft dim, so dim alone proves nothing.
+_EXAMPLE_FILE = r"(?:<filepath>|[A-Za-z0-9_./@+-]{1,100})"
+PLACEHOLDER = re.compile(
+    r'Try "(?:fix lint errors|fix typecheck errors|how do I log an error\?|create a util logging\.py that\.\.\.'
+    rf'|how does {_EXAMPLE_FILE} work\?|refactor {_EXAMPLE_FILE}|edit {_EXAMPLE_FILE} to\.\.\.|write a test for {_EXAMPLE_FILE})"')
+
+
 def _typed_after_prompt(line):
-    """None when the input line (`❯` then the typed text) holds nothing but dim (SGR 2) text and whitespace, which is how Claude Code
-    draws its placeholder and prompt suggestions; otherwise the first character that is typed text (not dim)."""
+    """None when the input line (`❯` then the rest) holds nothing, or exactly one of Claude Code's built-in placeholders drawn dim
+    (SGR 2); otherwise the first character that is (or may be) pending input: any non-dim text, and any dim text that is not the placeholder."""
     dim, seen, text = False, False, ""
     for tok in re.split(r"(\x1b\[[0-9;:]*m)", line):
         m = SGR.fullmatch(tok)
@@ -363,16 +377,21 @@ def _typed_after_prompt(line):
                 if not dim:
                     return ch
                 text += ch
-    return "[" if text.startswith("[") else None  # a dim "[Pasted text ...]" is content, not a placeholder
+            elif text:
+                text += " "
+    text = text.strip()
+    return None if not text or PLACEHOLDER.fullmatch(text) else text[0]
 
 
 def screen_prompt(ansi):
     """(True, "") when `ansi` (the visible screen with its SGR styling) shows Claude Code's input box with nothing typed in it and
-    nothing running or asking, else (False, why). Fail closed: the screen must END in the box (a rule line, exactly one line
-    starting with `❯`, a rule line; a rule may carry the session name, `──── MML Orchestrator ─`) followed by at most 6 footer lines (the mode line, `/rc`); only dim text (the placeholder
-    `Try "how does <filepath> work?"`, a prompt suggestion) after the `❯`; no footer or spinner line saying a turn is running
-    (`esc to interrupt`) or a question is open (`Enter to select`, `Esc to cancel`, `(y/n)`); only SGR escapes. A menu or a question
-    (herdr can call those `idle` or `blocked`) has no such box at the bottom."""
+    nothing running or asking, else (False, why). Only positively recognised forms pass, everything else is "not ready": the screen
+    must END in the box (a rule line, exactly one line starting with `❯`, a rule line; a rule may carry the session name,
+    `──── MML Orchestrator ─`) followed by at most 6 footer lines, each made only of the known passive footer items (`FOOTER_LINE`:
+    the mode line, `N shells · ↓ to manage`, `/rc`, `Ctrl+Y to paste deleted text`; another `❯` line or box, `search prompts:`, a
+    menu or approval text, `esc to interrupt` all refuse); after the `❯` nothing, or exactly one built-in placeholder drawn dim
+    (`PLACEHOLDER`: any other text, dim or not, is pending input); only SGR escapes. A menu or a question (herdr can call those
+    `idle` or `blocked`) has no such box at the bottom."""
     if not isinstance(ansi, str) or not ansi.strip():
         return False, "the screen is empty"
     if "\x1b" in SGR.sub("", ansi):
@@ -394,6 +413,9 @@ def screen_prompt(ansi):
     for ln in footer:
         if NOT_AN_INPUT_SCREEN.search(ln):
             return False, f"the footer says a turn is running or a question is open ({ln.strip()[:60]!r})"
+    for ln in footer:
+        if not FOOTER_LINE.fullmatch(ln.strip()):
+            return False, f"the footer holds something that is not a known passive footer line ({ln.strip()[:60]!r})"
     if bottom < 2 or not is_rule(plain[bottom - 2]) or not plain[bottom - 1].startswith("❯"):
         return False, "the last rule line does not close an input box of one `❯` line"
     typed = _typed_after_prompt(raw[bottom - 1])
