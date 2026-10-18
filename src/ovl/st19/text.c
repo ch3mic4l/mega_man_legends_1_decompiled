@@ -1668,7 +1668,14 @@ void func_801052E8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010533C);
+void func_8010533C(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pos.y = 0x46;
+        func_80032538(arg0);
+        func_800334C4((u8 *)arg0);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+}
 
 void func_80105390(StgRec *r) {
     if (r->state == 0) {
@@ -2215,7 +2222,19 @@ body:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107040);
+void func_80037738(s32 a, s32 b);
+void func_80037BB4(s32);
+s32 func_80049C24(u8 *);
+
+void func_80107040(StgMove *arg0) {
+    s32 temp_v0;
+
+    temp_v0 = func_80049C24((u8 *)arg0);
+    if (temp_v0 != 0) {
+        func_80037BB4(PS1_A(arg0)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
+        func_80037738(temp_v0, 0x8000);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107090);
 
