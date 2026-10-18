@@ -249,7 +249,12 @@ STUB = textwrap.dedent(
             fail("internal_error", "simulated")
         if p not in st["panes"]:
             fail("pane_not_found")
-        out({"pane": override({"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p), "terminal_title_stripped": "pane " + p}, st["pane_fields"].get(p))})
+        rec = override({"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p), "terminal_title_stripped": "pane " + p}, st["pane_fields"].get(p))
+        if st["untitled_left"].get(p, 0) > 0:  # scenario: a pane split a moment ago, its shell has not set a title yet
+            st["untitled_left"][p] -= 1
+            rec.pop("terminal_title_stripped", None)
+            save()
+        out({"pane": rec})
     elif cmd == ["pane", "layout"]:
         p = args[args.index("--pane") + 1]
         ol = st.get("on_layout")
@@ -316,6 +321,8 @@ STUB = textwrap.dedent(
         st["next"] += 1
         pid, tid = "w9:p%d" % st["next"], "term_%d" % st["next"]
         st["panes"][pid] = tid
+        if st["fresh_untitled"]:
+            st["untitled_left"][pid] = st["fresh_untitled"]
         target = args[args.index("--pane") + 1]
         ratio = float(args[args.index("--ratio") + 1]) if "--ratio" in args else 0.5
         ratio = st["ratio_override"].get(str(idx), ratio)
@@ -445,7 +452,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              clear_failures=(), rename_ignore=None, reviewer3=False, start_failures3=(),
              automater_unnamed=None, extra_in_tab=False, extra_unnamed=(), name_on_get=None, pane_get_fails=(),
              agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None,
-             flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None):
+             flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -511,6 +518,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "rename_ignore": dict(rename_ignore or {}), "name_on_get": dict(name_on_get or {}),
         "pane_get_fails": list(pane_get_fails), "agent_fields": dict(agent_fields or {}),
         "pane_fields": dict(pane_fields or {}), "list_mode": list_mode, "list_pane": "w9:p1",
+        "fresh_untitled": fresh_untitled, "untitled_left": {},
         "pane_list_mode": pane_list_mode, "split_fields": dict(split_fields or {}),
         "flip_on_agent_get": dict(flip_on_agent_get or {}), "after_brief": dict(after_brief or {}),
         "rebind_name_on_prompt": rebind_name_on_prompt, "layout_edit": layout_edit, "on_layout": on_layout,
@@ -524,6 +532,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "CLAUDE_PROJECT_DIR": str(project),
         "STUB_STATE": str(state),
         "MML_TEAM_TITLE_SLEEP": "0",
+        "MML_TEAM_PANE_SLEEP": "0",
     }
     if not reviewer2:
         env["MML_REVIEWER2"] = "0"
@@ -2141,6 +2150,24 @@ def test_other_titles_still_run_the_script(tmp_path, title):
     proc, st = run_team(tmp_path, pane_fields={"w9:p1": {"terminal_title_stripped": title}})
     assert proc.returncode == 0, proc.stderr
     assert len(splits_of(st)) == 2
+
+
+def test_a_fresh_pane_without_a_title_yet_is_read_again(tmp_path):
+    # live 2026-10-18: a pane split a moment ago answers `pane get` without terminal_title_stripped until its shell sets
+    # one; the next split off it must wait for the title instead of refusing (the team was left with one bare pane)
+    proc, st = run_team(tmp_path, fresh_untitled=3)
+    assert proc.returncode == 0, proc.stderr
+    assert "team setup complete" in proc.stderr
+    assert len(splits_of(st)) == 2
+    assert not st["untitled_left"] or all(n == 0 for n in st["untitled_left"].values())
+
+
+def test_a_pane_that_never_gets_a_title_is_unknown(tmp_path):
+    proc, st = run_team(tmp_path, fresh_untitled=10**6)
+    assert proc.returncode != 0
+    assert "identity lookup for pane" in proc.stderr and "writing nothing" in proc.stderr
+    assert len(splits_of(st)) == 1
+    assert not any(c[:2] == ["agent", "start"] for c in st["calls"])
 
 
 def test_a_failed_title_lookup_refuses_to_run(tmp_path):

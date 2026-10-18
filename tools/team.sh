@@ -94,13 +94,25 @@ error_code() {
 # live_pane PANE: a fresh `herdr pane get`. Prints the validated pane record (strict_rec pane) whose pane_id is PANE and
 # returns 0; returns 2 for the documented `pane_not_found` (the pane is gone); returns 1 for everything else (a failed
 # call, a record that does not parse, a record for another pane): unknown.
+# A pane split a moment ago has no terminal_title_stripped until its shell sets one (seen live 2026-10-18: absent on the
+# first read, set 0.5 s later), so only that shape -- a record for PANE whose ids parse and whose title is absent or
+# null -- is read again, up to LIVE_PANE_POLLS times LIVE_PANE_SLEEP seconds apart; still untitled after that is unknown.
+LIVE_PANE_POLLS=25
+LIVE_PANE_SLEEP="${MML_TEAM_PANE_SLEEP:-0.2}"
 live_pane() {
-  local out ec=0 rec
-  out="$(herdr pane get "$1" 2>&1)" || ec=$?
-  if [[ "$ec" -ne 0 ]]; then
-    [[ "$(error_code "$out")" == "pane_not_found" ]] && return 2
-    return 1
-  fi
+  local out ec rec try
+  for ((try = 1; ; try++)); do
+    ec=0
+    out="$(herdr pane get "$1" 2>&1)" || ec=$?
+    if [[ "$ec" -ne 0 ]]; then
+      [[ "$(error_code "$out")" == "pane_not_found" ]] && return 2
+      return 1
+    fi
+    ((try < LIVE_PANE_POLLS)) || break
+    printf '%s' "$out" | jq -e --arg p "$1" "$JQ_DEFS .result.pane | ids_ok and .pane_id == \$p and .terminal_title_stripped == null" \
+      >/dev/null 2>&1 || break
+    sleep "$LIVE_PANE_SLEEP"
+  done
   rec="$(printf '%s' "$out" | strict_rec pane)" || return 1
   [[ "$(printf '%s' "$rec" | jq -r '.pane_id')" == "$1" ]] || return 1
   printf '%s' "$rec"
