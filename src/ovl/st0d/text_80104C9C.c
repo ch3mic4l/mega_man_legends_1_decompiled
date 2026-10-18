@@ -13,6 +13,7 @@
 #include "plwork.h"
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
+#include "stgreq_ids.h"
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
@@ -57,8 +58,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_80100D54(s8 arg0, s8 arg1);
@@ -264,8 +263,8 @@ void func_80104C9C(StgRec *arg0) {
                 ent = PS1_P(u8, D_8010DC60[arg0->f0D]);
                 /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
                 D_800C356C = ent[8]; /* PS1-layout */
-                D_800C356E = ent[9]; /* PS1-layout */
-                D_800C356F = ent[0xA]; /* PS1-layout */
+                D_800C356E[0] = ent[9]; /* PS1-layout */
+                D_800C356F[0] = ent[0xA]; /* PS1-layout */
                 D_800C3560 = *(u16 *)(ent + 0); /* PS1-layout */
                 D_800C3562 = *(u16 *)(ent + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(ent + 4); /* PS1-layout */

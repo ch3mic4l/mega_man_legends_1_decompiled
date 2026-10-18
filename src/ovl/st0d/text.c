@@ -12,6 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "stgreq_ids.h"
 
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -267,15 +268,13 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_80100D54(s8 arg0, s8 arg1) {
     D_800C356C = 2;
-    D_800C356E = arg0;
-    D_800C356F = arg1;
+    D_800C356E[0] = arg0;
+    D_800C356F[0] = arg1;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -649,11 +648,11 @@ void func_80101D3C(StgRec *arg0) {
 
 void func_80101E04(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E = 0xD;
+    D_800C356E[0] = 0xD;
     D_800C3560 = 0x700;
     D_800C3562 = -0x25C;
     D_800C3564 = -0x4AA;
-    D_800C356F = arg0;
+    D_800C356F[0] = arg0;
     D_800C356A = 0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
