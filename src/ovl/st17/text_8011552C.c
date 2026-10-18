@@ -11,6 +11,7 @@
 #include "cdqueue.h"
 #include "memmap.h"
 #include "ovl/stganim.h"
+#include "stgreq_ids.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -816,9 +817,7 @@ skip_reset:
     func_8001F070();
 }
 
-extern s8 D_800C356F[];
 extern s8 D_800C356C[];
-extern s8 D_800C356E[];
 extern s8 D_800C356D[];
 extern u8 D_800C3571[];
 extern u8 D_800C3570[];

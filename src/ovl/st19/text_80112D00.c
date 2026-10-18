@@ -14,6 +14,7 @@
 #include "actoranim.h"
 #include "plwork.h"
 #include "ovl/titlectl.h"
+#include "stgreq_ids.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -411,8 +412,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u8 D_8011F4DC;
@@ -495,8 +494,8 @@ void func_80112D00(StgHdlRec *arg0) {
         func_8001F070();
         if (c->state == 0xA && D_80098A72 == 0) {
             D_800C356C = 2; /* stored first to match: the constant 2 is then loaded before 0x19 and 3 */
-            D_800C356E = 0x19;
-            D_800C356F = 3;
+            D_800C356E[0] = 0x19;
+            D_800C356F[0] = 3;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;

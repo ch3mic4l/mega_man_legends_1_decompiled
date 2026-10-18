@@ -14,6 +14,7 @@
 #include "plwork.h"
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
+#include "stgreq_ids.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
@@ -520,7 +521,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 extern s16 D_80098A72;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
-extern s8 D_800C356C[], D_800C356D[], D_800C356E[], D_800C356F[], D_800C3570[], D_800C3571[];
+extern s8 D_800C356C[], D_800C356D[], D_800C3570[], D_800C3571[];
 extern u8 D_80118D48;
 extern u8 D_80118D4C;
 

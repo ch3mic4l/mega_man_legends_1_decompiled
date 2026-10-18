@@ -14,6 +14,7 @@
 #include "ovl/stganim.h"
 #include "gte.h"
 #include "objhdr.h"
+#include "stgreq_ids.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
@@ -578,7 +579,7 @@ void func_801150D4(u8 *arg0) {
 void func_80017C30(u32 arg0);
 extern s16 D_80098A72;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
-extern s8 D_800C356C[], D_800C356D[], D_800C356E[], D_800C356F[], D_800C3570[], D_800C3571[];
+extern s8 D_800C356C[], D_800C356D[], D_800C3570[], D_800C3571[];
 extern u32 D_80118C80[];
 
 void func_801150F4(ObjHdr *h) {

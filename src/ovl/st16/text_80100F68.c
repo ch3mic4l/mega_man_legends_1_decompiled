@@ -25,7 +25,7 @@ void func_801002D4(StgRec *arg0);
 void func_80100320(StgRec *arg0);
 void func_80100328(StgRec *arg0);
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
-extern s8 D_800C356C, D_800C356D, D_800C356E, D_800C356F;
+extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570, D_800C3571;
 void func_80100374(s8 arg0);
 void func_80100668(StgHdlRec *arg0);

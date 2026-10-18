@@ -13,6 +13,7 @@
 #include "playerpos.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "stgreq_ids.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -745,8 +746,6 @@ void func_80111EC0(s32 arg0) {
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111EFC);
 
 extern s8 D_800C356C;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern s16 D_800C3564;
 extern s16 D_800C3562;
 extern s16 D_800C3560;
@@ -756,8 +755,8 @@ extern u8 D_800C3571;
 extern u8 D_800C3570;
 void func_80111FE4(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E = 7;
-    D_800C356F = arg0;
+    D_800C356E[0] = 7;
+    D_800C356F[0] = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
