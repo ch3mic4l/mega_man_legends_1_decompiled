@@ -131,7 +131,27 @@ void func_801149F0(StgRec *h);
 void func_80114A10(void);
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115014);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801157F0);
+s32 func_801157F0(StgRec *arg0) {
+    s32 v = arg0->fD0;
+    s32 dmg = v & 0x00FFFFFF;
+
+    if (dmg != 0) {
+        if (v & 0x38000000) {
+            arg0->f6E = arg0->f6E - dmg;
+            if (arg0->f6E <= 0) {
+                arg0->f09 = 1;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+                func_8001A050(0xA2, &arg0->pos);
+            } else {
+                func_8001A050(0xA0, &arg0->pos);
+            }
+            arg0->fB4 = 0x00FFFFFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_8011E304[];
 
