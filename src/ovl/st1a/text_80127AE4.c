@@ -223,37 +223,37 @@ void func_8012800C(StgRec *arg0) {
 }
 
 void func_8012806C(StgRec *arg0) {
-    u8 *temp_v0;
+    StgRec *temp_v0;
     u16 temp_v1;
 
-    temp_v0 = func_80031734();
+    temp_v0 = (StgRec *)func_80031734();
     if (temp_v0 != NULL) {
         ((ObjHdr *)temp_v0)->flag = 1;
         ((ObjHdr *)temp_v0)->kind = 0x37;
-        temp_v0[3] = 1; /* PS1-layout: pad3 of the pool header (ObjHdr) */
-        *(s16 *)&temp_v0[0x38] = (s16)((u16)arg0->f38.x + 0x400); /* PS1-layout: +0x38 of the object func_80031734 returned: no record type for that pool */
-        *(u16 *)&temp_v0[0x3A] = (u16)arg0->f38.y; /* PS1-layout: +0x3A of the object func_80031734 returned: no record type for that pool */
+        temp_v0->f03 = 1;
+        temp_v0->f38.x = (s16)((u16)arg0->f38.x + 0x400);
+        temp_v0->f38.y = (u16)arg0->f38.y;
         temp_v1 = (u16)arg0->f38.z;
-        *(u32 *)&temp_v0[0x44] = PS1_A(arg0); /* PS1-layout: +0x44 of the object func_80031734 returned: no record type for that pool */
-        *(u16 *)&temp_v0[0x3C] = temp_v1; /* PS1-layout: +0x3C of the object func_80031734 returned: no record type for that pool */
+        *(u32 *)((u8 *)temp_v0 + 0x44) = PS1_A(arg0); /* PS1-layout: a word over f44 and f46 */
+        temp_v0->f38.z = temp_v1;
         *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(temp_v0); /* PS1-layout: a word over f44 and f46 */
     }
 }
 
 void func_801280DC(StgRec *arg0) {
-    u8 *temp_v0;
+    StgRec *temp_v0;
     u16 temp_v1;
 
-    temp_v0 = func_80031734();
+    temp_v0 = (StgRec *)func_80031734();
     if (temp_v0 != NULL) {
         ((ObjHdr *)temp_v0)->flag = 1;
         ((ObjHdr *)temp_v0)->kind = 0x37;
-        temp_v0[3] = 3; /* PS1-layout: pad3 of the pool header (ObjHdr) */
-        *(u16 *)&temp_v0[0x38] = (u16)arg0->f38.x; /* PS1-layout: +0x38 of the object func_80031734 returned: no record type for that pool */
-        *(u16 *)&temp_v0[0x3A] = (u16)arg0->f38.y; /* PS1-layout: +0x3A of the object func_80031734 returned: no record type for that pool */
+        temp_v0->f03 = 3;
+        temp_v0->f38.x = (u16)arg0->f38.x;
+        temp_v0->f38.y = (u16)arg0->f38.y;
         temp_v1 = (u16)arg0->f38.z;
-        *(u32 *)&temp_v0[0x44] = PS1_A(arg0); /* PS1-layout: +0x44 of the object func_80031734 returned: no record type for that pool */
-        *(u16 *)&temp_v0[0x3C] = temp_v1; /* PS1-layout: +0x3C of the object func_80031734 returned: no record type for that pool */
+        *(u32 *)((u8 *)temp_v0 + 0x44) = PS1_A(arg0); /* PS1-layout: a word over f44 and f46 */
+        temp_v0->f38.z = temp_v1;
         *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(temp_v0); /* PS1-layout: a word over f44 and f46 */
     }
 }

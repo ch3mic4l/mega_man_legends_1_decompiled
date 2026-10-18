@@ -236,15 +236,15 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
 
 void func_801255CC(StgRec *arg0) {
-    u8 *temp_v0;
+    StgFx *temp_v0;
 
-    temp_v0 = func_80031618();
+    temp_v0 = (StgFx *)func_80031618();
     if (temp_v0 != NULL) {
         ((ObjHdr *)temp_v0)->flag = 1;
         ((ObjHdr *)temp_v0)->kind = 0x1C;
-        temp_v0[3] = 0; /* PS1-layout: pad3 of the pool header (ObjHdr) */
-        temp_v0[0xC] = arg0->f01; /* PS1-layout: +0xC of the object func_80031618 returned: no record type for that pool */
-        temp_v0[0xD] = arg0->f03; /* PS1-layout: +0xD of the object func_80031618 returned: no record type for that pool */
+        temp_v0->f3 = 0;
+        temp_v0->f0C = arg0->f01;
+        temp_v0->f0D = arg0->f03;
     }
 }
 

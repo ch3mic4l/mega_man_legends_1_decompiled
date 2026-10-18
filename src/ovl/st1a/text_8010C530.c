@@ -1642,8 +1642,8 @@ void func_801110B4(StgRec *arg0, s32 arg1) {
             arg1 = rcos(arg0->f56 + 0x800);
             sinv = rsin(arg0->f56 + 0x800);
         } else {
-            arg1 = rcos(arg0->f56 + D_80131F54[e[6]] /* PS1-layout */);
-            sinv = rsin(arg0->f56 + D_80131F54[e[6]] /* PS1-layout */);
+            arg1 = rcos(arg0->f56 + D_80131F54[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
+            sinv = rsin(arg0->f56 + D_80131F54[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
         }
         if (o->fF == 0x10) {
             o->pos.x = arg0->f180[0].vx;

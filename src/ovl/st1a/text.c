@@ -359,38 +359,38 @@ void func_8010194C(void) {}
 
 void func_80101954(StgRec *arg0) {
     u8 i;
-    u8 *fx;
+    StgFx *fx;
     u8 *child;
 
     if (arg0->f10 == 0) {
         i = 0;
         do {
             child = PS1_P(u8, *(u32 *)((u8 *)arg0 + ((u32)i << 2) + 0x5C) /* PS1-layout */);
-            fx = func_80031618();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
-                fx[3] = 3; /* PS1-layout */
-                fx[0xC] = child[1]; /* PS1-layout */
-                fx[0xD] = 0; /* PS1-layout */
+                fx->f3 = 3;
+                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: no record type */
+                fx->f0D = 0;
             }
-            fx = func_80031618();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
-                fx[3] = 4; /* PS1-layout */
-                fx[0xC] = child[1]; /* PS1-layout */
-                fx[0xD] = i; /* PS1-layout */
-                fx[0xE] = 0; /* PS1-layout */
+                fx->f3 = 4;
+                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: no record type */
+                fx->f0D = i;
+                fx->f0E = 0;
             }
-            fx = func_80031618();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
-                fx[3] = 4; /* PS1-layout */
-                fx[0xC] = child[1]; /* PS1-layout */
-                fx[0xD] = i; /* PS1-layout */
-                fx[0xE] = 1; /* PS1-layout */
+                fx->f3 = 4;
+                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: no record type */
+                fx->f0D = i;
+                fx->f0E = 1;
             }
             i++;
         } while (i < 4);
@@ -407,20 +407,20 @@ void func_80101A8C(StgRec *arg0) {
 }
 
 void func_80101AC0(StgRec *arg0) {
-    u8 *temp_a0;
-    u8 *temp_v1;
+    StgFx *temp_a0;
+    StgRec *temp_v1;
     u8 temp_v0;
 
     if (arg0->f10 == 0) {
-        temp_a0 = func_80031618();
+        temp_a0 = (StgFx *)func_80031618();
         if (temp_a0 != NULL) {
-            temp_v1 = PS1_P(u8, arg0->f24);
+            temp_v1 = PS1_P(StgRec, arg0->f24);
             ((ObjHdr *)temp_a0)->flag = 1;
             ((ObjHdr *)temp_a0)->kind = 0x1C;
-            temp_a0[3] = 2; /* PS1-layout: pad3 of the pool header (ObjHdr) */
-            temp_v0 = temp_v1[1]; /* PS1-layout: byte +1 of the object stored in f24: no record type */
-            temp_a0[0xD] = 0; /* PS1-layout: +0xD of the object func_80031618 returned: no record type for that pool */
-            temp_a0[0xC] = temp_v0; /* PS1-layout: +0xC of the object func_80031618 returned: no record type for that pool */
+            temp_a0->f3 = 2;
+            temp_v0 = temp_v1->f01;
+            temp_a0->f0D = 0;
+            temp_a0->f0C = temp_v0;
         }
     }
     func_801022DC((s32)PS1_A(arg0), 0);
@@ -794,13 +794,13 @@ void func_801025F4(s16 x, s16 y, s16 radius, s16 red) {
 }
 
 void func_8010282C(StgRec *arg0, s32 arg1) {
-    u8 *temp_v0;
+    StgFx *temp_v0;
 
-    temp_v0 = func_80031618();
+    temp_v0 = (StgFx *)func_80031618();
     if (temp_v0 != NULL) {
         ((ObjHdr *)temp_v0)->flag = 1;
         ((ObjHdr *)temp_v0)->kind = 0x20;
-        temp_v0[3] = (s8)arg1; /* PS1-layout: pad3 of the pool header (ObjHdr) */
+        temp_v0->f3 = (s8)arg1;
         ((ObjHdr *)temp_v0)->mask = ((ObjHdr *)temp_v0)->mask | 0x20;
         arg0->fA0 = PS1_A(temp_v0);
     }
@@ -972,11 +972,11 @@ void func_80102E8C(StgRec *arg0) {
         PS1_P(StgMove, arg0->f28)->rot.y = 0x800;
         temp_v0 = (StgRec *)func_8001EAE8(D_8012F7CC);
         temp_v1_u8 = PS1_P(StgRec, arg0->f28)->f01;
-        *(u32 *)((u8 *)temp_v0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+        ((StgMove *)temp_v0)->ang.y = 0;
         temp_v0->f0C = temp_v1_u8;
     } else {
         temp_v1 = PS1_P(StgRec, arg0->f2C);
-        *(s32 *)((u8 *)temp_v1 + 0x48) += 0x10; /* PS1-layout: a word over f48 and f4A */
+        ((StgMove *)temp_v1)->ang.y += 0x10;
     }
 }
 

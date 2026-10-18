@@ -328,15 +328,15 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011F150);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011F1AC);
 
 void func_8011F208(void) {
-    u8 *temp_v0;
+    StgEffObj *temp_v0;
 
-    temp_v0 = func_80031518();
+    temp_v0 = (StgEffObj *)func_80031518();
     if (temp_v0 != NULL) {
         ((ObjHdr *)temp_v0)->flag = 1;
         ((ObjHdr *)temp_v0)->kind = 0x32;
-        temp_v0[3] = 1; /* PS1-layout: pad3 of the pool header (ObjHdr) */
-        *(StgPos *)&temp_v0[0x14] = *(StgPos *)D_800B51C4; /* PS1-layout: +0x14 of the object func_80031518 returned: no record type for that pool */
-        *(u16 *)&temp_v0[0x16] = (u16)(*(u16 *)&temp_v0[0x16] - 0x3E8); /* PS1-layout: +0x16 of the object func_80031518 returned: no record type for that pool */
+        temp_v0->f03 = 1;
+        temp_v0->pos = *(StgPos *)D_800B51C4;
+        temp_v0->pos.y = (u16)((u16)temp_v0->pos.y - 0x3E8);
     }
 }
 

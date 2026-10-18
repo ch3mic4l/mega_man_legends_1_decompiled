@@ -397,7 +397,7 @@ void func_80116C10(StgRec *r) {
             }
         } else {
             r->pos.y = (s16)temp_v0;
-            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)temp_v0 << 0x10;
+            ((StgMove *)r)->fix2.y = (u32)temp_v0 << 0x10;
         }
         *(u32 *)(temp_s1 + 0x14) /* PS1-layout */ |= 2;
     }
