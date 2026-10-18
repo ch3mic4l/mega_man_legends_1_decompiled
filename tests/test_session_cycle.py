@@ -259,6 +259,25 @@ def test_a_stale_handoff_at_send_time_refuses(checkout, tmp_path):
     assert sim.sent() == []
 
 
+BAD_TITLES = ["<missing>", None, False, 0, 7, ["MML Coder"]]
+
+
+@pytest.mark.parametrize("bad", BAD_TITLES, ids=repr)
+def test_a_title_that_turns_unusable_before_a_send_aborts_with_nothing_sent(checkout, tmp_path, bad):
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    clock.hooks.append(lambda t: (sim.a.pop("terminal_title_stripped", None) if bad == "<missing>" else sim.a.update(terminal_title_stripped=bad)) if t >= 5 else None)
+    with pytest.raises(sc.Failed, match="pane changed"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_a_valid_empty_title_is_still_a_title(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a["terminal_title_stripped"] = ""
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+
+
 def test_dry_run_sends_and_waits_for_nothing(checkout, tmp_path):
     cyc, sim, clock = make(checkout, tmp_path, status="working", o=opts(dry_run=True))
     cyc.run()
@@ -466,6 +485,11 @@ FAKE = textwrap.dedent(
                 sys.exit(3)
             pid = resolve(args[2])
             out = {"id": "x", "result": {"agent": dict(st["agents"][pid], pane_id=pid), "type": "agent_info"}}
+        elif args[:2] == ["pane", "get"]:
+            p = st.get("panes", {}).get(args[2])
+            if p is None:
+                err("pane_not_found")
+            out = {"id": "x", "result": {"pane": dict(p, pane_id=args[2]), "type": "pane_info"}}
         elif args[:2] == ["agent", "prompt"]:
             pid = resolve(args[2])
             text = args[3]
@@ -610,6 +634,64 @@ def test_guards_refuse_with_exit_2_and_send_nothing(env, change, msg):
     r = env.run(*FAST)
     assert r.returncode == 2 and msg in r.stderr, r.stderr
     assert env.sends() == [] and "REFUSED" in env.log()
+
+
+def set_title(env, pane, bad):
+    rec = env.st["agents"][pane]
+    if bad == "<missing>":
+        rec.pop("terminal_title_stripped", None)
+    else:
+        rec["terminal_title_stripped"] = bad
+    env.save()
+
+
+@pytest.mark.parametrize("bad", BAD_TITLES, ids=repr)
+@pytest.mark.parametrize("name", ["mml-orchestrator", None])
+def test_an_unusable_title_on_the_target_is_refused(env, bad, name):
+    env.agent(name=name)
+    set_title(env, PANE, bad)
+    r = env.run(*FAST)
+    assert r.returncode == 2 and "no usable title" in r.stderr, r.stderr
+    assert env.sends() == []
+
+
+def test_a_valid_empty_title_on_the_target_is_accepted(env):
+    set_title(env, PANE, "")
+    r = env.run("--foreground", *FAST)
+    assert r.returncode == 0, r.stderr
+
+
+@pytest.mark.parametrize("bad", BAD_TITLES, ids=repr)
+def test_an_unusable_title_on_a_calling_pane_with_an_agent_is_refused(env, bad):
+    env.st["agents"]["wT:p2"] = {"agent": "claude", "agent_status": "idle", "cwd": str(env.co), "name": None, "state_change_seq": 1,
+                                 "terminal_title_stripped": "MML Coder 2"}
+    set_title(env, "wT:p2", bad)
+    r = env.run(*FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
+    assert r.returncode == 2 and "no usable title" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("pane_rec,msg", [
+    ({"terminal_title_stripped": "MML Coder 2"}, "worker's title"),
+    ({"terminal_title_stripped": "MML Automater | MML1"}, "worker's title"),
+    ({}, "no usable title"),
+    ({"terminal_title_stripped": None}, "no usable title"),
+    ({"terminal_title_stripped": False}, "no usable title"),
+    ({"terminal_title_stripped": 7}, "no usable title"),
+    (None, "cannot identify the calling pane"),
+])
+def test_a_calling_pane_without_an_agent_is_judged_by_its_pane_title(env, pane_rec, msg):
+    env.st["panes"] = {} if pane_rec is None else {"wT:p2": pane_rec}
+    env.save()
+    r = env.run(*FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
+    assert r.returncode == 2 and msg in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("title", ["", "zsh", "MML Orchestrator"])
+def test_a_calling_pane_without_an_agent_and_a_usable_title_is_fine(env, title):
+    env.st["panes"] = {"wT:p2": {"terminal_title_stripped": title}}
+    env.save()
+    r = env.run("--foreground", *FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
+    assert r.returncode == 0, r.stderr
 
 
 def test_a_pane_without_an_agent_is_refused(env):

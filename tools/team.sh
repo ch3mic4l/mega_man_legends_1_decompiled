@@ -23,6 +23,15 @@ log() {
   echo "[$(date -Iseconds)] $*" >&2
 }
 
+# Reads a herdr answer on stdin and prints the validated title of the record at jq path $1 (`.result.pane` of a
+# `pane get`, `.result.agent` of an `agent get`): the record must be an object that HAS `terminal_title_stripped`
+# and holds a string ("" is a valid title). Anything else (missing, null, false, a number, bad JSON) fails: an
+# unusable title must never read as an empty one, since "this is not a worker / not the automater" has to be proven.
+# Every identity, refusal, cleanup and inventory check below takes its title from here.
+valid_title() {
+  jq -er "$1"' | if type == "object" and has("terminal_title_stripped") and (.terminal_title_stripped | type) == "string" then .terminal_title_stripped else error("no usable title") end' 2>/dev/null
+}
+
 # Prints our own pane's Herdr agent name to stdout and returns 0. Empty output + success is
 # reserved for the deliberately-supported "not registered yet" case (agent_not_found -- expected for
 # a brand new pane before Herdr has assigned it a name at first SessionStart). Any other failure
@@ -44,14 +53,14 @@ get_own_name() {
   printf '%s' "$out" | jq -r '.result.agent.name // empty' 2>/dev/null || return 1
 }
 
-# Prints our own pane's session title (what the pane shows, e.g. "MML Automater") and returns 0; empty output +
-# success when herdr has no title for it; nonzero when the lookup itself failed. `pane get`, not `agent get`: the
+# Prints our own pane's session title (what the pane shows, e.g. "MML Automater") and returns 0 (an empty output is a
+# real, empty title); nonzero when the lookup failed or the pane has no usable title (valid_title). `pane get`, not `agent get`: the
 # pane answers even before its agent has registered, which is exactly when the SessionStart hook runs.
 get_own_title() {
   [[ -n "${HERDR_PANE_ID:-}" ]] || return 1
   local out
   out="$(herdr pane get "$HERDR_PANE_ID" 2>/dev/null)" || return 1
-  printf '%s' "$out" | jq -r '.result.pane.terminal_title_stripped // empty' 2>/dev/null || return 1
+  printf '%s' "$out" | valid_title '.result.pane' || return 1
 }
 
 # Agent names. MML_TEAM_PREFIX is a test seam (tests/test_team_sh.py, throwaway-workspace runs): another
@@ -185,7 +194,7 @@ pane_is_not_automater() {
     [[ "$code" == "pane_not_found" ]] && return 0
     return 1
   fi
-  title="$(printf '%s' "$out" | jq -er '.result.pane | if type == "object" and has("terminal_title_stripped") and (.terminal_title_stripped | type) == "string" then .terminal_title_stripped else error("no pane title") end' 2>/dev/null)" || return 1
+  title="$(printf '%s' "$out" | valid_title '.result.pane')" || return 1
   case "$title" in "$AUTOMATER_TITLE"*) return 1 ;; esac
   ec=0
   out="$(herdr agent get "$1" 2>&1)" || ec=$?
@@ -197,7 +206,7 @@ pane_is_not_automater() {
   name="$(printf '%s' "$out" | jq -er '.result.agent
     | if type == "object" and has("name") and ((.name | type) == "string" or .name == null)
       then (.name // "") else error("no agent identity") end' 2>/dev/null)" || return 1
-  title="$(printf '%s' "$out" | jq -r '.result.agent.terminal_title_stripped // ""' 2>/dev/null)" || return 1
+  title="$(printf '%s' "$out" | valid_title '.result.agent')" || return 1
   case "$title" in "$AUTOMATER_TITLE"*) return 1 ;; esac
   [[ "$name" != "$AUTOMATER_NAME" && "$name" != "mml-automater" ]]
 }
@@ -444,7 +453,7 @@ warn_if_automater() {
   fi
   for pane in $pl; do
     [[ "$pane" == "${HERDR_PANE_ID:-}" || "$warned" == *" $pane "* ]] && continue
-    if ! out="$(herdr pane get "$pane" 2>/dev/null)" || ! title="$(printf '%s' "$out" | jq -er '.result.pane | if type == "object" and has("terminal_title_stripped") and (.terminal_title_stripped | type) == "string" then .terminal_title_stripped else error("x") end' 2>/dev/null)"; then
+    if ! out="$(herdr pane get "$pane" 2>/dev/null)" || ! title="$(printf '%s' "$out" | valid_title '.result.pane')"; then
       log "WARN: could not read the title of pane $pane (a retired $AUTOMATER_NAME would not be reported)"
       continue
     fi

@@ -112,6 +112,16 @@ class Herdr:
             return None
         raise OSError(f"herdr agent get {pane} failed (exit {rc}): {raw[:200]}")
 
+    def pane_title(self, pane):
+        """The pane's title (`pane get`, which answers for a pane whose agent is not registered); OSError when the
+        lookup fails or its answer has no usable title (see usable_title)."""
+        rc, js, raw = self.run("pane", "get", pane)
+        pane_rec = js.get("result", {}).get("pane") if rc == 0 and isinstance(js, dict) and isinstance(js.get("result"), dict) else None
+        title = usable_title(pane_rec)
+        if title is None:
+            raise OSError(f"herdr pane get {pane} gave no usable title (exit {rc}): {raw[:200]}")
+        return title
+
     def prompt(self, pane, text):
         """Submits `text`; returns the agent's record as of the submission (herdr's `agent_prompted` answer: its state
         and counters then, a turn that is just starting or has already finished included) or None when the answer has none."""
@@ -134,6 +144,14 @@ class Herdr:
         return raw
 
 
+def usable_title(rec):
+    """The `terminal_title_stripped` of a herdr agent or pane record, None unless the record is a dict that has it as a
+    string (missing, null, false and numbers are not titles; "" is one). Every identity, refusal and guard check goes
+    through this: an unusable title never reads as an empty one, because "no worker title" must be proven, not assumed."""
+    t = rec.get("terminal_title_stripped") if isinstance(rec, dict) else None
+    return t if isinstance(t, str) else None
+
+
 def session_of(agent):
     s = agent.get("agent_session")
     v = s.get("value") if isinstance(s, dict) else None
@@ -154,9 +172,11 @@ def check_agent(agent, pane, checkout):
 
 def refuse_worker(agent, pane):
     name = agent.get("name") if isinstance(agent.get("name"), str) else ""
-    title = agent.get("terminal_title_stripped") if isinstance(agent.get("terminal_title_stripped"), str) else ""
+    title = usable_title(agent)
     if WORKER_NAME.search(name):
         raise Refused(f"pane {pane} is the worker {name!r}; only the orchestrator is cycled")
+    if title is None:
+        raise Refused(f"pane {pane} has no usable title (missing or not a string): cannot rule out that it is a worker")
     if WORKER_TITLE.match(title):
         raise Refused(f"pane {pane} is titled {title!r}, a worker's title; only the orchestrator is cycled")
 
@@ -434,6 +454,13 @@ def preflight(args, herdr, checkout):
             raise Refused(f"cannot identify the calling pane {own}: {e}")
         if mine is not None:
             refuse_worker(mine, own)
+        else:  # no agent registered (a restarted worker pane keeps its title but not its name): the pane's title decides
+            try:
+                title = herdr.pane_title(own)
+            except OSError as e:
+                raise Refused(f"cannot identify the calling pane {own}: {e}")
+            if WORKER_TITLE.match(title):
+                raise Refused(f"pane {own} is titled {title!r}, a worker's title; only the orchestrator is cycled")
     handoff_age(checkout, args.max_handoff_age)
     return pane
 

@@ -182,7 +182,7 @@ STUB = textwrap.dedent(
         print({"no_result": "{}", "empty_result": '{"result":{}}', "no_agent_name": '{"result":{"agent":{}}}',
                "agent_not_object": '{"result":{"agent":"mml-coder"}}', "agent_null": '{"result":{"agent":null}}',
                "name_number": '{"result":{"agent":{"name":7}}}', "invalid_json": "not json",
-               "null_name": '{"result":{"agent":{"name":null}}}'}[mode])
+               "null_name": '{"result":{"agent":{"name":null,"terminal_title_stripped":"zsh"}}}'}[mode])
         sys.exit(0)
     elif cmd == ["agent", "get"]:
         a = by_target(args[2])
@@ -191,8 +191,10 @@ STUB = textwrap.dedent(
         if args[2] in st["name_on_get"]:  # the agent is registered under this name just before it is read
             a["name"] = st["name_on_get"][args[2]]
         # herdr omits the name of an unnamed agent here too (as in the list)
-        out({"agent": override({k: v for k, v in a.items() if k not in ("unnamed_listed",) and not (k == "name" and not v)},
-                               st["agent_fields"].get(args[2]))})
+        # a registered agent's record carries its session title, as the real herdr's does (m7-cycle r4: no title is no evidence)
+        rec = {"terminal_title_stripped": "agent " + a["pane_id"]}
+        rec.update({k: v for k, v in a.items() if k not in ("unnamed_listed",) and not (k == "name" and not v)})
+        out({"agent": override(rec, st["agent_fields"].get(args[2]))})
     elif cmd == ["agent", "list"] and st.get("list_mode"):
         if st["list_mode"] == "fail":
             fail("internal_error")
@@ -2162,3 +2164,41 @@ def test_the_inventory_warns_for_a_pane_with_a_missing_or_non_string_title(tmp_p
     assert proc.returncode == 0, proc.stderr
     assert "could not read the title of pane w9:p999" in proc.stderr
     assert "w9:p999" not in closes(st)
+
+
+# ---- m7-cycle r4: one validated title for every identity check (the whole class, not two lines)
+
+@pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
+@pytest.mark.parametrize("own_name", ["", "mml-orchestrator"])
+def test_startup_with_malformed_own_title_metadata_does_nothing(tmp_path, title, own_name):
+    # a worker that lost its name and has no usable title could be a restarted worker: it must not act as the orchestrator
+    # (the review's reproduction: an existing mml-coder on w9:p999 was closed and two worker panes were created)
+    proc, st = run_team(tmp_path, own_name=own_name, extra_agents=[("mml-coder", "w9:p999")],
+                        pane_fields={"w9:p1": {"terminal_title_stripped": title}})
+    assert proc.returncode == 0
+    assert "could not confirm our own pane's identity" in proc.stderr
+    assert not splits_of(st) and not closes(st)
+    assert not [c for c in st["calls"] if c[:2] in (["agent", "rename"], ["pane", "move"], ["agent", "start"], ["pane", "close"], ["pane", "split"])]
+
+
+def test_startup_with_an_empty_own_title_still_runs(tmp_path):
+    proc, st = run_team(tmp_path, pane_fields={"w9:p1": {"terminal_title_stripped": ""}})
+    assert proc.returncode == 0, proc.stderr
+    assert len(splits_of(st)) == 2
+
+
+@pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
+def test_an_orphan_record_whose_agent_has_an_unusable_title_keeps_its_pane(tmp_path, title):
+    # the pane title is fine but the registered agent's record has none: pane_is_not_automater reads both and fails closed
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], bystander_title="whatever",
+                        agent_fields={"w9:p999": {"terminal_title_stripped": title}})
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "never closing it" in proc.stderr
+
+
+@pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
+def test_the_cleanup_trap_keeps_a_pane_whose_agent_has_an_unusable_title(tmp_path, title):
+    proc, st = run_team(tmp_path, split_returns=[None, "w9:p999"], start_failures=[{"code": "agent_start_failed"}], bystander_title="whatever",
+                        agent_fields={"w9:p999": {"terminal_title_stripped": title}})
+    assert proc.returncode != 0
+    assert "w9:p999" not in closes(st) and "never closing it" in proc.stderr
