@@ -47,6 +47,7 @@ name is truly unheld; otherwise (or after the attempt bound) it dies. agent_name
 the other pane's name); agent_not_running and unrelated errors behave as before; retries stay bounded.
 """
 
+import bisect
 import json
 import os
 import re
@@ -2537,6 +2538,12 @@ HERDR_GLOBAL_OPTIONS = {"--session": 1}          # option -> number of value wor
 HERDR_WORDS = {"herdr", "$HERDR_BIN", "${HERDR_BIN}"}
 
 
+# Words the tokenizer refuses (fail closed, m7-cycle r10): each runs text it cannot see (`eval`, `alias`, `source`), and `.` the same
+# for another file. `case` is modelled exactly at the top level (its `)` ends a command, `;;` ends one too) and refused inside
+# `$(...)`, backticks and `<(...)`, where its pattern's `)` would be taken for the substitution's own.
+UNMODELLED_WORDS = {"eval", "alias", "source"}
+COMMAND_PREFIXES = {"if", "then", "elif", "else", "do", "while", "until", "!", "{", "time", "builtin", "command", "exec", "env",
+                    "nice", "nohup"}
 REDIRECTION = re.compile(r"&>>?|<<<|<<-?|<>|<&-?|<|>>|>&-?|>\||>")
 
 
@@ -2549,10 +2556,14 @@ def shell_commands(text):
     operator followed by its target word) are not words of the command. A heredoc is refused (its body is not shell)."""
     cmds = []
     n = len(text)
-    # frame: [kind, words, current word or None, line of the command's first word, the next word is a redirection target]
-    stack = [["top", [], None, 0, False]]
+    # frame: [kind, words, current word or None, line of the command's first word, the next word is a redirection target,
+    #         depth of `(` still open, `case` statements still open]
+    stack = [["top", [], None, 0, False, 0, 0]]
     line = 1
     i = 0
+
+    def refuse(why):
+        raise ValueError(f"line {line}: {why}: the checker does not model it exactly (m7-cycle r10); write it plainly")
 
     def end_word(f):
         if f[2] is not None:
@@ -2560,11 +2571,26 @@ def shell_commands(text):
                 f[4] = False
             else:
                 f[1].append(f[2])
+                if f[2] in UNMODELLED_WORDS:
+                    refuse(f"`{f[2]}`")
+                if f[2] in ("case", "esac") and any(fr[0] in ("$(", "`") for fr in stack):
+                    refuse(f"`{f[2]}` inside a command substitution (its `)` would close the substitution)")
             f[2] = None
 
     def end_cmd(f):
         end_word(f)
         if f[1]:
+            k = 0
+            while k < len(f[1]) and f[1][k] in COMMAND_PREFIXES:
+                k += 1
+            if f[1][k:k + 1] == ["."]:
+                refuse("`.` (sourcing another file)")
+            if f[1][k:k + 1] == ["case"]:
+                f[6] += 1
+            elif f[1][k:k + 1] == ["esac"]:
+                f[6] -= 1
+                if f[6] < 0:
+                    refuse("`esac` without a `case`")
             cmds.append((f[3], f[1]))
         f[1] = []
         f[4] = False
@@ -2601,11 +2627,11 @@ def shell_commands(text):
                 line += text.count("\n", j, k)
                 j = k + 1
             elif c == '"':
-                j = double_quoted(j + 1, ["dq", [], None, line, False])
+                j = double_quoted(j + 1, ["dq", [], None, line, False, 0, 0])
             elif text.startswith("$((", j):
                 j = skip_arith(j + 3)
             elif text.startswith("$(", j) or c == "`":
-                sub = ["`" if c == "`" else "$(", [], None, line, False]
+                sub = ["`" if c == "`" else "$(", [], None, line, False, 0, 0]
                 stack.append(sub)
                 j = code(j + (1 if c == "`" else 2), sub)
             elif text.startswith("${", j):
@@ -2641,7 +2667,7 @@ def shell_commands(text):
                 j = brace_param(j, f)
             elif text.startswith("$(", j) or c == "`":
                 add(f, "$(..)")
-                sub = ["`" if c == "`" else "$(", [], None, line, False]
+                sub = ["`" if c == "`" else "$(", [], None, line, False, 0, 0]
                 stack.append(sub)
                 j = code(j + (1 if c == "`" else 2), sub)
             else:
@@ -2681,7 +2707,7 @@ def shell_commands(text):
                 j = brace_param(j, f)
             elif c in "<>" and text.startswith("(", j + 1):
                 add(f, "$(..)")                                  # process substitution
-                sub = ["$(", [], None, line, False]
+                sub = ["$(", [], None, line, False, 0, 0]
                 stack.append(sub)
                 j = code(j + 2, sub)
             elif c in "<>" or text.startswith("&>", j):
@@ -2701,7 +2727,7 @@ def shell_commands(text):
                     stack.pop()
                     return j + 1
                 add(f, "$(..)")
-                sub = ["`" if c == "`" else "$(", [], None, line, False]
+                sub = ["`" if c == "`" else "$(", [], None, line, False, 0, 0]
                 stack.append(sub)
                 j = code(j + (1 if c == "`" else 2), sub)
             elif c in " \t":
@@ -2713,13 +2739,19 @@ def shell_commands(text):
                 j += 1
             elif c in ";&|(":
                 end_cmd(f)
+                if c == "(":
+                    f[5] += 1
                 j += 1
             elif c == ")":
                 end_cmd(f)
                 j += 1
-                if f[0] == "$(":
+                if f[5]:
+                    f[5] -= 1                                    # closes a `(` of this frame (subshell, function, array, extglob)
+                elif f[0] == "$(":
                     stack.pop()
                     return j
+                elif f[0] != "top" or not f[6]:
+                    refuse("a `)` that closes nothing")          # in the top frame only a case pattern's `)` is left
             else:
                 add(f, c)
                 j += 1
@@ -2727,6 +2759,10 @@ def shell_commands(text):
         return j
 
     code(0, stack[0])
+    if stack[0][6]:
+        refuse("a `case` without its `esac`")
+    if len(stack) > 1:
+        refuse("a substitution that never closes")
     return cmds
 
 
@@ -2767,6 +2803,56 @@ def unsafe_herdr_calls(text):
             if not start <= n <= end and herdr_call_problems(words)]
 
 
+# The textual layer (m7-cycle r10): independent of the tokenizer. In the raw text with only backslash-newlines removed, every
+# occurrence of the word `herdr` (or `HERDR_BIN`) outside herdr_write is followed by a known read (after `--session VALUE` and
+# redirection words), or sits on a line of this exemption list: the exact text of a line (stripped) -> why it names herdr without
+# running it. Comments and strings are NOT skipped: a new comment or message that names herdr in another way has to be rephrased
+# ("Herdr" with a capital is not the word) or listed here with its reason.
+_WRITE_FAILURE = "the failure text of a guarded write (tests assert it); it runs nothing"
+TEXTUAL_EXEMPT = {
+    '*) log "$4: herdr pane close $1 failed (exit $rc)"; return 3 ;;': _WRITE_FAILURE,
+    '3) die "herdr pane close $old_pane_id (orphan $old_role)" ;;': _WRITE_FAILURE,
+    'log "WARN: layout: herdr pane resize failed (exit $ec); leaving the layout as is"': _WRITE_FAILURE,
+    '|| die "herdr pane split ($label)"': _WRITE_FAILURE,
+    '|| die "herdr agent start ${CODER_NAME}"': _WRITE_FAILURE,
+    'clear_stale_reviewer_name || die "herdr agent rename $rv_pane --clear (stale ${rv_name} name)"': _WRITE_FAILURE,
+    'die "herdr agent start ${rv_name}: $err"': _WRITE_FAILURE,
+    '[[ "$rename_ok" == "1" ]] || die "herdr agent prompt "$rv_name" (/rename): $rename_err"': _WRITE_FAILURE,
+    'log "herdr error (herdr agent prompt "$rv_name" (brief)): $err"': _WRITE_FAILURE,
+    'die "herdr agent prompt "$rv_name" (brief): $err"': _WRITE_FAILURE,
+    '|| die "herdr agent prompt "$CODER_NAME" (brief)"': _WRITE_FAILURE,
+}
+HERDR_WORD = re.compile(r"(?<!\w)herdr(?!\w)|HERDR_BIN")
+_READ_ALTERNATIVES = "|".join(f"{noun}[ \\t]+{verb}" for noun, verb in sorted(HERDR_READS))
+HERDR_READ_AFTER = re.compile(
+    r"(?:[ \t]+(?:(?:\d*|&)(?:>>?|<|>&|<&)(?:\S+|[ \t]+\S+)"
+    r"|--session(?:=\S+|[ \t]+(?:\"[^\"]*\"|'[^']*'|\S+))))*"
+    rf"[ \t]+(?:{_READ_ALTERNATIVES})(?![\w-])")
+
+
+def textual_herdr_problems(text):
+    """(physical line, rest of the logical line) of every `herdr` / `HERDR_BIN` in the raw text (backslash-newlines removed,
+    nothing inserted) outside herdr_write that is neither followed by a known read nor on a physical line of TEXTUAL_EXEMPT."""
+    pieces = text.split("\\\n")
+    joined = "".join(pieces)
+    cuts = []                                     # joined offset of each removed backslash-newline
+    for piece in pieces[:-1]:
+        cuts.append((cuts[-1] if cuts else 0) + len(piece))
+    start = joined.index("\nherdr_write() {") + 1
+    end = joined.index("\n}\n", start) + 3
+    problems = []
+    for m in HERDR_WORD.finditer(joined):
+        if start <= m.start() < end:
+            continue
+        at = m.start() + 2 * bisect.bisect_right(cuts, m.start())      # the same place in the original text
+        line = text[text.rfind("\n", 0, at) + 1:(text.find("\n", at) if text.find("\n", at) >= 0 else len(text))].strip()
+        if line in TEXTUAL_EXEMPT or HERDR_READ_AFTER.match(joined, m.end()):
+            continue
+        le = joined.find("\n", m.end())
+        problems.append((line, joined[m.start():len(joined) if le < 0 else le]))
+    return problems
+
+
 def unguarded_pane_close_words(text):
     """(line, words) of every command outside herdr_write that has the words `pane close` in a row and is not a log or die call."""
     start, end = guarded_function_lines(text)
@@ -2790,7 +2876,7 @@ def test_no_herdr_write_call_exists_outside_the_guarded_function():
     assert not [i + 1 for i, ln in enumerate(lines) if re.search(r"\$HERDR_BIN|\bcommand herdr\b|\bexec herdr\b", ln)]
 
 
-@pytest.mark.parametrize("added", [
+UNGUARDED_WRITES = [
     "herdr pane close w9:p999",                                   # one line
     "herdr pane \\\n  close w9:p999",                              # continued after the noun
     "herdr \\\n  agent \\\n  prompt w9:p1 hello",                  # continued twice
@@ -2827,16 +2913,57 @@ def test_no_herdr_write_call_exists_outside_the_guarded_function():
     "run_herdr herdr agent prompt w9:p1 hello",                    # wrapped
     "${HERDR_BIN} agent prompt w9:p1 hello",
     "log \"${x:-$(herdr agent prompt w9:p1 hello)}\"",             # a command substitution inside a parameter expansion
-], ids=["one-line", "continued", "continued-twice", "after-semicolon", "inline-if", "split-word", "comment-backslash", "quoted-words",
+    'out="$(case "$op" in prompt) herdr agent prompt "$pane" "$text" ;; esac)"',   # the r9 review: the case pattern's `)`
+    'out=`case "$op" in prompt) herdr agent prompt "$pane" "$text" ;; esac`',
+    'h"erd"r agent prompt w9:p1 hello',                                # quotes inside the word
+    "'herdr' agent prompt w9:p1 hello",
+    'out="$( (true); herdr agent prompt w9:p1 hello )"',               # a subshell's `)` is not the substitution's
+    'eval "herdr agent prompt w9:p1 hello"',
+    'trap \'herdr agent prompt w9:p1 hello\' EXIT',                  # a string that runs later
+    'bash -c "herdr agent prompt w9:p1 hello"',
+    'case "$x" in a) herdr agent prompt w9:p1 hello ;; esac',          # a plain case at the top level is modelled exactly
+]
+UNGUARDED_WRITE_IDS = ["one-line", "continued", "continued-twice", "after-semicolon", "inline-if", "split-word", "comment-backslash", "quoted-words",
         "quoted-command", "substitution", "substitution-in-message", "backticks", "subshell", "piped", "option-first",
         "session-option", "redirect-first", "unknown-option", "option-without-value", "unknown-verb", "unknown-noun", "no-verb",
         "redirect-after-verb", "redirect-dup", "redirect-both", "redirect-append", "redirect-before-command", "spaced-redirect",
         "dynamic-verb", "dynamic-noun", "read-then-write", "write-after-read-in-substitution", "process-substitution", "wrapped",
-        "bin-variable", "parameter-expansion"])
-def test_the_structural_test_rejects_an_unguarded_write_in_any_spelling(added):
+        "bin-variable", "parameter-expansion", "case-in-substitution", "case-in-backticks", "quotes-in-word", "quoted-word", "subshell-in-substitution",
+        "eval-string", "trap-string", "bash-c", "top-level-case"]
+# Each layer is tested alone. The textual layer reads the raw text, so a word split by quotes is not `herdr` to it; the tokenizer
+# sees a quoted string as one word, so text that runs later (`trap '...'`, `bash -c "..."`) is not a herdr call to it. Between them
+# every spelling above is caught.
+TEXTUAL_BLIND = {"quoted-command", "quotes-in-word"}
+TOKENIZER_BLIND = {"trap-string", "bash-c"}
+
+
+def tokenizer_layer_rejects(text):
+    """Whether the first layer (shell_commands + herdr_call_problems) refuses the script: a call that is not a known read, or a
+    construct the tokenizer does not model (ValueError)."""
+    try:
+        return bool(unsafe_herdr_calls(text))
+    except ValueError:
+        return True
+
+
+@pytest.mark.parametrize("added", UNGUARDED_WRITES, ids=UNGUARDED_WRITE_IDS)
+def test_the_structural_test_rejects_an_unguarded_write_in_any_spelling(added, request):
+    """The tokenizer layer alone."""
+    if request.node.callspec.id in TOKENIZER_BLIND:
+        pytest.skip("not a herdr word for the tokenizer: the textual layer's case")
     text = TEAM_SH.read_text()
-    assert unsafe_herdr_calls(text) == []
-    assert unsafe_herdr_calls(text + "\n" + added + "\n"), f"{added!r} was not recognized as an unguarded write"
+    assert not tokenizer_layer_rejects(text)
+    assert tokenizer_layer_rejects(text + "\n" + added + "\n"), f"{added!r} was not recognized as an unguarded write"
+
+
+@pytest.mark.parametrize("added", UNGUARDED_WRITES, ids=UNGUARDED_WRITE_IDS)
+def test_the_textual_layer_rejects_an_unguarded_write_in_any_spelling(added, request):
+    """The textual layer alone (it never runs the tokenizer)."""
+    if request.node.callspec.id in TEXTUAL_BLIND:
+        pytest.skip("not the word herdr in the raw text: the tokenizer layer's case")
+    text = TEAM_SH.read_text()
+    assert textual_herdr_problems(text) == []
+    assert textual_herdr_problems(text + "\n" + added + "\n"), f"{added!r} was not recognized by the textual layer"
 
 
 @pytest.mark.parametrize("added", [
@@ -2855,8 +2982,9 @@ def test_the_structural_test_rejects_an_unguarded_write_in_any_spelling(added):
 ], ids=["pane-get", "redirect-after", "redirect-before", "session-before", "session-equals", "pipe", "assigned", "wrapped",
         "redirects", "both-redirect", "piped", "process-substitution"])
 def test_the_structural_test_accepts_a_known_read_in_any_spelling(added):
-    text = TEAM_SH.read_text()
-    assert unsafe_herdr_calls(text + "\n" + added + "\n") == []
+    text = TEAM_SH.read_text() + "\n" + added + "\n"
+    assert unsafe_herdr_calls(text) == []
+    assert textual_herdr_problems(text) == []
 
 
 def test_every_allowed_herdr_read_is_used_by_the_script():
@@ -2886,6 +3014,82 @@ def test_the_structural_test_ignores_comments_and_message_texts_but_not_a_contin
 def test_the_structural_test_does_not_flag_text_that_bash_never_runs(added):
     text = TEAM_SH.read_text()
     assert unsafe_herdr_calls(text + "\n" + added + "\n") == []
+
+
+# --- m7-cycle r10: the tokenizer fails closed; the textual layer does not depend on it ---
+
+@pytest.mark.parametrize("script", [
+    'out="$(case "$op" in prompt) herdr agent prompt "$pane" "$text" ;; esac)"',   # the r9 review
+    'out="$(case x in a) true ;; esac)"',
+    'x=`case x in a) true ;; esac`',
+    'cat <(case x in a) true ;; esac)',
+    'x="$(echo "$(case x in a) true ;; esac)")"',
+    'x="$(echo case)"',                                  # even as an argument: fail closed
+    'eval "$cmd"',
+    'x=1 eval "$cmd"',
+    'if true; then eval "$cmd"; fi',
+    'alias herdr=true',
+    'source ./other.sh',
+    '. ./other.sh',
+    'builtin . ./other.sh',
+    'if true; then . ./other.sh; fi',
+    'echo a)',                                           # a `)` that closes nothing
+    'case x in a) true ;;',                              # a case that never ends
+    'esac',                                              # an esac without a case
+    'x=$(echo a',                                        # a substitution that never closes
+], ids=["reviewer-case", "case-in-substitution", "case-in-backticks", "case-in-process-substitution", "nested-case", "case-word",
+        "eval", "eval-after-assignment", "eval-after-then", "alias", "source", "dot", "builtin-dot", "dot-after-then",
+        "stray-paren", "case-without-esac", "esac-without-case", "open-substitution"])
+def test_the_tokenizer_refuses_what_it_does_not_model(script):
+    with pytest.raises(ValueError, match=r"line \d+: .*the checker does not model it exactly"):
+        shell_commands(script + "\n")
+
+
+def test_the_tokenizer_models_a_top_level_case_exactly():
+    cmds = shell_commands('case "$1" in\n  a|b) herdr agent list ;;\n  *) log "x" ;; esac\nx=$(printf y | wc)\nf() { true; }\narr=(a b)\n')
+    assert cmds == [(1, ["case", "$1", "in"]), (2, ["a"]), (2, ["b"]), (2, ["herdr", "agent", "list"]), (3, ["*"]),
+                    (3, ["log", "x"]), (3, ["esac"]), (4, ["printf", "y"]), (4, ["wc"]), (4, ["x=$(..)"]), (5, ["f"]),
+                    (5, ["{", "true"]), (5, ["}"]), (6, ["arr="]), (6, ["a", "b"])]
+
+
+def test_a_parenthesis_inside_a_substitution_pairs_with_its_own_opener():
+    cmds = shell_commands('x="$( (true); herdr agent prompt a b )" ; echo done\n')
+    assert cmds == [(1, ["true"]), (1, ["herdr", "agent", "prompt", "a", "b"]), (1, ["x=$(..)"]), (1, ["echo", "done"])]
+
+
+def test_the_real_script_passes_both_layers():
+    text = TEAM_SH.read_text()
+    assert unsafe_herdr_calls(text) == [] and textual_herdr_problems(text) == []
+
+
+def test_the_textual_layer_flags_a_comment_or_message_that_names_herdr_unless_it_is_exempt():
+    text = TEAM_SH.read_text()
+    assert textual_herdr_problems(text + "\n# herdr pane close w9:p999\n")                       # comments are not skipped
+    assert textual_herdr_problems(text + '\nlog "herdr pane close w9:p999"\n')                    # nor strings
+    assert textual_herdr_problems(text + '\nlog "x" \\\n  && herdr pane close w9:p999\n')
+    assert textual_herdr_problems(text + "\n# Herdr pane close w9:p999\n") == []               # "Herdr" is not the word
+    assert unsafe_herdr_calls(text + '\nlog "herdr pane close w9:p999"\n') == []                  # the tokenizer layer alone ignores messages
+
+
+def test_every_exemption_of_the_textual_layer_is_still_needed_and_has_a_reason():
+    text = TEAM_SH.read_text()
+    lines = {ln.strip() for ln in text.splitlines()}
+    stale = [ln for ln in TEXTUAL_EXEMPT if ln not in lines]
+    assert not stale, f"exempt lines that team.sh no longer has: {stale}"
+    assert all(why.strip() for why in TEXTUAL_EXEMPT.values())
+    # without the list, exactly the exempt lines are flagged: nothing in it is dead weight
+    flagged = {line for line, _ in _textual_problems_without_exemptions(text)}
+    assert flagged == set(TEXTUAL_EXEMPT)
+    assert len(TEXTUAL_EXEMPT) <= 12
+
+
+def _textual_problems_without_exemptions(text):
+    saved = dict(TEXTUAL_EXEMPT)
+    TEXTUAL_EXEMPT.clear()
+    try:
+        return textual_herdr_problems(text)
+    finally:
+        TEXTUAL_EXEMPT.update(saved)
 
 
 def test_the_tokenizer_splits_words_the_way_bash_does():
