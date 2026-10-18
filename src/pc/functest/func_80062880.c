@@ -627,6 +627,7 @@ static void check_rows(void) {
             memcpy(&link, ps1ram + c.dbb + OT2, 4);
             RK(tag_link(link) == addr24(PS1_KSEG0_BASE + c.prb));
             RK(tag_link(v) == 0x123456u);
+            /* PS1-layout: the POLY_FT4 the draw queued, read at its offsets +0x04 (rgbc), +0x08/+0x10/+0x18/+0x20 (x), +0x0A/+0x12/+0x1A/+0x22 (y), +0x0C/+0x14/+0x1C/+0x24 (uv), +0x0E (clut), +0x16 (tpage), +0x1E/+0x26 (pad) */
             memcpy(&v, pk + 4, 4);
             RK(v == 0x2C808080u);
             RK(*(u16 *)(pk + 0x08) == w->x0 && *(u16 *)(pk + 0x18) == w->x0);

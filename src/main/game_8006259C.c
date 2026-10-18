@@ -131,7 +131,7 @@ void Island_map_draw(void) {
     MapQuad *quad = PS1_P(MapQuad, *prim_ptr);
     DispBuf *disp_buf;
 
-    *prim_ptr = PS1_A((u8 *)quad + 0x28);
+    *prim_ptr = PS1_A((u8 *)quad + 0x28);  /* PS1-layout: the next primitive follows the 0x28-byte quad */
     quad->tag = 0x09000000;
     quad->x2 = 0x20;
     quad->x0 = 0x20;
@@ -197,7 +197,7 @@ void func_80062880(void) {
     y = D_8008DB34[idx].y;
     prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     quad = PS1_P(MapQuad, *prim_ptr);
-    *prim_ptr = PS1_A((u8 *)quad + 0x28);
+    *prim_ptr = PS1_A((u8 *)quad + 0x28);  /* PS1-layout: the next primitive follows the 0x28-byte quad */
     frame = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 7) << 4;
     quad->tag = 0x09000000;
     quad->tpage = 0x8C;
