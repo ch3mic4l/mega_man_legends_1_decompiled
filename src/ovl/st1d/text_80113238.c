@@ -19,26 +19,26 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113238);
 void func_80113670(u8 *arg0) {
     u8 *temp_s1;
 
-    arg0[0xAD] = arg0[0xAC]; /* PS1-layout */
-    temp_s1 = arg0 + 0x308; /* PS1-layout */
-    *(u16 *)&arg0[0x15E] = 0x4210; /* PS1-layout */
-    if (arg0[0x8] != 0) { /* PS1-layout */
-        if (func_8003648C(&arg0[0x328], arg0) != 0) { /* PS1-layout */
-            *(u16 *)&arg0[0x308] = (u16)(*(u16 *)&arg0[0x308] | 1); /* PS1-layout */
+    ((StgRec *)arg0)->fAD = (u8)((StgRec *)arg0)->fAC;
+    temp_s1 = arg0 + 0x308; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (arg0 is a u8 * parameter) */
+    ((StgRec *)arg0)->f15E = 0x4210;
+    if (((StgRec *)arg0)->f08 != 0) {
+        if (func_8003648C(&arg0[0x328], arg0) != 0) { /* PS1-layout: the address of f328 passed to func_8003648C as a byte pointer */
+            ((StgRec *)arg0)->f308 = (u16)(((StgRec *)arg0)->f308 | 1);
         } else {
-            *(u16 *)&arg0[0x308] = (u16)(*(u16 *)&arg0[0x308] & 0xFFFE); /* PS1-layout */
+            ((StgRec *)arg0)->f308 = (u16)(((StgRec *)arg0)->f308 & 0xFFFE);
         }
     }
-    PS1_FN(StgFn, D_801155CC[arg0[0x8]])((StgRec *)arg0); /* PS1-layout */
-    if (arg0[0x8] == 0) { /* PS1-layout */
+    PS1_FN(StgFn, D_801155CC[((StgRec *)arg0)->f08])((StgRec *)arg0);
+    if (((StgRec *)arg0)->f08 == 0) {
         func_80051B68(arg0, 1, -1, 0x01000000);
     } else {
-        func_800341BC(&temp_s1[8] /* PS1-layout */, *(s16 *)&temp_s1[0x16] /* PS1-layout */, 0, 0x8000, arg0[0x1] /* PS1-layout */, &temp_s1[0x18] /* PS1-layout */, *(s32 *)&temp_s1[0x4] /* PS1-layout */, 0, 0);
+        func_800341BC(&temp_s1[8] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (arg0 is a u8 * parameter) */, *(s16 *)&temp_s1[0x16] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (arg0 is a u8 * parameter) */, 0, 0x8000, ((StgRec *)arg0)->f01, &temp_s1[0x18] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (arg0 is a u8 * parameter) */, *(s32 *)&temp_s1[0x4] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (arg0 is a u8 * parameter) */, 0, 0);
     }
-    if (arg0[0xAD] == arg0[0xAC]) { /* PS1-layout */
+    if (((StgRec *)arg0)->fAD == (u8)((StgRec *)arg0)->fAC) {
         func_80032488(arg0);
     }
-    *(u32 *)&temp_s1[0x18] = 0; /* PS1-layout */
+    *(u32 *)&temp_s1[0x18] = 0; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (arg0 is a u8 * parameter) */
 }
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
@@ -104,7 +104,7 @@ s32 func_80113CF8(StgRec *arg0) {
         r = (StgMove *)arg0;
         ((ObjHdr *)temp_v0)->flag = 3;
         ((ObjHdr *)temp_v0)->kind = 6;
-        temp_v0[3] = 0; /* PS1-layout */
+        temp_v0[3] = 0; /* PS1-layout: pad3 of the pool header (ObjHdr) */
         func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;

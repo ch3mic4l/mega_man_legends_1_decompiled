@@ -70,7 +70,7 @@ extern u8 D_8011A6D8[];
 void func_80110E64(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)arg0 + 0x18)); /* PS1-layout: a word inside pos */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = D_8011A6D8;
     u8 *w = (u8 *)arg0 + 0x14;
@@ -129,7 +129,7 @@ void func_80110E64(StgRec *arg0) {
                         *(P8 *)(o + 0x38) = *(P8 *)((u8 *)e + 0xC); /* PS1-layout: an 8-byte copy over x, y, z and pad12 */
                         PS1_ORDER();
                         h = e->x;
-                        code = o[1]; /* PS1-layout */
+                        code = o[1]; /* PS1-layout: pad1 of the pool header (ObjHdr) */
                         OH(o, 0x1C) = h;
                         PS1_ORDER();
                         OH(o, 0x1E) = e->y;
@@ -150,9 +150,9 @@ void func_80110E64(StgRec *arg0) {
     *(s8 *)pair = -1;
     pair[1] = 0xFF;
     PS1_ORDER();
-    w[8] = hdr->h2; /* PS1-layout */
+    w[8] = hdr->h2; /* PS1-layout: record +0x1C: the byte at the start of f1C */
     PS1_ORDER();
-    w[9] = hdr->h0; /* PS1-layout */
+    w[9] = hdr->h0; /* PS1-layout: record +0x1D: a byte inside f1C */
     arg0->f08 = 1;
 }
 

@@ -68,10 +68,10 @@ void func_8010A9CC(StgRec *arg0) {
         *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
     }
     arg0->state = 1;
-    temp_s2[0x3F] = 1; /* PS1-layout */
-    temp_s1[0] = 0x10; /* PS1-layout */
-    temp_s1[1] = 0x10; /* PS1-layout */
-    temp_s1[2] = 0x10; /* PS1-layout */
+    temp_s2[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
+    temp_s1[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
+    temp_s1[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
+    temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
 void func_8010AA80(StgRec *arg0) {
@@ -217,16 +217,16 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B77C);
  * the word at +0x350 is cleared. */
 void func_8010B8D0(ObjHdr *h) {
     u8 *arg0 = (u8 *)h;
-    *(Bytes8U *)&arg0[0x2C] = *(Bytes8U *)&arg0[0x14]; /* PS1-layout */
-    *(u32 *)&arg0[0x34] = *(u32 *)&arg0[0x1C]; /* PS1-layout */
-    *(u32 *)&arg0[0x38] = *(u32 *)&arg0[0x20]; /* PS1-layout */
-    *(u32 *)&arg0[0x3C] = *(u32 *)&arg0[0x24]; /* PS1-layout */
-    *(u32 *)&arg0[0x40] = *(u32 *)&arg0[0x28]; /* PS1-layout */
-    *(Bytes8U *)&arg0[0x5C] = *(Bytes8U *)&arg0[0x54]; /* PS1-layout */
-    *(u16 *)&arg0[0x15E] = 0x4210; /* PS1-layout */
-    *(s16 *)&arg0[0x3B2] = (s16)rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_80114DC0[arg0[0x08]])((StgRec *)arg0); /* PS1-layout */
-    *(u32 *)&arg0[0x350] = 0; /* PS1-layout */
+    *(Bytes8U *)&arg0[0x2C] = *(Bytes8U *)&arg0[0x14]; /* PS1-layout: an unaligned 8-byte copy from +0x14 to +0x2C (see the comment above the function) */
+    ((StgRec *)arg0)->f34 = (u32)((StgRec *)arg0)->f1C;
+    *(u32 *)&arg0[0x38] = ((StgRec *)arg0)->f20; /* PS1-layout: the word at the start of f38 */
+    *(u32 *)&arg0[0x3C] = ((StgRec *)arg0)->f24; /* PS1-layout: a word inside f38 */
+    ((StgRec *)arg0)->f40 = ((StgRec *)arg0)->f28;
+    *(Bytes8U *)&arg0[0x5C] = *(Bytes8U *)&arg0[0x54]; /* PS1-layout: an unaligned 8-byte copy from +0x54 to +0x5C (see the comment above the function) */
+    ((StgRec *)arg0)->f15E = 0x4210;
+    ((StgRec *)arg0)->f3B2 = (s16)rand();
+    PS1_FN(StgFn, D_80114DC0[((StgRec *)arg0)->f08])((StgRec *)arg0);
+    *(u32 *)&arg0[0x350] = 0; /* PS1-layout: a word over f350 and f352 */
 }
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B988);
@@ -375,9 +375,9 @@ void func_8010BE94(StgRec *arg0) {
             func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         }
     }
-    flags = s2[0x6C]; /* PS1-layout */
+    flags = s2[0x6C]; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
     if (flags & 0x10) {
-        s2[0x6C] = flags | 0x20; /* PS1-layout */
+        s2[0x6C] = flags | 0x20; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
         arg0->f09 = 2;
         arg0->f0B = 0;
         *tmr = 0;
@@ -494,7 +494,7 @@ void func_8010C84C(StgRec *r) {
             }
         }
         *(s16 *)temp_s1 = 4;
-        temp_s1[5] = temp_s1[5] + 1; /* PS1-layout */
+        temp_s1[5] = temp_s1[5] + 1; /* PS1-layout: record +0x1DD: the byte at the start of f1DD; the typed field access changes the code */
         return;
     }
     r->f1D8 = (s16)(r->f1D8 - 1);
@@ -609,10 +609,10 @@ void func_8010D0A4(ObjHdr *h) {
     u8 *temp_s2;
 
     *(Bytes8U *)((u8 *)arg0 + 0x2C) = *(Bytes8U *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x34) = *(u32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x38) = *(u32 *)((u8 *)arg0 + 0x20); /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x3C) = *(u32 *)((u8 *)arg0 + 0x24); /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x40) = *(u32 *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    arg0->f34 = (u32)arg0->f1C;
+    *(u32 *)((u8 *)arg0 + 0x38) = arg0->f20; /* PS1-layout: the word at the start of f38 */
+    *(u32 *)((u8 *)arg0 + 0x3C) = arg0->f24; /* PS1-layout: a word inside f38 */
+    arg0->f40 = arg0->f28;
     *(Bytes8U *)((u8 *)arg0 + 0x5C) = *(Bytes8U *)((u8 *)arg0 + 0x54); /* PS1-layout */
     arg0->f15E = 0x4210;
     temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
@@ -724,9 +724,9 @@ void func_8010DD58(u8 *h) {
     }
     if (arg0->f03 == 2) {
         *(s16 *)&arg0->f15E = -0x8000;
-        temp_s1[2] = 0; /* PS1-layout */
-        temp_s1[1] = 0; /* PS1-layout */
-        temp_s1[0] = 0; /* PS1-layout */
+        temp_s1[2] = 0; /* PS1-layout: record +0x66: the byte at the start of f66 */
+        temp_s1[1] = 0; /* PS1-layout: record +0x65: a byte inside f64 */
+        temp_s1[0] = 0; /* PS1-layout: record +0x64: the byte at the start of f64 */
     }
 }
 
@@ -836,21 +836,21 @@ void func_8010E1DC(u8 *arg0) {
     s16 target;
     s16 next;
 
-    pos = *(s16 *)&arg0[0x56]; /* PS1-layout */
-    target = *(s16 *)&arg0[0x380]; /* PS1-layout */
+    pos = *(s16 *)&arg0[0x56]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+    target = *(s16 *)&arg0[0x380]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     if (pos == target) {
-        *(s16 *)&arg0[0x44] = 0x80; /* PS1-layout */
-        arg0[0x0A] = 0; /* PS1-layout */
-        arg0[0x0F] = 0; /* PS1-layout */
-        arg0[0x384] = 0; /* PS1-layout */
-        arg0[0xAC] = 1; /* PS1-layout */
-        arg0[0xCA] = (u8)(arg0[0xCA] & 0xFE); /* PS1-layout */
+        *(s16 *)&arg0[0x44] = 0x80; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        arg0[0x0A] = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        arg0[0x0F] = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        arg0[0x384] = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        arg0[0xAC] = 1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        arg0[0xCA] = (u8)(arg0[0xCA] & 0xFE); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
         func_800322A8(arg0, 1, 0);
     } else {
         next = (target < pos) ? (pos - 0x80) : (pos + 0x80);
-        *(s16 *)&arg0[0x56] = next; /* PS1-layout */
+        *(s16 *)&arg0[0x56] = next; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     }
-    *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF); /* PS1-layout */
+    *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
 
 void func_8010E278(StgRec *arg0) {
@@ -1016,7 +1016,7 @@ void func_8010ED3C(StgRec *r) {
     }
     if (r->f03 == 2) {
         c0 = (u8 *)&r->f64;
-        c1 = c0 + 1; /* PS1-layout */
+        c1 = c0 + 1; /* PS1-layout: c1 points at the second byte of f64 */
         c2 = (u8 *)&r->f66;
         a = *c0 & 0x1F;
         b = *c1 & 0x1F;
@@ -1144,7 +1144,7 @@ void func_8010F110(StgRec *rec) {
         rec->state = 0;
         rec->f0F = 0;
         rec->f385 = 0x78;
-        arg0[0x384] = 0; /* PS1-layout */
+        arg0[0x384] = 0; /* PS1-layout: record +0x384: the unnamed bytes at 0x384 (pad384) */
         rec->fCA &= 0xFC;
     }
 }

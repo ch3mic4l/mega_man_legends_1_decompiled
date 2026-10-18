@@ -35,10 +35,10 @@ void func_8010F5DC(StgRec *arg0) {
         *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
     }
     arg0->state = 1;
-    temp_s2[0x3F] = 1; /* PS1-layout */
-    temp_s1[0] = 0x10; /* PS1-layout */
-    temp_s1[1] = 0x10; /* PS1-layout */
-    temp_s1[2] = 0x10; /* PS1-layout */
+    temp_s2[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
+    temp_s1[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
+    temp_s1[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
+    temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
 void func_8010F690(u8 *arg0) {
