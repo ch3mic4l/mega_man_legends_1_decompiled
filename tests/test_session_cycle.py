@@ -1913,6 +1913,90 @@ def test_is_rule():
         assert not sc.is_rule(bad), bad
 
 
+# -- m7-cycle r13: the context notice on its own line below the footer (live attempt 2, 2026-10-18 09:02: `5% until auto-compact`, right-aligned, grey) --
+CONTEXT_NOTICE_LINE = " " * 28 + "\x1b[0m\x1b[38;2;153;153;153m5% until auto-compact\x1b[0m"
+
+
+def with_notice(line, screen=SCREEN_LIVE_ORCH):
+    return screen + "\r\n" + line
+
+
+@pytest.mark.parametrize("notice", [
+    "5% until auto-compact",  # seen on a real screen
+    "0% until auto-compact", "100% until auto-compact",
+    "37% context used",  # the renderer's other spelling of the same notice (2.1.302 token-warning component)
+    "5% until auto-compact · /model opus[1m]",
+    "Context low (4% remaining)",
+    "Context low (4% remaining) · Run /compact to compact & continue",
+    "Context low (4% remaining) · /model sonnet",
+])
+def test_the_context_notice_below_the_footer_is_accepted(notice):
+    plain = with_notice(" " * 30 + notice)
+    assert sc.screen_prompt(plain) == (True, "")
+    assert sc.screen_prompt(plain.replace("\r\n", "\n")) == (True, "")
+    assert sc.screen_prompt(plain + "\r\n") == (True, "")
+
+
+def test_the_real_context_notice_line_below_the_orchestrators_idle_screen_is_accepted():
+    assert sc.screen_prompt(with_notice(CONTEXT_NOTICE_LINE)) == (True, "")
+    assert sc.screen_prompt(with_notice(CONTEXT_NOTICE_LINE) + "\r\n") == (True, "")
+
+
+def test_the_context_notice_on_the_footer_line_itself_is_accepted():
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH + " \x1b[38;2;153;153;153m· 5% until auto-compact\x1b[0m") == (True, "")
+
+
+@pytest.mark.parametrize("name,line", [
+    ("junk after the percentage", CONTEXT_NOTICE_LINE + " now"),
+    ("junk after the percentage, plain", " " * 28 + "5% until auto-compact, ok?"),
+    ("junk before the percentage", " " * 28 + "hello 5% until auto-compact"),
+    ("a percentage over 100", " " * 28 + "101% until auto-compact"),
+    ("a negative percentage", " " * 28 + "-5% until auto-compact"),
+    ("a leading zero", " " * 28 + "05% until auto-compact"),
+    ("a different notice", " " * 28 + "5% until auto-compacts"),
+    ("a typed ❯ line", "❯\xa0typed after the notice"),
+    ("an empty ❯ line", "❯\xa0"),
+    ("esc to interrupt in the notice line", " " * 28 + "5% until auto-compact · esc to interrupt"),
+    ("the model hint with a space in the alias", " " * 28 + "5% until auto-compact · /model a b"),
+    ("a context low notice with junk", " " * 28 + "Context low (4% remaining) · rm -rf"),
+])
+def test_a_context_notice_with_anything_else_is_refused(name, line):
+    ok, why = sc.screen_prompt(with_notice(line))
+    assert not ok and why, name
+
+
+def test_the_notice_with_esc_to_interrupt_in_the_footer_is_refused():
+    screen = live(footer=" · esc to interrupt") + "\r\n" + CONTEXT_NOTICE_LINE
+    ok, why = sc.screen_prompt(screen)
+    assert not ok and "running or a question" in why
+
+
+def test_the_working_footer_with_the_notice_is_refused():
+    # the truncated working footer of live attempt 2 (`... (shift+tab to cycle) · esc to …`) with the notice under it
+    working = ("  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m\x1b[38;2;153;153;153m (shift+tab to cycle) · esc to …\x1b[0m\r\n"
+               + CONTEXT_NOTICE_LINE)
+    screen = SCREEN_LIVE_ORCH.rsplit("\r\n", 1)[0] + "\r\n" + working
+    assert not sc.screen_prompt(screen)[0]
+
+
+def test_a_context_notice_never_runs_the_cycle_on_a_typed_line(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="done")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = with_notice(CONTEXT_NOTICE_LINE) + "\r\n❯\xa0typed"
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_the_idle_screen_with_the_context_notice_runs_the_cycle(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = with_notice(CONTEXT_NOTICE_LINE)
+    sim.at(8, agent_status="done")
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+
+
 def test_a_cr_inside_a_line_is_refused():
     ok, why = sc.screen_prompt(SCREEN_LIVE_ORCH.replace("still running", "still\rrunning"))
     assert not ok and "carriage return" in why
