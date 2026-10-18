@@ -64,16 +64,16 @@ void func_80120368(StgMove *arg0) {
 }
 
 void func_801203D4(StgRec *arg0) {
-    if (PS1_P(u8, (u32)arg0->fCC)[2] != 0x33) { /* PS1-layout: byte +2 of the object whose address is stored in fCC: no record type */
+    if (PS1_P(ObjHdr, (u32)arg0->fCC)->kind != 0x33) {
         *((u8 *)arg0 + 0xEE) &= 0xFE; /* PS1-layout */
     }
-    if (PS1_P(u8, (u32)arg0->fD0)[2] != 0x33) { /* PS1-layout: byte +2 of the object whose address is stored in fD0: no record type */
+    if (PS1_P(ObjHdr, (u32)arg0->fD0)->kind != 0x33) {
         *((u8 *)arg0 + 0xEE) &= 0xFD; /* PS1-layout */
     }
-    if (PS1_P(u8, (u32)arg0->fD4)[2] != 0x33) { /* PS1-layout: byte +2 of the object whose address is stored in fD4: no record type */
+    if (PS1_P(ObjHdr, (u32)arg0->fD4)->kind != 0x33) {
         *((u8 *)arg0 + 0xEE) &= 0xFB; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xD8))[2] != 0x33) { /* PS1-layout */
+    if (PS1_P(ObjHdr, *(u32 *)((u8 *)arg0 + 0xD8))->kind != 0x33) { /* PS1-layout: the word at 0xD8 (fD8) as u32 */
         *((u8 *)arg0 + 0xEE) &= 0xF7; /* PS1-layout */
     }
 }
