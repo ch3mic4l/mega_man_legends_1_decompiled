@@ -79,7 +79,7 @@ void func_80111C4C(StgRec *arg0) {
         temp_v0[3] = 0x80; /* PS1-layout: pad3 of the pool header (ObjHdr) */
         *(u32 *)(temp_v0 + 0x8) = 0; /* PS1-layout */
         *(u32 *)(temp_v0 + 0xC) = 0; /* PS1-layout */
-        m->pos = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        m->pos = *(StgPos *)&arg0->f180[0];
         *(u16 *)(temp_v0 + 0x64) = 0; /* PS1-layout */
         *(u32 *)(temp_v0 + 0x9C) = 0; /* PS1-layout */
         *(u32 *)(temp_v0 + 0xA0) = 0; /* PS1-layout */

@@ -67,7 +67,7 @@ void func_80117BF0(StgRec *arg0) {
                     d->f00 = 1;
                     d->f02 = 0x2E;
                     d->f04 = 0;
-                    d->pos = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
+                    d->pos = *(StgPos *)&arg0->f180[1];
                     ((StgMove *)d)->rot = ((StgMove *)arg0)->rot;
                     d->f0C = 0;
                 }
@@ -367,10 +367,10 @@ s32 func_801187D4(StgRec *arg0) {
         temp_v0->f0C = 1;
         temp_v0->f0D = 1;
         if (arg0->fA6 == 1) {
-            temp_v0->f38 = *(StgPos *)((u8 *)arg0 + 0x1A8); /* PS1-layout: the position at +0x1A8 of the record, unnamed */
+            temp_v0->f38 = *(StgPos *)&arg0->f180[5];
             return 0;
         }
-        temp_v0->f38 = *(StgPos *)((u8 *)arg0 + 0x1D0); /* PS1-layout: the position at +0x1D0 of the record, unnamed */
+        temp_v0->f38 = *(StgPos *)&arg0->f180[10];
     }
     return 0;
 }
