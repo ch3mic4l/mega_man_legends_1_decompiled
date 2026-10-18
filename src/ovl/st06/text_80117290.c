@@ -1079,7 +1079,7 @@ void func_8011B4E0(s32 arg0) {
     if (arg0 == 0) {
         PS1_P(StgRec, D_8012BB34)->f0F = 1;
         for (i = 0; i < 6; i++) {
-            *(u16 *)((u8 *)PS1_P(u8, D_8012BB20[i]) + 0x26) = 1; /* PS1-layout: a halfword in the unnamed bytes of the slot's record */
+            PS1_P(StgFx, D_8012BB20[i])->f26 = 1;
         }
     }
 }
