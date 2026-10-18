@@ -607,7 +607,24 @@ void func_80101740(StgRec *h) {
     func_80031988(PS1_P(u8, *(u32 *)(arg0 + 0x370) /* PS1-layout */));
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80101780);
+void func_80101780(StgRec *arg0) {
+    u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        arg0->f32C = 0x1E;
+        arg0->f330 = 0;
+        /* fallthrough */
+    case 1:
+        g[2]--;
+        if ((s16)g[2] < 0) {
+            g[0] |= 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801017F0);
 
@@ -989,7 +1006,46 @@ void func_8010265C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102844);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801029F0);
+void func_801029F0(StgRec *arg0) {
+    u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
+    s32 dy;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x13;
+        arg0->f32C = 0xD;
+        arg0->f330 = 0;
+        /* fallthrough */
+    case 1:
+        g[2]--;
+        if ((s16)g[2] < 0) {
+            arg0->state = 2;
+            arg0->fAC = 0;
+            g[2] = 6;
+        } else {
+            func_8002FEA4((u8 *)arg0, -0xF0, 0, 0);
+            func_8004B414((u8 *)arg0);
+            ((StgMove *)arg0)->pos.y = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->fix.y = (u32)(s32)(((StgMove *)arg0)->pos.y) << 16;
+            dy = ((StgMove *)arg0)->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - ((StgMove *)arg0)->pos.y >= 0x21) {
+                arg0->f09 = 0xA;
+                ((StgStateHw *)arg0)->state_f0B = 0;
+                ((StgMove *)arg0)->pos.y = ((StgMove *)arg0)->pos2.y;
+                ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
+            }
+            return;
+        }
+        /* fallthrough */
+    case 2:
+        g[2]--;
+        if ((s16)g[2] < 0) {
+            g[0] |= 1;
+        }
+        break;
+    }
+}
 
 #include "stgmove.h"
 #include "bearing.h"
