@@ -946,3 +946,11 @@ Main state 8 (`func_8001663C`, entered with SELECT in play when the map flag `D_
 | type `IslandMap` (`include/islandmap.h`, was `SelectMenu`) | `IslandMap` | type | behaviour: the screen's state at `D_800987F0` / `D_800987F4`: `step`, `mode`, `cursor` (the page shown), a spare byte; the fields keep their names (their meaning is the page counter, one comment each) |
 
 The earlier "kept" rows for `func_8001663C`, `func_8006259C` and `func_800625DC` (m7-userpath48 / 49) stand: `func_8001663C` is the handler of the island map state and is not renamed until the whole state is understood (its step 3/4 CD file 0x15 is the play data).
+
+### The scene transition of a door (m7-userpath50 r1, addendum 1, 2026-10-18): names kept
+`func_8001D990` steps the scene record `D_800C4C48` (byte 0 nonzero while a transition runs, byte 1 the mode); for the mode that opening a door starts (the user's stop at the second door of the game) it calls `func_800485E4`, which dispatches on the record's byte +4 (the phase) through `D_8008A778`; phase 0 is `func_80048620`. Both MATCHING, comments written. **Names kept:** what the mode is called in the original, and what the later phases do, is not read (the next stop is phase 1, `func_80048704`, 828 B); `Scene_door_...` would guess.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x800485E4` | same | func | kept: handler of the scene record's door-transition mode, one table dispatch on byte +4 through `D_8008A778` |
+| `main 0x80048620` | same | func | kept: phase 0 of that transition (player flag |= 3, `func_8002EE90(8, 0x80)`, waits for `func_80042238`, then loads `D_800BC7F0` from `D_8008A9D4` by the request's h10 >> 10 and steps to phase 1) |
