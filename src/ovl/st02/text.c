@@ -1042,7 +1042,13 @@ void func_80102830(StgRec *arg0) {
     func_800334C4((s32)PS1_A(arg0));
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102888);
+void func_80102888(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
+        func_80101FD8((StgRec *)h);
+        return;
+    }
+    func_80102830((StgRec *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801028C8);
 
