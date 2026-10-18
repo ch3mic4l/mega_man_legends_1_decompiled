@@ -1439,6 +1439,37 @@ Findings in another lane's code: none. The full `make pc-san-test` then passed (
 
 **Next stop.** `st05:func_80122C54` (524 B), on the pokes at N = 1,001 and 2,000 with V = 2 (`func_80122BA4`'s mode table `D_80132190`). The other V = 2 pokes and the V = 0, 1, 3, 6 pokes run clean to 60,000 frames.
 
+### T9zk: the bobbing object, the pokes of its mode switch and the D_80131988 object (m7-card-t9zk: `st05:func_8010AC90`, `main:func_8005D7C0`, `st05:func_80122C54`, `func_8011A9EC`, `func_8011ADB4`, `main:func_8002F9EC`; six of the six allowed, plus the T9zj review fixes)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zk/` (not committed): `mkr.sh NAME "FUNCS" POKE...` (a POKE is `FN:CALL:BYTES`, e.g. `func_8011214C:1001:9=2`; a later poke counts after the first has fired) and `r.sh` (the T9zj Leave recipe with a private card copy, `--support-at pass:7000`, 60,000 frames, one line to `sum.txt`, one log per run).
+
+**The pokes [M].** Poke 1 is the T9zj one: the mode-5 object `func_8011214C` (call 1,001, or 2,000) gets `f09` := 2. Both runs are clean now: at N = 1,001 `func_80122C54` is entered 974 times, `func_80122E60` 61, `func_80122FE4` 29, `func_80122A9C` once, `func_80122BA4` 1,064 and `func_801228EC` 1,065; at N = 2,000 641 / 61 / 29. Poke 2 sets `f09` := v and `f0A` := a on `func_801228EC`'s object at its call 100:
+
+| v (`f09`) | Result |
+|---|---|
+| 0 | `func_80122C54` ~974 times, clean |
+| 1, 2, 3 | `func_80122E60` / `Stg_move_hit_step` (1-964 times) / `func_80122FE4` (30-993 times), all `f0A` = 0..3, clean |
+| 4, `f0A` = 1, 2, 3 | `func_80123094` 964 times, clean |
+| 4, `f0A` = 0 | stops, in turn, at `func_8005D7C0` (via `func_801038C4`, state 1), `func_8011A9EC` (index 828; object loop `func_80017094` <- `func_80015DB4` <- `func_800158F0`), `func_8011ADB4` (its mode handler, entry 0 of `D_80131988`), `func_8002F9EC` (its bank wrapper); with all four converted the run stops at `func_8002CA10` (main, 264 B, `game_8001F23C.c`; the shadow draw at the sixth `func_8011A9EC` line `func_8002CA10(&v, 0x12C, 0x200, 0)`) |
+| 5 | `func_80122E74` 964 times, clean |
+
+Re-running the set-up (`f08` := 0 at calls 100 and 600) and `f08` := 2 (`func_80122C34`) are clean. On the throw's object (`func_8010A9EC`'s, calls 50 and 400 of the V = 2 run at N = 1,000): `f09` := 0 stopped at `func_8010AC90` (index 766; then clean, entered 994 and 644 times), `f09` := 3 (`func_8010B0C4`) and 4 (`func_8010B438`) are clean, `f08` := 2 at call 50 enters `func_8010AC70` once, clean.
+
+| # | Function | Size | Tier | Test | Table / type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_8010AC90` | 108 B | MATCHING | none | entry 0 of `D_80130AB8`, `StgFn` | kept |
+| 2 | `main:func_8005D7C0` | 132 B | MATCHING (`D_800BBDC0[i * 9 + k]`; a struct-array form left the loop unreduced) | none | called by `func_801038C4`, `void (void)` | kept |
+| 3 | `st05:func_80122C54` | 524 B | FUNCTIONAL (16 differing lines, score 325, the load order of the touch test; permuter 20 / 25 / 30 min; `docs/hard.md`) | `src/pc/functest/st05_func_80122C54.c`: 6,010 cases, 10 literal rows, 21 flawed models rejected, 6,065 checks; 12 of 12 hand mutations fail it | entry of `D_80132190`, `StgFn` (through `func_80122BA4`) | kept |
+| 4 | `st05:func_8011A9EC` | 968 B | MATCHING (the last line was the operand order of the 14-halfword loop: `(u8 *)obj + (i << 3) + 0x186`) | none | called by `func_80017094` (the `D_800C3580` slots), `void (StgRec *)` | kept |
+| 5 | `st05:func_8011ADB4` | 492 B | MATCHING (second try: the switch needs one case per mode value) | none | entry 0 of `D_80131988`, `StgFn` | kept |
+| 6 | `main:func_8002F9EC` | 36 B | MATCHING | none | wrapper of `func_8002FA38` over `ENTRY_TABLE_ALT` (0x80190000, `memmap.h`) | kept |
+
+`main:func_8002F9EC` was taken because neither `~/MML1-decomp` (`decomp`) nor `~/MML1-match` (`match`) had touched its file `game_8001F23C.c` since `530df150`; so was `func_8005D7C0` (`game_800485E4.c`). `config/pc_lint_acknowledged.yaml` has a new `0xFFFFFF` site (`func_8010AC90`: the damage word's low 24 bits, not an OT link). `func_8011A9EC` and `func_8011ADB4` index the record by byte displacement (tagged PS1-layout); `St05Win` is the row type of `D_801319D4`.
+
+**The T9zj review fixes (r2) [M].** Addendum 1: `func_801126CC` and `func_80112B58` reach the vector of `f180` by the tagged byte displacement `F180_AT(obj, n)` (no negative index into the array; `make check` byte-identical, the functest of `func_801126CC` passes with 68 checks); `func_8010A860`'s comment lists the words it clears (0x34C, 0x350, 0x35C, 0x360 words, 0x37C a halfword); the locals of `func_8010AECC`, `func_8010B5BC` and `func_8010ACFC` have role names (all five still MATCH). Addendum 2: `func_8010A9EC`'s `--nonmatching` score is 280 (6 lines, 640 vs 644 B), not 240, corrected here and in `docs/hard.md`; `support:func_801DA7DC`'s test prints the two skip reasons separately (10 scenes left RAM, 19 had a buffer word not word aligned).
+
+**Next stop.** `main:func_8002CA10` (264 B, `game_8001F23C.c`) on the poke `f09` := 4, `f0A` := 0 of `func_801228EC`'s object (after poke 1 at N = 1,001). Not converted: the six functions were used.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
