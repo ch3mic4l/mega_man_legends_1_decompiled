@@ -933,3 +933,16 @@ The r2 conversion (MATCHING with an `__asm__("D_800987F4")` second name) was rev
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8006259C` | same | func | kept: resets the state-8 menu (step word 0, mode word 0, mode byte = `D_800C1B62` >= 9); asm |
+
+### The island map screen (m7-userpath50 r1, 2026-10-18): main state 8
+Main state 8 (`func_8001663C`, entered with SELECT in play when the map flag `D_80098004` is 0) shows a picture of the island with a blinking blue marker; the pad turns between pages (the town with its districts, the gates and portals). **Source of the identification: our own PC build**, `--state-at pass:9000 8 0` on the SHORT prefix with frame dumps at vblank 18500 (the district map, a red marker on the player's position) and 19100 (after RIGHT: the gate and portal page), 2026-10-18; and two no-op experiments: with `func_800627D8` empty the picture is gone and only the marker is left, with `func_80062880` empty the picture stays and the marker is gone. No Capcom name is attested, so the names are `behaviour:` names.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x800627D8` | `Island_map_draw` | func | behaviour: queues the island picture (a flat-grey textured quad over x 0x20..0x11F, y 0..0xF0) into the display buffer's ordering table; called every frame by `func_800625DC` step 0. MATCHING, renamed with the four steps ("Renaming a symbol") |
+| `main 0x80062880` | `func_80062880`, proposed `Island_map_marker_draw` | func | proposed, behaviour: queues the 16 x 16 blinking marker (the frame from the scratchpad halfword at +2) at the point `D_8008DB34` gives for the index the game stage selects. FUNCTIONAL (`src/pc/functest/func_80062880.c`), renamed when it matches |
+| `main 0x8006259C` | `func_8006259C`, proposed `Island_map_reset` | func | proposed, behaviour: clears the screen's state words and sets the mode (two pages below `b52` 9, three otherwise). FUNCTIONAL (`func_800625DC.c`) |
+| `main 0x800625DC` | `func_800625DC`, proposed `Island_map_step` | func | proposed, behaviour: step machine: step 0 draws and reads the pad (TRIANGLE / START / SELECT leave with sound 0x83; CROSS / R1 / RIGHT and L1 / LEFT turn the page with sound 0x82), step 1 queues the page's CD file, step 2 waits for the CD. FUNCTIONAL (`func_800625DC.c`) |
+| type `IslandMap` (`include/islandmap.h`, was `SelectMenu`) | `IslandMap` | type | behaviour: the screen's state at `D_800987F0` / `D_800987F4`: `step`, `mode`, `cursor` (the page shown), a spare byte; the fields keep their names (their meaning is the page counter, one comment each) |
+
+The earlier "kept" rows for `func_8001663C`, `func_8006259C` and `func_800625DC` (m7-userpath48 / 49) stand: `func_8001663C` is the handler of the island map state and is not renamed until the whole state is understood (its step 3/4 CD file 0x15 is the play data).

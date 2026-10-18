@@ -18,7 +18,7 @@
 #include "support.h"
 #include "ovl/st05obj.h"
 #include "scene.h"
-#include "selectmenu.h"
+#include "islandmap.h"
 
 #include <stdint.h>
 
@@ -502,9 +502,9 @@ FTG_D(FTG_60EC0, func_80060EC0, (u32 * state_word), (state_word), state_word, 0,
 FTG_D(FTG_61840, func_80061840, (u32 * state_word, s32 slot), (state_word, slot), state_word, slot, 0)
 FTG_D(FTG_60248, func_80060248, (u32 * state_word), (state_word), state_word, 0, 0)
 
-/* func_800625DC's callees (func_800625DC.c): the SELECT menu's two draws (C in its own unit, include/selectmenu.h: doubles); Cd_enqueue_6, Cd_is_busy and func_8001A008 have their entries above */
+/* func_800625DC's callees (func_800625DC.c): the SELECT menu's two draws (C in its own unit, include/islandmap.h: doubles); Cd_enqueue_6, Cd_is_busy and func_8001A008 have their entries above */
 FTG_D(FTG_62880, func_80062880, (void), (), 0, 0, 0)
-FTG_D(FTG_627D8, func_800627D8, (void), (), 0, 0, 0)
+FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
@@ -790,7 +790,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_8
 _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
 _Static_assert(FT_SAME_TYPE(__real_func_80062880, func_80062880), "__real_func_80062880 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800627D8, func_800627D8), "__real_func_800627D8 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
 
 /* the doubles, wrappers and real aliases of the weapon tests (support_func_801D8F68.c, support_func_801DAB58.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
  * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */

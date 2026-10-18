@@ -23,7 +23,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "runtime.h"
-#include "selectmenu.h"
+#include "islandmap.h"
 
 #include <stdio.h>
 #include <stdlib.h>

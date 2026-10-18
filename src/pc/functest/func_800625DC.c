@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, sound and CD ids, pad masks and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8006259C` and `func_800625DC` (src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/selectmenu.h). The expectation
+/* Equivalence test of the FUNCTIONAL `func_8006259C` and `func_800625DC` (src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/islandmap.h). The expectation
  * comes from the original asm (func_8006259C.s, func_800625DC.s of the matching build's split), read instruction by instruction:
  *
  *   - func_8006259C (64 B): lb D_800C1B62 (the game byte b52); a word 0 to D_800987F0; a word 0 to D_800987F4; then a byte to D_800987F4: 0 when the byte is below 9 (slti, signed), else 1.
  *     So the eight bytes D_800987F0..F7 are 0 except byte +4, the mode. Nothing is called.
  *   - func_800625DC (508 B): lb the step D_800987F0 and lhu the pad D_800C0C2A, both at entry. Step 1 -> the step-1 arm; a step below 2 that is not 0 (negative) -> returns 0; step 2 -> the step-2 arm;
  *     every other step (3 .. 0x7F) returns 0. Nothing is stored for those.
- *       step 0: func_80062880(); func_800627D8(); then pad & 0x1009 (the pad of the ENTRY): func_8001A008(0x83, 1, 0), returns 1 (the step stays). Else with a = (pad & 0x4828) == 0 and
+ *       step 0: func_80062880(); Island_map_draw(); then pad & 0x1009 (the pad of the ENTRY): func_8001A008(0x83, 1, 0), returns 1 (the step stays). Else with a = (pad & 0x4828) == 0 and
  *       b = (pad & 0x480) == 0: a == b returns 0 at once (no sound, no store); b set (a clear): the cursor D_800987F5 (lbu) + 1 stored; the mode D_800987F4 (lb) above 0: the sign-extended
  *       cursor 3 or more clears it, else (mode 0 or below) 2 or more; b clear (a set): the cursor - 1 stored, and when it is negative (as a signed byte) it becomes 2 when the mode (lb) is above
  *       0, else 1. Both then func_8001A008(0x82, 1, 0) and the step byte (lbu, read AFTER the calls) + 1, returns 0.
@@ -17,7 +17,7 @@
  * pseudo-random bytes into the menu bytes and the pad halfword, so that an early read of the step, the cursor, the mode or the pad is seen (the model replays the same writes). The compare is
  * the whole of ps1ram and the scratchpad after the run (an image that the model leaves, stray bytes anywhere differ), with controls that the compare rejects a changed byte inside and outside the windows.
  *
- * What the callees read: func_80062880 and func_800627D8 draw into the scratchpad's primitive list and read Game_work (b50, b51); func_8001A008 queues a sound; Cd_enqueue_6 / Cd_is_busy the CD queue:
+ * What the callees read: func_80062880 and Island_map_draw draw into the scratchpad's primitive list and read Game_work (b50, b51); func_8001A008 queues a sound; Cd_enqueue_6 / Cd_is_busy the CD queue:
  * state this caller never writes. The windows are the menu bytes (and the guards around them), the pad, the game byte, the two tables; every other byte is checked by the final compare.
  *
  * Expectations: (1) the literal rows, written down by hand from the list above: the bytes changed, the events (kind and arguments), the answer; (2) `model_*()`, the asm above over ps1ram with the
@@ -28,7 +28,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "runtime.h"
-#include "selectmenu.h"
+#include "islandmap.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,8 +39,8 @@
 
 _Static_assert(FT_SAME_TYPE(func_8006259C, void (void)), "func_8006259C takes nothing and returns nothing");
 _Static_assert(FT_SAME_TYPE(func_800625DC, s32 (void)), "func_800625DC takes nothing and returns int");
-_Static_assert(FT_SAME_TYPE(func_80062880, void (void)), "func_80062880 (include/selectmenu.h)");
-_Static_assert(FT_SAME_TYPE(func_800627D8, void (void)), "func_800627D8 (include/selectmenu.h)");
+_Static_assert(FT_SAME_TYPE(func_80062880, void (void)), "func_80062880 (include/islandmap.h)");
+_Static_assert(FT_SAME_TYPE(Island_map_draw, void (void)), "Island_map_draw (include/islandmap.h)");
 
 #define MENU 0x000987F0u /* D_800987F0: +0 the step, +4 the mode, +5 the cursor */
 #define PADA 0x000C0C2Au /* D_800C0C2A */

@@ -183,8 +183,8 @@ FUNCTEST_DOUBLES = [("src/main/game_8001F23C.c", "func_800207F8"), ("src/main/ga
                     ("src/main/game_8005ECE0.c", "func_80060EC0", "real"),
                     ("src/main/game_8005ECE0.c", "func_80061840", "real"),
                     ("src/main/game_8005ECE0.c", "func_800602A4", "real"),
-                    # func_800627D8 (MATCHING) and func_80062880 (FUNCTIONAL), the SELECT menu's two draws, called by func_800625DC in its own unit (that test records the calls: wraps.c, FTG_627D8, FTG_62880)
-                    ("src/main/game_8006259C.c", "func_800627D8", "real"),
+                    # Island_map_draw (MATCHING) and func_80062880 (FUNCTIONAL), the SELECT menu's two draws, called by func_800625DC in its own unit (that test records the calls: wraps.c, FTG_627D8, FTG_62880)
+                    ("src/main/game_8006259C.c", "Island_map_draw", "real"),
                     ("src/main/game_8006259C.c", "func_80062880", "real")]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
