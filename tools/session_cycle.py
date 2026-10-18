@@ -154,6 +154,16 @@ class Unusable(Exception):
     abort or wait, never send."""
 
 
+class Active(Exception):
+    """The agent did something between the caller's gate and the send's own fresh read (or the read cannot be told from
+    activity): nothing was sent, and the caller restarts its settle."""
+
+
+class Delivered(Exception):
+    """At the send's own fresh read before a retry, the pickup prompt was found to have started a turn already: nothing
+    more is sent; the cycle is done."""
+
+
 def _id(v):
     """A pane id: a nonempty string without whitespace or control characters."""
     return isinstance(v, str) and re.fullmatch(r"\S+", v) is not None
@@ -283,6 +293,15 @@ def has_counters(a):
     return a["state_seq"] is not None and not a["completion_bad"]
 
 
+def unchanged(a, ref):
+    """The whole gate of a send, on one record `a` against the reference record `ref` it was judged ready from: the agent
+    is there, ready for input, both records have a known activity counter, and nothing happened since (same session, equal
+    `state_change_seq` and `completion_seq`). Anything else, or anything that cannot be told, is False."""
+    if a is None or not is_ready(a) or not has_counters(ref) or not has_counters(a):
+        return False
+    return a["session"] == ref["session"] and a["state_seq"] == ref["state_seq"] and a["completion_seq"] == ref["completion_seq"]
+
+
 def handoff_age(checkout, limit):
     """Minutes since HANDOFF.md was written; Refused when it is missing or older than `limit`."""
     p = checkout / "HANDOFF.md"
@@ -321,25 +340,31 @@ class Cycle:
         self.check_time(what)
         handoff_age(self.checkout, self.o.max_handoff_age)
         a = self.poll()
-        if a is None or not is_ready(a) or not has_counters(ref) or not has_counters(a):
-            return None
-        if a["session"] != ref["session"] or a["state_seq"] != ref["state_seq"] or a["completion_seq"] != ref["completion_seq"]:
-            return None
-        return a
+        return a if unchanged(a, ref) else None
 
-    def send(self, what, kind, *args):
+    def send(self, what, kind, *args, ref, retry=False):
         """The one place the cycle changes anything in herdr (`/clear`, the pickup prompt, the retry's ctrl+u; a test greps this
         file for any other call of Herdr.prompt / Herdr.keys). It writes by pane id, and only after a fresh strict read of that
-        pane immediately before: the agent record must parse, carry the pinned pane id AND terminal id, be the claude of this
-        checkout, not be a worker (name or title), and be named as the orchestrator is (the name seen at resolution, none (a
-        /clear loses it) or `mml-orchestrator` (team.sh gives it back)). Anything else, or a lookup that fails, writes nothing:
-        Failed (the cycle aborts). Returns what Herdr.prompt returns (the raw answer record or None) for kind "prompt"."""
+        pane immediately before, which gets the WHOLE gate of its phase, not identity only: the agent record must parse, carry
+        the pinned pane id AND terminal id, be the claude of this checkout, not be a worker (name or title), be named as the
+        orchestrator is (the name seen at resolution, none (a /clear loses it) or `mml-orchestrator` (team.sh gives it back)),
+        and be `unchanged` against `ref` (ready, same session, same counters). If it is not: before the /clear or the first
+        pickup (`retry` False) Active, nothing sent, the caller restarts its settle; before a retry (`retry` True) Delivered when
+        the record shows the pickup prompt started a turn (no second send), otherwise Failed (unclear: abort). A lookup that
+        fails, or an identity that does not hold, writes nothing: Failed. Returns what Herdr.prompt returns (the raw answer
+        record or None) for kind "prompt"."""
         self.check_time(what)
         a = self.poll()
         if a is None:
             raise Failed(f"{what}: the pane could not be read (or hosts no agent) immediately before the write; nothing sent")
         if a["name"] not in self.names:
             raise Failed(f"{what}: the pane's agent is named {a['name']!r}, not as the orchestrator is ({sorted(n or '' for n in self.names)}); nothing sent")
+        if not unchanged(a, ref):
+            if not retry:
+                raise Active(f"{what}: the agent was active (or could not be told idle) at the last read; nothing sent")
+            if self.delivered(a, ref):
+                raise Delivered(f"{what}: the last read shows a turn started")
+            raise Failed(f"{what}: could not establish at the last read that no turn started and the agent is ready; nothing sent (the pickup prompt may or may not have landed)")
         if kind == "prompt":
             return self.h.prompt(self.pane, *args)
         if kind == "keys":
@@ -430,63 +455,85 @@ class Cycle:
                     before = self.h.screen(self.pane)
                 except OSError as e:
                     raise Failed(f"no session id and the screen cannot be read, so the /clear could not be verified; nothing was sent: {e}")
-            if self.gate("checking the agent before the /clear", a) is not None:
-                break
-            log("the agent was active again before the /clear could be sent; waiting for a new settle")
-
-        # (b) /clear, by pane id (the name is lost on /clear)
-        log(f"sending '/clear' to pane {self.pane} (session {old})")
-        try:
-            self.send("sending the /clear", "prompt", "/clear")
-        except OSError as e:
-            raise Failed(str(e))
+            if self.gate("checking the agent before the /clear", a) is None:
+                log("the agent was active again before the /clear could be sent; waiting for a new settle")
+                continue
+            # (b) /clear, by pane id (the name is lost on /clear); the send reads the pane once more and applies the gate again
+            log(f"sending '/clear' to pane {self.pane} (session {old})")
+            try:
+                self.send("sending the /clear", "prompt", "/clear", ref=a)
+            except Active:
+                log("the agent was active again at the last read before the /clear; nothing sent, waiting for a new settle")
+                continue
+            except OSError as e:
+                raise Failed(str(e))
+            break
         self.wait_cleared(old, before)
 
-        # (c) the new session, ready and idle (the SessionStart hook starts team.sh --background; not waited for)
+        # (c) the new session, ready and idle (the SessionStart hook starts team.sh --background; not waited for); the first
+        # pickup prompt is sent from inside this loop, so that activity at the send's own read restarts the settle
+        raw = None
         while True:
             a = self.wait_ready("waiting for the new session", o.ready_settle, need_session_change_from=old if old else None,
                                 give_up=o.ready_timeout)
             log(f"new session {a['session']} is ready")
-            if self.gate("checking the new session before the pickup prompt", a) is not None:
-                break
-            log("the new session was active again before the prompt could be sent; waiting for a new settle")
-
-        # (d) the pickup prompt; it landed when a turn started (still running or already finished)
-        base = a
-        for attempt in (1, 2):
-            if attempt == 2:
-                log("retrying: clearing the input line (ctrl+u) and sending the prompt again")
-                if self.gate("checking the agent before the retry", base) is None:
-                    # something happened since the first send, or the lookup gave no answer: it may have landed after all
-                    cur = self.poll()
-                    if cur is not None and self.delivered(cur, base):
-                        log("the pickup prompt landed (a state change was seen at the retry gate). Cycle done.")
-                        return
-                    raise Failed("could not establish that no turn started before the retry; not resending (the pickup prompt may or may not have landed)")
-                try:
-                    self.send("clearing the input line", "keys", "ctrl+u")
-                except OSError as e:
-                    log(f"WARN: {e}")
-                if self.gate("checking the agent before the retry prompt", base) is None:
-                    raise Failed("the agent changed while the input line was cleared; not resending")
-            log(f"sending the pickup prompt (attempt {attempt}): {o.prompt!r}")
-            ack = None
+            if self.gate("checking the new session before the pickup prompt", a) is None:
+                log("the new session was active again before the prompt could be sent; waiting for a new settle")
+                continue
+            log(f"sending the pickup prompt (attempt 1): {o.prompt!r}")
             try:
-                ack = parse_agent(self.send("sending the pickup prompt", "prompt", o.prompt), self.pane, self.terminal)  # positive evidence only, and only if it parses
-                if ack["terminal"] is None:  # an answer that does not say which terminal it is from proves nothing about this one
-                    log("WARN: the prompt command's answer carries no terminal id; not used as evidence")
-                    ack = None
+                raw = self.send("sending the pickup prompt", "prompt", o.prompt, ref=a)
+            except Active:
+                log("the new session was active again at the last read before the prompt; nothing sent, waiting for a new settle")
+                continue
             except OSError as e:
                 log(f"WARN: {e}")
-            except Unusable as e:
-                log(f"WARN: the prompt command's answer is not usable as evidence: {e}")
-            if ack is not None and self.delivered(ack, base):
-                log("the pickup prompt landed (herdr's answer shows the turn). Cycle done.")
-                return
-            if self.landed(base):
-                log("the pickup prompt landed: a turn started. Cycle done.")
-                return
-            log(f"WARN: no turn started within {o.land_timeout:g} s of attempt {attempt}")
+            break
+
+        # (d) the pickup prompt; it landed when a turn started (still running or already finished). Every send of the retry
+        # gets the whole gate on its own read: a turn found there means delivered, anything unclear aborts
+        base = a
+        try:
+            for attempt in (1, 2):
+                if attempt == 2:
+                    log("retrying: clearing the input line (ctrl+u) and sending the prompt again")
+                    if self.gate("checking the agent before the retry", base) is None:
+                        # something happened since the first send, or the lookup gave no answer: it may have landed after all
+                        cur = self.poll()
+                        if cur is not None and self.delivered(cur, base):
+                            raise Delivered("a state change was seen at the retry gate")
+                        raise Failed("could not establish that no turn started before the retry; not resending (the pickup prompt may or may not have landed)")
+                    try:
+                        self.send("clearing the input line", "keys", "ctrl+u", ref=base, retry=True)
+                    except OSError as e:
+                        log(f"WARN: {e}")
+                    if self.gate("checking the agent before the retry prompt", base) is None:
+                        raise Failed("the agent changed while the input line was cleared; not resending")
+                    log(f"sending the pickup prompt (attempt {attempt}): {o.prompt!r}")
+                    try:
+                        raw = self.send("sending the pickup prompt", "prompt", o.prompt, ref=base, retry=True)
+                    except OSError as e:
+                        log(f"WARN: {e}")
+                        raw = None
+                ack = None
+                if raw is not None:
+                    try:
+                        ack = parse_agent(raw, self.pane, self.terminal)  # positive evidence only, and only if it parses
+                        if ack["terminal"] is None:  # an answer that does not say which terminal it is from proves nothing about this one
+                            log("WARN: the prompt command's answer carries no terminal id; not used as evidence")
+                            ack = None
+                    except Unusable as e:
+                        log(f"WARN: the prompt command's answer is not usable as evidence: {e}")
+                if ack is not None and self.delivered(ack, base):
+                    log("the pickup prompt landed (herdr's answer shows the turn). Cycle done.")
+                    return
+                if self.landed(base):
+                    log("the pickup prompt landed: a turn started. Cycle done.")
+                    return
+                log(f"WARN: no turn started within {o.land_timeout:g} s of attempt {attempt}")
+        except Delivered as e:
+            log(f"the pickup prompt landed ({e}). Cycle done.")
+            return
         raise Failed("the pickup prompt did not land after one retry; the new session is waiting at its prompt")
 
     def wait_cleared(self, old, before):

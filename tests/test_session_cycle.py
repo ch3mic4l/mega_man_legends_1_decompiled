@@ -1401,3 +1401,114 @@ def test_no_herdr_write_call_exists_outside_the_guarded_function():
                     assert enclosing(n) in (["Herdr", "prompt"], ["Herdr", "keys"]), f"line {n.lineno}: herdr {first.value} {second.value} outside the transport"
     src = (REPO / "tools" / "session_cycle.py").read_text()
     assert src.count("subprocess.run(") == 1 and src.count("subprocess.Popen(") == 1  # the herdr transport, and the detached copy of ourselves
+
+
+# -- m7-cycle r7: the send's own last read gets the whole gate of its phase (review r6 finding 1) ------------------------
+
+def after_gate(cyc, match, action, times=1):
+    """Wraps cyc.gate: the first `times` successful gates whose purpose contains `match` are followed by `action()`, the
+    activity that falls between the caller's gate and the send's own last read."""
+    gate, left = cyc.gate, [times]
+
+    def gated(what, ref):
+        r = gate(what, ref)
+        if r is not None and match in what and left[0] > 0:
+            left[0] -= 1
+            action()
+        return r
+
+    cyc.gate = gated
+
+
+def stamp_sends(sim, clock):
+    orig_p, orig_k = sim.prompt, sim.keys
+    sim.sent_at = []
+
+    def prompt(p, t):
+        sim.sent_at.append((clock.t, t))
+        return orig_p(p, t)
+
+    def keys(p, *k):
+        sim.sent_at.append((clock.t, k))
+        return orig_k(p, *k)
+
+    sim.prompt, sim.keys = prompt, keys
+
+
+ACTIVITY = {
+    "busy": lambda sim: (sim.set(agent_status="working", interactive_ready=False), sim.at(4, agent_status="done", interactive_ready=True)),
+    "fast turn": lambda sim: sim.a.update(completion_seq=sim.a["completion_seq"] + 1, state_change_seq=sim.a["state_change_seq"] + 2),
+}
+
+
+@pytest.mark.parametrize("kind", ACTIVITY)
+def test_activity_between_the_gate_and_the_last_read_restarts_the_settle_before_the_clear(checkout, tmp_path, kind):
+    cyc, sim, clock = make(checkout, tmp_path)
+    stamp_sends(sim, clock)
+    hit = []
+    after_gate(cyc, "/clear", lambda: (hit.append(clock.t), ACTIVITY[kind](sim)))
+    cyc.run()
+    clears = [t for t, x in sim.sent_at if x == "/clear"]
+    assert len(clears) == 1 and hit
+    assert clears[0] >= hit[0] + cyc.o.settle, "the /clear was sent without a new settle after the activity"
+    assert "nothing sent, waiting for a new settle" in log_text(tmp_path)
+
+
+@pytest.mark.parametrize("kind", ACTIVITY)
+def test_activity_between_the_gate_and_the_last_read_restarts_the_settle_before_the_first_pickup(checkout, tmp_path, kind):
+    cyc, sim, clock = make(checkout, tmp_path)
+    stamp_sends(sim, clock)
+    hit = []
+    after_gate(cyc, "new session", lambda: (hit.append(clock.t), ACTIVITY[kind](sim)))
+    cyc.run()
+    pickups = [t for t, x in sim.sent_at if x == sc.DEFAULT_PROMPT]
+    assert len(pickups) == 1 and hit
+    assert pickups[0] >= hit[0] + cyc.o.ready_settle, "the pickup prompt was sent without a new settle after the activity"
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+
+
+@pytest.mark.parametrize("kind", ["working", "completed turn"])
+def test_a_turn_found_at_the_last_read_before_the_retry_is_delivery_and_nothing_more_is_sent(checkout, tmp_path, kind):
+    # the first pickup prompt shows no sign; at the retry, the gate passes and then the turn appears (running, or already finished)
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    change = (lambda: sim.set(agent_status="working")) if kind == "working" else (lambda: sim.set(agent_status="idle", completion_seq=sim.a["completion_seq"] + 1))
+    after_gate(cyc, "before the retry", change)
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert [c for c in sim.sent() if c[0] == "keys"] == []
+    assert "Cycle done" in log_text(tmp_path)
+
+
+def test_a_turn_found_at_the_last_read_of_the_retry_prompt_is_not_answered_with_a_second_pickup(checkout, tmp_path):
+    # the reviewer's reproduction: idle with an incremented completion_seq after the retry gate
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    after_gate(cyc, "before the retry prompt", lambda: sim.set(agent_status="idle", completion_seq=sim.a["completion_seq"] + 1))
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert [c[2:] for c in sim.sent() if c[0] == "keys"] == [("ctrl+u",)]
+    assert "Cycle done" in log_text(tmp_path)
+
+
+@pytest.mark.parametrize("gate_text,sent_keys", [("before the retry", 0), ("before the retry prompt", 1)])
+def test_an_agent_that_is_not_ready_at_the_last_read_before_a_retry_write_aborts_without_the_write(checkout, tmp_path, gate_text, sent_keys):
+    # not ready and no turn to show for it: unclear, so abort; the write that the read guards is not made
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    after_gate(cyc, gate_text, lambda: sim.a.update(interactive_ready=False))
+    with pytest.raises(sc.Failed, match="may or may not have landed"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert len([c for c in sim.sent() if c[0] == "keys"]) == sent_keys
+
+
+def test_a_session_change_at_the_last_read_is_activity_too(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    after_gate(cyc, "/clear", lambda: sim.a.update(agent_session={"kind": "id", "value": "other"}))
+    cyc.run()
+    assert sent_texts(sim)[0] == "/clear" and "nothing sent, waiting for a new settle" in log_text(tmp_path)
+
+
+def test_send_cannot_be_called_without_a_reference_record(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    with pytest.raises(TypeError):
+        cyc.send("sending", "prompt", "/clear")
+    assert sim.sent() == []
