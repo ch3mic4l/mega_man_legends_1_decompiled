@@ -842,7 +842,13 @@ void func_8010BAFC(StgRec *arg0, StgRec *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BBA0);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BE88);
+void func_8010BE88(StgRec *obj, s32 *sub) {
+    s16 y = ((s32)(D_800BBCF8[*(u16 *)((u8 *)sub + 0x26) & 0x3F] * 5) >> 0xC) - 1; /* PS1-layout */
+
+    obj->pos.y = y;
+    obj->f20 = (u32)(s32)y << 16;
+    *(u16 *)((u8 *)sub + 0x26) = *(u16 *)((u8 *)sub + 0x26) + 1; /* PS1-layout */
+}
 
 /* Handler (second argument: the record's word at 0x88): sets the four 8-byte vectors' brightness halfword from their y, then on state 0 spawns an effect (address kept in arg1[1])
  * and on states 0/1 counts pos.y down by 0x10 until it goes negative, which resets the state and marks the record done. */
@@ -898,8 +904,6 @@ void func_8010BED8(StgRec *arg0, s32 *arg1) {
 }
 
 
-void func_8010BE88();
-
 s32 func_8003648C(void *arg0, u8 *arg1);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88: in state 0 it clears the
@@ -915,7 +919,7 @@ void func_8010C060(StgRec *obj, s32 *sub) {
     u8 *chase;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    func_8010BE88();
+    func_8010BE88(obj, sub);
     if (obj->state == 0) {
         u16 heading = (u16)obj->f56;
         *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
@@ -954,7 +958,6 @@ void func_8010C060(StgRec *obj, s32 *sub) {
 }
 
 s32 func_8003648C(void *arg0, u8 *arg1);
-void func_8010BE88();
 void func_8010C264(u8 *arg0, u8 *arg1);
 void func_8010C3B0(u8 *arg0, u8 *arg1);
 
@@ -962,7 +965,7 @@ void func_8010C3B0(u8 *arg0, u8 *arg1);
  * advances the chase record at sub+0x3C with func_800364B0 (heading sub+0x1A) and continues in func_8010C3B0; any other type uses func_8003648C and continues in
  * func_8010C264. Both continuations are asm, so what the object does with the result is not known; the function keeps its address name. */
 void func_8010C1EC(StgRec *obj, s32 *sub) {
-    func_8010BE88();
+    func_8010BE88(obj, sub);
     if (obj->f03 == 0) {
         func_800364B0((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
         func_8010C3B0((u8 *)obj, (u8 *)sub);
@@ -3191,7 +3194,15 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115068);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115270);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115478);
+extern u32 D_8011BE48[];
+
+void func_80115478(ObjHdr *h) {
+    u8 *near = func_80036294(((StgRec *)h)->f0C);
+
+    if (Game_stage[0] != 0xD || *(s8 *)(near + 0xC) /* PS1-layout */ != 0) {
+        PS1_FN(StgFn, D_8011BE48[((StgRec *)h)->f03])((StgRec *)h);
+    }
+}
 
 extern u32 D_8011BE54[];
 
