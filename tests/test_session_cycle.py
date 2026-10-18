@@ -1830,3 +1830,114 @@ def test_the_screen_is_only_read_by_pane_id():
     # a source test: the readiness read is by the pinned pane id (self.pane), never by a name that /clear loses
     text = Path(sc.__file__).read_text()
     assert "self.h.prompt_screen(self.pane)" in text and "prompt_screen(self.name" not in text
+
+
+# -- m7-cycle r12: the orchestrator's own live screen (a /rename'd session: the title is drawn into the top rule; CRLF; background shells) ----
+# The bottom 9 lines of `herdr agent read wC:p1 --source visible --lines 60 --format ansi`, verbatim (the orchestrator's pane, idle, 2026-10-18 08:41:
+# its last reply line, `Churned ... 2 shells`, `still running`, the titled top rule, the empty input line, the rule, the footer). No game data.
+SCREEN_LIVE_ORCH = '  then we retry the live cycle with you watching.\r\n\r\n\x1b[0m\x1b[38;2;153;153;153m✻ Churned for 1m 17s · done 8:41 AM · 2 shells \x1b[0m\r\n  \x1b[0m\x1b[38;2;153;153;153mstill running\x1b[0m\r\n\r\n\x1b[0m\x1b[38;2;136;136;136m──────────────────────────────── MML Orchestrator ─\x1b[0m\r\n❯\xa0\r\n\x1b[0m\x1b[38;2;136;136;136m───────────────────────────────────────────────────\x1b[0m\r\n  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m\x1b[38;2;153;153;153m · \x1b[0m\x1b[38;2;0;204;204m2 shells\x1b[0m\x1b[38;2;153;153;153m · ↓ to manage\x1b[0m'
+LIVE_TITLED_RULE = "──────────────────────────────── MML Orchestrator ─"
+
+
+def test_the_live_orchestrator_screen_is_accepted():
+    assert "\r\n" in SCREEN_LIVE_ORCH and LIVE_TITLED_RULE in SCREEN_LIVE_ORCH
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH) == (True, "")
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH.replace("\r\n", "\n")) == (True, "")  # the same read without the CRs
+    assert sc.screen_prompt(SCREEN_LIVE_ORCH + "\r\n") == (True, "")  # and with a trailing newline
+
+
+def live(**sub):
+    s = SCREEN_LIVE_ORCH
+    for old, new in sub.items():
+        old = {"top": LIVE_TITLED_RULE, "input": "❯\xa0\r\n", "above": "still running", "footer": " · ↓ to manage"}[old]
+        assert old in s
+        s = s.replace(old, new)
+    return s
+
+
+def untitled_bottom_and_titled_bottom():
+    bottom = "\x1b[38;2;136;136;136m" + "─" * 51 + "\x1b[0m"
+    assert bottom in SCREEN_LIVE_ORCH
+    return SCREEN_LIVE_ORCH.replace(bottom, "\x1b[38;2;136;136;136m" + "─" * 40 + " MML Orchestrator " + "─" * 3 + "\x1b[0m")
+
+
+LIVE_VARIANTS = [
+    # (name, screen, accepted)
+    ("typed text in the box", live(input="❯\xa0hello typed\r\n"), False),
+    ("typed text, the first char only", live(input="❯\xa0x\r\n"), False),
+    ("a question UI instead of the box", live(top="  Enter to select · ↑/↓ to navigate · Esc to cancel", input="  1. Red\r\n"), False),
+    ("a titled rule but no ❯ line", live(input="  no prompt here\r\n"), False),
+    ("a titled rule and nothing above the box but a spinner", live(above="✻ Cooking… (2s · thinking)"), False),
+    ("a tool line with a background shell above the box", live(above="  ⎿  Running…"), False),
+    ("esc to interrupt in the footer", live(footer=" · esc to interrupt"), False),
+    ("a titled bottom rule too", untitled_bottom_and_titled_bottom(), True),
+    ("a different title", live(top=LIVE_TITLED_RULE.replace("MML Orchestrator", "x")), True),
+    ("a long title", live(top="─" * 30 + " " + "word " * 15 + "word ─"), True),
+    ("a footer without the shells part", live(footer=""), True),
+    ("no shells at all above", live(above="done"), True),
+]
+
+
+@pytest.mark.parametrize("name,screen,ok", LIVE_VARIANTS, ids=[v[0] for v in LIVE_VARIANTS])
+def test_the_live_orchestrator_screen_variants(name, screen, ok):
+    assert sc.screen_prompt(screen)[0] is ok, sc.screen_prompt(screen)
+
+
+def test_a_typed_text_reason_names_it_and_a_missing_prompt_names_the_box():
+    assert "typed text" in sc.screen_prompt(live(input="❯\xa0hello typed\r\n"))[1]
+    assert "does not close an input box" in sc.screen_prompt(live(input="  no prompt here\r\n"))[1]
+
+
+@pytest.mark.parametrize("title", [
+    "A ❯ B",  # a title with the prompt character: not a rule (the line is not accepted), so no box is found
+    "A ─ B",  # a title with a rule character: the line splits into two rule runs and a word, which is not a titled rule
+    "A ━ B",
+    "A\x07B",  # a control character
+    " padded",  # more than one padding space
+    "padded  ",
+    "",  # no title: "─── ─"
+    "x" * 81,  # longer than a name is (80 is the limit)
+])
+def test_a_title_with_a_prompt_or_rule_character_or_junk_is_refused_not_trusted(title):
+    top = "─" * 30 + " " + title + " ─"
+    ok, why = sc.screen_prompt(live(top=top))
+    assert not ok and why
+    assert not sc.is_rule(top)
+
+
+def test_is_rule():
+    for ok in ("─" * 20, "━" * 119, "─" * 40 + " MML Orchestrator ─", "─ x " + "─" * 30, "─" * 10 + " a b c " + "─" * 10, "  " + "─" * 25 + "  "):
+        assert sc.is_rule(ok), ok
+    for bad in ("", "─" * 19, "─" * 5 + " x " + "─" * 5, "x " + "─" * 30, "─" * 30 + " x", "─" * 30 + "  x ─", "─" * 30 + " ❯ ─", "- " * 30):
+        assert not sc.is_rule(bad), bad
+
+
+def test_a_cr_inside_a_line_is_refused():
+    ok, why = sc.screen_prompt(SCREEN_LIVE_ORCH.replace("still running", "still\rrunning"))
+    assert not ok and "carriage return" in why
+
+
+def test_every_earlier_screen_is_classified_as_before():
+    assert [sc.screen_prompt(s)[0] for s in (SCREEN_PLACEHOLDER, SCREEN_AFTER_A_TURN, SCREEN_TYPED_TEXT, SCREEN_WORKING, SCREEN_QUESTION, SCREEN_MENU)] \
+        == [True, True, False, False, False, False]
+    assert sc.screen_prompt(SCREEN_PLACEHOLDER.replace("\n", "\r\n"))[0] is True  # CRLF reads of the old fixtures too
+    assert sc.screen_prompt(SCREEN_WORKING.replace("\n", "\r\n"))[0] is False
+
+
+def test_the_live_orchestrator_screen_runs_the_cycle(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = SCREEN_LIVE_ORCH
+    sim.at(8, agent_status="done")
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+
+
+def test_the_live_orchestrator_screen_with_typed_text_sends_nothing(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = live(input="❯\xa0hello typed\r\n")
+    sim.at(8, agent_status="done")
+    with pytest.raises(sc.Failed):
+        cyc.run()
+    assert sim.sent() == []

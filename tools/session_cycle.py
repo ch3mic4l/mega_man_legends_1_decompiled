@@ -319,6 +319,18 @@ def unchanged(a, ref):
 
 SGR = re.compile(r"\x1b\[([0-9;:]*)m")
 RULE = re.compile(r"[─━]{20,}")
+# A rule that carries the session name (`/rename`): rule characters, one space, the title, one space, rule characters (Claude Code draws
+# "──── MML Orchestrator ─"). The title holds no rule character and no `❯` (a name that does is not a rule: the screen is refused) and no
+# control character; at least 20 rule characters in all.
+TITLED_RULE = re.compile(r"[─━]+ [^─━❯\x00-\x1f\x7f\s](?:[^─━❯\x00-\x1f\x7f]{0,78}[^─━❯\x00-\x1f\x7f\s])? [─━]+")
+
+
+def is_rule(line):
+    """A rule line of the input box: 20+ rule characters, or rule characters around one space-padded title."""
+    line = line.strip()
+    if RULE.fullmatch(line):
+        return True
+    return bool(TITLED_RULE.fullmatch(line)) and sum(ch in "─━" for ch in line) >= 20
 NOT_AN_INPUT_SCREEN = re.compile(r"esc to interrupt|esc to cancel|enter to (select|confirm)|to navigate|\(y/n\)|\[y/n\]", re.I)
 RUNNING_LINE = re.compile(r"^[^\w\s]\s.*(…|\.\.\.)")  # a spinner or tool line ("✻ Cooking… (2s · thinking)", "⎿  Running…")
 
@@ -357,7 +369,7 @@ def _typed_after_prompt(line):
 def screen_prompt(ansi):
     """(True, "") when `ansi` (the visible screen with its SGR styling) shows Claude Code's input box with nothing typed in it and
     nothing running or asking, else (False, why). Fail closed: the screen must END in the box (a rule line, exactly one line
-    starting with `❯`, a rule line) followed by at most 6 footer lines (the mode line, `/rc`); only dim text (the placeholder
+    starting with `❯`, a rule line; a rule may carry the session name, `──── MML Orchestrator ─`) followed by at most 6 footer lines (the mode line, `/rc`); only dim text (the placeholder
     `Try "how does <filepath> work?"`, a prompt suggestion) after the `❯`; no footer or spinner line saying a turn is running
     (`esc to interrupt`) or a question is open (`Enter to select`, `Esc to cancel`, `(y/n)`); only SGR escapes. A menu or a question
     (herdr can call those `idle` or `blocked`) has no such box at the bottom."""
@@ -365,12 +377,14 @@ def screen_prompt(ansi):
         return False, "the screen is empty"
     if "\x1b" in SGR.sub("", ansi):
         return False, "the screen has an escape sequence that is not styling"
-    raw = [ln.rstrip("\r") for ln in ansi.split("\n")]
+    raw = [ln.rstrip("\r") for ln in ansi.split("\n")]  # CRLF reads end every line in \r
+    if any("\r" in ln for ln in raw):
+        return False, "a carriage return inside a line"
     plain = [SGR.sub("", ln).replace("\xa0", " ").rstrip() for ln in raw]
     end = len(plain)
     while end and not plain[end - 1].strip():
         end -= 1
-    rules = [i for i in range(end) if RULE.fullmatch(plain[i].strip())]
+    rules = [i for i in range(end) if is_rule(plain[i])]
     if not rules:
         return False, "no input box on the screen"
     bottom = rules[-1]
@@ -380,7 +394,7 @@ def screen_prompt(ansi):
     for ln in footer:
         if NOT_AN_INPUT_SCREEN.search(ln):
             return False, f"the footer says a turn is running or a question is open ({ln.strip()[:60]!r})"
-    if bottom < 2 or not RULE.fullmatch(plain[bottom - 2].strip()) or not plain[bottom - 1].startswith("❯"):
+    if bottom < 2 or not is_rule(plain[bottom - 2]) or not plain[bottom - 1].startswith("❯"):
         return False, "the last rule line does not close an input box of one `❯` line"
     typed = _typed_after_prompt(raw[bottom - 1])
     if typed is not None:
