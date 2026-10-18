@@ -149,6 +149,11 @@ typedef void FtPoolHook(int kind, long long a);
 extern FtPoolHook *ft_hook_pool;
 enum { FTP_REF = 1, FTP_187C, FTP_1930, FTP_18D8, FTP_1988, FTP_1A4C };
 
+/* st05's func_8011B0B4 (st05_func_8011B0B4.c): its asm callee func_8011CF8C has no body in the PC build; a strong stand-in in wraps.c records the call through this hook (`obj` the host pointer
+ * of the record) and does nothing without it. These are test doubles of pc_functest only; pc_game links none of it. */
+typedef void FtObjCall(u8 *obj);
+extern FtObjCall *ft_hook_st05_8011CF8C;
+
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 

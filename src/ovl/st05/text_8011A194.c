@@ -860,7 +860,120 @@ void func_8011B094(StgRec *arg0) {
     func_8003187C((u8 *)arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011B0B4.c (pc_functest). Not matched (docs/hard.md): 24 differing lines, size 788 against 792
+ * bytes; the position loads and the pairs of fixed-point stores of the states 4 and 5 are scheduled differently. */
+/* Entry 3 of D_80131988 (the mode table of func_8011A9EC, selected by the byte f08 = 3): the state machine of the object that func_8011ADB4 sets up, by the byte f09 (0 and 8 or more: nothing).
+ * The sub-block at +0x440 has the flag halfword (+0) and the halfword counter (+4). State 1: animation 0x10 and, with the animation counter fA4 at 4, the counter 0x78, flag 0x10 cleared and the
+ * state 2. State 2: the routine func_8011CF8C when the counter is odd, then the counter - 1 (the call may change it): flag 0x10 set when it is 2, and at 0 the angle f46 = -0x1000 and the state 3;
+ * the heading f56 + 6 (12 bits). State 3: animation 0x11, f46 + 0x80, the move func_8002FEA4 with that angle, the height word +0x20 = pos.y << 16 and, when the byte state (+0xA) is set, 14
+ * halfwords at +0x186 (stride 8) = 0x2108. State 4: flags 0x180 cleared and 0x10 set, the position (0x800, -1, 0x2A00), f46 = -0x1400, the state 3, the fixed-point words +0x1C and +0x24 and the
+ * height word from it. State 5: flags 0x180 set, the position (0x400, -0x2800, 0x2100), the state 3, +0xA = 1, f46 = 0, the same words and the 14 halfwords. State 6: the move with f46 + 0x80;
+ * while pos.y is not below 0 it becomes -1, f44 / f46 / f48 are cleared, animation 0x13, the state 0 and func_8011CF8C runs; the height word is pos.y << 16 read afterwards. State 7: flags 0x180
+ * cleared, the state 0. */
+void func_8011B0B4(StgRec *obj) {
+    u16 *sub;
+    s16 i;
+    s16 ang;
+    u16 t;
+
+    sub = (u16 *)((u8 *)obj + 0x440); /* PS1-layout */
+    switch (obj->f09) {
+    case 0:
+        break;
+    case 1:
+        obj->fAC = 0x10;
+        if (obj->fA4 == 4) {
+            sub[2] = 0x78;
+            sub[0] &= 0xFFEF;
+            obj->f09++;
+        }
+        break;
+    case 2:
+        if (sub[2] & 1) {
+            func_8011CF8C(obj);
+        }
+        t = sub[2] - 1;
+        sub[2] = t;
+        if ((s16)t == 2) {
+            sub[0] |= 0x10;
+        }
+        if (((s16 *)sub)[2] == 0) {
+            obj->f46 = -0x1000;
+            obj->f09++;
+        }
+        obj->f56 = (obj->f56 + 6) & 0xFFF;
+        break;
+    case 3:
+        obj->fAC = 0x11;
+        ang = obj->f46 + 0x80;
+        obj->f46 = ang;
+        func_8002FEA4((u8 *)obj, 0, ang, 0);
+        obj->f20 = obj->pos.y << 16;
+        if (obj->state != 0) {
+            i = 0;
+            do {
+                *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x2108; /* PS1-layout */
+                i++;
+            } while (i < 14);
+        }
+        break;
+    case 4:
+        sub[0] = (sub[0] & 0xFE7F) | 0x10;
+        obj->pos.x = 0x800;
+        obj->pos.y = -1;
+        obj->pos.z = 0x2A00;
+        obj->f46 = -0x1400;
+        obj->f09 = 3;
+        obj->fAD = 0;
+        obj->f56 = 0;
+        obj->f1C = obj->pos.x << 16;
+        obj->f24 = obj->pos.z << 16;
+        goto set_height;
+    case 5:
+        sub[0] |= 0x180;
+        obj->pos.x = 0x400;
+        obj->pos.y = -0x2800;
+        obj->pos.z = 0x2100;
+        t = 1;
+        obj->f09 = 3;
+        obj->state = t;
+        obj->fAD = 0;
+        obj->f46 = 0;
+        obj->f1C = obj->pos.x << 16;
+        obj->f24 = obj->pos.z << 16;
+        obj->f20 = obj->pos.y << 16;
+        i = 0;
+        do {
+            *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x2108; /* PS1-layout */
+            i++;
+        } while (i < 14);
+        break;
+    case 6:
+        ang = obj->f46 + 0x80;
+        obj->f46 = ang;
+        func_8002FEA4((u8 *)obj, 0, ang, 0);
+        if (obj->pos.y >= 0) {
+            obj->pos.y = -1;
+            obj->f48 = 0;
+            obj->f46 = 0;
+            obj->f44 = 0;
+            obj->fAC = 0x13;
+            obj->f09 = 0;
+            func_8011CF8C(obj);
+        }
+    set_height:
+        obj->f20 = obj->pos.y << 16;
+        break;
+    case 7:
+        sub[0] &= 0xFE7F;
+        obj->f09 = 0;
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B3CC);
 
