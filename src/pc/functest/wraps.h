@@ -155,8 +155,8 @@ typedef long long FtAnimHook(int kind, long long a, long long b, long long c, lo
 extern FtAnimHook *ft_hook_anim;
 enum { FTA_D320 = 1, FTA_D404 };
 
-/* st05's func_8011B0B4 (st05_func_8011B0B4.c): its asm callee func_8011CF8C has no body in the PC build; a strong stand-in in wraps.c records the call through this hook (`obj` the host pointer
- * of the record) and does nothing without it. These are test doubles of pc_functest only; pc_game links none of it. */
+/* st05's func_8011B0B4 (st05_func_8011B0B4.c): its callee func_8011CF8C (C in the same overlay: a FUNCTEST_OVL_DOUBLES entry); the double in wraps.c records the call through this hook (`obj` the host pointer
+ * of the record) and runs the production function without it. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef void FtObjCall(u8 *obj);
 extern FtObjCall *ft_hook_st05_8011CF8C;
 

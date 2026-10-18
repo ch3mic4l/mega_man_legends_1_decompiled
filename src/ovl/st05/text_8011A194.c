@@ -1297,7 +1297,33 @@ void func_8011CE1C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CF8C);
+void func_8011CF8C(StgRec *obj) {
+    s16 i;
+    StgFx *fx;
+
+    for (i = 0; i < 4; i++) {
+        if (i) { /* both arms alike: the doubled call is what the original's branch layout needs (permuter) */
+            fx = (StgFx *)func_80031618();
+        } else {
+            fx = (StgFx *)func_80031618();
+        }
+        if (fx != NULL) {
+            u8 *src = (u8 *)obj + (i + 1) * 0x18; /* PS1-layout: the (i + 1)-th 0x18-byte step from the record's start */
+            u16 x;
+            s32 three;
+
+            fx->f2 = 0x83;
+            fx->kind = 3;
+            *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
+            three = 3; /* a variable keeps the 3 in a register across the loop, as the original */
+            fx->f3 = three;
+            x = *(u16 *)(src + 0x180); /* PS1-layout */
+            fx->f1E = -0x14;
+            fx->f1C = x;
+            fx->f20 = *(u16 *)(src + 0x184); /* PS1-layout */
+        }
+    }
+}
 
 void func_8011D044(StgRec *arg0, s32 arg1) {
     StgFx *fx;

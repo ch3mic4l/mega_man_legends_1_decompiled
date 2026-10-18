@@ -481,14 +481,18 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
-/* st05's func_8011CF8C (asm in the overlay: no body in the PC build, a strong stand-in; src/pc/functest/st05_func_8011B0B4.c) */
+/* st05's func_8011CF8C (C now, called inside its overlay by func_8011B0B4: a double like the func_8010B5BC one; with the hook set it records the call, else the production function runs) */
 FtObjCall *ft_hook_st05_8011CF8C;
+void __real_st05__func_8011CF8C(StgRec *obj);
 void st05__func_8011CF8C(StgRec *obj) {
     if (ft_hook_st05_8011CF8C != NULL) {
         ft_hook_st05_8011CF8C((u8 *)obj);
+        return;
     }
+    __real_st05__func_8011CF8C(obj);
 }
 _Static_assert(FT_SAME_TYPE(st05__func_8011CF8C, func_8011CF8C), "st05__func_8011CF8C vs func_8011CF8C (include/ovl/st05obj.h)");
+_Static_assert(FT_SAME_TYPE(__real_st05__func_8011CF8C, func_8011CF8C), "__real_st05__func_8011CF8C vs func_8011CF8C");
 
 /* func_8011E92C's callees (st05_func_8011E92C.c), through ft_hook_anim */
 FtAnimHook *ft_hook_anim;
