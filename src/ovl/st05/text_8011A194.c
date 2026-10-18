@@ -668,7 +668,7 @@ s32 func_8011D830(StgRec *arg0);
 /* The per-frame step of a stage object of the D_80131988 mode table (the twin of func_8010A9EC for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
  * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
  * new animation), the effect func_8011D830 with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
- * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached by a poke (f09 := 4 on a D_80132190 object, T9zk). */
+ * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
 void func_8011A9EC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *sub;
@@ -739,7 +739,80 @@ void func_8011A9EC(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011ADB4);
+extern u8 D_801319C8[];
+extern u32 D_8009884C;
+void func_8002F9EC(u8 *, s32);
+
+/* Entry 0 of D_80131988 (the mode handler table of func_8011A9EC): the set-up of the stage object, as a mode handler: sets bit 1 of the flags, clears +0x54 and +0x58, takes the heading +0x56 from the
+ * top bits of +0xC when the byte +3 is 0 (and keeps the top nibble of +0xC), the bank wrapper func_8002F9C4 (func_8002F9EC for +3 = 1), the draw words 0x04000400 / 0x400, the sub-record at +0x440 (flags
+ * 0x19E, a table of nine 16-byte rows cleared, func_80036478 on +0xA0), the hit points +0x6E / +0xB0 / +0xB2 (byte +8 of the record D_8009884C gives for f02, << 6), the mode f08 = 1 (+3 = 0) or 3 (+3 =
+ * 1 or 2) with f09 and the state cleared, the animation 0, the 14 halfwords at +0x186 = 0x4210 and the sub-record's counters. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
+void func_8011ADB4(StgRec *obj) {
+    u8 *sub;
+    s16 i;
+    s32 hp;
+
+    obj->f00 |= 2;
+    sub = (u8 *)obj + 0x440; /* PS1-layout */
+    obj->f54 = 0;
+    if (obj->f03 == 0) {
+        obj->f56 = (obj->f0C << 9) & 0xE00;
+    }
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    obj->f0C = obj->f0C & 0xF0;
+    if (obj->f03 == 1) {
+        func_8002F9EC((u8 *)obj, 0);
+    } else {
+        func_8002F9C4((u8 *)obj, 0);
+    }
+    obj->f158 = 0x04000400;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E */
+    *(u16 *)sub = 0x19E;
+    *(u32 *)(sub + 4) = 0;
+    *(u32 *)(sub + 8) = 0;
+    i = 0;
+    do {
+        *(u32 *)(sub + (i << 4) + 0x10) = 0;
+        *(u32 *)(sub + (i << 4) + 0x14) = 0;
+        i++;
+    } while (i < 9);
+    func_80036478(sub + 0xA0, 0xA, -0x1F4);
+    hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
+    obj->f78 = PS1_A(D_801319C8);
+    obj->f6E = hp;
+    obj->fB0 = hp;
+    obj->fB2 = hp;
+    switch (obj->f03) {
+    case 0:
+        obj->f08 = 1;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        break;
+    case 1:
+        obj->f08 = 3;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        break;
+    case 2:
+        obj->f08 = 3;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        break;
+    }
+    func_800322A8((u8 *)obj, 0, 0);
+    i = 0;
+    do {
+        *(u16 *)((u8 *)obj + (i << 3) + 0x186) = 0x4210; /* PS1-layout */
+        i++;
+    } while (i < 14);
+    obj->f15E = 0;
+    sub[0xED] = 1;
+    sub[0xEE] = 1;
+    sub[0xEB] = 0;
+    sub[0xEA] = 0;
+    *(u16 *)(sub + 4) = 0xF;
+}
 
 extern u32 D_80131998[];
 void func_8005D4C0(void);
