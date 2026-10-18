@@ -212,11 +212,11 @@ void func_8010CA38(StgRec *arg0) {
     arg0->f31C = 0;
     *(u32 *)((u8 *)arg0 + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
     arg0->f30A = 0;
-    func_80036478((u8 *)arg0 + 0x328, 0, -0x60); /* PS1-layout */
-    func_8010D5B4(&sp18, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318) /* PS1-layout */, *(s16 *)((u8 *)arg0 + 0x31A) /* PS1-layout */, (s16)arg0->f31C);
+    func_80036478((u8 *)arg0 + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to func_80036478 as a byte pointer */
+    func_8010D5B4(&sp18, arg0->f56, *(s16 *)((u8 *)arg0 + 0x318) /* PS1-layout: the halfword at the start of f318 */, *(s16 *)((u8 *)arg0 + 0x31A) /* PS1-layout: the upper halfword of f318 */, (s16)arg0->f31C);
     *(StgPos *)((u8 *)arg0 + 0x310) = sp18; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x310) += (u16)arg0->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x312) += (u16)arg0->pos.y; /* PS1-layout */
+    arg0->f310 += (u16)arg0->pos.x;
+    arg0->f312 += (u16)arg0->pos.y;
     *(u16 *)((u8 *)arg0 + 0x314) += (u16)arg0->pos.z; /* PS1-layout */
     t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
     arg0->f09 = 0;
@@ -390,7 +390,7 @@ s32 func_8010D694(StgRec *arg0) {
         r = (StgMove *)arg0;
         ((ObjHdr *)temp_v0)->flag = 3;
         ((ObjHdr *)temp_v0)->kind = 6;
-        temp_v0[3] = 0; /* PS1-layout */
+        temp_v0[3] = 0; /* PS1-layout: pad3 of the pool header (ObjHdr) */
         func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;
@@ -486,7 +486,7 @@ void func_8010DA60(StgRec *r) {
             return;
         }
         t = ((StgRec386 *)r)->f386 + dmg; /* PS1-layout */
-        ((StgRec386 *)r)->f386 = t; /* PS1-layout */
+        ((StgRec386 *)r)->f386 = t;
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->fAC = 5;
             func_8010DC90(r);
@@ -500,7 +500,7 @@ void func_8010DA60(StgRec *r) {
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->fAC = 3;
             r->fB2 = 0;
-            ((StgRec386 *)r)->f386 = 0; /* PS1-layout */
+            ((StgRec386 *)r)->f386 = 0;
             *(u32 *)((u8 *)r + 0x378) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000; /* PS1-layout: the word over f378 and f37A */
             func_8010DC90(r);
             r->f09 = 6;
@@ -517,7 +517,7 @@ void func_8010DD24(StgRec *r) {
     *(u32 *)((u8 *)r + 0x368) = 0; /* PS1-layout: a word over f368 and f36A */
     *(StgPos *)((u8 *)r + 0x360) /* PS1-layout */ = ((StgMove *)r)->pos;
     r->f362 = r->f362 - 0x50;
-    func_800341BC((u8 *)r + 0x360 /* PS1-layout: a word over f378 and f37A */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout */, *(u32 *)((u8 *)r + 0x378) /* PS1-layout */ | 0x04080000, 0x800000, 0);
+    func_800341BC((u8 *)r + 0x360 /* PS1-layout: the address of record +0x360 passed to func_800341BC as a byte pointer */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout: the address of record +0x368 (f368) passed to func_800341BC as a byte pointer */, *(u32 *)((u8 *)r + 0x378) /* PS1-layout: a word over f378 and f37A */ | 0x04080000, 0x800000, 0);
 }
 
 void func_8010DDAC(StgRec *r) {
@@ -533,13 +533,13 @@ void func_8010DDAC(StgRec *r) {
         v = func_80048E6C((u8 *)r);
         if (v != *(s16 *)((u8 *)r + 0x2E)) { /* PS1-layout */
             if ((s8)r->pad75[0] == 0) {
-                ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
-                ((StgMove *)r)->fix = ((StgMove *)r)->fix2; /* PS1-layout */
+                ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+                ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 *(u32 *)((u8 *)r + 0x35C) |= 4; /* PS1-layout */
             }
         } else {
-            ((StgMove *)r)->pos.y = v; /* PS1-layout */
-            ((StgMove *)r)->fix.y = (s32)((u32)v << 0x10); /* PS1-layout */
+            ((StgMove *)r)->pos.y = v;
+            ((StgMove *)r)->fix.y = (s32)((u32)v << 0x10);
         }
         *(u32 *)(s1 + 0x14) |= 2; /* PS1-layout */
     }
@@ -601,7 +601,7 @@ void func_8010E13C(StgRec *arg0) {
     u8 temp_v3;
 
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x40)) & 0xFFF);
-    temp_v1 = *((u8 *)arg0 + 0xA4); /* PS1-layout */
+    temp_v1 = arg0->fA4;
     var_a1 = temp_v1 == 0;
     if (temp_v1 == 4) {
         var_a1 = 1;
@@ -616,9 +616,9 @@ void func_8010E13C(StgRec *arg0) {
         arg0->f44 = 0x200;
         arg0->f46 = 0;
         arg0->f4E = 0;
-        temp_v2 = *((u8 *)arg0 + 0xA); /* PS1-layout */
+        temp_v2 = arg0->state;
         temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
-        *((u8 *)arg0 + 0xA) = (u8)(temp_v2 + 1); /* PS1-layout */
+        arg0->state = (u8)(temp_v2 + 1);
         *(u32 *)((u8 *)arg0 + 0x378) = temp_v3 | 0x01000000; /* PS1-layout */
     }
 }
@@ -630,17 +630,17 @@ void func_8010E21C(StgRec *arg0) {
     u8 temp_v1;
     u8 temp_v2;
     u8 temp_v3;
-    u8 *temp_s2;
+    StgTail348 *temp_s2;
 
     var_s1 = 0;
-    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    temp_s2 = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgTail348 */
     if (*(u32 *)((u8 *)arg0 + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         var_s1 = 1;
         if (arg0->f06 & 0x80) {
             func_800398F8(0x1E, 0x3E8, 0x1388, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
         }
     }
-    temp_v1 = *((u8 *)arg0 + 0xA4); /* PS1-layout */
+    temp_v1 = arg0->fA4;
     var_a0 = temp_v1 == 0;
     if (temp_v1 == 4) {
         var_a0 = 1;
@@ -648,21 +648,21 @@ void func_8010E21C(StgRec *arg0) {
     if (var_a0 != 0) {
         func_8001A050(0x196, (StgPos *)&arg0->pos);
     }
-    if (*(u32 *)(temp_s2 + 0x14) & 4) { /* PS1-layout */
+    if (*(u32 *)((u8 *)temp_s2 + 0x14) & 4) { /* PS1-layout: a word over the padC bytes of the tail */
         var_s1 = 1;
     }
-    temp_v0 = *(s16 *)(temp_s2 + 0x38) - 1; /* PS1-layout */
-    *(s16 *)(temp_s2 + 0x38) = temp_v0; /* PS1-layout */
+    temp_v0 = temp_s2->u38.h.f380 - 1;
+    temp_s2->u38.h.f380 = temp_v0;
     if (!(temp_v0 & 0xFFFF)) {
         var_s1 = 1;
     }
     if (var_s1 != 0) {
         arg0->fAC = 0;
         temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
-        *(s16 *)(temp_s2 + 0x38) = 0x30; /* PS1-layout */
-        *(u32 *)(temp_s2 + 0x30) = temp_v3 | 0x01000000; /* PS1-layout */
-        temp_v2 = *((u8 *)arg0 + 0xA); /* PS1-layout */
-        *((u8 *)arg0 + 0xA) = (u8)(temp_v2 + 1); /* PS1-layout */
+        temp_s2->u38.h.f380 = 0x30;
+        *(u32 *)((u8 *)temp_s2 + 0x30) = temp_v3 | 0x01000000; /* PS1-layout: a word over the padC bytes of the tail */
+        temp_v2 = arg0->state;
+        arg0->state = (u8)(temp_v2 + 1);
         return;
     }
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
@@ -782,7 +782,7 @@ void func_8010E9E4(StgRec *arg0) {
     arg0->f15C = 0x200;
     func_80036478((u8 *)arg0 + 0x388 /* PS1-layout */, 3, -0xC8);
     tab = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02]);
-    m = tab[8] << 4; /* PS1-layout */
+    m = tab[8] << 4; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
     arg0->f78 = (s32)PS1_A(D_80131E8C);
     arg0->f6E = m;
     arg0->fB0 = m;
@@ -855,7 +855,7 @@ void func_8010EDBC(StgRec *arg0) {
 
     temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x34);
     arg0->f56 = (s16) (((u16) arg0->f56 + temp_v0) & 0xFFF);
-    temp_v1 = *((u8 *)arg0 + 0xA4); /* PS1-layout */
+    temp_v1 = arg0->fA4;
     if ((temp_v1 == 5) || (temp_v1 == 0x14)) {
         func_8001A050(0x1B6, &arg0->pos);
     }
@@ -881,7 +881,7 @@ void func_8010EE8C(StgRec *arg0) {
             m = (StgMove *)temp_v0;
             ((ObjHdr *)temp_v0)->flag = 1;
             ((ObjHdr *)temp_v0)->kind = 9;
-            temp_v0[3] = 3; /* PS1-layout */
+            temp_v0[3] = 3; /* PS1-layout: pad3 of the pool header (ObjHdr) */
             m->pos = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
@@ -1254,7 +1254,7 @@ void func_8010FAB0(StgRec *r) {
 }
 
 void func_8010FADC(u8 *arg0) {
-    func_80047148(arg0, arg0 + 0x180); /* PS1-layout */
+    func_80047148(arg0, arg0 + 0x180); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     func_80031824(arg0);
 }
 
@@ -1321,7 +1321,7 @@ void func_8010FFD8(ObjHdr *arg0) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     r->f15E = 0x4210;
-    *(u16 *)((u8 *)r + 0x3B2) = rand(); /* PS1-layout */
+    r->f3B2 = rand();
     PS1_FN(StgFnU8, D_80131F14[r->f08])((u8 *)r);
     *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout: a word over f350 and f352 */
 }
@@ -1469,9 +1469,9 @@ void func_8011059C(StgRec *arg0) {
             func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         }
     }
-    flags = s2[0x6C]; /* PS1-layout */
+    flags = s2[0x6C]; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
     if (flags & 0x10) {
-        s2[0x6C] = flags | 0x20; /* PS1-layout */
+        s2[0x6C] = flags | 0x20; /* PS1-layout: record +0x3B4: the unnamed bytes at 0x3B4 (pad3B4) */
         arg0->f09 = 2;
         arg0->f0B = 0;
         *tmr = 0;
@@ -1875,7 +1875,7 @@ void func_8011259C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     void *temp_s1;
 
-    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout: the sub-record at +0x348 */
     PS1_FN(StgFnRec2, D_801321F8[arg0->f08])(arg0, (StgRec *)temp_s1);
     func_80111F80(arg0, temp_s1);
 }
@@ -1904,9 +1904,9 @@ void func_801125F8(ObjHdr *h) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        if (text[0xB] /* PS1-layout */ == 1) {
+        if (((StgRec *)text)->f0B == 1) {
             func_8002C8CC((u8 *)obj, 0x24, 0x200, 0);
-        } else if (text[0xB] /* PS1-layout */ == 2) {
+        } else if (((StgRec *)text)->f0B == 2) {
             draw_pos = ((StgMove *)obj)->pos;
             draw_pos.z -= 0x70;
             func_8002CA10(&draw_pos, 0x24, 0x200, 0);

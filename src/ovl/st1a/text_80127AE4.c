@@ -184,13 +184,13 @@ void func_80127F3C(void *arg0) {
     /* PS1-layout: the MATRIX at 0x18 of the record, set to a word-wise identity. The two arms each hold their own matrix pointer and their own
      * RotMatrixY call (one shared call or one pointer local compiles to other registers). */
     *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    ((StgRec *)arg0)->f1C = 0;
+    ((StgRec *)arg0)->f20 = 0x1000;
+    ((StgRec *)arg0)->f24 = 0;
+    ((StgRec *)arg0)->f28 = 0x1000;
+    ((StgRec *)arg0)->f2C = 0;
+    ((StgRec *)arg0)->f30 = 0;
+    ((StgRec *)arg0)->f34 = 0;
     if ((u32)(((StgRec *)arg0)->f03 - 2) < 2U) {
         m1 = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
         /* Matching form: the scale vector is stored z, y, x (x, y, z order swaps two stack-store offsets). */
@@ -230,12 +230,12 @@ void func_8012806C(StgRec *arg0) {
     if (temp_v0 != NULL) {
         ((ObjHdr *)temp_v0)->flag = 1;
         ((ObjHdr *)temp_v0)->kind = 0x37;
-        temp_v0[3] = 1; /* PS1-layout */
-        *(s16 *)&temp_v0[0x38] = (s16)((u16)arg0->f38.x + 0x400); /* PS1-layout */
-        *(u16 *)&temp_v0[0x3A] = (u16)arg0->f38.y; /* PS1-layout */
+        temp_v0[3] = 1; /* PS1-layout: pad3 of the pool header (ObjHdr) */
+        *(s16 *)&temp_v0[0x38] = (s16)((u16)arg0->f38.x + 0x400); /* PS1-layout: +0x38 of the object func_80031734 returned: no record type for that pool */
+        *(u16 *)&temp_v0[0x3A] = (u16)arg0->f38.y; /* PS1-layout: +0x3A of the object func_80031734 returned: no record type for that pool */
         temp_v1 = (u16)arg0->f38.z;
-        *(u32 *)&temp_v0[0x44] = PS1_A(arg0); /* PS1-layout */
-        *(u16 *)&temp_v0[0x3C] = temp_v1; /* PS1-layout */
+        *(u32 *)&temp_v0[0x44] = PS1_A(arg0); /* PS1-layout: +0x44 of the object func_80031734 returned: no record type for that pool */
+        *(u16 *)&temp_v0[0x3C] = temp_v1; /* PS1-layout: +0x3C of the object func_80031734 returned: no record type for that pool */
         *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(temp_v0); /* PS1-layout: a word over f44 and f46 */
     }
 }
@@ -248,12 +248,12 @@ void func_801280DC(StgRec *arg0) {
     if (temp_v0 != NULL) {
         ((ObjHdr *)temp_v0)->flag = 1;
         ((ObjHdr *)temp_v0)->kind = 0x37;
-        temp_v0[3] = 3; /* PS1-layout */
-        *(u16 *)&temp_v0[0x38] = (u16)arg0->f38.x; /* PS1-layout */
-        *(u16 *)&temp_v0[0x3A] = (u16)arg0->f38.y; /* PS1-layout */
+        temp_v0[3] = 3; /* PS1-layout: pad3 of the pool header (ObjHdr) */
+        *(u16 *)&temp_v0[0x38] = (u16)arg0->f38.x; /* PS1-layout: +0x38 of the object func_80031734 returned: no record type for that pool */
+        *(u16 *)&temp_v0[0x3A] = (u16)arg0->f38.y; /* PS1-layout: +0x3A of the object func_80031734 returned: no record type for that pool */
         temp_v1 = (u16)arg0->f38.z;
-        *(u32 *)&temp_v0[0x44] = PS1_A(arg0); /* PS1-layout */
-        *(u16 *)&temp_v0[0x3C] = temp_v1; /* PS1-layout */
+        *(u32 *)&temp_v0[0x44] = PS1_A(arg0); /* PS1-layout: +0x44 of the object func_80031734 returned: no record type for that pool */
+        *(u16 *)&temp_v0[0x3C] = temp_v1; /* PS1-layout: +0x3C of the object func_80031734 returned: no record type for that pool */
         *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(temp_v0); /* PS1-layout: a word over f44 and f46 */
     }
 }
@@ -267,7 +267,7 @@ void func_8012814C(ObjHdr *h) {
     switch (arg0->f08) {
     case 0:
         arg0->f00 |= 6;
-        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
         arg0->f40 = 0x808080;
         arg0->f08 = arg0->f08 + 1;
         /* fallthrough */

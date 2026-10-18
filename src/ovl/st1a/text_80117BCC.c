@@ -18,19 +18,19 @@
 #include "nearobj.h"
 #include "ovl/st1a_decls.h"
 void func_80117BCC(u8 *arg0, StgRec *arg1) {
-    switch (arg0[9]) { /* PS1-layout */
+    switch (arg0[9]) { /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     case 0:
         func_800322A8(arg0, 0x11, 0);
         goto next;
     case 1:
         func_80032488(arg0);
     next:
-        arg0[9]++; /* PS1-layout */
+        arg0[9]++; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
         break;
     case 3:
         func_80117930(arg1, 9);
         func_80117910(arg1, 5);
-        arg0[9]++; /* PS1-layout */
+        arg0[9]++; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
         /* fallthrough */
     case 4:
         func_80032488(arg0);
@@ -134,7 +134,7 @@ void func_80118440(ObjHdr *h) {
     } else {
         func_80032488(arg0);
     }
-    if (temp_s1[0x12] != 0) { /* PS1-layout */
+    if (temp_s1[0x12] != 0) { /* PS1-layout: byte +0x12 of f4E0 through a byte pointer */
         func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
     }
 }
@@ -220,7 +220,7 @@ void func_80119714(StgRec *arg0) {
             arg0->f09 = 0;
             break;
         }
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B */
         s->f00 &= 0xFFFE;
     }
     if (s->fA != 0) {
