@@ -677,7 +677,15 @@ void func_801177AC(u8 *arg0) {
     func_80117758(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801177CC);
+void func_801177CC(StgRec *arg0) {
+    func_800322A8((u8 *)arg0, 1, 0);
+    *(s16 *)((u8 *)arg0 + 0x514) /* PS1-layout */ = 0x78;
+    arg0->f44 = 0x100;
+    arg0->f46 = 0;
+    arg0->f4E = 0;
+    arg0->f09 = 2;
+    arg0->state = 0;
+}
 
 void func_80117820(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 6, 0);
@@ -716,7 +724,18 @@ void func_80117910(StgRec *arg0, s32 arg1) {
     *(u32 *)((u8 *)arg0 + 0x0) = v; /* PS1-layout: a word over f00 and the bytes after it */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117930);
+extern u32 D_80132BAC[];
+
+void func_80117930(void *arg0, s32 arg1) {
+    StgRec *r = (StgRec *)arg0;
+
+    u32 v;
+
+    r->state = 0;
+    v = D_80132BAC[arg1]; /* load kept before the f0B store: the original stores f0B between the load and the f04 store */
+    r->f0B = 0;
+    *(u32 *)((u8 *)r + 0x4) /* PS1-layout */ = v;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117950);
 
