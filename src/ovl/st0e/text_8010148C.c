@@ -743,7 +743,20 @@ void func_801045B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104624);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801048F8);
+void func_801048F8(StgRec *arg0) {
+    StgFx *temp_v0;
+
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        ((ObjHdr *)temp_v0)->flag = 5;
+        ((ObjHdr *)temp_v0)->kind = 0x80;
+        temp_v0->f3 = 0x40;
+        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)&arg0->f180[0];
+        func_80047148(arg0, &arg0->f180[0]);
+    }
+    arg0->f08 = 2;
+    arg0->f00 &= 0xFD;
+}
 
 void func_80104980(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
@@ -1489,7 +1502,26 @@ void func_801067E8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106898);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106940);
+void func_80106940(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
+
+    if (arg0->f54 != 0) {
+        if (arg0->f54 >= 0x800) {
+            arg0->f54 += 0x20;
+        } else {
+            arg0->f54 -= 0x20;
+        }
+        arg0->f54 &= 0xFFF;
+    }
+    if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
+        func_80106288(arg0);
+        return;
+    }
+    *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
+    if (arg0->f09 == 2) {
+        func_80106338(arg0);
+    }
+}
 
 void func_801069C8(StgRec *arg0) {
     if (arg0->state == 0) {
