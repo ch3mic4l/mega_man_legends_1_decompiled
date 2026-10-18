@@ -127,7 +127,13 @@ void func_80107F1C(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80107F24);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108074);
+extern u32 D_80124954[];
+
+void func_80108074(u8 *h) {
+    PS1_FN(StgFn, D_80124954[((StgRec *)h)->f0C])((StgRec *)h);
+    func_80030150((s32 *)(h + 0x428) /* PS1-layout */, (s16 *)(h + 0x438) /* PS1-layout */);
+    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+}
 
 void func_801080D4(StgHdlRec *arg0) {
     func_8001E6C0(0, 0, 0);
@@ -1403,7 +1409,43 @@ void func_8010C090(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C0F4);
+extern u8 D_80125158[];
+
+void func_8010C0F4(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f10 = PS1_A(D_80125158); /* stored before f158: the order the original schedules */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    m->rot.x = 0;
+    m->rot.z = 0;
+    arg0->f78 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    m->fix.x = (s32)((u32)m->pos.x << 16);
+    m->fix.y = (s32)((u32)m->pos.y << 16);
+    m->pos2.y = (u16)m->pos.y;
+    arg0->f15E = 0x4210;
+    m->fix.z = (s32)((u32)m->pos.z << 16);
+    m->pos2.z = (u16)m->pos.z;
+    m->rot2.x = (u16)m->rot.x;
+    m->rot2.y = (u16)m->rot.y;
+    m->rot2.z = (u16)m->rot.z;
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    m->fix2.z = m->fix.z;
+    m->pos2.x = (u16)m->pos.x;
+    arg0->f48 = 0;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f64 = 0x80;
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 void func_8010C20C(StgRec *r) {
     s16 temp_v0;
@@ -1452,7 +1494,24 @@ void func_8010C3CC(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80125164[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C408);
+void func_8002F9EC(u8 *, u8 *);
+
+void func_8010C408(StgFx *h) {
+    if (((StgRec *)h)->f08 == 0) {
+        ((StgRec *)h)->f00 |= 2;
+        func_8002F9EC((u8 *)h, (u8 *)0);
+        ((StgRec *)h)->f158 = 0x02000200;
+        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout */
+        ((StgRec *)h)->f15E = 0x4210;
+        func_800322A8((u8 *)h, 0, 0);
+        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+        return;
+    }
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    func_80032488(h);
+}
 
 void func_8010C4F8(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
