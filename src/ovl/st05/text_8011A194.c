@@ -656,9 +656,166 @@ void func_8011A988(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011A9EC);
+extern u32 D_80131988[];
+/* One row of D_801319D4: the window of a map cell (a position >> 9 on x and z) as signed bytes. */
+typedef struct {
+    s8 minx, minz, maxx, maxz;
+} St05Win;
+PS1_LAYOUT(St05Win, 4);
+extern St05Win D_801319D4[16]; /* the windows of x and z */
+void func_8002CA10(void *, s32, s32, s32);
+s32 func_8011D830(StgRec *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011ADB4);
+/* The per-frame step of a stage object of the D_80131988 mode table (the twin of func_8010A9EC for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
+ * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
+ * new animation), the effect func_8011D830 with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
+ * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
+/* ObjCall handler (objhdr.h): the slot loop of func_80017094 calls it with the record as an ObjHdr. */
+void func_8011A9EC(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *sub;
+    u8 prev;
+    u8 cur;
+    s16 i;
+    s32 px;
+    s32 pz;
+    s32 ox;
+    s32 oz;
+    SVECTOR v;
+
+    sub = (u8 *)obj + 0x440; /* PS1-layout */
+    i = 0;
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    do {
+        *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x4210; /* PS1-layout */
+        i++;
+    } while (i < 14);
+    *(u16 *)(sub + 2) = rand(); /* PS1-layout */
+    *(s32 *)(sub + 0xE0) = SquareRoot0(obj->f80); /* PS1-layout */
+    PS1_FN(StgFn, D_80131988[obj->f08])(obj);
+    prev = obj->fAD;
+    cur = *(u8 *)&obj->fAC;
+    if (prev != cur) {
+        func_800322A8((u8 *)obj, cur, 0);
+    } else if (*(u16 *)sub & 0x10) {
+        func_80032488(obj);
+    } else {
+        func_800322A8((u8 *)obj, prev, obj->fA4);
+    }
+    if (*(u16 *)sub & 8) {
+        func_8011D830(obj);
+    }
+    px = (s16)pl->pos.x >> 9;
+    for (i = 0; i < 16; i++) {
+        if (!(px < D_801319D4[i].minx) && px < D_801319D4[i].maxx && !((pz = (s16)pl->pos.z >> 9) < D_801319D4[i].minz) && pz < D_801319D4[i].maxz) {
+            break;
+        }
+    }
+    *(s8 *)(sub + 0xEC) = i; /* PS1-layout */
+    ox = (s16)obj->pos.x >> 9;
+    for (i = 0; i < 4; i++) {
+        if (!(ox < D_801319D4[i].minx) && ox < D_801319D4[i].maxx && !((oz = (s16)obj->pos.z >> 9) < D_801319D4[i].minz) && oz < D_801319D4[i].maxz) {
+            break;
+        }
+    }
+    if (i == 4) {
+        i = 3;
+    }
+    *(s8 *)(sub + 0xED) = i; /* PS1-layout */
+    if (*(u16 *)sub & 0x100) {
+        v = *(SVECTOR *)((u8 *)obj + 0x180); /* PS1-layout */
+        v.vy += 0x1E0;
+        func_8002CA10(&v, 0x12C, 0x200, 0);
+    }
+    if (*(u16 *)sub & 0x80) {
+        i = 3;
+        do {
+            v = *(SVECTOR *)((u8 *)obj + i * 8 + 0x180); /* PS1-layout */
+            v.vy += 0xA0;
+            func_8002CA10(&v, 0xC8, 0x155, obj->f56);
+            i += 3;
+        } while (i < 0xD);
+    }
+}
+
+extern u8 D_801319C8[];
+extern u32 D_8009884C;
+void func_8002F9EC(u8 *, u8 *);
+
+/* Entry 0 of D_80131988 (the mode handler table of func_8011A9EC): the set-up of the stage object, as a mode handler: sets bit 1 of the flags, clears +0x54 and +0x58, takes the heading +0x56 from the
+ * top bits of +0xC when the byte +3 is 0 (and keeps the top nibble of +0xC), the bank wrapper func_8002F9C4 (func_8002F9EC for +3 = 1), the draw words 0x04000400 / 0x400, the sub-record at +0x440 (flags
+ * 0x19E, a table of nine 16-byte rows cleared, func_80036478 on +0xA0), the hit points +0x6E / +0xB0 / +0xB2 (byte +8 of the record D_8009884C gives for f02, << 6), the mode f08 = 1 (+3 = 0) or 3 (+3 =
+ * 1 or 2) with f09 and the state cleared, the animation 0, the 14 halfwords at +0x186 = 0x4210 and the sub-record's counters. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
+void func_8011ADB4(StgRec *obj) {
+    u8 *sub;
+    s16 i;
+    s32 hp;
+
+    obj->f00 |= 2;
+    sub = (u8 *)obj + 0x440; /* PS1-layout */
+    obj->f54 = 0;
+    if (obj->f03 == 0) {
+        obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
+    }
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    obj->f0C = obj->f0C & 0xF0;
+    if (obj->f03 == 1) {
+        func_8002F9EC((u8 *)obj, 0);
+    } else {
+        func_8002F9C4((u8 *)obj, 0);
+    }
+    obj->f158 = 0x04000400;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E */
+    *(u16 *)sub = 0x19E;
+    *(u32 *)(sub + 4) = 0; /* PS1-layout */
+    *(u32 *)(sub + 8) = 0; /* PS1-layout */
+    i = 0;
+    do {
+        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x10) = 0;
+        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x14) = 0;
+        i++;
+    } while (i < 9);
+    func_80036478(sub + 0xA0, 0xA, -0x1F4); /* PS1-layout */
+    hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
+    obj->f78 = PS1_A(D_801319C8);
+    obj->f6E = hp;
+    obj->fB0 = hp;
+    obj->fB2 = hp;
+    switch (obj->f03) {
+    case 0:
+        obj->f08 = 1;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        break;
+    case 1:
+        obj->f08 = 3;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        break;
+    case 2:
+        obj->f08 = 3;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        break;
+    }
+    func_800322A8((u8 *)obj, 0, 0);
+    i = 0;
+    do {
+        *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x4210; /* PS1-layout */
+        i++;
+    } while (i < 14);
+    obj->f15E = 0;
+    sub[0xED] = 1; /* PS1-layout */
+    sub[0xEE] = 1; /* PS1-layout */
+    sub[0xEB] = 0; /* PS1-layout */
+    sub[0xEA] = 0; /* PS1-layout */
+    *(u16 *)(sub + 4) = 0xF; /* PS1-layout */
+}
 
 extern u32 D_80131998[];
 void func_8005D4C0(void);
@@ -699,8 +856,8 @@ void func_8011AFA0(StgRec *obj) {
     } while (left >= 0);
 }
 
-void func_8011B094(u8 *arg0) {
-    func_8003187C(arg0);
+void func_8011B094(StgRec *arg0) {
+    func_8003187C((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
@@ -1127,7 +1284,6 @@ s32 func_8011D580(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D6F8);
 
-extern u32 D_8009884C;
 
 s32 func_8011D830(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x440; /* PS1-layout: the effect sub-record */
@@ -2146,7 +2302,77 @@ void func_80122C34(StgRec *obj) {
     func_800318D8((u8 *)obj);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_80122C54.c (pc_functest); the boot-rung RAM compare (M7) is pending. A mode handler of D_80132190 (called by
+ * func_80122BA4 for the mode f09 = 0): state 0 sets the counter +0xC0 to 0x3C and bit 1 of the flags, state 1 counts it down while the object sinks by 2 a frame, and when it passes zero state 2 begins: the
+ * height +0x4E is taken, +0x46 = 0x10, and from then on the object bobs (the height is +0x4E plus +0x46 times the sine table D_800BBCF8 at the counter, >> 12, the counter runs 0..0x3F), turns (+0x54 steps down
+ * by 0x10, +0x56 up by 0x20, +0x58 up by 0x10 until it is 0x400, all modulo 0x1000). In every state the player is tested last: |dy| < 0x80 and dx * dx + dz * dz < 0x400 (the player's record at D_800B51B0) make the
+ * sound 5 (func_8001A008), the mode f09 = 4 and the state 0. What the object is on screen was not seen.
+ * Nearest build 16 differing lines (score 325), 524 B, same size: the first loads of the touch test (the object's x, the player's x and y, the object's z) come in another order and the player's pointer is in
+ * a2 against a3 (`docs/hard.md`). */
+void func_80122C54(StgRec *obj) {
+    StgSub *sub = (StgSub *)((u8 *)obj + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 dx;
+    s32 dz;
+    s32 dy;
+    s16 next_state;
+    s32 obj_z;
+    s32 player_z;
+
+    switch (obj->state) {
+    case 0:
+        *(s16 *)&obj->fC0 = 0x3C;
+        next_state = obj->state + 1;
+        obj->f00 |= 2;
+        obj->state = next_state;
+        /* fallthrough */
+    case 1:
+        *(u16 *)&sub->f4 = *(u16 *)&sub->f4 - 1;
+        if ((s16)*(u16 *)&sub->f4 < 0) {
+            obj->f46 = 0x10;
+            obj->state = obj->state + 1;
+            obj->f4E = obj->pos.y;
+            *(u16 *)&sub->f4 = 0;
+        } else {
+            obj->pos.y = obj->pos.y - 2;
+            obj->f20 = (s32)((u32)obj->f46 << 12);
+            goto done;
+        }
+        /* fallthrough */
+    case 2:
+        if ((s16)*(u16 *)&sub->f4 == 0x40) {
+            *(u16 *)&sub->f4 = 0;
+        }
+        if (obj->f54 != 0) {
+            obj->f54 = (obj->f54 - 0x10) & 0xFFF;
+        }
+        obj->f56 = (obj->f56 + 0x20) & 0xFFF;
+        if (obj->f58 != 0x400) {
+            obj->f58 = (obj->f58 + 0x10) & 0xFFF;
+        }
+        obj->pos.y = obj->f4E + ((obj->f46 * D_800BBCF8[(s16)*(u16 *)&sub->f4]) >> 12);
+        obj->f20 = (s32)((u32)obj->f46 << 12);
+        *(u16 *)&sub->f4 = (*(u16 *)&sub->f4 + 1) & 0x3F;
+    }
+done:
+    dx = obj->pos.x - pl->pos.x;
+    obj_z = obj->pos.z;
+    player_z = pl->pos.z;
+    dy = obj->pos.y - pl->pos.y;
+    if (dy < 0) {
+        dy = -dy;
+    }
+    dz = obj_z - player_z;
+    if (dy < 0x80 && dx * dx + dz * dz < 0x400) {
+        func_8001A008(5, 0, 0);
+        obj->f09 = 4;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* state and f0B as one halfword, PS1-layout */
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122C54);
+#endif
 
 void func_80122E60(StgRec *arg0) {
     arg0->f00 &= 0xFD;
@@ -2197,7 +2423,35 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122FE4);
+/* A mode handler of the overlay's table (the hop of a falling record): in state 0 it sets state 1, the speed f46 = -0x32, the acceleration f4E = 4 and bit 1 of the flags byte f00. Each frame the speed f46 is added to
+ * the height pos.y (and, shifted left by 16, stored in the word +0x20) and the acceleration to the speed; when func_8004B414 reports the floor (bit 12) the state becomes 2 and bit 0 of fBC is set (func_80122BA4
+ * then sends the record back to mode 0). */
+void func_80122FE4(StgRec *obj) {
+    s32 state;
+    u16 y;
+
+    state = obj->state;
+    if (state != 1) { /* the two-case switch written as the compare chain the original dispatch produces (see Stg_move_hit_step) */
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        obj->state = 1;
+        obj->f46 = -0x32;
+        obj->f00 |= 2;
+        obj->f4E = 4;
+    }
+    y = ((StgMove *)obj)->pos.y + obj->f46;
+    ((StgMove *)obj)->pos.y = y;
+    obj->f20 = (u32)y << 16;
+    obj->f46 = obj->f46 + obj->f4E;
+    if (func_8004B414((u8 *)obj) & 0x1000) {
+        obj->state = 2;
+        obj->fBC = obj->fBC | 1;
+    }
+}
 
 void func_80123094(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -2641,7 +2895,6 @@ void func_80124C8C(StgRec *arg0) {
 }
 
 extern u32 D_80132294[];
-void func_8002CA10(void *, s32, s32, s32);
 
 /* Per-frame step of a scaled stage object (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_80132294[f08], then
  * rebuilds the object's matrix from scratch: the scale (the halfword at +0xE6 in all three axes) times the rotation from the angles at +0x54, with the position

@@ -619,7 +619,7 @@ extern s16 D_800BBCF8[];
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
 void func_80119E3C(u8 *rec, u16 *s);
 void func_8011A7C8(u8 *arg0, u8 *sub);
-void func_8011B094(u8 *arg0);
+void func_8011B094(StgRec *arg0);
 void func_8011B52C(StgRec *arg0);
 void func_8011B8F0(StgRec *arg0);
 void func_8011C9B0(StgRec *);

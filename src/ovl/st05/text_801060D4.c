@@ -1669,17 +1669,210 @@ void func_8010A814(ObjHdr *h) {
     *(u32 *)&arg0->f35C = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A860);
+extern u8 D_80130ACC[]; /* data whose address goes to +0x78 */
 
+/* Entry 0 of the mode table D_80130AAC (func_8010A814 runs D_80130AAC[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
+ * func_80112444) makes (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42). It sets flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), clears
+ * the words at +0x44, +0x48, +0x64 and, in the sub-record, the four words at +0x34C, +0x350, +0x35C and +0x360 (not +0x354 / +0x358) and the halfword +0x37C, sets its flags to 0x10E and +0x37E to 0x12C, func_80036478 on +0x36C, the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +0x18
+ * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80130ACC. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
+ * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_8010A9EC runs at the end. */
+void func_8010A860(StgRec *obj) {
+    StgTail348 *sub;
+
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    obj->f15E = 0x4210;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    sub->flags = 0x10E;
+    *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x350) = 0;  /* PS1-layout: a word over f350 and f352 */
+    *(u32 *)((u8 *)obj + 0x35C) = 0;  /* PS1-layout: a word over f35C and f35E */
+    *(u32 *)((u8 *)obj + 0x360) = 0;  /* PS1-layout: a word over f360 and f362 */
+    obj->f37C = 0;
+    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    obj->f37E = 0x12C;
+    {
+        s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
+        obj->f78 = PS1_A(D_80130ACC);
+        obj->f6E = entry18;
+        obj->fB0 = entry18;
+        obj->fB2 = entry18;
+    }
+    obj->f10 = 0;
+    switch (obj->f03) {
+    case 0:
+        obj->f08 = 1;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        func_800322A8((u8 *)obj, 0, 0);
+        break;
+    case 1:
+        obj->f08 = 1;
+        obj->f09 = 2;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        func_800322A8((u8 *)obj, 0, 0);
+        sub->flags = sub->flags & 0xFEFF;
+        break;
+    case 2:
+        obj->f08 = 1;
+        obj->f09 = 3;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        func_800322A8((u8 *)obj, 0, 0);
+        break;
+    }
+    func_8010A9EC(obj);
+}
+
+extern u32 D_80130AB8[];
+#ifdef NON_MATCHING
+/* The per-frame step of the object func_8010A860 sets up (the twin of func_80107E08 for the mode table D_80130AAC; the mode handler here is chosen by f09 through D_80130AB8): the previous position, fixed
+ * position and heading are saved to +0x2C/+0x34/+0x5C, the colour halfword is 0x4210 and a random halfword is stored at +0x34A. With bits 2 and 8 of the sub-record's flags func_8010B5BC runs, then
+ * D_80130AB8[f09]. A handler that set bit 0 of the flags sends a mode below 3 or 4 to 4, clears the state and the bit. The object is given back (func_80031824) when its countdown +0x37E is 0, the word
+ * +0x80 is above 0x800000 and bit 7 of the byte +6 is clear; the countdowns +0x352 and +0x37E step down; the animation is advanced (func_80032488) or restarted when the handler changed the number
+ * (func_800322A8); bit 1 of f00 starts the sound/effect func_8002C8CC and bit 0 with flags bit 1 queues the shadow primitive (func_800341BC). */
+void func_8010A9EC(StgRec *obj) {
+    u8 *sub;
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
+    sub = (u8 *)obj + 0x348; /* PS1-layout */
+    if ((*(u16 *)sub & 0x104) == 0x104) {
+        func_8010B5BC(obj);
+    }
+    PS1_FN(StgFn, D_80130AB8[obj->f09])(obj);
+    if (*(u16 *)sub & 1) {
+        s32 mode = obj->f09;
+        if (mode >= 0 && (mode < 3 || mode == 4)) {
+            obj->f09 = 4;
+        }
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)sub &= 0xFFFE;
+    }
+    if (*(u16 *)(sub + 0x36) == 0 && (u32)obj->f80 > 0x800000 && !(obj->f06 & 0x80)) { /* PS1-layout */
+        func_80031824((u8 *)obj);
+    }
+    if (*(s16 *)(sub + 0xA) != 0) { /* PS1-layout */
+        *(s16 *)(sub + 0xA) -= 1; /* PS1-layout */
+    }
+    if (*(u16 *)(sub + 0x36) != 0) { /* PS1-layout */
+        *(u16 *)(sub + 0x36) -= 1; /* PS1-layout */
+    }
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032488(obj);
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (*(u16 *)sub & 2)) {
+        *(P8 *)(sub + 0xC) = *(P8 *)((u8 *)obj + 0x14); /* PS1-layout */
+        *(u16 *)(sub + 0xE) -= 0x28; /* PS1-layout */
+        /* PS1-layout: the sub-record's +0xC position copy and +0x14 flag word, by address */
+        func_800341BC(sub + 0xC, 0x28, 0, 0x8000, ((u8 *)obj)[1], sub + 0x14, 0x4000000, 0x800000, 0x80);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A9EC);
+#endif
 
 void func_8010AC70(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010AC90);
+/* Mode 0 of D_80130AB8 (the mode handler table of func_8010A9EC, entry 0) of the object func_8010A860 sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the
+ * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, func_8010B5BC reads the same word) are not zero, it sets bit 0 of the flags, which func_8010A9EC answers by
+ * sending the mode (0) to 4 and clearing the state. Reached by a poke (f09 := 0 on the throw's object, T9zk), not by the game's own throw, whose mode is 1 or 2 from the start. */
+void func_8010AC90(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u8 state = obj->state;
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010ACFC);
+    switch (state) {
+    case 0:
+        obj->state = state + 1;
+        obj->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0xFFFFFF) != 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
+
+/* Sub-state 1 of D_80130AB8 (the mode handler table of func_8010A9EC) of the object func_8010A860 sets up: the twin of func_8010AECC's hop with other constants (a shorter, flatter one). State 0 sets the animation 0x21,
+ * the offset pair +0x44 / +0x46 (0xD, -0x18), +0x110 = 7, the countdown +4 = 4, clears the sub-record's +8 and flags bit 3. State 1 counts down (at 1 and 0 the record is moved by the pair), below 0 the countdown
+ * is 7 and the animation 0x22. State 2 moves it by f44 * 0x10 and a rise of (4 - countdown) * 8, stopping the forward step on a wall hit; on the floor hit (bit 12) with the countdown spent the countdown is 0x12 and
+ * the animation 0x23. State 3 counts the countdown down and below 0 sets +0x110 = 6 and the flags bits 0, 3 and 8. */
+void func_8010ACFC(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u16 countdown;
+    s32 next_countdown;
+    s32 rise;
+    s32 hit;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = obj->state + 1;
+        obj->fAC = 0x21;
+        obj->f44 = 0xD;
+        obj->f46 = -0x18;
+        obj->f110 = 7;
+        sub->f4 = 4;
+        sub->f8 = 0;
+        sub->flags = sub->flags & 0xFFF7;
+    case 1:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
+                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8004B414((u8 *)obj);
+            }
+            return;
+        }
+        sub->f4 = 7;
+        obj->fAC = 0x22;
+        obj->state = obj->state + 1;
+    case 2:
+        next_countdown = *(u16 *)&sub->f4 - 1;
+        rise = 4 - next_countdown;
+        sub->f4 = next_countdown;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        hit = func_8004B414((u8 *)obj);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                obj->f44 = 0;
+            }
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x12;
+                obj->fAC = 0x23;
+                obj->state = obj->state + 1;
+            }
+        }
+        break;
+    case 3:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
+            obj->f110 = 6;
+            sub->flags = sub->flags | 0x109;
+        }
+        break;
+    }
+}
 
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_80100384);

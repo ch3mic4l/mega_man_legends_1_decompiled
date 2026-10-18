@@ -5957,7 +5957,10 @@ void func_8002F9C4(u8 *arg0, u8 *arg1) {
     func_8002FA38(arg0, ENTRY_TABLE_STAGE, arg1);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002F9EC);
+/* The entry lookup func_8002FA38 over the table at ENTRY_TABLE_ALT (the wrapper st05's func_8011ADB4 uses for a stage object whose byte +3 is 1). */
+void func_8002F9EC(u8 *rec, u8 *key) {
+    func_8002FA38(rec, ENTRY_TABLE_ALT, key);
+}
 
 /* The entry lookup func_8002FA38 over the table at ENTRY_TABLE_SUPPORT (the wrapper the SUPPORT screen's weapon list uses, one call for each of its forty records). */
 void func_8002FA10(void *arg0, void *arg1) {

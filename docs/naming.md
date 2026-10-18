@@ -790,6 +790,30 @@ Six functions got their comments and readable names. Two are renamed by their op
 | `0x8003D7D4` | same | func | kept: an actor turn action (phase 0 picks the step and the wanted button word by the stick state, phase 1 turns); the actor and the use are not identified |
 | `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
 
+### The throw's object of m7-card-t9zj (m7-card-t9zj r1, 2026-10-17)
+Six functions of st05's object that Leave's mode-5 object spawns through `D_80130AAC` (the poke path of "T9zj" in `docs/pc-card.md`) got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: what the object is on screen was not seen (the sub-record at +0x348, the sub-state tables `D_80130AAC` and `D_80130AB8` and the twins of `func_80107E08` are the evidence), so the `func_` names stay; the tables keep theirs.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8010A860` | same | func | kept: entry 0 of `D_80130AAC`, the set-up of the object (the bank wrapper `func_8002F9C4`, the draw words, the hit points from the record `D_80098844` gives for f02, the mode `f08 = 1`, `f09` by the byte +3: 0, 2 (clearing flags bit 8) or 3, then `func_8010A9EC`); parameter `obj` |
+| `st05 0x8010A9EC` | same | func | kept (FUNCTIONAL, `st05_func_8010A9EC.c`): entry 1 of `D_80130AAC`, the per-frame step (the twin of `func_80107E08`): previous-frame copies, the damage handler `func_8010B5BC`, the mode handler `D_80130AB8[f09]`, the countdowns, the animation, the effect and the shadow primitive; parameter `obj`, local `sub` |
+| `st05 0x8010AECC` | same | func | kept: entry 2 of `D_80130AB8`, the hop (animation 0x25..0x28); parameter `obj` (was `arg0`), locals `sub` (was `t`: the tail sub-record), `countdown` (was `c`), `next_countdown` (was `d`), `rise`, `hit` (r2: role names for the locals, the T9zj review) |
+| `st05 0x8010ACFC` | same | func | kept: entry 1 of `D_80130AB8`, a flatter hop (animation 0x21..0x23); same locals, renamed the same way (r2) |
+| `st05 0x8010B5BC` | same | func | kept: the damage handler `func_8010A9EC` calls with sub flags bits 2 and 8 (the low 24 bits of +0x35C are the damage, bits 27..29 the "takes the hit" mask): hit points +0x6E, four effect objects on death, the turn on bit 3; parameter `obj` (was `arg0`), locals `sub` (was `t`), `damage` (was `m`: the damage, then the limit byte), `damage_word` (was `w`), `fx`, `i`, `turn_result` (was `r`), `damage_total` (was `a`) (r2: role names, the T9zj review) |
+| `st05 0x80122FE4` | same | func | kept: a mode handler of `D_80132190` (through `func_80122BA4`): a falling record's hop (the speed f46 = -0x32 and the acceleration f4E = 4 added each frame, the floor hit sets state 2 and bit 0 of fBC); parameter `obj` (was `arg0`), local `y` |
+
+### The stops of m7-card-t9zk (m7-card-t9zk r1, 2026-10-17)
+Six functions got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: what the throw's object, the bobbing object and the D_80131988 object are on screen was not seen, `func_8005D7C0` clears rows of a table whose meaning was not read, and `func_8002F9EC` is a wrapper whose table (0x80190000) is not identified.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8010AC90` | same | func | kept: entry 0 of `D_80130AB8` (the mode handler of the throw's object for `f09` = 0): waits for a hit (the low 24 bits of the word at +0x35C of the stage record are the damage; any hit sets bit 0 of the sub-record's flags); parameter `obj`, local `sub` (the tail sub-record at +0x348); MATCHING |
+| `st05 0x80122C54` | same | func | kept (FUNCTIONAL, `st05_func_80122C54.c`): a mode handler of `D_80132190` (through `func_80122BA4`, `f09` = 0): the object sinks while a counter runs down, then bobs on the sine table `D_800BBCF8` and turns, and is taken by the player's touch (|dy| < 0x80, dx^2 + dz^2 < 0x400: the sound 5, `f09` = 4, state 0); parameter `obj` (was `arg0` in the draft), locals `sub` (the flag / counter group at +0xBC), `next_state`, `dx`, `dy`, `dz`, `obj_z`, `player_z` |
+| `main 0x8005D7C0` | same | func | kept: clears `D_80098AF0` and the first eight words of each of the three 0x24-byte rows of `D_800BBDC0` (the table `func_8005C2B8` reads); MATCHING |
+| `st05 0x8011A9EC` | same | func | kept: the per-frame step of a stage object of the `D_80131988` mode table (the twin of `func_8010A9EC` for `D_80130AB8`): previous-frame copies, the 14 halfwords at +0x186 set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler `D_80131988[f08]`, the animation start, the window of `D_801319D4` the player (+0xEC) and the object (+0xED) stand in, the shadow draws; parameter `obj`, locals `sub` (the sub-record at +0x440), `prev` / `cur` (the animation bytes +0xAD / +0xAC), `px`, `pz`, `ox`, `oz` (position >> 9), `v`; the table row type `St05Win` (`minx`, `minz`, `maxx`, `maxz` as signed bytes); MATCHING |
+| `st05 0x8011ADB4` | same | func | kept: entry 0 of `D_80131988` (the set-up of that object: flags, the sub-record at +0x440, nine cleared 16-byte rows, hit points from byte +8 of the `D_8009884C` record shifted by 6, mode 1 for +3 = 0 else 3); parameter `obj`, locals `sub`, `i`, `hp`; MATCHING |
+| `main 0x8002F9EC` | same | func | kept: the entry lookup `func_8002FA38` over the table at `ENTRY_TABLE_ALT` (0x80190000, name tentative in `memmap.h`); the sibling of `func_8002F9C4` (stage table) and `func_8002FA10` (SUPPORT table); MATCHING; parameters `rec` and `key` (the roles of `func_8002FA38`'s, m7-card-t9zk r2) |
+
 ### The bearing pair of m7-card-t9zi (m7-card-t9zi r1, 2026-10-16)
 Two functions got their comments and readable locals and parameters ("The naming pass" above). **Neither is renamed**: they are the word-position twins of `func_80031198` and `func_80031EF0`, which also keep their names, and no honest name distinguishes the pair from them without renaming all four (a separate `[sym]` step if wanted).
 

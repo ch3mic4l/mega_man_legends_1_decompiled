@@ -223,6 +223,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_8005C224", "func_8004327C",
                       # st05 func_801126CC's test (src/pc/functest/st05_func_801126CC.c): the pitch turn and the model-block routine of main (func_80031BEC, func_80031518 and func_8001A050 have their own hooks)
                       "func_80031CA4", "func_80036470",
+                      # st05 func_8010A9EC's test (src/pc/functest/st05_func_8010A9EC.c): the effect starter of main (func_8010B5BC, asm of the overlay, is a strong stand-in in wraps.c)
+                      "func_8002C8CC",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
                       "func_800364B0",
                       # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (Game_zenny_add is above)
@@ -240,13 +242,13 @@ FUNCTEST_HIT_WRAPS = ["func_800301A8", "RotMatrixYXZ", "RotMatrix"]
 # the two asm helpers of func_80035724 (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/func_80035724.c (own hooks in wraps.c,
 # NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and func_80042734 and func_800426F8 (func_8003C88C's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
 FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
-# (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (the swarm converted st05's func_80105C18, func_8010602C,
+# (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (m7-card-t9zj: st05's func_8010B5BC, a callee of func_8010A9EC; the swarm converted st05's func_80105C18, func_8010602C,
 # func_80106074 and func_80106098, callees of func_80103B10, and func_80107DB4, a callee of func_80106B28 under func_801008F4; m7-card-t9i st03's func_801007B4, a callee of
 # func_80100524); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined: ovl_link merges the overlay into one object). check_wrap_reach fails the configure
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
-FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010FF58", "func_80116B70"]), ("st03", ["func_801007B4"]),
+FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70"]), ("st03", ["func_801007B4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (func_801D8824's test: src/pc/functest/support_func_801D8824.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "func_801D99CC"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean

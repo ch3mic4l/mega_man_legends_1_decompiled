@@ -1024,7 +1024,8 @@ static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
     setaddr(ot, PSX_LINK(p));
     PS1_ORDER();
 }
-#define SUP_OT(db) (&PS1_P(SupDB, db)->ot[2])
+/* the address of ot[2] of the display buffer: the byte address plus the offset, no member access through the (unchecked, possibly odd) buffer pointer */
+#define SUP_OT(db) ((u32 *)(PS1_P(u8, db) + STG_OFF(SupDB, ot[2]))) /* PS1-layout */
 
 /* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801D9C74.c; the build keeps the asm. Not matched in the time box: the closest source (the globals read as
  * members of the state block, the primitive written through halfword and byte accesses) still differs in about 560 lines of the asm: the original allocates the primitive pointer to s0 in

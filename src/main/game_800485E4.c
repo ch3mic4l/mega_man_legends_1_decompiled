@@ -7342,7 +7342,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D620);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D7C0);
+/* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; func_8005C2B8 reads the
+ * table). Called by st05's func_801038C4 (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
+ * codegen: the stride is written as the index i * 9 over an s32 array; a struct array leaves the loop unreduced (one lui/addu per store). */
+extern s32 D_800BBDC0[];
+
+void func_8005D7C0(void) {
+    u32 i;
+
+    D_80098AF0 = 0;
+    for (i = 0; i < 3; i++) {
+        D_800BBDC0[i * 9 + 0] = 0;
+        D_800BBDC0[i * 9 + 1] = 0;
+        D_800BBDC0[i * 9 + 2] = 0;
+        D_800BBDC0[i * 9 + 3] = 0;
+        D_800BBDC0[i * 9 + 4] = 0;
+        D_800BBDC0[i * 9 + 5] = 0;
+        D_800BBDC0[i * 9 + 6] = 0;
+        D_800BBDC0[i * 9 + 7] = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D844);
 

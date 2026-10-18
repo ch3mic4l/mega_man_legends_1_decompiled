@@ -445,6 +445,29 @@ FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
 FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
 FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
 
+/* func_8010A9EC's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
+ * hook's third (the generic hook has three), and the overlay's damage handler func_8010B5BC (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
+void func_8002C8CC(u8 *, s32, s32, s32);
+void __real_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d);
+void __wrap_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d) {
+    if (ft_gen_hook != NULL) {
+        ft_gen_hook(FTG_C8CC, FTG_ARG(a), FTG_ARG(b), FTG_ARG(((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32)));
+    } else {
+        __real_func_8002C8CC(a, b, c, d);
+    }
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_8002C8CC, func_8002C8CC), "__wrap_func_8002C8CC vs its declaration");
+s32 __real_st05__func_8010B5BC(StgRec *a);
+s32 st05__func_8010B5BC(StgRec *a) {
+    if (ft_gen_hook != NULL) {
+        ft_gen_hook(FTG_ST05_B5BC, FTG_ARG(a), 0, 0);
+        return 1;
+    }
+    return __real_st05__func_8010B5BC(a);
+}
+_Static_assert(FT_SAME_TYPE(st05__func_8010B5BC, func_8010B5BC), "st05__func_8010B5BC vs func_8010B5BC (include/ovl/st05obj.h)");
+_Static_assert(FT_SAME_TYPE(__real_st05__func_8010B5BC, func_8010B5BC), "__real_st05__func_8010B5BC vs func_8010B5BC");
+
 /* func_801126CC's two callees that no test replaced before (st05_func_801126CC.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
  * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
 s32 __real_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
