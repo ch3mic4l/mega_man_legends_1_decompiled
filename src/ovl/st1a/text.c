@@ -371,7 +371,7 @@ void func_80101954(StgRec *arg0) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 3;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: no record type */
+                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
                 fx->f0D = 0;
             }
             fx = (StgFx *)func_80031618();
@@ -379,7 +379,7 @@ void func_80101954(StgRec *arg0) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: no record type */
+                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
                 fx->f0D = i;
                 fx->f0E = 0;
             }
@@ -388,7 +388,7 @@ void func_80101954(StgRec *arg0) {
                 ((ObjHdr *)fx)->flag = 1;
                 ((ObjHdr *)fx)->kind = 0x1C;
                 fx->f3 = 4;
-                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: no record type */
+                fx->f0C = child[1]; /* PS1-layout: byte +1 of the child object stored in the word at 0x5C + 4 * i: ObjHdr pad1, unnamed */
                 fx->f0D = i;
                 fx->f0E = 1;
             }
