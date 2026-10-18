@@ -346,7 +346,38 @@ void func_801016DC(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801017A0);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010189C);
+void func_8001E6C0(s32, s32, s32);
+extern u8 D_8010CC00[10 * 0x14];
+extern u8 D_8010CC3C[];
+extern u8 D_8010CD3C[];
+extern u8 D_8010CE4C[];
+extern u32 D_800BC7F0;
+
+void func_8010189C(StgHdlRec *arg0) {
+    PL_WORK *pl;
+    s32 i;
+    u8 *p;
+
+    func_8001E6C0(0, 0, 0);
+    func_8002EE90(0x56, 0x80);
+    if (*Game_stage == 0xB) {
+        D_800BC7F0 = PS1_A(D_8010CD3C);
+    } else {
+        D_800BC7F0 = PS1_A(D_8010CC3C);
+    }
+    arg0->fA4 = PS1_A(D_8010CE4C);
+    i = 0;
+    p = D_8010CC00;
+    do {
+        func_8001EAE8(p);
+        i += 1;
+        p += 0x14;
+    } while (i < 10);
+    pl = (PL_WORK *)D_800B51B0;
+    pl->kind = 3;
+    pl->f09 = 1;
+    *(u32 *)((u8 *)pl + 0x0C) = 0; /* PS1-layout */
+}
 
 void func_80101968(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
