@@ -1447,7 +1447,27 @@ void func_80110938(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80110BA0);
+void func_80110C0C(StgRec *arg0, StgFx *arg1);
+void func_80110C4C(StgRec *arg0, StgFx *arg1);
+
+void func_80110BA0(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
+        if (arg0->f0F & 1) {
+            func_80110C0C(arg0, fx);
+            arg0->f00 = 0;
+        } else {
+            func_80110C4C(arg0, fx);
+            arg0->f00 = 0;
+        }
+    } else {
+        arg0->f00 = 0;
+    }
+    func_800318D8((u8 *)arg0);
+}
 
 void func_80110C0C(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 7;
@@ -2391,6 +2411,30 @@ void func_80115034(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80115274);
+void func_80115274(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    func_80115C24(arg0);
+    pl->pos.y = -0x5C1;
+    pl->pos.z = -0x100;
+    pl->fix.y = 0xFA3F0000;
+    pl->pos.x = 0;
+    pl->fix.x = 0;
+    pl->fix.z = -0x1000000;
+    pl->rot.z = 0;
+    pl->rot.x = 0;
+    pl->rot.y = 0x800;
+    pl->f00 |= 3;
+    pl->pos2 = pl->pos;
+    pl->fix2 = pl->fix;
+    pl->rot2 = pl->rot;
+    pl->f76 = 1;
+    pl->f74 = 0;
+    pl->fC0 = D_80122B48;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801153D0);
