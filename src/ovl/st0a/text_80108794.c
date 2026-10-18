@@ -378,7 +378,22 @@ void func_80108958(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108B14);
+void func_80108B14(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+    u8 i;
+    u8 j;
+    u8 n;
+
+    for (i = 0; i < 6; i++) {
+        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
+        for (j = 0; j < n; j++) {
+            func_80108BDC(arg1, i, j);
+        }
+        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)arg1 + i)[4]++;
+        }
+    }
+    arg1[3]++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108BDC);
 
@@ -1487,7 +1502,21 @@ s32 func_8010E8A0(StgRecF440 *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E95C);
+s8 func_8010E95C(StgRec *arg0, u8 *arg1) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 *blk = (u16 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+
+    if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(arg0))) {
+        if ((*(u16 *)(PS1_P(u8, pl->fC0) + 0x442) & 0xF) < 6U) { /* PS1-layout */
+            return 4;
+        }
+        return 3;
+    }
+    if ((blk[1] & 0xF) < 9U) {
+        return 4;
+    }
+    return 3;
+}
 
 u8 *func_8002D22C(u32, u32);
 u8 *func_8002D2DC(u32, u32);
