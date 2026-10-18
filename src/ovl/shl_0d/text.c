@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libgte.h"
+#include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "memmap.h"
 #include "plwork.h"
@@ -88,4 +89,15 @@ INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8D08);
 
 INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D9010);
 
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D91FC);
+s32 func_800D91FC(StgRec *arg0) {
+    u8 n;
+    u8 i;
+
+    n = *((u8 *)arg0 + 0xBD) >> 3; /* PS1-layout */
+    for (i = 0; i < n; i++) { /* narrow u8 count and index, as the original */
+        if (*(u32 *)((u8 *)arg0 + 0xCC + i * 8) & ~PSX_TAG_ADDR_MASK) { /* PS1-layout; the top byte of the word */
+            return 1;
+        }
+    }
+    return 0;
+}
