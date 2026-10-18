@@ -661,6 +661,7 @@ extern u32 D_80131988[];
 typedef struct {
     s8 minx, minz, maxx, maxz;
 } St05Win;
+PS1_LAYOUT(St05Win, 4);
 extern St05Win D_801319D4[16]; /* the windows of x and z */
 void func_8002CA10(void *, s32, s32, s32);
 s32 func_8011D830(StgRec *arg0);
