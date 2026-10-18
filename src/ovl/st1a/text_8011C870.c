@@ -858,7 +858,17 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121710);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801218D0);
+s32 func_801218D0(StgRec *arg0) {
+    s8 n = arg0->f0F;
+    u8 i;
+
+    for (i = 0; i < n / 8; i++) {
+        if (*(u32 *)((u8 *)arg0 + 0xCC + i * 8) /* PS1-layout */ & ((u32)0xFF << PSX_TAG_LEN_SHIFT)) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_8012192C(StgRec *arg0) {
     PS1_FN(StgFn, D_8013310C[arg0->f08])(arg0);
