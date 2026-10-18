@@ -69,7 +69,7 @@ void func_801107A0(void *h) {
         if (sub->f04 & 0x400) {
             sub->f04 &= 0xFBFF;
             arg0->f09 = 4;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together; kept as one halfword store for the match, two named byte stores change 16 listing lines and grow the function from 692 to 704 bytes */
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B cleared together; kept as one halfword store for the match, two named byte stores change 16 listing lines and grow the function from 692 to 704 bytes */
             return;
         }
         goto flag_tests;
@@ -82,7 +82,7 @@ void func_801107A0(void *h) {
         if (sub->f04 & 0x200) {
             sub->f04 &= 0xFDFF;
             arg0->f09 = 3;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together; kept as one halfword store for the match, two named byte stores change 16 listing lines and grow the function from 692 to 704 bytes */
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B cleared together; kept as one halfword store for the match, two named byte stores change 16 listing lines and grow the function from 692 to 704 bytes */
             return;
         }
         if (sub->f04 & 0x1000) {
@@ -127,13 +127,13 @@ void func_801107A0(void *h) {
         }
         if (arg0->f09 == 0) {
             arg0->f09 = 6;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together; a halfword store for the match, see the first one above */
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B cleared together; a halfword store for the match, see the first one above */
             sub->f3D = 1;
             sub->f04 |= 0x100;
             return;
         }
         arg0->f09 = 1;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared together; a halfword store for the match, see the first one above */
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B cleared together; a halfword store for the match, see the first one above */
         sub->f08 = 0x4000;
         sub->f3D = 0;
         sub->f04 &= 0xFEFF;
@@ -166,7 +166,7 @@ s32 func_80110A54(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110AF0);
 
 void func_80110BA4(ObjHdr *h) {
-    u8 *temp_s1;
+    StgGrp328 *temp_s1;
     u8 temp_v1;
     u8 var_a1;
 
@@ -176,19 +176,19 @@ void func_80110BA4(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->f15E = 0x4210;
     ((StgRec *)h)->f32E = rand();
-    *(u32 *)((u8 *)((StgRec *)h) + 0x360) = SquareRoot0(((StgRec *)h)->f80);
+    *(u32 *)((u8 *)((StgRec *)h) + 0x360) = SquareRoot0(((StgRec *)h)->f80); /* PS1-layout: a word over f360 and f362 */
     PS1_FN(StgFn, D_8012524C[((StgRec *)h)->f08])((StgRec *)h);
     temp_v1 = ((StgRec *)h)->fAD;
     var_a1 = ((StgRec *)h)->fAC;
-    temp_s1 = (u8 *)h + 0x328; /* PS1-layout */
+    temp_s1 = (StgGrp328 *)((u8 *)h + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (temp_v1 != var_a1) {
         func_800322A8((u8 *)h, var_a1, 0);
     } else if (((StgRec *)h)->f32C & 0x10) {
         func_80032488(h);
     } else {
-        func_800322A8((u8 *)h, temp_v1, *((u8 *)h + 0xA4) /* PS1-layout */);
+        func_800322A8((u8 *)h, temp_v1, ((StgRec *)h)->fA4);
     }
-    if (*(u16 *)(temp_s1 + 4) & 8) { /* PS1-layout */
+    if ((u16)temp_s1->f04 & 8) {
         func_80111D54((StgRec *)h);
     }
     func_8002CA10((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
@@ -198,9 +198,9 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110CFC);
 
 void func_80110E20(StgRec *arg0) {
     u16 temp_a0;
-    u8 *temp_s1;
+    StgGrp328 *temp_s1;
 
-    temp_s1 = (u8 *)arg0 + 0x328; /* PS1-layout */
+    temp_s1 = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (arg0->f32C & 2) {
         func_80111DF0(arg0);
     }
@@ -213,20 +213,20 @@ void func_80110E20(StgRec *arg0) {
             func_80111AFC(arg0);
         }
     }
-    if (*(u16 *)(temp_s1 + 4) & 1) { /* PS1-layout */
+    if ((u16)temp_s1->f04 & 1) {
         func_80111CF8(arg0);
         arg0->f0B = 0;
-        *(u16 *)(temp_s1 + 4) &= 0xFFFE; /* PS1-layout */
+        temp_s1->f04 &= 0xFFFE;
     }
-    *(u32 *)(temp_s1 + 0x18) = 0; /* PS1-layout */
+    temp_s1->f18 = 0;
 }
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110F18);
 
 void func_801110D8(StgRec *arg0) {
-    u8 *temp_s1;
+    StgGrp328 *temp_s1;
 
-    temp_s1 = (u8 *)arg0 + 0x328; /* PS1-layout */
+    temp_s1 = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     switch (arg0->f0D) {
     case 0:
         if (arg0->state == 0) {
@@ -237,7 +237,7 @@ void func_801110D8(StgRec *arg0) {
             func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
             arg0->f56++;
         }
-        if (*(s16 *)(temp_s1 + 0xA) == 0x258) { /* PS1-layout */
+        if ((s16)temp_s1->f0A == 0x258) {
             arg0->f00 &= 0xFD;
         }
         break;
@@ -248,7 +248,7 @@ void func_801110D8(StgRec *arg0) {
         if ((arg0->f332 == 0) || (arg0->f332 == 0x578)) {
             arg0->f00 &= 0xFD;
         }
-        if (*(s16 *)(temp_s1 + 0xA) == 0x3E8) { /* PS1-layout */
+        if ((s16)temp_s1->f0A == 0x3E8) {
             arg0->f00 |= 2;
         }
         break;
@@ -261,7 +261,7 @@ void func_801110D8(StgRec *arg0) {
         }
         break;
     }
-    *(s16 *)(temp_s1 + 0xA) = (s16)((u16)*(s16 *)(temp_s1 + 0xA) + 1); /* PS1-layout */
+    temp_s1->f0A = (u16)(temp_s1->f0A + 1);
 }
 
 void func_80111250(StgRec *arg0) {

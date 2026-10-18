@@ -46,18 +46,18 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F35C);
 void func_8010F490(StgRec *arg0) {
     u16 flags;
 
-    if ((*(u16 *)((u8 *)arg0 + 0x32C) & 2) != 0) { /* PS1-layout */
+    if ((arg0->f32C & 2) != 0) {
         func_80110AF0();
     }
     PS1_FN(StgFn, D_80125218[arg0->f09])(arg0);
-    if ((*(u16 *)((u8 *)arg0 + 0x32C) & 1) != 0) { /* PS1-layout */
+    if ((arg0->f32C & 1) != 0) {
         func_801107A0(arg0);
-        flags = *(u16 *)((u8 *)arg0 + 0x32C); /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)arg0 + 0x32C) = flags & 0xFFFE; /* PS1-layout */
+        flags = arg0->f32C;
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        arg0->f32C = flags & 0xFFFE;
     }
     func_80051B68((u8 *)arg0, 1, 0, 0x01000008);
-    *(u32 *)((u8 *)arg0 + 0x340) = 0; /* PS1-layout */
+    arg0->f340 = 0;
 }
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F53C);
@@ -161,7 +161,7 @@ void func_8010FD0C(StgRec *obj) {
             return;
         case 1:
             if (obj->fA7 == -1) {
-                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+                ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B cleared together */
                 obj->f332 = 0;
                 obj->f330 = 0;
                 obj->f32C |= 0x801;

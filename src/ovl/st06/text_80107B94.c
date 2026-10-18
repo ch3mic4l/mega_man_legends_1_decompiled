@@ -338,7 +338,7 @@ void func_80108BF8(StgRec *arg0) {
         } else {
             arg0->f56 = r;
         }
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together; separate byte stores change eight lines and the size */
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B together; separate byte stores change eight lines and the size */
         /* fallthrough */
     case 0:
         arg0->fAC = 4;
@@ -440,7 +440,7 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
     if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
         arg0->f09 = 1;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
 
@@ -616,7 +616,7 @@ void func_80109ABC(StgRec *arg0) {
 void func_80109BA0(u8 *arg0) {
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1; /* PS1-layout */
+        arg0[0xA] = 1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     }
 }
 
@@ -849,7 +849,7 @@ void Stg_turn_step(StgRec *obj) {
 void func_8010A490(u8 *arg0) {
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1; /* PS1-layout */
+        arg0[0xA] = 1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     }
 }
 
@@ -961,7 +961,7 @@ void func_8010A8AC(StgRec *arg0) {
 void func_8010AA4C(u8 *arg0) {
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1; /* PS1-layout */
+        arg0[0xA] = 1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     }
 }
 

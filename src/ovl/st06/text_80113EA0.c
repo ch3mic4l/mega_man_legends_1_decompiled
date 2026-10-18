@@ -71,6 +71,6 @@ void func_801141EC(StgRec *arg0, s32 arg1) {
     *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    ((StgStateHw *)arg0)->state_f0B = 0;
     func_800322A8((u8 *)arg0, 2, 0);
 }

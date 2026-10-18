@@ -105,7 +105,7 @@ void func_80113B34(StgRec *arg0) {
     temp_v0 = func_80031D5C((s32) D_8012BA88, (s32) arg0->f56, (s32) arg0->f64);
     arg0->f56 = ((u16) arg0->f56 + temp_v0) & 0xFFF;
     if ((((u32)temp_v0 << 0x10) == 0) && (func_8003A13C() == 0)) {
-        func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x14), 1, 0, (s32) arg0->f0C); /* PS1-layout */
+        func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x14), 1, 0, (s32) arg0->f0C); /* PS1-layout: the address of pos (+0x14) passed to func_80063BC8 as a byte pointer */
         func_800322A8((u8 *)arg0, 8, 0);
         arg0->f09 = 1;
         arg0->f08 += 1;
@@ -168,6 +168,6 @@ void func_80113DE4(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    ((StgStateHw *)arg0)->state_f0B = 0;
     func_800322A8((u8 *)arg0, 2, 0);
 }

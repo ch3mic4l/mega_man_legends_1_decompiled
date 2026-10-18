@@ -22,10 +22,10 @@ void func_8010CC40(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
     u16 var_v1;
-    u8 *temp_s0;
+    StgSubTail *temp_s0;
 
     var_v1 = (u16)arg0->f362;
-    temp_s0 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    temp_s0 = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgSubTail */
     if (arg1 == 0) {
         var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -38,9 +38,9 @@ void func_8010CC40(StgRec *arg0, s32 arg1) {
             var_v1 = -temp_v0;
         }
     }
-    *(s16 *)(temp_s0 + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(temp_s0 + 0x1A) = var_v1; /* PS1-layout */
-    *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
+    temp_s0->f18 = 0;
+    *(s16 *)((u8 *)temp_s0 + 0x1A) = var_v1; /* PS1-layout: the unnamed bytes at +0x1A of StgSubTail (pad1A) */
+    *(s16 *)((u8 *)temp_s0 + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */
 }
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010C698", func_8010CCC8);
@@ -48,20 +48,20 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010C698", func_8010CCC8);
 void func_8010CD90(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0; /* PS1-layout */
+        *(s8 *)(arg0 + 0x107) = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     } else {
-        *(s8 *)(arg0 + 0x107) = -1; /* PS1-layout */
+        *(s8 *)(arg0 + 0x107) = -1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     }
 }
 
 void func_8010CDB0(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0; /* PS1-layout */
-        *(s8 *)(arg0 + 0x103) = 0; /* PS1-layout */
+        *(s8 *)(arg0 + 0xFF) = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        *(s8 *)(arg0 + 0x103) = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1; /* PS1-layout */
-        *(s8 *)(arg0 + 0x103) = -1; /* PS1-layout */
+        *(s8 *)(arg0 + 0xFF) = -1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        *(s8 *)(arg0 + 0x103) = -1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
     }
 }
 

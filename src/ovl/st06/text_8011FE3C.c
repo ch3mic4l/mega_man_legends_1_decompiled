@@ -35,14 +35,14 @@ void func_80120248(StgRec *r) {
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
     func_80120368((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, D_8012B88C + sub[0x20] * 8); /* PS1-layout */
+    v = func_800302E4((u8 *)&r->pos, D_8012B88C + sub[0x20] * 8); /* PS1-layout: record +0xEC: the byte at the start of fEC */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, D_8012B88C + sub[0x20] * 8 - 8); /* PS1-layout */
+        v = func_800302E4((u8 *)&r->pos, D_8012B88C + sub[0x20] * 8 - 8); /* PS1-layout: record +0xEC: the byte at the start of fEC */
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
-        sub[0x21] = 0x3C; /* PS1-layout */
+        sub[0x21] = 0x3C; /* PS1-layout: record +0xED: a byte inside fEC */
         *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
         r->f44 = 0;
     }
@@ -64,13 +64,13 @@ void func_80120368(StgMove *arg0) {
 }
 
 void func_801203D4(StgRec *arg0) {
-    if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xCC))[2] != 0x33) { /* PS1-layout */
+    if (PS1_P(u8, (u32)arg0->fCC)[2] != 0x33) { /* PS1-layout: byte +2 of the object whose address is stored in fCC: no record type */
         *((u8 *)arg0 + 0xEE) &= 0xFE; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xD0))[2] != 0x33) { /* PS1-layout */
+    if (PS1_P(u8, (u32)arg0->fD0)[2] != 0x33) { /* PS1-layout: byte +2 of the object whose address is stored in fD0: no record type */
         *((u8 *)arg0 + 0xEE) &= 0xFD; /* PS1-layout */
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xD4))[2] != 0x33) { /* PS1-layout */
+    if (PS1_P(u8, (u32)arg0->fD4)[2] != 0x33) { /* PS1-layout: byte +2 of the object whose address is stored in fD4: no record type */
         *((u8 *)arg0 + 0xEE) &= 0xFB; /* PS1-layout */
     }
     if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xD8))[2] != 0x33) { /* PS1-layout */
@@ -170,7 +170,7 @@ void func_80120A2C(StgFx *arg0, s16 arg1) {
 
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout: an SVECTOR at +0x54 and a MATRIX at +0x8C passed to RotMatrixYXZ */
     scale.vx = arg1;
     scale.vy = arg1;
     scale.vz = arg1;

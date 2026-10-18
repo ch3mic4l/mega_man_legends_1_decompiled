@@ -182,8 +182,8 @@ void func_80107834(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
         if ((s8)func_80107DB0() != -1) {
             func_80053A08(0, 0x4B);
-            PS1_P(StgRec, *(u32 *)((rec[6] * 4) + rec + 0x24))->f0E = 8; /* PS1-layout */
-            PS1_P(StgRec, *(u32 *)((rec[6] * 4) + rec + 0x24))->f0D = 1; /* PS1-layout */
+            PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0E = 8; /* PS1-layout: the word table at 0x24, indexed by f06 */
+            PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0D = 1; /* PS1-layout: the word table at 0x24, indexed by f06 */
             return;
         }
         func_80017C30(9);
