@@ -20,20 +20,20 @@
 set -euo pipefail
 
 # LOG_FD is our stderr as the script started: log lines go there, so a function whose own stderr a caller captures
-# (a herdr error text the caller classifies) can still log without polluting what it hands back.
+# (a Herdr error text the caller classifies) can still log without polluting what it hands back.
 exec {LOG_FD}>&2
 log() {
   echo "[$(date -Iseconds)] $*" >&"$LOG_FD"
 }
 
-# One strict parser per herdr record kind this script reads (m7-cycle r5). A record is accepted only with the right
+# One strict parser per Herdr record kind this script reads (m7-cycle r5). A record is accepted only with the right
 # shape and types; anything else is "unknown", and unknown always means refuse / keep the pane / do not close / do not
-# retry, never a default. No decision below reads a herdr field with a fallback (`// empty`, `// ""`): the only
+# retry, never a default. No decision below reads a Herdr field with a fallback (`// empty`, `// ""`): the only
 # fallbacks left are on the error code of a failed call (they authorize only the documented codes) and in text that is
 # only logged. The shapes (docs/team.md, "Orphan pane cleanup"):
 #   ids      an object with `pane_id` and `terminal_id`, both nonempty strings without whitespace   (pane split, pane list)
 #   pane     ids + `terminal_title_stripped` a string ("" is a title)                              (pane get)
-#   agent    `pane_id` as above, `name` a string or null/absent (herdr omits it for an unnamed agent),
+#   agent    `pane_id` as above, `name` a string or null/absent (Herdr omits it for an unnamed agent),
 #            `terminal_title_stripped` a string, and `terminal_id` (when the record carries one) as above   (agent get)
 #   entry    ids + `name` a string or null/absent                                                    (agent list)
 #   layout   `panes` (unique string ids, a rect of numbers with positive width/height each) and `splits` (unique
@@ -58,7 +58,7 @@ def layout_ok: type == "object"
   and (.splits | type == "array" and all(.[]; split_geo_ok) and ([.[].id] | length == (unique | length)));
 '
 
-# strict_rec KIND [FIELD]: reads a herdr answer on stdin and prints the validated record `.result.FIELD` (compact JSON;
+# strict_rec KIND [FIELD]: reads a Herdr answer on stdin and prints the validated record `.result.FIELD` (compact JSON;
 # FIELD defaults to KIND, KIND is pane|agent|ids|layout); fails (nothing printed) for anything else: bad JSON, a missing,
 # null or non-object record, a missing or mistyped field.
 strict_rec() {
@@ -73,7 +73,7 @@ strict_rec() {
   jq -ce "$JQ_DEFS .result.${2:-$1} | if $ok then . else error(\"malformed $1 record\") end" 2>/dev/null
 }
 
-# strict_list KIND: reads a herdr list answer on stdin and prints `.result.agents` / `.result.panes` (KIND agents|panes)
+# strict_list KIND: reads a Herdr list answer on stdin and prints `.result.agents` / `.result.panes` (KIND agents|panes)
 # as compact JSON, only when it is an array and every entry parses (entry_ok / ids_ok): one malformed entry makes the
 # whole list unknown, so a decision never rests on a list it could only half read.
 strict_list() {
@@ -86,7 +86,7 @@ strict_list() {
   jq -ce "$JQ_DEFS .result.$1 | if type == \"array\" and all(.[]; $ok) then . else error(\"malformed $1 list\") end" 2>/dev/null
 }
 
-# Prints the error code of a failed herdr call's output (stdout+stderr) -- only ever compared with a documented code.
+# Prints the error code of a failed Herdr call's output (stdout+stderr) -- only ever compared with a documented code.
 error_code() {
   printf '%s' "$1" | jq -r '.error.code // empty' 2>/dev/null || true
 }
@@ -145,7 +145,7 @@ AUTOMATER_TITLE="MML Automater"
 # mml-automater too) but not per-pane env, so a worker pane can come back with MML_ROLE unset and, as the
 # automater did on 2026-10-17, with no agent name at all (a nameless pane ran this script and built the columns
 # around itself); the pane name and the session title are the authoritative checks, MML_ROLE only a
-# fast-path hint. Per review finding P1: if the name lookup itself fails (herdr unreachable), that
+# fast-path hint. Per review finding P1: if the name lookup itself fails (Herdr unreachable), that
 # must abort should_run(), not fall through to orchestrator mode -- acting as orchestrator is
 # destructive (it closes and recreates the whole team), so ambiguity must block, not default through.
 # Any coder / reviewer name or title is refused by pattern, so a future coder5 or reviewer4 pane never runs it.
@@ -173,7 +173,7 @@ should_run() {
   [[ -v MML_ROLE ]] && return 1
   local name rec title
   if [[ -z "${HERDR_PANE_ID:-}" ]] || ! name="$(get_own_name)" || ! rec="$(live_pane "$HERDR_PANE_ID")"; then
-    log "should_run: could not confirm our own pane's identity (herdr lookup failed); refusing to run"
+    log "should_run: could not confirm our own pane's identity (Herdr lookup failed); refusing to run"
     return 1
   fi
   title="$(printf '%s' "$rec" | jq -r '.terminal_title_stripped')"
@@ -277,7 +277,7 @@ read_agent_state() {
   [[ "$AS_STATE" != "@none" && "$AS_STATE" != "@any" && "$AS_STATE" != *"|"* ]] || return 1
 }
 
-# The only way this script changes anything in herdr (m7-cycle r6). Every call that writes -- pane close, pane split,
+# The only way this script changes anything in Herdr (m7-cycle r6). Every call that writes -- pane close, pane split,
 # pane resize, agent start, agent prompt (/rename, briefs, retries), agent rename -- goes through herdr_write; a
 # test greps the file for any other. An identity proven by an earlier read, or a name, authorizes nothing: the write
 # targets a pane ID, and immediately before it a fresh strict read of that pane must show exactly the identity the
@@ -297,7 +297,7 @@ read_agent_state() {
 # Reads, in this order, each strictly parsed: `agent get` (its state is one of AGENTS; a terminal_id the record carries
 # is TERMINAL), then `pane get`, the read immediately before the write (the pane exists, its terminal is TERMINAL). Refuses (nothing written) when any read fails or does not parse, on our own pane for a verb that is not a
 # rename/split/resize of it, on the retired automater (by agent name or by title), and, on our own pane, on any worker's
-# name or title (is_worker_identity). Returns herdr's own exit code (stdout and stderr are the call's, so a caller can
+# name or title (is_worker_identity). Returns Herdr's own exit code (stdout and stderr are the call's, so a caller can
 # classify the error), or 95 the pane now has another terminal, 96 the pane is gone, 97 refused or unknown.
 HW_REPLACED=95
 HW_GONE=96
@@ -469,13 +469,13 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'exit 129' HUP
 
-# Runs a herdr command, printing its stdout and logging its stderr on failure.
+# Runs a Herdr command, printing its stdout and logging its stderr on failure.
 run_herdr() {
   local err_file out ec=0
   err_file="$(mktemp)"
   out="$("$@" 2>"$err_file")" || ec=$?
   if [[ "$ec" -ne 0 ]]; then
-    log "herdr error ($*): $(cat "$err_file")"
+    log "Herdr error ($*): $(cat "$err_file")"
   fi
   rm -f "$err_file"
   printf '%s' "$out"
@@ -991,7 +991,7 @@ start_reviewer_agent() {
 # still die immediately:
 #  * agent_not_running -- the codex process we just tried to talk to isn't there any more.
 #  * agent_name_taken, but only when the holder is exactly the reviewer pane this run created -- the
-#    dead codex's registration briefly outlives its process (herdr reports it Idle, so `agent start`
+#    dead codex's registration briefly outlives its process (Herdr reports it Idle, so `agent start`
 #    into the very same pane is refused with "agent name mml-reviewer is already used").
 is_agent_not_running_error() {
   [[ "$(error_code "$1")" == "agent_not_running" ]]
@@ -1024,15 +1024,15 @@ reviewer_name_holder_state() {
       else "other" end'
 }
 
-# Frees the stale name with `herdr agent rename <pane_id> --clear`, addressed by our own pane id (not
-# by name, which could resolve to someone else). Narrowest mechanism herdr offers: it touches only
+# Frees the stale name with `Herdr agent rename <pane_id> --clear`, addressed by our own pane id (not
+# by name, which could resolve to someone else). Narrowest mechanism Herdr offers: it touches only
 # this pane's registration, leaving the pane, its terminal and its shell alone. Ruled out:
 # `pane release-agent` (needs hook --source/--agent lifecycle labels and releases authority over the
 # whole pane's agent state, far wider than a name) and closing/recreating the pane (would change the
 # terminal id the state file and cleanup trap rely on).
 #
 # The registration can vanish between the "held by our pane" check and the clear (the dead Codex's
-# record is dropped on its own; incident of 2026-10-06 02:22), which herdr answers with agent_not_found
+# record is dropped on its own; incident of 2026-10-06 02:22), which Herdr answers with agent_not_found
 # ("agent target does not currently host an agent"). That is "already free" only when a fresh, strictly
 # parsed `herdr agent list` positively says so; see reviewer_name_holder_state.
 clear_stale_reviewer_name() {
@@ -1119,7 +1119,7 @@ reviewer_pane_is_ours() {
 reviewer_pane_is_vacant() {
   local list n
   reviewer_pane_is_ours || return 1
-  # strict_list: every entry an object with ids and a name that is absent (herdr omits it for an unnamed agent), null or a
+  # strict_list: every entry an object with ids and a name that is absent (Herdr omits it for an unnamed agent), null or a
   # string; anything else makes the whole lookup ambiguous (jq treats missing fields and fields of null as null, which
   # would silently read as "not ours")
   list="$(herdr agent list 2>/dev/null | strict_list agents)" || return 1
@@ -1180,7 +1180,7 @@ send_rename_reviewer() {
   [[ "$rename_ok" == "1" ]] || die "herdr agent prompt "$rv_name" (/rename): $rename_err"
 }
 
-# Whether the session title of the selected reviewer is rv_title, as herdr shows it (`agent get` ->
+# Whether the session title of the selected reviewer is rv_title, as Herdr shows it (`agent get` ->
 # terminal_title_stripped: "<title> | <directory>", or the title alone). A failed or odd answer is "not yet".
 reviewer_title_is_set() {
   local rec title
@@ -1315,7 +1315,7 @@ done
 # second rename never converts "unknown" into "lost" -- and herdr_write checks our original terminal again at the write.
 if [[ -n "${HERDR_PANE_ID:-}" ]]; then
   if ! read_agent_state "$HERDR_PANE_ID"; then
-    log "WARN: could not confirm orchestrator pane name (herdr lookup failed or unusable); leaving the registration alone"
+    log "WARN: could not confirm orchestrator pane name (Herdr lookup failed or unusable); leaving the registration alone"
   elif is_worker_identity "$AS_STATE" "$AS_TITLE" || [[ "$AS_TITLE" == "$AUTOMATER_TITLE"* ]]; then
     log "WARN: our pane is registered as '$AS_STATE' (titled \"$AS_TITLE\"), a worker's or the retired ${AUTOMATER_NAME}'s; not renaming it (non-fatal)"
   elif [[ "$AS_STATE" == "$ORCH_NAME" ]]; then
