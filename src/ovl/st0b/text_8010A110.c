@@ -453,10 +453,27 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A95C);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AA4C);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AB6C);
+u32 *func_8002D464(void);
+
+void func_8010AB6C(s32 arg0, s32 arg1) {
+    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+    u32 *packet;
+    s32 drift;
+
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    packet[7] = 0x1F40;
+    packet[3] = 0x3D480040;
+    packet[5] = 0x4E005F;
+    packet[9] = 0x1F5F;
+    packet[4] = drift;
+    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[8] = 8;
+}
 
 extern u8 D_8011B3D8[];
-u8 *func_8002D464(void);
 
 void func_8010AC10(s32 arg0, s32 arg1) {
     StgSpark *p = PS1_P(StgSpark, (u32)arg0);
@@ -2954,7 +2971,34 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113E24);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113F64);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011408C);
+/* The record func_8011408C steps (a falling debris piece: PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
+typedef struct {
+    u8 pad00[0x0E];
+    s8 life;    /* 0x0E */
+    u8 pad0F[0x09];
+    s32 f18;    /* 0x18 */
+    u16 f1C;    /* 0x1C */
+    u16 f1E;    /* 0x1E */
+    u16 f20;    /* 0x20 */
+    u8 pad22[2];
+    u16 f24;    /* 0x24 */
+} Stg114Debris;
+PS1_LAYOUT(Stg114Debris, 0x28);
+
+void func_8011408C(StgRec *h) {
+    Stg114Debris *arg0 = (Stg114Debris *)h; /* PS1-layout */
+
+    if (arg0->life > 0) {
+        arg0->f1C = arg0->f1C - (rand() & 7);
+        arg0->f20 = arg0->f20 - (rand() & 7);
+        arg0->f1E = (u16)(arg0->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        arg0->life--;
+        arg0->f24 += 2;
+        arg0->f18 += 0xFFFEFEFF;
+        return;
+    }
+    func_80031988((u8 *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011413C);
 
