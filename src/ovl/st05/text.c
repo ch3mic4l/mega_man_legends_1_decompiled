@@ -565,10 +565,14 @@ extern s16 D_80137DDA;
 extern s16 D_80137DDC;
 extern s16 D_80137DDE;
 
-void func_80101A70(StgRec *arg0) {
+/* The set-up of the title loader's record after its CD read (state 4 of func_801017C4, once func_8001D878 reports the read done): clears the first position word, resets the
+ * drawing set-up (func_8001E6C0), points D_800BC7F0 at D_8012E8E8 and runs func_8001EAE8 on the six blocks of D_8012E7E8 (offsets 0, 0x28, 0x3C, 0x50, 0x64, 0x78), initialises the
+ * two TILE primitives at D_80137DC0 and D_80137DD0 (SetTile) as a grey (8, 8, 8) full-screen rectangle (corner (0, 0), 320 x 240, the semi-transparent bit in the code byte), sets the
+ * record's handler table to D_8012EE38, clears its bytes 0x0A and 0x0B and the word at 0x0C, starts it in mode 1 and clears D_80137DF8 and D_80137DBC. */
+void func_80101A70(StgRec *obj) {
     s32 *table;
 
-    *(u32 *)((u8 *)arg0 + 0x14) = 0; /* PS1-layout: the position's first word */
+    *(u32 *)((u8 *)obj + 0x14) = 0; /* PS1-layout: the position's first word */
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8012E8E8);
     func_8001EAE8(D_8012E7E8);
@@ -598,11 +602,11 @@ void func_80101A70(StgRec *arg0) {
         table = D_8012EE38;
         D_80137DD7 |= 2;
     } while (0);
-    ((StgHdlRec *)arg0)->fA4 = PS1_A(table);
-    arg0->f0B = 0;
-    arg0->state = 0;
-    *(u32 *)&arg0->f0C = 0; /* PS1-layout */
-    arg0->f08 = 1;
+    ((StgHdlRec *)obj)->fA4 = PS1_A(table);
+    obj->f0B = 0;
+    obj->state = 0;
+    *(u32 *)&obj->f0C = 0; /* PS1-layout */
+    obj->f08 = 1;
     D_80137DF8 = 0;
     D_80137DBC = 0;
 }
