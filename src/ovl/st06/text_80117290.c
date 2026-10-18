@@ -25,13 +25,13 @@ void func_80117784(u8 *arg0) {
     func_8003187C(arg0);
 }
 
-void func_801177A4(u8 *arg0) {
-    u8 cnt = arg0[0xA]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+void func_801177A4(StgRec *arg0) {
+    u8 cnt = arg0->state;
 
     if (cnt == 0) {
-        arg0[0xA] = cnt + 1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-        arg0[0xAC] = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-        *(u16 *)(arg0 + 0x440) |= 0x20; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        arg0->state = cnt + 1;
+        arg0->fAC = 0;
+        arg0->f440 |= 0x20;
     }
 }
 
@@ -1141,7 +1141,7 @@ void func_8011B5F0(StgRec *arg0) {
     arg0->fB4 = 0x808080;
     arg0->f08 = arg0->f08 + 1;
     arg0->f0B = D_8012B0F8[arg0->f03 * 0x2C];
-    func_8011BF08((u8 *)arg0);
+    func_8011BF08(arg0);
     PS1_FN(StgFn, D_8012B20C[D_8012B0F4[arg0->f03 * 0x2C]])(arg0);
 }
 
@@ -1177,9 +1177,9 @@ void func_8011BEE8(void *arg0) {
     func_8011C060(arg0);
 }
 
-void func_8011BF08(u8 *arg0) {
-    func_800341BC(arg0 + 0x14 /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */, D_8012B0F7[arg0[3] /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */ * 0x2C], 0, 0x8000, arg0[1] /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */, arg0 + 0xC4 /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */, D_8012B0F9[arg0[3] /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */ * 0x2C] | 0x040A0000, 0, 0x80);
-    *(u32 *)(arg0 + 0xC4) = 0; /* PS1-layout */
+void func_8011BF08(StgRec *arg0) {
+    func_800341BC((u8 *)&arg0->pos, D_8012B0F7[arg0->f03 * 0x2C], 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout: func_800341BC touches 8 bytes there */, D_8012B0F9[arg0->f03 * 0x2C] | 0x040A0000, 0, 0x80);
+    arg0->fC4 = 0;
 }
 
 void func_8011BFB0(StgRec *arg0) {

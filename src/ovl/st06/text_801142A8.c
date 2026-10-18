@@ -120,9 +120,8 @@ void func_8011494C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114988);
 
-void func_80114AE8(u8 *arg0) {
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    arg0[8]++;
+void func_80114AE8(StgRec *arg0) {
+    arg0->f08++;
 }
 
 void func_80114AFC(StgRec *arg0) {
