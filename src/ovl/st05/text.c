@@ -544,7 +544,68 @@ void func_801019DC(StgRec *arg0) {
     D_80137DBC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101A70);
+extern u8 D_8012E7E8[];
+extern s32 D_8012E8E8[];
+extern s32 D_8012EE38[];
+extern u8 D_80137DC0[];
+extern s8 D_80137DC4;
+extern s8 D_80137DC5;
+extern s8 D_80137DC6;
+extern s8 D_80137DD4;
+extern s8 D_80137DD5;
+extern s8 D_80137DD6;
+extern u8 D_80137DC7;
+extern s16 D_80137DC8;
+extern s16 D_80137DCA;
+extern s16 D_80137DCC;
+extern s16 D_80137DCE;
+extern u8 D_80137DD7;
+extern s16 D_80137DD8;
+extern s16 D_80137DDA;
+extern s16 D_80137DDC;
+extern s16 D_80137DDE;
+
+void func_80101A70(StgRec *arg0) {
+    s32 *table;
+
+    *(u32 *)((u8 *)arg0 + 0x14) = 0; /* PS1-layout: the position's first word */
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_8012E8E8);
+    func_8001EAE8(D_8012E7E8);
+    func_8001EAE8(D_8012E7E8 + 0x28);
+    func_8001EAE8(D_8012E7E8 + 0x3C);
+    func_8001EAE8(D_8012E7E8 + 0x50);
+    func_8001EAE8(D_8012E7E8 + 0x64);
+    func_8001EAE8(D_8012E7E8 + 0x78);
+    SetTile((TILE *)D_80137DC0);
+    SetTile((TILE *)(D_80137DC0 + 0x10));
+    D_80137DD4 = 8;
+    D_80137DC4 = 8;
+    D_80137DD5 = 8;
+    D_80137DC5 = 8;
+    D_80137DD6 = 8;
+    D_80137DC6 = 8;
+    D_80137DDC = 0x140;
+    D_80137DCC = 0x140;
+    do { /* permuter find: the one-pass loop places the table address between the two flag updates */
+        D_80137DDE = 0xF0;
+        D_80137DCE = 0xF0;
+        D_80137DD8 = 0;
+        D_80137DC8 = 0;
+        D_80137DDA = 0;
+        D_80137DCA = 0;
+        D_80137DC7 |= 2;
+        table = D_8012EE38;
+        D_80137DD7 |= 2;
+    } while (0);
+    ((StgHdlRec *)arg0)->fA4 = PS1_A(table);
+    arg0->f0B = 0;
+    arg0->state = 0;
+    *(u32 *)&arg0->f0C = 0; /* PS1-layout */
+    arg0->f08 = 1;
+    D_80137DF8 = 0;
+    D_80137DBC = 0;
+}
 
 void func_80101BE4(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
@@ -570,12 +631,6 @@ void func_80101ED0(StgHdlRec *h) {
     }
 }
 
-extern s8 D_80137DC4;
-extern s8 D_80137DC5;
-extern s8 D_80137DC6;
-extern s8 D_80137DD4;
-extern s8 D_80137DD5;
-extern s8 D_80137DD6;
 
 void func_80101F1C(TitleCtl *h) {
     StgRec *a3;
