@@ -149,6 +149,12 @@ typedef void FtPoolHook(int kind, long long a);
 extern FtPoolHook *ft_hook_pool;
 enum { FTP_REF = 1, FTP_187C, FTP_1930, FTP_18D8, FTP_1988, FTP_1A4C };
 
+/* st05's func_8011E92C (st05_func_8011E92C.c): the sound-effect starter func_8002D320 and the effect-id lookup func_8002D404 (main), through a hook of their own (not the generic one: that one has three
+ * arguments and func_8002D404 has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is func_8002D404's (func_8002D320's is ignored). NULL (every other test) calls the production function. */
+typedef long long FtAnimHook(int kind, long long a, long long b, long long c, long long d);
+extern FtAnimHook *ft_hook_anim;
+enum { FTA_D320 = 1, FTA_D404 };
+
 /* st05's func_8011B0B4 (st05_func_8011B0B4.c): its asm callee func_8011CF8C has no body in the PC build; a strong stand-in in wraps.c records the call through this hook (`obj` the host pointer
  * of the record) and does nothing without it. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef void FtObjCall(u8 *obj);

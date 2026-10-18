@@ -490,6 +490,24 @@ void st05__func_8011CF8C(StgRec *obj) {
 }
 _Static_assert(FT_SAME_TYPE(st05__func_8011CF8C, func_8011CF8C), "st05__func_8011CF8C vs func_8011CF8C (include/ovl/st05obj.h)");
 
+/* func_8011E92C's callees (st05_func_8011E92C.c), through ft_hook_anim */
+FtAnimHook *ft_hook_anim;
+void __real_func_8002D320(u32 a, u32 b, s32 c);
+void __wrap_func_8002D320(u32 a, u32 b, s32 c) {
+    if (ft_hook_anim != NULL) {
+        ft_hook_anim(FTA_D320, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c), 0);
+    } else {
+        __real_func_8002D320(a, b, c);
+    }
+}
+s32 __real_func_8002D404(u32 a, s32 b, s32 c, u32 d);
+s32 __wrap_func_8002D404(u32 a, s32 b, s32 c, u32 d) {
+    if (ft_hook_anim != NULL) {
+        return (s32)ft_hook_anim(FTA_D404, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c), FTG_ARG(d));
+    }
+    return __real_func_8002D404(a, b, c, d);
+}
+
 /* func_8002FBF4's callees (func_8002FBF4.c), through ft_hook_pool */
 FtPoolHook *ft_hook_pool;
 #define FTP_V(K, NAME, PARAMS, CALL, A)       \

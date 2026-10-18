@@ -1597,7 +1597,85 @@ void func_8011E750(StgRec *arg0) {
     }
 }
 
+extern u32 D_80137F84;
+extern u32 D_80137F8C;
+/* the animation block at 0x500 of the record (PS1-layout): the flags and their previous value, the two table indices at 0x0A and 0x0C with the values read
+ * from them (0x10, previous 0x0E and 0x12) and a random halfword at 0x14 */
+typedef struct {
+    u16 f00;
+    u16 f02;
+    u8 pad04[0x6];
+    u16 f0A;
+    u16 f0C;
+    u16 f0E;
+    u16 f10;
+    u16 f12;
+    u16 f14;
+} StgAnimBlk;
+PS1_LAYOUT(StgAnimBlk, 0x16);
+
+extern u32 D_80131B10[];
+extern u32 D_80137F80;
+extern u32 D_80137F88;
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011E92C.c (pc_functest). Not matched (docs/hard.md): 6 differing lines (score 30), the same size
+ * (488 bytes); only the registers differ (the colour 0x15E is kept in v1 instead of v0 and the halfword +0x10 in a3 instead of a0). */
+/* The per-step handler of the object that func_8011EB14 sets up (entry 6 of the ObjCall table D_8012D9A4; the slot loop of func_80017094 calls it with the record as an ObjHdr): saves the animation index
+ * fAC in fAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour f15E (0x4210, or by the low bit of the scratchpad halfword 2: 0x3126 / 0x3547 while f09 is 0), keeps
+ * the previous flags and indices of the block at +0x500 and a random halfword in it, hands the two words D_80137F80 / D_80137F84 (and copies them to D_80137F88 / D_80137F8C) to the state
+ * handler D_80131B10[f08], restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488 with the block's flag 1, else func_800322A8 with the same index and fA4), and
+ * starts the sound effects 0x10000F / 0x120011 of the record's f88 when one of the block's two indices (+0x0C, +0x10) changed. */
+/* ObjCall handler (objhdr.h): the slot loop of func_80017094 calls it with the record as an ObjHdr. */
+void func_8011E92C(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
+    u8 prev;
+    u8 cur;
+    s16 val;
+    u32 tint;
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    if (obj->f09 == 0) {
+        tint = 0x3126;
+        if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1)) {
+            tint = 0x3547;
+        }
+    } else {
+        tint = 0x4210;
+    }
+    obj->f15E = tint;
+    q->f02 = q->f00;
+    q->f14 = rand();
+    q->f0E = q->f0C;
+    q->f12 = q->f10;
+    D_80137F88 = D_80137F80;
+    D_80137F8C = D_80137F84;
+    PS1_FN(StgStateFn, D_80131B10[obj->f08])(obj, D_80137F80, D_80137F84);
+    prev = obj->fAD;
+    cur = *(u8 *)&obj->fAC;
+    if (prev != cur) {
+        func_800322A8((u8 *)obj, cur, 0);
+    } else if (q->f00 & 1) {
+        func_80032488(obj);
+    } else {
+        func_800322A8((u8 *)obj, prev, obj->fA4);
+    }
+    val = q->f0C;
+    if ((s16)q->f0E != val) {
+        func_8002D320(obj->f88, 0x10000F, func_8002D404((u32)val, 0x33, 0x37, 5));
+    }
+    val = q->f10;
+    if ((s16)q->f12 != val) {
+        func_8002D320(obj->f88, 0x120011, func_8002D404((u32)val, 0x33, 0x37, 5));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011E92C);
+#endif
 
 void func_8011EBAC(StgRec *arg0);
 
@@ -1637,19 +1715,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EC1C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EFF8);
 
-extern u32 D_80137F84;
-extern u32 D_80137F8C;
-
-/* the animation block at 0x500 of the record (PS1-layout) */
-typedef struct {
-    u16 f00;
-    u16 f02;
-    u8 pad04[0x6];
-    u16 f0A;
-    u8 pad0C[0x4];
-    u16 f10;
-} StgAnimBlk;
-PS1_LAYOUT(StgAnimBlk, 0x12);
 
 void func_8011F5A0(StgRec *arg0) {
     StgAnimBlk *q = (StgAnimBlk *)((u8 *)arg0 + 0x500); /* PS1-layout */
