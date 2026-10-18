@@ -177,11 +177,11 @@ void func_80101350(s32 arg0) {
     u8 stage = *Game_stage;
 
     D_800C356C[0] = -1;
-    D_800C356F = (s8) arg0;
+    D_800C356F[0] = (s8) arg0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356E = stage;
+    D_800C356E[0] = stage;
 }
 
 void func_80101398(StgRec *arg0) {
@@ -370,11 +370,11 @@ void func_801019A8(StgHdlRec *hdl) {
         if (((StgRec *)hdl)->f04 == 5 && D_80098A72 == 0 && D_80098788 == 0) {
             if (Game_stage[0] == 0xB) {
                 *mode = 2;
-                D_800C356E = 0x14;
+                D_800C356E[0] = 0x14;
                 D_800C3560 = 0x100;
                 D_800C3562 = -1;
                 D_800C3564 = -0x7300;
-                D_800C356F = 0;
+                D_800C356F[0] = 0;
                 D_800C356A = 0;
                 /* the three stores below are written in both arms (cross-jumped back); a shared tail loads the constants after the join */
                 D_800C356D = 0;
@@ -382,12 +382,12 @@ void func_801019A8(StgHdlRec *hdl) {
                 D_800C3570 = 2;
             } else {
                 *mode = 2;
-                D_800C356E = 0xE;
+                D_800C356E[0] = 0xE;
                 D_800C3560 = -0xC6B;
                 D_800C3562 = -0x181;
                 D_800C3564 = 0xB00;
                 D_800C356A = 0x400;
-                D_800C356F = 0;
+                D_800C356F[0] = 0;
                 D_800C356D = 0;
                 D_800C3571 = 0xFF;
                 D_800C3570 = 2;

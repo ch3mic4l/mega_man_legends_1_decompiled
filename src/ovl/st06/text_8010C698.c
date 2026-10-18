@@ -45,23 +45,21 @@ void func_8010CC40(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010C698", func_8010CCC8);
 
-void func_8010CD90(u8 *arg0, u8 arg1) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
+void func_8010CD90(StgRec *arg0, u8 arg1) {
     if (arg1) {
-        *(s8 *)(arg0 + 0x107) = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        *((s8 *)arg0 + 0x107) = 0; /* PS1-layout: a flag byte in pad101, 0 or -1 */
     } else {
-        *(s8 *)(arg0 + 0x107) = -1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        *((s8 *)arg0 + 0x107) = -1; /* PS1-layout */
     }
 }
 
-void func_8010CDB0(u8 *arg0, u8 arg1) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
+void func_8010CDB0(StgRec *arg0, u8 arg1) {
     if (arg1) {
-        *(s8 *)(arg0 + 0xFF) = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-        *(s8 *)(arg0 + 0x103) = 0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        *((s8 *)arg0 + 0xFF) = 0; /* PS1-layout: flag bytes in padFD and pad101, 0 or -1 */
+        *((s8 *)arg0 + 0x103) = 0; /* PS1-layout */
     } else {
-        *(s8 *)(arg0 + 0xFF) = -1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-        *(s8 *)(arg0 + 0x103) = -1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        *((s8 *)arg0 + 0xFF) = -1; /* PS1-layout */
+        *((s8 *)arg0 + 0x103) = -1; /* PS1-layout */
     }
 }
 
@@ -94,8 +92,8 @@ void func_8010D0EC(StgRec *arg0) {
 
     func_8010C5C4();
     func_800322A8((u8 *)arg0, 3, rand() & 3);
-    func_8010CDB0((u8 *)arg0, 1U);
-    func_8010CD90((u8 *)arg0, 0U);
+    func_8010CDB0(arg0, 1U);
+    func_8010CD90(arg0, 0U);
     temp_v1 = arg0->f08 + 1;
     arg0->f46 = -0x10;
     arg0->f74 = 1;

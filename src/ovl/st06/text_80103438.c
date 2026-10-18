@@ -268,8 +268,8 @@ void func_80103EA4(StgHdlRec *h) {
 
 void func_80103ED0(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E = 6;
-    D_800C356F = arg0;
+    D_800C356E[0] = 6;
+    D_800C356F[0] = arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;

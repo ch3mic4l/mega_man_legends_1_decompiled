@@ -92,9 +92,9 @@ void func_801068BC(StgHdlRec *arg0) {
 
 void func_80106A44(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C356C = 1;
-    D_800C356E = 6;
+    D_800C356E[0] = 6;
     D_800C3571 = 0xA;
-    D_800C356F = 0;
+    D_800C356F[0] = 0;
     D_800C3560 = arg0;
     D_800C3562 = arg1;
     D_800C3564 = arg2;

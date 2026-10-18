@@ -11,6 +11,7 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "stgreq_ids.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
@@ -338,8 +339,6 @@ extern s16 D_800C3564[];
 extern s16 D_800C356A[];
 extern s8 D_800C356C[];
 extern s8 D_800C356D[];
-extern s8 D_800C356E[];
-extern s8 D_800C356F[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 

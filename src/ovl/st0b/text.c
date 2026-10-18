@@ -13,6 +13,7 @@
 #include "plwork.h"
 #include "psyq/libgpu.h"
 #include "stagedata.h"
+#include "stgreq_ids.h"
 
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
@@ -404,15 +405,13 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_80101070(s32 arg0, s32 arg1) {
     D_800C356C = -1;
-    D_800C356E = 0xB;
-    D_800C356F = (s8) arg1;
+    D_800C356E[0] = 0xB;
+    D_800C356F[0] = (s8) arg1;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;

@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "plwork.h"
 #include "psyq/libc.h"
+#include "stgreq_ids.h"
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
 void func_8010291C(StgRec *);
@@ -20,7 +21,7 @@ void func_801002D4(StgRec *arg0);
 void func_80100320(StgRec *arg0);
 void func_80100328(StgRec *arg0);
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
-extern s8 D_800C356C, D_800C356D, D_800C356E, D_800C356F;
+extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570, D_800C3571;
 void func_80100374(s8 arg0);
 void func_80100668(StgHdlRec *arg0);
@@ -100,15 +101,15 @@ void func_80100C84(StgHdlRec *arg0) {
         func_8001F070();
         if (((StgRec *)arg0)->f04 == 0xA && D_80098A72[0] == 0) {
             if (*D_800C1B62 == 7 && func_8001DA58(0x21) != 0) {
-                D_800C356E = 0x17;
-                D_800C356F = 3;
+                D_800C356E[0] = 0x17;
+                D_800C356F[0] = 3;
                 D_800C3560 = 0;
                 D_800C3562 = 0;
                 D_800C3564 = 0;
                 D_800C356A = 0;
             } else {
-                D_800C356E = 0x1B;
-                D_800C356F = 6;
+                D_800C356E[0] = 0x1B;
+                D_800C356F[0] = 6;
                 D_800C3560 = -0x40;
                 D_800C3562 = -1;
                 D_800C3564 = 0xC0;

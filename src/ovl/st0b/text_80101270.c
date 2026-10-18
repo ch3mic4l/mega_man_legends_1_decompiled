@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "nearobj.h"
 #include "bearing.h"
+#include "stgreq_ids.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
@@ -92,8 +93,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_80101070(s32 arg0, s32 arg1);
@@ -219,8 +218,8 @@ void func_80101524(StgRec *r) {
         case 2:
             /* the two stores of 2 come first in the source: cc1 then loads the constant first, as the original does */
             D_800C356C = 2;
-            D_800C356F = 2;
-            D_800C356E = 0xB;
+            D_800C356F[0] = 2;
+            D_800C356E[0] = 0xB;
             D_800C3560 = -0x200;
             D_800C3562 = -0x101;
             D_800C3564 = -0x300;
@@ -483,15 +482,13 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_80101E2C(s8 arg0) {
-    D_800C356E = 0xB;
+    D_800C356E[0] = 0xB;
     D_800C356C = -1;
-    D_800C356F = arg0;
+    D_800C356F[0] = arg0;
     D_800C356D = 0;
     D_800C3560 = 0;
     D_800C3562 = 0;
@@ -709,10 +706,10 @@ void func_8010255C(StgRec *r) {
     case 2:
         /* the store of 2 comes first in the source: cc1 then loads the constant first, as the original does */
         D_800C356C = 2;
-        D_800C356E = 0xD;
+        D_800C356E[0] = 0xD;
         D_800C3560 = 0x708;
         D_800C3562 = -0x81;
-        D_800C356F = 0;
+        D_800C356F[0] = 0;
         D_800C3564 = -0x28;
         D_800C356A = 0;
         D_800C356D = 0;

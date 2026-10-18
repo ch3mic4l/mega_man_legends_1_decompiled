@@ -20,6 +20,7 @@
 #include "gamehelpers.h"
 #include "mojislot.h"
 #include "bearing.h"
+#include "stgreq_ids.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -351,7 +352,7 @@ PS1_LAYOUT(St13Req, 0x1A);
 
 extern u8 D_800C3558[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
-extern s8 D_800C356C[], D_800C356E[], D_800C356F[];
+extern s8 D_800C356C[];
 void func_8001A050(s16 arg0, StgPos *arg1);
 
 void func_801066AC(StgRec *arg0) {

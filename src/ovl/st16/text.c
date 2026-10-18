@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "memmap.h"
+#include "stgreq_ids.h"
 
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
@@ -64,13 +65,13 @@ void func_80100328(StgRec *arg0) {
 }
 
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
-extern s8 D_800C356C, D_800C356D, D_800C356E, D_800C356F;
+extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570, D_800C3571;
 
 void func_80100374(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E = 0x10;
-    D_800C356F = arg0;
+    D_800C356E[0] = 0x10;
+    D_800C356F[0] = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -193,8 +194,8 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
 
 void func_80100970(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E = 0xA;
-    D_800C356F = arg0;
+    D_800C356E[0] = 0xA;
+    D_800C356F[0] = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;

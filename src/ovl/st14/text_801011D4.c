@@ -16,6 +16,7 @@
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "bearing.h"
+#include "stgreq_ids.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -303,10 +304,8 @@ PS1_LAYOUT(St13Req, 0x1A);
 extern u8 D_800C3558[];
 extern s8 D_800C356C[];
 extern s8 Game_stage[];
-extern s8 D_800C356E[];
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
-extern s8 D_800C356F[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
 void func_80102B7C(StgRec *arg0) {

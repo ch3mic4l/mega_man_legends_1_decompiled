@@ -63,7 +63,7 @@ void func_80123C00(StgRec *arg0) {
             arg0->f00 |= 2;
             arg0->state++;
             par = PS1_P(StgRec, s1->f34); /* reloaded: the test above uses the loaded address once and the copy loads it again */
-            arg0->pos = *(StgPos *)&par->f180[arg0->f0D];
+            arg0->pos = *(StgPos *)((u8 *)par + 0x180 + arg0->f0D * 8); /* PS1-layout: f0D is 5, 10, 6 or 11 (func_80119320), and 11 is past f180[10] */
             arg0->f1C = (u32)arg0->f1C << 16;
             arg0->f20 = arg0->f20 << 16;
             arg0->f24 = arg0->f24 << 16;
@@ -74,7 +74,7 @@ void func_80123C00(StgRec *arg0) {
     case 4:
         arg0->fB4 += 0x101010;
         par = PS1_P(StgRec, s1->f34);
-        arg0->pos = *(StgPos *)&par->f180[arg0->f0D];
+        arg0->pos = *(StgPos *)((u8 *)par + 0x180 + arg0->f0D * 8); /* PS1-layout: as in state 3 (f0D can be 11) */
         arg0->f1C = (u32)arg0->f1C << 16;
         arg0->f20 = arg0->f20 << 16;
         arg0->f24 = arg0->f24 << 16;

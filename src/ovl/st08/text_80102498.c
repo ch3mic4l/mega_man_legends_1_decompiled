@@ -55,8 +55,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);

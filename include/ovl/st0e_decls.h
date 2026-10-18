@@ -21,6 +21,7 @@
 #include "bearing.h"
 #include "stagedata.h"
 #include "gamehelpers.h"
+#include "stgreq_ids.h"
 
 /* The declarations shared by the code files of the st0e overlay (src/ovl/st0e/): its types, the data its code reads and every function it calls. */
 typedef struct {
@@ -88,8 +89,6 @@ extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
 extern s8 D_800C356C[];
-extern s8 D_800C356E[];
-extern s8 D_800C356F[];
 extern s32 D_800C4C58;
 extern u8 D_8010F508[];
 extern u8 D_8010F608[];

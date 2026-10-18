@@ -21,6 +21,7 @@
 #include "nearobj.h"
 #include "mojislot.h"
 #include "psyq/libgpu.h"
+#include "stgreq_ids.h"
 
 /* The declarations shared by the code files of the st06 overlay (src/ovl/st06/): its types, the data its code reads and every function it calls. */
 typedef s32 TitleFnR(TitleCtl *);
@@ -172,8 +173,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u8 D_800C4C48[];
@@ -574,7 +573,7 @@ void func_801098C4(StgRec *arg0);
 void func_80109900(StgRec *arg0);
 void func_80109958(StgRec *arg0);
 void func_80109ABC(StgRec *arg0);
-void func_80109BA0(u8 *arg0);
+void func_80109BA0(StgRec *arg0);
 void func_80109BC8(StgRec *arg0);
 void func_80109C44(StgRec *arg0);
 void func_80109CC0(StgRec *arg0);
@@ -585,12 +584,12 @@ void func_80109F6C(StgRec *arg0);
 void func_80109FB0(StgRec *arg0);
 void func_80109FEC(StgRec *arg0);
 void func_8010A020(StgRec *arg0);
-void func_8010A490(u8 *arg0);
+void func_8010A490(StgRec *arg0);
 void func_8010A4B8(StgRec *arg0);
 void func_8010A560(StgRec *arg0);
 void func_8010A5EC(StgRec *arg0);
 void func_8010A628(StgRec *arg0);
-void func_8010AA4C(u8 *arg0);
+void func_8010AA4C(StgRec *arg0);
 void func_8010AA74(StgRec *arg0);
 void func_8010AB1C(StgRec *arg0);
 void func_8010AB80(StgRec *arg0);
@@ -628,8 +627,8 @@ void func_8010BE28(StgRec *arg0);
 void func_8010C3CC(StgFx *arg0);
 void func_8010C4F8(ObjHdr *h);
 void func_8010C5C4(void);
-void func_8010CD90(u8 *arg0, u8 arg1);
-void func_8010CDB0(u8 *arg0, u8 arg1);
+void func_8010CD90(StgRec *arg0, u8 arg1);
+void func_8010CDB0(StgRec *arg0, u8 arg1);
 s32 func_8010CF7C(StgRec *arg0, u32 *arg1);
 void func_8010D050(StgRec *arg0);
 void func_8010D1F8(ObjHdr *h);
@@ -681,7 +680,7 @@ void func_80114648(StgRec *r);
 void func_80114798(StgRec *r);
 void func_80114880(StgRec *);
 void func_8011494C(StgRec *arg0);
-void func_80114AE8(u8 *arg0);
+void func_80114AE8(StgRec *arg0);
 void func_80114AFC(StgRec *arg0);
 void func_80114CFC(StgRec *r);
 void func_80114DC4(StgRec *arg0);
@@ -720,7 +719,7 @@ void func_80116A8C(void *arg0, StgTabRec *arg1, s32 arg2);
 void func_80116AD4(void *arg0, void *arg1);
 void func_80116C20(ObjHdr *h);
 void func_80117784(u8 *arg0);
-void func_801177A4(u8 *arg0);
+void func_801177A4(StgRec *arg0);
 s32 func_80118708(StgRec *, ...); /* func_801180F8 passes the player record as a second argument, func_8011837C none */
 s32 func_801187D4(StgRec *arg0);
 s32 func_801188E4(StgRec *);
@@ -752,7 +751,7 @@ void func_8011BE6C(void);
 void func_8011BE74(StgRec *arg0);
 void func_8011BEC8(void *arg0);
 void func_8011BEE8(void *arg0);
-void func_8011BF08(u8 *arg0);
+void func_8011BF08(StgRec *arg0);
 void func_8011C060(void *arg0);
 void func_8011C1AC(StgRec *arg0);
 void func_8011C5B8(u8 *arg0);

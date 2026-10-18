@@ -17,6 +17,7 @@
 #include "actorhelpers.h"
 #include "ovl/stganim.h"
 #include "bearing.h"
+#include "stgreq_ids.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *arg0);
 void func_80113410(StgRec *);
@@ -94,8 +95,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_80101070(s32 arg0, s32 arg1);
@@ -2587,8 +2586,8 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
                 u8 *c = PS1_P(u8, col); /* a 10-byte entry (PS1-layout): s16 x, y, z, f06, then r, g, b */
                 u16 f06; /* read before the 0x356D/0x3571 stores: kept for the match, a direct store after them puts the 0xFF in another register */
                 D_800C356C = c[8]; /* PS1-layout */
-                D_800C356E = c[9]; /* PS1-layout */
-                D_800C356F = c[0xA]; /* PS1-layout */
+                D_800C356E[0] = c[9]; /* PS1-layout */
+                D_800C356F[0] = c[0xA]; /* PS1-layout */
                 D_800C3560 = *(u16 *)c; /* PS1-layout */
                 D_800C3562 = *(u16 *)(c + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(c + 4); /* PS1-layout */

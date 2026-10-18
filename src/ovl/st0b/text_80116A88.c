@@ -14,6 +14,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "stgreq_ids.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
@@ -91,8 +92,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_80101070(s32 arg0, s32 arg1);
@@ -883,11 +882,11 @@ void func_801186E8(s32 arg0) {
     u8 stage = *Game_stage;
 
     D_800C356C = -1;
-    D_800C356F = (s8) arg0;
+    D_800C356F[0] = (s8) arg0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356E = stage;
+    D_800C356E[0] = stage;
 }
 
 void func_80118730(StgRec *arg0) {

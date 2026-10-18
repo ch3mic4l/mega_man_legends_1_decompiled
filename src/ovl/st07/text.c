@@ -12,6 +12,7 @@
 #include "actorhelpers.h"
 #include "ovl/stganim.h"
 #include "gamehelpers.h"
+#include "stgreq_ids.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
@@ -504,15 +505,15 @@ void func_80100CCC(TitleCtl *c) {
 }
 
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
-extern s8 D_800C356C, D_800C356E, D_800C356F;
+extern s8 D_800C356C;
 extern u8 D_800C3570, D_800C3571;
 
 /* Reset the 0x800C3560 record: D_800C356C -1, D_800C356E 7, D_800C356F the argument, the halfwords at 0, 2, 4 and 0xA and the byte at
  * 0xD cleared, the bytes at 0x10 and 0x11 0xFF. */
 void func_80100CD4(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E = 7;
-    D_800C356F = arg0;
+    D_800C356E[0] = 7;
+    D_800C356F[0] = arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -524,8 +525,8 @@ void func_80100CD4(s32 arg0) {
 
 void func_80100D38(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E = 7;
-    D_800C356F = arg0;
+    D_800C356E[0] = 7;
+    D_800C356F[0] = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -716,8 +717,8 @@ INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101430);
 
 void func_80101678(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E = 7;
-    D_800C356F = arg0;
+    D_800C356E[0] = 7;
+    D_800C356F[0] = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;

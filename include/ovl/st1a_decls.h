@@ -26,6 +26,7 @@
 #include "bearing.h"
 #include "ovl/stgspawnpass.h"
 #include "ovl/stganim.h"
+#include "stgreq_ids.h"
 
 /* The declarations shared by the code files of the st1a overlay (src/ovl/st1a/): its types, the data its code reads and every function it calls. */
 /* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
@@ -267,8 +268,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u8 D_800C4C48[];
