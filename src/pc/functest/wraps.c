@@ -481,6 +481,23 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
+/* func_8002FBF4's callees (func_8002FBF4.c), through ft_hook_pool */
+FtPoolHook *ft_hook_pool;
+#define FTP_V(K, NAME, PARAMS, CALL, A)       \
+    void __real_##NAME PARAMS;                \
+    void __wrap_##NAME PARAMS {               \
+        if (ft_hook_pool != NULL) {           \
+            ft_hook_pool(K, FTG_ARG(A));      \
+        } else {                              \
+            __real_##NAME CALL;               \
+        }                                     \
+    }
+FTP_V(FTP_REF, func_80052528, (s32 a), (a), a)
+FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
+FTP_V(FTP_1930, func_80031930, (u8 * rec), (rec), rec)
+FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
+FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
+FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
  * fallthrough value would be undefined; no caller uses the result) */
 s32 __real_Game_zenny_add(s32 amount, s32 mode, s32 which);

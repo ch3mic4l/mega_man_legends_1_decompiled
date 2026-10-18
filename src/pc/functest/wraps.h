@@ -143,6 +143,12 @@ enum {
     FTG_364B0, FTG_N
 };
 
+/* func_8002FBF4.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
+ * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, func_80052528's address as given). NULL (every other test) calls the production function. */
+typedef void FtPoolHook(int kind, long long a);
+extern FtPoolHook *ft_hook_pool;
+enum { FTP_REF = 1, FTP_187C, FTP_1930, FTP_18D8, FTP_1988, FTP_1A4C };
+
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 

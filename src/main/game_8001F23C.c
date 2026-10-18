@@ -6064,7 +6064,82 @@ s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA38);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8002FBF4.c (pc_functest). Not matched (docs/hard.md): the
+ * file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw), and with the words as arrays the code is the original's except that in
+ * the bank loop the record pointer and the slot counter swap their registers (9 differing lines, score 60). */
+void func_80052528(s32 arg0);
+void func_80031824(u8 *rec);
+void func_8003187C(u8 *rec);
+void func_80031930(u8 *rec);
+void func_800318D8(u8 *rec);
+void func_80031988(u8 *rec);
+void func_80031A4C(u8 *rec);
+
+/* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
+ * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
+ * every one calls its pool's release function; the 64 records of D_800A3B40 (two banks of 32, the bank's in-use word D_80098838[bank]) are only released.
+ * Each in-use word is read once, before its loop. */
+void func_8002FBF4(void) {
+    u8 *rec;
+    u32 bits;
+    s32 i;
+    s32 j;
+
+    rec = D_8009F108;
+    bits = D_800987E8;
+    for (i = 0; i < 0x10; i++, rec += 0x3C0) {
+        j = ENTRY_AREA_BELOW;
+        if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= j) { /* PS1-layout */
+            func_80052528(PS1_A(rec));
+            func_80031824(rec);
+        }
+    }
+    rec = D_800C3580;
+    bits = D_80098B20;
+    for (i = 0; i < 4; i++, rec += 0x5A4) {
+        if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
+            func_80052528(PS1_A(rec));
+            func_8003187C(rec);
+        }
+    }
+    rec = D_800BFB20;
+    bits = D_800989F0;
+    for (i = 0; i < 0x10; i++, rec += 0x10C) {
+        if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
+            func_80052528(PS1_A(rec));
+            func_80031930(rec);
+        }
+    }
+    rec = D_8009CF88;
+    bits = D_800987CC;
+    for (i = 0; i < 0x20; i++, rec += 0x10C) {
+        if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
+            func_80052528(PS1_A(rec));
+            func_800318D8(rec);
+        }
+    }
+    rec = D_800A3B40;
+    for (i = 0; i < 2; i++) {
+        bits = D_80098838[i];
+        for (j = 0; j < 0x20; j++, rec += 0x48) {
+            if ((s32)(bits << j) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
+                func_80031988(rec);
+            }
+        }
+    }
+    rec = D_800BF118;
+    bits = D_800989CC;
+    for (i = 0; i < 0x20; i++, rec += 0x50) {
+        if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
+            func_80052528(PS1_A(rec));
+            func_80031A4C(rec);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FBF4);
+#endif
 
 s32 func_8002FE74(u32 arg0) {
     s32 var_a0;
