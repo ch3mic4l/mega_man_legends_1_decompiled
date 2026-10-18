@@ -103,32 +103,35 @@ class Herdr:
         return p.returncode, None, raw
 
     def agent(self, pane):
-        """The agent's record (a dict) on `pane`, None when there is none, an Exception text for a failed lookup."""
+        """The raw agent record (a dict) on `pane`, None when herdr documents there is none (`agent_not_found`); OSError
+        for a failed lookup or an answer that is not an agent record. The record is NOT yet trusted: parse_agent decides."""
         rc, js, raw = self.run("agent", "get", pane)
-        if rc == 0 and isinstance(js, dict) and isinstance(js.get("result", {}).get("agent"), dict):
-            return js["result"]["agent"]
+        result = js.get("result") if rc == 0 and isinstance(js, dict) else None
+        if isinstance(result, dict) and isinstance(result.get("agent"), dict):
+            return result["agent"]
         code = js.get("error", {}).get("code") if isinstance(js, dict) and isinstance(js.get("error"), dict) else None
-        if code == "agent_not_found":
+        if rc != 0 and code == "agent_not_found":
             return None
-        raise OSError(f"herdr agent get {pane} failed (exit {rc}): {raw[:200]}")
+        raise OSError(f"herdr agent get {pane} failed or gave no agent record (exit {rc}): {raw[:200]}")
 
-    def pane_title(self, pane):
-        """The pane's title (`pane get`, which answers for a pane whose agent is not registered); OSError when the
-        lookup fails or its answer has no usable title (see usable_title)."""
+    def pane(self, pane):
+        """The raw pane record (`pane get`, which answers for a pane whose agent is not registered); OSError when the
+        lookup fails or the answer has no pane object. Not yet trusted: parse_pane decides."""
         rc, js, raw = self.run("pane", "get", pane)
-        pane_rec = js.get("result", {}).get("pane") if rc == 0 and isinstance(js, dict) and isinstance(js.get("result"), dict) else None
-        title = usable_title(pane_rec)
-        if title is None:
-            raise OSError(f"herdr pane get {pane} gave no usable title (exit {rc}): {raw[:200]}")
-        return title
+        result = js.get("result") if rc == 0 and isinstance(js, dict) else None
+        if isinstance(result, dict) and isinstance(result.get("pane"), dict):
+            return result["pane"]
+        raise OSError(f"herdr pane get {pane} failed or gave no pane record (exit {rc}): {raw[:200]}")
 
     def prompt(self, pane, text):
-        """Submits `text`; returns the agent's record as of the submission (herdr's `agent_prompted` answer: its state
-        and counters then, a turn that is just starting or has already finished included) or None when the answer has none."""
+        """Submits `text`; returns the raw agent record of herdr's `agent_prompted` answer (its state and counters at the
+        submission, a turn that is just starting or has already finished included) or None when the answer has none.
+        Not trusted until parse_agent accepts it, and only ever used as positive evidence of a turn."""
         rc, js, raw = self.run("agent", "prompt", pane, text)
         if rc != 0:
             raise OSError(f"herdr agent prompt {pane} failed (exit {rc}): {raw[:200]}")
-        agent = js.get("result", {}).get("agent") if isinstance(js, dict) and isinstance(js.get("result"), dict) else None
+        result = js.get("result") if isinstance(js, dict) else None
+        agent = result.get("agent") if isinstance(result, dict) else None
         return agent if isinstance(agent, dict) else None
 
     def keys(self, pane, *keys):
@@ -144,41 +147,111 @@ class Herdr:
         return raw
 
 
-def usable_title(rec):
-    """The `terminal_title_stripped` of a herdr agent or pane record, None unless the record is a dict that has it as a
-    string (missing, null, false and numbers are not titles; "" is one). Every identity, refusal and guard check goes
-    through this: an unusable title never reads as an empty one, because "no worker title" must be proven, not assumed."""
-    t = rec.get("terminal_title_stripped") if isinstance(rec, dict) else None
-    return t if isinstance(t, str) else None
+class Unusable(Exception):
+    """A herdr record does not have the shape this script relies on: it is "unknown", and unknown always means refuse,
+    abort or wait, never send."""
 
 
-def session_of(agent):
-    s = agent.get("agent_session")
-    v = s.get("value") if isinstance(s, dict) else None
-    return v if isinstance(v, str) and v else None
+def _id(v):
+    """A pane id: a nonempty string without whitespace or control characters."""
+    return isinstance(v, str) and re.fullmatch(r"\S+", v) is not None
+
+
+def _int(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def parse_agent(rec, pane=None):
+    """The one parser of a herdr agent record (`agent get`, the `agent_prompted` answer). Returns a dict of only what the
+    decisions use, or raises Unusable. Identity fields must be well formed or the record is rejected: `pane_id` a nonempty
+    string (equal to `pane` when given: the pinned id), `agent` a nonempty string, `name` a string or null/absent (herdr
+    omits it for an unnamed agent) and nothing else, `terminal_title_stripped` a string ("" is a title), `cwd` a nonempty
+    absolute path, `agent_session` absent/null or an object whose `value` is a string or null. Activity and readiness
+    evidence is not an identity: `agent_status` (a string), `interactive_ready` (a bool), `state_change_seq` and
+    `completion_seq` (integers) are None here when missing or of another type, and every decision that needs them
+    (settled, ready, delivered, unchanged) treats None as "cannot tell": it waits, and never sends or retries on it."""
+    if not isinstance(rec, dict):
+        raise Unusable("the agent record is not an object")
+    pid = rec.get("pane_id")
+    if not _id(pid):
+        raise Unusable(f"the agent record has no usable pane_id ({pid!r})")
+    if pane is not None and pid != pane:
+        raise Unusable(f"the agent record is for pane {pid!r}, not the pinned pane {pane!r}")
+    kind = rec.get("agent")
+    if not isinstance(kind, str) or not kind:
+        raise Unusable(f"the agent record has no usable agent kind ({kind!r})")
+    name = rec.get("name")
+    if name is not None and not isinstance(name, str):
+        raise Unusable(f"the agent record's name is not a string ({name!r})")
+    title = rec.get("terminal_title_stripped")
+    if not isinstance(title, str):
+        raise Unusable("the agent record has no usable title (missing or not a string): cannot rule out that it is a worker")
+    cwd = rec.get("cwd")
+    if not isinstance(cwd, str) or not cwd or not os.path.isabs(cwd):
+        raise Unusable(f"the agent record's cwd is not a nonempty absolute path ({cwd!r})")
+    sess = rec.get("agent_session")
+    if sess is not None and not isinstance(sess, dict):
+        raise Unusable(f"the agent record's agent_session is not an object ({sess!r})")
+    sv = sess.get("value") if isinstance(sess, dict) else None
+    if sv is not None and not isinstance(sv, str):
+        raise Unusable(f"the agent record's session id is not a string ({sv!r})")
+    status = rec.get("agent_status")
+    ready = rec.get("interactive_ready")
+    return {"pane_id": pid, "agent": kind, "name": name, "title": title, "cwd": cwd, "session": sv or None,
+            "status": status if isinstance(status, str) else None, "ready": ready if isinstance(ready, bool) else None,
+            "state_seq": _int(rec.get("state_change_seq")), "completion_seq": _int(rec.get("completion_seq")),
+            "completion_bad": "completion_seq" in rec and _int(rec.get("completion_seq")) is None}
+
+
+def parse_pane(rec, pane):
+    """The one parser of a herdr pane record (`pane get`): `pane_id` equal to the pane asked for and `terminal_title_stripped`
+    a string; returns the title or raises Unusable."""
+    if not isinstance(rec, dict) or rec.get("pane_id") != pane:
+        raise Unusable(f"the pane record is not for pane {pane!r}")
+    title = rec.get("terminal_title_stripped")
+    if not isinstance(title, str):
+        raise Unusable("the pane record has no usable title (missing or not a string): cannot rule out that it is a worker")
+    return title
+
+
+def lookup_agent(herdr, pane, pinned=None):
+    """The parsed agent record on `pane`, None when the pane hosts no agent. OSError for a failed lookup, Unusable for a
+    record that does not parse or is for another pane than `pinned`."""
+    raw = herdr.agent(pane)
+    return None if raw is None else parse_agent(raw, pinned)
 
 
 def check_agent(agent, pane, checkout):
-    """Refuses (Refused) unless `agent` is a claude whose cwd is `checkout` and is not a worker."""
+    """Refuses (Refused) unless `agent` (a parsed record) is a claude whose cwd is `checkout` and is not a worker."""
     if agent is None:
         raise Refused(f"pane {pane} hosts no agent")
-    if agent.get("agent") != "claude":
-        raise Refused(f"pane {pane} hosts a {agent.get('agent')!r} agent, not claude")
-    cwd = agent.get("cwd")
-    if not isinstance(cwd, str) or os.path.realpath(cwd) != os.path.realpath(checkout):
-        raise Refused(f"pane {pane}'s agent runs in {cwd!r}, not in this checkout ({checkout})")
+    if agent["agent"] != "claude":
+        raise Refused(f"pane {pane} hosts a {agent['agent']!r} agent, not claude")
+    if os.path.realpath(agent["cwd"]) != os.path.realpath(checkout):
+        raise Refused(f"pane {pane}'s agent runs in {agent['cwd']!r}, not in this checkout ({checkout})")
     refuse_worker(agent, pane)
 
 
 def refuse_worker(agent, pane):
-    name = agent.get("name") if isinstance(agent.get("name"), str) else ""
-    title = usable_title(agent)
+    name, title = agent["name"] or "", agent["title"]
     if WORKER_NAME.search(name):
         raise Refused(f"pane {pane} is the worker {name!r}; only the orchestrator is cycled")
-    if title is None:
-        raise Refused(f"pane {pane} has no usable title (missing or not a string): cannot rule out that it is a worker")
     if WORKER_TITLE.match(title):
         raise Refused(f"pane {pane} is titled {title!r}, a worker's title; only the orchestrator is cycled")
+
+
+def is_ready(a):
+    """Ready for input: a state herdr takes input in and `interactive_ready` exactly true (missing, null, 0 and "false" are not)."""
+    return a["status"] in READY and a["ready"] is True
+
+
+def has_counters(a):
+    """The activity counter is a known integer: only then can "nothing happened since" be told from "cannot tell".
+    `state_change_seq` is the one herdr always sends and bumps on every status change (a turn moves it twice at least);
+    `completion_seq` is only sent once the agent has completed a turn (herdr 0.9.5: absent on a fresh agent), so an
+    absent `completion_seq` is compared as it is (absent == absent, absent != 4) and never stands alone as evidence; one that
+    is present but not an integer is unknown like any malformed counter."""
+    return a["state_seq"] is not None and not a["completion_bad"]
 
 
 def handoff_age(checkout, limit):
@@ -211,37 +284,39 @@ class Cycle:
 
     def gate(self, what, ref):
         """The fresh lookup made immediately before every send: the agent record when the pane still hosts the
-        orchestrator (Failed otherwise), the deadline is not past, HANDOFF.md is fresh, the agent is ready for input and
-        nothing happened since `ref` (same session, same state-change counter); None when something did (the caller waits
-        for a new settle) or the lookup gave no answer."""
+        orchestrator (Failed otherwise), the deadline is not past, HANDOFF.md is fresh, the agent is ready for input (exactly
+        `interactive_ready: true`) and nothing happened since `ref` (same session, equal `state_change_seq` (a known integer) and equal `completion_seq`); None when something did or cannot be told (the caller waits for a new settle) or the lookup gave no
+        answer."""
         self.check_time(what)
         handoff_age(self.checkout, self.o.max_handoff_age)
         a = self.poll()
-        if a is None or a.get("agent_status") not in READY or a.get("interactive_ready", True) is False:
+        if a is None or not is_ready(a) or not has_counters(ref) or not has_counters(a):
             return None
-        if session_of(a) != session_of(ref) or a.get("state_change_seq") != ref.get("state_change_seq"):
+        if a["session"] != ref["session"] or a["state_seq"] != ref["state_seq"] or a["completion_seq"] != ref["completion_seq"]:
             return None
         return a
 
     def delivered(self, a, base):
-        """True when `a` (a record polled, or the answer of the prompt command) shows the prompt sent after `base` was
-        read started a turn, one still running or already finished: working/blocked, a completed turn counted, or any
-        state change since."""
-        if a.get("agent_status") in ("working", "blocked"):
+        """True when `a` (a parsed record, polled or from the answer of the prompt command) shows the prompt sent after `base`
+        was read started a turn, one still running or already finished: working/blocked, a completed turn counted, or any
+        state change since. Counters that are unknown on either side prove nothing."""
+        if a["status"] in ("working", "blocked"):
             return True
-        if (a.get("completion_seq") or 0) > (base.get("completion_seq") or 0):
+        if a["completion_seq"] is not None and base["completion_seq"] is not None and a["completion_seq"] > base["completion_seq"]:
             return True
-        seq0 = base.get("state_change_seq")
-        return seq0 is not None and a.get("state_change_seq") is not None and a.get("state_change_seq") != seq0
+        return a["state_seq"] is not None and base["state_seq"] is not None and a["state_seq"] != base["state_seq"]
 
     def poll(self):
-        """The pane's agent now, identity re-checked (Failed if it stopped being the orchestrator), or None while
-        the pane has no agent or herdr does not answer (both are transient around a /clear)."""
+        """The pane's agent now, as a parsed record, identity re-checked against the pinned pane id (Failed if the record is
+        unusable, is for another pane or stopped being the orchestrator), or None while the pane has no agent or herdr does
+        not answer (both are transient around a /clear)."""
         try:
-            a = self.h.agent(self.pane)
+            a = lookup_agent(self.h, self.pane, self.pane)
         except OSError as e:
             self.log(f"WARN: {e}")
             return None
+        except Unusable as e:
+            raise Failed(f"the pane changed under the cycle: {e}")
         if a is not None:
             try:
                 check_agent(a, self.pane, self.checkout)
@@ -260,14 +335,14 @@ class Cycle:
             if limit is not None and self.clock.now() > limit:
                 raise Failed(f"{what}: gave up after {give_up:g} s (last state {last_state})")
             a = self.poll()
-            state = a.get("agent_status") if a else None
+            state = a["status"] if a else None
             if state != last_state:
                 self.log(f"{what}: state {last_state} -> {state}")
                 last_state = state
-            ok = a is not None and state in READY and a.get("interactive_ready", True) is not False
-            if ok and need_session_change_from is not None and session_of(a) in (None, need_session_change_from):
+            ok = a is not None and is_ready(a) and has_counters(a)
+            if ok and need_session_change_from is not None and a["session"] in (None, need_session_change_from):
                 ok = False
-            seq = a.get("state_change_seq") if a else None
+            seq = a["state_seq"] if a else None
             if ok:
                 if since is None or seq != last_seq:
                     since = self.clock.now()
@@ -284,7 +359,7 @@ class Cycle:
         a = self.poll()
         check_agent(a, self.pane, self.checkout)
         age = handoff_age(self.checkout, o.max_handoff_age)
-        log(f"cycle starting: pane {self.pane}, state {a.get('agent_status')}, session {session_of(a)}, HANDOFF.md {age:.0f} min old, "
+        log(f"cycle starting: pane {self.pane}, state {a['status']}, session {a['session']}, HANDOFF.md {age:.0f} min old, "
             f"settle {o.settle:g} s, timeout {o.timeout:g} min")
         if o.dry_run:
             log(f"dry run: would wait until the agent is idle/done for {o.settle:g} s, send '/clear' to pane {self.pane}, "
@@ -296,7 +371,7 @@ class Cycle:
         while True:
             a = self.wait_ready("waiting for the turn to end", o.settle)
             handoff_age(self.checkout, o.max_handoff_age)
-            old = session_of(a)
+            old = a["session"]
             before = None
             if old is None:
                 log("WARN: the agent reports no session id; the /clear will be judged by the screen instead")
@@ -320,7 +395,7 @@ class Cycle:
         while True:
             a = self.wait_ready("waiting for the new session", o.ready_settle, need_session_change_from=old if old else None,
                                 give_up=o.ready_timeout)
-            log(f"new session {session_of(a)} is ready")
+            log(f"new session {a['session']} is ready")
             if self.gate("checking the new session before the pickup prompt", a) is not None:
                 break
             log("the new session was active again before the prompt could be sent; waiting for a new settle")
@@ -346,10 +421,12 @@ class Cycle:
             log(f"sending the pickup prompt (attempt {attempt}): {o.prompt!r}")
             ack = None
             try:
-                ack = self.h.prompt(self.pane, o.prompt)
+                ack = parse_agent(self.h.prompt(self.pane, o.prompt), self.pane)  # positive evidence only, and only if it parses
             except OSError as e:
                 log(f"WARN: {e}")
-            if isinstance(ack, dict) and self.delivered(ack, base):
+            except Unusable as e:
+                log(f"WARN: the prompt command's answer is not usable as evidence: {e}")
+            if ack is not None and self.delivered(ack, base):
                 log("the pickup prompt landed (herdr's answer shows the turn). Cycle done.")
                 return
             if self.landed(base):
@@ -364,7 +441,7 @@ class Cycle:
             self.check_time("waiting for the /clear")
             a = self.poll()
             if a is not None:
-                new = session_of(a)
+                new = a["session"]
                 if old is not None and new is not None and new != old:
                     self.log(f"the /clear took: session {old} -> {new}")
                     return
@@ -437,30 +514,37 @@ def parse(argv):
 
 def preflight(args, herdr, checkout):
     """Every guard that can be checked before anything is sent; Refused on the first that fails. Returns the pane id
-    the agent sits in (`--pane` may name the agent, but the name is lost on /clear, so everything later uses the id)."""
-    if os.environ.get("MML_ROLE"):
-        raise Refused(f"MML_ROLE={os.environ['MML_ROLE']} is set: this is a worker's environment")
+    the agent sits in, resolved once and validated: `--pane` may name the agent, but the name is lost on /clear and may be
+    reused, so everything later is addressed by this id and every later record must carry it."""
+    if "MML_ROLE" in os.environ:  # set at all, even empty: a worker's environment
+        raise Refused(f"MML_ROLE={os.environ['MML_ROLE']!r} is set: this is a worker's environment")
     try:
-        agent = herdr.agent(args.pane)
-    except OSError as e:
+        agent = lookup_agent(herdr, args.pane)
+    except (OSError, Unusable) as e:
         raise Refused(str(e))
     check_agent(agent, args.pane, checkout)
-    pane = agent.get("pane_id") if isinstance(agent.get("pane_id"), str) and agent.get("pane_id") else args.pane
+    pane = agent["pane_id"]
+    if args.pane not in (pane, agent["name"]):
+        raise Refused(f"--pane {args.pane!r} is neither the id ({pane!r}) nor the name ({agent['name']!r}) of the agent it resolved to")
+    try:  # the resolved id must lead back to the same agent, whatever the name does from now on
+        again = lookup_agent(herdr, pane, pane)
+    except (OSError, Unusable) as e:
+        raise Refused(f"cannot confirm the resolved pane {pane}: {e}")
+    check_agent(again, pane, checkout)
     own = os.environ.get("HERDR_PANE_ID")
-    if own and own != pane:
+    if own is not None and own != pane:
+        if not _id(own):
+            raise Refused(f"HERDR_PANE_ID={own!r} is not a usable pane id: cannot identify the calling pane")
         try:
-            mine = herdr.agent(own)
-        except OSError as e:
+            mine = lookup_agent(herdr, own, own)
+            if mine is not None:
+                refuse_worker(mine, own)
+            else:  # no agent registered (a restarted worker pane keeps its title but not its name): the pane's title decides
+                title = parse_pane(herdr.pane(own), own)
+                if WORKER_TITLE.match(title):
+                    raise Refused(f"pane {own} is titled {title!r}, a worker's title; only the orchestrator is cycled")
+        except (OSError, Unusable) as e:
             raise Refused(f"cannot identify the calling pane {own}: {e}")
-        if mine is not None:
-            refuse_worker(mine, own)
-        else:  # no agent registered (a restarted worker pane keeps its title but not its name): the pane's title decides
-            try:
-                title = herdr.pane_title(own)
-            except OSError as e:
-                raise Refused(f"cannot identify the calling pane {own}: {e}")
-            if WORKER_TITLE.match(title):
-                raise Refused(f"pane {own} is titled {title!r}, a worker's title; only the orchestrator is cycled")
     handoff_age(checkout, args.max_handoff_age)
     return pane
 

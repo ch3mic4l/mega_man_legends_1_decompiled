@@ -48,8 +48,9 @@ class SimHerdr:
 
     def __init__(self, clock, status="done", events=(), clear="works", prompt_lands_after=1, screen=""):
         self.clock, self.calls = clock, []
-        self.a = {"agent": "claude", "agent_status": status, "cwd": "/co", "name": "mml-orchestrator", "interactive_ready": True,
-                  "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "terminal_title_stripped": "MML Orchestrator"}
+        self.a = {"pane_id": PANE, "agent": "claude", "agent_status": status, "cwd": "/co", "name": "mml-orchestrator", "interactive_ready": True,
+                  "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "completion_seq": 0,
+                  "terminal_title_stripped": "MML Orchestrator"}
         self.events = sorted(events, key=lambda e: e[0])
         self.clear, self.lands_after, self.prompts, self.screen_text = clear, prompt_lands_after, 0, screen
         self.screen_reads, self.screen_ok_reads = 0, None  # screen_ok_reads: reads that succeed before every later one fails
@@ -57,7 +58,8 @@ class SimHerdr:
 
     def set(self, **f):
         self.a.update(f)
-        self.a["state_change_seq"] += 1
+        if isinstance(self.a.get("state_change_seq"), int):
+            self.a["state_change_seq"] += 1
 
     def tick(self, t):
         while self.events and self.events[0][0] <= t:
@@ -461,7 +463,8 @@ FAKE = textwrap.dedent(
                 a = st["agents"].get(ev["pane"])
                 if a is not None:
                     a.update(ev["set"])
-                    a["state_change_seq"] += 1
+                    if isinstance(a.get("state_change_seq"), int):
+                        a["state_change_seq"] += 1
 
         def later(pane, delay, **f):
             st["events"].append({"at": now - t0 + delay, "pane": pane, "set": f})
@@ -484,12 +487,18 @@ FAKE = textwrap.dedent(
                 json.dump(st, open(path, "w"))
                 sys.exit(3)
             pid = resolve(args[2])
-            out = {"id": "x", "result": {"agent": dict(st["agents"][pid], pane_id=pid), "type": "agent_info"}}
+            rec = dict(st["agents"][pid], pane_id=pid)
+            for k, v in st.get("get_override", {}).items():  # a scenario's field overrides for every answer; "DELETE" removes the field
+                if v == "DELETE":
+                    rec.pop(k, None)
+                else:
+                    rec[k] = v
+            out = {"id": "x", "result": {"agent": rec, "type": "agent_info"}}
         elif args[:2] == ["pane", "get"]:
             p = st.get("panes", {}).get(args[2])
             if p is None:
                 err("pane_not_found")
-            out = {"id": "x", "result": {"pane": dict(p, pane_id=args[2]), "type": "pane_info"}}
+            out = {"id": "x", "result": {"pane": p if st.get("panes_literal") else dict(p, pane_id=args[2]), "type": "pane_info"}}
         elif args[:2] == ["agent", "prompt"]:
             pid = resolve(args[2])
             text = args[3]
@@ -533,7 +542,8 @@ class Env:
         self.cache = tmp_path / "cache"
         self.st = {"t0": time.time(), "calls": [], "events": [], "agents": {
             PANE: {"agent": "claude", "agent_status": "done", "cwd": str(self.co), "name": "mml-orchestrator", "interactive_ready": True,
-                   "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "terminal_title_stripped": "MML Orchestrator"}}}
+                   "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "completion_seq": 0,
+                   "terminal_title_stripped": "MML Orchestrator"}}}
         self.save()
 
     def save(self):
@@ -805,3 +815,356 @@ def test_the_detached_copy_gets_the_resolved_pane(env):
         time.sleep(0.2)
     assert "Cycle done" in env.log(), env.log()
     assert all(s[2] == PANE for s in env.sends())
+
+
+# -- m7-cycle r5: one strict parser per record kind; unknown always means refuse / abort / wait / do not send ------------
+
+BAD_NAMES = [False, 7, ["mml-coder"], {"a": 1}]
+BAD_PANE_IDS = ["<missing>", None, "", 7, False, "w T:p1"]
+BAD_CWDS = ["<missing>", None, "", ".", "relative/dir", 7, False]
+BAD_READY = ["<missing>", None, 0, 1, "false", "true", "yes"]
+
+
+def raw_agent(**kw):
+    """A well-formed raw agent record; `<missing>` as a value removes the field."""
+    rec = {"pane_id": PANE, "agent": "claude", "agent_status": "done", "cwd": "/co", "name": "mml-orchestrator", "interactive_ready": True,
+           "agent_session": {"kind": "id", "value": "s"}, "state_change_seq": 1, "completion_seq": 0, "terminal_title_stripped": "MML Orchestrator"}
+    rec.update(kw)
+    return {k: v for k, v in rec.items() if v != "<missing>"}
+
+
+def test_the_agent_parser_accepts_the_documented_shapes():
+    a = sc.parse_agent(raw_agent(), PANE)
+    assert a["pane_id"] == PANE and a["name"] == "mml-orchestrator" and a["ready"] is True and a["state_seq"] == 1
+    assert sc.parse_agent(raw_agent(name=None))["name"] is None  # an unnamed agent
+    assert sc.parse_agent(raw_agent(name="<missing>"))["name"] is None  # herdr omits it
+    assert sc.parse_agent(raw_agent(terminal_title_stripped=""))["title"] == ""
+    assert sc.parse_agent(raw_agent(agent_session=None))["session"] is None
+    assert sc.parse_agent(raw_agent(agent_session="<missing>"))["session"] is None
+
+
+@pytest.mark.parametrize("field,bad", [("pane_id", b) for b in BAD_PANE_IDS] + [("name", b) for b in BAD_NAMES]
+                         + [("terminal_title_stripped", b) for b in BAD_TITLES] + [("cwd", b) for b in BAD_CWDS]
+                         + [("agent", b) for b in ("<missing>", None, "", 7, False)]
+                         + [("agent_session", b) for b in (7, "id", ["x"])] + [("agent_session", {"value": 7})], ids=repr)
+def test_the_agent_parser_rejects_a_malformed_identity_field(field, bad):
+    if isinstance(bad, dict) and field == "agent_session":
+        pass
+    with pytest.raises(sc.Unusable):
+        sc.parse_agent(raw_agent(**{field: bad}))
+
+
+@pytest.mark.parametrize("rec", [None, "claude", [], 7])
+def test_the_agent_parser_rejects_a_record_that_is_not_an_object(rec):
+    with pytest.raises(sc.Unusable):
+        sc.parse_agent(rec)
+
+
+def test_the_agent_parser_rejects_another_panes_record():
+    with pytest.raises(sc.Unusable, match="pinned"):
+        sc.parse_agent(raw_agent(pane_id="wT:p2"), PANE)
+
+
+@pytest.mark.parametrize("field", ["state_change_seq", "completion_seq"])
+@pytest.mark.parametrize("bad", ["<missing>", None, "1", 1.5, True, [1]], ids=repr)
+def test_an_unusable_activity_counter_is_unknown_and_never_counts_as_evidence(field, bad):
+    a = sc.parse_agent(raw_agent(**{field: bad}))
+    assert a["state_seq" if field == "state_change_seq" else "completion_seq"] is None
+    # herdr omits completion_seq until the agent has completed a turn: absent is a known state, a mistyped one is not
+    assert sc.has_counters(a) == (field == "completion_seq" and bad == "<missing>")
+
+
+@pytest.mark.parametrize("bad", BAD_READY, ids=repr)
+def test_only_a_boolean_true_is_interactive_ready(bad):
+    a = sc.parse_agent(raw_agent(interactive_ready=bad))
+    assert a["ready"] is None and not sc.is_ready(a)
+    assert sc.is_ready(sc.parse_agent(raw_agent(interactive_ready=True)))
+    assert not sc.is_ready(sc.parse_agent(raw_agent(interactive_ready=False)))
+
+
+@pytest.mark.parametrize("bad", BAD_NAMES, ids=repr)
+def test_a_name_that_turns_malformed_before_a_send_aborts_with_nothing_sent(checkout, tmp_path, bad):
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    clock.hooks.append(lambda t: sim.a.update(name=bad) if t >= 5 else None)
+    with pytest.raises(sc.Failed, match="pane changed"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+@pytest.mark.parametrize("bad", BAD_PANE_IDS, ids=repr)
+def test_a_record_without_the_pinned_pane_id_aborts_with_nothing_sent(checkout, tmp_path, bad):
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    clock.hooks.append(lambda t: (sim.a.pop("pane_id", None) if bad == "<missing>" else sim.a.update(pane_id=bad)) if t >= 5 else None)
+    with pytest.raises(sc.Failed, match="pane changed"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_a_record_for_another_pane_aborts_even_when_it_is_well_formed(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    clock.hooks.append(lambda t: sim.a.update(pane_id="wT:p7") if t >= 5 else None)  # the name was reused by another pane's agent
+    with pytest.raises(sc.Failed, match="pinned"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_a_record_for_another_pane_after_the_clear_aborts_the_pickup(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        if t == "/clear":
+            sim.at(1, pane_id="wT:p7")
+        return r
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="pinned"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear"]
+
+
+@pytest.mark.parametrize("bad", BAD_CWDS, ids=repr)
+def test_a_cwd_that_turns_malformed_before_a_send_aborts_with_nothing_sent(checkout, tmp_path, bad, monkeypatch):
+    monkeypatch.chdir(checkout)  # "" and "." then resolve to the checkout itself, as when the cycle is launched from it
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    clock.hooks.append(lambda t: (sim.a.pop("cwd", None) if bad == "<missing>" else sim.a.update(cwd=bad)) if t >= 5 else None)
+    with pytest.raises(sc.Failed, match="pane changed"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+@pytest.mark.parametrize("bad", BAD_READY, ids=repr)
+def test_without_a_positive_interactive_ready_nothing_is_sent(checkout, tmp_path, bad):
+    cyc, sim, clock = make(checkout, tmp_path, o=opts(timeout=1))
+    sim.a.pop("interactive_ready") if bad == "<missing>" else sim.a.update(interactive_ready=bad)
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+@pytest.mark.parametrize("bad", BAD_READY, ids=repr)
+def test_a_session_that_never_proves_it_is_ready_after_the_clear_gets_no_pickup(checkout, tmp_path, bad):
+    cyc, sim, clock = make(checkout, tmp_path, o=opts(ready_timeout=30))
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        if t == "/clear":
+            sim.at(0.6, **{"interactive_ready": bad})
+            if bad == "<missing>":
+                clock.hooks.append(lambda now: sim.a.pop("interactive_ready", None) if now >= clock.t + 0.6 else None)
+        return r
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="gave up"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear"]
+
+
+@pytest.mark.parametrize("bad", BAD_READY[:], ids=repr)
+def test_the_last_gate_before_a_send_needs_a_positive_ready_too(checkout, tmp_path, bad):
+    cyc, sim, clock = make(checkout, tmp_path)
+    ref = sc.parse_agent(sim.agent(PANE))
+    assert cyc.gate("test", ref) is not None  # the control: ready and unchanged
+    sim.a.pop("interactive_ready") if bad == "<missing>" else sim.a.update(interactive_ready=bad)
+    assert cyc.gate("test", ref) is None
+
+
+def test_the_gate_refuses_to_call_unknown_activity_unchanged(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    ref = sc.parse_agent(sim.agent(PANE))
+    sim.a.pop("state_change_seq")
+    sim.a.pop("completion_seq")
+    ref_unknown = sc.parse_agent(sim.agent(PANE))
+    assert cyc.gate("test", ref) is None  # known before, unknown now
+    assert cyc.gate("test", ref_unknown) is None  # unknown on both sides: two Nones are not "equal"
+
+
+def test_a_completed_turn_between_two_gates_is_not_unchanged(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    ref = sc.parse_agent(sim.agent(PANE))
+    sim.a["completion_seq"] = 1  # a whole turn ran and the state counter was not moved by it
+    assert cyc.gate("test", ref) is None
+
+
+@pytest.mark.parametrize("which", [("state_change_seq",), ("state_change_seq", "completion_seq")], ids="-".join)
+def test_a_record_without_the_activity_counters_never_settles_and_nothing_is_sent(checkout, tmp_path, which):
+    # the real absent-field version of the older-herdr case: no counter at all is not "no activity"
+    ev = [(8, {"agent_status": "working"}), (9, {"agent_status": "done"})]
+    cyc, sim, clock = make(checkout, tmp_path, events=ev, o=opts(timeout=1))
+    for f in which:
+        sim.a.pop(f)
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_a_fast_turn_between_polls_without_counters_is_never_answered_with_a_second_pickup(checkout, tmp_path):
+    # the pickup starts a turn that begins and ends between two polls while herdr reports no counters: nothing shows the
+    # turn, and the retry gate cannot prove that none started -- so there is no retry (the old code sent it twice)
+    cyc, sim, clock = make(checkout, tmp_path)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        if t == sc.DEFAULT_PROMPT:
+            sim.calls.append(("prompt", p, t))
+            sim.a.pop("state_change_seq", None)
+            sim.a.pop("completion_seq", None)
+            return None  # the whole turn (working, then done) happened inside the prompt call: nothing of it is left to see
+        return orig(p, t)
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="could not establish that no turn started"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert not [c for c in sim.sent() if c[0] == "keys"]
+
+
+def test_an_answer_of_the_prompt_command_that_does_not_parse_is_not_evidence(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        return {"agent_status": "working"} if t == sc.DEFAULT_PROMPT else r  # no pane id, no identity: not a record
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="did not land after one retry"):
+        cyc.run()
+
+
+def test_the_prompt_commands_answer_for_another_pane_is_not_evidence(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        return dict(sim.a, agent_status="working", pane_id="wT:p7") if t == sc.DEFAULT_PROMPT else r
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="did not land after one retry"):
+        cyc.run()
+
+
+# -- the command: preflight and the pinned pane id against the fake herdr ----------------------------------------------
+
+def set_override(env, **kw):
+    env.st["get_override"] = kw
+    env.save()
+
+
+@pytest.mark.parametrize("bad", BAD_NAMES, ids=repr)
+def test_a_malformed_name_on_the_target_is_refused(env, bad):
+    env.agent(name=bad)
+    r = env.run(*FAST)
+    assert r.returncode == 2 and "name is not a string" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("bad", BAD_NAMES, ids=repr)
+def test_a_malformed_name_on_the_calling_pane_is_refused(env, bad):
+    env.st["agents"]["wT:p2"] = {"agent": "claude", "agent_status": "idle", "cwd": str(env.co), "name": bad, "state_change_seq": 1,
+                                 "completion_seq": 0, "terminal_title_stripped": "zsh"}
+    env.save()
+    r = env.run(*FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
+    assert r.returncode == 2 and "cannot identify the calling pane" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("bad", BAD_PANE_IDS, ids=repr)
+@pytest.mark.parametrize("target", [PANE, "mml-orchestrator"], ids=["by-id", "by-name"])
+def test_an_agent_record_without_a_usable_pane_id_is_refused_whatever_the_target(env, bad, target):
+    set_override(env, pane_id="DELETE" if bad == "<missing>" else bad)
+    r = env.run("--pane", target, *FAST)
+    assert r.returncode == 2 and "pane_id" in r.stderr and env.sends() == [], r.stderr
+
+
+def test_a_name_that_resolves_to_another_agent_is_refused(env):
+    set_override(env, pane_id="wT:p7")  # `agent get mml-orchestrator` answers for another pane
+    r = env.run("--pane", "mml-orchestrator", *FAST)
+    assert r.returncode == 2 and env.sends() == [], r.stderr
+
+
+def test_two_agents_sharing_one_name_still_resolve_to_one_pane_id(env):
+    # control for the pinned id: the fake resolves a name to the first pane carrying it, and everything after is by id
+    env.st["agents"]["mml-orchestrator"] = dict(env.st["agents"][PANE])
+    env.st["agents"]["mml-orchestrator"]["name"] = "mml-orchestrator"
+    env.save()
+    r = env.run("--pane", "mml-orchestrator", "--foreground", *FAST)
+    assert r.returncode == 0, r.stderr  # control: two panes carrying one name still resolve to the first
+    assert all(s[2] == PANE for s in env.sends())
+
+
+@pytest.mark.parametrize("bad", BAD_CWDS, ids=repr)
+def test_a_cwd_that_is_empty_relative_or_missing_is_refused_even_when_run_from_the_checkout(env, bad):
+    set_override(env, cwd="DELETE" if bad == "<missing>" else bad)
+    argv = [sys.executable, str(REPO / "tools" / "session_cycle.py"), "--checkout", str(env.co), "--pane", PANE, *FAST]
+    r = subprocess.run(argv, capture_output=True, text=True, env=env.env(), cwd=env.co, timeout=60)  # process cwd == the checkout
+    assert r.returncode == 2 and "cwd" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("bad", BAD_READY[1:], ids=repr)
+def test_a_session_without_a_positive_interactive_ready_is_never_sent_to(env, bad):
+    set_override(env, interactive_ready=bad)
+    r = env.run("--foreground", "--timeout", "0.03", *FAST)
+    assert r.returncode == 1 and "overall timeout" in r.stderr and env.sends() == [], r.stderr
+
+
+def test_a_session_without_interactive_ready_at_all_is_never_sent_to(env):
+    set_override(env, interactive_ready="DELETE")
+    r = env.run("--foreground", "--timeout", "0.03", *FAST)
+    assert r.returncode == 1 and "overall timeout" in r.stderr and env.sends() == [], r.stderr
+
+
+def test_a_herdr_without_the_activity_counters_is_never_sent_to(env):
+    set_override(env, state_change_seq="DELETE")
+    r = env.run("--foreground", "--timeout", "0.03", *FAST)
+    assert r.returncode == 1 and "overall timeout" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("bad", [None, "1", 1.5, True, [1]], ids=repr)
+def test_a_mistyped_completion_counter_never_settles_and_nothing_is_sent(checkout, tmp_path, bad):
+    ev = [(8, {"agent_status": "working"}), (9, {"agent_status": "done"})]
+    cyc, sim, clock = make(checkout, tmp_path, events=ev, o=opts(timeout=1))
+    sim.a["completion_seq"] = bad
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_a_fresh_agent_without_a_completion_counter_runs_the_cycle(checkout, tmp_path):
+    # herdr 0.9.5 sends completion_seq only once the agent has completed a turn (seen on the isolated end-to-end session):
+    # state_change_seq alone settles, and an absent completion counter is compared as it is (absent == absent)
+    ev = [(8, {"agent_status": "working"}), (9, {"agent_status": "done"})]
+    cyc, sim, clock = make(checkout, tmp_path, events=ev)
+    sim.a.pop("completion_seq")
+    cyc.run()
+    assert [c[:3] for c in sim.sent()] == [("prompt", PANE, "/clear"), ("prompt", PANE, sc.DEFAULT_PROMPT)]
+
+
+@pytest.mark.parametrize("role", ["", "coder", "reviewer", " "], ids=repr)
+def test_a_role_variable_that_is_set_at_all_refuses(env, role):
+    r = env.run(*FAST, env=env.env(MML_ROLE=role))
+    assert r.returncode == 2 and "MML_ROLE" in r.stderr and env.sends() == [], r.stderr
+
+
+def test_an_empty_calling_pane_variable_cannot_identify_the_caller(env):
+    r = env.run(*FAST, env=env.env(HERDR_PANE_ID=""))
+    assert r.returncode == 2 and "calling pane" in r.stderr and env.sends() == [], r.stderr
+
+
+def test_a_calling_pane_record_for_another_pane_is_refused(env):
+    env.st["agents"]["wT:p2"] = {"agent": "claude", "agent_status": "idle", "cwd": str(env.co), "name": None, "state_change_seq": 1,
+                                 "completion_seq": 0, "terminal_title_stripped": "zsh"}
+    env.save()
+    set_override(env, pane_id="wT:p9")  # every `agent get` answers for wT:p9: the calling pane's answer is not its own
+    r = env.run("--pane", PANE, *FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
+    assert r.returncode == 2 and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("pane_rec", [{"pane_id": "wT:p7", "terminal_title_stripped": "zsh"}, {"terminal_title_stripped": "zsh"}])
+def test_a_calling_pane_record_that_is_not_for_that_pane_is_refused(env, pane_rec):
+    env.st["panes"] = {"wT:p2": pane_rec}
+    env.st["panes_literal"] = True  # the answer is exactly this record, the pane id is not filled in
+    env.save()
+    r = env.run(*FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
+    assert r.returncode == 2 and "cannot identify the calling pane" in r.stderr and env.sends() == [], r.stderr
