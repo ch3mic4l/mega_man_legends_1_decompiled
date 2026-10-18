@@ -916,7 +916,7 @@ Six functions converted to C by m7-userpath48 got their comments and readable lo
 | `main 0x8004678C` | same | func | kept: rising phase of an effect record's hop (size shrinks by `D_80097EE0[type] / 8`, speed += gravity, state + 1 at the top of the arc); which effect is unknown |
 | `main 0x8001663C`, `main 0x800169AC` | same | func | kept: main states 8 (SELECT menu, `func_8006259C` / `func_800625DC` asm) and 10 (twin of state 9, game-over scene) |
 | `st00 0x801126DC`, `st00 0x801127A0`, `st00 0x801128CC` | same | func | kept: the door object's states 2 to 4 (timer f0B = 0x10 in each phase, matrix scale coefficient at +0x18 plus rotation about Y from f0C; state 2 ends with sound 0x185 and clears event 0x7B2, state 3 plays 0x106 and sets 0x7B2, state 4 ends with 0x186 and clears 0x7B2; 0x105 belongs to state 1) |
-| `D_800C356E`, `D_800C356F` | same | data | kept: the request record's stage index and entry point bytes; `s8 []` in `include/stgreq_ids.h` (was `u8 []` until m7-userpath48 r2) |
+| `D_800C356E`, `D_800C356F` | same | data | kept: the request record's stage index and entry point bytes; `s8 []` in `include/stgreq_ids.h` (was `u8 []` until m7-userpath48 r2); every overlay except st05 takes it from there since m7-headers18 |
 
 ### The userpath49 conversions (m7-userpath49 r1, 2026-10-17): names kept
 Seven functions of `src/ovl/st00/text_80111718.c` converted to C, each with its comment and readable locals (`record_words`, `next_state`; "The naming pass" above). **None is renamed** (the objects are not identified beyond their behaviour: a door and a model that scales about Y).
