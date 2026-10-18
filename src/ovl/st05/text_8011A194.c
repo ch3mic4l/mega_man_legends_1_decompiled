@@ -656,7 +656,88 @@ void func_8011A988(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011A9EC);
+extern u32 D_80131988[];
+/* One row of D_801319D4: the window of a map cell (a position >> 9 on x and z) as signed bytes. */
+typedef struct {
+    s8 minx, minz, maxx, maxz;
+} St05Win;
+extern St05Win D_801319D4[16]; /* the windows of x and z */
+void func_8002CA10(void *, s32, s32, s32);
+s32 func_8011D830(StgRec *arg0);
+
+/* The per-frame step of a stage object of the D_80131988 mode table (the twin of func_8010A9EC for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
+ * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
+ * new animation), the effect func_8011D830 with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
+ * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached by a poke (f09 := 4 on a D_80132190 object, T9zk). */
+void func_8011A9EC(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *sub;
+    u8 prev;
+    u8 cur;
+    s16 i;
+    s32 px;
+    s32 pz;
+    s32 ox;
+    s32 oz;
+    SVECTOR v;
+
+    sub = (u8 *)obj + 0x440; /* PS1-layout */
+    i = 0;
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    do {
+        *(u16 *)((u8 *)obj + (i << 3) + 0x186) = 0x4210; /* PS1-layout */
+        i++;
+    } while (i < 14);
+    *(u16 *)(sub + 2) = rand();
+    *(s32 *)(sub + 0xE0) = SquareRoot0(obj->f80);
+    PS1_FN(StgFn, D_80131988[obj->f08])(obj);
+    prev = obj->fAD;
+    cur = *(u8 *)&obj->fAC;
+    if (prev != cur) {
+        func_800322A8((u8 *)obj, cur, 0);
+    } else if (*(u16 *)sub & 0x10) {
+        func_80032488(obj);
+    } else {
+        func_800322A8((u8 *)obj, prev, obj->fA4);
+    }
+    if (*(u16 *)sub & 8) {
+        func_8011D830(obj);
+    }
+    px = (s16)pl->pos.x >> 9;
+    for (i = 0; i < 16; i++) {
+        if (!(px < D_801319D4[i].minx) && px < D_801319D4[i].maxx && !((pz = (s16)pl->pos.z >> 9) < D_801319D4[i].minz) && pz < D_801319D4[i].maxz) {
+            break;
+        }
+    }
+    *(s8 *)(sub + 0xEC) = i;
+    ox = (s16)obj->pos.x >> 9;
+    for (i = 0; i < 4; i++) {
+        if (!(ox < D_801319D4[i].minx) && ox < D_801319D4[i].maxx && !((oz = (s16)obj->pos.z >> 9) < D_801319D4[i].minz) && oz < D_801319D4[i].maxz) {
+            break;
+        }
+    }
+    if (i == 4) {
+        i = 3;
+    }
+    *(s8 *)(sub + 0xED) = i;
+    if (*(u16 *)sub & 0x100) {
+        v = *(SVECTOR *)((u8 *)obj + 0x180); /* PS1-layout */
+        v.vy += 0x1E0;
+        func_8002CA10(&v, 0x12C, 0x200, 0);
+    }
+    if (*(u16 *)sub & 0x80) {
+        i = 3;
+        do {
+            v = *(SVECTOR *)((u8 *)obj + i * 8 + 0x180); /* PS1-layout */
+            v.vy += 0xA0;
+            func_8002CA10(&v, 0xC8, 0x155, obj->f56);
+            i += 3;
+        } while (i < 0xD);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011ADB4);
 
