@@ -16,7 +16,49 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80106F04", func_80106F04);
+s32 func_80107114(StgRec *);
+
+void func_80106F04(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        func_8010706C(arg0);
+        arg0->f09++;
+        break;
+    case 1:
+        if (func_80107114(arg0) != 0) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if (func_8003A13C() == 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 5, 0, arg0->f0C);
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80039E18();
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            if ((u8)D_80098A58 == 0) {
+                arg0->f09++;
+                *(u8 *)&D_800989FC = 0; /* byte store: the original writes one byte of the word */
+                func_8001DCD0(0x1FF);
+            } else {
+                pl->fBD &= 0xBF;
+                arg0->f09 = 0;
+            }
+            pl->f00 |= 2;
+        }
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
 
 void func_8010706C(StgRec *arg0) {
     s16 temp_v0;
