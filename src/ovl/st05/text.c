@@ -1208,7 +1208,6 @@ void func_8010373C(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103744);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103768);
 
 typedef struct {
     u16 cur;        /* 0x00 */
@@ -1226,6 +1225,26 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
+extern u32 D_8012F43C[];
+extern u32 D_8012F448[];
+extern s16 D_80137E06;
+extern s16 D_80137E08;
+extern s16 D_80137E0A;
+extern u32 D_80137E10;
+
+void func_80103768(s32 arg0) {
+    s32 off = arg0 * 4; /* byte offset computed first and used for both table reads: D_...[arg0] hoists the loads above the stores */
+
+    D_80137E04 = 0;
+    D_80137E02 = 0;
+    D_80137E00.cur = 0;
+    D_80137E0A = 0;
+    D_80137E08 = 0;
+    D_80137E06 = 0;
+    D_80137E0C = *(u32 *)((u8 *)D_8012F43C + off);
+    D_80137E10 = *(u32 *)((u8 *)D_8012F448 + off);
+}
+
 
 void func_801037CC(u8 *arg0) {
     StgCursor *c = &D_80137E00;
