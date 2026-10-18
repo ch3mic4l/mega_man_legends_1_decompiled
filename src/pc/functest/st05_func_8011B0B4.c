@@ -128,7 +128,7 @@ static void ev_report(const char *what, const Evs *g, const Evs *w) {
 
 /* ---- the doubles of the C run ---- */
 static void h_move(u8 *rec, s32 a, s32 b, s32 c) {
-    ev_add(&c_ev, EV_MOVE, (long long)(rec - ps1ram), (long long)a << 32 | (u32)c, b);
+    ev_add(&c_ev, EV_MOVE, (long long)(rec - ps1ram), (long long)((unsigned long long)(u32)a << 32) | (u32)c, b);
     if (cur_fx->mv_y_set) {
         put(ps1ram, R + 0x16, 2, (u16)cur_fx->mv_y);
     }

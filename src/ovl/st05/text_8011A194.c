@@ -909,7 +909,7 @@ void func_8011B0B4(StgRec *obj) {
         ang = obj->f46 + 0x80;
         obj->f46 = ang;
         func_8002FEA4((u8 *)obj, 0, ang, 0);
-        obj->f20 = obj->pos.y << 16;
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
         if (obj->state != 0) {
             i = 0;
             do {
@@ -927,8 +927,8 @@ void func_8011B0B4(StgRec *obj) {
         obj->f09 = 3;
         obj->fAD = 0;
         obj->f56 = 0;
-        obj->f1C = obj->pos.x << 16;
-        obj->f24 = obj->pos.z << 16;
+        obj->f1C = (u32)(s32)obj->pos.x << 16;
+        obj->f24 = (u32)(s32)obj->pos.z << 16;
         goto set_height;
     case 5:
         sub[0] |= 0x180;
@@ -940,9 +940,9 @@ void func_8011B0B4(StgRec *obj) {
         obj->state = t;
         obj->fAD = 0;
         obj->f46 = 0;
-        obj->f1C = obj->pos.x << 16;
-        obj->f24 = obj->pos.z << 16;
-        obj->f20 = obj->pos.y << 16;
+        obj->f1C = (u32)(s32)obj->pos.x << 16;
+        obj->f24 = (u32)(s32)obj->pos.z << 16;
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
         i = 0;
         do {
             *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x2108; /* PS1-layout */
@@ -963,7 +963,7 @@ void func_8011B0B4(StgRec *obj) {
             func_8011CF8C(obj);
         }
     set_height:
-        obj->f20 = obj->pos.y << 16;
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
         break;
     case 7:
         sub[0] &= 0xFE7F;

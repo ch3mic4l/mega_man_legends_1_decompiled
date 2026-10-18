@@ -605,7 +605,7 @@ void func_80101A70(StgRec *obj) {
     ((StgHdlRec *)obj)->fA4 = PS1_A(table);
     obj->f0B = 0;
     obj->state = 0;
-    *(u32 *)&obj->f0C = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
     obj->f08 = 1;
     D_80137DF8 = 0;
     D_80137DBC = 0;
@@ -1062,7 +1062,6 @@ void func_801028D0(s32 arg0) {
 
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
 
 void func_80102944(void) {
