@@ -433,7 +433,32 @@ void func_80106398(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010641C);
+void func_8010641C(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s32 turn;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 1;
+        arg0->state = 1;
+        arg0->f350 = 0;
+        /* fallthrough */
+    case 1:
+        break;
+    default:
+        return;
+    }
+    if (arg0->f03 < 2 && arg0->f0C == 0) {
+        turn = func_80031BEC((SVECTOR *)D_800B51C4, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f66);
+    } else {
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->f66);
+    }
+    if (((u32)turn << 0x10) == 0) {
+        sub->flags |= 1;
+        return;
+    }
+    arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+}
 
 void func_80106508(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -765,7 +790,39 @@ void func_80106E54(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_801070B4);
+void func_801070B4(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    switch (arg0->state) {
+    case 0:
+        sub->f4 = 0xE;
+        arg0->state = 1;
+        arg0->f350 = 0;
+        arg0->fAC = 0xC;
+        /* fallthrough */
+    case 1:
+        if (--sub->f4 < 0) {
+            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x1F) + 8; /* PS1-layout: halfword over sub.f2 and sub.cnt */
+            arg0->state = 2;
+            arg0->fAC = 0xD;
+        case 2:
+            if (--sub->f4 < 0) {
+                sub->f4 = 7;
+                arg0->state = 3;
+                arg0->fAC = 0xE;
+            case 3:
+                if (--sub->f4 < 0) {
+                    sub->flags |= 1;
+                }
+            }
+        }
+        break;
+    }
+    if (sub->flags & 0x10) {
+        arg0->f0D = 0;
+        sub->flags |= 1;
+    }
+}
 
 void func_801071E0(StgRec *arg0) {
     arg0->f00 &= 0xFD;
