@@ -241,7 +241,16 @@ void func_80100D2C(s32 *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100D78);
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100DD0);
+void func_8001EB98(u8 *);
+extern u8 D_80106104[];
+
+s32 func_80100DD0(s32 *h) {
+    if ((*(u8 *)&D_800989FC == 0) && (func_8001DA58(0x27) != 0) && (func_8001DA58(0x207) != 0) && (func_8001DA58(0x545) == 0)) {
+        func_8001EB98(D_80106104);
+    }
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100E3C);
 
