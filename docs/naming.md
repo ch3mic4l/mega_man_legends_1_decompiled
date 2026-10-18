@@ -796,6 +796,15 @@ Six functions of st05's object that Leave's mode-5 object spawns through `D_8013
 | `st05 0x8010B5BC` | same | func | kept: the damage handler `func_8010A9EC` calls with sub flags bits 2 and 8 (the low 24 bits of +0x35C are the damage, bits 27..29 the "takes the hit" mask): hit points +0x6E, four effect objects on death, the turn on bit 3; parameter `obj` (was `arg0`), locals `sub` (was `t`), `damage` (was `m`: the damage, then the limit byte), `damage_word` (was `w`), `fx`, `i`, `turn_result` (was `r`), `damage_total` (was `a`) (r2: role names, the T9zj review) |
 | `st05 0x80122FE4` | same | func | kept: a mode handler of `D_80132190` (through `func_80122BA4`): a falling record's hop (the speed f46 = -0x32 and the acceleration f4E = 4 added each frame, the floor hit sets state 2 and bit 0 of fBC); parameter `obj` (was `arg0`), local `y` |
 
+### The stops of m7-card-t9zk (m7-card-t9zk r1, 2026-10-17)
+Three functions got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: what the throw's object and the bobbing object are on screen was not seen, and `func_8005D7C0` clears rows of a table whose meaning was not read.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8010AC90` | same | func | kept: entry 0 of `D_80130AB8` (the mode handler of the throw's object for `f09` = 0): waits for a hit (the low 24 bits of the word at +0x35C of the stage record are the damage; any hit sets bit 0 of the sub-record's flags); parameter `obj`, local `sub` (the tail sub-record at +0x348); MATCHING |
+| `st05 0x80122C54` | same | func | kept (FUNCTIONAL, `st05_func_80122C54.c`): a mode handler of `D_80132190` (through `func_80122BA4`, `f09` = 0): the object sinks while a counter runs down, then bobs on the sine table `D_800BBCF8` and turns, and is taken by the player's touch (|dy| < 0x80, dx^2 + dz^2 < 0x400: the sound 5, `f09` = 4, state 0); parameter `obj` (was `arg0` in the draft), locals `sub` (the flag / counter group at +0xBC), `next_state`, `dx`, `dy`, `dz`, `obj_z`, `player_z` |
+| `main 0x8005D7C0` | same | func | kept: clears `D_80098AF0` and the first eight words of each of the three 0x24-byte rows of `D_800BBDC0` (the table `func_8005C2B8` reads); MATCHING |
+
 ### The bearing pair of m7-card-t9zi (m7-card-t9zi r1, 2026-10-16)
 Two functions got their comments and readable locals and parameters ("The naming pass" above). **Neither is renamed**: they are the word-position twins of `func_80031198` and `func_80031EF0`, which also keep their names, and no honest name distinguishes the pair from them without renaming all four (a separate `[sym]` step if wanted).
 

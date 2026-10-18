@@ -2155,29 +2155,29 @@ void func_80122C34(StgRec *obj) {
  * Nearest build 16 differing lines (score 325), 524 B, same size: the first loads of the touch test (the object's x, the player's x and y, the object's z) come in another order and the player's pointer is in
  * a2 against a3 (`docs/hard.md`). */
 void func_80122C54(StgRec *obj) {
-    StgSub *s = (StgSub *)&obj->fBC; /* PS1-layout: the flag/counter group at +0xBC */
+    StgSub *sub = (StgSub *)&obj->fBC; /* PS1-layout: the flag/counter group at +0xBC */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 dx;
     s32 dz;
     s32 dy;
-    s16 ns;
-    s32 oz;
-    s32 pz;
+    s16 next_state;
+    s32 obj_z;
+    s32 player_z;
 
     switch (obj->state) {
     case 0:
         *(s16 *)&obj->fC0 = 0x3C;
-        ns = obj->state + 1;
+        next_state = obj->state + 1;
         obj->f00 |= 2;
-        obj->state = ns;
+        obj->state = next_state;
         /* fallthrough */
     case 1:
-        *(u16 *)&s->f4 = *(u16 *)&s->f4 - 1;
-        if ((s16)*(u16 *)&s->f4 < 0) {
+        *(u16 *)&sub->f4 = *(u16 *)&sub->f4 - 1;
+        if ((s16)*(u16 *)&sub->f4 < 0) {
             obj->f46 = 0x10;
             obj->state = obj->state + 1;
             obj->f4E = obj->pos.y;
-            *(u16 *)&s->f4 = 0;
+            *(u16 *)&sub->f4 = 0;
         } else {
             obj->pos.y = obj->pos.y - 2;
             obj->f20 = (s32)((u32)obj->f46 << 12);
@@ -2185,8 +2185,8 @@ void func_80122C54(StgRec *obj) {
         }
         /* fallthrough */
     case 2:
-        if ((s16)*(u16 *)&s->f4 == 0x40) {
-            *(u16 *)&s->f4 = 0;
+        if ((s16)*(u16 *)&sub->f4 == 0x40) {
+            *(u16 *)&sub->f4 = 0;
         }
         if (obj->f54 != 0) {
             obj->f54 = (obj->f54 - 0x10) & 0xFFF;
@@ -2195,19 +2195,19 @@ void func_80122C54(StgRec *obj) {
         if (obj->f58 != 0x400) {
             obj->f58 = (obj->f58 + 0x10) & 0xFFF;
         }
-        obj->pos.y = obj->f4E + ((obj->f46 * D_800BBCF8[(s16)*(u16 *)&s->f4]) >> 12);
+        obj->pos.y = obj->f4E + ((obj->f46 * D_800BBCF8[(s16)*(u16 *)&sub->f4]) >> 12);
         obj->f20 = (s32)((u32)obj->f46 << 12);
-        *(u16 *)&s->f4 = (*(u16 *)&s->f4 + 1) & 0x3F;
+        *(u16 *)&sub->f4 = (*(u16 *)&sub->f4 + 1) & 0x3F;
     }
 done:
     dx = obj->pos.x - pl->pos.x;
-    oz = obj->pos.z;
-    pz = pl->pos.z;
+    obj_z = obj->pos.z;
+    player_z = pl->pos.z;
     dy = obj->pos.y - pl->pos.y;
     if (dy < 0) {
         dy = -dy;
     }
-    dz = oz - pz;
+    dz = obj_z - player_z;
     if (dy < 0x80 && dx * dx + dz * dz < 0x400) {
         func_8001A008(5, 0, 0);
         obj->f09 = 4;

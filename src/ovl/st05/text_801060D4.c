@@ -1796,7 +1796,7 @@ void func_8010AC70(StgRec *h) {
  * sub-record's flags (+0x348) is set or the low 24 bits of the word at +0x35C (the damage taken this frame, func_8010B5BC reads the same word) are not zero, it sets bit 0 of the flags, which func_8010A9EC answers by
  * sending the mode (0) to 4 and clearing the state. Reached by a poke (f09 := 0 on the throw's object, T9zk), not by the game's own throw, whose mode is 1 or 2 from the start. */
 void func_8010AC90(StgRec *obj) {
-    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 state = obj->state;
 
     switch (state) {
@@ -1805,8 +1805,8 @@ void func_8010AC90(StgRec *obj) {
         obj->fAC = 0;
         /* fallthrough */
     case 1:
-        if ((t->flags & 0x10) || (*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0xFFFFFF) != 0) {
-            t->flags |= 1;
+        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0xFFFFFF) != 0) {
+            sub->flags |= 1;
         }
         break;
     }
