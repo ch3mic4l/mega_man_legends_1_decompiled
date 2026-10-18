@@ -323,9 +323,39 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011EAFC);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011ED6C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011F150);
+s32 func_8011F150(StgRec *arg0, s32 arg1) {
+    s16 temp_v0;
+    s32 var_a2;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011F1AC);
+    temp_v0 = (u16)arg0->pos.y + arg1;
+    arg0->pos.y = temp_v0;
+    var_a2 = 0;
+    if (temp_v0 < -0x32) {
+        arg0->pos.y = -0x33;
+        var_a2 = 1;
+    }
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    return var_a2;
+}
+
+s32 func_8011F1AC(StgRec *arg0, s32 arg1) {
+    s16 temp_v0;
+    s32 var_a2;
+
+    temp_v0 = (u16)arg0->pos.y + arg1;
+    arg0->pos.y = temp_v0;
+    var_a2 = 0;
+    if (temp_v0 >= -1) {
+        arg0->pos.y = -1;
+        var_a2 = 1;
+    }
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    return var_a2;
+}
 
 void func_8011F208(void) {
     StgEffObj *temp_v0;
