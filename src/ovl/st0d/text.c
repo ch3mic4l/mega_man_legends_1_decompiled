@@ -66,7 +66,16 @@ void func_801003A4(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010C3FC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801003F8);
+extern u8 D_8010C770[];
+void func_80100BA4(s32);
+
+void func_801003F8(StgRec *arg0) {
+    if (arg0->f04 == 0) {
+        func_8001DF10(D_8010C770);
+        func_80100BA4(0);
+        arg0->f04 = (u8) (arg0->f04 + 1);
+    }
+}
 
 extern u8 D_8010C778[];
 
@@ -99,7 +108,6 @@ void func_80100534(StgRec *arg0) {
 }
 
 void func_8001DCD0(u32 arg0);
-void func_80100BA4(s32);
 void func_80100D54(s8, s8);
 extern s32 D_8010C780;
 extern u32 D_80098A58;
@@ -860,7 +868,48 @@ void func_801036B8(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_8010D748[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801036E0);
+void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
+s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
+
+void func_801036E0(u8 *arg0, void *arg1) {
+    s8 idx;
+    s8 next;
+    u8 b;
+    s8 idx2; /* second cursor in its own locals: sharing idx/next/b with the first changes the load scheduling */
+    s8 next2;
+    u8 b2;
+
+    idx = (s8)((StgInitA *)arg1)->fE;
+    next = (s8)PS1_P(u8, ((StgInitA *)arg1)->f04)[idx + 1];
+    if (next != 0x3F) {
+        if (next == 0x7F) {
+            ((StgInitA *)arg1)->fE = 0;
+        } else {
+            ((StgInitA *)arg1)->fE = idx + 1;
+        }
+    }
+    b = PS1_P(u8, ((StgInitA *)arg1)->f04)[(s8)((StgInitA *)arg1)->fE];
+    ((StgInitA *)arg1)->fC = b;
+    if ((s8)b != ((StgInitA *)arg1)->fD) {
+        func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404((s8)b, 0x33, 0x37, 5));
+    }
+    ((StgInitA *)arg1)->fD = (s8)((StgInitA *)arg1)->fC;
+    idx2 = (s8)((StgInitB *)arg1)->f11;
+    next2 = (s8)PS1_P(u8, ((StgInitB *)arg1)->f08)[idx2 + 1];
+    if (next2 != 0x3F) {
+        if (next2 == 0x7F) {
+            ((StgInitB *)arg1)->f11 = 0;
+        } else {
+            ((StgInitB *)arg1)->f11 = idx2 + 1;
+        }
+    }
+    b2 = PS1_P(u8, ((StgInitB *)arg1)->f08)[(s8)((StgInitB *)arg1)->f11];
+    ((StgInitB *)arg1)->fF = b2;
+    if ((s8)b2 != ((StgInitB *)arg1)->f10) {
+        func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404((s8)b2, 0x33, 0x37, 5));
+    }
+    ((StgInitB *)arg1)->f10 = (s8)((StgInitB *)arg1)->fF;
+}
 
 void func_8010390C(StgRec *, s32, StgInitA *);
 void func_80103CB8(StgRec *, StgInitA *);
@@ -1009,8 +1058,6 @@ void func_80103C90(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_8010D7B8[arg2];
 }
 
-void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
-s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 
 void func_80103CB8(StgRec *arg0, StgInitA *arg1) {
     s8 idx;
