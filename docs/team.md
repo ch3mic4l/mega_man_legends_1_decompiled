@@ -68,7 +68,12 @@ with its pane id when it resolves `--pane` (an agent answer without a terminal i
 is a refusal; the detached copy gets `--pane` and a hidden `--terminal` and refuses if the pane has another terminal). Every later record carries both. The
 only code that calls `herdr agent prompt` or `agent send-keys` is `Cycle.send`: it polls the agent afresh, and sends only if it still parses for the pinned
 pane **and terminal** and its name is the orchestrator's (the name seen at the start, or none or `mml-orchestrator`, because a `/clear` loses it); a terminal
-replaced before the `/clear` or before the pickup prompt stops the cycle with nothing more sent (exit 1). The worker-title prefix is `MML Coder`,
+replaced before the `/clear` or before the pickup prompt stops the cycle with nothing more sent (exit 1). **The whole gate at the last read (m7-cycle r7):**
+`Cycle.send` takes the reference record its phase was judged from and applies the *whole* gate to its own fresh read, not identity only: ready
+(`interactive_ready` exactly `true`, a ready status), known activity counters, the same session, equal `state_change_seq` and `completion_seq`. Before
+the `/clear` or the first pickup prompt, activity in that read (a busy agent, a fast completed turn, a new session) sends nothing and restarts the
+settle. Before a retry's `ctrl+u` or second prompt, a turn found in that read (working/blocked, a counted completion, a state change) means the pickup
+prompt landed (the cycle is done, no second send); a read that is neither unchanged nor a turn aborts (Failed: the prompt may or may not have landed). The worker-title prefix is `MML Coder`,
 `MML Reviewer`, `MML Automater` with no word boundary, as in `team.sh` (`MML Coder2`, `MML Reviewer3` are workers too). `interactive_ready` counts only as exactly `true`, and `state_change_seq` (the counter herdr always sends) only as an integer; an absent or
 mistyped one is "cannot tell": the session never settles (the cycle times out with nothing sent), the final gate does not pass, and a prompt that might
 have started a turn is never retried. `completion_seq` is sent only once an agent has completed a turn (herdr 0.9.5), so absent is compared as it is
@@ -304,15 +309,24 @@ Worker-title prefixes are the shared `is_worker_identity` (`mml-coder*`, `mml-re
 `MML Automater`; `session_cycle.py` agrees). **Layout:** `pane layout` is parsed by one strict parser before any ownership or resize decision: unique
 pane ids, numeric rectangles with positive size, unique nonempty split ids, direction `right`/`down`, ratio strictly between 0 and 1, and every pane of
 ours present. A layout that does not parse is a WARN and nothing is resized or moved; a pane whose rectangle is unusable is never taken for ours.
+**A resize moves the whole split (m7-cycle r7):** before it, every *member* pane of the split (each pane inside its rectangle, not only the origin the resize
+is addressed to) is checked with `herdr_check` (the reads and refusals of `herdr_write` without the write: pane id and terminal as recorded, the agent
+state one that we put there, `@none|@unnamed` for a worker pane we split off, `@any` for our own pane); an unknown or replaced member leaves the split, and
+the layout, alone (WARN, nothing resized). **Contradicting reads (r7):** an agent answer and a pane answer that name different terminals are *unknown*, not
+a replacement: `herdr_write` refuses (97, nothing written) and the orphan pass keeps the record. Replacement is established only by consistent reads: the
+pane answer names another terminal and the agent answer does not contradict it (it names that terminal, none, or our expected one while a second pane read
+gives the same other terminal again); the record is dropped then, and only then.
 
 **Fallback inventory (reads that can influence a write, and why none can authorize one).** `agent list` / `pane list` discovery (finds candidates only;
 every candidate goes through `herdr_write`'s own fresh reads), `reviewer_name_holder_state`, `reviewer_pane_is_vacant` / `reviewer_pane_is_ours` (decide
 whether the reviewer start may be *retried*; the retry is again a `herdr_write` addressed by pane id with its own reads), `reviewer_title_is_set`
 (decides whether to send `/rename` again or to accept; a failed read means "not set", and the send is guarded), `get_own_name` (our own identity at the
 start; the final rename re-reads through `read_agent_state`), `warn_if_automater` (logging), `error_code` (classifies an error already returned by a
-guarded write), `read_layout` (a layout is only used after the strict parser and only feeds `herdr_write` resizes, each guarded). In
-`session_cycle.py`: the readiness, settle, counter and screen reads decide *when* to try and only ever lead to `Cycle.send`, which re-reads identity first;
-the prompt acknowledgement counts as evidence only if it parses for the pinned pane and terminal.
+guarded write), `read_layout` (a layout is only used after the strict parser, and only feeds `herdr_write` resizes, each guarded, after `herdr_check` of every
+member pane of the split: a read of the layout alone never authorizes a resize), `herdr_check` (reads only; its result gates a resize, which is itself a guarded
+write). In `session_cycle.py`: the readiness, settle, counter and screen reads decide *when* to try and only ever lead to `Cycle.send`, which re-reads identity
+**and applies the whole gate of its phase** (readiness, session, counters) to its own fresh read before writing; the prompt acknowledgement counts as evidence only
+if it parses for the pinned pane and terminal. What stays is the inherent gap between the last validating read and the CLI call (herdr has no compare-and-swap).
 
 Step 2's name-based close only finds a worker pane if `herdr agent list` still knows its agent
 name. If a worker's agent process exits on its own (e.g. Codex self-updating and quitting) before
