@@ -2597,7 +2597,14 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DA34);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DB44);
+void func_8010DB44(StgRec *arg0) {
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f385 = 0xA;
+    arg0->f1DE = 0x5A;
+    arg0->state = 1;
+    arg0->f387 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DB94);
 
@@ -3224,7 +3231,19 @@ void func_8010FB74(StgRec *arg0) {
     PS1_FN(StgFn, D_80118570[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FBB0);
+void func_8010FBB0(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+
+    if (sub->flags & 8) {
+        arg0->fAC = 0xD;
+    } else {
+        arg0->fAC = 0xA;
+    }
+    arg0->f74 = 1;
+    sub->f4 = 0;
+    sub->f6 = 0;
+    arg0->f09++;
+}
 
 /* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
 void func_8010FBF8(StgRec *r) {
