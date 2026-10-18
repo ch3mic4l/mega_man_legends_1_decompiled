@@ -273,7 +273,26 @@ void func_801089A4(void *arg0) {
     func_8010887C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108AEC);
+extern u8 D_800C4C49;
+extern u8 D_8010E87C[];
+extern u8 D_8010E89C[];
+extern u8 D_8010E8C0[];
+extern u8 D_8010E8CC[];
+
+void func_80108AEC(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    if (D_800C4C49 == 0x48) {
+        D_80113EA4 = PS1_A(D_8010E87C);
+        D_80113EA8 = PS1_A(D_8010E89C);
+    } else {
+        D_80113EA4 = PS1_A(D_8010E8C0);
+        D_80113EA8 = PS1_A(D_8010E8CC);
+    }
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and the halfword after it */
+    arg0->f08 += 1;
+}
 
 void func_80108B9C(StgRec *arg0) {
     if (arg0->state == 0) {
