@@ -832,7 +832,23 @@ void func_80104B74(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0x66) = 0x10; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104BDC);
+void func_80104BDC(StgRec *arg0) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x200000U) {
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        if (arg0->f380 < arg0->f56) {
+            arg0->fAC = 0xE;
+        } else {
+            arg0->fAC = 0xD;
+        }
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        arg0->state = 4;
+        tail->u38.h.f380 = (arg0->f56 + 0x800) & 0xFFF;
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104C94);
 
@@ -1500,7 +1516,28 @@ void func_801067E8(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x108) = st; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106898);
+void func_80106898(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout; the original keeps arg0 + 0xCC in a register and reads +0xA (= 0xD6) through it; two reads from arg0 + 0xD6 do not match */
+
+    if (arg0->f56 == *(s16 *)((u8 *)arg0 + 0xD6) /* PS1-layout */) {
+        func_80106288(arg0);
+        return;
+    }
+    if (arg0->f54 != 0) {
+        if (arg0->f54 >= 0x800) {
+            arg0->f54 += 0x20;
+        } else {
+            arg0->f54 -= 0x20;
+        }
+        arg0->f54 &= 0xFFF;
+    }
+    if (*(s16 *)(sub + 0xA) /* PS1-layout: record +0xD6 */ < arg0->f56) {
+        arg0->f56 -= 0x40;
+    } else {
+        arg0->f56 += 0x40;
+    }
+    arg0->f56 &= 0xFFF;
+}
 
 void func_80106940(StgRec *arg0) {
     StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
