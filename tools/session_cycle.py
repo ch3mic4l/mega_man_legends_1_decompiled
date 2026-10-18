@@ -28,7 +28,9 @@ REPO = Path(__file__).resolve().parent.parent
 DEFAULT_PROMPT = "/pickup then start the next steps from HANDOFF.md"
 READY = ("idle", "done")  # herdr states in which the agent takes input
 WORKER_NAME = re.compile(r"coder|reviewer|automater")  # any agent name containing one is a worker's
-WORKER_TITLE = re.compile(r"^MML (Coder|Reviewer|Automater)\b")  # the titles team.sh and the user give the workers
+# The titles team.sh and the user give the workers, by the same prefix rule as team.sh's should_run ("MML Coder"*, "MML Reviewer"*,
+# "MML Automater"*): no word boundary, so "MML Coder2" and "MML Reviewer3" are workers' titles too.
+WORKER_TITLE = re.compile(r"^MML (Coder|Reviewer|Automater)")
 
 
 class Refused(Exception):
@@ -161,10 +163,11 @@ def _int(v):
     return v if isinstance(v, int) and not isinstance(v, bool) else None
 
 
-def parse_agent(rec, pane=None):
+def parse_agent(rec, pane=None, terminal=None):
     """The one parser of a herdr agent record (`agent get`, the `agent_prompted` answer). Returns a dict of only what the
     decisions use, or raises Unusable. Identity fields must be well formed or the record is rejected: `pane_id` a nonempty
-    string (equal to `pane` when given: the pinned id), `agent` a nonempty string, `name` a string or null/absent (herdr
+    string (equal to `pane` when given: the pinned id), `terminal_id` absent (herdr's agent answer need not carry it: lookup_agent
+    then asks `pane get`) or a nonempty string (equal to `terminal` when given: the pinned terminal), `agent` a nonempty string, `name` a string or null/absent (herdr
     omits it for an unnamed agent) and nothing else, `terminal_title_stripped` a string ("" is a title), `cwd` a nonempty
     absolute path, `agent_session` absent/null or an object whose `value` is a string or null. Activity and readiness
     evidence is not an identity: `agent_status` (a string), `interactive_ready` (a bool), `state_change_seq` and
@@ -177,6 +180,11 @@ def parse_agent(rec, pane=None):
         raise Unusable(f"the agent record has no usable pane_id ({pid!r})")
     if pane is not None and pid != pane:
         raise Unusable(f"the agent record is for pane {pid!r}, not the pinned pane {pane!r}")
+    term = rec.get("terminal_id") if "terminal_id" in rec else None
+    if "terminal_id" in rec and not _id(term):
+        raise Unusable(f"the agent record has no usable terminal_id ({term!r})")
+    if terminal is not None and term is not None and term != terminal:
+        raise Unusable(f"the agent record is for terminal {term!r}, not the pinned terminal {terminal!r}")
     kind = rec.get("agent")
     if not isinstance(kind, str) or not kind:
         raise Unusable(f"the agent record has no usable agent kind ({kind!r})")
@@ -197,7 +205,7 @@ def parse_agent(rec, pane=None):
         raise Unusable(f"the agent record's session id is not a string ({sv!r})")
     status = rec.get("agent_status")
     ready = rec.get("interactive_ready")
-    return {"pane_id": pid, "agent": kind, "name": name, "title": title, "cwd": cwd, "session": sv or None,
+    return {"pane_id": pid, "terminal": term, "agent": kind, "name": name, "title": title, "cwd": cwd, "session": sv or None,
             "status": status if isinstance(status, str) else None, "ready": ready if isinstance(ready, bool) else None,
             "state_seq": _int(rec.get("state_change_seq")), "completion_seq": _int(rec.get("completion_seq")),
             "completion_bad": "completion_seq" in rec and _int(rec.get("completion_seq")) is None}
@@ -214,11 +222,32 @@ def parse_pane(rec, pane):
     return title
 
 
-def lookup_agent(herdr, pane, pinned=None):
+def pane_terminal(herdr, pane, terminal=None):
+    """The terminal id of `pane` from a validated `pane get` (the pane record is for that pane and its `terminal_id` a nonempty
+    string, equal to `terminal` when given). OSError when the lookup fails, Unusable when the record does not parse."""
+    rec = herdr.pane(pane)
+    if not isinstance(rec, dict) or rec.get("pane_id") != pane:
+        raise Unusable(f"the pane record is not for pane {pane!r}")
+    term = rec.get("terminal_id")
+    if not _id(term):
+        raise Unusable(f"the pane record has no usable terminal_id ({term!r})")
+    if terminal is not None and term != terminal:
+        raise Unusable(f"pane {pane!r} now has terminal {term!r}, not the pinned terminal {terminal!r}")
+    return term
+
+
+def lookup_agent(herdr, pane, pinned=None, terminal=None):
     """The parsed agent record on `pane`, None when the pane hosts no agent. OSError for a failed lookup, Unusable for a
-    record that does not parse or is for another pane than `pinned`."""
+    record that does not parse, is for another pane than `pinned` or another terminal than `terminal`. Every record returned
+    carries its terminal: the agent answer's own `terminal_id` or, when it carries none, the one of a validated `pane get`
+    (also checked against `terminal`)."""
     raw = herdr.agent(pane)
-    return None if raw is None else parse_agent(raw, pinned)
+    if raw is None:
+        return None
+    a = parse_agent(raw, pinned, terminal)
+    if a["terminal"] is None:
+        a["terminal"] = pane_terminal(herdr, pane, terminal)
+    return a
 
 
 def check_agent(agent, pane, checkout):
@@ -267,8 +296,10 @@ def handoff_age(checkout, limit):
 
 
 class Cycle:
-    def __init__(self, herdr, log, clock, pane, checkout, opts):
-        self.h, self.log, self.clock, self.pane, self.checkout, self.o = herdr, log, clock, pane, checkout, opts
+    def __init__(self, herdr, log, clock, pane, terminal, checkout, opts):
+        # pane and terminal are pinned together at resolution (preflight): every record read later must carry both
+        self.h, self.log, self.clock, self.pane, self.terminal, self.checkout, self.o = herdr, log, clock, pane, terminal, checkout, opts
+        self.names = {None, "mml-orchestrator"}  # the names the orchestrator's agent may have (run() adds the one seen at the start)
         self.deadline = clock.now() + opts.timeout * 60
         if hasattr(herdr, "limit"):
             herdr.limit = self.deadline  # the same monotonic clock: no herdr call outlives the overall deadline
@@ -296,6 +327,25 @@ class Cycle:
             return None
         return a
 
+    def send(self, what, kind, *args):
+        """The one place the cycle changes anything in herdr (`/clear`, the pickup prompt, the retry's ctrl+u; a test greps this
+        file for any other call of Herdr.prompt / Herdr.keys). It writes by pane id, and only after a fresh strict read of that
+        pane immediately before: the agent record must parse, carry the pinned pane id AND terminal id, be the claude of this
+        checkout, not be a worker (name or title), and be named as the orchestrator is (the name seen at resolution, none (a
+        /clear loses it) or `mml-orchestrator` (team.sh gives it back)). Anything else, or a lookup that fails, writes nothing:
+        Failed (the cycle aborts). Returns what Herdr.prompt returns (the raw answer record or None) for kind "prompt"."""
+        self.check_time(what)
+        a = self.poll()
+        if a is None:
+            raise Failed(f"{what}: the pane could not be read (or hosts no agent) immediately before the write; nothing sent")
+        if a["name"] not in self.names:
+            raise Failed(f"{what}: the pane's agent is named {a['name']!r}, not as the orchestrator is ({sorted(n or '' for n in self.names)}); nothing sent")
+        if kind == "prompt":
+            return self.h.prompt(self.pane, *args)
+        if kind == "keys":
+            return self.h.keys(self.pane, *args)
+        raise ValueError(f"unknown kind of write {kind!r}")
+
     def delivered(self, a, base):
         """True when `a` (a parsed record, polled or from the answer of the prompt command) shows the prompt sent after `base`
         was read started a turn, one still running or already finished: working/blocked, a completed turn counted, or any
@@ -307,11 +357,11 @@ class Cycle:
         return a["state_seq"] is not None and base["state_seq"] is not None and a["state_seq"] != base["state_seq"]
 
     def poll(self):
-        """The pane's agent now, as a parsed record, identity re-checked against the pinned pane id (Failed if the record is
-        unusable, is for another pane or stopped being the orchestrator), or None while the pane has no agent or herdr does
+        """The pane's agent now, as a parsed record, identity re-checked against the pinned pane id and terminal id (Failed if the
+        record is unusable, is for another pane or terminal or stopped being the orchestrator), or None while the pane has no agent or herdr does
         not answer (both are transient around a /clear)."""
         try:
-            a = lookup_agent(self.h, self.pane, self.pane)
+            a = lookup_agent(self.h, self.pane, self.pane, self.terminal)
         except OSError as e:
             self.log(f"WARN: {e}")
             return None
@@ -358,6 +408,7 @@ class Cycle:
         o, log = self.o, self.log
         a = self.poll()
         check_agent(a, self.pane, self.checkout)
+        self.names.add(a["name"])
         age = handoff_age(self.checkout, o.max_handoff_age)
         log(f"cycle starting: pane {self.pane}, state {a['status']}, session {a['session']}, HANDOFF.md {age:.0f} min old, "
             f"settle {o.settle:g} s, timeout {o.timeout:g} min")
@@ -386,7 +437,7 @@ class Cycle:
         # (b) /clear, by pane id (the name is lost on /clear)
         log(f"sending '/clear' to pane {self.pane} (session {old})")
         try:
-            self.h.prompt(self.pane, "/clear")
+            self.send("sending the /clear", "prompt", "/clear")
         except OSError as e:
             raise Failed(str(e))
         self.wait_cleared(old, before)
@@ -413,7 +464,7 @@ class Cycle:
                         return
                     raise Failed("could not establish that no turn started before the retry; not resending (the pickup prompt may or may not have landed)")
                 try:
-                    self.h.keys(self.pane, "ctrl+u")
+                    self.send("clearing the input line", "keys", "ctrl+u")
                 except OSError as e:
                     log(f"WARN: {e}")
                 if self.gate("checking the agent before the retry prompt", base) is None:
@@ -421,7 +472,10 @@ class Cycle:
             log(f"sending the pickup prompt (attempt {attempt}): {o.prompt!r}")
             ack = None
             try:
-                ack = parse_agent(self.h.prompt(self.pane, o.prompt), self.pane)  # positive evidence only, and only if it parses
+                ack = parse_agent(self.send("sending the pickup prompt", "prompt", o.prompt), self.pane, self.terminal)  # positive evidence only, and only if it parses
+                if ack["terminal"] is None:  # an answer that does not say which terminal it is from proves nothing about this one
+                    log("WARN: the prompt command's answer carries no terminal id; not used as evidence")
+                    ack = None
             except OSError as e:
                 log(f"WARN: {e}")
             except Unusable as e:
@@ -509,13 +563,16 @@ def parse(argv):
     ap.add_argument("--land-timeout", type=float, default=10.0, help="seconds after a prompt for the agent to start working (default 10)")
     ap.add_argument("--session", help="a herdr test session (`herdr --session NAME`) instead of the running one")
     ap.add_argument("--checkout", help="the checkout the agent's cwd must be (default: this repository); a test seam")
+    ap.add_argument("--terminal", help=argparse.SUPPRESS)  # the terminal id the starting copy pinned; the detached copy refuses if the pane has another
     return ap.parse_args(argv)
 
 
 def preflight(args, herdr, checkout):
-    """Every guard that can be checked before anything is sent; Refused on the first that fails. Returns the pane id
-    the agent sits in, resolved once and validated: `--pane` may name the agent, but the name is lost on /clear and may be
-    reused, so everything later is addressed by this id and every later record must carry it."""
+    """Every guard that can be checked before anything is sent; Refused on the first that fails. Returns (pane id, terminal
+    id) of the agent, resolved once and validated: `--pane` may name the agent, but the name is lost on /clear and may be
+    reused, so everything later is addressed by this id, and a pane id can be reused by another terminal, so the terminal id
+    is pinned with it; every later record must carry both. A detached copy gets the terminal its parent pinned
+    (`--terminal`) and refuses if the pane now has another."""
     if "MML_ROLE" in os.environ:  # set at all, even empty: a worker's environment
         raise Refused(f"MML_ROLE={os.environ['MML_ROLE']!r} is set: this is a worker's environment")
     try:
@@ -523,11 +580,13 @@ def preflight(args, herdr, checkout):
     except (OSError, Unusable) as e:
         raise Refused(str(e))
     check_agent(agent, args.pane, checkout)
-    pane = agent["pane_id"]
+    pane, terminal = agent["pane_id"], agent["terminal"]
+    if args.terminal is not None and args.terminal != terminal:
+        raise Refused(f"pane {pane} now has terminal {terminal!r}, not the {args.terminal!r} the cycle was started on")
     if args.pane not in (pane, agent["name"]):
         raise Refused(f"--pane {args.pane!r} is neither the id ({pane!r}) nor the name ({agent['name']!r}) of the agent it resolved to")
     try:  # the resolved id must lead back to the same agent, whatever the name does from now on
-        again = lookup_agent(herdr, pane, pane)
+        again = lookup_agent(herdr, pane, pane, terminal)
     except (OSError, Unusable) as e:
         raise Refused(f"cannot confirm the resolved pane {pane}: {e}")
     check_agent(again, pane, checkout)
@@ -546,7 +605,7 @@ def preflight(args, herdr, checkout):
         except (OSError, Unusable) as e:
             raise Refused(f"cannot identify the calling pane {own}: {e}")
     handoff_age(checkout, args.max_handoff_age)
-    return pane
+    return pane, terminal
 
 
 def main(argv=None):
@@ -555,9 +614,9 @@ def main(argv=None):
     herdr = Herdr(args.session)
     log = Log(log_path(), echo=args.foreground and sys.stderr.isatty())  # a detached copy's stderr is the log itself
     try:
-        pane = preflight(args, herdr, checkout)
+        pane, terminal = preflight(args, herdr, checkout)
         if args.dry_run:
-            Cycle(herdr, log, Clock(), pane, checkout, args).run()
+            Cycle(herdr, log, Clock(), pane, terminal, checkout, args).run()
             return 0
         if not args.foreground:
             fd = lock_cycle()
@@ -565,7 +624,7 @@ def main(argv=None):
                 raise Refused("another cycle is running (lock held); see " + str(log_path()))
             os.close(fd)  # only a probe: the detached copy takes the lock for real
             out = open(log_path(), "a")
-            child = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--foreground", *argv_for_child(argv, pane)],
+            child = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--foreground", *argv_for_child(argv, pane, terminal)],
                                      stdin=subprocess.DEVNULL, stdout=out, stderr=out, close_fds=True, start_new_session=True,
                                      env={**os.environ, "PYTHONUNBUFFERED": "1"})
             log(f"started the detached cycle, pid {child.pid}")
@@ -574,7 +633,7 @@ def main(argv=None):
         fd = lock_cycle()
         if fd is None:
             raise Refused("another cycle is running (lock held)")
-        Cycle(herdr, log, Clock(), pane, checkout, args).run()
+        Cycle(herdr, log, Clock(), pane, terminal, checkout, args).run()
         return 0
     except Refused as e:
         log(f"REFUSED: {e}")
@@ -590,17 +649,17 @@ def main(argv=None):
         return 1
 
 
-def argv_for_child(argv, pane):
-    """The detached copy's arguments: ours, with --pane replaced by the resolved pane id."""
+def argv_for_child(argv, pane, terminal):
+    """The detached copy's arguments: ours, with --pane replaced by the resolved pane id and --terminal by the pinned terminal id."""
     out, skip = [], False
     for a in sys.argv[1:] if argv is None else argv:
         if skip:
             skip = False
-        elif a == "--pane":
+        elif a in ("--pane", "--terminal"):
             skip = True
-        elif not a.startswith("--pane="):
+        elif not a.startswith(("--pane=", "--terminal=")):
             out.append(a)
-    return out + ["--pane", pane]
+    return out + ["--pane", pane, "--terminal", terminal]
 
 
 if __name__ == "__main__":

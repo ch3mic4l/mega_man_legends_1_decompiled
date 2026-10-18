@@ -24,6 +24,7 @@ sys.path.insert(0, str(REPO / "tools"))
 import session_cycle as sc  # noqa: E402
 
 PANE = "wT:p1"
+TERM = "term_T1"  # the terminal the orchestrator's pane is pinned to (m7-cycle r6)
 
 
 # -- layer 1: Cycle against a simulated agent on a virtual clock -----------------------------------------------
@@ -48,11 +49,12 @@ class SimHerdr:
 
     def __init__(self, clock, status="done", events=(), clear="works", prompt_lands_after=1, screen=""):
         self.clock, self.calls = clock, []
-        self.a = {"pane_id": PANE, "agent": "claude", "agent_status": status, "cwd": "/co", "name": "mml-orchestrator", "interactive_ready": True,
+        self.a = {"pane_id": PANE, "terminal_id": TERM, "agent": "claude", "agent_status": status, "cwd": "/co", "name": "mml-orchestrator", "interactive_ready": True,
                   "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "completion_seq": 0,
                   "terminal_title_stripped": "MML Orchestrator"}
         self.events = sorted(events, key=lambda e: e[0])
         self.clear, self.lands_after, self.prompts, self.screen_text = clear, prompt_lands_after, 0, screen
+        self.pane_terminal = None  # what `pane get` reports as the terminal (None: TERM)
         self.screen_reads, self.screen_ok_reads = 0, None  # screen_ok_reads: reads that succeed before every later one fails
         clock.hooks.append(self.tick)
 
@@ -74,6 +76,13 @@ class SimHerdr:
         if pane != PANE:
             return None  # a name is not accepted after the /clear: only the pane id
         return None if self.a is None else json.loads(json.dumps(self.a))
+
+    def pane(self, pane):
+        """`pane get`: used for the terminal only when the agent record carries none."""
+        self.calls.append(("pane", pane))
+        if pane != PANE:
+            raise OSError("herdr pane get failed (simulated: no such pane)")
+        return {"pane_id": PANE, "terminal_id": self.pane_terminal if self.pane_terminal is not None else TERM, "terminal_title_stripped": "pane"}
 
     def prompt(self, pane, text):
         self.calls.append(("prompt", pane, text))
@@ -121,7 +130,7 @@ def make(checkout, tmp_path, **kw):
     sim = SimHerdr(clock, **kw)
     sim.a["cwd"] = str(checkout)
     log = sc.Log(tmp_path / "cycle.log")
-    return sc.Cycle(sim, log, clock, PANE, checkout, o), sim, clock
+    return sc.Cycle(sim, log, clock, PANE, TERM, checkout, o), sim, clock
 
 
 def sent_texts(sim):
@@ -496,6 +505,10 @@ FAKE = textwrap.dedent(
             out = {"id": "x", "result": {"agent": rec, "type": "agent_info"}}
         elif args[:2] == ["pane", "get"]:
             p = st.get("panes", {}).get(args[2])
+            if p is None and args[2] in st["agents"] and args[2] not in st.get("pane_missing", []):  # a pane that hosts an agent answers `pane get` with the terminal under it
+                a_ = st["agents"][args[2]]
+                p = {"terminal_id": st.get("pane_terminal", {}).get(args[2], a_.get("terminal_id", "term_" + args[2])),
+                     "terminal_title_stripped": a_.get("terminal_title_stripped", "")}
             if p is None:
                 err("pane_not_found")
             out = {"id": "x", "result": {"pane": p if st.get("panes_literal") else dict(p, pane_id=args[2]), "type": "pane_info"}}
@@ -541,7 +554,7 @@ class Env:
         self.state = tmp_path / "state.json"
         self.cache = tmp_path / "cache"
         self.st = {"t0": time.time(), "calls": [], "events": [], "agents": {
-            PANE: {"agent": "claude", "agent_status": "done", "cwd": str(self.co), "name": "mml-orchestrator", "interactive_ready": True,
+            PANE: {"agent": "claude", "terminal_id": TERM, "agent_status": "done", "cwd": str(self.co), "name": "mml-orchestrator", "interactive_ready": True,
                    "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "completion_seq": 0,
                    "terminal_title_stripped": "MML Orchestrator"}}}
         self.save()
@@ -1168,3 +1181,223 @@ def test_a_calling_pane_record_that_is_not_for_that_pane_is_refused(env, pane_re
     env.save()
     r = env.run(*FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
     assert r.returncode == 2 and "cannot identify the calling pane" in r.stderr and env.sends() == [], r.stderr
+
+
+# -- m7-cycle r6: the pinned terminal, the worker-title prefixes, and one guarded write path ---------------------------
+
+TERMINAL_REPLACED = {"terminal_id": "term_replacement", "agent_session": {"kind": "id", "value": "other"}, "state_change_seq": 0}
+
+
+def test_a_terminal_replaced_before_the_clear_aborts_with_nothing_sent(checkout, tmp_path):
+    # review r5 finding 2: a reused pane id with a new terminal, new session id and a reset counter used to receive both prompts
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    sim.at(5, **TERMINAL_REPLACED)
+    sim.set = lambda **f: sim.a.update(f)  # the replacement's counter really restarts
+    with pytest.raises(sc.Failed, match="pane changed.*terminal"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_a_terminal_replaced_after_the_clear_aborts_before_the_pickup_prompt(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        if t == "/clear":
+            sim.at(2.0, **TERMINAL_REPLACED)  # after the new session started, before it is ready
+        return r
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="pane changed.*terminal"):
+        cyc.run()
+    assert sent_texts(sim) == ["/clear"]
+
+
+def test_a_terminal_replaced_between_the_gate_and_the_write_is_caught_by_the_write(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    gate = cyc.gate
+
+    def gated(what, ref):
+        r = gate(what, ref)
+        sim.a["terminal_id"] = "term_replacement"  # the gate passed, then the pane is replaced
+        return r
+
+    cyc.gate = gated
+    with pytest.raises(sc.Failed, match="pane changed.*terminal"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+@pytest.mark.parametrize("when", ["before the clear", "before the pickup"])
+def test_without_a_terminal_in_the_agent_answer_a_validated_pane_lookup_pins_it(checkout, tmp_path, when):
+    # the agent answer carries no terminal_id: every record gets its terminal from `pane get`, and a replacement is seen there
+    cyc, sim, clock = make(checkout, tmp_path, status="working" if when == "before the clear" else "done",
+                           events=[(30, {"agent_status": "done"})] if when == "before the clear" else [])
+    sim.a.pop("terminal_id")
+    if when == "before the clear":
+        clock.hooks.append(lambda t: setattr(sim, "pane_terminal", "term_replacement") if t >= 5 else None)
+    else:
+        orig = sim.prompt
+        sim.prompt = lambda p, t: (orig(p, t), setattr(sim, "pane_terminal", "term_replacement") if t == "/clear" else None)[0]
+    with pytest.raises(sc.Failed, match="pane changed.*terminal"):
+        cyc.run()
+    assert sent_texts(sim) == ([] if when == "before the clear" else ["/clear"])
+
+
+def test_without_a_terminal_in_the_agent_answer_the_cycle_still_runs_on_the_pane_lookup(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a.pop("terminal_id")
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+    assert ("pane", PANE) in sim.calls
+
+
+@pytest.mark.parametrize("bad", [None, "", 7, False, ["term_T1"], "term T1"], ids=repr)
+def test_a_malformed_terminal_id_in_the_agent_record_is_refused(env, bad):
+    set_override(env, terminal_id=bad)
+    r = env.run(*FAST)
+    assert r.returncode == 2 and "terminal_id" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("pane_rec", [{"terminal_id": None}, {"terminal_id": ""}, {"terminal_id": 7}, {}, None],
+                         ids=["null", "empty", "number", "missing", "pane_not_found"])
+def test_no_terminal_in_the_agent_answer_and_no_usable_one_in_the_pane_lookup_is_refused(env, pane_rec):
+    set_override(env, terminal_id="DELETE")
+    if pane_rec is not None:
+        env.st["panes"] = {PANE: dict(pane_rec, terminal_title_stripped="MML Orchestrator")}
+    else:
+        env.st["pane_missing"] = [PANE]
+    env.save()
+    r = env.run(*FAST)
+    assert r.returncode == 2 and env.sends() == [], r.stderr
+
+
+def test_the_terminal_replaced_while_the_cycle_runs_is_exit_1_and_stops_sending(env):
+    env.st["events"] = [{"at": 0.0, "pane": PANE, "set": {"agent_status": "working"}},
+                        {"at": 0.6, "pane": PANE, "set": {"agent_status": "done", "terminal_id": "term_replacement"}}]
+    env.save()
+    r = env.run("--foreground", *FAST)
+    assert r.returncode == 1 and "terminal" in r.stderr and env.sends() == [], r.stderr
+
+
+def test_the_detached_copy_refuses_when_the_pane_has_another_terminal_than_its_parent_pinned(env):
+    r = env.run("--foreground", "--terminal", "term_other", *FAST)
+    assert r.returncode == 2 and "term_other" in r.stderr and env.sends() == [], r.stderr
+
+
+def test_the_terminal_is_handed_to_the_detached_copy():
+    argv = sc.argv_for_child(["--pane", "mml-orchestrator", "--terminal", "stale", "--settle", "1"], PANE, TERM)
+    assert argv == ["--settle", "1", "--pane", PANE, "--terminal", TERM]
+
+
+def test_an_answer_for_another_terminal_is_no_evidence_that_the_prompt_landed(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        return dict(sim.a, agent_status="working", terminal_id="term_replacement") if t == sc.DEFAULT_PROMPT else r
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="did not land after one retry"):
+        cyc.run()
+
+
+def test_an_answer_without_a_terminal_is_no_evidence_either(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, prompt_lands_after=99)
+    orig = sim.prompt
+
+    def prompt(p, t):
+        r = orig(p, t)
+        return {k: v for k, v in dict(sim.a, agent_status="working").items() if k != "terminal_id"} if t == sc.DEFAULT_PROMPT else r
+
+    sim.prompt = prompt
+    with pytest.raises(sc.Failed, match="did not land after one retry"):
+        cyc.run()
+
+
+def test_the_orchestrators_name_changing_to_another_name_stops_the_writes(checkout, tmp_path):
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    sim.at(5, name="somebody-else")
+    with pytest.raises(sc.Failed, match="named 'somebody-else'"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+@pytest.mark.parametrize("title", ["MML Coder2", "MML Coder2 | MML1", "MML Reviewer3", "MML Reviewer3 | x", "MML Automater2", "MML Coder 2", "MML Coder"])
+def test_a_title_changed_during_the_wait_to_a_worker_prefix_aborts_with_nothing_sent(checkout, tmp_path, title):
+    # review r5 finding 7: the word boundary let "MML Coder2" through; team.sh refuses every title that starts with these words
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    sim.at(5, terminal_title_stripped=title)
+    with pytest.raises(sc.Failed, match="pane changed.*worker's title"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+@pytest.mark.parametrize("title", ["MML Coder2", "MML Coder2 | MML1", "MML Reviewer3", "MML Automater2", "MML Coder10"])
+@pytest.mark.parametrize("name", ["mml-orchestrator", None])
+def test_a_target_titled_with_an_unspaced_worker_prefix_is_refused(env, title, name):
+    env.agent(name=name, terminal_title_stripped=title)
+    r = env.run(*FAST)
+    assert r.returncode == 2 and "worker's title" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("title", ["MML Coder2", "MML Reviewer3", "MML Automater2"])
+def test_a_calling_pane_with_an_agent_and_an_unspaced_worker_prefix_is_refused(env, title):
+    env.st["agents"]["wT:p2"] = {"agent": "claude", "agent_status": "idle", "cwd": str(env.co), "name": None, "state_change_seq": 1,
+                                 "completion_seq": 0, "terminal_title_stripped": title}
+    env.save()
+    r = env.run(*FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
+    assert r.returncode == 2 and "worker's title" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("title", ["MML Coder2", "MML Reviewer3", "MML Automater2"])
+def test_a_calling_pane_without_an_agent_and_an_unspaced_worker_prefix_is_refused(env, title):
+    env.st["panes"] = {"wT:p2": {"terminal_title_stripped": title}}
+    env.save()
+    r = env.run(*FAST, env=env.env(HERDR_PANE_ID="wT:p2"))
+    assert r.returncode == 2 and "worker's title" in r.stderr and env.sends() == [], r.stderr
+
+
+@pytest.mark.parametrize("title", ["MML Orchestrator", "Coder", "MML", "mml coder2", "My MML Coder2"])
+def test_other_titles_are_not_workers(checkout, tmp_path, title):
+    cyc, sim, clock = make(checkout, tmp_path)
+    sim.a["terminal_title_stripped"] = title
+    cyc.run()
+    assert sent_texts(sim) == ["/clear", sc.DEFAULT_PROMPT]
+
+
+def test_no_herdr_write_call_exists_outside_the_guarded_function():
+    """Every Herdr.prompt / Herdr.keys call (the only two herdr calls that change anything) is inside Cycle.send, which
+    reads the pane immediately before; no other code names a write verb in a herdr command line."""
+    import ast
+    tree = ast.parse((REPO / "tools" / "session_cycle.py").read_text())
+    parents = {}
+    for node in ast.walk(tree):
+        for child in ast.iter_child_nodes(node):
+            parents[child] = node
+
+    def enclosing(node):
+        names = []
+        while node in parents:
+            node = parents[node]
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                names.append(node.name)
+        return list(reversed(names))
+
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ("prompt", "keys")]
+    assert calls, "the guarded writes disappeared from the file?"
+    for n in calls:
+        assert enclosing(n) == ["Cycle", "send"], f"line {n.lineno}: a write outside Cycle.send: {enclosing(n)}"
+    # the verbs of the herdr command line live only in the transport methods of Herdr
+    verbs = {"prompt", "send-keys", "send-text", "rename", "close", "resize", "move", "split", "start"}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "run" and n.args:
+            first = n.args[0]
+            if isinstance(first, ast.Constant) and first.value in ("agent", "pane"):
+                second = n.args[1] if len(n.args) > 1 else None
+                if isinstance(second, ast.Constant) and second.value in verbs:
+                    assert enclosing(n) in (["Herdr", "prompt"], ["Herdr", "keys"]), f"line {n.lineno}: herdr {first.value} {second.value} outside the transport"
+    src = (REPO / "tools" / "session_cycle.py").read_text()
+    assert src.count("subprocess.run(") == 1 and src.count("subprocess.Popen(") == 1  # the herdr transport, and the detached copy of ourselves
