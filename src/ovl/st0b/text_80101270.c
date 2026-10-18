@@ -1998,7 +1998,13 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DC8);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801060E0);
+void func_801060E0(StgRec *r) {
+    u8 *b = (u8 *)r; /* PS1-layout: 0x434..0x43A have no named StgRec fields */
+
+    *(u16 *)(b + 0x438) = 0; /* PS1-layout */
+    *(u16 *)(b + 0x43A) = 0; /* PS1-layout */
+    b[0x434] = b[0x434] + 1; /* PS1-layout */
+}
 
 void func_80106B08(StgRec *, s32);
 
@@ -2040,7 +2046,20 @@ void func_801060F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106228);
+void func_80106228(StgRec *r) {
+    u8 *b = (u8 *)r; /* PS1-layout: the 0x43C..0x45E bytes have no named StgRec fields */
+    u8 *flags;
+
+    r->f15E = 0x4210;
+    b[0x43C] = b[0x43C] + 1; /* PS1-layout */
+    r->f440 = 0;
+    *(u16 *)(b + 0x442) = 0; /* PS1-layout */
+    r->f0D = r->f0D + 1;
+    flags = PS1_P(u8, *(u32 *)(b + 0x450)); /* PS1-layout */
+    r->f380 = r->f380 & 0xBFFF;
+    *flags |= 2;
+    *(u16 *)(b + 0x45E) = 0; /* PS1-layout */
+}
 
 extern s16 D_8011ABD4;
 extern s16 D_8011ABD6;
