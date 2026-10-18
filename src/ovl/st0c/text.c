@@ -18,7 +18,11 @@
 #include "psyq/libgpu.h"
 #include "ovl/st0c_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010012C);
+extern u32 D_8010BE80[];
+
+void func_8010012C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010BE80[arg0->f04])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100168);
 
