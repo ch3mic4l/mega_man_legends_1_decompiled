@@ -4922,10 +4922,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C8CC);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw, like func_8002C8CC but from a position instead of an actor:
- * arg0 is 8 bytes of halfwords (x +0, y +2, z +4, +6 the next f6 value). The height is what the height probe func_80048EA4 finds at that position (no vector, no offset,
- * the mask 0xFFFF); the record gets x, the height, z, arg1 with the halfword +6 in bits 14.., the low 12 bits of arg3 with arg2 / 64 above them, and the
+ * pos is 8 bytes of halfwords (x +0, y +2, z +4, +6 the next f6 value). The height is what the height probe func_80048EA4 finds at that position (no vector, no offset,
+ * the mask 0xFFFF); the record gets x, the height, z, flags8 with the halfword +6 in bits 14.., the low 12 bits of low12 with div64 / 64 above them, and the
  * height's difference from y. */
-void func_8002CA10(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+void func_8002CA10(u8 *pos, s32 flags8, s32 div64, s32 low12) {
     u32 n = D_800987D8[0];
 
     if (n < 0x40) {
@@ -4933,18 +4933,18 @@ void func_8002CA10(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
         s32 h;
         u32 w4, w6, cnt, w2;
 
-        q->f0 = *(u16 *)arg0;
-        h = func_80048EA4(arg0, 0, 0, 0xFFFF);
+        q->f0 = *(u16 *)pos;
+        h = func_80048EA4(pos, 0, 0, 0xFFFF);
         q->f2 = h;
-        /* the original's order of loads and stores (they can overlap when arg0 lies in the queue or on the count): +4 before the store of +6, the
+        /* the original's order of loads and stores (they can overlap when pos lies in the queue or on the count): +4 before the store of +6, the
          * count read again after the store of +8, +2 after that and before the count's store (as func_8002C8CC) */
-        w4 = *(u16 *)(arg0 + 4);
-        q->f6 = (arg3 & 0xFFF) | ((arg2 >> 6) << 12);
+        w4 = *(u16 *)(pos + 4);
+        q->f6 = (low12 & 0xFFF) | ((div64 >> 6) << 12);
         q->f4 = w4;
-        w6 = *(u16 *)(arg0 + 6);
-        q->f8 = arg1 | (w6 << 14);
+        w6 = *(u16 *)(pos + 6);
+        q->f8 = flags8 | (w6 << 14);
         cnt = D_800987D8[0];
-        w2 = *(u16 *)(arg0 + 2);
+        w2 = *(u16 *)(pos + 2);
         D_800987D8[0] = cnt + 1;
         q->fA = h - w2;
     }
