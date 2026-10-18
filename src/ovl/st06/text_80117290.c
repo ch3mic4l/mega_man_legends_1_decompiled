@@ -907,7 +907,16 @@ void func_8011AD50(StgRec *arg0) {
     PS1_FN(StgFn, D_80125A6C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011AD8C);
+extern s32 D_8012BB18;
+
+void func_8011AD8C(StgRec *arg0) {
+    s32 key;
+
+    key = func_8003AC24(0x200000);
+    D_8012BB18 = 0;
+    arg0->f1C = key;
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011ADD0);
 
