@@ -55,7 +55,7 @@ void func_8011C870(StgRec *arg0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = *(StgPos *)&arg0->f180[i];
+                fx->f38 = *(StgPos *)((u8 *)arg0 + 0x180 + i * 8); /* PS1-layout: the walk runs past f180[10] (up to 15 positions) */
                 fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
                 fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF));
                 fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));

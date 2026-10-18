@@ -319,7 +319,7 @@ void func_801169B0(StgRec *arg0) {
     s32 s1;
     u8 *s2;
 
-    s2 = arg0->f4E0;
+    s2 = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the accesses via s2 continue past f4E0 (+0x20..+0x38) */
     if (arg0->f0D != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
             t = arg0->fB2;
@@ -381,7 +381,7 @@ void func_80116C10(StgRec *r) {
     u8 *temp_s1;
     s32 temp_v0;
 
-    temp_s1 = r->f4E0;
+    temp_s1 = (u8 *)r + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the access at +0x14 continues past f4E0 */
     *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ = 0;
     if (func_8004B414((u8 *)r) & 0xF00) {
         *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 1;
@@ -457,7 +457,7 @@ void func_80116E50(StgRec *arg0) {
 
 void func_80116EBC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *e = arg0->f4E0;
+    u8 *e = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the accesses via e continue past f4E0 (+0x34..+0x38) */
     s16 temp_a1;
     s32 temp_a0;
     u16 temp_v0;
@@ -493,7 +493,7 @@ void func_80116EBC(StgRec *arg0) {
     temp_v0_2 = *(u16 *)(e + 0x34) - 1; /* PS1-layout: record +0x514: the unnamed bytes at 0x514 (pad4F4) */
     *(u16 *)(e + 0x34) = temp_v0_2; /* PS1-layout: record +0x514: the unnamed bytes at 0x514 (pad4F4) */
     if (!(temp_v0_2 & 0xFFFF)) {
-        if (*(u32 *)(e + 0x10) == 0) { /* PS1-layout: record +0x4F0: the unnamed bytes at 0x4F0 (pad442) */
+        if (*(u32 *)(e + 0x10) == 0) { /* PS1-layout: the word at +0x10 of f4E0 (record +0x4F0), kept as a byte pointer for the matching codegen */
             func_801177CC(arg0);
             func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
             return;
