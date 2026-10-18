@@ -128,6 +128,9 @@
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 
+/* The same lookup's table for the wrapper func_8002F9EC, whose only caller found so far is st05's func_8011ADB4 (a stage object whose byte +3 is 1). Name tentative. */
+#define ENTRY_TABLE_ALT 0x80190000
+
 /* The same lookup's table for the wrapper func_8002FA10, whose only callers are the SUPPORT overlay's weapon-list set-up. Name tentative. */
 #define ENTRY_TABLE_SUPPORT 0x801F2000
 

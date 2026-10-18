@@ -741,7 +741,7 @@ void func_8011A9EC(StgRec *obj) {
 
 extern u8 D_801319C8[];
 extern u32 D_8009884C;
-void func_8002F9EC(u8 *, s32);
+void func_8002F9EC(u8 *, u8 *);
 
 /* Entry 0 of D_80131988 (the mode handler table of func_8011A9EC): the set-up of the stage object, as a mode handler: sets bit 1 of the flags, clears +0x54 and +0x58, takes the heading +0x56 from the
  * top bits of +0xC when the byte +3 is 0 (and keeps the top nibble of +0xC), the bank wrapper func_8002F9C4 (func_8002F9EC for +3 = 1), the draw words 0x04000400 / 0x400, the sub-record at +0x440 (flags
