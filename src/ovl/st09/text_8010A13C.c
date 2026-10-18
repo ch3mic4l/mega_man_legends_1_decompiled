@@ -1674,9 +1674,30 @@ void func_80110018(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801101D4);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801103D0);
+void func_8003187C(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80110410);
+void func_801103D0(StgRec *arg0) {
+    func_8003187C((u8 *)arg0);
+    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x514))); /* PS1-layout */
+    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x518))); /* PS1-layout */
+}
+
+void func_80110410(StgRec *arg0) {
+    StgTabLink *t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        t->f08 = 0;
+        /* fall through */
+    case 1:
+        if ((t->f00 & 0x20) || (t->f14 & PSX_TAG_ADDR_MASK) != 0) {
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8011047C);
 
