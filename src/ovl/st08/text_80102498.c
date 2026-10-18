@@ -1342,7 +1342,33 @@ void func_80106EB8(StgRec *arg0, s32 arg1) {
     *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106F40);
+s32 func_80030254(u8 *, StgRec *);
+void func_80107008(u8 *arg0, u8 arg1);
+void func_80107028(u8 *arg0, u8 arg1);
+
+void func_80106F40(StgRec *arg0) {
+    u32 dist;
+
+    dist = func_80030254(D_800B51B0, arg0);
+    if (dist < 0x258) {
+        if (dist < 0x190) {
+            if (arg0->f08 != 4) {
+                arg0->f08 = 4;
+            }
+        } else if (arg0->f08 != 3) {
+            arg0->f08 = 3;
+            /* the three calls are repeated in both arms: a shared tail changes the branch layout */
+            func_800322A8((u8 *)arg0, 2, 0);
+            func_80107028((u8 *)arg0, 0);
+            func_80107008((u8 *)arg0, 1);
+        }
+    } else if ((u32)(arg0->f08 - 1) >= 2) {
+        arg0->f08 = 1;
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_80107028((u8 *)arg0, 0);
+        func_80107008((u8 *)arg0, 1);
+    }
+}
 
 void func_80107008(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
@@ -1366,7 +1392,19 @@ void func_80107028(u8 *arg0, u8 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107050);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107180);
+void func_80107180(StgRec *arg0, s32 arg1) {
+    s32 r;
+
+    if (arg1 != 0) {
+        arg0->f0C++;
+        if ((s8)arg0->f0C >= 0x3D) {
+            arg0->f0C = 0;
+            r = (rand() & 0x3F) + 0x7D0;
+            arg0->f08 = 8;
+            arg0->f66 = (arg0->f56 + r) & 0xFFF;
+        }
+    }
+}
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
