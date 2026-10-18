@@ -86,7 +86,124 @@ void func_80048620(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048704);
+extern s8 D_800C356C[]; /* the request record's bytes mode, b18 and b19, by name: unsized, beyond the gp window */
+extern s8 D_800C3570[];
+extern s8 D_800C3571[];
+extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
+void func_80048A9C(u8 *rec);
+void func_8001E6C0(s32 x, s32 y, s32 z);
+void func_8001EC0C(void);
+void func_8001F070(void);
+
+/* Phase 1 of the scene transition that a door starts (the scene record D_800C4C48 through func_800485E4, byte +4 = 1; byte +5 is the step, 14 steps, most of them
+ * advance it by one when their condition holds). Steps 0 and 8 place the player at the saved position that the request record names (0: its pos with the heading
+ * h10, 8: its dst with the heading ang, after D_800BC7F0 is set from D_8008A9E4 like func_80048620 does for D_8008A9D4): func_8001E6C0 on the point, player kind 3 and
+ * byte +9 = 1, and the saved position (+0x438: x and z moved 64/4096 of a turn's sine and cosine along the heading, y as is or one below), fixed-point copy
+ * (+0x428), heading (+0x442) and animation byte (+0x448 = 0x30); steps 1 and 9 raise scene flag 0x7B1; 2 and 10 wait for flag 0x7B2 to clear and advance the
+ * player's byte +9 (step 2 also clears the record's byte +0xA); 3 and 11 run func_80048A9C; 4 and 12 clear flag 0x7B1; 5 waits for flag 0x7B2 to clear and sets
+ * the request's mode 1, byte +0x19 = 10, byte +0x18 = 2; 6 waits for mode 2, 7 for flag 0x7B2 clear and sets mode 3; 8 also waits for mode 0; 13 waits for
+ * flag 0x7B2 clear, clears 0x7B0, sets 0x7B3 and moves the record on to phase 2 (byte +4 + 1, step 0). Every call ends with func_8001EC0C and func_8001F070. */
+void func_80048704(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    Stg_req *req = D_800C3558;
+    s16 c;
+
+    switch (rec[5]) {  /* PS1-layout: the step byte +5 */
+    case 0:
+        func_8001E6C0(req->pos[0], req->pos[1], req->pos[2]);
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedPos.x = req->pos[0] + (rsin((s16)req->h10) * 64 >> 12);
+        pl->savedPos.y = pl->pos.y;
+        c = rcos((s16)req->h10) * 64 >> 12;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        pl->savedPos.z = req->pos[2] + c;
+        pl->savedFix.x = pl->savedPos.x << 16;
+        pl->savedFix.y = pl->savedPos.y << 16;
+        pl->savedFix.z = pl->savedPos.z << 16;
+        pl->savedRot.y = req->h10;
+        rec[5] = rec[5] + 1;  /* PS1-layout */
+        break;
+    case 2:
+        if (func_8001DA58(0x7B2) == 0) {
+            pl->f09 = pl->f09 + 1;
+            rec[0xA] = 0;  /* PS1-layout */
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 5:
+        if (func_8001DA58(0x7B2) == 0) {
+            D_800C356C[0] = 1;
+            D_800C3571[0] = 0xA;
+            D_800C3570[0] = 2;
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 6:
+        if (D_800C356C[0] == 2) {
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 7:
+        if (func_8001DA58(0x7B2) == 0) {
+            D_800C356C[0] = 3;
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 8:
+        if (D_800C356C[0] == 0) {
+            D_800BC7F0[0] = D_8008A9E4[(s16)req->ang >> 10];
+            func_8001E6C0(req->dst[0], req->dst[1], req->dst[2]);
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedPos.x = req->dst[0] + (rsin((s16)req->ang) * 64 >> 12);
+            pl->savedPos.y = req->dst[1] - 1;
+            c = rcos((s16)req->ang) * 64 >> 12;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->f448 = 0x30;
+            pl->savedPos.z = req->dst[2] + c;
+            pl->savedFix.x = pl->savedPos.x << 16;
+            pl->savedFix.y = pl->savedPos.y << 16;
+            pl->savedFix.z = pl->savedPos.z << 16;
+            pl->savedRot.y = req->ang;
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 1:
+    case 9:
+        rec[5] = rec[5] + 1;  /* PS1-layout */
+        func_8001DA8C(0x7B1);
+        break;
+    case 10:
+        if (func_8001DA58(0x7B2) == 0) {
+            pl->f09 = pl->f09 + 1;
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 3:
+    case 11:
+        func_80048A9C(rec);
+        break;
+    case 4:
+    case 12:
+        func_8001DCD0(0x7B1);
+        rec[5] = rec[5] + 1;  /* PS1-layout */
+        break;
+    case 13:
+        if (func_8001DA58(0x7B2) == 0) {
+            func_8001DCD0(0x7B0);
+            func_8001DA8C(0x7B3);
+            rec[5] = 0;  /* PS1-layout */
+            rec[4] = rec[4] + 1;  /* PS1-layout */
+        }
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A40);
 
