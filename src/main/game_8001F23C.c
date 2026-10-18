@@ -4916,7 +4916,42 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002C8CC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by a test (src/pc/functest/func_8002CA10.c). Not matched at -G32 (docs/hard.md): the asm reads
+ * the count word D_800987D8 by its full address three times, the [] extern the PC link needs makes cc1 share one address register. */
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+
+/* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw, like func_8002C8CC but from a position instead of an actor:
+ * arg0 is 8 bytes of halfwords (x +0, y +2, z +4, +6 the next f6 value). The height is what the height probe func_80048EA4 finds at that position (no vector, no offset,
+ * the mask 0xFFFF); the record gets x, the height, z, arg1 with the halfword +6 in bits 14.., the low 12 bits of arg3 with arg2 / 64 above them, and the
+ * height's difference from y. */
+void func_8002CA10(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    u32 n = D_800987D8[0];
+
+    if (n < 0x40) {
+        QueueRec *q = &D_800ACE00[n];
+        s32 h;
+        u32 w4, w6, cnt, w2;
+
+        q->f0 = *(u16 *)arg0;
+        h = func_80048EA4(arg0, 0, 0, 0xFFFF);
+        q->f2 = h;
+        /* the original's order of loads and stores (they can overlap when arg0 lies in the queue or on the count): +4 before the store of +6, the
+         * count read again after the store of +8, +2 after that and before the count's store (as func_8002C8CC) */
+        w4 = *(u16 *)(arg0 + 4);
+        q->f6 = (arg3 & 0xFFF) | ((arg2 >> 6) << 12);
+        q->f4 = w4;
+        w6 = *(u16 *)(arg0 + 6);
+        q->f8 = arg1 | (w6 << 14);
+        cnt = D_800987D8[0];
+        w2 = *(u16 *)(arg0 + 2);
+        D_800987D8[0] = cnt + 1;
+        q->fA = h - w2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002CA10);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
