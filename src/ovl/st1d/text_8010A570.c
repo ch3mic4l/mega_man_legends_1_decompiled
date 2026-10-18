@@ -869,7 +869,7 @@ void func_8010E278(StgRec *arg0) {
         arg0->fCA &= 0x7F;
         return;
     }
-    arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, *(s16 *)(sub + 0x3A) /* PS1-layout */)) & 0xFFF);
+    arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
 
