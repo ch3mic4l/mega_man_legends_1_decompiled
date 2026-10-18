@@ -1098,7 +1098,81 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C198);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C5D8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C720);
+void func_8001B33C(void);
+extern StgPos D_80131A1C;
+extern u8 D_80131A4C[12];
+
+/* Step of an effect object (stage 05): on a non-negative life it sets scene flag 0x660 and calls func_8001B33C. State 0 loads the position from D_80131A1C and its 16.16 copy; state 1 (0x30
+ * frames) marks the sparks: every fourth frame it spawns an effect (kind 7) at one of the vectors f180[D_80131A4C[f0B >> 2]] and sets the byte at 0xF9 + 4 * that index; state 2 turns f46 by 0x80 per frame
+ * and moves until f180[0].vy reaches -0x64; state 3 spawns the final effect (kind 7, id 0x24) at the position with y = -1 and hands the object over (f08 = 2, state 0). */
+void func_8011C720(StgRec *arg0) {
+    StgFx *fx;
+    StgPos p;
+    u8 idx;
+    u16 t; /* f46 + 0x80 as an unsigned halfword: the stored value and the s16 argument come from one register (matching form) */
+    s32 off; /* idx * 4 kept in its own variable: written inline, the base and the offset are added in the other order (matching form) */
+    u8 next; /* state + 1 read before the position copy is used: stored last, but a direct state++ there is scheduled after the loads (matching form) */
+
+    if (((PL_WORK *)D_800B51B0)->life >= 0) {
+        func_8001DA8C(0x660);
+        func_8001B33C();
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->pos = D_80131A1C;
+        next = arg0->state + 1;
+        arg0->f1C = (u32)arg0->pos.x << 0x10;
+        arg0->f20 = (u32)arg0->pos.y << 0x10;
+        arg0->f24 = (u32)arg0->pos.z << 0x10;
+        arg0->state = next;
+        break;
+    case 1:
+        arg0->fAC = 0x20;
+        if (!(arg0->f0B & 3)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 7;
+                fx->f2 = 0x80;
+                fx->f3 = 2;
+                idx = D_80131A4C[arg0->f0B >> 2];
+                off = idx * 4;
+                p = *(StgPos *)&arg0->f180[idx];
+                fx->f38 = p;
+                *((s8 *)arg0 + off + 0xF9) = -1; /* PS1-layout */
+            }
+        }
+        arg0->f0B = arg0->f0B + 1;
+        if (arg0->f0B >= 0x30) {
+            arg0->f0B = 0;
+            arg0->f46 = 0;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 2:
+        t = arg0->f46 + 0x80;
+        arg0->f46 = t;
+        func_8002FEA4((u8 *)arg0, 0, (s16)t, 0);
+        if (arg0->f180[0].vy >= -0x64) {
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 3:
+        p = arg0->pos;
+        p.y = -1;
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 7;
+            fx->f2 = 0x80;
+            fx->f3 = 0x24;
+            fx->f38 = p;
+        }
+        arg0->f08 = 2;
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword at +0xA, state and f0B */
+        func_80052528((s32)PS1_A(arg0));
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C9B0);
 
@@ -1412,7 +1486,96 @@ void func_8011E334(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011E490);
+/* A five-state effect step: state f0D 0 starts the animation and spawns one spark (kind 1, id 0x83, near the position), 1..3 count f0F frames (0x3C, 0x3C, 0x78), turn the
+ * heading by -0x10 in states 2 and 3, move by 0x166 and spawn a spark each frame, then advance f0D. The spark block is written in each arm: cc1 merges the tails again. */
+void func_8011E490(StgRec *arg0) {
+    StgFx *fx;
+    u8 c;
+
+    if (arg0->fA4 == 4 || arg0->fA4 == 0xA) {
+        func_8001A050(0x112, &arg0->pos);
+    }
+    switch (arg0->f0D) {
+    case 0:
+        func_800322A8((u8 *)arg0, 6, 4);
+        func_8002FEA4((u8 *)arg0, 0x166, 0, 0);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x83;
+            fx->f3 = 0;
+            fx->f1C = arg0->pos.x + (rand() & 0x3F) - 0x1F;
+            fx->f1E = arg0->pos.y + (rand() & 0x1F) - 0xF;
+            fx->f20 = arg0->pos.z + (rand() & 0x3F) - 0x1F;
+        }
+        arg0->f0F = arg0->f0F + 1;
+        arg0->f0D = (u8)arg0->f0D + 1; /* lbu/addiu/sb: f0D is read unsigned here, a plain ++ takes lb */
+        break;
+    case 1:
+        func_80032488(arg0);
+        c = arg0->f0F + 1;
+        arg0->f0F = c;
+        if ((s8)c == 0x3C) {
+            arg0->f0F = 0;
+            arg0->f0D = (u8)arg0->f0D + 1;
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, 0x166, 0, 0);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x83;
+            fx->f3 = 0;
+            fx->f1C = arg0->pos.x + (rand() & 0x3F) - 0x1F;
+            fx->f1E = arg0->pos.y + (rand() & 0x1F) - 0xF;
+            fx->f20 = arg0->pos.z + (rand() & 0x3F) - 0x1F;
+        }
+        break;
+    case 2:
+        func_80032488(arg0);
+        c = arg0->f0F + 1;
+        arg0->f0F = c;
+        if ((s8)c == 0x3C) {
+            arg0->f0F = 0;
+            arg0->f0D = (u8)arg0->f0D + 2;
+            break;
+        }
+        arg0->f56 = (arg0->f56 - 0x10) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x166, 0, 0);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x83;
+            fx->f3 = 0;
+            fx->f1C = arg0->pos.x + (rand() & 0x3F) - 0x1F;
+            fx->f1E = arg0->pos.y + (rand() & 0x1F) - 0xF;
+            fx->f20 = arg0->pos.z + (rand() & 0x3F) - 0x1F;
+        }
+        break;
+    case 3:
+        func_80032488(arg0);
+        c = arg0->f0F + 1;
+        arg0->f0F = c;
+        if ((s8)c == 0x78) {
+            arg0->f0D = (u8)arg0->f0D + 1;
+            break;
+        }
+        arg0->f56 = (arg0->f56 - 0x10) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x166, 0, 0);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x83;
+            fx->f3 = 0;
+            fx->f1C = arg0->pos.x + (rand() & 0x3F) - 0x1F;
+            fx->f1E = arg0->pos.y + (rand() & 0x1F) - 0xF;
+            fx->f20 = arg0->pos.z + (rand() & 0x3F) - 0x1F;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
@@ -2153,14 +2316,91 @@ void func_80121A48(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121B70);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121D68);
-
 /* Two tables of 4-byte entries (two halfwords each); the second halfword has its own symbol, so it is indexed through it (entry index * 2). */
 extern u16 D_80132140[];
 extern u16 D_80132142[];
 extern u16 D_80132158[];
 extern u16 D_8013215A[];
 void func_80122858(StgRec *arg0, StgFx *arg1);
+void func_80122764(StgRec *arg0);
+s32 func_801224C8(StgRec *arg0);
+
+void func_80121D68(StgRec *arg0) {
+    u32 flags;
+    StgFx *fx;
+    u8 life; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
+    s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */
+
+    flags = arg0->f9C;
+    if (flags & 0x20000000) {
+        /* a pointer to the heading: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
+        s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
+
+        arg0->f44 = (-rsin(*heading) * 0x20) >> 4;
+        arg0->f46 = -0x1000;
+        arg0->f48 = (-rcos(*heading) * 0x20) >> 4;
+        arg0->state = 1;
+        arg0->f9C = 0;
+        goto step;
+    }
+    if (arg0->state != 0) {
+        if (!(flags & 0x1C000000)) {
+            goto step;
+        }
+        goto despawn;
+    }
+    if (flags & 0x1A000000) {
+        goto despawn;
+    }
+step:
+    arg0->f9C = 0;
+    if (arg0->f03 & 1) {
+        goto clear;
+    }
+    if (arg0->f7C == 0) {
+        goto body;
+    }
+despawn:
+    arg0->f9C = 0;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        func_80122858(arg0, fx);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+    return;
+clear:
+    arg0->f7C = 0;
+body:
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->f8C = 0x2C808080;
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_80132158[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8013215A[(s8)arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_80132140[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_80132142[(s8)arg0->f0F * 2]; /* PS1-layout */
+    }
+    func_80122764(arg0);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    if ((s16)func_801224C8(arg0) != 0) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+    life = arg0->f0C;
+    if (life >= 0x96) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    } else {
+        arg0->f0C = life + 1;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+}
 
 void func_80121FDC(StgRec *arg0) {
     u16 x;
