@@ -297,7 +297,7 @@ void func_80102F24(ObjHdr *h) {
         D_8011A698 = ((StgMove *)obj)->pos;
         D_8011A6A0 = ((StgMove *)obj)->fix;
         obj->f64 = obj->f56;
-        ((StgMove *)obj)->pos = *(StgPos *)((u8 *)obj + 0x190); /* PS1-layout */
+        ((StgMove *)obj)->pos = *(StgPos *)&obj->f180[2];
         ((StgMove *)obj)->fix.x = (u32)(s32)((StgMove *)obj)->pos.x << 16;
         ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 16;
         ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 16;
@@ -315,7 +315,7 @@ void func_80102F24(ObjHdr *h) {
         obj->f56 = (u16)obj->f64;
     }
     if ((obj->f00 & 2) && (sub->flags & 4)) {
-        sub->pos = *(StgPos *)((u8 *)obj + 0x180); /* PS1-layout */
+        sub->pos = *(StgPos *)&obj->f180[0];
         sub->pos.y += 0x1E;
         func_800341BC((u8 *)&sub->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)sub + 0x14 /* PS1-layout */, sub->f08 | 0x4880000, 0x800000, 0);
     }
