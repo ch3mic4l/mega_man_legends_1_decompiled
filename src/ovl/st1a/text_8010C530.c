@@ -1478,7 +1478,23 @@ void func_8011059C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8011072C);
+void func_8011072C(StgRec *arg0) {
+    s16 temp_v1;
+    s32 pad; /* unused frame local: the original reserves 8 bytes */
+
+    temp_v1 = arg0->f56;
+    if (temp_v1 == *(s16 *)((u8 *)arg0 + 0x3AC) /* PS1-layout */) {
+        arg0->f09 = 0;
+        arg0->f1D8 = 0;
+        return;
+    }
+    /* the store is written in each arm: a shared one puts the sum in v0 and drops the a1 copy */
+    if (arg0->f0C == 0) {
+        arg0->f56 = (temp_v1 + 0x20) & 0xFFF;
+    } else {
+        arg0->f56 = (temp_v1 - 0x20) & 0xFFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80110778);
 
@@ -1783,7 +1799,17 @@ void func_801120E4(StgRec *arg0) {
     arg0->pos.y = (s16) (temp_v1 >> 0x10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80112134);
+void func_801124D0(StgRec *arg0, StgRec *arg1);
+
+void func_80112134(StgRec *arg0, StgRec *arg1) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    arg0->f78 = 0;
+    arg0->f08 = arg0->f08 + 1;
+    func_801124D0(arg0, arg1);
+}
 
 void func_801121AC(StgRec *arg0, StgRec *arg1) {
     func_801120E4(arg0);
