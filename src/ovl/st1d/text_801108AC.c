@@ -174,7 +174,12 @@ void func_80111BA8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111BEC);
+void func_80111BEC(StgRec *arg0) {
+    s32 idx = *(s32 *)((u8 *)arg0 + 0x44); /* PS1-layout: +0x44 is a word over f44/f46 */
+
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].node = arg0->f2C;
+    *(u8 *)&arg0->f08 = 2; /* a byte store (sb) of the state; a plain f08 = 2 is a halfword store */
+}
 
 void func_80111C1C(StgRec *arg0) {
     s32 temp_v0;
