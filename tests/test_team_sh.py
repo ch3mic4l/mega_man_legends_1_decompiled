@@ -83,6 +83,7 @@ STUB = textwrap.dedent(
         "empty_pane_id": '{"result":{"agents":[{"pane_id":"","name":"other"}]}}',
         "number_pane_id": '{"result":{"agents":[{"pane_id":7,"name":"other"}]}}',
         "number_name": '{"result":{"agents":[{"pane_id":"w9:p999","name":7}]}}',
+        "no_terminal_id": '{"result":{"agents":[{"pane_id":"w9:p999","name":"other"}]}}',
         "null_name": '{"result":{"agents":[{"pane_id":"w9:p999","name":null}]}}',
         "missing_agents": '{"result":{}}',
         "agents_object": '{"result":{"agents":{}}}',
@@ -182,7 +183,7 @@ STUB = textwrap.dedent(
         print({"no_result": "{}", "empty_result": '{"result":{}}', "no_agent_name": '{"result":{"agent":{}}}',
                "agent_not_object": '{"result":{"agent":"mml-coder"}}', "agent_null": '{"result":{"agent":null}}',
                "name_number": '{"result":{"agent":{"name":7}}}', "invalid_json": "not json",
-               "null_name": '{"result":{"agent":{"name":null,"terminal_title_stripped":"zsh"}}}'}[mode])
+               "null_name": '{"result":{"agent":{"pane_id":"PANE","name":null,"terminal_title_stripped":"zsh"}}}'}[mode].replace("PANE", args[2]))
         sys.exit(0)
     elif cmd == ["agent", "get"]:
         a = by_target(args[2])
@@ -221,6 +222,12 @@ STUB = textwrap.dedent(
             fail("agent_not_found")
         a["name"] = "" if "--clear" in args else args[3]
         out({"agent": a})
+    elif cmd == ["pane", "list"] and st.get("pane_list_mode"):
+        save()
+        print({"invalid_json": "not json", "no_terminal_id": '{"result":{"panes":[{"pane_id":"w9:p1"}]}}',
+               "number_ids": '{"result":{"panes":[{"pane_id":7,"terminal_id":8}]}}', "panes_object": '{"result":{"panes":{}}}',
+               "null_entry": '{"result":{"panes":[null]}}', "missing_panes": '{"result":{}}'}[st["pane_list_mode"]])
+        sys.exit(0)
     elif cmd == ["pane", "list"]:
         out({"panes": [{"pane_id": p, "terminal_id": t} for p, t in st["panes"].items()]})
     elif cmd == ["pane", "get"] and st.get("pane_get_mode") and args[2] == st["pane_get_pane"]:
@@ -275,7 +282,7 @@ STUB = textwrap.dedent(
         out({"type": "ok"})
     elif cmd == ["pane", "split"] and st["split_returns"] and st["split_returns"][0] is not None:
         pid = st["split_returns"].pop(0)  # scenario: the split "returns" an existing pane
-        out({"pane": {"pane_id": pid, "terminal_id": st["panes"][pid]}})
+        out({"pane": override({"pane_id": pid, "terminal_id": st["panes"][pid]}, st["split_fields"])})
     elif cmd == ["pane", "split"]:
         idx = st["nsplit"]
         st["nsplit"] += 1
@@ -292,7 +299,7 @@ STUB = textwrap.dedent(
         t_ = tab_of(target)
         if t_ in st["tabs"]:
             st["tabs"][t_] = insert_beside(st["tabs"][t_], target, pid, args[args.index("--direction") + 1], ratio)
-        out({"pane": {"pane_id": pid, "terminal_id": tid}})
+        out({"pane": override({"pane_id": pid, "terminal_id": tid}, st["split_fields"])})
     elif cmd == ["agent", "start"]:
         name = args[2]
         pane = args[args.index("--pane") + 1]
@@ -398,7 +405,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              cache_files=None,
              clear_failures=(), rename_ignore=None, reviewer3=False, start_failures3=(),
              automater_unnamed=None, extra_in_tab=False, extra_unnamed=(), name_on_get=None, pane_get_fails=(),
-             agent_fields=None, pane_fields=None, bystander_title=None):
+             agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -463,7 +470,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "brief_failures": list(brief_failures), "clear_failures": list(clear_failures),
         "rename_ignore": dict(rename_ignore or {}), "name_on_get": dict(name_on_get or {}),
         "pane_get_fails": list(pane_get_fails), "agent_fields": dict(agent_fields or {}),
-        "pane_fields": dict(pane_fields or {}),
+        "pane_fields": dict(pane_fields or {}), "list_mode": list_mode, "list_pane": "w9:p1",
+        "pane_list_mode": pane_list_mode, "split_fields": dict(split_fields or {}),
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -2202,3 +2210,197 @@ def test_the_cleanup_trap_keeps_a_pane_whose_agent_has_an_unusable_title(tmp_pat
                         agent_fields={"w9:p999": {"terminal_title_stripped": title}})
     assert proc.returncode != 0
     assert "w9:p999" not in closes(st) and "never closing it" in proc.stderr
+
+
+# ---- m7-cycle r5: one strict parser per herdr record kind; unknown always means keep the pane / do not close / refuse
+
+NOTHING_HAPPENS = (["agent", "rename"], ["pane", "move"], ["agent", "start"], ["pane", "close"], ["pane", "split"])
+BAD_IDS = ["DELETE", None, "", 7, False]
+BAD_IDS_NAMES = ["missing", "null", "empty", "number", "false"]
+
+
+def nothing_was_built(st):
+    return not splits_of(st) and not closes(st) and not [c for c in st["calls"] if c[:2] in NOTHING_HAPPENS]
+
+
+# finding 1: the name-based pass closes only a pane whose identity a fresh lookup proves, and never the automater or us
+
+def test_a_named_worker_on_a_pane_titled_as_the_automater_is_not_closed(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")],
+                        pane_fields={"w9:p999": {"terminal_title_stripped": "MML Automater"}})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st) and "never closing it" in proc.stderr
+    assert not splits_of(st)  # the run stops before it builds a second team beside it
+
+
+def test_a_named_worker_whose_agent_is_titled_as_the_automater_is_not_closed(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")],
+                        agent_fields={"w9:p999": {"terminal_title_stripped": "MML Automater"}})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st) and not splits_of(st)
+
+
+@pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
+def test_a_named_worker_on_a_pane_with_an_unusable_title_is_not_closed(tmp_path, title):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], pane_fields={"w9:p999": {"terminal_title_stripped": title}})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st) and not splits_of(st)
+
+
+@pytest.mark.parametrize("title", BAD_TITLES, ids=["missing", "null", "false", "zero", "number"])
+def test_a_named_worker_whose_agent_has_an_unusable_title_is_not_closed(tmp_path, title):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], agent_fields={"w9:p999": {"terminal_title_stripped": title}})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st) and not splits_of(st)
+
+
+def test_a_stale_registry_entry_on_our_own_pane_is_never_closed(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p1")])  # `agent list` says mml-coder is on the orchestrator's pane
+    assert proc.returncode != 0 and "w9:p1" not in closes(st) and "skipping our own pane" in proc.stderr
+    assert "w9:p1" in st["panes"] and not splits_of(st)
+
+
+def test_a_named_worker_whose_pane_now_has_another_terminal_is_not_closed(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], pane_fields={"w9:p999": {"terminal_id": "term_reused"}})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st) and "no longer matches" in proc.stderr and not splits_of(st)
+
+
+@pytest.mark.parametrize("bad", BAD_IDS + ["w9:pOTHER"], ids=BAD_IDS_NAMES + ["other"])
+def test_a_named_worker_whose_fresh_pane_record_has_no_matching_pane_id_is_not_closed(tmp_path, bad):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], pane_fields={"w9:p999": {"pane_id": bad}})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st) and not splits_of(st)
+
+
+def test_a_named_worker_that_is_proven_ours_is_still_closed(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")])
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" in closes(st) and "existing mml-coder: closed w9:p999" in proc.stderr
+
+
+# finding 2: the own agent record must be well formed, a name must be a string
+
+@pytest.mark.parametrize("mode", ["no_result", "empty_result", "agent_null", "agent_not_object", "name_number", "no_agent_name", "invalid_json"])
+@pytest.mark.parametrize("own_name", ["", "mml-orchestrator"])
+def test_a_malformed_own_agent_record_refuses_and_closes_nothing(tmp_path, mode, own_name):
+    proc, st = run_team(tmp_path, own_name=own_name, extra_agents=[("mml-coder", "w9:p999")], agent_get_modes={"w9:p1": mode})
+    assert proc.returncode == 0
+    assert "could not confirm our own pane's identity" in proc.stderr
+    assert nothing_was_built(st)
+
+
+@pytest.mark.parametrize("bad", [False, 7, ["mml-coder"], {"a": 1}], ids=["false", "number", "array", "object"])
+@pytest.mark.parametrize("own_name", ["", "mml-orchestrator", "mml-coder"])
+def test_an_own_name_that_is_not_a_string_refuses_whatever_the_real_name_was(tmp_path, bad, own_name):
+    proc, st = run_team(tmp_path, own_name=own_name, extra_agents=[("mml-coder", "w9:p999")], agent_fields={"w9:p1": {"name": bad}})
+    assert proc.returncode == 0
+    assert "could not confirm our own pane's identity" in proc.stderr
+    assert nothing_was_built(st)
+
+
+@pytest.mark.parametrize("bad", BAD_IDS[:-1] + ["w9:pOTHER"], ids=BAD_IDS_NAMES[:-1] + ["other"])
+def test_an_own_agent_record_without_our_pane_id_refuses(tmp_path, bad):
+    proc, st = run_team(tmp_path, agent_fields={"w9:p1": {"pane_id": bad}})
+    assert proc.returncode == 0 and "could not confirm our own pane's identity" in proc.stderr and nothing_was_built(st)
+
+
+@pytest.mark.parametrize("fields", [{"name": None}, {"name": "DELETE"}], ids=["null", "absent"])
+def test_an_own_name_that_is_null_or_absent_is_an_unnamed_agent_and_runs(tmp_path, fields):
+    proc, st = run_team(tmp_path, agent_fields={"w9:p1": fields})
+    assert proc.returncode == 0, proc.stderr
+    assert len(splits_of(st)) == 2
+
+
+# finding 3: an orphan's pane and terminal are re-read immediately before the close
+
+def test_an_orphans_terminal_that_changed_after_the_list_keeps_the_pane(tmp_path):
+    # the pane list (discovery) still says term_999, the fresh `pane get` before the close says another terminal
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], pane_fields={"w9:p999": {"terminal_id": "term_reused"}})
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "no longer matches" in proc.stderr
+
+
+@pytest.mark.parametrize("bad", BAD_IDS + ["w9:pOTHER"], ids=BAD_IDS_NAMES + ["other"])
+def test_an_orphans_fresh_pane_record_must_carry_its_pane_id(tmp_path, bad):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], pane_fields={"w9:p999": {"pane_id": bad}})
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st)
+
+
+@pytest.mark.parametrize("bad", ["DELETE", None, "", 7], ids=["missing", "null", "empty", "number"])
+def test_an_orphans_fresh_terminal_id_must_be_a_nonempty_string(tmp_path, bad):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], pane_fields={"w9:p999": {"terminal_id": bad}})
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st)
+
+
+@pytest.mark.parametrize("line", [("mml-coder", "w9:p999", "")], ids=["no terminal"])
+def test_a_state_file_record_without_all_three_fields_is_dropped_not_acted_on(tmp_path, line):
+    proc, st = run_team(tmp_path, orphans=[line])
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "unusable record" in proc.stderr
+
+
+@pytest.mark.parametrize("mode", ["invalid_json", "no_terminal_id", "number_ids", "panes_object", "null_entry", "missing_panes"])
+def test_an_unusable_pane_list_closes_no_orphan_and_keeps_its_record(tmp_path, mode):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], pane_list_mode=mode)
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" not in closes(st) and "the pane list is unusable" in proc.stderr
+    assert "mml-coder w9:p999 term_999\n" in (tmp_path / "cache" / "mml-team.panes").read_text()
+
+
+# finding 8: creation, registry/list reads and failure cleanup all take identities from the strict parsers
+
+@pytest.mark.parametrize("bad", ["DELETE", None, "", 7, False], ids=["missing", "null", "empty", "number", "false"])
+def test_the_cleanup_trap_keeps_a_pane_whose_fresh_record_has_no_usable_pane_id(tmp_path, bad):
+    proc, st = run_team(tmp_path, split_returns=[None, "w9:p999"], start_failures=[{"code": "agent_start_failed"}],
+                        pane_fields={"w9:p999": {"pane_id": bad}})
+    assert proc.returncode != 0
+    assert "w9:p999" not in closes(st)
+
+
+def test_the_cleanup_trap_keeps_a_pane_whose_fresh_record_is_for_another_pane(tmp_path):
+    proc, st = run_team(tmp_path, split_returns=[None, "w9:p999"], start_failures=[{"code": "agent_start_failed"}],
+                        pane_fields={"w9:p999": {"pane_id": "w9:pDIFFERENT"}})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st)
+
+
+@pytest.mark.parametrize("bad", ["DELETE", None, "", 7], ids=["missing", "null", "empty", "number"])
+def test_the_cleanup_trap_keeps_a_pane_whose_fresh_terminal_id_is_unusable(tmp_path, bad):
+    proc, st = run_team(tmp_path, split_returns=[None, "w9:p999"], start_failures=[{"code": "agent_start_failed"}],
+                        pane_fields={"w9:p999": {"terminal_id": bad}})
+    assert proc.returncode != 0 and "w9:p999" not in closes(st)
+
+
+def test_a_proven_pane_is_still_closed_by_the_cleanup_trap(tmp_path):
+    proc, st = run_team(tmp_path, split_returns=[None, "w9:p999"], start_failures=[{"code": "agent_start_failed"}])
+    assert proc.returncode != 0 and "w9:p999" in closes(st) and "cleanup: closed w9:p999" in proc.stderr
+
+
+@pytest.mark.parametrize("bad", [7, None, "", "DELETE"], ids=["number", "null", "empty", "missing"])
+def test_a_split_answer_with_an_unusable_terminal_id_stops_the_run_and_records_nothing(tmp_path, bad):
+    # (the review: a numeric terminal id 7 at the split was recorded as the string "7" and later matched by a lookup)
+    proc, st = run_team(tmp_path, split_fields={"terminal_id": bad}, pane_fields={"w9:p10": {"terminal_id": 7}})
+    assert proc.returncode != 0 and "could not parse" in proc.stderr
+    assert not closes(st)
+    assert not (tmp_path / "cache" / "mml-team.panes").read_text().strip()
+
+
+@pytest.mark.parametrize("bad", [7, None, "", "DELETE"], ids=["number", "null", "empty", "missing"])
+def test_a_split_answer_with_an_unusable_pane_id_stops_the_run(tmp_path, bad):
+    proc, st = run_team(tmp_path, split_fields={"pane_id": bad})
+    assert proc.returncode != 0 and "could not parse" in proc.stderr and not closes(st)
+
+
+def test_a_split_answer_naming_our_own_pane_stops_the_run(tmp_path):
+    proc, st = run_team(tmp_path, split_fields={"pane_id": "w9:p1"})
+    assert proc.returncode != 0 and "is our own pane" in proc.stderr and not closes(st)
+
+
+@pytest.mark.parametrize("mode", ["no_pane_id", "no_terminal_id", "empty_pane_id", "number_pane_id", "number_name", "string_entry", "null_entry", "empty_object",
+                                  "missing_agents", "agents_object", "agents_null", "invalid_json"])
+def test_an_unusable_agent_list_closes_nothing_and_stops_the_run(tmp_path, mode):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999")], list_mode=mode)
+    assert proc.returncode != 0 and "unusable answer" in proc.stderr
+    assert not closes(st) and not splits_of(st)
+
+
+def test_two_agents_holding_one_name_stop_the_run_without_closing_either(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-coder", "w9:p999"), ("mml-coder", "w9:p998")])
+    assert proc.returncode != 0 and "more than one agent holds the name mml-coder" in proc.stderr
+    assert not closes(st)
