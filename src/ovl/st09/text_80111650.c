@@ -311,7 +311,80 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801120A8);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_8011243C);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801127A4);
+extern s16 D_8011E238[];
+extern s16 D_8011E23A;
+extern s16 D_8011E23C;
+extern s16 D_8011E23E;
+extern s16 D_8011E244[];
+extern s16 D_8011E246;
+extern s16 D_8011E248;
+extern s16 D_8011E24A;
+extern u8 D_8011E1C8[];
+extern u8 D_8011E1F8[];
+
+/* The sub-record at 0x4E0 of the record as func_801127A4 sees it (PS1-layout: offsets from 0x4E0 in the comments, 0x44 bytes). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0x2];
+    s16 f04;        /* 0x04 */
+    u8 pad6[0x2];
+    s16 f08;        /* 0x08, record 0x4E8 */
+    u8 padA[0x34];
+    s16 f3E;        /* 0x3E */
+    u32 f40;        /* 0x40, address of a data table */
+} Stg4E0View;
+PS1_LAYOUT(Stg4E0View, 0x44);
+
+void func_801127A4(StgRec *arg0) {
+    PL_WORK *pl;
+    u8 st = arg0->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
+    s16 *r1; /* the rectangle's address is formed in each test (matching: it is also the base of the table address stored below) */
+    s16 *r2;
+    s32 dx; /* both offsets are computed before the first test (matching order) */
+    s32 dz;
+    Stg4E0View *sub = (Stg4E0View *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (st) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        sub->f08 = 0;
+        /* fall through */
+    case 1:
+        r1 = D_8011E238;
+        dx = pl->pos.x - *r1;
+        dz = pl->pos.z - D_8011E23A;
+        if ((u32)dx < (u32)D_8011E23C && (u32)dz < (u32)D_8011E23E) {
+            arg0->f09 = 9;
+            arg0->state = 1;
+            arg0->fAC = 2;
+            sub->f04 = 0x20;
+            sub->flags &= 0xFFFB;
+            arg0->f56 = 0;
+            sub->f3E = 3;
+            sub->f40 = PS1_A(r1) - 0x70 /* PS1-layout: the table D_8011E1C8, 0x70 bytes before the rectangle */;
+            return;
+        }
+        r2 = D_8011E244;
+        dx = pl->pos.x - *r2;
+        dz = pl->pos.z - D_8011E246;
+        if ((u32)dx < (u32)D_8011E248 && (u32)dz < (u32)D_8011E24A) {
+            arg0->f09 = 9;
+            arg0->state = 1;
+            arg0->fAC = 2;
+            arg0->pos.z += 0x200;
+            arg0->f24 = (u32)(u16)arg0->pos.z << 0x10;
+            sub->f04 = 0x20;
+            sub->flags &= 0xFFFB;
+            arg0->f56 = 0x800;
+            sub->f3E = 1;
+            sub->f40 = PS1_A(r2) - 0x4C /* PS1-layout: the table D_8011E1F8, 0x4C bytes before the rectangle */;
+        }
+        return;
+    }
+}
+
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112918);
 
@@ -754,7 +827,39 @@ void func_801143B4(ObjHdr *h) {
     *(u32 *)((u8 *)(StgRec *)h + 0xD0) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80114400);
+void func_80036470(u8 *block);
+void func_801144E8(StgRec *arg0);
+extern u8 D_8011E2F8[];
+
+void func_80114400(StgRec *arg0) {
+    arg0->fF0 = PS1_A(func_80036294(arg0->f0C));
+    if (!(arg0->f0E & 1)) {
+        arg0->f00 |= 2;
+    }
+    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f88 = *(s32 *)(PS1_P(u8, arg0->fF0) + 0x88); /* PS1-layout */
+    arg0->fB2 = arg0->f0D;
+    arg0->fBC = 0x10;
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    arg0->fD0 = 0;
+    func_80036470((u8 *)arg0 + 0xE0); /* PS1-layout */
+    arg0->fF4 = 0x1000;
+    arg0->fF8 = 0x1000;
+    *(s32 *)((u8 *)arg0 + 0xFC) = 0x1000; /* PS1-layout */
+    arg0->f6E = 0x400;
+    arg0->f78 = PS1_A(D_8011E2F8);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B */
+    arg0->fB4 = 0x808080;
+    func_801144E8(arg0);
+}
+
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801144E8);
 
@@ -769,4 +874,55 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80114A18);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80114D5C);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80114EE0);
+/* The part of the record from 0xBC on that func_80114EE0 works on: a flag halfword, the phase timer, the scale vector at 0xF4. */
+typedef struct {
+    u16 flags;      /* 0x00 (record 0xBC) */
+    u8 pad2[0x2];
+    u16 timer;      /* 0x04 (record 0xC0) */
+    u8 pad6[0x2];
+    u8 f08;         /* 0x08 (record 0xC4) */
+    u8 pad9[0x2F];
+    VECTOR scale;   /* 0x38 (record 0xF4) */
+} Stg114Scale;
+PS1_LAYOUT(Stg114Scale, 0x48);
+
+void func_80114EE0(StgRec *arg0) {
+    Stg114Scale *p = (Stg114Scale *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        p->timer = 0xA;
+        p->f08 = 0;
+        p->scale.vx = 0x1000;
+        p->scale.vy = 0x1000;
+        p->scale.vz = 0x1000;
+        /* fall through */
+    case 1:
+        if ((s16)--p->timer >= 0) {
+            p->scale.vy += 0x199;
+            break;
+        }
+        arg0->state = 2;
+        p->timer = 0x1E;
+        p->scale.vy = 0x2000;
+        /* fall through */
+    case 2:
+        if ((s16)--p->timer >= 0) {
+            break;
+        }
+        arg0->state = 3;
+        p->timer = 0xF;
+        /* fall through */
+    case 3:
+        if ((s16)--p->timer < 0) {
+            p->scale.vy = 0x1000;
+            p->flags |= 1;
+        } else {
+            p->scale.vy -= 0x111;
+        }
+        break;
+    }
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &p->scale); /* PS1-layout */
+}
+
