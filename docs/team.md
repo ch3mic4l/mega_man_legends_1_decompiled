@@ -58,7 +58,15 @@ orchestrator writes `HANDOFF.md` itself (archiving the previous one), then, as i
    the input line (`ctrl+u`) and sends it once more.
 It logs every step to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-cycle.log`. Guards (exit 2, nothing sent): the pane must host a `claude` agent
 whose cwd is this checkout, not a worker (name or title), `HANDOFF.md` must be younger than 60 minutes, no other cycle running (lock),
-`MML_ROLE` unset, and a calling pane that is a worker is refused. Options, exit codes and the rest: `docs/commands.md`.
+`MML_ROLE` unset (set at all, even empty, refuses), and a calling pane that is a worker is refused. **Strict records (m7-cycle r5):** every herdr record the
+cycle acts on goes through one parser (`parse_agent`; `parse_pane` for a calling pane without an agent). It accepts a record only with a nonempty
+`pane_id` (the pinned one, once resolved: `--pane` may name the agent, but it is resolved once, confirmed by a second lookup by id, and every later record
+must carry that same id), an `agent` kind string, a `name` that is a string or null/absent, a `terminal_title_stripped` string, a nonempty **absolute**
+`cwd` and an `agent_session` that is absent or an object with a string or null `value`; anything else is "unknown" and refuses (before the cycle) or aborts
+(`pane changed`, after nothing more is sent). `interactive_ready` counts only as exactly `true`, and `state_change_seq` (the counter herdr always sends) only as an integer; an absent or
+mistyped one is "cannot tell": the session never settles (the cycle times out with nothing sent), the final gate does not pass, and a prompt that might
+have started a turn is never retried. `completion_seq` is sent only once an agent has completed a turn (herdr 0.9.5), so absent is compared as it is
+(absent == absent) and a present non-integer is unknown. Options, exit codes and the rest: `docs/commands.md`.
 
 ## Older overview
 
@@ -264,6 +272,16 @@ so keep `lane3` rebased onto a master that has the `mml-coder3` refusal; until t
 `lane4`: keep `lane4` rebased onto a master that has the `mml-coder4` and `mml-reviewer2` refusal.
 
 ## Orphan pane cleanup
+
+**Strict records (m7-cycle r5).** `tools/team.sh` reads herdr records only through `strict_rec` / `strict_list` (jq definitions `JQ_DEFS`): a pane
+record needs nonempty whitespace-free string `pane_id` and `terminal_id` and a string `terminal_title_stripped`; an agent record a string `pane_id`, a
+`name` that is a string or null/absent and a string title; a list entry ids and a `name` of that kind; one malformed entry makes the whole list unknown.
+Unknown always means refuse / keep the pane / do not close / do not retry: an unusable `agent list` stops the run before anything is closed, an unusable
+`pane list` closes no orphan (the records are kept), a split answer that does not parse stops the run (nothing is recorded), and our own agent record
+(`get_own_name`: must carry our pane id; `agent_not_found` is the only "not registered yet") that does not parse refuses to run. Every close, in the
+name-based pass, the orphan pass and the failure trap, goes through one function, `safe_close PANE TERMINAL LABEL`: not our own pane, a **fresh**
+`pane get` that returns exactly that pane id and terminal id (a list snapshot is only discovery), and `pane_is_not_automater`; a pane that cannot be
+proven is left alone, and in the name-based pass the run then stops instead of building a second team beside it.
 
 Step 2's name-based close only finds a worker pane if `herdr agent list` still knows its agent
 name. If a worker's agent process exits on its own (e.g. Codex self-updating and quitting) before
