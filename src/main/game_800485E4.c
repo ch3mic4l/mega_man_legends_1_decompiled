@@ -207,7 +207,53 @@ void func_80048704(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A40);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A9C);
+extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
+extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +0x124 while the fade runs, cleared when it is over */
+
+/* Step 3 / 11 of func_80048704 (the record's byte +0xA is its own step; the word +0x10 is a frame counter that another routine counts up): clears D_800C0F96, then
+ * step 0 reads the number of frames to wait from D_8008AA04 by the stage number into byte +0xB, sets 0x20 in the player's byte +0xBD and goes to step 1; step 1 copies
+ * the player's halfword +0x124 to D_800C0F96 and finishes once the counter is 0x25 or more; steps 2 and 3 are the same with the wait taken from byte +0xB (step 2 sets
+ * the +0xBD bit and goes on to 3, step 3 finishes once byte +0xB is below the counter). Finishing moves the record to the next step of func_80048704 and its step
+ * +0xA on, clears D_800C0F96 again, and replaces the +0xBD bit 0x20 by 0x40. */
+void func_80048A9C(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 *p;
+    u8 t;
+
+    D_800C0F96[0] = 0;
+    switch (rec[0xA]) {  /* PS1-layout: the record's step +0xA */
+    case 0:
+        rec[0xB] = D_8008AA04[Game_stage[0]];  /* PS1-layout */
+        D_800B51B0[0xBD] |= 0x20;  /* PS1-layout: PL_WORK fBD, addressed through the array symbol */
+        rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        p = D_800C0F96;
+        *p = pl->f124;
+        if (*(s32 *)(rec + 0x10) < 0x25) {  /* PS1-layout: the frame counter */
+            return;
+        }
+        goto done;
+    case 2:
+        D_800B51B0[0xBD] |= 0x20;  /* PS1-layout: PL_WORK fBD, addressed through the array symbol */
+        rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+        /* fallthrough */
+    case 3:
+        p = D_800C0F96;
+        *p = pl->f124;
+        if (rec[0xB] < *(s32 *)(rec + 0x10)) {  /* PS1-layout */
+            goto done;
+        }
+        break;
+    }
+    return;
+done:
+    rec[5] = rec[5] + 1;  /* PS1-layout */
+    rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+    t = pl->fBD;
+    *p = 0;
+    pl->fBD = (t & 0xDF) | 0x40;
+}
 
 /* Does nothing. */
 void func_80048BE4(void) {
@@ -5900,7 +5946,7 @@ extern u8 D_80097FEC[];
 /* A MojiCmdFn (opcode 0xD1, entry 8 after Moji_cmd_C9_call_by_answer in the command table): [cmd, entry], then 8 bytes that this command overwrites. It rewrites the 8 bytes that follow the command in the
  * message script with one of three 8-byte templates, then steps the parse position past the two command bytes (so the next command reads the patched bytes). Which template depends on the byte D_800989D4
  * (the bank, 0 or not) and on the entry byte: the rows of D_8008D8EC (4 halfwords per entry, 5 entries per bank) and the byte picked from D_800B56A4 (bank 0) or D_800B56AC + 8 * bank (the SUPPORT screen's
- * weapon rows) say whether the slot holds anything: row[0] == 0 gives the template at D_80097FEC, a zero halfword at row[picked byte] the one at D_80097FE4, otherwise the one at D_80097FDC, whose seventh byte (D_80097FE2) is first
+ * weapon rows) say whether the slot holds anything: D_800C0F96[0] == 0 gives the template at D_80097FEC, a zero halfword at row[picked byte] the one at D_80097FE4, otherwise the one at D_80097FDC, whose seventh byte (D_80097FE2) is first
  * set from D_8008D029[picked byte]. Returns 1. What the three templates say as text was not read, so the opcode name stays unknown (`func_` kept; naming rows in docs/naming.md). */
 s32 func_8005851C(MojiSlot *slot) {
     u8 bank = D_800989D4;
