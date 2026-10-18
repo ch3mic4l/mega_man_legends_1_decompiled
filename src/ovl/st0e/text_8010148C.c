@@ -945,7 +945,12 @@ void func_80105148(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801051B0);
+void func_801051B0(StgRec *arg0) {
+    *(u32 *)((u8 *)arg0 + 0x368) = 0; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0x360) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    func_800341BC((u8 *)arg0 + 0x360 /* PS1-layout */, 0x40, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x368 /* PS1-layout */,
+                  *(u32 *)((u8 *)arg0 + 0x370) /* PS1-layout */ | 0x04000000, 0, 0);
+}
 
 void func_80105228(StgRec *arg0) {
     u32 *tbl;
@@ -1012,7 +1017,20 @@ void func_801053AC(StgRec *arg0) {
     func_80105490(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105414);
+void func_80105414(u8 *h) { /* declared u8 * in st0e_decls.h: the record is viewed as StgRec */
+    if (((StgRec *)h)->fA7 != 0) {
+        ((StgRec *)h)->fAC = 2;
+        if (((StgRec *)h)->f09 == 3) {
+            *(u32 *)((u8 *)h + 0x370) /* PS1-layout */ = PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)h)->f02])[0xA]; /* PS1-layout: model record byte */
+        }
+        ((StgRec *)h)->f46 = 0;
+        ((StgRec *)h)->state += 1;
+        return;
+    }
+    if (((StgRec *)h)->fA4 == 9) {
+        ((StgRec *)h)->f46 = 0xF0;
+    }
+}
 
 void func_80105490(StgRec *arg0) {
     u16 n;
