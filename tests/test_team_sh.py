@@ -2530,44 +2530,173 @@ def _script_lines():
     return (TEAM_SH).read_text().splitlines()
 
 
-WRITE_CALL = re.compile(r"(^|[\s(;&|!`])herdr\s+(pane\s+(close|split|resize|move|send-text|send-keys)|agent\s+(prompt|rename|start|send-text|send-keys|stop|kill))\b")
+WRITE_VERBS_BY_NOUN = {"pane": {"close", "split", "resize", "move", "send-text", "send-keys"},
+                       "agent": {"prompt", "rename", "start", "send-text", "send-keys", "stop", "kill"}}
 
 
-def logical_lines(text):
-    """(first physical line number, text) of every shell command line, with `\\`-continuations joined (m7-cycle r7: a write
-    continued on the next line is the same command)."""
-    out, cur, first = [], "", 0
-    for i, ln in enumerate(text.splitlines(), 1):
-        if not cur:
-            first = i
-        if ln.endswith("\\"):
-            cur += ln[:-1] + " "
-            continue
-        out.append((first, cur + ln))
-        cur = ""
-    if cur:
-        out.append((first, cur))
-    return out
+def shell_commands(text):
+    """(first line, words) of every simple command in a shell script, split the way bash splits it (m7-cycle r8): a
+    backslash-newline vanishes without a space (`herdr pa\\`+`ne` is one word), a comment runs to its newline whatever it ends
+    with, quotes are removed from the words (a quoted message is ONE word), `;` `&` `|` `(` `)` and newlines end a command, and
+    the commands inside `$(...)` and backticks (also inside double quotes) are commands of their own. `$((...))` is opaque."""
+    cmds = []
+    n = len(text)
+    # frame: [kind, words, current word or None, line of the command's first word]
+    stack = [["top", [], None, 0]]
+    line = 1
+    i = 0
+
+    def end_word(f):
+        if f[2] is not None:
+            f[1].append(f[2])
+            f[2] = None
+
+    def end_cmd(f):
+        end_word(f)
+        if f[1]:
+            cmds.append((f[3], f[1]))
+        f[1] = []
+
+    def add(f, ch):
+        if f[2] is None:
+            f[2] = ""
+            if not f[1]:
+                f[3] = line
+        f[2] += ch
+
+    def skip_arith(j):
+        """j is just after `$((`; return the index after the matching `))`."""
+        depth = 2
+        while j < n and depth:
+            depth += {"(": 1, ")": -1}.get(text[j], 0)
+            j += 1
+        return j
+
+    def double_quoted(j, f):
+        """j is just after the opening `"`; return the index after the closing one."""
+        nonlocal line
+        add(f, "")
+        while j < n and text[j] != '"':
+            c = text[j]
+            if c == "\\" and j + 1 < n:
+                if text[j + 1] == "\n":
+                    line += 1
+                elif text[j + 1] in '$"\\`':
+                    add(f, text[j + 1])
+                else:
+                    add(f, c + text[j + 1])
+                j += 2
+            elif text.startswith("$((", j):
+                add(f, "$((..))")
+                j = skip_arith(j + 3)
+            elif text.startswith("$(", j) or c == "`":
+                add(f, "$(..)")
+                sub = ["`" if c == "`" else "$(", [], None, line]
+                stack.append(sub)
+                j = code(j + (1 if c == "`" else 2), sub)
+            else:
+                if c == "\n":
+                    line += 1
+                add(f, c)
+                j += 1
+        return j + 1
+
+    def code(j, f):
+        """Scan commands into frame f until its closer (`)` or a backtick) or the end of the text; return the next index."""
+        nonlocal line
+        while j < n:
+            c = text[j]
+            if c == "\\":
+                if j + 1 < n and text[j + 1] == "\n":
+                    line += 1
+                elif j + 1 < n:
+                    add(f, text[j + 1])
+                j += 2
+            elif c == "#" and f[2] is None:
+                while j < n and text[j] != "\n":
+                    j += 1
+            elif c == "'":
+                add(f, "")
+                k = text.find("'", j + 1)
+                k = n if k < 0 else k
+                add(f, text[j + 1:k])
+                line += text.count("\n", j, k)
+                j = k + 1
+            elif c == '"':
+                j = double_quoted(j + 1, f)
+            elif text.startswith("$((", j):
+                add(f, "$((..))")
+                j = skip_arith(j + 3)
+            elif text.startswith("$(", j) or c == "`":
+                if c == "`" and f[0] == "`":
+                    end_cmd(f)
+                    stack.pop()
+                    return j + 1
+                add(f, "$(..)")
+                sub = ["`" if c == "`" else "$(", [], None, line]
+                stack.append(sub)
+                j = code(j + (1 if c == "`" else 2), sub)
+            elif c in " \t":
+                end_word(f)
+                j += 1
+            elif c == "\n":
+                end_cmd(f)
+                line += 1
+                j += 1
+            elif c in ";&|(":
+                end_cmd(f)
+                j += 1
+            elif c == ")":
+                end_cmd(f)
+                j += 1
+                if f[0] == "$(":
+                    stack.pop()
+                    return j
+            else:
+                add(f, c)
+                j += 1
+        end_cmd(f)
+        return j
+
+    code(0, stack[0])
+    return cmds
 
 
-def unguarded_writes(text):
-    """(line, command) of every command line that runs a changing herdr verb outside herdr_write (comments, log and die
-    texts do not count)."""
+def herdr_write_calls(words):
+    """Each (noun, verb) a command's words run through the herdr CLI (option words between are skipped)."""
+    found = []
+    for k, w in enumerate(words):
+        if w == "herdr":
+            rest = [x for x in words[k + 1:] if not x.startswith("-")]
+            if len(rest) >= 2 and rest[1] in WRITE_VERBS_BY_NOUN.get(rest[0], ()):
+                found.append((rest[0], rest[1]))
+    return found
+
+
+def guarded_function_lines(text):
     phys = text.splitlines()
     start = next(i for i, ln in enumerate(phys, 1) if ln.startswith("herdr_write() {"))
     end = next(i for i in range(start, len(phys) + 1) if phys[i - 1] == "}")
-    offenders = []
-    for n, ln in logical_lines(text):
-        if start <= n <= end or ln.lstrip().startswith("#"):
-            continue
-        code = re.sub(r"\b(log|die)\s+\"[^\"\n]*(\"|$)", "", ln)  # message texts
-        if WRITE_CALL.search(code):
-            offenders.append((n, ln.strip()))
-    return offenders
+    return start, end
+
+
+def unguarded_writes(text):
+    """(line, words) of every command that runs a changing herdr verb outside herdr_write. Comments, and log and die message
+    texts (one quoted word), are not commands."""
+    start, end = guarded_function_lines(text)
+    return [(n, words) for n, words in shell_commands(text) if not start <= n <= end and herdr_write_calls(words)]
+
+
+def unguarded_pane_close_words(text):
+    """(line, words) of every command outside herdr_write that has the words `pane close` in a row and is not a log or die call."""
+    start, end = guarded_function_lines(text)
+    return [(n, words) for n, words in shell_commands(text)
+            if not start <= n <= end and words[0] not in ("log", "die")
+            and any(words[k:k + 2] == ["pane", "close"] for k in range(len(words)))]
 
 
 def test_no_herdr_write_call_exists_outside_the_guarded_function():
-    """grep-style, over the script: a command line (continuations joined) that runs a changing herdr verb appears only inside
+    """Over the script split into shell commands (shell_commands): a command that runs a changing herdr verb appears only inside
     herdr_write. Every other caller goes through herdr_write / safe_close / run_herdr herdr_write."""
     text = TEAM_SH.read_text()
     assert not unguarded_writes(text), unguarded_writes(text)
@@ -2586,7 +2715,18 @@ def test_no_herdr_write_call_exists_outside_the_guarded_function():
     "herdr \\\n  agent \\\n  prompt w9:p1 hello",                  # continued twice
     "x=1; herdr pane resize --pane w9:p1 --amount 0.1 \\\n  --direction left",
     "if true; then herdr agent rename w9:p1 x; fi",
-], ids=["one-line", "continued", "continued-twice", "after-semicolon", "inline-if"])
+    "herdr pa\\\nne close w9:p999",                                # a backslash-newline inside a word: bash removes it, no space
+    "# a comment \\\nherdr agent prompt w9:p1 hello",              # a comment ends at its newline, the next line is a command
+    "herdr 'pane' \"close\" w9:p999",                              # quotes around words
+    "h\"erd\"r pane close w9:p999",                                # quotes inside the command word
+    "x=$(herdr pane close w9:p999)",                               # command substitution
+    "log \"x $(herdr pane close w9:p999)\"",                        # command substitution inside a message
+    "x=`herdr agent prompt w9:p1 hello`",                          # backticks
+    "(herdr pane split --pane w9:p1 --direction right)",           # subshell
+    "herdr pane resize --pane w9:p1 --amount 0.1 --direction left | cat",
+    "herdr --no-color pane close w9:p999",                         # an option before the noun
+], ids=["one-line", "continued", "continued-twice", "after-semicolon", "inline-if", "split-word", "comment-backslash", "quoted-words",
+        "quoted-command", "substitution", "substitution-in-message", "backticks", "subshell", "piped", "option-first"])
 def test_the_structural_test_rejects_an_unguarded_write_in_any_spelling(added):
     text = TEAM_SH.read_text()
     assert unguarded_writes(text) == []
@@ -2599,15 +2739,44 @@ def test_the_structural_test_ignores_comments_and_message_texts_but_not_a_contin
     assert unguarded_writes(text + '\nlog "x" \\\n  && herdr pane close w9:p999\n')
 
 
+@pytest.mark.parametrize("added", [
+    'die "herdr pane close w9:p999 \\\n  failed"',                  # a message continued over a line
+    'log "herdr agent prompt w9:p1 hello\nherdr pane close w9:p999"',  # a message that spans lines
+    "log 'herdr pane close w9:p999' # herdr agent rename w9:p1 x",
+    "echo herdr\\ pane\\ close",                                    # one escaped word, not three
+    "x=$((1 + 2)) # herdr pane close w9:p999",
+], ids=["continued-message", "multi-line-message", "single-quoted", "escaped-spaces", "arithmetic"])
+def test_the_structural_test_does_not_flag_text_that_bash_never_runs(added):
+    text = TEAM_SH.read_text()
+    assert unguarded_writes(text + "\n" + added + "\n") == []
+
+
+def test_the_tokenizer_splits_words_the_way_bash_does():
+    cmds = shell_commands('herdr pa\\\nne close "a b" \'c d\' e\\ f # note \\\nnext one; x=$(cat y | wc) z\n')
+    assert cmds == [(1, ["herdr", "pane", "close", "a b", "c d", "e f"]), (3, ["next", "one"]), (3, ["cat", "y"]), (3, ["wc"]),
+                    (3, ["x=$(..)", "z"])]
+
+
 def test_every_pane_close_goes_through_safe_close_and_the_guard():
-    lines = _script_lines()
-    users = [i + 1 for i, ln in enumerate(lines) if "pane close" in ln and not ln.lstrip().startswith("#")]
-    text = "\n".join(lines)
+    text = TEAM_SH.read_text()
     assert "herdr pane close" in text
-    # `pane close` appears in the guard's dispatch and in log/die texts only
-    for n in users:
-        ln = lines[n - 1]
-        assert "herdr pane close \"$pane\"" in ln or re.search(r"\b(log|die)\b", ln), (n, ln)
+    # `pane close` as words is the guard's dispatch (and log/die texts, which are one quoted word): no other command has it
+    assert not unguarded_pane_close_words(text), unguarded_pane_close_words(text)
+    start, end = guarded_function_lines(text)
+    inside = [words for n, words in shell_commands(text) if start <= n <= end and words[:3] == ["herdr", "pane", "close"]]
+    assert inside == [["herdr", "pane", "close", "$pane"]]
+
+
+@pytest.mark.parametrize("added", [
+    "herdr pa\\\nne close w9:p999",
+    "# a comment \\\nherdr pane close w9:p999",
+    "safe=1; herdr pane \\\n close w9:p999",
+    "run_herdr herdr pane close w9:p999",
+], ids=["split-word", "comment-backslash", "continued", "wrapped"])
+def test_the_pane_close_test_rejects_a_close_spelled_around_the_line_end(added):
+    text = TEAM_SH.read_text()
+    assert unguarded_pane_close_words(text) == []
+    assert unguarded_pane_close_words(text + "\n" + added + "\n")
 
 
 # finding 1: the terminal is checked by the last read before the close, whatever read comes before it
