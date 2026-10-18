@@ -3023,7 +3023,16 @@ void func_8010F588(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F61C);
+void func_8010F61C(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        u8 n = arg0->f09; /* read first and stored last, to match the load/store order */
+        arg0->fAC = 1;
+        arg0->f350 = 0;
+        n++;
+        arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */ & 0x1F) + 0x1E;
+        arg0->f09 = n;
+    }
+}
 
 void func_8010F658(StgRec *arg0) {
     s16 temp_v0;
@@ -3096,7 +3105,20 @@ void func_8010F8BC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F8E4);
+void func_8010F8E4(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->fAC = 1;
+        arg0->f09 = 1;
+        if (arg0->sub.f4 == 0) {
+            if (arg0->f03 != 0) {
+                arg0->f08 = 3;
+            } else {
+                arg0->f08 = 6;
+            }
+            arg0->f09 = 0;
+        }
+    }
+}
 
 s8 func_801105BC(StgRec *);
 extern u32 D_80118564[];
