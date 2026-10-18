@@ -315,6 +315,7 @@ hw_pane_check() {  # PANE TERMINAL OWN LABEL: one fresh pane read; sets rc via r
     return "$HW_REFUSED"
   fi
   t="$(printf '%s' "$rec" | jq -r '.terminal_id')"
+  HW_PANE_TERM="$t"
   if [[ "$t" != "$2" ]]; then
     log "$4: pane $1's live terminal ($t) no longer matches what we expect ($2); $HW_NOTHING"
     return "$HW_REPLACED"
@@ -327,20 +328,22 @@ hw_pane_check() {  # PANE TERMINAL OWN LABEL: one fresh pane read; sets rc via r
   fi
   return 0
 }
-herdr_write() {
-  local pane="${1:-}" term="${2:-}" want="${3:-}" label="${4:-}" verb="${5:-}" own=0 rc=0 opt ok=0
-  shift 5 || { log "herdr_write: too few arguments"; return "$HW_REFUSED"; }
+# hw_gate PANE TERMINAL AGENTS LABEL VERB: everything herdr_write does before it writes: the argument checks, the own-pane
+# rules, the two fresh reads and every refusal. Returns 0 only when the identity is proven. `check` is a verb of its own
+# that writes nothing: herdr_check uses it to prove a pane that a write will affect (a member of a split being resized).
+hw_gate() {
+  local pane="${1:-}" term="${2:-}" want="${3:-}" label="${4:-}" verb="${5:-}" own=0 opt ok=0 rc first
   HW_NOTHING="writing nothing"
   [[ "$verb" == "close" ]] && HW_NOTHING="writing nothing, never closing it"
   if [[ -z "$pane" || -z "$term" || -z "$want" || -z "$label" ]]; then
     log "${label:-herdr_write}: no usable pane/terminal/agent identity ('$pane' '$term' '$want'); $HW_NOTHING"
     return "$HW_REFUSED"
   fi
-  case "$verb" in close|prompt|rename|start|split|resize) ;; *) log "$label: unknown write verb '$verb'"; return "$HW_REFUSED" ;; esac
+  case "$verb" in close|prompt|rename|start|split|resize|check) ;; *) log "$label: unknown write verb '$verb'"; return "$HW_REFUSED" ;; esac
   if [[ "$pane" == "${HERDR_PANE_ID:-}" ]]; then
     own=1
     case "$verb" in
-      rename|split|resize) ;;
+      rename|split|resize|check) ;;
       *) log "$label: skipping our own pane $pane ($verb)"; return "$HW_REFUSED" ;;
     esac
     if [[ "$term" != "$OWN_TERM" ]]; then
@@ -357,10 +360,32 @@ herdr_write() {
     log "$label: WARN agent lookup for pane $pane failed or is unusable; $HW_NOTHING"
     return "$HW_REFUSED"
   fi
-  hw_pane_check "$pane" "$term" "$own" "$label" || return $?
-  if [[ -n "$AS_TERM" && "$AS_TERM" != "$term" ]]; then
-    log "$label: the agent record of pane $pane names terminal $AS_TERM, not $term; $HW_NOTHING"
+  # Two reads of one pane that name different terminals contradict each other: that is unknown, not a replacement, and
+  # nothing is written or dropped (a record is dropped only when the reads agree that the pane is another terminal).
+  rc=0
+  hw_pane_check "$pane" "$term" "$own" "$label" || rc=$?
+  if [[ "$rc" -eq "$HW_REPLACED" ]]; then
+    # the pane read says it is another terminal; the agent read must not say otherwise. One that still names ours is
+    # older (the pane may have been replaced between the two reads): a second pane read must give the same terminal
+    if [[ -n "$AS_TERM" && "$AS_TERM" != "$term" && "$AS_TERM" != "$HW_PANE_TERM" ]]; then
+      log "$label: the agent record of pane $pane names terminal $AS_TERM, its pane record $HW_PANE_TERM, and we expect $term; the reads contradict each other, $HW_NOTHING"
+      return "$HW_REFUSED"
+    fi
+    if [[ "$AS_TERM" == "$term" ]]; then
+      first="$HW_PANE_TERM"
+      rc=0
+      hw_pane_check "$pane" "$term" "$own" "$label" || rc=$?
+      if [[ "$rc" -ne "$HW_REPLACED" || "$HW_PANE_TERM" != "$first" ]]; then
+        log "$label: the reads of pane $pane do not agree ($term, $first, then $HW_PANE_TERM); $HW_NOTHING"
+        return "$HW_REFUSED"
+      fi
+    fi
     return "$HW_REPLACED"
+  fi
+  [[ "$rc" -eq 0 ]] || return "$rc"
+  if [[ -n "$AS_TERM" && "$AS_TERM" != "$term" ]]; then
+    log "$label: the agent record of pane $pane names terminal $AS_TERM but its pane record says $term; the reads contradict each other, $HW_NOTHING"
+    return "$HW_REFUSED"
   fi
   if [[ "$AS_STATE" == "$AUTOMATER_NAME" || "$AS_STATE" == "mml-automater" || "$AS_TITLE" == "$AUTOMATER_TITLE"* ]]; then
     log "$label: pane $pane is (or might be) ${AUTOMATER_NAME}; $HW_NOTHING"
@@ -378,6 +403,17 @@ herdr_write() {
     log "$label: pane $pane hosts '$AS_STATE', not one of '$want'; $HW_NOTHING"
     return "$HW_REFUSED"
   fi
+  return 0
+}
+# herdr_check PANE TERMINAL AGENTS LABEL: the same reads and refusals, no write (rc as herdr_write's refusals).
+herdr_check() {
+  hw_gate "$1" "$2" "$3" "$4" check
+}
+herdr_write() {
+  local pane="${1:-}" term="${2:-}" want="${3:-}" label="${4:-}" verb="${5:-}" rc=0
+  shift 5 || { log "herdr_write: too few arguments"; return "$HW_REFUSED"; }
+  case "$verb" in check) log "${label:-herdr_write}: check is not a write"; return "$HW_REFUSED" ;; esac
+  hw_gate "$pane" "$term" "$want" "$label" "$verb" || return $?
   case "$verb" in
     close) herdr pane close "$pane" || rc=$? ;;
     prompt) herdr agent prompt "$pane" "$@" || rc=$? ;;
@@ -687,7 +723,8 @@ warn_if_automater
 LAYOUT_TOLERANCE=0.02
 LAYOUT_PASSES=8   # the full grid has six splits (three columns, three pairs), each fixed in a pass of its own
 # jq program, run on a layout that strict_rec layout accepted (every pane and split well formed, numbers where numbers
-# belong): prints "<split id>|<origin pane>|<direction>|<amount>" for the first off split, nothing when all are in place.
+# belong): prints "<split id>|<origin pane>|<direction>|<amount>|<member panes, comma-separated>" for the first off split
+# (the members are every pane inside its rectangle, the origin included), nothing when all are in place.
 # Arguments: tol, o (the orchestrator pane), tops (the top pane of each worker column, in column order), c (the number
 # of worker columns), ours (every pane id that may sit inside a split we judge).
 OFF_SPLIT_JQ='
@@ -704,12 +741,14 @@ OFF_SPLIT_JQ='
         elif $p == $o then (1 / ($c + 1))
         elif $i != null then (1 / ($c - $i))
         else 0.5 end) as $e
-     | {id: $s.id, p: $p, d: ($e - $s.ratio), dir: $s.direction}
+     | {id: $s.id, p: $p, d: ($e - $s.ratio), dir: $s.direction,
+        m: [$l.panes[] | select(.rect.x >= $s.rect.x and .rect.x < ($s.rect.x + $s.rect.width)
+                                and .rect.y >= $s.rect.y and .rect.y < ($s.rect.y + $s.rect.height)) | .pane_id]}
      | select((if .d < 0 then -.d else .d end) > $tol)] | first // empty
   | [.id, .p,
      (if .dir == "right" then (if .d > 0 then "right" else "left" end)
       else (if .d > 0 then "down" else "up" end) end),
-     ((if .d < 0 then -.d else .d end) | tostring)] | join("|")'
+     ((if .d < 0 then -.d else .d end) | tostring), (.m | join(","))] | join("|")'
 # read_layout: a fresh `herdr pane layout` of our tab, strictly parsed (strict_rec layout) and required to hold every
 # pane of ours (the orchestrator and the workers): prints the layout; returns 1 for anything unusable, and then no
 # ownership or resize decision is made from it.
@@ -721,7 +760,7 @@ read_layout() {
   printf '%s' "$lay"
 }
 equalise_layout() {
-  local pass layout bad id pane dir amount ec ours_json want
+  local pass layout bad id pane dir amount ec ours_json want members member
   ours_json="$(printf '%s\n' "$HERDR_PANE_ID" "${w_pane[@]}" | jq -R . | jq -sc .)"
   for pass in $(seq 1 "$LAYOUT_PASSES"); do
     layout="$(read_layout)" || { log "WARN: could not read a usable pane layout to equalise it; changing nothing"; return 0; }
@@ -732,7 +771,7 @@ equalise_layout() {
       return 0
     fi
     # '|' is not IFS whitespace, so an empty pane field survives the read (a tab would collapse it)
-    IFS='|' read -r id pane dir amount <<< "$bad"
+    IFS='|' read -r id pane dir amount members <<< "$bad"
     if [[ -z "$pane" ]]; then
       log "WARN: layout: split $id is off its expected ratio but no pane sits at its origin; leaving it"
       return 0
@@ -741,6 +780,18 @@ equalise_layout() {
       log "WARN: layout: split $id is off its expected ratio but the pane at its origin ($pane) is not one of ours; leaving it"
       return 0
     fi
+    # a resize moves the edge of the whole split, so every pane inside it is affected, not only the origin: each one must
+    # still be the pane and terminal we recorded and hold what we put there (the orchestrator: anything but a worker or
+    # the automater; a worker we split off: no agent yet), or the split is left alone
+    for member in ${members//,/ }; do
+      [[ "$member" == "$pane" ]] && continue   # the origin is proven by the resize's own guard
+      want="@none|@unnamed"
+      [[ "$member" == "$HERDR_PANE_ID" ]] && want="@any"
+      if [[ -z "${pane_term[$member]:-}" ]] || ! herdr_check "$member" "${pane_term[$member]}" "$want" "layout member"; then
+        log "WARN: layout: split $id is off its expected ratio but its member pane $member could not be proven ours and unchanged; leaving the layout as it is"
+        return 0
+      fi
+    done
     log "layout: split $id is off its expected ratio; resizing pane $pane $dir by $amount"
     # the resize goes to the origin pane by id: the orchestrator (our own pane) or a worker we split off, which has no
     # agent yet at this point

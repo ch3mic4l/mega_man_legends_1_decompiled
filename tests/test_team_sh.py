@@ -251,6 +251,11 @@ STUB = textwrap.dedent(
         out({"pane": override({"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p), "terminal_title_stripped": "pane " + p}, st["pane_fields"].get(p))})
     elif cmd == ["pane", "layout"]:
         p = args[args.index("--pane") + 1]
+        ol = st.get("on_layout")
+        if ol and not st.get("on_layout_done"):  # scenario: what changes just before the first layout answer (m7-cycle r7)
+            st["on_layout_done"] = True
+            st["panes"].update(ol.get("panes", {}))
+            st["agents"] += ol.get("agents", [])
         if p not in st["panes"]:
             fail("pane_not_found")
         tab = tab_of(p)
@@ -439,7 +444,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              clear_failures=(), rename_ignore=None, reviewer3=False, start_failures3=(),
              automater_unnamed=None, extra_in_tab=False, extra_unnamed=(), name_on_get=None, pane_get_fails=(),
              agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None,
-             flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5):
+             flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -507,7 +512,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "pane_fields": dict(pane_fields or {}), "list_mode": list_mode, "list_pane": "w9:p1",
         "pane_list_mode": pane_list_mode, "split_fields": dict(split_fields or {}),
         "flip_on_agent_get": dict(flip_on_agent_get or {}), "after_brief": dict(after_brief or {}),
-        "rebind_name_on_prompt": rebind_name_on_prompt, "layout_edit": layout_edit,
+        "rebind_name_on_prompt": rebind_name_on_prompt, "layout_edit": layout_edit, "on_layout": on_layout,
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -2525,25 +2530,73 @@ def _script_lines():
     return (TEAM_SH).read_text().splitlines()
 
 
+WRITE_CALL = re.compile(r"(^|[\s(;&|!`])herdr\s+(pane\s+(close|split|resize|move|send-text|send-keys)|agent\s+(prompt|rename|start|send-text|send-keys|stop|kill))\b")
+
+
+def logical_lines(text):
+    """(first physical line number, text) of every shell command line, with `\\`-continuations joined (m7-cycle r7: a write
+    continued on the next line is the same command)."""
+    out, cur, first = [], "", 0
+    for i, ln in enumerate(text.splitlines(), 1):
+        if not cur:
+            first = i
+        if ln.endswith("\\"):
+            cur += ln[:-1] + " "
+            continue
+        out.append((first, cur + ln))
+        cur = ""
+    if cur:
+        out.append((first, cur))
+    return out
+
+
+def unguarded_writes(text):
+    """(line, command) of every command line that runs a changing herdr verb outside herdr_write (comments, log and die
+    texts do not count)."""
+    phys = text.splitlines()
+    start = next(i for i, ln in enumerate(phys, 1) if ln.startswith("herdr_write() {"))
+    end = next(i for i in range(start, len(phys) + 1) if phys[i - 1] == "}")
+    offenders = []
+    for n, ln in logical_lines(text):
+        if start <= n <= end or ln.lstrip().startswith("#"):
+            continue
+        code = re.sub(r"\b(log|die)\s+\"[^\"\n]*(\"|$)", "", ln)  # message texts
+        if WRITE_CALL.search(code):
+            offenders.append((n, ln.strip()))
+    return offenders
+
+
 def test_no_herdr_write_call_exists_outside_the_guarded_function():
-    """grep-style, over the script: a command line that runs a changing herdr verb appears only inside herdr_write (comments,
-    log and die texts do not count). Every other caller goes through herdr_write / safe_close / run_herdr herdr_write."""
+    """grep-style, over the script: a command line (continuations joined) that runs a changing herdr verb appears only inside
+    herdr_write. Every other caller goes through herdr_write / safe_close / run_herdr herdr_write."""
+    text = TEAM_SH.read_text()
+    assert not unguarded_writes(text), unguarded_writes(text)
     lines = _script_lines()
     start = next(i for i, ln in enumerate(lines) if ln.startswith("herdr_write() {"))
     end = next(i for i in range(start, len(lines)) if lines[i] == "}")
-    pat = re.compile(r"(^|[\s(;&|!`])herdr\s+(pane\s+(close|split|resize|move|send-text|send-keys)|agent\s+(prompt|rename|start|send-text|send-keys|stop|kill))\b")
-    offenders = []
-    for i, ln in enumerate(lines):
-        if start <= i <= end or ln.lstrip().startswith("#"):
-            continue
-        code = re.sub(r"\b(log|die)\s+\"[^\"\n]*(\"|$)", "", ln)  # message texts
-        if pat.search(code):
-            offenders.append((i + 1, ln.strip()))
-    assert not offenders, offenders
     body = "\n".join(lines[start:end + 1])
     assert body.count("herdr pane close") == 1 and body.count("herdr agent prompt") == 1
     # and nothing builds a herdr command out of a variable that could hold a write verb outside it
     assert not [i + 1 for i, ln in enumerate(lines) if re.search(r"\$HERDR_BIN|\bcommand herdr\b|\bexec herdr\b", ln)]
+
+
+@pytest.mark.parametrize("added", [
+    "herdr pane close w9:p999",                                   # one line
+    "herdr pane \\\n  close w9:p999",                              # continued after the noun
+    "herdr \\\n  agent \\\n  prompt w9:p1 hello",                  # continued twice
+    "x=1; herdr pane resize --pane w9:p1 --amount 0.1 \\\n  --direction left",
+    "if true; then herdr agent rename w9:p1 x; fi",
+], ids=["one-line", "continued", "continued-twice", "after-semicolon", "inline-if"])
+def test_the_structural_test_rejects_an_unguarded_write_in_any_spelling(added):
+    text = TEAM_SH.read_text()
+    assert unguarded_writes(text) == []
+    assert unguarded_writes(text + "\n" + added + "\n"), f"{added!r} was not recognized as an unguarded write"
+
+
+def test_the_structural_test_ignores_comments_and_message_texts_but_not_a_continued_write_after_them():
+    text = TEAM_SH.read_text()
+    assert unguarded_writes(text + '\n# herdr pane close w9:p999\nlog "herdr pane close w9:p999"\n') == []
+    assert unguarded_writes(text + '\nlog "x" \\\n  && herdr pane close w9:p999\n')
 
 
 def test_every_pane_close_goes_through_safe_close_and_the_guard():
@@ -2792,3 +2845,86 @@ def test_an_unusable_layout_only_warns_and_resizes_nothing(tmp_path, name):
     assert proc.returncode == 0, proc.stderr
     assert not resizes(st), [c for c in st["calls"] if c[:2] == ["pane", "resize"]]
     assert "WARN: could not read a usable pane layout" in proc.stderr
+
+
+# ---- m7-cycle r7: members of a resized split, contradicting reads, continued shell commands ---------------------------
+# (the structural test for continued commands is above, next to the r6 one)
+
+def resize_calls(st):
+    return [c for _, c in raw_writes(st) if c[:2] == ["pane", "resize"]]
+
+
+MEMBER_CHANGES = {
+    "replaced-and-registered": {"panes": {"w9:p12": "term_replacement"}, "agents": [{"name": "bystander", "pane_id": "w9:p12", "terminal_id": "term_replacement"}]},
+    "replaced-only": {"panes": {"w9:p12": "term_replacement"}},
+    "same-terminal-new-agent": {"agents": [{"name": "bystander", "pane_id": "w9:p12", "terminal_id": "term_12"}]},
+    "worker-name-on-it": {"agents": [{"name": "mml-coder", "pane_id": "w9:p12", "terminal_id": "term_12"}]},
+}
+
+
+@pytest.mark.parametrize("change", MEMBER_CHANGES)
+def test_a_split_with_a_replaced_or_unknown_non_origin_member_is_not_resized(tmp_path, change):
+    # review r6 finding 2: ratio_override {0: 0.7} makes the root split (origin w9:p1) off; the coder's w9:p11 and the
+    # reviewer's w9:p12 are its other members. w9:p12 is replaced just before the first layout answer.
+    proc, st = run_team(tmp_path, ratio_override={0: 0.7}, on_layout=MEMBER_CHANGES[change])
+    assert not resize_calls(st), (resize_calls(st), proc.stderr)
+    assert "member pane w9:p12 could not be proven ours" in proc.stderr
+
+
+def test_a_split_whose_members_are_all_ours_is_still_resized(tmp_path):
+    proc, st = run_team(tmp_path, ratio_override={0: 0.7})
+    assert proc.returncode == 0, proc.stderr
+    (resize,) = resize_calls(st)
+    assert opt(resize, "--pane") == "w9:p1" and "member pane" not in proc.stderr
+
+
+def test_the_members_of_a_split_are_read_before_its_resize_and_the_resize_is_still_guarded(tmp_path):
+    proc, st = run_team(tmp_path, ratio_override={0: 0.7})
+    assert proc.returncode == 0, proc.stderr
+    i = next(i for i, c in enumerate(st["raw_calls"]) if c[:2] == ["pane", "resize"])
+    before = st["raw_calls"][:i]
+    for member in ("w9:p11", "w9:p12"):
+        assert ["agent", "get", member] in before[-12:] and ["pane", "get", member] in before[-12:], member
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+def test_a_member_replaced_in_a_lower_split_leaves_that_split_alone_but_not_a_healthy_one(tmp_path):
+    # the coder-over-reviewer split (origin w9:p11) holds w9:p11 and w9:p12 only; the root one also holds w9:p1
+    proc, st = run_team(tmp_path, ratio_override={1: 0.7}, on_layout=MEMBER_CHANGES["replaced-and-registered"])
+    assert not resize_calls(st), proc.stderr
+    assert "member pane w9:p12 could not be proven ours" in proc.stderr
+
+
+# finding 3: an agent answer and a pane answer that disagree on the terminal are unknown, not a replacement
+def test_an_agent_and_a_pane_answer_that_disagree_on_the_terminal_keep_the_record(tmp_path):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")],
+                        agent_fields={"w9:p999": {"terminal_id": "term_other"}}, bystander_title="whatever")
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p999" in st["panes"] and not [c for _, c in raw_writes(st) if c[:3] == ["pane", "close", "w9:p999"]]
+    assert "the reads contradict each other" in proc.stderr
+    assert "mml-coder w9:p999 term_999" in (tmp_path / "cache" / "mml-team.panes").read_text()  # the record is kept
+
+
+def test_the_record_kept_for_contradicting_reads_is_cleaned_up_once_they_agree(tmp_path):
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], bystander_title="whatever",
+                        agent_fields={"w9:p999": {"terminal_id": "term_other"}})
+    assert "w9:p999" in st["panes"]
+    kept = (tmp_path / "cache" / "mml-team.panes").read_text()
+    assert "mml-coder w9:p999 term_999" in kept
+
+    def agree(s):
+        s["agent_fields"] = {}
+        s["agents"] = [a for a in s["agents"] if a["pane_id"] != "w9:p999"]  # a bare shell again
+
+    proc2, st2 = run_again(tmp_path, agree)
+    assert proc2.returncode == 0, proc2.stderr
+    assert "w9:p999" not in st2["panes"]
+    assert "mml-coder w9:p999 term_999" not in (tmp_path / "cache" / "mml-team.panes").read_text()
+
+
+def test_a_pane_that_says_another_terminal_twice_is_a_replacement_and_drops_the_record(tmp_path):
+    # the agent answer is older than the pane's replacement (flip right after the agent read): both pane reads agree, so replaced
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], bystander_title="whatever",
+                        flip_on_agent_get={"w9:p999": "term_flipped"})
+    assert "w9:p999" in st["panes"] and st["panes"]["w9:p999"] == "term_flipped"
+    assert "mml-coder w9:p999" not in (tmp_path / "cache" / "mml-team.panes").read_text()
