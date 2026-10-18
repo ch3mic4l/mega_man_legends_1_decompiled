@@ -97,9 +97,34 @@ void func_800D8E2C(StgRec *arg0) {
     PS1_FN(StgFn, D_800D9750[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8E68);
+extern u8 D_800D9724[];
+extern u8 D_800D9725[];
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8EDC);
+/* Starts the object: byte 8 = 1, counter 0xD = 0, two color/shape words, the shape bytes +0x96/+0x97 from the pair table at D_800D9724. */
+void func_800D8E68(StgRec *arg0) {
+    arg0->f08 = 1;
+    arg0->f0D = 0;
+    arg0->f88 = 0x3D48002C;
+    arg0->f8C = 0x2E808080;
+    arg0->f00 = arg0->f00 | 0x22;
+    *((u8 *)arg0 + 0x96) = D_800D9724[arg0->f0D * 2]; /* PS1-layout */
+    *((u8 *)arg0 + 0x97) = D_800D9725[arg0->f0D * 2]; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x60; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x9A) = 0xB; /* PS1-layout */
+}
+
+/* Steps the counter 0xD and loads the shape bytes +0x96/+0x97 from the pair table at D_800D9724; from the 6th step on it calls func_80031930. */
+void func_800D8EDC(StgRec *arg0) {
+    u8 n;
+
+    n = arg0->f0D + 1;
+    arg0->f0D = n;
+    *((u8 *)arg0 + 0x96) = D_800D9724[(s8)n * 2]; /* PS1-layout */
+    *((u8 *)arg0 + 0x97) = D_800D9725[arg0->f0D * 2]; /* PS1-layout */
+    if (arg0->f0D >= 6) {
+        func_80031930((u8 *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
 
