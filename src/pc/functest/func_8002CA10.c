@@ -108,7 +108,7 @@ static void model(u8 *img, u32 act, s32 a1, s32 a2, s32 a3, s32 h, Flaw flaw) {
         w2 = get16(img + act + 2);
     }
     put16(q + 0, get16(img + act + 0));
-    put16(q + 2, flaw == F_H_HI ? (u32)h >> 16 : (u32)h);
+    put16(q + 2, flaw == F_H_HI ? (u32)h >> 16 : (u32)h); /* PS1-layout */
     w4 = get16(img + act + 4);
     if (flaw == F_W6_EARLY) {
         w6 = get16(img + act + 6);
@@ -117,16 +117,16 @@ static void model(u8 *img, u32 act, s32 a1, s32 a2, s32 a3, s32 h, Flaw flaw) {
         u32 hi = (u32)(a2 >> (flaw == F_SHIFT7 ? 7 : 6));
         u32 m = flaw == F_NO_MASK3 ? (u32)a3 : (u32)a3 & 0xFFF;
 
-        put16(q + 6, m | (hi << (flaw == F_SHIFT13 ? 13 : 12)));
+        put16(q + 6, m | (hi << (flaw == F_SHIFT13 ? 13 : 12))); /* PS1-layout */
     }
     if (flaw == F_W4_LATE) {
         w4 = get16(img + act + 4);
     }
-    put16(q + 4, flaw == F_Q4_W2 ? get16(img + act + 2) : w4);
+    put16(q + 4, flaw == F_Q4_W2 ? get16(img + act + 2) : w4); /* PS1-layout */
     if (flaw != F_W6_EARLY) {
         w6 = get16(img + act + 6);
     }
-    put16(q + 8, (u32)a1 | (w6 << (flaw == F_A1_14 ? 15 : 14)));
+    put16(q + 8, (u32)a1 | (w6 << (flaw == F_A1_14 ? 15 : 14))); /* PS1-layout */
     cnt = get32(img + QCOUNT);
     if (flaw != F_W2_EARLY && flaw != F_W2_LATE) {
         w2 = get16(img + act + 2);
@@ -137,7 +137,7 @@ static void model(u8 *img, u32 act, s32 a1, s32 a2, s32 a3, s32 h, Flaw flaw) {
     if (flaw == F_W2_LATE) {
         w2 = get16(img + act + 2);
     }
-    put16(q + 0xA, flaw == F_DIFF_SIGN ? w2 - (u32)h : (u32)h - w2);
+    put16(q + 0xA, flaw == F_DIFF_SIGN ? w2 - (u32)h : (u32)h - w2); /* PS1-layout */
 }
 
 typedef struct {

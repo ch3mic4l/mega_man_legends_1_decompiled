@@ -4938,13 +4938,13 @@ void func_8002CA10(u8 *pos, s32 flags8, s32 div64, s32 low12) {
         q->f2 = h;
         /* the original's order of loads and stores (they can overlap when pos lies in the queue or on the count): +4 before the store of +6, the
          * count read again after the store of +8, +2 after that and before the count's store (as func_8002C8CC) */
-        w4 = *(u16 *)(pos + 4);
+        w4 = *(u16 *)(pos + 4); /* PS1-layout */
         q->f6 = (low12 & 0xFFF) | ((div64 >> 6) << 12);
         q->f4 = w4;
-        w6 = *(u16 *)(pos + 6);
+        w6 = *(u16 *)(pos + 6); /* PS1-layout */
         q->f8 = flags8 | (w6 << 14);
         cnt = D_800987D8[0];
-        w2 = *(u16 *)(pos + 2);
+        w2 = *(u16 *)(pos + 2); /* PS1-layout */
         D_800987D8[0] = cnt + 1;
         q->fA = h - w2;
     }
@@ -5828,11 +5828,7 @@ void func_8002F3A8(u8 *rec, s32 arg1) {
 void func_8002F884(u8 *rec, s16 *v);
 void func_8002F928(u8 *rec, s16 *v);
 void func_8002F998(u8 *rec, s16 *v);
-void func_8003187C(u8 *rec);
-void func_800318D8(u8 *rec);
-void func_80031988(u8 *rec);
 void func_800319F4(u8 *rec);
-void func_80031A4C(u8 *rec);
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[]; /* the pools, as bytes */
 extern u32 D_800987E8, D_80098B20, D_800989F0, D_800987CC, D_800987EC, D_800989CC; /* each pool's in-use bits (bit 31 - n: slot n) */
 extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
@@ -6070,11 +6066,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8002FA38);
  * the bank loop the record pointer and the slot counter swap their registers (9 differing lines, score 60). */
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
-void func_8003187C(u8 *rec);
 void func_80031930(u8 *rec);
-void func_800318D8(u8 *rec);
-void func_80031988(u8 *rec);
-void func_80031A4C(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
  * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
