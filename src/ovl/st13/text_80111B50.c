@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
+#include "psyq/libgpu.h"
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
@@ -333,27 +334,116 @@ void func_80111E70(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80111E90);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80111F88);
+/* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u16 f02;        /* 0x02 */
+    s16 timer;      /* 0x04 */
+    u16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    u8 pad0A[0xA];
+    u32 f14;        /* 0x14 */
+    u8 pad18[0x20];
+    u16 f38;        /* 0x38 */
+    u16 f3A;        /* 0x3A */
+    u16 f3C;        /* 0x3C */
+    s16 ground;     /* 0x3E */
+} StgLiftSub;
+PS1_LAYOUT(StgLiftSub, 0x40);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112180);
+void func_80111F88(StgRec *arg0) {
+    StgLiftSub *sub;
+    s32 shift;
+    s32 reload;
+    u8 state;
+
+    state = arg0->state;
+    sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    switch (state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        shift = *(u16 *)((u8 *)arg0 + 0x4E2) & 1; /* PS1-layout */
+        reload = (8 >> shift) + (2 >> shift);
+        *(u16 *)((u8 *)arg0 + 0x4E6) = reload; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x4E4) = reload; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x51A) = ((*(u16 *)((u8 *)arg0 + 0x4E2) & 2) ? 0x200 : -0x200) << shift; /* PS1-layout */
+        sub->f08 = 0;
+        /* fall through */
+    case 1:
+        sub->timer--;
+        if (sub->timer <= 0) {
+            arg0->state = 2;
+            arg0->f0B++;
+            sub->timer = 8;
+        }
+        sub->f38 = (sub->f38 + sub->f3A) & 0xFFF;
+        break;
+    case 2:
+        (*(s16 *)((u8 *)arg0 + 0x4E4))--; /* PS1-layout */
+        if (*(s16 *)((u8 *)arg0 + 0x4E4) < 0) { /* PS1-layout */
+            if (arg0->f0B >= 4 && ((arg0->f03 & 0x80) || func_8001DA58(*(u16 *)((u8 *)arg0 + 0x51C)) != 0)) { /* PS1-layout */
+                sub->flags |= 1;
+            }
+            arg0->state = 1;
+            sub->timer = sub->f06;
+        }
+        break;
+    }
+    if (((arg0->f03 & 0x80) || func_8001DA58(sub->f3C) != 0) && ((u32)arg0->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK) /* the low 24 bits of the word at 0x4F4 */)) {
+        arg0->f09 = 4;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together */
+        arg0->fAC = arg0->fAD;
+        sub->flags &= 0xFFFE;
+    }
+}
+
+void func_80112180(StgRec *arg0) {
+    StgLiftSub *sub;
+    u8 state;
+
+    state = arg0->state;
+    sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    switch (state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 3;
+        sub->timer = 0x5A;
+        sub->f08 = 0;
+        /* fall through */
+    case 1:
+        if ((u32)arg0->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK)) { /* the low 24 bits of the word at 0x4F4 */
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together */
+            arg0->fAC = arg0->fAD;
+            return;
+        }
+        sub->timer--;
+        if (sub->timer <= 0) {
+            sub->flags |= 1;
+        }
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x70, 0, 0);
+        if (func_8004B414((u8 *)arg0) & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        if (arg0->fA6 != 0) {
+            func_8001A050(0xD5, &arg0->pos);
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112348);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112638);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112850);
-
-/* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
-typedef struct {
-    u16 flags;      /* 0x00 */
-    u8 pad02[2];
-    s16 timer;      /* 0x04 */
-    u16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
-    u8 pad0A[0x34];
-    s16 ground;     /* 0x3E */
-} StgLiftSub;
-PS1_LAYOUT(StgLiftSub, 0x40);
 
 void func_80112A54(StgRec *arg0) {
     StgLiftSub *sub;
@@ -500,7 +590,51 @@ void func_80112F78(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_8011305C);
+void func_8011305C(StgRec *arg0) {
+    StgLiftSub *sub;
+    PL_WORK *pl;
+    u16 ground;
+    u8 state;
+
+    state = arg0->state;
+    sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 7;
+        arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 4;
+        arg0->f46 = -0x200;
+        arg0->f4E = 0x40;
+        sub->timer = 0x10;
+        sub->f08 = 0;
+        func_8001A050(0xD1, &arg0->pos);
+        *(s16 *)((u8 *)arg0 + 0x51E) = func_80048E6C((u8 *)arg0); /* PS1-layout */
+        /* fall through */
+    case 1:
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0, arg0->f46, 0);
+        arg0->f46 += arg0->f4E;
+        if ((func_8004B414((u8 *)arg0) & 0x1000) || arg0->pos.y >= sub->ground) {
+            ground = sub->ground; /* read before the state stores: the original loads it ahead of them */
+            arg0->state = 2;
+            arg0->fAC = 8;
+            arg0->pos.y = ground;
+            arg0->f20 = (u32)ground << 0x10;
+            sub->timer = 0xD;
+            func_8001A050(0xD3, &arg0->pos);
+        } else {
+            return;
+        }
+        /* fall through */
+    case 2:
+        sub->timer--;
+        if (sub->timer < 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_801131F8);
 
