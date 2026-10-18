@@ -63,7 +63,13 @@ cycle acts on goes through one parser (`parse_agent`; `parse_pane` for a calling
 `pane_id` (the pinned one, once resolved: `--pane` may name the agent, but it is resolved once, confirmed by a second lookup by id, and every later record
 must carry that same id), an `agent` kind string, a `name` that is a string or null/absent, a `terminal_title_stripped` string, a nonempty **absolute**
 `cwd` and an `agent_session` that is absent or an object with a string or null `value`; anything else is "unknown" and refuses (before the cycle) or aborts
-(`pane changed`, after nothing more is sent). `interactive_ready` counts only as exactly `true`, and `state_change_seq` (the counter herdr always sends) only as an integer; an absent or
+(`pane changed`, after nothing more is sent). **One guarded write path and a pinned terminal (m7-cycle r6):** the cycle pins the pane's `terminal_id` together
+with its pane id when it resolves `--pane` (an agent answer without a terminal id gets it from a validated `pane get`; a malformed or missing id anywhere
+is a refusal; the detached copy gets `--pane` and a hidden `--terminal` and refuses if the pane has another terminal). Every later record carries both. The
+only code that calls `herdr agent prompt` or `agent send-keys` is `Cycle.send`: it polls the agent afresh, and sends only if it still parses for the pinned
+pane **and terminal** and its name is the orchestrator's (the name seen at the start, or none or `mml-orchestrator`, because a `/clear` loses it); a terminal
+replaced before the `/clear` or before the pickup prompt stops the cycle with nothing more sent (exit 1). The worker-title prefix is `MML Coder`,
+`MML Reviewer`, `MML Automater` with no word boundary, as in `team.sh` (`MML Coder2`, `MML Reviewer3` are workers too). `interactive_ready` counts only as exactly `true`, and `state_change_seq` (the counter herdr always sends) only as an integer; an absent or
 mistyped one is "cannot tell": the session never settles (the cycle times out with nothing sent), the final gate does not pass, and a prompt that might
 have started a turn is never retried. `completion_seq` is sent only once an agent has completed a turn (herdr 0.9.5), so absent is compared as it is
 (absent == absent) and a present non-integer is unknown. Options, exit codes and the rest: `docs/commands.md`.
@@ -279,9 +285,34 @@ record needs nonempty whitespace-free string `pane_id` and `terminal_id` and a s
 Unknown always means refuse / keep the pane / do not close / do not retry: an unusable `agent list` stops the run before anything is closed, an unusable
 `pane list` closes no orphan (the records are kept), a split answer that does not parse stops the run (nothing is recorded), and our own agent record
 (`get_own_name`: must carry our pane id; `agent_not_found` is the only "not registered yet") that does not parse refuses to run. Every close, in the
-name-based pass, the orphan pass and the failure trap, goes through one function, `safe_close PANE TERMINAL LABEL`: not our own pane, a **fresh**
-`pane get` that returns exactly that pane id and terminal id (a list snapshot is only discovery), and `pane_is_not_automater`; a pane that cannot be
-proven is left alone, and in the name-based pass the run then stops instead of building a second team beside it.
+name-based pass, the orphan pass and the failure trap, goes through `safe_close PANE TERMINAL AGENTS LABEL`, a wrapper of the one guarded write
+function below; a pane that cannot be proven is left alone, and in the name-based pass the run then stops instead of building a second team beside it.
+
+**One guarded write path (m7-cycle r6).** Every herdr call in `tools/team.sh` that changes anything (`pane close`, `pane split`, `pane resize`,
+`agent start`, `agent prompt` (including `/rename` and the briefs), `agent rename`) is made by `herdr_write PANE TERMINAL AGENTS LABEL VERB ARGS...` and
+nowhere else (`tests/test_team_sh.py` greps the script for it). Targets are always **pane ids**, never agent names. Immediately before the write
+it reads, each strictly parsed: `agent get PANE` (what is registered there; a `terminal_id` the record carries must be the expected one), then `pane get PANE`
+(the pane exists and its terminal is the expected one), and writes only if all of them agree: the registered state is one of `AGENTS` (`|`-separated:
+`@none` no agent, `@unnamed`, an exact name, or `@any` for our own pane only). It refuses (writes nothing, logs why) when a read fails or is
+unusable, when the terminal is not the expected one, when the pane is the retired automater (name or title), and, on our own pane, for anything but
+our own rename/split/resize on the terminal we started with or when the name or title is a worker's. Returns 95 (replaced terminal), 96 (pane gone), 97
+(refused or unknown) or herdr's own exit code. A mismatch or unknown never turns into a write, a retry or a drop of a record. The orphan pass keeps a
+record whose pane lookup was unknown (`safe_close` 1) or whose close failed, and drops it only when the pane is confirmed gone or has a different
+terminal; the next run closes it once the lookup works again. The final rename of the orchestrator (step 7) happens only when our agent record parses
+(unknown: warn and leave it), is not a worker's or the automater's (name or title), and the terminal is still ours; otherwise it warns and does nothing.
+Worker-title prefixes are the shared `is_worker_identity` (`mml-coder*`, `mml-reviewer*`, `mml-automater`, titles `MML Coder*`, `MML Reviewer*`,
+`MML Automater`; `session_cycle.py` agrees). **Layout:** `pane layout` is parsed by one strict parser before any ownership or resize decision: unique
+pane ids, numeric rectangles with positive size, unique nonempty split ids, direction `right`/`down`, ratio strictly between 0 and 1, and every pane of
+ours present. A layout that does not parse is a WARN and nothing is resized or moved; a pane whose rectangle is unusable is never taken for ours.
+
+**Fallback inventory (reads that can influence a write, and why none can authorize one).** `agent list` / `pane list` discovery (finds candidates only;
+every candidate goes through `herdr_write`'s own fresh reads), `reviewer_name_holder_state`, `reviewer_pane_is_vacant` / `reviewer_pane_is_ours` (decide
+whether the reviewer start may be *retried*; the retry is again a `herdr_write` addressed by pane id with its own reads), `reviewer_title_is_set`
+(decides whether to send `/rename` again or to accept; a failed read means "not set", and the send is guarded), `get_own_name` (our own identity at the
+start; the final rename re-reads through `read_agent_state`), `warn_if_automater` (logging), `error_code` (classifies an error already returned by a
+guarded write), `read_layout` (a layout is only used after the strict parser and only feeds `herdr_write` resizes, each guarded). In
+`session_cycle.py`: the readiness, settle, counter and screen reads decide *when* to try and only ever lead to `Cycle.send`, which re-reads identity first;
+the prompt acknowledgement counts as evidence only if it parses for the pinned pane and terminal.
 
 Step 2's name-based close only finds a worker pane if `herdr agent list` still knows its agent
 name. If a worker's agent process exits on its own (e.g. Codex self-updating and quitting) before
@@ -335,7 +366,7 @@ racing the first to close and recreate the same panes.
 
 **Retired: parking the automater.** Until 2026-10-17 `team.sh` parked a hand-launched `mml-automater` in a temporary tab while the
 columns were split off and put it back (with a recorded way back, terminal-identity checks and an `EXIT`-trap restoration), and
-renamed an unnamed pane titled `MML Automater`. All of that is gone with the automater; `pane_is_not_automater` remains as a
+renamed an unnamed pane titled `MML Automater`. All of that is gone with the automater; the automater refusal inside `herdr_write` (read from the pane and the agent record) remains as a
 fail-closed guard (by name and by title) in the orphan and cleanup passes so a stale record can never close such a pane.
 
 ## Coder brief
