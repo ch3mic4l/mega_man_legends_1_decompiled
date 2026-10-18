@@ -170,7 +170,45 @@ void func_80107498(u8 *arg0, s32 arg1) {
     *(u32 *)(arg0 + 0xC) = word; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_801074B8);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
+/* The script cursors (two text streams) at 0x4 of the sub-record handed to func_801074B8 (PS1-layout, as the setters above). */
+typedef struct {
+    u8 pad0[4];
+    s8 f4, f5, f6, f7;
+    u32 f8, fC;
+} StgTxtCur;
+PS1_LAYOUT(StgTxtCur, 0x10);
+
+void func_801074B8(u8 *arg0, u8 *arg1) {
+    StgTxtCur *t = (StgTxtCur *)arg1;
+
+    /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
+    if (t->f5 == 0) {
+        if (PS1_P(s8, t->f8)[t->f4] != 0x7E) {
+            if (PS1_P(s8, t->f8)[t->f4] == 0x7F) {
+                t->f4 = 0;
+            }
+            func_8002D320(((StgRec *)arg0)->f88, 0x110010, func_8002D404(PS1_P(s8, t->f8)[t->f4], 0x33, 0x37, 5));
+            t->f5 = PS1_P(s8, t->f8)[t->f4 + 1];
+            t->f4 = t->f4 + 2;
+        }
+    } else {
+        t->f5 = t->f5 - 1;
+    }
+    if (t->f7 == 0) {
+        if (PS1_P(s8, t->fC)[t->f6] != 0x7E) {
+            if (PS1_P(s8, t->fC)[t->f6] == 0x7F) {
+                t->f6 = 0;
+            }
+            func_8002D320(((StgRec *)arg0)->f88, 0x130012, func_8002D404(PS1_P(s8, t->fC)[t->f6], 0x33, 0x37, 5));
+            t->f7 = PS1_P(s8, t->fC)[t->f6 + 1];
+            t->f6 = t->f6 + 2;
+        }
+    } else {
+        t->f7 = t->f7 - 1;
+    }
+}
 
 void func_80033A28(u8 *rec);
 void func_8003346C(u8 *rec);
@@ -318,8 +356,6 @@ void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2) {
     t->f10 = D_8011B71C[arg2];
 }
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
 void func_80107AEC(void *arg0, void *arg1) {
     StgTabRec *t = (StgTabRec *)arg1;
     u16 val;
