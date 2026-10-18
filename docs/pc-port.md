@@ -43,8 +43,8 @@ preprocessed text).
 
 ## M6 exit review
 
-The eight exit tests of M6 (`.team/m6-design-r3-report.md` §F.4, `docs/PLAN.md` M6 row), run on `429e228` on 2026-10-02 (M6 task 13). **All eight pass.** M6 is not closed:
-it closes at gate D4′ (the user's decision) after the user's two checks (the human listen and the real controller, below). Wall times are for a warm tree
+The eight exit tests of M6 (`.team/m6-design-r3-report.md` §F.4, `docs/PLAN.md` M6 row), run on `429e228` on 2026-10-02 (M6 task 13). **All eight pass.** **M6 closed on 2026-10-18** at gate D4′,
+after the user's two checks (the human listen and the real controller, below; both 2026-10-17) and a `tools/ci_local.sh --pc` PASS on `46d7d492` (14 stages, 1,440 s). Wall times are for a warm tree
 (SDL3 and the PC objects already built); every command ran under `nice -n 10`. Facts that live elsewhere in this file are linked, not repeated.
 
 | # | Criterion (§F.4) | Command, last line, exit, time | What it proves | What it leaves open |
@@ -59,7 +59,8 @@ it closes at gate D4′ (the user's decision) after the user's two checks (the h
 | 8 | The test programs and the game on the scripted path clean under ASan+UBSan | `make pc-san-test`: `pc-san: PASS (22 programs, 12 negative controls, ASAN_OPTIONS=detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1, disc checks ran, 107 s)`, 0, 110 s (m7-sangame r2; the M6 run was 14 programs, 11 controls, 28 s) | 12 controls (`pc_santest`): 11 each stop with their report, `none` must pass; every `make pc-test` program, the GTE replay (output equal to the normal build's), `pc-cd`/`pc-xa`/`pc-data`/`pc-gtelib` on the sanitized programs and `pc_game` through `game_run.py` (scratch card) on the scripted path (`--press cd:9+400 START --press cd:9+700 CROSS --frames 9000`: stop at `st00:func_80112568`, both presses down, no sanitizer text in output or log) are clean: 22 programs in all | Game code is checked only where the scripted path runs it: the user path (`... START` at `pass:4400`, 3 s more, same code up to the stage load) was run by hand, not in the test, and nothing past the first `pc_missing_*` stop runs, so every function behind it is unchecked until the stop moves. SDL3 is not instrumented; `ps1ram` is one array, so an overrun from one disc chunk into a neighbour inside it is not an ASan finding; UBSan `object-size` sees only the declared extent of a symbol ("Sanitizers") |
 
 Also run: **`make smoke`** (the PS1 side, boot to the first stage on the rebuilt disc): `smoke: PASS build/us/MML.cue (title @f1805, menu @f2316, stage @f2368, live 450 frames, longest gap between game frames 14)`, 0, 54 s.
-**`tools/ci_local.sh --pc`** on `429e228` (clean worktree: setup, tools, extract, make, check, hygiene, `pc-check`, `pc-test`, `pc-san-test`, `pc-cd`, `pc-xa`, `pc-data`, clean tree): `ci_local: 429e228: PASS (setup, tools, extract, build, check, hygiene, pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, clean tree) in 269s, worktree removed`, 0 (the last PASS before this was on `7460e0d`)..
+**`tools/ci_local.sh --pc`** on `429e228` (clean worktree: setup, tools, extract, make, check, hygiene, `pc-check`, `pc-test`, `pc-san-test`, `pc-cd`, `pc-xa`, `pc-data`, clean tree): `ci_local: 429e228: PASS (setup, tools, extract, build, check, hygiene, pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, clean tree) in 269s, worktree removed`, 0 (the last PASS before this was on `7460e0d`).
+The closing run (the user, 2026-10-18) on `46d7d492`: `ci_local: 46d7d492: PASS (setup, tools, extract, build, check, hygiene, pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib, clean tree) in 1440s, worktree removed` (pc-test 510 s, pc-san-test 646 s; worktree 3,045 MB).
 `make pc-vram` and `make pc-gte` need `make redux` and are not part of it (as stated under "Build and test").
 
 **Where the criteria and the tests differ.** (1) §F.4 item 1 says "VRAM matches a Redux-rendered reference by hash or an agreed tolerance": the two exit scenes are exact `MATCH`es, but the tolerance that is in force for
