@@ -1845,7 +1845,45 @@ void func_80105474(StgRec *arg0) {
     PS1_FN(StgFn, D_8010C9AC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801054B0);
+void func_801055F0(StgRec *);
+extern u8 D_8010C9C0[];
+typedef struct {
+    s32 a, b, c, d;
+} Quad4;
+
+void func_801054B0(StgRec *arg0) {
+    StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    Quad4 fix;
+
+    arg0->f00 |= 2;
+    if (arg0->f03 != 0) {
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+    } else {
+        func_8002F9C4((u8 *)arg0, 0);
+    }
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    sub->flags = 2;
+    *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout */
+    fix = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    sub->pos = arg0->pos;
+    func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, arg0->f56, 0x100, 0, 0);
+    arg0->f6E = 0x80;
+    arg0->fB0 = 0x80;
+    arg0->fB2 = 0x80;
+    arg0->f10 = PS1_A(D_8010C9C0);
+    arg0->f78 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_801055F0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801055F0);
 
@@ -1855,7 +1893,51 @@ void func_80105794(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801057B4);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801058CC);
+extern u8 D_800C4C48[]; /* main's scene record */
+
+void func_801058CC(StgRec *arg0) {
+    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        pos = (SVECTOR *)&arg0->pos;
+        arg0->state++;
+        arg0->fAC = 0;
+        /* |angle|: the call is repeated in each arm and the test, as the original does (a shared call compiles differently) */
+        if (func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) {
+            d = -func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        } else {
+            d = func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        }
+        arg0->f64 = (u32)d >> 3;
+        sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout: the halfword over f2 and cnt */
+        return;
+    case 1:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64)) & 0xFFF;
+        if (--sub->f4 < 0) {
+            arg0->fAC = 8;
+            arg0->state++;
+        }
+        if (D_800C4C48[0] == 0) {
+            sub->flags |= 1;
+        }
+        return;
+    case 2:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64)) & 0xFFF;
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->state--;
+            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout */
+        }
+        if (D_800C4C48[0] == 0) {
+            sub->flags |= 1;
+        }
+        return;
+    }
+}
 
 extern s8 Game_stage[];
 
