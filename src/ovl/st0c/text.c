@@ -170,7 +170,16 @@ void func_80101280(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801012D4);
+void func_8001EB98(u8 *);
+extern u8 D_8010D874[];
+
+s32 func_801012D4(StgRec *h) {
+    if ((*(u8 *)&D_800989FC == 0) && (func_8001DA58(0x21B) != 0) && (func_8001DA58(0x22A) == 0)) {
+        func_8001EB98(D_8010D874);
+    }
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 s32 func_80101330(StgRec *h) {
     func_8001DA8C(0x1FF);
@@ -240,9 +249,43 @@ void func_8010148C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801014BC);
+extern u32 D_8010CE3C[];
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010151C);
+void func_801014BC(u8 *arg0) {
+    PL_WORK *pl = (PL_WORK *)arg0;
+
+    PS1_FN(StgFn, D_8010CE3C[*(s8 *)&pl->f0C])((StgRec *)pl);
+    func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+    func_80030150((s32 *)&pl->fix, (s16 *)&pl->pos);
+}
+
+extern s32 D_800B55D8;
+extern s32 D_800B55DC;
+extern s32 D_800B55E0;
+
+void func_8010151C(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        if (*Game_stage == 0xB) {
+            func_80101350(2);
+            D_800B55D8 = 0xFE000000;
+            D_800B55E0 = 0xFE000000;
+            D_800B55DC = 0xFEFF0000; /* stored in each arm: a shared temporary takes another register */
+        } else {
+            func_80101350(0);
+            D_800B55D8 = 0x0C000000;
+            D_800B55E0 = 0x14000000;
+            D_800B55DC = 0xFFFF0000;
+        }
+        *(u16 *)((u8 *)pl + 0x442) = 0x800; /* PS1-layout */
+    }
+    if (arg0->f10 == 0xA) {
+        pl->f0C = 1;
+        pl->f0D = 0;
+    }
+}
 
 void func_801015E0(StgHdlRec *h) {
     s32 stage_arg;
