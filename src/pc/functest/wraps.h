@@ -138,7 +138,10 @@ enum {
     /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test func_800364B0 (main, FUNCTIONAL, called across objects from the overlay) */
     /* st05_func_8010A9EC.c (the throw's object step): main's effect starter (cross-object, --wrap) and the overlay's asm sub-record routine func_8010B5BC (a strong stand-in) */
     FTG_C8CC, FTG_ST05_B5BC,
-    FTG_364B0, FTG_N
+    FTG_364B0,
+    /* func_800625DC.c (the SELECT menu's step machine): its two asm draws */
+    FTG_62880, FTG_627D8,
+    FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */

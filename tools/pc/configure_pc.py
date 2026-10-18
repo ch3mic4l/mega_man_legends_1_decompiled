@@ -234,6 +234,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, func_80060EC0, func_80061840, func_800602A4: FUNCTEST_DOUBLES)
                       # and func_8001DA58 (FUNCTEST_FIXED_WRAPS, its own hook)
                       "func_80063F28", "Cd_enqueue_7_file", "Screen_fx_start", "func_8005C218",
+                      # func_800625DC's test (src/pc/functest/func_800625DC.c): the SELECT menu's two asm draws (Cd_enqueue_6, Cd_is_busy and func_8001A008 are above)
+                      "func_80062880", "func_800627D8",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of

@@ -11,6 +11,7 @@
 #include "scene.h"
 #include "sndseq.h"
 #include "stgreq_ids.h"
+#include "selectmenu.h"
 
 /* Handler types (ObjCall: objhdr.h). Every dispatch table below holds PS1 code addresses: it is a u32[] (the PS1 layout, 4-byte entries) and
  * the selected entry is called through PS1_FN. Native dispatch (a function-address table behind pc_ps1_fn) is risk R4. */
@@ -690,9 +691,6 @@ void func_80016528(GameRec *rec) {
         break;
     }
 }
-
-void func_8006259C(void);
-s32 func_800625DC(void);
 
 /* Main-loop state 8 (D_80082114[8]): a full-screen menu entered with SELECT in play when the map flag D_80098004 is 0 (func_800158F0; state 7 shows the map
  * otherwise). Steps by rec->sub: 0 freezes the player (PL_WORK fBD bit 0x40), clears the effects and queues the screen's CD file (0x21, or 0x23 when the

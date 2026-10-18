@@ -16,10 +16,83 @@
 #include "actorhit.h"
 #include "stgmove.h"
 #include "startscr.h"
+#include "selectmenu.h"
+#include "cdqueue.h"
 
+#ifdef NON_MATCHING
+extern SelectMenu D_800987F0;
+extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
+
+/* Resets the SELECT menu (main state 8, step 1): clears the two words of its state (the step, the cursor, the spare bytes) and sets the mode to 0 when the game byte b52 (D_800C1B62, signed) is
+ * below 9, else 1 (the three-entry list). FUNCTIONAL: the original mixes a gp-relative word store to D_800987F0 with absolute word and byte stores to D_800987F4, each with its own lui; no single
+ * declaration of the symbol gives that (cc1 shares one address register, 56 B against 64 B: docs/hard.md, "State 8 stops"); equiv: src/pc/functest/func_800625DC.c. */
+void func_8006259C(void) {
+    s8 stage = D_800C1B62[0];
+    SelectMenu clear = {0};
+
+    D_800987F0 = clear;
+    D_800987F0.mode = (stage < 9) ? 0 : 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_8006259C);
+#endif
 
+#ifdef NON_MATCHING
+extern s16 D_8008DB28[]; /* the CD file of each entry of the two-entry list */
+extern s16 D_8008DB2C[]; /* the same for the three-entry list */
+
+/* The SELECT menu's step machine (main state 8, step 2): returns 1 when the menu is left, else 0. Step 0 draws it (func_80062880, func_800627D8), reads the pad word once
+ * (D_800C0C2A, before the calls): a press of 0x1009 plays sound 0x83 and leaves (the step stays 0); 0x4828 (without 0x480) moves the cursor on, wrapping to 0 at 3 entries (mode > 0) or 2,
+ * 0x480 (without 0x4828) back, wrapping to 2 or 1 when it goes below 0, both with sound 0x82 and on to step 1; both groups or neither do nothing. Step 1 queues the CD file of the
+ * chosen entry (D_8008DB28 for mode 0, D_8008DB2C otherwise) and goes to step 2, which waits for the CD to be idle and clears the step. Any other step returns 0 and does nothing.
+ * FUNCTIONAL: the original keeps &D_800987F0 in a register but reaches the cursor and the mode by an absolute lui per access (see func_8006259C); equiv: src/pc/functest/func_800625DC.c. */
+s32 func_800625DC(void) {
+    s8 step = D_800987F0.step;
+    u16 pad = D_800C0C2A[0];
+
+    if (step == 1) {
+        s16 file;
+
+        if (D_800987F0.mode == 0) {
+            file = D_8008DB28[D_800987F0.cursor];
+        } else {
+            file = D_8008DB2C[D_800987F0.cursor];
+        }
+        Cd_enqueue_6(file);
+        D_800987F0.step = D_800987F0.step + 1;
+    } else if (step == 0) {
+        func_80062880();
+        func_800627D8();
+        if (pad & 0x1009) {
+            func_8001A008(0x83, 1, 0);
+            return 1;
+        }
+        if (((pad & 0x4828) == 0) == ((pad & 0x480) == 0)) {
+            return 0;
+        }
+        if ((pad & 0x480) == 0) {
+            D_800987F0.cursor = D_800987F0.cursor + 1;
+            if (D_800987F0.mode > 0 ? D_800987F0.cursor >= 3 : D_800987F0.cursor >= 2) {
+                D_800987F0.cursor = 0;
+            }
+        } else {
+            D_800987F0.cursor = D_800987F0.cursor - 1;
+            if (D_800987F0.cursor < 0) {
+                D_800987F0.cursor = (D_800987F0.mode > 0) ? 2 : 1;
+            }
+        }
+        func_8001A008(0x82, 1, 0);
+        D_800987F0.step = D_800987F0.step + 1;
+    } else if (step == 2) {
+        if (Cd_is_busy() == 0) {
+            D_800987F0.step = 0;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800625DC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800627D8);
 

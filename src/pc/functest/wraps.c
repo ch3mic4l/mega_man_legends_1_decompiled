@@ -18,6 +18,7 @@
 #include "support.h"
 #include "ovl/st05obj.h"
 #include "scene.h"
+#include "selectmenu.h"
 
 #include <stdint.h>
 
@@ -500,6 +501,10 @@ FTG_D(FTG_602A4, func_800602A4, (u32 * state_word, s32 arg1), (state_word, arg1)
 FTG_D(FTG_60EC0, func_80060EC0, (u32 * state_word), (state_word), state_word, 0, 0)
 FTG_D(FTG_61840, func_80061840, (u32 * state_word, s32 slot), (state_word, slot), state_word, slot, 0)
 FTG_D(FTG_60248, func_80060248, (u32 * state_word), (state_word), state_word, 0, 0)
+
+/* func_800625DC's callees (func_800625DC.c): the SELECT menu's two asm draws (include/selectmenu.h); Cd_enqueue_6, Cd_is_busy and func_8001A008 have their entries above */
+FTG_V(FTG_62880, func_80062880, (void), (), 0, 0, 0)
+FTG_V(FTG_627D8, func_800627D8, (void), (), 0, 0, 0)
 
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
