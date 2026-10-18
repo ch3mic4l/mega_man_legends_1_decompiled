@@ -1709,8 +1709,98 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80110CA0);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801110E8);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80111218);
+extern u16 D_8011E1CC[4];
+extern u16 D_8011E1F0[4];
+
+void func_80111218(StgRec *arg0) {
+    u16 *fl = (u16 *)arg0->f4E0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
+    SVECTOR goal;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 3;
+        if (arg0->f56 > 0x800) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800) == 0) {
+                goal.vy = 0;
+                goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1);
+                goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1);
+            } else {
+                goto near_box; /* both branches reach one shared copy of the near-box code */
+            }
+        } else if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800) != 0) {
+            goal.vy = 0;
+            goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1);
+            goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1);
+        } else {
+near_box:
+            goal.vy = 0;
+            goal.vx = D_8011E1CC[0] + ((s16)D_8011E1CC[2] >> 1);
+            goal.vz = D_8011E1CC[1] + ((s16)D_8011E1CC[3] >> 1);
+        }
+        arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, &goal, arg0->f56, 0x800) / 12;
+        fl[2] = 0xC;
+        fl[4] = 0;
+        /* fallthrough */
+    case 1:
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        if (arg0->fA4 & 1) {
+            func_8001A050(0xC8, &arg0->pos);
+        }
+        fl[2]--;
+        if ((s16)fl[2] <= 0) {
+            if (arg0->f56 > 0x800) {
+                arg0->f56 = 0xC00;
+            } else {
+                arg0->f56 = 0x400;
+            }
+            fl[0] |= 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80111450);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80111508);
+void func_80111508(StgRec *arg0) {
+    u16 *fl = (u16 *)arg0->f4E0;
+    s32 v;
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 4;
+        arg0->f44 = 0;
+        fl[2] = 0x1C;
+        fl[4] = 0;
+        fl[0] &= 0xFFFB;
+        /* fallthrough */
+    case 1:
+        fl[2]--;
+        if ((s16)fl[2] <= 0) {
+            fl[0] |= 5;
+        }
+        func_8002FEA4((u8 *)arg0, (s32)((u32)(s32)arg0->f44 << 3), 0, 0);
+        func_8004B414((u8 *)arg0);
+        v = func_80048E6C((u8 *)arg0);
+        ((StgMove *)arg0)->pos.y = v; /* PS1-layout */
+        ((StgMove *)arg0)->fix.y = (s32)((u32)v << 0x10); /* PS1-layout */
+        d = ((StgMove *)arg0)->pos.y - ((StgMove *)arg0)->pos2.y; /* PS1-layout */
+        if (d >= 0) {
+            if (d < 0x21) {
+                return;
+            }
+            /* the copy is written in both arms (a shared tail or a goto does not match) */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2; /* PS1-layout */
+            return;
+        }
+        if (((StgMove *)arg0)->pos2.y - ((StgMove *)arg0)->pos.y >= 0x21) { /* PS1-layout */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2; /* PS1-layout */
+        }
+        return;
+    }
+}
