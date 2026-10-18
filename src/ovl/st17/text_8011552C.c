@@ -1764,9 +1764,35 @@ void func_801192B4(StgRec *arg0) {}
 
 void func_801192BC(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801192C4);
-
+extern u8 D_80122010[];
 void func_80119838(u8 *arg0, s32 arg1);
+
+void func_801192C4(StgRec *arg0) {
+    u8 *obj;
+    s32 mask;
+    PL_WORK *pl;
+
+    if (arg0->f10 == 0) {
+        mask = ~2; /* a register mask shared by the three clears; literal ~2 each time compiles differently */
+        pl = (PL_WORK *)D_800B51B0;
+        pl->f448 = 0;
+        pl->f00 &= mask;
+        obj = PS1_P(u8, arg0->f24);
+        obj[0] &= mask; /* PS1-layout */
+        obj = PS1_P(u8, arg0->f28);
+        obj[0] &= mask; /* PS1-layout */
+        func_8001EAE8(D_80122010);
+        func_8001EAE8(D_80122010 + 0x14);
+        func_80119838(D_800C3558, 1);
+    } else if (arg0->f10 == 1) {
+        obj = func_800316BC();
+        if (obj != NULL) {
+            obj[0] = 1; /* PS1-layout */
+            obj[2] = 6; /* PS1-layout */
+            obj[0xF] = 0; /* PS1-layout */
+        }
+    }
+}
 
 void func_80119398(StgRec *arg0) {
     u8 *obj;
