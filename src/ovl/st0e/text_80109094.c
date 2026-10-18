@@ -815,8 +815,8 @@ void func_8010D7EC(ObjHdr *h) {
         *(s32 *)(temp_v0 + 8) = arg0->f1C; /* PS1-layout: +0x8 of the u8 * that func_8002D464 returns: no record type */
         *(s32 *)(temp_v0 + 0x10) = (s32)arg0->f20; /* PS1-layout: +0x10 of the u8 * that func_8002D464 returns: no record type */
         *(s32 *)(temp_v0 + 0xC) = (s32)arg0->f34; /* PS1-layout: +0xC of the u8 * that func_8002D464 returns: no record type */
-        *(s32 *)(temp_v0 + 0x14) = *(s32 *)((u8 *)arg0 + 0x38); /* PS1-layout: f38 as s32 */
-        temp_v1 = *(u32 *)((u8 *)arg0 + 0x3C); /* PS1-layout: a word inside f38 */
+        *(s32 *)(temp_v0 + 0x14) = ((StgMove *)arg0)->fix2.y; /* PS1-layout: +0x14 of the u8 * that func_8002D464 returns: no record type */
+        temp_v1 = (u32)((StgMove *)arg0)->fix2.z;
         *(s32 *)(temp_v0 + 0x1C) = (s32)(temp_v1 & 0xFFFF); /* PS1-layout: +0x1C of the u8 * that func_8002D464 returns: no record type */
         *(u32 *)(temp_v0 + 0x24) = temp_v1 >> 0x10; /* PS1-layout: +0x24 of the u8 * that func_8002D464 returns: no record type */
         *(s32 *)(temp_v0 + 0x18) = *(u16 *)((u8 *)arg0 + 0x24); /* PS1-layout: f24 as u16 */

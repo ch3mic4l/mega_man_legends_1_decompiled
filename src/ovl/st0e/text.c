@@ -277,8 +277,8 @@ void func_80101224(ObjHdr *h) {
     temp_a0 = (s32)arg0->f24;
     temp_a1 = (s32)arg0->f28;
     arg0->f34 = temp_v0;
-    *(s32 *)((u8 *)arg0 + 0x38) = temp_v1; /* PS1-layout: f38 as s32 */
-    *(s32 *)((u8 *)arg0 + 0x3C) = temp_a0; /* PS1-layout: a word inside f38 */
+    ((StgMove *)arg0)->fix2.y = temp_v1;
+    ((StgMove *)arg0)->fix2.z = temp_a0;
     arg0->f40 = temp_a1;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFnV1, D_80110294[arg0->f03])(arg0, temp_a1);

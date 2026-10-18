@@ -217,8 +217,8 @@ void func_80102064(ObjHdr *h) {
     temp_a1 = (s32)arg0->f24;
     temp_a2 = (s32)arg0->f28;
     arg0->f34 = temp_v0;
-    *(s32 *)((u8 *)arg0 + 0x38) = temp_v1; /* PS1-layout: f38 as s32 */
-    *(s32 *)((u8 *)arg0 + 0x3C) = temp_a1; /* PS1-layout: a word inside f38 */
+    ((StgMove *)arg0)->fix2.y = temp_v1;
+    ((StgMove *)arg0)->fix2.z = temp_a1;
     arg0->f40 = temp_a2;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     idx = arg0->f08;
@@ -232,17 +232,17 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
 void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0_3;
-    u8 *temp_v0;
+    StgFx *temp_v0;
     u8 *temp_v0_2;
     void *temp_s0;
 
     if (arg0->pos.x > 0) {
-        temp_v0 = func_80031618();
+        temp_v0 = (StgFx *)func_80031618();
         if (temp_v0 != NULL) {
             ((ObjHdr *)temp_v0)->flag = 5;
             ((ObjHdr *)temp_v0)->kind = 0x80;
-            temp_v0[3] = 0x40; /* PS1-layout */
-            *(Bytes8 *)(temp_v0 + 0x38) = *(Bytes8 *)((u8 *)arg0 + 0x188); /* PS1-layout */
+            temp_v0->f3 = 0x40;
+            *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)((u8 *)arg0 + 0x188); /* PS1-layout: an 8-byte copy of the position at +0x188 of the record */
         }
         temp_s0 = (u8 *)arg0 + 0x188 /* PS1-layout */;
         func_8010D9F8(0, 1, 2, temp_s0);
@@ -520,7 +520,7 @@ void func_80103710(StgRec *arg0) {
         arg0->fCA &= 0x7F;
         return;
     }
-    arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, *(s16 *)(sub + 0x3A) /* PS1-layout */)) & 0xFFF);
+    arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
 
@@ -1066,15 +1066,15 @@ void func_80105580(StgRec *arg0) {
 }
 
 void func_801055F8(StgRec *arg0) {
-    u8 *temp_v0;
+    StgFx *temp_v0;
 
     if (*(s32 *)((u8 *)arg0 + 0x35C) != 0) { /* PS1-layout: f35C as s32 */
-        temp_v0 = func_80031618();
+        temp_v0 = (StgFx *)func_80031618();
         if (temp_v0 != NULL) {
             ((ObjHdr *)temp_v0)->flag = 5;
             ((ObjHdr *)temp_v0)->kind = 0x80;
-            temp_v0[3] = 0; /* PS1-layout: pad3 of the pool header (ObjHdr) */
-            *(Bytes8 *)(temp_v0 + 0x38) = *(Bytes8 *)&arg0->pos; /* PS1-layout: an 8-byte copy of pos to +0x38 of the object func_80031618 returned: no record type for that pool */
+            temp_v0->f3 = 0;
+            *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)&arg0->pos;
         }
         func_80047148(arg0, (u8 *)arg0 + 0x14); /* PS1-layout: the address of pos passed to func_80047148 as a byte pointer */
         arg0->f08 = 2;
@@ -1292,8 +1292,8 @@ void func_801060DC(StgRec *arg0) {
 
     *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     arg0->f34 = arg0->f1C;
-    *(s32 *)((u8 *)arg0 + 0x38) = (s32)arg0->f20; /* PS1-layout: the word at the start of f38 */
-    *(s32 *)((u8 *)arg0 + 0x3C) = (s32)arg0->f24; /* PS1-layout: a word inside f38 */
+    ((StgMove *)arg0)->fix2.y = (s32)arg0->f20;
+    ((StgMove *)arg0)->fix2.z = (s32)arg0->f24;
     temp_a1 = (s32)arg0->f28;
     do { } while (0); /* permuter: an empty statement here fixes the register order and the colour constant */
     arg0->f40 = temp_a1;
@@ -1385,7 +1385,7 @@ void func_8010645C(StgRec *r) {
             }
         } else {
             r->pos.y = (s16)temp_v0;
-            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)temp_v0 << 0x10;
+            ((StgMove *)r)->fix2.y = (u32)temp_v0 << 0x10;
         }
         *(u32 *)(temp_s1 + 0x20) /* PS1-layout */ |= 2;
     }
@@ -1714,8 +1714,8 @@ void func_8010766C(ObjHdr *h) {
     temp_a0 = (s32)arg0->f24;
     temp_a1 = (s32)arg0->f28;
     arg0->f34 = temp_v0;
-    *(s32 *)((u8 *)arg0 + 0x38) = temp_v1; /* PS1-layout: f38 as s32 */
-    *(s32 *)((u8 *)arg0 + 0x3C) = temp_a0; /* PS1-layout: a word inside f38 */
+    ((StgMove *)arg0)->fix2.y = temp_v1;
+    ((StgMove *)arg0)->fix2.z = temp_a0;
     arg0->f40 = temp_a1;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFnV1, D_80110498[arg0->f08])(arg0, temp_a1);
