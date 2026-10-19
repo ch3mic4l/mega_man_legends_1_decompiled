@@ -642,7 +642,7 @@ void func_80101C3C(StgRec *arg0) {
     case 0:
         arg0->state = 1;
         arg0->fAC = 2;
-        arg0->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+        arg0->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: per-kind descriptor byte +0xA */
     case 1:
         if (arg0->fA6 == 2) {
             func_8001A050(0xB6, &arg0->pos);
@@ -657,19 +657,19 @@ void func_80101C3C(StgRec *arg0) {
         ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
         if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
             arg0->f09 = 0xA;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             arg0->pos.y = ((StgMove *)arg0)->pos2.y;
             ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
         } else if ((*(s32 *)(group + 0x5C) & 0xF00) || (*(u32 *)(group + 0x14) & 0x02000000)) { /* PS1-layout */
             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
             arg0->f09 = 0xB;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
         } else if ((u32)arg0->f80 > 0x480000U) {
             target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
             if (func_80031E60((u8 *)target + 0x1C /* PS1-layout */, target->f56, 0x800, (u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400) != 0) {
                 arg0->f09 = 0xD;
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                 if (arg0->fA6 == 1) {
                     *(u16 *)group |= 8;
                 } else {
@@ -1269,7 +1269,7 @@ s32 func_801031E8(StgRec *arg0) {
             }
             if (*(u16 *)group & 0x20) {
                 arg0->f332 += *(u32 *)((u8 *)arg0 + 0x374); /* PS1-layout */
-                if ((arg0->f33C & 0x20000000) || !(arg0->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9])) {
+                if ((arg0->f33C & 0x20000000) || !(arg0->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
                     func_8001A050(0xA2, &arg0->pos);
                     if (*(u16 *)(group + 0x22) & 1) { /* PS1-layout */
                         arg0->f64 = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x344)); /* PS1-layout */
@@ -1290,13 +1290,13 @@ s32 func_801031E8(StgRec *arg0) {
                             arg0->f56 = ((u16)arg0->f64 + 0x800) & 0xFFF;
                         }
                     }
-                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                     *(u16 *)(group + 0xA) = 0; /* PS1-layout */
                 } else {
                     func_8001A050(0xA0, &arg0->pos);
                 }
             } else {
-                if ((arg0->f33C & 0x20000000) || !(arg0->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9])) {
+                if ((arg0->f33C & 0x20000000) || !(arg0->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
                     id = 0xA2;
                 } else {
                     id = 0xA0;

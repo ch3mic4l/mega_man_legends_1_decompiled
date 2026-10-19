@@ -803,7 +803,7 @@ void func_80107828(StgRec *arg0) {
 
 void func_80107870(StgRec *arg0) {
     StgGrp328 *grp;
-    s16 i;
+    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes) */
     s16 y;
     s32 ang;
     StgRec *fx;
@@ -828,7 +828,7 @@ void func_80107870(StgRec *arg0) {
                         fx->f03 = 1;
                         ((StgMove *)fx)->pos = ((StgMove *)arg0)->pos;
                         ((StgMove *)fx)->fix = ((StgMove *)arg0)->fix;
-                        if (((u32)i << 0x10) != 0) {
+                        if (i != 0) {
                             ang = (u16)arg0->f56 + (u16)grp->f46 + 0x800;
                             fx->f64 = ang & 0xFFF; /* stored in each arm: one store after the join compiles with the value forwarded to the call (no lh reload) */
                         } else {
@@ -1183,7 +1183,7 @@ void func_80108D0C(StgRec *arg0) {
             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
             arg0->f09 = 4;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             return;
         }
         /* The turn-and-snap block is written in both arms (a single |d| test or a shared tail changes the branch layout and compare registers). */
@@ -1245,7 +1245,7 @@ void func_80108F90(StgRec *arg0) {
             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
             arg0->f09 = 4;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the byte after it */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             arg0->fAC = arg0->fAD;
             return;
         }
@@ -1257,7 +1257,7 @@ void func_80108F90(StgRec *arg0) {
         if ((u32)arg0->f80 <= 0x1E847) {
             if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                 arg0->f09 = 5;
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the byte after it */
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                 arg0->fAC = arg0->fAD;
                 return;
             }

@@ -1713,7 +1713,7 @@ extern u16 D_8011E1CC[4];
 extern u16 D_8011E1F0[4];
 
 void func_80111218(StgRec *arg0) {
-    u16 *fl = (u16 *)arg0->f4E0;
+    u16 *fl = (u16 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
     SVECTOR goal;
 
@@ -1722,14 +1722,14 @@ void func_80111218(StgRec *arg0) {
         arg0->state = 1;
         arg0->fAC = 3;
         if (arg0->f56 > 0x800) {
-            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800) == 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
                 goal.vy = 0;
                 goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1);
                 goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1);
             } else {
                 goto near_box; /* both branches reach one shared copy of the near-box code */
             }
-        } else if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&pl->fix, (s32)D_800B5206[0], 0x800) != 0) {
+        } else if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
             goal.vy = 0;
             goal.vx = D_8011E1F0[0] + ((s16)D_8011E1F0[2] >> 1);
             goal.vz = D_8011E1F0[1] + ((s16)D_8011E1F0[3] >> 1);
@@ -1764,7 +1764,7 @@ near_box:
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80111450);
 
 void func_80111508(StgRec *arg0) {
-    u16 *fl = (u16 *)arg0->f4E0;
+    u16 *fl = (u16 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     s32 v;
     s32 d;
 

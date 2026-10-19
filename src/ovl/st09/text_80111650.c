@@ -855,7 +855,7 @@ void func_80114400(StgRec *arg0) {
     arg0->f78 = PS1_A(D_8011E2F8);
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B */
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
     arg0->fB4 = 0x808080;
     func_801144E8(arg0);
 }
@@ -925,4 +925,3 @@ void func_80114EE0(StgRec *arg0) {
     }
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &p->scale); /* PS1-layout */
 }
-

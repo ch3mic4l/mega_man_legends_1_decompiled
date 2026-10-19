@@ -140,7 +140,7 @@ s32 func_801157F0(StgRec *arg0) {
             arg0->f6E = arg0->f6E - dmg;
             if (arg0->f6E <= 0) {
                 arg0->f09 = 1;
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                 func_8001A050(0xA2, &arg0->pos);
             } else {
                 func_8001A050(0xA0, &arg0->pos);
