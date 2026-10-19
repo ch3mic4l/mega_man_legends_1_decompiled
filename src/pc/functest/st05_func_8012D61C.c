@@ -13,7 +13,7 @@
  *
  * Two independent expectations: (1) the literal rows (numbers worked out by hand: per-channel halves, a negative delta rounded towards zero, bit 15 set, the copy and the cases that do nothing);
  * (2) `model()`, the asm's list over a copy of the whole RAM (any stray byte anywhere is a difference), for the rows and for a seeded random sweep (also destinations over the record and over
- * the colour arrays, modes with only the high byte set, odd counts). Flawed models run on the same cases and **must each be rejected** at least once. */
+ * the colour arrays, modes with only the high byte set, odd counts), and a sweep of high-bit fC / fD bytes (both are signed: lb). Flawed models run on the same cases and **must each be rejected** at least once. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -73,11 +73,13 @@ typedef enum {
     F_B_FROM_TO,    /* the blue channel's start taken from `to` */
     F_HOIST,        /* fD, fC, f14 and f18 loaded once before the loop */
     F_G_SHIFT4,     /* green shifted back by 4 */
+    F_TICKS_U8,     /* fD loaded as an unsigned byte (the asm's lb sign-extends) */
+    F_LEN_U8,       /* fC loaded as an unsigned byte */
     F_NFLAW
 } Flaw;
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "blend when the mode is 0", "mode by its low byte", "count by its low byte", "division rounds down", "bit 15 clear",
                                                "fD + 1", "fD / fC swapped", "loop to <= N", "mode 0 copies when fD != 0", "N / 8 blocks", "(N + 15) / 16 blocks",
-                                               "copy to S bytes", "blend ignores S", "table index f03 * 2", "blue from `to`", "fD, fC, f14, f18 hoisted", "green shifted by 4"};
+                                               "copy to S bytes", "blend ignores S", "table index f03 * 2", "blue from `to`", "fD, fC, f14, f18 hoisted", "green shifted by 4", "fD unsigned", "fC unsigned"};
 
 /* a / b with the PS1's division towards zero, or (floor) towards minus infinity; a flawed model may swap its operands, so a zero divisor gives 0 here (the PS1 traps) */
 /* a flawed model may leave RAM through a pointer it took from a changed word: keep it inside (the unflawed model never needs this) */
@@ -122,6 +124,12 @@ static void model(u8 *img, u32 r, Flaw f) {
                 p14 = get32(img + r + 0x14) & 0x1FFFFFFF;
                 p18 = get32(img + r + 0x18) & 0x1FFFFFFF;
                 len = (s8)img[r + 0xC];
+            }
+            if (f == F_TICKS_U8) {
+                ticks = img[r + 0xD];
+            }
+            if (f == F_LEN_U8) {
+                len = img[r + 0xC];
             }
             from = get16(img + IN_RAM(p14 + 2 * i));
             to = get16(img + IN_RAM(p18 + 2 * i));
@@ -170,6 +178,10 @@ static const Row rows[] = {
     {"half way", REC, 7, 2, 1, 0x40, 3, 1, SRC, DST, {0x0000, 0x7FFF, 0x1084, 0}, {0x7FFF, 0x0000, 0x2108, 0}, 3, {0xBDEF, 0xC210, 0x98C6, 0}},
     /* all the way (fD == fC): the destination colours, bit 15 set; a channel mix: from 0x001F (r 31) to 0x7C00 (b 31): r 31 -> 0, b 0 -> 31 */
     {"full", REC + 0x100, 0, 3, 3, 0, 2, 1, SRC + 0x40, DST + 0x80, {0x0000, 0x001F, 0, 0}, {0x0421, 0x7C00, 0, 0}, 2, {0x8421, 0xFC00, 0, 0}},
+    /* the tick bytes are signed (lb): fC = 2, fD = 0xFF (-1) takes blue 0 -> 31 to 31 * -1 / 2 = -15 (towards zero) and the packed word is 0xFFFFC400 | 0x8000, stored as 0xC400; the same with the length
+     * negative: fC = 0xFE (-2), fD = 1 gives 31 * 1 / -2 = -15 again. An unsigned load of either byte gives other words (0xC000 resp. 0x8000) */
+    {"negative ticks", REC + 0x200, 5, 2, 0xFF, 0x80, 1, 1, SRC, DST, {0x0000, 0, 0, 0}, {0x7C00, 0, 0, 0}, 1, {0xC400, 0, 0, 0}},
+    {"negative length", REC + 0x300, 5, 0xFE, 1, 0x90, 1, 1, SRC, DST, {0x0000, 0, 0, 0}, {0x7C00, 0, 0, 0}, 1, {0xC400, 0, 0, 0}},
     /* no ticks (fD == 0): the start colours, bit 15 set */
     {"start", REC, 255, 4, 0, 0x7FF, 1, 0x8000, SRC, DST, {0x0C63, 0, 0, 0}, {0x7FFF, 0, 0, 0}, 1, {0x8C63, 0, 0, 0}},
 };
@@ -343,6 +355,20 @@ void functest_st05_func_8012D61C(void) {
         set_over(base, r, k & 1, 3, 20 + k, 1 + k % 15);
         ok = one_case("over the pointers", r, F_NONE, 1);
         FT_CHECK(ok);
+        cases++;
+        reject_flaws(r);
+    }
+
+    /* 3b. high-bit tick bytes, the blend: fC any nonzero byte and fD any byte, so both signed loads matter; the unflawed model packs the channels through unsigned words (a negative channel
+     * result borrows into the higher fields, only the low 16 bits are stored) */
+    for (k = 0; k < 300; k++) {
+        u32 x = rng(), len = 1 + (x & 0xFF) % 255, ticks = (x >> 8) & 0xFF;
+        u32 r = REC + 4 * k;
+
+        fill_image(700 + k);
+        set_rec(base, r, 11, (u8)len, (u8)ticks, SRC, DST);
+        set_entry(base, 11, 0x200 + k, 1 + (x >> 16) % 6, 1);
+        FT_CHECK(one_case("high-bit ticks", r, F_NONE, 1));
         cases++;
         reject_flaws(r);
     }
