@@ -346,6 +346,7 @@ void functest_func_8002CA10(void) {
             act = POS + ((seed >> 12) & 0x3F) * 2;
             break;
         }
+        act &= ~1u; /* the position is halfword-aligned (the asm's lhu would trap on the PS1); UBSan rejects a misaligned u16 load in the production C */
         ok = one_case("sweep", act, n, a1, a2, a3, ret, F_NONE, 1);
         FT_CHECK(ok);
         cases++;
