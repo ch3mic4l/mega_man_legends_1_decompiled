@@ -113,14 +113,23 @@ def replay_other(args, presses, out, end_pass, from_pass, step):
                              redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe)
 
 
+def replay_end_pass(ref_log, end_pass, backend):
+    """The end pass to replay `ref_log`'s script to on `backend`. A reference that ended at a closure stub (reason `pc_missing_*`) ended in the
+    middle of pass `end_pass`; the PC build can be run through that pass (bound at the top of the next) and stops at the same stub, Redux cannot
+    be stopped mid-pass and keeps `end_pass`."""
+    return end_pass + 1 if backend == "pc" and jev_run.closure_stop(ref_log) else end_pass
+
+
 # --- replay checks ------------------------------------------------------------------------------------------------------------
 
 def replay_checks(args, presses, ref, end_pass, from_pass, step, out, what):
     """Replay `presses` N times (--check-replay) and compare each with `ref` (a jev_run.Result of the recorded run). Returns (ok, [lines])."""
     lines, ok = [], True
     seen = []
+    # a closure stub stops the run in the middle of pass P: the replay must run through P to reach it (--jev-end-pass P would stop at its top)
+    run_end = replay_end_pass(ref.log, end_pass, "pc")
     for i in range(1, args.check_replay + 1):
-        res = run_game(args, "replay", presses, out / f"replay{i}", end_pass=end_pass, from_pass=from_pass, step=step)
+        res = run_game(args, "replay", presses, out / f"replay{i}", end_pass=run_end, from_pass=from_pass, step=step)
         diffs = jev_run.compare_trajectories(ref.log, res.log)
         same_pic = ref.end_sha1 is None or res.end_sha1 == ref.end_sha1
         if ref.end_sha1 is None and seen:
@@ -376,11 +385,15 @@ def parse_shots(text):
 
 
 def schedule_of(log):
-    """(from_pass, step) of a probe log's state lines: the first pass and the common step (the gcd of the gaps), or (1, 6) for fewer than two."""
+    """(from_pass, step) of a probe log's state lines: the first pass and the common step (the gcd of the gaps), or None for no state line.
+    One state line keeps its own pass; its step is one past the distance to the log's end pass, so that a replay logs that line and no other
+    (6, the default step, when the log has no end line)."""
     import math
     passes = sorted(s["pass"] for s in log["states"])
-    if len(passes) < 2:
-        return 1, 6
+    if not passes:
+        return None
+    if len(passes) == 1:
+        return passes[0], (max(log["end"]["pass"] - passes[0] + 1, 1) if log["end"] else 6)
     g = 0
     for a, b in zip(passes, passes[1:]):
         g = math.gcd(g, b - a)
@@ -402,8 +415,12 @@ def cmd_replay(args):
         # the schedule of the log compared with is the one replayed, so that every one of its state lines has a partner (unless given)
         if other["end"] is None and end_pass <= 0:
             raise SetupError(f"--compare {args.compare}: the log has no end line; give --end-pass")
-        end_pass = end_pass or other["end"]["pass"]
+        end_pass = end_pass or replay_end_pass(other, other["end"]["pass"], args.backend)
         sched = schedule_of(other)
+        if sched is None:
+            if from_pass is None or step is None:
+                raise SetupError(f"--compare {args.compare}: the log has no state line to take the schedule from; give --from-pass and --step")
+            sched = (from_pass, step)
         from_pass = sched[0] if from_pass is None else from_pass
         step = sched[1] if step is None else step
     if end_pass <= 0:
