@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/game_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 20]
                                           [--log build/pc/pc_game.log] [--frames 600] [--dump N [N ...]]
-                                          [--dump-frame N FILE]... [--press MOMENT BUTTON[,HOLD]]... [--trace-state] [-- ARG ...]
+                                          [--dump-frame N FILE]... [--press MOMENT BUTTON[,HOLD]]... [--press-file FILE]... [--trace-state] [-- ARG ...]
 
 The program is given the disc: `--cue FILE` (default `disks/us/MML.cue`, the image `make extract` writes) and `--exe-sha1` from
 `config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has a `--cue` (then that one is used, with the SHA-1 still passed) or no
@@ -41,6 +41,11 @@ of the frame loop later (default 6), through the pad core; `--trace-state` makes
 are headless-only (`--press` is refused with `--window`). A run with presses and no `--frames` of its own gets the bound that reaches
 its latest press (`press_bound`: `pass:P` -> P + hold + 600, a `cd:` moment -> 6000 passes; pictures asked for still mean no bound);
 afterwards `pc-game: presses: all N went down` or which never did (a press the bound cut off is a FAIL, exit 1).
+`--press-file FILE` (repeatable) is the program's own option for a long route: the press script of `tools/pc/pressscript.py` (one
+`MOMENT BUTTON[+BUTTON...][,HOLD]` a line, `#` comments; up to 200,000 presses), each line parsed by the program's `--press` grammar. This script
+reads the file too, for the frame bound (the latest press, as for `--press`) and the `presses:` line; `--press` and `--press-file` are numbered in
+the order they were given (the program's `press K` lines), and a file named after `--` is read the same way. The file is read as given (a relative
+path from this script's working directory) and must be readable (else exit 2).
 
 Card generator (docs/pc-card.md, "T9a"): `--save-at MOMENT INDEX --save-card NAME [--save-stage N]` (`--save-at` and `--save-stage` up to five times: several saves in one new card, T9i) are the program's own options, passed on
 and nothing more (this wrapper makes no directory and checks no path for them): NAME is one plain file name, the new card in build/pc/cards/,
@@ -88,6 +93,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import pressscript  # noqa: E402
 import smoke  # noqa: E402  (its group cleanup and signal guard)
 import yaml  # noqa: E402
 
@@ -159,12 +166,25 @@ def frames_args(frames, extra):
     return [] if frames == 0 or "--frames" in extra else ["--frames", str(frames)]
 
 
+def read_press_file(path):
+    """[(moment, what)] of a press script file (pressscript.file_pairs); a file that cannot be read or is not a press script is a SetupError."""
+    try:
+        return pressscript.file_pairs(Path(path).read_text())
+    except (OSError, UnicodeDecodeError, pressscript.ScriptError) as e:
+        raise SetupError(f"--press-file {path}: {e}") from e
+
+
 def press_list(pairs, extra):
     """[(moment, what)] of every scripted press in the order of the program's arguments, which is the order its press numbers (K of the
-    `press K ...` lines) follow: those given after `--` in `extra` (the program's own spelling) come first (`main` puts `a.args` before
-    its own `--press` pairs), then the `--press MOMENT WHAT` pairs of this script's own option. A trailing `--press` with fewer than two
-    words after it is left to the program to refuse."""
-    out = [(extra[i + 1], extra[i + 2]) for i, a in enumerate(extra) if a == "--press" and i + 2 < len(extra)]
+    `press K ...` lines) follow: those given after `--` in `extra` (the program's own spelling, `--press` and `--press-file`) come first
+    (`main` puts `a.args` before its own presses), then `pairs`, this script's own presses in the order they were given (a `--press-file`
+    already expanded). A trailing `--press` with fewer than two words after it is left to the program to refuse."""
+    out = []
+    for i, a in enumerate(extra):
+        if a == "--press" and i + 2 < len(extra):
+            out.append((extra[i + 1], extra[i + 2]))
+        elif a == "--press-file" and i + 1 < len(extra):
+            out += read_press_file(extra[i + 1])
     out += [(m, w) for m, w in pairs]
     return out
 
@@ -196,6 +216,7 @@ def resolve_frames(frames, dumps_asked, extra, presses=()):
     return DEFAULT_FRAMES, []
 
 
+PRESS_LOST_SHOWN = 8                # how many presses that never went down the summary line names (a long route stopped early has many)
 PRESS_LINE_RE = re.compile(r"^pc_game: press (\d+) \S+ \S+ down at pass=(\d+) ", re.M)
 
 
@@ -210,7 +231,9 @@ def press_summary(output, presses, frame_bound):
     lost = [f"{i}: {m} {w}" for i, (m, w) in enumerate(presses, 1) if i not in down]
     if not lost:
         return f"pc-game: presses: all {len(presses)} went down", False
-    line = f"pc-game: presses: {len(down)} of {len(presses)} went down; never went down: " + "; ".join(lost)
+    shown = lost[:PRESS_LOST_SHOWN]
+    line = (f"pc-game: presses: {len(down)} of {len(presses)} went down; never went down: " + "; ".join(shown)
+            + (f"; and {len(lost) - len(shown)} more" if len(lost) > len(shown) else ""))
     if frame_bound:
         return line + " (the frame bound ended the run first: raise --frames / FRAMES=)", True
     return line, False
@@ -344,6 +367,29 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
     return classify(code, Path(log).read_text(errors="replace"))
 
 
+class OrderedPress(argparse.Action):
+    """--press and --press-file: each keeps its own list (`dest`) and both append to `press_order` as (dest, value), the order the program
+    numbers them in."""
+
+    def __call__(self, parser, ns, values, option_string=None):
+        setattr(ns, self.dest, [*(getattr(ns, self.dest) or []), values])
+        ns.press_order = [*(getattr(ns, "press_order", None) or []), (self.dest, values)]
+
+
+def own_presses(order):
+    """(program arguments, [(moment, what)]) for this script's own --press / --press-file options in the order given; the pairs have each
+    file expanded (read_press_file)."""
+    words, pairs = [], []
+    for dest, value in order:
+        if dest == "press":
+            words += ["--press", *value]
+            pairs.append(tuple(value))
+        else:
+            words += ["--press-file", value]
+            pairs += read_press_file(value)
+    return words, pairs
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Run pc_game and print where it stopped.")
     ap.add_argument("--program", default="build/pc/pc_game")
@@ -357,8 +403,11 @@ def main(argv=None):
                     help=f"write the display area at vblank N as {DUMP_DIR}/vblank<N>.png (each N >= 1)")
     ap.add_argument("--dump-frame", nargs=2, action="append", default=[], metavar=("N", "FILE"),
                     help="the program's own --dump-frame N FILE (FILE under build/), repeatable")
-    ap.add_argument("--press", nargs=2, action="append", default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
+    ap.add_argument("--press", nargs=2, action=OrderedPress, default=[], metavar=("MOMENT", "BUTTON[,HOLD]"),
                     help="the program's own --press MOMENT BUTTON[+BUTTON...][,HOLD] (scripted pad input at a game moment), repeatable")
+    ap.add_argument("--press-file", action=OrderedPress, default=[], metavar="FILE",
+                    help="the program's own --press-file FILE: a press script (tools/pc/pressscript.py: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a "
+                         "line, `#` comments), repeatable; numbered with --press in the order given")
     ap.add_argument("--trace-state", action="store_true",
                     help="the program's own --trace-state (a line at every change of Game_stage / window word)")
     ap.add_argument("--card1", metavar="PATH", help="the program's own --card1 PATH: card 1 is that file, a real card that is created and saved "
@@ -397,9 +446,10 @@ def main(argv=None):
             raise SetupError("--frames must be 0 or more")
         dumps = [*dump_args(a.dump), *[w for pair in a.dump_frame for w in ("--dump-frame", *pair)]]
         asked = bool(dumps) or any(o in a.args for o in ("--dump-at", "--dump-gpu-at", "--dump-frame"))
-        scripted = press_list(a.press, a.args)
+        press_words, press_pairs = own_presses(getattr(a, "press_order", None) or [])
+        scripted = press_list(press_pairs, a.args)
         frames, more = resolve_frames(a.frames, asked, a.args, scripted)
-        presses = [w for pair in a.press for w in ("--press", *pair)] + (["--trace-state"] if a.trace_state else [])
+        presses = press_words + (["--trace-state"] if a.trace_state else [])
         cards = [*(["--card1", a.card1] if a.card1 else []), *(["--card2", a.card2] if a.card2 else []),
                  *(["--no-card1"] if a.no_card1 else []), *(["--no-card2"] if a.no_card2 else []),
                  *(["--card1-scratch"] if a.card1_scratch else []), *(["--card2-scratch"] if a.card2_scratch else [])]

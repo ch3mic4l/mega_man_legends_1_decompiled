@@ -3,7 +3,8 @@
  *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
- *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
+ *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state]
+ *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]
  *             [--support-at MOMENT]
@@ -40,14 +41,21 @@
  * --exit-after-dumps ends the run (exit 0, `pc_game: dumps done`) once every one of them is written. Without them SDL's video is never
  * started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
  *
- * --press MOMENT BUTTON[+BUTTON...][,HOLD] (repeatable, up to 32; src/pc/runtime/pad_script.h, docs/pc-port.md, "Scripted input") presses
+ * --press MOMENT BUTTON[+BUTTON...][,HOLD] (repeatable; up to 200,000 presses in all; src/pc/runtime/pad_script.h, docs/pc-port.md, "Scripted input") presses
  * pad buttons at a game moment (pass:P or cd:N+K, as --dump-at) for HOLD passes of the frame loop (default 6): the mask goes to port 1
  * through the pad core (pc_pad_set_mask) and the game reads it at the next vblank, the way it reads the SDL keyboard. Each press going
  * down and coming up prints a `pc_game: press K MOMENT BUTTONS down|up at pass=.. cd=.. since=..` line (the observations the Redux
  * comparison checks; MOMENT and BUTTONS are rendered from the parsed press, the buttons in the list's order, each once), and a change of
  * the pad mask a `pc_game: pad mask ...` line, both with the game's state words. Not with --window (the SDL input owns the mask there).
+ * --press-file FILE (repeatable) adds the presses of a press script (tools/pc/pressscript.py: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a line, `#`
+ * comments), each line through the same parser as --press; the presses of --press and --press-file are numbered in the order of the arguments.
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
  * to a menu).
+ *
+ * --jev-log FILE (src/pc/game/jev_link.h; docs/emulator.md, "The PC backend"; under build/) logs the Jev probe's state line (`S pass=.. cd=..
+ * stage=.. win=.. x=.. ...`) at every --jev-step-th top of the frame loop from --jev-from (defaults 6 and 0) and ends the run at the top of
+ * --jev-end-pass; --jev-live STATE_FIFO ACTION_FIFO also sends each line down the first FIFO and waits (--jev-wait seconds, default 120) for the
+ * player's reply on the second (`A BUTTON[+BUTTON]|- HOLD` presses, `Q why` ends the run), the protocol of redux/jev_probe.lua. Headless only.
  *
  * The memory cards (src/pc/card/card_host.h; docs/pc-card.md, "Memory card", "T4: host side"): one raw 131,072-byte image file per card.
  * Card 1 is the file of --card1 PATH, by default ${XDG_DATA_HOME:-$HOME/.local/share}/mml-port/cards/card1.mcd, none with --no-card1; card 2
@@ -97,6 +105,7 @@
 #include "frontend.h"
 #include "fntwins.h"
 #include "hooks.h"
+#include "jev_link.h"
 #include "outpath.h"
 #include "pad.h"
 #include "pad_script.h"
@@ -137,7 +146,8 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
-                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n"
+                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state]\n"
+                    "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT]\n");
@@ -206,6 +216,8 @@ static void on_cd_finish(void) {
 }
 
 static int trace_state;                  /* --trace-state */
+static PcJevOptions jev;                 /* --jev-* */
+static int have_jev;
 
 /* --state-at: the game record's state and sub bytes (and the card screens' record) set at a moment, once; the run goes on */
 static PcStateAt state_at;
@@ -301,16 +313,16 @@ static void on_input_pass(const PcPassEvent *ev) {
         support_at_now(ev);
     }
 
+    pc_jev_top(ev);                      /* the Jev player's state line and reply: a press it asks for is fired by the step below */
     if (pc_pad_script_count() != 0) {
         u16 mask = pc_pad_script_step(ev, &changed);
-        PcPadScriptEvent events[2 * PC_PAD_SCRIPT_MAX];
-        int n = pc_pad_script_events(events, 2 * PC_PAD_SCRIPT_MAX), j;
+        int n = pc_pad_script_event_count(), j;
 
         for (j = 0; j < n; j++) {
+            const PcPadScriptEvent *e = pc_pad_script_event(j);
             char what[160];
 
-            snprintf(what, sizeof(what), "press %d %s %s %s", events[j].index, events[j].moment, events[j].buttons,
-                     events[j].released ? "up" : "down");
+            snprintf(what, sizeof(what), "press %d %s %s %s", e->index, e->moment, e->buttons, e->released ? "up" : "down");
             print_state(what, ev);
         }
         if (changed) {
@@ -452,8 +464,42 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 2;
+        } else if (strcmp(argv[i], "--press-file") == 0 && i + 1 < argc) {
+            if (pc_pad_script_add_file(argv[i + 1], err, sizeof(err)) < 0) {
+                return usage(err);
+            }
+            i += 1;
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
+        } else if (strncmp(argv[i], "--jev-", 6) == 0) {
+            /* the Jev player's options (jev_link.h); a count is digits only, 0..2147483647 */
+            const char *name = argv[i] + 6;
+            char *end;
+            unsigned long long v = 0;
+            u32 *dst = NULL;
+
+            if (!have_jev) {
+                pc_jev_options_init(&jev);
+                have_jev = 1;
+            }
+            if (strcmp(name, "log") == 0 && i + 1 < argc) {
+                jev.log = argv[++i];
+            } else if (strcmp(name, "live") == 0 && i + 2 < argc) {
+                jev.state_fifo = argv[i + 1];
+                jev.action_fifo = argv[i + 2];
+                i += 2;
+            } else if (i + 1 < argc && (strcmp(name, "from") == 0 || strcmp(name, "step") == 0 || strcmp(name, "end-pass") == 0 ||
+                                        strcmp(name, "wait") == 0)) {
+                dst = strcmp(name, "from") == 0 ? &jev.from : strcmp(name, "step") == 0 ? &jev.step : strcmp(name, "wait") == 0 ? &jev.wait_s : &jev.end_pass;
+                v = strtoull(argv[i + 1], &end, 10);
+                if (*argv[i + 1] < '0' || *argv[i + 1] > '9' || *end != 0 || v > 2147483647ULL) {
+                    return usage("--jev-from/-step/-end-pass/-wait is not a count (digits, at most 2147483647)");
+                }
+                *dst = (u32)v;
+                i += 1;
+            } else {
+                return usage("unknown or incomplete argument");
+            }
         } else if (strcmp(argv[i], "--card1") == 0 && i + 1 < argc) {
             card[0].path = argv[++i];
         } else if (strcmp(argv[i], "--card2") == 0 && i + 1 < argc) {
@@ -586,8 +632,11 @@ int main(int argc, char **argv) {
     if (fe_opts.scale != 0 && !fe_opts.window) {
         return usage("--scale needs --window");
     }
+    if (have_jev && fe_opts.window) {
+        return usage("--jev-* needs a headless run (the SDL input of --window owns the pad mask)");
+    }
     if (pc_pad_script_count() != 0 && fe_opts.window) {
-        return usage("--press needs a headless run (the SDL input of --window owns the pad mask)");
+        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask)");
     }
     if (fe_opts.exit_after_dumps && (fe_opts.ndumps == 0 || fe_opts.window || ramhash_file != NULL)) {
         return usage("--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash");
@@ -652,7 +701,10 @@ int main(int argc, char **argv) {
             return setup_error("the picture", err);
         }
     }
-    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at) {
+    if (have_jev && pc_jev_start(&jev, PC_REPO_ROOT, err, sizeof(err)) != 0) {
+        return setup_error("--jev-log", err);
+    }
+    if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
     }
     pc_hooks_set_frame_limit(frame_limit, on_frames_reached);

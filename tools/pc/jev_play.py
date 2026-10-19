@@ -4,8 +4,9 @@
     .venv/bin/python tools/pc/jev_play.py record  --end-pass N [--synth "PASS|BUTTON[+BUTTON]|HOLD;..."] [--preamble FILE] [--window]
     .venv/bin/python tools/pc/jev_play.py play    [--dry-run [--seed N]] [--from-pass 4500] [--step 6] [--max-queries 3000]
                                                   [--max-seconds 3600] [--max-dollars 1.00] [--preamble FILE]
-    .venv/bin/python tools/pc/jev_play.py replay  SCRIPT --end-pass N [--from-pass F --step K] [--compare PROBE.LOG]
-    (all: [--redux PATH] [--out DIR] [--timeout S] [--check-replay N] [--script FILE])
+    .venv/bin/python tools/pc/jev_play.py replay  SCRIPT [--end-pass N] [--from-pass F --step K] [--compare PROBE.LOG]
+    (all: [--backend redux|pc] [--redux PATH] [--out DIR] [--timeout S] [--check-replay N] [--script FILE];
+     play: [--crosscheck redux [--text-tolerance BYTES]]; replay: [--compare LOG [--text-tolerance BYTES]])
 
 Every mode leaves a press script (`pressscript.py`: `pass:P BUTTON[+BUTTON],HOLD`, the spelling of `pc_game --press`) under build/:
   record   the user plays a Redux window (`--window`), or a synthetic pad source drives a headless run (`--synth`, for tests);
@@ -13,6 +14,11 @@ Every mode leaves a press script (`pressscript.py`: `pass:P BUTTON[+BUTTON],HOLD
   play     Redux runs headless; every STEP passes (default 6) from pass FROM the probe pauses the game, sends a state line, and gets
            one action back from the Jev player (or, with --dry-run, a seeded random one; no key, no network). The actions are the script.
   replay   plays a script back through the same probe with no player.
+`--backend` (default redux) picks the game that is played: PCSX-Redux running the disc (redux/jev_probe.lua) or the PC build (`build/pc/pc_game`,
+src/pc/game/jev_link.c; docs/emulator.md, "The PC backend"): the same state line, the same replies, the same logs and press scripts. A PC run
+may end at `pc_missing_func: <name> (0x<addr>)`, the next function the PC build needs: that is its result, not a failure. `play --backend pc
+--crosscheck redux` replays the run's script on Redux afterwards and prints where the two first differ; `replay SCRIPT --backend redux --compare
+PC_PROBE.LOG` does the same for a PC run's log (the end pass and the schedule come from that log).
 `--check-replay N` (default 2 for record and play) replays the recorded script N times and compares each replay with the recorded run:
 the state line at every step pass, the end state and the SHA-1 of the end screenshot (Redux's softgpu display area at the end pass), and
 the replays with each other.
@@ -41,6 +47,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import buildpath  # noqa: E402
 import jev_agent  # noqa: E402
 import jev_client  # noqa: E402
+import jev_pcrun  # noqa: E402
 import jev_run  # noqa: E402
 import pressscript  # noqa: E402
 import redux_otmap  # noqa: E402
@@ -91,15 +98,38 @@ def preamble_presses(args):
     return pressscript.parse_script(DEFAULT_PREAMBLE)
 
 
+# --- the backends ---------------------------------------------------------------------------------------------------------------
+
+def run_game(args, mode, presses, out, **kw):
+    """One run of the chosen backend: jev_run.run_probe (Redux) or jev_pcrun.run_pc (the PC build). Same arguments, same Result."""
+    if getattr(args, "backend", "redux") == "pc":
+        return jev_pcrun.run_pc(mode, presses, out, timeout=args.timeout, **kw)
+    return jev_run.run_probe(mode, presses, out, timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe, **kw)
+
+
+def replay_other(args, presses, out, end_pass, from_pass, step):
+    """The same script on the other backend (Redux when the run was PC's): a Result."""
+    return jev_run.run_probe("replay", presses, out, end_pass=end_pass, from_pass=from_pass, step=step, timeout=args.timeout,
+                             redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe)
+
+
+def replay_end_pass(ref_log, end_pass, backend):
+    """The end pass to replay `ref_log`'s script to on `backend`. A reference that ended at a closure stub (reason `pc_missing_*`) ended in the
+    middle of pass `end_pass`; the PC build can be run through that pass (bound at the top of the next) and stops at the same stub, Redux cannot
+    be stopped mid-pass and keeps `end_pass`."""
+    return end_pass + 1 if backend == "pc" and jev_run.closure_stop(ref_log) else end_pass
+
+
 # --- replay checks ------------------------------------------------------------------------------------------------------------
 
 def replay_checks(args, presses, ref, end_pass, from_pass, step, out, what):
     """Replay `presses` N times (--check-replay) and compare each with `ref` (a jev_run.Result of the recorded run). Returns (ok, [lines])."""
     lines, ok = [], True
     seen = []
+    # a closure stub stops the run in the middle of pass P: the replay must run through P to reach it (--jev-end-pass P would stop at its top)
+    run_end = replay_end_pass(ref.log, end_pass, "pc")
     for i in range(1, args.check_replay + 1):
-        res = jev_run.run_probe("replay", presses, out / f"replay{i}", end_pass=end_pass, from_pass=from_pass, step=step,
-                                redux=args.redux, timeout=args.timeout, cue=args.cue, elf=args.elf, exe=args.exe)
+        res = run_game(args, "replay", presses, out / f"replay{i}", end_pass=run_end, from_pass=from_pass, step=step)
         diffs = jev_run.compare_trajectories(ref.log, res.log)
         same_pic = ref.end_sha1 is None or res.end_sha1 == ref.end_sha1
         if ref.end_sha1 is None and seen:
@@ -125,19 +155,31 @@ def cmd_record(args):
     out = out_dir(args, "record")
     presses = preamble_presses(args) if args.preamble else []
     from_pass = args.from_pass or 1
+    pc = args.backend == "pc"
     step = args.step if not args.window else 30
-    if args.window:
+    if pc:
+        # the PC build has no pad to record: a recording is a run of the preamble and the synthetic presses, which are the script
+        if args.window:
+            raise SetupError("record --backend pc has no window: play pc_game --window by hand, or give --synth / --preamble")
+        presses = presses + jev_pcrun.synth_presses(args.synth or "")
+    elif args.window:
         print("jev-play: record --window: Redux opens a window; play with the keyboard (Redux's default pad 1 mapping), close the window "
               "to stop. Nothing is recorded before the game is in `main`.")
-    res = jev_run.run_probe("record", presses, out, end_pass=args.end_pass, from_pass=from_pass, step=step, synth=args.synth or "",
-                            timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe, window=args.window)
+    res = run_game(args, "record" if not pc else "replay", presses, out, end_pass=args.end_pass, from_pass=from_pass, step=step,
+                   **({} if pc else {"synth": args.synth or "", "window": args.window}))
     log = res.log
     end_pass = (log["end"] or {}).get("pass") or max([s["pass"] for s in log["states"]] + [p for p, _ in log["pads"]] + [1])
-    script_presses, notes = pressscript.samples_to_presses(log["pads"], end_pass)
-    header = [f"recorded by jev_play.py record, end pass {end_pass}", f"{len(log['pads'])} pad changes, midpass changes ignored: "
-              f"{(log['end'] or {}).get('midpass', '?')}"] + notes[:20]
+    if pc:
+        script_presses, notes = presses, []
+        header = [f"recorded by jev_play.py record --backend pc, end pass {end_pass}", f"{len(presses)} presses; stop reason: {res.stop_reason}"]
+    else:
+        script_presses, notes = pressscript.samples_to_presses(log["pads"], end_pass)
+        header = [f"recorded by jev_play.py record, end pass {end_pass}", f"{len(log['pads'])} pad changes, midpass changes ignored: "
+                  f"{(log['end'] or {}).get('midpass', '?')}"] + notes[:20]
     script_path = publish(args.script or out / "script.txt", pressscript.format_script(script_presses, header), "the press script")
-    print(f"jev-play: recorded {len(log['pads'])} pad changes -> {len(script_presses)} presses, end pass {end_pass}: {script_path}")
+    changes = f"{len(log['pads'])} pad changes -> " if not pc else ""
+    print(f"jev-play: recorded {changes}{len(script_presses)} presses, end pass {end_pass}"
+          f"{f' ({res.stop_reason})' if pc else ''}: {script_path}")
     for n in notes[:10]:
         print(f"  note: {n}")
     ok = True
@@ -241,9 +283,8 @@ def play(args):
     done = False
     try:
         try:
-            res = jev_run.run_probe("live", presses, out, end_pass=end_pass, from_pass=args.from_pass, step=args.step,
-                                    decide=lambda s: agent.decide(s), timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf,
-                                    exe=args.exe, wait_s=120, on_log=lambda t: partial.__setitem__("text", t), on_stop=budget.cancel)
+            res = run_game(args, "live", presses, out, end_pass=end_pass, from_pass=args.from_pass, step=args.step,
+                           decide=lambda s: agent.decide(s), wait_s=120, on_log=lambda t: partial.__setitem__("text", t), on_stop=budget.cancel)
         except jev_run.RunFailed as e:
             print(f"jev-play: the live run failed: {jev_client.safe_text(e, key, 300)}")
             if e.log_text:
@@ -260,18 +301,23 @@ def play(args):
     wall = time.monotonic() - t0
     log = res.log
     end = log["end"]
+    reason = res.stop_reason or end.get("reason")          # the log keeps the protocol text (`end_pass`); the display text is the Result's
     acts = [(p, b, h) for p, b, h in log["acts"] if b != "-"]
     script_presses = presses_from_acts(presses, acts)
     summ = agent.summary()
     header = [f"jev_play.py play ({mode}), from pass {args.from_pass}, step {args.step}",
-              f"end pass {end['pass']}: {end.get('reason')}", f"{summ['asked']} queries, {summ['cells_visited']} cells, min hp {summ['min_hp']}"]
+              f"end pass {end['pass']}: {reason}", f"{summ['asked']} queries, {summ['cells_visited']} cells, min hp {summ['min_hp']}"]
     script_path = publish(args.script or out / "script.txt", pressscript.format_script(script_presses, header), "the press script")
     result = {"mode": "dry-run" if args.dry_run else "jev", "complete": True, "from_pass": args.from_pass, "step": args.step,
-              "end_pass": end["pass"], "end_reason": end.get("reason"), "wall_seconds": round(wall, 1), "redux_seconds": round(res.seconds, 1),
+              "end_pass": end["pass"], "end_reason": reason, "wall_seconds": round(wall, 1), "redux_seconds": round(res.seconds, 1),
+              "backend": args.backend, "backend_seconds": round(res.seconds, 1),
               "agent": summ, "budget": budget.summary(), "end_picture_sha1": res.end_sha1, "script": str(script_path),
               "states": len(log["states"]), "presses": len(script_presses)}
     publish(out / "result.json", json.dumps(result, indent=1, sort_keys=True) + "\n", "the result")
-    print(f"jev-play: ended at pass {end['pass']} ({end.get('reason')}) after {summ['steps']} steps; wall {wall:.0f} s")
+    print(f"jev-play: ended at pass {end['pass']} ({reason}) after {summ['steps']} steps; wall {wall:.0f} s "
+          f"({args.backend} {res.seconds:.0f} s)")
+    if args.backend == "pc":
+        print(f"jev-play: stop reason: {res.stop_reason}")
     print(f"jev-play: asked {summ['asked']}, rule fall-backs {summ['fallbacks']}, escape overrides {summ['escape_overrides']}, "
           f"cells visited {summ['cells_visited']}, min health {summ['min_hp']}, died {summ['died']}, stop reason {summ['stop_reason']}")
     print(f"jev-play: message windows: longest {summ['max_window_steps']} steps, code handled {summ['window_rule_steps']} steps, "
@@ -288,7 +334,25 @@ def play(args):
         ok, lines = replay_checks(args, script_presses, res, end["pass"], args.from_pass, args.step, out, "run")
         for l in lines:
             print(l)
-    return 0 if ok else fail("a replay of the run did not reproduce it")
+    if args.crosscheck:
+        try:
+            other = replay_other(args, script_presses, out / "crosscheck", end["pass"], args.from_pass, args.step)
+            other_log, what = other.log, f"to pass {other.log['end']['pass']} ({other.seconds:.0f} s)"
+        except jev_run.RunFailed as e:
+            # a Redux that died part-way (docs/emulator.md, "The PC backend": a Lua stack overflow near frame 32,768) still shows what it did
+            print(f"jev-play: the Redux replay failed: {jev_client.safe_text(e, None, 300)}")
+            ok = False
+            try:
+                other_log, what = jev_run.parse_probe_log(e.log_text), "as far as it got"
+            except ValueError:
+                other_log = None
+        if other_log is not None:
+            lines, first = jev_run.crosscheck(log, other_log, args.text_tolerance)
+            print(f"jev-play: replayed the script on Redux {what}:")
+            for l in lines:
+                print("  " + l)
+            ok = ok and first is None
+    return 0 if ok else fail("a replay of the run did not reproduce it" if args.check_replay and not ok else "the cross-check found a difference")
 
 
 def write_incomplete(args, out, presses, log_text, mode, agent, budget):
@@ -320,18 +384,63 @@ def parse_shots(text):
         raise SetupError("--shots: passes `P,P,...`")
 
 
+def schedule_of(log):
+    """(from_pass, step) of a probe log's state lines: the first pass and the common step (the gcd of the gaps), or None for no state line.
+    One state line keeps its own pass; its step is one past the distance to the log's end pass, so that a replay logs that line and no other
+    (6, the default step, when the log has no end line)."""
+    import math
+    passes = sorted(s["pass"] for s in log["states"])
+    if not passes:
+        return None
+    if len(passes) == 1:
+        return passes[0], (max(log["end"]["pass"] - passes[0] + 1, 1) if log["end"] else 6)
+    g = 0
+    for a, b in zip(passes, passes[1:]):
+        g = math.gcd(g, b - a)
+    return passes[0], g
+
+
 def cmd_replay(args):
     out = out_dir(args, "replay")
     presses = load_script_file(args.script_file)
-    res = jev_run.run_probe("replay", presses, out, end_pass=args.end_pass, from_pass=args.from_pass, step=args.step,
-                            timeout=args.timeout, redux=args.redux, cue=args.cue, elf=args.elf, exe=args.exe,
-                            watch=args.watch, watch_every=args.watch_every, watch_from=args.watch_from,
-                            shots=parse_shots(args.shots), wwatch=args.wwatch, wwatch_from=args.wwatch_from, wwatch_max=args.wwatch_max)
-    end = res.log["end"]
-    print(f"jev-play: replayed {len(presses)} presses to pass {end['pass']}: stage {end['stage']} window 0x{end['win']:x} "
-          f"x {end['x']} z {end['z']} hp {end['hp']} end picture sha1 {res.end_sha1} [{res.seconds:.0f} s]")
+    other = None
     if args.compare:
-        other = jev_run.parse_probe_log(Path(args.compare).read_text())
+        try:
+            other = jev_run.parse_probe_log(Path(args.compare).read_text())
+        except (OSError, ValueError) as e:
+            raise SetupError(f"--compare {args.compare}: {e}") from e
+    cross = other is not None and other["backend"] != args.backend
+    end_pass, from_pass, step = args.end_pass or 0, args.from_pass, args.step
+    if other is not None and (end_pass <= 0 or cross):
+        # the schedule of the log compared with is the one replayed, so that every one of its state lines has a partner (unless given)
+        if other["end"] is None and end_pass <= 0:
+            raise SetupError(f"--compare {args.compare}: the log has no end line; give --end-pass")
+        end_pass = end_pass or replay_end_pass(other, other["end"]["pass"], args.backend)
+        sched = schedule_of(other)
+        if sched is None:
+            if from_pass is None or step is None:
+                raise SetupError(f"--compare {args.compare}: the log has no state line to take the schedule from; give --from-pass and --step")
+            sched = (from_pass, step)
+        from_pass = sched[0] if from_pass is None else from_pass
+        step = sched[1] if step is None else step
+    if end_pass <= 0:
+        raise SetupError("replay needs --end-pass N (or --compare LOG)")
+    from_pass, step = 0 if from_pass is None else from_pass, 6 if step is None else step
+    res = run_game(args, "replay", presses, out, end_pass=end_pass, from_pass=from_pass, step=step,
+                   **({} if args.backend == "pc" else dict(watch=args.watch, watch_every=args.watch_every, watch_from=args.watch_from,
+                                                           shots=parse_shots(args.shots), wwatch=args.wwatch, wwatch_from=args.wwatch_from,
+                                                           wwatch_max=args.wwatch_max)))
+    end = res.log["end"]
+    print(f"jev-play: replayed {len(presses)} presses on {args.backend} to pass {end['pass']} ({res.stop_reason or end.get('reason')}): "
+          f"stage {end['stage']} window 0x{end['win']:x} x {end['x']} z {end['z']} hp {end['hp']} end picture sha1 {res.end_sha1} [{res.seconds:.0f} s]")
+    if other is not None:
+        if cross:
+            pc_log, redux_log = (other, res.log) if other["backend"] == "pc" else (res.log, other)
+            lines, first = jev_run.crosscheck(pc_log, redux_log, args.text_tolerance)
+            print("jev-play: cross-check with " + args.compare + ":")
+            for l in lines:
+                print("  " + l)
+            return 0 if first is None else 1
         diffs = jev_run.compare_trajectories(other, res.log)
         print("jev-play: compare with " + args.compare + ": " + ("MATCH" if not diffs else "DIFF"))
         for d in diffs:
@@ -347,6 +456,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def common(p):
+        p.add_argument("--backend", choices=("redux", "pc"), default="redux",
+                       help="the game that is played: PCSX-Redux on the disc (default) or the PC build build/pc/pc_game")
         p.add_argument("--redux", default=str(jev_run.REDUX), help="the PCSX-Redux binary (default bin/pcsx-redux/pcsx-redux)")
         p.add_argument("--cue", default=None)
         p.add_argument("--elf", default=None)
@@ -376,6 +487,11 @@ def main(argv=None):
     pl.add_argument("--step", type=int, default=6, help="passes per decision (default 6)")
     pl.add_argument("--end-pass", type=int, default=0)
     pl.add_argument("--preamble", default=None, help="a press script played first (default the play path's three START presses; `none`)")
+    pl.add_argument("--crosscheck", choices=("redux",), default=None,
+                    help="with --backend pc: replay the run's press script on Redux afterwards and print where the two first differ")
+    pl.add_argument("--text-tolerance", type=int, default=0,
+                    help="with --crosscheck: allow a txt (message text position) difference of up to this many bytes; the result then says "
+                         "`SAME except text` (default 0: any txt difference is a difference)")
     pl.add_argument("--max-queries", type=int, default=3000)
     pl.add_argument("--max-seconds", type=float, default=3600.0)
     pl.add_argument("--max-dollars", type=float, default=1.00)
@@ -384,10 +500,15 @@ def main(argv=None):
     rp = sub.add_parser("replay", help="replay a press script")
     common(rp)
     rp.add_argument("script_file")
-    rp.add_argument("--end-pass", type=int, required=True)
-    rp.add_argument("--from-pass", type=int, default=0)
-    rp.add_argument("--step", type=int, default=6)
-    rp.add_argument("--compare", default=None, help="a probe.log of an earlier run to compare the state lines with")
+    rp.add_argument("--end-pass", type=int, default=0, help="end the run at the top of this pass (default: with --compare, that log's end pass)")
+    rp.add_argument("--from-pass", type=int, default=None, help="first state line (default 0; with --compare across backends, that log's)")
+    rp.add_argument("--step", type=int, default=None, help="passes between state lines (default 6; with --compare across backends, that log's)")
+    rp.add_argument("--compare", default=None,
+                    help="a probe.log of an earlier run to compare the state lines with: the same backend's log must match exactly; a PC log "
+                         "compared on Redux (or the reverse) is the cross-check (jev_run.crosscheck)")
+    rp.add_argument("--text-tolerance", type=int, default=0,
+                    help="with a cross-backend --compare: allow a txt difference of up to this many bytes; the result then says `SAME except "
+                         "text` (default 0: any txt difference is a difference)")
     rp.add_argument("--watch", default=None, help="diagnostics: raw RAM ranges `0xADDR:0xLEN[,...]` dumped to <out>/watch.txt (a local file)")
     rp.add_argument("--watch-every", type=int, default=6, help="dump every N passes (default 6)")
     rp.add_argument("--watch-from", type=int, default=0, help="first pass of the dump")
@@ -405,6 +526,8 @@ def main(argv=None):
         return setup_error("record needs --end-pass N (or --window)")
     if args.cmd == "record" and args.window:
         args.check_replay = 0
+    if args.cmd == "play" and args.crosscheck and args.backend != "pc":
+        return setup_error("--crosscheck redux needs --backend pc (a Redux run is already Redux)")
     if args.cmd == "play" and (args.max_queries < 1 or args.max_dollars <= 0 or args.step < jev_run.pressscript.MIN_REDUX_HOLD):
         return setup_error("--max-queries >= 1, --max-dollars > 0 and --step >= 4 are required")
     try:

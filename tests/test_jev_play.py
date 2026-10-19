@@ -3144,7 +3144,7 @@ def test_the_new_dry_decider_is_selectable_and_summarised(monkeypatch, capsys):
 
     def fake_run(mode, presses, out, **kw):
         seen["replies"] = [kw["decide"](state(4500 + 6 * i, x=0, z=-200 * i)) for i in range(3)]
-        return types.SimpleNamespace(log=jev_run.parse_probe_log(log_text), seconds=1.0, end_sha1="0" * 40)
+        return types.SimpleNamespace(log=jev_run.parse_probe_log(log_text), seconds=1.0, end_sha1="0" * 40, stop_reason=None)
 
     monkeypatch.setattr(jev_run, "run_probe", fake_run)
     out = "build/pc/jev/test-frontier-dry"
@@ -3361,3 +3361,512 @@ def test_wwatch_formats_every_byte_of_an_eight_byte_and_a_longer_block_write(tmp
     assert lines[2].endswith(f"old={hexof([0] * 40)} new={hexof(blk)} Lua Breakpoint") and " w40 " in lines[2]
     assert lines[3].endswith(f"old={hexof(blk)} new={hexof(blk2)} Lua Breakpoint")
     assert lines[4] == "wsum stores=4 changed=4 unchanged=0 capped=0"
+
+
+# --- the PC backend (m7-jevpc): jev_pcrun.py with a fake program, the cross-check, the --backend options --------------------
+
+import jev_pcrun  # noqa: E402
+
+PC_LINE = "stage=0 win=19 x=100 y=-1 z=-200 yaw=0 hp=80 gmode=3 mode=0 msg=0 ask=0 sel=0 txt=0 stun=0 lock=0 fire=0"
+
+
+def pc_log(*lines, backend="pc", end="end pass=60 errors=0 midpass=0 reason=end_pass " + PC_LINE):
+    return jev_run.parse_probe_log("\n".join([f"jev 1 mode=replay backend={backend}", *lines, *([end] if end else [])]) + "\n")
+
+
+def s_line(p, extra="", base=PC_LINE):
+    for kv in extra.split():
+        k, v = kv.split("=")
+        base = " ".join(f"{k}={v}" if w.startswith(k + "=") else w for w in base.split())
+    return f"S pass={p} cd=1 {base}"
+
+
+def test_the_log_header_names_the_backend():
+    assert pc_log()["backend"] == "pc" and pc_log(backend="x")["backend"] == "x"
+    assert jev_run.parse_probe_log(LOG)["backend"] == "redux"          # jev_probe.lua writes none
+
+
+def test_the_cross_check_is_same_when_the_state_lines_agree():
+    a = pc_log(s_line(1), s_line(31), s_line(60))
+    b = pc_log(s_line(1), s_line(31), s_line(60), backend="redux")
+    lines, first = jev_run.crosscheck(a, b)
+    assert first is None and lines == ["cross-check: SAME to pass 60 (3 state lines compared)"]
+
+
+def test_the_cross_check_names_the_first_pass_and_every_field_that_differs_there():
+    a = pc_log(s_line(1), s_line(31), s_line(61, "x=120 hp=70"), s_line(91, "x=500"))
+    b = pc_log(s_line(1), s_line(31), s_line(61), s_line(91), end="end pass=91 errors=0 midpass=0 reason=end_pass " + PC_LINE)
+    a["end"]["pass"] = 91
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 61
+    assert lines[0] == "cross-check: DIFFERENT, first at pass 61 (same to pass 31): x PC 120 vs Redux 100, hp PC 70 vs Redux 80"
+    assert lines[1] == "cross-check: 2 of 4 compared state lines differ"
+
+
+REDUX_RESIDUE = "win=2147549536"          # 0x80010... : what the BIOS left in the window word before the game set it
+
+
+def test_the_cross_check_lets_the_window_word_be_unset_only_before_the_first_window():
+    a = pc_log(s_line(1, "win=0"), s_line(31, "win=0"), s_line(59, "win=19"))
+    b = pc_log(s_line(1, REDUX_RESIDUE), s_line(31, REDUX_RESIDUE), s_line(59, "win=19"), backend="redux")
+    lines, first = jev_run.crosscheck(a, b)
+    assert first is None and lines == ["cross-check: SAME to pass 60 (3 state lines compared)"]
+    # a window word that is set on the PC side must agree
+    lines, first = jev_run.crosscheck(pc_log(s_line(1, "win=19")), pc_log(s_line(1, "win=20"), backend="redux"))
+    assert first == 1 and "win PC 19 vs Redux 20" in lines[0]
+    # Redux's residue against a PC word that is set is a difference too
+    lines, first = jev_run.crosscheck(pc_log(s_line(1, "win=19")), pc_log(s_line(1, REDUX_RESIDUE), backend="redux"))
+    assert first == 1 and "win PC 19" in lines[0]
+
+
+def test_the_cross_check_does_not_hide_a_window_that_went_back_to_zero_after_the_first_one():
+    a = pc_log(s_line(1, "win=19"), s_line(31, "win=0"), s_line(59, "win=0"), end=None)
+    b = pc_log(s_line(1, "win=19"), s_line(31, "win=19"), s_line(59, "win=19"), backend="redux", end=None)
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 31 and "win PC 0 vs Redux 19" in lines[0] and "(same to pass 1)" in lines[0]
+    # zero against a valid Redux window id is strict from the start, residue or no residue
+    lines, first = jev_run.crosscheck(pc_log(s_line(1, "win=0"), end=None), pc_log(s_line(1, "win=19"), backend="redux", end=None))
+    assert first == 1 and "win PC 0 vs Redux 19" in lines[0]
+    # a window the PC run showed and then lost, against Redux's residue, is a difference as well (the exemption is for the start only)
+    a = pc_log(s_line(1, "win=19"), s_line(31, "win=0"), end=None)
+    b = pc_log(s_line(1, "win=19"), s_line(31, REDUX_RESIDUE), backend="redux", end=None)
+    assert jev_run.crosscheck(a, b)[1] == 31
+
+
+def test_the_cross_check_compares_txt_strictly_by_default_and_names_the_first_text_difference():
+    a = pc_log(s_line(1), s_line(31, "txt=1000"), s_line(59, "txt=1100"), s_line(60, "x=5"))
+    b = pc_log(s_line(1), s_line(31, "txt=1003"), s_line(59, "txt=1000"), s_line(60), backend="redux")
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 31 and lines[0] == "cross-check: DIFFERENT, first at pass 31 (same to pass 1): txt PC 1000 vs Redux 1003"
+    assert lines[1] == "cross-check: 3 of 4 compared state lines differ"
+    assert lines[2] == "cross-check: first difference outside txt: pass 60: x PC 5 vs Redux 100"          # the movement difference is still reported
+    # nothing but text: no other difference to report
+    lines, first = jev_run.crosscheck(pc_log(s_line(1), s_line(31, "txt=1000")), pc_log(s_line(1), s_line(31, "txt=1003"), backend="redux"))
+    assert first == 31 and lines[-1] == "cross-check: first difference outside txt: none"
+
+
+def test_the_cross_check_with_a_text_tolerance_says_same_except_text_never_a_plain_same():
+    a = pc_log(s_line(1), s_line(31, "txt=1000"), s_line(59, "txt=1100"))
+    b = pc_log(s_line(1), s_line(31, "txt=1003"), s_line(59, "txt=1000"), backend="redux")
+    lines, first = jev_run.crosscheck(a, b, 64)
+    assert first == 59 and "txt PC 1100 vs Redux 1000" in lines[0]                                # 100 bytes: more than the tolerance
+    a = pc_log(s_line(1), s_line(31, "txt=1000"))
+    b = pc_log(s_line(1), s_line(31, "txt=1003"), backend="redux")
+    lines, first = jev_run.crosscheck(a, b, 64)
+    assert first is None and lines[0] == "cross-check: SAME except text to pass 60 (2 state lines compared)"
+    assert lines[1] == "cross-check: txt differs by at most 64 bytes (--text-tolerance) at 1 state lines, first at pass 31, by at most 3 bytes"
+    assert not any(l.startswith("cross-check: SAME to") for l in lines)
+    # a text difference that is within the tolerance does not hide a difference elsewhere
+    a = pc_log(s_line(1, "txt=1000 hp=70"))
+    assert jev_run.crosscheck(a, pc_log(s_line(1, "txt=1003"), backend="redux"), 64)[1] == 1
+
+
+def test_the_cross_check_compares_txt_of_the_end_state_too():
+    end = "end pass=60 errors=0 midpass=0 reason=end_pass "
+    a = pc_log(s_line(1), end=end + PC_LINE.replace("txt=0", "txt=100000"))
+    b = pc_log(s_line(1), backend="redux", end=end + PC_LINE.replace("txt=0", "txt=1000"))
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 60 and lines[0] == "cross-check: DIFFERENT, first at pass 60 (same to pass 1): end state: txt PC 100000 vs Redux 1000"
+    assert jev_run.crosscheck(a, b, 64)[1] == 60                                                      # more than the tolerance
+    assert jev_run.crosscheck(a, b, 200000)[0][0] == "cross-check: SAME except text to pass 60 (1 state lines compared)"
+
+
+def test_the_cross_check_ends_at_the_earlier_end_and_ignores_the_state_of_a_stop():
+    a = pc_log(s_line(1), s_line(31), end="end pass=40 errors=0 midpass=0 reason=pc_missing_func:_func_80012345_(0x80012345) "
+                                           + PC_LINE.replace("x=100", "x=7"))
+    b = pc_log(s_line(1), s_line(31), s_line(61, "x=9"), backend="redux", end="end pass=90 errors=0 midpass=0 reason=end_pass " + PC_LINE)
+    lines, first = jev_run.crosscheck(a, b)
+    assert first is None and lines[0] == "cross-check: SAME to pass 40 (2 state lines compared)"      # pass 61 is past the PC run's end
+    # a state line one log lacks, below the end, is a difference
+    lines, first = jev_run.crosscheck(pc_log(s_line(1), end=a["end"] and "end pass=40 errors=0 midpass=0 reason=end_pass " + PC_LINE), b)
+    assert first == 31 and "(line)" in lines[0]
+
+
+def test_the_cross_check_compares_the_end_state_when_the_pc_run_ended_at_its_end_pass():
+    a = pc_log(s_line(1), end="end pass=1 errors=0 midpass=0 reason=end_pass " + PC_LINE.replace("hp=80", "hp=79"))
+    b = pc_log(s_line(1), backend="redux", end="end pass=1 errors=0 midpass=0 reason=end_pass " + PC_LINE)
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 1 and "end state: hp PC 79 vs Redux 80" in lines[0]
+
+
+def test_synth_presses():
+    got = jev_pcrun.synth_presses("100|UP|6; 200|CROSS+LEFT|10")
+    assert got == [{"spec": "pass:100", "button": "UP", "hold": 6}, {"spec": "pass:200", "button": "LEFT+CROSS", "hold": 10}]
+    assert jev_pcrun.synth_presses("") == []
+    for bad in ("100|UP", "x|UP|6", "100|JUMP|6", "100|up|6"):
+        with pytest.raises(jev_pcrun.SetupError):
+            jev_pcrun.synth_presses(bad)
+
+
+FAKE_PC_GAME = '''#!{python}
+import os, signal, sys, time
+a = sys.argv[1:]
+def opt(name, n=1):
+    i = a.index(name)
+    return a[i + 1:i + 1 + n]
+log = open(opt("--jev-log")[0], "w")
+mode = os.environ.get("FAKE_MODE", "end")
+live = "--jev-live" in a
+log.write("jev 1 mode=%s backend=pc\\n" % ("live" if live else "replay"))
+line = "stage=0 win=19 x=1 y=2 z=3 yaw=0 hp=80 gmode=3 mode=0 msg=0 ask=0 sel=0 txt=0 stun=0 lock=0 fire=0"
+log.flush()
+if live:
+    s, r = opt("--jev-live", 2)
+    sfd, rfd = os.open(s, os.O_RDWR), os.open(r, os.O_RDWR)
+    os.write(sfd, ("S pass=%d cd=1 %s\\n" % (int(opt("--jev-from")[0]), line)).encode())
+    reply = os.read(rfd, 100).decode().strip()
+    p = int(opt("--jev-from")[0])
+    log.write("S pass=%d cd=1 %s\\nact pass=%d buttons=%s hold=%s\\n" % (p, line, p, reply.split()[1], reply.split()[2]))
+if mode == "midstop":
+    # the stub fires in the middle of pass 77: x moves during that pass, so a run bounded at the top of 77 never gets there
+    bound = int(opt("--jev-end-pass")[0]) if "--jev-end-pass" in a else 0
+    if bound and bound <= 77:
+        log.write("S pass=1 cd=0 %s\\nend pass=%d errors=0 midpass=0 reason=end_pass %s\\n" % (line, bound, line))
+        sys.exit(0)
+    log.write("S pass=1 cd=0 %s\\nend pass=77 errors=0 midpass=0 reason=abort %s\\n" % (line, line.replace("x=1 ", "x=150 ")))
+    log.close()
+    sys.stderr.write("pc_missing_func: func_80012345 (0x80012345, 80 bytes asm)\\n  thread: 0x0 (the scheduler/main thread)\\n  from: main\\n")
+    sys.stderr.flush()
+    os.kill(os.getpid(), signal.SIGABRT)
+    time.sleep(5)
+elif mode == "stop":
+    log.write("end pass=77 errors=0 midpass=0 reason=abort %s\\n" % line)
+    log.close()
+    sys.stderr.write("pc_missing_func: func_80012345 (0x80012345, 80 bytes asm)\\n  thread: 0x0 (the scheduler/main thread)\\n  from: main\\n")
+    sys.stderr.flush()
+    os.kill(os.getpid(), signal.SIGABRT)
+    time.sleep(5)
+elif mode == "hang":
+    time.sleep(60)
+elif mode == "error":
+    log.write("end pass=5 errors=1 midpass=0 reason=bad_reply %s\\nerror 1 bad reply: (not `A BUTTONS HOLD` or `Q why`)\\n" % line)
+    sys.exit(1)
+elif mode == "noend":
+    pass
+else:
+    log.write("S pass=1 cd=0 %s\\nend pass=60 errors=0 midpass=0 reason=end_pass %s\\n" % (line, line))
+sys.exit(0)
+'''
+
+
+@pytest.fixture
+def fake_pc(monkeypatch, tmp_path):
+    prog = tmp_path / "pc_game"
+    prog.write_text(FAKE_PC_GAME.format(python=sys.executable))
+    prog.chmod(0o755)
+    monkeypatch.setattr(jev_pcrun.game_run, "disc_args", lambda cue, extra: ["--cue", "x.cue"])
+    out_dirs = []
+
+    def run(mode="replay", env=None, name="t", **kw):
+        out = f"build/pc/jev/test-pcrun-{name}"
+        out_dirs.append(jev_pcrun.ROOT / out)
+        for k, v in (env or {}).items():
+            monkeypatch.setenv(k, v)
+        return jev_pcrun.run_pc(mode, kw.pop("presses", []), out, program=prog, end_pass=60, from_pass=1, step=30, **kw)
+    run.program = prog
+    yield run
+    import shutil
+    for d in out_dirs:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_run_pc_returns_the_result_of_a_run_that_ends_at_its_end_pass(fake_pc):
+    res = fake_pc(timeout=60)
+    assert res.stop_reason == "end pass" and res.log["end"]["pass"] == 60 and res.log["backend"] == "pc" and res.seconds >= 0
+    assert res.log["end"]["reason"] == "end_pass"                       # the parsed log keeps the protocol reason; the display text is the Result's
+    assert (jev_pcrun.ROOT / "build/pc/jev/test-pcrun-t/probe.log").read_text().startswith("jev 1 mode=replay backend=pc")
+    assert "pc_game.log" in [p.name for p in (jev_pcrun.ROOT / "build/pc/jev/test-pcrun-t").iterdir()]
+
+
+def test_a_closure_stub_stop_is_the_stop_reason_and_the_log_says_so(fake_pc):
+    res = fake_pc(env={"FAKE_MODE": "stop"}, timeout=60, name="stop")
+    assert res.stop_reason == "pc_missing_func: func_80012345 (0x80012345)"
+    assert res.log["end"]["reason"] == "pc_missing_func:_func_80012345_(0x80012345)" and res.log["end"]["pass"] == 77
+    text = (jev_pcrun.ROOT / "build/pc/jev/test-pcrun-stop/probe.log").read_text()
+    assert "reason=pc_missing_func:_func_80012345_(0x80012345)" in text and "reason=abort" not in text
+
+
+@pytest.mark.parametrize("mode, why", [("hang", "no exit within"), ("error", "the probe reported errors"), ("noend", "no end line")])
+def test_run_pc_fails_for_a_run_that_did_not_end_by_itself(fake_pc, mode, why):
+    with pytest.raises(jev_run.RunFailed, match=why):
+        fake_pc(env={"FAKE_MODE": mode}, timeout=1.5 if mode == "hang" else 30, name=mode)
+
+
+def test_run_pc_live_answers_the_state_line_on_a_thread(fake_pc):
+    seen = []
+
+    def decide(s):
+        seen.append(s)
+        return "A CROSS 6"
+    res = fake_pc(mode="live", decide=decide, timeout=60, name="live")
+    assert [s["pass"] for s in seen] == [1] and seen[0]["x"] == 1 and res.steps == 1
+    assert res.log["acts"] == [(1, "CROSS", 6)] and res.log["mode"] == "live"
+
+
+def test_run_pc_hands_the_preamble_to_the_program_as_a_press_file(monkeypatch, tmp_path):
+    seen = {}
+    monkeypatch.setattr(jev_pcrun.game_run, "disc_args", lambda cue, extra: [])
+
+    def fake_run(program, timeout, log, extra, **kw):
+        seen["extra"] = list(extra)
+        seen["file"] = Path(extra[extra.index("--press-file") + 1]).read_text()
+        Path(extra[extra.index("--jev-log") + 1]).write_text("jev 1 mode=replay backend=pc\nend pass=9 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n")
+        Path(log).write_text("")
+        return True, "pc-game: exited with status 0"
+
+    monkeypatch.setattr(jev_pcrun.game_run, "run", fake_run)
+    prog = tmp_path / "pc_game"
+    prog.write_text("")
+    pre = ps.parse_script("cd:9+400 START\npass:4400 UP,12\n")
+    jev_pcrun.run_pc("replay", pre, "build/pc/jev/test-pcrun-pre", program=prog, end_pass=9, from_pass=3, step=2)
+    x = seen["extra"]
+    assert "cd:9+400 START" in seen["file"] and "pass:4400 UP,12" in seen["file"]
+    assert x[x.index("--jev-from") + 1] == "3" and x[x.index("--jev-step") + 1] == "2" and x[x.index("--jev-end-pass") + 1] == "9"
+    assert x[x.index("--jev-log") + 1].startswith("build/pc/jev-work/") and "--jev-live" not in x and "--card1-scratch" in x
+    import shutil
+    shutil.rmtree(jev_pcrun.ROOT / "build/pc/jev/test-pcrun-pre", ignore_errors=True)
+
+
+def test_run_pc_without_the_program_is_a_setup_error(tmp_path):
+    with pytest.raises(jev_pcrun.SetupError, match="make pc-game"):
+        jev_pcrun.run_pc("replay", [], "build/pc/jev/test-pcrun-none", program=tmp_path / "absent")
+
+
+def test_the_backend_switch_picks_the_runner(monkeypatch, tmp_path):
+    seen = []
+    script = tmp_path / "s.txt"
+    script.write_text("pass:4500 UP,6\n")
+
+    def runner(name):
+        def run(mode, presses, out, **kw):
+            seen.append(name)
+            raise jev_run.RunFailed("stop " + name, "")
+        return run
+
+    monkeypatch.setattr(jev_pcrun, "run_pc", runner("pc"))
+    monkeypatch.setattr(jev_run, "run_probe", runner("redux"))
+    assert jev_play.main(["replay", str(script), "--end-pass", "9", "--backend", "pc", "--out", "build/pc/jev/test-backend-pc"]) == 1
+    assert jev_play.main(["replay", str(script), "--end-pass", "9", "--out", "build/pc/jev/test-backend-redux"]) == 1
+    assert seen == ["pc", "redux"]
+
+
+def test_crosscheck_and_window_record_need_the_right_backend(capsys):
+    assert jev_play.main(["play", "--dry-run", "--crosscheck", "redux"]) == 2 and "needs --backend pc" in capsys.readouterr().out
+    assert jev_play.main(["record", "--backend", "pc", "--window", "--end-pass", "9", "--out", "build/pc/jev/test-rec-pc-window"]) == 2
+    assert "no window" in capsys.readouterr().out
+
+
+def test_record_on_the_pc_backend_writes_the_preamble_and_the_synthetic_presses(monkeypatch, tmp_path, capsys):
+    seen = {}
+
+    def fake_run(mode, presses, out, **kw):
+        seen["mode"], seen["presses"] = mode, presses
+        text = "jev 1 mode=replay backend=pc\n" + s_line(1) + "\nend pass=9 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n"
+        return types.SimpleNamespace(log=jev_run.parse_probe_log(text), seconds=0.1, end_sha1=None, stop_reason="end pass")
+
+    monkeypatch.setattr(jev_pcrun, "run_pc", fake_run)
+    pre = tmp_path / "pre.txt"
+    pre.write_text("pass:5 START\n")
+    rc = jev_play.main(["record", "--backend", "pc", "--end-pass", "9", "--preamble", str(pre), "--synth", "100|UP|6", "--check-replay", "0",
+                        "--out", "build/pc/jev/test-rec-pc"])
+    assert rc == 0 and seen["mode"] == "replay" and [p["spec"] for p in seen["presses"]] == ["pass:5", "pass:100"]
+    script = (jev_play.ROOT / "build/pc/jev/test-rec-pc/script.txt").read_text()
+    assert "pass:5 START" in script and "pass:100 UP,6" in script and "end pass" in capsys.readouterr().out
+
+
+def test_replay_across_backends_runs_the_compared_logs_schedule_and_prints_the_cross_check(monkeypatch, tmp_path, capsys):
+    pc = tmp_path / "pc.log"
+    pc.write_text("jev 1 mode=replay backend=pc\n" + s_line(1) + "\n" + s_line(31) + "\n" + s_line(61, "x=5") + "\n"
+                  + "end pass=75 errors=0 midpass=0 reason=pc_missing_func:_f_(0x1) " + PC_LINE + "\n")
+    seen = {}
+
+    def fake_run(mode, presses, out, **kw):
+        seen.update(kw)
+        text = "jev 1 mode=replay\n" + s_line(1) + "\n" + s_line(31) + "\n" + s_line(61) + "\nend pass=75 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n"
+        return types.SimpleNamespace(log=jev_run.parse_probe_log(text), seconds=0.1, end_sha1="0" * 40, stop_reason=None)
+
+    monkeypatch.setattr(jev_run, "run_probe", fake_run)
+    script = tmp_path / "s.txt"
+    script.write_text("pass:5 UP,6\n")
+    rc = jev_play.main(["replay", str(script), "--compare", str(pc), "--out", "build/pc/jev/test-xcheck"])
+    out = capsys.readouterr().out
+    assert rc == 1 and seen["end_pass"] == 75 and seen["from_pass"] == 1 and seen["step"] == 30
+    assert "cross-check: DIFFERENT, first at pass 61 (same to pass 31): x PC 5 vs Redux 100" in out
+
+
+def test_redux_refuses_a_press_list_that_does_not_fit_one_environment_string(tmp_path):
+    long_route = [{"spec": f"pass:{10 + 7 * i}", "button": "CROSS+UP", "hold": 6} for i in range(6000)]
+    assert len(ps.press_env(long_route)) > jev_run.PRESS_ENV_MAX
+    with pytest.raises(jev_run.SetupError, match="too many for Redux.*--backend pc"):
+        jev_run.run_probe("replay", long_route, "build/pc/jev/test-too-many", end_pass=9)
+    assert len(ps.press_env(long_route[:172])) < 10_000                          # the user's 172-press route is far below it
+
+
+def test_the_cross_check_of_a_redux_that_crashed_reaches_as_far_as_its_last_state_line():
+    a = pc_log(s_line(1), s_line(31), s_line(59, "x=5"), end="end pass=90 errors=0 midpass=0 reason=end_pass " + PC_LINE)
+    b = pc_log(s_line(1), s_line(31), backend="redux", end=None)
+    lines, first = jev_run.crosscheck(a, b)
+    assert first is None and lines[0] == "cross-check: SAME to pass 31 (2 state lines compared)"
+
+
+def test_play_with_a_crosscheck_reports_the_partial_redux_run_when_redux_dies(monkeypatch, capsys):
+    pc_text = ("jev 1 mode=live backend=pc\n" + s_line(4500) + "\nact pass=4500 buttons=UP hold=6\n" + s_line(4506, "x=7") + "\n"
+               "end pass=4512 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n")
+    partial = "jev 1 mode=replay\n" + s_line(4500) + "\n" + s_line(4506) + "\n"
+
+    def fake_pc(mode, presses, out, **kw):
+        return types.SimpleNamespace(log=jev_run.parse_probe_log(pc_text), seconds=0.1, end_sha1=None, stop_reason="end pass")
+
+    def fake_redux(mode, presses, out, **kw):
+        raise jev_run.RunFailed("Redux reported a CPU exception: terminate called without an active exception", partial)
+
+    monkeypatch.setattr(jev_pcrun, "run_pc", fake_pc)
+    monkeypatch.setattr(jev_run, "run_probe", fake_redux)
+    rc = jev_play.main(["play", "--backend", "pc", "--dry-run", "--crosscheck", "redux", "--check-replay", "0", "--preamble", "none",
+                        "--out", "build/pc/jev/test-xc-crash"])
+    out = capsys.readouterr().out
+    assert rc == 1 and "the Redux replay failed: Redux reported a CPU exception" in out
+    assert "replayed the script on Redux as far as it got" in out and "DIFFERENT, first at pass 4506" in out
+
+
+# --- review fix round r2 (m7-jevpc): the default replay checks through a closure stop, the end reason, the schedule of a one-sample log ------
+
+def stop_play_args(monkeypatch, fake_pc, name):
+    """`record --backend pc` on the fake program whose stub fires in the middle of pass 77, with the real default replay checks."""
+    monkeypatch.setattr(jev_pcrun, "PROGRAM", fake_pc.program)
+    monkeypatch.setenv("FAKE_MODE", "midstop")
+    return ["record", "--backend", "pc", "--end-pass", "200", "--from-pass", "1", "--step", "30", "--out", f"build/pc/jev/test-{name}"]
+
+
+def test_the_default_replay_checks_run_through_a_closure_stop_and_compare_the_state_at_the_stop(monkeypatch, fake_pc, capsys):
+    import shutil
+    argv = stop_play_args(monkeypatch, fake_pc, "midstop")
+    try:
+        rc = jev_play.main(argv)
+        out = capsys.readouterr().out
+        assert rc == 0, out
+        assert "(pc_missing_func: func_80012345 (0x80012345))" in out
+        assert out.count("MATCH") == 2 and "DIFF" not in out, out                                   # both replays reached the stub and agree at it
+        # the replay was bounded after the stop pass, not at its top: that stops before the stub and sees x as it was at the top of the pass
+        seen = []
+        real = jev_pcrun.run_pc
+        monkeypatch.setattr(jev_pcrun, "run_pc", lambda mode, presses, out_, **kw: (seen.append(kw["end_pass"]), real(mode, presses, out_, **kw))[1])
+        assert jev_play.main(argv) == 0
+        assert seen == [200, 78, 78], seen
+    finally:
+        shutil.rmtree(jev_play.ROOT / "build/pc/jev/test-midstop", ignore_errors=True)
+
+
+def test_a_replay_that_misses_the_stop_or_stops_at_another_one_is_a_difference(monkeypatch, tmp_path):
+    ref_text = ("jev 1 mode=replay backend=pc\n" + s_line(1) + "\nend pass=77 errors=0 midpass=0 reason=pc_missing_func:_func_80012345_(0x80012345) "
+                + PC_LINE + "\n")
+    args = types.SimpleNamespace(check_replay=1, backend="pc")
+    ref = types.SimpleNamespace(log=jev_run.parse_probe_log(ref_text), end_sha1=None, stop_reason="pc_missing_func: func_80012345 (0x80012345)")
+    for name, text in (("no stop", "jev 1 mode=replay backend=pc\n" + s_line(1) + "\nend pass=78 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n"),
+                       ("other stop", ref_text.replace("func_80012345", "func_80099999").replace("0x80012345", "0x80099999"))):
+        res = types.SimpleNamespace(log=jev_run.parse_probe_log(text), end_sha1=None, seconds=0, stop_reason=None)
+        monkeypatch.setattr(jev_play, "run_game", lambda *a, **kw: res)
+        ok, lines = jev_play.replay_checks(args, [], ref, 77, 1, 30, Path("build/pc/jev/test-x"), "run")
+        assert not ok and any("end reason: pc_missing_func:_func_80012345_" in l or "end pass: 77 vs 78" in l for l in lines), (name, lines)
+
+
+def test_replay_compare_runs_through_the_stop_pass_of_a_same_backend_stop_log(monkeypatch, fake_pc, tmp_path, capsys):
+    import shutil
+    argv = stop_play_args(monkeypatch, fake_pc, "midstop-cmp") + ["--check-replay", "0"]
+    script = tmp_path / "s.txt"
+    script.write_text("pass:5 UP,6\n")
+    try:
+        assert jev_play.main(argv) == 0
+        log = jev_play.ROOT / "build/pc/jev/test-midstop-cmp/probe.log"
+        capsys.readouterr()
+        rc = jev_play.main(["replay", str(script), "--backend", "pc", "--compare", str(log), "--out", "build/pc/jev/test-midstop-cmp2"])
+        out = capsys.readouterr().out
+        assert rc == 0 and "compare with" in out and "MATCH" in out, out
+    finally:
+        shutil.rmtree(jev_play.ROOT / "build/pc/jev/test-midstop-cmp", ignore_errors=True)
+        shutil.rmtree(jev_play.ROOT / "build/pc/jev/test-midstop-cmp2", ignore_errors=True)
+
+
+def test_the_end_reason_of_a_pc_run_stays_the_protocol_text_and_both_comparison_directions_see_an_end_state_difference(fake_pc):
+    """Finding 3: run_pc used to rewrite `end_pass` to `end pass` in the parsed log, which made crosscheck skip the end state. A PC run's
+    result and the parsed file of the same run compare alike."""
+    res = fake_pc(timeout=60, name="reason")
+    published = jev_run.parse_probe_log((jev_pcrun.ROOT / "build/pc/jev/test-pcrun-reason/probe.log").read_text())
+    assert res.log["end"]["reason"] == published["end"]["reason"] == "end_pass" and res.stop_reason == "end pass"
+    line = "stage=0 win=19 x=1 y=2 z=3 yaw=0 hp=80 gmode=3 mode=0 msg=0 ask=0 sel=0 txt=0 stun=0 lock=0 fire=0"        # what the fake program logs
+    redux = pc_log(s_line(1, base=line), backend="redux", end="end pass=60 errors=0 midpass=0 reason=end_pass " + line.replace("hp=80", "hp=79"))
+    for pc_side in (res.log, published):                                    # the result of the run, and the serialized log read back
+        lines, first = jev_run.crosscheck(pc_side, redux)
+        assert first == 60 and "end state: hp PC 80 vs Redux 79" in lines[0], lines
+
+
+def test_play_with_a_crosscheck_compares_the_end_state_of_the_result_it_just_got(monkeypatch, capsys):
+    pc_text = ("jev 1 mode=live backend=pc\n" + s_line(4500) + "\nact pass=4500 buttons=UP hold=6\n"
+               "end pass=4500 errors=0 midpass=0 reason=end_pass " + PC_LINE.replace("hp=80", "hp=79") + "\n")
+    redux_text = "jev 1 mode=replay\n" + s_line(4500) + "\nend pass=4500 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n"
+    monkeypatch.setattr(jev_pcrun, "run_pc", lambda mode, presses, out, **kw: types.SimpleNamespace(
+        log=jev_run.parse_probe_log(pc_text), seconds=0.1, end_sha1=None, stop_reason="end pass"))
+    monkeypatch.setattr(jev_run, "run_probe", lambda mode, presses, out, **kw: types.SimpleNamespace(
+        log=jev_run.parse_probe_log(redux_text), seconds=0.1, end_sha1=None, stop_reason=None))
+    rc = jev_play.main(["play", "--backend", "pc", "--dry-run", "--crosscheck", "redux", "--check-replay", "0", "--preamble", "none",
+                        "--out", "build/pc/jev/test-xc-end"])
+    out = capsys.readouterr().out
+    assert rc == 1 and "end state: hp PC 79 vs Redux 80" in out and "jev-play: stop reason: end pass" in out
+
+
+def test_schedule_of_keeps_the_pass_of_a_single_state_line_and_refuses_none():
+    one = pc_log(s_line(4500), end="end pass=4500 errors=0 midpass=0 reason=end_pass " + PC_LINE)
+    assert jev_play.schedule_of(one) == (4500, 1)
+    assert jev_play.schedule_of(pc_log(s_line(4500), end="end pass=4520 errors=0 midpass=0 reason=end_pass " + PC_LINE)) == (4500, 21)
+    assert jev_play.schedule_of(pc_log(s_line(4500), end=None)) == (4500, 6)
+    assert jev_play.schedule_of(pc_log(s_line(10), s_line(40), s_line(100), end=None)) == (10, 30)
+    assert jev_play.schedule_of(pc_log(end=None)) is None
+
+
+def test_replay_compare_with_a_one_sample_log_replays_from_that_samples_pass(monkeypatch, tmp_path):
+    log = tmp_path / "one.log"
+    log.write_text("jev 1 mode=replay backend=pc\n" + s_line(4500) + "\nend pass=4500 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n")
+    script = tmp_path / "s.txt"
+    script.write_text("pass:4400 START\n")
+    seen = {}
+
+    def fake_run(mode, presses, out, **kw):
+        seen.update(kw)
+        return types.SimpleNamespace(log=jev_run.parse_probe_log(log.read_text()), seconds=0.1, end_sha1=None, stop_reason="end pass")
+
+    monkeypatch.setattr(jev_pcrun, "run_pc", fake_run)
+    assert jev_play.main(["replay", str(script), "--backend", "pc", "--compare", str(log), "--out", "build/pc/jev/test-one-sample"]) == 0
+    assert (seen["from_pass"], seen["step"], seen["end_pass"]) == (4500, 1, 4500)
+
+
+def test_replay_compare_with_a_log_without_state_lines_needs_the_schedule_given(monkeypatch, tmp_path, capsys):
+    log = tmp_path / "none.log"
+    log.write_text("jev 1 mode=replay backend=pc\nend pass=4500 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n")
+    script = tmp_path / "s.txt"
+    script.write_text("pass:4400 START\n")
+    seen = {}
+
+    def fake_run(mode, presses, out, **kw):
+        seen.update(kw)
+        return types.SimpleNamespace(log=jev_run.parse_probe_log(log.read_text()), seconds=0.1, end_sha1=None, stop_reason="end pass")
+
+    monkeypatch.setattr(jev_pcrun, "run_pc", fake_run)
+    assert jev_play.main(["replay", str(script), "--backend", "pc", "--compare", str(log), "--out", "build/pc/jev/test-no-sample"]) == 2
+    assert "no state line to take the schedule from" in capsys.readouterr().out and not seen
+    assert jev_play.main(["replay", str(script), "--backend", "pc", "--compare", str(log), "--from-pass", "4500", "--step", "6",
+                          "--out", "build/pc/jev/test-no-sample"]) == 0
+    assert (seen["from_pass"], seen["step"]) == (4500, 6)
+
+
+def test_the_cross_check_text_tolerance_option_reaches_the_comparison(monkeypatch, tmp_path, capsys):
+    pc = tmp_path / "pc.log"
+    pc.write_text("jev 1 mode=replay backend=pc\n" + s_line(1, "txt=1000") + "\nend pass=1 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n")
+    redux_text = "jev 1 mode=replay\n" + s_line(1, "txt=1003") + "\nend pass=1 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n"
+    monkeypatch.setattr(jev_run, "run_probe", lambda mode, presses, out, **kw: types.SimpleNamespace(
+        log=jev_run.parse_probe_log(redux_text), seconds=0.1, end_sha1=None, stop_reason=None))
+    script = tmp_path / "s.txt"
+    script.write_text("pass:5 UP,6\n")
+    common = ["replay", str(script), "--compare", str(pc), "--out", "build/pc/jev/test-xc-tol"]
+    assert jev_play.main(common) == 1 and "first at pass 1 (same to pass 0): txt PC 1000 vs Redux 1003" in capsys.readouterr().out
+    assert jev_play.main(common + ["--text-tolerance", "64"]) == 0
+    assert "cross-check: SAME except text to pass 1" in capsys.readouterr().out

@@ -40,6 +40,7 @@ BUILD = ROOT / "build"
 SCRATCH_PARENT = BUILD / "pc" / "jev-work"
 LIVE_FRAMES = 1_000_000          # the smoke's own end of a run is out of the way: the probe ends it
 MODES = ("replay", "record", "live")
+PRESS_ENV_MAX = 120_000          # the press list travels in one environment string; Linux caps one at 131,072 bytes (MAX_ARG_STRLEN)
 REDUX_TAIL = 60                  # lines of Redux's output kept in redux.log (smoke.Run.tail)
 TERMINATING_JOIN_S = 2.0         # how long a terminating run waits for the player thread
 
@@ -67,7 +68,7 @@ def parse_state_line(line):
 def parse_probe_log(text):
     """{states: [dict], acts: [(pass, buttons, hold)], pads: [(pass, mask)], presses: [str], errors: [str], end: dict|None, modes: str}.
     A line that is none of the kinds is a ValueError (a probe/parser mismatch must not pass silently)."""
-    out = {"states": [], "acts": [], "pads": [], "presses": [], "errors": [], "end": None, "mode": None}
+    out = {"states": [], "acts": [], "pads": [], "presses": [], "errors": [], "end": None, "mode": None, "backend": "redux"}
     for n, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
@@ -95,6 +96,8 @@ def parse_probe_log(text):
         elif line.startswith("jev "):
             m = re.search(r"mode=(\w+)", line)
             out["mode"] = m.group(1) if m else None
+            m = re.search(r"backend=(\w+)", line)
+            out["backend"] = m.group(1) if m else "redux"       # jev_probe.lua writes none; src/pc/game/jev_link.c writes backend=pc
         else:
             raise ValueError(f"line {n}: unknown log line {line!r}")
     return out
@@ -108,8 +111,20 @@ def state_fields(state):
     return tuple(state.get(k) for k in STATE_KEYS)
 
 
+def field_diffs(a, b, keys=STATE_KEYS):
+    """[(key, a's value, b's value)] of the keys on which two state dicts (a sample or an end line) differ. The one comparator of the sample
+    comparison, the end-state comparison and the cross-check: no field is left out of one of them."""
+    return [(k, a.get(k), b.get(k)) for k in keys if a.get(k) != b.get(k)]
+
+
+def closure_stop(log):
+    """True when the log's end line is a closure stub's stop (`pc_missing_func:...` / `pc_missing_lib:...`): the run ended in the middle of a pass."""
+    return log["end"] is not None and log["end"].get("reason", "").startswith("pc_missing_")
+
+
 def compare_trajectories(a, b):
-    """[] when the two logs' state lines are the same at every logged pass (all fields), else one text per difference (at most 10)."""
+    """[] when the two logs' state lines are the same at every logged pass (all fields), else one text per difference (at most 10). The end
+    lines are compared on `pass` and every state field, and, when either run ended at a closure stub, on the stop's identity too."""
     out = []
     sa = {s["pass"]: s for s in a["states"]}
     sb = {s["pass"]: s for s in b["states"]}
@@ -124,10 +139,90 @@ def compare_trajectories(a, b):
     if ea is None or eb is None:
         out.append("a log has no end line")
     else:
-        for k in ("pass",) + STATE_KEYS:
-            if ea.get(k) != eb.get(k):
-                out.append(f"end {k}: {ea.get(k)} vs {eb.get(k)}")
+        for k, x, y in field_diffs(ea, eb, ("pass",) + STATE_KEYS):
+            out.append(f"end {k}: {x} vs {y}")
+        if (closure_stop(a) or closure_stop(b)) and ea.get("reason") != eb.get("reason"):
+            out.append(f"end reason: {ea.get('reason')} vs {eb.get('reason')}")
     return out
+
+
+WINDOW_ID_MAX = 0xFFF        # a window word above this is not a window id: it is what the BIOS left in RAM (0x80010... on Redux, passes 1-121)
+
+
+def window_is_boot_residue(pc, other, started):
+    """True when a `win` difference is the initial BIOS residue: the PC build has not set the word yet (it is 0 and no earlier sample of its
+    run had a window) and Redux's word is not a window id. Once the PC run has shown a window, 0 against anything is a difference."""
+    return not started and pc.get("win") == 0 and (other.get("win") or 0) > WINDOW_ID_MAX
+
+
+def crosscheck(pc, other, text_tolerance=0):
+    """The cross-backend comparison (docs/emulator.md, "The PC backend"): `pc` is the PC run's parsed log, `other` the Redux replay of its
+    script. They are compared at every pass both logged, up to the earlier of the two end passes (a log that has no end line, a run that
+    crashed, reaches as far as its last state line), with the one comparator (`field_diffs`) on every state field except `cd` (the cd counter
+    is not the same count on the two backends), the samples and the end state alike, `txt` included. One allowance: `win` while the PC run has
+    not set its window word yet and Redux's holds what the BIOS left (`window_is_boot_residue`); after the first window a 0 is a difference.
+    The end line is compared only when the PC run ended at its end pass (a run that stopped at a closure stub ends in the middle of a pass,
+    which Redux cannot be stopped at).
+    `text_tolerance` (bytes, default 0 = strict): a `txt` difference of at most that many bytes is counted and shown, not a difference, and
+    the result then says `SAME except text`, never a plain SAME. The message text's parse position follows the print speed, which the two
+    backends time a little apart.
+    Returns (lines, first): `lines` the report (the first difference with every field that differs at that pass, the first difference outside
+    `txt` when the first one is a text difference, the number of lines that differ, the allowed text differences), `first` the pass of the
+    first difference or None."""
+    sa = {s["pass"]: s for s in pc["states"]}
+    sb = {s["pass"]: s for s in other["states"]}
+    # a log without an end line (a run that crashed) reaches as far as its last state line
+    ends = [log["end"]["pass"] if log["end"] else max((s["pass"] for s in log["states"]), default=0) for log in (pc, other)]
+    last = min(ends)
+    started = False                        # the PC run has shown a window word
+    entries = []                           # (pass, label, diffs): every sample and the end state that differs
+    soft = []                              # (pass, bytes): allowed txt differences
+    compared, last_same = 0, 0
+
+    def judge(p, label, a, b):
+        nonlocal started
+        diffs = [d for d in field_diffs(a, b) if not (d[0] == "win" and window_is_boot_residue(a, b, started))]
+        if a.get("win"):
+            started = True
+        for d in list(diffs):
+            if d[0] == "txt" and abs((d[1] or 0) - (d[2] or 0)) <= text_tolerance:
+                diffs.remove(d)
+                soft.append((p, abs((d[1] or 0) - (d[2] or 0))))
+        if diffs:
+            entries.append((p, label, diffs))
+        return not diffs
+
+    for p in sorted(q for q in set(sa) | set(sb) if q <= last):
+        if p not in sa or p not in sb:
+            entries.append((p, "", [("(line)", "present" if p in sa else "missing", "present" if p in sb else "missing")]))
+            continue
+        compared += 1
+        if judge(p, "", sa[p], sb[p]) and not entries:
+            last_same = p
+    ea = pc["end"]
+    if ea is not None and other["end"] is not None and ea.get("reason") == "end_pass" and ea["pass"] == other["end"]["pass"]:
+        judge(ea["pass"], "end state: ", ea, other["end"])
+
+    def text(entry):
+        p, label, diffs = entry
+        return label + ", ".join(f"{k} PC {x} vs Redux {y}" for k, x, y in diffs)
+
+    lines = []
+    if not entries:
+        if soft:
+            lines.append(f"cross-check: SAME except text to pass {last} ({compared} state lines compared)")
+        else:
+            lines.append(f"cross-check: SAME to pass {last} ({compared} state lines compared)")
+    else:
+        lines.append(f"cross-check: DIFFERENT, first at pass {entries[0][0]} (same to pass {last_same}): {text(entries[0])}")
+        lines.append(f"cross-check: {len(entries)} of {compared} compared state lines differ")
+        if all(k == "txt" for k, _, _ in entries[0][2]):
+            rest = next((e for e in entries if any(k != "txt" for k, _, _ in e[2])), None)
+            lines.append(f"cross-check: first difference outside txt: {'pass ' + str(rest[0]) + ': ' + text(rest) if rest else 'none'}")
+    if soft:
+        lines.append(f"cross-check: txt differs by at most {text_tolerance} bytes (--text-tolerance) at {len(soft)} state lines, first at pass "
+                     f"{soft[0][0]}, by at most {max(d for _, d in soft)} bytes")
+    return lines, (entries[0][0] if entries else None)
 
 
 # --- running --------------------------------------------------------------------------------------------------------------
@@ -143,6 +238,8 @@ class Result:
         self.seconds = 0.0
         self.message = ""
         self.bios = None
+        self.stop_reason = None      # the PC backend: why the run ended (jev_pcrun.run_pc); None on Redux
+        self.steps = 0
 
 
 def checked_dir(path, what):
@@ -205,6 +302,9 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
         raise SetupError("live mode needs a player")
+    if presses and len(pressscript.press_env(presses)) > PRESS_ENV_MAX:
+        raise SetupError(f"{len(presses)} presses are too many for Redux: the list travels in one environment string, which Linux caps at "
+                         f"131,072 bytes (about 4,200 presses); the PC backend (--backend pc) has no such limit")
     redux = Path(redux).resolve()
     cue = Path(cue or ROOT / "build" / "us" / "MML.cue").resolve()
     elf = Path(elf or ROOT / "build" / "us" / "main.elf").resolve()
