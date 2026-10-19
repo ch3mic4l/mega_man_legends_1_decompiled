@@ -2416,7 +2416,16 @@ void func_801070B0(void *arg0) {
     func_801053B0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801070D0);
+extern u32 D_8011ABEC[];
+
+void func_801070D0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    PS1_FN(StgFn2, D_8011ABEC[arg0->f09])(arg0, (s32 *)((u8 *)arg0 + 0x380) /* PS1-layout */);
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+    }
+}
 
 void func_80107130(StgRec *arg0, s32 *arg1) {
     arg0->f158 = 0x02000200;
