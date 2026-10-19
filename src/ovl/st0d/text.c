@@ -846,7 +846,7 @@ void func_801029D4(ObjHdr *h) {
 
 extern u32 D_8010D5E0[];
 void func_80102AD4(StgRec *arg0, s32 *arg1, u8 *arg2) {
-    PS1_FN(StgFn2, D_8010D5E0[arg0->f08])(arg0, (s32 *)D_800C4C48);
+    PS1_FN(StgFn3, D_8010D5E0[arg0->f08])(arg0, (s32 *)D_800C4C48, arg2);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102B14);
