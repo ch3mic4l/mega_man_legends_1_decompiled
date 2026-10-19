@@ -954,3 +954,16 @@ The earlier "kept" rows for `func_8001663C`, `func_8006259C` and `func_800625DC`
 |---|---|---|---|
 | `main 0x800485E4` | same | func | kept: handler of the scene record's door-transition mode, one table dispatch on byte +4 through `D_8008A778` |
 | `main 0x80048620` | same | func | kept: phase 0 of that transition (player flag |= 3, `func_8002EE90(8, 0x80)`, waits for `func_80042238`, then loads `D_800BC7F0` from `D_8008A9D4` by the request's h10 >> 10 and steps to phase 1) |
+
+### The second door's transition, phase 1 and the object behind it (m7-userpath51, 2026-10-18): names kept
+`func_800485E4` dispatches the scene record's phase byte +4 through `D_8008A778`; phase 0 is `func_80048620`, phase 1 **`func_80048704`** (14 steps on byte +5; its steps 3 and 11 call `func_80048A9C`). The door object (st00) runs `func_801068A8` (actor wrapper over the handler row `D_8011C020`), `func_80106B10` (state handler over `jtbl_801000D4`), whose state 0 calls `func_80106974` (set-up) and `func_801074F0` (the rotated offset). All six carry a comment for humans; no name is invented, because what the transition is called in the original (and which door object this is) is not attested.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80048704` | same | func | kept: phase 1 of the door transition (places the player at the request record's position, raises the scene flags 0x7B1 / 0x7B3, drives the request's mode 1..3, hands over to phase 2); proposed `Scene_door_phase1` once the other phases are understood |
+| `main 0x80048A9C` | same | func | kept: the fade wait of steps 3 / 11 (a four-step wait on the record's byte +0xA: the frame count from `D_8008AA04` by the stage number, the player's flag byte +0xBD bit 0x20 set while it runs and replaced by 0x40 at the end, `D_800C0F96` copied from the player's halfword +0x124) |
+| `st00 0x801068A8` | same | func | kept: the per-frame actor wrapper (motion block copy, handler row `D_8011C020[f03]`, `func_8002C8CC` when flag 2 of byte +0 is set) |
+| `st00 0x80106B10` | same | func | kept: the interactive stage object's state handler (FUNCTIONAL, `st00_func_80106B10.c`); proposed `Door_object_state` when the object is confirmed to be the door |
+| `st00 0x80106974` | same | func | kept: the object's set-up (flag bits 1 and 2, size words 0x200, colour 0x4210, animation rows `D_8011C03C` / `D_8011C048`, the box (-0x30, -0x48, 0, 0x48), the position copy at +0x310) |
+| `st00 0x801074F0` | same | func | kept: `(x, y, z)` offset rotated by `yaw` about Y into a `StgPos` (mirrored when x is negative), by an identity matrix and `RotMatrixY` / `ApplyMatrixSV` |
+| `main 0x8003B5B4` | same | func | kept: the stage 5 / 6 timers' set-up (FUNCTIONAL, 30 lines off, `docs/hard.md` "m7-userpath51"; now the `-G0` file `game_8003B5B4.c`) |

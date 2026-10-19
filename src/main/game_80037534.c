@@ -1324,7 +1324,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC9C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
 
-extern u8 D_800C1B75[]; /* the stage 6 timer set-up request, the byte after the word D_800C1B74 (scene.h) starts (func_8003B5B4 clears it); outside the gp window */
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
