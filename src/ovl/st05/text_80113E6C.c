@@ -831,10 +831,10 @@ void func_80116528(StgRec *r) {
 
     cur = r->f344; /* read first and kept: the original loads f344 up front and stores it to f340 at the end */
     *((u8 *)r + 0x351) = *PS1_P(u16, r->f340); /* PS1-layout */
-    r->sub.flags = PS1_P(u16, r->f344)[2];
+    r->sub.flags = PS1_P(u16, r->f344)[2]; /* PS1-layout: descriptor halfword 2 */
     temp_v1 = r->f340;
     *(u16 *)((u8 *)r + 0x34A) = 0; /* PS1-layout */
-    temp_a2 = PS1_P(u16, r->f344)[3];
+    temp_a2 = PS1_P(u16, r->f344)[3]; /* PS1-layout: descriptor halfword 3 */
     r->f340 = cur;
     r->f344 = temp_v1;
     *((u8 *)r + 0x352) = (*((u8 *)r + 0x352) + 2) & 3; /* PS1-layout */

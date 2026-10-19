@@ -1721,14 +1721,14 @@ extern u32 D_80131B9C[];
 
 void func_8011F660(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    StgTabRec *temp_s1;
+    u8 *temp_s1;
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    temp_s1 = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout: the handlers read past StgTabRec (byte 0x15), so they get the enclosing-record byte view */
     PS1_FN(StgTabFn, D_80131B9C[arg0->f08])(arg0, temp_s1);
-    func_80120120(arg0, temp_s1);
+    func_80120120(arg0, (StgTabRec *)temp_s1);
 }
 
 extern u8 D_800C4C4D;
@@ -1741,7 +1741,7 @@ void func_80120348(StgRec *);
 
 void func_8011F720(StgRec *arg0, void *arg1) {
     u8 *sub = (u8 *)arg1;
-    u16 h;
+    u16 h; /* matching: an unsigned halfword copy of the height (s32 changes one listing line) */
 
     switch (arg0->f09) {
     case 0:
@@ -2340,7 +2340,7 @@ void func_80121D68(StgRec *arg0) {
         arg0->f46 = -0x1000;
         arg0->f48 = (-rcos(*heading) * 0x20) >> 4;
         arg0->state = 1;
-        arg0->f9C = 0;
+        arg0->f9C = 0; /* matching: f9C is cleared again at step/despawn on paths that share these labels; dropping the first reset changes 17 listing lines and the size, the despawn one changes a line */
         goto step;
     }
     if (arg0->state != 0) {
@@ -4827,6 +4827,7 @@ void func_801292D0(StgRec *arg0) {
             *(s32 *)((u8 *)child + 0x48) = 0; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x4C) = 0; /* PS1-layout */
             func_8002F9C4((u8 *)child, (u8 *)child + 3); /* PS1-layout */
+            /* matching: the matrix is initialised word by word in this order (typed matrix entries change 26 listing lines and the size) */
             cm = (MATRIX *)((u8 *)child + 0x18); /* PS1-layout */
             *(u32 *)((u8 *)child + 0x18) = 0x1000; /* PS1-layout */
             *(u32 *)((u8 *)child + 0x1C) = 0; /* PS1-layout */
@@ -4842,6 +4843,7 @@ void func_801292D0(StgRec *arg0) {
             func_80031A4C((u8 *)arg0);
             return;
         }
+        /* matching: word-wise matrix initialisation as above (typed entries change 26 listing lines and the size) */
         *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
@@ -4852,7 +4854,7 @@ void func_801292D0(StgRec *arg0) {
         *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
         am = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
         RotMatrixZ((s16)D_801376C0[child->f0B & 7], am);
-        RotMatrixY((s32)(*(s8 *)&arg0->f0F) << 6, am);
+        RotMatrixY((s32)((u32)(s32)(*(s8 *)&arg0->f0F) << 6), am);
         child->f0B += 1;
         return;
     }

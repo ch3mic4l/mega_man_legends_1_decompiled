@@ -499,7 +499,7 @@ void func_80117380(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes the code) */
     arg0->f15E = 0x4210;
     arg0->f368 = 0;
     *(u32 *)((u8 *)arg0 + 0x36C) = 0; /* PS1-layout */
