@@ -1907,7 +1907,21 @@ void func_80109498(StgPos *rec, s32 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010957C);
+void func_8010964C(StgRec *arg0, s16 *arg1);
+void func_80109714(StgRec *r, StgTabRec *h);
+void func_8010957C(ObjHdr *arg0) {
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    if (((StgRec *)arg0)->f08 == 0) {
+        func_8010964C((StgRec *)arg0, (s16 *)((u8 *)arg0 + 0x348)); /* PS1-layout */
+        func_800322A8((u8 *)arg0, 0, 0);
+        ((StgRec *)arg0)->f08 += 1;
+        return;
+    }
+    func_80109714((StgRec *)arg0, (StgTabRec *)((u8 *)arg0 + 0x348)); /* PS1-layout */
+    func_80032488(arg0);
+}
 
 void func_8010964C(StgRec *arg0, s16 *arg1) {
     arg0->f00 |= 2;
