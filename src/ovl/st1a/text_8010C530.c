@@ -1374,7 +1374,40 @@ void func_8010FADC(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FB10);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FC90);
+extern u32 D_80098844;
+s8 func_8010FC90(StgRec *arg0) {
+    u32 flags;
+    u32 step;
+    s32 hit;
+    s32 ang;
+    u8 lim;
+    s8 ret;
+
+    ret = 0;
+    flags = *(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */;
+    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    lim = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+    if (step != 0 && (flags & 0x38000000)) {
+        arg0->f35E = arg0->f35E + step;
+        hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x380 /* PS1-layout */, arg0->f56, 0);
+        *(u32 *)&arg0->f354 = hit;
+        if (hit & 0xFFFF0000) {
+            *(u32 *)&arg0->f354 = hit + 0x800;
+        }
+        ang = (u16)arg0->f354.x;
+        *(u32 *)&arg0->f354 = ang;
+        if (lim < arg0->f35E || (*(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */ & 0x20000000)) {
+            ret = -1;
+            arg0->f35E = 0;
+        } else {
+            ret = 1;
+            arg0->pos.x = arg0->pos.x + ((rsin(ang + 0x800) * 0x19) >> 12);
+            arg0->pos.z = arg0->pos.z + ((rcos(*(u32 *)&arg0->f354 + 0x800) * 0x19) >> 12);
+        }
+        func_8001A050(0xA3, &arg0->pos);
+    }
+    return ret;
+}
 
 void func_8010FDE0(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
