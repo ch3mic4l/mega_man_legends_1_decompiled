@@ -1564,6 +1564,37 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 
 **Next stop.** `main:func_8005D39C` (292 B, `game_800485E4.c`, the sprite draw of the HUD with a fifth word; reached after `func_8005CEFC`). Beyond it the run goes on through the HUD records' draw calls of `func_8005C2B8`.
 
+### T9zo: the HUD sprite with a colour word, the door transition's second phase, the damage step and the handler chain of the stage object (m7-card-t9zo: `main:func_8005D39C`, `func_80048A40`, `st05:func_8011DA0C`, `func_8011B3CC`, `func_8011D6F8`, `main:func_80030418`; six of the six allowed, plus the T9zn review fixes)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt4.gdb` (the T9zn recipe with the same counters).
+
+**The T9zn review fixes [M].** `func_8005D620`'s st13 and st14 callers take `u8 *` (`3e485468`), `func_8005C9B4` is `void func_8005C9B4(u8 *)` with the ignored parameter (`b8b45fc7`), the `func_8005D620` figures are the final-tree 30 lines / score 405 and the functest path is corrected (`69934c96`), `docs/compiler.md` lists `game_8002037C.c` (`03b42b0e`).
+
+**The pokes and the chain of stops [M].** The poke pair is unchanged (`func_8011214C` call 1,001 `f09` := 2, then `func_801228EC` call 100 `f09` := 4, `f0A` := 0; both fired in every run). Counts as in T9zn (fbf4 = `func_8002FBF4`, ca10 = `func_8002CA10`, b0b4 = `func_8011B0B4`, a70 = `func_80101A70`, e92c = `func_8011E92C`, cf8c = `func_8011CF8C`, ec1c = `func_8011EC1C`, 0850 = `func_80110850`); of them only ca10 moved; the others were fbf4 1, b0b4 3,984, a70 1, e92c 3,605, cf8c 61, ec1c 1,988, 0850 1,548 at every stop.
+
+| After converting | Stop | ca10 |
+|---|---|---|
+| `func_8005D39C`, `func_80048A40` | `st05:func_8011DA0C` (1,004 B, the damage step; called by `func_8011AFA0` while bit 1 of `f440` is set) | 10,320 |
+| `func_8011DA0C` | `st05:func_8011B3CC` (48 B, entry 0 of the handler table `D_80131998`) | 10,320 |
+| `func_8011B3CC` | `st05:func_8011D6F8` (312 B, reached by `func_8011B3FC` state 2) | 10,410 |
+| `func_8011D6F8` | `main:func_80030418` (492 B, `game_8002D004.c`, called by `func_8011D0E8`; neither `decomp` nor `swfix` had a commit on the file since the fork points, checked) | 10,410 |
+| `func_80030418` | `main:func_800302E4` (144 B, `game_8002D004.c`, called by `st05:func_8011CC64` from `func_8011BF0C`) | 10,550 |
+
+| # | Function | Size | Tier | Test | Table / type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_8005D39C` | 292 B | MATCHING (statement order by hand: the texture-page read before the `x0` sum, `disp = D_80098934`, `p->tpage` and the buffer pointer late; the permuter at 25 min only found junk) | none | a `POLY_FT4` sibling of `func_8005D298`; the fifth argument is the colour word `(extra & 0xFFFFFF) \| 0x2C000000` | kept; comment and readable locals in the same commit |
+| 2 | `main:func_80048A40` | 92 B | FUNCTIONAL (`--nonmatching`: 9 differing lines, 112 B against 92: the scalar `u8 D_800A395C` is `$gp`-relative at `-G32`, and the original clears the four bytes of the player record with one `sw zero`; `docs/hard.md`) | `src/pc/functest/func_80048A40.c`: 3,227 checks, 13 flawed models and 12 hand mutations all rejected (it pins the callees' order and the state of the three written places at each call, also with `rec` aliasing one of them) | phase 2 of the door transition, `D_8008A778[rec[4]]` | kept |
+| 3 | `st05:func_8011DA0C` | 1,004 B | FUNCTIONAL-first (170 differing lines, 744 B against 1,004: the original has two copies of the row loop; `docs/hard.md`) | `src/pc/functest/st05_func_8011DA0C.c`: 4,043 checks, 29 flawed models and 24 hand mutations of the production C all rejected (the sweep is biased to the tie cases) | the damage step of a stage object | kept |
+| 4 | `st05:func_8011B3CC` | 48 B | MATCHING | none | entry 0 of `D_80131998` | kept |
+| 5 | `st05:func_8011D6F8` | 312 B | MATCHING (permuter, 15 min, score 30: the temporaries `tbl` and `self`, the table store before the `+0xA` clear, `(u8 *)obj` in all but one place) | none | the object turns to the player and takes its next state; the tables `D_80131A34` (6 x 4 bytes) and `D_80131A14` (8-byte entries) | kept |
+| 6 | `main:func_80030418` | 492 B | MATCHING (first try; the twin of `func_80030628`, the same spelling with the record at +0xC4 and the heading read from +0x56; the `((s32 *)&m)[0] = 0x1000` store after `d.vz` fixed the one scheduling difference) | none | `s32 (u8 *, u8 *, s16 *, s32 *)`, as the six overlays declare it | kept |
+
+**The second-door route [M].** After `func_80048A40` was C, coder2's route (`door2c.sh`: the same presses, the teleport to (-256, -1, 6560) at call 6,000 of `func_800158F0`, god mode) ran the full 20,000 frames on the lane3 `pc_game` with no `pc_missing` line, the player staying at (-256, -1, 6560) (`F6=00`).
+
+**Plumbing.** `func_80039820` is wrapped in the functest build (`FTG_39820` in `wraps.h` / `wraps.c`, the name added to `FUNCTEST_GEN_WRAPS` in `tools/pc/configure_pc.py`: one line of `tools/pc/`, the only one). The PC lint list `config/pc_lint_acknowledged.yaml` gained the `0xFFFFFF` damage and colour masks of `func_8011DA0C` (3 sites), its test (1) and `func_8005D39C` (1, in its own commit `136e9cc7`: the check after `35a0d4d4` had been run before that function existed).
+
+**Next stop.** `main:func_800302E4` (144 B, `game_8002D004.c`), then whatever follows on the poke pair's chain through `func_8011CC64`.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
