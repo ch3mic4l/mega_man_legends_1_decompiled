@@ -1143,4 +1143,38 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80104470);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80104518);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801045E4);
+extern u8 D_80109388[];
+void func_801045E4(u8 *rec) {
+    StgRec *arg0 = (StgRec *)rec;
+    s32 h;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    arg0->f15E = 0x4210;
+    arg0->f78 = PS1_A(D_80109388);
+    h = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = h;
+    arg0->f20 = (u32)(s32)(s16)h << 0x10;
+    arg0->f360 = 0xA;
+    arg0->f44 = 0x80;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f10 = 0;
+    arg0->f362 = 0;
+    arg0->f364 = 0;
+    arg0->f74 = 0;
+    *(u32 *)&arg0->sub = 0;
+    *(u32 *)&arg0->sub.f4 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
+    *(u32 *)&arg0->f354 = 0x80;
+    arg0->f09 = 0;
+    arg0->f0C = 0;
+}
