@@ -306,7 +306,13 @@ void func_80125C88(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125DB4);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125E54);
+void func_80125E54(StgRec *door) {
+    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
+
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    door->f08 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125E80);
 

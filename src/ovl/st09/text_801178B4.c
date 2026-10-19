@@ -406,7 +406,13 @@ void func_8011893C(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118A68);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118B04);
+void func_80118B04(StgRec *door) {
+    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
+
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    door->f08 = 0;
+}
 
 extern u32 D_8011E4D8[];
 
@@ -594,7 +600,13 @@ void func_801194C8(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_801195F4);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80119694);
+void func_80119694(StgRec *door) {
+    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
+
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    door->f08 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_801196C0);
 
@@ -654,7 +666,13 @@ void func_80119EA4(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80119FD0);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_8011A070);
+void func_8011A070(StgRec *door) {
+    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
+
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    door->f08 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_8011A09C);
 
