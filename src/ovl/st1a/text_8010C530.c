@@ -2013,7 +2013,45 @@ void func_80111F60(StgRec *arg0, s32 arg1) {
     *(u32 *)((u8 *)arg0 + 0x4) = v; /* PS1-layout: a word over f04..f07 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111F80);
+/* Two message-script tracks of one record (PS1-layout): script pointer, position, frames left. */
+typedef struct {
+    u32 tab0;       /* 0x00 */
+    u32 tab1;       /* 0x04 */
+    s8 pos0;        /* 0x08 */
+    s8 wait0;       /* 0x09 */
+    s8 pos1;        /* 0x0A */
+    s8 wait1;       /* 0x0B */
+} StgScriptPair;
+PS1_LAYOUT(StgScriptPair, 0xC);
+void func_80111F80(void *rec, void *cur) {
+    StgRec *arg0 = (StgRec *)rec;
+    StgScriptPair *arg1 = (StgScriptPair *)cur;
+
+    if (arg1->wait0 == 0) {
+        if (PS1_P(s8, arg1->tab0)[arg1->pos0] != 0x7E) {
+            if (PS1_P(s8, arg1->tab0)[arg1->pos0] == 0x7F) {
+                arg1->pos0 = 0;
+            }
+            func_8002D320(arg0->f88, 0x50004, func_8002D404(PS1_P(s8, arg1->tab0)[arg1->pos0], 0x3E, 0x3A, 4));
+            arg1->wait0 = PS1_P(u8, arg1->tab0)[arg1->pos0 + 1];
+            arg1->pos0 = arg1->pos0 + 2;
+        }
+    } else {
+        arg1->wait0 = arg1->wait0 - 1;
+    }
+    if (arg1->wait1 == 0) {
+        if (PS1_P(s8, arg1->tab1)[arg1->pos1] != 0x7E) {
+            if (PS1_P(s8, arg1->tab1)[arg1->pos1] == 0x7F) {
+                arg1->pos1 = 0;
+            }
+            func_8002D320(arg0->f88, 0x70006, func_8002D404(PS1_P(s8, arg1->tab1)[arg1->pos1], 0x3E, 0x3A, 4));
+            arg1->wait1 = PS1_P(u8, arg1->tab1)[arg1->pos1 + 1];
+            arg1->pos1 = arg1->pos1 + 2;
+        }
+    } else {
+        arg1->wait1 = arg1->wait1 - 1;
+    }
+}
 
 void func_801120E4(StgRec *arg0) {
     s32 temp_v1;
