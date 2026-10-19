@@ -35,18 +35,24 @@ typedef struct {
     s16 fA;   /* 0x0A */
 } QueueRec;
 extern QueueRec D_800ACE00[]; /* the queued records; the count is the word at D_800987D8 */
-extern s32 D_800987D8[];      /* the queue's length; outside the gp window: [] */
+extern s32 D_800987D8;         /* the queue's length (a scalar: this file is compiled at -G0) */
 void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
-#ifdef NON_MATCHING
+extern s16 D_800ACE02[], D_800ACE04[], D_800ACE06[], D_800ACE0A[];
+extern u16 D_800ACE08[]; /* the fields of D_800ACE00[n], as the asm names them */
 s32 func_80048E6C(u8 *arg0);
-extern s16 D_800ACE02[], D_800ACE04[], D_800ACE06[], D_800ACE08[], D_800ACE0A[]; /* the fields of D_800ACE00[n], as the asm names them */
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+#ifdef NON_MATCHING
+/* The FUNCTIONAL queue-one-record steps below read the count through an unsized view of D_800987D8: through the scalar, gcc may assume that the halfword at
+ * +0x16 of the actor record (read after the count is read and before it is stored) is not the count word, and move the store above that read; the asm does not,
+ * and the test lays the record over the count to pin that order. The label makes both names one symbol. */
+extern s32 D_800987D8_view[] __asm__("D_800987D8");
 
 /* Queues one record (up to 0x40; D_800987D8 is the count) for func_8002CB18, like func_8002C8CC but the height is the probe's result as it is (no floor
  * at the halfword +0x16) unless the byte +0x76 is set, then that halfword: arg0's halfword +0x14, the height, +0x18, arg1 with arg3 in bits 14.., the
  * low 12 bits of (+0x56 - +0x116) with arg2 / 64 above them, and the height's difference from +0x16. Not matched (docs/hard.md): 63 differing lines, 316
  * bytes against 312; the target keeps n and n * 12 live across the probe call. */
 void func_8002C794(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    u32 n = D_800987D8[0];
+    u32 n = D_800987D8_view[0];
     s32 h, cnt;
     u32 w56, w116, w16;
 
@@ -64,10 +70,10 @@ void func_8002C794(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
         w56 = *(u16 *)(arg0 + 0x56);
         w116 = *(u16 *)(arg0 + 0x116);
         D_800ACE08[n * 6] = arg1 | (arg3 << 14);
-        cnt = D_800987D8[0];
+        cnt = D_800987D8_view[0];
         D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((arg2 >> 6) << 12);
         w16 = *(u16 *)(arg0 + 0x16);
-        D_800987D8[0] = cnt + 1;
+        D_800987D8_view[0] = cnt + 1;
         D_800ACE0A[n * 6] = h - w16;
     }
 }
@@ -83,77 +89,62 @@ s32 func_80048E6C(u8 *arg0);
  * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
  * arg2 / 64 above them, arg1 with arg3 in bits 14.., and the height's difference from +0x16. */
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    u32 n = D_800987D8[0];
+    u32 n = D_800987D8_view[0];
+    s32 h, cnt, off;
+    u32 w56, w16;
 
     if (n < 0x40) {
-        QueueRec *q = &D_800ACE00[n];
-        s32 h;
-        u32 w56, w16, cnt;
-
-        q->f0 = *(u16 *)(arg0 + 0x14);
+        off = n * 12;
+        *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(arg0 + 0x14);
         if (*(s8 *)(arg0 + 0x76) != 0) {
             h = *(s16 *)(arg0 + 0x16);
         } else {
-            s32 floor = *(s16 *)(arg0 + 0x16);
-
             h = func_80048E6C(arg0);
-            if (h < floor) {
-                h = floor;
+            w16 = *(s16 *)(arg0 + 0x16);
+            if (h < (s32)w16) {
+                h = w16;
             }
         }
-        q->f2 = h;
-        q->f4 = *(u16 *)(arg0 + 0x18);
-        /* the original's order of loads and stores (they can overlap when arg0 lies in the queue or on the count): +0x56 before the store of +8, the
-         * count read again before the store of +6, +0x16 read after it and before the count's store (as func_8002C794) */
+        *(s16 *)((u8 *)D_800ACE02 + off) = h;
+        D_800ACE04[n * 6] = *(u16 *)(arg0 + 0x18);
         w56 = *(u16 *)(arg0 + 0x56);
-        q->f8 = arg1 | (arg3 << 14);
-        cnt = D_800987D8[0];
-        q->f6 = (w56 & 0xFFF) | ((arg2 >> 6) << 12);
+        D_800ACE08[n * 6] = arg1 | (arg3 << 14);
+        cnt = D_800987D8_view[0];
+        D_800ACE06[n * 6] = (w56 & 0xFFF) | ((arg2 >> 6) << 12);
         w16 = *(u16 *)(arg0 + 0x16);
-        D_800987D8[0] = cnt + 1;
-        q->fA = h - w16;
+        D_800987D8_view[0] = cnt + 1;
+        D_800ACE0A[n * 6] = h - w16;
     }
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C8CC);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by a test (src/pc/functest/func_8002CA10.c). Not matched at -G32 (docs/hard.md): the asm reads
- * the count word D_800987D8 by its full address three times, the [] extern the PC link needs makes cc1 share one address register. */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-
 /* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw, like func_8002C8CC but from a position instead of an actor:
  * pos is 8 bytes of halfwords (x +0, y +2, z +4, +6 the next f6 value). The height is what the height probe func_80048EA4 finds at that position (no vector, no offset,
  * the mask 0xFFFF); the record gets x, the height, z, flags8 with the halfword +6 in bits 14.., the low 12 bits of low12 with div64 / 64 above them, and the
  * height's difference from y. */
 void func_8002CA10(u8 *pos, s32 flags8, s32 div64, s32 low12) {
-    u32 n = D_800987D8[0];
+    u32 n = D_800987D8;
 
     if (n < 0x40) {
-        QueueRec *q = &D_800ACE00[n];
         s32 h;
         u32 w4, w6, cnt, w2;
 
-        q->f0 = *(u16 *)pos;
+        ((u16 *)D_800ACE00)[n * 6] = *(u16 *)pos;
         h = func_80048EA4(pos, 0, 0, 0xFFFF);
-        q->f2 = h;
-        /* the original's order of loads and stores (they can overlap when pos lies in the queue or on the count): +4 before the store of +6, the
-         * count read again after the store of +8, +2 after that and before the count's store (as func_8002C8CC) */
+        D_800ACE02[n * 6] = h;
         w4 = *(u16 *)(pos + 4); /* PS1-layout */
-        q->f6 = (low12 & 0xFFF) | ((div64 >> 6) << 12);
-        q->f4 = w4;
+        D_800ACE06[n * 6] = (low12 & 0xFFF) | ((div64 >> 6) << 12);
+        D_800ACE04[n * 6] = w4;
         w6 = *(u16 *)(pos + 6); /* PS1-layout */
-        q->f8 = flags8 | (w6 << 14);
-        cnt = D_800987D8[0];
+        D_800ACE08[n * 6] = flags8 | (w6 << 14);
+        cnt = D_800987D8;
         w2 = *(u16 *)(pos + 2); /* PS1-layout */
-        D_800987D8[0] = cnt + 1;
-        q->fA = h - w2;
+        D_800987D8 = cnt + 1;
+        D_800ACE0A[n * 6] = h - w2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CA10);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
@@ -162,17 +153,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CA10);
 /* Drains the queue: unpacks each record and hands it to func_8002CBDC, then empties the queue. */
 void func_8002CB18(void) {
     s32 i;
-    s32 n = D_800987D8[0];
+    s32 off = 0;
+    s32 n = D_800987D8;
     QueueRec *rec = D_800ACE00;
 
-    for (i = 0; i < n; i++, rec++) {
+    for (i = 0; i < n; i++) {
         s32 v = rec->f6;
-        s32 w = rec->f8;
+        s32 w = *(u16 *)((u8 *)D_800ACE08 + off);
 
         rec->f6 = w >> 14;
-        func_8002CBDC(rec, w & 0x3FFF, (v & 0xF000) >> 6, v & 0xFFF, rec->fA);
+        func_8002CBDC(rec, w & 0x3FFF, (v & 0xF000) >> 6, v & 0xFFF, *(s16 *)((u8 *)D_800ACE0A + off));
+        rec++;
+        off += 12;
     }
-    D_800987D8[0] = 0;
+    D_800987D8 = 0;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CB18);
@@ -297,20 +291,14 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CBDC);
 #endif
 
-extern s32 D_800987D8[], D_800988FC[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern s32 D_800988FC;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 void func_8002CFA4(void) {
     func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
-    D_800987D8[0] = 0;
+    D_800987D8 = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x04)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
-    D_800988FC[0] = 0;
+    D_800988FC = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0xE00;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CFA4);
-#endif

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived RAM offsets of the symbols, record offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_8002CA10` (src/main/game_8002C794.c; m7-card-t9zl): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40) for the
+/* Equivalence test of `func_8002CA10` (src/main/game_8002C794.c; FUNCTIONAL in m7-card-t9zl, MATCHING since m7-card-t9zm, kept as a regression test): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40) for the
  * drawing pass, like func_8002C8CC but from a position `pos` (four halfwords: x, y, z and a value for the top bits of the record's +8) and with the height probe func_80048EA4(pos, 0, 0, 0xFFFF)
  * as the height. The expectation comes from the original asm (func_8002CA10.s of the matching build's split), read instruction by instruction, A the position (a byte pointer), n the word at
  * D_800987D8 (loaded at entry), Q = D_800ACE00 + n * 12, in this order:
