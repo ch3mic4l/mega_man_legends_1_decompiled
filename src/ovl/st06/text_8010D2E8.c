@@ -244,7 +244,42 @@ void func_8010DD0C(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DD70);
+extern u8 D_801251C0[];
+void func_8010DD70(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f10 = PS1_A(D_801251C0); /* stored before f158: the order the original schedules */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    m->rot.x = 0;
+    m->rot.z = 0;
+    arg0->f78 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    m->fix.x = (s32)((u32)m->pos.x << 16);
+    m->fix.y = (s32)((u32)m->pos.y << 16);
+    m->pos2.y = (u16)m->pos.y;
+    arg0->f15E = 0x4210;
+    m->fix.z = (s32)((u32)m->pos.z << 16);
+    m->pos2.z = (u16)m->pos.z;
+    m->rot2.x = (u16)m->rot.x;
+    m->rot2.y = (u16)m->rot.y;
+    m->rot2.z = (u16)m->rot.z;
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    m->fix2.z = m->fix.z;
+    m->pos2.x = (u16)m->pos.x;
+    arg0->f48 = 0;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f64 = 0x80;
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 void func_8010DE88(StgRec *r) {
     s16 temp_v0;
@@ -297,6 +332,41 @@ void func_8010E0E0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E11C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E234);
+extern u8 D_801251E4[];
+void func_8010E234(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f10 = PS1_A(D_801251E4); /* stored before f158: the order the original schedules */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    m->rot.x = 0;
+    m->rot.z = 0;
+    arg0->f78 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    m->fix.x = (s32)((u32)m->pos.x << 16);
+    m->fix.y = (s32)((u32)m->pos.y << 16);
+    m->pos2.y = (u16)m->pos.y;
+    arg0->f15E = 0x4210;
+    m->fix.z = (s32)((u32)m->pos.z << 16);
+    m->pos2.z = (u16)m->pos.z;
+    m->rot2.x = (u16)m->rot.x;
+    m->rot2.y = (u16)m->rot.y;
+    m->rot2.z = (u16)m->rot.z;
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    m->fix2.z = m->fix.z;
+    m->pos2.x = (u16)m->pos.x;
+    arg0->f48 = 0;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f64 = 0x80;
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E34C);
