@@ -2365,7 +2365,14 @@ void func_80115E50(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115E70);
+extern u32 D_8011CD2C[]; /* per state byte +8: the PS1 code address of the state's handler */
+
+/* The per-pass step of an actor slot of this overlay that runs by the state byte +8: calls the handler D_8011CD2C[f08] with the record. */
+void func_80115E70(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+
+    PS1_FN(StgFn, D_8011CD2C[obj->f08])(obj);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115EAC);
 
@@ -2381,18 +2388,16 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116750);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A08);
 
-void func_80116A54(u8 *arg0) {
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    arg0[8]++;
+void func_80116A54(StgRec *obj) {
+    obj->f08++;
 }
 
-void func_80116A68(u8 *arg0) {
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    arg0[8]++;
+void func_80116A68(StgRec *obj) {
+    obj->f08++;
 }
 
-void func_80116A7C(u8 *arg0) {
-    func_80031A4C(arg0);
+void func_80116A7C(StgRec *obj) {
+    func_80031A4C((u8 *)obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A9C);

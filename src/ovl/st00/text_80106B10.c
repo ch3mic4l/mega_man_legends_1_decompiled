@@ -270,7 +270,7 @@ void func_8010673C(u8 *rec);
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80106B10.c). The original is a jump table over the state byte +8
  * (11 entries, jtbl_801000D4, in the overlay's head data), which a C switch cannot reuse, so it cannot match. */
 void func_80106974(StgRec *);
-s32 func_801073A4(u8 *);
+s32 func_801073A4(StgRec *);
 s32 func_801073F0(u8 *);
 void func_8001A050(s16, StgPos *);
 void func_8002EE90(s32, s32);
@@ -297,7 +297,7 @@ void func_80106B10(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_801073A4((u8 *)obj) & 0xFF) {
+        if (func_801073A4(obj) & 0xFF) {
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
@@ -340,7 +340,7 @@ void func_80106B10(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 7:
-        if (func_801073A4((u8 *)obj) & 0xFF) {
+        if (func_801073A4(obj) & 0xFF) {
             s32 v = obj->f0D;
 
             if (v == 0) {
@@ -420,7 +420,20 @@ void func_80107384(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801073A4);
+s32 func_8001DA58(u32 n);
+
+/* The object's wait for its destination (states 1 and 7 of func_80106B10): 1 when the scene flag 0x400 + the signed byte +0xC is clear and the signed byte +0xE is not -1, else 0.
+ * Matching form (found with the permuter): the two equal answers behind a test of the byte +0xC keep the compiler's block order; the test changes nothing. */
+s32 func_801073A4(StgRec *obj) {
+    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+        return 1;
+    }
+    if (obj->f0C) {
+        return 0;
+    } else {
+        return 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801073F0);
 
