@@ -212,7 +212,45 @@ void func_80114B48(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_801326C8[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114B70);
+void func_80114B70(StgRec *arg0, void *arg1) {
+    s8 idx;
+    s8 next;
+    u8 b;
+    s8 idx2; /* second cursor in its own locals: sharing idx/next/b with the first changes the load scheduling */
+    s8 next2;
+    u8 b2;
+
+    idx = (s8)((StgInitA *)arg1)->fE;
+    next = (s8)PS1_P(u8, ((StgInitA *)arg1)->f04)[idx + 1];
+    if (next != 0x3F) {
+        if (next == 0x7F) {
+            ((StgInitA *)arg1)->fE = 0;
+        } else {
+            ((StgInitA *)arg1)->fE = idx + 1;
+        }
+    }
+    b = PS1_P(u8, ((StgInitA *)arg1)->f04)[(s8)((StgInitA *)arg1)->fE];
+    ((StgInitA *)arg1)->fC = b;
+    if ((s8)b != ((StgInitA *)arg1)->fD) {
+        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)b, 0x33, 0x37, 5));
+    }
+    ((StgInitA *)arg1)->fD = (s8)((StgInitA *)arg1)->fC;
+    idx2 = (s8)((StgInitB *)arg1)->f11;
+    next2 = (s8)PS1_P(u8, ((StgInitB *)arg1)->f08)[idx2 + 1];
+    if (next2 != 0x3F) {
+        if (next2 == 0x7F) {
+            ((StgInitB *)arg1)->f11 = 0;
+        } else {
+            ((StgInitB *)arg1)->f11 = idx2 + 1;
+        }
+    }
+    b2 = PS1_P(u8, ((StgInitB *)arg1)->f08)[(s8)((StgInitB *)arg1)->f11];
+    ((StgInitB *)arg1)->fF = b2;
+    if ((s8)b2 != ((StgInitB *)arg1)->f10) {
+        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)b2, 0x33, 0x37, 5));
+    }
+    ((StgInitB *)arg1)->f10 = (s8)((StgInitB *)arg1)->fF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114CB8);
 
