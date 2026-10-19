@@ -501,7 +501,18 @@ masked:
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103588);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801035EC);
+void func_801035EC(StgRec *arg0) {
+    arg0->state = 1;
+    arg0->f385 = 0xA;
+    if ((u16)arg0->f1DA & 1) {
+        arg0->f0E = 0;
+        arg0->fAC = 0xD;
+    } else {
+        arg0->f0E = 1;
+        arg0->fAC = 0xE;
+    }
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+}
 
 void func_80103644(StgRec *arg0) {
     if (arg0->f385 == 0) {
