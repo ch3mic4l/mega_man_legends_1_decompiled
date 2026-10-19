@@ -972,7 +972,16 @@ void func_8011B0B4(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B3CC);
+/* Entry 0 of D_80131998 (the handler table of func_8011AFA0, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
+void func_8011B3CC(StgRec *obj) {
+    s16 count = *(s16 *)((u8 *)obj + 0x444) /* PS1-layout */;
+
+    if (count != 0) {
+        *(s16 *)((u8 *)obj + 0x444) /* PS1-layout */ = count - 1;
+    } else {
+        obj->f09 = 1;
+    }
+}
 
 s32 func_8011D580(StgRec *);
 void func_8011D6F8(void *);
