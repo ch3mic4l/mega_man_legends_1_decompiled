@@ -130,7 +130,6 @@ void func_80104084(StgRec *arg0);
 void func_801040C0(StgRec *arg0);
 void func_801041A8(StgRec *arg0);
 void func_80104228(StgRec *arg0);
-extern u32 D_800B5334;
 void func_801042C8(StgRec *arg0);
 s32 func_80104330(s32 arg0);
 s32 func_801043D0(s32 arg0);
@@ -330,12 +329,12 @@ s32 func_80106474(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
 
-    sel = PS1_P(StgRec, D_800B5334);
-    if (D_800B5334 == PS1_A(arg0)) {
+    sel = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
+    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(arg0)) {
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        D_800B5334 = 0;
-        /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to D_800B5334 as in the original */
+        ((PL_WORK *)D_800B51B0)->f184 = 0;
+        /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
         D_8010E56C[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_8010E56C[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_8010E56C[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */

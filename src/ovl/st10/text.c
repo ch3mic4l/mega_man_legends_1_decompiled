@@ -2011,13 +2011,13 @@ void func_801051A0(StgRec *arg0) {
 s32 func_80105360(StgRec *arg0) {
     StgRec *obj;
 
-    obj = PS1_P(StgRec, D_800B5334);
-    if (D_800B5334 == PS1_A(arg0)) {
+    obj = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
+    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(arg0)) {
         obj->f09 = 1;
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
-        /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the D_800B5334 store above it */
+        /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the player's f184 store above it */
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
-        D_800B5334 = 0;
+        ((PL_WORK *)D_800B51B0)->f184 = 0;
         if (*(s8 *)&Game_stage == 4) { /* PS1-layout: the low byte of the halfword, as the other st10 files read it */
             func_8001DDE4(9);
             SCENE_STATE_BYTE = 1;
