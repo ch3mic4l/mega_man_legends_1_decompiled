@@ -21,6 +21,9 @@
 #include "mojislot.h"
 #include "bearing.h"
 #include "stgreq_ids.h"
+
+/* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
+ * 1024-literal limit as more of its functions became C. */
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -3120,7 +3123,22 @@ void func_8010EEAC(StgRec *arg0) {
     arg0->f56 = (u16)arg0->f56 & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EF4C);
+void func_8010EF4C(StgRec *arg0) {
+    s32 y;
+
+    func_80032488(arg0);
+    arg0->fC4 = func_8004B414((u8 *)arg0);
+    y = func_80048E6C((u8 *)arg0);
+    if (y - ((StgMove *)arg0)->pos2.y >= 0x10) {
+        arg0->f09 = 5;
+        arg0->state = 0;
+        arg0->fAC = 6;
+        func_800322A8((u8 *)arg0, 6, 0);
+        return;
+    }
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 16;
+}
 
 extern u32 D_8011852C[];
 
@@ -3781,9 +3799,54 @@ void func_80110408(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8011043C);
-
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+
+s32 func_8011043C(StgRec *arg0) {
+    u8 *ext;
+    u32 flags;
+    u32 step;
+    s32 hit;
+    s32 lim; /* int, not u8: the compare below is signed (slt) */
+    s8 ret;
+
+    ret = 0;
+    ext = (u8 *)arg0 + 0x348 /* PS1-layout */; /* kept in a register from the start, the tail reads +0x354 through it */
+    flags = *(u32 *)((u8 *)arg0 + 0x368) /* PS1-layout */;
+    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    lim = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9];
+    if (step != 0 && (flags & 0x38000000)) {
+        u32 left;
+        /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
+        arg0->f354.w = (u16)arg0->f354.w + step;
+        arg0->fB2 = (u16)arg0->f6E;
+        left = (u16)arg0->f6E - step;
+        arg0->f6E = left;
+        if ((s16)left < 0) {
+            arg0->f6E = 0;
+        }
+        hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x370 /* PS1-layout */, arg0->f56, 0);
+        *(u32 *)&arg0->f354 = hit;
+        arg0->f15E = 0x7FFF;
+        if (lim < (s32)(u16)arg0->f354.w || (ret = 1, arg0->f6E == 0)) {
+            ret = -1;
+            arg0->f354.w = 0;
+            func_8001A050(0xA2, &arg0->pos);
+            if (*(u32 *)&arg0->f354 & 0xFFFF0000) {
+                arg0->sub.flags |= 0x10;
+            } else {
+                arg0->sub.flags |= 8;
+            }
+        } else {
+            func_8001A050(0xA0, &arg0->pos);
+        }
+        hit = *(u32 *)(ext + 0xC) /* PS1-layout */;
+        if (hit & 0xFFFF0000) {
+            *(u32 *)(ext + 0xC) = hit + 0x800; /* PS1-layout */
+        }
+        *(u32 *)(ext + 0xC) = *(u16 *)(ext + 0xC); /* PS1-layout */
+    }
+    return ret;
+}
 
 s8 func_801105BC(StgRec *arg0) {
     u32 flags;
