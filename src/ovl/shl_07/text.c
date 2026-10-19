@@ -6,6 +6,7 @@
 #include "actorhelpers.h"
 #include "nearobj.h"
 #include "plwork.h"
+#include "stgqueue.h"
 
 extern u32 D_800D8C28[];
 
@@ -13,7 +14,13 @@ void func_800D8804(StgRec *arg0) {
     PS1_FN(StgFn, D_800D8C28[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_07/nonmatchings/text", func_800D8840);
+void func_800D8840(StgRec *arg0) {
+    s32 pad[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
+    Nearobj_mask_clear(arg0->f0D);
+    arg0->f0B = 0;
+    arg0->f08 = arg0->f08 + 1;
+    func_8001A050(0x12B, &arg0->pos);
+}
 
 extern u8 D_80089ADA;
 extern u8 D_8008A310[];
