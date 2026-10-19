@@ -647,7 +647,24 @@ void func_80109600(StgRec *arg0) {
     func_801094D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80109748);
+extern u8 D_8010E9B0[];
+extern u8 D_8010E9D0[];
+extern u8 D_8010EA14[];
+extern u8 D_8010EA28[];
+void func_80109748(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    if (D_800C4C49 == 0x48) {
+        D_80113EBC = PS1_A(D_8010E9B0);
+        D_80113EC0 = PS1_A(D_8010E9D0);
+    } else {
+        D_80113EBC = PS1_A(D_8010EA14);
+        D_80113EC0 = PS1_A(D_8010EA28);
+    }
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and the halfword after it */
+    arg0->f08 += 1;
+}
 
 void func_801097F8(StgRec *arg0) {
     if (arg0->state == 0) {
