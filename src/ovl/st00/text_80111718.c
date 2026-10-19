@@ -2374,7 +2374,99 @@ void func_80115E70(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011CD2C[obj->f08])(obj);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115EAC);
+typedef struct { u8 b[8]; } Eight; /* PS1-layout, 8 bytes at byte alignment: the copy is two lwl/lwr pairs */
+PS1_LAYOUT(Eight, 8);
+typedef struct { s32 w0, w1, w2, w3; } StgCell; /* PS1-layout, 16 bytes */
+PS1_LAYOUT(StgCell, 16);
+extern u32 D_8011CD0C[];
+extern u8 D_8011CD14[], D_8011CD20[];
+extern Eight D_8012256C[];
+extern u16 D_801225EC[];
+extern StgCell D_80122620[];
+
+/* The init of an actor slot of this overlay (state 0 of D_8011CD2C; the key is the byte at +3): flags |= 6. A key >= 0x80 is released (func_80031A4C) when both scene
+ * events 0x608 and 0x609 are set, a smaller one when event 0x608 (0x609 if key & 0x1F) is set. The rest is the set-up of the record: the entry lookup, the matrix,
+ * the two small tables, and for keys >= 0x80 state 5 with the IDX tile of the point. */
+#define W(n) (((s32 *)obj)[n])
+void func_80115EAC(StgRec *obj) {
+    /* PS1-layout: the words at 0x0C, 0x14 (the model's address), 0x18..0x28, 0x2C, 0x44 and 0x48 of the record */
+    u32 key;
+    u32 a;
+
+    obj->f00 |= 6;
+    if (obj->f03 >= 0x80) {
+        if (func_8001DA58(0x608) != 0 && func_8001DA58(0x609) != 0) {
+            func_80031A4C((u8 *)obj);
+            return;
+        }
+        key = 1;
+        func_8002F9C4((u8 *)obj, (u8 *)&key);
+        obj->f40 = 0x2808080;
+        obj->f10 = PS1_A(D_8011CD20);
+    } else {
+        a = 0x608;
+        if (obj->f03 & 0x1F) {
+            a = 0x609;
+        }
+        if (func_8001DA58(a) != 0) {
+            func_80031A4C((u8 *)obj);
+            return;
+        }
+        key = 0;
+        obj->f09 = 0;
+        func_8002F9C4((u8 *)obj, (u8 *)&key);
+        obj->f40 = 0x808080;
+        obj->f10 = PS1_A(D_8011CD14);
+    }
+    W(6) = 0x1000;
+    W(7) = 0;
+    W(8) = 0x1000;
+    W(9) = 0;
+    W(10) = 0x1000;
+    if (obj->f03 < 0x80) {
+        *(s16 *)&W(10) = 0x200;
+        *(s16 *)&W(8) = 0x200;
+        *(s16 *)&W(6) = 0x200;
+        *(u16 *)&obj->f38.y = *(u16 *)&obj->f38.y - 0x20;
+    }
+    RotMatrixY((obj->f03 & 0x60) << 5, (MATRIX *)&W(6));
+    D_80122620[obj->f03 & 1].w0 = 0;
+    D_80122620[obj->f03 & 1].w1 = 0;
+    D_80122620[obj->f03 & 1].w2 = 0;
+    D_80122620[obj->f03 & 1].w3 = 0;
+    if (obj->f03 >= 0x80) {
+        if (obj->f03 == 0x81) {
+            u32 m, tbl;
+
+            key = 0;
+            do {
+                D_8012256C[key] = *(Eight *)func_8002D22C(W(5), key | 0x10000);
+                key++;
+            } while (key < 0x10);
+            m = *PS1_P(u32, W(5) + 0x70);
+            key = 0;
+            tbl = *PS1_P(u32, m + 0x24);
+            do {
+                u32 k = key;
+                key++;
+                D_801225EC[k] = *PS1_P(u16, tbl + k * 8 + 2);
+            } while (key < 0x19);
+        }
+        obj->f08 = 5;
+        obj->state = 0;
+        obj->f00 |= 0x40;
+        if (obj->f03 & 0x4F) {
+            W(17) = func_80048C60((s16 *)&obj->f38);
+            W(3) = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node;
+            W(11) = func_8003AC24(D_8011CD0C[obj->f03 & 0xF]);
+        }
+    } else {
+        obj->f08 = 1;
+        obj->state = 0x64;
+    }
+    W(18) = (rand() & 7) * 3;
+}
+#undef W
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
 
