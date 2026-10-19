@@ -1138,10 +1138,103 @@ void func_80113174(ObjHdr *h) {
     func_80051BAC((u8 *)(StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801131C4);
-
+extern s8 D_800B56B7[], D_800B56B8[];
+extern u8 D_80116560[];
 void func_80113888(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
+
+/* The set-up of a shot (the same function as st05's Stg_shot_init, with a different store order): aim from the player's heading or the shot's own, spread by a random amount, velocity from the unit vector. */
+void func_801131C4(StgRec *r) {
+    SVECTOR rot;
+    VECTOR vec;
+    MATRIX *mtx;
+    u16 x;
+    u16 y;
+    u16 z;
+
+    /* matching form: this store order (the table address after the two clears) fixes the register allocation and the load order of the first lines */
+    r->fC4 = 0;
+    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    r->f78 = PS1_A(D_80116560);
+    r->f00 |= 6;
+    r->f06 |= 0x20;
+    if (r->f03 & 0x40) {
+        rot.vx = r->f66;
+    } else {
+        Nearobj_mask_clear(r->f0D);
+        rot.vx = func_80039B80();
+    }
+    rot.vy = r->f64 & 0xFFF;
+    rot.vz = 0;
+    if (r->f03 & 0x40) {
+        rot.vx += ((rand() & 7) - 4) * 2;
+        rot.vy += ((rand() & 7) - 4) * 2;
+    } else {
+        switch (D_800B56B8[0]) {
+        case 0:
+            rot.vx += ((rand() & 3) - 2) * 2;
+            rot.vy += ((rand() & 3) - 2) * 2;
+            break;
+        case 1:
+            rot.vx += ((rand() & 7) - 4) * 2;
+            rot.vy += ((rand() & 7) - 4) * 2;
+            break;
+        case 2:
+        default:
+            rot.vx += ((rand() & 0xF) - 8) * 2;
+            rot.vy += ((rand() & 0xF) - 8) * 2;
+            break;
+        }
+    }
+    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    RotMatrixYXZ(&rot, mtx);
+    vec.vy = 0x1000;
+    vec.vz = 0x1000;
+    vec.vx = 0x1000;
+    ScaleMatrix(mtx, &vec);
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = -0x1000;
+    ApplyMatrix(mtx, &rot, &vec);
+    if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
+        r->f44 = (u32)(vec.vx * 0xF) >> 1;
+        r->f46 = (u32)(vec.vy * 0xF) >> 1;
+        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+    } else {
+        r->f44 = (u32)(vec.vx * 0x19) >> 2;
+        r->f46 = (u32)(vec.vy * 0x19) >> 2;
+        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+    }
+    r->f4C = 0;
+    r->f4E = 0;
+    r->f50 = 0;
+    r->f7C = 0;
+    if (r->f03 & 0x40) {
+        r->f1C += r->f44 * 0x1C0;
+        r->f20 += r->f46 * 0x1C0;
+        r->f24 += r->f48 * 0x1C0;
+    }
+    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    r->pos.x = x;
+    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+    r->pos.y = y;
+    r->fAE = y;
+    r->pos.z = z;
+    r->fB0 = z;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    r->fB4 = 0x02808080;
+    r->f02 = 0x82;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f02 = 0x2E;
+    r->f0B = func_80037634(D_800B51B0, 2);
+    r->f08++;
+    func_80113888(r, 0);
+    Stg_near_obj_register(r);
+    func_8001A050(0x120, &r->pos);
+}
 void func_801135CC(StgRec *r) {
     u16 x;
     u16 y;
