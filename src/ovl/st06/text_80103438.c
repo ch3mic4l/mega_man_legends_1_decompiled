@@ -721,7 +721,17 @@ void func_80105A68(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105AF0);
+void func_80105AF0(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0x10) {
+        PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
+        PS1_P(StgRec, ((StgRec *)h)->f28)->f0D = 1;
+        func_80053A08(0, 0x3F);
+    }
+    if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        func_8001F158();
+    }
+}
 
 void func_80105B8C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
