@@ -448,7 +448,172 @@ void func_8010BE94(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C024);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C070);
+extern u32 D_80114DE4[];
+void func_8010C9AC(StgRec *arg0, s32 arg1);
+
+typedef struct StgTmr {
+    s16 f0; /* the state timer (record +0x1D8) */
+    s16 f2; /* countdown of the current step */
+    s8 f4;  /* frames until the next effect */
+    u8 f5;
+    u8 f6;  /* effect counter, wraps at 0x10 */
+    u8 f7;
+} StgTmr;
+PS1_LAYOUT(StgTmr, 8);
+
+void func_8010C070(StgRec *arg0) {
+    StgTmr *e = (StgTmr *)((u8 *)arg0 + 0x1D8); /* PS1-layout */
+    /* one local per use: cc1 gives a reused local one register and the original uses others */
+    s16 tm;
+    s8 k1;
+    s8 k2;
+    s8 k3;
+    s8 nx;
+    s16 t3;
+    u8 f;
+    s16 id;
+
+    if ((*((u8 *)arg0 + 0x3B4) /* PS1-layout */ & 0x10) || arg0->f0B != 0) {
+        if (arg0->f0B < 2U) {
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x20)) & 0xFFF;
+        }
+        if (arg0->f0B == 0) {
+            func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        }
+        tm = arg0->f1D8;
+        if (tm == 0) {
+            PS1_FN(StgFn, D_80114DE4[arg0->f03 & 0xF])(arg0);
+            if (arg0->f0B == 1) {
+                if (arg0->fA6 & 1) {
+                    arg0->f0E = 1;
+                }
+                if (*(s8 *)&arg0->f0E == 1) {
+                    if (arg0->fA6 != 4) {
+                        k1 = *(s8 *)&arg0->f1DC;
+                        if (k1 == 0) {
+                            func_8010C9AC(arg0, 0);
+                            arg0->f1DC = 4 - (arg0->f03 & 0xF);
+                        } else {
+                            arg0->f1DC = k1 - 1;
+                        }
+                    } else {
+                        arg0->f0E = 2;
+                    }
+                } else if (arg0->fA7 == -1) {
+                    arg0->fAC = 1;
+                    arg0->fAD = 1;
+                    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                    arg0->f1D8 = 0x2D;
+                    arg0->f0B = 0;
+                }
+            }
+            if (arg0->f0B == 2) {
+                k2 = arg0->f0E;
+                if (k2 == 0) {
+                    if (arg0->fA7 == -1) {
+                        arg0->fAC = 4;
+                        arg0->fAD = 4;
+                        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                        arg0->f0E = 1;
+                        e->f2 = 0x18;
+                    }
+                } else if (k2 == 1) {
+                    if (e->f2 != 0) {
+                        nx = e->f4;
+                        if (nx == 0) {
+                            func_8010C9AC(arg0, 1);
+                            e->f4 = 3;
+                        } else {
+                            e->f4 = nx - 1;
+                        }
+                        /* the countdown follows the if/else: written in each arm it keeps its load ahead of the store */
+                        e->f2--;
+                    } else {
+                        arg0->fAC = 5;
+                        arg0->fAD = 5;
+                        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                        arg0->f0E = 2;
+                    }
+                } else if (arg0->fA7 == -1) {
+                    arg0->fAC = 1;
+                    arg0->fAD = 1;
+                    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                    e->f0 = 0x2D;
+                    arg0->f0B = 0;
+                }
+            }
+            if (arg0->f0B == 3) {
+                f = arg0->fA6;
+                id = 0x1BF;
+                /* the sound id is chosen inside the condition so one call serves the three flag tests (separate arms compile to three calls) */
+                if ((f & 8) || (id = 0x1C0, (f & 0x10)) || (id = 0x1C1, (f & 0x20))) {
+                    func_8001A050(id, &arg0->pos);
+                }
+                k3 = arg0->f0E;
+                if (k3 == 0) {
+                    if (arg0->fA7 == -1) {
+                        arg0->fAC = 7;
+                        arg0->fAD = 7;
+                        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                        arg0->f0E = 1;
+                        e->f2 = ((arg0->f03 & 0xF) + 4) * 4 + 1;
+                        e->f6 = 0;
+                    }
+                } else if (k3 == 1) {
+                    t3 = e->f2;
+                    if (t3 != 0) {
+                        if (t3 != 1) {
+                            if (e->f4 == 0) {
+                                func_8001A050(0x1C2, &arg0->pos);
+                                func_8010C9AC(arg0, 2);
+                                e->f2--;
+                                e->f6 = e->f6 + 1;
+                                func_8010C9AC(arg0, 2);
+                                e->f2--;
+                                e->f6 = e->f6 + 1;
+                                func_8010C9AC(arg0, 2);
+                                e->f2--;
+                                e->f6 = e->f6 + 1;
+                                func_8010C9AC(arg0, 2);
+                                e->f4 = 0x1E;
+                                e->f6 = e->f6 + 1;
+                                e->f2--;
+                                if (e->f6 >= 0x10U) {
+                                    e->f6 = 0;
+                                }
+                            } else {
+                                e->f4 = e->f4 - 1;
+                            }
+                        } else {
+                            if (e->f4 == 0) {
+                                e->f2 = t3 - 1;
+                            } else {
+                                e->f4 = e->f4 - 1;
+                            }
+                        }
+                    } else {
+                        arg0->fAC = 8;
+                        arg0->fAD = 8;
+                        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                        arg0->f0E = 2;
+                    }
+                } else if (arg0->fA7 == -1) {
+                    arg0->fAC = 1;
+                    arg0->fAD = 1;
+                    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                    e->f0 = 0x2D;
+                    arg0->f0B = 0;
+                }
+            }
+        } else {
+            arg0->f1D8 = tm - 1;
+        }
+    } else {
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f1D8 = 0;
+    }
+}
 
 void func_8010C55C(StgRec *arg0) {
     u32 temp_v0;
