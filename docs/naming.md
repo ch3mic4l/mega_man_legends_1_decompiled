@@ -997,8 +997,7 @@ Six functions converted by m7-userpath52 got their comments and readable locals 
 
 | Old | New | Kind | Why |
 |---|---|---|---|
-| `st00 0x80115EAC` | same | func | kept: the init of an actor slot (state 0 of `D_8011CD2C`; key byte at +3; waits on the scene events 0x608 / 0x609; local `event`) |
-| `st00 0x80115480`, `0x801155A4`, `0x801156C8` | same | func | kept: opcode handlers of `func_80114504` (table `D_8011CB24`, entry byte +8 as state); siblings of `func_8011466C`, the events 0x61D / 0x61E / 0x620-0x622 |
-| `st00 0x801161D4` | same | func | kept: the per-pass handler of a breakable object (the hit cell `D_80122620[key & 1]`, local `hit`, `sel` the selection word `D_800B5334`); `StgCell` and `Eight` are PS1-layout views |
+| `st00 0x80115EAC` | same | func | kept: the init of an actor slot (key byte at +3; frees the record when the scene event 0x608 / 0x609 is set; local `event`) |
+| `st00 0x80115480`, `0x801155A4`, `0x801156C8` | same | func | kept: opcode handlers of `func_80114504`, siblings of `func_8011466C` (the events 0x61D / 0x61E / 0x620-0x622) |
+| `st00 0x801161D4` | same | func | kept: the per-pass handler of a breakable object (local `hit`, `sel` the pointer to the selection word `D_800B5334`); `StgCell` and `Eight` are PS1-layout views |
 | `st00 0x80116750` | same | func | kept: the per-pass handler of the key 0xA0 slot of `func_80115EAC` (pulses the model's colour tables; locals `phase`, `shade`, `sub`, `entries`, `palette`); `or_word` is the inline OR helper the permuter found |
-
