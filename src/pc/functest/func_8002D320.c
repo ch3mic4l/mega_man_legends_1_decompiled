@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8002D320` (src/main/game_8001F23C.c): the blend of two keyframes of a model's vertex animation (a leaf:
+/* Equivalence test of the FUNCTIONAL `func_8002D320` (src/main/game_8002D004.c): the blend of two keyframes of a model's vertex animation (a leaf:
  * no call). Stage rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_8002D320.s of the matching build's split):
  *

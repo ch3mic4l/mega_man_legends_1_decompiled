@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8002FA38` (src/main/game_8001F23C.c): the entry lookup of an actor record in a table. Title rung of
+/* Equivalence test of the FUNCTIONAL `func_8002FA38` (src/main/game_8002D004.c): the entry lookup of an actor record in a table. Title rung of
  * `build/pc/fncov/default.json`. Its callees func_8002FE74 (the class of a type byte) and func_80017684 (a word copy) are C and run for real. The
  * expectation comes from the original asm, read instruction by instruction (func_8002FA38.s of the matching build's split):
  *

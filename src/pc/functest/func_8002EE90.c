@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, flag numbers, in-use words and expected bytes of the truth table
  * (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_8002EE90` (src/main/game_8001F23C.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
+/* Equivalence test of the FUNCTIONAL `func_8002EE90` (src/main/game_8002D004.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
  * boot rungs (called as func_8002EE90(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: func_80052528 (the holders'
  * reference clear, tested by func_80052528.c), func_80031824 / func_8003187C / func_800318D8 / func_80031930 / func_80031988 / func_800319F4 / func_80031A4C
  * (the pool frees, each with its own test), func_8002F3A8 (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the

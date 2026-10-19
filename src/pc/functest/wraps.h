@@ -40,12 +40,14 @@ typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
 typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* func_8002FFC4 (st05_func_80116A2C.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
+typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (func_8002CA10.c) */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
 extern FtPosMove *ft_hook_func_8002FFC4;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtSound *ft_hook_func_8001A050;
+extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
 
 /* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
@@ -146,10 +148,27 @@ enum {
     FTG_N
 };
 
+/* func_8002FBF4.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
+ * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, func_80052528's address as given). NULL (every other test) calls the production function. */
+typedef void FtPoolHook(int kind, long long a);
+extern FtPoolHook *ft_hook_pool;
+enum { FTP_REF = 1, FTP_187C, FTP_1930, FTP_18D8, FTP_1988, FTP_1A4C };
+
+/* st05's func_8011E92C (st05_func_8011E92C.c): the sound-effect starter func_8002D320 and the effect-id lookup func_8002D404 (main), through a hook of their own (not the generic one: that one has three
+ * arguments and func_8002D404 has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is func_8002D404's (func_8002D320's is ignored). NULL (every other test) calls the production function. */
+typedef long long FtAnimHook(int kind, long long a, long long b, long long c, long long d);
+extern FtAnimHook *ft_hook_anim;
+enum { FTA_D320 = 1, FTA_D404 };
+
+/* st05's func_8011B0B4 (st05_func_8011B0B4.c): its callee func_8011CF8C (C in the same overlay: a FUNCTEST_OVL_DOUBLES entry); the double in wraps.c records the call through this hook (`obj` the host pointer
+ * of the record) and runs the production function without it. These are test doubles of pc_functest only; pc_game links none of it. */
+typedef void FtObjCall(u8 *obj);
+extern FtObjCall *ft_hook_st05_8011CF8C;
+
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
-/* func_80030058 (the turned offset vector; src/main/game_8001F23C.c, FUNCTIONAL) as st03's func_8010A4EC calls it (src/pc/functest/st03_func_8010A4EC.c): its own recording hook with all five arguments
+/* func_80030058 (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's func_8010A4EC calls it (src/pc/functest/st03_func_8010A4EC.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, func_8002FFC4) is not reached. */
 typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 extern FtTurnVec *ft_hook_func_80030058;
@@ -175,7 +194,7 @@ typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
 extern FtEffect41BC *ft_hook_func_800341BC;
 
 /* func_80051F08 (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/func_80051F08.c; each hook is NULL in every
- * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ. func_80030150 goes through the
+ * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
  * generic hook (FTG_30150); func_800536B0 (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* func_80052674 */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* func_800534E0 */

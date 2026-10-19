@@ -474,7 +474,6 @@ s32 func_80048C60(s16 *);
  * the record's point (func_80048C60) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
  * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
 void func_801124B0(StgRec *arg0);
-extern s32 D_800988FC;
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 void func_80112568(StgRec *arg0);

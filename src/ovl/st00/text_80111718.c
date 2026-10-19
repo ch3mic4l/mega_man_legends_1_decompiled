@@ -25,6 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
+#include "stgmodel.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -907,12 +908,11 @@ void func_801124B0(StgRec *arg0) {
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
 }
 
-extern s32 D_800988FC;
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80112568.c). The C is 376 bytes against the asm's 372, 24 differing
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80112568.c). The C is 376 bytes against the asm's 372, 31 differing
  * lines (docs/hard.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
  * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard.md). */
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (func_80048C60) equal to the word +0x44 and the flag
@@ -943,12 +943,12 @@ void func_80112568(StgRec *arg0) {
     }
     if (arg0->f0D == 4 && arg0->f03 != 0 && func_8001DA58(0x7E1U) != 0) {
         u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        s32 n = D_800988FC;
+        s32 n = D_800988FC[0];
         u32 a = *prim_ptr;
         p = PS1_P(Fx28, a);
         D_800BE6D8[n] = a;
         *prim_ptr = a + 0x28;
-        D_800988FC = n + 1;
+        D_800988FC[0] = n + 1;
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
         t = arg0->f09;
         x = D_8011C918[t];

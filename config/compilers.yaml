@@ -84,6 +84,8 @@ units:
       src/main/game_8005ECE0.c: {g: 0}
       # func_8003B5B4 reads D_800C1B74/5, D_80089F64.. and D_8015C008 by lui/lw per access, while the functions around it (func_8003B540 before, func_8003B8B0 after) are neutral and func_8003A744 and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
       src/main/game_8003B5B4.c: {g: 0}
+      # func_8002C794..func_8002CFA4 (the shadow-record queue) read the queue length D_800987D8 by lui/lw per access, and they have no $gp reference: D1 amendment 2026-10-18 (ninth), docs/compiler.md.
+      src/main/game_8002C794.c: {g: 0}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

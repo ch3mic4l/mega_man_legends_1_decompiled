@@ -3,7 +3,7 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` and `src/main/game_8003B5B4.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c` and `src/main/game_8002C794.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
 D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14 and 2026-10-18; resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
@@ -25,7 +25,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` and `src/main/game_8003B5B4.c` **0** (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14 and 2026-10-18, "-G for the main EXE") |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c` and `src/main/game_8002C794.c` **0** (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14 and 2026-10-18 (twice), "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
 
@@ -296,6 +296,27 @@ main, unsigned char) and vary one axis.
     = 413, data 42 + 30 + 4 = 76, sdata 28 in the first; the old entry said 415 bss), and the three globals both halves read (`D_80098934`, `D_800B5600`, `D_800B5320`) moved to `include/startscr.h`.
   - Mechanism: `units.main.files: {src/main/game_8005ECE0.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
   - Unblocked by the cut (not converted here): the START-screen group `func_8005ED9C`, `func_80060C70`, `func_800600CC`, `func_80060618`.
+- *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`func_8002C794`..`func_8002CFA4`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
+  stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
+  - The shadow-record queue (`func_8002C794`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `func_8002CBDC`) reads and writes the queue length
+    `D_800987D8` by `lui`/`lw` (`lui at`/`sw`) per access, three times in each appender, where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form keeps one address
+    register (`func_8002CA10`, the committed T9zl spelling with `QueueRec` fields: 49 differing lines, 236 bytes against 264, score 3227, at `-G32` and at `-G0` alike; its field-array respelling with
+    the scalar count: 15 lines, 252 bytes against 264, score 375 at `-G32`, MATCH at `-G0`). `func_8002CFA4` (which clears the count and a second word) matches at `-G32` only with the `[]` form.
+  - Measured for every FUNCTIONAL function of `game_8001F23C.c` (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32, 67 functions): the ones that change are the block's
+    (`func_8002CA10`: **only the field-array respelling with a plain scalar `D_800987D8` matches at `-G0`; the committed T9zl `QueueRec` spelling is 49 lines at both settings**, see above;
+    `func_8002CFA4`: MATCH at `-G0` with scalar externs) and four far from it (`func_8002037C` MATCH at
+    `-G0`, 0x8002037C, 32 bytes; `func_8002EE90` 141 to 129 lines, `func_8002F420` 83 to 71, `func_8002FBF4` 19 to 9: the figures of the T9zl sweep, taken in the `-G N` mode before a linked ELF was resolved, not re-measured;
+    a re-run at the fix-round tip gives `func_8002EE90` 152 (`-G32`) / 148 (`-G0`), `func_8002F420` 94 / 99, `func_8002FBF4` 30 / 30 lines, so only `func_8002037C` is a clear `-G0` gain, and
+    in that mode the matching functions of the block show `i` lines of unresolved `%hi`/`%lo` names, not source differences), which stay at `-G32` here: a second block would need its own file on each
+    side and its own approval.
+  - The boundaries: none of the six functions (nor any function of 0x8002B000..0x80031418) has a `$gp` reference (`grep` of the asm), so the cut costs nothing. The block is the smallest
+    contiguous range that holds `func_8002CA10` with its siblings `func_8002C794`, `func_8002C8CC`, `func_8002CB18` (the same queue) and `func_8002CFA4` (matches at `-G0` with a plain extern);
+    `func_8002CBDC`, the drawer of a record, sits between them.
+  - The cut is three files: `game_8001F23C.c` (up to 0x8002C794, `-G32`), `game_8002C794.c` (the block, `-G0`) and `game_8002D004.c` (0x8002D004..0x80031418, `-G32`, the rest of the original unit), named
+    by their first function. `config/splat.us.main.yaml` has the code starts 0x1cf94 and 0x1d804 (no `.rodata` moved: the block and the tail have no rodata of their own; the jump tables are all earlier),
+    the shift-census entries follow the move (bss 125 + 20 + 16 = 161, lui 3 in the tail), `FUNCTEST_DOUBLES` names `game_8002D004.c` for `func_80031198` and `func_800310CC`, the comments of the moved
+    functions' tests and headers name the new files, and `D_800988FC` is declared in both new files.
+  - Mechanism: `units.main.files: {src/main/game_8002C794.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The commit is a clean move (`make check` byte-identical); the conversions follow in their own commits.
 
 - *D1 amendment, 2026-10-18 (eighth): `src/main/game_8003B5B4.c` (`func_8003B5B4` alone, 764 B, 0x8003B5B4..0x8003B8B0) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-18), adopted in m7-userpath51. Evidence, measured on the binary and the C:

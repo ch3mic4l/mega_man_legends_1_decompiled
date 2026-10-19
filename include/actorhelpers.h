@@ -19,6 +19,7 @@ void func_8005DC10(s32 arg);
 s32 func_8004B414(u8 *rec);
 s32 func_80037694(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
 s32 func_80048E6C(u8 *rec);
+s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (game_800485E4.c) */
 u8 *func_80031518(void);
 s32 func_8003AC24(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, D_800BBD85, D_800BBD87) and no argument register, so it takes none. */
@@ -69,7 +70,7 @@ void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: func_80039B80 game_80037534.c; func_8005D97C, func_8005EBD4, func_8005D4C0 game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
- * func_80031930 game_80031618.c (asm); func_8003081C game_8001F23C.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
+ * func_80031930 game_80031618.c (asm); func_8003081C game_8002D004.c; func_8001A008, func_800176DC (asm) game_80017618.c. */
 s32 func_80039B80(void);
 void func_8005D97C(void);
 void Nearobj_mask_clear(s8);
@@ -79,8 +80,8 @@ void func_8005D4C0(void);
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
-s32 func_80031268(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8001F23C.c) */
-s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8001F23C.c) */
+s32 func_80031268(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
+s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
 void func_80039630(s32 arg0, s32 arg1); /* game_80037534.c, asm */
 void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
 
@@ -105,5 +106,12 @@ s32 func_80041158(u8 *rec);
 void func_800423A0(u8 *rec);
 void func_800423C8(u8 *rec);
 void func_80031824(u8 *rec);
+
+/* Two FUNCTIONAL functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): func_8002CA10 (src/main/game_8002C794.c)
+ * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a
+ * record's field: a `void *`); func_8002FBF4 (src/main/game_8002D004.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
+ * the parameter is declared and ignored (a call with the extra argument is then well-typed). */
+void func_8002CA10(void *pos, s32 flags8, s32 div64, s32 low12);
+void func_8002FBF4(u8 *unused);
 
 #endif

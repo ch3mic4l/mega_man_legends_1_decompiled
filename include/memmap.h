@@ -130,6 +130,7 @@
 
 /* The same lookup's table for the wrapper func_8002F9EC, whose only caller found so far is st05's func_8011ADB4 (a stage object whose byte +3 is 1). Name tentative. */
 #define ENTRY_TABLE_ALT 0x80190000
+#define ENTRY_AREA_BELOW 0x8018FFFF /* the last address below the entry area that starts at ENTRY_TABLE_ALT: func_8002FBF4 tests the pointer words of the pool records against it */
 
 /* The same lookup's table for the wrapper func_8002FA10, whose only callers are the SUPPORT overlay's weapon-list set-up. Name tentative. */
 #define ENTRY_TABLE_SUPPORT 0x801F2000

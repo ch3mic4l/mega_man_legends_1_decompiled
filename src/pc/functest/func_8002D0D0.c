@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8002D0D0` (src/main/game_8001F23C.c): adds an offset to the position words of two arrays of records, copying them from
+/* Equivalence test of the FUNCTIONAL `func_8002D0D0` (src/main/game_8002D004.c): adds an offset to the position words of two arrays of records, copying them from
  * the pristine copies stored behind each array. Title rung of `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (func_8002D0D0.s of the matching build's split):
  *

@@ -967,3 +967,28 @@ The earlier "kept" rows for `func_8001663C`, `func_8006259C` and `func_800625DC`
 | `st00 0x80106974` | same | func | kept: the object's set-up (flag bits 1 and 2, size words 0x200, colour 0x4210, animation rows `D_8011C03C` / `D_8011C048`, the box (-0x30, -0x48, 0, 0x48), the position copy at +0x310) |
 | `st00 0x801074F0` | same | func | kept: `(x, y, z)` offset rotated by `yaw` about Y into a `StgPos` (mirrored when x is negative), by an identity matrix and `RotMatrixY` / `ApplyMatrixSV` |
 | `main 0x8003B5B4` | same | func | kept: the stage 5 / 6 timers' set-up (FUNCTIONAL, 30 lines off, `docs/hard.md` "m7-userpath51"; now the `-G0` file `game_8003B5B4.c`) |
+
+### The T9zl conversions (m7-card-t9zl r1, 2026-10-18): names kept
+Six functions converted by m7-card-t9zl got their comments and readable parameters and locals ("The naming pass" above). **None is renamed**: the objects behind them are not identified beyond their behaviour. `func_8002CA10`'s parameters are `pos`, `flags8`, `div64`, `low12`; `func_8002FBF4` (comment since the conversion; locals `rec`, `bits`, `i`, `j`); `func_8011B0B4` (`obj`, `sub`, `i`, `ang`, `t`); `func_80101A70` (`obj`, `table`); `func_8011E92C` (`obj`, `q`, `prev`, `cur`, `val`, `tint`); `func_8011CF8C` (`obj`, `fx`, `step`, `vx`). The in-use words `D_800989F0`, `D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989CC` stay scalar `u32` in the committed source (an experiment with `u32 []` is in `docs/hard.md`).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8002CA10` | same | func | kept: queues one record from a position (the height from the probe `func_80048EA4`) for `func_8002CB18`; no Capcom name known |
+| `main 0x8002FBF4` | same | func | kept: frees the live records of the actor pools whose pointer word is outside the entry area (the clean-up before the next entry); no Capcom name known |
+| `st05 0x8011B0B4` | same | func | kept: entry 3 of `D_80131988`, the state machine (by `f09`) of the object that `func_8011ADB4` sets up |
+| `st05 0x80101A70` | same | func | kept: the title loader's set-up after its CD read (state 4 of `func_801017C4`) |
+| `st05 0x8011E92C` | same | func | kept: entry 6 of the ObjCall table `D_8012D9A4`, the per-step handler of the object `func_8011EB14` sets up; calls `D_80131B10[f08]` |
+| `st05 0x8011CF8C` | same | func | kept: spawns four effect records (kind 3) from the four 0x18-byte steps of the record's `f180` vectors; called by `func_8011B0B4` (state 2 on odd counts, state 6 at the landing) |
+| `D_80131B10` | same | data | kept: the 3-entry state table of that object (`func_8011EB14`, `func_8011EBAC`, `func_8011EBFC`); called as `StgFn` (the record only) |
+
+Six functions converted by m7-card-t9zm got their comments and readable locals ("The naming pass" above). **None is renamed**: the objects behind them are not identified beyond their behaviour.
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `st05 0x8011EC1C` | same | func | kept: entry 0 of `D_80131B1C`, the animation-block step of the state object (locals `blk`, `frame_table`) |
+| `st05 0x80110850` | same | func | kept: the per-frame step of the `D_80131358` object; its callee `func_80110B78` now takes `StgRec *` |
+| `st05 0x8012D518` | same | func | kept: state 0 of the animation slot (`D_80137D98` via `func_8012D4DC`; locals `first`, `script`, `ticks`) |
+| `st05 0x8012D61C` | same | func | kept: the palette step of an animation slot (blends the colour table half-way or fully, or copies it; called by `func_8012D5B4`) |
+| `st05 0x801021D4` | same | func | kept: a handler of the title controller's table `D_8012EE38`; sets the sprite object's mode to 4 at counter 0x19 |
+| `st05 0x801024FC` | same | func | kept: a handler of `D_8012EE38`; puts the fifth object at its rest position at counter 0 |
+| `main 0x8002CA10`, `0x8002CFA4` | same | func | now MATCHING at `-G0` (only in the field-array spelling with a scalar count; the `QueueRec` spelling is 49 lines at both settings; `docs/compiler.md`, ninth amendment); `func_8002C794`, `func_8002C8CC`, `func_8002CB18` stay FUNCTIONAL |

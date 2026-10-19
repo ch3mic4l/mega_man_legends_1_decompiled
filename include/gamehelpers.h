@@ -168,13 +168,13 @@ void func_80046A0C(u8 *rec);
 void func_8002A160(u8 *rec, s32 flags);
 extern s16 D_800BBCF8[];
 
-/* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8001F23C.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
+/* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8002D004.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
 void func_8002FA10(void *rec, void *key);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void func_8003A744(void);
 
-/* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/func_8002EE90.c); the
+/* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8002D004.c, FUNCTIONAL, test src/pc/functest/func_8002EE90.c); the
  * START screen and the screen-effect starters (game_800485E4.c, game_8005ECE0.c, game_8006259C.c) call it. */
 void func_8002EE90(s32 a, s32 b);
 

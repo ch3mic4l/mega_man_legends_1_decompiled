@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words, colours and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002CBDC` (src/main/game_8001F23C.c), pattern T of the ptrorder audit: draws one queued record as a semi-transparent textured
+/* Equivalence test of the FUNCTIONAL `func_8002CBDC` (src/main/game_8002C794.c), pattern T of the ptrorder audit: draws one queued record as a semi-transparent textured
  * quad (a 0x28-byte POLY_FT4, code 0x2E) from the write pointer at scratchpad 0x70, linked into the ordering table at scratchpad 0x3C at OTZ / 2 of its four corners.
  * Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
  *

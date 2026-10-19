@@ -208,12 +208,14 @@ FtPosMove *ft_hook_func_8002FFC4;
 FtProbeRec *ft_hook_func_8004B414;
 FtProbeRec *ft_hook_func_80048E6C;
 FtSound *ft_hook_func_8001A050;
+FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
 
 void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
+s32 __real_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void __real_func_8001A050(s16 id, StgPos *pos);
 u8 *__real_func_80031518(void);
 
@@ -247,6 +249,10 @@ s32 __wrap_func_80048E6C(u8 *rec) {
         return ft_hook_func_80048E6C(rec);
     }
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_8E6C, FTG_ARG(rec), 0, 0) : __real_func_80048E6C(rec);
+}
+
+s32 __wrap_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
+    return ft_hook_func_80048EA4 != NULL ? ft_hook_func_80048EA4(pos, vec, arg2, arg3) : __real_func_80048EA4(pos, vec, arg2, arg3);
 }
 
 void __wrap_func_8001A050(s16 id, StgPos *pos) {
@@ -481,6 +487,54 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
+/* st05's func_8011CF8C (C now, called inside its overlay by func_8011B0B4: a double like the func_8010B5BC one; with the hook set it records the call, else the production function runs) */
+FtObjCall *ft_hook_st05_8011CF8C;
+void __real_st05__func_8011CF8C(StgRec *obj);
+void st05__func_8011CF8C(StgRec *obj) {
+    if (ft_hook_st05_8011CF8C != NULL) {
+        ft_hook_st05_8011CF8C((u8 *)obj);
+        return;
+    }
+    __real_st05__func_8011CF8C(obj);
+}
+_Static_assert(FT_SAME_TYPE(st05__func_8011CF8C, func_8011CF8C), "st05__func_8011CF8C vs func_8011CF8C (include/ovl/st05obj.h)");
+_Static_assert(FT_SAME_TYPE(__real_st05__func_8011CF8C, func_8011CF8C), "__real_st05__func_8011CF8C vs func_8011CF8C");
+
+/* func_8011E92C's callees (st05_func_8011E92C.c), through ft_hook_anim */
+FtAnimHook *ft_hook_anim;
+void __real_func_8002D320(u32 a, u32 b, s32 c);
+void __wrap_func_8002D320(u32 a, u32 b, s32 c) {
+    if (ft_hook_anim != NULL) {
+        ft_hook_anim(FTA_D320, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c), 0);
+    } else {
+        __real_func_8002D320(a, b, c);
+    }
+}
+s32 __real_func_8002D404(u32 a, s32 b, s32 c, u32 d);
+s32 __wrap_func_8002D404(u32 a, s32 b, s32 c, u32 d) {
+    if (ft_hook_anim != NULL) {
+        return (s32)ft_hook_anim(FTA_D404, FTG_ARG(a), FTG_ARG(b), FTG_ARG(c), FTG_ARG(d));
+    }
+    return __real_func_8002D404(a, b, c, d);
+}
+
+/* func_8002FBF4's callees (func_8002FBF4.c), through ft_hook_pool */
+FtPoolHook *ft_hook_pool;
+#define FTP_V(K, NAME, PARAMS, CALL, A)       \
+    void __real_##NAME PARAMS;                \
+    void __wrap_##NAME PARAMS {               \
+        if (ft_hook_pool != NULL) {           \
+            ft_hook_pool(K, FTG_ARG(A));      \
+        } else {                              \
+            __real_##NAME CALL;               \
+        }                                     \
+    }
+FTP_V(FTP_REF, func_80052528, (s32 a), (a), a)
+FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
+FTP_V(FTP_1930, func_80031930, (u8 * rec), (rec), rec)
+FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
+FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
+FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
  * fallthrough value would be undefined; no caller uses the result) */
 s32 __real_Game_zenny_add(s32 amount, s32 mode, s32 which);
@@ -710,6 +764,9 @@ _Static_assert(FT_SAME_TYPE(__real_func_800341BC, func_800341BC), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_800341BC, func_800341BC), "__wrap_func_800341BC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80048E6C, func_80048E6C), "__real_func_80048E6C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_80048E6C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80048EA4, func_80048EA4), "__real_func_80048EA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80048EA4, func_80048EA4), "__wrap_func_80048EA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80048EA4, func_80048EA4), "the height hook vs the declaration of func_80048EA4");
 _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");

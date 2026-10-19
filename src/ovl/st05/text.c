@@ -544,7 +544,72 @@ void func_801019DC(StgRec *arg0) {
     D_80137DBC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101A70);
+extern u8 D_8012E7E8[];
+extern s32 D_8012E8E8[];
+extern s32 D_8012EE38[];
+extern u8 D_80137DC0[];
+extern s8 D_80137DC4;
+extern s8 D_80137DC5;
+extern s8 D_80137DC6;
+extern s8 D_80137DD4;
+extern s8 D_80137DD5;
+extern s8 D_80137DD6;
+extern u8 D_80137DC7;
+extern s16 D_80137DC8;
+extern s16 D_80137DCA;
+extern s16 D_80137DCC;
+extern s16 D_80137DCE;
+extern u8 D_80137DD7;
+extern s16 D_80137DD8;
+extern s16 D_80137DDA;
+extern s16 D_80137DDC;
+extern s16 D_80137DDE;
+
+/* The set-up of the title loader's record after its CD read (state 4 of func_801017C4, once func_8001D878 reports the read done): clears the first position word, resets the
+ * drawing set-up (func_8001E6C0), points D_800BC7F0 at D_8012E8E8 and runs func_8001EAE8 on the six blocks of D_8012E7E8 (offsets 0, 0x28, 0x3C, 0x50, 0x64, 0x78), initialises the
+ * two TILE primitives at D_80137DC0 and D_80137DD0 (SetTile) as a grey (8, 8, 8) full-screen rectangle (corner (0, 0), 320 x 240, the semi-transparent bit in the code byte), sets the
+ * record's handler table to D_8012EE38, clears its bytes 0x0A and 0x0B and the word at 0x0C, starts it in mode 1 and clears D_80137DF8 and D_80137DBC. */
+void func_80101A70(StgRec *obj) {
+    s32 *table;
+
+    *(u32 *)((u8 *)obj + 0x14) = 0; /* PS1-layout: the position's first word */
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_8012E8E8);
+    func_8001EAE8(D_8012E7E8);
+    func_8001EAE8(D_8012E7E8 + 0x28);
+    func_8001EAE8(D_8012E7E8 + 0x3C);
+    func_8001EAE8(D_8012E7E8 + 0x50);
+    func_8001EAE8(D_8012E7E8 + 0x64);
+    func_8001EAE8(D_8012E7E8 + 0x78);
+    SetTile((TILE *)D_80137DC0);
+    SetTile((TILE *)(D_80137DC0 + 0x10));
+    D_80137DD4 = 8;
+    D_80137DC4 = 8;
+    D_80137DD5 = 8;
+    D_80137DC5 = 8;
+    D_80137DD6 = 8;
+    D_80137DC6 = 8;
+    D_80137DDC = 0x140;
+    D_80137DCC = 0x140;
+    do { /* permuter find: the one-pass loop places the table address between the two flag updates */
+        D_80137DDE = 0xF0;
+        D_80137DCE = 0xF0;
+        D_80137DD8 = 0;
+        D_80137DC8 = 0;
+        D_80137DDA = 0;
+        D_80137DCA = 0;
+        D_80137DC7 |= 2;
+        table = D_8012EE38;
+        D_80137DD7 |= 2;
+    } while (0);
+    ((StgHdlRec *)obj)->fA4 = PS1_A(table);
+    obj->f0B = 0;
+    obj->state = 0;
+    *(u32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
+    obj->f08 = 1;
+    D_80137DF8 = 0;
+    D_80137DBC = 0;
+}
 
 void func_80101BE4(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
@@ -570,12 +635,6 @@ void func_80101ED0(StgHdlRec *h) {
     }
 }
 
-extern s8 D_80137DC4;
-extern s8 D_80137DC5;
-extern s8 D_80137DC6;
-extern s8 D_80137DD4;
-extern s8 D_80137DD5;
-extern s8 D_80137DD6;
 
 void func_80101F1C(TitleCtl *h) {
     StgRec *a3;
@@ -715,7 +774,14 @@ void func_80102188(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801021D4);
+/* A handler of the title controller's table D_8012EE38 (TitleFn): while the counter f10 is 0x19 it sets the sprite object's mode +9 to 4. */
+void func_801021D4(TitleCtl *ctl) {
+    StgRec *obj = PS1_P(StgRec, ctl->obj);
+
+    if (ctl->f10 == 0x19) {
+        obj->f09 = 4;
+    }
+}
 
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -859,7 +925,31 @@ void func_8010249C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801024FC);
+/* A handler of the title controller's table D_8012EE38 (TitleFn): at counter 0 it puts the fifth object (f2C) at the position
+ * (0x400, -0x400, 0x2108) and the same values as 16.16 words, clears its words +8, +0x44 and +0x48 and halfword +0xC, sets mode +9 and
+ * byte +F to 1, and sets byte +F of the second object (obj2) to 1 and bit 1 of the player's flags. */
+void func_801024FC(TitleCtl *ctl) {
+    StgRec *obj = PS1_P(StgRec, ctl->f2C);
+    StgRec *obj2 = PS1_P(StgRec, ctl->obj2);
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (ctl->f10 == 0) {
+        obj->pos.x = 0x400;
+        obj->pos.y = -0x400;
+        *(s32 *)((u8 *)obj + 0x8) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+        obj->f09 = 1;
+        obj->f0F = 1;
+        obj->pos.z = 0x2108;
+        *(s32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        obj->f1C = (u32)(s32)obj->pos.x << 16;
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
+        obj->f24 = (u32)(s32)obj->pos.z << 16;
+        obj2->f0F = 1;
+        pl->f00 |= 2;
+    }
+}
 
 extern u16 D_80137DAC;
 extern u8 D_80137DB0;
@@ -1003,7 +1093,6 @@ void func_801028D0(s32 arg0) {
 
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DC0[];
 extern u8 D_80137DE0[];
 
 void func_80102944(void) {
