@@ -358,12 +358,12 @@ void func_80104900(void *arg0, void *arg1) {
     }
 }
 
-u8 *func_8002D464(void);
+u32 *func_8002D464(void);
 
 void func_80104B34(s16 *arg0) {
     u32 *temp_v0;
 
-    temp_v0 = (u32 *)func_8002D464();
+    temp_v0 = func_8002D464();
     temp_v0[1] = 0x2C808080;
     temp_v0[2] = (u32)(u16)arg0[0] | ((u32)arg0[1] << 0x10);
     temp_v0[4] = (s32)arg0[2];
@@ -678,7 +678,7 @@ void func_80105638(ObjHdr *h) {
             sp[3] = (u32)(e->dep0 + e->depd * arg0->f28) >> 4;
             fade = (u32)(e->fade0 + e->faded * arg0->f28) >> 4;
             if (fade < 0x80) {
-                prim = (u32 *)func_8002D464();
+                prim = func_8002D464();
                 /* PS1-layout: prim is the GPU packet returned by func_8002D464; the stores below write its words at
                    +0x04, +0x08, +0x0C, +0x10, +0x14, +0x18, +0x1C, +0x20 and +0x24 */
                 prim[1] = 0x2E808080 - fade * 0x10101;
