@@ -543,7 +543,7 @@ void func_8011025C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110298);
 
-void func_8011092C(StgPos *, StgRec *);
+StgPos *func_8011092C(StgPos *arg0, StgRec *arg1);
 void func_80110AC4(StgRec *, u16, u8);
 void func_8011038C(StgRec *arg0) {
     StgPos out;
@@ -569,7 +569,23 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110438);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110878);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8011092C);
+StgPos *func_8011092C(StgPos *arg0, StgRec *arg1) {
+    SVECTOR dir;
+    VECTOR d;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    d.vx = pl->pos.x - arg1->pos.x;
+    d.vy = pl->pos.y - arg1->pos.y;
+    d.vz = pl->pos.z - arg1->pos.z;
+    if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
+        d.vx >>= 2;
+        d.vy >>= 2;
+        d.vz >>= 2;
+    }
+    VectorNormalS(&d, &dir);
+    *arg0 = *(StgPos *)&dir;
+    return arg0;
+}
 
 u8 *func_8002D464(void);
 

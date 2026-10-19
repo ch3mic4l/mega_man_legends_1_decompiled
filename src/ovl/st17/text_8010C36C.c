@@ -1493,7 +1493,7 @@ void func_80110C7C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80110CB8);
 
-void func_8011134C(StgPos *, StgRec *);
+StgPos *func_8011134C(StgPos *arg0, StgRec *arg1);
 void func_801114E4(StgRec *, u16, u8);
 void func_80110DAC(StgRec *arg0) {
     StgPos out;
@@ -1519,7 +1519,23 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80110E58);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111298);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8011134C);
+StgPos *func_8011134C(StgPos *arg0, StgRec *arg1) {
+    SVECTOR dir;
+    VECTOR d;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    d.vx = pl->pos.x - arg1->pos.x;
+    d.vy = pl->pos.y - arg1->pos.y;
+    d.vz = pl->pos.z - arg1->pos.z;
+    if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
+        d.vx >>= 2;
+        d.vy >>= 2;
+        d.vz >>= 2;
+    }
+    VectorNormalS(&d, &dir);
+    *arg0 = *(StgPos *)&dir;
+    return arg0;
+}
 
 u8 *func_8002D464(void);
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
