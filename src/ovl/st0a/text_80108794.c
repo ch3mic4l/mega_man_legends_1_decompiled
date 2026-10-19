@@ -1423,7 +1423,118 @@ void func_8010DC08(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DD20);
+/* The record's block from 0x440 as func_8010DD20 uses it (PS1-layout): the flag word, the counter, the working copy of the position (0x4A8) and of the
+ * fixed-point position (0x4B0), and the flag halfword at 0x532. */
+typedef struct {
+    u16 f0;         /* 0x440 */
+    u8 pad2[2];
+    u16 f4;         /* 0x444 */
+    u8 pad6[0x3A];
+    s16 f40;        /* 0x480 */
+    u16 f42;        /* 0x482 */
+    u16 f44;        /* 0x484 */
+    u8 pad46[0x22];
+    StgPos pos68;   /* 0x4A8 */
+    StgPos32 fix70; /* 0x4B0 */
+    u8 pad80[0x72];
+    u16 fF2;        /* 0x532 */
+} StgRecC440;
+PS1_LAYOUT(StgRecC440, 0xF4);
+
+extern StgPos D_80116248[1];
+extern StgPos32 D_80116250[1];
+
+void func_8010DD20(StgRec *arg0) {
+    StgRecC440 *r = (StgRecC440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+    s32 ang;
+    s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of func_8010E95C */
+    u32 w1;
+    u32 w2;
+    u32 w3;
+    s16 t;
+    u16 cnt;
+    s16 *height;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 1;
+        if (r->f0 & 0x80) {
+            arg0->f64 = -(u16)arg0->f64;
+            arg0->f66 = -(u16)arg0->f66;
+        }
+        r->f4 = 0x78;
+        /* fall through */
+    case 1:
+        r->pos68 = arg0->pos;
+        r->fix70 = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+        func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, (arg0->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&r->pos68, arg0->f56, 0x20);
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->pos68 = D_80116248[0];
+        r->fix70 = D_80116250[0];
+        ang = (u16)arg0->f64 + func_80031198((SVECTOR *)D_80116248, (SVECTOR *)&arg0->pos);
+        func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
+        r->fF2 |= 1;
+        ang += (u16)arg0->f66; /* matching form: the sum is built in place in ang, as the original does */
+        ang -= (u16)arg0->f56;
+        r->f42 = ang & 0xFFF;
+        arg0->pos = r->pos68;
+        w0 = r->fix70.x;
+        w1 = r->fix70.y;
+        w2 = r->fix70.z;
+        w3 = r->fix70.w;
+        arg0->f1C = w0;
+        arg0->f20 = w1;
+        arg0->f24 = w2;
+        arg0->f28 = w3;
+        if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(arg0))) {
+            cnt = r->f4 - 1;
+            r->f4 = cnt;
+            if ((s16)cnt >= 0) {
+                break;
+            }
+            arg0->f0D = func_8010E95C(arg0, PS1_P(u8, w3));
+        } else {
+            cnt = r->f4 - 1;
+            r->f4 = cnt;
+            if ((s16)cnt < 0) {
+                arg0->f0D = func_8010E95C(arg0, PS1_P(u8, w3));
+            } else {
+                if ((s16)r->f40 != 0) {
+                    break;
+                }
+                height = &((PL_WORK *)D_800B51B0)->pos.y;
+                if (ABS(*height - arg0->pos.y) < 0x200) {
+                    t = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x80);
+                    if ((ABS(t) < 0x80) && ((u32)arg0->f80 <= 0x1FFFFF)) {
+                        arg0->f0D = 2;
+                    } else if ((ABS(t) < 0x80) /* the test repeated: the original does not merge it */ && ((u32)arg0->f80 <= 0x11FFFFF)) {
+                        arg0->f0D = 0xB;
+                    } else {
+                        break;
+                    }
+                } else {
+                    t = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x600);
+                    if (ABS(t) < 0x600) {
+                        arg0->f0D = 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+        r->f44 = (arg0->f56 + r->f42) & 0xFFF;
+        r->f0 |= 1;
+        break;
+    }
+    if (arg0->fA6 != 0) {
+        func_8001A050(0xF6, &arg0->pos);
+    }
+}
 
 extern s16 D_800B5206;
 
