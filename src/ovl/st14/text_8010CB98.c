@@ -2093,7 +2093,14 @@ s32 func_801131F0(StgRec *arg0) {
     return var_v0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8011323C);
+s32 func_8011323C(StgRec *arg0) {
+    if (func_80113084(arg0, &D_80116224[arg0->f0C * 5]) != 0) {
+        if (func_8001DA58(0x521) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_80113290(StgRec *arg0) {
     if ((func_8001DA58(0x531U) != 0) || (func_8001DA58(0x532U) != 0) || (func_8001DA58(0x533U) != 0)) {
