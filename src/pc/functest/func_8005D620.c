@@ -261,6 +261,23 @@ void functest_func_8005D620(void) {
         }
         cases++;
     }
+    /* 4. the caller conventions of the overlays (review P2 of m7-card-t9zn): st13's func_80114E98 keeps the objects as stored PS1 words (D_80118D50..58, KSEG0) and passes them through
+     * PS1_P(u8, word); st14's func_801010F4 passes the host pointer it got. The callee stores the object's PS1 address (KSEG0) whichever way the pointer was made. */
+    for (k = 0; k < 6; k++) {
+        static const u32 STORED[] = {PS1_KSEG0_BASE + OBJ, PS1_KSEG0_BASE + 0x1234u, PS1_KSEG0_BASE + 0x1FFFF0u};
+        u32 word = STORED[k % 3];
+        u8 *obj = k < 3 ? PS1_P(u8, word) : ps1ram + (word - PS1_KSEG0_BASE);
+
+        fill_image(9000 + k);
+        put32(base + CNT, 0);
+        base[ROW0] = base[ROW0 + RSZ] = base[ROW0 + 2 * RSZ] = 0;
+        memcpy(ps1ram, base, PS1_RAM_SIZE);
+        func_8005D620(obj, 0, 0x14, 0x51, 0x7080);
+        memcpy(want, base, PS1_RAM_SIZE);
+        model(want, word, 0, 0x14, 0x51, 0x7080, F_NONE);
+        FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
+        FT_CHECK(get32(ps1ram + ROW0 + 0x20) == word);
+    }
     for (k = F_NONE + 1; k < F_NFLAW; k++) {
         if (rejected[k] == 0) {
             fprintf(stderr, "func_8005D620: flawed model %u (%s) was never rejected\n", (unsigned)k, FLAW_NAME[k]);
