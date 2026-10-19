@@ -111,7 +111,7 @@ void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 void func_8010FBB8(ObjHdr *h);
 void func_8005D6E8(u8 *);
-void func_80112918(u8 *);
+s32 func_80112918(StgRec *);
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
@@ -129,7 +129,10 @@ typedef struct {
     u16 f04;        /* 0x04 */
     u8 pad06[0x2];
     s16 f08;        /* 0x08 */
-    u8 pad0A[0x2A];
+    s16 f0A;        /* 0x0A */
+    u8 pad0C[0x8];
+    u32 f14;        /* 0x14, the hit word (0x4F4): low 24 bits the damage, bits 27-28 hit flags */
+    u8 pad18[0x1C];
     u32 f34;        /* 0x34, address of an object (a StgRec) */
     u32 f38;        /* 0x38, address of an object (a StgRec) */
 } StgSeq4E0;
