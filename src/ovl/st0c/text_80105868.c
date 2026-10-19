@@ -209,7 +209,90 @@ void func_801063C8(ObjHdr *h) {
     *(u32 *)((u8 *)arg0 + 0x2F0) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80106478);
+typedef struct {
+    u8 pad00[8];
+    u32 f08;      /* 0x08 */
+    u32 f0C;      /* 0x0C */
+    u8 pad10[0x18];
+    s16 f28;      /* 0x28 */
+    s16 f2A;      /* 0x2A */
+    s16 f2C;      /* 0x2C */
+    u8 pad2E[0x12];
+    s16 f40;      /* 0x40 */
+    s16 f42;      /* 0x42 */
+    s16 f44;      /* 0x44 */
+    u8 pad46[2];
+    u8 f48;       /* 0x48 */
+    u8 f49;       /* 0x49 */
+    u8 f4A;       /* 0x4A */
+    u8 pad4B[3];
+    u8 f4E;       /* 0x4E */
+    u8 pad4F;
+    u8 f50;       /* 0x50 */
+    u8 pad51[2];
+    u8 f53;       /* 0x53 */
+    u8 f54;       /* 0x54 */
+    u8 pad55[3];
+} StgTalkSub;
+PS1_LAYOUT(StgTalkSub, 0x58);
+
+void func_80032304(u8 *, s32, s32);
+void func_80036478(u8 *, u8, u32);
+void func_8002F9EC(u8 *, u8 *);
+extern u8 D_8010D668[];
+
+void func_80106478(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTalkSub *sub;
+    s32 heightRaw;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    sub = (StgTalkSub *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
+    if (*(u16 *)Game_stage == 0xA) {
+        func_8002F9EC((u8 *)arg0, NULL);
+    } else {
+        func_8002F9C4((u8 *)arg0, NULL);
+    }
+    arg0->f158 = 0x03000300;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E */
+    sub->f4A = 8;
+    sub->f28 = 2;
+    sub->f2A = 9;
+    sub->f44 = 0;
+    sub->f08 = 0;
+    sub->f0C = 0;
+    sub->f2C = 4;
+    sub->f50 = 0;
+    sub->f53 = 0;
+    sub->f54 = 0;
+    sub->f4E = 0;
+    sub->f48 = 0;
+    sub->f49 = 0;
+    sub->f40 = 0;
+    if (arg0->f03 != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
+        if (arg0->f03 == 1) {
+            arg0->f44 = 0xA0;
+        }
+    }
+    sub->f42 = 0;
+    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    heightRaw = PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[8]; /* PS1-layout */
+    arg0->fAC = 0;
+    arg0->f08 = 1;
+    arg0->f15E = 0x4210;
+    arg0->fAD = 0;
+    arg0->f09 = 0;
+    arg0->f74 = 0;
+    arg0->f78 = (s32)PS1_A(D_8010D668);
+    heightRaw = heightRaw * 0x10;
+    arg0->f6E = heightRaw;
+    arg0->fB0 = heightRaw;
+    arg0->fB2 = heightRaw;
+    func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* the unsigned byte reloaded after the store */
+    func_8003346C((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801065E4);
 
