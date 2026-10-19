@@ -106,7 +106,7 @@ units:
     asm/us/ovl/st06/data/data.data.s.o: {word.text: 34}
     src/ovl/st06/text.c.o: {abs-sym.bss: 6}
     src/ovl/st06/text_8010246C.c.o: {abs-sym.bss: 28}
-    src/ovl/st06/text_80103438.c.o: {abs-sym.bss: 114}
+    src/ovl/st06/text_80103438.c.o: {abs-sym.bss: 98}
     src/ovl/st06/text_80106618.c.o: {abs-sym.bss: 30}
     src/ovl/st06/text_80107B94.c.o: {abs-sym.bss: 2}
     src/ovl/st06/text_8010FF90.c.o: {abs-sym.bss: 2}
@@ -130,7 +130,7 @@ units:
   st0a:
     asm/us/ovl/st0a/data/data.data.s.o: {word.text: 1}
     src/ovl/st0a/text.c.o: {abs-sym.bss: 24}
-    src/ovl/st0a/text_80108794.c.o: {abs-sym.bss: 34}
+    src/ovl/st0a/text_80108794.c.o: {abs-sym.bss: 30}
     src/ovl/st0a/text_8010F1F0.c.o: {abs-sym.bss: 8}
   st0b:
     asm/us/ovl/st0b/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 30}
@@ -140,7 +140,7 @@ units:
     src/ovl/st0b/text_80116A88.c.o: {abs-sym.bss: 10}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
-    src/ovl/st0c/text.c.o: {abs-sym.bss: 28}
+    src/ovl/st0c/text.c.o: {abs-sym.bss: 20}
     src/ovl/st0c/text_80105868.c.o: {abs-sym.bss: 26}
     src/ovl/st0c/text_80109B1C.c.o: {abs-sym.bss: 8}
   st0d:
@@ -175,7 +175,6 @@ units:
     src/ovl/st13/text.c.o: {abs-sym.bss: 12}
     src/ovl/st13/text_80104F90.c.o: {abs-sym.bss: 44, abs-sym.data: 2}
     src/ovl/st13/text_80110A10.c.o: {abs-sym.bss: 2}
-    src/ovl/st13/text_80111B50.c.o: {abs-sym.bss: 2}
     src/ovl/st13/text_8011417C.c.o: {abs-sym.bss: 16, abs-sym.data: 4}
   st14:
     asm/us/ovl/st14/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 12}
@@ -192,8 +191,8 @@ units:
   st17:
     asm/us/ovl/st17/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 6}
     src/ovl/st17/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 34}
-    src/ovl/st17/text_8011552C.c.o: {abs-sym.bss: 122}
+    src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 20}
+    src/ovl/st17/text_8011552C.c.o: {abs-sym.bss: 120}
     src/ovl/st17/text_80119474.c.o: {abs-sym.bss: 26}
   st18:
     asm/us/ovl/st18/data/data.data.s.o: {word.text: 3}

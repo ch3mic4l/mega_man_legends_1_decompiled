@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
+#include "stgreq_ids.h"
 #include "objhdr.h"
 #include "actoranim.h"
 
@@ -73,15 +74,13 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_8010033C(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E = 0x1E;
-    D_800C356F = (s8) arg0;
+    D_800C356E[0] = 0x1E;
+    D_800C356F[0] = (s8) arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;

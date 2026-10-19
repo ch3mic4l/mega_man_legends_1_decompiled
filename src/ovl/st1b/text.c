@@ -1,6 +1,7 @@
 #include "common.h"
 #include "movecheck.h"
 #include "ovl/stgrec.h"
+#include "stgreq_ids.h"
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "ps1ptr.h"
@@ -33,8 +34,6 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern s8 D_800C3570;
 extern u8 D_800C3571;
 
@@ -52,8 +51,8 @@ void func_8010026C(StgRec *arg0) {
         return;
     case 2:
         D_800C356C = 2; /* stored first: the 2 is then loaded before the stage bytes, as the original has it */
-        D_800C356E = 8;
-        D_800C356F = 1;
+        D_800C356E[0] = 8;
+        D_800C356F[0] = 1;
         D_800C3560 = -0x100;
         D_800C3562 = -1;
         D_800C3564 = 0x80;
