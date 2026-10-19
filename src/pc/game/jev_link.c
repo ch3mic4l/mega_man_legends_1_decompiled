@@ -1,0 +1,426 @@
+/* The Jev player's side of pc_game (jev_link.h). The state line mirrors state_pairs of redux/jev_probe.lua field by field, from the same
+ * RAM words (docs/emulator.md, "Input recording and the Jev player", the table of state fields); only the way a word is read differs. */
+#include "jev_link.h"
+
+#include "memmap.h"
+#include "mojislot.h"
+#include "outpath.h"
+#include "pad_script.h"
+#include "plwork.h"
+#include "runtime.h"
+#include "startscr.h"
+
+#include <errno.h>
+#include <limits.h>
+#include <poll.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+#include <fcntl.h>
+
+#define JEV_MIN_HOLD 4u            /* the Redux pad is never shown a tap shorter than four frames (pressscript.MIN_REDUX_HOLD) */
+#define JEV_SLOTS 5                /* message-window slots */
+#define JEV_REASON_TEXT 80         /* characters of a `Q` text kept (jev_probe.lua: reply:sub(3, 80)) */
+#define JEV_MAX_ERRORS 5
+#define JEV_REPLY_MAX 4096
+
+extern s8 Game_stage;
+extern MojiSlot D_800BB6B8[];      /* the five message-window slots (the Moji_work area) */
+
+static struct {
+    int active;
+    int live;
+    int finished;
+    int quiet;                     /* no message on stdout: set in the SIGABRT handler */
+    FILE *log;
+    int state_fd, action_fd;
+    u32 from, step, end_pass, wait_s;
+    u32 pass;                      /* the latest top seen, for the end line written at exit */
+    int nerrors;
+    char errors[JEV_MAX_ERRORS][120];
+    char inbuf[JEV_REPLY_MAX + 1];
+    size_t inlen;
+} j;
+
+void pc_jev_options_init(PcJevOptions *o) {
+    memset(o, 0, sizeof(*o));
+    o->step = 6;
+    o->wait_s = 120;
+}
+
+static void note_error(const char *what, const char *why) {
+    if (j.nerrors < JEV_MAX_ERRORS) {
+        snprintf(j.errors[j.nerrors], sizeof(j.errors[0]), "%s%s", what, why);
+    }
+    j.nerrors++;
+}
+
+static void log_line(const char *line) {
+    fputs(line, j.log);
+    fputc('\n', j.log);
+    fflush(j.log);
+}
+
+void pc_jev_state_text(char *buf, size_t size) {
+    const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
+    int msg = 0, ask = 0, sel = 0, i;
+    u32 txt = 0;
+
+    for (i = 0; i < JEV_SLOTS; i++) {
+        const MojiSlot *slot = &D_800BB6B8[i];
+
+        if ((slot->flags & (1u << 31)) != 0) {                 /* bit 31: the window is shown */
+            if (msg == 0) {
+                txt = (u32)slot->w6C & PS1_RAM_MASK;            /* the parse position, as an offset in RAM */
+            }
+            msg |= 1 << i;
+            if ((slot->flags & 0x800u) != 0) {                  /* a question waits for its answer */
+                if (ask == 0) {
+                    sel = slot->b71;
+                }
+                ask |= 1 << i;
+            }
+        }
+    }
+    snprintf(buf, size,
+             "stage=%d win=%u x=%d y=%d z=%d yaw=%d hp=%d gmode=%d mode=%d msg=%d ask=%d sel=%d txt=%u stun=%d lock=%d fire=%d",
+             (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
+             (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
+             (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0);
+}
+
+/* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */
+static void finish(const char *reason, u32 pass) {
+    char state[512], text[JEV_REASON_TEXT * 4 + 64], line[1200];
+    size_t k;
+    int i;
+
+    if (j.finished) {
+        return;
+    }
+    j.finished = 1;
+    pc_jev_state_text(state, sizeof(state));
+    snprintf(text, sizeof(text), "%s", reason);
+    for (k = 0; text[k] != 0; k++) {
+        if (text[k] == ' ' || text[k] == '\t' || text[k] == '\n' || text[k] == '\r') {
+            text[k] = '_';
+        }
+    }
+    snprintf(line, sizeof(line), "end pass=%u errors=%d midpass=0 reason=%s %s", (unsigned)pass, j.nerrors, text, state);
+    log_line(line);
+    for (i = 0; i < j.nerrors && i < JEV_MAX_ERRORS; i++) {
+        snprintf(line, sizeof(line), "error %d %s", i + 1, j.errors[i]);
+        log_line(line);
+    }
+    if (!j.quiet) {
+        printf("pc_game: jev: ended at pass %u: %s\n", (unsigned)pass, reason);
+        fflush(stdout);
+    }
+}
+
+static void end_run(const char *reason, u32 pass) {
+    finish(reason, pass);
+    exit(j.nerrors != 0 ? 1 : 0);
+}
+
+/* abort() (a closure stub: missing.c prints its stop line first) runs no exit function: the end line is written here, with the reason `abort`
+ * (tools/pc/jev_pcrun.py replaces it with the stop line's text), and the signal goes on to its default action, the core-less abort */
+static void on_abort(int sig) {
+    j.quiet = 1;
+    finish("abort", j.pass);
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
+static void at_exit(void) {
+    if (j.active && !j.finished) {
+        finish("run ended", j.pass);
+    }
+}
+
+/* ---- the FIFOs ---------------------------------------------------------------------------------------------------------- */
+
+static int send_line(const char *text) {
+    char line[1024];
+    size_t n, done = 0;
+
+    n = (size_t)snprintf(line, sizeof(line), "%s\n", text);
+    if (n >= sizeof(line)) {
+        return -1;
+    }
+    while (done < n) {
+        ssize_t w = write(j.state_fd, line + done, n - done);
+
+        if (w < 0 && errno == EINTR) {
+            continue;
+        }
+        if (w <= 0) {
+            return -1;
+        }
+        done += (size_t)w;
+    }
+    return 0;
+}
+
+static double now_s(void) {
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+
+/* The next reply line into `line` (no newline), or -1 and `why` (timeout, closed FIFO, a line that is too long). */
+static int read_line(char *line, size_t size, const char **why) {
+    double deadline = now_s() + (double)j.wait_s;
+
+    for (;;) {
+        char *nl = memchr(j.inbuf, '\n', j.inlen);
+        struct pollfd pfd;
+        double left;
+        ssize_t n;
+
+        if (nl != NULL) {
+            size_t len = (size_t)(nl - j.inbuf);
+
+            if (len >= size) {
+                *why = "reply too long";
+                return -1;
+            }
+            memcpy(line, j.inbuf, len);
+            line[len] = 0;
+            memmove(j.inbuf, nl + 1, j.inlen - len - 1);
+            j.inlen -= len + 1;
+            return 0;
+        }
+        if (j.inlen >= JEV_REPLY_MAX) {
+            *why = "reply too long";
+            return -1;
+        }
+        left = deadline - now_s();
+        if (left <= 0) {
+            *why = "no answer within the wait";
+            return -1;
+        }
+        pfd.fd = j.action_fd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        n = poll(&pfd, 1, (int)(left < 5 ? left * 1000 + 1 : 5000));
+        if (n < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            *why = "poll failed";
+            return -1;
+        }
+        if (n > 0) {
+            size_t used = j.inlen < JEV_REPLY_MAX ? j.inlen : JEV_REPLY_MAX;
+            ssize_t r = read(j.action_fd, j.inbuf + used, JEV_REPLY_MAX - used);
+
+            if (r < 0 && errno == EINTR) {
+                continue;
+            }
+            if (r <= 0) {
+                *why = "the action pipe closed";
+                return -1;
+            }
+            j.inlen += (size_t)r;
+        }
+    }
+}
+
+/* `A BUTTONS HOLD`: the chord's mask and the hold, or 0 with *mask 0 for `-`; -1 when it is not that */
+static int parse_action(const char *reply, u16 *mask, u32 *hold, char *buttons, size_t buttons_size) {
+    const char *p = reply + 2, *sp;
+    unsigned long long v = 0;
+    size_t len;
+
+    if (reply[0] != 'A' || reply[1] != ' ') {
+        return -1;
+    }
+    sp = strchr(p, ' ');
+    if (sp == NULL || sp == p || sp - p >= (long)buttons_size) {
+        return -1;
+    }
+    len = (size_t)(sp - p);
+    memcpy(buttons, p, len);
+    buttons[len] = 0;
+    sp++;
+    if (*sp == 0) {
+        return -1;
+    }
+    for (; *sp != 0; sp++) {
+        if (*sp < '0' || *sp > '9' || (v = v * 10 + (unsigned)(*sp - '0')) > PC_PAD_SCRIPT_HOLD_MAX) {
+            return -1;
+        }
+    }
+    *hold = (u32)v;
+    *mask = 0;
+    if (strcmp(buttons, "-") != 0) {
+        const char *q = buttons;
+
+        while (*q != 0) {
+            const char *plus = strchr(q, '+');
+            size_t n = plus != NULL ? (size_t)(plus - q) : strlen(q);
+            u16 m = pc_pad_button_from_name(q, n);
+
+            if (m == 0) {
+                return -1;
+            }
+            *mask |= m;
+            q += n + (plus != NULL ? 1 : 0);
+        }
+        if (*hold < JEV_MIN_HOLD) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+/* ---- the top of a pass ------------------------------------------------------------------------------------------------------ */
+
+static int at_step(u32 pass) {
+    return pass >= j.from && (pass - j.from) % j.step == 0;
+}
+
+static void decide(const PcPassEvent *ev, const char *state_line) {
+    char reply[JEV_REPLY_MAX], buttons[96], log[160], err[200];
+    const char *why = NULL;
+    u16 mask = 0;
+    u32 hold = 0;
+
+    if (send_line(state_line) != 0) {
+        note_error("player: ", "the state pipe write failed");
+        end_run("player: the state pipe write failed", ev->pass);
+    }
+    if (read_line(reply, sizeof(reply), &why) != 0) {
+        note_error("player: ", why);
+        snprintf(log, sizeof(log), "player: %s", why);
+        end_run(log, ev->pass);
+    }
+    if (reply[0] == 'Q') {
+        snprintf(log, sizeof(log), "player quit: %.*s", JEV_REASON_TEXT - 2, reply[1] != 0 ? reply + 2 : "");
+        end_run(log, ev->pass);
+    }
+    if (parse_action(reply, &mask, &hold, buttons, sizeof(buttons)) != 0) {
+        note_error("bad reply: ", "(not `A BUTTONS HOLD` or `Q why`)");
+        end_run("bad reply", ev->pass);
+    }
+    snprintf(log, sizeof(log), "act pass=%u buttons=%s hold=%u", (unsigned)ev->pass, buttons, (unsigned)hold);
+    log_line(log);
+    if (mask != 0 && pc_pad_script_add_pass(ev->pass, mask, hold, err, sizeof(err)) != 0) {
+        note_error("press: ", err);
+        end_run("press refused", ev->pass);
+    }
+}
+
+void pc_jev_top(const PcPassEvent *ev) {
+    char state[512], line[640];
+
+    if (!j.active || j.finished) {
+        return;
+    }
+    j.pass = ev->pass;
+    if (j.end_pass != 0 && ev->pass >= j.end_pass) {
+        if (at_step(ev->pass)) {
+            pc_jev_state_text(state, sizeof(state));
+            snprintf(line, sizeof(line), "S pass=%u cd=%u %s", (unsigned)ev->pass, (unsigned)ev->cd, state);
+            log_line(line);
+        }
+        end_run("end pass", ev->pass);
+    }
+    if (at_step(ev->pass)) {
+        pc_jev_state_text(state, sizeof(state));
+        snprintf(line, sizeof(line), "S pass=%u cd=%u %s", (unsigned)ev->pass, (unsigned)ev->cd, state);
+        log_line(line);
+        if (j.live) {
+            decide(ev, line);
+        }
+    }
+}
+
+/* ---- start-up -------------------------------------------------------------------------------------------------------------- */
+
+static int open_fifo(const char *path, const char *what, int *fd, char *err, size_t err_size) {
+    struct stat st;
+
+    *fd = open(path, O_RDWR | O_NOCTTY);
+    if (*fd < 0 || fstat(*fd, &st) != 0) {
+        snprintf(err, err_size, "%s: cannot open %s", what, path);
+        return -1;
+    }
+    if (!S_ISFIFO(st.st_mode)) {
+        snprintf(err, err_size, "%s: %s is not a FIFO", what, path);
+        close(*fd);
+        *fd = -1;
+        return -1;
+    }
+    return 0;
+}
+
+int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_size) {
+    char dir[PATH_MAX], normal[PATH_MAX], path[PATH_MAX + 8];
+    const char *slash;
+
+    if (o->log == NULL) {
+        snprintf(err, err_size, "--jev-log FILE is required with the other --jev options");
+        return -1;
+    }
+    if (o->step == 0) {
+        snprintf(err, err_size, "--jev-step is not a count of at least 1");
+        return -1;
+    }
+    if ((o->state_fifo == NULL) != (o->action_fifo == NULL)) {
+        snprintf(err, err_size, "--jev-live needs both FIFOs");
+        return -1;
+    }
+    slash = strrchr(o->log, '/');
+    if (slash == NULL) {
+        snprintf(dir, sizeof(dir), ".");
+    } else if (slash == o->log) {
+        snprintf(dir, sizeof(dir), "/");
+    } else if ((size_t)(slash - o->log) >= sizeof(dir)) {
+        snprintf(err, err_size, "--jev-log: the path is too long");
+        return -1;
+    } else {
+        snprintf(dir, sizeof(dir), "%.*s", (int)(slash - o->log), o->log);
+    }
+    if (pc_out_confine_dir(root, dir, normal, sizeof(normal), err, err_size) != 0) {
+        return -1;
+    }
+    if (pc_out_join(path, sizeof(path), normal, slash != NULL ? slash + 1 : o->log) != 0) {
+        snprintf(err, err_size, "--jev-log: the path is too long");
+        return -1;
+    }
+    memset(&j, 0, sizeof(j));
+    j.state_fd = j.action_fd = -1;
+    j.log = pc_out_open(path, err, err_size);
+    if (j.log == NULL) {
+        return -1;
+    }
+    j.from = o->from;
+    j.step = o->step;
+    j.end_pass = o->end_pass;
+    j.wait_s = o->wait_s != 0 ? o->wait_s : 120;
+    if (o->state_fifo != NULL) {
+        if (open_fifo(o->state_fifo, "--jev-live", &j.state_fd, err, err_size) != 0 ||
+            open_fifo(o->action_fifo, "--jev-live", &j.action_fd, err, err_size) != 0) {
+            fclose(j.log);
+            j.log = NULL;
+            return -1;
+        }
+        j.live = 1;
+    }
+    j.active = 1;
+    log_line(j.live ? "jev 1 mode=live backend=pc" : "jev 1 mode=replay backend=pc");
+    atexit(at_exit);
+    signal(SIGABRT, on_abort);
+    return 0;
+}
+
+int pc_jev_active(void) {
+    return j.active;
+}

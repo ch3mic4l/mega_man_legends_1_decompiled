@@ -1658,6 +1658,153 @@ def test_pc_game_refuses_a_bad_press_file_naming_the_line(tmp_path, text, why):
     assert p.returncode == 2 and "cannot read" in p.stderr
 
 
+# --- the Jev player's side of pc_game: --jev-log / --jev-live (src/pc/game/jev_link.c; m7-jevpc) -------------------------------
+
+JEV_WORK = "build/pc/padtest-work"
+
+
+def jev_game(*args, env=None, **kw):
+    import resource
+    import subprocess
+
+    def limits():
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    return subprocess.Popen([str(PROGRAM), "--no-card1", *args], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            preexec_fn=limits, env={"MML_PC_MISSING": "abort", **(env or {})}, **kw)
+
+
+@needs_game
+def test_pc_game_logs_the_jev_state_line_every_step_passes_and_ends_at_the_end_pass():
+    (ROOT / JEV_WORK).mkdir(parents=True, exist_ok=True)
+    log = ROOT / JEV_WORK / "jev-test.log"
+    p = jev_game("--jev-log", f"{JEV_WORK}/jev-test.log", "--jev-from", "5", "--jev-step", "20", "--jev-end-pass", "125",
+                 "--press", "pass:30", "START")
+    out, _ = p.communicate(timeout=60)
+    assert p.returncode == 0, out
+    lines = log.read_text().splitlines()
+    assert lines[0] == "jev 1 mode=replay backend=pc"
+    states = [l for l in lines if l.startswith("S ")]
+    assert [int(l.split()[1].split("=")[1]) for l in states] == [5, 25, 45, 65, 85, 105, 125]
+    keys = "stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire".split()
+    assert [w.split("=")[0] for w in states[0].split()[3:]] == keys, states[0]
+    assert lines[-1].startswith("end pass=125 errors=0 midpass=0 reason=end_pass stage=") and "pc_game: jev: ended at pass 125" in out
+    parsed = rf_jev_run().parse_probe_log("\n".join(lines) + "\n")                      # the Python reader takes the whole log
+    assert parsed["backend"] == "pc" and len(parsed["states"]) == 7 and parsed["end"]["pass"] == 125
+
+
+def rf_jev_run():
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import jev_run
+    return jev_run
+
+
+@needs_game
+@pytest.mark.parametrize("args, why", [(["--jev-step", "5"], "--jev-log FILE is required"), (["--jev-log", "x.log", "--jev-step", "0"], "--jev-step is not a count"),
+                                       (["--jev-log", "x.log", "--jev-from", "-1"], "is not a count"), (["--jev-log", f"{JEV_WORK}/x.log", "--jev-live", "/dev/null", "/dev/null"], "is not a FIFO"),
+                                       (["--jev-log", f"{JEV_WORK}/x.log", "--jev-live", "/no/such/fifo", "/no/such/fifo"], "cannot open"),
+                                       (["--jev-log", "/tmp/x.log"], "--jev-log"), (["--jev-log", "x.log", "--window"], "needs a headless run"),
+                                       (["--jev-log"], "unknown or incomplete")])
+def test_pc_game_refuses_bad_jev_options(args, why):
+    (ROOT / JEV_WORK).mkdir(parents=True, exist_ok=True)
+    p = run_game(*args)
+    assert p.returncode == 2 and why in p.stderr, (p.returncode, p.stderr)
+
+
+@needs_game
+def test_pc_game_jev_live_pauses_for_the_reply_and_fires_the_press_it_asks_for():
+    import os
+    import threading
+    work = ROOT / JEV_WORK
+    work.mkdir(parents=True, exist_ok=True)
+    sp, ap = work / "jev-state.fifo", work / "jev-action.fifo"
+    for f in (sp, ap):
+        f.unlink(missing_ok=True)
+        os.mkfifo(f, 0o600)
+    sfd, afd = os.open(sp, os.O_RDWR), os.open(ap, os.O_RDWR)
+    got = []
+
+    def player():
+        buf = b""
+        while len(got) < 3:
+            buf += os.read(sfd, 4096)
+            while b"\n" in buf:
+                line, buf = buf.split(b"\n", 1)
+                got.append(line.decode())
+                reply = {1: "A START 6", 2: "A - 4"}.get(len(got), "Q enough for the test")
+                os.write(afd, (reply + "\n").encode())
+    th = threading.Thread(target=player, daemon=True)
+    th.start()
+    p = jev_game("--jev-log", f"{JEV_WORK}/jev-live.log", "--jev-from", "10", "--jev-step", "10", "--jev-live", str(sp), str(ap), "--jev-wait", "30")
+    out, _ = p.communicate(timeout=60)
+    th.join(5)
+    for fd in (sfd, afd):
+        os.close(fd)
+    assert p.returncode == 0, out
+    assert [l.split()[1] for l in got] == ["pass=10", "pass=20", "pass=30"] and all(l.startswith("S ") for l in got)
+    log = (work / "jev-live.log").read_text().splitlines()
+    assert log[0] == "jev 1 mode=live backend=pc" and "act pass=10 buttons=START hold=6" in log and "act pass=20 buttons=- hold=4" in log
+    assert log[-1].startswith("end pass=30 errors=0 midpass=0 reason=player_quit:_enough_for_the_test ")
+    assert "press 1 pass:10 START down at pass=10" in out                       # the press the reply asked for went down at the same top
+
+
+@needs_game
+@pytest.mark.parametrize("reply, reason", [("A JUMP 6", "bad_reply"), ("A UP 3", "bad_reply"), ("hello", "bad_reply")])
+def test_pc_game_jev_live_ends_with_an_error_on_a_reply_that_is_none_of_the_two(reply, reason):
+    import os
+    import threading
+    work = ROOT / JEV_WORK
+    work.mkdir(parents=True, exist_ok=True)
+    sp, ap = work / "jev-state2.fifo", work / "jev-action2.fifo"
+    for f in (sp, ap):
+        f.unlink(missing_ok=True)
+        os.mkfifo(f, 0o600)
+    sfd, afd = os.open(sp, os.O_RDWR), os.open(ap, os.O_RDWR)
+    th = threading.Thread(target=lambda: (os.read(sfd, 4096), os.write(afd, (reply + "\n").encode())), daemon=True)
+    th.start()
+    p = jev_game("--jev-log", f"{JEV_WORK}/jev-bad.log", "--jev-from", "10", "--jev-step", "10", "--jev-live", str(sp), str(ap))
+    out, _ = p.communicate(timeout=60)
+    for fd in (sfd, afd):
+        os.close(fd)
+    log = (work / "jev-bad.log").read_text().splitlines()
+    assert p.returncode == 1 and any(l.startswith(f"end pass=10 errors=1 midpass=0 reason={reason} ") for l in log), (out, log)
+    assert any(l.startswith("error 1 bad reply") for l in log)
+
+
+@needs_game
+def test_pc_game_jev_live_with_no_reply_gives_up_after_the_wait():
+    import os
+    work = ROOT / JEV_WORK
+    work.mkdir(parents=True, exist_ok=True)
+    sp, ap = work / "jev-state3.fifo", work / "jev-action3.fifo"
+    for f in (sp, ap):
+        f.unlink(missing_ok=True)
+        os.mkfifo(f, 0o600)
+    sfd, afd = os.open(sp, os.O_RDWR), os.open(ap, os.O_RDWR)
+    p = jev_game("--jev-log", f"{JEV_WORK}/jev-wait.log", "--jev-from", "10", "--jev-step", "10", "--jev-live", str(sp), str(ap), "--jev-wait", "1")
+    out, _ = p.communicate(timeout=60)
+    for fd in (sfd, afd):
+        os.close(fd)
+    log = (work / "jev-wait.log").read_text().splitlines()
+    assert p.returncode == 1 and any(l.startswith("end pass=10 errors=1 midpass=0 reason=player:_no_answer_within_the_wait ") for l in log), (out, log)
+
+
+@needs_game
+def test_pc_game_writes_the_jev_end_line_when_it_is_aborted_as_a_closure_stub_aborts():
+    import signal
+    import time
+    (ROOT / JEV_WORK).mkdir(parents=True, exist_ok=True)
+    log = ROOT / JEV_WORK / "jev-abort.log"
+    log.unlink(missing_ok=True)
+    p = jev_game("--jev-log", f"{JEV_WORK}/jev-abort.log", "--jev-from", "1", "--jev-step", "10")
+    end = time.monotonic() + 30
+    while time.monotonic() < end and (not log.is_file() or log.read_text().count("\nS ") < 3):
+        time.sleep(0.05)
+    p.send_signal(signal.SIGABRT)
+    out, _ = p.communicate(timeout=30)
+    last = log.read_text().splitlines()[-1]
+    assert p.returncode == -signal.SIGABRT and last.startswith("end pass=") and " errors=0 midpass=0 reason=abort stage=" in last, (out, last)
+
+
 def test_make_pc_game_hands_frames_on():
     mk = (ROOT / "Makefile").read_text()
     rule = mk[mk.index("\npc-game:"):mk.index("\npc-ramhash:")]

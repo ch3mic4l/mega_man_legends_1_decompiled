@@ -40,6 +40,7 @@ BUILD = ROOT / "build"
 SCRATCH_PARENT = BUILD / "pc" / "jev-work"
 LIVE_FRAMES = 1_000_000          # the smoke's own end of a run is out of the way: the probe ends it
 MODES = ("replay", "record", "live")
+PRESS_ENV_MAX = 120_000          # the press list travels in one environment string; Linux caps one at 131,072 bytes (MAX_ARG_STRLEN)
 REDUX_TAIL = 60                  # lines of Redux's output kept in redux.log (smoke.Run.tail)
 TERMINATING_JOIN_S = 2.0         # how long a terminating run waits for the player thread
 
@@ -67,7 +68,7 @@ def parse_state_line(line):
 def parse_probe_log(text):
     """{states: [dict], acts: [(pass, buttons, hold)], pads: [(pass, mask)], presses: [str], errors: [str], end: dict|None, modes: str}.
     A line that is none of the kinds is a ValueError (a probe/parser mismatch must not pass silently)."""
-    out = {"states": [], "acts": [], "pads": [], "presses": [], "errors": [], "end": None, "mode": None}
+    out = {"states": [], "acts": [], "pads": [], "presses": [], "errors": [], "end": None, "mode": None, "backend": "redux"}
     for n, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
@@ -95,6 +96,8 @@ def parse_probe_log(text):
         elif line.startswith("jev "):
             m = re.search(r"mode=(\w+)", line)
             out["mode"] = m.group(1) if m else None
+            m = re.search(r"backend=(\w+)", line)
+            out["backend"] = m.group(1) if m else "redux"       # jev_probe.lua writes none; src/pc/game/jev_link.c writes backend=pc
         else:
             raise ValueError(f"line {n}: unknown log line {line!r}")
     return out
@@ -130,6 +133,63 @@ def compare_trajectories(a, b):
     return out
 
 
+SOFT_KEYS = ("txt",)         # the message text's parse position: it follows the print speed, which the two backends time a little apart
+SOFT_LIMIT = 64              # a txt difference of more than this many bytes is a hard difference
+
+
+def crosscheck(pc, other):
+    """The cross-backend comparison (docs/emulator.md, "The PC backend"): `pc` is the PC run's parsed log, `other` the Redux replay of its
+    script. They are compared at every pass both logged, up to the earlier of the two end passes (a log that has no end line, a run that crashed, reaches as far as its last state line), on every state field except `cd` (the cd
+    counter is not the same count on the two backends) with two allowances: `win` while the PC log's window word is still 0 (before the game
+    sets it, Redux's RAM holds what the BIOS left), and `txt` (a soft field: a difference of at most SOFT_LIMIT bytes is counted and shown,
+    not a difference). The end line is compared only when the PC run ended at its end pass (a run that stopped at a closure stub ends in
+    the middle of a pass, which Redux cannot be stopped at).
+    Returns (lines, first): `lines` the report (the first hard difference with every field that differs at that pass, the number of passes
+    that differ, the soft differences), `first` the pass of the first hard difference or None."""
+    sa = {s["pass"]: s for s in pc["states"]}
+    sb = {s["pass"]: s for s in other["states"]}
+    # a log without an end line (a run that crashed) reaches as far as its last state line
+    ends = [log["end"]["pass"] if log["end"] else max((s["pass"] for s in log["states"]), default=0) for log in (pc, other)]
+    last = min(ends)
+    hard_keys = [k for k in STATE_KEYS if k not in SOFT_KEYS]
+    first, first_text, bad, soft, compared, last_same = None, None, 0, [], 0, 0
+    for p in sorted(q for q in set(sa) | set(sb) if q <= last):
+        if p not in sa or p not in sb:
+            diffs = [("(line)", "present" if p in sa else "missing", "present" if p in sb else "missing")]
+        else:
+            a, b = sa[p], sb[p]
+            diffs = [(k, a.get(k), b.get(k)) for k in hard_keys if a.get(k) != b.get(k) and not (k == "win" and a.get("win") == 0)]
+            for k in SOFT_KEYS:
+                d = abs((a.get(k) or 0) - (b.get(k) or 0))
+                if d > SOFT_LIMIT:
+                    diffs.append((k, a.get(k), b.get(k)))
+                elif d:
+                    soft.append((p, d))
+            compared += 1
+        if diffs:
+            bad += 1
+            if first is None:
+                first = p
+                first_text = ", ".join(f"{k} PC {x} vs Redux {y}" for k, x, y in diffs)
+        elif first is None:
+            last_same = p
+    ea = pc["end"]
+    if ea is not None and other["end"] is not None and ea.get("reason") == "end_pass" and ea["pass"] == other["end"]["pass"]:
+        d = [(k, ea.get(k), other["end"].get(k)) for k in hard_keys if ea.get(k) != other["end"].get(k)]
+        if d and first is None:
+            first, first_text = ea["pass"], "end state: " + ", ".join(f"{k} PC {x} vs Redux {y}" for k, x, y in d)
+            bad += 1
+    lines = []
+    if first is None:
+        lines.append(f"cross-check: SAME to pass {last} ({compared} state lines compared)")
+    else:
+        lines.append(f"cross-check: DIFFERENT, first at pass {first} (same to pass {last_same}): {first_text}")
+        lines.append(f"cross-check: {bad} of {compared} compared state lines differ")
+    if soft:
+        lines.append(f"cross-check: txt differs (soft) at {len(soft)} state lines, by at most {max(d for _, d in soft)} bytes")
+    return lines, first
+
+
 # --- running --------------------------------------------------------------------------------------------------------------
 
 class Result:
@@ -143,6 +203,8 @@ class Result:
         self.seconds = 0.0
         self.message = ""
         self.bios = None
+        self.stop_reason = None      # the PC backend: why the run ended (jev_pcrun.run_pc); None on Redux
+        self.steps = 0
 
 
 def checked_dir(path, what):
@@ -205,6 +267,9 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
         raise SetupError("live mode needs a player")
+    if presses and len(pressscript.press_env(presses)) > PRESS_ENV_MAX:
+        raise SetupError(f"{len(presses)} presses are too many for Redux: the list travels in one environment string, which Linux caps at "
+                         f"131,072 bytes (about 4,200 presses); the PC backend (--backend pc) has no such limit")
     redux = Path(redux).resolve()
     cue = Path(cue or ROOT / "build" / "us" / "MML.cue").resolve()
     elf = Path(elf or ROOT / "build" / "us" / "main.elf").resolve()
