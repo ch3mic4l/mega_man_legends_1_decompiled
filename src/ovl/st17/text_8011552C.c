@@ -1144,7 +1144,16 @@ void func_80117830(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_801178EC);
+void func_801178EC(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        D_800BBA90 = 0;
+        D_800BBAC8[0] = 0;
+        /* the f28 word is read through a plain pointer, not `arg0->f28`: as a struct field cc1 hoists the load above the two global stores */
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x28) /* PS1-layout */)->f09 = 4;
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x28) /* PS1-layout */)->state = 0;
+        func_80031824(PS1_P(u8, arg0->f24));
+    }
+}
 
 void func_80117948(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -1172,7 +1181,18 @@ void func_801179C0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117A40);
+void func_80117A40(s32 arg0, s32 arg1) {
+    D_800C356C[0] = -1;
+    D_800C356E[0] = 0x17;
+    D_800C356F[0] = (s8) arg1;
+    D_800C356D[0] = 0;
+    D_800C3571[0] = 0xFF;
+    D_800C3570[0] = 0xFF;
+    D_800C3560[0] = 0;
+    D_800C3562[0] = 0;
+    D_800C3564[0] = 0;
+    D_800C356A[0] = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
 
