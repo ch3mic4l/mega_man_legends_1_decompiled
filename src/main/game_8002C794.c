@@ -64,7 +64,7 @@ void func_8002C794(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
             h = func_80048E6C(arg0);
         }
         D_800ACE02[n * 6] = h;
-        D_800ACE04[n * 6] = *(u16 *)(arg0 + 0x18);
+        D_800ACE04[n * 6] = *(u16 *)(arg0 + 0x18); /* PS1-layout */
         /* the original's order of loads and stores (they can overlap when arg0 lies in the queue or on the count): +0x56 and +0x116 before the store
          * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
         w56 = *(u16 *)(arg0 + 0x56);
@@ -95,18 +95,18 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
 
     if (n < 0x40) {
         off = n * 12;
-        *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(arg0 + 0x14);
+        *(u16 *)((u8 *)D_800ACE00 + off) = *(u16 *)(arg0 + 0x14); /* PS1-layout */
         if (*(s8 *)(arg0 + 0x76) != 0) {
             h = *(s16 *)(arg0 + 0x16);
         } else {
             h = func_80048E6C(arg0);
-            w16 = *(s16 *)(arg0 + 0x16);
+            w16 = *(s16 *)(arg0 + 0x16); /* PS1-layout */
             if (h < (s32)w16) {
                 h = w16;
             }
         }
         *(s16 *)((u8 *)D_800ACE02 + off) = h;
-        D_800ACE04[n * 6] = *(u16 *)(arg0 + 0x18);
+        D_800ACE04[n * 6] = *(u16 *)(arg0 + 0x18); /* PS1-layout */
         w56 = *(u16 *)(arg0 + 0x56);
         D_800ACE08[n * 6] = arg1 | (arg3 << 14);
         cnt = D_800987D8_view[0];

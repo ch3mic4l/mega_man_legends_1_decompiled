@@ -940,6 +940,7 @@ extern u32 D_80137C88[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8012D810(StgAnim *a);
 void func_800319F4(u8 *);
+
 /* State 0 of the animation slot (entry 0 of D_80137D98, which func_8012D4DC dispatches on f08): starts the script D_80137C88[f03] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with func_8012D810 (the slot is released when the script is already over) and switches to state 1 (func_8012D5B4).
  * MATCHING; the order below is the one cc1 reloads f1C in (a read of f1C placed before the f18 store was folded into the register). */
@@ -956,15 +957,13 @@ void func_8012D518(StgRec *arg0) {
     a->fD = 0;
     a->fC = ticks;
     first = PS1_P(StgAnimCmd, a->f1C);
-    a->f18 = PS1_A(D_800AD168) + (first->lo + (first->hi << 8)) * 2;
+    a->f18 = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (func_8012D810(a)) {
         func_800319F4((u8 *)a);
     }
     arg0->f08 = 1;
 }
 
-s32 func_8012D810(StgAnim *a);
-void func_800319F4(u8 *);
 void func_8012D61C(StgRec *);
 void func_8012D5B4(StgRec *arg0) {
     arg0->f0D++;
@@ -978,7 +977,6 @@ void func_8012D5B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D61C);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8012D810(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->f20);
