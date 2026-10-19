@@ -163,7 +163,7 @@ void func_801208EC(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f8C = 0x200;
     arg0->f94 = 0x200;
-    arg0->f9C = 0x200;
+    arg0->f9C = 0x200; /* matching: the full word is stored first, then its low half is overwritten with 0x400 below; one final-value store changes nine lines and the size */
     arg0->f90 = 0;
     arg0->f98 = 0;
     *(s16 *)&arg0->f9C = 0x400; /* PS1-layout: a halfword over the low half of f9C */

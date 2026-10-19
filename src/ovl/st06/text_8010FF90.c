@@ -31,7 +31,7 @@ void func_80110398(StgRec *arg0) {
     } else {
         var_a1 = 1;
     }
-    if (var_a1 & 0xFF) {
+    if (var_a1 & 0xFF) { /* matching: the mask on the flag; testing var_a1 directly changes two lines and shrinks the function by 4 bytes */
         *(u16 *)(sub + 4) |= 0x801; /* PS1-layout */
     }
 }

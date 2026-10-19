@@ -89,6 +89,11 @@ void func_8010FCB4(StgRec *arg0) {
     arg0->f32C |= 0x41;
 }
 
+/* Two-state step of a stage object with the flag group at +0x328, run through the table that holds it (f0B is 0 on the first frame of a state and 1 after; state is 0 or 1). First frame of state 0: animation 4, the countdown f330 = 0x8D, f332 = 0; of state 1: animation 5 or 6 by bit 0 of f332. State 0 then counts f330 down,
+ * and while fA6 == 1 counts f332 up, steps the object by 0x100 (0x200 when f03 is set) and probes the hit word func_80049C24 returns: with the scene byte D_800C4C48 clear
+ * it notes the hit (func_80037738) and, by main's func_80037BB4 result (tile_row, 0 = none), spawns the effect at the position at +0x190 or +0x1A0 (bit 0 of the flag
+ * halfword at +0x328+0xA picks) and sets bit 0x400 of f32C for kind 9 or finishes; the position is then restored from pos2/fix2. When it finishes (a miss, a hit
+ * of tile_row below 6, or the countdown out) the state advances. State 1 waits for fA7 == -1 and resets to state 0 with flags 0x801 set in f32C. */
 void func_8010FD0C(StgRec *obj) {
     u8 finished = 0;
     St06Hit328 *grp = (St06Hit328 *)((u8 *)obj + 0x328); /* PS1-layout */

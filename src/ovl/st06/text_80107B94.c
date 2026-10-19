@@ -1445,7 +1445,7 @@ void func_8010C0F4(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f10 = PS1_A(D_80125158); /* stored before f158: the order the original schedules */
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     m->rot.x = 0;
     m->rot.z = 0;
     arg0->f78 = 0;
@@ -1528,7 +1528,7 @@ void func_8010C408(StgFx *h) {
         ((StgRec *)h)->f00 |= 2;
         func_8002F9EC((u8 *)h, (u8 *)0);
         ((StgRec *)h)->f158 = 0x02000200;
-        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout */
+        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
         ((StgRec *)h)->f15E = 0x4210;
         func_800322A8((u8 *)h, 0, 0);
         ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;

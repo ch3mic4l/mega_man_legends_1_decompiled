@@ -538,7 +538,7 @@ void func_80116048(StgRec *arg0) {
 void func_801160B4(StgRec *arg0) {
     StgTabRec *temp_s1;
 
-    temp_s1 = (StgTabRec *)arg0->f4E0;
+    temp_s1 = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 1, 0);
         func_80116A8C(arg0, temp_s1, 1);
@@ -565,11 +565,11 @@ void func_8011620C(StgRec *arg0) {
 void func_80116294(StgRec *arg0) {
     StgTabRec *temp_s1;
 
-    temp_s1 = (StgTabRec *)arg0->f4E0;
+    temp_s1 = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 4, 0);
         func_80116A8C(arg0, temp_s1, 8);
-        (*(u8 *)&arg0->f0D)++;
+        arg0->f0D++;
         arg0->state++;
     }
 }
@@ -658,7 +658,7 @@ void func_801168E0(StgRec *arg0) {
 void func_8011692C(StgRec *arg0) {
     StgTabRec *temp_s1;
 
-    temp_s1 = (StgTabRec *)arg0->f4E0;
+    temp_s1 = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x10, 0);
         func_80116A8C(arg0, temp_s1, 0);
