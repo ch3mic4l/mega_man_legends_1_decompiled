@@ -607,7 +607,37 @@ void func_8010BBC0(StgRec *arg0) {
     PS1_FN(StgFn, D_80130AFC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BBFC);
+void func_8002F9C4(u8 *, u8 *);
+extern u8 D_80130B18[];
+void func_8010BD0C(StgRec *arg0);
+void func_8010BBFC(StgRec *arg0) {
+    StgPos32 fix;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes the code) */
+    arg0->f15E = 0x4210;
+    arg0->f368 = 0;
+    *(u32 *)((u8 *)arg0 + 0x36C) = 0; /* PS1-layout */
+    fix = ((StgMove *)arg0)->fix;
+    *(StgPos *)((u8 *)arg0 + 0x374) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)arg0 + 0x374), (s32 *)&fix, arg0->f56, 0x100, 0, 0); /* PS1-layout */
+    arg0->f6E = 0x80;
+    arg0->fB0 = 0x80;
+    arg0->fB2 = 0x80;
+    arg0->f78 = (s32)PS1_A(D_80130B18);
+    arg0->f10 = 0;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_8010BD0C(arg0);
+}
 
 extern u32 D_80130B08[];
 void func_800322A8(u8 *, s32, s32);
@@ -692,7 +722,6 @@ void func_8010C1A8(ObjHdr *h) {
 
 extern u8 D_80130B60[];
 
-void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 
 void func_8010C1F4(StgRec *arg0) {
