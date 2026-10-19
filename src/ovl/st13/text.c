@@ -14,6 +14,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "bearing.h"
+#include "nearobj.h"
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
 void func_8010D718(u8 *);
@@ -2151,7 +2152,11 @@ void func_80104C9C(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104F10);
+void func_80104F10(StgRec *arg0) {
+    StgRec *obj = (StgRec *)func_80036294(*(s8 *)&arg0->f0C);
+    obj->f0C = (u8)(obj->f0C - 1);
+    func_80031988((u8 *)arg0);
+}
 
 extern u32 D_80117670[];
 
