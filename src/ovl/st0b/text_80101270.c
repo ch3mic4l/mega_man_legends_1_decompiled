@@ -2418,7 +2418,7 @@ void func_801070B0(void *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801070D0);
 
-void func_80107130(StgRec *arg0) {
+void func_80107130(StgRec *arg0, s32 *arg1) {
     arg0->f158 = 0x02000200;
     *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout: f15C and f15E as one word */
     arg0->f00 |= 2;
@@ -2429,7 +2429,7 @@ void func_80107130(StgRec *arg0) {
     arg0->state = 0;
 }
 
-void func_801071A0(StgRec *arg0) {
+void func_801071A0(StgRec *arg0, s32 *arg1) {
     if (arg0->state == 0) {
         arg0->pos.x = arg0->pos.x + 2;
         arg0->pos.y = arg0->pos.y - 1;
@@ -2438,7 +2438,7 @@ void func_801071A0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);
 
-void func_80107298(void) {}
+void func_80107298(StgRec *arg0, s32 *arg1) {}
 
 extern u32 D_8011B170[];
 
