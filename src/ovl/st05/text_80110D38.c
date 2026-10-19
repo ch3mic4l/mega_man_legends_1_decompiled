@@ -492,7 +492,20 @@ s32 func_8011161C(StgRec *arg0, u32 *arg1) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_8011168C);
+void func_800334C4(u8 *);
+void func_8011168C(StgRec *arg0) {
+    /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
+    s16 step = arg0->f46 + 4;
+    s16 ang = arg0->f54 + 0x20;
+
+    arg0->f54 = ang;
+    arg0->f46 = step;
+    if (ang > 0x400) {
+        arg0->f54 = 0x400;
+    }
+    func_80032538(arg0);
+    func_800334C4((u8 *)arg0);
+}
 
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0) {
