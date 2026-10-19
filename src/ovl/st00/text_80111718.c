@@ -2569,9 +2569,9 @@ void func_801161D4(StgRec *obj) {
     u32 hit;
     u32 *sel;
 
-    hit = D_80122620[obj->f03 & 1].w0 & 0xFFFFFF;
+    hit = D_80122620[obj->f03 & 1].w0 & 0x00FFFFFF; /* the low 24 bits are the damage; not an OT link */
     if (hit != 0) {
-        obj->f40 = 0xFFFFFF;
+        obj->f40 = 0x00FFFFFF;
     } else {
         obj->f09--;
         if (obj->f09 == 0) {
