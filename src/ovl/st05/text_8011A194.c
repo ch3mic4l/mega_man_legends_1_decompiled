@@ -2060,7 +2060,210 @@ void func_8011EC1C(StgRec *obj) {
     }
 }
 
+#ifdef NON_MATCHING
+extern u32 D_80131B94[];
+
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011EFF8.c (pc_functest). Not matched (docs/hard.md): the structure and the compare trees agree with the asm,
+ * but the compiler shares the stores of the opening cases (the C is 1,420 bytes, the original 1,448). */
+/* The animation-block step of the stage object's second state handler (entry 1 of the D_80131B1C table, the sibling of func_8011EC1C; the object's mode is obj->state, 0..9). A nonzero obj->f0D
+ * restarts the object: it is cleared, obj->f0B too, and the mode is loaded from obj->f0E. The first frame (obj->f0B == 0) marks the object started, zeroes the block's frame counter f04 and
+ * loads the mode's opening values (obj->fAC, the two table indices f0C and f10, flags of f00 and, in modes 0, 5, 8 and 9, the frame-table word D_80137F84 from D_80131B90 / D_80131B94 / D_80131B8C;
+ * modes 1, 2, 4, 7 and the ones above 9 do nothing). Every later frame advances f04 and, at fixed counts per mode, sets or clears the flag 4 of f00 (func_8011F5A0 reads it as "step the frames"), changes
+ * f10 / f0C or the animation number obj->fAC; mode 0 at 0x10 also sets the flag 1 and obj->f09 = 1 (the next state), mode 8 clears obj->fAD at 0x5A and 0x7D. What the modes are in the game is not known. */
+void func_8011EFF8(StgRec *obj) {
+    StgAnimBlk *blk = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
+    u32 frame_table;
+
+    if (obj->f0D != 0) {
+        u8 mode = obj->f0E;
+
+        obj->f0D = 0;
+        obj->f0B = 0;
+        obj->state = mode;
+    }
+    if (obj->f0B == 0) {
+        obj->f0B = 1;
+        blk->f04 = 0;
+        switch (obj->state) {
+        case 0:
+            obj->fAC = 4;
+            blk->f00 &= 0xFFFE;
+            frame_table = D_80131B90[0];
+            blk->f10 = 0xC;
+            blk->f0E = 0xFF;
+            blk->f12 = 0xFF;
+            blk->f0C = 7;
+            D_80137F84 = frame_table;
+            break;
+        case 3:
+            obj->fAC = 5;
+            blk->f0C = 8;
+            break;
+        case 5:
+            obj->fAC = 6;
+            obj->f108 = 0x13;
+            frame_table = D_80131B94[0];
+            blk->f10 = 0xF;
+            blk->f0C = 9;
+            D_80137F84 = frame_table;
+            break;
+        case 6:
+            obj->fAC = 7;
+            obj->f108 = 4;
+            break;
+        case 8:
+            frame_table = D_80131B90[0];
+            blk->f10 = 4;
+            blk->f0C = 0xB;
+            D_80137F84 = frame_table;
+            break;
+        case 9:
+            blk->f0C = 7;
+            frame_table = D_80131B8C[0];
+            D_80137F84 = frame_table;
+            blk->f00 |= 4;
+            break;
+        }
+    } else {
+        blk->f04 = blk->f04 + 1;
+        switch (obj->state) {
+        case 0:
+            switch (blk->f04) {
+            case 0x28:
+                blk->f00 |= 4;
+                break;
+            case 0x4B:
+                blk->f10 = 0xC;
+                blk->f00 &= 0xFFFB;
+                break;
+            }
+            if (blk->f04 == 0x10) {
+                blk->f00 |= 1;
+                obj->f09 = 1;
+            }
+            break;
+        case 1:
+            switch (blk->f04) {
+            case 0xA:
+                blk->f00 |= 4;
+                break;
+            case 0x50:
+                blk->f10 = 0xC;
+                blk->f00 &= 0xFFFB;
+                break;
+            }
+            break;
+        case 3:
+            switch (blk->f04) {
+            case 5:
+            case 0x32:
+            case 0x5A:
+                blk->f00 |= 4;
+                break;
+            case 0x1E:
+            case 0x55:
+            case 0x94:
+                blk->f10 = 0xC;
+                blk->f00 &= 0xFFFB;
+                break;
+            }
+            break;
+        case 5:
+            switch (blk->f04) {
+            case 0xA:
+                blk->f00 |= 4;
+                break;
+            case 0x32:
+            case 0xB4:
+                blk->f0C = 0xA;
+                break;
+            case 0xAA:
+                blk->f10 = 0xF;
+                blk->f00 &= 0xFFFB;
+                break;
+            case 0x36:
+            case 0xB8:
+                blk->f0C = 9;
+                break;
+            }
+            break;
+        case 6:
+            switch (blk->f04) {
+            case 5:
+            case 0xAA:
+                blk->f00 |= 4;
+                break;
+            case 0x87:
+            case 0xFF:
+                blk->f10 = 0xF;
+                blk->f00 &= 0xFFFB;
+                break;
+            case 0x28:
+            case 0xC8:
+                blk->f0C = 0xA;
+                break;
+            case 0x2C:
+            case 0xCC:
+                blk->f0C = 9;
+                break;
+            }
+            break;
+        case 8:
+            switch (blk->f04) {
+            case 0x1E:
+            case 0x46:
+            case 0x78:
+            case 0xC8:
+                blk->f00 |= 4;
+                break;
+            case 0x41:
+            case 0x73:
+            case 0xB9:
+            case 0xFF:
+                blk->f10 = 0xC;
+                blk->f00 &= 0xFFFB;
+                break;
+            }
+            switch (blk->f04) {
+            case 0x1E:
+                obj->fAC = 8;
+                blk->f0C = 7;
+                break;
+            case 0x46:
+                obj->fAC = 9;
+                break;
+            case 0x5A:
+            case 0x7D:
+                obj->fAD = 0;
+                break;
+            case 0xD2:
+                obj->fAC = 0xA;
+                break;
+            }
+            break;
+        case 9:
+            switch (blk->f04) {
+            case 1:
+                obj->fAC = 0xB;
+                break;
+            case 0xBE:
+            case 0x113:
+                obj->fAC = 0xC;
+                break;
+            case 0xF5:
+                obj->fAC = 0xD;
+                blk->f0C = 0xC;
+                blk->f10 = 0x10;
+                blk->f00 &= 0xFFFB;
+                break;
+            }
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EFF8);
+#endif
 
 
 void func_8011F5A0(StgRec *arg0) {
