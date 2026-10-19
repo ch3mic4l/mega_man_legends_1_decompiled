@@ -614,7 +614,26 @@ void func_80109D78(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80109FE0);
+void func_8010A04C(StgRec *arg0, StgFx *arg1);
+void func_8010A08C(StgRec *arg0, StgFx *arg1);
+void func_80109FE0(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
+        if (arg0->f0F & 1) {
+            func_8010A04C(arg0, fx);
+            arg0->f00 = 0;
+        } else {
+            func_8010A08C(arg0, fx);
+            arg0->f00 = 0;
+        }
+    } else {
+        arg0->f00 = 0;
+    }
+    func_800318D8((u8 *)arg0);
+}
 
 void func_8010A04C(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 7;
