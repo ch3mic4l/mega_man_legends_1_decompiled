@@ -2276,9 +2276,72 @@ void func_80115480(StgRec *arg0, u8 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801155A4);
+/* An opcode handler of func_80114504 (like func_8011466C, with the event 0x61E): state 0 opens the entry's message when func_801159F8 says the player is at the entry,
+ * state 1 waits for the answer, then sets 0x61E and 0x622. */
+void func_801155A4(StgRec *arg0, u8 *arg1) {
+    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61E) == 0) {
+        switch ((s8)arg1[8]) {
+        case 0:
+            if (func_801159F8(arg0, arg1) != 0) {
+                arg1[8] = 1;
+                func_80053A08(0, (s8)arg1[1]);
+                D_800B526D |= 0x40;
+                func_8002EE90(0x27E, 1);
+                arg0->f00 |= 1;
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001DA8C(0x61E);
+                D_800B526D &= 0xBF;
+                func_8002EE90(0x27E, 2);
+                arg0->f00 |= 1;
+                func_8001DA8C(0x622);
+            }
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801156C8);
+/* An opcode handler of func_80114504 with three states by the entry byte +8 (event 0x621 ends it): 0 waits for the player at the entry (func_801159F8) and event 0x620, then
+ * starts a 0x3C-pass wait (the halfword at +0xC); 1 counts it out, then opens the message of byte +1; 2 waits for the answer, then sets 0x621. */
+void func_801156C8(StgRec *arg0, u8 *arg1) {
+    /* PS1-layout: the halfword counter at +0xC of the table entry */
+    u16 *count = (u16 *)(arg1 + 0xC);
+
+    if (func_8001DA58(0x621) == 0) {
+        switch ((s8)arg1[8]) {
+        case 0:
+            if (func_801159F8(arg0, arg1) != 0) {
+                if (func_8001DA58(0x620) != 0) {
+                    arg1[8] = 1;
+                    D_800B526D |= 0x40;
+                    func_8002EE90(0x256, 1);
+                    arg0->f00 |= 1;
+                    *count = 0x3C;
+                }
+            }
+            func_8001DCD0(0x620);
+            break;
+        case 1:
+            *count = *count - 1;
+            if ((s16)*count < 0) {
+                arg1[8] = 2;
+                func_8002EE90(0x20, 1);
+                func_80053A08(0, (s8)arg1[1]);
+            }
+            break;
+        case 2:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001DA8C(0x621);
+                D_800B526D &= 0xBF;
+                func_8002EE90(0x276, 2);
+                arg0->f00 |= 1;
+            }
+            break;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
 
