@@ -341,7 +341,33 @@ void func_801016DC(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801017A0);
+void func_801017A0(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        PS1_P(StgRec, arg0->f28)->f00 |= 2;
+        PS1_P(StgRec, arg0->f2C)->f00 |= 2;
+        if (*Game_stage == 0xB) {
+            func_80101350(7);
+        } else {
+            func_80101350(2);
+        }
+        pl->savedFix.x = 0;
+        pl->savedFix.z = 0;
+        pl->savedFix.y = 0;
+        pl->f0D = 0;
+        pl->f0C = 0;
+    }
+    if (arg0->f10 == 0xF) {
+        PS1_P(StgRec, arg0->f28)->f09 = PS1_P(StgRec, arg0->f28)->f09 + 1;
+        PS1_P(StgRec, arg0->f2C)->f09 = PS1_P(StgRec, arg0->f2C)->f09 + 1;
+    }
+    if (arg0->f10 == 0x46) {
+        pl->f0C = 2;
+        pl->f0D = 0;
+    }
+}
 
 void func_8001E6C0(s32, s32, s32);
 extern u8 D_8010CC00[10 * 0x14];
