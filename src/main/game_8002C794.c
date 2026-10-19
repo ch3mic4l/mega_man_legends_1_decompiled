@@ -123,7 +123,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C8CC);
 /* Queues one record (up to 0x40 of them; D_800987D8 is the count) for func_8002CB18 to draw, like func_8002C8CC but from a position instead of an actor:
  * pos is 8 bytes of halfwords (x +0, y +2, z +4, +6 the next f6 value). The height is what the height probe func_80048EA4 finds at that position (no vector, no offset,
  * the mask 0xFFFF); the record gets x, the height, z, flags8 with the halfword +6 in bits 14.., the low 12 bits of low12 with div64 / 64 above them, and the
- * height's difference from y. */
+ * height's difference from y. Matches only in this spelling (the record's halfwords through the field arrays D_800ACE02.. and the scalar count) and only at this file's -G0
+ * (docs/compiler.md, eighth amendment); with QueueRec fields it is 49 differing lines at -G0 and at -G32. */
 void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
     u8 *pos = position;
     u32 n = D_800987D8;

@@ -300,10 +300,14 @@ main, unsigned char) and vary one axis.
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
   - The shadow-record queue (`func_8002C794`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `func_8002CBDC`) reads and writes the queue length
     `D_800987D8` by `lui`/`lw` (`lui at`/`sw`) per access, three times in each appender, where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form keeps one address
-    register (`func_8002CA10`: 31 differing lines and 272 bytes against 264 at `-G32`). `func_8002CFA4` (which clears the count and a second word) matches either way only with the `[]` form.
+    register (`func_8002CA10`, the committed T9zl spelling with `QueueRec` fields: 49 differing lines, 236 bytes against 264, score 3227, at `-G32` and at `-G0` alike; its field-array respelling with
+    the scalar count: 15 lines, 252 bytes against 264, score 375 at `-G32`, MATCH at `-G0`). `func_8002CFA4` (which clears the count and a second word) matches at `-G32` only with the `[]` form.
   - Measured for every FUNCTIONAL function of `game_8001F23C.c` (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32, 67 functions): the ones that change are the block's
-    (`func_8002CA10`: 31 lines at `-G32`, MATCH at `-G0` with a plain scalar `D_800987D8`; `func_8002CFA4`: MATCH at `-G0` with scalar externs) and four far from it (`func_8002037C` MATCH at
-    `-G0`, 0x8002037C, 32 bytes; `func_8002EE90` 141 to 129 lines, `func_8002F420` 83 to 71, `func_8002FBF4` 19 to 9), which stay at `-G32` here: a second block would need its own file on each
+    (`func_8002CA10`: **only the field-array respelling with a plain scalar `D_800987D8` matches at `-G0`; the committed T9zl `QueueRec` spelling is 49 lines at both settings**, see above;
+    `func_8002CFA4`: MATCH at `-G0` with scalar externs) and four far from it (`func_8002037C` MATCH at
+    `-G0`, 0x8002037C, 32 bytes; `func_8002EE90` 141 to 129 lines, `func_8002F420` 83 to 71, `func_8002FBF4` 19 to 9: the figures of the T9zl sweep, taken in the `-G N` mode before a linked ELF was resolved, not re-measured;
+    a re-run at the fix-round tip gives `func_8002EE90` 152 (`-G32`) / 148 (`-G0`), `func_8002F420` 94 / 99, `func_8002FBF4` 30 / 30 lines, so only `func_8002037C` is a clear `-G0` gain, and
+    in that mode the matching functions of the block show `i` lines of unresolved `%hi`/`%lo` names, not source differences), which stay at `-G32` here: a second block would need its own file on each
     side and its own approval.
   - The boundaries: none of the six functions (nor any function of 0x8002B000..0x80031418) has a `$gp` reference (`grep` of the asm), so the cut costs nothing. The block is the smallest
     contiguous range that holds `func_8002CA10` with its siblings `func_8002C794`, `func_8002C8CC`, `func_8002CB18` (the same queue) and `func_8002CFA4` (matches at `-G0` with a plain extern);

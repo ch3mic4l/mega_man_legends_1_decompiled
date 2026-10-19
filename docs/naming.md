@@ -957,4 +957,4 @@ Six functions converted by m7-card-t9zm got their comments and readable locals (
 | `st05 0x8012D61C` | same | func | kept: the palette step of an animation slot (blends the colour table half-way or fully, or copies it; called by `func_8012D5B4`) |
 | `st05 0x801021D4` | same | func | kept: a handler of the title controller's table `D_8012EE38`; sets the sprite object's mode to 4 at counter 0x19 |
 | `st05 0x801024FC` | same | func | kept: a handler of `D_8012EE38`; puts the fifth object at its rest position at counter 0 |
-| `main 0x8002CA10`, `0x8002CFA4` | same | func | now MATCHING at `-G0` (the field-array spelling with a scalar count; `docs/compiler.md`, eighth amendment); `func_8002C794`, `func_8002C8CC`, `func_8002CB18` stay FUNCTIONAL |
+| `main 0x8002CA10`, `0x8002CFA4` | same | func | now MATCHING at `-G0` (only in the field-array spelling with a scalar count; the `QueueRec` spelling is 49 lines at both settings; `docs/compiler.md`, eighth amendment); `func_8002C794`, `func_8002C8CC`, `func_8002CB18` stay FUNCTIONAL |

@@ -1649,7 +1649,7 @@ extern u32 D_80137F80;
 extern u32 D_80137F88;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011E92C.c (pc_functest). Not matched (docs/hard.md): 7 differing lines (score 35 with `--nonmatching`), the same
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011E92C.c (pc_functest). Not matched (docs/hard.md): 11 differing lines (score 55 with `--nonmatching`, a full build), the same
  * size (488 bytes); only a register differs (the colour 0x15E is kept in v1 instead of v0). */
 /* The per-step handler of the object that func_8011EB14 sets up (entry 6 of the ObjCall table D_8012D9A4; the slot loop of func_80017094 calls it with the record as an ObjHdr): saves the animation index
  * fAC in fAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour f15E (0x4210, or by the low bit of the scratchpad halfword 2: 0x3126 / 0x3547 while f09 is 0), keeps

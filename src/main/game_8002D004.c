@@ -973,9 +973,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8002FBF4.c (pc_functest). Not matched (docs/hard.md): the
- * file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw): 19 differing lines, 620 bytes against 640, score 610 with --nonmatching. With the
- * words as arrays (an experiment, not committed) the code is the original's except that in the bank loop the record pointer and the slot counter swap their registers
- * (9 differing lines, score 60). */
+ * file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw): 30 differing lines, 620 bytes against 640, score 675 with --nonmatching (a full build, linked ELF). With the
+ * words as arrays (an experiment, not committed; measured in T9zm r1 without the ELF's relocations, not re-run) the code is the original's except that in the bank loop the record
+ * pointer and the slot counter swap their registers (9 differing lines, score 60). */
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
 void func_80031930(u8 *rec);
