@@ -292,14 +292,12 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CBDC);
 #endif
 
-extern s32 D_800988FC;
-
 void func_8002CFA4(void) {
     func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
     D_800987D8 = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x04)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
-    D_800988FC = 0;
+    D_800988FC[0] = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0xE00;
 }

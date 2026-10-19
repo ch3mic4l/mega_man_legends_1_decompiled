@@ -25,9 +25,6 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-extern s32 D_800988FC[]; /* [] for the NON_MATCHING link (outside the gp window) */
-
-
 void func_8002D0D0(u8 *block, u32 offset);
 
 #ifdef NON_MATCHING
@@ -206,7 +203,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D4B8);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern s32 D_800988FC[]; /* their count */
 extern u8 D_800C0DC0[];
 
 #define LOAD_GTE_CTRL(m) \
