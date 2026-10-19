@@ -401,7 +401,32 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C024);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C070);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C55C);
+void func_8010C55C(StgRec *arg0) {
+    u32 temp_v0;
+
+    if (arg0->f0B == 0) {
+        arg0->f1DC = 0;
+        temp_v0 = arg0->f3B2 & 7;
+        arg0->f0E = 0;
+        /* the mode byte and the call are written in each arm; one shared call compiles differently */
+        if (temp_v0 == 0) {
+            arg0->fAC = 2;
+            arg0->f0B = 1;
+            arg0->fAD = 2;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else if (temp_v0 < 5U) {
+            arg0->fAC = 3;
+            arg0->f0B = 2;
+            arg0->fAD = 3;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            arg0->fAC = 6;
+            arg0->f0B = 3;
+            arg0->fAD = 6;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C5EC);
 
