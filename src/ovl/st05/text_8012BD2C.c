@@ -409,7 +409,7 @@ void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_801107D8(StgRec *arg0, s32 arg1, u8 *arg2);
 void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
-void func_80110B78(u8 *arg0);
+void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80110B98(ObjHdr *h);
@@ -936,7 +936,32 @@ void func_8012D4DC(StgRec *arg0) {
     PS1_FN(StgFn, D_80137D98[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D518);
+extern u32 D_80137C88[];
+extern u8 D_800AD168[]; /* main's image-word table */
+s32 func_8012D810(StgAnim *a);
+void func_800319F4(u8 *);
+/* State 0 of the animation slot (entry 0 of D_80137D98, which func_8012D4DC dispatches on f08): starts the script D_80137C88[f03] (it is both the first and the current entry),
+ * shows the first entry's frame for its ticks, steps once with func_8012D810 (the slot is released when the script is already over) and switches to state 1 (func_8012D5B4).
+ * MATCHING; the order below is the one cc1 reloads f1C in (a read of f1C placed before the f18 store was folded into the register). */
+void func_8012D518(StgRec *arg0) {
+    StgAnim *a = (StgAnim *)arg0;
+    StgAnimCmd *first;
+    u32 script;
+    u8 ticks;
+
+    script = D_80137C88[arg0->f03];
+    a->f20 = script;
+    a->f1C = script;
+    ticks = PS1_P(StgAnimCmd, a->f20)->dur;
+    a->fD = 0;
+    a->fC = ticks;
+    first = PS1_P(StgAnimCmd, a->f1C);
+    a->f18 = PS1_A(D_800AD168) + (first->lo + (first->hi << 8)) * 2;
+    if (func_8012D810(a)) {
+        func_800319F4((u8 *)a);
+    }
+    arg0->f08 = 1;
+}
 
 s32 func_8012D810(StgAnim *a);
 void func_800319F4(u8 *);
