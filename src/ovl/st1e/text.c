@@ -771,7 +771,47 @@ void func_80101FB0(StgRec *arg0) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801098F0), 0x2A, 0x33, 6));
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010200C);
+void func_8010200C(StgRec *arg0) {
+    s16 dur;
+    s16 cnt;
+
+    dur = PS1_P(s16, D_801098E8)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_801098E8; /* read-modify-write through the global's address, as the original does (plain `D_801098E8 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80101F54(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_801098EC; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_801098E8)[1]) { /* PS1-layout: duration halfword */
+                D_801098E8 += 4;
+                func_80101F54(arg0);
+            }
+        }
+    }
+    dur = PS1_P(s16, D_801098F0)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_801098F0; /* read-modify-write through the global's address, as the original does (plain `D_801098F0 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80101FB0(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_801098F4; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_801098F0)[1]) { /* PS1-layout: duration halfword */
+                D_801098F0 += 4;
+                func_80101FB0(arg0);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102134);
 
@@ -858,7 +898,47 @@ void func_801027BC(StgRec *arg0) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80109908), 0x33, 0x37, 5));
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102818);
+void func_80102818(StgRec *arg0) {
+    s16 dur;
+    s16 cnt;
+
+    dur = PS1_P(s16, D_80109900)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80109900; /* read-modify-write through the global's address, as the original does (plain `D_80109900 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80102760(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80109904; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80109900)[1]) { /* PS1-layout: duration halfword */
+                D_80109900 += 4;
+                func_80102760(arg0);
+            }
+        }
+    }
+    dur = PS1_P(s16, D_80109908)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80109908; /* read-modify-write through the global's address, as the original does (plain `D_80109908 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_801027BC(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_8010990C; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
+                D_80109908 += 4;
+                func_801027BC(arg0);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102940);
 
