@@ -326,7 +326,71 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101B58);
+u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2) {
+    u8 *rec;
+    u8 *table;
+    u8 *row_ptr;
+    u8 *entry;
+    u32 row_idx;
+    u32 entry_idx;
+
+    rec = func_80031418();
+    if (rec == NULL) {
+        return NULL;
+    }
+    table = rec + 0x88; /* PS1-layout */
+    rec[0] = 1; /* PS1-layout; stored first only to put the constant 1 in a1 before 0x12 (register order of the original) */
+    rec[2] = 0x12; /* PS1-layout */
+    rec[4] = 0; /* PS1-layout */
+    rec[3] = arg1; /* PS1-layout */
+    *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+    switch (arg1) {
+    case 0:
+        rec[0x88] = 0; /* PS1-layout */
+        rec[0x8B] = 3; /* PS1-layout */
+        rec[0x93] = 1; /* PS1-layout */
+        *(u32 *)(rec + 0x98) = 0x2E808080; /* PS1-layout */
+        break;
+    case 1:
+        rec[0x88] = 1; /* PS1-layout */
+        rec[0x8B] = 6; /* PS1-layout */
+        rec[0x93] = 1; /* PS1-layout */
+        *(u32 *)(rec + 0x98) = 0x2E404040; /* PS1-layout */
+        break;
+    case 3:
+        rec[0x88] = 4; /* PS1-layout */
+        rec[0x8B] = 6; /* PS1-layout */
+        rec[0x93] = 2; /* PS1-layout */
+        *(u32 *)(rec + 0x98) = 0x2E404040; /* PS1-layout */
+        break;
+    default:
+        func_80031824(rec);
+        return NULL;
+    }
+    table[1] = 0x3F; /* PS1-layout */
+    table[2] = arg0->f01; /* PS1-layout */
+    row_idx = 0;
+    *(u32 *)(table + 0xC) = 0; /* PS1-layout; after the row_idx = 0, which is where the original schedules it */
+    if (table[3] != 0) { /* PS1-layout */
+        do {
+            /* matching: row_idx and entry_idx are masked with & 0xFF at every use, including both loop tests (removing the row masks changes 27 listing lines, the entry masks nine) */
+            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; the index added to the base first, as in Stg_rowtab_create */
+            entry_idx = 0;
+            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
+            do {
+                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry_idx += 1;
+                *(s32 *)entry = PS1_A(arg2);
+                entry[4] = 0; /* PS1-layout */
+                entry[5] = 0; /* PS1-layout */
+                *(s16 *)(entry + 6) = 0; /* PS1-layout */
+            } while ((entry_idx & 0xFF) < 8);
+            row_idx += 1;
+            arg2 += 8;
+        } while ((row_idx & 0xFF) < table[3]); /* PS1-layout */
+    }
+    return rec;
+}
 
 void func_80101D04(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;

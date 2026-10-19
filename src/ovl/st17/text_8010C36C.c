@@ -268,7 +268,7 @@ typedef struct {
 PS1_LAYOUT(StgPointsExt, 0x158);
 
 void func_80036478(u8 *, u8, u32);
-s32 func_80101B58(StgRec *, s32, void *);
+u8 *func_80101B58(StgRec *, s8, u8 *);
 extern u32 D_8009884C;
 /* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
 typedef struct {
@@ -335,7 +335,7 @@ void func_8010C994(StgRec *arg0, s32 *h) {
     }
     *(u8 *)((u8 *)arg1 + 0x1E) /* PS1-layout */ = ent[9]; /* PS1-layout */
     *(s32 *)((u8 *)arg1 + 0xC) /* PS1-layout */ = func_80105A0C(arg0, 0, (u8 *)arg1 + 0x20); /* PS1-layout */
-    *(s32 *)((u8 *)arg1 + 0x10) /* PS1-layout */ = func_80101B58(arg0, 1, (u8 *)arg1 + 0x38); /* PS1-layout */
+    *(s32 *)((u8 *)arg1 + 0x10) /* PS1-layout */ = PS1_A(func_80101B58(arg0, 1, (u8 *)arg1 + 0x38)); /* PS1-layout */
     arg1->pts.f14 = 2;
     *(s16 *)((u8 *)arg1 + 0x18) /* PS1-layout */ = 0;
     *(s16 *)((u8 *)arg1 + 0x1A) /* PS1-layout */ = 0;
