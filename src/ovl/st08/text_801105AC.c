@@ -419,7 +419,18 @@ void func_80111370(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111420);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_8011154C);
+void func_8011154C(StgRec *arg0) {
+    if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
+        ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
+        ((StgFx *)arg0)->f20 = ((StgFx *)arg0)->f20 - (rand() & 3);
+        ((StgFx *)arg0)->f1E = ((StgFx *)arg0)->f1E - (((StgFx *)arg0)->f0F + (rand() & 3));
+        ((StgFx *)arg0)->f0E--;
+        ((StgFx *)arg0)->f24 += 2;
+        ((StgFx *)arg0)->f18 += 0xFFFEFEFF;
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 extern u32 D_8011833C[];
 
