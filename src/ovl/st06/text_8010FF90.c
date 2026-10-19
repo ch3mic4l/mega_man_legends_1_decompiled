@@ -16,7 +16,113 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_8010FF90);
+void func_8010FF90(StgRec *arg0) {
+    StgGrp328 *grp;
+    StgPos sp10;
+    s32 temp_s2;
+    s32 temp_v0;
+    u8 *temp_s0;
+
+    grp = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    if (arg0->f0B == 0) {
+        arg0->f0B = 1;
+        switch (arg0->state) {
+        case 0:
+            arg0->fAC = 7;
+            arg0->f330 = 0x44;
+            return;
+        case 1:
+            arg0->fAC = 8;
+            arg0->f330 = 0xE;
+            func_8001A050(0xED, &arg0->pos);
+            return;
+        case 3:
+            arg0->fAC = 9;
+            arg0->f330 = 0x1E;
+            return;
+        case 4:
+            arg0->fAC = 0xA;
+            arg0->f330 = 0x14;
+            return;
+        }
+    } else {
+        arg0->f330 = (s16)(arg0->f330 - 1);
+        switch (arg0->state) {
+        case 0:
+            if (grp->f08 == 0) {
+                arg0->f44 = 0;
+                arg0->f0B = 0;
+                arg0->state = arg0->state + 1;
+                return;
+            }
+            arg0->f44 = -0x90;
+            func_8002FEA4((u8 *)arg0, -0x90, 0, 0);
+            if (func_80049C24((u8 *)arg0) != 0) {
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+            break;
+        case 1:
+            if (grp->f08 == 0) {
+                arg0->state = arg0->state + 1;
+                grp->f08 = 0xF;
+            }
+            break;
+        case 2:
+            if (grp->f08 == 0) {
+                arg0->f0B = 0;
+                arg0->f44 = 0;
+                arg0->state = arg0->state + 2;
+                return;
+            }
+            arg0->f44 = 0x400;
+            func_8002FEA4((u8 *)arg0, 0x400, 0, 0);
+            temp_v0 = func_80049C24((u8 *)arg0);
+            if (temp_v0 != 0) {
+                temp_s2 = func_80037BB4(temp_v0);
+                if (*D_800C4C48 == 0) {
+                    func_80037738(temp_v0, 0xF);
+                    if (temp_s2 != 0) {
+                        sp10 = *(StgPos *)&arg0->f180[0];
+                        sp10.x = sp10.x - (rsin(arg0->f56) >> 5);
+                        sp10.z = sp10.z - (rcos(arg0->f56) >> 5);
+                        func_80110734(&sp10);
+                    }
+                }
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                temp_s0 = (u8 *)&arg0->pos;
+                arg0->f44 = -0x80;
+                arg0->f0B = 0;
+                arg0->state = arg0->state + 1;
+                func_800398F8(0x10, 0x400, 0x2000, temp_s0);
+                func_8001A050(0xEE, (StgPos *)temp_s0);
+                return;
+            }
+            break;
+        case 3:
+            if (grp->f08 == 0) {
+                arg0->f0B = 0;
+                arg0->state = arg0->state + 1;
+            }
+            if (arg0->f44 < 0) {
+                arg0->f44 = (s16)(arg0->f44 + 0x10);
+            } else {
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                arg0->f44 = 0;
+            }
+            func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+            return;
+        case 4:
+            if (grp->f08 == 0) {
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+                grp->f04 |= 0x801;
+            }
+            break;
+        }
+    }
+}
 
 void func_80110398(StgRec *arg0) {
     s32 var_a1;
