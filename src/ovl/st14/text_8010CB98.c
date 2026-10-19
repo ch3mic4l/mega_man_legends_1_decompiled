@@ -1584,8 +1584,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111C7C);
 
 extern u8 D_80115EB4[];
 
-void func_80111D48(u8 *arg0) {
-    StgRec *r = (StgRec *)arg0;
+void func_80111D48(StgRec *r) {
     VECTOR scale;
     MATRIX *mat;
 
@@ -1610,7 +1609,9 @@ void func_80111D48(u8 *arg0) {
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
 
-void func_80111E10(u8 *arg0) {
+void func_80111E10(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+
     if (D_800B5334 == PS1_A(arg0)) {
         if (func_8001DA58(0x635) == 0) {
             func_8001DA8C(0x635);
