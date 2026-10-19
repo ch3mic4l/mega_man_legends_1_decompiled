@@ -19,6 +19,7 @@
 #include "mojislot.h"
 #include "psyq/libgpu.h"
 #include "ovl/st06_decls.h"
+#include "gamehelpers.h"
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80117290);
 
 void func_80117784(u8 *arg0) {
@@ -1709,7 +1710,29 @@ void func_8011F2B0(StgRec *arg0) {
     PS1_FN(StgFn, D_8012B82C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011F2EC);
+extern u32 D_800C4C6C[];
+extern VECTOR D_8012B838[1];
+void func_8011F2EC(StgRec *arg0) {
+    StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
+
+    ((StgMove *)arg0)->pos = src->pos;
+    ((StgMove *)arg0)->fix = src->fix;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->fB4 = 0x808080;
+    arg0->f78 = 0;
+    arg0->f8C = 0x1000;
+    arg0->f90 = 0;
+    arg0->f94 = 0x1000;
+    arg0->f98 = 0;
+    arg0->f9C = 0x1000;
+    arg0->fA0 = 0;
+    *(u32 *)((u8 *)arg0 + 0xA4) = 0; /* PS1-layout; the four bytes fA4..fA7 cleared by one word store */
+    arg0->fA8 = 0;
+    arg0->f08 += 1;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, D_8012B838);
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+}
 
 void func_8011F3DC(StgRec *arg0) {
     StgMove *src = PS1_P(StgMove, D_800C4C6C[0]);
