@@ -657,7 +657,38 @@ void func_801170E0(StgRec *arg0) {
 
 void func_801171E0(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801171E8);
+void func_801172D8(StgRec *arg0);
+void func_801173B0(StgRec *arg0);
+void func_801171E8(StgRec *arg0) {
+    u8 *temp_v0;
+    StgMove *m;
+
+    switch (arg0->state) {
+    case 0:
+        func_801172D8(arg0);
+        return;
+    case 1:
+        temp_v0 = func_80031518();
+        if (temp_v0 != NULL) {
+            m = (StgMove *)temp_v0;
+            temp_v0[0] = 1; /* PS1-layout */
+            temp_v0[2] = 5; /* PS1-layout */
+            temp_v0[3] = 0; /* PS1-layout */
+            temp_v0[0xF] = arg0->f01; /* PS1-layout */
+            m->pos = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
+            m->fix.x = (s32)((u32)m->pos.x << 0x10);
+            m->fix.y = (s32)((u32)m->pos.y << 0x10);
+            m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        }
+        func_8001A050(0x1BA, &arg0->pos);
+        arg0->state += 1;
+        return;
+    case 2: /* kept next to default: without it the switch compiles to a different compare order */
+    default:
+        func_801173B0(arg0);
+        return;
+    }
+}
 
 void func_801172D8(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80)) & 0xFFF);
