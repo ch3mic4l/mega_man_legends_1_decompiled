@@ -428,7 +428,32 @@ void func_8010C55C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C5EC);
+void func_8010C5EC(StgRec *arg0) {
+    u16 temp_v1;
+
+    if (arg0->f0B == 0) {
+        temp_v1 = arg0->f3B2;
+        arg0->f1DC = 0;
+        arg0->f0E = 0;
+        /* the stores and the call are written in each arm: a shared tail takes the mode from a constant, the original reloads fAC */
+        if ((temp_v1 & 0xF) < 5) {
+            arg0->fAC = 2;
+            arg0->f0B = 1;
+            arg0->fAD = 2;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else if ((temp_v1 & 7) < 0xA) { /* always true ((temp_v1 & 7) < 8), so the last arm is unreachable; kept as the original code: the expected asm has the andi 7 / sltiu 0xA test and an else changes 14 lines and the size */
+            arg0->fAC = 3;
+            arg0->f0B = 2;
+            arg0->fAD = 3;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            arg0->fAC = 6;
+            arg0->f0B = 3;
+            arg0->fAD = 6;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    }
+}
 
 void func_8010C684(StgRec *arg0) {
     u32 k;
