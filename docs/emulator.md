@@ -610,7 +610,7 @@ presses that are down, Redux needs a hold of at least 4) are `frame_probe.lua`'s
 
 Every subcommand takes `--backend redux|pc` (default `redux`): `pc` runs `build/pc/pc_game` instead of Redux, see "The PC backend" below; `play --backend pc
 --crosscheck redux` replays the script it made on Redux and compares the two logs; `replay SCRIPT --backend redux --compare PC_PROBE.LOG` (or the
-other way round) does the same for a script and a log you have. `--end-pass`, `--from-pass` and `--step` of `replay` default to those of the `--compare` log.
+other way round) does the same for a script and a log you have (`--text-tolerance BYTES` on both: the explicit relaxed `txt` comparison). `--end-pass`, `--from-pass` and `--step` of `replay` default to those of the `--compare` log.
 
 All three run `redux/boot_smoke.lua` with `MML_SMOKE_NO_INPUT=1` and `redux/jev_probe.lua` through `MML_SMOKE_PROBE` (headless,
 `-no-ui -interpreter -softgpu`, `nice`, own process group, timeout; pass `--redux ~/MML1/bin/pcsx-redux/pcsx-redux` from a worktree).
@@ -797,7 +797,9 @@ A <BUTTON[+BUTTON...]|-> <hold>    press that chord from this pass for <hold> pa
 Q <text>                           end the run (reason `player quit: <text, 80 characters>`)
 ```
 
-No reply within `--jev-wait` seconds (default 120, the Redux side's `MML_JEV_WAIT_S`), a closed FIFO, a line over 4,096 bytes, or a reply that is none of the
+No reply within `--jev-wait` seconds (default 120, the Redux side's `MML_JEV_WAIT_S`), a state FIFO that stays full for that long (no reader, or one that
+does not read: the state descriptor is nonblocking and a write waits with `poll(POLLOUT)` up to a monotonic deadline of `--jev-wait`, going on after a partial
+write or `EINTR`; reason `player: the state pipe stayed full within the wait`), a closed FIFO, a line over 4,096 bytes, or a reply that is none of the
 two (unknown button, hold under 4, no hold) ends the run with an `error` line; Python raises `RunFailed` as it does for Redux. The FIFOs must be FIFOs
 (`O_RDWR`, checked with `fstat`). The log (`--jev-log`, under `build/`, opened through `pc_out_open`) is `redux/jev_probe.lua`'s: `jev 1 mode=<live|replay>
 backend=pc`, the `S` lines, an `act pass=<P> buttons=<chord|-> hold=<H>` line per reply, and a last `end pass=<P> errors=<n> midpass=0 reason=<text> <state
@@ -836,13 +838,26 @@ reason: ...` and written to `result.json` as `end_reason`):
 
 **The cross-check** (`jev_run.crosscheck`; `play --backend pc --crosscheck redux`, or `replay SCRIPT --backend redux --compare PC_PROBE.LOG` / the other
 way round): a PC run's press script is replayed on Redux with the schedule and the end pass of the PC log, and the two logs are compared at every pass
-both logged, up to the earlier end, on every field except `cd` (the counter is not the same count on the two backends; "Same-moment frames" has
-the constant 2 for `cd:` moments), with two allowances: `win` while the PC log's word is still 0 (before the game sets it, Redux's RAM holds what the
-BIOS left: 0x80010... at passes 1-121), and `txt`, a soft field (a difference of at most 64 bytes is counted and shown, not a difference: the text
-position follows the print speed, see the finding below). The end line is compared only when the PC run ended at its end pass; a run that stopped at a
-closure stub ends in the middle of a pass, which Redux cannot be stopped at, so the comparison ends at the last state line. Output:
-`cross-check: SAME to pass N (k state lines compared)` or `cross-check: DIFFERENT, first at pass P (same to pass Q): <field> PC a vs Redux b, ...`, and
-the number of lines that differ; exit 1 on a difference.
+both logged, up to the earlier end, with **one field comparator** (`jev_run.field_diffs`) for the samples and the end state alike, on every field except
+`cd` (the counter is not the same count on the two backends; "Same-moment frames" has the constant 2 for `cd:` moments), **`txt` included**. One allowance:
+`win` while the PC run has not shown a window yet and Redux's word is not a window id (before the game sets it, Redux's RAM holds what the BIOS left:
+0x80010... at passes 1-121; `jev_run.window_is_boot_residue`); once the PC run has had a window, a 0 is a difference, and 0 against a valid Redux window id
+is one from the start. The end line is compared only when the PC run ended at its end pass (the protocol reason `end_pass`, which the parsed log keeps;
+`Result.stop_reason` is the display text); a run that stopped at a closure stub ends in the middle of a pass, which Redux cannot be stopped at, so the
+comparison ends at the last state line. Output: `cross-check: SAME to pass N (k state lines compared)` or `cross-check: DIFFERENT, first at pass P (same to pass Q):
+<field> PC a vs Redux b, ...`, the number of lines that differ and, when the first difference is only `txt`, `first difference outside txt: pass P: ...` (or `none`),
+so that a text lag does not hide a movement or health difference; exit 1 on a difference. **The relaxed mode is explicit:** `--text-tolerance BYTES`
+(`play --crosscheck`, `replay --compare`; default 0) lets a `txt` difference of at most that many bytes through (the message text's parse position follows the print
+speed, which the two backends time a little apart, see the finding below), and the result then says `cross-check: SAME except text to pass N` with a line giving
+how many state lines differ in `txt`, the first pass and the largest difference; never a plain SAME. The same-backend comparison (`replay --compare` with a log of the
+same backend, and `--check-replay`) is exact on every field, `txt` and the end state included.
+
+**Replaying a run that ended at a closure stub.** The stub fires in the middle of pass P (the end line says `end pass=P`, with the state at the abort), but
+`--jev-end-pass P` ends a run at the top of P. So the default `--check-replay` runs and a same-backend `replay --compare` of a stop log replay the PC build to
+`--jev-end-pass P+1` (`jev_play.replay_end_pass`): they reach the stub again and compare the stop identity (`pc_missing_func:_name_(0x...)`), the stop pass and
+the state at the stop (`jev_run.compare_trajectories`); a replay that does not stop, or stops elsewhere, is a difference. A cross-backend comparison keeps P (Redux
+cannot stop mid-pass). `replay --compare LOG` takes the schedule from the log's state lines (first pass, gcd of the gaps); one state line keeps its own pass
+(its step reaches the log's end pass, so the replay logs that line and no other), and a log with none needs `--from-pass` and `--step` (setup error, exit 2).
 
 **The user's route on both backends (m7-jevpc, item 3, 2026-10-18).** The user played `pc_game --window` from the title to the second door of the first
 stage (it stopped at `pc_missing_func: func_800485E4`), then recorded the same walk in Redux: 172 presses, end pass 3262 (the route and Redux's state log
@@ -868,7 +883,9 @@ are local files, never committed). Replayed with `game_run.py --press-file ROUTE
 | 3241 / end | rec | 36 | -256 | 6560 | 2048 | 3 | 0 | |
 | 3241 / end | rep / pc | 31 | -351 | -8513 | 1312 | 3 | 0 | |
 
-* **`pc` and `rep` agree** on every field of all 109 state lines and on the end state (`jev_run.crosscheck`: `SAME to pass 3262`), but `txt`: 14 state
+* **`pc` and `rep` agree** on every field of all 109 state lines and on the end state but `txt` (`jev_run.crosscheck` with `--text-tolerance 64`: `SAME except text to
+  pass 3262`; by default it says `DIFFERENT, first at pass 781 (same to pass 751): txt PC 1388593 vs Redux 1388594`, `14 of 109 compared state lines differ`, `first
+  difference outside txt: none`; the `win` residue of passes 1-121 is not a difference): 14 state
   lines differ by 1-9 bytes (the message text's parse position; the PC types a few glyphs later than Redux, first at pass 781 where a window opens, and
   the lag grows to 9 bytes over a long window; no field that matters follows it). The `win` word aside (passes 1-121), **the PC reproduces Redux's replay
   exactly**: no PC bug shows on this route.
@@ -895,7 +912,7 @@ active exception`) when a run gets to frame ≈ 32,768: twice, with different sc
 
 | script (made on the PC backend) | cross-check |
 |---|---|
-| the user's route, 172 presses, 3,262 passes | `SAME to pass 3262` (109 state lines; only `txt` soft); see the table above |
+| the user's route, 172 presses, 3,262 passes | `SAME except text to pass 3262` with `--text-tolerance 64` (109 state lines; `txt` differs at 14, by at most 9 bytes), strict `DIFFERENT, first at pass 781: txt`, nothing outside `txt`; see the table above |
 | `play --dry-run --preamble ROUTE --from-pass 3262 --end-pass 15000` (2,094 presses) | `SAME to pass 15000` (1,957 state lines) |
 | the real Jev run from the route (3,174 presses, to pass 21,274) | `SAME to pass 15616` (2,060 state lines), where Redux died (frame 32,760) |
 | `play --dry-run` from the default preamble, `--end-pass 12000` (1,227 presses) | **DIFFERENT, first at pass 5208** (same to 5202) |
