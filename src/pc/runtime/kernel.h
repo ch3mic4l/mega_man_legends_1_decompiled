@@ -88,5 +88,8 @@ void pc_kernel_undeliver_internal(u32 desc, u32 spec);
 #define PC_RAND_SEED_INITIAL 0x00AFB97Fu
 int psyq_rand(void);
 void psyq_srand(u32 seed);
+/* How many times psyq_rand has been called since the program started (the Jev state line's `rand_calls`; redux/jev_probe.lua counts the entries of
+ * main's `rand` wrapper the same way). Wraps at 2^32; srand does not reset it. */
+u32 psyq_rand_calls(void);
 
 #endif /* PC_KERNEL_H */

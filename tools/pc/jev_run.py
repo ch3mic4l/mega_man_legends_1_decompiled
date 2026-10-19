@@ -103,7 +103,16 @@ def parse_probe_log(text):
     return out
 
 
-STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel", "txt", "stun", "lock", "fire")
+STATE_KEYS = ("stage", "win", "x", "y", "z", "yaw", "hp", "gmode", "mode", "msg", "ask", "sel", "txt", "stun", "lock", "fire", "rand_calls")
+OPTIONAL_KEYS = ("rand_calls",)        # in the logs since m7-jevtools: compared only when both sides have it (an older log has no such field)
+
+
+def rand_symbol(symbols):
+    """The address of main's `rand` wrapper (the BIOS A(2Fh) call every `jal rand` of main and the overlays goes through), for the call count."""
+    for name, addr, _, _ in symbols:
+        if name == "rand":
+            return addr
+    raise SetupError("symbol(s) not in the ELF: rand")
 
 
 def state_fields(state):
@@ -114,7 +123,8 @@ def state_fields(state):
 def field_diffs(a, b, keys=STATE_KEYS):
     """[(key, a's value, b's value)] of the keys on which two state dicts (a sample or an end line) differ. The one comparator of the sample
     comparison, the end-state comparison and the cross-check: no field is left out of one of them."""
-    return [(k, a.get(k), b.get(k)) for k in keys if a.get(k) != b.get(k)]
+    return [(k, a.get(k), b.get(k)) for k in keys
+            if a.get(k) != b.get(k) and not (k in OPTIONAL_KEYS and (a.get(k) is None or b.get(k) is None))]
 
 
 def closure_stop(log):
@@ -131,7 +141,7 @@ def compare_trajectories(a, b):
     for p in sorted(set(sa) | set(sb)):
         if p not in sa or p not in sb:
             out.append(f"pass {p}: only in the {'first' if p in sa else 'second'} log")
-        elif {k: v for k, v in sa[p].items() if k != "cd"} != {k: v for k, v in sb[p].items() if k != "cd"}:
+        elif [d for d in field_diffs(sa[p], sb[p], tuple(sorted((set(sa[p]) | set(sb[p])) - {"cd"})))]:
             out.append(f"pass {p}: {sa[p]} vs {sb[p]}")
         if len(out) >= 10:
             break
@@ -219,6 +229,14 @@ def crosscheck(pc, other, text_tolerance=0):
         if all(k == "txt" for k, _, _ in entries[0][2]):
             rest = next((e for e in entries if any(k != "txt" for k, _, _ in e[2])), None)
             lines.append(f"cross-check: first difference outside txt: {'pass ' + str(rest[0]) + ': ' + text(rest) if rest else 'none'}")
+        elif any(k == "rand_calls" for k, _, _ in entries[0][2]):
+            # the count of rand() calls differs at the first difference: the two backends have made a different number of draws (a shifted
+            # actor-update pass, docs/pc-port.md "Timing"); say whether anything else differs there, and where else first
+            others = [k for k, _, _ in entries[0][2] if k != "rand_calls"]
+            rest = next((e for e in entries if any(k != "rand_calls" for k, _, _ in e[2])), None)
+            lines.append("cross-check: the rand() call count differs" + (" alone" if not others else f" with {', '.join(others)}")
+                         + f" at the first difference; first difference outside rand_calls: "
+                         + (f"pass {rest[0]}: {text(rest)}" if rest else "none"))
     if soft:
         lines.append(f"cross-check: txt differs by at most {text_tolerance} bytes (--text-tolerance) at {len(soft)} state lines, first at pass "
                      f"{soft[0][0]}, by at most {max(d for _, d in soft)} bytes")
@@ -390,8 +408,8 @@ def run_probe(mode, presses, out, *, end_pass=0, from_pass=0, step=6, synth="", 
                 smoke.write_syms(elf, smoke_syms, ranges=smoke.SMOKE_RANGES)
                 psyms = redux_frame.probe_syms(symbols, exe)
                 jev_syms = work / "jev_syms.lua"
-                jev_syms.write_text(smoke.syms_lua({k: psyms[k] for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp",
-                                                                          "Loop_top")}))
+                jev_syms.write_text(smoke.syms_lua({**{k: psyms[k] for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp", "Loop_top")},
+                                                    "Rand": rand_symbol(symbols)}))
                 raw_dir = work / "raw"
                 raw_dir.mkdir()
                 result = work / "result.txt"

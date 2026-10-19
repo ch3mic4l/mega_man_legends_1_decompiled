@@ -1605,7 +1605,7 @@ class FakeRun:
 def fake_redux(monkeypatch, tmp_path, run_group):
     for n in ("redux", "cue", "elf", "exe"):
         (tmp_path / n).write_text("x")
-    monkeypatch.setattr(smoke, "elf_symbols", lambda elf: [])
+    monkeypatch.setattr(smoke, "elf_symbols", lambda elf: [("rand", 0x80012345, 16, "T")])
     monkeypatch.setattr(smoke, "write_syms", lambda elf, path, ranges=None: Path(path).write_text(""))
     monkeypatch.setattr(smoke, "syms_lua", lambda d: "")
     monkeypatch.setattr(jev_run.redux_frame, "probe_syms", lambda symbols, exe: {k: 0 for k in
@@ -2072,7 +2072,7 @@ DRIVER = textwrap.dedent('''
         (tmp / n).write_text("x")
     child = tmp / "child.py"
     child.write_text(CHILD)
-    smoke.elf_symbols = lambda elf: []
+    smoke.elf_symbols = lambda elf: [("rand", 0x80012345, 16, "T")]
     smoke.write_syms = lambda elf, path, ranges=None: Path(path).write_text("")
     smoke.syms_lua = lambda d: ""
     jev_run.redux_frame.probe_syms = lambda symbols, exe: {k: 0 for k in ("Game_stage", "Main_entry", "Cd_request_finish", "Main_gp", "Loop_top")}
@@ -3403,6 +3403,65 @@ def test_the_cross_check_names_the_first_pass_and_every_field_that_differs_there
     assert lines[1] == "cross-check: 2 of 4 compared state lines differ"
 
 
+def r_line(p, calls, extra=""):
+    return s_line(p, extra) + f" rand_calls={calls}"
+
+
+R_END = "end pass=91 errors=0 midpass=0 reason=end_pass " + PC_LINE
+
+
+def test_the_cross_check_names_a_rand_call_count_that_differs_alone_and_where_the_first_other_field_differs_if_any():
+    """m7-jevtools: the count of rand() calls is a state field; a difference in it alone is reported as such (the draws are shifted)."""
+    a = pc_log(r_line(1, 100), r_line(31, 2167), r_line(61, 2181), r_line(91, 2195), end=R_END + " rand_calls=2195")
+    b = pc_log(r_line(1, 100), r_line(31, 2181), r_line(61, 2195), r_line(91, 2209), backend="redux", end=R_END + " rand_calls=2209")
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 31
+    assert lines[0] == "cross-check: DIFFERENT, first at pass 31 (same to pass 1): rand_calls PC 2167 vs Redux 2181"
+    assert lines[1] == "cross-check: 4 of 4 compared state lines differ"          # three samples and the end state
+    assert lines[2] == "cross-check: the rand() call count differs alone at the first difference; first difference outside rand_calls: none"
+    # the same logs with a later difference in another field: the first line is still the count, the extra line names the other field
+    a = pc_log(r_line(1, 100), r_line(31, 2167), r_line(61, 2181, "yaw=3960"), end=R_END + " rand_calls=2195")
+    b = pc_log(r_line(1, 100), r_line(31, 2181), r_line(61, 2195, "yaw=3704"), backend="redux", end=R_END + " rand_calls=2209")
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 31 and lines[0].endswith("rand_calls PC 2167 vs Redux 2181")
+    assert lines[2].startswith("cross-check: the rand() call count differs alone at the first difference; first difference outside rand_calls: "
+                               "pass 61: yaw PC 3960 vs Redux 3704, rand_calls PC 2181 vs Redux 2195")
+
+
+def test_the_cross_check_with_the_count_and_another_field_at_the_same_pass_says_so():
+    a = pc_log(r_line(1, 100), r_line(31, 2167, "yaw=3960"))
+    b = pc_log(r_line(1, 100), r_line(31, 2181, "yaw=3704"), backend="redux")
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 31 and lines[0] == ("cross-check: DIFFERENT, first at pass 31 (same to pass 1): yaw PC 3960 vs Redux 3704, "
+                                        "rand_calls PC 2167 vs Redux 2181")
+    assert "the rand() call count differs with yaw at the first difference" in lines[2]
+
+
+def test_the_existing_verdicts_do_not_change_with_equal_counts_or_with_an_older_log_that_has_none():
+    # equal counts: the verdicts of the other fields are exactly what they were
+    a = pc_log(r_line(1, 100), r_line(31, 200), r_line(61, 300, "x=120 hp=70"), end=R_END + " rand_calls=400")
+    b = pc_log(r_line(1, 100), r_line(31, 200), r_line(61, 300), backend="redux", end=R_END + " rand_calls=400")
+    a["end"]["pass"] = 91
+    lines, first = jev_run.crosscheck(a, b)
+    assert first == 61 and lines[0] == "cross-check: DIFFERENT, first at pass 61 (same to pass 31): x PC 120 vs Redux 100, hp PC 70 vs Redux 80"
+    assert len(lines) == 2
+    same = jev_run.crosscheck(pc_log(r_line(1, 5), r_line(31, 6)), pc_log(r_line(1, 5), r_line(31, 6), backend="redux"))
+    assert same == (["cross-check: SAME to pass 60 (2 state lines compared)"], None)
+    # a log from before the count existed (no field) against one that has it: the field is not compared
+    old = pc_log(s_line(1), s_line(31), s_line(60))
+    new = pc_log(r_line(1, 5), r_line(31, 6), r_line(60, 7), backend="redux", end=R_END.replace("pass=91", "pass=60") + " rand_calls=7")
+    assert jev_run.crosscheck(old, new) == (["cross-check: SAME to pass 60 (3 state lines compared)"], None)
+    assert jev_run.compare_trajectories(old, new) == []
+
+
+def test_the_same_backend_comparison_sees_a_different_count():
+    a = pc_log(r_line(1, 100), r_line(31, 200), end=R_END.replace("pass=91", "pass=60") + " rand_calls=300")
+    b = pc_log(r_line(1, 100), r_line(31, 214), end=R_END.replace("pass=91", "pass=60") + " rand_calls=314")
+    diffs = jev_run.compare_trajectories(a, b)
+    assert diffs[0].startswith("pass 31: ") and any(d == "end rand_calls: 300 vs 314" for d in diffs)
+    assert jev_run.compare_trajectories(a, a) == []
+
+
 REDUX_RESIDUE = "win=2147549536"          # 0x80010... : what the BIOS left in the window word before the game set it
 
 
@@ -3650,28 +3709,40 @@ def test_the_backend_switch_picks_the_runner(monkeypatch, tmp_path):
     assert seen == ["pc", "redux"]
 
 
-def test_crosscheck_and_window_record_need_the_right_backend(capsys):
+def test_crosscheck_needs_the_pc_backend(capsys):
     assert jev_play.main(["play", "--dry-run", "--crosscheck", "redux"]) == 2 and "needs --backend pc" in capsys.readouterr().out
-    assert jev_play.main(["record", "--backend", "pc", "--window", "--end-pass", "9", "--out", "build/pc/jev/test-rec-pc-window"]) == 2
-    assert "no window" in capsys.readouterr().out
 
 
-def test_record_on_the_pc_backend_writes_the_preamble_and_the_synthetic_presses(monkeypatch, tmp_path, capsys):
-    seen = {}
+def pad_log_text(*lines, end_pass=300, midpass=0):
+    return ("jev 1 mode=record backend=pc\n" + "".join(l + "\n" for l in lines)
+            + f"end pass={end_pass} errors=0 midpass={midpass} reason=end_pass " + PC_LINE + "\n")
+
+
+def test_record_on_the_pc_backend_is_the_pad_recorder_with_the_synthetic_feed_or_the_window(monkeypatch, tmp_path, capsys):
+    """`record --backend pc` runs pc_game in record mode (the `--jev-record` pad log), hands it --synth in canonical form and --window as given,
+    and writes the script from the `pad` lines exactly as the Redux recorder does. No real program and no window opens here."""
+    seen = []
 
     def fake_run(mode, presses, out, **kw):
-        seen["mode"], seen["presses"] = mode, presses
-        text = "jev 1 mode=replay backend=pc\n" + s_line(1) + "\nend pass=9 errors=0 midpass=0 reason=end_pass " + PC_LINE + "\n"
+        seen.append((mode, [p["spec"] for p in presses], kw))
+        text = pad_log_text(s_line(1), "pad 100 0x0010", "pad 106 0x0000", "pad 200 0x4080", "pad 210 0x0000", midpass=3)
         return types.SimpleNamespace(log=jev_run.parse_probe_log(text), seconds=0.1, end_sha1=None, stop_reason="end pass")
 
     monkeypatch.setattr(jev_pcrun, "run_pc", fake_run)
     pre = tmp_path / "pre.txt"
     pre.write_text("pass:5 START\n")
-    rc = jev_play.main(["record", "--backend", "pc", "--end-pass", "9", "--preamble", str(pre), "--synth", "100|UP|6", "--check-replay", "0",
-                        "--out", "build/pc/jev/test-rec-pc"])
-    assert rc == 0 and seen["mode"] == "replay" and [p["spec"] for p in seen["presses"]] == ["pass:5", "pass:100"]
+    rc = jev_play.main(["record", "--backend", "pc", "--end-pass", "300", "--preamble", str(pre), "--synth", "100|UP|6;200|CROSS+LEFT|10",
+                        "--check-replay", "0", "--out", "build/pc/jev/test-rec-pc"])
+    assert rc == 0 and seen[0][0] == "record" and seen[0][1] == ["pass:5"]
+    assert seen[0][2]["synth"] == "100|UP|6;200|LEFT+CROSS|10" and seen[0][2]["window"] is False
     script = (jev_play.ROOT / "build/pc/jev/test-rec-pc/script.txt").read_text()
-    assert "pass:5 START" in script and "pass:100 UP,6" in script and "end pass" in capsys.readouterr().out
+    assert "pass:100 UP,6" in script and "pass:200 LEFT+CROSS,10" in script and "midpass changes ignored: 3" in script
+    assert "recorded 4 pad changes -> 2 presses, end pass 300" in capsys.readouterr().out
+    # the window: no end pass needed, no replay check, no synthetic feed; the user plays
+    rc = jev_play.main(["record", "--backend", "pc", "--window", "--out", "build/pc/jev/test-rec-pc-window"])
+    assert rc == 0 and seen[1][2]["window"] is True and seen[1][2]["synth"] == "" and seen[1][2]["step"] == 30
+    assert "close the window to stop" in capsys.readouterr().out
+    assert len(seen) == 2                                                    # no replay checks after a window run
 
 
 def test_replay_across_backends_runs_the_compared_logs_schedule_and_prints_the_cross_check(monkeypatch, tmp_path, capsys):
