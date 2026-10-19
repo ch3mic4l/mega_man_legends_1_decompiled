@@ -20,7 +20,7 @@ extern s8 Game_stage[], D_80089F04[];
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this file is -G0 (D1 amendment 2026-10-18, eighth); 41 lines still differ from the original (docs/hard.md, m7-userpath51): the answer's compare chain is `beq 1`, `slti 2`, `slti 4` and every form of C
+/* FUNCTIONAL: this file is -G0 (D1 amendment 2026-10-18, eighth); 43 lines still differ from the original (docs/hard.md, m7-userpath51): the answer's compare chain is `beq 1`, `slti 2`, `slti 4` and every form of C
  * tried (a `switch` with `default` first is the closest) leaves a `blez` or a range test in place of the `slti 2`; the registers of the loop's pointer, counter and offset are permuted; and the original
  * loads the address of the request bytes anew (`lui`) for the clearing store, where the canonical array declarations of scene.h let the compiler share it. The functest stays as the check. */
 /* The stage 5 and 6 timers' set-up (func_8003AD14 calls it when either of the bytes D_800C1B74 / D_800C1B75 is set): in stage 5 (and then, with its own copy of everything, in stage 6)
