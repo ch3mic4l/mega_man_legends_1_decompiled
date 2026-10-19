@@ -288,29 +288,29 @@ extern u32 D_80098A58;
  * D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until the group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10
  * releases the player (func_8002EE90(0x3FE, 2), func_80042314, f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
-void func_80106B10(StgRec *arg0) {
+void func_80106B10(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f08) {
+    switch (obj->f08) {
     case 0:
-        func_80106974(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_80106974(obj);
+        obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_801073A4((u8 *)arg0) & 0xFF) {
-            func_800322A8((u8 *)arg0, 0, 0);
+        if (func_801073A4((u8 *)obj) & 0xFF) {
+            func_800322A8((u8 *)obj, 0, 0);
         } else {
-            func_800322A8((u8 *)arg0, 2, 0x10);
-            arg0->f308 = arg0->f308 | 2;
+            func_800322A8((u8 *)obj, 2, 0x10);
+            obj->f308 = obj->f308 | 2;
         }
-        arg0->f08 = arg0->f08 + 1;
+        obj->f08 = obj->f08 + 1;
         /* fallthrough */
     case 2:
-        if (pl->f184 != PS1_A(arg0)) {
+        if (pl->f184 != PS1_A(obj)) {
             break;
         }
-        if (func_801073F0((u8 *)arg0) & 0xFF) {
-            arg0->f08 = arg0->f08 + 1;
+        if (func_801073F0((u8 *)obj) & 0xFF) {
+            obj->f08 = obj->f08 + 1;
         } else {
             pl->f184 = 0;
         }
@@ -322,85 +322,85 @@ void func_80106B10(StgRec *arg0) {
             pl->f448 = 0x30;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
             func_8002EE90(0x3FE, 1);
-            arg0->f00 = arg0->f00 | 1;
-            arg0->f06 = arg0->f06 | 1;
-            arg0->f08 = arg0->f08 + 1;
+            obj->f00 = obj->f00 | 1;
+            obj->f06 = obj->f06 | 1;
+            obj->f08 = obj->f08 + 1;
         }
         break;
     case 4:
-        arg0->f08 = arg0->f08 + 1;
+        obj->f08 = obj->f08 + 1;
         break;
     case 5:
-        if (!(arg0->f308 & 2)) {
-            func_800322A8((u8 *)arg0, 1, 0);
-            func_8001A050(0x103, &arg0->pos);
+        if (!(obj->f308 & 2)) {
+            func_800322A8((u8 *)obj, 1, 0);
+            func_8001A050(0x103, &obj->pos);
         } else {
-            arg0->f08 = arg0->f08 + 1;
+            obj->f08 = obj->f08 + 1;
         }
-        arg0->f08 = arg0->f08 + 1;
+        obj->f08 = obj->f08 + 1;
         break;
     case 7:
-        if (func_801073A4((u8 *)arg0) & 0xFF) {
-            s32 v = arg0->f0D;
+        if (func_801073A4((u8 *)obj) & 0xFF) {
+            s32 v = obj->f0D;
 
             if (v == 0) {
-                func_80063BC8(PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E);
+                func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
             } else if (v == 1) {
-                func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0);
+                func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
             } else if (v & 0x80) {
-                s32 n = ((v & 0x7F) << 8) | arg0->f0E;
+                s32 n = ((v & 0x7F) << 8) | obj->f0E;
 
                 func_8005C150(2, 1, (n * 10) / 10, 0);
-                func_8001DA8C((s8)arg0->f0C + 0x400);
-            } else if ((s8)arg0->f0E == -1) {
+                func_8001DA8C((s8)obj->f0C + 0x400);
+            } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
-                s32 c = (s8)arg0->f0C;
+                s32 c = (s8)obj->f0C;
 
                 if (c == 0x40 || c == 0x42) {
-                    func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0xC);
+                    func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 0, arg0->f0E, 0);
+                    func_8005C150(2, 0, obj->f0E, 0);
                 }
-                func_8001DA8C((s8)arg0->f0C + 0x400);
+                func_8001DA8C((s8)obj->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
             func_8005C150(2, 2, 0, 0);
         }
-        arg0->f08 = arg0->f08 + 1;
+        obj->f08 = obj->f08 + 1;
         break;
     case 8:
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (!(arg0->f308 & 2)) {
-            func_800322A8((u8 *)arg0, 2, 0);
-            func_8001A050(0x104, &arg0->pos);
+        if (!(obj->f308 & 2)) {
+            func_800322A8((u8 *)obj, 2, 0);
+            func_8001A050(0x104, &obj->pos);
         } else {
-            arg0->f08 = arg0->f08 + 1;
+            obj->f08 = obj->f08 + 1;
         }
-        arg0->f08 = arg0->f08 + 1;
+        obj->f08 = obj->f08 + 1;
         break;
     case 6:
     case 9:
-        if (arg0->fA7 < 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (obj->fA7 < 0) {
+            obj->f08 = obj->f08 + 1;
         }
-        func_80032488(arg0);
+        func_80032488(obj);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
-        arg0->f308 = arg0->f308 & 0xFFFD;
-        arg0->f08 = 1;
+        obj->f308 = obj->f308 & 0xFFFD;
+        obj->f08 = 1;
         break;
     }
-    func_80051B68((u8 *)arg0, 1, 0, 0);
-    func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, (u8 *)&arg0->f320, 0x04000000, 0, 0x80);
-    *(u32 *)&arg0->f320 = 0; /* PS1-layout: the word +0x320 */
+    func_80051B68((u8 *)obj, 1, 0, 0);
+    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)&obj->f320, 0x04000000, 0, 0x80);
+    *(u32 *)&obj->f320 = 0; /* PS1-layout: the word +0x320 */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106B10);

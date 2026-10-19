@@ -495,13 +495,13 @@ extern u32 D_8011C020[];
 
 /* The wrapper of the actor slots whose handler is picked by the record's byte +3 (the row D_8011C020): saves the position, the 16.16 position and the angles of the
  * last frame (pos2 = pos, fix2 = fix, rot2 = rot), runs the handler, and with flag 2 of byte +0 set runs func_8002C8CC with 0xC and 0x200. */
-void func_801068A8(StgRec *arg0) {
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_8011C020[arg0->f03])(arg0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+void func_801068A8(StgRec *obj) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn, D_8011C020[obj->f03])(obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
 }
 
@@ -512,47 +512,47 @@ extern u8 D_8011C03C[], D_8011C048[]; /* the animation rows of the object (head 
  * byte +2, whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bits 1 and 2, size words 0x200, colour 0x4210, the height from func_80048E6C,
  * the animation rows D_8011C03C / D_8011C048, the group's flags 0 and word 0x08880000, the box (-0x30, -0x48, 0, 0x48), func_80036478 on +0x328, and the point
  * func_801074F0 gives for the box turned by the heading +0x56, added to the record's position, in +0x310. */
-void func_80106974(StgRec *arg0) {
-    s16 *box = (s16 *)((u8 *)arg0 + 0x318); /* PS1-layout: the box halfwords from +0x318 */
-    u16 *sum = (u16 *)((u8 *)arg0 + 0x310); /* PS1-layout: the three halfwords of the position copy */
+void func_80106974(StgRec *obj) {
+    s16 *box = (s16 *)((u8 *)obj + 0x318); /* PS1-layout: the box halfwords from +0x318 */
+    u16 *sum = (u16 *)((u8 *)obj + 0x310); /* PS1-layout: the three halfwords of the position copy */
     StgPos p;
     s32 v;
 
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f64 = 0x40;
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    arg0->f15E = 0x4210;
-    arg0->pos.y = func_80048E6C((u8 *)arg0);
-    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
-    arg0->f78 = PS1_A(D_8011C048);
-    arg0->f10 = PS1_A(D_8011C03C);
-    arg0->f44 = 0xA;
-    arg0->f46 = 0;
-    arg0->f48 = 0;
-    arg0->f74 = 0;
-    arg0->f308 = 0;
-    *(StgPos *)((u8 *)arg0 + 0x310) = arg0->pos; /* PS1-layout */
+    obj->f54 = 0;
+    obj->f58 = 0;
+    obj->f64 = 0x40;
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    obj->f15E = 0x4210;
+    obj->pos.y = func_80048E6C((u8 *)obj);
+    obj->f20 = (u32)(s32)obj->pos.y << 16;
+    obj->f78 = PS1_A(D_8011C048);
+    obj->f10 = PS1_A(D_8011C03C);
+    obj->f44 = 0xA;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    obj->f74 = 0;
+    obj->f308 = 0;
+    *(StgPos *)((u8 *)obj + 0x310) = obj->pos; /* PS1-layout */
     box[0] = -0x30;
     box[1] = -0x48;
     box[3] = 0x48;
-    arg0->f31C = 0;
-    *(u32 *)((u8 *)arg0 + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
-    arg0->f30A = 0;
-    func_80036478((u8 *)arg0 + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    func_801074F0(&p, arg0->f56, box[0], box[1], arg0->f31C);
-    *(StgPos *)((u8 *)arg0 + 0x310) = p; /* PS1-layout */
-    sum[0] += (u16)arg0->pos.x;
-    sum[1] += (u16)arg0->pos.y;
-    sum[2] += (u16)arg0->pos.z;
-    v = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[8];
-    arg0->f09 = 0;
-    arg0->f6E = v;
-    arg0->fB0 = v;
-    arg0->fB2 = v;
+    obj->f31C = 0;
+    *(u32 *)((u8 *)obj + 0x30C) = 0x08880000; /* PS1-layout: a word over f30C and f30E */
+    obj->f30A = 0;
+    func_80036478((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
+    func_801074F0(&p, obj->f56, box[0], box[1], obj->f31C);
+    *(StgPos *)((u8 *)obj + 0x310) = p; /* PS1-layout */
+    sum[0] += (u16)obj->pos.x;
+    sum[1] += (u16)obj->pos.y;
+    sum[2] += (u16)obj->pos.z;
+    v = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[8];
+    obj->f09 = 0;
+    obj->f6E = v;
+    obj->fB0 = v;
+    obj->fB2 = v;
 }
 
 INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_801053B8", D_801000CC);
