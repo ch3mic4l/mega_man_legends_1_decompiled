@@ -615,6 +615,7 @@ void func_8010DF28(StgRec *arg0) {
 }
 
 void func_8010DFB8(StgRec *arg0) {
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
 
@@ -1396,6 +1397,7 @@ s32 func_8010FB10(StgRec *arg0) {
     u32 step;
     s32 hit;
     s32 lim; /* int, not u8: the compare below is signed (slt) */
+    /* kept s8: widening replaces the return-path byte sign extension and shrinks the function by 4 bytes */
     s8 ret;
 
     ret = 0;
@@ -1416,6 +1418,7 @@ s32 func_8010FB10(StgRec *arg0) {
         hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x370 /* PS1-layout */, arg0->f56, 0);
         *(u32 *)&arg0->f354 = hit;
         arg0->f15E = 0x7FFF;
+        /* assignment inside the short-circuit condition kept: a plain ret = 1 before the if changes the scheduling */
         if (lim < (s32)(u16)arg0->f354.w || (ret = 1, arg0->f6E == 0)) {
             ret = -1;
             arg0->f354.w = 0;
@@ -1432,6 +1435,7 @@ s32 func_8010FB10(StgRec *arg0) {
         if (hit & 0xFFFF0000) {
             *(u32 *)(ext + 0xC) = hit + 0x800; /* PS1-layout */
         }
+        /* word-wide high-half clear kept: a halfword store sh replaces the lhu/nop/sw and shrinks the function by 8 bytes */
         *(u32 *)(ext + 0xC) = *(u16 *)(ext + 0xC); /* PS1-layout */
     }
     return ret;

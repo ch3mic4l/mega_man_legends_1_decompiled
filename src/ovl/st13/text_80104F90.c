@@ -2822,6 +2822,7 @@ void func_8010D7A0(StgRec *arg0) {
 
     timer = *(u8 *)&arg0->f385 - 1;
     *(u8 *)&arg0->f385 = timer;
+    /* low-byte zero test kept: a direct byte test emits andi 0xFF instead of the original sll 24, and a full-width test would lose the wraparound */
     if (((u32)timer << 0x18) == 0) {
         arg0->f44 = 0x50;
         *(u8 *)&arg0->f385 = 0x78;
@@ -2855,6 +2856,7 @@ void func_8010D85C(StgRec *arg0) {
 
 void func_8010D88C(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
 
@@ -3231,6 +3233,7 @@ void func_8010ED8C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EDF4);
 
 void func_8010EEAC(StgRec *arg0) {
+    /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 
     cur = arg0->f56;
@@ -3934,6 +3937,7 @@ s32 func_8011043C(StgRec *arg0) {
     u32 step;
     s32 hit;
     s32 lim; /* int, not u8: the compare below is signed (slt) */
+    /* kept s8: widening replaces the return-path byte sign extension and shrinks the function by 4 bytes */
     s8 ret;
 
     ret = 0;
@@ -3954,6 +3958,7 @@ s32 func_8011043C(StgRec *arg0) {
         hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x370 /* PS1-layout */, arg0->f56, 0);
         *(u32 *)&arg0->f354 = hit;
         arg0->f15E = 0x7FFF;
+        /* assignment inside the short-circuit condition kept: a plain ret = 1 before the if changes the scheduling */
         if (lim < (s32)(u16)arg0->f354.w || (ret = 1, arg0->f6E == 0)) {
             ret = -1;
             arg0->f354.w = 0;
@@ -3970,6 +3975,7 @@ s32 func_8011043C(StgRec *arg0) {
         if (hit & 0xFFFF0000) {
             *(u32 *)(ext + 0xC) = hit + 0x800; /* PS1-layout */
         }
+        /* word-wide high-half clear kept: a halfword store sh replaces the lhu/nop/sw and shrinks the function by 8 bytes */
         *(u32 *)(ext + 0xC) = *(u16 *)(ext + 0xC); /* PS1-layout */
     }
     return ret;

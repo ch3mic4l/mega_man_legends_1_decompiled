@@ -2546,12 +2546,14 @@ void func_8011171C(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->fB4 = 0x808080;
     arg0->f78 = 0;
+    /* matrix components initialized word-wise: typed MATRIX component stores change the schedule and grow the function by 20 bytes */
     arg0->f8C = 0x1000;
     arg0->f90 = 0;
     arg0->f94 = 0x1000;
     arg0->f98 = 0;
     arg0->f9C = 0x1000;
     arg0->fA0 = 0;
+    /* fA4..fA7 cleared together by one word store: four byte clears change the schedule and grow the function by 12 bytes */
     *(u32 *)((u8 *)arg0 + 0xA4) = 0; /* PS1-layout; the four bytes fA4..fA7 cleared by one word store */
     arg0->fA8 = 0;
     arg0->f08 += 1;
@@ -3660,6 +3662,7 @@ void func_80115A28(StgRec *arg0) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;
+    /* kept as a signed byte: widening changes the register allocation and frame (function shrinks by 4 bytes) */
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)arg0 + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
@@ -3707,6 +3710,7 @@ void func_80115E9C(StgRec *arg0) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;
+    /* kept as a signed byte: widening changes the register allocation and frame (function shrinks by 4 bytes) */
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)arg0 + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */

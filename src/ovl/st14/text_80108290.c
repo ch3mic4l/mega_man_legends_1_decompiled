@@ -440,6 +440,7 @@ void func_80109EA4(StgRec *arg0) {
 
     timer = *(u8 *)&arg0->f385 - 1;
     *(u8 *)&arg0->f385 = timer;
+    /* low-byte zero test kept: a direct byte test emits andi 0xFF instead of the original sll 24, and a full-width test would lose the wraparound */
     if (((u32)timer << 0x18) == 0) {
         arg0->f44 = 0x50;
         *(u8 *)&arg0->f385 = 0x78;
@@ -473,6 +474,7 @@ void func_80109F60(StgRec *arg0) {
 
 void func_80109F90(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
 
@@ -893,6 +895,7 @@ void func_8010B4F8(StgRec *arg0) {
 }
 
 void func_8010B5B0(StgRec *arg0) {
+    /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 
     cur = arg0->f56;
@@ -1117,6 +1120,7 @@ void func_8010BE08(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BE54);
 
 void func_8010BEE4(StgRec *arg0) {
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
 

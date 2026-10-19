@@ -1721,12 +1721,14 @@ void func_8011F2EC(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->fB4 = 0x808080;
     arg0->f78 = 0;
+    /* matrix components initialized word-wise: typed MATRIX component stores change the schedule and grow the function by 20 bytes */
     arg0->f8C = 0x1000;
     arg0->f90 = 0;
     arg0->f94 = 0x1000;
     arg0->f98 = 0;
     arg0->f9C = 0x1000;
     arg0->fA0 = 0;
+    /* fA4..fA7 cleared together by one word store: four byte clears change the schedule and grow the function by 12 bytes */
     *(u32 *)((u8 *)arg0 + 0xA4) = 0; /* PS1-layout; the four bytes fA4..fA7 cleared by one word store */
     arg0->fA8 = 0;
     arg0->f08 += 1;

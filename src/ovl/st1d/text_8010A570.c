@@ -128,6 +128,7 @@ void func_8010AB28(StgRec *arg0) {
 }
 
 void func_8010ABE0(StgRec *arg0) {
+    /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 
     cur = arg0->f56;

@@ -824,6 +824,7 @@ void func_801094D4(StgRec *arg0) {
 
     timer = *(u8 *)&arg0->f385 - 1;
     *(u8 *)&arg0->f385 = timer;
+    /* low-byte zero test kept: a direct byte test emits andi 0xFF instead of the original sll 24, and a full-width test would lose the wraparound */
     if (((u32)timer << 0x18) == 0) {
         arg0->f44 = 0x50;
         *(u8 *)&arg0->f385 = 0x78;
@@ -857,6 +858,7 @@ void func_80109590(StgRec *arg0) {
 
 void func_801095C0(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
 
