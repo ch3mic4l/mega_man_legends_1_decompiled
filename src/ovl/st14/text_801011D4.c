@@ -17,6 +17,7 @@
 #include "psyq/libc.h"
 #include "bearing.h"
 #include "stgreq_ids.h"
+#include "stgmove.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -428,7 +429,32 @@ void func_801032E0(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801032E8);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_8010335C);
+s32 func_80048D08(s32 arg0, s16 *arg1);
+void func_8010335C(StgRec *arg0) {
+    s16 sp10[3];
+
+    *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x32) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    arg0->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers and scheduling */
+    arg0->f40 = 0x2C808080;
+    arg0->f0D = 0x28;
+    arg0->f09 = 0;
+    arg0->f0E = 0x78;
+    if (arg0->f0C == 0) {
+        sp10[0] = -0x900;
+        sp10[1] = -0x12B;
+        sp10[2] = -0x2300;
+        func_8003AC9C(func_80048D08(2, sp10), 0x61302);
+    } else {
+        sp10[0] = -0x1700;
+        sp10[1] = -0x2AB;
+        sp10[2] = -0x2300;
+        func_8003AC9C(func_80048D08(2, sp10), 0x61402);
+    }
+}
 
 extern u32 D_80115544[];
 
@@ -438,7 +464,6 @@ void func_8010343C(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 extern s16 D_800B5206[];
-s32 func_80048D08(s32 arg0, s16 *arg1);
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
  * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(func_80048D08(2, offset), key) at a side offset chosen by
@@ -831,9 +856,37 @@ void func_801047EC(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104808);
+void func_80104808(StgRec *arg0) {
+    s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_8010487C);
+    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+        arg0->f08 = 2;
+        arg0->f0B = 0x10;
+        func_8001DA8C(0x7B2U);
+        func_8001A050(0x105, &arg0->f38);
+    }
+}
+
+void func_8010487C(StgRec *door) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
+
+    record_words[6] = 0x1000;
+    record_words[8] = 0x1000;
+    record_words[10] = 0x1000;
+    record_words[7] = 0;
+    record_words[9] = 0;
+    *(s16 *)&record_words[6] = (u32)door->f0B << 8;
+    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
+    door->f0B -= 1;
+    if (door->f0B == 0) {
+        door->f08 += 1;
+        door->f00 &= 0xFD;
+        func_8001A008(0x185, 0, 0);
+        func_8001DCD0(0x7B2);
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
+    }
+}
 
 void func_80104940(StgRec *r) {
     if (func_8001DA58(0x7B0U) != 0) {
@@ -878,7 +931,22 @@ void func_80104940(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104A6C);
+void func_80104A6C(StgRec *arg0) {
+    arg0->f0B = arg0->f0B - 1;
+    if (arg0->f0B == 0) {
+        arg0->f08++;
+        func_8001A008(0x186, 0, 0);
+        func_8001DCD0(0x7B2U);
+    }
+    /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x18) = (0x10 - arg0->f0B) << 8; /* PS1-layout */
+    RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+}
 
 void func_80104B0C(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
@@ -1299,4 +1367,46 @@ void func_80106568(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80106694);
+void func_80106694(StgRec *rec) {
+    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 height;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 1;
+        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+    case 1:
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB0, &rec->pos);
+        }
+        rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
+        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            if (*(u16 *)group & 0x10) {
+                rec->f0E = 4;
+            } else {
+                rec->f0E = 2;
+            }
+        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            if (*(u16 *)group & 0x10) {
+                rec->f0E = 4;
+            } else {
+                rec->f0E = 2;
+            }
+        } else if (*(u16 *)group & 0x10) {
+            *(u16 *)group |= 1;
+        }
+        break;
+    }
+}

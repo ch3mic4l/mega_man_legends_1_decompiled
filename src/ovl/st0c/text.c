@@ -341,7 +341,33 @@ void func_801016DC(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801017A0);
+void func_801017A0(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        PS1_P(StgRec, arg0->f28)->f00 |= 2;
+        PS1_P(StgRec, arg0->f2C)->f00 |= 2;
+        if (*Game_stage == 0xB) {
+            func_80101350(7);
+        } else {
+            func_80101350(2);
+        }
+        pl->savedFix.x = 0;
+        pl->savedFix.z = 0;
+        pl->savedFix.y = 0;
+        pl->f0D = 0;
+        pl->f0C = 0;
+    }
+    if (arg0->f10 == 0xF) {
+        PS1_P(StgRec, arg0->f28)->f09 = PS1_P(StgRec, arg0->f28)->f09 + 1;
+        PS1_P(StgRec, arg0->f2C)->f09 = PS1_P(StgRec, arg0->f2C)->f09 + 1;
+    }
+    if (arg0->f10 == 0x46) {
+        pl->f0C = 2;
+        pl->f0D = 0;
+    }
+}
 
 void func_8001E6C0(s32, s32, s32);
 extern u8 D_8010CC00[10 * 0x14];
@@ -493,7 +519,64 @@ void func_80102114(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80102134);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801021A0);
+void func_801021A0(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u16 countdown;
+    s32 next_countdown;
+    s32 rise;
+    s32 hit;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = obj->state + 1;
+        obj->fAC = 0x21;
+        obj->f44 = 0xD;
+        obj->f46 = -0x18;
+        obj->f110 = 7;
+        sub->f4 = 4;
+        sub->f8 = 0;
+        sub->flags = sub->flags & 0xFFF7;
+    case 1:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
+                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8004B414((u8 *)obj);
+            }
+            return;
+        }
+        sub->f4 = 7;
+        obj->fAC = 0x22;
+        obj->state = obj->state + 1;
+    case 2:
+        next_countdown = *(u16 *)&sub->f4 - 1;
+        rise = 4 - next_countdown;
+        sub->f4 = next_countdown;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        hit = func_8004B414((u8 *)obj);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                obj->f44 = 0;
+            }
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x12;
+                obj->fAC = 0x23;
+                obj->state = obj->state + 1;
+            }
+        }
+        break;
+    case 3:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown < 0) {
+            obj->f110 = 6;
+            sub->flags = sub->flags | 0x109;
+        }
+        break;
+    }
+}
 
 /* The one-shot step handler of a stage object that hops (the same handler as st05 func_8010C8A0; which object it is was not seen), on the state byte f0A with the
  * countdown sub->f4: 0 sets animation 0x25 and the velocity pair f44/f46 and falls into 1, which counts 4 frames down, moving the record each frame (func_8002FEA4,

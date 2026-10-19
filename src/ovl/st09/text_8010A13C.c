@@ -124,7 +124,16 @@ void func_8010A9B0(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A9D0);
+s32 func_8010A9D0(StgRec *obj) {
+    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+        return 1;
+    }
+    if (obj->f0C) {
+        return 0;
+    } else {
+        return 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010AA1C);
 
@@ -305,7 +314,18 @@ masked:
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BD50);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BDB4);
+void func_8010BDB4(StgRec *arg0) {
+    arg0->state = 1;
+    arg0->f385 = 0xA;
+    if ((u16)arg0->f1DA & 1) {
+        arg0->f0E = 0;
+        arg0->fAC = 0xD;
+    } else {
+        arg0->f0E = 1;
+        arg0->fAC = 0xE;
+    }
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+}
 
 void func_8010BE0C(StgRec *arg0) {
     if (arg0->f385 == 0) {
@@ -339,7 +359,14 @@ void func_8010BED8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BFE4);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C0F4);
+void func_8010C0F4(StgRec *arg0) {
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f385 = 0xA;
+    arg0->f1DE = 0x5A;
+    arg0->state = 1;
+    arg0->f387 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C144);
 
@@ -1109,9 +1136,42 @@ void func_8010E7BC(StgRec *arg0) {
     *(StgPos *)((u8 *)arg0 + 0x398) = arg0->pos; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E94C);
-
+s32 func_800302E4(u8 *, u8 *);
 s32 func_8010F8E8();
+void func_8010E94C(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s8 res;
+    u8 next;
+
+    if (arg0->f03 != 0 && func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x398 /* PS1-layout */) >= 0xB) {
+        next = 6;
+        goto set_state;
+    }
+    res = func_8010F8E8(arg0);
+    if (res != 0) {
+        if (res < 0) {
+            next = 5;
+set_state:
+            arg0->f08 = next;
+            arg0->f09 = 0;
+        } else {
+            arg0->f08 = 2;
+            arg0->f09 = 0;
+            arg0->fAC = 0;
+        }
+        return;
+    }
+    if (sub->flags & 0x20) {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x34)) & 0xFFF;
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->f08 += 1;
+        }
+    }
+}
+
 extern u32 D_8011E110[];
 
 void func_8010EA34(StgRec *arg0) {

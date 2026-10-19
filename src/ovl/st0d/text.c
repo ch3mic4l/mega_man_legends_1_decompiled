@@ -1341,7 +1341,55 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801042D0);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104444);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104800);
+/* The sub-record at +0xCC of a record, as the aim step sees it: the halfword copies at 4..0xC, the per-step deltas at 0x18, 0x1C and 0x24, the entry address at 0x2C (PS1-layout). */
+typedef struct {
+    u8 pad0[0x4];
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    s16 f0C;        /* 0x0C */
+    u8 pad0E[0xA];
+    s32 f18;        /* 0x18 */
+    s32 f1C;        /* 0x1C */
+    u8 pad20[0x4];
+    s32 f24;        /* 0x24 */
+    u8 pad28[0x4];
+    u32 f2C;        /* 0x2C */
+} StgAimRec;
+PS1_LAYOUT(StgAimRec, 0x30);
+/* The four halfwords an aim record copies from the table entry it points to (PS1-layout, entry offsets 2..0xB). */
+typedef struct {
+    u8 pad0[0x2];
+    u16 f02;        /* 0x02 */
+    u16 f04;        /* 0x04 */
+    u16 f06;        /* 0x06 */
+    u16 f08;        /* 0x08 */
+    u16 f0A;        /* 0x0A */
+} StgAimSrc;
+PS1_LAYOUT(StgAimSrc, 0xC);
+void func_80104800(StgRec *arg0, StgAimRec *arg1) {
+    StgAimSrc *src;
+    s32 a;
+    s32 t;
+
+    src = PS1_P(StgAimSrc, arg1->f2C);
+    arg1->f04 = src->f08;
+    arg1->f06 = src->f02;
+    arg1->f08 = src->f04;
+    arg1->f0A = src->f06;
+    arg1->f0C = src->f0A;
+    arg1->f18 = (s32)((u32)(arg1->f06 - arg0->f44) << 0x10) / arg1->f04;
+    arg1->f1C = (s32)((u32)(arg1->f08 - arg0->f48) << 0x10) / arg1->f04;
+    a = (arg1->f0A - arg0->f56) & 0xFFF;
+    if (a >= 0x801) {
+        a -= 0x1000;
+    }
+    if (a < -0x800) {
+        a = 0x1000 - a;
+    }
+    arg1->f24 = (s32)((u32)a << 0x10) / arg1->f04;
+}
 
 void func_8010494C(StgRec *arg0, s32 *arg1) {
     u8 *sub = (u8 *)arg1;

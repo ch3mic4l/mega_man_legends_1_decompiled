@@ -53,7 +53,16 @@ void func_80113AAC(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113ACC);
+s32 func_80113ACC(StgRec *obj) {
+    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+        return 1;
+    }
+    if (obj->f0C) {
+        return 0;
+    } else {
+        return 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113B18);
 

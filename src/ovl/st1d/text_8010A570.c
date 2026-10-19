@@ -109,7 +109,23 @@ void func_8010AAC0(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0x66) = 0x10; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AB28);
+void func_8010AB28(StgRec *arg0) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x200000U) {
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        if (arg0->f380 < arg0->f56) {
+            arg0->fAC = 0xE;
+        } else {
+            arg0->fAC = 0xD;
+        }
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        arg0->state = 4;
+        tail->u38.h.f380 = (arg0->f56 + 0x800) & 0xFFF;
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010ABE0);
 
@@ -401,9 +417,59 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C024);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C070);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C55C);
+void func_8010C55C(StgRec *arg0) {
+    u32 temp_v0;
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C5EC);
+    if (arg0->f0B == 0) {
+        arg0->f1DC = 0;
+        temp_v0 = arg0->f3B2 & 7;
+        arg0->f0E = 0;
+        /* the mode byte and the call are written in each arm; one shared call compiles differently */
+        if (temp_v0 == 0) {
+            arg0->fAC = 2;
+            arg0->f0B = 1;
+            arg0->fAD = 2;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else if (temp_v0 < 5U) {
+            arg0->fAC = 3;
+            arg0->f0B = 2;
+            arg0->fAD = 3;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            arg0->fAC = 6;
+            arg0->f0B = 3;
+            arg0->fAD = 6;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    }
+}
+
+void func_8010C5EC(StgRec *arg0) {
+    u16 temp_v1;
+
+    if (arg0->f0B == 0) {
+        temp_v1 = arg0->f3B2;
+        arg0->f1DC = 0;
+        arg0->f0E = 0;
+        /* the stores and the call are written in each arm: a shared tail takes the mode from a constant, the original reloads fAC */
+        if ((temp_v1 & 0xF) < 5) {
+            arg0->fAC = 2;
+            arg0->f0B = 1;
+            arg0->fAD = 2;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else if ((temp_v1 & 7) < 0xA) { /* always true ((temp_v1 & 7) < 8), so the last arm is unreachable; kept as the original code: the expected asm has the andi 7 / sltiu 0xA test and an else changes 14 lines and the size */
+            arg0->fAC = 3;
+            arg0->f0B = 2;
+            arg0->fAD = 3;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            arg0->fAC = 6;
+            arg0->f0B = 3;
+            arg0->fAD = 6;
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        }
+    }
+}
 
 void func_8010C684(StgRec *arg0) {
     u32 k;
@@ -832,7 +898,18 @@ void func_8010E0F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E154);
+void func_8010E154(StgRec *arg0) {
+    arg0->state = 1;
+    arg0->f385 = 0xA;
+    if ((u16)arg0->f1DA & 1) {
+        arg0->f0E = 0;
+        arg0->fAC = 0xD;
+    } else {
+        arg0->f0E = 1;
+        arg0->fAC = 0xE;
+    }
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+}
 
 void func_8010E1AC(StgRec *arg0) {
     if (arg0->f385 == 0) {
@@ -888,7 +965,14 @@ void func_8010E278(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E384);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E494);
+void func_8010E494(StgRec *arg0) {
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f385 = 0xA;
+    arg0->f1DE = 0x5A;
+    arg0->state = 1;
+    arg0->f387 = 1;
+}
 
 void func_8010E4E4(StgRec *arg0) {
     arg0->f387 = 1;

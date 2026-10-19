@@ -137,7 +137,58 @@ void func_801038B0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103920);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103D6C);
+extern u32 D_80098844;
+s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
+void func_80103D6C(StgRec *arg0) {
+    u8 *group = (u8 *)arg0 + 0x328; /* PS1-layout */
+    StgRec *target;
+
+    *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    if (arg0->f33C & 0x02000000) {
+        arg0->f330 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 2;
+        arg0->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: per-kind descriptor byte +0xA */
+    case 1:
+        if (arg0->fA6 == 2) {
+            func_8001A050(0xB6, &arg0->pos);
+        }
+        if (!(*(u16 *)group & 0x100)) {
+            *(u16 *)group |= 1;
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, 0x200, 0, 0);
+        *(s32 *)(group + 0x5C) = func_8004B414((u8 *)arg0); /* PS1-layout */
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            arg0->f09 = 0xA;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+            ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
+        } else if ((*(s32 *)(group + 0x5C) & 0xF00) || (*(u32 *)(group + 0x14) & 0x02000000)) { /* PS1-layout */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            arg0->f09 = 0xB;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+        } else if ((u32)arg0->f80 > 0x480000U) {
+            target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
+            if (func_80031E60((u8 *)target + 0x1C /* PS1-layout */, target->f56, 0x800, (u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f56, 0x400) != 0) {
+                arg0->f09 = 0xD;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                if (arg0->fA6 == 1) {
+                    *(u16 *)group |= 8;
+                } else {
+                    *(u16 *)group &= 0xFFF7;
+                }
+            }
+        }
+        break;
+    }
+}
 
 void func_80103FB4(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -555,4 +606,46 @@ void func_80105CC8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105DF4);
+void func_80105DF4(StgRec *rec) {
+    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 height;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 1;
+        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+    case 1:
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB0, &rec->pos);
+        }
+        rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
+        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            if (*(u16 *)group & 0x10) {
+                rec->f0E = 4;
+            } else {
+                rec->f0E = 2;
+            }
+        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            if (*(u16 *)group & 0x10) {
+                rec->f0E = 4;
+            } else {
+                rec->f0E = 2;
+            }
+        } else if (*(u16 *)group & 0x10) {
+            *(u16 *)group |= 1;
+        }
+        break;
+    }
+}

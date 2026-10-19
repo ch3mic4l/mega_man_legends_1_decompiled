@@ -134,7 +134,16 @@ void func_80101D00(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80101D20);
+s32 func_80101D20(StgRec *obj) {
+    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+        return 1;
+    }
+    if (obj->f0C) {
+        return 0;
+    } else {
+        return 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80101D6C);
 
@@ -492,7 +501,18 @@ masked:
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103588);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801035EC);
+void func_801035EC(StgRec *arg0) {
+    arg0->state = 1;
+    arg0->f385 = 0xA;
+    if ((u16)arg0->f1DA & 1) {
+        arg0->f0E = 0;
+        arg0->fAC = 0xD;
+    } else {
+        arg0->f0E = 1;
+        arg0->fAC = 0xE;
+    }
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+}
 
 void func_80103644(StgRec *arg0) {
     if (arg0->f385 == 0) {
@@ -526,7 +546,14 @@ void func_80103710(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010381C);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010392C);
+void func_8010392C(StgRec *arg0) {
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f385 = 0xA;
+    arg0->f1DE = 0x5A;
+    arg0->state = 1;
+    arg0->f387 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010397C);
 
@@ -1464,7 +1491,29 @@ void func_80106338(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
+void func_80106380(StgRec *arg0, s32 arg1) {
+    s32 temp_v0;
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
+
+    if ((arg0->f09 != 6) && (arg0->fF8 & 0x38000000)) {
+        *(u16 *)((u8 *)arg0 + 0x108) = 0; /* PS1-layout */
+        temp_v0 = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x100 /* PS1-layout: the bearing record the callee reads */, arg0->f56, 0);
+        if (temp_v0 & 0xFFFF0000) {
+            arg0->f56 = (temp_v0 + 0x800) & 0xFFF;
+        } else {
+            arg0->f56 = (s16) temp_v0;
+        }
+        arg0->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
+        arg0->f46 = -0x300;
+        arg0->f4E = 0x80;
+        *(s16 *)(sub + 8) = 8; /* PS1-layout */
+        arg0->f74 = 1;
+        func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
+        arg0->f09 = 6;
+        arg0->state = 0;
+        arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
+    }
+}
 
 void func_8010645C(StgRec *r) {
     StgMove *m;

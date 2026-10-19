@@ -20,6 +20,7 @@
 #include "stgqueue.h"
 #include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
+#include "gamehelpers.h"
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124060);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124158);
@@ -319,9 +320,37 @@ void func_80125B34(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125B50);
+void func_80125B50(StgRec *arg0) {
+    s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125BC4);
+    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+        arg0->f08 = 2;
+        arg0->f0B = 0x10;
+        func_8001DA8C(0x7B2U);
+        func_8001A050(0x105, &arg0->f38);
+    }
+}
+
+void func_80125BC4(StgRec *door) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
+
+    record_words[6] = 0x1000;
+    record_words[8] = 0x1000;
+    record_words[10] = 0x1000;
+    record_words[7] = 0;
+    record_words[9] = 0;
+    *(s16 *)&record_words[6] = (u32)door->f0B << 8;
+    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
+    door->f0B -= 1;
+    if (door->f0B == 0) {
+        door->f08 += 1;
+        door->f00 &= 0xFD;
+        func_8001A008(0x185, 0, 0);
+        func_8001DCD0(0x7B2);
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
+    }
+}
 
 void func_80125C88(StgRec *r) {
     if (func_8001DA58(0x7B0U) != 0) {
@@ -366,7 +395,22 @@ void func_80125C88(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125DB4);
+void func_80125DB4(StgRec *arg0) {
+    arg0->f0B = arg0->f0B - 1;
+    if (arg0->f0B == 0) {
+        arg0->f08++;
+        func_8001A008(0x186, 0, 0);
+        func_8001DCD0(0x7B2U);
+    }
+    /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x18) = (0x10 - arg0->f0B) << 8; /* PS1-layout */
+    RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+}
 
 void func_80125E54(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */

@@ -428,7 +428,18 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010693C);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801069CC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106AFC);
+void func_80106AFC(StgRec *arg0) {
+    switch (arg0->f10) {
+    case 1:
+        func_80106FBC(9);
+        func_80106FF4(9);
+        D_800B55F8 = 0x80;
+        break;
+    case 0x14:
+        D_800B55F8 = 0x8C;
+        break;
+    }
+}
 
 void func_80106B50(StgRec *arg0) {
     StgMove *c;
@@ -690,4 +701,46 @@ void func_80107A80(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107BAC);
+void func_80107BAC(StgRec *rec) {
+    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 height;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 1;
+        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+    case 1:
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB0, &rec->pos);
+        }
+        rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
+        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            if (*(u16 *)group & 0x10) {
+                rec->f0E = 4;
+            } else {
+                rec->f0E = 2;
+            }
+        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+            rec->f09 = 1;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            if (*(u16 *)group & 0x10) {
+                rec->f0E = 4;
+            } else {
+                rec->f0E = 2;
+            }
+        } else if (*(u16 *)group & 0x10) {
+            *(u16 *)group |= 1;
+        }
+        break;
+    }
+}

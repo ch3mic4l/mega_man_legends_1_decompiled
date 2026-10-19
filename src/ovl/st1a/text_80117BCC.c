@@ -163,7 +163,154 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119114);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011925C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
+extern s32 D_80139738[5];
+
+/* The sub-record at 0x440 of the record as func_80119320 initialises it (PS1-layout: offsets from 0x440 in the comments). */
+typedef struct {
+    u16 f00;         /* 0x00 */
+    u8 pad02[0x2];
+    u32 f04;         /* 0x04 */
+    u32 f08;         /* 0x08 */
+    u32 fC;          /* 0x0C */
+    u8 pad10[0x8];
+    u32 f18;         /* 0x18 */
+    u32 f1C;         /* 0x1C */
+    u8 pad20[0x32];
+    s8 f52;          /* 0x52 */
+    s8 f53;          /* 0x53 */
+    u32 f54;         /* 0x54 */
+    u32 f58;         /* 0x58, address of an effect object */
+    u32 f5C;         /* 0x5C, address of an effect object */
+    u32 f60;         /* 0x60, address of an effect object */
+    u32 f64;         /* 0x64, address of an effect object */
+    u8 pad68[0x8];
+    u16 f70;         /* 0x70 */
+    u8 f72;          /* 0x72 */
+    u8 f73;          /* 0x73 */
+    u32 f74;         /* 0x74, address of the list of thresholds */
+    u16 f78;         /* 0x78 */
+    s16 f7A;         /* 0x7A */
+    u8 f7C;          /* 0x7C */
+    u8 f7D;          /* 0x7D */
+    u8 f7E;          /* 0x7E */
+    u8 f7F;          /* 0x7F */
+} StgFoeInit;
+PS1_LAYOUT(StgFoeInit, 0x80);
+
+/* The head of the effect object func_80031518 hands out, as this initialiser fills it (PS1-layout). */
+typedef struct {
+    s8 f00;          /* 0x00 */
+    u8 pad01;
+    u8 f02;          /* 0x02 */
+    u8 pad03[0x3];
+    u8 f06;          /* 0x06 */
+    u8 pad07[0x5];
+    u8 fC;           /* 0x0C */
+    u8 fD;           /* 0x0D */
+} StgFoeEff;
+PS1_LAYOUT(StgFoeEff, 0xE);
+
+void func_80119714(StgRec *arg0);
+
+void func_80119320(StgRec *arg0) {
+    StgFoeInit *s = (StgFoeInit *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    u8 *e;
+    u16 br;
+    s32 hp;
+    s32 i;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; the halfword store of f15E below overlaps it, as the original has it */
+    arg0->f15E = 0;
+    br = 0x4210; /* matching form: a local for the stored brightness */
+    for (i = 15; i >= 0; i--) {
+        *(s16 *)((u8 *)arg0 + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
+    }
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: word over f44 and f46 */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+    s->f00 = 0x26;
+    s->f04 = 0;
+    s->f08 = 0;
+    s->f18 = 0;
+    s->f1C = 0;
+    func_80036478((u8 *)s + 0x28 /* PS1-layout */, 0, -0x60);
+    s->fC = 0;
+    s->f52 = 0;
+    s->f53 = 0;
+    s->f54 = 0;
+    s->f70 = 0;
+    s->f72 = 0;
+    s->f73 = 0;
+    s->f7A = -1;
+    s->f78 = 0;
+    s->f7E = 0;
+    s->f7C = 0;
+    s->f7D = 0;
+    s->f7F = 0;
+    e = func_80031518();
+    s->f58 = PS1_A(e);
+    if (e != NULL) {
+        *e = 1;
+        PS1_P(StgFoeEff, s->f58)->f02 = 0x34;
+        PS1_P(StgFoeEff, s->f58)->fC = arg0->f01;
+        PS1_P(StgFoeEff, s->f58)->fD = 5;
+        *(s8 *)((u8 *)arg0 + 0x10F) = -1; /* PS1-layout */
+        PS1_P(StgFoeEff, s->f58)->f06 |= 0x20;
+    }
+    e = func_80031518();
+    s->f5C = PS1_A(e);
+    if (e != NULL) {
+        *e = 1;
+        PS1_P(StgFoeEff, s->f5C)->f02 = 0x34;
+        PS1_P(StgFoeEff, s->f5C)->fC = arg0->f01;
+        PS1_P(StgFoeEff, s->f5C)->fD = 0xA;
+        *(s8 *)((u8 *)arg0 + 0x123) = -1; /* PS1-layout */
+        PS1_P(StgFoeEff, s->f5C)->f06 |= 0x20;
+    }
+    e = func_80031518();
+    s->f60 = PS1_A(e);
+    if (e != NULL) {
+        *e = 1;
+        PS1_P(StgFoeEff, s->f60)->f02 = 0x34;
+        PS1_P(StgFoeEff, s->f60)->fC = arg0->f01;
+        PS1_P(StgFoeEff, s->f60)->fD = 6;
+        *(s8 *)((u8 *)arg0 + 0x113) = -1; /* PS1-layout */
+        PS1_P(StgFoeEff, s->f60)->f06 |= 0x20;
+    }
+    e = func_80031518();
+    s->f64 = PS1_A(e);
+    if (e != NULL) {
+        *e = 1;
+        PS1_P(StgFoeEff, s->f64)->f02 = 0x34;
+        PS1_P(StgFoeEff, s->f64)->fC = arg0->f01;
+        PS1_P(StgFoeEff, s->f64)->fD = 0xB;
+        *(s8 *)((u8 *)arg0 + 0x127) = -1; /* PS1-layout */
+        PS1_P(StgFoeEff, s->f64)->f06 |= 0x20;
+    }
+    hp = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
+    arg0->f6E = hp;
+    arg0->f78 = 0;
+    arg0->f10 = 0;
+    arg0->fB0 = hp;
+    arg0->fB2 = hp;
+    D_80139738[0] = (s16)(arg0->f6E / 10) * 9;
+    D_80139738[1] = (s16)(arg0->f6E / 10) * 6;
+    D_80139738[2] = (s16)(arg0->f6E / 10) * 4;
+    D_80139738[3] = (s16)(arg0->f6E / 10);
+    D_80139738[4] = -1;
+    s->f74 = PS1_A(D_80139738);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    ((StgStateHw *)arg0)->state_f0B = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_8005D620((u8 *)arg0, 0, 0, 0x81, 0x805058);
+    func_80119714(arg0);
+}
 
 void func_80119714(StgRec *arg0) {
     StgFoeSub *s = (StgFoeSub *)((u8 *)arg0 + 0x440); /* PS1-layout */

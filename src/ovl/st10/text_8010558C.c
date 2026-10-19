@@ -14,6 +14,7 @@
 #include "actorhelpers.h"
 #include "nearobj.h"
 #include "objhdr.h"
+#include "gamehelpers.h"
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -465,11 +466,61 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106BB0);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106FF4);
+void func_80106FF4(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
+    s16 ang;
+
+    if (*(s16 *)&arg0->f32E != 0) {
+        s8 timer = *(s8 *)&arg0->f330;
+        if (timer == 0) {
+            func_8001A050(0xDB, &arg0->pos);
+            *(s8 *)&arg0->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
+        } else {
+            *(s8 *)&arg0->f330 = timer - 1;
+        }
+        func_8002FFC4((s16 *)&arg0->pos, (s32 *)&((StgMove *)arg0)->fix, arg0->f56 + 0x800, arg0->f44, 0, 0);
+        if (!(func_8004B414((u8 *)arg0) & 0x3000)) {
+            ang = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ang;
+            arg0->f20 = (u32)(s32)ang << 0x10;
+        }
+        *(u16 *)(sub + 0x46) = *(u16 *)(sub + 0x46) - 1; /* PS1-layout */
+        return;
+    }
+    arg0->f09 = 1;
+    *(u8 *)&arg0->f336 = 0;
+    *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801070C8);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107254);
+void func_80047148(u8 *, void *, u8 *);
+void func_80052528(s32 arg0);
+void func_80107254(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x40;
+        fx->f38 = *(StgPos *)&arg0->f180[1]; /* PS1-layout */
+        func_80047148((u8 *)arg0, &arg0->f180, (u8 *)fx);
+    }
+    func_80052528(PS1_A(arg0));
+    arg0->f00 = 1;
+    arg0->f02 = 0;
+    arg0->f03 = 1;
+    arg0->f04 = 1;
+    *(u32 *)((u8 *)arg0 + 0x8) = 0; /* PS1-layout; matching: word clears over the eight state/parameter bytes (named byte stores change eight lines and the size) */
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+    arg0->pos = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
+    arg0->f1C = (u32)(s32)arg0->f180[1].vx << 0x10;
+    arg0->f20 = (u32)(s32)arg0->f180[1].vy << 0x10; /* stores in this order (f1C, f20, f24) to match */
+    arg0->f24 = (u32)(s32)arg0->f180[1].vz << 0x10;
+    func_8002FEA4((u8 *)arg0, -0x300, -0x400, 0);
+    ((StgMove *)arg0)->rot = ((StgMove *)arg0)->rot; /* the original copies the rotation onto itself */
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107364);
 
@@ -524,7 +575,29 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107BA8);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107D4C);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108018);
+void func_801081EC(StgRec *);
+void func_80108018(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if ((*(u8 *)&arg0->f36A & 0x14) && (*(u8 *)((u8 *)arg0 + 0x36E) < 0x3C)) { /* PS1-layout */
+        s32 base = arg0->f56 + arg0->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
+        s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
+        arg0->f320.vy = (arg0->f320.vy + turn) & 0xFFF;
+        func_801081EC(arg0);
+    }
+    if (sub[0x66] == 0) { /* PS1-layout */
+        if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
+            arg0->f09 = 1;
+            return;
+        }
+        sub[0x65] = 3; /* PS1-layout */
+        sub[0x64] = 0x3C; /* PS1-layout */
+        arg0->f09 = 0;
+        return;
+    }
+    sub[0x66] = sub[0x66] - 1; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
 

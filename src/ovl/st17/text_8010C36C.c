@@ -1491,9 +1491,41 @@ void func_80110C7C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C128[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80110CB8);
+void func_80110CB8(StgRec *arg0) {
+    u16 x;
+    u16 y;
+    u16 z;
 
-void func_8011134C(StgPos *, StgRec *);
+    arg0->f08 = 1;
+    arg0->f0B = 0x18;
+    *(u8 *)((u8 *)arg0 + 0x96) = 0x60; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x97) = 0x20; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x98) = 8; /* PS1-layout */
+    arg0->f00 |= 2;
+    arg0->f88 = 0x3D48002E;
+    arg0->f8C = 0x2E40E040;
+    x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0C = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->fCC = 0;
+    arg0->pos.x = x;
+    *(u16 *)((u8 *)arg0 + 0x90) = x; /* PS1-layout */
+    arg0->pos.y = y;
+    *(u16 *)((u8 *)arg0 + 0x92) = y; /* PS1-layout */
+    arg0->pos.z = z;
+    *(u16 *)((u8 *)arg0 + 0x94) = z; /* PS1-layout */
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->f9C = 0;
+    func_8001A050(0xF0, &arg0->pos);
+}
+
+StgPos *func_8011134C(StgPos *arg0, StgRec *arg1);
 void func_801114E4(StgRec *, u16, u8);
 void func_80110DAC(StgRec *arg0) {
     StgPos out;
@@ -1519,7 +1551,23 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80110E58);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111298);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8011134C);
+StgPos *func_8011134C(StgPos *arg0, StgRec *arg1) {
+    SVECTOR dir;
+    VECTOR d;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    d.vx = pl->pos.x - arg1->pos.x;
+    d.vy = pl->pos.y - arg1->pos.y;
+    d.vz = pl->pos.z - arg1->pos.z;
+    if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
+        d.vx >>= 2;
+        d.vy >>= 2;
+        d.vz >>= 2;
+    }
+    VectorNormalS(&d, &dir);
+    *arg0 = *(StgPos *)&dir;
+    return arg0;
+}
 
 u32 *func_8002D464(void);
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
