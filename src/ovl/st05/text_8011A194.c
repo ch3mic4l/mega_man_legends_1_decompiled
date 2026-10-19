@@ -984,7 +984,7 @@ void func_8011B3CC(StgRec *obj) {
 }
 
 s32 func_8011D580(StgRec *);
-void func_8011D6F8(void *);
+void func_8011D6F8(StgRec *);
 
 void func_8011B3FC(StgRec *arg0) {
     switch (arg0->state) {
@@ -1504,7 +1504,38 @@ s32 func_8011D580(StgRec *arg0) {
     return ret;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D6F8);
+/* Picks the next state of the object (func_8011B3FC calls it at the end of its state 2): with the row
+ * ((word at +0x520 << 6) >> 16, a signed 16-bit field) at 6 or more the state f09 becomes 1. Otherwise the halfword +0xA is cleared and f09 is the byte of the 6 x 4 table D_80131A34
+ * at [row][halfword +0x442 & 3]; unless that is 9, and func_8011D0E8(obj, 9, 0) does not return bit 2, the object turns to the player: the position (+0x14) is copied to +0x4F8, the 8-byte
+ * entry D_80131A14[byte +0x52E] to +0x500, the bearing of +0x500 to the player (func_80031198) is stored in the halfword +0x506, the byte +0x528 is cleared, f09 = 5, +0xA is
+ * cleared and the heading f56 goes to +0x4FE. The odd spelling (the temporaries tbl and self, `(u8 *)obj` in most places and `o` in one) is what the permuter found to match. */
+extern u8 D_80131A34[][4];
+extern StgPos D_80131A14[];
+
+void func_8011D6F8(StgRec *obj) {
+    u8 *o = (u8 *)obj; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *tbl;
+    StgRec *self;
+    s32 row = (s32)(*(u32 *)((u8 *)obj + 0x520) << 6) >> 16;
+
+    if (row >= 6) {
+        obj->f09 = 1;
+    } else {
+        obj->f09 = (tbl = D_80131A34[row])[*(u16 *)((u8 *)obj + 0x442) & 3];
+        *(u16 *)((u8 *)obj + 0xA) = 0;
+        if (obj->f09 != 9 && !(func_8011D0E8(obj, 9, 0) & 2)) {
+            *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos;
+            *(StgPos *)(o + 0x500) = D_80131A14[((u8 *)obj)[0x52E]];
+            *(s16 *)((u8 *)obj + 0x506) = func_80031198((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&pl->pos);
+            ((u8 *)obj)[0x528] = 0;
+            obj->f09 = 5;
+            *(u16 *)((u8 *)obj + 0xA) = 0;
+            self = obj;
+            *(u16 *)((u8 *)obj + 0x4FE) = self->f56;
+        }
+    }
+}
 
 
 s32 func_8011D830(StgRec *arg0) {
