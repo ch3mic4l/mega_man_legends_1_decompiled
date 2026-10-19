@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, tags, counters and expected values derived by hand from the asm of the original. */
-/* Equivalence test of the FUNCTIONAL `func_8003B5B4` (src/main/game_80037534.c): the stage 5 / stage 6 timer set-up. The asm is func_8003B5B4.s of the matching build's split. In words:
+/* Equivalence test of the FUNCTIONAL `func_8003B5B4` (src/main/game_8003B5B4.c): the stage 5 / stage 6 timer set-up. The asm is func_8003B5B4.s of the matching build's split. In words:
  *
  *   - the stage byte Game_stage[0] minus 5 must be below 2 (unsigned): any other stage does nothing at all;
  *   - stage 5 and the byte D_800C1B74 not zero: clear the byte, call func_8003B8B0(Game_stage - 0x1C, 0xC8, D_80089F64, 5, 0x240); n = D_800C1B48 / 150 (unsigned); walk the records

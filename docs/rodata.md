@@ -76,7 +76,7 @@ file's tables return to 0 mod 8.
 | `game_80017618.c` | ..`0x8001f23c` | ..`0x800102b0` | 4 | 139 | 4 | medium-low |
 | `game_8001F23C.c` | ..`0x800320b8` | ..`0x80010a94` (with the blob `D_800102B0`) | 0 | 176 | 6 | medium |
 | `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`) | ..`0x80037534` | ..`0x80010b30` | 4 | 53 | 4 | medium-low | <!-- rename:keep -->
-| `game_80037534.c` | ..`0x8003be40` | ..`0x80010b6c` | 0 | 77 | 2 | low |
+| `game_80037534.c` (now `game_80037534.c`, `game_8003B5B4.c` and `game_8003B8B0.c`) | ..`0x8003be40` | ..`0x80010b6c` | 0 | 77 | 2 | low | <!-- rename:keep -->
 | `game_8003BE40.c` | ..`0x800426f8` | ..`0x80010cd0` | 4 | 100 | 11 | low-medium |
 | `game_800426F8.c` | ..`0x80043f34` | ..`0x80010d14` | 0 | 23 | 3 | medium |
 | `game_80043F34.c` | ..`0x80047318` | ..`0x80010d30` | 4 | 64 | 1 | medium |

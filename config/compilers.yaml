@@ -82,6 +82,8 @@ units:
       src/main/game_8003545C.c: {g: 0}
       # func_8005ECE0..func_80062490 reach D_80098A58 (and the globals around it) by lui/lw per access, while func_8005E144 before and func_8006259C after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
       src/main/game_8005ECE0.c: {g: 0}
+      # func_8003B5B4 reads D_800C1B74/5, D_80089F64.. and D_8015C008 by lui/lw per access, while the functions around it (func_8003B540 before, func_8003B8B0 after) are neutral and func_8003A744 and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
+      src/main/game_8003B5B4.c: {g: 0}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

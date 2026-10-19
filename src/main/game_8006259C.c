@@ -16,14 +16,213 @@
 #include "actorhit.h"
 #include "stgmove.h"
 #include "startscr.h"
+#include "islandmap.h"
+#include "cdqueue.h"
 
+#ifdef NON_MATCHING
+extern IslandMap D_800987F0;
+extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
+
+/* Resets the island map screen (main state 8, step 1; proposed name Island_map_reset): clears the two words of its state D_800987F0 (the step, the page cursor, the spare bytes) and sets the mode to 0 when the game byte
+ * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). FUNCTIONAL: the original mixes a gp-relative word store to D_800987F0 with absolute word and byte stores to D_800987F4, each with its own lui; no single
+ * declaration of the symbol gives that (cc1 shares one address register, 56 B against 64 B: docs/hard.md, "State 8 stops"); equiv: src/pc/functest/func_800625DC.c. */
+void func_8006259C(void) {
+    s8 stage = D_800C1B62[0];
+    IslandMap clear = {0};
+
+    D_800987F0 = clear;
+    D_800987F0.mode = (stage < 9) ? 0 : 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_8006259C);
+#endif
 
+#ifdef NON_MATCHING
+extern s16 D_8008DB28[]; /* the CD file of each page of the two-page mode */
+extern s16 D_8008DB2C[]; /* the same for the three-page mode */
+
+/* The island map screen's step machine (main state 8, step 2; proposed name Island_map_step): returns 1 when the screen is left, else 0. The screen shows a picture of the island (one of its pages: the town
+ * with its districts, the gates and portals; seen on the PC build, 2026-10-18) with a blinking marker. Step 0 draws the picture and the marker (Island_map_draw, func_80062880) and reads the pad word once
+ * (D_800C0C2A, before the calls): TRIANGLE, START or SELECT (0x1009) plays sound 0x83 and leaves (the step stays 0); CROSS, R1 or RIGHT (0x4828, START aside, and none of 0x480) turn to the next page,
+ * wrapping to page 0 after the last (3 pages when the mode is above 0, else 2), L1 or LEFT (0x480, none of 0x4828) to the previous one, wrapping to the last when it goes below 0, both with sound 0x82 and on to
+ * step 1; both groups together or neither do nothing. Step 1 queues the CD file of the new page (D_8008DB28 for mode 0, D_8008DB2C otherwise) and goes to step 2, which waits for the CD to be idle and clears the
+ * step (the page picture is redrawn by step 0). Any other step returns 0 and does nothing.
+ * FUNCTIONAL: the original keeps &D_800987F0 in a register but reaches the cursor and the mode by an absolute lui per access (see func_8006259C); equiv: src/pc/functest/func_800625DC.c. */
+s32 func_800625DC(void) {
+    s8 step = D_800987F0.step;
+    u16 pad = D_800C0C2A[0];
+
+    if (step == 1) {
+        s16 file;
+
+        if (D_800987F0.mode == 0) {
+            file = D_8008DB28[D_800987F0.cursor];
+        } else {
+            file = D_8008DB2C[D_800987F0.cursor];
+        }
+        Cd_enqueue_6(file);
+        D_800987F0.step = D_800987F0.step + 1;
+    } else if (step == 0) {
+        func_80062880();
+        Island_map_draw();
+        if (pad & 0x1009) {
+            func_8001A008(0x83, 1, 0);
+            return 1;
+        }
+        if (((pad & 0x4828) == 0) == ((pad & 0x480) == 0)) {
+            return 0;
+        }
+        if ((pad & 0x480) == 0) {
+            D_800987F0.cursor = D_800987F0.cursor + 1;
+            if (D_800987F0.mode > 0 ? D_800987F0.cursor >= 3 : D_800987F0.cursor >= 2) {
+                D_800987F0.cursor = 0;
+            }
+        } else {
+            D_800987F0.cursor = D_800987F0.cursor - 1;
+            if (D_800987F0.cursor < 0) {
+                D_800987F0.cursor = (D_800987F0.mode > 0) ? 2 : 1;
+            }
+        }
+        func_8001A008(0x82, 1, 0);
+        D_800987F0.step = D_800987F0.step + 1;
+    } else if (step == 2) {
+        if (Cd_is_busy() == 0) {
+            D_800987F0.step = 0;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800625DC);
+#endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800627D8);
 
+typedef struct {
+    s16 x;
+    s16 y;
+} MapMark;
+PS1_LAYOUT(MapMark, 4);
+
+/* A textured quad (POLY_FT4) with its texture-coordinate pairs as halfwords (v << 8 | u), the way the two island map draws write them. */
+typedef struct {
+    u32 tag;
+    u32 rgbc;
+    s16 x0, y0;
+    u16 uv0, clut;
+    s16 x1, y1;
+    u16 uv1, tpage;
+    s16 x2, y2;
+    u16 uv2, pad0;
+    s16 x3, y3;
+    u16 uv3, pad1;
+} MapQuad;
+PS1_LAYOUT(MapQuad, 0x28);
+
+typedef struct {
+    u8 pad0[0x50];
+    s8 b50; /* the area index (Game_stage) */
+    s8 b51; /* the entry point index */
+} MapGameWork;
+PS1_LAYOUT(MapGameWork, 0x52);
+
+/* Draws the island map's picture: one flat-grey textured quad over x 0x20..0x11F, y 0..0xF0 (texture page word 0x8C, clut word 0x3E80, texture rows 0..0xF0), linked into the third
+ * entry of the current display buffer's ordering table; with it made a no-op on the PC build the picture is gone and only the marker (func_80062880) is left (2026-10-18). Takes the next 0x28 bytes of the
+ * primitive buffer through the scratchpad cursor (+0x70). Called by func_800625DC's step 0, every frame the screen shows. */
+void Island_map_draw(void) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    MapQuad *quad = PS1_P(MapQuad, *prim_ptr);
+    DispBuf *disp_buf;
+
+    *prim_ptr = PS1_A((u8 *)quad + 0x28);  /* PS1-layout: the next primitive follows the 0x28-byte quad */
+    quad->tag = 0x09000000;
+    quad->x2 = 0x20;
+    quad->x0 = 0x20;
+    quad->x3 = 0x11F;
+    quad->x1 = 0x11F;
+    quad->y3 = 0xF0;
+    quad->y2 = 0xF0;
+    quad->tpage = 0x8C;
+    quad->uv1 = 0xFF;
+    quad->uv2 = 0xF000;
+    quad->rgbc = 0x2C808080;
+    quad->uv0 = 0;
+    quad->uv3 = 0xF0FF;
+    disp_buf = PS1_P(DispBuf, D_80098934[0]);
+    quad->y1 = 0;
+    quad->y0 = 0;
+    quad->clut = 0x3E80;
+    AddPrim(&disp_buf->ot, quad);
+}
+
+#ifdef NON_MATCHING
+extern MapMark D_8008DB34[]; /* per index: the corner (x, y) of the 16 x 16 marker drawn for it */
+
+/* Draws the island map's blinking marker (proposed name Island_map_marker_draw): a 16 x 16 quad (texture page word 0x8C, clut word 0x3E80, flat grey, texture rows 0xF0..0xFF, the column
+ * from the scratchpad halfword at +2: (value & 7) << 4, so eight frames of animation) around the point (x + 0x18 .. x + 0x27, y - 8 .. y + 7) that D_8008DB34 (a pair of halfwords per index) gives for the index the game
+ * stage selects: stages 3 and 27 use the entry point index (b51) capped at 3, stage 15 uses 6, stage 19 uses 10, stage 28 uses 8, stages 23 and 29 draw nothing, any other stage uses the area index (b50, the
+ * stage byte itself). With this function made a no-op on the PC build the blue blinking marker is gone from the map and nothing else changes (2026-10-18). Called by func_800625DC's step 0, every frame.
+ * FUNCTIONAL: the match attempt stopped at 50 differing lines (tools/diff.py score 310, after 45 minutes by hand and two permuter runs of 25 and 15 minutes): cc1 allocates other registers for the
+ * vertex sums (t1/a3/v1 where the original has v1/a3/t0), hoists the load of the cursor above the load of y, and stores the pairs y3/y2 and the last texture halfword in other places; equiv:
+ * src/pc/functest/func_80062880.c. */
+void func_80062880(void) {
+    MapGameWork *work = (MapGameWork *)D_800C1B10;
+    u32 *prim_ptr;
+    MapQuad *quad;
+    DispBuf *disp_buf;
+    s32 idx;
+    s32 x;
+    s32 y;
+    s32 frame;
+
+    switch ((s8)((u8)work->b50 - 3)) {
+    case 0:
+    case 24:
+        idx = work->b51 < 3 ? work->b51 : 3;
+        break;
+    case 12:
+        idx = 6;
+        break;
+    case 16:
+        idx = 10;
+        break;
+    case 25:
+        idx = 8;
+        break;
+    case 20:
+    case 26:
+        return;
+    default:
+        idx = work->b50;
+        break;
+    }
+    x = D_8008DB34[idx].x;
+    y = D_8008DB34[idx].y;
+    prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    quad = PS1_P(MapQuad, *prim_ptr);
+    *prim_ptr = PS1_A((u8 *)quad + 0x28);  /* PS1-layout: the next primitive follows the 0x28-byte quad */
+    frame = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 7) << 4;
+    quad->tag = 0x09000000;
+    quad->tpage = 0x8C;
+    quad->rgbc = 0x2C808080;
+    quad->x0 = x + 0x18;
+    quad->x1 = x + 0x27;
+    quad->x2 = x + 0x18;
+    quad->x3 = x + 0x27;
+    quad->y0 = y - 8;
+    quad->y1 = y - 8;
+    quad->y2 = y + 7;
+    quad->y3 = y + 7;
+    quad->uv0 = frame | 0xF000;
+    quad->uv1 = (frame + 0xF) | 0xF000;
+    quad->uv2 = frame | 0xFF00;
+    quad->uv3 = (frame + 0xF) | 0xFF00;
+    disp_buf = PS1_P(DispBuf, D_80098934[0]);
+    quad->clut = 0x3E80;
+    AddPrim(&disp_buf->ot, quad);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062880);
+#endif
 
 extern s32 D_800C4C10[]; /* extent unknown; incomplete array preserves absolute addressing */
 

@@ -18,6 +18,7 @@
 #include "support.h"
 #include "ovl/st05obj.h"
 #include "scene.h"
+#include "islandmap.h"
 
 #include <stdint.h>
 
@@ -323,6 +324,11 @@ u8 *__wrap_func_80031518(void) {
             __real_##NAME CALL;                                              \
         }                                                                    \
     }
+#define FTG_DR(K, NAME, PARAMS, CALL, A, B, C)                               \
+    s32 __real_##NAME PARAMS;                                                \
+    s32 NAME PARAMS {                                                        \
+        return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
+    }
 #define FTG_R(K, NAME, PARAMS, CALL, A, B, C)                                \
     s32 __real_##NAME PARAMS;                                                \
     s32 __wrap_##NAME PARAMS {                                               \
@@ -500,6 +506,19 @@ FTG_D(FTG_602A4, func_800602A4, (u32 * state_word, s32 arg1), (state_word, arg1)
 FTG_D(FTG_60EC0, func_80060EC0, (u32 * state_word), (state_word), state_word, 0, 0)
 FTG_D(FTG_61840, func_80061840, (u32 * state_word, s32 slot), (state_word, slot), state_word, slot, 0)
 FTG_D(FTG_60248, func_80060248, (u32 * state_word), (state_word), state_word, 0, 0)
+
+/* func_800625DC's callees (func_800625DC.c): the SELECT menu's two draws (C in its own unit, include/islandmap.h: doubles); Cd_enqueue_6, Cd_is_busy and func_8001A008 have their entries above */
+/* st00's func_80106B10 (st00_func_80106B10.c): the overlay's routines func_80106974 (C, called inside its overlay: FUNCTEST_OVL_DOUBLES, FTG_D), func_801073A4 (C since m7-userpath51: FUNCTEST_OVL_DOUBLES, FTG_DR) and func_801073F0 (asm, cross-object from the handler: --wrap; they answer with the hook's value), and the main routines
+ * func_8002EE90, func_80051B68, func_80063BC8 and func_8005C150 (the 4-argument ones pack the third and fourth argument into the hook's third, low half first) */
+FTG_D(FTG_ST00_6974, st00__func_80106974, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST00_73A4, st00__func_801073A4, (StgRec * a), (a), a, 0, 0)
+FTG_R(FTG_ST00_73F0, st00__func_801073F0, (u8 * a), (a), a, 0, 0)
+FTG_V(FTG_EE90, func_8002EE90, (s32 a, s32 b), (a, b), a, b, 0)
+FTG_V(FTG_5C150, func_8005C150, (s32 a, s32 b, u32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
+FTG_V(FTG_63BC8, func_80063BC8, (s32 a, s32 b, s32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
+FTG_V(FTG_51B68, func_80051B68, (u8 * a, s32 b, s32 c, u32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
+FTG_D(FTG_62880, func_80062880, (void), (), 0, 0, 0)
+FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
@@ -784,6 +803,8 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80037FB4, func_80037FB4), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");
 _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
+_Static_assert(FT_SAME_TYPE(__real_func_80062880, func_80062880), "__real_func_80062880 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
 
 /* the doubles, wrappers and real aliases of the weapon tests (support_func_801D8F68.c, support_func_801DAB58.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
  * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */
@@ -1014,7 +1035,7 @@ s32 __real_func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3) {
     return ft_hook_func_80042154 != NULL ? ft_hook_func_80042154(rec, a1, a2, a3) : __real_func_80042154(rec, a1, a2, a3);
 }
-/* func_8003B5B4's four callees (wraps.h, FTT_*), all C in its own unit (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
+/* func_8003B5B4's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
 FtTimerHook *ft_hook_func_8003B5B4;
 s32 __real_func_8003B360(s32 rec);
 s32 __real_func_8003B540(s32 stage, s32 rec, s32 state);

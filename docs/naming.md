@@ -933,3 +933,37 @@ The r2 conversion (MATCHING with an `__asm__("D_800987F4")` second name) was rev
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8006259C` | same | func | kept: resets the state-8 menu (step word 0, mode word 0, mode byte = `D_800C1B62` >= 9); asm |
+
+### The island map screen (m7-userpath50 r1, 2026-10-18): main state 8
+Main state 8 (`func_8001663C`, entered with SELECT in play when the map flag `D_80098004` is 0) shows a picture of the island with a blinking blue marker; the pad turns between pages (the town with its districts, the gates and portals). **Source of the identification: our own PC build**, `--state-at pass:9000 8 0` on the SHORT prefix with frame dumps at vblank 18500 (the district map, a red marker on the player's position) and 19100 (after RIGHT: the gate and portal page), 2026-10-18; and two no-op experiments: with `func_800627D8` empty the picture is gone and only the marker is left, with `func_80062880` empty the picture stays and the marker is gone. No Capcom name is attested, so the names are `behaviour:` names.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x800627D8` | `Island_map_draw` | func | behaviour: queues the island picture (a flat-grey textured quad over x 0x20..0x11F, y 0..0xF0) into the display buffer's ordering table; called every frame by `func_800625DC` step 0. MATCHING, renamed with the four steps ("Renaming a symbol") |
+| `main 0x80062880` | `func_80062880`, proposed `Island_map_marker_draw` | func | proposed, behaviour: queues the 16 x 16 blinking marker (the frame from the scratchpad halfword at +2) at the point `D_8008DB34` gives for the index the game stage selects. FUNCTIONAL (`src/pc/functest/func_80062880.c`), renamed when it matches |
+| `main 0x8006259C` | `func_8006259C`, proposed `Island_map_reset` | func | proposed, behaviour: clears the screen's state words and sets the mode (two pages below `b52` 9, three otherwise). FUNCTIONAL (`func_800625DC.c`) |
+| `main 0x800625DC` | `func_800625DC`, proposed `Island_map_step` | func | proposed, behaviour: step machine: step 0 draws and reads the pad (TRIANGLE / START / SELECT leave with sound 0x83; CROSS / R1 / RIGHT and L1 / LEFT turn the page with sound 0x82), step 1 queues the page's CD file, step 2 waits for the CD. FUNCTIONAL (`func_800625DC.c`) |
+| type `IslandMap` (`include/islandmap.h`, was `SelectMenu`) | `IslandMap` | type | behaviour: the screen's state at `D_800987F0` / `D_800987F4`: `step`, `mode`, `cursor` (the page shown), a spare byte; the fields keep their names (their meaning is the page counter, one comment each) |
+
+The earlier "kept" rows for `func_8001663C`, `func_8006259C` and `func_800625DC` (m7-userpath48 / 49) stand: `func_8001663C` is the handler of the island map state and is not renamed until the whole state is understood (its step 3/4 CD file 0x15 is the play data).
+
+### The scene transition of a door (m7-userpath50 r1, addendum 1, 2026-10-18): names kept
+`func_8001D990` steps the scene record `D_800C4C48` (byte 0 nonzero while a transition runs, byte 1 the mode); for the mode that opening a door starts (the user's stop at the second door of the game) it calls `func_800485E4`, which dispatches on the record's byte +4 (the phase) through `D_8008A778`; phase 0 is `func_80048620`. Both MATCHING, comments written. **Names kept:** what the mode is called in the original, and what the later phases do, is not read (the next stop is phase 1, `func_80048704`, 828 B); `Scene_door_...` would guess.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x800485E4` | same | func | kept: handler of the scene record's door-transition mode, one table dispatch on byte +4 through `D_8008A778` |
+| `main 0x80048620` | same | func | kept: phase 0 of that transition (player flag |= 3, `func_8002EE90(8, 0x80)`, waits for `func_80042238`, then loads `D_800BC7F0` from `D_8008A9D4` by the request's h10 >> 10 and steps to phase 1) |
+
+### The second door's transition, phase 1 and the object behind it (m7-userpath51, 2026-10-18): names kept
+`func_800485E4` dispatches the scene record's phase byte +4 through `D_8008A778`; phase 0 is `func_80048620`, phase 1 **`func_80048704`** (14 steps on byte +5; its steps 3 and 11 call `func_80048A9C`). The door object (st00) runs `func_801068A8` (actor wrapper over the handler row `D_8011C020`), `func_80106B10` (state handler over `jtbl_801000D4`), whose state 0 calls `func_80106974` (set-up) and `func_801074F0` (the rotated offset). All six carry a comment for humans; no name is invented, because what the transition is called in the original (and which door object this is) is not attested.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80048704` | same | func | kept: phase 1 of the door transition (places the player at the request record's position, raises the scene flags 0x7B1 / 0x7B3, drives the request's mode 1..3, hands over to phase 2); proposed `Scene_door_phase1` once the other phases are understood |
+| `main 0x80048A9C` | same | func | kept: the fade wait of steps 3 / 11 (a four-step wait on the record's byte +0xA: the frame count from `D_8008AA04` by the stage number, the player's flag byte +0xBD bit 0x20 set while it runs and replaced by 0x40 at the end, `D_800C0F96` copied from the player's halfword +0x124) |
+| `st00 0x801068A8` | same | func | kept: the per-frame actor wrapper (motion block copy, handler row `D_8011C020[f03]`, `func_8002C8CC` when flag 2 of byte +0 is set) |
+| `st00 0x80106B10` | same | func | kept: the interactive stage object's state handler (FUNCTIONAL, `st00_func_80106B10.c`); proposed `Door_object_state` when the object is confirmed to be the door |
+| `st00 0x80106974` | same | func | kept: the object's set-up (flag bits 1 and 2, size words 0x200, colour 0x4210, animation rows `D_8011C03C` / `D_8011C048`, the box (-0x30, -0x48, 0, 0x48), the position copy at +0x310) |
+| `st00 0x801074F0` | same | func | kept: `(x, y, z)` offset rotated by `yaw` about Y into a `StgPos` (mirrored when x is negative), by an identity matrix and `RotMatrixY` / `ApplyMatrixSV` |
+| `main 0x8003B5B4` | same | func | kept: the stage 5 / 6 timers' set-up (FUNCTIONAL, 30 lines off, `docs/hard.md` "m7-userpath51"; now the `-G0` file `game_8003B5B4.c`) |

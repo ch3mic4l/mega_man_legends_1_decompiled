@@ -29,15 +29,230 @@ typedef struct {
     s32 z;
 } Vec3i;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800485E4);
+typedef void TransFn(u8 *rec);
+extern u32 D_8008A778[]; /* per transition kind (byte +4 of the record): PS1 code address of its handler */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048620);
+/* The handler of the scene record's mode that opening a door starts (func_8001D990 reaches it through D_80089024 every frame while a scene transition runs, with
+ * the scene record D_800C4C48; seen at the second door of the game, opened with the CIRCLE button): hands the record to the routine that its byte +4 (the phase
+ * of the transition) names in D_8008A778. Phase 0 is func_80048620. */
+void func_800485E4(u8 *rec) {
+    PS1_FN(TransFn, D_8008A778[rec[4]])(rec);  /* PS1-layout: the phase byte +4 */
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048704);
+/* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
+typedef struct {
+    s16 pos[4]; /* 0x00 D_800C3558 */
+    s16 dst[4]; /* 0x08 D_800C3560 */
+    u16 h10;    /* 0x10 D_800C3568 */
+    u16 ang;    /* 0x12 D_800C356A */
+    s8 mode;    /* 0x14 D_800C356C */
+    s8 b15;     /* 0x15 D_800C356D */
+    u8 b16;     /* 0x16 D_800C356E */
+    u8 b17;     /* 0x17 D_800C356F */
+    u8 b18;     /* 0x18 D_800C3570 */
+    u8 b19;     /* 0x19 D_800C3571 */
+} Stg_req;
+PS1_LAYOUT(Stg_req, 0x1A);
+
+extern Stg_req D_800C3558[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
+extern u32 D_8008A9D4[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
+extern u32 D_8008A9F4[]; /* the routine table the record's +0xA4 is set to */
+extern u8 D_800BC730[]; /* an object record (game_80017618.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
+s32 func_80042238(u8 *rec);
+
+/* Phase 0 of the scene transition that a door starts (the scene record D_800C4C48, which func_800485E4 dispatches on its byte +4 = 0; byte +5 is the step): step 0 sets bits 0 and 1 (|= 3) of the player's flag byte +6, runs
+ * func_8002EE90(8, 0x80) and steps on; step 1 (also reached by falling through from step 0) waits for func_80042238 on the player to answer nonzero, then copies the
+ * word D_8008A9D4[(s16)h10 >> 10] of the request record into D_800BC7F0, points the record's +0xA4 at D_8008A9F4, clears its word +0xC and step byte +5, and
+ * moves byte +4 on to the next phase (func_80048704, the next stop). Any other step does nothing. */
+void func_80048620(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    Stg_req *req = D_800C3558;
+
+    switch (rec[5]) {  /* PS1-layout: the step byte +5 */
+    case 0:
+        pl->f06 |= 3;
+        func_8002EE90(8, 0x80);
+        rec[5] = rec[5] + 1;  /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        if (func_80042238(D_800B51B0) != 0) {
+            *(u32 *)(D_800BC730 + 0xC0) = D_8008A9D4[(s16)req->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
+            *(u32 *)(rec + 0xA4) = PS1_A(D_8008A9F4); /* PS1-layout */
+            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+            rec[5] = 0;  /* PS1-layout */
+            rec[4] = rec[4] + 1;  /* PS1-layout */
+        }
+        break;
+    }
+}
+
+extern s8 D_800C356C[]; /* the request record's bytes mode, b18 and b19, by name: unsized, beyond the gp window */
+extern u8 D_800C3571[];
+extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
+void func_80048A9C(u8 *rec);
+void func_8001E6C0(s32 x, s32 y, s32 z);
+void func_8001EC0C(void);
+void func_8001F070(void);
+
+/* Phase 1 of the scene transition that a door starts (the scene record D_800C4C48 through func_800485E4, byte +4 = 1; byte +5 is the step, 14 steps, most of them
+ * advance it by one when their condition holds). Steps 0 and 8 place the player at the saved position that the request record names (0: its pos with the heading
+ * h10, 8: its dst with the heading ang, after D_800BC7F0 is set from D_8008A9E4 like func_80048620 does for D_8008A9D4): func_8001E6C0 on the point, player kind 3 and
+ * byte +9 = 1, and the saved position (+0x438: x and z moved 64/4096 of a turn's sine and cosine along the heading, y as is or one below), fixed-point copy
+ * (+0x428), heading (+0x442) and animation byte (+0x448 = 0x30); steps 1 and 9 raise scene flag 0x7B1; 2 and 10 wait for flag 0x7B2 to clear and advance the
+ * player's byte +9 (step 2 also clears the record's byte +0xA); 3 and 11 run func_80048A9C; 4 and 12 clear flag 0x7B1; 5 waits for flag 0x7B2 to clear and sets
+ * the request's mode 1, byte +0x19 = 10, byte +0x18 = 2; 6 waits for mode 2, 7 for flag 0x7B2 clear and sets mode 3; 8 also waits for mode 0; 13 waits for
+ * flag 0x7B2 clear, clears 0x7B0, sets 0x7B3 and moves the record on to phase 2 (byte +4 + 1, step 0). Every call ends with func_8001EC0C and func_8001F070. */
+void func_80048704(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    Stg_req *req = D_800C3558;
+    s16 c;
+
+    switch (rec[5]) {  /* PS1-layout: the step byte +5 */
+    case 0:
+        func_8001E6C0(req->pos[0], req->pos[1], req->pos[2]);
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedPos.x = req->pos[0] + (rsin((s16)req->h10) * 64 >> 12);
+        pl->savedPos.y = pl->pos.y;
+        c = rcos((s16)req->h10) * 64 >> 12;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        pl->savedPos.z = req->pos[2] + c;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        pl->savedRot.y = req->h10;
+        rec[5] = rec[5] + 1;  /* PS1-layout */
+        break;
+    case 2:
+        if (func_8001DA58(0x7B2) == 0) {
+            pl->f09 = pl->f09 + 1;
+            rec[0xA] = 0;  /* PS1-layout */
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 5:
+        if (func_8001DA58(0x7B2) == 0) {
+            D_800C356C[0] = 1;
+            D_800C3571[0] = 0xA;
+            *(u8 *)(D_800C356C + 4) = 2; /* PS1-layout: request byte +0x18 */
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 6:
+        if (D_800C356C[0] == 2) {
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 7:
+        if (func_8001DA58(0x7B2) == 0) {
+            D_800C356C[0] = 3;
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 8:
+        if (D_800C356C[0] == 0) {
+            *(u32 *)(D_800BC730 + 0xC0) = D_8008A9E4[(s16)req->ang >> 10]; /* PS1-layout: D_800BC7F0 */
+            func_8001E6C0(req->dst[0], req->dst[1], req->dst[2]);
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedPos.x = req->dst[0] + (rsin((s16)req->ang) * 64 >> 12);
+            pl->savedPos.y = req->dst[1] - 1;
+            c = rcos((s16)req->ang) * 64 >> 12;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->f448 = 0x30;
+            pl->savedPos.z = req->dst[2] + c;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+            pl->savedRot.y = req->ang;
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 1:
+    case 9:
+        rec[5] = rec[5] + 1;  /* PS1-layout */
+        func_8001DA8C(0x7B1);
+        break;
+    case 10:
+        if (func_8001DA58(0x7B2) == 0) {
+            pl->f09 = pl->f09 + 1;
+            rec[5] = rec[5] + 1;  /* PS1-layout */
+        }
+        break;
+    case 3:
+    case 11:
+        func_80048A9C(rec);
+        break;
+    case 4:
+    case 12:
+        func_8001DCD0(0x7B1);
+        rec[5] = rec[5] + 1;  /* PS1-layout */
+        break;
+    case 13:
+        if (func_8001DA58(0x7B2) == 0) {
+            func_8001DCD0(0x7B0);
+            func_8001DA8C(0x7B3);
+            rec[5] = 0;  /* PS1-layout */
+            rec[4] = rec[4] + 1;  /* PS1-layout */
+        }
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A40);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A9C);
+extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
+extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +0x124 while the fade runs, cleared when it is over */
+
+/* Step 3 / 11 of func_80048704 (the record's byte +0xA is its own step; the word +0x10 is a frame counter that another routine counts up): clears D_800C0F96, then
+ * step 0 reads the number of frames to wait from D_8008AA04 by the stage number into byte +0xB, sets 0x20 in the player's byte +0xBD and goes to step 1; step 1 copies
+ * the player's halfword +0x124 to D_800C0F96 and finishes once the counter is 0x25 or more; steps 2 and 3 are the same with the wait taken from byte +0xB (step 2 sets
+ * the +0xBD bit and goes on to 3, step 3 finishes once byte +0xB is below the counter). Finishing moves the record to the next step of func_80048704 and its step
+ * +0xA on, clears D_800C0F96 again, and replaces the +0xBD bit 0x20 by 0x40. */
+void func_80048A9C(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 *p;
+    u8 t;
+
+    D_800C0F96[0] = 0;
+    switch (rec[0xA]) {  /* PS1-layout: the record's step +0xA */
+    case 0:
+        rec[0xB] = D_8008AA04[Game_stage[0]];  /* PS1-layout */
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
+        rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        p = D_800C0F96;
+        *p = pl->f124;
+        if (*(s32 *)(rec + 0x10) < 0x25) {  /* PS1-layout: the frame counter */
+            return;
+        }
+        goto done;
+    case 2:
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
+        rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+        /* fallthrough */
+    case 3:
+        p = D_800C0F96;
+        *p = pl->f124;
+        if (rec[0xB] < *(s32 *)(rec + 0x10)) {  /* PS1-layout */
+            goto done;
+        }
+        break;
+    }
+    return;
+done:
+    rec[5] = rec[5] + 1;  /* PS1-layout */
+    rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+    t = pl->fBD;
+    *p = 0;
+    pl->fBD = (t & 0xDF) | 0x40;
+}
 
 /* Does nothing. */
 void func_80048BE4(void) {
@@ -2997,24 +3212,9 @@ typedef struct {
 } Stg_ent;
 PS1_LAYOUT(Stg_ent, 0x18);
 
-/* The request record at D_800C3558 (0x1A bytes; the spawn record of game_800155A4.c reads the same bytes). */
-typedef struct {
-    s16 pos[4]; /* 0x00 D_800C3558 */
-    s16 dst[4]; /* 0x08 D_800C3560 */
-    u16 h10;    /* 0x10 D_800C3568 */
-    u16 ang;    /* 0x12 D_800C356A */
-    s8 mode;    /* 0x14 D_800C356C */
-    s8 b15;     /* 0x15 D_800C356D */
-    u8 b16;     /* 0x16 D_800C356E */
-    u8 b17;     /* 0x17 D_800C356F */
-    u8 b18;     /* 0x18 D_800C3570 */
-    u8 b19;     /* 0x19 D_800C3571 */
-} Stg_req;
-PS1_LAYOUT(Stg_req, 0x1A);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
-extern Stg_req D_800C3558[]; /* unsized: a 0x1A-byte object would go gp-relative under -G32 and the record lies out of the gp window */
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];

@@ -138,7 +138,12 @@ enum {
     /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test func_800364B0 (main, FUNCTIONAL, called across objects from the overlay) */
     /* st05_func_8010A9EC.c (the throw's object step): main's effect starter (cross-object, --wrap) and the overlay's asm sub-record routine func_8010B5BC (a strong stand-in) */
     FTG_C8CC, FTG_ST05_B5BC,
-    FTG_364B0, FTG_N
+    FTG_364B0,
+    /* func_800625DC.c (the SELECT menu's step machine): its two asm draws */
+    FTG_62880, FTG_627D8,
+    /* st00_func_80106B10.c (an interactive stage object's state handler): the three asm routines of its overlay (cross-object, --wrap) and the main routines no test replaced before */
+    FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
+    FTG_N
 };
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
@@ -232,7 +237,7 @@ typedef long long FtEecHook(int fn, long long a, long long b, long long c, long 
 extern FtEecHook *ft_hook_func_8003EEC0;
 enum { FTE_3F224 = 1, FTE_3F188, FTE_41EF4, FTE_42094, FTE_39630, FTE_31268, FTE_3129C };
 
-/* func_8003B5B4 (src/main/game_80037534.c, FUNCTIONAL; src/pc/functest/func_8003B5B4.c): its four asm callees through ONE recording hook, `ft_hook_func_8003B5B4(fn, a, b, c, d, e)` (FTT_ number, up to five
+/* func_8003B5B4 (src/main/game_8003B5B4.c, FUNCTIONAL; src/pc/functest/func_8003B5B4.c): its four asm callees through ONE recording hook, `ft_hook_func_8003B5B4(fn, a, b, c, d, e)` (FTT_ number, up to five
  * arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (func_8003B360's answer; the others: ignored). NULL (every other test)
  * calls the production function. */
 typedef long long FtTimerHook(int fn, long long a, long long b, long long c, long long d, long long e);

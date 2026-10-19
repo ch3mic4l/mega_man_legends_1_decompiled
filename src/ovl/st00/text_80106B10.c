@@ -266,7 +266,145 @@ void func_801066D8(StgRec *arg0);
  * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void func_8010673C(u8 *rec);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80106B10.c). The original is a jump table over the state byte +8
+ * (11 entries, jtbl_801000D4, in the overlay's head data), which a C switch cannot reuse, so it cannot match. */
+void func_80106974(StgRec *);
+s32 func_801073A4(StgRec *);
+s32 func_801073F0(u8 *);
+void func_8001A050(s16, StgPos *);
+void func_8002EE90(s32, s32);
+void func_8005C150(s32, s32, u32, s32);
+void func_80063BC8(s32, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_80098A58;
+
+/* The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs func_80106974 and goes on; 1 starts the
+ * animation 0 when func_801073A4 answers nonzero, else animation 2 (speed 0x10) and sets group flag 2; 2 waits for the player to be bound to the record (PL_WORK f184) and
+ * lets func_801073F0 end the wait (nonzero: next state; zero: the player is released); 3 waits for func_80042238 on the player, then puts the player in state 3 with the
+ * animation 0x30, clears his word +0xC, func_8002EE90(0x3FE, 1) and marks the record (flag bits 1); 4 goes on; 5 starts the animation 1 and sound 0x103 until the group
+ * flag 2 comes up; 7 (nonzero func_801073A4) acts by the signed bytes +0xD, +0xE and +0xC: kind 0 / 1 func_80063BC8, bit 0x80 func_8005C150 and scene flag 0x400 + byte +0xC,
+ * else func_8005C150 / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag 0x400 + byte +0xC and the player's animation 0x35; zero: func_8005C150(2, 2, 0, 0); 8 (unless
+ * D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until the group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10
+ * releases the player (func_8002EE90(0x3FE, 2), func_80042314, f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the
+ * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
+void func_80106B10(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (obj->f08) {
+    case 0:
+        func_80106974(obj);
+        obj->f08 = obj->f08 + 1;
+        /* fallthrough */
+    case 1:
+        if (func_801073A4(obj) & 0xFF) {
+            func_800322A8((u8 *)obj, 0, 0);
+        } else {
+            func_800322A8((u8 *)obj, 2, 0x10);
+            obj->f308 = obj->f308 | 2;
+        }
+        obj->f08 = obj->f08 + 1;
+        /* fallthrough */
+    case 2:
+        if (pl->f184 != PS1_A(obj)) {
+            break;
+        }
+        if (func_801073F0((u8 *)obj) & 0xFF) {
+            obj->f08 = obj->f08 + 1;
+        } else {
+            pl->f184 = 0;
+        }
+        break;
+    case 3:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            func_8002EE90(0x3FE, 1);
+            obj->f00 = obj->f00 | 1;
+            obj->f06 = obj->f06 | 1;
+            obj->f08 = obj->f08 + 1;
+        }
+        break;
+    case 4:
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 5:
+        if (!(obj->f308 & 2)) {
+            func_800322A8((u8 *)obj, 1, 0);
+            func_8001A050(0x103, &obj->pos);
+        } else {
+            obj->f08 = obj->f08 + 1;
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 7:
+        if (func_801073A4(obj) & 0xFF) {
+            s32 v = obj->f0D;
+
+            if (v == 0) {
+                func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
+            } else if (v == 1) {
+                func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
+            } else if (v & 0x80) {
+                s32 n = ((v & 0x7F) << 8) | obj->f0E;
+
+                func_8005C150(2, 1, (n * 10) / 10, 0);
+                func_8001DA8C((s8)obj->f0C + 0x400);
+            } else if ((s8)obj->f0E == -1) {
+                func_8005C150(2, 2, 0, 0);
+            } else {
+                s32 c = (s8)obj->f0C;
+
+                if (c == 0x40 || c == 0x42) {
+                    func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
+                } else {
+                    func_8005C150(2, 0, obj->f0E, 0);
+                }
+                func_8001DA8C((s8)obj->f0C + 0x400);
+                pl->f448 = 0x35;
+            }
+        } else {
+            func_8005C150(2, 2, 0, 0);
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 8:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if (!(obj->f308 & 2)) {
+            func_800322A8((u8 *)obj, 2, 0);
+            func_8001A050(0x104, &obj->pos);
+        } else {
+            obj->f08 = obj->f08 + 1;
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 6:
+    case 9:
+        if (obj->fA7 < 0) {
+            obj->f08 = obj->f08 + 1;
+        }
+        func_80032488(obj);
+        break;
+    case 10:
+        func_8002EE90(0x3FE, 2);
+        func_80042314((u8 *)pl);
+        pl->f184 = 0;
+        pl->f00 = pl->f00 | 2;
+        obj->f308 = obj->f308 & 0xFFFD;
+        obj->f08 = 1;
+        break;
+    }
+    func_80051B68((u8 *)obj, 1, 0, 0);
+    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)&obj->f320, 0x04000000, 0, 0x80);
+    *(u32 *)&obj->f320 = 0; /* PS1-layout: the word +0x320 */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106B10);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106F48);
 
@@ -282,13 +420,55 @@ void func_80107384(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801073A4);
+s32 func_8001DA58(u32 n);
+
+/* The object's wait for its destination (states 1 and 7 of func_80106B10): 1 when the scene flag 0x400 + the signed byte +0xC is clear and the signed byte +0xE is not -1, else 0.
+ * Matching form (found with the permuter): the two equal answers behind a test of the byte +0xC keep the compiler's block order; the test changes nothing. */
+s32 func_801073A4(StgRec *obj) {
+    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+        return 1;
+    }
+    if (obj->f0C) {
+        return 0;
+    } else {
+        return 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801073F0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107488);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801074F0);
+/* The point an offset (x, y, z) from an object's origin lands on when the object is turned by `yaw` about Y (PS1-layout: a rotation matrix of the angle on the stack, the vector
+ * (z, y, -x) rotated by it): an offset whose x is negative is mirrored first (x and z negated, the angle turned half a circle, 0x800). Stores the rotated vector (x, y, z, w)
+ * in `out` and returns it. */
+StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
+    SVECTOR v;
+    StgPos r;
+    MATRIX m;
+
+    if (x < 0) {
+        x = -x;
+        z = -z;
+        yaw += 0x800;
+    }
+    /* matching form: the matrix is initialised with word stores (as st02's func_80103D8C) */
+    *(s32 *)&m = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0xC) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x10) = 0x1000; /* PS1-layout */
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
+    RotMatrixY(yaw, &m);
+    v.vx = z;
+    v.vy = y;
+    v.vz = -x;
+    ApplyMatrixSV(&m, &v, (SVECTOR *)&r);
+    *out = r;
+    return out;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801075D0);
 
