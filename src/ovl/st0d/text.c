@@ -853,7 +853,163 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102B14);
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102C00);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102F88);
+void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
+void func_801036B8(void *arg0, StgInitB *arg1, s32 arg2);
+
+void func_80102F88(StgRec *arg0, s32 *arg1, u8 *h) {
+    StgRec *sc = (StgRec *)arg1;
+    StgInitA *arg2 = (StgInitA *)h;
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->fAD = 0xFF;
+        if ((sc->f09 == 1) && (sc->f10 == 1)) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        if ((arg0->fA4 >= 0x11) && (arg0->fA7 != -1)) {
+            ((StgMove *)arg0)->pos.z--;
+            ((StgMove *)arg0)->fix.z = (u32)((StgMove *)arg0)->pos.z << 16;
+        }
+        if (sc->f09 == 1) {
+            switch (sc->f10) {
+            case 0x5:
+                func_801036B8(arg0, (StgInitB *)arg2, 8);
+                break;
+            case 0x28:
+                func_801036B8(arg0, (StgInitB *)arg2, 6);
+                break;
+            case 0x32:
+                func_80103690(arg0, arg2, 6);
+                func_801036B8(arg0, (StgInitB *)arg2, 9);
+                break;
+            case 0x82:
+                func_80103690(arg0, arg2, 3);
+                func_801036B8(arg0, (StgInitB *)arg2, 4);
+                arg0->fAC = 6;
+                arg2->f02 = 9;
+                arg2->f00 = 0;
+                arg0->f09++;
+                break;
+            }
+        }
+        break;
+    case 2:
+        if (arg2->f00 < 0x26) {
+            func_8002FEA4((u8 *)arg0, 0x21, 0, 0);
+            arg2->f00++;
+            return;
+        }
+        arg0->fAC = 7;
+        arg2->f02 = 0;
+        arg2->f00 = 0;
+        arg0->f09++;
+        break;
+    case 3:
+        if ((sc->f09 == 1) && (sc->f10 == 0xD7)) {
+            arg0->fAC = 8;
+            arg2->f02 = 0;
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        if ((sc->f09 == 1) && (sc->f10 == 0x19A)) {
+            arg0->fAC = 9;
+            arg2->f02 = 0;
+            arg0->f09++;
+        }
+        break;
+    case 5:
+        if (arg0->fA4 == 0xA) {
+            func_80103690(arg0, arg2, 7);
+            arg0->fAC = 9;
+            arg0->fAD = 0xFF;
+            arg2->f02 = 0xA;
+            arg0->f09++;
+        }
+        break;
+    case 6:
+        arg0->fAD = 0xFF;
+        arg2->f02 = 0xA;
+        if ((sc->f09 == 1) && (sc->f10 == 0x1C7)) {
+            func_80103690(arg0, arg2, 7);
+            arg0->f09++;
+        }
+        break;
+    case 7:
+        if (sc->f09 == 1) {
+            if ((sc->f10 == 0x203) || (sc->f10 == 0x230)) {
+                func_80103690(arg0, arg2, 7);
+            }
+        }
+        if ((sc->f09 == 2) && (sc->f10 == 1)) {
+            func_80103690(arg0, arg2, 2);
+            func_801036B8(arg0, (StgInitB *)arg2, 3);
+            arg0->fAC = 0xA;
+            arg2->f02 = 0;
+            arg0->f09++;
+        }
+        break;
+    case 8:
+        arg0->fAD = 0xFF;
+        if ((sc->f09 == 3) && (sc->f10 == 0x64)) {
+            func_80103690(arg0, arg2, 8);
+            arg0->f09++;
+        }
+        break;
+    case 9:
+        if (sc->f10 == 0x78) {
+            func_801036B8(arg0, (StgInitB *)arg2, 0xA);
+        }
+        if (arg0->fA4 == 0x23) {
+            arg0->fAC = 0xA;
+            arg0->fAD = 0xFF;
+            arg2->f02 = 0x23;
+            arg0->f09++;
+        }
+        break;
+    case 10:
+        arg0->fAD = 0xFF;
+        arg2->f02 = 0x23;
+        if (sc->f09 == 3) {
+            switch (sc->f10) {
+            case 0xA5:
+                func_80103690(arg0, arg2, 8);
+                break;
+            case 0x9B:
+                func_801036B8(arg0, (StgInitB *)arg2, 3);
+                break;
+            case 0xAF:
+                arg0->f09++;
+                break;
+            }
+        }
+        break;
+    case 11:
+        switch (sc->f10) {
+        /* the cases with equal bodies stay apart, in this order: the block order of the original */
+        case 0xB4:
+            func_801036B8(arg0, (StgInitB *)arg2, 0xA);
+            break;
+        case 0xFF:
+            func_801036B8(arg0, (StgInitB *)arg2, 0xA);
+            break;
+        case 0x145:
+            func_80103690(arg0, arg2, 8);
+            break;
+        case 0x140:
+            func_801036B8(arg0, (StgInitB *)arg2, 0xA);
+            break;
+        case 0x12C:
+        case 0xF5:
+        case 0x159:
+            func_801036B8(arg0, (StgInitB *)arg2, 3);
+            break;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103474);
 
