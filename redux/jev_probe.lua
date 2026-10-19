@@ -517,7 +517,7 @@ local function dump_end()
     for i, text in ipairs(P.errors) do log(string.format("error %d %s", i, (text:gsub("[\r\n]", " ")))) end
 end
 
-P.vsync = PCSX.Events.createEventListener("GPU::Vsync", function()
+SMOKE.vsync_listener(function()
     if MODE == "record" then pcall(synth_vsync) end
     if want_differs() then
         local ok, err = pcall(apply_wanted)

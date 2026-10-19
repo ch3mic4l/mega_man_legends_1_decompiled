@@ -1996,3 +1996,28 @@ def test_an_alt_moment_needs_the_other_moments_reference_picture_even_when_it_is
     assert rc == 0, out
     assert out.splitlines()[0].startswith("ACK     a against b")
     assert [Path(c[2][c[2].index("--dump-at") + 2]).name for c in w.calls] == ["a.png"]        # only `a` is dumped on the PC
+
+
+@needs_game
+def test_jev_play_records_on_the_pc_and_two_replays_and_a_compare_agree(tmp_path):
+    """m7-jevtools item 2, end to end with the real program: `record --backend pc --synth` writes the script from the `pad` lines, its own
+    --check-replay replays it twice (state lines and end-picture SHA-1 equal), and `replay --compare` of the recorded log says MATCH."""
+    import subprocess
+    out = ROOT / "build" / "pc" / "jev" / "test-pc-recorder"
+    out.mkdir(parents=True, exist_ok=True)
+    py = [str(ROOT / ".venv" / "bin" / "python"), str(ROOT / "tools" / "pc" / "jev_play.py")]
+    rec = subprocess.run([*py, "record", "--backend", "pc", "--end-pass", "300", "--from-pass", "1", "--step", "30",
+                          "--synth", "100|UP|6;200|CROSS+LEFT|10;204|START|5", "--out", str(out)],
+                         cwd=ROOT, capture_output=True, text=True, timeout=300)
+    assert rec.returncode == 0, rec.stdout + rec.stderr
+    assert "recorded 6 pad changes -> 3 presses, end pass 300" in rec.stdout, rec.stdout
+    assert "replay 1/2" in rec.stdout and "replay 2/2" in rec.stdout and "MISMATCH" not in rec.stdout and "DIFFER" not in rec.stdout, rec.stdout
+    script = (out / "script.txt").read_text()
+    assert [l for l in script.splitlines() if not l.startswith("#")] == ["pass:100 UP,6", "pass:200 LEFT+CROSS,10", "pass:204 START,5"]
+    sha = []
+    for n in (1, 2):
+        rep = subprocess.run([*py, "replay", str(out / "script.txt"), "--backend", "pc", "--compare", str(out / "probe.log"), "--out", str(out / f"rep{n}")],
+                             cwd=ROOT, capture_output=True, text=True, timeout=300)
+        assert rep.returncode == 0 and "compare with" in rep.stdout and rep.stdout.rstrip().endswith("MATCH"), rep.stdout + rep.stderr
+        sha.append(rep.stdout.split("end picture sha1 ")[1].split()[0])
+    assert sha[0] == sha[1] and len(sha[0]) == 40
