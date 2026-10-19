@@ -870,7 +870,22 @@ void func_8010D250(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D37C);
+void func_8010D37C(StgRec *arg0) {
+    arg0->f0B = arg0->f0B - 1;
+    if (arg0->f0B == 0) {
+        arg0->f08++;
+        func_8001A008(0x186, 0, 0);
+        func_8001DCD0(0x7B2U);
+    }
+    /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x18) = (0x10 - arg0->f0B) << 8; /* PS1-layout */
+    RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+}
 
 void func_8010D41C(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
