@@ -1574,7 +1574,39 @@ void func_80109AE4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109D44);
+void func_80109D44(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    switch (arg0->state) {
+    case 0:
+        sub->f4 = 0xE;
+        arg0->state = 1;
+        arg0->f350 = 0;
+        arg0->fAC = 0xC;
+        /* fallthrough */
+    case 1:
+        if (--sub->f4 < 0) {
+            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x1F) + 8; /* PS1-layout: halfword over sub.f2 and sub.cnt */
+            arg0->state = 2;
+            arg0->fAC = 0xD;
+        case 2:
+            if (--sub->f4 < 0) {
+                sub->f4 = 7;
+                arg0->state = 3;
+                arg0->fAC = 0xE;
+            case 3:
+                if (--sub->f4 < 0) {
+                    sub->flags |= 1;
+                }
+            }
+        }
+        break;
+    }
+    if (sub->flags & 0x10) {
+        arg0->f0D = 0;
+        sub->flags |= 1;
+    }
+}
 
 void func_80109E70(StgRec *arg0) {
     arg0->f00 &= 0xFD;
