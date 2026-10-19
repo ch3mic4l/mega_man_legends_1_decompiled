@@ -1775,7 +1775,8 @@ void func_8010DEF4(StgRec *arg0, u8 *arg1) {
                     fx->f38.y = arg0->pos.y + (rand() & 0x3F);
                     fx->f38.z = arg0->pos.z + (rand() & 0x3F);
                 }
-                func_8001A050(0xA1, &fx->f38);
+                /* the original calls this unconditionally: with no effect allocated fx is 0 and the position read is low RAM at +0x38, which the PC maps explicitly */
+                func_8001A050(0xA1, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
             }
         } else if (sub->f18 == 0) {
             fx = (StgFx *)func_80031618();
@@ -1797,7 +1798,8 @@ void func_8010DEF4(StgRec *arg0, u8 *arg1) {
                 PS1_P(StgFx, sub->f04)->f38.y = 0;
                 PS1_P(StgFx, sub->f04)->f38.z = arg0->pos.z;
             }
-            func_8001A050(0x14D, &fx->f38);
+            /* the original calls this unconditionally: with no effect allocated fx is 0 and the position read is low RAM at +0x38, which the PC maps explicitly */
+            func_8001A050(0x14D, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
         }
         if (sub->f18 == 2) {
             arg0->f00 &= 0xFD;
