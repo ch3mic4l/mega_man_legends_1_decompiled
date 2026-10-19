@@ -166,7 +166,7 @@ void func_80124AB4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     void *temp_s1;
 
-    temp_s1 = &arg0->f48;
+    temp_s1 = (u8 *)arg0 + 0x48; /* PS1-layout: the halfword group at f48, wider than that one field */
     PS1_FN(StgFnArgs, D_80133234[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_80125438(arg0, temp_s1);
 }
