@@ -232,7 +232,7 @@ void func_801081E0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108424);
 
-extern s32 D_80113E84[3];
+extern s32 D_80113E84[4];
 
 s32 func_801084A0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -294,7 +294,6 @@ s32 func_80108654(StgRec *r) {
     s32 sp10[4];
     s16 sp20[3];
     u8 n;
-    u16 y;
 
     if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */

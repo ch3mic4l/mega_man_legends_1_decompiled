@@ -22,7 +22,7 @@ extern s16 D_80098A72;
 void func_80106810(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 sp10[3];
+    s32 sp10[4];
     SVECTOR *a;
     SVECTOR *b;
     s32 t0;
@@ -43,6 +43,7 @@ void func_80106810(u8 *h) {
             sp10[0] = arg0->f180[0].vx;
             sp10[1] = arg0->f180[0].vy - 0x20;
             sp10[2] = arg0->f180[0].vz;
+            PS1_RESIDUE(sp10[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
             func_80039FAC(sp10, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
             pl->f00 &= 0xFD;
             arg0->state++;

@@ -36,7 +36,7 @@ void func_801134B8(StgRec *arg0) {
     arg0->fAD = 0xFF;
 }
 
-extern s32 D_8012BA78[3];
+extern s32 D_8012BA78[4];
 
 s32 func_80113548(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

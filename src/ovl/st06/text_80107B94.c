@@ -1399,14 +1399,15 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BE64);
 
 void func_8010BF78(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 v[3];
+    s32 v[4];
     SVECTOR *rec_pos;
 
+    PS1_RESIDUE(v[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
     if (D_800B5334 == PS1_A(arg0)) {
         rec_pos = (SVECTOR *)&arg0->pos;
         D_800B5334 = 0;
         pl->f00 &= 0xFD;
-        D_800B526D |= 0x80;
+        pl->fBD |= 0x80;
         /* codegen: the coordinates are read through s16 views of the members (plain member reads are scheduled above the flag stores) */
         v[0] = *(s16 *)&arg0->f180[0].vx;
         v[1] = *(s16 *)&arg0->f180[0].vy - 0x20;

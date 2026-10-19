@@ -1812,7 +1812,7 @@ void func_801051EC(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-extern s32 D_80111D50[3];
+extern s32 D_80111D50[4];
 
 s32 func_8010528C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
