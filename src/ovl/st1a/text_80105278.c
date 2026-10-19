@@ -428,7 +428,18 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010693C);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801069CC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106AFC);
+void func_80106AFC(StgRec *arg0) {
+    switch (arg0->f10) {
+    case 1:
+        func_80106FBC(9);
+        func_80106FF4(9);
+        D_800B55F8 = 0x80;
+        break;
+    case 0x14:
+        D_800B55F8 = 0x8C;
+        break;
+    }
+}
 
 void func_80106B50(StgRec *arg0) {
     StgMove *c;
