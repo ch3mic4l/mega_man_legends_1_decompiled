@@ -854,7 +854,22 @@ void func_8010B5B0(StgRec *arg0) {
     arg0->f56 = (u16)arg0->f56 & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B650);
+void func_8010B650(StgRec *arg0) {
+    s32 y;
+
+    func_80032488(arg0);
+    arg0->fC4 = func_8004B414((u8 *)arg0);
+    y = func_80048E6C((u8 *)arg0);
+    if (y - ((StgMove *)arg0)->pos2.y >= 0x10) {
+        arg0->f09 = 5;
+        arg0->state = 0;
+        arg0->fAC = 6;
+        func_800322A8((u8 *)arg0, 6, 0);
+        return;
+    }
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 16;
+}
 
 extern u32 D_80115BD4[];
 
@@ -990,7 +1005,6 @@ void func_8010BC50(StgRec *r) {
 }
 
 s32 func_8004B414(u8 *rec);
-s32 func_80048E6C(u8 *rec);
 
 void func_8010BCD8(StgRec *r) {
     u8 *s1;
