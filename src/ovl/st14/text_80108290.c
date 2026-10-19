@@ -836,7 +836,7 @@ typedef struct {
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
 void func_80047148(void *, void *);
-void func_8010BBBC(void *);
+void func_8010BBBC(void *arg);
 void func_8010B98C(StgRec *r) {
     s32 dmg;
     u8 st;
@@ -906,7 +906,25 @@ void func_8010B98C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BBBC);
+void func_8010C4B4(StgRec *);
+void func_8010BBBC(void *arg) {
+    StgRec *arg0 = (StgRec *)arg;
+    StgPos *temp_s0;
+    s32 temp_v0;
+
+    temp_s0 = &arg0->pos;
+    func_8001A050(0x197, temp_s0);
+    temp_v0 = func_80031F84(temp_s0, (u8 *)arg0 + 0x370 /* PS1-layout */, arg0->f56, 0);
+    if (temp_v0 & 0xFFFF0000) {
+        arg0->f56 = (s16) ((temp_v0 + 0x800) & 0xFFF);
+    } else {
+        arg0->f56 = (s16) temp_v0;
+    }
+    arg0->f44 = 0x80;
+    arg0->f46 = -0x280;
+    arg0->f4E = 0x40;
+    func_8010C4B4(arg0);
+}
 
 
 void func_8010BC50(StgRec *r) {
@@ -1132,7 +1150,6 @@ void func_8010C35C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C39C);
 
 void func_8010C490(StgRec *arg0);
-void func_8010C4B4(StgRec *);
 
 void func_8010C41C(StgRec *arg0) {
     func_8010C490(arg0);

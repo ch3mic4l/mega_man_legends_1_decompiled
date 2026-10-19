@@ -17,6 +17,7 @@
 #include "psyq/libgpu.h"
 #include "bearing.h"
 #include "gamehelpers.h"
+s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -659,7 +660,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D5C0);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D6EC);
 
-void func_8010DA68(void *);
+void func_8010DA68(void *arg);
 void func_80047148(void *, void *);
 
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
@@ -739,7 +740,25 @@ void func_8010D838(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DA68);
+void func_8010E360(StgRec *arg0);
+void func_8010DA68(void *arg) {
+    StgRec *arg0 = (StgRec *)arg;
+    StgPos *temp_s0;
+    s32 temp_v0;
+
+    temp_s0 = &arg0->pos;
+    func_8001A050(0x197, temp_s0);
+    temp_v0 = func_80031F84(temp_s0, (u8 *)arg0 + 0x370 /* PS1-layout */, arg0->f56, 0);
+    if (temp_v0 & 0xFFFF0000) {
+        arg0->f56 = (s16) ((temp_v0 + 0x800) & 0xFFF);
+    } else {
+        arg0->f56 = (s16) temp_v0;
+    }
+    arg0->f44 = 0x80;
+    arg0->f46 = -0x280;
+    arg0->f4E = 0x40;
+    func_8010E360(arg0);
+}
 
 void func_8010DAFC(StgRec *r) {
     *(u32 *)&r->f368 = 0;
@@ -962,7 +981,6 @@ void func_8010E208(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E248);
 
 void func_8010E33C(StgRec *arg0);
-void func_8010E360(StgRec *arg0);
 void func_8010E2C8(StgRec *arg0) {
     func_8010E33C(arg0);
     if ((s8) arg0->f74 == 0) {
