@@ -592,9 +592,37 @@ void func_801084E4(StgRec *r, s32 arg1) {
     *(u32 *)&r->f0C = word; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108504);
+void func_80108504(u8 *arg0, u8 *arg1) {
+    StgTxtCur *t = (StgTxtCur *)arg1;
 
-void func_80108504(u8 *, u8 *);
+    /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
+    if (t->f5 == 0) {
+        if (PS1_P(s8, t->f8)[t->f4] != 0x7E) {
+            if (PS1_P(s8, t->f8)[t->f4] == 0x7F) {
+                t->f4 = 0;
+            }
+            func_8002D320(((StgRec *)arg0)->f88, 0x10000F, func_8002D404(PS1_P(s8, t->f8)[t->f4], 0x33, 0x37, 5));
+            t->f5 = PS1_P(s8, t->f8)[t->f4 + 1];
+            t->f4 = t->f4 + 2;
+        }
+    } else {
+        t->f5 = t->f5 - 1;
+    }
+    if (t->f7 == 0) {
+        if (PS1_P(s8, t->fC)[t->f6] != 0x7E) {
+            if (PS1_P(s8, t->fC)[t->f6] == 0x7F) {
+                t->f6 = 0;
+            }
+            func_8002D320(((StgRec *)arg0)->f88, 0x120011, func_8002D404(PS1_P(s8, t->fC)[t->f6], 0x33, 0x37, 5));
+            t->f7 = PS1_P(s8, t->fC)[t->f6 + 1];
+            t->f6 = t->f6 + 2;
+        }
+    } else {
+        t->f7 = t->f7 - 1;
+    }
+}
+
+void func_80108504(u8 *arg0, u8 *arg1);
 
 void func_80108668(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
