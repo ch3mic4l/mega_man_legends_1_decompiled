@@ -107,19 +107,19 @@ u8 *func_8002D22C(u32 arg0, u32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D22C);
 #endif
 
-/* Writes an 8-byte value into a 12-byte entry of a model's packed table: the entry is found as in func_8002D22C (arg0 is the model's address
- * as a word, arg1 packs four byte indices: the top byte picks a word of the model's table at +0x70, byte 1 a 0x14-byte row of that block, byte 2 a word of
- * the row at +0x18, whose value is the base of the entries; byte 0 picks the entry), and the first two words of arg2 (a native buffer) are stored at its start.
- * codegen: the original is matched only with a first, unmasked read of the row word (`entries`, the shift of arg1 without the 0x3FC mask; the value is not used)
+/* Writes an 8-byte value into a 12-byte entry of a model's packed table: the entry is found as in func_8002D22C (`model` is the model's address
+ * as a word, `index` packs four byte indices: the top byte picks a word of the model's table at +0x70, byte 1 a 0x14-byte row of that block, byte 2 a word of
+ * the row at +0x18, whose value is the base of the entries; byte 0 picks the entry), and the first two words of `value` (a native buffer) are stored at its start.
+ * codegen: the original is matched only with a first, unmasked read of the row word (`entries`, the shift of `index` without the 0x3FC mask; the value is not used)
  * ahead of the masked one: it gives the asm's order of the shifts and masks (found with the permuter). On the PS1 the compiler drops that load; on the PC it is
- * a translation of an address the game's indices (below 0x1000000) keep inside the RAM. */
-void func_8002D27C(u32 arg0, u32 arg1, u32 *arg2) {
-    u32 block = *PS1_P(u32, arg0 + (arg1 >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
-    u32 *dst;
-    u32 entries = *PS1_P(u32, block + ((arg1 >> 8) & 0xFF) * 0x14 + (arg1 >> 14) + 0x18); /* PS1-layout; unused, see the codegen note */
-    dst = PS1_P(u32, *PS1_P(u32, block + ((arg1 >> 8) & 0xFF) * 0x14 + ((arg1 >> 14) & 0x3FC) + 0x18) + (arg1 & 0xFF) * 0xC); /* PS1-layout: row, then the word at +0x18 */
-    dst[0] = arg2[0];
-    dst[1] = arg2[1];
+ * a translation of an address at most 0x3FFFF bytes past the row (the unmasked shift), which the game's tables keep inside the RAM. */
+void func_8002D27C(u32 model, u32 index, u8 *value) {
+    u32 block = *PS1_P(u32, model + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
+    u32 *slot;
+    u32 entries = *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + (index >> 14) + 0x18); /* PS1-layout; unused, see the codegen note */
+    slot = PS1_P(u32, *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + ((index >> 14) & 0x3FC) + 0x18) + (index & 0xFF) * 0xC); /* PS1-layout: row, then the word at +0x18 */
+    slot[0] = ((u32 *)value)[0]; /* PS1-layout: two words of the caller's 8-byte buffer */
+    slot[1] = ((u32 *)value)[1];
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D2DC);
