@@ -2212,7 +2212,16 @@ void func_80112C98(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80112D7C);
+void func_80112D7C(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
+    if (arg1->f09 == 0x20 && arg1->f10 == 1) {
+        arg0->fAC = 6;
+        *(u16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout */
+        func_801130A8(arg0, arg2, 2);
+        arg2->f0B = 2;
+        arg0->f09 = 5;
+        arg0->state = 0;
+    }
+}
 
 void func_80112DF0(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     switch (arg0->state) {
