@@ -791,7 +791,7 @@ void func_80102168(StgRec *arg0, s32 arg1, StgInitA *arg2) {
     arg0->fAC = 0x10;
     arg0->f78 = 0;
     arg0->fAD = 0xFF;
-    *(u16 *)&arg2->pad0[2] = 0; /* PS1-layout: a halfword of the entry at +2 */
+    arg2->f02 = 0;
     func_8010283C(arg0, arg2, 0);
     func_80102864(arg0, (StgInitB *)arg2, 0);
     arg0->f09 = 0;
