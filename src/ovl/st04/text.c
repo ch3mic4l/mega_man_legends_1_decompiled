@@ -1850,6 +1850,7 @@ extern u8 D_8010C9C0[];
 typedef struct {
     s32 a, b, c, d;
 } Quad4;
+PS1_LAYOUT(Quad4, 0x10);
 
 void func_801054B0(StgRec *arg0) {
     StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -1862,7 +1863,7 @@ void func_801054B0(StgRec *arg0) {
         func_8002F9C4((u8 *)arg0, 0);
     }
     arg0->f158 = 0x2000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes nine lines and the size) */
     arg0->f15E = 0x4210;
     sub->flags = 2;
     *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout */
