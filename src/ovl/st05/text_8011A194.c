@@ -1633,7 +1633,8 @@ extern u32 D_80137F8C;
 typedef struct {
     u16 f00;
     u16 f02;
-    u8 pad04[0x6];
+    s16 f04;
+    u8 pad06[0x4];
     u16 f0A;
     u16 f0C;
     u16 f0E;
@@ -1740,7 +1741,154 @@ void func_8011EBFC(u8 *arg0) {
     func_8003187C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EC1C);
+extern u32 D_80131B84[];
+extern u32 D_80131B88[];
+extern u32 D_80131B8C[];
+extern u32 D_80131B90[];
+
+void func_8011EC1C(StgRec *obj) {
+    StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
+    u32 tab;
+
+    if (obj->f0B == 0) {
+        obj->f0B = 1;
+        q->f04 = 0;
+        switch (obj->state) {
+        case 0:
+            obj->fAC = 1;
+            q->f00 &= 0xFFFE;
+            tab = D_80131B90[0];
+            q->f10 = 0xC;
+            q->f0C = 7;
+            break;
+        case 1:
+            obj->fAC = 1;
+            q->f00 &= 0xFFFE;
+            tab = D_80131B84[0];
+            q->f10 = 3;
+            q->f0C = 0;
+            break;
+        case 2:
+            obj->fAC = 1;
+            q->f00 &= 0xFFFE;
+            tab = D_80131B84[0];
+            q->f10 = 3;
+            q->f0C = 1;
+            break;
+        case 3:
+            q->f00 |= 1;
+            tab = D_80131B88[0];
+            q->f10 = 4;
+            q->f0C = 4;
+            break;
+        case 4:
+            obj->fAC = 2;
+            tab = D_80131B8C[0];
+            q->f10 = 9;
+            q->f0C = 6;
+            break;
+        default:
+            return;
+        }
+        D_80137F84 = tab;
+    } else {
+        q->f04 = q->f04 + 1;
+        switch (obj->state) {
+        case 0:
+            switch (q->f04) {
+            case 0xA:
+                q->f00 |= 4;
+                break;
+            case 0xD2:
+                q->f10 = 0xC;
+                q->f00 &= 0xFFFB;
+                break;
+            }
+            break;
+        case 1:
+            switch (q->f04) {
+            case 0x28:
+                q->f00 |= 4;
+                break;
+            case 0x46:
+                q->f10 = 3;
+                q->f00 &= 0xFFFB;
+                break;
+            }
+            break;
+        case 2:
+            switch (q->f04) {
+            case 0xF:
+            case 0x73:
+                q->f00 |= 4;
+                break;
+            case 0x55:
+            case 0xC3:
+                q->f10 = 3;
+                q->f00 &= 0xFFFB;
+                break;
+            case 0xDD:
+                q->f0C = 3;
+                break;
+            case 0xDC:
+            case 0xE0:
+                q->f0C = 2;
+                break;
+            }
+            break;
+        case 3:
+            switch (q->f04) {
+            case 0x14:
+            case 0x64:
+                q->f00 |= 4;
+                break;
+            case 0x50:
+            case 0xD2:
+                q->f10 = 4;
+                q->f00 &= 0xFFFB;
+                break;
+            }
+            if (q->f04 == 0xFF) {
+                q->f0C = 5;
+                q->f10 = 5;
+            }
+            break;
+        case 4:
+            switch (q->f04) {
+            case 0xA:
+                q->f10 = 7;
+                break;
+            case 0x23:
+                q->f10 = 8;
+                break;
+            case 0x2D:
+                q->f00 |= 4;
+                break;
+            case 0x64:
+                q->f10 = 9;
+                q->f00 &= 0xFFFB;
+                break;
+            case 0x73:
+            case 0xBE:
+                q->f00 |= 4;
+                break;
+            case 0xAA:
+            case 0x17E:
+                q->f10 = 0xC;
+                q->f00 &= 0xFFFB;
+                break;
+            }
+            if (q->f04 == 0x6E) {
+                obj->fAC = 3;
+                tab = D_80131B90[0];
+                q->f10 = 0xC;
+                q->f0C = 7;
+                D_80137F84 = tab;
+            }
+            break;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EFF8);
 
