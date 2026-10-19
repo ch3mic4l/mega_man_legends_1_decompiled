@@ -116,7 +116,24 @@ void func_80103870(StgRec *arg0) {
     func_80031988(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x370) /* PS1-layout */));
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801038B0);
+void func_801038B0(StgRec *arg0) {
+    u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        arg0->f32C = 0x1E;
+        arg0->f330 = 0;
+        /* fallthrough */
+    case 1:
+        g[2]--;
+        if ((s16)g[2] < 0) {
+            g[0] |= 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103920);
 
