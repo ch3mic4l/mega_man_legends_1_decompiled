@@ -37,7 +37,7 @@ void func_80105FB0(StgRec *arg0) {
     case 1:
         t = (u16)s->f04 - 1;
         s->f04 = t;
-        if ((s16)t < 0) {
+        if ((s32)((u32)t << 16) < 0) {
             arg0->state = 2;
             s->f04 = 5;
         } else {
@@ -601,7 +601,7 @@ void func_801081D0(StgRec *arg0) {
     case 1:
         t = *(u16 *)(g + 4) - 1; /* PS1-layout: StgGrp328 f04 */
         *(u16 *)(g + 4) = t; /* PS1-layout */
-        if ((s32)((u32)t << 16) < 0) {
+        if ((s16)t < 0) {
             arg0->state = 2;
             arg0->f00 &= 0xFD;
             arg0->f0F |= 4;
