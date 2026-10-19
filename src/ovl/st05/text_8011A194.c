@@ -818,7 +818,6 @@ void func_8011ADB4(StgRec *obj) {
 extern u32 D_80131998[];
 void func_8005D4C0(void);
 void func_8011D1E0(StgRec *arg0);
-void func_8011DA0C(StgRec *arg0);
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
  * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls func_8011DA0C; then the
@@ -1522,7 +1521,96 @@ s32 func_8011D830(StgRec *arg0) {
     return 1;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011DA0C.c (pc_functest). Matching not tried (1,004 B: FUNCTIONAL-first, a stop of the poke pair's run). */
+/* The damage step of the stage object that func_8011AFA0 steps (called while bit 1 of its flag halfword f440 is set): takes the hit words off the nine rows at +0x450 (stride 0x10; a row counts when
+ * its low 24 bits, the damage, are not zero and bit 0x08000000 or 0x10000000 is set) from the hit points +0x6E (the old value is kept in fB2 first). In the modes other than 3 a hit of row 0..3 or
+ * 4..7 sets the three halfwords +0x18E / +0x196 / +0x19E (+ 24 per row of the group) to 0x7FFF and plays sound 0xA0 (0xA2 for the first row of each group, whose damage is also summed), row 8 sets
+ * +0x186 and +0x1EE and plays 0xA0; byte f74 = 1 drops the sum. In mode 3 a hit only plays sound 0xA3. When the hit points changed: at 0 or less, byte +0x52D = 1 makes the object leave (flags |= 4 and
+ * &= 0xFF7D, state 0xB) else they stay 1; with flag 4 the sum is added to the halfword +0x44A and at the limit (byte 9 of the object's type record from D_8009884C, times 4) the state is 0xA; the flags
+ * 0x200 and 0x400 are set while the hit points are at or below the type record's bytes 0xB / 0xC times 64. Always returns 1. */
+s32 func_8011DA0C(StgRec *obj) {
+    u8 *o = (u8 *)obj; /* PS1-layout */
+    u8 *def;
+    s32 i, sum = 0, dmg;
+    u32 w;
+    s32 first;
+
+    obj->fB2 = obj->f6E;
+    if (obj->f09 != 3) {
+        for (i = 0; i < 8; i++) {
+            w = *(u32 *)(o + 0x450 + i * 16);
+            dmg = w & 0xFFFFFF;
+            if (dmg != 0 && (w & 0x18000000) != 0) {
+                u8 *grp = o + 0x186 + (i & 3) * 24;
+
+                obj->f6E -= dmg;
+                *(u16 *)(grp + 8) = 0x7FFF;
+                *(u16 *)(grp + 16) = 0x7FFF;
+                *(u16 *)(grp + 24) = 0x7FFF;
+                first = (i & 3) == 0;
+                if (first) {
+                    sum += dmg;
+                }
+                func_8001A050(first ? 0xA2 : 0xA0, (StgPos *)(o + 0x14));
+            }
+        }
+        w = *(u32 *)(o + 0x4D0);
+        dmg = w & 0xFFFFFF;
+        if (dmg != 0 && (w & 0x18000000) != 0) {
+            *(u16 *)(o + 0x186) = 0x7FFF;
+            *(u16 *)(o + 0x1EE) = 0x7FFF;
+            obj->f6E -= dmg;
+            func_8001A050(0xA0, (StgPos *)(o + 0x14));
+        }
+        if (obj->f74 == 1) {
+            sum = 0;
+        }
+    } else {
+        for (i = 0; i < 9; i++) {
+            w = *(u32 *)(o + 0x450 + i * 16);
+            if ((w & 0xFFFFFF) != 0 && (w & 0x18000000) != 0) {
+                func_8001A050(0xA3, (StgPos *)(o + 0x14));
+            }
+        }
+    }
+    if (obj->fB2 == obj->f6E) {
+        return 1;
+    }
+    if (obj->f6E <= 0) {
+        if (o[0x52D] == 1) {
+            obj->f440 = (obj->f440 | 4) & 0xFF7D;
+            obj->f09 = 0xB;
+            *(u16 *)(o + 0xA) = 0;
+            return 1;
+        }
+        obj->f6E = 1;
+    }
+    if (obj->f440 & 4) {
+        s16 total;
+
+        *(u16 *)(o + 0x44A) += sum;
+        total = *(u16 *)(o + 0x44A);
+        def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
+        if (!(total < def[9] * 4)) {
+            obj->f09 = 0xA;
+            *(u16 *)(o + 0xA) = 0;
+            *(u16 *)(o + 0x44A) = 0;
+        }
+    }
+    def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
+    if (!(def[0xB] * 64 < obj->f6E)) {
+        obj->f440 |= 0x200;
+    }
+    def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
+    if (!(def[0xC] * 64 < obj->f6E)) {
+        obj->f440 |= 0x400;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DA0C);
+#endif
 
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u32 D_80131A5C[];
