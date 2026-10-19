@@ -404,7 +404,24 @@ void func_8011893C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118A68);
+void func_80118A68(StgRec *door) {
+    /* PS1-layout: the matrix words at 0x18..0x28 of the record */
+    s32 *record_words = (s32 *)door;
+
+    record_words[6] = 0x1000;
+    record_words[8] = 0x1000;
+    record_words[10] = 0x1000;
+    record_words[7] = 0;
+    record_words[9] = 0;
+    *(s16 *)&record_words[6] = (0x10 - door->f0B) << 8;
+    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
+    door->f0B -= 1;
+    if (door->f0B == 0) {
+        door->f08 += 1;
+        func_8001A008(0x186, 0, 0);
+        func_8001DCD0(0x7B2);
+    }
+}
 
 void func_80118B04(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
