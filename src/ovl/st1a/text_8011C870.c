@@ -1028,8 +1028,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801231A0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80123260);
 
-void func_8012367C(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8012367C(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 void func_8012369C(void) {}

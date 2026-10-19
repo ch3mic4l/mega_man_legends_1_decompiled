@@ -883,7 +883,7 @@ void func_801226BC(u8 *arg0);
 void func_801226D0(u8 *arg0);
 void func_80122D44(StgRec *arg0);
 void func_80122DA4(StgRec *arg0);
-void func_8012367C(u8 *arg0);
+void func_8012367C(StgRec *arg0);
 void func_8012369C(void);
 void func_80124024(StgRec *arg0);
 void func_80124AB4(ObjHdr *h);
