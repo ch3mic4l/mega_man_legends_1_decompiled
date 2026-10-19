@@ -24,7 +24,7 @@ s16 func_80107330(StgRec *, s32);
 void func_80053A30(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010CB1C(void *arg0);
+void func_8010CB1C(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -1059,7 +1059,7 @@ void func_8010BECC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010C0A0);
 
-void func_8010CB1C(void *arg0) {
+void func_8010CB1C(StgRec *arg0) {
     s32 i;
     s32 k; /* matching form: a local for the stored 2 makes cc1 load it before the base pointer */
     u8 *rec = (u8 *)arg0;
@@ -1092,7 +1092,7 @@ void func_8010CB1C(void *arg0) {
     func_8003187C(rec);
 }
 
-void func_8010CBB4(void) {}
+void func_8010CBB4(StgRec *arg0) {}
 
 /* The record's second block from 0x440 (PS1-layout; StgRec ends at 0x398): flag word, counter, three halfwords and a bound object's address. */
 typedef struct {
