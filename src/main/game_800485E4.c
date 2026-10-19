@@ -87,8 +87,8 @@ void func_80048620(u8 *rec) {
 }
 
 extern s8 D_800C356C[]; /* the request record's bytes mode, b18 and b19, by name: unsized, beyond the gp window */
-extern s8 D_800C3570[];
-extern s8 D_800C3571[];
+extern u8 D_800C3570[];
+extern u8 D_800C3571[];
 extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
 void func_80048A9C(u8 *rec);
 void func_8001E6C0(s32 x, s32 y, s32 z);
@@ -120,9 +120,9 @@ void func_80048704(u8 *rec) {
         pl->savedRot.z = 0;
         pl->f448 = 0x30;
         pl->savedPos.z = req->pos[2] + c;
-        pl->savedFix.x = pl->savedPos.x << 16;
-        pl->savedFix.y = pl->savedPos.y << 16;
-        pl->savedFix.z = pl->savedPos.z << 16;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
         pl->savedRot.y = req->h10;
         rec[5] = rec[5] + 1;  /* PS1-layout */
         break;
@@ -165,9 +165,9 @@ void func_80048704(u8 *rec) {
             pl->savedRot.z = 0;
             pl->f448 = 0x30;
             pl->savedPos.z = req->dst[2] + c;
-            pl->savedFix.x = pl->savedPos.x << 16;
-            pl->savedFix.y = pl->savedPos.y << 16;
-            pl->savedFix.z = pl->savedPos.z << 16;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
             pl->savedRot.y = req->ang;
             rec[5] = rec[5] + 1;  /* PS1-layout */
         }
@@ -224,7 +224,7 @@ void func_80048A9C(u8 *rec) {
     switch (rec[0xA]) {  /* PS1-layout: the record's step +0xA */
     case 0:
         rec[0xB] = D_8008AA04[Game_stage[0]];  /* PS1-layout */
-        D_800B51B0[0xBD] |= 0x20;  /* PS1-layout: PL_WORK fBD, addressed through the array symbol */
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
         rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
         /* fallthrough */
     case 1:
@@ -235,7 +235,7 @@ void func_80048A9C(u8 *rec) {
         }
         goto done;
     case 2:
-        D_800B51B0[0xBD] |= 0x20;  /* PS1-layout: PL_WORK fBD, addressed through the array symbol */
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
         rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
         /* fallthrough */
     case 3:
