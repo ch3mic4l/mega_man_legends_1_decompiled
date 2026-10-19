@@ -318,7 +318,7 @@ void func_80108980(StgRec *arg0);
 void func_80108A44(StgRec *src);
 void func_80108AE4(StgRec *arg0);
 void func_80108C94(u8 *arg0);
-void func_80109038(u8 *arg0);
+void func_80109038(StgRec *arg0);
 void func_80109058(StgRec *arg0);
 void func_8010AD48(StgRec *arg0);
 void func_8010B9D0(u8 *h);

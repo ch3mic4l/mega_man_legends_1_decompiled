@@ -2393,8 +2393,8 @@ void func_80108E00(StgRec *arg0) {
     }
 }
 
-void func_80109038(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80109038(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 void func_80109058(StgRec *arg0) {
