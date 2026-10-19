@@ -1,3 +1,4 @@
 // Game symbols for overlay st14. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_player_contact = 0x80103478; // type:func
 Stg_obj_init_child = 0x801039DC; // type:func
+func_8010D984 = 0x8010D984; // type:func size:0xA8
