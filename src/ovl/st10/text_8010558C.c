@@ -524,7 +524,29 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107BA8);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107D4C);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108018);
+void func_801081EC(StgRec *);
+void func_80108018(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if ((*(u8 *)&arg0->f36A & 0x14) && (*(u8 *)((u8 *)arg0 + 0x36E) < 0x3C)) { /* PS1-layout */
+        s32 base = arg0->f56 + arg0->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
+        s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
+        arg0->f320.vy = (arg0->f320.vy + turn) & 0xFFF;
+        func_801081EC(arg0);
+    }
+    if (sub[0x66] == 0) { /* PS1-layout */
+        if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
+            arg0->f09 = 1;
+            return;
+        }
+        sub[0x65] = 3; /* PS1-layout */
+        sub[0x64] = 0x3C; /* PS1-layout */
+        arg0->f09 = 0;
+        return;
+    }
+    sub[0x66] = sub[0x66] - 1; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
 
