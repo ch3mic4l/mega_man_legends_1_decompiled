@@ -13,6 +13,9 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "bearing.h"
+void func_80039FAC(s32 *, s32, s32, s32);
+extern s32 D_800A396C;
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
@@ -216,7 +219,7 @@ void func_8001E3F0(s32);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
 void func_80111474(StgRec *arg0, u32 arg1);
-s32 func_801114F0(StgRec *);
+s32 func_801114F0(StgRec *arg0);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_801115A8(StgRec *arg0, u32 arg1);
@@ -392,7 +395,25 @@ void func_80111474(StgRec *arg0, u32 arg1) {
     arg0->f66 = var_v1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_801114F0);
+extern s32 D_80118D1C[4];
+s32 func_801114F0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *sel;
+
+    sel = PS1_P(StgRec, D_800B5334);
+    if (D_800B5334 == PS1_A(arg0)) {
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_800B5334 = 0;
+        /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to D_800B5334 as in the original */
+        D_80118D1C[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        D_80118D1C[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        D_80118D1C[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        func_80039FAC(D_80118D1C, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_80048E6C(u8 *rec);
 void func_801115A8(StgRec *arg0, u32 arg1) {
