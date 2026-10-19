@@ -2252,12 +2252,13 @@ void func_80115330(StgRec *arg0, u8 *arg1) {
 /* An opcode handler of func_80114504 (its sibling func_8011466C): unless event 0x622 or 0x61D is set, entry state 0 waits for event 0x60E, then opens the message
  * of the entry's byte +1, sets the 0x40 bit of D_800B526D and clears 0x60E; state 1 waits for the message window to answer (bit 27 of D_80098A58 clear), then sets 0x61D. */
 void func_80115480(StgRec *arg0, u8 *arg1) {
+    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
     if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61D) == 0) {
-        switch ((s8)arg1[8]) {
+        switch ((s8)arg1[8]) { /* PS1-layout */
         case 0:
             if (func_8001DA58(0x60E) != 0) {
-                arg1[8] = 1;
-                func_80053A08(0, (s8)arg1[1]);
+                arg1[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)arg1[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 arg0->f00 |= 1;
@@ -2279,12 +2280,13 @@ void func_80115480(StgRec *arg0, u8 *arg1) {
 /* An opcode handler of func_80114504 (like func_8011466C, with the event 0x61E): state 0 opens the entry's message when func_801159F8 says the player is at the entry,
  * state 1 waits for the answer, then sets 0x61E and 0x622. */
 void func_801155A4(StgRec *arg0, u8 *arg1) {
+    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
     if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61E) == 0) {
-        switch ((s8)arg1[8]) {
+        switch ((s8)arg1[8]) { /* PS1-layout */
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
-                arg1[8] = 1;
-                func_80053A08(0, (s8)arg1[1]);
+                arg1[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)arg1[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 arg0->f00 |= 1;
@@ -2306,15 +2308,15 @@ void func_801155A4(StgRec *arg0, u8 *arg1) {
 /* An opcode handler of func_80114504 with three states by the entry byte +8 (event 0x621 ends it): 0 waits for the player at the entry (func_801159F8) and event 0x620, then
  * starts a 0x3C-pass wait (the halfword at +0xC); 1 counts it out, then opens the message of byte +1; 2 waits for the answer, then sets 0x621. */
 void func_801156C8(StgRec *arg0, u8 *arg1) {
-    /* PS1-layout: the halfword counter at +0xC of the table entry */
+    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state), the halfword counter at +0xC */
     u16 *count = (u16 *)(arg1 + 0xC);
 
     if (func_8001DA58(0x621) == 0) {
-        switch ((s8)arg1[8]) {
+        switch ((s8)arg1[8]) { /* PS1-layout */
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
                 if (func_8001DA58(0x620) != 0) {
-                    arg1[8] = 1;
+                    arg1[8] = 1; /* PS1-layout */
                     D_800B526D |= 0x40;
                     func_8002EE90(0x256, 1);
                     arg0->f00 |= 1;
@@ -2326,9 +2328,9 @@ void func_801156C8(StgRec *arg0, u8 *arg1) {
         case 1:
             *count = *count - 1;
             if ((s16)*count < 0) {
-                arg1[8] = 2;
+                arg1[8] = 2; /* PS1-layout */
                 func_8002EE90(0x20, 1);
-                func_80053A08(0, (s8)arg1[1]);
+                func_80053A08(0, (s8)arg1[1]); /* PS1-layout */
             }
             break;
         case 2:
@@ -2556,7 +2558,7 @@ void func_80115EAC(StgRec *obj) {
 }
 #undef W
 
-extern u32 D_800B5334;
+extern u32 D_800B5334[];
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* A per-pass handler of a breakable stage object (the cell D_80122620[key & 1] collects the hits, 24 bits of damage in its first word, bit 29 a kill): the colour
@@ -2582,7 +2584,7 @@ void func_801161D4(StgRec *obj) {
             obj->f40 = 0x808080;
         }
     }
-    sel = &D_800B5334;
+    sel = D_800B5334;
     if (*sel == PS1_A(obj)) {
         func_8001DA8C(0x60E);
         *sel = 0;
