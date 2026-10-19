@@ -1220,7 +1220,32 @@ void func_80109028(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
+void func_801090AC(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s32 turn;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 1;
+        arg0->state = 1;
+        arg0->f350 = 0;
+        /* fallthrough */
+    case 1:
+        break;
+    default:
+        return;
+    }
+    if (arg0->f03 < 2 && arg0->f0C == 0) {
+        turn = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f66);
+    } else {
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f66);
+    }
+    if ((s16)turn == 0) {
+        sub->flags |= 1;
+        return;
+    }
+    arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+}
 
 void func_80109198(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
