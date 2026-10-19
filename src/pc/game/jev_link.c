@@ -2,9 +2,11 @@
  * RAM words (docs/emulator.md, "Input recording and the Jev player", the table of state fields); only the way a word is read differs. */
 #include "jev_link.h"
 
+#include "kernel.h"
 #include "memmap.h"
 #include "mojislot.h"
 #include "outpath.h"
+#include "pad.h"
 #include "pad_script.h"
 #include "plwork.h"
 #include "runtime.h"
@@ -26,6 +28,7 @@
 #define JEV_SLOTS 5                /* message-window slots */
 #define JEV_REASON_TEXT 80         /* characters of a `Q` text kept (jev_probe.lua: reply:sub(3, 80)) */
 #define JEV_MAX_ERRORS 5
+#define JEV_SYNTH_MAX 4096         /* entries of --jev-synth */
 #define JEV_REPLY_MAX 4096
 
 extern s8 Game_stage;
@@ -44,6 +47,14 @@ static struct {
     char errors[JEV_MAX_ERRORS][120];
     char inbuf[JEV_REPLY_MAX + 1];
     size_t inlen;
+    int record;                    /* --jev-record */
+    PcPadSource inner;             /* the source the recorder replaced (the window's SDL input), or NULL */
+    u16 script_mask;               /* the scripted presses' mask, handed over by pc_main */
+    struct { u32 at, hold; u16 mask; } synth[JEV_SYNTH_MAX];
+    int nsynth;
+    u32 midpass;                   /* refreshes of a pass whose mask differs from the pass's first */
+    u32 sampled_pass;              /* the pass of the latest first sample */
+    u16 last_mask, first_mask;     /* the last mask logged / the first mask of the pass being sampled */
 } j;
 
 void pc_jev_options_init(PcJevOptions *o) {
@@ -87,10 +98,11 @@ void pc_jev_state_text(char *buf, size_t size) {
         }
     }
     snprintf(buf, size,
-             "stage=%d win=%u x=%d y=%d z=%d yaw=%d hp=%d gmode=%d mode=%d msg=%d ask=%d sel=%d txt=%u stun=%d lock=%d fire=%d",
+             "stage=%d win=%u x=%d y=%d z=%d yaw=%d hp=%d gmode=%d mode=%d msg=%d ask=%d sel=%d txt=%u stun=%d lock=%d fire=%d rand_calls=%u",
              (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
              (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
-             (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0);
+             (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0,
+             (unsigned)psyq_rand_calls());
 }
 
 /* the end line, the error lines, and the end of the process (exit status 0, or 1 with errors) */
@@ -110,7 +122,7 @@ static void finish(const char *reason, u32 pass) {
             text[k] = '_';
         }
     }
-    snprintf(line, sizeof(line), "end pass=%u errors=%d midpass=0 reason=%s %s", (unsigned)pass, j.nerrors, text, state);
+    snprintf(line, sizeof(line), "end pass=%u errors=%d midpass=%u reason=%s %s", (unsigned)pass, j.nerrors, (unsigned)j.midpass, text, state);
     log_line(line);
     for (i = 0; i < j.nerrors && i < JEV_MAX_ERRORS; i++) {
         snprintf(line, sizeof(line), "error %d %s", i + 1, j.errors[i]);
@@ -303,6 +315,104 @@ static int parse_action(const char *reply, u16 *mask, u32 *hold, char *buttons, 
     return 0;
 }
 
+/* ---- the recorder (--jev-record) ---------------------------------------------------------------------------------------------- */
+
+/* the synthetic feed: a chord is down from the top of its pass for `hold` passes (redux/jev_probe.lua's synth_vsync) */
+static u16 synth_mask(u32 pass) {
+    u16 m = 0;
+    int i;
+
+    for (i = 0; i < j.nsynth; i++) {
+        if (pass >= j.synth[i].at && pass < j.synth[i].at + j.synth[i].hold) {
+            m |= j.synth[i].mask;
+        }
+    }
+    return m;
+}
+
+/* the pad core's source while recording, asked at every vertical blank: the mask the game will be shown, remembered for the log */
+static u16 record_source(void) {
+    u16 m = (u16)((j.inner != NULL ? j.inner() : 0) | j.script_mask | synth_mask(j.pass));
+    char line[48];
+
+    if (j.pass < 1 || j.finished) {                    /* nothing is recorded before the game is in its frame loop */
+        return m;
+    }
+    if (j.pass > j.sampled_pass) {
+        j.sampled_pass = j.pass;
+        j.first_mask = m;
+        if (m != j.last_mask) {
+            snprintf(line, sizeof(line), "pad %u 0x%04x", (unsigned)j.pass, (unsigned)m);
+            log_line(line);
+            j.last_mask = m;
+        }
+    } else if (m != j.first_mask) {
+        j.midpass++;
+        j.first_mask = m;
+    }
+    return m;
+}
+
+/* "PASS|BUTTON[+BUTTON]|HOLD;..." into j.synth. 0, or -1 with a message */
+static int parse_synth(const char *text, char *err, size_t err_size) {
+    const char *p = text;
+
+    while (*p != 0) {
+        char *end;
+        unsigned long at, hold;
+        const char *bar;
+        u16 mask = 0;
+
+        at = strtoul(p, &end, 10);
+        if (end == p || *end != '|' || at > 2147483647ul) {
+            snprintf(err, err_size, "--jev-synth: expected PASS|BUTTON[+BUTTON]|HOLD at \"%.20s\"", p);
+            return -1;
+        }
+        p = end + 1;
+        bar = strchr(p, '|');
+        if (bar == NULL) {
+            snprintf(err, err_size, "--jev-synth: no HOLD after \"%.20s\"", p);
+            return -1;
+        }
+        while (p < bar) {
+            const char *plus = memchr(p, '+', (size_t)(bar - p));
+            size_t n = plus != NULL ? (size_t)(plus - p) : (size_t)(bar - p);
+            u16 m = pc_pad_button_from_name(p, n);
+
+            if (m == 0) {
+                snprintf(err, err_size, "--jev-synth: not a button: \"%.*s\"", (int)(n < 20 ? n : 20), p);
+                return -1;
+            }
+            mask |= m;
+            p += n + (plus != NULL ? 1 : 0);
+        }
+        p = bar + 1;
+        hold = strtoul(p, &end, 10);
+        if (end == p || hold == 0 || hold > PC_PAD_SCRIPT_HOLD_MAX || (*end != 0 && *end != ';')) {
+            snprintf(err, err_size, "--jev-synth: bad HOLD at \"%.20s\"", p);
+            return -1;
+        }
+        if (j.nsynth >= JEV_SYNTH_MAX) {
+            snprintf(err, err_size, "--jev-synth: more than %d presses", JEV_SYNTH_MAX);
+            return -1;
+        }
+        j.synth[j.nsynth].at = (u32)at;
+        j.synth[j.nsynth].hold = (u32)hold;
+        j.synth[j.nsynth].mask = mask;
+        j.nsynth++;
+        p = end + (*end == ';' ? 1 : 0);
+    }
+    return 0;
+}
+
+int pc_jev_recording(void) {
+    return j.active && j.record;
+}
+
+void pc_jev_script_mask(u16 mask) {
+    j.script_mask = mask;
+}
+
 /* ---- the top of a pass ------------------------------------------------------------------------------------------------------ */
 
 static int at_step(u32 pass) {
@@ -401,6 +511,14 @@ int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_
         snprintf(err, err_size, "--jev-live needs both FIFOs");
         return -1;
     }
+    if (o->record && o->state_fifo != NULL) {
+        snprintf(err, err_size, "--jev-record and --jev-live are two modes");
+        return -1;
+    }
+    if (o->synth != NULL && !o->record) {
+        snprintf(err, err_size, "--jev-synth needs --jev-record");
+        return -1;
+    }
     slash = strrchr(o->log, '/');
     if (slash == NULL) {
         snprintf(dir, sizeof(dir), ".");
@@ -444,8 +562,17 @@ int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_
         }
         j.live = 1;
     }
+    if (o->record) {
+        j.record = 1;
+        if (o->synth != NULL && parse_synth(o->synth, err, err_size) != 0) {
+            fclose(j.log);
+            j.log = NULL;
+            return -1;
+        }
+        j.inner = pc_pad_set_source(record_source);
+    }
     j.active = 1;
-    log_line(j.live ? "jev 1 mode=live backend=pc" : "jev 1 mode=replay backend=pc");
+    log_line(j.live ? "jev 1 mode=live backend=pc" : j.record ? "jev 1 mode=record backend=pc" : "jev 1 mode=replay backend=pc");
     atexit(at_exit);
     signal(SIGABRT, on_abort);
     return 0;

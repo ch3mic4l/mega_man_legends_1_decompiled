@@ -602,7 +602,7 @@ presses that are down, Redux needs a hold of at least 4) are `frame_probe.lua`'s
 
 ```
 .venv/bin/python tools/pc/jev_play.py record --end-pass N [--synth "PASS|BUTTON[+BUTTON]|HOLD;..."] [--preamble FILE|none] [--redux PATH]
-.venv/bin/python tools/pc/jev_play.py record --window [--preamble FILE]       # by hand, see below
+.venv/bin/python tools/pc/jev_play.py record --window [--backend pc] [--preamble FILE]   # by hand, see below
 .venv/bin/python tools/pc/jev_play.py play [--dry-run [--seed N]] [--from-pass 4500] [--step 6] [--max-queries 3000] [--max-seconds 3600]
                                            [--max-dollars 1.00] [--min-confidence 0.15] [--preamble FILE|none] [--end-pass N]
 .venv/bin/python tools/pc/jev_play.py replay SCRIPT [--end-pass N] [--from-pass F --step K] [--compare PROBE.LOG]
@@ -625,7 +625,7 @@ and `samples_to_presses` turns each button's run of passes into one press (butto
 shorter than 4 passes is stretched to 4 and listed as a note, since Redux replays nothing shorter). Changes inside one pass are counted
 (`midpass=` in the end line) and not recorded: **the script has the resolution of a pass**, so a human recording replays to within a pass
 of timing, not to the frame. A synthetic source (`--synth`, the probe sets/clears the pad itself) is what the automated check uses; the
-real window is by hand:
+real window is by hand. **On Redux:**
 
 ```
 nice .venv/bin/python tools/pc/jev_play.py record --window --end-pass 0 --preamble none --redux ~/MML1/bin/pcsx-redux/pcsx-redux
@@ -634,6 +634,30 @@ nice .venv/bin/python tools/pc/jev_play.py record --window --end-pass 0 --preamb
 `--window` opens Redux with its UI, the keyboard is the Redux default pad 1 mapping (configure it in Redux), closing the window ends the
 run, and the script is written from the log (flushed line by line, so a closed window leaves what it recorded). No automated step opens it
 and `--check-replay` is off for it; replay it afterwards with `replay SCRIPT --end-pass N` (twice, `--compare` the logs).
+
+**On the PC build (m7-jevtools):** the same recorder in `pc_game`, so a walk can be recorded on the backend the Jev player runs on:
+
+```
+nice .venv/bin/python tools/pc/jev_play.py record --backend pc --window
+```
+
+(`make pc-game` first; `build/pc/pc_game` and the disc are used as for every PC run; add `--out DIR` / `--script FILE` to choose where the script goes.
+`record` plays no preamble unless `--preamble FILE` names one, `--preamble none` is the same as leaving it out.)
+`pc_game` opens its window; the keys are the window's own pad (`src/pc/padinput`, `src/pc/sdl/pad_sdl.c`): arrows = D-pad, Z X A S = CROSS CIRCLE SQUARE
+TRIANGLE, Q W = L1 R1, 1 2 = L2 R2, Enter = START, Right Shift = SELECT; an SDL gamepad is read by the same source. The title needs three START presses to
+get to the first stage (`docs/hard.md`), so press them yourself (they are recorded like everything else) or give the recorder a preamble that does.
+Close the window to stop; the program ends (`reason=run_ended`) and the
+script is written from the log. Nothing is recorded before the game is in its frame loop. Under the hood this is `pc_game --jev-log FILE --jev-record
+[--jev-synth "PASS|BUTTON[+BUTTON]|HOLD;..."]` (`src/pc/game/jev_link.c`): the recorder sits on the pad core as a pad source, so what it logs is the mask the
+game is shown; it samples at the first pad refresh after each top of the frame loop, logs `pad <pass> 0x<mask>` when the mask changed, and counts changes
+inside one pass in `midpass=`, like the Redux probe. `--jev-synth` is the synthetic source (it and `--press` are ORed with the real keys, so a headless
+run is the automated check; they are allowed with `--window` only together with `--jev-record`). A window run is not checked by `--check-replay` (it is
+the user's own; `--check-replay` defaults to 0 with `--window`); afterwards replay it with `replay SCRIPT --backend pc --end-pass N` twice and
+`--compare` the logs, and on Redux with `replay SCRIPT --backend redux --compare PC_PROBE.LOG` (see "The cross-check").
+
+The automated check of the PC recorder (`tests/test_jev_play.py`, with the real program when it and the disc are there): `record --backend pc --synth ...` headless,
+then `replay --backend pc` twice, `--compare`d with the recorded run: the state lines and the SHA-1 of the end picture (`pc_game --dump-at pass:<end-1>`) agree.
+A synthetic press that goes down before the game has refreshed the pad for the first time (pass < ~100) is not seen by the recorder.
 After every `record`/`play` run `--check-replay N` (default 2) replays the script N times through the probe with **no player** and
 compares each replay with the recorded run: the state line at every step pass (stage, window word, x, y, z, yaw, health, game mode,
 player mode, message-window mask), the end state and the SHA-1 of the end screenshot, and the replays with each other.
@@ -788,7 +812,7 @@ pc_game --jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-l
 
 At the top of every pass of the game's frame loop (the input observer of `hooks.h`, the same seam as `--press`; not game code), when
 `pass >= N and (pass - N) % K == 0` (defaults N = 0, K = 6; `jev_probe.lua`'s schedule), it writes the **state line** of the probe to the log:
-`S pass=<P> cd=<C> stage=.. win=.. x=.. y=.. z=.. yaw=.. hp=.. gmode=.. mode=.. msg=.. ask=.. sel=.. txt=.. stun=.. lock=.. fire=..`. With
+`S pass=<P> cd=<C> stage=.. win=.. x=.. y=.. z=.. yaw=.. hp=.. gmode=.. mode=.. msg=.. ask=.. sel=.. txt=.. stun=.. lock=.. fire=.. rand_calls=..`. With
 `--jev-live` it also sends the line down the state FIFO, **waits** (the game does not run on) for one reply line on the action FIFO and goes on:
 
 ```
@@ -815,6 +839,7 @@ line (reason `abort`, the pass of the last top, the state at the stop) and lets 
 |---|---|
 | `x`, `y`, `z`, `yaw`, `hp` | `PL_WORK` (`include/plwork.h`) at `D_800B51B0`: `pos.x/y/z`, `rot.y`, `life` |
 | `stun`, `lock`, `fire` | `(f168 \| f169) != 0`, `f174 & 0x02`, `f174 & 0x80` of the same record (jev_probe.lua's bytes) |
+| `rand_calls` | how many times the game has called `rand()` since the program started (m7-jevtools) | **Redux:** the probe counts entries of main's `rand` wrapper (an Exec breakpoint on the ELF symbol `rand`, which main and the overlays call). **PC:** `psyq_rand` calls (`psyq_rand_calls()`, `src/pc/psyq/libkernel.c`). Not RAM; it is the number the two backends must agree on for the same `rand()` sequence to reach the same decisions. The cross-check compares it like the other fields (below) when both logs have it, so older logs without it still compare |
 | `gmode`, `mode` | `D_800C1B10[0]` as an unsigned byte; `D_800B5320[0]` as a signed byte |
 | `stage` | `Game_stage` (signed byte) |
 | `win` | the word at `PS1_STAGE_WINDOW`, printed unsigned |
@@ -833,8 +858,8 @@ reason: ...` and written to `result.json` as `end_reason`):
 | a closure stub fired | `pc_missing_func: <name> (0x<addr>)` / `pc_missing_lib: <name> (0x<addr>)` | 0: **the result the backend exists for** (the next function the PC needs); press script, logs and report line are published as for any stop |
 | a timeout, another signal, an `error` line, a log without an end line | the run failed (`RunFailed`) | 1, the partial press script published as INCOMPLETE |
 
-`record --backend pc` has no pad to record (no `--window`): a run of `--preamble` plus `--synth` presses is the recording, and the script is those presses.
-`--check-replay` replays the script on the same backend.
+`record --backend pc` is the PC pad recorder ("Recorder", `pc_game --jev-record`): `--window` records the real keys, `--synth` a synthetic source, and the
+script is written from the `pad` lines like the Redux recorder's. `--check-replay` replays the script on the same backend.
 
 **The cross-check** (`jev_run.crosscheck`; `play --backend pc --crosscheck redux`, or `replay SCRIPT --backend redux --compare PC_PROBE.LOG` / the other
 way round): a PC run's press script is replayed on Redux with the schedule and the end pass of the PC log, and the two logs are compared at every pass
@@ -846,7 +871,10 @@ is one from the start. The end line is compared only when the PC run ended at it
 `Result.stop_reason` is the display text); a run that stopped at a closure stub ends in the middle of a pass, which Redux cannot be stopped at, so the
 comparison ends at the last state line. Output: `cross-check: SAME to pass N (k state lines compared)` or `cross-check: DIFFERENT, first at pass P (same to pass Q):
 <field> PC a vs Redux b, ...`, the number of lines that differ and, when the first difference is only `txt`, `first difference outside txt: pass P: ...` (or `none`),
-so that a text lag does not hide a movement or health difference; exit 1 on a difference. **The relaxed mode is explicit:** `--text-tolerance BYTES`
+so that a text lag does not hide a movement or health difference; exit 1 on a difference. **`rand_calls`** (m7-jevtools) is compared like any field when both logs have it (an older log without it still compares on the rest), so a run in which the two
+backends draw a different number of `rand()` values is DIFFERENT even while x/y/z/yaw agree; when the first differing line includes it the result adds
+`cross-check: the rand() call count differs alone|with <fields> at the first difference; first difference outside rand_calls: pass P: ...` (or `none`), so that a
+draw-count difference is reported as such and does not hide a visible one (the existing verdicts on the other fields do not change). **The relaxed mode is explicit:** `--text-tolerance BYTES`
 (`play --crosscheck`, `replay --compare`; default 0) lets a `txt` difference of at most that many bytes through (the message text's parse position follows the print
 speed, which the two backends time a little apart, see the finding below), and the result then says `cross-check: SAME except text to pass N` with a line giving
 how many state lines differ in `txt`, the first pass and the largest difference; never a plain SAME. The same-backend comparison (`replay --compare` with a log of the
@@ -898,14 +926,32 @@ are local files, never committed). Replayed with `game_run.py --press-file ROUTE
   recording would be as good as `pass:` ones only if the recording kept them).
 * **The route does not reach `func_800485E4` on the PC**, nor in Redux's replay. At pass 3262 both stand at x=-351 z=-8513 facing a wall in the
   first corridor of stage 0, short of the door the recording went through at pass ~3031. The PC run ends at the end of the script (`end_pass`),
-  with no `pc_missing_*` stop. To reach the door on the PC, record the walk on the PC (`pc_game --window` has no recorder yet), or start the Jev player
+  with no `pc_missing_*` stop. To reach the door on the PC, record the walk on the PC (`record --backend pc --window`, "Recorder"), or start the Jev player
   from this route's last good point (pass 751, `--from-pass 751`, a preamble cut there).
 
-**Redux's limits seen by the cross-check.** (1) *Long runs*: Redux's Lua probe dies with `stack overflow` (then Redux's `terminate called without an
-active exception`) when a run gets to frame ≈ 32,768: twice, with different scripts, at frame 32,723 (pass 15,444, 1,792 presses fired) and frame
-32,760 (pass 15,616, 2,231 presses); no Redux run had gone that far before (the Redux runs of this file stop at pass ~6,700). The cause is not investigated
-(the frame count is the suspect: both stops are within 45 frames of 2^15; the Lua message is only `stack overflow` at `[C]`). `jev_play.py` now prints the Redux failure and still compares what Redux logged
-(`cross-check ... as far as it got`), exit 1; the PC backend has no such limit (a 21,274-pass run: 8 minutes of waiting for Jev, 9 s replayed).
+**Redux's limits seen by the cross-check.** (1) *Long runs* (m7-jevtools, item 4: **cause found, worked around in our probe**): Redux's Lua probe used to die with
+`stack overflow` (then Redux's `terminate called without an active exception`) at frame ≈ 32,750: twice, with different scripts, at frame 32,723 (pass 15,444, 1,792
+presses fired) and frame 32,760 (pass 15,616, 2,231 presses). It is not the frame count and not our probe's code: it is a **stack leak in Redux's Lua event glue**.
+`bin/pcsx-redux/src/core/eventslua.cc` (`createListener`) runs every event on the listener's own coroutine: its lambda pushes the `EVENT_LISTENERS` table and the
+listener's info table, calls `L.pcall(1)`, and never pops them (`Lua::pcall`, `src/lua/luawrapper.cc`, returns the result count on success and leaves the stack to
+the caller). Two slots leak per event; LuaJIT's stack ends at `LUAI_MAXSTACK` = 65,500 slots, so a `GPU::Vsync` listener fails on its ~32,750th event, and
+**every vsync is an event**. Breakpoint handlers are FFI
+callbacks and do not leak (the probe's breakpoints run hundreds of thousands of times). **Workaround, in our code:** `redux/vsync_rotate.lua` (loaded by
+`boot_smoke.lua`) gives the probes `MML_SMOKE.vsync_listener(fn)`: the listeners are removed and created again, in the same order, every 8,192 events
+(`MML_SMOKE_VSYNC_ROTATE` changes it), from the main-loop store breakpoint's handler (CPU side, never inside an event: removing the running listener would free it
+under Redux's dispatch loop). A fresh listener has a fresh coroutine and an empty stack. `boot_smoke.lua` and `jev_probe.lua` use it; the other probes
+(`frame_probe`, `fncov_probe`, ...) still register plain listeners and would die the same way past 32,750 frames (none runs that long). No upstream report
+(user decision: they decide). Test: `tests/test_redux_vsync_rotate.py` (the helper under real LuaJIT with an event bus that leaks the same two slots a
+listener: the plain listener dies at event 32,751, the rotated ones run 100,000 events in order). Proof on Redux:
+*Reproduced* with the cheapest real script (no Jev, no network): `replay build/pc/jev/rt-3/script.txt --backend redux --from-pass 4500 --step 500 --end-pass 17500`
+(a 6-press script; about 30 minutes of wall time on a loaded machine) with the old probe: the last state line is pass 15,500, no end line, and Redux's log
+ends with Lua's stack dump of **65,489 entries, 65,488 of them `(Table)`, then `stack overflow` at `[C]`** and `An unknown exception occured.` (the dump is the leak itself:
+two tables per event, 32,744 events). *Fixed:* the same replay with `vsync_rotate.lua` reaches `end pass=17500 errors=0` and `PASS jev-probe pass=17500` in 752 s;
+17,500 passes are about 36,900 frames at the measured 2.03 frames a pass of that stretch (frame 10,931 at pass 4,700, frame 32,723 at pass 15,444 in the earlier run),
+so the run is 4,000 frames past the old limit. A 300-pass replay with `MML_SMOKE_VSYNC_ROTATE=100` (many rotations) is still `SAME` as the PC log.
+
+`jev_play.py` also prints the Redux failure and still compares what Redux logged
+(`cross-check ... as far as it got`), exit 1, for any other way Redux dies; the PC backend has no such limit (a 21,274-pass run: 8 minutes of waiting for Jev, 9 s replayed).
 (2) *Long press lists*: one environment string, see `docs/commands.md` (about 4,200 presses; `run_probe` refuses a longer list up front).
 
 **What the cross-check found** (all the same scripts replayed on both; Redux `-interpreter -softgpu`):
@@ -915,16 +961,25 @@ active exception`) when a run gets to frame ≈ 32,768: twice, with different sc
 | the user's route, 172 presses, 3,262 passes | `SAME except text to pass 3262` with `--text-tolerance 64` (109 state lines; `txt` differs at 14, by at most 9 bytes), strict `DIFFERENT, first at pass 781: txt`, nothing outside `txt`; see the table above |
 | `play --dry-run --preamble ROUTE --from-pass 3262 --end-pass 15000` (2,094 presses) | `SAME to pass 15000` (1,957 state lines) |
 | the real Jev run from the route (3,174 presses, to pass 21,274) | `SAME to pass 15616` (2,060 state lines), where Redux died (frame 32,760) |
-| `play --dry-run` from the default preamble, `--end-pass 12000` (1,227 presses) | **DIFFERENT, first at pass 5208** (same to 5202) |
+| `play --dry-run` from the default preamble, `--end-pass 12000` (1,227 presses) | **DIFFERENT, first at pass 5208** (same to 5202); cause: the PC's CD-finish lag shifts the `rand()` draws (m7-jevdiv, below) |
 
 The last one is a real difference between the backends, the first the Jev player found. Replayed with a state line every pass (`replay SCRIPT
 --from-pass 5160 --step 1` on both), the two are the same to pass 5204: x=2900 z=-6956 yaw=3832, UP held since 5202, the player walking into the wall
 at the end of a corridor. At pass 5205 `stun` goes 0 -> 1 on both (the player is hit and knocked back, hp unchanged) and the yaw becomes **3704 on Redux and 3960
 on the PC** (3832 -/+ 128): the same hit knocks the player back the other way, and everything after follows (26 of the 71 lines to 5230 differ, then the walk
-goes on apart). It is the first `stun` of the run. Not investigated further (no game code is changed here); the candidates are the knock-back direction, which may come from a
-`rand()` the two sequences have not kept in step (`redux_rand.py --game` fits the first 64 results only), or the hit's source (an object whose position the PC
-places a little differently). Re-run: `play --backend pc --dry-run --end-pass 12000` (seeded, deterministic) and `replay build/pc/jev/dry-default-xc12k/script.txt
---backend pc --end-pass 5230 --from-pass 5160 --step 1` against the same on Redux.
+goes on apart). It is the first `stun` of the run. **Cause (m7-jevdiv r1): not a bug of the hit code.** The turn is `rand() & 0x100` - 0x80 in `func_8004174C`; the two backends draw the same `rand()` sequence but the
+PC is one pass late at the stage's last CD finish (`cd` 14 at pass 4482 on Redux, 4483 on the PC, the known finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing), so Redux has made the 14 draws of one more
+actor-update pass when the hit comes (draw 2,181, bit 0x100 clear, against the PC's draw 2,167, bit set). Skipping 14 draws in a scratch build makes the strict replay comparison `SAME to pass 5230` over the 71-line window 5160-5230 (unpatched: the same window agrees only to pass 5204); the longer patched run (step 6) agrees in x/y/z/yaw/hp/gmode/stun/lock/fire to the player's death at
+~6000 and on to ~6480, with `txt` (58 sampled passes from 4560) and `cd` (three samples) still differing and the finish transition differing before 4500; after the death the game-over scene differs (Redux steps on at pass 6481 with no START in the script, the PC's `SsIsEos` never ends). The text is in `docs/pc-port.md` (the same heading). To see it: `replay SCRIPT --backend pc|redux
+--from-pass 5160 --end-pass 5230 --step 1` on both, and a probe on the `rand` return sites (`redux/rand_game_probe.lua` chained after `jev_probe.lua` for Redux, a breakpoint on `psyq_rand` for the PC) for the draw order.
+**The same window with the `rand_calls` field (m7-jevtools):** `replay build/pc/jev/dry-default-xc12k/script.txt --from-pass 5160 --end-pass 5230 --step 1` on both backends and
+`--compare` of the two logs says `cross-check: DIFFERENT, first at pass 5160 (same to pass 0): rand_calls PC 1551 vs Redux 1565`, `cross-check: the rand() call count
+differs alone at the first difference; first difference outside rand_calls: pass 5205: x PC 2932 vs Redux 2927, z PC -6950 vs Redux -6938, yaw PC 3960 vs Redux 3704, rand_calls PC 2182
+vs Redux 2196`: the Redux run has made **14 more `rand()` calls** than the PC at the start of the window (one actor-update pass of draws, the CD-finish lag above) and the offset
+stays 14 (+14 a pass on both) until the hit at 5205, where the yaw splits. So the count shows the lag directly, before any visible field moves. (The line `72 of 71 compared
+state lines differ` printed with it counts the end state as a difference but not as a compared line; an old quirk of that line, not changed.) The recorded rt-3 script (3 START presses
+and three walks, 4,800 passes; `pc` and `redux` replays) agrees in `rand_calls` to the end: its only difference is `txt` by 1 byte from pass 4596 (`first difference outside txt:
+none`), the known text lag.
 
 **Runs of the player on the PC backend (2026-10-18)** (wall = the game's run, not the whole command; the machine was shared with other jobs, load 30+ on 24 cores, at the end):
 

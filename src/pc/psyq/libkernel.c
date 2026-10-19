@@ -293,8 +293,14 @@ void UnDeliverEvent(u32 desc, u32 spec) {
  * that sequence (`redux_rand.py --game`: 27 calls in the boot smoke, all on it): that is the start value here. (OpenBIOS, `--bios`, starts at 0
  * and agrees on the formula; it is not the machine the game ran on.) */
 static u32 rand_state = PC_RAND_SEED_INITIAL;
+static u32 rand_calls;
+
+u32 psyq_rand_calls(void) {
+    return rand_calls;
+}
 
 int psyq_rand(void) {
+    rand_calls++;
     rand_state = rand_state * 0x41C64E6Du + 0x3039u;
     return (int)((rand_state >> 16) & 0x7FFF);
 }

@@ -90,6 +90,16 @@ local function keep(h)
     return h
 end
 
+-- --- GPU::Vsync listeners that survive more than 32,000 frames ------------------------------------------------------
+-- Redux leaks two Lua stack slots per event on a listener's coroutine and the listener dies of "stack overflow" at vsync ~32,750;
+-- redux/vsync_rotate.lua defines MML_SMOKE.vsync_listener(fn) and MML_SMOKE.vsync_rotate() (called from the main-loop store
+-- breakpoint's handler, on_count_store), which replace the listeners with fresh ones every 8,192 events. Every GPU::Vsync listener of a long run goes through it.
+do
+    local src = debug.getinfo(1, "S").source
+    local dir = src:sub(1, 1) == "@" and src:sub(2):match("^(.*)/[^/]*$") or "redux"
+    dofile(dir .. "/vsync_rotate.lua")(S)
+end
+
 -- --- RAM ----------------------------------------------------------------------------------------------------------
 local mem = ffi.cast("uint8_t*", PCSX.getMemPtr())
 local function ram_off(vaddr) return bit.band(vaddr, 0x1FFFFF) end
@@ -109,6 +119,7 @@ local main_loop_stores = 0
 local function on_count_store()
     local pc = R.pc
     if pc > MAIN_LOOP_LO and pc <= MAIN_LOOP_HI then main_loop_stores = main_loop_stores + 1 end
+    S.vsync_rotate()        -- a CPU-side handler, never inside an event: the place to swap the vsync listeners (vsync_rotate.lua)
     return true
 end
 
@@ -326,13 +337,13 @@ local function on_vsync()
     STEP[S.state]()
 end
 
-keep(PCSX.Events.createEventListener("GPU::Vsync", function()
+S.vsync_listener(function()
     local ok, err = pcall(on_vsync)
     if not ok then
         -- Never let an error escape the handler; report from here (finish only writes a file and quits).
         pcall(function() fail("lua error: " .. tostring(err)) end)
     end
-end))
+end)
 
 -- A CPU exception pauses the emulator ("First chance exception"): vsyncs stop, so report it from here.
 keep(PCSX.Events.createEventListener("ExecutionFlow::Pause", function()

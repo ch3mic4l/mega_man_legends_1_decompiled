@@ -9,8 +9,9 @@
      play: [--crosscheck redux [--text-tolerance BYTES]]; replay: [--compare LOG [--text-tolerance BYTES]])
 
 Every mode leaves a press script (`pressscript.py`: `pass:P BUTTON[+BUTTON],HOLD`, the spelling of `pc_game --press`) under build/:
-  record   the user plays a Redux window (`--window`), or a synthetic pad source drives a headless run (`--synth`, for tests);
-           every pad change is logged by redux/jev_probe.lua and written as presses.
+  record   the user plays a window (`--window`: Redux's, or with `--backend pc` pc_game's own, keyboard or gamepad), or a synthetic pad source
+           drives a headless run (`--synth`, for tests); every pad change is logged (redux/jev_probe.lua, or `pc_game --jev-record`) and
+           written as presses.
   play     Redux runs headless; every STEP passes (default 6) from pass FROM the probe pauses the game, sends a state line, and gets
            one action back from the Jev player (or, with --dry-run, a seeded random one; no key, no network). The actions are the script.
   replay   plays a script back through the same probe with no player.
@@ -157,28 +158,25 @@ def cmd_record(args):
     from_pass = args.from_pass or 1
     pc = args.backend == "pc"
     step = args.step if not args.window else 30
+    synth = args.synth or ""
     if pc:
-        # the PC build has no pad to record: a recording is a run of the preamble and the synthetic presses, which are the script
+        # the same spec through the same validator as the press spelling, then handed to pc_game's --jev-synth in its canonical form
+        synth = ";".join(f"{p['spec'].split(':')[1]}|{p['button']}|{p['hold']}" for p in jev_pcrun.synth_presses(synth))
         if args.window:
-            raise SetupError("record --backend pc has no window: play pc_game --window by hand, or give --synth / --preamble")
-        presses = presses + jev_pcrun.synth_presses(args.synth or "")
+            print("jev-play: record --backend pc --window: pc_game opens its window; play with the keyboard or a gamepad (arrows = D-pad, Z X A S = "
+                  "CROSS CIRCLE SQUARE TRIANGLE, Q W = L1 R1, 1 2 = L2 R2, Enter = START, Right Shift = SELECT), close the window to stop. "
+                  "Nothing is recorded before the game is in its frame loop.")
     elif args.window:
         print("jev-play: record --window: Redux opens a window; play with the keyboard (Redux's default pad 1 mapping), close the window "
               "to stop. Nothing is recorded before the game is in `main`.")
-    res = run_game(args, "record" if not pc else "replay", presses, out, end_pass=args.end_pass, from_pass=from_pass, step=step,
-                   **({} if pc else {"synth": args.synth or "", "window": args.window}))
+    res = run_game(args, "record", presses, out, end_pass=args.end_pass, from_pass=from_pass, step=step, synth=synth, window=args.window)
     log = res.log
     end_pass = (log["end"] or {}).get("pass") or max([s["pass"] for s in log["states"]] + [p for p, _ in log["pads"]] + [1])
-    if pc:
-        script_presses, notes = presses, []
-        header = [f"recorded by jev_play.py record --backend pc, end pass {end_pass}", f"{len(presses)} presses; stop reason: {res.stop_reason}"]
-    else:
-        script_presses, notes = pressscript.samples_to_presses(log["pads"], end_pass)
-        header = [f"recorded by jev_play.py record, end pass {end_pass}", f"{len(log['pads'])} pad changes, midpass changes ignored: "
-                  f"{(log['end'] or {}).get('midpass', '?')}"] + notes[:20]
+    script_presses, notes = pressscript.samples_to_presses(log["pads"], end_pass)
+    header = [f"recorded by jev_play.py record{' --backend pc' if pc else ''}, end pass {end_pass}",
+              f"{len(log['pads'])} pad changes, midpass changes ignored: {(log['end'] or {}).get('midpass', '?')}"] + notes[:20]
     script_path = publish(args.script or out / "script.txt", pressscript.format_script(script_presses, header), "the press script")
-    changes = f"{len(log['pads'])} pad changes -> " if not pc else ""
-    print(f"jev-play: recorded {changes}{len(script_presses)} presses, end pass {end_pass}"
+    print(f"jev-play: recorded {len(log['pads'])} pad changes -> {len(script_presses)} presses, end pass {end_pass}"
           f"{f' ({res.stop_reason})' if pc else ''}: {script_path}")
     for n in notes[:10]:
         print(f"  note: {n}")

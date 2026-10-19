@@ -15,6 +15,7 @@ How a run ends (`Result.stop_reason`, the text of the log's `end` line, with spa
                                     is the result the PC backend exists for: the next function the PC build needs
 Anything else (a timeout, another signal, a setup error of the program, no end line) is a `jev_run.RunFailed`, with the probe log text kept.
 """
+import hashlib
 import os
 import re
 import shutil
@@ -43,6 +44,7 @@ SCRATCH_PARENT = BUILD / "pc" / "jev-work"
 CARD_NAME = "jev_play"                # the scratch card (game_run.card_args): never written, never the user's
 MISSING_RE = re.compile(r"^(pc_missing_(?:func|lib)): (\S+) \((0x[0-9A-Fa-f]+)[,)]", re.M)
 END_REASON_RE = re.compile(r"^(end .*? reason=)(\S+)", re.M)
+END_PICTURE = "end.png"
 SYNTH_RE = re.compile(r"(\d+)\|([A-Z0-9]+(?:\+[A-Z0-9]+)*)\|(\d+)")
 
 
@@ -73,7 +75,7 @@ def stop_reason(stop):
     return f"{stop[0]}: {stop[1]} ({stop[2]})"
 
 
-def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, root=ROOT):
+def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, synth="", window=False, root=ROOT):
     """The arguments of one run: the disc, a scratch card, the preamble as a press file, the jev options. Relative to the repository root
     (the run's working directory) so that the log stays under build/ whatever the checkout is called."""
     extra = [*game_run.disc_args(game_run.DEFAULT_CUE, []), *game_run.card_args([], CARD_NAME)]
@@ -86,19 +88,32 @@ def program_args(work, presses, mode, *, end_pass, from_pass, step, wait_s, root
         extra += ["--jev-end-pass", str(end_pass)]
     if mode == "live":
         extra += ["--jev-live", str(work / "state.fifo"), str(work / "action.fifo"), "--jev-wait", str(wait_s)]
+    if mode in ("record", "replay") and end_pass >= 2 and not window:
+        # the end picture: the display area at the top of the pass before the end pass (the end pass's own top exits first), a PNG whose
+        # SHA-1 the replay checks compare (the Redux backend's is a raw display area at the end pass: the two are never compared with each other)
+        extra += ["--dump-at", f"pass:{end_pass - 1}", os.path.relpath(work / END_PICTURE, root)]
+    if mode == "record":
+        extra += ["--jev-record"]
+        if synth:
+            extra += ["--jev-synth", synth]
+        if window:
+            extra += ["--window"]
     return extra
 
 
 def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, timeout=900.0, wait_s=120, program=None,
-           on_log=None, on_stop=None, join_s=40.0, **_unused):
-    """One `pc_game` run in `mode` ('replay' | 'live'; `record` is a replay of the synthetic presses). Same contract as jev_run.run_probe: a
+           on_log=None, on_stop=None, join_s=40.0, synth="", window=False, **_unused):
+    """One `pc_game` run in `mode` ('replay' | 'live' | 'record': the pad recorder of src/pc/game/jev_link.c, fed by `synth`
+    ("PASS|BUTTON[+BUTTON]|HOLD;...", headless) or by the keyboard of `window`). Same contract as jev_run.run_probe: a
     Result, SetupError for a setup problem, RunFailed for a run that did not end by itself (the program's output tail is in the message,
     the probe log text in the exception and in `out`). `**_unused` takes the Redux-only arguments (cue, elf, exe, redux, ...) so that the
     callers can pass one argument set to both backends."""
-    if mode not in ("replay", "live"):
+    if mode not in ("replay", "live", "record"):
         raise SetupError(f"mode {mode!r}")
     if mode == "live" and decide is None:
         raise SetupError("live mode needs a player")
+    if window and mode != "record":
+        raise SetupError("--window is for record")
     program = Path(program or PROGRAM)
     if not program.is_file():
         raise SetupError(f"no pc_game (make pc-game): {program}")
@@ -140,7 +155,8 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
     with smoke.terminate_guard() as guard:
         try:
             try:
-                extra = program_args(work, presses, mode, end_pass=end_pass, from_pass=from_pass, step=step, wait_s=wait_s)
+                extra = program_args(work, presses, mode, end_pass=end_pass, from_pass=from_pass, step=step, wait_s=wait_s, synth=synth,
+                                     window=window)
                 if mode == "live":
                     sp, ap = work / "state.fifo", work / "action.fifo"
                     os.mkfifo(sp, 0o600)
@@ -198,6 +214,11 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
                     res.stop_reason = res.log["end"]["reason"].replace("_", " ")
                 res.message = msg
                 res.steps = service.steps if service else 0
+                try:
+                    data = (work / END_PICTURE).read_bytes()
+                    res.end_sha1, res.end_bytes = hashlib.sha1(data).hexdigest(), len(data)
+                except OSError:
+                    pass
             except BaseException:
                 try:
                     publish(strict=False)

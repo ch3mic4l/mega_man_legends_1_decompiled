@@ -28,7 +28,7 @@
 -- (<MML_JEV_OUT>/end.raw, as frame_probe.lua writes its raw files) and MML_SMOKE.finish.
 --
 -- Environment: MML_JEV_LOG (log, required), MML_JEV_OUT (existing directory), MML_JEV_SYMS (a Lua chunk returning { Game_stage, Main_gp,
--- Main_entry, Loop_top, Cd_request_finish }), MML_JEV_MODE, MML_JEV_PRESS, MML_JEV_SYNTH, MML_JEV_END_PASS, MML_JEV_FROM, MML_JEV_STEP,
+-- Main_entry, Loop_top, Cd_request_finish, Rand }), MML_JEV_MODE, MML_JEV_PRESS, MML_JEV_SYNTH, MML_JEV_END_PASS, MML_JEV_FROM, MML_JEV_STEP,
 -- MML_JEV_STATE_FIFO / MML_JEV_ACTION_FIFO / MML_JEV_WAIT_S (live), MML_JEV_WATCH (`ADDR:LEN[,ADDR:LEN...]`), MML_JEV_WATCH_OUT,
 -- MML_JEV_WATCH_EVERY, MML_JEV_WATCH_FROM (diagnostics: raw RAM ranges to a local file, never sent anywhere), MML_JEV_WWATCH / _OUT / _FROM / _MAX /
 -- _LIB (diagnostics: the stores that change a byte range, with the old and the new bytes of each store; _LIB is redux/jev_wwatch.lua).
@@ -64,6 +64,7 @@ local MAIN_GP = assert(SYMS.Main_gp)
 local MAIN_ENTRY = assert(SYMS.Main_entry)
 local LOOP_TOP = assert(SYMS.Loop_top)
 local CD_FINISH = assert(SYMS.Cd_request_finish)
+local RAND = assert(SYMS.Rand)
 
 local END_PASS = tonumber(env("MML_JEV_END_PASS", "0")) or 0
 local FROM = tonumber(env("MML_JEV_FROM", "0")) or 0
@@ -74,7 +75,7 @@ local WINDOW_ADDR = 0x80100000
 local PAD_BUTTONS = { "SELECT", "START", "UP", "RIGHT", "DOWN", "LEFT", "L1", "L2", "R1", "R2", "TRIANGLE", "CIRCLE", "CROSS", "SQUARE" }
 
 MML_JEV = { handles = {}, presses = {}, press_log = {}, want = {}, applied = {}, errors = {}, nerrors = 0, got_main = false, pass = 0, cd = 0,
-            since = 0, want_end = false, ended = false, end_reason = nil, midpass = 0, synth = {} }
+            since = 0, rand_calls = 0, want_end = false, ended = false, end_reason = nil, midpass = 0, synth = {} }
 local P = MML_JEV
 
 local mem = ffi.cast("uint8_t*", PCSX.getMemPtr())
@@ -131,6 +132,9 @@ local function s8(v) local x = mem[off(v)]; return x >= 128 and x - 256 or x end
 --   lock   bit 1 (0x02) of the byte at Player_work+0x174 (0x800B5324), fire: bit 7 (0x80) of it. Measured with R2+SQUARE held at the
 --          first enemies: 0x782 (both) while shots left, 0x780 (fire only) or 0x700 (neither) while no target was in front; SQUARE alone
 --          gives 0x780. GUESS: fire = "the shot button is accepted", lock = "a target is locked"; both are logged, only `stun` is used
+--   rand_calls  how many times the game has called `rand` (main's BIOS A(2Fh) wrapper, SYMS.Rand) since the run began: the entries of that one
+--          function, which main and the overlays all call; at a loop top it equals the returns. A draw order difference between the two backends
+--          (the PC's CD-finish lag shifts the draws by whole passes of actor updates, m7-jevdiv) shows here before it shows anywhere else
 local PLAYER = 0x800B51B0
 local MOJI = 0x800BB6B8
 local function state_pairs()
@@ -153,6 +157,7 @@ local function state_pairs()
         { "mode", s8(0x800B5320) }, { "msg", msg }, { "ask", ask }, { "sel", sel }, { "txt", txt },
         { "stun", u16(0x800B5318) ~= 0 and 1 or 0 }, { "lock", bit.band(mem[off(0x800B5324)], 0x02) ~= 0 and 1 or 0 },
         { "fire", bit.band(mem[off(0x800B5324)], 0x80) ~= 0 and 1 or 0 },
+        { "rand_calls", P.rand_calls },
     }
 end
 
@@ -499,7 +504,8 @@ local function make(f)
     end
 end
 
-for _, spec in ipairs({ { MAIN_ENTRY, on_main }, { LOOP_TOP, on_top }, { CD_FINISH, on_finish_request } }) do
+local function on_rand() P.rand_calls = P.rand_calls + 1 end
+for _, spec in ipairs({ { MAIN_ENTRY, on_main }, { LOOP_TOP, on_top }, { CD_FINISH, on_finish_request }, { RAND, on_rand } }) do
     local ok, h = pcall(PCSX.addBreakpoint, spec[1], "Exec", 4, "jev", make(spec[2]))
     if ok and h then P.handles[#P.handles + 1] = h else note_error(string.format("breakpoint 0x%08x not set: %s", spec[1], tostring(h))) end
 end
@@ -511,7 +517,7 @@ local function dump_end()
     for i, text in ipairs(P.errors) do log(string.format("error %d %s", i, (text:gsub("[\r\n]", " ")))) end
 end
 
-P.vsync = PCSX.Events.createEventListener("GPU::Vsync", function()
+SMOKE.vsync_listener(function()
     if MODE == "record" then pcall(synth_vsync) end
     if want_differs() then
         local ok, err = pcall(apply_wanted)
