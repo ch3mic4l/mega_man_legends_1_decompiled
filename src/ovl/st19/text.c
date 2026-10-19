@@ -1371,7 +1371,129 @@ void func_80103884(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801039B8);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80103B3C);
+s32 func_8003648C(void *, u8 *);
+void func_80104B80(void);
+extern u32 D_801179E8[];
+extern u32 D_801179F4[];
+extern u32 D_801179FC[];
+
+/* The record's bytes 0x16 and 0x344..0x34F the handler reads and writes (PS1-layout; the fields are not understood yet). */
+typedef struct {
+    u8 pad0[0x16];
+    s16 f16;
+    u8 pad18[0x32C];
+    u16 f344;
+    u8 pad346[0x5];
+    u8 f34B;
+    u8 pad34C[0x1];
+    u8 f34D;
+    u8 pad34E[0x1];
+    u8 f34F;
+} St19Rec344;
+PS1_LAYOUT(St19Rec344, 0x350);
+typedef void St19Rec344Fn(St19Rec344 *);
+
+/* st19's sub-record at 0x2C8 (PS1-layout: offsets from 0x2C8 in the comments): three 8-byte entries from 0x2E8 whose first word is cleared */
+typedef struct {
+    u8 pad0[0x20];
+    struct {
+        u32 f0;
+        u32 f4;
+    } ent[3];       /* 0x20 (0x2E8) */
+} St19Sub2C8;
+PS1_LAYOUT(St19Sub2C8, 0x38);
+
+void func_80103B3C(u8 *h) {
+    u8 i; /* narrow like the original's byte counter (andi 0xFF on every use) */
+    StgPos *a;
+    StgPos *b;
+    StgPos *c;
+    u8 *rec;
+    s32 *fix;
+    SVECTOR *vec;
+    u8 *obj;
+    St19Sub2C8 *sub;
+
+    func_80104B80();
+    func_8003648C(h + 0x300, h); /* PS1-layout: the record at 0x300 */
+    sub = (St19Sub2C8 *)(h + 0x2C8); /* PS1-layout: st19's sub-record */
+    if (((StgRec *)h)->f03 == 0) {
+        PS1_FN(StgRawFn, D_801179E8[*((u8 *)&((StgRec *)h)->sub.flags + 1)])(h);
+    }
+    if (!(*((u8 *)&((StgRec *)h)->sub.f4 + 1) & 8)) {
+        PS1_FN(StgFn, D_801179FC[((StgRec *)h)->f09])((StgRec *)h);
+    }
+    if (((StgRec *)h)->f03 == 0) {
+        PS1_FN(St19Rec344Fn, D_801179F4[((StgRec *)h)->sub.cnt])((St19Rec344 *)h);
+    }
+    a = (StgPos *)(h + 0x2D0); /* PS1-layout: working position */
+    obj = func_80036294(((StgRec *)h)->f0C);
+    ((StgRec *)h)->pos = *(StgPos *)&((StgRec *)obj)->f180[0];
+    ((StgMove *)h)->fix.x = (u32)(s32)((StgRec *)h)->pos.x << 16;
+    ((StgMove *)h)->fix.y = (u32)(s32)((StgRec *)h)->pos.y << 16;
+    ((StgMove *)h)->fix.z = (u32)(s32)((StgRec *)h)->pos.z << 16;
+    func_80032538(h);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = ((StgRec *)h)->f330;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&((StgRec *)h)->f332; /* PS1-layout: read as a u16 */
+    func_8003346C(h);
+    *a = *(StgPos *)&((StgRec *)h)->f180[0];
+    rec = h + 0x2E8; /* PS1-layout: the group handed to func_800341BC */
+    *(u16 *)&a->y -= 0xB8; /* unsigned view: the original loads the halfword with lhu */
+    func_800341BC((u8 *)a, 0x118, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    *a = *(StgPos *)&((StgRec *)h)->f180[1];
+    fix = (s32 *)(h + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
+    fix[0] = (u32)(s32)a->x << 16;
+    fix[1] = (u32)(s32)a->y << 16;
+    fix[2] = (u32)(s32)a->z << 16;
+    func_8002FFC4((s16 *)a, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, 0x3C0, 0x3C0);
+    func_800341BC((u8 *)a, 0xB4, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    *a = *(StgPos *)&((StgRec *)h)->f180[3];
+    fix[0] = (u32)(s32)a->x << 16;
+    fix[1] = (u32)(s32)a->y << 16;
+    fix[2] = (u32)(s32)a->z << 16;
+    func_8002FFC4((s16 *)a, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, 0x3C0, -0x3C0);
+    func_800341BC((u8 *)a, 0xB4, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    vec = (SVECTOR *)(h + 0x324); /* PS1-layout */
+    vec->vx = 0;
+    vec->vy = 0xC59;
+    vec->vz = 0;
+    ApplyMatrix((MATRIX *)(h + 0x228) /* PS1-layout */, vec, (VECTOR *)fix); /* the four words at 0x314 */
+    a->x = ((StgRec *)h)->f180[2].vx + fix[0];
+    a->y = ((StgRec *)h)->f180[2].vy + fix[1];
+    a->z = ((StgRec *)h)->f180[2].vz + fix[2];
+    func_800341BC((u8 *)a, 0x118, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    vec->vx = 0;
+    vec->vy = 0xC59;
+    vec->vz = 0;
+    ApplyMatrix((MATRIX *)(h + 0x268) /* PS1-layout */, vec, (VECTOR *)fix); /* the four words at 0x314 */
+    a->x = ((StgRec *)h)->f180[4].vx + fix[0];
+    a->y = ((StgRec *)h)->f180[4].vy + fix[1];
+    a->z = ((StgRec *)h)->f180[4].vz + fix[2];
+    func_800341BC((u8 *)a, 0x118, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    b = (StgPos *)(h + 0x2D8); /* PS1-layout */
+    *b = *(StgPos *)&((StgRec *)h)->f180[1];
+    fix[0] = (u32)(s32)b->x << 16;
+    fix[1] = (u32)(s32)b->y << 16;
+    fix[2] = (u32)(s32)b->z << 16;
+    func_8002FFC4((s16 *)b, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, -0xD40, -0x698);
+    if ((s16)((StgRec *)h)->f32C >= 0) {
+        func_800341BC((u8 *)b, 0x8C, 0, 0x8000, ((StgRec *)h)->f01, h + 0x2F0 /* PS1-layout */, *(s8 *)(h + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
+    }
+    c = (StgPos *)(h + 0x2E0); /* PS1-layout */
+    *c = *(StgPos *)&((StgRec *)h)->f180[3];
+    fix[0] = (u32)(s32)c->x << 16;
+    fix[1] = (u32)(s32)c->y << 16;
+    fix[2] = (u32)(s32)c->z << 16;
+    func_8002FFC4((s16 *)c, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, -0xD40, 0x698);
+    if ((s16)((StgRec *)h)->f32E >= 0) {
+        func_800341BC((u8 *)c, 0x8C, 0, 0x8000, ((StgRec *)h)->f01, h + 0x2F8 /* PS1-layout */, *(s8 *)(h + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
+    }
+    i = 0;
+    do {
+        sub->ent[i].f0 = 0; /* PS1-layout: the word at +0x00 of each 8-byte entry from 0x2E8 */
+        i++;
+    } while (i < 3);
+}
 
 void func_80104104(u8 *arg0) {
     func_80031824(arg0);
@@ -1405,7 +1527,8 @@ void func_801044B4(u8 *arg0) {
     }
 }
 
-void func_80104548(StgRec *arg0) {
+void func_80104548(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
     StgRec *obj;
     s16 *pos = (s16 *)((u8 *)arg0 + 0x324); /* PS1-layout: a position at 0x324 */
     s16 turn;
@@ -1426,20 +1549,6 @@ void func_80104548(StgRec *arg0) {
 }
 
 
-/* The record's bytes 0x16 and 0x344..0x34F the handler reads and writes (PS1-layout; the fields are not understood yet). */
-typedef struct {
-    u8 pad0[0x16];
-    s16 f16;
-    u8 pad18[0x32C];
-    u16 f344;
-    u8 pad346[0x5];
-    u8 f34B;
-    u8 pad34C[0x1];
-    u8 f34D;
-    u8 pad34E[0x1];
-    u8 f34F;
-} St19Rec344;
-PS1_LAYOUT(St19Rec344, 0x350);
 
 void func_8010464C(St19Rec344 *arg0) {
     u16 temp_v0;
@@ -1477,7 +1586,8 @@ typedef struct {
 } StgSt19Sub;
 PS1_LAYOUT(StgSt19Sub, 0x88);
 
-void func_801046A0(StgRec *arg0) {
+void func_801046A0(St19Rec344 *h) {
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
     VECTOR sp18; /* func_80030058 writes all four words */
     StgSt19Sub *sub = (StgSt19Sub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
     StgRec *p;
@@ -1550,7 +1660,6 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104954);
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104B80);
 
 extern u32 D_80117A00[];
-void func_80104B80(void);
 
 void func_80104D38(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
