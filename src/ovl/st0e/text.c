@@ -262,7 +262,47 @@ void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2) {
     arg1->f10 = D_80110270[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801010D8);
+typedef struct {
+    s16 f0;
+    s16 f2;
+    s16 f4;
+    s16 f6;
+    s16 f8;
+    s16 fA;
+    u32 fC;
+    u32 f10;
+} StgSelPair;
+PS1_LAYOUT(StgSelPair, 0x14);
+void func_8002D320(u32, u32, s32);
+s32 func_8002D404(u32, s32, s32, u32);
+void func_801010D8(void *arg0, void *arg1) {
+    StgSelPair *r = arg1;
+
+    if (PS1_P(s16, r->fC)[r->f4 + 1] != 0x3FFF) {
+        if (PS1_P(s16, r->fC)[r->f4 + 1] == 0x7FFF) {
+            r->f4 = 0;
+        } else {
+            r->f4 = r->f4 + 1;
+        }
+    }
+    r->f0 = PS1_P(s16, r->fC)[r->f4];
+    if (r->f0 != r->f2) {
+        func_8002D320(*(u32 *)((u8 *)arg0 + 0x88) /* PS1-layout */, 0x110010, func_8002D404(r->f0, 0x2A, 0x33, 6));
+    }
+    r->f2 = r->f0;
+    if (PS1_P(s16, r->f10)[r->fA + 1] != 0x3FFF) {
+        if (PS1_P(s16, r->f10)[r->fA + 1] == 0x7FFF) {
+            r->fA = 0;
+        } else {
+            r->fA = r->fA + 1;
+        }
+    }
+    r->f6 = PS1_P(s16, r->f10)[r->fA];
+    if (r->f6 != r->f8) {
+        func_8002D320(*(u32 *)((u8 *)arg0 + 0x88) /* PS1-layout */, 0x130012, func_8002D404(r->f6, 0x2A, 0x33, 6));
+    }
+    r->f8 = r->f6;
+}
 
 void func_80101224(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
