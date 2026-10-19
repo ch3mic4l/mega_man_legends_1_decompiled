@@ -459,7 +459,44 @@ void func_80128770(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801287D4);
+void func_801287D4(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    s16 temp;
+    s32 mode;
+
+    mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
+    if (mode != 1) {
+        if (mode >= 2) {
+            return;
+        }
+        if (mode != 0) {
+            return;
+        }
+        arg0->f09 = 1;
+        switch (*(s8 *)&arg0->f0C) {
+        case 0:
+            arg0->f18 = 0x2E000080;
+            arg0->f26 = 8;
+            break;
+        case 1:
+            arg0->f18 = 0x2E008000;
+            arg0->f26 = 0x800;
+            break;
+        case 2:
+            arg0->f18 = 0x2E008080;
+            arg0->f26 = 0x808;
+            break;
+        }
+    }
+    temp = arg0->f24;
+    if (temp >= 0x20) {
+        arg0->f09 = 2;
+        arg0->f24 = 0;
+        return;
+    }
+    arg0->f24 = temp + 6;
+    arg0->f18 += arg0->f26;
+}
 
 void func_801288B8(StgFx *arg0) {
     if (arg0->f24 <= 0) {
