@@ -225,7 +225,7 @@ void func_80048A40(u8 *rec) {
     D_800A395C = 1;
     func_80039820();
     func_8001DCD0(0x7B3);
-    rec[0] = 0;
+    rec[0] = 0; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A40);
