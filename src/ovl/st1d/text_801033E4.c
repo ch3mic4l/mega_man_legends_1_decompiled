@@ -181,7 +181,46 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_8010478C);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104974);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104B20);
+void func_80104B20(StgRec *arg0) {
+    u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
+    s32 dy;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x13;
+        arg0->f32C = 0xD;
+        arg0->f330 = 0;
+        /* fallthrough */
+    case 1:
+        g[2]--;
+        if ((s16)g[2] < 0) {
+            arg0->state = 2;
+            arg0->fAC = 0;
+            g[2] = 6;
+        } else {
+            func_8002FEA4((u8 *)arg0, -0xF0, 0, 0);
+            func_8004B414((u8 *)arg0);
+            ((StgMove *)arg0)->pos.y = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->fix.y = (u32)(s32)(((StgMove *)arg0)->pos.y) << 16;
+            dy = ((StgMove *)arg0)->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - ((StgMove *)arg0)->pos.y >= 0x21) {
+                arg0->f09 = 0xA;
+                ((StgStateHw *)arg0)->state_f0B = 0;
+                ((StgMove *)arg0)->pos.y = ((StgMove *)arg0)->pos2.y;
+                ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
+            }
+            return;
+        }
+        /* fallthrough */
+    case 2:
+        g[2]--;
+        if ((s16)g[2] < 0) {
+            g[0] |= 1;
+        }
+        break;
+    }
+}
 
 /* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
  * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
