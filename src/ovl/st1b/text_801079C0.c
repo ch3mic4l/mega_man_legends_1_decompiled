@@ -165,11 +165,93 @@ void func_80107FA4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80107FB4);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_801081E0);
+void func_80042314(u8 *);
+extern s16 D_80098A72;
+
+void func_801081E0(StgRec *arg0) {
+    PL_WORK *pl;
+    StgTail348 *sub;
+    u8 step;
+    u8 n;
+    u16 y;
+
+    step = arg0->f09;
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (step) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x30;
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 2:
+        if (D_80098A72 == 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 5);
+            arg0->f44 = 0x200;
+            arg0->f56 = 0xA8C;
+            arg0->f00 |= 2;
+            sub->f4 = 0xB4; /* PS1-layout */
+            arg0->pos = pl->pos;
+            ((StgMove *)arg0)->pos2 = arg0->pos;
+            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = pl->fix;
+            ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+            /* codegen: the step counter is read and bumped before the height is read, and both stores come after, as in the original */
+            n = arg0->f09 + 1;
+            y = arg0->pos.y;
+            arg0->pos.y = y - 0x32;
+            arg0->f09 = n;
+        }
+        break;
+    case 3:
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        /* fallthrough */
+    case 4:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_80108558(arg0, func_8004B414((u8 *)arg0));
+        if (D_800987B0 == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            func_8001DA8C(0x239);
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108424);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_801084A0);
+extern s32 D_80113E84[4];
+
+s32 func_801084A0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *sel;
+
+    sel = PS1_P(StgRec, D_800B5334);
+    if (D_800B5334 == PS1_A(arg0)) {
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_800B5334 = 0;
+        /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to D_800B5334 as in the original */
+        D_80113E84[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        D_80113E84[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        D_80113E84[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        func_80039FAC(D_80113E84, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_80108558(StgRec *arg0, u32 arg1) {
     s32 h = func_80048E6C((u8 *)arg0);
@@ -273,7 +355,26 @@ void func_801089A4(void *arg0) {
     func_8010887C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108AEC);
+extern u8 D_800C4C49;
+extern u8 D_8010E87C[];
+extern u8 D_8010E89C[];
+extern u8 D_8010E8C0[];
+extern u8 D_8010E8CC[];
+
+void func_80108AEC(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    if (D_800C4C49 == 0x48) {
+        D_80113EA4 = PS1_A(D_8010E87C);
+        D_80113EA8 = PS1_A(D_8010E89C);
+    } else {
+        D_80113EA4 = PS1_A(D_8010E8C0);
+        D_80113EA8 = PS1_A(D_8010E8CC);
+    }
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and the halfword after it */
+    arg0->f08 += 1;
+}
 
 void func_80108B9C(StgRec *arg0) {
     if (arg0->state == 0) {

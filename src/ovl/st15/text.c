@@ -674,7 +674,24 @@ void func_80101DB4(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101E80);
+void func_80101E80(StgRec *arg0) {
+    u8 t;
+
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->state++;
+        break;
+    case 1:
+        break;
+    case 2:
+        arg0->f24 += 0xFFFF0000;
+        break;
+    }
+    t = *(u8 *)&arg0->f0C + 1;
+    arg0->f0C = t;
+    arg0->f20 = rsin((s8)t * 32) * 0xA0;
+}
 
 extern u32 D_80102EC0[];
 
@@ -686,7 +703,31 @@ void func_80101F3C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101FA4);
+void func_80101DF8(void);
+
+void func_80101FA4(ObjHdr *h) {
+    MATRIX m;
+    MATRIX m2;
+
+    if (((StgRec *)h)->f08 == 0) {
+        func_80101DF8();
+    }
+    func_80101F3C((StgRec *)h);
+    *(u16 *)((u8 *)h + 0xE) += 4; /* PS1-layout: the halfword over f0E and f0F */
+    /* identity written as word stores, as the original (halfword stores of the typed MATRIX change the code) */
+    ((s32 *)&m)[0] = 0x1000;
+    ((s32 *)&m)[1] = 0;
+    ((s32 *)&m)[2] = 0x1000;
+    ((s32 *)&m)[3] = 0;
+    ((s32 *)&m)[4] = 0x1000;
+    ((s32 *)&m)[5] = 0;
+    ((s32 *)&m)[6] = 0;
+    ((s32 *)&m)[7] = 0;
+    RotMatrixY(*(s16 *)((u8 *)h + 0xE), &m); /* PS1-layout */
+    m2 = m;
+    MulMatrix((MATRIX *)((u8 *)h + 0x248), &m2); /* PS1-layout */
+    MulMatrix((MATRIX *)((u8 *)h + 0x288), &m); /* PS1-layout */
+}
 
 extern u32 D_8010318C[];
 

@@ -18,7 +18,11 @@
 #include "psyq/libgpu.h"
 #include "ovl/st0c_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010012C);
+extern u32 D_8010BE80[];
+
+void func_8010012C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010BE80[arg0->f04])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100168);
 
@@ -166,7 +170,16 @@ void func_80101280(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801012D4);
+void func_8001EB98(u8 *);
+extern u8 D_8010D874[];
+
+s32 func_801012D4(StgRec *h) {
+    if ((*(u8 *)&D_800989FC == 0) && (func_8001DA58(0x21B) != 0) && (func_8001DA58(0x22A) == 0)) {
+        func_8001EB98(D_8010D874);
+    }
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 s32 func_80101330(StgRec *h) {
     func_8001DA8C(0x1FF);
@@ -236,9 +249,40 @@ void func_8010148C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801014BC);
+extern u32 D_8010CE3C[];
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010151C);
+void func_801014BC(u8 *arg0) {
+    PL_WORK *pl = (PL_WORK *)arg0;
+
+    PS1_FN(StgFn, D_8010CE3C[*(s8 *)&pl->f0C])((StgRec *)pl);
+    func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+    func_80030150((s32 *)&pl->fix, (s16 *)&pl->pos);
+}
+
+
+void func_8010151C(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        if (*Game_stage == 0xB) {
+            func_80101350(2);
+            pl->savedFix.x = 0xFE000000;
+            pl->savedFix.z = 0xFE000000;
+            pl->savedFix.y = 0xFEFF0000; /* stored in each arm: a shared temporary takes another register */
+        } else {
+            func_80101350(0);
+            pl->savedFix.x = 0x0C000000;
+            pl->savedFix.z = 0x14000000;
+            pl->savedFix.y = 0xFFFF0000;
+        }
+        pl->savedRot.y = 0x800;
+    }
+    if (arg0->f10 == 0xA) {
+        pl->f0C = 1;
+        pl->f0D = 0;
+    }
+}
 
 void func_801015E0(StgHdlRec *h) {
     s32 stage_arg;
@@ -299,7 +343,38 @@ void func_801016DC(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801017A0);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_8010189C);
+void func_8001E6C0(s32, s32, s32);
+extern u8 D_8010CC00[10 * 0x14];
+extern u8 D_8010CC3C[];
+extern u8 D_8010CD3C[];
+extern u8 D_8010CE4C[];
+extern u32 D_800BC7F0;
+
+void func_8010189C(StgHdlRec *arg0) {
+    PL_WORK *pl;
+    s32 i;
+    u8 *p;
+
+    func_8001E6C0(0, 0, 0);
+    func_8002EE90(0x56, 0x80);
+    if (*Game_stage == 0xB) {
+        D_800BC7F0 = PS1_A(D_8010CD3C);
+    } else {
+        D_800BC7F0 = PS1_A(D_8010CC3C);
+    }
+    arg0->fA4 = PS1_A(D_8010CE4C);
+    i = 0;
+    p = D_8010CC00;
+    do {
+        func_8001EAE8(p);
+        i += 1;
+        p += 0x14; /* PS1-layout: 0x14-byte spawn records */
+    } while (i < 10);
+    pl = (PL_WORK *)D_800B51B0;
+    pl->kind = 3;
+    pl->f09 = 1;
+    *(u32 *)((u8 *)pl + 0x0C) = 0; /* PS1-layout */
+}
 
 void func_80101968(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {

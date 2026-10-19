@@ -743,7 +743,20 @@ void func_801045B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104624);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801048F8);
+void func_801048F8(StgRec *arg0) {
+    StgFx *temp_v0;
+
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        ((ObjHdr *)temp_v0)->flag = 5;
+        ((ObjHdr *)temp_v0)->kind = 0x80;
+        temp_v0->f3 = 0x40;
+        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)&arg0->f180[0];
+        func_80047148(arg0, &arg0->f180[0]);
+    }
+    arg0->f08 = 2;
+    arg0->f00 &= 0xFD;
+}
 
 void func_80104980(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
@@ -819,7 +832,23 @@ void func_80104B74(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0x66) = 0x10; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104BDC);
+void func_80104BDC(StgRec *arg0) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x200000U) {
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        if (arg0->f380 < arg0->f56) {
+            arg0->fAC = 0xE;
+        } else {
+            arg0->fAC = 0xD;
+        }
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        arg0->state = 4;
+        tail->u38.h.f380 = (arg0->f56 + 0x800) & 0xFFF;
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104C94);
 
@@ -945,7 +974,12 @@ void func_80105148(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801051B0);
+void func_801051B0(StgRec *arg0) {
+    *(u32 *)((u8 *)arg0 + 0x368) = 0; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0x360) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    func_800341BC((u8 *)arg0 + 0x360 /* PS1-layout */, 0x40, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x368 /* PS1-layout */,
+                  *(u32 *)((u8 *)arg0 + 0x370) /* PS1-layout */ | 0x04000000, 0, 0);
+}
 
 void func_80105228(StgRec *arg0) {
     u32 *tbl;
@@ -1012,7 +1046,20 @@ void func_801053AC(StgRec *arg0) {
     func_80105490(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105414);
+void func_80105414(u8 *h) { /* declared u8 * in st0e_decls.h: the record is viewed as StgRec */
+    if (((StgRec *)h)->fA7 != 0) {
+        ((StgRec *)h)->fAC = 2;
+        if (((StgRec *)h)->f09 == 3) {
+            *(u32 *)((u8 *)h + 0x370) /* PS1-layout */ = PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)h)->f02])[0xA]; /* PS1-layout: model record byte */
+        }
+        ((StgRec *)h)->f46 = 0;
+        ((StgRec *)h)->state += 1;
+        return;
+    }
+    if (((StgRec *)h)->fA4 == 9) {
+        ((StgRec *)h)->f46 = 0xF0;
+    }
+}
 
 void func_80105490(StgRec *arg0) {
     u16 n;
@@ -1469,9 +1516,49 @@ void func_801067E8(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x108) = st; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106898);
+void func_80106898(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout; the original keeps arg0 + 0xCC in a register and reads +0xA (= 0xD6) through it; two reads from arg0 + 0xD6 do not match */
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106940);
+    if (arg0->f56 == *(s16 *)((u8 *)arg0 + 0xD6) /* PS1-layout */) {
+        func_80106288(arg0);
+        return;
+    }
+    if (arg0->f54 != 0) {
+        if (arg0->f54 >= 0x800) {
+            arg0->f54 += 0x20;
+        } else {
+            arg0->f54 -= 0x20;
+        }
+        arg0->f54 &= 0xFFF;
+    }
+    if (*(s16 *)(sub + 0xA) /* PS1-layout: record +0xD6 */ < arg0->f56) {
+        arg0->f56 -= 0x40;
+    } else {
+        arg0->f56 += 0x40;
+    }
+    arg0->f56 &= 0xFFF;
+}
+
+void func_80106940(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
+
+    if (arg0->f54 != 0) {
+        if (arg0->f54 >= 0x800) {
+            arg0->f54 += 0x20;
+        } else {
+            arg0->f54 -= 0x20;
+        }
+        arg0->f54 &= 0xFFF;
+    }
+    if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
+        func_80106288(arg0);
+        return;
+    }
+    *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
+    if (arg0->f09 == 2) {
+        func_80106338(arg0);
+    }
+}
 
 void func_801069C8(StgRec *arg0) {
     if (arg0->state == 0) {

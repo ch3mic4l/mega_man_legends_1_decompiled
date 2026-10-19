@@ -156,7 +156,21 @@ void func_801208B0(StgRec *arg0) {
     PS1_FN(StgFn, D_8012B910[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801208EC);
+void func_801208EC(StgRec *arg0) {
+    MATRIX sp10;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f8C = 0x200;
+    arg0->f94 = 0x200;
+    arg0->f9C = 0x200; /* matching: the full word is stored first, then its low half is overwritten with 0x400 below; one final-value store changes nine lines and the size */
+    arg0->f90 = 0;
+    arg0->f98 = 0;
+    *(s16 *)&arg0->f9C = 0x400; /* PS1-layout: a halfword over the low half of f9C */
+    arg0->f08 = arg0->f08 + 1;
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
+    MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120968);
 

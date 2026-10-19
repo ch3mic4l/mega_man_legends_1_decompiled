@@ -16,7 +16,76 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80106810", func_80106810);
+void func_80042314(u8 *);
+extern s16 D_80098A72;
+
+void func_80106810(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 sp10[4];
+    SVECTOR *a;
+    SVECTOR *b;
+    s32 t0;
+    s32 t1;
+
+    switch (arg0->state) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the original clears the word at 0x0C (f0C..f0F) */
+            arg0->state++;
+        }
+        break;
+    case 1:
+        if (D_80098A72 == 0) {
+            pl->f448 = 0x30;
+            sp10[0] = arg0->f180[0].vx;
+            sp10[1] = arg0->f180[0].vy - 0x20;
+            sp10[2] = arg0->f180[0].vz;
+            PS1_RESIDUE(sp10[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
+            func_80039FAC(sp10, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+            pl->f00 &= 0xFD;
+            arg0->state++;
+        }
+        break;
+    case 2:
+        a = (SVECTOR *)&arg0->pos;
+        b = (SVECTOR *)&pl->pos;
+        t1 = func_80031BEC(a, b, arg0->f56, arg0->f64);
+        t0 = func_80031BEC(b, a, pl->rot.y, arg0->f64);
+        arg0->f56 = ((u16)arg0->f56 + t1) & 0xFFF;
+        *(u16 *)((u8 *)pl + 0x442) = (*(u16 *)((u8 *)pl + 0x442) + t0) & 0xFFF; /* PS1-layout */
+        if (((s16)t1 + (s16)t0) == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, 0x35);
+            func_800322A8((u8 *)arg0, 8, 0);
+            arg0->f09 = 0;
+            arg0->state++;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80039E18();
+            arg0->state++;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            arg0->f0B = 0;
+            arg0->state = 0;
+            arg0->f09 = 0;
+            arg0->f08 = 0;
+            arg0->f0C = 0;
+            arg0->f0F = 0;
+            arg0->f0E = 0;
+            arg0->f0D = 0;
+            arg0->f04 = 1;
+        }
+        break;
+    }
+}
 
 void func_80106A34(u8 *arg0) {
     func_80031824(arg0);

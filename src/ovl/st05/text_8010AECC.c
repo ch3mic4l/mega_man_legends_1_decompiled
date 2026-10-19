@@ -646,7 +646,27 @@ void func_8010BE44(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BE64);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BF3C);
+void func_8010BF3C(StgRec *arg0) {
+    s32 st = arg0->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
+
+    if (st != 1) {
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        arg0->state = arg0->state + 1;
+        arg0->fAC = 0x13;
+        arg0->f110 = 0xA;
+        return;
+    }
+    if (arg0->fA7 < 0) {
+        arg0->fAC = 0;
+        arg0->f110 = 9;
+        arg0->state = arg0->state + 1;
+    }
+}
 
 void func_8010BFA4(StgRec *arg0) {
     u8 temp_v0;

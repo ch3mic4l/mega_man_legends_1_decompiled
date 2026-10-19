@@ -16,13 +16,55 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010021C);
+void func_8010021C(void) {
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80100224);
+}
+
+void func_80100224(void) {
+
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010022C);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010026C);
+extern s16 D_80098A72;
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern s8 D_800C356E;
+extern s8 D_800C356F;
+extern s8 D_800C3570;
+extern u8 D_800C3571;
+
+void func_8010026C(StgRec *arg0) {
+    switch (arg0->f04) {
+    case 0:
+        func_80017C30(0xA);
+        arg0->f04 = arg0->f04 + 1;
+        return;
+    case 1:
+        if (D_80098A72 == 0) {
+            func_8001DA8C(0x22D);
+            arg0->f04 = arg0->f04 + 1;
+        }
+        return;
+    case 2:
+        D_800C356C = 2; /* stored first: the 2 is then loaded before the stage bytes, as the original has it */
+        D_800C356E = 8;
+        D_800C356F = 1;
+        D_800C3560 = -0x100;
+        D_800C3562 = -1;
+        D_800C3564 = 0x80;
+        D_800C356A = 0;
+        D_800C356D = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 2;
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80100378);
 
@@ -30,7 +72,11 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801004B4);
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80100724);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010076C);
+extern u32 D_8010C574[];
+
+void func_8010076C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8010C574[arg0->f04])(arg0);
+}
 
 void func_801007A8(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C608);

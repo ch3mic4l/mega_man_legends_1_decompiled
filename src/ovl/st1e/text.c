@@ -67,7 +67,29 @@ void func_801002F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010033C);
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern s8 D_800C356E;
+extern s8 D_800C356F;
+extern u8 D_800C3570;
+extern u8 D_800C3571;
+
+void func_8010033C(s32 arg0) {
+    D_800C356C = -1;
+    D_800C356E = 0x1E;
+    D_800C356F = (s8) arg0;
+    D_800C3560 = 0;
+    D_800C3562 = 0;
+    D_800C3564 = 0;
+    D_800C356A = 0;
+    D_800C356D = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801003A0);
 
@@ -207,7 +229,26 @@ void func_801008F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100998);
+void func_80100998(StgRec *arg0) {
+    StgRec *p;
+
+    if (arg0->f10 == 0) {
+        p = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x50) /* PS1-layout */);
+        p->f00 |= 2;
+        p = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+        p->f56 = 0x800;
+        p->f1C = 0xF4480000;
+        p->f00 |= 2;
+    }
+    if (arg0->f10 == 0xD2) {
+        p = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x50) /* PS1-layout */);
+        p->f09 = 1;
+        p->state = 0;
+        p = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+        p->f09 = 1;
+        p->state = 0;
+    }
+}
 
 void func_80100A14(StgRec *arg0) {
     StgRec *temp_v1;
@@ -525,7 +566,33 @@ void func_80101798(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101844);
+void func_80101844(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+
+    if (arg0->f08 == 0) {
+        func_8002F9C4((u8 *)arg0, (u8 *)0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+        arg0->f08 += 1;
+    }
+    if (arg0->f09 == 0) {
+        if (arg0->state == 0) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->state += 1;
+        }
+    } else {
+        if (arg0->state == 0) {
+            func_800322A8((u8 *)arg0, 1, 0);
+            arg0->state += 1;
+        }
+    }
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: the fixed-point position, three words */, (s16 *)&arg0->pos);
+    func_80032488(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x32, 0x2AB, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101930);
 

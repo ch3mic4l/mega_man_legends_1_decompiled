@@ -16,7 +16,43 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80109988", func_80109988);
+void func_80109988(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 7, 0);
+        arg0->f0C = 0x50;
+        arg0->state++;
+        break;
+    case 2:
+        arg0->f1C += 0x3AEE;
+        arg0->f20 += 0x39DCC; /* store order kept for the match: with f0C-- first, cc1 reloads f0C (lb) for the test */
+        arg0->f0C--;
+        if (arg0->f0C == 0) {
+            arg0->state++;
+        }
+        break;
+    case 3:
+        func_800322A8((u8 *)arg0, 8, 0);
+        arg0->f56 -= 0x400;
+        arg0->state++;
+        break;
+    case 4:
+        if (PS1_P(StgRec, arg0->f98)->f00 == 0x11) {
+            arg0->f0C = 0x16;
+            arg0->state++;
+        }
+        break;
+    case 5:
+        arg0->f0C--;
+        if (arg0->f0C == 0) {
+            arg0->state++;
+        }
+        arg0->f24 += 0xFFFCE000;
+        break;
+    case 6:
+        break;
+    }
+}
 
 void func_80109AC8(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -34,7 +70,20 @@ void func_80109B14(StgRec *arg0) {
     func_80109600(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80109988", func_80109B84);
+void func_80109748(StgRec *arg0);
+
+void func_80109B84(ObjHdr *h) {
+    u8 kind;
+
+    if (((StgRec *)h)->f08 == 0) {
+        func_80109748((StgRec *)h);
+    }
+    func_80109B14((StgRec *)h);
+    kind = ((StgRec *)h)->f09;
+    if ((kind != 0) && (kind != 5)) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+    }
+}
 
 void func_80109BF0(StgFx *arg0) {
     PS1_FN(StgFxFn, D_8010EA5C[arg0->f3])(arg0);

@@ -1029,14 +1029,32 @@ void func_8010BEF0(u8 *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010BF20);
+void func_8010C30C(StgRec *, u8 *);
+extern u32 D_8011BDBC[];
+typedef void StgFnScene3(StgRec *, StgRec *, u32 *);
+
+void func_8010BF20(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    PS1_FN(StgFnScene3, D_8011BDBC[arg0->f08])(arg0, (StgRec *)D_800C4C48, (u32 *)((u8 *)arg0 + 0x440) /* PS1-layout */);
+    if ((u8)arg0->fAC != arg0->fAD) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, arg0->f0D);
+    } else {
+        func_80032488(arg0);
+    }
+    func_8010C30C(arg0, (u8 *)arg0 + 0x440 /* PS1-layout */);
+}
 s32 func_80105A0C(StgRec *arg0, s32 arg1, void *arg2);
 
-void func_8010C014(StgRec *arg0, s32 arg1, s32 *arg2) {
+void func_8010C014(StgRec *arg0, StgRec *arg1, u32 *arg2) {
     arg0->f00 = arg0->f00 | 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
     arg0->f15E = 0x4210;
     arg0->fAD = 0xFF;
     arg0->f78 = 0;
@@ -1084,4 +1102,14 @@ void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C1C4);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C30C);
+void func_8010C30C(StgRec *arg0, u8 *arg1) {
+    s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size) */
+    s32 off;
+
+    i = 0;
+    do {
+        off = i * 8; /* the source offset is a separate local and the destination recomputes i * 8: this keeps the two address adds in the original operand order */
+        *(Bytes8 *)(arg1 + i * 8 + 4) = *(Bytes8 *)((u8 *)arg0 + off + 0x188); /* PS1-layout */
+        i++;
+    } while (i < 9);
+}

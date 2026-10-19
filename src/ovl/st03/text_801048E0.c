@@ -402,13 +402,151 @@ void func_80105BF8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105C64);
+void func_80105C64(StgRec *arg0) {
+    StgSub *sub;
+    s32 hit;
+    s16 y;
+    s16 t;
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105DC4);
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        sub->f4 = 0x5A;
+        /* fallthrough */
+    case 1:
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if (t < 0) {
+            sub->flags |= 1;
+            return;
+        }
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x30, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x11) {
+            arg0->f09 = 0xC;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        return;
+    }
+}
+
+void func_80105DC4(StgRec *arg0) {
+    StgSub *sub;
+    s32 hit;
+    s16 y;
+    s16 t;
+
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xA;
+        sub->f4 = 0xF;
+        /* fallthrough */
+    case 1:
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if (t < 0) {
+            sub->flags |= 1;
+            return;
+        }
+        func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x11) {
+            arg0->f09 = 0xC;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105F14);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010616C);
+void func_8010616C(StgRec *arg0) {
+    PL_WORK *pl;
+    StgTail348 *sub;
+    s32 hit;
+    s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
+    s16 y;
+
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->f44 = 0xC;
+        arg0->f66 = 0x18;
+        arg0->fAC = 9;
+        if (arg0->f0C != 0) { /* a store in each arm: a ?: or a shared temporary hoists the constant into another register */
+            *(u32 *)((u8 *)arg0 + 0x37C) = 0x80000; /* PS1-layout: a word over f37C and f37E */
+        } else {
+            *(u32 *)((u8 *)arg0 + 0x37C) = 0x8000; /* PS1-layout */
+        }
+        /* fallthrough */
+    case 1:
+        if (!(sub->flags & 0x10)) {
+            sub->flags |= 1;
+            return;
+        }
+        turn = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f66);
+        if (turn < 0) {
+            turn = -turn;
+        }
+        if ((s16)turn < 0x10 && (u32)arg0->f80 < *(u32 *)((u8 *)sub + 0x34) /* PS1-layout */) {
+            if (arg0->f0C == 0) { /* a store in each arm: a shared temporary takes v1 and moves the fAD load above the store */
+                arg0->f09 = 7;
+            } else {
+                arg0->f09 = 6;
+            }
+            arg0->fAC = arg0->fAD;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            return;
+        }
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f66)) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x11) {
+            arg0->f09 = 0xC;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            return;
+        }
+        if (!(*(u16 *)&sub->f2 & 0x1FF)) {
+            arg0->f09 = 0xA;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+        }
+        return;
+    }
+}
 
 void func_80106398(StgRec *arg0) {
     StgSub *sub;
@@ -433,7 +571,32 @@ void func_80106398(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010641C);
+void func_8010641C(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s32 turn;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 1;
+        arg0->state = 1;
+        arg0->f350 = 0;
+        /* fallthrough */
+    case 1:
+        break;
+    default:
+        return;
+    }
+    if (arg0->f03 < 2 && arg0->f0C == 0) {
+        turn = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f66);
+    } else {
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f66);
+    }
+    if ((s16)turn == 0) {
+        sub->flags |= 1;
+        return;
+    }
+    arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+}
 
 void func_80106508(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -765,7 +928,39 @@ void func_80106E54(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_801070B4);
+void func_801070B4(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    switch (arg0->state) {
+    case 0:
+        sub->f4 = 0xE;
+        arg0->state = 1;
+        arg0->f350 = 0;
+        arg0->fAC = 0xC;
+        /* fallthrough */
+    case 1:
+        if (--sub->f4 < 0) {
+            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x1F) + 8; /* PS1-layout: halfword over sub.f2 and sub.cnt */
+            arg0->state = 2;
+            arg0->fAC = 0xD;
+        case 2:
+            if (--sub->f4 < 0) {
+                sub->f4 = 7;
+                arg0->state = 3;
+                arg0->fAC = 0xE;
+            case 3:
+                if (--sub->f4 < 0) {
+                    sub->flags |= 1;
+                }
+            }
+        }
+        break;
+    }
+    if (sub->flags & 0x10) {
+        arg0->f0D = 0;
+        sub->flags |= 1;
+    }
+}
 
 void func_801071E0(StgRec *arg0) {
     arg0->f00 &= 0xFD;

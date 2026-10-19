@@ -941,7 +941,13 @@ void func_80118824(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118854);
+extern u32 D_80120314[];
+
+void func_80118854(u8 *arg0) {
+    PS1_FN(StgFn, D_80120314[((StgRec *)arg0)->f0C])((StgRec *)arg0);
+    func_80030150((s32 *)((u8 *)arg0 + 0x428) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x438) /* PS1-layout */);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801188B4);
 

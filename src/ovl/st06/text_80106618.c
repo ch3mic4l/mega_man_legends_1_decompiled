@@ -16,7 +16,13 @@
 #include "ovl/st06_decls.h"
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106618);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106720);
+extern u32 D_801245AC[];
+
+void func_80106720(u8 *h) {
+    PS1_FN(StgFn, D_801245AC[((StgRec *)h)->f0C])((StgRec *)h);
+    func_80030150((s32 *)(h + 0x428) /* PS1-layout */, (s16 *)(h + 0x438) /* PS1-layout */);
+    func_80030150((s32 *)&((StgMove *)h)->fix, (s16 *)&((StgMove *)h)->pos);
+}
 
 void func_80106780(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;

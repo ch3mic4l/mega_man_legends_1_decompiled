@@ -386,7 +386,28 @@ void func_80100FA8(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80100FDC);
+void func_80100FDC(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj;
+
+    switch (arg0->f10) {
+    case 0:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 6;
+        obj->state = 0;
+        break;
+    case 0x50:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 7;
+        obj->state = 0;
+        break;
+    case 0x104:
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 8;
+        obj->state = 0;
+        break;
+    }
+}
 
 void func_80101048(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;

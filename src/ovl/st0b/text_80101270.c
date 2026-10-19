@@ -425,7 +425,16 @@ void func_80101C24(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80101C54);
+void func_80101C54(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0) {
+        func_8003187C(PS1_P(u8, ((StgRec *)h)->f24));
+        func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
+        func_8001EAE8(D_80119D3C + 0x28);
+        func_8001EAE8(D_80119D3C);
+        func_8001EAE8(D_80119D3C + 0x8C);
+        func_80101E2C(5);
+    }
+}
 
 
 void func_80101CC8(StgHdlRec *h) {
@@ -1995,7 +2004,13 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DC8);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801060E0);
+void func_801060E0(StgRec *r) {
+    u8 *b = (u8 *)r; /* PS1-layout: 0x434..0x43A have no named StgRec fields */
+
+    *(u16 *)(b + 0x438) = 0; /* PS1-layout */
+    *(u16 *)(b + 0x43A) = 0; /* PS1-layout */
+    b[0x434] = b[0x434] + 1; /* PS1-layout */
+}
 
 void func_80106B08(StgRec *, s32);
 
@@ -2037,7 +2052,20 @@ void func_801060F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106228);
+void func_80106228(StgRec *r) {
+    u8 *b = (u8 *)r; /* PS1-layout: the 0x43C..0x45E bytes have no named StgRec fields */
+    u8 *flags;
+
+    r->f15E = 0x4210;
+    b[0x43C] = b[0x43C] + 1; /* PS1-layout */
+    r->f440 = 0;
+    *(u16 *)(b + 0x442) = 0; /* PS1-layout */
+    r->f0D = r->f0D + 1;
+    flags = PS1_P(u8, *(u32 *)(b + 0x450)); /* PS1-layout */
+    r->f380 = r->f380 & 0xBFFF;
+    *flags |= 2;
+    *(u16 *)(b + 0x45E) = 0; /* PS1-layout */
+}
 
 extern s16 D_8011ABD4;
 extern s16 D_8011ABD6;
@@ -3535,4 +3563,38 @@ void func_80109FAC(StgRec *arg0) {
     PS1_FN(StgFn2, D_8011B3A8[arg0->f03])(arg0, &arg0->f88);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109FE8);
+void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
+extern s16 D_800C1B6C;
+extern u16 D_800C1B6E;
+
+void func_80109FE8(StgRec *arg0, s32 *arg1) {
+    s32 m;
+    s32 q;
+    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four) */
+    u8 j;
+    u8 n;
+    u8 count; /* narrow like the original's byte counter: a u32 count swaps s3/s4 and the temp register of q * 3 */
+
+    m = (s16)D_800C1B6E;
+    q = m / 4;
+    if (q >= D_800C1B6C) {
+        count = 3;
+    } else if (m / 2 >= D_800C1B6C) {
+        count = 2;
+    } else {
+        count = (q * 3) >= D_800C1B6C;
+    }
+    i = 0;
+    if (count != 0) {
+        do {
+            n = *((u8 *)arg1 + i + 4) >> 3; /* PS1-layout */
+            for (j = 0; j < n; j++) {
+                func_8010A558((StgRec *)arg1, i, j);
+            }
+            if (*((u8 *)arg1 + i + 4) < 0x40) { /* PS1-layout */
+                *((u8 *)arg1 + i + 4) += 1; /* PS1-layout */
+            }
+            i++;
+        } while ((u32)i < count); /* unsigned compare of the narrow count (sltu) */
+    }
+}

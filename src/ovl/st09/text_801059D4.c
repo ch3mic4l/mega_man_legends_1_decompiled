@@ -801,7 +801,53 @@ void func_80107828(StgRec *arg0) {
     arg0->f20 = (u32) temp_v0 << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80107870);
+void func_80107870(StgRec *arg0) {
+    StgGrp328 *grp;
+    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes) */
+    s16 y;
+    s32 ang;
+    StgRec *fx;
+
+    grp = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    arg0->f330 = 0;
+    switch (arg0->state) {
+    case 0:
+        *(u16 *)((u8 *)arg0 + 0x36E) = (u16) ((*(u16 *)((u8 *)arg0 + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+        if (((arg0->f56 + *(u16 *)((u8 *)arg0 + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
+            arg0->state = 1;
+            arg0->f32C = 0xF;
+        case 1:
+            grp->f04 = grp->f04 - 1;
+            if (grp->f04 < 0) {
+                i = 0;
+                do {
+                    fx = (StgRec *)func_80031518();
+                    if (fx != NULL) {
+                        fx->f00 = 1;
+                        fx->f02 = 9;
+                        fx->f03 = 1;
+                        ((StgMove *)fx)->pos = ((StgMove *)arg0)->pos;
+                        ((StgMove *)fx)->fix = ((StgMove *)arg0)->fix;
+                        if (i != 0) {
+                            ang = (u16)arg0->f56 + (u16)grp->f46 + 0x800;
+                            fx->f64 = ang & 0xFFF; /* stored in each arm: one store after the join compiles with the value forwarded to the call (no lh reload) */
+                        } else {
+                            ang = (u16)arg0->f56 + (u16)grp->f46;
+                            fx->f64 = ang & 0xFFF;
+                        }
+                        func_8002FFC4((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
+                    }
+                    i = i + 1;
+                } while (i < 2);
+                arg0->state = 0;
+            }
+        }
+        break;
+    }
+    y = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = y;
+    arg0->f20 = (u32) y << 0x10;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80107A14);
 
@@ -1075,11 +1121,153 @@ void func_80108C70(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80108C90);
+void func_80108C90(StgRec *arg0) {
+    StgSub *sub;
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80108D0C);
+    sub = &arg0->sub;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        sub->f4 = 0x3C;
+        arg0->f350 = 0;
+        sub->flags = sub->flags & 0xFFDF;
+        /* fall through */
+    case 1:
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags = sub->flags | 1;
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80108F90);
+void func_80108D0C(StgRec *arg0) {
+    StgSub *sub;
+    s32 hit;
+    s32 y;
+    s32 d;
+
+    sub = &arg0->sub;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f44 = 0x30;
+        arg0->f4C = 4;
+        sub->f4 = 0x32;
+        sub->f6 = 0x19;
+        arg0->f350 = 0;
+        sub->flags = sub->flags & 0xFFDF;
+        /* fall through */
+    case 1:
+        sub->f6 = sub->f6 - 1;
+        if (sub->f6 < 0) {
+            sub->f6 = 0x19;
+            arg0->f44 = 0x30;
+        }
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        arg0->f44 = arg0->f44 + arg0->f4C;
+        hit = func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        ((StgMove *)arg0)->pos.y = y;
+        ((StgMove *)arg0)->fix.y = (u32)y << 16;
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        d = ((StgMove *)arg0)->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (d > 0x20) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            return;
+        }
+        /* The turn-and-snap block is written in both arms (a single |d| test or a shared tail changes the branch layout and compare registers). */
+        if (d >= 0) {
+            if (d > 0x20) {
+                arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+        } else if (((StgMove *)arg0)->pos2.y - ((StgMove *)arg0)->pos.y > 0x20) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        sub->f4 = sub->f4 - 1;
+        if (sub->f4 < 0) {
+            sub->flags = sub->flags | 1;
+        }
+        break;
+    }
+}
+
+void func_80108F90(StgRec *arg0) {
+    Stg09Tail *s;
+    PL_WORK *pl;
+    s32 hit;
+    s32 d;
+
+    s = (Stg09Tail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 2;
+        arg0->f44 = 0x100;
+        arg0->f4C = 0x10;
+        s->f4 = 0xC;
+        arg0->f350 = 0;
+        /* fall through */
+    case 1:
+        s->f4--;
+        if (s->f4 < 0) {
+            arg0->f44 = 0x100;
+            s->f4 = 0xC;
+        }
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x30)) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, (u8)arg0->fA6, 0, 0);
+        arg0->f44 = arg0->f44 + arg0->f4C;
+        hit = func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        if ((hit & 0xF00) != 0) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (d > 0x20) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            arg0->fAC = arg0->fAD;
+            return;
+        }
+        if ((d < 0 ? ((StgMove *)arg0)->pos2.y - arg0->pos.y : d) > 0x20) { /* |pos.y - pos2.y| */
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        if ((u32)arg0->f80 <= 0x1E847) {
+            if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                arg0->f09 = 5;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the byte after it; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                arg0->fAC = arg0->fAD;
+                return;
+            }
+        }
+        if ((s->flags & 0x10) == 0) {
+            s->flags = (s->flags | 1) & 0xFFDF;
+        }
+        break;
+    }
+}
 
 INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", D_8010014C);
 

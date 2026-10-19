@@ -1641,7 +1641,48 @@ void func_80103C10(StgRec *arg0) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108C30), 0x2A, 0x40, 6));
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80103C6C);
+/* Steps two animation tracks: a track word points at 4-byte entries whose halfword at +2 is the duration (0 = stopped, negative = jump back by that many entries and restart). */
+void func_80103C6C(StgRec *arg0) {
+    s16 dur;
+    s16 cnt;
+
+    dur = PS1_P(s16, D_80108C28)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80108C28; /* read-modify-write through the global's address, as the original does (plain `D_80108C28 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80103BB4(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80108C2C; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80108C28)[1]) { /* PS1-layout: duration halfword */
+                D_80108C28 += 4;
+                func_80103BB4(arg0);
+            }
+        }
+    }
+    dur = PS1_P(s16, D_80108C30)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80108C30; /* read-modify-write through the global's address, as the original does (plain `D_80108C30 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80103C10(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80108C34; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80108C30)[1]) { /* PS1-layout: duration halfword */
+                D_80108C30 += 4;
+                func_80103C10(arg0);
+            }
+        }
+    }
+}
 
 void func_80103C10(StgRec *arg0);
 void func_80103C6C(StgRec *);

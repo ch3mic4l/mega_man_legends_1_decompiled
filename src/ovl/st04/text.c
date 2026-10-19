@@ -1812,7 +1812,30 @@ void func_801051EC(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010528C);
+extern s32 D_80111D50[4];
+
+s32 func_8010528C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    SVECTOR *ppos;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        pos = (SVECTOR *)&arg0->pos;
+        ppos = (SVECTOR *)&pl->pos;
+        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_80111D50[0] = arg0->f180[0].vx;
+        D_80111D50[1] = arg0->f180[0].vy - 0x20;
+        D_80111D50[2] = arg0->f180[0].vz;
+        func_80039FAC(D_80111D50, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801053BC);
 
@@ -1822,7 +1845,46 @@ void func_80105474(StgRec *arg0) {
     PS1_FN(StgFn, D_8010C9AC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801054B0);
+void func_801055F0(StgRec *);
+extern u8 D_8010C9C0[];
+typedef struct {
+    s32 a, b, c, d;
+} Quad4;
+PS1_LAYOUT(Quad4, 0x10);
+
+void func_801054B0(StgRec *arg0) {
+    StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    Quad4 fix;
+
+    arg0->f00 |= 2;
+    if (arg0->f03 != 0) {
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+    } else {
+        func_8002F9C4((u8 *)arg0, 0);
+    }
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes nine lines and the size) */
+    arg0->f15E = 0x4210;
+    sub->flags = 2;
+    *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout */
+    fix = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    sub->pos = arg0->pos;
+    func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, arg0->f56, 0x100, 0, 0);
+    arg0->f6E = 0x80;
+    arg0->fB0 = 0x80;
+    arg0->fB2 = 0x80;
+    arg0->f10 = PS1_A(D_8010C9C0);
+    arg0->f78 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_801055F0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801055F0);
 
@@ -1832,9 +1894,74 @@ void func_80105794(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801057B4);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801058CC);
+extern u8 D_800C4C48[]; /* main's scene record */
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80105A8C);
+void func_801058CC(StgRec *arg0) {
+    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        pos = (SVECTOR *)&arg0->pos;
+        arg0->state++;
+        arg0->fAC = 0;
+        /* |angle|: the call is repeated in each arm and the test, as the original does (a shared call compiles differently) */
+        if (func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) {
+            d = -func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        } else {
+            d = func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        }
+        arg0->f64 = (u32)d >> 3;
+        sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout: the halfword over f2 and cnt */
+        return;
+    case 1:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64)) & 0xFFF;
+        if (--sub->f4 < 0) {
+            arg0->fAC = 8;
+            arg0->state++;
+        }
+        if (D_800C4C48[0] == 0) {
+            sub->flags |= 1;
+        }
+        return;
+    case 2:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64)) & 0xFFF;
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->state--;
+            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout */
+        }
+        if (D_800C4C48[0] == 0) {
+            sub->flags |= 1;
+        }
+        return;
+    }
+}
+
+extern s8 Game_stage[];
+
+s32 func_80105A8C(s32 arg0) {
+    StgRec *obj;
+
+    obj = PS1_P(StgRec, D_800B5334);
+    if (D_800B5334 == arg0) {
+        obj->f09 = 1;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+        /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the D_800B5334 store above it */
+        *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
+        D_800B5334 = 0;
+        if (Game_stage[0] == 4) {
+            func_8001DDE4(9);
+            SCENE_STATE_BYTE = 1;
+        } else {
+            func_8001DDE4(0x1D);
+            SCENE_STATE_BYTE = 0;
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80105B18);
 

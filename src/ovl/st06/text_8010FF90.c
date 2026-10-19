@@ -18,7 +18,23 @@
 #include "ovl/st06_decls.h"
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_8010FF90);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110398);
+void func_80110398(StgRec *arg0) {
+    s32 var_a1;
+    u8 *sub;
+
+    var_a1 = 0;
+    sub = (u8 *)arg0 + 0x328; /* PS1-layout */
+    arg0->fAC = 0;
+    if (arg0->f330 != 0) {
+        arg0->f330 = (s16)(arg0->f330 - 1);
+        arg0->f56 = (s16)((u16)arg0->f56 + (*(s8 *)((u8 *)arg0 + 0x365) * 0x10)); /* PS1-layout */
+    } else {
+        var_a1 = 1;
+    }
+    if (var_a1 & 0xFF) { /* matching: the mask on the flag; testing var_a1 directly changes two lines and shrinks the function by 4 bytes */
+        *(u16 *)(sub + 4) |= 0x801; /* PS1-layout */
+    }
+}
 
 void func_80110400(StgRec *arg0) {
     s32 temp_v0;
@@ -38,7 +54,24 @@ void func_80110400(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110498);
+void func_80110498(StgRec *arg0) {
+    StgRec *src;
+    s16 f44;
+
+    src = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x328)); /* PS1-layout */
+    arg0->pos.x = src->pos.x;
+    arg0->pos.y = src->pos.y;
+    arg0->pos.z = src->pos.z;
+    arg0->f1C = src->f1C;
+    arg0->f20 = src->f20;
+    arg0->f24 = src->f24;
+    arg0->f56 = src->f56;
+    f44 = src->f44; /* read early, stored last, as the original orders it */
+    arg0->f46 = 0;
+    arg0->fAC = 0;
+    arg0->f32C &= 0xFFF7;
+    arg0->f44 = f44;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110514);
 

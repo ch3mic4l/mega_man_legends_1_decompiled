@@ -38,7 +38,53 @@ void func_801144A0(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_801325DC[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801144C8);
+/* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
+typedef struct {
+    u8 pad0[0x4];
+    u32 f04;        /* 0x04 */
+    u32 f08;        /* 0x08 */
+    u8 fC;          /* 0x0C */
+    s8 fD;          /* 0x0D */
+    s8 fE;          /* 0x0E */
+    u8 fF;          /* 0x0F */
+    s8 f10;         /* 0x10 */
+    s8 f11;         /* 0x11 */
+} StgScriptCur;
+PS1_LAYOUT(StgScriptCur, 0x14);
+
+void func_801144C8(u8 *rec, void *cur) {
+    StgRec *arg0 = (StgRec *)rec;
+    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    s8 idx;
+    s8 idx2;
+
+    idx = arg1->fE;
+    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
+            arg1->fE = 0;
+        } else {
+            arg1->fE = idx + 1;
+        }
+    }
+    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
+    if ((s8)arg1->fC != arg1->fD) {
+        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)arg1->fC, 0x2A, 0x33, 6));
+    }
+    arg1->fD = arg1->fC;
+    idx2 = arg1->f11;
+    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
+            arg1->f11 = 0;
+        } else {
+            arg1->f11 = idx2 + 1;
+        }
+    }
+    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
+    if ((s8)arg1->fF != arg1->f10) {
+        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)arg1->fF, 0x2A, 0x33, 6));
+    }
+    arg1->f10 = arg1->fF;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
 
@@ -206,7 +252,39 @@ void func_80115800(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_8013282C[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80115828);
+void func_80115828(u8 *rec, void *cur) {
+    StgRec *arg0 = (StgRec *)rec;
+    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    s8 idx;
+    s8 idx2;
+
+    idx = arg1->fE;
+    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
+            arg1->fE = 0;
+        } else {
+            arg1->fE = idx + 1;
+        }
+    }
+    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
+    if ((s8)arg1->fC != arg1->fD) {
+        func_8002D320(arg0->f88, 0x10000F, func_8002D404((s8)arg1->fC, 0x33, 0x37, 5));
+    }
+    arg1->fD = arg1->fC;
+    idx2 = arg1->f11;
+    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
+            arg1->f11 = 0;
+        } else {
+            arg1->f11 = idx2 + 1;
+        }
+    }
+    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
+    if ((s8)arg1->fF != arg1->f10) {
+        func_8002D320(arg0->f88, 0x120011, func_8002D404((s8)arg1->fF, 0x33, 0x37, 5));
+    }
+    arg1->f10 = arg1->fF;
+}
 
 void func_80115970(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -268,7 +346,38 @@ void func_801165D4(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_80132A98[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801165FC);
+void func_801165FC(StgRec *arg0, void *cur) {
+    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    s8 idx;
+    s8 idx2;
+
+    idx = arg1->fE;
+    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
+            arg1->fE = 0;
+        } else {
+            arg1->fE = idx + 1;
+        }
+    }
+    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
+    if ((s8)arg1->fC != arg1->fD) {
+        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)arg1->fC, 0x2A, 0x40, 6));
+    }
+    arg1->fD = arg1->fC;
+    idx2 = arg1->f11;
+    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
+            arg1->f11 = 0;
+        } else {
+            arg1->f11 = idx2 + 1;
+        }
+    }
+    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
+    if ((s8)arg1->fF != arg1->f10) {
+        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)arg1->fF, 0x2A, 0x40, 6));
+    }
+    arg1->f10 = arg1->fF;
+}
 
 void func_80116744(StgRec *arg0) {
     PS1_FN(StgFn, D_80132AD4[arg0->f08])(arg0);
@@ -677,7 +786,15 @@ void func_801177AC(u8 *arg0) {
     func_80117758(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801177CC);
+void func_801177CC(StgRec *arg0) {
+    func_800322A8((u8 *)arg0, 1, 0);
+    *(s16 *)((u8 *)arg0 + 0x514) /* PS1-layout */ = 0x78;
+    arg0->f44 = 0x100;
+    arg0->f46 = 0;
+    arg0->f4E = 0;
+    arg0->f09 = 2;
+    arg0->state = 0;
+}
 
 void func_80117820(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 6, 0);
@@ -716,9 +833,58 @@ void func_80117910(StgRec *arg0, s32 arg1) {
     *(u32 *)((u8 *)arg0 + 0x0) = v; /* PS1-layout: a word over f00 and the bytes after it */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117930);
+extern u32 D_80132BAC[];
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117950);
+void func_80117930(void *arg0, s32 arg1) {
+    StgRec *r = (StgRec *)arg0;
+
+    u32 v;
+
+    r->state = 0;
+    v = D_80132BAC[arg1]; /* load kept before the f0B store: the original stores f0B between the load and the f04 store */
+    r->f0B = 0;
+    *(u32 *)((u8 *)r + 0x4) /* PS1-layout */ = v;
+}
+
+/* Two message-script tracks of one record (PS1-layout): script pointer, position, frames left. */
+typedef struct {
+    u32 tab0;       /* 0x00 */
+    u32 tab1;       /* 0x04 */
+    s8 pos0;        /* 0x08 */
+    s8 wait0;       /* 0x09 */
+    s8 pos1;        /* 0x0A */
+    s8 wait1;       /* 0x0B */
+} StgScriptPair;
+PS1_LAYOUT(StgScriptPair, 0xC);
+
+void func_80117950(StgRec *arg0, s32 cur) {
+    StgScriptPair *arg1 = PS1_P(StgScriptPair, cur);
+
+    if (arg1->wait0 == 0) {
+        if (PS1_P(s8, arg1->tab0)[arg1->pos0] != 0x7E) {
+            if (PS1_P(s8, arg1->tab0)[arg1->pos0] == 0x7F) {
+                arg1->pos0 = 0;
+            }
+            func_8002D320(arg0->f88, 0xE000D, func_8002D404(PS1_P(s8, arg1->tab0)[arg1->pos0], 0x3E, 0x3A, 4));
+            arg1->wait0 = PS1_P(u8, arg1->tab0)[arg1->pos0 + 1];
+            arg1->pos0 = arg1->pos0 + 2;
+        }
+    } else {
+        arg1->wait0 = arg1->wait0 - 1;
+    }
+    if (arg1->wait1 == 0) {
+        if (PS1_P(s8, arg1->tab1)[arg1->pos1] != 0x7E) {
+            if (PS1_P(s8, arg1->tab1)[arg1->pos1] == 0x7F) {
+                arg1->pos1 = 0;
+            }
+            func_8002D320(arg0->f88, 0x10000F, func_8002D404(PS1_P(s8, arg1->tab1)[arg1->pos1], 0x3E, 0x3A, 4));
+            arg1->wait1 = PS1_P(u8, arg1->tab1)[arg1->pos1 + 1];
+            arg1->pos1 = arg1->pos1 + 2;
+        }
+    } else {
+        arg1->wait1 = arg1->wait1 - 1;
+    }
+}
 
 void func_80117AB4(StgRec *arg0) {
     arg0->f00 = (u8) (arg0->f00 | 2);

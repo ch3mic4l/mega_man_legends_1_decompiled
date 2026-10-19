@@ -431,7 +431,17 @@ void func_8010FBF4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FC58);
+void func_8010FCD4(StgRec *);
+
+void func_8010FC58(StgRec *arg0) {
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
+        arg0->f0E = (u8) (arg0->f0E + 1);
+    }
+    func_8010FCD4(arg0);
+    if (D_800C4C50 == D_8011835C[arg0->f0C * 2 + 1]) {
+        func_80031988((u8 *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FCD4);
 

@@ -1602,7 +1602,80 @@ void func_80109E84(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109F84);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A21C);
+void func_80030934(u8 *, u8 *, s32, s32);
+extern u32 D_80138094;
+extern u32 D_801380A0[];
+
+void func_8010A21C(StgRec *arg0) {
+    StgRec *obj;
+    StgSub *sub;
+    StgRec *tgt;
+
+    obj = PS1_P(StgRec, D_80138094);
+    sub = &arg0->sub;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x30;
+        *(s8 *)((u8 *)arg0 + 0x10B) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)arg0 + 0x10F) = -1; /* PS1-layout */
+        sub->f4 = 0xF;
+        arg0->f0D = 0;
+        arg0->f350 = 0;
+        arg0->f00 |= 2;
+        obj->f09 = 5;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        sub->f4--;
+        if (sub->f4 >= 0) {
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&PS1_P(StgRec, D_801380A0[(s8)arg0->f0E])->pos, arg0->f56, 0x40)) & 0xFFF;
+            arg0->pos.y -= 4;
+            arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+            obj->pos.x = arg0->pos.x;
+            obj->pos.y = arg0->pos.y - 0x50;
+            obj->pos.z = arg0->pos.z;
+            obj->f1C = (u32)(s32)obj->pos.x << 0x10;
+            obj->f20 = (u32)(s32)obj->pos.y << 0x10;
+            obj->f24 = (u32)(s32)obj->pos.z << 0x10;
+            obj->f56 = arg0->f56;
+            return;
+        }
+        arg0->state = 2;
+        arg0->f0C = 0;
+        sub->f4 = 8;
+        obj->f09 = 2;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        /* the table entry is looked up again for each use (a kept pointer takes another register) */
+        tgt = PS1_P(StgRec, D_801380A0[(s8)arg0->f0E]);
+        *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
+        *(u16 *)((u8 *)PS1_P(StgRec, D_801380A0[(s8)arg0->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
+        func_80030934((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)arg0->f0E]), 0x18, 0);
+        PS1_P(StgRec, D_801380A0[(s8)PS1_P(StgRec, D_801380A0[(s8)arg0->f0E])->f0D])->f0F &= 0xBF;
+        /* fallthrough */
+    case 2:
+        sub->f4--;
+        if (sub->f4 >= 0) {
+            return;
+        }
+        arg0->state = 3;
+        arg0->fAC = 0x11;
+        sub->f4 = 8;
+        /* fallthrough */
+    case 3:
+        sub->f4--;
+        if (sub->f4 < 0) {
+            arg0->f09 = 0xF;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            arg0->f0D = 1;
+            arg0->f00 &= 0xFD;
+            return;
+        }
+        arg0->pos.y += 8;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A508);
 

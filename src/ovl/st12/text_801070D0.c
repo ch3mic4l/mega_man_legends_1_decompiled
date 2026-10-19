@@ -4,6 +4,7 @@
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
+#include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
 #include "memmap.h"
@@ -289,6 +290,73 @@ void func_80107B24(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_80107B44);
+void func_8002F9C4(u8 *, u8 *);
+void func_8002F9EC(u8 *, u8 *);
+extern VECTOR D_801001C4;
+
+/* The circling state at 0xCC of the record: centre, turn speed, current angle and radius (PS1-layout: StgRec's fCC..fD4 are words there). */
+typedef struct {
+    s16 cx;         /* 0x00 (record 0xCC) */
+    s16 cy;         /* 0x02 */
+    s16 cz;         /* 0x04 */
+    s16 spd;        /* 0x06 */
+    s16 ang;        /* 0x08 */
+    u8 pad0A[0x2];
+    s32 radius;     /* 0x0C (record 0xD8) */
+} StgOrbit;
+PS1_LAYOUT(StgOrbit, 0x10);
+
+/* Circling movement step of a stage record: on the first call (state f08 0) it takes the position as the centre and the radius from f0D, then moves the record on a circle
+ * of that radius, turning by f0E (negated when f0F is set). The handler takes the table's ObjHdr and views the record as StgMove, with the StgRec fields reached by cast. */
+void func_80107B44(ObjHdr *h) {
+    StgMove *m = (StgMove *)h;
+    StgOrbit *o = (StgOrbit *)((u8 *)(StgRec *)m + 0xCC); /* PS1-layout */
+    VECTOR sp10;
+    MATRIX *temp_s0;
+
+    sp10 = D_801001C4;
+    if (((StgRec *)m)->f08 == 0) {
+        o->ang = 0x800;
+        m->rot.x = 0;
+        m->rot.z = 0;
+        ((StgRec *)m)->f00 |= 6;
+        o->cx = m->pos.x;
+        o->cy = m->pos.y;
+        o->cz = m->pos.z;
+        o->radius = ((StgRec *)m)->f0D * 10;
+        if (*(s8 *)&((StgRec *)m)->f0F == 0) {
+            m->rot.y = 0x400;
+            o->spd = (s8)((StgRec *)m)->f0E;
+        } else {
+            m->rot.y = 0xC00;
+            o->spd = -(s8)((StgRec *)m)->f0E;
+        }
+        m->pos.x = o->cx + ((o->radius * rsin(0x800)) >> 12);
+        m->pos.z = o->cz + ((o->radius * rcos(0x800)) >> 12);
+        *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
+        if (((StgRec *)m)->f0C == 0) {
+            func_8002F9C4((u8 *)(StgRec *)m, 0);
+        } else {
+            func_8002F9EC((u8 *)(StgRec *)m, 0);
+        }
+        ((StgRec *)m)->fB4 = 0x808080;
+        ((StgRec *)m)->f08 = ((StgRec *)m)->f08 + 1;
+    } else {
+        m->pos2 = m->pos;
+        m->fix2 = m->fix;
+        m->rot2 = m->rot;
+        o->ang = (o->ang + o->spd) & 0xFFF;
+        m->rot.y = (m->rot.y + o->spd) & 0xFFF;
+        m->pos.x = o->cx + ((o->radius * rsin(o->ang)) >> 12);
+        m->pos.z = o->cz + ((o->radius * rcos(o->ang)) >> 12);
+    }
+    temp_s0 = (MATRIX *)((u8 *)(StgRec *)m + 0x8C); /* PS1-layout */
+    m->fix.x = (u32)m->pos.x << 0x10;
+    m->fix.y = (u32)m->pos.y << 0x10;
+    m->fix.z = (u32)m->pos.z << 0x10;
+    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s0);
+    ScaleMatrix(temp_s0, &sp10);
+    *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
+}
 
 INCLUDE_RODATA("asm/us/ovl/st12/nonmatchings/text_801070D0", D_801001C4);

@@ -577,7 +577,64 @@ void func_80107FE4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010802C);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_801081D0);
+void func_801081D0(StgRec *arg0) {
+    u8 *g = (u8 *)arg0 + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
+    StgFx *fx;
+    u16 t;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->f46 = -0x1E;
+        arg0->f4E = 3;
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f38 = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        }
+        *(s8 *)((u8 *)arg0 + 0xFB) = -1; /* PS1-layout: the top byte of fF8 */
+        arg0->f330 = 0;
+        arg0->f32C = 0xA;
+        arg0->f328 = (arg0->f328 & 0xFFFB) | 8;
+    case 1:
+        t = *(u16 *)(g + 4) - 1; /* PS1-layout: StgGrp328 f04 */
+        *(u16 *)(g + 4) = t; /* PS1-layout */
+        if ((s16)t < 0) {
+            arg0->state = 2;
+            arg0->f00 &= 0xFD;
+            arg0->f0F |= 4;
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x40;
+                fx->f38 = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
+            }
+            func_80047148(arg0, (u8 *)arg0 + 0x180); /* PS1-layout */
+            if (!(arg0->f0F & 0x42)) {
+                PS1_P(u8, *(u32 *)(g + 0x4C))[8] = 4; /* PS1-layout */
+            }
+        } else {
+            func_8002FEA4((u8 *)arg0, 0, arg0->f46 * 16, 0);
+            arg0->f46 = arg0->f46 + arg0->f4E;
+            func_8004B414((u8 *)arg0);
+            return;
+        }
+    case 2:
+        if (!(arg0->f0F & 0x40)) {
+            if (arg0->f0F & 2) {
+                func_80031824((u8 *)arg0);
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
+            }
+        } else {
+            func_80031824((u8 *)arg0);
+        }
+        break;
+    }
+}
 
 s32 func_801083E4(StgRec *arg0) {
     u32 n = arg0->f33C;

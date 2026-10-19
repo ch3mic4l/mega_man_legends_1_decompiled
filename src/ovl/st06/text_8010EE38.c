@@ -76,7 +76,18 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F850);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F8B0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010FCB4);
+void func_8010FCB4(StgRec *arg0) {
+    s32 pad; /* unused frame local: the original reserves 8 bytes of stack */
+
+    arg0->fAC = 0;
+    if (arg0->f330 != 0) {
+        arg0->f330 = arg0->f330 - 1;
+        arg0->f44 = 0;
+        arg0->f56 = (arg0->f56 + (*(s8 *)((u8 *)arg0 + 0x365) /* PS1-layout */ * 0x10)) & 0xFFF;
+        return;
+    }
+    arg0->f32C |= 0x41;
+}
 
 /* Two-state step of a stage object with the flag group at +0x328, run through the table that holds it (f0B is 0 on the first frame of a state and 1 after; state is 0 or 1). First frame of state 0: animation 4, the countdown f330 = 0x8D, f332 = 0; of state 1: animation 5 or 6 by bit 0 of f332. State 0 then counts f330 down,
  * and while fA6 == 1 counts f332 up, steps the object by 0x100 (0x200 when f03 is set) and probes the hit word func_80049C24 returns: with the scene byte D_800C4C48 clear

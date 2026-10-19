@@ -2580,7 +2580,18 @@ masked:
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D7A0);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D804);
+void func_8010D804(StgRec *arg0) {
+    arg0->state = 1;
+    arg0->f385 = 0xA;
+    if ((u16)arg0->f1DA & 1) {
+        arg0->f0E = 0;
+        arg0->fAC = 0xD;
+    } else {
+        arg0->f0E = 1;
+        arg0->fAC = 0xE;
+    }
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+}
 
 void func_8010D85C(StgRec *arg0) {
     if (arg0->f385 == 0) {
@@ -2598,7 +2609,14 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DA34);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DB44);
+void func_8010DB44(StgRec *arg0) {
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f385 = 0xA;
+    arg0->f1DE = 0x5A;
+    arg0->state = 1;
+    arg0->f387 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DB94);
 
@@ -3024,7 +3042,16 @@ void func_8010F588(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F61C);
+void func_8010F61C(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        s32 n = arg0->f09; /* read first and stored last, to match the load/store order */
+        arg0->fAC = 1;
+        arg0->f350 = 0;
+        n++;
+        arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */ & 0x1F) + 0x1E;
+        arg0->f09 = n;
+    }
+}
 
 void func_8010F658(StgRec *arg0) {
     s16 temp_v0;
@@ -3097,7 +3124,20 @@ void func_8010F8BC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F8E4);
+void func_8010F8E4(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->fAC = 1;
+        arg0->f09 = 1;
+        if (arg0->sub.f4 == 0) {
+            if (arg0->f03 != 0) {
+                arg0->f08 = 3;
+            } else {
+                arg0->f08 = 6;
+            }
+            arg0->f09 = 0;
+        }
+    }
+}
 
 s8 func_801105BC(StgRec *);
 extern u32 D_80118564[];
@@ -3203,7 +3243,19 @@ void func_8010FB74(StgRec *arg0) {
     PS1_FN(StgFn, D_80118570[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FBB0);
+void func_8010FBB0(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+
+    if (sub->flags & 8) {
+        arg0->fAC = 0xD;
+    } else {
+        arg0->fAC = 0xA;
+    }
+    arg0->f74 = 1;
+    sub->f4 = 0;
+    sub->f6 = 0;
+    arg0->f09++;
+}
 
 /* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
 void func_8010FBF8(StgRec *r) {
