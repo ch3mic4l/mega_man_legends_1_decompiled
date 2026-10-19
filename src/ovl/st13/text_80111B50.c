@@ -808,7 +808,50 @@ void func_80113794(s32 arg0) {
     D_80118D3C = *p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_801137D0);
+/* A script cursor pair of the stage (PS1-layout): the byte strings at f4 and f8 (PS1 addresses), a position byte in each (fE, f11), the byte last read from each (fC/fD, fF/f10). */
+typedef struct StgByteCur {
+    u32 f0;
+    u32 f4;
+    u32 f8;
+    u8 fC;
+    u8 fD;
+    s8 fE;
+    u8 fF;
+    u8 f10;
+    s8 f11;
+} StgByteCur;
+PS1_LAYOUT(StgByteCur, 0x14);
+extern StgByteCur D_80118D34[];
+void func_801137D0(void) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgByteCur *cur = D_80118D34;
+    s32 pad; /* frame size: the original keeps 0x10 bytes of unused locals */
+    s8 c;
+    u8 b;
+
+    c = PS1_P(s8, D_80118D38)[*(s8 *)&D_80118D42 + 1];
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            D_80118D42 = 0;
+        } else {
+            D_80118D42 = *(s8 *)&D_80118D42 + 1;
+        }
+    }
+    cur->fD = cur->fC = PS1_P(u8, cur->f4)[cur->fE];
+    c = PS1_P(s8, cur->f8)[cur->f11 + 1];
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            cur->f11 = 0;
+        } else {
+            cur->f11 = cur->f11 + 1;
+        }
+    }
+    b = PS1_P(u8, cur->f8)[cur->f11];
+    cur->fF = b;
+    pl->f168 = cur->fC;
+    cur->f10 = b;
+    pl->f169 = cur->fF;
+}
 
 void func_801138B8(void) {}
 
