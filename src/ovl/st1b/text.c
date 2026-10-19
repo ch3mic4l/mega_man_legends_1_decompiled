@@ -26,7 +26,11 @@ void func_80100224(void) {
 
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010022C);
+void func_8010022C(StgHdlRec *arg0) {
+    if (arg0->f08 != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+    }
+}
 
 extern s16 D_80098A72;
 extern s16 D_800C3560;
