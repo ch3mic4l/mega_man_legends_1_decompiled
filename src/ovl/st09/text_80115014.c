@@ -402,7 +402,26 @@ void func_8011656C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_8011661C);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801166C4);
+void func_801166C4(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
+
+    if (arg0->f54 != 0) {
+        if (arg0->f54 >= 0x800) {
+            arg0->f54 += 0x20;
+        } else {
+            arg0->f54 -= 0x20;
+        }
+        arg0->f54 &= 0xFFF;
+    }
+    if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
+        func_8011600C(arg0);
+        return;
+    }
+    *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
+    if (arg0->f09 == 2) {
+        func_801160BC(arg0);
+    }
+}
 
 void func_8011678C(StgRec *arg0);
 void func_80116800(StgRec *arg0);
