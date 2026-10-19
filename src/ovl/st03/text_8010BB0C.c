@@ -326,7 +326,19 @@ void func_8010C224(u8 *arg0, u8 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C24C);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C37C);
+void func_8010C37C(StgRec *arg0, s32 arg1) {
+    s32 r;
+
+    if (arg1 != 0) {
+        arg0->f0C++;
+        if ((s8)arg0->f0C >= 0x3D) {
+            arg0->f0C = 0;
+            r = (rand() & 0x3F) + 0x7D0;
+            arg0->f08 = 8;
+            arg0->f66 = (arg0->f56 + r) & 0xFFF;
+        }
+    }
+}
 
 s32 func_80048DAC(StgPos *);
 s32 func_8010C3F0(StgRec *arg0, u32 *arg1) {

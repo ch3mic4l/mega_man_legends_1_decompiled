@@ -466,7 +466,19 @@ void func_80111450(u8 *arg0, u8 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111478);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_801115A8);
+void func_801115A8(StgRec *arg0, s32 arg1) {
+    s32 r;
+
+    if (arg1 != 0) {
+        arg0->f0C++;
+        if ((s8)arg0->f0C >= 0x3D) {
+            arg0->f0C = 0;
+            r = (rand() & 0x3F) + 0x7D0;
+            arg0->f08 = 8;
+            arg0->f66 = (arg0->f56 + r) & 0xFFF;
+        }
+    }
+}
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
