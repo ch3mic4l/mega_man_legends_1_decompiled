@@ -107,7 +107,35 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102598);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801026C0);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801027B0);
+void func_801027B0(u8 *a, u8 *h) {
+    StgRec *arg0 = (StgRec *)a;
+    StgSpark *arg1 = (StgSpark *)h;
+    s32 r;
+    s32 t;
+
+    r = rand();
+    if (arg1->phase == 0) {
+        arg1->phase++;
+        arg1->life = 0x40 - (r & 3);
+        t = (s32)((u32)r << 0x10);
+        arg1->f8 = 7 - ((t >> 0x12) & 1);
+        arg1->step = 0;
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((t >> 0x14) & 3);
+        arg1->fC = PS1_P(StgPos, arg1->src)->y - ((t >> 0x16) & 3);
+        arg1->fE = PS1_P(StgPos, arg1->src)->z - ((t >> 0x18) & 3);
+    } else if (arg1->phase == 1) {
+        arg1->step++;
+        arg1->life = arg1->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
+        arg1->fC = arg1->fC - 1;
+        if (arg1->life == 0) {
+            if (*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >= 0x12D) {
+                arg1->phase = 2;
+            } else {
+                arg1->phase = 0;
+            }
+        }
+    }
+}
 
 u32 *func_8002D464(void);
 void func_801028D0(u8 *h, s32 arg1) {

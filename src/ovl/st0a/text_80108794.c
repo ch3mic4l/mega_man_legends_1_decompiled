@@ -431,7 +431,33 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108EB8);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108FE0);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801090D0);
+void func_801090D0(StgRec *arg0, StgPos *arg1) {
+    s32 r;
+    s32 t;
+
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 3);
+        t = (s32)((u32)r << 0x10);
+        ((StgSpark *)arg1)->f8 = 7 - ((t >> 0x12) & 1);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - ((t >> 0x14) & 3);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y - ((t >> 0x16) & 3);
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - ((t >> 0x18) & 3);
+    } else if (((StgSpark *)arg1)->phase == 1) {
+        ((StgSpark *)arg1)->step++;
+        ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
+        ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - 1;
+        if (((StgSpark *)arg1)->life == 0) {
+            if (*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >= 0x12D) {
+                ((StgSpark *)arg1)->phase = 2;
+            } else {
+                ((StgSpark *)arg1)->phase = 0;
+            }
+        }
+    }
+}
 
 u32 *func_8002D464(void);
 void func_801091F0(s32 arg0, s32 arg1) {
