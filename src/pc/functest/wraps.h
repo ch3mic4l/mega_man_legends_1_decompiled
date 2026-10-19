@@ -88,7 +88,7 @@ extern FtFx47228 *ft_hook_func_80047228;
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtCamAim *ft_hook_func_80037FB4;
 
-/* func_80023728 (the scene set-up, game_8001F23C.c, FUNCTIONAL: its own test is src/pc/functest/func_80023728.c) as the SUPPORT draw's test replaces it (src/pc/functest/support_func_801D8490.c): a
+/* func_80023728 (the scene set-up, game_800203A8.c, FUNCTIONAL: its own test is src/pc/functest/func_80023728.c) as the SUPPORT draw's test replaces it (src/pc/functest/support_func_801D8490.c): a
  * recording stand-in with the same four arguments; NULL (every other test, and func_80023728's own) calls the production function. The caller is in the overlay's object, a different one. */
 typedef void FtSceneSetup(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtSceneSetup *ft_hook_func_80023728;
@@ -180,7 +180,7 @@ typedef void FtTurnObsPost(void);
 extern FtTurnObsPre *ft_obs_pre_func_80030058;
 extern FtTurnObsPost *ft_obs_post_func_80030058;
 
-/* func_8002466C (the 3 x 3 split of the model-block renderers, src/main/game_8001F23C.c) lives in its callers' translation unit (a FUNCTEST_DOUBLES entry): the strong definition in wraps.c runs
+/* func_8002466C (the 3 x 3 split of the model-block renderers, src/main/game_800203A8.c) lives in its callers' translation unit (a FUNCTEST_DOUBLES entry): the strong definition in wraps.c runs
  * the observers around the production body (`__real_func_8002466C`); both pointers are NULL in every other test. It takes no argument: its inputs are the scratchpad, RAM and the GTE, which
  * `pre` (at the callee's entry) may log and change and `post` (after its return) may put back (src/pc/functest/func_80023EA8.c). */
 u32 func_8002466C(void);

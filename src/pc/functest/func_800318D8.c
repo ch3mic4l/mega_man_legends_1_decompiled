@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800318D8` (src/main/game_8001F23C.c): returns a slot of the pool at D_8009CF88 (32 slots of 0x10C bytes) to the
+/* Equivalence test of the FUNCTIONAL `func_800318D8` (src/main/game_80031618.c): returns a slot of the pool at D_8009CF88 (32 slots of 0x10C bytes) to the
  * pool; the pool-free asm, the model and the literal rows are in poolfree.h. */
 #include "poolfree.h"
 

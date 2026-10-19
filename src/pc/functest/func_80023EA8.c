@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, scratchpad offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_80023EA8` (src/main/game_8001F23C.c; m7-card-t9k): draws the quad faces of one 8-byte entry of a model block (a colour list word and
+/* Equivalence test of the FUNCTIONAL `func_80023EA8` (src/main/game_800203A8.c; m7-card-t9k): draws the quad faces of one 8-byte entry of a model block (a colour list word and
  * a face list word with the face count in its top byte) as 0x28-byte POLY_FT4 primitives from the write pointer at scratchpad 0x70, linked into the ordering table at scratchpad
  * 0x3C at slot depth / 8, or (a chained face, flag bit 28) right after the previous head primitive. Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model,
  * random sweeps, controls.

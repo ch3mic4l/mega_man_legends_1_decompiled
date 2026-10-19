@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, colour words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002B644` (src/main/game_8001F23C.c, 1,796 bytes, a handwritten GTE function: the Gouraud list drawer func_8002B2C8 calls, m7-userpath43). Like
+/* Equivalence test of the FUNCTIONAL `func_8002B644` (src/main/game_800203A8.c, 1,796 bytes, a handwritten GTE function: the Gouraud list drawer func_8002B2C8 calls, m7-userpath43). Like
  * func_8002A6E8 it draws a mesh (a head with a triangle list, a quad list, a word at +0xC and a vertex table of 8-byte vertices) into the ordering table at scratchpad 0x3C from the write
  * pointer at scratchpad 0x70, but shaded: one POLY_GT3 (0x28 bytes, tag length 9) per triangle record, one POLY_GT4 (0x34 bytes, length 12) per quad record, and NO face is culled.
  * Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.

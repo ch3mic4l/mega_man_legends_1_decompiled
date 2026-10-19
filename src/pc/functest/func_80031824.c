@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80031824` (src/main/game_8001F23C.c): returns slot `arg0` of the 0x3C0-byte pool at D_8009F108 to
+/* Equivalence test of the FUNCTIONAL `func_80031824` (src/main/game_80031618.c): returns slot `arg0` of the 0x3C0-byte pool at D_8009F108 to
  * the pool: its bit goes into the pending word D_8009880C, which is then masked by the in-use word D_800987E8, and its first byte is cleared.
  * The expectation comes from the original asm, read instruction by instruction (func_80031824.s of the matching build's split):
  *

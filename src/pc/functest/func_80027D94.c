@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, screen words, depths and masks of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_80027D94` (src/main/game_8001F23C.c): queues the Gouraud quads of one mesh into an ordering table; the sibling of
+/* Equivalence test of the FUNCTIONAL `func_80027D94` (src/main/game_800203A8.c): queues the Gouraud quads of one mesh into an ordering table; the sibling of
  * func_80027BE0 (same header, vertex table and scratchpad words; see src/pc/functest/func_80027BE0.c and meshtest.h). Stage rung of `build/pc/fncov/default.json`,
  * the callee of `func_8002786C`.
  *

@@ -304,8 +304,7 @@ main, unsigned char) and vary one axis.
     the scalar count: 15 lines, 252 bytes against 264, score 375 at `-G32`, MATCH at `-G0`). `func_8002CFA4` (which clears the count and a second word) matches at `-G32` only with the `[]` form.
   - Measured for every FUNCTIONAL function of `game_8001F23C.c` (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32, 67 functions): the ones that change are the block's
     (`func_8002CA10`: **only the field-array respelling with a plain scalar `D_800987D8` matches at `-G0`; the committed T9zl `QueueRec` spelling is 49 lines at both settings**, see above;
-    `func_8002CFA4`: MATCH at `-G0` with scalar externs) and four far from it (`func_8002037C` MATCH at
-    `-G0`, 0x8002037C, 32 bytes; `func_8002EE90` 141 to 129 lines, `func_8002F420` 83 to 71, `func_8002FBF4` 19 to 9: the figures of the T9zl sweep, taken in the `-G N` mode before a linked ELF was resolved, not re-measured;
+    `func_8002CFA4`: MATCH at `-G0` with scalar externs) and four far from it (`func_8002037C`, 0x8002037C, 44 bytes: MATCH in the real build at `-G0` (tenth amendment); `func_8002EE90` 141 to 129 lines, `func_8002F420` 83 to 71, `func_8002FBF4` 19 to 9: the figures of the T9zl sweep, taken in the `-G N` mode before a linked ELF was resolved, not re-measured;
     a re-run at the fix-round tip gives `func_8002EE90` 152 (`-G32`) / 148 (`-G0`), `func_8002F420` 94 / 99, `func_8002FBF4` 30 / 30 lines, so only `func_8002037C` is a clear `-G0` gain, and
     in that mode the matching functions of the block show `i` lines of unresolved `%hi`/`%lo` names, not source differences), which stay at `-G32` here: a second block would need its own file on each
     side and its own approval.
@@ -330,6 +329,22 @@ main, unsigned char) and vary one axis.
     `tests/test_expected.py`, `tests/test_compilers_config.py` follow (24 main C files).
   - Mechanism: `units.main.files: {src/main/game_8003B5B4.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The functest of `func_8003B5B4` keeps its four callees as recording doubles
     (`FUNCTEST_DOUBLES`: `func_8003B360`, `func_8003B540` in `game_80037534.c`, `func_8003B8B0`, `func_8003BA58` in `game_8003B8B0.c`).
+- *D1 amendment, 2026-10-19 (tenth): `src/main/game_8002037C.c` (`func_8002037C` alone, 44 B, 0x8002037C..0x800203A8) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
+  (2026-10-19, the second block of the T9zl sweep), adopted in m7-card-t9zn. Evidence, measured on the binary and the C:
+  - Measured again on the current source, linked ELF resolved (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32): `func_8002037C` 6 lines (relocation-name `i` lines only, the instructions are equal) and the same size at `-G0`,
+    7 lines and 32 bytes against 44 at `-G32` (the two byte stores `D_800987D4` / `D_800987DC` are `$gp`-relative there); `func_8002EE90` 148 lines at `-G0` (same size, 1,304 B) against 152 (1,280 B) at `-G32`;
+    `func_8002F420` 99 against 94 (1,124 B at `-G0`, 1,100 at `-G32`); `func_8002FBF4` 30 against 30 (640 B at `-G0`, 620 B at `-G32`). **Only `func_8002037C` gains** (it is MATCHING in the real build, `make check`
+    byte-identical); the other three do not turn MATCHING and do not reduce their lines, so no block is cut for them (the earlier "MATCH at `-G0`" for `func_8002037C` came from `diff.py -G 0` without `--nonmatching`,
+    which compares the assembly arm with itself: the figures above are the `--nonmatching` ones, and the real proof is the build).
+  - The block is the one function (the smallest contiguous range). Its neighbours: `func_8001FE38` before it (`$gp` references in the unit before, none in the block) and `func_800203A8` after it (no `$gp` reference, jump table
+    `jtbl_80010A10`).
+  - The cut is four files with the ninth amendment's: `game_8001F23C.c` (0x8001F23C..0x8002037C, `-G32`), `game_8002037C.c` (the block, `-G0`), `game_800203A8.c` (0x800203A8..0x8002C794, `-G32`), then `game_8002C794.c` and
+    `game_8002D004.c` as before. `config/splat.us.main.yaml` has the code starts 0x10b7c and 0x10ba8 and one new `.rodata` start, 0x1210 (`jtbl_80010A10`, the table of `func_800203A8`, up to 0x80010A94; the tables
+    of `func_8001F8DC`, `func_8001F9AC` and `func_8001FE38` and the blob `D_800102B0` stay in `game_8001F23C`'s `.rodata`); the shift-census entry was split by `tools/absrefs.py --update` (bss 85 + 40 = the old 125; the block has
+    no site). `tests/test_expected.py` (28 main C files) and `tests/test_compilers_config.py` follow, `FUNCTEST_DOUBLES` names `game_800203A8.c` for `func_800207F8`, `func_8002B644`, `func_8002C0C4`, `func_8002466C` and
+    `func_80024E94`, and the comments of the moved functions' tests name the new files.
+  - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `func_8002037C` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
+    `D_800BEAD8`.
 
 ### -fno-expensive-optimizations, observed and not adopted
 

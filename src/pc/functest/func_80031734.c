@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80031734` (src/main/game_8001F23C.c): takes the first free record of the 32-record pool D_800BF118 (records of
+/* Equivalence test of the FUNCTIONAL `func_80031734` (src/main/game_80031618.c): takes the first free record of the 32-record pool D_800BF118 (records of
  * 0x50 bytes), in-use word D_800989CC: the first record whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 32 are in use.
  * The expectation comes from the original asm, read instruction by instruction (func_80031734.s of the matching build's split):

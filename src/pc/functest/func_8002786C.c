@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, matrix entries (0x1000 = 1.0), screen words, depths and masks of the truth table;
  * the three tables the function reads are synthetic (formula of ours), written to the symbols' addresses in `ps1ram`. */
-/* Equivalence test of the FUNCTIONAL `func_8002786C` (src/main/game_8001F23C.c): draws the parts of one player record into the ordering table: per part the matrix at
+/* Equivalence test of the FUNCTIONAL `func_8002786C` (src/main/game_800203A8.c): draws the parts of one player record into the ordering table: per part the matrix at
  * scratchpad 0xC0 is the parent's (scratchpad 0x08) times the part's matrix, its translation the parent's plus the parent's rotation applied to the part's short vector, then
  * the two mesh functions func_80027BE0 and func_80027D94 (the production C, tested by their own tests, not faked) draw the part's mesh. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339).

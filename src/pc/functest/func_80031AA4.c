@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80031AA4` (src/main/game_8001F23C.c): the pool frame's release step. It takes the eight "pending free" words
+/* Equivalence test of the FUNCTIONAL `func_80031AA4` (src/main/game_80031618.c): the pool frame's release step. It takes the eight "pending free" words
  * (clearing them) and clears those bits in the eight in-use words they belong to. Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_80031AA4.s of the matching build's split):
  *

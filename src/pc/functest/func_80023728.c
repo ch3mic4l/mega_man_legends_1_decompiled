@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80023728` (src/main/game_8001F23C.c): the scene set-up the SUPPORT screen runs every frame (func_801D8524 hands it four arguments). The
+/* Equivalence test of the FUNCTIONAL `func_80023728` (src/main/game_800203A8.c): the scene set-up the SUPPORT screen runs every frame (func_801D8524 hands it four arguments). The
  * expectation comes from the original asm, read instruction by instruction (func_80023728.s of the matching build's split; a handwritten function):
  *
  *   - if the word D_80098824 is not 0 it returns at once: no store, no call, no GTE register touched;
