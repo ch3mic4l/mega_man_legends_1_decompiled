@@ -1685,11 +1685,68 @@ def test_pc_game_logs_the_jev_state_line_every_step_passes_and_ends_at_the_end_p
     assert lines[0] == "jev 1 mode=replay backend=pc"
     states = [l for l in lines if l.startswith("S ")]
     assert [int(l.split()[1].split("=")[1]) for l in states] == [5, 25, 45, 65, 85, 105, 125]
-    keys = "stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire".split()
+    keys = "stage win x y z yaw hp gmode mode msg ask sel txt stun lock fire rand_calls".split()
     assert [w.split("=")[0] for w in states[0].split()[3:]] == keys, states[0]
     assert lines[-1].startswith("end pass=125 errors=0 midpass=0 reason=end_pass stage=") and "pc_game: jev: ended at pass 125" in out
     parsed = rf_jev_run().parse_probe_log("\n".join(lines) + "\n")                      # the Python reader takes the whole log
     assert parsed["backend"] == "pc" and len(parsed["states"]) == 7 and parsed["end"]["pass"] == 125
+    # the rand() call count: the game's own draws since the program started (m7-jevtools), never decreasing, in the end state too
+    counts = [s["rand_calls"] for s in parsed["states"]]
+    assert counts == sorted(counts) and parsed["end"]["rand_calls"] == counts[-1], counts
+
+
+@needs_game
+def test_pc_game_jev_counts_the_games_rand_calls_through_the_stage():
+    """The count is psyq_rand's: still 0 in the title, and counting once the stage runs (the default preamble reaches it by pass 4500); the same
+    run twice gives the same numbers (the generator and the game are deterministic)."""
+    (ROOT / JEV_WORK).mkdir(parents=True, exist_ok=True)
+    runs = []
+    for n in (1, 2):
+        p = jev_game("--jev-log", f"{JEV_WORK}/jev-rand{n}.log", "--jev-from", "100", "--jev-step", "200", "--jev-end-pass", "4700",
+                     "--press", "cd:9+400", "START", "--press", "cd:9+700", "START", "--press", "pass:4400", "START")
+        out, _ = p.communicate(timeout=120)
+        assert p.returncode == 0, out
+        parsed = rf_jev_run().parse_probe_log((ROOT / JEV_WORK / f"jev-rand{n}.log").read_text())
+        runs.append([st["rand_calls"] for st in parsed["states"]] + [parsed["end"]["rand_calls"]])
+    assert runs[0] == runs[1] and runs[0] == sorted(runs[0]) and runs[0][0] == 0 and runs[0][-1] > 1000, runs
+
+
+@needs_game
+def test_pc_game_jev_record_logs_the_pad_the_game_is_shown_the_way_the_redux_recorder_does():
+    """--jev-record (m7-jevtools): `pad <pass> 0x<mask>` at the first pad refresh after a loop top when the mask changed, the synthetic feed and the
+    scripted presses ORed (a chord, an overlap), the header `mode=record`, the end line with `midpass=`."""
+    (ROOT / JEV_WORK).mkdir(parents=True, exist_ok=True)
+    log = ROOT / JEV_WORK / "jev-rec.log"
+    p = jev_game("--jev-log", f"{JEV_WORK}/jev-rec.log", "--jev-record", "--jev-from", "1", "--jev-step", "100", "--jev-end-pass", "400",
+                 "--jev-synth", "100|UP|6;200|CROSS+LEFT|10;204|START|5", "--press", "pass:300", "SELECT,8", "--press", "pass:304", "R1,4")
+    out, _ = p.communicate(timeout=120)
+    assert p.returncode == 0, out
+    lines = log.read_text().splitlines()
+    assert lines[0] == "jev 1 mode=record backend=pc"
+    pads = [l for l in lines if l.startswith("pad ")]
+    assert pads == ["pad 100 0x0010", "pad 106 0x0000",                                         # UP for 6 passes
+                    "pad 200 0x4080", "pad 204 0x4088", "pad 209 0x4080", "pad 210 0x0000",       # CROSS+LEFT, START over its middle, then off
+                    "pad 300 0x0001", "pad 304 0x0801", "pad 308 0x0000"], pads
+    assert lines[-1].startswith("end pass=400 errors=0 midpass=0 reason=end_pass ")
+    parsed = rf_jev_run().parse_probe_log("\n".join(lines) + "\n")
+    assert parsed["pads"][0] == (100, 0x10) and parsed["end"]["midpass"] == 0
+    # the Python side turns them into the presses (one chord, one overlapping START, two scripted ones)
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import pressscript
+    presses, notes = pressscript.samples_to_presses(parsed["pads"], 400)
+    assert [(q["spec"], q["button"], q["hold"]) for q in presses] == [("pass:100", "UP", 6), ("pass:200", "LEFT+CROSS", 10), ("pass:204", "START", 5),
+                                                                       ("pass:300", "SELECT", 8), ("pass:304", "R1", 4)]
+
+
+@needs_game
+def test_pc_game_jev_record_without_any_feed_logs_no_pad_change():
+    (ROOT / JEV_WORK).mkdir(parents=True, exist_ok=True)
+    log = ROOT / JEV_WORK / "jev-rec0.log"
+    p = jev_game("--jev-log", f"{JEV_WORK}/jev-rec0.log", "--jev-record", "--jev-end-pass", "150")
+    out, _ = p.communicate(timeout=60)
+    assert p.returncode == 0, out
+    lines = log.read_text().splitlines()
+    assert lines[0] == "jev 1 mode=record backend=pc" and not [l for l in lines if l.startswith("pad ")]
 
 
 def rf_jev_run():
@@ -1703,6 +1760,13 @@ def rf_jev_run():
                                        (["--jev-log", "x.log", "--jev-from", "-1"], "is not a count"), (["--jev-log", f"{JEV_WORK}/x.log", "--jev-live", "/dev/null", "/dev/null"], "is not a FIFO"),
                                        (["--jev-log", f"{JEV_WORK}/x.log", "--jev-live", "/no/such/fifo", "/no/such/fifo"], "cannot open"),
                                        (["--jev-log", "/tmp/x.log"], "--jev-log"), (["--jev-log", "x.log", "--window"], "needs a headless run"),
+                                       (["--jev-log", f"{JEV_WORK}/x.log", "--jev-synth", "10|UP|6"], "--jev-synth needs --jev-record"),
+                                       (["--jev-log", f"{JEV_WORK}/x.log", "--jev-record", "--jev-live", "/dev/null", "/dev/null"], "two modes"),
+                                       (["--jev-log", f"{JEV_WORK}/x.log", "--jev-record", "--jev-synth", "10|UP"], "no HOLD"),
+                                       (["--jev-log", f"{JEV_WORK}/x.log", "--jev-record", "--jev-synth", "10|JUMP|6"], "not a button"),
+                                       (["--jev-log", f"{JEV_WORK}/x.log", "--jev-record", "--jev-synth", "x|UP|6"], "expected PASS|BUTTON"),
+                                       (["--jev-log", f"{JEV_WORK}/x.log", "--jev-record", "--jev-synth", "10|UP|0"], "bad HOLD"),
+                                       (["--press", "pass:3", "START", "--window"], "need a headless run"),
                                        (["--jev-log"], "unknown or incomplete")])
 def test_pc_game_refuses_bad_jev_options(args, why):
     (ROOT / JEV_WORK).mkdir(parents=True, exist_ok=True)
@@ -1932,3 +1996,28 @@ def test_an_alt_moment_needs_the_other_moments_reference_picture_even_when_it_is
     assert rc == 0, out
     assert out.splitlines()[0].startswith("ACK     a against b")
     assert [Path(c[2][c[2].index("--dump-at") + 2]).name for c in w.calls] == ["a.png"]        # only `a` is dumped on the PC
+
+
+@needs_game
+def test_jev_play_records_on_the_pc_and_two_replays_and_a_compare_agree(tmp_path):
+    """m7-jevtools item 2, end to end with the real program: `record --backend pc --synth` writes the script from the `pad` lines, its own
+    --check-replay replays it twice (state lines and end-picture SHA-1 equal), and `replay --compare` of the recorded log says MATCH."""
+    import subprocess
+    out = ROOT / "build" / "pc" / "jev" / "test-pc-recorder"
+    out.mkdir(parents=True, exist_ok=True)
+    py = [str(ROOT / ".venv" / "bin" / "python"), str(ROOT / "tools" / "pc" / "jev_play.py")]
+    rec = subprocess.run([*py, "record", "--backend", "pc", "--end-pass", "300", "--from-pass", "1", "--step", "30",
+                          "--synth", "100|UP|6;200|CROSS+LEFT|10;204|START|5", "--out", str(out)],
+                         cwd=ROOT, capture_output=True, text=True, timeout=300)
+    assert rec.returncode == 0, rec.stdout + rec.stderr
+    assert "recorded 6 pad changes -> 3 presses, end pass 300" in rec.stdout, rec.stdout
+    assert "replay 1/2" in rec.stdout and "replay 2/2" in rec.stdout and "MISMATCH" not in rec.stdout and "DIFFER" not in rec.stdout, rec.stdout
+    script = (out / "script.txt").read_text()
+    assert [l for l in script.splitlines() if not l.startswith("#")] == ["pass:100 UP,6", "pass:200 LEFT+CROSS,10", "pass:204 START,5"]
+    sha = []
+    for n in (1, 2):
+        rep = subprocess.run([*py, "replay", str(out / "script.txt"), "--backend", "pc", "--compare", str(out / "probe.log"), "--out", str(out / f"rep{n}")],
+                             cwd=ROOT, capture_output=True, text=True, timeout=300)
+        assert rep.returncode == 0 and "compare with" in rep.stdout and rep.stdout.rstrip().endswith("MATCH"), rep.stdout + rep.stderr
+        sha.append(rep.stdout.split("end picture sha1 ")[1].split()[0])
+    assert sha[0] == sha[1] and len(sha[0]) == 40

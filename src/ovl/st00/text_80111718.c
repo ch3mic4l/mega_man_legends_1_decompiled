@@ -2249,11 +2249,101 @@ void func_80115330(StgRec *arg0, u8 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115480);
+/* An opcode handler of func_80114504 (its sibling func_8011466C): unless event 0x622 or 0x61D is set, entry state 0 waits for event 0x60E, then opens the message
+ * of the entry's byte +1, sets the 0x40 bit of D_800B526D and clears 0x60E; state 1 waits for the message window to answer (bit 27 of D_80098A58 clear), then sets 0x61D. */
+void func_80115480(StgRec *obj, u8 *entry) {
+    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
+    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61D) == 0) {
+        switch ((s8)entry[8]) { /* PS1-layout */
+        case 0:
+            if (func_8001DA58(0x60E) != 0) {
+                entry[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                D_800B526D |= 0x40;
+                func_8002EE90(0x27E, 1);
+                obj->f00 |= 1;
+                func_8001DCD0(0x60E);
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001DA8C(0x61D);
+                D_800B526D &= 0xBF;
+                func_8002EE90(0x27E, 2);
+                obj->f00 |= 1;
+            }
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801155A4);
+/* An opcode handler of func_80114504 (like func_8011466C, with the event 0x61E): state 0 opens the entry's message when func_801159F8 says the player is at the entry,
+ * state 1 waits for the answer, then sets 0x61E and 0x622. */
+void func_801155A4(StgRec *obj, u8 *entry) {
+    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
+    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61E) == 0) {
+        switch ((s8)entry[8]) { /* PS1-layout */
+        case 0:
+            if (func_801159F8(obj, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                D_800B526D |= 0x40;
+                func_8002EE90(0x27E, 1);
+                obj->f00 |= 1;
+            }
+            break;
+        case 1:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001DA8C(0x61E);
+                D_800B526D &= 0xBF;
+                func_8002EE90(0x27E, 2);
+                obj->f00 |= 1;
+                func_8001DA8C(0x622);
+            }
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801156C8);
+/* An opcode handler of func_80114504 with three states by the entry byte +8 (event 0x621 ends it): 0 waits for the player at the entry (func_801159F8) and event 0x620, then
+ * starts a 0x3C-pass wait (the halfword at +0xC); 1 counts it out, then opens the message of byte +1; 2 waits for the answer, then sets 0x621. */
+void func_801156C8(StgRec *obj, u8 *entry) {
+    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state), the halfword counter at +0xC */
+    u16 *count = (u16 *)(entry + 0xC);
+
+    if (func_8001DA58(0x621) == 0) {
+        switch ((s8)entry[8]) { /* PS1-layout */
+        case 0:
+            if (func_801159F8(obj, entry) != 0) {
+                if (func_8001DA58(0x620) != 0) {
+                    entry[8] = 1; /* PS1-layout */
+                    D_800B526D |= 0x40;
+                    func_8002EE90(0x256, 1);
+                    obj->f00 |= 1;
+                    *count = 0x3C;
+                }
+            }
+            func_8001DCD0(0x620);
+            break;
+        case 1:
+            *count = *count - 1;
+            if ((s16)*count < 0) {
+                entry[8] = 2; /* PS1-layout */
+                func_8002EE90(0x20, 1);
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+            }
+            break;
+        case 2:
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8001DA8C(0x621);
+                D_800B526D &= 0xBF;
+                func_8002EE90(0x276, 2);
+                obj->f00 |= 1;
+            }
+            break;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
 
@@ -2374,9 +2464,161 @@ void func_80115E70(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011CD2C[obj->f08])(obj);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115EAC);
+typedef struct { u8 b[8]; } Eight; /* PS1-layout, 8 bytes at byte alignment: the copy is two lwl/lwr pairs */
+PS1_LAYOUT(Eight, 8);
+typedef struct { s32 w0, w1, w2, w3; } StgCell; /* PS1-layout, 16 bytes */
+PS1_LAYOUT(StgCell, 16);
+extern u32 D_8011CD0C[];
+extern u8 D_8011CD14[], D_8011CD20[];
+extern u8 D_8012256C[], D_8012256E[], D_80122570[], D_80122572[]; /* 16 entries of 8 bytes: four halfword-spaced byte fields at +0, +2, +4, +6 */
+extern u16 D_801225EC[];
+extern StgCell D_80122620[];
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+/* The init of an actor slot of this overlay (state 0 of D_8011CD2C; the key is the byte at +3): flags |= 6. A key >= 0x80 is released (func_80031A4C) when both scene
+ * events 0x608 and 0x609 are set, a smaller one when event 0x608 (0x609 if key & 0x1F) is set. The rest is the set-up of the record: the entry lookup, the matrix,
+ * the two small tables, and for keys >= 0x80 state 5 with the IDX tile of the point. */
+#define W(n) (((s32 *)obj)[n])
+void func_80115EAC(StgRec *obj) {
+    /* PS1-layout: the words at 0x0C, 0x14 (the model's address), 0x18..0x28, 0x2C, 0x44 and 0x48 of the record */
+    u32 key;
+    u32 event;
+
+    obj->f00 |= 6;
+    if (obj->f03 >= 0x80) {
+        if (func_8001DA58(0x608) != 0 && func_8001DA58(0x609) != 0) {
+            func_80031A4C((u8 *)obj);
+            return;
+        }
+        key = 1;
+        func_8002F9C4((u8 *)obj, (u8 *)&key);
+        obj->f40 = 0x2808080;
+        obj->f10 = PS1_A(D_8011CD20);
+    } else {
+        event = 0x608;
+        if (obj->f03 & 0x1F) {
+            event = 0x609;
+        }
+        if (func_8001DA58(event) != 0) {
+            func_80031A4C((u8 *)obj);
+            return;
+        }
+        key = 0;
+        obj->f09 = 0;
+        func_8002F9C4((u8 *)obj, (u8 *)&key);
+        obj->f40 = 0x808080;
+        obj->f10 = PS1_A(D_8011CD14);
+    }
+    W(6) = 0x1000;
+    W(7) = 0;
+    W(8) = 0x1000;
+    W(9) = 0;
+    W(10) = 0x1000;
+    if (obj->f03 < 0x80) {
+        *(s16 *)&W(10) = 0x200;
+        *(s16 *)&W(8) = 0x200;
+        *(s16 *)&W(6) = 0x200;
+        *(u16 *)&obj->f38.y = *(u16 *)&obj->f38.y - 0x20;
+    }
+    RotMatrixY((obj->f03 & 0x60) << 5, (MATRIX *)&W(6));
+    D_80122620[obj->f03 & 1].w0 = 0;
+    D_80122620[obj->f03 & 1].w1 = 0;
+    D_80122620[obj->f03 & 1].w2 = 0;
+    D_80122620[obj->f03 & 1].w3 = 0;
+    if (obj->f03 >= 0x80) {
+        if (obj->f03 == 0x81) {
+            u32 m, tbl;
+
+            key = 0;
+            do {
+                *(Eight *)(D_8012256C + key * 8) = *(Eight *)func_8002D22C(W(5), key | 0x10000);
+                key++;
+            } while (key < 0x10);
+            m = *PS1_P(u32, W(5) + 0x70);
+            key = 0;
+            tbl = *PS1_P(u32, m + 0x24);
+            do {
+                u32 k = key;
+                key++;
+                D_801225EC[k] = *PS1_P(u16, tbl + k * 8 + 2);
+            } while (key < 0x19);
+        }
+        obj->f08 = 5;
+        obj->state = 0;
+        obj->f00 |= 0x40;
+        if (obj->f03 & 0x4F) {
+            W(17) = func_80048C60((s16 *)&obj->f38);
+            W(3) = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node;
+            W(11) = func_8003AC24(D_8011CD0C[obj->f03 & 0xF]);
+        }
+    } else {
+        obj->f08 = 1;
+        obj->state = 0x64;
+    }
+    W(18) = (rand() & 7) * 3;
+}
+#undef W
+
+void func_80051B68(u8 *, s32, s32, u32);
+
+/* A per-pass handler of a breakable stage object (the cell D_80122620[key & 1] collects the hits, 24 bits of damage in its first word, bit 29 a kill): the colour
+ * word +0x40 flashes; a selection of this object (the player's PL_WORK.f184) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
+ * when they are used up or the kill bit is set it turns (the heading word +0x30 from the recorded hit direction unless its 4th halfword is set), counts
+ * f08 up and sets the event 0x608 (0x609 if key & 0x1F); else the cell is cleared. At the end the effect func_800341BC and func_80051B68 are started on the object. */
+void func_801161D4(StgRec *obj) {
+    /* PS1-layout: the word at +0x30 of the record */
+    Eight pos;
+    u32 hit;
+    u32 *sel;
+
+    hit = D_80122620[obj->f03 & 1].w0 & 0x00FFFFFF; /* the low 24 bits are the damage; not an OT link */
+    if (hit != 0) {
+        obj->f40 = 0x00FFFFFF;
+    } else {
+        obj->f09--;
+        if (obj->f09 == 0) {
+            obj->f09 = ((rand() & 8) + 1) * 2;
+            obj->f40 = 0xFFC080;
+            func_8001A050(0x11C, &obj->f38);
+        } else {
+            obj->f40 = 0x808080;
+        }
+    }
+    sel = &((PL_WORK *)D_800B51B0)->f184;
+    if (*sel == PS1_A(obj)) {
+        func_8001DA8C(0x60E);
+        *sel = 0;
+        obj->f10 = 0;
+    }
+    if (func_8001DA58(0x61D) != 0) {
+        *sel = 0;
+        obj->f10 = 0;
+    }
+    if ((s32)(obj->state - hit) < 0 || (D_80122620[obj->f03 & 1].w0 & 0x20000000)) {
+        pos = *(Eight *)&D_80122620[obj->f03 & 1].w2;
+        if (*(s16 *)&pos.b[6] == 0) {
+            ((s32 *)obj)[12] = -ratan2(*(s16 *)&pos.b[0], -*(s16 *)&pos.b[4]);
+        }
+        obj->f0B = 0x10;
+        obj->f40 = 0x808080;
+        obj->f08++;
+        func_8001A050(0xA2, &obj->f38);
+        if (obj->f03 & 0x1F) {
+            func_8001DA8C(0x609);
+        } else {
+            func_8001DA8C(0x608);
+        }
+    } else {
+        obj->state = obj->state - hit;
+        D_80122620[obj->f03 & 1].w0 = 0;
+        if (hit != 0) {
+            func_8001A050(0xA0, &obj->f38);
+        }
+    }
+    pos = *(Eight *)&obj->f38;
+    *(u16 *)&pos.b[2] = *(u16 *)&pos.b[2] - 0x28;
+    func_800341BC(pos.b, 0x50, 0, 0x8000, obj->f01, (u8 *)&D_80122620[obj->f03 & 1], 0x4000000, 0x800000, 0);
+    func_80051B68((u8 *)obj, 5, -1, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
 
@@ -2384,7 +2626,85 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116658);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011668C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116750);
+void func_8002D27C(u32 model, u32 index, u8 *entry);
+/* codegen: the original ORs its colour and index words through a helper that was inlined (found by the permuter); written as an inline function it gets the target's registers */
+static inline int or_word(u32 a, int b) {
+    return a | b;
+}
+
+/* A per-pass handler of the actor slot of func_80115EAC (key 0xA0 pulses the model: byte +0xA counts up by 2 and wraps at 0x40, the 16 colour entries of the model
+ * tables D_8012256C.. are brightened by it into func_8002D27C and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
+ * the word +0x48 up; with both scene events 0x608 and 0x609 set the record's IDX tile gets the node back and the slot goes on to the next state (f08 + 1, f0B = 8). */
+#define W(n) (((s32 *)obj)[n])
+void func_80116750(StgRec *obj) {
+    /* PS1-layout: the words at +0x14 (the model's address), +0x2C, +0x44 and +0x48 of the record */
+    Eight entry;
+    u32 key;
+    u32 phase;
+    u32 shade;
+    u32 sub;
+    u32 entries;
+    u32 byte_off;
+    u32 index_flag;
+    u16 *palette;
+    Eight *entry_src;
+    s32 pad[4]; /* unused: the original frame is 0x10 larger */
+
+    if (obj->f03 == 0xA0) {
+        obj->state += 2;
+        if (obj->state >= 0x40) {
+            obj->state = 0;
+        }
+        phase = obj->state;
+        key = 0;
+        index_flag = 0x10000;
+        entry_src = (Eight *)D_8012256C;
+        byte_off = 0;
+        do {
+            entry = *entry_src;
+            entry.b[0] = D_8012256C[byte_off] + phase;
+            entry.b[2] = D_8012256E[byte_off] + phase;
+            entry.b[4] = D_80122570[byte_off] + phase;
+            entry.b[6] = D_80122572[byte_off] + phase;
+            func_8002D27C(W(5), or_word(key, index_flag), entry.b);
+            byte_off += 8;
+            entry_src++;
+            key++;
+        } while (key < 0x10);
+        key = 0;
+        palette = D_801225EC;
+        sub = *PS1_P(u32, W(5) + 0x70);
+        entries = *PS1_P(u32, sub + 0x24);
+        do {
+            *PS1_P(u16, entries + key * 8 + 2) = *palette++ - ((rand() & 7) - 4);
+            key++;
+        } while (key < 0x19);
+    }
+    W(18)++;
+    if (func_8001DA58(0x608) != 0 || func_8001DA58(0x609) != 0) {
+        if (func_8001DA58(0x608) != 0 && func_8001DA58(0x609) != 0) {
+            if (obj->f03 & 0x4F) {
+                ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node = W(11);
+            }
+            obj->f0B = 8;
+            obj->f08++;
+        }
+        shade = (rand() & 0x1F) + 0x10;
+        obj->f40 = or_word(or_word(shade << 16, or_word(shade << 8, 0x02000000)), shade);
+        if ((u32)W(18) >= 0x1F && (obj->f03 & 0x40)) {
+            func_8001A050(0x11B, &obj->f38);
+            W(18) = 0;
+        }
+    } else {
+        shade = (rand() & 0x3F) + 0x40;
+        obj->f40 = or_word(or_word(shade << 16, or_word(shade << 8, 0x02000000)), shade);
+        if ((u32)W(18) >= 0x19 && (obj->f03 & 0x40)) {
+            func_8001A050(0x11A, &obj->f38);
+            W(18) = 0;
+        }
+    }
+}
+#undef W
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A08);
 

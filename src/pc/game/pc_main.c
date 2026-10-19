@@ -56,6 +56,8 @@
  * stage=.. win=.. x=.. ...`) at every --jev-step-th top of the frame loop from --jev-from (defaults 6 and 0) and ends the run at the top of
  * --jev-end-pass; --jev-live STATE_FIFO ACTION_FIFO also sends each line down the first FIFO and waits (--jev-wait seconds, default 120) for the
  * player's reply on the second (`A BUTTON[+BUTTON]|- HOLD` presses, `Q why` ends the run), the protocol of redux/jev_probe.lua. Headless only.
+ * --jev-record (also with --window and the presses above) logs the pad the game sees, `pad <pass> 0x<mask>`, the recorder of that probe: a
+ * human's recording of a window run (tools/pc/jev_play.py record --backend pc --window); --jev-synth is its synthetic feed for the tests.
  *
  * The memory cards (src/pc/card/card_host.h; docs/pc-card.md, "Memory card", "T4: host side"): one raw 131,072-byte image file per card.
  * Card 1 is the file of --card1 PATH, by default ${XDG_DATA_HOME:-$HOME/.local/share}/mml-port/cards/card1.mcd, none with --no-card1; card 2
@@ -147,7 +149,8 @@ static int usage(const char *why) {
                     "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state]\n"
-                    "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]\n"
+                    "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
+                    "                           [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT]\n");
@@ -325,6 +328,9 @@ static void on_input_pass(const PcPassEvent *ev) {
             snprintf(what, sizeof(what), "press %d %s %s %s", e->index, e->moment, e->buttons, e->released ? "up" : "down");
             print_state(what, ev);
         }
+        if (pc_jev_recording()) {
+            pc_jev_script_mask(mask);    /* the recorder's pad source ORs it with the window's keys */
+        }
         if (changed) {
             char what[40];
 
@@ -484,6 +490,10 @@ int main(int argc, char **argv) {
             }
             if (strcmp(name, "log") == 0 && i + 1 < argc) {
                 jev.log = argv[++i];
+            } else if (strcmp(name, "record") == 0) {
+                jev.record = 1;
+            } else if (strcmp(name, "synth") == 0 && i + 1 < argc) {
+                jev.synth = argv[++i];
             } else if (strcmp(name, "live") == 0 && i + 2 < argc) {
                 jev.state_fifo = argv[i + 1];
                 jev.action_fifo = argv[i + 2];
@@ -632,11 +642,11 @@ int main(int argc, char **argv) {
     if (fe_opts.scale != 0 && !fe_opts.window) {
         return usage("--scale needs --window");
     }
-    if (have_jev && fe_opts.window) {
-        return usage("--jev-* needs a headless run (the SDL input of --window owns the pad mask)");
+    if (have_jev && fe_opts.window && !jev.record) {
+        return usage("--jev-* needs a headless run (the SDL input of --window owns the pad mask), except --jev-record");
     }
-    if (pc_pad_script_count() != 0 && fe_opts.window) {
-        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask)");
+    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record) {
+        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), or --jev-record");
     }
     if (fe_opts.exit_after_dumps && (fe_opts.ndumps == 0 || fe_opts.window || ramhash_file != NULL)) {
         return usage("--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash");

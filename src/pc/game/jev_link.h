@@ -21,7 +21,13 @@
  * line for every action received, and a last `end pass=<P> errors=<n> midpass=0 reason=<text> <state pairs>` line (then `error <k> <text>` lines),
  * every line flushed as it is written. The run ends at the top of --jev-end-pass (reason `end_pass`), on a `Q` reply, on an error, or at exit() for any
  * other reason (`run_ended`, written at exit); an abort at a closure stub (`pc_missing_*`) writes no end line (abort() runs no exit function): the
- * runner reads the stop line from the program's output. */
+ * runner reads the stop line from the program's output.
+ *
+ * --jev-record (mode=record, also with --window; not with --jev-live): the recorder of redux/jev_probe.lua on the PC build. At the first pad
+ * refresh (vertical blank) after each top of the frame loop it reads the mask the game is shown and logs `pad <pass> 0x<mask>` when it differs from
+ * the last one logged (bits as pad.h, 1 = down); a later refresh of the same pass that differs from the pass's first is only counted (`midpass=`
+ * of the end line): the script has the resolution of a pass. The mask is the window's keyboard or gamepad, ORed with the scripted presses
+ * (--press, --press-file) and with --jev-synth's feed. Closing the window ends the run (exit, the end line says `run ended`). */
 
 typedef struct {
     const char *log;            /* --jev-log FILE (required) */
@@ -32,6 +38,8 @@ typedef struct {
     u32 end_pass;               /* --jev-end-pass, 0 = none */
     u32 wait_s;                 /* --jev-wait, default 120 */
     int have_step;
+    int record;                 /* --jev-record: log the pad the game sees (`pad <pass> 0x<mask>`), also with --window */
+    const char *synth;          /* --jev-synth "PASS|BUTTON[+BUTTON]|HOLD;...": a synthetic pad source for a headless --jev-record (tests) */
 } PcJevOptions;
 
 void pc_jev_options_init(PcJevOptions *o);
@@ -40,6 +48,10 @@ void pc_jev_options_init(PcJevOptions *o);
 int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_size);
 /* 1 once pc_jev_start succeeded */
 int pc_jev_active(void);
+/* 1 when --jev-record is on: the pad source of the pad core is the recorder's (it ORs the window's keyboard, the synthetic feed and the scripted
+ * presses), so the caller hands the scripted mask over with pc_jev_script_mask instead of pc_pad_set_mask */
+int pc_jev_recording(void);
+void pc_jev_script_mask(u16 mask);
 
 /* One top of the frame loop: the state line, the reply, the press it asks for, the end of the run. Called before the scripted pad's step. */
 void pc_jev_top(const PcPassEvent *ev);
