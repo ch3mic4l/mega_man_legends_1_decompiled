@@ -18,6 +18,8 @@
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_801054DC);
 
+s32 func_80105C1C(StgRec *);
+
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_8010591C);
 
 void func_80105A84(StgRec *arg0, s32 arg1) {
@@ -106,7 +108,7 @@ void func_80105F30(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
 
-    func_80105408();
+    func_80105408(arg0);
     func_800322A8((u8 *)arg0, 3, rand() & 3);
     func_80105BF4((u8 *)arg0, 1U);
     func_80105BD4((u8 *)arg0, 0U);
