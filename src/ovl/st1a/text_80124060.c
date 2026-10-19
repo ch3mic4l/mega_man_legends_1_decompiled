@@ -259,7 +259,26 @@ void func_80125B34(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125B50);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125BC4);
+void func_80125BC4(StgRec *door) {
+    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
+    s32 *record_words = (s32 *)door;
+
+    record_words[6] = 0x1000;
+    record_words[8] = 0x1000;
+    record_words[10] = 0x1000;
+    record_words[7] = 0;
+    record_words[9] = 0;
+    *(s16 *)&record_words[6] = (u32)door->f0B << 8;
+    RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
+    door->f0B -= 1;
+    if (door->f0B == 0) {
+        door->f08 += 1;
+        door->f00 &= 0xFD;
+        func_8001A008(0x185, 0, 0);
+        func_8001DCD0(0x7B2);
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
+    }
+}
 
 void func_80125C88(StgRec *r) {
     if (func_8001DA58(0x7B0U) != 0) {
