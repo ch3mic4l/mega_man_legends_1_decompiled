@@ -101,6 +101,7 @@ typedef struct {
     s16 x;
     s16 y;
 } MapMark;
+PS1_LAYOUT(MapMark, 4);
 
 /* A textured quad (POLY_FT4) with its texture-coordinate pairs as halfwords (v << 8 | u), the way the two island map draws write them. */
 typedef struct {
@@ -122,6 +123,7 @@ typedef struct {
     s8 b50; /* the area index (Game_stage) */
     s8 b51; /* the entry point index */
 } MapGameWork;
+PS1_LAYOUT(MapGameWork, 0x52);
 
 /* Draws the island map's picture: one flat-grey textured quad over x 0x20..0x11F, y 0..0xF0 (texture page word 0x8C, clut word 0x3E80, texture rows 0..0xF0), linked into the third
  * entry of the current display buffer's ordering table; with it made a no-op on the PC build the picture is gone and only the marker (func_80062880) is left (2026-10-18). Takes the next 0x28 bytes of the
