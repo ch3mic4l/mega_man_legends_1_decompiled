@@ -1049,7 +1049,17 @@ void func_80102888(ObjHdr *h) {
     func_80102830((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801028C8);
+void func_80102914(StgRec *arg0);
+
+void func_801028C8(StgRec *arg0) {
+    arg0->f58 = 0;
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C/f15E */
+    arg0->f08 += 1;
+    func_80102914(arg0);
+}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -1303,7 +1313,15 @@ void func_801033A4(StgRec *arg0, s32 arg1) {
     func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_8010A610), 0x33, 0x37, 5));
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103418);
+extern u32 D_80107844[];
+extern volatile u32 D_8010A618; /* a stored address (u32 slot); matching: volatile keeps the original reload, as for D_8010A610 above */
+extern u16 D_8010A61C;
+
+void func_80103418(StgRec *arg0, s32 arg1) {
+    D_8010A618 = D_80107844[arg1];
+    D_8010A61C = 0;
+    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A618), 0x33, 0x37, 5));
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010348C);
 
@@ -1399,7 +1417,12 @@ void func_801039CC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103A20);
+void func_80103A20(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0) {
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state = (u8) (arg0->state + 1);
+    }
+}
 
 void func_80103A74(void) {}
 
