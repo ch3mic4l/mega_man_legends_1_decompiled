@@ -946,3 +946,15 @@ Six functions converted by m7-card-t9zl got their comments and readable paramete
 | `st05 0x8011E92C` | same | func | kept: entry 6 of the ObjCall table `D_8012D9A4`, the per-step handler of the object `func_8011EB14` sets up; calls `D_80131B10[f08]` |
 | `st05 0x8011CF8C` | same | func | kept: spawns four effect records (kind 3) from the four 0x18-byte steps of the record's `f180` vectors; called by `func_8011B0B4` (state 2 on odd counts, state 6 at the landing) |
 | `D_80131B10` | same | data | kept: the 3-entry state table of that object (`func_8011EB14`, `func_8011EBAC`, `func_8011EBFC`); called as `StgFn` (the record only) |
+
+Six functions converted by m7-card-t9zm got their comments and readable locals ("The naming pass" above). **None is renamed**: the objects behind them are not identified beyond their behaviour.
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `st05 0x8011EC1C` | same | func | kept: entry 0 of `D_80131B1C`, the animation-block step of the state object (locals `blk`, `frame_table`) |
+| `st05 0x80110850` | same | func | kept: the per-frame step of the `D_80131358` object; its callee `func_80110B78` now takes `StgRec *` |
+| `st05 0x8012D518` | same | func | kept: state 0 of the animation slot (`D_80137D98` via `func_8012D4DC`; locals `first`, `script`, `ticks`) |
+| `st05 0x8012D61C` | same | func | kept: the palette step of an animation slot (blends the colour table half-way or fully, or copies it; called by `func_8012D5B4`) |
+| `st05 0x801021D4` | same | func | kept: a handler of the title controller's table `D_8012EE38`; sets the sprite object's mode to 4 at counter 0x19 |
+| `st05 0x801024FC` | same | func | kept: a handler of `D_8012EE38`; puts the fifth object at its rest position at counter 0 |
+| `main 0x8002CA10`, `0x8002CFA4` | same | func | now MATCHING at `-G0` (the field-array spelling with a scalar count; `docs/compiler.md`, eighth amendment); `func_8002C794`, `func_8002C8CC`, `func_8002CB18` stay FUNCTIONAL |

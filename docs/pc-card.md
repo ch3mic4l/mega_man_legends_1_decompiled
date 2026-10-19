@@ -1501,6 +1501,37 @@ New pokes of the same family (the D_80131988 object `func_8011B0B4` drives, `f09
 
 **Next stop.** `st05:func_8011EC1C` (988 B; entry 0 of `D_80131B1C`, on the T9zk pair of pokes), then `func_8011EFF8` (1,448 B, the next entry of the table), both asm in `src/ovl/st05/text_8011A194.c`; the over-1,000 B ones go FUNCTIONAL-first with a functest. The V = 2, 5, 6 pokes of `func_8011B0B4`'s object crash in `func_800322A8` on their own state.
 
+### T9zm: the animation-block step, the title controller's handlers and the stops behind them (m7-card-t9zm: `st05:func_8011EC1C`, `func_80110850`, `func_8012D518`, `func_8012D61C`, `func_801021D4`, `func_801024FC`; six of the six allowed; the `-G0` cut of `game_8001F23C.c`)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed): `run.sh NAME GDBFILE` (the T9zl recipe) and `cnt4.gdb` (the T9zk poke pair plus entry counters).
+
+**The pokes and the chain of stops [M].** The poke pair is unchanged from T9zk/T9zl (`func_8011214C` call 1,001 `f09` := 2, then `func_801228EC` call 100 `f09` := 4, `f0A` := 0). The counts are the entries of the counted functions before the stop (fbf4 = `func_8002FBF4`, ca10 = `func_8002CA10`, b0b4 = `func_8011B0B4`, a70 = `func_80101A70`, e92c = `func_8011E92C`, cf8c = `func_8011CF8C`, ec1c = `func_8011EC1C`, 0850 = `func_80110850`).
+
+| After converting | Stop | fbf4 | ca10 | b0b4 | a70 | e92c | cf8c | ec1c | 0850 |
+|---|---|---|---|---|---|---|---|---|---|
+| `func_8011EC1C` (T9zl state) | `st05:func_80110850` (288 B) | 1 | 1,080 | 214 | 1 | 1 | 0 | 1 | |
+| `func_80110850` | `st05:func_8012D518` (156 B, index 891) | 1 | 2,225 | 443 | 1 | 230 | 0 | 230 | 690 |
+| `func_8012D518` | `st05:func_8012D61C` (500 B, index 891) | 1 | 2,230 | 444 | 1 | 231 | 0 | 231 | 693 |
+| `func_8012D61C` | `main:func_800384A4` (76 B, `game_80037534.c`, **not taken**: the file has `decomp` commits since `46d7d492`; measured with a temporary stand-in, discarded) | 1 | 8,705 | 1,739 | 1 | 1,526 | 0 | 1,526 | 1,548 |
+| (stand-in) | `st05:func_801021D4` (32 B) | 1 | 9,375 | 1,873 | 1 | 1,660 | 60 | 1,660 | 1,548 |
+| `func_801021D4` | `st05:func_801024FC` (140 B) | 1 | 10,315 | 2,201 | 1 | 1,988 | 61 | 1,988 | 1,548 |
+| `func_801024FC` (stand-in for `func_800384A4` again) | `st05:func_8011EFF8` (1,448 B, reached for the first time) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
+
+`func_801021D4` and `func_801024FC` are entries of the title controller's handler table `D_8012EE38` (`TitleFn(TitleCtl *)`); `func_8012D518` and `func_8012D61C` are entries of the animation slot's tables (`D_80137D98` via `func_8012D4DC`, and the palette step called by `func_8012D5B4`).
+
+| # | Function | Size | Tier | Test | Table / type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_8011EC1C` | 988 B | MATCHING | none | entry 0 of `D_80131B1C`, `StgRec *` (via `D_80131B10[f08]`) | kept |
+| 2 | `st05:func_80110850` | 288 B | MATCHING | none | the per-frame step of the `D_80131358` object; `func_80110B78` (its callee through that table) now takes `StgRec *` in all 9 st05 declarations (tablecheck finding) | kept |
+| 3 | `st05:func_8012D518` | 156 B | MATCHING (the key spelling: `ticks = PS1_P(StgAnimCmd, a->f20)->dur; a->fD = 0; a->fC = ticks;` after both stores of the script pointer) | none | entry of `D_80137D98`, `StgAnim *` | kept |
+| 4 | `st05:func_8012D61C` | 500 B | FUNCTIONAL (`--nonmatching`: 20 differing lines, score 125, same size: an `a1`/`a2` register swap, `from` against `len`; permuter 30 + 25 min; `docs/hard.md`) | `src/pc/functest/st05_func_8012D61C.c`: 876 checks, 17 flawed models all rejected, 18 hand mutations of the production C all rejected (16 by failed checks, 2 by the address trap of `ps1_to_host`) | called by `func_8012D5B4`, `StgAnim *` | kept |
+| 5 | `st05:func_801021D4` | 32 B | MATCHING | none | `D_8012EE38`, `TitleFn` (`TitleCtl *`) | kept |
+| 6 | `st05:func_801024FC` | 140 B | MATCHING (permuter 4 min, score 0: `pos.z` stored after `f0F`, the player-flag byte read through `PL_WORK`) | none | `D_8012EE38`, `TitleFn` | kept |
+
+**Mutation results of the `func_8012D61C` test [M]:** mode test inverted, table index `*2`, no bit 15, `fD`/`fC` swapped, `len + 1`, green `>> 4`, blue from `to`, copy when `fD != 0`, block count `/ 8` and `(N + 15) / 16`, destination in bytes, destination without `start`, mode read as a byte, `f18` read as `f14`, red from `to`, division `- 1`: all fail (41 to 843 of 876 checks); `i <= count` and `count` read from the wrong table entry run the destination off RAM and stop at `ps1_to_host`'s address check. The copy has no case with N < 16: `func_800176DC` with 0 blocks would copy 2^32 blocks on the PS1, so no entry has it (the test says so).
+
+**Next stop.** `st05:func_8011EFF8` (1,448 B, `src/ovl/st05/text_8011A194.c`; reached on the T9zk poke pair once `func_801024FC` is C and `func_800384A4` has a body; FUNCTIONAL-first with a functest). `main:func_800384A4` (76 B, `game_80037534.c`) is on the way and belongs to the lane that owns that file.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
