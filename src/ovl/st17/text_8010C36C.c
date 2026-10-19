@@ -1492,9 +1492,9 @@ void func_80110C7C(StgRec *arg0) {
 }
 
 void func_80110CB8(StgRec *arg0) {
-    u16 x;
-    u16 y;
-    u16 z;
+    s32 x;
+    s32 y;
+    s32 z;
 
     arg0->f08 = 1;
     arg0->f0B = 0x18;

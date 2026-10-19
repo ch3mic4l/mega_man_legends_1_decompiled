@@ -232,7 +232,7 @@ void func_801081E0(StgRec *arg0) {
 
 void func_80108424(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
-    u16 var_v1;
+    s32 var_v1;
 
     var_v1 = (u16)arg0->f66;
     if (arg1 == 0) {

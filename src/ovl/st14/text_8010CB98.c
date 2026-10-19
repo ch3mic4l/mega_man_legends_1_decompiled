@@ -1574,7 +1574,7 @@ extern u8 D_80115E89[];
 void func_80110E98(StgRec *arg0) {
     StgFx *fx;
     u32 v;
-    u8 n;
+    s32 n;
 
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -1625,7 +1625,7 @@ void func_80110E98(StgRec *arg0) {
 void func_801110B0(StgRec *arg0) {
     StgFx *fx;
     u32 v;
-    u8 n;
+    s32 n;
 
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;

@@ -3105,7 +3105,7 @@ s32 func_8011043C(StgRec *);
 void func_8010F4A0(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s8 res;
-    u8 next;
+    s32 next;
 
     if (arg0->f03 != 0 && func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x398 /* PS1-layout */) >= 0xB) {
         next = 6;
@@ -3649,7 +3649,7 @@ s8 func_801105BC(StgRec *arg0) {
     u32 step;
     s32 hit;
     s32 ang;
-    u8 lim;
+    s32 lim;
     s8 ret;
 
     ret = 0;

@@ -827,7 +827,7 @@ void func_801137D0(void) {
     StgByteCur *cur = D_80118D34;
     s32 pad; /* frame size: the original keeps 0x10 bytes of unused locals */
     s8 c;
-    u8 b;
+    s32 b;
 
     c = PS1_P(s8, D_80118D38)[*(s8 *)&D_80118D42 + 1];
     if (c != 0x7E) {

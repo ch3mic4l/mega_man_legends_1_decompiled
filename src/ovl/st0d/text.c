@@ -1215,7 +1215,6 @@ PS1_LAYOUT(StgAimSrc, 0xC);
 void func_80104800(StgRec *arg0, StgAimRec *arg1) {
     StgAimSrc *src;
     s32 a;
-    s32 t;
 
     src = PS1_P(StgAimSrc, arg1->f2C);
     arg1->f04 = src->f08;

@@ -215,7 +215,7 @@ void func_80119714(StgRec *arg0);
 void func_80119320(StgRec *arg0) {
     StgFoeInit *s = (StgFoeInit *)((u8 *)arg0 + 0x440); /* PS1-layout */
     u8 *e;
-    u16 br;
+    s32 br;
     s32 hp;
     s32 i;
 

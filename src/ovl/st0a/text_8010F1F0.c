@@ -542,9 +542,9 @@ void func_8011025C(StgRec *arg0) {
 }
 
 void func_80110298(StgRec *arg0) {
-    u16 x;
-    u16 y;
-    u16 z;
+    s32 x;
+    s32 y;
+    s32 z;
 
     arg0->f08 = 1;
     arg0->f0B = 0x18;
@@ -1079,7 +1079,7 @@ void func_80112F3C(StgRec *arg0) {
     StgFx *fx;
     s8 cnt;
     s8 dec;
-    u8 st;
+    s32 st;
     s32 nst;
 
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;

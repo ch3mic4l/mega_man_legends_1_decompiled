@@ -445,7 +445,7 @@ void func_8010C55C(StgRec *arg0) {
 }
 
 void func_8010C5EC(StgRec *arg0) {
-    u16 temp_v1;
+    u32 temp_v1;
 
     if (arg0->f0B == 0) {
         temp_v1 = arg0->f3B2;

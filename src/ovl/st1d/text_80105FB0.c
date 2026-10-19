@@ -578,7 +578,7 @@ void func_80107FE4(StgRec *arg0) {
 void func_8010802C(StgRec *arg0) {
     StgGrp328 *grp;
     s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes) */
-    s16 y;
+    s32 y;
     s32 ang;
     StgRec *fx;
 

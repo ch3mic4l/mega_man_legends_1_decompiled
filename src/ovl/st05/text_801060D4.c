@@ -1194,7 +1194,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801088F4);
 void func_80108A54(StgRec *arg0) {
     StgSub *sub;
     s32 hit;
-    s16 y;
+    s32 y;
     s16 t;
 
     sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
@@ -1237,7 +1237,7 @@ void func_80108DFC(StgRec *arg0) {
     StgTail348 *sub;
     s32 hit;
     s32 turn; /* s32 holding the s16 result: an s16 local costs a move in the abs */
-    s16 y;
+    s32 y;
 
     sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record */
     pl = (PL_WORK *)D_800B51B0;

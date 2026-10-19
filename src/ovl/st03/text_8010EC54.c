@@ -421,7 +421,7 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F474);
 
 void func_8010F6B8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
-    u16 var_v1;
+    s32 var_v1;
 
     var_v1 = (u16)arg0->f66;
     if (arg1 == 0) {

@@ -2169,9 +2169,9 @@ void func_8010FA3C(StgRec *arg0) {
 }
 
 void func_8010FA78(StgRec *arg0) {
-    u16 x;
-    u16 y;
-    u16 z;
+    s32 x;
+    s32 y;
+    s32 z;
 
     arg0->f08 = 1;
     arg0->f0B = 0x18;
@@ -2694,7 +2694,6 @@ PS1_LAYOUT(StgAimRec, 0x30);
 void func_801123C0(StgRec *arg0, StgAimRec *arg1) {
     StgAimSrc *src;
     s32 a;
-    s32 t;
 
     src = PS1_P(StgAimSrc, arg1->f2C);
     arg1->f04 = src->f08;

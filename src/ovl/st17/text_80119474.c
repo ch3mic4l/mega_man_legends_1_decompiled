@@ -347,7 +347,7 @@ void func_8011992C(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgScriptCur *c = (StgScriptCur *)D_80122B88; /* PS1-layout */
     s8 t;
-    u8 n;
+    s32 n;
 
     t = PS1_P(s8, D_80122B90)[(s8)D_80122B8A + 1];
     if (t != 0x7E) {

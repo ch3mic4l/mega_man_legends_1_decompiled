@@ -875,7 +875,7 @@ s32 func_800302E4(u8 *, u8 *);
 void func_8010EB74(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s8 res;
-    u8 next;
+    s32 next;
 
     if (arg0->f03 != 0 && func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x398 /* PS1-layout */) >= 0xB) {
         next = 6;
@@ -1380,7 +1380,7 @@ s8 func_8010FC90(StgRec *arg0) {
     u32 step;
     s32 hit;
     s32 ang;
-    u8 lim;
+    s32 lim;
     s8 ret;
 
     ret = 0;
@@ -1967,9 +1967,9 @@ PS1_LAYOUT(StgTextCur2, 0x14);
 void func_80111C40(StgRec *arg0, u8 *cursors) {
     StgTextCur2 *arg1 = (StgTextCur2 *)cursors;
     s8 idx = arg1->idx1;
-    s8 c = PS1_P(s8, arg1->str1)[idx + 1];
+    s32 c = PS1_P(s8, arg1->str1)[idx + 1];
     s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling */
-    s8 c2;
+    s32 c2;
 
     if (c != 0x7E) {
         if (c == 0x7F) {

@@ -468,7 +468,7 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 
 void func_80106FF4(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
-    s16 ang;
+    s32 ang;
 
     if (*(s16 *)&arg0->f32E != 0) {
         s8 timer = *(s8 *)&arg0->f330;

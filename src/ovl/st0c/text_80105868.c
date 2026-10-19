@@ -321,10 +321,10 @@ void func_801065E4(u8 *h) {
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
-    u16 left;
+    s32 left;
     u16 at;
-    u8 flags;
-    u8 b;
+    s32 flags;
+    s32 b;
     s32 hit;
     s32 id;
     u32 r;
@@ -460,7 +460,7 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80106FAC);
 
 void func_801072D0(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
-    s16 ang;
+    s32 ang;
 
     if (*(s16 *)&arg0->f32E != 0) {
         s8 timer = *(s8 *)&arg0->f330;

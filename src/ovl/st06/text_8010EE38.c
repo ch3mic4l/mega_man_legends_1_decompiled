@@ -99,7 +99,7 @@ void func_8010F7E8(StgRec *arg0) {
 }
 
 void func_8010F850(StgRec *arg0) {
-    s16 temp_v0;
+    s32 temp_v0;
 
     arg0->fAC = 0;
     if (arg0->f330 != 0) {

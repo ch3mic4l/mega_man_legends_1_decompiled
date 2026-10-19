@@ -814,7 +814,7 @@ void func_80113D08(StgRec *rec) {
 void func_80113F64(StgRec *arg0) {
     StgFx *fx;
     u32 v;
-    u8 n;
+    s32 n;
 
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -865,7 +865,7 @@ void func_80113F64(StgRec *arg0) {
 void func_8011417C(StgRec *arg0) {
     StgFx *fx;
     u32 v;
-    u8 n;
+    s32 n;
 
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
