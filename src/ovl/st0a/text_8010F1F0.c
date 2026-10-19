@@ -308,7 +308,16 @@ PS1_LAYOUT(StgOwnerRec, 0x14);
 
 typedef struct {
     s16 f0;         /* 0x00 */
-    u8 pad2[0x12];
+    u8 pad2[2];
+    u32 f4;         /* 0x04, from the per-kind table */
+    u32 f8;         /* 0x08 */
+    u8 fC;          /* 0x0C */
+    s8 fD;          /* 0x0D */
+    u8 fE;          /* 0x0E */
+    u8 fF;          /* 0x0F */
+    s8 f10;         /* 0x10 */
+    u8 f11;         /* 0x11 */
+    u8 pad12[2];
     u32 f14;        /* 0x14, address of an object (PS1_P) */
     StgPos positions[6]; /* 0x18..0x47: func_8010FBD0 hands 0x18 on to func_80108478 and copies six eight-byte positions here (the last at 0x40) */
 } StgTimerRec;
@@ -396,7 +405,26 @@ void func_8010F774(StgRec *arg0, StgOwnerRec *arg1, StgTimerRec *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010FA0C);
+extern u32 D_80116334[3];
+extern u32 D_80116360[3];
+extern u32 D_8011638C[3];
+extern u32 D_80116398[3];
+
+void func_8010FA0C(StgRec *arg0, StgTimerRec *arg1, s32 arg2) {
+    arg1->fE = 0;
+    arg1->fC = 0;
+    arg1->f11 = 0;
+    arg1->fF = 0;
+    arg1->f10 = -1;
+    arg1->fD = -1;
+    if (arg0->f03 == 0) {
+        arg1->f4 = D_80116334[arg2];
+        arg1->f8 = D_80116360[arg2];
+    } else {
+        arg1->f4 = D_8011638C[arg2];
+        arg1->f8 = D_80116398[arg2];
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010FA88);
 
