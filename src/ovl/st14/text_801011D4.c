@@ -871,7 +871,7 @@ void func_8010487C(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
-    record_words[6] = 0x1000;
+    record_words[6] = 0x1000; /* matching: word-wise matrix initialization in this store order (typed matrix component stores, including the alignment halfword, change ten listing lines and grow the function from 196 to 216 bytes) */
     record_words[8] = 0x1000;
     record_words[10] = 0x1000;
     record_words[7] = 0;
@@ -982,7 +982,7 @@ void func_801051A8(StgRec *arg0) {
 
 void func_8010520C(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
-    s16 temp;
+    s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
 
     mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
@@ -1427,7 +1427,7 @@ void func_80106694(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (two named byte clears change nine listing lines and grow the function by 8 bytes) */
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {
@@ -1435,7 +1435,7 @@ void func_80106694(StgRec *rec) {
             }
         } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (two named byte clears change nine listing lines and grow the function by 8 bytes) */
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {

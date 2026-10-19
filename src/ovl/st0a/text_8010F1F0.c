@@ -411,7 +411,7 @@ extern u32 D_8011638C[3];
 extern u32 D_80116398[3];
 
 void func_8010FA0C(StgRec *arg0, StgTimerRec *arg1, s32 arg2) {
-    arg1->fE = 0;
+    arg1->fE = 0; /* matching: the byte stores in the order fE, fC, f11, fF, f10, fD (field order changes four listing lines) */
     arg1->fC = 0;
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -1077,8 +1077,8 @@ void func_80112D24(StgRec *arg0) {
 
 void func_80112F3C(StgRec *arg0) {
     StgFx *fx;
-    s8 cnt;
-    s8 dec;
+    s8 cnt; /* matching: the countdown locals cnt and dec stay signed bytes (widening them separately changes ten or thirteen listing lines and shrinks the function by 4 or 12 bytes) */
+    s8 dec; /* matching: the countdown locals cnt and dec stay signed bytes (widening them separately changes ten or thirteen listing lines and shrinks the function by 4 or 12 bytes) */
     s32 st;
     s32 nst;
 

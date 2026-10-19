@@ -889,7 +889,7 @@ void func_80103578(StgRec *arg0) {
         if (c->f0C == 5) {
             func_8001F158();
             r0->f09 = 3;
-            *(s16 *)((u8 *)r0 + 0xA) = 0; /* PS1-layout */
+            *(s16 *)((u8 *)r0 + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (two named byte clears change 24 listing lines and add four bytes) */
         }
         c->f0C--;
         if (c->f0C == 0) {

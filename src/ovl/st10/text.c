@@ -410,7 +410,7 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801017B4);
 
 void func_80101820(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u16 countdown;
+    u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
     s32 rise;
     s32 hit;
@@ -1863,7 +1863,7 @@ void func_80104D84(StgRec *arg0) {
     arg0->f48 = 0;
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined state/f0B halfword clear (two named byte clears change three listing lines and add 4 bytes) */
     func_800322A8((u8 *)arg0, 0, 0);
     func_80104EC4(arg0);
 }

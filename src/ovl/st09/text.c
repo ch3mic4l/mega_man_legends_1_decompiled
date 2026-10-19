@@ -1597,7 +1597,7 @@ void func_80103CC4(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {
@@ -1605,7 +1605,7 @@ void func_80103CC4(StgRec *rec) {
             }
         } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
-            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
             if (*(u16 *)group & 0x10) {
                 rec->f0E = 4;
             } else {

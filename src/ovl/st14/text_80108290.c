@@ -188,7 +188,7 @@ s32 func_80108B24(StgRec *obj) {
     if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
-    if (obj->f0C) {
+    if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
         return 0;
     } else {
         return 0;

@@ -780,8 +780,8 @@ void func_801107FC(StgRec *arg0) {
     u32 ez;
     s32 turn;
     s16 i; /* halfword loop index: the original sign-extends it (sll/sra 16) at each use */
-    s16 dx;
-    s16 dy;
+    s16 dx; /* matching: dx and dy stay halfword temporaries (widening just one changes 19 or 21 listing lines and shrinks the function by 8 bytes) */
+    s16 dy; /* matching: dx and dy stay halfword temporaries (widening just one changes 19 or 21 listing lines and shrinks the function by 8 bytes) */
     u8 *p;
 
     switch (arg0->state) {

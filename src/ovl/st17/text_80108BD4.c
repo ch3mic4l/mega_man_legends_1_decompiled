@@ -92,8 +92,8 @@ typedef struct {
 PS1_LAYOUT(StgScriptCur, 0x14);
 void func_801091EC(StgRec *arg0, void *cur) {
     StgScriptCur *arg1 = (StgScriptCur *)cur;
-    s8 idx;
-    s8 idx2;
+    s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
     idx = arg1->fE;
     if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {

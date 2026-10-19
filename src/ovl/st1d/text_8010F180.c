@@ -349,13 +349,13 @@ void func_80110638(StgRec *arg0) {
     if (arg0->f0B == 0) {
         func_800318D8((u8 *)arg0);
     } else {
-        if (arg0->state == 6) {
+        if (arg0->state == 6) { /* matching: nx is computed in the selected arm (computing state + 2 first with a later override changes seven listing lines) */
             nx = 0;
         } else {
             nx = arg0->state + 2;
         }
         arg0->state = nx;
-        ((StgTail90 *)arg0)->f96 = D_80114F1C[nx & 0xFF];
+        ((StgTail90 *)arg0)->f96 = D_80114F1C[nx & 0xFF]; /* matching: the low-byte index mask stays (removing it changes eleven listing lines and shrinks the function by 4 bytes) */
         ((StgTail90 *)arg0)->f97 = D_80114F1D[arg0->state];
         ((StgTail90 *)arg0)->f9A = (((StgTail90 *)arg0)->f9A + 8) & 0x3F; /* store order kept for the match */
         func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);

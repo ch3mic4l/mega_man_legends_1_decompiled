@@ -557,10 +557,10 @@ void func_80101600(ObjHdr *h) {
     if (arg0->f08 == 0) {
         func_8002F9C4((u8 *)arg0, (u8 *)0);
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E; matching: one word store for the brightness (separate halfword stores change nine listing lines and add 4 bytes) */
         arg0->f08 += 1;
     }
-    if (arg0->f09 == 0) {
+    if (arg0->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with arg0->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
         if (arg0->state == 0) {
             func_800322A8((u8 *)arg0, 0, 0);
             arg0->state += 1;

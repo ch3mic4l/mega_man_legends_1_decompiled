@@ -256,7 +256,7 @@ void func_80106478(u8 *h) {
         func_8002F9C4((u8 *)arg0, NULL);
     }
     arg0->f158 = 0x03000300;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
     sub->f4A = 8;
     sub->f28 = 2;
     sub->f2A = 9;
@@ -322,7 +322,7 @@ void func_801065E4(u8 *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
     s32 left;
-    u16 at;
+    u16 at; /* matching: at stays u16: the narrowing keeps the halfword mask and the unsigned threshold comparison (an s32 local changes three listing lines, including sltu to slt) */
     s32 flags;
     s32 b;
     s32 hit;
@@ -428,7 +428,7 @@ void func_8010695C(u8 *);
 void func_80106E8C(StgRec *arg0) {
     SVECTOR *pos;
     s32 turn;
-    u16 ang;
+    u16 ang; /* matching: ang stays u16 (widening it turns the heading load at 0x56 from lhu into lh) */
     s32 cur;
 
     if (*(s16 *)&arg0->f32E != 0) { /* lh: the timer is tested signed */
@@ -463,7 +463,7 @@ void func_801072D0(StgRec *arg0) {
     s32 ang;
 
     if (*(s16 *)&arg0->f32E != 0) {
-        s8 timer = *(s8 *)&arg0->f330;
+        s8 timer = *(s8 *)&arg0->f330; /* matching: timer itself stays a signed byte (widening it changes thirteen listing lines and shrinks the function by 8 bytes) */
         if (timer == 0) {
             func_8001A050(0xDB, &arg0->pos);
             *(s8 *)&arg0->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */

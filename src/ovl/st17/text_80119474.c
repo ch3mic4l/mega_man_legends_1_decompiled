@@ -346,7 +346,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
 void func_8011992C(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgScriptCur *c = (StgScriptCur *)D_80122B88; /* PS1-layout */
-    s8 t;
+    s8 t; /* matching: t stays a signed byte (widening it changes twenty listing lines, including load/store scheduling, and shrinks the function from 232 to 224 bytes) */
     s32 n;
 
     t = PS1_P(s8, D_80122B90)[(s8)D_80122B8A + 1];

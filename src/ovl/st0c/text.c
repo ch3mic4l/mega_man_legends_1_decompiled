@@ -353,7 +353,7 @@ void func_801017A0(StgHdlRec *h) {
         } else {
             func_80101350(2);
         }
-        pl->savedFix.x = 0;
+        pl->savedFix.x = 0; /* matching: the saved fixed-position clear in the order x, z, y (x, y, z order changes two listing lines) */
         pl->savedFix.z = 0;
         pl->savedFix.y = 0;
         pl->f0D = 0;
@@ -521,7 +521,7 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80102134);
 
 void func_801021A0(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u16 countdown;
+    u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
     s32 rise;
     s32 hit;

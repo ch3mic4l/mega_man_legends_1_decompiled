@@ -138,7 +138,7 @@ s32 func_80101D20(StgRec *obj) {
     if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
-    if (obj->f0C) {
+    if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
         return 0;
     } else {
         return 0;
@@ -1281,7 +1281,7 @@ void func_801059A8(StgRec *arg0) {
     arg0->f10 = 0;
     arg0->f08 = 1;
     arg0->f09 = 1;
-    ((StgStateHw *)arg0)->state_f0B = 0;
+    ((StgStateHw *)arg0)->state_f0B = 0; /* matching: the combined state/f0B halfword clear (two named byte clears change two listing lines and add 4 bytes) */
     arg0->fB4 = 0x808080;
 }
 
@@ -1352,7 +1352,7 @@ void Stg_move_hit_step(StgRec *obj) {
 
 void func_80105EF0(StgRec *obj) {
     s32 state;
-    u16 y;
+    u16 y; /* matching: y stays an unsigned halfword (an s32 y turns the position/velocity loads from lhu into lh) */
 
     state = obj->state;
     if (state != 1) { /* the two-case switch written as the compare chain the original dispatch produces (see Stg_move_hit_step) */

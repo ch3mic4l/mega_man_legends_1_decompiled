@@ -1195,7 +1195,7 @@ void func_80108A54(StgRec *arg0) {
     StgSub *sub;
     s32 hit;
     s32 y;
-    s16 t;
+    s16 t; /* matching: t stays an s16 (a full-width local changes eight listing lines and shrinks the function by 4 bytes) */
 
     sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (arg0->state) {

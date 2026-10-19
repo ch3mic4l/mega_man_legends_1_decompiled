@@ -617,7 +617,7 @@ void func_8010E800(StgRec *r) {
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
         r->f158 = 0x02000200;
-        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout */
+        *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout; matching: the word clear at f15C followed by the overlapping f15E halfword store (named halfword assignments turn the word store into a halfword store, one listing line) */
         r->f15E = 0x4210;
         r->f56 = 0x800;
         func_800322A8((u8 *)r, 0, 0);

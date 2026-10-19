@@ -344,7 +344,7 @@ s32 func_8010D468(StgRec *obj) {
     if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
-    if (obj->f0C) {
+    if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
         return 0;
     } else {
         return 0;
@@ -874,7 +874,7 @@ void func_8010E9E4(StgRec *arg0) {
 s32 func_800302E4(u8 *, u8 *);
 void func_8010EB74(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    s8 res;
+    s8 res; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
     s32 next;
 
     if (arg0->f03 != 0 && func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x398 /* PS1-layout */) >= 0xB) {
@@ -1381,7 +1381,7 @@ s8 func_8010FC90(StgRec *arg0) {
     s32 hit;
     s32 ang;
     s32 lim;
-    s8 ret;
+    s8 ret; /* matching: ret stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
 
     ret = 0;
     flags = *(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */;
@@ -1390,7 +1390,7 @@ s8 func_8010FC90(StgRec *arg0) {
     if (step != 0 && (flags & 0x38000000)) {
         arg0->f35E = arg0->f35E + step;
         hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x380 /* PS1-layout */, arg0->f56, 0);
-        *(u32 *)&arg0->f354 = hit;
+        *(u32 *)&arg0->f354 = hit; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
         if (hit & 0xFFFF0000) {
             *(u32 *)&arg0->f354 = hit + 0x800;
         }
@@ -1966,9 +1966,9 @@ PS1_LAYOUT(StgTextCur2, 0x14);
 
 void func_80111C40(StgRec *arg0, u8 *cursors) {
     StgTextCur2 *arg1 = (StgTextCur2 *)cursors;
-    s8 idx = arg1->idx1;
+    s8 idx = arg1->idx1; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s32 c = PS1_P(s8, arg1->str1)[idx + 1];
-    s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling */
+    s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s32 c2;
 
     if (c != 0x7E) {
@@ -2329,7 +2329,7 @@ void func_80112C98(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
 void func_80112D7C(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     if (arg1->f09 == 0x20 && arg1->f10 == 1) {
         arg0->fAC = 6;
-        *(u16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout; matching: the combined f02/f03 halfword clear (separate named byte clears change twelve listing lines and grow the function from 116 to 120 bytes) */
         func_801130A8(arg0, arg2, 2);
         arg2->f0B = 2;
         arg0->f09 = 5;

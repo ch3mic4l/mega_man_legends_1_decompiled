@@ -309,7 +309,7 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101FD4);
 void func_80102190(u8 *h);
 void func_8010211C(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
-    u8 next = arg0->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later */
+    u8 next = arg0->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
     arg0->f158 = 0x02000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C/f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     arg0->f15E = 0x4210;

@@ -624,7 +624,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102224);
 
 void func_80102290(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    u16 countdown;
+    u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
     s32 rise;
     s32 hit;

@@ -128,7 +128,7 @@ s32 func_8010A9D0(StgRec *obj) {
     if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
-    if (obj->f0C) {
+    if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
         return 0;
     } else {
         return 0;
@@ -1140,7 +1140,7 @@ s32 func_800302E4(u8 *, u8 *);
 s32 func_8010F8E8();
 void func_8010E94C(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    s8 res;
+    s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
     s32 next;
 
     if (arg0->f03 != 0 && func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x398 /* PS1-layout */) >= 0xB) {

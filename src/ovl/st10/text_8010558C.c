@@ -471,7 +471,7 @@ void func_80106FF4(StgRec *arg0) {
     s32 ang;
 
     if (*(s16 *)&arg0->f32E != 0) {
-        s8 timer = *(s8 *)&arg0->f330;
+        s8 timer = *(s8 *)&arg0->f330; /* matching: timer itself stays a signed byte (widening it changes thirteen listing lines and shrinks the function by 8 bytes) */
         if (timer == 0) {
             func_8001A050(0xDB, &arg0->pos);
             *(s8 *)&arg0->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */

@@ -1052,11 +1052,11 @@ void func_80102888(ObjHdr *h) {
 void func_80102914(StgRec *arg0);
 
 void func_801028C8(StgRec *arg0) {
-    arg0->f58 = 0;
+    arg0->f58 = 0; /* matching: the rotation stores in the order z, x, y (coordinate order changes three listing lines) */
     arg0->f54 = 0;
     arg0->f56 = 0;
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C/f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C/f15E; matching: one word store for the brightness (separate f15C = 0x200; f15E = 0x4210 stores change ten listing lines and add 4 bytes) */
     arg0->f08 += 1;
     func_80102914(arg0);
 }

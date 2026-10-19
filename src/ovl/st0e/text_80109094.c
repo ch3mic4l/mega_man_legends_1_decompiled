@@ -834,7 +834,7 @@ void func_8010D18C(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
-    record_words[6] = 0x1000;
+    record_words[6] = 0x1000; /* matching: word-wise matrix initialization in this store order (typed matrix component stores, including the alignment halfword, change ten listing lines and add twenty bytes) */
     record_words[8] = 0x1000;
     record_words[10] = 0x1000;
     record_words[7] = 0;

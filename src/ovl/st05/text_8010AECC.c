@@ -634,7 +634,7 @@ void func_8010BBFC(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined state/f0B halfword clear (two named byte clears change three listing lines and add 4 bytes) */
     func_800322A8((u8 *)arg0, 0, 0);
     func_8010BD0C(arg0);
 }

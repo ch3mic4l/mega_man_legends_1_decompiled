@@ -159,7 +159,7 @@ void func_80108188(StgRec *arg0) {
 
 void func_801081EC(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
-    s16 temp;
+    s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by 12 bytes) */
     s32 mode;
 
     mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */

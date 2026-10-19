@@ -662,7 +662,7 @@ void func_80109748(StgRec *arg0) {
         D_80113EC0 = PS1_A(D_8010EA28);
     }
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and the halfword after it */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and the halfword after it; matching: one word store for the brightness (separate halfword stores change eight listing lines and add 4 bytes) */
     arg0->f08 += 1;
 }
 

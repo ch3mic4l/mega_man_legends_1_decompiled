@@ -222,9 +222,9 @@ void func_80119320(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; the halfword store of f15E below overlaps it, as the original has it */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; the halfword store of f15E below overlaps it, as the original has it; matching: this halfword store stays although the word store already clears those bits (removing it changes ten listing lines and shrinks the function by 4 bytes) */
     arg0->f15E = 0;
-    br = 0x4210; /* matching form: a local for the stored brightness */
+    br = 0x4210; /* matching form: a local for the stored brightness; matching: the local itself stays (a literal in the loop reverses the brightness/counter constant-load order) */
     for (i = 15; i >= 0; i--) {
         *(s16 *)((u8 *)arg0 + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
     }
@@ -306,7 +306,7 @@ void func_80119320(StgRec *arg0) {
     s->f74 = PS1_A(D_80139738);
     arg0->f08 = 1;
     arg0->f09 = 0;
-    ((StgStateHw *)arg0)->state_f0B = 0;
+    ((StgStateHw *)arg0)->state_f0B = 0; /* matching: the combined state/f0B halfword clear (two named byte clears change three listing lines and add 4 bytes) */
     func_800322A8((u8 *)arg0, 0, 0);
     func_8005D620((u8 *)arg0, 0, 0, 0x81, 0x805058);
     func_80119714(arg0);
