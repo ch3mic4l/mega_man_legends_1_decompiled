@@ -516,7 +516,7 @@ masked:
 }
 
 void func_80103588(StgRec *arg0) {
-    u8 timer;
+    s32 timer;
 
     timer = *(u8 *)&arg0->f385 - 1;
     *(u8 *)&arg0->f385 = timer;
@@ -664,11 +664,11 @@ extern u32 D_80098844;
 void func_80103E6C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
-    u8 model;
+    s32 model;
 
     step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f382);
     arg0->f56 = (arg0->f56 + step) & 0xFFF;
-    if (((u32)step << 16) == 0) {
+    if ((s16)step == 0) {
         arg0->fAC = 3;
         arg0->fCA = arg0->fCA | 2;
         func_800322A8((u8 *)arg0, (u8)arg0->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);

@@ -616,7 +616,7 @@ void func_8010DF28(StgRec *arg0) {
 
 void func_8010DFB8(StgRec *arg0) {
     s16 cur;
-    s16 goal;
+    s32 goal;
 
     cur = arg0->f56;
     goal = *(s16 *)((u8 *)arg0 + 0x384); /* PS1-layout */

@@ -329,7 +329,7 @@ masked:
 }
 
 void func_8010BD50(StgRec *arg0) {
-    u8 timer;
+    s32 timer;
 
     timer = *(u8 *)&arg0->f385 - 1;
     *(u8 *)&arg0->f385 = timer;
@@ -367,7 +367,7 @@ void func_8010BE0C(StgRec *arg0) {
 void func_8010BE3C(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
     s16 heading = r->f56;
-    s16 target = r->f380;
+    s32 target = r->f380;
 
     if (heading == target) {
         r->f44 = 0x50;
@@ -504,11 +504,11 @@ void func_8010C5F8(StgRec *arg0) {
 void func_8010C634(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
-    u8 model;
+    s32 model;
 
     step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f382);
     arg0->f56 = (arg0->f56 + step) & 0xFFF;
-    if (((u32)step << 16) == 0) {
+    if ((s16)step == 0) {
         arg0->fAC = 3;
         arg0->fCA = arg0->fCA | 2;
         func_800322A8((u8 *)arg0, (u8)arg0->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
@@ -947,7 +947,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DD00);
 
 void func_8010DD90(StgRec *arg0) {
     s16 cur;
-    s16 goal;
+    s32 goal;
 
     cur = arg0->f56;
     goal = *(s16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
