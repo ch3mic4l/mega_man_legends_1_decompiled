@@ -1214,12 +1214,12 @@ s32 func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
     ((s32 *)&m)[5] = 0;
     ((s32 *)&m)[6] = 0;
     ((s32 *)&m)[7] = 0;
-    d.vx = *(u16 *)(pl + 0xC4) - *(u16 *)(obj + 0xC4);
-    dy = *(u16 *)(pl + 0xC6) - *(u16 *)(obj + 0xC6);
+    d.vx = *(u16 *)(pl + 0xC4) - *(u16 *)(obj + 0xC4); /* PS1-layout */
+    dy = *(u16 *)(pl + 0xC6) - *(u16 *)(obj + 0xC6); /* PS1-layout */
     d.vy = dy;
-    d.vz = *(u16 *)(pl + 0xC8) - *(u16 *)(obj + 0xC8);
+    d.vz = *(u16 *)(pl + 0xC8) - *(u16 *)(obj + 0xC8); /* PS1-layout */
     ((s32 *)&m)[0] = 0x1000;
-    RotMatrixY(0x800 - *(s16 *)(obj + 0x56), &m);
+    RotMatrixY(0x800 - *(s16 *)(obj + 0x56), &m); /* PS1-layout */
     SetRotMatrix(&m);
     SetTransMatrix(&m);
     RotTrans(&d, (VECTOR *)b, &flag);
@@ -1233,7 +1233,7 @@ s32 func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
     } else {
         s32 sh = 9 - a[0];
 
-        if (x >= 0 ? (x << sh) < b[2] : (-x << sh) < b[2]) {
+        if (x >= 0 ? (s32)((u32)x << sh) < b[2] : (s32)((u32)-x << sh) < b[2]) {
             r |= 2;
         }
     }
@@ -1241,9 +1241,9 @@ s32 func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
         s32 t, sh = 9 - a[1];
 
         if (b[1] >= 0) {
-            t = b[1] << sh;
+            t = (u32)b[1] << sh;
         } else {
-            t = -b[1] << sh;
+            t = (u32)-b[1] << sh;
         }
         if (b[2] >= 0 ? t < b[2] : t < -b[2]) {
             r |= 8;
@@ -1253,9 +1253,9 @@ s32 func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
         s32 t, sh = 9 - a[2];
 
         if (b[2] >= 0) {
-            t = b[2] << sh;
+            t = (u32)b[2] << sh;
         } else {
-            t = -b[2] << sh;
+            t = (u32)-b[2] << sh;
         }
         if (b[0] >= 0 ? t < b[0] : t < -b[0]) {
             r |= 0x20;

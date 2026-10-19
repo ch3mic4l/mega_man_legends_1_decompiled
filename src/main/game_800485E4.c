@@ -7577,9 +7577,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
 void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     u16 page;
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
-    s32 offy = *(s16 *)(rec + 6);
-    s32 tw = *(s16 *)(rec + 8);
-    s32 th = *(s16 *)(rec + 0xA);
+    s32 offy = *(s16 *)(rec + 6); /* PS1-layout */
+    s32 tw = *(s16 *)(rec + 8); /* PS1-layout */
+    s32 th = *(s16 *)(rec + 0xA); /* PS1-layout */
     s32 w, h;
     POLY_FT4 *p;
     DispBuf *db;
@@ -7594,14 +7594,14 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
         w = tw;
         h = th;
     }
-    u = rec[0xC];
-    v = rec[0xD];
+    u = rec[0xC]; /* PS1-layout */
+    v = rec[0xD]; /* PS1-layout */
     p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
     *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
     *(u32 *)&p->r0 = (extra & 0xFFFFFF) | 0x2C000000;
-    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC);
-    page = *(u16 *)(rec + 0x12);
+    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC); /* PS1-layout */
+    page = *(u16 *)(rec + 0x12); /* PS1-layout */
     x0 = x + offx;
     y0 = y + offy;
 

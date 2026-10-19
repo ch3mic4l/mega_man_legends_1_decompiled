@@ -1517,22 +1517,22 @@ void func_8011D6F8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *tbl;
     StgRec *self;
-    s32 row = (s32)(*(u32 *)((u8 *)obj + 0x520) << 6) >> 16;
+    s32 row = (s32)(*(u32 *)((u8 *)obj + 0x520) << 6) >> 16; /* PS1-layout */
 
     if (row >= 6) {
         obj->f09 = 1;
     } else {
-        obj->f09 = (tbl = D_80131A34[row])[*(u16 *)((u8 *)obj + 0x442) & 3];
-        *(u16 *)((u8 *)obj + 0xA) = 0;
+        obj->f09 = (tbl = D_80131A34[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         if (obj->f09 != 9 && !(func_8011D0E8(obj, 9, 0) & 2)) {
-            *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos;
-            *(StgPos *)(o + 0x500) = D_80131A14[((u8 *)obj)[0x52E]];
-            *(s16 *)((u8 *)obj + 0x506) = func_80031198((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&pl->pos);
-            ((u8 *)obj)[0x528] = 0;
+            *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos; /* PS1-layout */
+            *(StgPos *)(o + 0x500) = D_80131A14[((u8 *)obj)[0x52E]]; /* PS1-layout */
+            *(s16 *)((u8 *)obj + 0x506) = func_80031198((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&pl->pos); /* PS1-layout */
+            ((u8 *)obj)[0x528] = 0; /* PS1-layout */
             obj->f09 = 5;
-            *(u16 *)((u8 *)obj + 0xA) = 0;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
             self = obj;
-            *(u16 *)((u8 *)obj + 0x4FE) = self->f56;
+            *(u16 *)((u8 *)obj + 0x4FE) = self->f56; /* PS1-layout */
         }
     }
 }
@@ -1579,38 +1579,38 @@ s32 func_8011DA0C(StgRec *obj) {
     obj->fB2 = obj->f6E;
     if (obj->f09 != 3) {
         for (i = 0; i < 8; i++) {
-            w = *(u32 *)(o + 0x450 + i * 16);
+            w = *(u32 *)(o + 0x450 + i * 16); /* PS1-layout */
             dmg = w & 0xFFFFFF;
             if (dmg != 0 && (w & 0x18000000) != 0) {
-                u8 *grp = o + 0x186 + (i & 3) * 24;
+                u8 *grp = o + 0x186 + (i & 3) * 24; /* PS1-layout */
 
                 obj->f6E -= dmg;
-                *(u16 *)(grp + 8) = 0x7FFF;
-                *(u16 *)(grp + 16) = 0x7FFF;
-                *(u16 *)(grp + 24) = 0x7FFF;
+                *(u16 *)(grp + 8) = 0x7FFF; /* PS1-layout */
+                *(u16 *)(grp + 16) = 0x7FFF; /* PS1-layout */
+                *(u16 *)(grp + 24) = 0x7FFF; /* PS1-layout */
                 first = (i & 3) == 0;
                 if (first) {
                     sum += dmg;
                 }
-                func_8001A050(first ? 0xA2 : 0xA0, (StgPos *)(o + 0x14));
+                func_8001A050(first ? 0xA2 : 0xA0, (StgPos *)(o + 0x14)); /* PS1-layout */
             }
         }
-        w = *(u32 *)(o + 0x4D0);
+        w = *(u32 *)(o + 0x4D0); /* PS1-layout */
         dmg = w & 0xFFFFFF;
         if (dmg != 0 && (w & 0x18000000) != 0) {
-            *(u16 *)(o + 0x186) = 0x7FFF;
-            *(u16 *)(o + 0x1EE) = 0x7FFF;
+            *(u16 *)(o + 0x186) = 0x7FFF; /* PS1-layout */
+            *(u16 *)(o + 0x1EE) = 0x7FFF; /* PS1-layout */
             obj->f6E -= dmg;
-            func_8001A050(0xA0, (StgPos *)(o + 0x14));
+            func_8001A050(0xA0, (StgPos *)(o + 0x14)); /* PS1-layout */
         }
         if (obj->f74 == 1) {
             sum = 0;
         }
     } else {
         for (i = 0; i < 9; i++) {
-            w = *(u32 *)(o + 0x450 + i * 16);
+            w = *(u32 *)(o + 0x450 + i * 16); /* PS1-layout */
             if ((w & 0xFFFFFF) != 0 && (w & 0x18000000) != 0) {
-                func_8001A050(0xA3, (StgPos *)(o + 0x14));
+                func_8001A050(0xA3, (StgPos *)(o + 0x14)); /* PS1-layout */
             }
         }
     }
@@ -1618,10 +1618,10 @@ s32 func_8011DA0C(StgRec *obj) {
         return 1;
     }
     if (obj->f6E <= 0) {
-        if (o[0x52D] == 1) {
+        if (o[0x52D] == 1) { /* PS1-layout */
             obj->f440 = (obj->f440 | 4) & 0xFF7D;
             obj->f09 = 0xB;
-            *(u16 *)(o + 0xA) = 0;
+            *(u16 *)(o + 0xA) = 0; /* PS1-layout */
             return 1;
         }
         obj->f6E = 1;
@@ -1629,21 +1629,21 @@ s32 func_8011DA0C(StgRec *obj) {
     if (obj->f440 & 4) {
         s16 total;
 
-        *(u16 *)(o + 0x44A) += sum;
-        total = *(u16 *)(o + 0x44A);
+        *(u16 *)(o + 0x44A) += sum; /* PS1-layout */
+        total = *(u16 *)(o + 0x44A); /* PS1-layout */
         def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
-        if (!(total < def[9] * 4)) {
+        if (!(total < def[9] * 4)) { /* PS1-layout */
             obj->f09 = 0xA;
-            *(u16 *)(o + 0xA) = 0;
-            *(u16 *)(o + 0x44A) = 0;
+            *(u16 *)(o + 0xA) = 0; /* PS1-layout */
+            *(u16 *)(o + 0x44A) = 0; /* PS1-layout */
         }
     }
     def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
-    if (!(def[0xB] * 64 < obj->f6E)) {
+    if (!(def[0xB] * 64 < obj->f6E)) { /* PS1-layout */
         obj->f440 |= 0x200;
     }
     def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
-    if (!(def[0xC] * 64 < obj->f6E)) {
+    if (!(def[0xC] * 64 < obj->f6E)) { /* PS1-layout */
         obj->f440 |= 0x400;
     }
     return 1;
