@@ -523,9 +523,22 @@ s32 func_801017D8(TitleCtl *h) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101838);
-
 void func_80101B70(void);
+void func_8001EB98(u8 *);
+extern u8 D_801151DC[];
+s32 func_80101838(TitleCtl *h) {
+    if ((((StgRec *)h)->f04 == 0) && (func_8001DA58(0x238) != 0)) {
+        if (func_8001DA58(0x239) != 0) {
+            func_80101B70();
+        } else {
+            func_8001DA8C(0x239);
+            func_8001EB98(D_801151DC);
+        }
+    }
+    func_8001DA8C(0x1FF);
+    return 0;
+}
+
 s32 func_801018B0(TitleCtl *h) {
     if ((((StgRec *)h)->f04 == 0) && (func_8001DA58(0x239) != 0)) {
         func_80101B70();
