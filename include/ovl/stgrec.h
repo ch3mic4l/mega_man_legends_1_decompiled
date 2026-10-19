@@ -542,8 +542,9 @@ typedef struct {
     u8 fC;          /* 0x0C */
     s8 fD;          /* 0x0D */
     u8 fE;          /* 0x0E */
+    u8 pad0F[0x5];  /* 0x0F: the record goes on as the StgInitB view (0x14 bytes) */
 } StgInitA;
-STATIC_ASSERT(sizeof(StgInitA) == 0x10, stginita_size);
+STATIC_ASSERT(sizeof(StgInitA) == 0x14, stginita_size);
 
 /* The same initialisation on a record whose word is at +8 and the bytes from 0x0F (PS1-layout). */
 typedef struct {
