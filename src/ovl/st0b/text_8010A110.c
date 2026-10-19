@@ -3269,7 +3269,34 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113D00);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113E24);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113F64);
+void func_80113F64(StgRec *r) {
+    StgFx *arg0 = (StgFx *)r;
+    StgFx *fx;
+
+    if (arg0->f0F == 1) {
+        if (!(arg0->f09 & 7)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = arg0->f2;
+                fx->f3 = arg0->f3;
+                fx->f0C = arg0->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f0D = 1;
+                fx->f0E = 0x40 - (rand() & 0xF);
+                fx->f0F = arg0->f0F;
+                fx->f1C = arg0->f1C - (rand() & 0x7F);
+                fx->f20 = arg0->f20 - (rand() & 0x7F);
+                fx->f1E = arg0->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f14 = 0x3D48004E;
+                fx->f18 = 0x2E404040;
+                fx->f22 = 0x20;
+                fx->f23 = 0;
+                fx->f24 = (rand() & 0x3F) + 0xDC;
+            }
+        }
+        arg0->f09 += rand() & 3;
+    }
+}
 
 /* The record func_8011408C steps (a falling debris piece: PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
 typedef struct {
