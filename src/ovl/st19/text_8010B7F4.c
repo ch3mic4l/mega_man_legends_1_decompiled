@@ -255,7 +255,159 @@ void func_8010A0BC(StgRec *arg0);
 extern u32 D_80118164[];
 void func_8010AEBC(StgFx *arg0);
 void func_8010B320(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010B7F4);
+void func_8001D648(u32);
+void func_8010B474(StgRec *);
+extern u8 D_80118198[];
+
+/* The sub-record at 0xCC as this handler sees it (PS1-layout: offsets from 0xCC). */
+typedef struct {
+    u8 pad00[0x10];
+    s32 f10;        /* 0x10 */
+    s32 f14;        /* 0x14 */
+    u8 pad18[0x8];
+    u8 f20;         /* 0x20 */
+    s8 f21;         /* 0x21 */
+    u8 f22;         /* 0x22 */
+    u8 f23;         /* 0x23 */
+} StgSubCC24;
+PS1_LAYOUT(StgSubCC24, 0x24);
+
+void func_8010B7F4(StgRec *r) {
+    StgSubCC24 *sub = (StgSubCC24 *)((u8 *)r + 0xCC); /* PS1-layout */
+    u8 st;
+    s32 idx;
+    s32 v;
+
+    switch ((u8)r->fEC) {
+    case 2:
+        st = r->state;
+        if (st == 0) {
+            if (!(D_80098A58 & 0x08000000)) {
+                func_80053A08(0, 0x17);
+                r->f44 = 0;
+                r->state = r->state + 1;
+            }
+        } else if (st == 1) {
+            if (!(sub->f22 & 1) && !(D_80098A58 & 0x08000000)) {
+                r->state = st + 1;
+                func_8001D648(0x140006);
+            }
+        } else if (st == 2) {
+            func_80053A08(0, 0x16);
+            r->state = r->state + 1;
+        } else if (st == 3) {
+            if (!(D_80098A58 & 0x08000000)) {
+                r->f09 = 0;
+                func_8001A050(0x17C, &r->pos);
+                r->f44 = 0;
+                func_8010B474(r);
+                r->state = 0;
+            }
+        }
+        break;
+    case 5: /* cases 5 and 7 share the state step, the contact branch and the tail (as the asm lays them out: gotos are the only form that matches) */
+        if (!(sub->f22 & 2)) {
+            goto step_state;
+        }
+        goto contact;
+    case 7:
+        if (sub->f22 & 4) {
+            goto contact;
+        }
+step_state:
+        r->state = r->state + 1;
+        goto check_state;
+contact:
+        if (sub->f23 == 0) {
+            func_8001A050(0x17D, &r->pos);
+            sub->f23 = 1;
+        }
+        r->f44 = 0;
+check_state:
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub->f23 = 0;
+            func_8010B474(r);
+            r->state = 0;
+        }
+        break;
+    case 10:
+        if (!(sub->f22 & 8)) {
+            r->state = r->state + 1;
+        } else {
+            if (sub->f23 == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub->f23 = 1;
+            }
+            r->f44 = 0;
+        }
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub->f23 = 0;
+            func_8010B474(r);
+            r->state = 0;
+            func_8001D648(0x140009);
+        }
+        break;
+    case 12:
+        st = r->state;
+        if (st == 0) {
+            if (sub->f23 == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub->f23 = 1;
+            }
+            if (!(D_80098A58 & 0x08000000)) {
+                r->state = r->state + 1;
+                func_80053A08(0, 0x18);
+                idx = sub->f20 * 8;
+                v = func_800302E4(D_80118198 + idx, D_80118198 + 0x10 + idx);
+                sub->f10 = v;
+                sub->f14 = v;
+                r->f44 = 0;
+            }
+        } else if (st == 1) {
+            if (!(D_80098A58 & 0x08000000)) {
+                r->f09 = 4;
+                func_8001A050(0x17B, &r->pos);
+                r->state = r->state + 1;
+            }
+        } else {
+            if (sub->f21 != 0) {
+                sub->f21 = sub->f21 - 1;
+            } else {
+                r->f09 = 1;
+                r->f4C = 0xF;
+                func_8001A050(0x17E, &r->pos);
+                r->state = 0;
+            }
+        }
+        break;
+    case 13:
+        if (r->f44 > 0) {
+            func_8002FEA4((u8 *)r, r->f44, 0, 0);
+            r->f44 -= r->f4C;
+        } else {
+            r->f03 = 1;
+            r->f44 = 0;
+            r->f08 = 0;
+            r->f09 = 0;
+            r->state = 0;
+            D_800C1B89[0] = 0xC;
+            D_800C1B8A[0] = 0;
+        }
+        break;
+    default:
+        r->f09 = 0;
+        func_8010B474(r);
+        break;
+    }
+}
 
 void func_8010BD20(StgMove *arg0);
 extern u8 D_801181A8[];
