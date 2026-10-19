@@ -859,7 +859,7 @@ void func_80103578(StgRec *arg0) {
             pl->savedFix.x = 0x1CDC0000;
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x50400000;
-            func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
             pl->savedRot.y = 0x59C;
             /* the stores below are repeated in each arm: with a shared tail the constants get another register */
             pl->savedRot.x = 0;
@@ -869,7 +869,7 @@ void func_80103578(StgRec *arg0) {
             pl->savedFix.x = 0x170B0000;
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x5E9F0000;
-            func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
             pl->savedRot.y = 0x1D1;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
@@ -965,13 +965,13 @@ void func_80103578(StgRec *arg0) {
                 pl->savedFix.x = 0x1BDA0000;
                 pl->savedFix.y = 0xFFFF0000;
                 pl->savedFix.z = 0x50FD0000;
-                func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+                func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
                 pl->savedRot.y = 0x315;
             } else {
                 pl->savedFix.x = 0x16100000;
                 pl->savedFix.y = 0xFFFF0000;
                 pl->savedFix.z = 0x5D7D0000;
-                func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+                func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
                 pl->savedRot.y = 0xFCF;
             }
             pl->savedRot.x = 0;
