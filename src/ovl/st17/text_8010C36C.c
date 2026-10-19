@@ -1547,7 +1547,82 @@ void func_80110DAC(StgRec *arg0) {
     func_801114E4(arg0, temp_a1, arg0->f0B);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80110E58);
+extern s32 D_8011C110[];
+extern s32 D_8011C11C[];
+void Stg_row_prims_emit(u8 *obj);
+
+/* The record up to the end of the trail of the last six positions at 0xD4 (PS1-layout view over a StgRec; the newest entry is hist[0]). */
+typedef struct {
+    u8 pad0[0xD4];
+    StgPos hist[6]; /* 0xD4 */
+} StgTrail;
+PS1_LAYOUT(StgTrail, 0x104);
+
+void func_80110E58(StgRec *r) {
+    SVECTOR dir;
+    StgPos from;
+    StgTrail *tr;
+    s32 hit;
+    u8 left;
+
+    hit = func_80049C24((u8 *)r);
+    if (hit != 0) {
+        func_80037738(hit, D_8011C11C[r->f0D]);
+    }
+    if (hit != 0 || (r->f9C & 0x02000000)) {
+        r->f0B = 0x18;
+        r->fCC = 0;
+        r->f08 = r->f08 + 1;
+        func_8001A050(0xF2, &r->pos);
+        return;
+    }
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    tr = (StgTrail *)r; /* PS1-layout */
+    if (r->f0C >= 0) {
+        *(u16 *)&r->f90 = r->pos.x;
+        *((u16 *)&r->f90 + 1) = r->pos.y;
+        *(u16 *)&r->f94 = r->pos.z;
+        tr->hist[0] = r->pos;
+        tr->hist[1] = tr->hist[0];
+        tr->hist[2] = tr->hist[1];
+        tr->hist[3] = tr->hist[2];
+        tr->hist[4] = tr->hist[3];
+        tr->hist[5] = tr->hist[4];
+        return;
+    }
+    left = r->f0B - 1;
+    r->f0B = left;
+    if (left == 0) {
+        func_800318D8((u8 *)r);
+    } else {
+        func_8011134C(&from, r);
+        func_80033F04(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
+        *(SVECTOR *)((u8 *)r + 0xA4) = dir; /* PS1-layout */
+        r->f44 = (dir.vx * 0x19) >> 2;
+        r->f46 = (dir.vy * 0x19) >> 2;
+        r->f48 = (dir.vz * 0x19) >> 2;
+        r->f1C += (u32)(s32)r->f44 << 8;
+        r->f20 += (u32)(s32)r->f46 << 8;
+        r->f24 += (u32)(s32)r->f48 << 8;
+        func_80030150((s32 *)((u8 *)r + 0x1C), (s16 *)&r->pos); /* PS1-layout */
+        Stg_row_prims_emit((u8 *)r);
+        tr->hist[5] = tr->hist[4];
+        tr->hist[4] = tr->hist[3];
+        tr->hist[3] = tr->hist[2];
+        tr->hist[2] = tr->hist[1];
+        tr->hist[1] = tr->hist[0];
+        tr->hist[0] = r->pos;
+        *(u16 *)&r->f90 = r->pos.x;
+        *((u16 *)&r->f90 + 1) = r->pos.y;
+        *(u16 *)&r->f94 = r->pos.z;
+    }
+    if (r->f00 & 1) {
+        func_800341BC((u8 *)&r->pos, 0xC0, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, D_8011C110[r->f0D] | 0x49000000, 0, 0x80);
+    }
+    r->f9C = 0;
+}
+
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111298);
 
