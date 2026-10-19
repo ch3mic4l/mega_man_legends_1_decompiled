@@ -751,7 +751,7 @@ void func_80101B30(StgRec *arg0) {
     }
 }
 
-void func_80101C00(void) {
+void func_80101C00(StgRec *arg0) {
     u8 *var_s0;
     s32 var_s1;
 
