@@ -400,7 +400,28 @@ void func_8011656C(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x108) = st; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_8011661C);
+void func_8011661C(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout; the original keeps arg0 + 0xCC in a register and reads +0xA (= 0xD6) through it; two reads from arg0 + 0xD6 do not match */
+
+    if (arg0->f56 == *(s16 *)((u8 *)arg0 + 0xD6) /* PS1-layout */) {
+        func_8011600C(arg0);
+        return;
+    }
+    if (arg0->f54 != 0) {
+        if (arg0->f54 >= 0x800) {
+            arg0->f54 += 0x20;
+        } else {
+            arg0->f54 -= 0x20;
+        }
+        arg0->f54 &= 0xFFF;
+    }
+    if (*(s16 *)(sub + 0xA) /* PS1-layout: record +0xD6 */ < arg0->f56) {
+        arg0->f56 -= 0x40;
+    } else {
+        arg0->f56 += 0x40;
+    }
+    arg0->f56 &= 0xFFF;
+}
 
 void func_801166C4(StgRec *arg0) {
     StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
