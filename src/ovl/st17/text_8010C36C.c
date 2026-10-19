@@ -1748,10 +1748,107 @@ void func_80112874(ObjHdr *h) {
     func_80051BAC((u8 *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801128C4);
-
+extern s8 D_800B56B7[], D_800B56B8[];
+extern u8 D_8011C23C[];
 void func_80112F88(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
+
+typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
+PS1_LAYOUT(St17P16, 16);
+
+void func_801128C4(StgRec *r) {
+    SVECTOR rot;
+    VECTOR vec;
+    MATRIX *mtx;
+    u16 x;
+    u16 y;
+    u16 z;
+
+    /* matching form: this store order (the table address last) fixes the register allocation of the first lines */
+    r->f00 |= 6;
+    r->f06 |= 0x20;
+    r->fC4 = 0;
+    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    r->f78 = PS1_A(D_8011C23C);
+    if (r->f03 & 0x40) {
+        rot.vx = r->f66;
+    } else {
+        Nearobj_mask_clear(r->f0D);
+        rot.vx = func_80039B80();
+    }
+    rot.vy = r->f64 & 0xFFF;
+    rot.vz = 0; /* stored after vy: the zero store sits behind the f64 load */
+    if (r->f03 & 0x40) {
+        rot.vx += ((rand() & 7) - 4) * 2;
+        rot.vy += ((rand() & 7) - 4) * 2;
+    } else {
+        switch (D_800B56B8[0]) {
+        case 0:
+            rot.vx += ((rand() & 3) - 2) * 2;
+            rot.vy += ((rand() & 3) - 2) * 2;
+            break;
+        case 1:
+            rot.vx += ((rand() & 7) - 4) * 2;
+            rot.vy += ((rand() & 7) - 4) * 2;
+            break;
+        case 2: /* kept apart from default: without it the compare chain changes (5 differing lines) */
+        default:
+            rot.vx += ((rand() & 0xF) - 8) * 2;
+            rot.vy += ((rand() & 0xF) - 8) * 2;
+            break;
+        }
+    }
+    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    RotMatrixYXZ(&rot, mtx);
+    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order changes three lines */
+    vec.vy = 0x1000;
+    vec.vz = 0x1000;
+    vec.vx = 0x1000;
+    ScaleMatrix(mtx, &vec);
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = -0x1000;
+    ApplyMatrix(mtx, &rot, &vec);
+    if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
+        r->f44 = (u32)(vec.vx * 0xF) >> 1;
+        r->f46 = (u32)(vec.vy * 0xF) >> 1;
+        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+    } else {
+        r->f44 = (u32)(vec.vx * 0x19) >> 2;
+        r->f46 = (u32)(vec.vy * 0x19) >> 2;
+        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+    }
+    r->f4C = 0;
+    r->f4E = 0;
+    r->f50 = 0;
+    r->f7C = 0;
+    if (r->f03 & 0x40) {
+        r->f1C += r->f44 * 0x1C0;
+        r->f20 += r->f46 * 0x1C0;
+        r->f24 += r->f48 * 0x1C0;
+    }
+    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    r->pos.x = x;
+    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+    r->pos.y = y;
+    r->fAE = y;
+    r->pos.z = z;
+    r->fB0 = z;
+    *(St17P16 *)((u8 *)r + 0x34) = *(St17P16 *)((u8 *)r + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
+    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    r->fB4 = 0x02808080;
+    r->f02 = 0x82;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f02 = 0x2E;
+    r->f0B = func_80037634(D_800B51B0, 2);
+    r->f08++;
+    func_80112F88(r, 0);
+    Stg_near_obj_register(r);
+    func_8001A050(0x120, &r->pos);
+}
+
 void func_80112CCC(StgRec *r) {
     u16 x;
     u16 y;
