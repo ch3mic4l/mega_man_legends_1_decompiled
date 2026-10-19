@@ -600,7 +600,42 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105234);
 
 void func_801052E8(StgHdlRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_801052F0);
+void func_801052F0(StgHdlRec *h) {
+    StgRec *r = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (r->f10 == 0) {
+        pl->savedPos.x = -0x4E;
+        pl->savedPos.y = -1; /* store order kept for the match: with savedFix.x right after savedPos.x the -1/-0x51 constants load after the first store */
+        pl->savedPos.z = -0x51;
+        pl->savedFix.x = -0x4E0000;
+        pl->savedFix.y = -0x10000;
+        pl->savedFix.z = -0x510000;
+        pl->savedRot.y = 0x800;
+        pl->f448 = 0x30;
+        func_8001EAE8(D_80123EFC);
+        PS1_P(StgRec, r->f24)->f03 = 0;
+        PS1_P(StgRec, r->f24)->pos.x = 0x51;
+        PS1_P(StgRec, r->f24)->pos.y = -1;
+        PS1_P(StgRec, r->f24)->pos.z = -0x51;
+        PS1_P(StgRec, r->f24)->f1C = 0x510000;
+        PS1_P(StgRec, r->f24)->f20 = 0xFFFF0000;
+        PS1_P(StgRec, r->f24)->f24 = 0xFFAF0000;
+        PS1_P(StgRec, r->f24)->f56 = 0x800;
+        PS1_P(StgRec, r->f24)->f0E = 0;
+        PS1_P(StgRec, r->f24)->f0D = 1;
+        PS1_P(StgRec, r->f24)->f44 = 0;
+        func_8001EAE8(D_80123EFC + 0x14); /* PS1-layout: spawn record 1 of 0x14 bytes */
+        func_8001EAE8(D_80123EFC + 0x28); /* PS1-layout: spawn record 2 of 0x14 bytes */
+        func_8001EAE8(D_80123EFC + 0x3C); /* PS1-layout: spawn record 3 of 0x14 bytes */
+        PS1_P(StgRec, r->f28)->f56 = 0;
+        PS1_P(StgRec, r->f28)->f44 = 0;
+        PS1_P(StgRec, r->f2C)->f56 = 0;
+        PS1_P(StgRec, r->f2C)->f44 = 0;
+        PS1_P(StgRec, r->f30)->f56 = 0x800;
+        PS1_P(StgRec, r->f30)->f44 = 0;
+    }
+}
 
 void func_801054A0(void) {}
 
