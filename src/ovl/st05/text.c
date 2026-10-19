@@ -673,9 +673,9 @@ void func_80101C24(StgRec *arg0) {
         pl->savedRot.x = 0;
         pl->savedRot.z = 0;
         pl->f00 |= 2;
-        pl->savedFix.x = pl->savedPos.x << 16;
-        pl->savedFix.y = pl->savedPos.y << 16;
-        pl->savedFix.z = pl->savedPos.z << 16;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
         pl->f09++;
         pl->fBD |= 0x10;
         arg0->f06++;
@@ -684,7 +684,7 @@ void func_80101C24(StgRec *arg0) {
         obj = (StgRec *)func_80031498();
         if (obj != NULL) {
             obj->f00 = 1;
-            *(s32 *)&obj->f0C = 0; /* PS1-layout: f0C..f0F cleared as one word */
+            *(s32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
             obj->f0F = 1;
             obj->pos.x = 0x400;
             obj->pos.y = -1;
@@ -692,12 +692,12 @@ void func_80101C24(StgRec *arg0) {
             obj->f02 = 0;
             obj->f04 = 0;
             obj->f03 = 0;
-            *(s32 *)&obj->f08 = 0; /* PS1-layout: f08..f0B */
-            *(s32 *)&obj->f44 = 0; /* PS1-layout: f44, f46 */
-            *(s32 *)&obj->f48 = 0; /* PS1-layout: f48, f4A */
-            obj->f1C = obj->pos.x << 16;
-            obj->f20 = obj->pos.y << 16;
-            obj->f24 = obj->pos.z << 16;
+            *(s32 *)((u8 *)obj + 0x8) = 0; /* PS1-layout: f08..f0B */
+            *(s32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: f44, f46 */
+            *(s32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48, f4A */
+            obj->f1C = (u32)(s32)obj->pos.x << 16;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+            obj->f24 = (u32)(s32)obj->pos.z << 16;
         }
         obj->fB0 = 0;
         obj->f6E = 0;
@@ -766,7 +766,6 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 
-void func_801028D0(s32);
 
 void func_80101FC0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -802,7 +801,6 @@ void func_80102008(StgHdlRec *h) {
     }
 }
 
-void func_801028D0(s32 arg0);
 
 void func_801020B4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -1209,7 +1207,6 @@ void func_80102A6C(StgRec *arg0) {
     PS1_FN(StgFn, D_8012EF08[arg0->f04])(arg0);
 }
 
-void func_8002EE90(s32 a, s32 b);
 extern u8 D_8012EF50[];
 extern u8 D_8012F144[];
 

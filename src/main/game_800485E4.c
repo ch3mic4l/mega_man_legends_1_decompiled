@@ -7042,11 +7042,12 @@ void func_8005C258(void) {
     D_8009801C = 0;
 }
 
+extern u32 D_80098B18;
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a
  * jump table (the switch on D_8009800C). */
 extern s32 D_80098010, D_80098014, D_80098018;
-extern u32 D_80098B18;
 extern s8 D_800B5321[];
 void func_8005C720(u8 *arg0);
 void func_8005C868(u8 *arg0);
@@ -7299,14 +7300,13 @@ void func_8005C978(u8 *arg0) {
 void func_8005C9B4(void) {
 }
 
+void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* Matching: 100 differing lines on a first attempt (the original addresses each gauge block through its own lui-addressed symbol). */
-extern u32 D_80098B18;
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 extern u8 D_8008D570[], D_8008D37C[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
-
-void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
 
 /* Draws the gauge for the object `obj` (PS1-layout: +8 the animation frame 0..11, +9 and +0xC/+0xD counters and states, +0xE set when the
  * position is at +0x14, +0x16, else (8, 0x88)): sets bit 0 of D_80098B18, steps the frame and, while +0xC is set, draws that frame's sprite
@@ -7438,8 +7438,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CCF4);
 
 extern u8 D_8008D688[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
 void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
-void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
-extern u32 D_80098B18;
 
 /* Draws the bar of a HUD record (called by func_8005C2B8 for the records 2..4 with bit 1 set; PS1-layout: +0xC the scale shift in the high nibble and the
  * sprite block 0..n in the low one, +0xD set: +0x18/+0x1A offset the position, +0xE set: the position is at +0x14/+0x16, else (0x120, 0x10), +0x10 a word
@@ -7452,28 +7450,29 @@ void func_8005CEFC(u8 *arg0) {
     s32 off;
     u8 *capp;
 
+    /* PS1-layout: the HUD record arg0 as bytes: +0xC scale and block, +0xD and +0xE flags, +0x10 word, +0x14..+0x1A halfwords, +0x20 object address */
     capp = PS1_P(u8, *(u32 *)(arg0 + 0x20)) + 0x6E; /* PS1-layout */
     D_80098B18 |= 4;
     cap = *(s16 *)capp;
-    sh = arg0[0xC] >> 4;
+    sh = arg0[0xC] >> 4; /* PS1-layout */
     mask = (1 << sh) - 1;
     if (cap > 0) {
         units = (u32)(cap + mask) >> sh;
     } else {
         units = 0;
     }
-    filled = *(s16 *)(PS1_P(u8, *(u32 *)(arg0 + 0x20)) + 0xB0) >> sh;
-    type = arg0[0xC] & 0xF;
-    if (arg0[0xE] != 0) {
-        x = *(s16 *)(arg0 + 0x14);
-        y = *(s16 *)(arg0 + 0x16);
+    filled = *(s16 *)(PS1_P(u8, *(u32 *)(arg0 + 0x20)) + 0xB0) >> sh; /* PS1-layout */
+    type = arg0[0xC] & 0xF; /* PS1-layout */
+    if (arg0[0xE] != 0) { /* PS1-layout */
+        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
+        y = *(s16 *)(arg0 + 0x16); /* PS1-layout */
     } else {
         x = 0x120;
         y = 0x10;
     }
-    if (arg0[0xD] != 0) {
-        x += *(s16 *)(arg0 + 0x18);
-        y += *(s16 *)(arg0 + 0x1A);
+    if (arg0[0xD] != 0) { /* PS1-layout */
+        x += *(s16 *)(arg0 + 0x18); /* PS1-layout */
+        y += *(s16 *)(arg0 + 0x1A); /* PS1-layout */
     }
     off = type * 100;
     ys = (s16)y;
@@ -7481,8 +7480,8 @@ void func_8005CEFC(u8 *arg0) {
     left = (s16)(x - filled);
     func_8005D298(D_8008D688 + 0x14 + off, left, ys, 0);
     if (units > 0) {
-        func_8005D39C(D_8008D688 + 0x3C + off, (s16)(x - units + 1), ys, (u16)((*(u16 *)(D_8008D6CE + off) << 8) | units), *(u32 *)(arg0 + 0x10));
-        func_8005D39C(D_8008D688 + 0x50 + off, (s16)(x - units), ys, ((*(u16 *)(D_8008D6E2 + off) << 8) | 1) & 0xFF01, *(u32 *)(arg0 + 0x10));
+        func_8005D39C(D_8008D688 + 0x3C + off, (s16)(x - units + 1), ys, (u16)((*(u16 *)(D_8008D6CE + off) << 8) | units), *(u32 *)(arg0 + 0x10)); /* PS1-layout */
+        func_8005D39C(D_8008D688 + 0x50 + off, (s16)(x - units), ys, ((*(u16 *)(D_8008D6E2 + off) << 8) | 1) & 0xFF01, *(u32 *)(arg0 + 0x10)); /* PS1-layout */
     }
     func_8005D298(D_8008D688 + 0x28 + off, left, ys, (u16)((*(u16 *)(D_8008D6BA + off) << 8) | filled));
 }

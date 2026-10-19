@@ -105,54 +105,54 @@ static void model(u8 *img, u32 r, Flaw f) {
     u32 flags;
     u32 mode;
 
-    if (f == F_RESTART_BIT0 ? (R[0xD] & 1) != 0 : (s8)R[0xD] != 0) {
-        R[0xD] = 0;
+    if (f == F_RESTART_BIT0 ? (R[0xD] & 1) != 0 : (s8)R[0xD] != 0) { /* PS1-layout */
+        R[0xD] = 0; /* PS1-layout */
         if (f != F_RESTART_KEEP_B) {
-            R[0xB] = 0;
+            R[0xB] = 0; /* PS1-layout */
         }
         if (f != F_RESTART_NO_MODE) {
-            R[0xA] = R[0xE];
+            R[0xA] = R[0xE]; /* PS1-layout */
         }
     }
-    mode = R[0xA];
-    if (R[0xB] == 0) {
-        R[0xB] = 1;
+    mode = R[0xA]; /* PS1-layout */
+    if (R[0xB] == 0) { /* PS1-layout */
+        R[0xB] = 1; /* PS1-layout */
         if (f != F_F04_KEEP) {
-            put16(B + 4, 0);
+            put16(B + 4, 0); /* PS1-layout */
         }
         flags = get16(B);
         switch (mode) {
         case 0:
-            R[0xAC] = 4;
-            put16(B + 0xC, 7);
+            R[0xAC] = 4; /* PS1-layout */
+            put16(B + 0xC, 7); /* PS1-layout */
             put16(B, f == F_MODE0_KEEP_BIT0 ? flags : flags & ~1u);
-            put16(B + 0x10, 0xC);
-            put16(B + 0xE, 0xFF);
-            put16(B + 0x12, 0xFF);
+            put16(B + 0x10, 0xC); /* PS1-layout */
+            put16(B + 0xE, 0xFF); /* PS1-layout */
+            put16(B + 0x12, 0xFF); /* PS1-layout */
             put32(img + OUT, get32(img + (f == F_SWAP_90_94 ? W94 : W90)));
             break;
         case 3:
-            R[0xAC] = 5;
-            put16(B + 0xC, 8);
+            R[0xAC] = 5; /* PS1-layout */
+            put16(B + 0xC, 8); /* PS1-layout */
             break;
         case 5:
-            R[0xAC] = 6;
-            R[0x108] = 0x13;
-            put16(B + 0x10, 0xF);
-            put16(B + 0xC, 9);
+            R[0xAC] = 6; /* PS1-layout */
+            R[0x108] = 0x13; /* PS1-layout */
+            put16(B + 0x10, 0xF); /* PS1-layout */
+            put16(B + 0xC, 9); /* PS1-layout */
             put32(img + OUT, get32(img + (f == F_SWAP_90_94 ? W90 : W94)));
             break;
         case 6:
-            R[0xAC] = 7;
-            R[0x108] = 4;
+            R[0xAC] = 7; /* PS1-layout */
+            R[0x108] = 4; /* PS1-layout */
             break;
         case 8:
-            put16(B + 0x10, 4);
-            put16(B + 0xC, 0xB);
+            put16(B + 0x10, 4); /* PS1-layout */
+            put16(B + 0xC, 0xB); /* PS1-layout */
             put32(img + OUT, get32(img + (f == F_B8C_FOR_B90 ? W8C : W90)));
             break;
         case 9:
-            put16(B + 0xC, 7);
+            put16(B + 0xC, 7); /* PS1-layout */
             put16(B, f == F_MODE9_NO_FLAG ? flags : flags | 4);
             put32(img + OUT, get32(img + W8C));
             break;
@@ -165,9 +165,9 @@ static void model(u8 *img, u32 r, Flaw f) {
         u32 i;
 
         if (f != F_F04_NOINC) {
-            put16(B + 4, get16(B + 4) + 1);
+            put16(B + 4 /* PS1-layout */, get16(B + 4 /* PS1-layout */) + 1);
         }
-        n = get16(B + 4);
+        n = get16(B + 4); /* PS1-layout */
         c = f == F_COUNT_BYTE ? (s32)(n & 0xFF) : (s16)n;
         for (i = 0; i < NEV; i++) {
             const Ev *e = &EV[i];
@@ -187,21 +187,21 @@ static void model(u8 *img, u32 r, Flaw f) {
                 put16(B, flags | 4);
                 break;
             case CLR4:
-                put16(B + 0x10, e->arg);
+                put16(B + 0x10, e->arg); /* PS1-layout */
                 put16(B, f == F_CLR4_KEEPS ? flags : flags & ~4u);
                 break;
             case F0C:
-                put16(B + 0xC, e->arg);
+                put16(B + 0xC, e->arg); /* PS1-layout */
                 break;
             case FAC:
-                R[0xAC] = (u8)e->arg;
+                R[0xAC] = (u8)e->arg; /* PS1-layout */
                 break;
             case FAD0:
-                R[0xAD] = 0;
+                R[0xAD] = 0; /* PS1-layout */
                 break;
             case BIT0:
                 put16(B, flags | 1);
-                R[9] = 1;
+                R[9] = 1; /* PS1-layout */
                 break;
             }
         }
@@ -245,11 +245,11 @@ static void run_c(u32 r) {
 /* the windows the function can touch: the record, the globals it reads and writes; the sweep restores them in `img` from `base` */
 static void restore(u8 *img, u32 r) {
     memcpy(img + r, base + r, WIN);
-    memcpy(img + 0x00131B80, base + 0x00131B80, 0x20);
-    memcpy(img + 0x00137F80, base + 0x00137F80, 0x10);
+    memcpy(img + 0x00131B80, base + 0x00131B80, 0x20); /* PS1-layout */
+    memcpy(img + 0x00137F80, base + 0x00137F80, 0x10); /* PS1-layout */
 }
 static int window_equal(const u8 *a, const u8 *b, u32 r) {
-    return memcmp(a + r, b + r, WIN) == 0 && memcmp(a + 0x00131B80, b + 0x00131B80, 0x20) == 0 && memcmp(a + 0x00137F80, b + 0x00137F80, 0x10) == 0;
+    return memcmp(a + r, b + r, WIN) == 0 && memcmp(a + 0x00131B80 /* PS1-layout */, b + 0x00131B80 /* PS1-layout */, 0x20) == 0 && memcmp(a + 0x00137F80 /* PS1-layout */, b + 0x00137F80 /* PS1-layout */, 0x10) == 0;
 }
 
 static int rejected[F_NFLAW];

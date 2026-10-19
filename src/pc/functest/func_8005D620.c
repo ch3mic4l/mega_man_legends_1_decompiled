@@ -76,23 +76,23 @@ static void model(u8 *img, u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, Flaw f) {
     }
     for (i = first; i < last; i++) {
         u8 *row = img + ROW0 + i * RSZ;
-        u8 st = row[0];
+        u8 st = row[0]; /* PS1-layout */
 
         if (f == F_STATE_UNSIGNED_HI ? (st == 0 || st >= 0x80) : st == 0) {
-            put16(row + 0x18, f == F_SWAP_HALVES ? a2 : a1);
-            put16(row + 0x1A, f == F_SWAP_HALVES ? a1 : a2);
+            put16(row + 0x18, f == F_SWAP_HALVES ? a2 : a1); /* PS1-layout */
+            put16(row + 0x1A, f == F_SWAP_HALVES ? a1 : a2); /* PS1-layout */
             if (f != F_NO_COUNT) {
                 put32(img + CNT, get32(img + CNT) + 1);
             }
-            row[0] = f == F_STATE_1 ? 1 : 3;
-            row[0xD] = f == F_D85_ZERO ? 0 : 1;
+            row[0] = f == F_STATE_1 ? 1 : 3; /* PS1-layout */
+            row[0xD] = f == F_D85_ZERO ? 0 : 1; /* PS1-layout */
             if (f == F_A3_WORD) {
-                put32(row + 0xC, a3);
+                put32(row + 0xC, a3); /* PS1-layout */
             } else {
-                row[0xC] = (u8)(f == F_A3_AS_A2 ? a2 : a3);
+                row[0xC] = (u8)(f == F_A3_AS_A2 ? a2 : a3); /* PS1-layout */
             }
             put32(img + ROW0 + (f == F_WORD10_ROW0 ? 0 : i * RSZ) + 0x10, a4);
-            put32(row + 0x20, f == F_ADDR_LOW ? a0 - PS1_KSEG0_BASE : a0);
+            put32(row + 0x20, f == F_ADDR_LOW ? a0 - PS1_KSEG0_BASE : a0); /* PS1-layout */
             return;
         }
     }
@@ -203,14 +203,14 @@ void functest_func_8005D620(void) {
         if (w->row >= 0) {
             u8 *row = want + ROW0 + (u32)w->row * RSZ;
 
-            put16(row + 0x18, w->a1);
-            put16(row + 0x1A, w->a2);
+            put16(row + 0x18, w->a1); /* PS1-layout */
+            put16(row + 0x1A, w->a2); /* PS1-layout */
             put32(want + CNT, w->cnt + 1);
-            row[0] = 3;
-            row[0xD] = 1;
-            row[0xC] = (u8)w->a3;
-            put32(row + 0x10, w->a4);
-            put32(row + 0x20, PS1_KSEG0_BASE + OBJ);
+            row[0] = 3; /* PS1-layout */
+            row[0xD] = 1; /* PS1-layout */
+            row[0xC] = (u8)w->a3; /* PS1-layout */
+            put32(row + 0x10, w->a4); /* PS1-layout */
+            put32(row + 0x20, PS1_KSEG0_BASE + OBJ); /* PS1-layout */
         }
         ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
         if (!ok) {
