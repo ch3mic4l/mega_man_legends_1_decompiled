@@ -465,7 +465,7 @@ void func_801091F0(s32 arg0, s32 arg1) {
     u32 *packet;
     s32 drift;
 
-    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = arg1 - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
