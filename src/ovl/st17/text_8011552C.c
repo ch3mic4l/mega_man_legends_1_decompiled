@@ -1027,7 +1027,15 @@ void func_801173C4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117420);
+void func_80117420(StgRec *arg0) {
+    if (arg0->f10 == 0) {
+        D_800BBA90 = 0;
+        func_80117BEC(2, 1);
+        D_800BBAC8[0] = 3;
+        func_80031824(PS1_P(u8, arg0->f28));
+        func_8001EAE8(D_8012123C);
+    }
+}
 
 extern s32 D_800BC7D4;
 extern u8 D_801212F0[];
