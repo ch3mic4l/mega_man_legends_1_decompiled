@@ -1395,7 +1395,19 @@ void func_8010F020(StgRec *arg0) {
     PS1_FN(StgFn, D_8011E134[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F05C);
+void func_8010F05C(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+
+    if (sub->flags & 8) {
+        arg0->fAC = 0xD;
+    } else {
+        arg0->fAC = 0xA;
+    }
+    arg0->f74 = 1;
+    sub->f4 = 0;
+    sub->f6 = 0;
+    arg0->f09++;
+}
 
 /* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
 void func_8010F0A4(StgRec *r) {
