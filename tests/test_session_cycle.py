@@ -2080,6 +2080,7 @@ def test_every_builtin_placeholder_is_accepted_dim(text):
     "  ⏵⏵ auto mode on (shift+tab to cycle)" + " " * 80 + "Ctrl+Y to paste deleted text\n" + " " * 80 + "/rc",
     "  ⏵⏵ auto mode on · 2 shells · ↓ to manage",
     "  ⏵⏵ auto mode on · 1 shell · ↓ to manage",
+    "  ⏵⏵ auto mode on (shift+tab to cycle)\n           ✔ Update installed · Restart to update",
     "  /rc",
     "",
 ])
