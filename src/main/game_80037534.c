@@ -219,7 +219,12 @@ void func_80038370(s32 *arg0, s32 *arg1) {
     func_80037FB4(arg0, dist, yaw, -ratan2(arg1[1] - arg0[1], dist));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384A4);
+/* The camera's aim for an object: copies the 16-byte camera vector arg0 to D_800A39A0 and aims at arg1 (func_80038370 copies it again). arg2 and
+ * arg3 are not used. */
+void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3) {
+    memcpy(D_800A39A0, arg0, 16);
+    func_80038370(arg0, arg1);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384F0);
 
