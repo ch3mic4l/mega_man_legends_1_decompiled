@@ -867,7 +867,7 @@ void func_80117950(StgRec *arg0, s32 cur) {
             }
             func_8002D320(arg0->f88, 0xE000D, func_8002D404(PS1_P(s8, arg1->tab0)[arg1->pos0], 0x3E, 0x3A, 4));
             arg1->wait0 = PS1_P(u8, arg1->tab0)[arg1->pos0 + 1];
-            arg1->pos0 = (u8)arg1->pos0 + 2; /* the original reloads the position as an unsigned byte (lbu) */
+            arg1->pos0 = arg1->pos0 + 2;
         }
     } else {
         arg1->wait0 = arg1->wait0 - 1;
@@ -879,7 +879,7 @@ void func_80117950(StgRec *arg0, s32 cur) {
             }
             func_8002D320(arg0->f88, 0x10000F, func_8002D404(PS1_P(s8, arg1->tab1)[arg1->pos1], 0x3E, 0x3A, 4));
             arg1->wait1 = PS1_P(u8, arg1->tab1)[arg1->pos1 + 1];
-            arg1->pos1 = (u8)arg1->pos1 + 2; /* same lbu reload as track 0 */
+            arg1->pos1 = arg1->pos1 + 2;
         }
     } else {
         arg1->wait1 = arg1->wait1 - 1;

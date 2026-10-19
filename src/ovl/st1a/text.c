@@ -507,16 +507,14 @@ void func_80101C14(StgRec *arg0) {
 extern u8 D_8012EAC0[];
 
 void func_80101D40(StgRec *arg0) {
-    s8 temp_v0;
-    s8 var_s0;
+    s8 var_s0; /* matching: a signed-byte loop counter (widening the counter temporaries changes 16 lines and the size) */
 
     if (arg0->f10 == 1) {
         var_s0 = 0;
         do {
             func_8001EAE8(D_8012EAC0 + var_s0 * 0x14);
-            temp_v0 = var_s0 + 1;
-            var_s0 = temp_v0;
-        } while (temp_v0 < 7);
+            var_s0++;
+        } while (var_s0 < 7);
     }
 }
 

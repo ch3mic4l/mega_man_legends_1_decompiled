@@ -970,7 +970,7 @@ void func_80112D24(StgRec *arg0) {
         ((StgFxView *)((u8 *)arg0 + 0x8C /* PS1-layout */))->f9A = (((StgFxView *)((u8 *)arg0 + 0x8C /* PS1-layout */))->f9A + 8) & 0x3F;
         func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
         cnt = *(s8 *)&arg0->f0E;
-        if (cnt == 0 || (dec = cnt - 1, *(s8 *)&arg0->f0E = dec, ((u32)dec << 0x18) == 0)) {
+        if (cnt == 0 || (dec = cnt - 1, *(s8 *)&arg0->f0E = dec, dec == 0)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;

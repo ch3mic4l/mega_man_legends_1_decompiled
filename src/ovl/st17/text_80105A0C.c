@@ -96,7 +96,7 @@ void func_80105EC8(StgRec *arg0, s32 *arg1) {
     s32 i;
     s32 j;
     u32 cnt;
-    u32 lim;
+    u32 lim; /* matching: lim is a separate copy of cnt (using cnt changes five lines and the size) and i, j are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
     u8 v;
 
     rec = (StgRec *)arg1;

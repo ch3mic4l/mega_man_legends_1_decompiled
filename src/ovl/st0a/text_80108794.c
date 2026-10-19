@@ -379,7 +379,7 @@ void func_80108958(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
 }
 
 void func_80108B14(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i;
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
     u8 j;
     u8 n;
 
@@ -683,7 +683,7 @@ void func_8010A5B0(StgRec *arg0) {
     arg0->f02 = 0;
     arg0->f03 = 1;
     arg0->f04 = 1;
-    *(u32 *)((u8 *)arg0 + 0x8) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x8) = 0; /* PS1-layout; matching: word clears over the eight state/parameter bytes (named byte stores change eight lines and the size) */
     *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
     arg0->pos = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
     arg0->f1C = (u32)(s32)arg0->f180[1].vx << 0x10;

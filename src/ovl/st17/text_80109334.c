@@ -1103,7 +1103,7 @@ void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C1C4);
 
 void func_8010C30C(StgRec *arg0, u8 *arg1) {
-    s8 i;
+    s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size) */
     s32 off;
 
     i = 0;

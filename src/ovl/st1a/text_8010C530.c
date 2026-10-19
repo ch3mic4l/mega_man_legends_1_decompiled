@@ -588,7 +588,7 @@ void func_8010DEDC(StgRec *arg0) {
 void func_8010E5E0(StgRec *arg0);
 
 void func_8010DF28(StgRec *arg0) {
-    s16 temp_v0;
+    u16 temp_v0;
 
     if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 5) {
         func_8010E624(arg0);
@@ -596,7 +596,7 @@ void func_8010DF28(StgRec *arg0) {
     }
     temp_v0 = (u16) arg0->f37E - 1;
     arg0->f37E = temp_v0;
-    if (!(temp_v0 & 0xFFFF)) {
+    if (temp_v0 == 0) {
         func_8010E5E0(arg0);
         return;
     }
@@ -1587,7 +1587,7 @@ void func_80110CF4(StgRec *arg0) {
             arg0->f0B = 1;
             arg0->fAD = 2;
             func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        } else if ((temp_v1 & 7) < 0xA) {
+        } else if ((temp_v1 & 7) < 0xA) { /* always true ((temp_v1 & 7) < 8), so the last arm is unreachable; kept as the original code: the expected asm has the andi 7 / sltiu 0xA test and an else changes 14 lines and the size */
             arg0->fAC = 3;
             arg0->f0B = 2;
             arg0->fAD = 3;
@@ -1904,7 +1904,7 @@ void func_80112134(StgRec *arg0, StgRec *arg1) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E; matching: separate halfword stores f15C = 0x200, f15E = 0x4210 change 13 lines and the size */
     arg0->f78 = 0;
     arg0->f08 = arg0->f08 + 1;
     func_801124D0(arg0, arg1);

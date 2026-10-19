@@ -691,7 +691,7 @@ void func_80101E80(StgRec *arg0) {
     }
     t = *(u8 *)&arg0->f0C + 1;
     arg0->f0C = t;
-    arg0->f20 = rsin((s32)((u32)t << 0x18) >> 0x13) * 0xA0;
+    arg0->f20 = rsin((s8)t * 32) * 0xA0;
 }
 
 extern u32 D_80102EC0[];

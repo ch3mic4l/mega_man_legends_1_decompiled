@@ -2421,7 +2421,7 @@ void func_80115274(StgRec *arg0) {
     pl->pos.x = 0;
     pl->fix.x = 0;
     pl->fix.z = -0x1000000;
-    pl->rot.z = 0;
+    pl->rot.z = 0; /* matching: the rotation is stored z, x, y (coordinate order changes 12 lines, including the flag load scheduling) */
     pl->rot.x = 0;
     pl->rot.y = 0x800;
     pl->f00 |= 3;

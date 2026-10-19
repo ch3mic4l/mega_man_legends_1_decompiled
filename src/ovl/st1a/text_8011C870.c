@@ -860,7 +860,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121710);
 
 s32 func_801218D0(StgRec *arg0) {
     s8 n = arg0->f0F;
-    u8 i;
+    u8 i; /* matching: a byte index (an s32 i changes 13 lines and the size, though the bound is below 0x100) */
 
     for (i = 0; i < n / 8; i++) {
         if (*(u32 *)((u8 *)arg0 + 0xCC + i * 8) /* PS1-layout */ & ((u32)0xFF << PSX_TAG_LEN_SHIFT)) {
