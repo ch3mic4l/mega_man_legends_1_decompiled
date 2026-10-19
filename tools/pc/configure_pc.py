@@ -224,6 +224,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "Cd_is_busy",
                       # func_801DAB58's test (src/pc/functest/support_func_801DAB58.c): two more asm routines of the overlay and four routines of main
                       "func_8005C24C", "func_80053AA4", "Game_zenny_add", "func_80037594",
+                      # func_80048A40's test (src/pc/functest/func_80048A40.c): the camera set-up func_80039820 (func_80042314 and func_8001DCD0 are above)
+                      "func_80039820",
                       # func_801D99CC's test (src/pc/functest/support_func_801D99CC.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
                       "func_8005C224", "func_8004327C",
                       # st05 func_801126CC's test (src/pc/functest/st05_func_801126CC.c): the pitch turn and the model-block routine of main (func_80031BEC, func_80031518 and func_8001A050 have their own hooks)

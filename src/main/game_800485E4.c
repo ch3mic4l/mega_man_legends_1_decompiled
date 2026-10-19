@@ -204,7 +204,32 @@ void func_80048704(u8 *rec) {
     func_8001F070();
 }
 
+#ifdef NON_MATCHING
+extern u8 D_800A395C;
+void func_80042314(u8 *);
+void func_80039820(void);
+
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80048A40.c (pc_functest). Not matched (docs/hard.md): the original clears the player record's bytes
+ * +8..+0xB with one word store and writes D_800A395C through a lui-addressed byte store; the type-correct forms (four byte stores of PL_WORK, the scalar D_800A395C, which is $gp-relative at -G32) cannot give
+ * either (112 B against 92 B). */
+/* Phase 2 of the door transition (called by func_80048704): hands the player's record to func_80042314, clears its bytes +8..+0xB (kind, f09), sets D_800A395C to 1, calls func_80039820 (the
+ * camera is put on the player) and func_8001DCD0 with 0x7B3 (a sound request), and ends the transition record (its first byte is 0). */
+void func_80048A40(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    func_80042314(D_800B51B0);
+    pl->kind = 0;
+    pl->f09 = 0;
+    pl->pad0A[0] = 0;
+    pl->pad0A[1] = 0;
+    D_800A395C = 1;
+    func_80039820();
+    func_8001DCD0(0x7B3);
+    rec[0] = 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A40);
+#endif
 
 extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
 extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +0x124 while the fade runs, cleared when it is over */
