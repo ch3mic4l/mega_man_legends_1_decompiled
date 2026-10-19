@@ -7599,8 +7599,8 @@ extern u8 D_800BBD84[], D_800BBD85[]; /* extents unknown; incomplete arrays pres
 extern s16 D_800BBD90[], D_800BBD92[];
 extern u32 D_800BBD98[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/main_func_8005D620.c (pc_functest). Not matched (docs/hard.md): the compare loop and the stores agree
- * with the asm, but cc1 allocates the registers differently (24 differing lines, same size, 200 bytes; permuter 16 min, best score 310 from 565). */
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8005D620.c (pc_functest). Not matched (docs/hard.md): the compare loop and the stores agree
+ * with the asm, but cc1 allocates the registers differently (30 differing lines, score 405 on the final tree, same size, 200 bytes; permuter 16 min, best score 310 from 565 in its own spelling). */
 /* Takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (rows 2..4 of the HUD records; a row is free while its first byte is 0; nothing happens when D_80098AF0, the
  * count of rows taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's first byte to 3, its bytes +0xD to 1 and +0xC to arg3, its halfwords +0x18 / +0x1A
  * to arg1 / arg2, its word +0x10 to arg4 and its word +0x20 to the address of arg0 (an object). func_8005D7C0 clears the table; what the rows are in the game is not known. */
