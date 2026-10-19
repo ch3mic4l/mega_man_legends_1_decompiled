@@ -132,7 +132,126 @@ void func_8011CAB4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011CB80);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011CE4C);
+s32 func_8011E9E8(StgPos *);
+extern s8 D_80132F10[];
+
+void func_8011CE4C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x440; /* PS1-layout: the sub-record at record offset 0x440 */
+    StgFx *fx;
+    s16 sp10[4];
+    s32 r;
+
+    switch (arg0->state) {
+    case 0: /* stacked on default */
+    default:
+        *(StgPos *)s = ((PL_WORK *)D_800B51B0)->pos; /* PS1-layout */
+        arg0->state = arg0->state + 1;
+        return;
+    case 1:
+        r = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)s, arg0->f56 & 0xFFF, 0x80);
+        if (r == 0) {
+            *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+            s[0x9A] = 1; /* PS1-layout */
+            s[0x9B] = 0; /* PS1-layout */
+            if (!(rand() & 3)) {
+                func_8001A050(0x1FC, &arg0->pos);
+            }
+            func_8001A050(0x1EB, &arg0->pos);
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        arg0->f56 = arg0->f56 + r;
+        return;
+    case 2:
+        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x80);
+        arg0->pos.y = arg0->pos.y + D_80132F10[arg0->fA4];
+        arg0->f20 = (u32)arg0->pos.y << 16;
+        if (arg0->fA7 < 0) {
+            *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+            s[0x9A] = 2; /* PS1-layout */
+            s[0x9B] = 0; /* PS1-layout */
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        return;
+    case 3:
+        if (arg0->fA7 < 0) {
+            func_8001A050(0x1EC, &arg0->pos);
+            *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+            s[0x9A] = 3; /* PS1-layout */
+            s[0x9B] = 0; /* PS1-layout */
+            *(u16 *)(s + 0x9C) = 1; /* PS1-layout */
+            *(u16 *)(s + 0xC8) = 0; /* PS1-layout */
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        break;
+    case 4:
+        *(u16 *)(s + 0xC8) = *(u16 *)(s + 0xC8) + 1; /* PS1-layout */
+        if (*(s16 *)(s + 0xC8) < 0xA) { /* PS1-layout */
+            arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x20);
+        }
+        func_8002FEA4((u8 *)arg0, 0x400, 0, 0);
+        if (func_8011E9E8(&arg0->pos) == 0) {
+            func_8001A050(0x1ED, &arg0->pos);
+            arg0->state = arg0->state + 1;
+        }
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x1D;
+            fx->f0E = 1;
+            fx->f0D = 0;
+            fx->f3 = 0x22;
+            if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
+                fx->f38 = *(StgPos *)((u8 *)arg0 + 0x1D8); /* PS1-layout */
+            } else {
+                fx->f38 = *(StgPos *)((u8 *)arg0 + 0x1F8); /* PS1-layout */
+            }
+            fx->f38.y = -0x1F;
+            return;
+        }
+        break;
+    case 5:
+        *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+        s[0x9A] = 4; /* PS1-layout */
+        s[0x9B] = 0; /* PS1-layout */
+        *(u16 *)(s + 0x9C) = 0; /* PS1-layout */
+        arg0->state = arg0->state + 1;
+        return;
+    case 6:
+        arg0->pos.y = arg0->pos.y - 0xA;
+        if (arg0->pos.y < -0x32) {
+            arg0->pos.y = -0x33;
+        }
+        arg0->f20 = (u32)arg0->pos.y << 16;
+        sp10[0] = arg0->pos.x * 2;
+        sp10[1] = arg0->pos.y;
+        sp10[2] = (arg0->pos.z * 2) - 0x400;
+        r = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)sp10, arg0->f56 & 0xFFF, 0x80);
+        if ((arg0->fA7 < 0) && (r == 0) && (arg0->pos.y == -0x33)) {
+            *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+            s[0x9A] = 0; /* PS1-layout */
+            s[0x9B] = 0; /* PS1-layout */
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        arg0->f56 = arg0->f56 + r;
+        return;
+    case 7:
+        func_8002FEA4((u8 *)arg0, -0x1E0, 0, 0);
+        if (func_8011EAC0(&arg0->pos.x) != 0) {
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        break;
+    case 8:
+        arg0->f09 = 1;
+        arg0->state = 0;
+        arg0->f0B = 0;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011D240);
 
