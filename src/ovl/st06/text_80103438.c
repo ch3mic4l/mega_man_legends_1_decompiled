@@ -329,7 +329,39 @@ void func_8010400C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104084);
+void func_80104084(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)h)->f10 == 1) {
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x140;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 2;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
+    }
+    if (((StgRec *)h)->f10 == 0x5B) {
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+    }
+    if (((StgRec *)h)->f10 >= 0x5B && !(D_80098A58 & 0x08000000)) {
+        pl->savedPos.x = 0x329;
+        pl->savedPos.y = -0x301;
+        pl->savedPos.z = 0x498;
+        pl->savedFix.x = 0x03290000;
+        pl->savedFix.y = 0xFCFF0000;
+        pl->savedFix.z = 0x04980000;
+        pl->savedRot.y = 0x4F6;
+        pl->f448 = 0x30;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.x = 0x2CE;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.y = -0x301;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.z = 0x4C0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f1C = 0x02CE0000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f20 = 0xFCFF0000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f24 = 0x04C00000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0xCF6;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        func_8001F158();
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_801041FC);
 
@@ -582,7 +614,39 @@ void func_80104DF8(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104E70);
+void func_80104E70(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)h)->f10 == 1) {
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x140;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 2;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
+    }
+    if (((StgRec *)h)->f10 == 0x5B) {
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+    }
+    if (((StgRec *)h)->f10 >= 0x5B && !(D_80098A58 & 0x08000000)) {
+        pl->savedPos.x = 0x329;
+        pl->savedPos.y = -0x301;
+        pl->savedPos.z = 0x498;
+        pl->savedFix.x = 0x03290000;
+        pl->savedFix.y = 0xFCFF0000;
+        pl->savedFix.z = 0x04980000;
+        pl->savedRot.y = 0x4F6;
+        pl->f448 = 0x30;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.x = 0x2CE;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.y = -0x301;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.z = 0x4C0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f1C = 0x02CE0000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f20 = 0xFCFF0000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f24 = 0x04C00000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0xCF6;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0;
+        func_8001F158();
+    }
+}
 
 void func_80104FE8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
