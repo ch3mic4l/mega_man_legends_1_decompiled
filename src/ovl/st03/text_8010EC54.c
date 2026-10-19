@@ -746,7 +746,125 @@ void func_80110788(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801107FC);
+/* A waypoint rectangle: centre x and z, then the extent along each axis. */
+typedef struct {
+    s16 x;
+    s16 z;
+    u16 w;
+    u16 h;
+} St03Rect;
+PS1_LAYOUT(St03Rect, 8);
+extern St03Rect D_80117274[];
+extern St03Rect D_801172A4[];
+extern StgPos D_801172CC[16]; /* four rows of four vectors */
+extern StgPos32 D_8011CB08[1];
+extern SVECTOR D_8011CB18[1];
+extern StgPos D_8011CB20[1];
+extern u8 D_8011CB28;
+
+/* The 0xBC..0xC6 halfwords of the record, used as a small counter block (f2 is the animation phase, f8 the index of the current waypoint in the table). */
+typedef struct {
+    u16 f0;
+    u16 f2;
+    s16 f4;
+    s16 f6;
+    s16 f8;
+} St03Cnt;
+PS1_LAYOUT(St03Cnt, 0xA);
+
+void func_801107FC(StgRec *arg0) {
+    St03Cnt *cnt = (St03Cnt *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    St03Rect *t;
+    s32 off;
+    u32 ex;
+    u32 ez;
+    s32 turn;
+    s16 i; /* halfword loop index: the original sign-extends it (sll/sra 16) at each use */
+    s16 dx;
+    s16 dy;
+    u8 *p;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        *(s16 *)((u8 *)arg0 + 0xC0) = 0x1E; /* PS1-layout */
+        arg0->f00 |= 2;
+        if (arg0->f0F & 0x40) {
+            arg0->f44 = 0;
+            D_8011CB28 = 4;
+        } else {
+            arg0->f44 = 0x240;
+            D_8011CB28 = 5;
+        }
+        arg0->f4C = 0x16;
+        arg0->f48 = 0;
+        cnt->f8 = 1;
+    case 1:
+        if (arg0->f0F & 0x40) {
+            t = D_801172A4 + cnt->f8;
+        } else {
+            t = D_80117274 + cnt->f8;
+        }
+        D_8011CB18[0].vx = t->x;
+        D_8011CB18[0].vy = 0;
+        D_8011CB18[0].vz = t->z;
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, D_8011CB18, arg0->f56, 0x20);
+        arg0->f48 = turn * 4;
+        arg0->f58 = ((u32)turn << 0x13) >> 0x14;
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, arg0->f48);
+        /* Both offsets are computed before the first test (one basic block): as part of the && operands cc1 places the second one after the branch. */
+        ex = arg0->pos.x - (t->x - ((s16)t->w >> 1));
+        ez = arg0->pos.z - (t->z - ((s16)t->h >> 1));
+        if (ex < (u32)(s16)t->w && ez < (u32)(s16)t->h) {
+            if (cnt->f8 == D_8011CB28) {
+                cnt->f0 |= 1;
+                arg0->f44 = 0;
+                arg0->f46 = 0;
+                arg0->f48 = 0;
+                arg0->f54 = 0;
+                arg0->f58 = 0;
+            }
+            cnt->f8 = cnt->f8 + 1;
+        }
+        dx = D_8011CB18[0].vx - arg0->pos.x;
+        D_8011CB18[0].vx = dx;
+        dy = D_8011CB18[0].vz - arg0->pos.z;
+        D_8011CB18[0].vz = dy;
+        if (dx * dx + dy * dy >= 0x4001) {
+            if (arg0->f44 < 0x320) {
+                arg0->f44 = arg0->f44 + arg0->f4C;
+            }
+        } else {
+            if (arg0->f44 >= 0x161) {
+                arg0->f44 = arg0->f44 - arg0->f4C;
+            }
+        }
+        break;
+    }
+    i = 0;
+    if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
+        do {
+            p = func_80031618();
+            if (p == NULL) {
+                break;
+            }
+            /* PS1-layout: the effect object's bytes 0, 2, 3 and halfwords 0x1C..0x20 */
+            p[0] = 1;
+            p[2] = 0x83;
+            p[3] = 1;
+            D_8011CB20[0] = arg0->pos;
+            D_8011CB08[0] = ((StgMove *)arg0)->fix;
+            off = i * 8 + (cnt->f2 & 3) * 32;
+            func_8002FFC4((s16 *)D_8011CB20, (s32 *)D_8011CB08, arg0->f56, *(s16 *)((u8 *)D_801172CC + off),
+                          *(s16 *)((u8 *)D_801172CC + 2 + off), *(s16 *)((u8 *)D_801172CC + 4 + off));
+            *(u16 *)(p + 0x1C) = D_8011CB20[0].x;
+            *(u16 *)(p + 0x1E) = D_8011CB20[0].y;
+            i = i + 1;
+            *(u16 *)(p + 0x20) = D_8011CB20[0].z;
+        } while (i < 4);
+    }
+}
 
 extern u32 D_8011734C[];
 
