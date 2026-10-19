@@ -2077,7 +2077,137 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801106F0);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801109A4);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80110CA0);
+extern u8 D_8011E1C8[];
+extern u8 D_8011E1F8[];
+extern s16 D_8011E254[3];
+
+/* The sub-record at 0x4E0 as func_80110CA0 steps it (PS1-layout, 0x44 bytes): a flag halfword, a frame countdown, a spare halfword, the index of the
+ * current table entry and the address of the entry table (StgSeqEnt). */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u8 pad02[0x2];
+    u16 f04;        /* 0x04 */
+    u8 pad06[0x2];
+    s16 f08;        /* 0x08 */
+    u8 pad0A[0x34];
+    s16 f3E;        /* 0x3E */
+    u32 f40;        /* 0x40, address of a StgSeqEnt table (PS1_P) */
+} StgSeqTab;
+PS1_LAYOUT(StgSeqTab, 0x44);
+
+/* One 12-byte entry of that table: a heading step and the box (origin and extent) the record must stay in. */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u8 pad02[0x2];
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+} StgSeqEnt;
+PS1_LAYOUT(StgSeqEnt, 0xC);
+
+void func_80110CA0(StgRec *arg0) {
+    StgSeqTab *t;
+    StgSeqEnt *e;
+    StgFx *fx;
+    s32 i;
+    s16 y; /* narrow: the result is stored to pos.y and shifted from the same register */
+    u32 dx; /* both differences are taken before the test: the second subtraction then fills the branch delay slot */
+    u32 dz;
+
+    t = (StgSeqTab *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 2;
+        t->f04 = 0x20;
+        t->f08 = 0;
+        t->f3E = 0;
+        t->f00 &= 0xFFFB;
+        if (arg0->f56 >= 0x801) {
+            t->f40 = PS1_A(D_8011E1C8);
+        } else {
+            t->f40 = PS1_A(D_8011E1F8);
+        }
+        /* fall through */
+    case 1:
+        e = PS1_P(StgSeqEnt, t->f3E * 0xC + t->f40); /* index scaled first, then the base, as the original adds them */
+        dx = ((StgMove *)arg0)->pos.x - e->f04;
+        dz = ((StgMove *)arg0)->pos.z - e->f06;
+        if (dx < (u32)e->f08 && dz < (u32)e->f0A) {
+            t->f04 = t->f04 - 1;
+            if ((s16)t->f04 < 0) {
+                t->f04 = 0x20;
+                t->f3E = t->f3E + 1;
+                if (t->f3E >= 4) {
+                    arg0->state = 2;
+                    arg0->fAC = 2;
+                    t->f04 = 0x20;
+                    goto step_fall;
+                }
+            } else {
+                arg0->fAC = 3;
+                arg0->f56 = (arg0->f56 + PS1_P(StgSeqEnt, t->f3E * 0xC + t->f40)->f00) & 0xFFF;
+                return;
+            }
+        } else {
+            arg0->fAC = 2;
+            func_8002FEA4((u8 *)arg0, 0x200, 0, 0);
+            func_8004B414((u8 *)arg0);
+            y = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->pos.y = y;
+            arg0->f20 = (u32)y << 16;
+        }
+        if (arg0->fA6 & 1) {
+            for (i = 0; i < 3; i++) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x42;
+                    fx->f0D = 2;
+                    func_8002FEA4((u8 *)arg0, D_8011E254[i], 0, 0);
+                    fx->f38 = ((StgMove *)arg0)->pos;
+                    fx->f38.y = func_80048E6C((u8 *)arg0);
+                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                }
+            }
+            func_800398F8(0x1E, 0x7D0, 0x1388, (u8 *)&((StgMove *)arg0)->pos);
+            func_8001A050(0xC2, &((StgMove *)arg0)->pos);
+        }
+        break;
+    case 2:
+step_fall:
+        func_8002FEA4((u8 *)arg0, 0x200, 0, 0);
+        func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        ((StgMove *)arg0)->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        if (arg0->fA6 & 1) {
+            for (i = 0; i < 3; i++) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x42;
+                    fx->f0D = 2;
+                    func_8002FEA4((u8 *)arg0, D_8011E254[i], 0, 0);
+                    fx->f38 = ((StgMove *)arg0)->pos;
+                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                }
+            }
+            func_800398F8(0x1E, 0x7D0, 0x1388, (u8 *)&((StgMove *)arg0)->pos);
+            func_8001A050(0xC2, &((StgMove *)arg0)->pos);
+        }
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 < 0) {
+            t->f00 |= 5;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801110E8);
 
