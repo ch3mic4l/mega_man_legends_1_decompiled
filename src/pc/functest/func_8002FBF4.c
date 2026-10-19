@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived RAM offsets of the pools and their in-use words, record offsets, pointer-word values and strides of the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8002FBF4` (src/main/game_8001F23C.c; m7-card-t9zl): the clean-up of the actor pools. The expectation comes from the original asm
+/* Equivalence test of the FUNCTIONAL `func_8002FBF4` (src/main/game_8002D004.c; m7-card-t9zl): the clean-up of the actor pools. The expectation comes from the original asm
  * (func_8002FBF4.s of the matching build's split), read instruction by instruction: six blocks in this order, each loads the pool's in-use word once before its loop, then for
  * n = 0 .. count-1 a record is live when the signed value (word << n) is negative (bit 31 - n, a variable shift) and acts when its pointer word is **at most 0x8018FFFF**
  * (unsigned: `sltu v0, 0x8018FFFF, word`, skip when set); the next record is the previous one plus the stride at the bottom of the loop:

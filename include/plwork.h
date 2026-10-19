@@ -170,7 +170,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f4FE) == 0x4FE, plwork_off_f4FE);
 
 extern u8 D_800B51B0[];
 
-/* A per-frame step of the player's record (src/main/game_8001F23C.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
+/* A per-frame step of the player's record (src/main/game_8002D004.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
 void func_8002FF34(PL_WORK *pl, s32 a1, s32 a2, s32 a3);
 
 #endif /* PLWORK_H */

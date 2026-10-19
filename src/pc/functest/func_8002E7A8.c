@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8002E7A8` (src/main/game_8001F23C.c): the actor-pool reset. Boot rung of `build/pc/fncov/default.json`.
+/* Equivalence test of the FUNCTIONAL `func_8002E7A8` (src/main/game_8002D004.c): the actor-pool reset. Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_8002E7A8.s of the matching build's split):
  *
  *   - the player pool (D_800B51B0) is reset only when the argument is nonzero (beqz on the whole word); the other seven pools always are;

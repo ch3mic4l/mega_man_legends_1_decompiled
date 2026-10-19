@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8002D22C` (src/main/game_8001F23C.c): it finds a 12-byte entry of a model's packed table.
+/* Equivalence test of the FUNCTIONAL `func_8002D22C` (src/main/game_8002D004.c): it finds a 12-byte entry of a model's packed table.
  * The expectation comes from the original asm, read instruction by instruction (func_8002D22C.s of the matching build's split):
  *
  *     a2 = (a1 >> 24) << 2 + a0                 v0 = (a1 >> 8) & 0xFF            a0 = (a1 >> 14) & 0x3FC

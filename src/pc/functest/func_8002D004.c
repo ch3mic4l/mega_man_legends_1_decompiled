@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8002D004` (src/main/game_8001F23C.c): offsets the two shift blocks by arg1 and arg2, each value x split into
+/* Equivalence test of the FUNCTIONAL `func_8002D004` (src/main/game_8002D004.c): offsets the two shift blocks by arg1 and arg2, each value x split into
  * x / 6 (rows) and x % 6 (columns). Title rung of `build/pc/fncov/default.json`. It calls `func_8002D0D0` (FUNCTIONAL C, tested by its own file).
  * The expectation comes from the original asm, read instruction by instruction (func_8002D004.s of the matching build's split):
  *
