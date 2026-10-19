@@ -774,7 +774,14 @@ void func_80102188(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801021D4);
+/* A handler of the title controller's table D_8012EE38 (TitleFn): while the counter f10 is 0x19 it sets the sprite object's mode +9 to 4. */
+void func_801021D4(TitleCtl *ctl) {
+    StgRec *obj = PS1_P(StgRec, ctl->obj);
+
+    if (ctl->f10 == 0x19) {
+        obj->f09 = 4;
+    }
+}
 
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
