@@ -2661,7 +2661,20 @@ masked:
     r->f56 = (s16) ((u16) r->f56 & 0xFFF);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D7A0);
+void func_8010D7A0(StgRec *arg0) {
+    u8 timer;
+
+    timer = *(u8 *)&arg0->f385 - 1;
+    *(u8 *)&arg0->f385 = timer;
+    if (((u32)timer << 0x18) == 0) {
+        arg0->f44 = 0x50;
+        *(u8 *)&arg0->f385 = 0x78;
+        arg0->state = 0;
+        arg0->fAC = 1;
+        arg0->fCA = arg0->fCA & 0xFE;
+        func_800322A8((u8 *)arg0, 1, 0);
+    }
+}
 
 void func_8010D804(StgRec *arg0) {
     arg0->state = 1;
