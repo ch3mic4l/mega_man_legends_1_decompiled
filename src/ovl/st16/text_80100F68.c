@@ -386,16 +386,26 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801024B8);
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801026CC);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102730);
+void func_80102730(StgFx *arg0) {
+    arg0->kind |= 2;
+    if (Game_stage == 0x16) {
+        arg0->f14 = 0x3CC80027;
+    } else {
+        arg0->f14 = 0x3C880026;
+    }
+    arg0->f18 = 0x2E808080;
+    arg0->f26 = 0;
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102788);
 
-void func_80102730(void);
+void func_80102730(StgFx *arg0);
 void func_80102788(void *);
 void func_801028C8(StgRec *arg0) {
     if (arg0->f0D == 0) {
         if (arg0->f08 == 0) {
-            func_80102730();
+            func_80102730((StgFx *)arg0);
         }
         func_80102788(arg0);
     }
