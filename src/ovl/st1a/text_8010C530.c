@@ -1916,7 +1916,55 @@ void func_80111C18(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_80132100[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111C40);
+/* Two scrolling-text cursors in one block (PS1-layout): the address of a byte string at +4 and +8, the byte last read at +0xC and +0xF,
+ * the byte last used at +0xD and +0x10, the index into each string at +0xE and +0x11. */
+typedef struct {
+    u8 pad0[0x4];
+    u32 str1;       /* 0x04 */
+    u32 str2;       /* 0x08 */
+    u8 cur1;        /* 0x0C */
+    s8 prev1;       /* 0x0D */
+    s8 idx1;        /* 0x0E */
+    u8 cur2;        /* 0x0F */
+    s8 prev2;       /* 0x10 */
+    s8 idx2;        /* 0x11 */
+} StgTextCur2;
+PS1_LAYOUT(StgTextCur2, 0x14);
+
+void func_80111C40(StgRec *arg0, u8 *cursors) {
+    StgTextCur2 *arg1 = (StgTextCur2 *)cursors;
+    s8 idx = arg1->idx1;
+    s8 c = PS1_P(s8, arg1->str1)[idx + 1];
+    s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling */
+    s8 c2;
+
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            arg1->idx1 = 0;
+        } else {
+            arg1->idx1 = idx + 1;
+        }
+    }
+    arg1->cur1 = PS1_P(u8, arg1->str1)[arg1->idx1];
+    if ((s8)arg1->cur1 != arg1->prev1) {
+        func_8002D320(arg0->f88, 0x50004, func_8002D404((s8)arg1->cur1, 0x3E, 0x3A, 4));
+    }
+    arg1->prev1 = arg1->cur1;
+    idx2 = arg1->idx2;
+    c2 = PS1_P(s8, arg1->str2)[idx2 + 1];
+    if (c2 != 0x7E) {
+        if (c2 == 0x7F) {
+            arg1->idx2 = 0;
+        } else {
+            arg1->idx2 = idx2 + 1;
+        }
+    }
+    arg1->cur2 = PS1_P(u8, arg1->str2)[arg1->idx2];
+    if ((s8)arg1->cur2 != arg1->prev2) {
+        func_8002D320(arg0->f88, 0x70006, func_8002D404((s8)arg1->cur2, 0x3E, 0x3A, 4));
+    }
+    arg1->prev2 = arg1->cur2;
+}
 
 void func_80111D88(StgRec *arg0) {
     StgFx *fx;
