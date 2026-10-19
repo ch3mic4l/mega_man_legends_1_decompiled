@@ -12,6 +12,7 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "actorhelpers.h"
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
@@ -214,7 +215,7 @@ void func_801109F0(StgRec *arg0);
 void func_8001E3F0(s32);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8004B414(u8 *);
-void func_80111474(StgRec *, u32);
+void func_80111474(StgRec *arg0, u32 arg1);
 s32 func_801114F0(StgRec *);
 s32 func_80030254(u8 *, StgRec *);
 void func_800322A8(u8 *, s32, s32);
@@ -372,7 +373,24 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111004);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111230);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111474);
+void func_80111474(StgRec *arg0, u32 arg1) {
+    s32 temp_v0;
+    u16 var_v1;
+
+    var_v1 = (u16)arg0->f66;
+    if (arg1 == 0) {
+        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    } else {
+        if (arg1 & 0x500) {
+            var_v1 = 0x10;
+        }
+        if (arg1 & 0xA00) {
+            temp_v0 = (s16)var_v1;
+            var_v1 = -temp_v0;
+        }
+    }
+    arg0->f66 = var_v1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_801114F0);
 

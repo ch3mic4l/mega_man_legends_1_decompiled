@@ -230,7 +230,24 @@ void func_801081E0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108424);
+void func_80108424(StgRec *arg0, u32 arg1) {
+    s32 temp_v0;
+    u16 var_v1;
+
+    var_v1 = (u16)arg0->f66;
+    if (arg1 == 0) {
+        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    } else {
+        if (arg1 & 0x500) {
+            var_v1 = 0x10;
+        }
+        if (arg1 & 0xA00) {
+            temp_v0 = (s16)var_v1;
+            var_v1 = -temp_v0;
+        }
+    }
+    arg0->f66 = var_v1;
+}
 
 extern s32 D_80113E84[4];
 

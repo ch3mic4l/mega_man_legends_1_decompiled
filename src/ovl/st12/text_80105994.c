@@ -11,6 +11,7 @@
 #include "plwork.h"
 #include "scene.h"
 #include "psyq/libgpu.h"
+#include "actorhelpers.h"
 void func_80105560(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
@@ -302,7 +303,24 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105F88);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801061B4);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801063F8);
+void func_801063F8(StgRec *arg0, u32 arg1) {
+    s32 temp_v0;
+    u16 var_v1;
+
+    var_v1 = (u16)arg0->f66;
+    if (arg1 == 0) {
+        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    } else {
+        if (arg1 & 0x500) {
+            var_v1 = 0x10;
+        }
+        if (arg1 & 0xA00) {
+            temp_v0 = (s16)var_v1;
+            var_v1 = -temp_v0;
+        }
+    }
+    arg0->f66 = var_v1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106474);
 
