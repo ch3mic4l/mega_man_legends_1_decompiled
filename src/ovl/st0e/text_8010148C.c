@@ -1547,7 +1547,17 @@ void func_8010666C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106738);
+s32 func_80106738(StgRec *arg0) {
+    if (arg0->fEC & 1) {
+        func_80106788(arg0);
+        return 1;
+    }
+    if (arg0->fEC & 4) {
+        func_801067E8(arg0);
+        return -1;
+    }
+    return 0;
+}
 
 void func_80106788(StgRec *arg0) {
     arg0->pos = ((StgMove *)arg0)->pos2;
