@@ -20,7 +20,124 @@
 #include "psyq/libgpu.h"
 #include "ovl/st06_decls.h"
 #include "gamehelpers.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80117290);
+void func_8003346C(u8 *);
+void func_80033A28(u8 *);
+s32 func_8003B360(s32);
+void func_8005D6E8(StgRec *);
+s32 func_80118884(StgRec *);
+s32 func_80118B2C(StgRec *arg0);
+extern u32 D_80125890[];
+
+void func_80117290(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTail440 *t = (StgTail440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    StgRec *d;
+    SVECTOR *tgt;
+    u8 a1;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    t->f02 = rand();
+    func_8005D4C0();
+    if (t->f00 & 4) {
+        func_80118B2C(arg0);
+    }
+    if (!(t->f00 & 0x400) && func_80118884(arg0) != 0 && func_8003B360(*(s32 *)((u8 *)arg0 + 0x4CC) /* PS1-layout */) > 0) {
+        t->f0E = 0xB4;
+        t->f00 = t->f00 | 0x400;
+    }
+    PS1_FN(StgFn, D_80125890[arg0->f09])(arg0);
+    if (t->f00 & 1) {
+        switch (arg0->f09) {
+        case 4:
+            func_8003187C((u8 *)arg0);
+            func_8005D6E8(arg0);
+            d = (StgRec *)func_80031418();
+            if (d != NULL) {
+                d->f00 = 1;
+                d->f02 = 0x2F;
+                d->f03 = 0;
+                d->f0C = -1;
+                d->f1C = arg0->f1C;
+                d->f20 = arg0->f20 + 0xFF800000;
+                d->f24 = arg0->f24;
+                func_80030150((s32 *)&((StgMove *)d)->fix, (s16 *)&arg0->pos);
+                tgt = (SVECTOR *)((u8 *)t + 0x38); /* PS1-layout */
+                tgt->vx = -0xB39;
+                tgt->vy = -1;
+                tgt->vz = -0x198A;
+                d->f56 = func_80031198((SVECTOR *)&arg0->pos, tgt);
+            }
+            break;
+        case 6:
+            arg0->f09 = arg0->f0D;
+            break;
+        case 0:
+            arg0->f09 = 0;
+            break;
+        case 1:
+            arg0->f09 = arg0->f0D;
+            break;
+        case 2: /* the empty labels 2, 3 and 5 keep the jump table: without them cc1 compiles a compare chain */
+        case 3:
+        case 5:
+        default:
+            arg0->f09 = 6;
+            break;
+        }
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B */
+        t->f00 = t->f00 & 0xFFFE;
+    }
+    if (t->f0C != 0) {
+        t->f0C = t->f0C - 1;
+    }
+    if (*(s16 *)((u8 *)t + 0xA) != 0) { /* PS1-layout */
+        *(s16 *)((u8 *)t + 0xA) = *(s16 *)((u8 *)t + 0xA) - 1; /* PS1-layout */
+    }
+    if (t->f0E != 0) {
+        t->f0E = t->f0E - 1;
+    }
+    if (*(u16 *)((u8 *)t + 0x82) != 0) { /* PS1-layout */
+        *(u16 *)((u8 *)t + 0x82) = *(u16 *)((u8 *)t + 0x82) - 1; /* PS1-layout */
+    }
+    if (t->f00 & 0x20) {
+        a1 = arg0->fAC;
+        if (arg0->fAD != a1) {
+            func_800322A8((u8 *)arg0, a1, 0);
+        } else {
+            func_80032488(arg0);
+        }
+    } else {
+        func_80033A28((u8 *)arg0);
+        func_8003346C((u8 *)arg0);
+    }
+    arg0->f44 = ((u16)((StgMove *)arg0)->pos.x - (u16)((StgMove *)arg0)->pos2.x) * 0x10;
+    arg0->f46 = ((u16)((StgMove *)arg0)->pos.y - (u16)((StgMove *)arg0)->pos2.y) * 0x10;
+    arg0->f48 = ((u16)((StgMove *)arg0)->pos.z - (u16)((StgMove *)arg0)->pos2.z) * 0x10;
+    if (arg0->f00 & 2) {
+        func_8002CA10(&arg0->pos, 0x80, 0x200, arg0->f56);
+    }
+    if (arg0->f00 & 1) {
+        if (t->f00 & 2) {
+            *(StgPos *)((u8 *)t + 0x10) = arg0->pos; /* PS1-layout */
+            func_800341BC((u8 *)t + 0x10 /* PS1-layout: the 8-byte source */, 0xA0, 0, 0x8000, arg0->f01, (u8 *)t + 0x18 /* PS1-layout: the object's record */, 0x04080000, 0, 0);
+        }
+        if (t->f00 & 0x40) {
+            *(StgPos *)((u8 *)t + 0x68) = *(StgPos *)&arg0->f180[10]; /* PS1-layout */
+            func_800341BC((u8 *)t + 0x68 /* PS1-layout */, 0x60, 0, 0x8000, arg0->f01, (u8 *)t + 0x70 /* PS1-layout */,
+                          PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
+        }
+        if (t->f00 & 0x80) {
+            *(StgPos *)((u8 *)t + 0x58) = *(StgPos *)&arg0->f180[5]; /* PS1-layout */
+            func_800341BC((u8 *)t + 0x58 /* PS1-layout */, 0x60, 0, 0x8000, arg0->f01, (u8 *)t + 0x60 /* PS1-layout */,
+                          PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
+        }
+    }
+    t->f78 = func_8004B414((u8 *)arg0);
+}
 
 void func_80117784(u8 *arg0) {
     func_8003187C(arg0);
