@@ -575,7 +575,53 @@ void func_80107FE4(StgRec *arg0) {
     arg0->f20 = (u32) temp_v0 << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010802C);
+void func_8010802C(StgRec *arg0) {
+    StgGrp328 *grp;
+    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes) */
+    s16 y;
+    s32 ang;
+    StgRec *fx;
+
+    grp = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    arg0->f330 = 0;
+    switch (arg0->state) {
+    case 0:
+        *(u16 *)((u8 *)arg0 + 0x36E) = (u16) ((*(u16 *)((u8 *)arg0 + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+        if (((arg0->f56 + *(u16 *)((u8 *)arg0 + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
+            arg0->state = 1;
+            arg0->f32C = 0xF;
+        case 1:
+            grp->f04 = grp->f04 - 1;
+            if (grp->f04 < 0) {
+                i = 0;
+                do {
+                    fx = (StgRec *)func_80031518();
+                    if (fx != NULL) {
+                        fx->f00 = 1;
+                        fx->f02 = 9;
+                        fx->f03 = 1;
+                        ((StgMove *)fx)->pos = ((StgMove *)arg0)->pos;
+                        ((StgMove *)fx)->fix = ((StgMove *)arg0)->fix;
+                        if (i != 0) {
+                            ang = (u16)arg0->f56 + (u16)grp->f46 + 0x800;
+                            fx->f64 = ang & 0xFFF; /* stored in each arm: one store after the join compiles with the value forwarded to the call (no lh reload) */
+                        } else {
+                            ang = (u16)arg0->f56 + (u16)grp->f46;
+                            fx->f64 = ang & 0xFFF;
+                        }
+                        func_8002FFC4((s16 *)&((StgMove *)fx)->pos, (s32 *)&((StgMove *)fx)->fix, fx->f64, 0x600, -0x7C0, 0);
+                    }
+                    i = i + 1;
+                } while (i < 2);
+                arg0->state = 0;
+            }
+        }
+        break;
+    }
+    y = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = y;
+    arg0->f20 = (u32) y << 0x10;
+}
 
 void func_801081D0(StgRec *arg0) {
     u8 *g = (u8 *)arg0 + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
