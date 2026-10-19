@@ -324,7 +324,21 @@ void func_80108740(StgRec *arg0, s16 arg1, s16 arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80108784);
+void func_80108784(StgRec *arg0, s16 arg1, s16 arg2) {
+    s32 d;
+
+    d = arg1 - arg2;
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (arg1 > arg2) {
+            arg0->f328 = arg1 - 0x20;
+        } else {
+            arg0->f328 = arg1 + 0x20;
+        }
+    }
+}
 
 void func_801087C8(ObjHdr *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
