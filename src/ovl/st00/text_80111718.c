@@ -2556,7 +2556,68 @@ void func_80115EAC(StgRec *obj) {
 }
 #undef W
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801161D4);
+extern u32 D_800B5334;
+void func_80051B68(u8 *, s32, s32, u32);
+
+/* A per-pass handler of a breakable stage object (the cell D_80122620[key & 1] collects the hits, 24 bits of damage in its first word, bit 29 a kill): the colour
+ * word +0x40 flashes; a selection of this object (D_800B5334) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
+ * when they are used up or the kill bit is set it turns (the heading word +0x30 from the recorded hit direction unless its 4th halfword is set), counts
+ * f08 up and sets the event 0x608 (0x609 if key & 0x1F); else the cell is cleared. At the end the effect func_800341BC and func_80051B68 are started on the object. */
+void func_801161D4(StgRec *obj) {
+    /* PS1-layout: the word at +0x30 of the record */
+    Eight pos;
+    u32 hit;
+    u32 *sel;
+
+    hit = D_80122620[obj->f03 & 1].w0 & 0xFFFFFF;
+    if (hit != 0) {
+        obj->f40 = 0xFFFFFF;
+    } else {
+        obj->f09--;
+        if (obj->f09 == 0) {
+            obj->f09 = ((rand() & 8) + 1) * 2;
+            obj->f40 = 0xFFC080;
+            func_8001A050(0x11C, &obj->f38);
+        } else {
+            obj->f40 = 0x808080;
+        }
+    }
+    sel = &D_800B5334;
+    if (*sel == PS1_A(obj)) {
+        func_8001DA8C(0x60E);
+        *sel = 0;
+        obj->f10 = 0;
+    }
+    if (func_8001DA58(0x61D) != 0) {
+        *sel = 0;
+        obj->f10 = 0;
+    }
+    if ((s32)(obj->state - hit) < 0 || (D_80122620[obj->f03 & 1].w0 & 0x20000000)) {
+        pos = *(Eight *)&D_80122620[obj->f03 & 1].w2;
+        if (*(s16 *)&pos.b[6] == 0) {
+            ((s32 *)obj)[12] = -ratan2(*(s16 *)&pos.b[0], -*(s16 *)&pos.b[4]);
+        }
+        obj->f0B = 0x10;
+        obj->f40 = 0x808080;
+        obj->f08++;
+        func_8001A050(0xA2, &obj->f38);
+        if (obj->f03 & 0x1F) {
+            func_8001DA8C(0x609);
+        } else {
+            func_8001DA8C(0x608);
+        }
+    } else {
+        obj->state = obj->state - hit;
+        D_80122620[obj->f03 & 1].w0 = 0;
+        if (hit != 0) {
+            func_8001A050(0xA0, &obj->f38);
+        }
+    }
+    pos = *(Eight *)&obj->f38;
+    *(u16 *)&pos.b[2] = *(u16 *)&pos.b[2] - 0x28;
+    func_800341BC(pos.b, 0x50, 0, 0x8000, obj->f01, (u8 *)&D_80122620[obj->f03 & 1], 0x4000000, 0x800000, 0);
+    func_80051B68((u8 *)obj, 5, -1, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
 
