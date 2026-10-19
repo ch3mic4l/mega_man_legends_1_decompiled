@@ -432,7 +432,7 @@ void func_80118A68(StgRec *door) {
     record_words[10] = 0x1000;
     record_words[7] = 0;
     record_words[9] = 0;
-    *(s16 *)&record_words[6] = (0x10 - door->f0B) << 8;
+    *(s16 *)&record_words[6] = (u32)(0x10 - door->f0B) << 8;
     RotMatrixY((s32)((u32)(s32)door->f0C << 10), (MATRIX *)&record_words[6]);
     door->f0B -= 1;
     if (door->f0B == 0) {
@@ -675,7 +675,7 @@ void func_801195F4(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x18) = (0x10 - arg0->f0B) << 8; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x18) = (u32)(0x10 - arg0->f0B) << 8; /* PS1-layout */
     RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
@@ -784,7 +784,7 @@ void func_80119FD0(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x18) = (0x10 - arg0->f0B) << 8; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x18) = (u32)(0x10 - arg0->f0B) << 8; /* PS1-layout */
     RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 

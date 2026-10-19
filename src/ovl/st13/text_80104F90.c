@@ -1154,7 +1154,7 @@ void func_80108AA4(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x18) = (0x10 - arg0->f0B) << 8; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x18) = (u32)(0x10 - arg0->f0B) << 8; /* PS1-layout */
     RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 

@@ -1266,7 +1266,7 @@ void func_801059A8(StgRec *arg0) {
     arg0->f54 = 0x400;
     arg0->f58 = 0;
     arg0->f00 |= 6;
-    arg0->f56 = ((u8)arg0->f0C << 9) & 0xE00;
+    arg0->f56 = ((u32)(u8)arg0->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)arg0, NULL);
     mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     arg0->fBC = 0;
