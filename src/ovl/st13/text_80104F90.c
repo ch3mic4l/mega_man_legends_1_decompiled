@@ -21,6 +21,9 @@
 #include "mojislot.h"
 #include "bearing.h"
 #include "stgreq_ids.h"
+
+/* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
+ * 1024-literal limit as more of its functions became C. */
 void func_8010D718(u8 *);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
