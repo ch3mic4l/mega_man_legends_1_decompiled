@@ -933,3 +933,16 @@ The r2 conversion (MATCHING with an `__asm__("D_800987F4")` second name) was rev
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8006259C` | same | func | kept: resets the state-8 menu (step word 0, mode word 0, mode byte = `D_800C1B62` >= 9); asm |
+
+### The T9zl conversions (m7-card-t9zl r1, 2026-10-18): names kept
+Six functions converted by m7-card-t9zl got their comments and readable parameters and locals ("The naming pass" above). **None is renamed**: the objects behind them are not identified beyond their behaviour. `func_8002CA10`'s parameters are `pos`, `flags8`, `div64`, `low12`; `func_8002FBF4` (comment since the conversion; locals `rec`, `bits`, `i`, `j`); `func_8011B0B4` (`obj`, `sub`, `i`, `ang`, `t`); `func_80101A70` (`obj`, `table`); `func_8011E92C` (`obj`, `q`, `prev`, `cur`, `val`, `tint`); `func_8011CF8C` (`obj`, `fx`, `step`, `vx`). The in-use words `D_800989F0`, `D_800987E8`, `D_80098B20`, `D_800987CC`, `D_800989CC` are `u32 []` now (the functions that read them index `[0]`, as for `D_800987D8`).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8002CA10` | same | func | kept: queues one record from a position (the height from the probe `func_80048EA4`) for `func_8002CB18`; no Capcom name known |
+| `main 0x8002FBF4` | same | func | kept: frees the live records of the actor pools whose pointer word is outside the entry area (the clean-up before the next entry); no Capcom name known |
+| `st05 0x8011B0B4` | same | func | kept: entry 3 of `D_80131988`, the state machine (by `f09`) of the object that `func_8011ADB4` sets up |
+| `st05 0x80101A70` | same | func | kept: the title loader's set-up after its CD read (state 4 of `func_801017C4`) |
+| `st05 0x8011E92C` | same | func | kept: entry 6 of the ObjCall table `D_8012D9A4`, the per-step handler of the object `func_8011EB14` sets up; calls `D_80131B10[f08]` |
+| `st05 0x8011CF8C` | same | func | kept: spawns four effect records (kind 3) from the four 0x18-byte steps of the record's `f180` vectors; called by `func_8011B0B4` (state 2 on odd counts, state 6 at the landing) |
+| `D_80131B10` | same | data | kept: the 3-entry state table of that object (`func_8011EB14`, `func_8011EBAC`, `func_8011EBFC`); called as `StgStateFn` (record, `D_80137F80`, `D_80137F84`) |
