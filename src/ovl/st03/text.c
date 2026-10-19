@@ -497,7 +497,24 @@ void func_801016C0(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101704);
+s32 func_80101704(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    switch (arg0->f04) {
+    case 0:
+        if (func_8001DA58(0x235U) != 0) {
+            func_8001DA8C(0x7E2U);
+            func_8001DA8C(0x7E3U);
+            func_8001DA8C(0x7E4U);
+            func_8001DA8C(0x7E8U);
+        }
+        break;
+    case 0xFF:
+        return 1;
+    }
+    func_8001DA8C(0x1FFU);
+    return 0;
+}
 
 s32 func_80101778(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
