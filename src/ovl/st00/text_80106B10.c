@@ -426,7 +426,36 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801073F0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107488);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801074F0);
+/* The point an offset (x, y, z) from an object's origin lands on when the object is turned by `yaw` about Y (PS1-layout: a rotation matrix of the angle on the stack, the vector
+ * (z, y, -x) rotated by it): an offset whose x is negative is mirrored first (x and z negated, the angle turned half a circle, 0x800). Stores the rotated vector (x, y, z, w)
+ * in `out` and returns it. */
+StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
+    SVECTOR v;
+    StgPos r;
+    MATRIX m;
+
+    if (x < 0) {
+        x = -x;
+        z = -z;
+        yaw += 0x800;
+    }
+    /* matching form: the matrix is initialised with word stores (as st02's func_80103D8C) */
+    *(s32 *)&m = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0xC) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x10) = 0x1000; /* PS1-layout */
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
+    RotMatrixY(yaw, &m);
+    v.vx = z;
+    v.vy = y;
+    v.vz = -x;
+    ApplyMatrixSV(&m, &v, (SVECTOR *)&r);
+    *out = r;
+    return out;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801075D0);
 
