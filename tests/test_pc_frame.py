@@ -1789,6 +1789,36 @@ def test_pc_game_jev_live_with_no_reply_gives_up_after_the_wait():
 
 
 @needs_game
+def test_pc_game_jev_live_gives_up_on_a_state_pipe_that_stays_full():
+    """Review r1 finding 2: the state FIFO write was blocking, so a player that never read it hung the program (and --jev-wait bounded only
+    the reply read). Now the write is nonblocking and waits with poll(POLLOUT) up to --jev-wait, then ends with an error record."""
+    import os
+    import time
+    work = ROOT / JEV_WORK
+    work.mkdir(parents=True, exist_ok=True)
+    sp, ap = work / "jev-state4.fifo", work / "jev-action4.fifo"
+    for f in (sp, ap):
+        f.unlink(missing_ok=True)
+        os.mkfifo(f, 0o600)
+    sfd, afd = os.open(sp, os.O_RDWR), os.open(ap, os.O_RDWR | os.O_NONBLOCK)
+    os.write(afd, b"A - 4\n" * 10000)                       # more valid replies than the 64 KiB state pipe holds lines
+    log_path = work / "jev-full.log"
+    log_path.unlink(missing_ok=True)
+    t0 = time.monotonic()
+    p = jev_game("--jev-log", f"{JEV_WORK}/jev-full.log", "--jev-from", "1", "--jev-step", "1", "--jev-end-pass", "20000", "--jev-live", str(sp), str(ap),
+                 "--jev-wait", "1")
+    out, _ = p.communicate(timeout=60)
+    for fd in (sfd, afd):
+        os.close(fd)
+    log = log_path.read_text().splitlines()
+    assert p.returncode == 1, (p.returncode, out, log[-3:])
+    assert time.monotonic() - t0 < 40
+    assert any(l.startswith("end pass=") and "errors=1 midpass=0 reason=player:_the_state_pipe_stayed_full_within_the_wait " in l for l in log), log[-3:]
+    assert any(l.startswith("error 1 player: the state pipe stayed full within the wait") for l in log)
+    assert 100 < sum(1 for l in log if l.startswith("S ")) < 2000                                    # it ran until the pipe was full, not to the end pass
+
+
+@needs_game
 def test_pc_game_writes_the_jev_end_line_when_it_is_aborted_as_a_closure_stub_aborts():
     import signal
     import time

@@ -144,33 +144,56 @@ static void at_exit(void) {
 
 /* ---- the FIFOs ---------------------------------------------------------------------------------------------------------- */
 
-static int send_line(const char *text) {
-    char line[1024];
-    size_t n, done = 0;
-
-    n = (size_t)snprintf(line, sizeof(line), "%s\n", text);
-    if (n >= sizeof(line)) {
-        return -1;
-    }
-    while (done < n) {
-        ssize_t w = write(j.state_fd, line + done, n - done);
-
-        if (w < 0 && errno == EINTR) {
-            continue;
-        }
-        if (w <= 0) {
-            return -1;
-        }
-        done += (size_t)w;
-    }
-    return 0;
-}
-
 static double now_s(void) {
     struct timespec ts;
 
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+
+/* The state line down the state FIFO, within the wait (--jev-wait) like the reply. The descriptor is nonblocking: a full pipe (no reader, or
+ * one that does not read) is waited for with poll(POLLOUT) until a monotonic deadline, a partial write goes on from where it stopped, EINTR
+ * retries. -1 and `why` on expiry or a write error. */
+static int send_line(const char *text, const char **why) {
+    char line[1024];
+    size_t n, done = 0;
+    double deadline = now_s() + (double)j.wait_s;
+
+    n = (size_t)snprintf(line, sizeof(line), "%s\n", text);
+    if (n >= sizeof(line)) {
+        *why = "the state line is too long";
+        return -1;
+    }
+    while (done < n) {
+        struct pollfd pfd;
+        double left;
+        ssize_t w = write(j.state_fd, line + done, n - done);
+
+        if (w > 0) {
+            done += (size_t)w;
+            continue;
+        }
+        if (w < 0 && errno == EINTR) {
+            continue;
+        }
+        if (w == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) {
+            *why = "the state pipe write failed";
+            return -1;
+        }
+        left = deadline - now_s();
+        if (left <= 0) {
+            *why = "the state pipe stayed full within the wait";
+            return -1;
+        }
+        pfd.fd = j.state_fd;
+        pfd.events = POLLOUT;
+        pfd.revents = 0;
+        if (poll(&pfd, 1, (int)(left < 5 ? left * 1000 + 1 : 5000)) < 0 && errno != EINTR) {
+            *why = "poll failed";
+            return -1;
+        }
+    }
+    return 0;
 }
 
 /* The next reply line into `line` (no newline), or -1 and `why` (timeout, closed FIFO, a line that is too long). */
@@ -292,9 +315,10 @@ static void decide(const PcPassEvent *ev, const char *state_line) {
     u16 mask = 0;
     u32 hold = 0;
 
-    if (send_line(state_line) != 0) {
-        note_error("player: ", "the state pipe write failed");
-        end_run("player: the state pipe write failed", ev->pass);
+    if (send_line(state_line, &why) != 0) {
+        note_error("player: ", why);
+        snprintf(log, sizeof(log), "player: %s", why);
+        end_run(log, ev->pass);
     }
     if (read_line(reply, sizeof(reply), &why) != 0) {
         note_error("player: ", why);
@@ -408,6 +432,12 @@ int pc_jev_start(const PcJevOptions *o, const char *root, char *err, size_t err_
     if (o->state_fifo != NULL) {
         if (open_fifo(o->state_fifo, "--jev-live", &j.state_fd, err, err_size) != 0 ||
             open_fifo(o->action_fifo, "--jev-live", &j.action_fd, err, err_size) != 0) {
+            fclose(j.log);
+            j.log = NULL;
+            return -1;
+        }
+        if (fcntl(j.state_fd, F_SETFL, fcntl(j.state_fd, F_GETFL) | O_NONBLOCK) != 0) {
+            snprintf(err, err_size, "--jev-live: cannot make %s nonblocking", o->state_fifo);
             fclose(j.log);
             j.log = NULL;
             return -1;

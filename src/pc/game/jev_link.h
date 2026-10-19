@@ -14,7 +14,7 @@
  *     A <BUTTON[+BUTTON...]|-> <hold>     press that chord now for <hold> passes (>= 4; `-` = nothing); added as a press of the pass, which the
  *                                         scripted pad (pad_script.h) fires at the same top
  *     Q <text>                            end the run
- * No reply within --jev-wait seconds (default 120), a closed FIFO or a reply that is none of the two ends the run with an error. The pause is at
+ * No reply (nor room in the state pipe) within --jev-wait seconds (default 120), a closed FIFO or a reply that is none of the two ends the run with an error. The pause is at
  * the input observer of the frame loop (hooks.h), not in game code.
  *
  * The log (--jev-log FILE, under build/) is the probe's: `jev 1 mode=<live|replay> backend=pc`, the `S` lines, an `act pass=<P> buttons=<chord|-> hold=<H>`
