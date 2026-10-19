@@ -87,7 +87,6 @@ void func_80048620(u8 *rec) {
 }
 
 extern s8 D_800C356C[]; /* the request record's bytes mode, b18 and b19, by name: unsized, beyond the gp window */
-extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 extern u32 D_8008A9E4[]; /* per transfer kind (the top six bits of the request's ang): a word for D_800BC7F0 */
 void func_80048A9C(u8 *rec);
@@ -137,7 +136,7 @@ void func_80048704(u8 *rec) {
         if (func_8001DA58(0x7B2) == 0) {
             D_800C356C[0] = 1;
             D_800C3571[0] = 0xA;
-            D_800C3570[0] = 2;
+            *(u8 *)(D_800C356C + 4) = 2; /* PS1-layout: request byte +0x18 */
             rec[5] = rec[5] + 1;  /* PS1-layout */
         }
         break;
@@ -5946,7 +5945,7 @@ extern u8 D_80097FEC[];
 /* A MojiCmdFn (opcode 0xD1, entry 8 after Moji_cmd_C9_call_by_answer in the command table): [cmd, entry], then 8 bytes that this command overwrites. It rewrites the 8 bytes that follow the command in the
  * message script with one of three 8-byte templates, then steps the parse position past the two command bytes (so the next command reads the patched bytes). Which template depends on the byte D_800989D4
  * (the bank, 0 or not) and on the entry byte: the rows of D_8008D8EC (4 halfwords per entry, 5 entries per bank) and the byte picked from D_800B56A4 (bank 0) or D_800B56AC + 8 * bank (the SUPPORT screen's
- * weapon rows) say whether the slot holds anything: D_800C0F96[0] == 0 gives the template at D_80097FEC, a zero halfword at row[picked byte] the one at D_80097FE4, otherwise the one at D_80097FDC, whose seventh byte (D_80097FE2) is first
+ * weapon rows) say whether the slot holds anything: row[0] == 0 gives the template at D_80097FEC, a zero halfword at row[picked byte] the one at D_80097FE4, otherwise the one at D_80097FDC, whose seventh byte (D_80097FE2) is first
  * set from D_8008D029[picked byte]. Returns 1. What the three templates say as text was not read, so the opcode name stays unknown (`func_` kept; naming rows in docs/naming.md). */
 s32 func_8005851C(MojiSlot *slot) {
     u8 bank = D_800989D4;
