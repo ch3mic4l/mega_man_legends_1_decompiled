@@ -810,7 +810,22 @@ s32 func_801076F0(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801077E8);
+s32 func_801077E8(StgRec *arg0) {
+    u32 hit;
+    s32 amount;
+
+    hit = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: word over f35C and f35E */
+    amount = hit & 0x00FFFFFF;
+    if ((amount != 0) && (hit & 0x18000000)) {
+        arg0->fB2 = arg0->f6E;
+        arg0->f6E -= amount;
+        if (arg0->f6E <= 0) {
+            arg0->sub.flags = (arg0->sub.flags & 0xFFFD) | 4;
+        }
+        arg0->f15E = 0x7FFF;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107850);
 

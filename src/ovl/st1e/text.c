@@ -199,7 +199,24 @@ void func_801006E0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100720);
+void func_80100720(StgRec *arg0) {
+    StgRec *temp_v1;
+    StgRec *temp_v1_2;
+    StgRec *temp_v1_3;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f2C);
+        temp_v1->f09 = 1;
+        temp_v1->state = 0;
+        temp_v1_2 = PS1_P(StgRec, arg0->f30);
+        temp_v1_2->f09 = 2;
+        temp_v1_2->state = 0;
+    }
+    if (arg0->f10 == 0x23) {
+        temp_v1_3 = PS1_P(StgRec, arg0->f28);
+        temp_v1_3->state += 1;
+    }
+}
 
 void func_80100780(StgRec *arg0) {
     StgRec *temp_v1;
@@ -533,7 +550,33 @@ void func_80101554(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101600);
+void func_80101600(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+
+    if (arg0->f08 == 0) {
+        func_8002F9C4((u8 *)arg0, (u8 *)0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E; matching: one word store for the brightness (separate halfword stores change nine listing lines and add 4 bytes) */
+        arg0->f08 += 1;
+    }
+    if (arg0->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with arg0->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
+        if (arg0->state == 0) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->state += 1;
+        }
+    } else {
+        if (arg0->state == 0) {
+            func_800322A8((u8 *)arg0, 1, 0);
+            arg0->state += 1;
+        }
+    }
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: the fixed-point position, three words */, (s16 *)&arg0->pos);
+    func_80032488(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x32, 0x2AB, 0);
+    }
+}
 
 void func_801016EC(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
@@ -628,8 +671,6 @@ void func_80101BF4(StgRec *arg0) {
     arg0->f24 += 0xFFF36886;
 }
 
-void func_80030150(s32 *, s16 *);
-void func_80032488(void *);
 extern u32 D_80104A24[];
 
 void func_80101C0C(StgRec *arg0) {

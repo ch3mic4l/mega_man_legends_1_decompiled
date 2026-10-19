@@ -67,9 +67,118 @@ void func_8010026C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80100378);
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_801004B4);
+void func_80039820(void);
+extern s8 D_800A395C;
+extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u8 D_800C3558[];
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80100724);
+/* The request record at D_800C3558 (PS1-layout, the same bytes as st0d's St0dReq). */
+typedef struct {
+    u8 pad00[0x8];
+    s16 h08;     /* 0x08 */
+    s16 h0A;     /* 0x0A */
+    s16 h0C;     /* 0x0C */
+    u8 pad0E[0x4];
+    u16 ang;     /* 0x12, D_800C356A */
+    s8 mode;     /* 0x14, D_800C356C */
+    s8 b15;      /* 0x15, D_800C356D */
+    u8 b16;      /* 0x16, D_800C356E */
+    u8 b17;      /* 0x17, D_800C356F */
+    u8 b18;      /* 0x18, D_800C3570 */
+    u8 b19;      /* 0x19, D_800C3571 */
+} St1bReq;
+PS1_LAYOUT(St1bReq, 0x1A);
+
+void func_801004B4(StgRec *arg0) {
+    u8 *obj = D_800BC730; /* PS1-layout */
+    St1bReq *req = (St1bReq *)D_800C3558;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            func_80053A08(0, 0xA);
+            arg0->f05++;
+        }
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->f448 = 0x30;
+            pl->f168 = 0xC;
+            pl->f169 = 0xC;
+            pl->fBD |= 0x10;
+            arg0->f10 = 8;
+            arg0->f05++;
+        }
+        break;
+    case 2:
+        *(u32 *)(obj + 0x40) += 0xFF658000; /* PS1-layout */
+        *(u32 *)(obj + 0x10) += 0xFFE74000; /* PS1-layout */
+        *(u32 *)(obj + 0x14) += 0x52000; /* PS1-layout */
+        *(u32 *)(obj + 0x18) += 0xFFF7A000; /* PS1-layout */
+        if (--arg0->f10 == 0) {
+            *(u32 *)(obj + 0x10) = 0xFF280000; /* PS1-layout */
+            *(u32 *)(obj + 0x14) = 0xFF920000; /* PS1-layout */
+            *(u32 *)(obj + 0x18) = 0xFF890000; /* PS1-layout */
+            *(u32 *)(obj + 0x40) = 0x0B2C0000; /* PS1-layout */
+            func_80053A08(0, 0xB);
+            arg0->f05++;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            req->mode = 1; /* stored first: the constant 1 then takes v1 ahead of the other constants (fixed store order) */
+            req->b16 = 0x1B;
+            req->b17 = 7;
+            req->h08 = 0xC1;
+            req->h0A = -1;
+            req->h0C = -0x101;
+            req->ang = 0;
+            req->b15 = 0;
+            req->b19 = 9;
+            req->b18 = 1;
+            arg0->f05++;
+        }
+        break;
+    case 4:
+        if (req->mode == 2) {
+            req->mode++;
+            D_800A395C = 1;
+            func_80039820();
+            arg0->f05++;
+        }
+        break;
+    case 5:
+        if (req->mode == 0) {
+            func_80053A08(0, 0x2D);
+            pl->f448 = 0;
+            pl->f168 = 0;
+            pl->f169 = 0;
+            arg0->f05++;
+        }
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f05++;
+        }
+        break;
+    case 7:
+        arg0->f05 = 0;
+        arg0->f04++;
+        break;
+    }
+}
+
+void Cd_enqueue_2(s32, s32, s32);
+void func_80042314(u8 *);
+
+void func_80100724(StgRec *arg0) {
+    func_80042314(D_800B51B0);
+    Cd_enqueue_2(0, 1, 0);
+    arg0->f00 = 0;
+}
 
 extern u32 D_8010C574[];
 

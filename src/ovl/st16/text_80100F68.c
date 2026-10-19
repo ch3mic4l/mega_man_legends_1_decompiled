@@ -306,7 +306,22 @@ void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101FD4);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010211C);
+void func_80102190(u8 *h);
+void func_8010211C(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 next = arg0->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C/f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    arg0->f15E = 0x4210;
+    arg0->f58 = 0;
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f78 = 0;
+    arg0->f00 |= 3;
+    arg0->f08 = next;
+    func_80102190(h);
+    arg0->f58 = 0xB4;
+}
 
 void func_80102190(u8 *h) {
     if (((StgRec *)h)->f09 == 0) {
@@ -401,7 +416,74 @@ void func_801029E4(u8 *arg0) {
     arg0[8]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801029F8);
+void func_801029F8(StgRec *arg0) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    StgFx *fx;
+    s32 ang;
+
+    parent = PS1_P(StgMove, arg0->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)arg0)->pos2.x;
+    in.vy = ((StgMove *)arg0)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)arg0)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 6;
+        fx->f3 = 2;
+        fx->f0C = 6;
+        fx->f0D = 1;
+        fx->f0E = 0;
+        fx->f0F = 0;
+        if (Game_stage == 0x16) {
+            fx->f14 = 0x3CC80027;
+        } else {
+            fx->f14 = 0x3C880026;
+        }
+        fx->f24 = 0x90;
+        fx->f22 = 0xA0;
+        fx->f23 = 0x20;
+        fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
+        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f18 = 0x2E808080;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 6;
+        fx->f3 = 2;
+        fx->f0C = 6;
+        fx->f0D = 1;
+        fx->f0E = 1;
+        fx->f0F = 0;
+        if (Game_stage == 0x16) {
+            fx->f14 = 0x3CC80027;
+        } else {
+            fx->f14 = 0x3C880026;
+        }
+        fx->f24 = 0x24;
+        fx->f22 = 0xA0;
+        fx->f23 = 0x20;
+        fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
+        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f18 = 0x2E808080;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102BEC);
 
@@ -426,7 +508,6 @@ void func_80102C98(ObjHdr *h) {
     PS1_FN(StgFn, D_80103CB0[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-u8 *func_80031618(void);
 StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
     StgFx *fx;
 

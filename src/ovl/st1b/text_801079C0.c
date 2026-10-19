@@ -230,7 +230,24 @@ void func_801081E0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108424);
+void func_80108424(StgRec *arg0, u32 arg1) {
+    s32 temp_v0;
+    s32 var_v1;
+
+    var_v1 = (u16)arg0->f66;
+    if (arg1 == 0) {
+        var_v1 = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
+    } else {
+        if (arg1 & 0x500) {
+            var_v1 = 0x10;
+        }
+        if (arg1 & 0xA00) {
+            temp_v0 = (s16)var_v1;
+            var_v1 = -temp_v0;
+        }
+    }
+    arg0->f66 = var_v1;
+}
 
 extern s32 D_80113E84[4];
 
@@ -630,7 +647,24 @@ void func_80109600(StgRec *arg0) {
     func_801094D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80109748);
+extern u8 D_8010E9B0[];
+extern u8 D_8010E9D0[];
+extern u8 D_8010EA14[];
+extern u8 D_8010EA28[];
+void func_80109748(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    if (D_800C4C49 == 0x48) {
+        D_80113EBC = PS1_A(D_8010E9B0);
+        D_80113EC0 = PS1_A(D_8010E9D0);
+    } else {
+        D_80113EBC = PS1_A(D_8010EA14);
+        D_80113EC0 = PS1_A(D_8010EA28);
+    }
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and the halfword after it; matching: one word store for the brightness (separate halfword stores change eight listing lines and add 4 bytes) */
+    arg0->f08 += 1;
+}
 
 void func_801097F8(StgRec *arg0) {
     if (arg0->state == 0) {

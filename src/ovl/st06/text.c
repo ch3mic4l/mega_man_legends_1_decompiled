@@ -92,7 +92,28 @@ title_default:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80100C44);
+void func_80100C44(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    if (arg0->f04 == 0) {
+        if (func_8001DA58(0x13U) == 0) {
+            if (func_8001DA58(0x10U) != 0) {
+                func_8001DA8C(0x13U);
+                func_8001DDE4(0x1A);
+            } else {
+                if (func_8001DA58(0x2CU) != 0) {
+                    func_801010E4(D_80123F4C);
+                } else {
+                    goto title_default;
+                }
+            }
+        } else {
+title_default:
+            func_801010E4(D_8012271C);
+        }
+        arg0->f04 = 0xFF;
+    }
+}
 
 void func_80100CE8(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;

@@ -21,6 +21,7 @@
 #include "gte.h"
 #include "bearing.h"
 #include "ovl/st1a_decls.h"
+#include "gamehelpers.h"
 
 void func_8010C530(StgRec *arg0, StgRec *arg1, s16 *arg2) {
     switch (arg0->f08) {
@@ -339,7 +340,16 @@ void func_8010D448(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D468);
+s32 func_8010D468(StgRec *obj) {
+    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+        return 1;
+    }
+    if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
+        return 0;
+    } else {
+        return 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D4B4);
 
@@ -861,7 +871,40 @@ void func_8010E9E4(StgRec *arg0) {
     *(StgPos *)((u8 *)arg0 + 0x398) = arg0->pos; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010EB74);
+s32 func_800302E4(u8 *, u8 *);
+void func_8010EB74(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    s8 res; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
+    s32 next;
+
+    if (arg0->f03 != 0 && func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x398 /* PS1-layout */) >= 0xB) {
+        next = 6;
+        goto set_state;
+    }
+    res = func_8010FB10(arg0);
+    if (res != 0) {
+        if (res < 0) {
+            next = 5;
+set_state:
+            arg0->f08 = next;
+            arg0->f09 = 0;
+        } else {
+            arg0->f08 = 2;
+            arg0->f09 = 0;
+            arg0->fAC = 0;
+        }
+        return;
+    }
+    if (sub->flags & 0x20) {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x34)) & 0xFFF;
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->f08 += 1;
+        }
+    }
+}
 
 void func_8010EC5C(StgRec *arg0) {
     if ((s8)func_8010FB10(arg0) < 0) {
@@ -878,7 +921,16 @@ void func_8010EC5C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010ECF0);
+void func_8010ECF0(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        s32 n = arg0->f09; /* read first and stored last, to match the load/store order */
+        arg0->fAC = 1;
+        arg0->f350 = 0;
+        n++;
+        arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */ & 0x1F) + 0x1E;
+        arg0->f09 = n;
+    }
+}
 
 void func_8010ED2C(StgRec *arg0) {
     s16 temp_v0;
@@ -951,7 +1003,20 @@ void func_8010EF90(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010EFB8);
+void func_8010EFB8(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->fAC = 1;
+        arg0->f09 = 1;
+        if (arg0->sub.f4 == 0) {
+            if (arg0->f03 != 0) {
+                arg0->f08 = 3;
+            } else {
+                arg0->f08 = 6;
+            }
+            arg0->f09 = 0;
+        }
+    }
+}
 
 void func_8010EFFC(StgRec *arg0) {
     s8 temp_v0;
@@ -1309,7 +1374,40 @@ void func_8010FADC(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FB10);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FC90);
+extern u32 D_80098844;
+s8 func_8010FC90(StgRec *arg0) {
+    u32 flags;
+    u32 step;
+    s32 hit;
+    s32 ang;
+    s32 lim;
+    s8 ret; /* matching: ret stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
+
+    ret = 0;
+    flags = *(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */;
+    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    lim = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+    if (step != 0 && (flags & 0x38000000)) {
+        arg0->f35E = arg0->f35E + step;
+        hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x380 /* PS1-layout */, arg0->f56, 0);
+        *(u32 *)&arg0->f354 = hit; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
+        if (hit & 0xFFFF0000) {
+            *(u32 *)&arg0->f354 = hit + 0x800;
+        }
+        ang = (u16)arg0->f354.x;
+        *(u32 *)&arg0->f354 = ang;
+        if (lim < arg0->f35E || (*(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */ & 0x20000000)) {
+            ret = -1;
+            arg0->f35E = 0;
+        } else {
+            ret = 1;
+            arg0->pos.x = arg0->pos.x + ((rsin(ang + 0x800) * 0x19) >> 12);
+            arg0->pos.z = arg0->pos.z + ((rcos(*(u32 *)&arg0->f354 + 0x800) * 0x19) >> 12);
+        }
+        func_8001A050(0xA3, &arg0->pos);
+    }
+    return ret;
+}
 
 void func_8010FDE0(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -1851,7 +1949,55 @@ void func_80111C18(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_80132100[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111C40);
+/* Two scrolling-text cursors in one block (PS1-layout): the address of a byte string at +4 and +8, the byte last read at +0xC and +0xF,
+ * the byte last used at +0xD and +0x10, the index into each string at +0xE and +0x11. */
+typedef struct {
+    u8 pad0[0x4];
+    u32 str1;       /* 0x04 */
+    u32 str2;       /* 0x08 */
+    u8 cur1;        /* 0x0C */
+    s8 prev1;       /* 0x0D */
+    s8 idx1;        /* 0x0E */
+    u8 cur2;        /* 0x0F */
+    s8 prev2;       /* 0x10 */
+    s8 idx2;        /* 0x11 */
+} StgTextCur2;
+PS1_LAYOUT(StgTextCur2, 0x14);
+
+void func_80111C40(StgRec *arg0, u8 *cursors) {
+    StgTextCur2 *arg1 = (StgTextCur2 *)cursors;
+    s8 idx = arg1->idx1; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 c = PS1_P(s8, arg1->str1)[idx + 1];
+    s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 c2;
+
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            arg1->idx1 = 0;
+        } else {
+            arg1->idx1 = idx + 1;
+        }
+    }
+    arg1->cur1 = PS1_P(u8, arg1->str1)[arg1->idx1];
+    if ((s8)arg1->cur1 != arg1->prev1) {
+        func_8002D320(arg0->f88, 0x50004, func_8002D404((s8)arg1->cur1, 0x3E, 0x3A, 4));
+    }
+    arg1->prev1 = arg1->cur1;
+    idx2 = arg1->idx2;
+    c2 = PS1_P(s8, arg1->str2)[idx2 + 1];
+    if (c2 != 0x7E) {
+        if (c2 == 0x7F) {
+            arg1->idx2 = 0;
+        } else {
+            arg1->idx2 = idx2 + 1;
+        }
+    }
+    arg1->cur2 = PS1_P(u8, arg1->str2)[arg1->idx2];
+    if ((s8)arg1->cur2 != arg1->prev2) {
+        func_8002D320(arg0->f88, 0x70006, func_8002D404((s8)arg1->cur2, 0x3E, 0x3A, 4));
+    }
+    arg1->prev2 = arg1->cur2;
+}
 
 void func_80111D88(StgRec *arg0) {
     StgFx *fx;
@@ -2180,7 +2326,16 @@ void func_80112C98(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80112D7C);
+void func_80112D7C(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
+    if (arg1->f09 == 0x20 && arg1->f10 == 1) {
+        arg0->fAC = 6;
+        *(u16 *)((u8 *)arg2 + 0x2) = 0; /* PS1-layout; matching: the combined f02/f03 halfword clear (separate named byte clears change twelve listing lines and grow the function from 116 to 120 bytes) */
+        func_801130A8(arg0, arg2, 2);
+        arg2->f0B = 2;
+        arg0->f09 = 5;
+        arg0->state = 0;
+    }
+}
 
 void func_80112DF0(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     switch (arg0->state) {

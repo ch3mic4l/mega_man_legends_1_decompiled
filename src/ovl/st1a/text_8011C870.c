@@ -994,7 +994,27 @@ void func_80122C5C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122CC8);
+void func_80122CC8(StgRec *arg0) {
+    SVECTOR sv;
+    VECTOR v;
+    MATRIX *m;
+    s32 scale;
+    s32 x;
+    s32 z;
+
+    m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    x = arg0->f44; /* both operands loaded into locals first: schedules the loads ahead of the f0B load */
+    z = arg0->f48;
+    sv.vx = (u32)arg0->f0B << 7;
+    sv.vy = ratan2(x, z) + 0x800;
+    sv.vz = 0;
+    RotMatrixYXZ(&sv, m);
+    scale = arg0->fB2; /* one load shared by the three components, as a local */
+    v.vz = scale;
+    v.vy = scale;
+    v.vx = scale;
+    ScaleMatrix(m, &v);
+}
 
 void func_80122D44(StgRec *arg0) {
     s32 t;

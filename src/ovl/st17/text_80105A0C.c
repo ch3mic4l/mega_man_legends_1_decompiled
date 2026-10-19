@@ -120,7 +120,34 @@ void func_80105EC8(StgRec *arg0, s32 *arg1) {
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80105F90);
+void func_80105F90(StgRec *arg0, s32 *arg1) {
+    StgRec *rec;
+    s32 i;
+    s32 j;
+    u32 cnt;
+    u32 lim; /* matching: lim is a separate copy of cnt (using cnt changes five lines and the size) and i, j are masked with & 0xFF throughout (removing the masks changes 33 lines and the size) */
+    u8 v;
+
+    rec = (StgRec *)arg1;
+    i = 0;
+    do {
+        cnt = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ >> 3;
+        j = 0;
+        if (cnt != 0) {
+            lim = cnt;
+            do {
+                func_80106120(rec, i & 0xFF, j & 0xFF);
+                j += 1;
+            } while ((u32)(j & 0xFF) < lim);
+        }
+        v = *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */;
+        if (v < 0x40) {
+            *((u8 *)rec + (i & 0xFF) + 3) /* PS1-layout */ = v + 1;
+        }
+        i += 1;
+    } while ((u32)(i & 0xFF) < 9);
+    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
+}
 
 
 void func_80106058(StgRec *arg0, s32 *arg1) {
