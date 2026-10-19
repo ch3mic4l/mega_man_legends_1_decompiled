@@ -1771,7 +1771,45 @@ void func_80104D48(StgRec *arg0) {
     PS1_FN(StgFn, D_8011465C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80104D84);
+typedef struct {
+    s32 a, b, c, d;
+} Quad4;
+PS1_LAYOUT(Quad4, 0x10);
+extern u8 D_80114670[];
+void func_80104EC4(StgRec *arg0);
+void func_80104D84(StgRec *arg0) {
+    StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    Quad4 fix;
+
+    arg0->f00 |= 2;
+    if (arg0->f03 != 0) {
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+    } else {
+        func_8002F9C4((u8 *)arg0, 0);
+    }
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; matching: the word store then the overlapping f15E store (one word store of the final value changes nine lines and the size) */
+    arg0->f15E = 0x4210;
+    sub->flags = 2;
+    *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout */
+    fix = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    sub->pos = arg0->pos;
+    func_8002FFC4((s16 *)&sub->pos, (s32 *)&fix, arg0->f56, 0x100, 0, 0);
+    arg0->f6E = 0x80;
+    arg0->fB0 = 0x80;
+    arg0->fB2 = 0x80;
+    arg0->f10 = PS1_A(D_80114670);
+    arg0->f78 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_80104EC4(arg0);
+}
 
 void func_80105360(StgRec *);
 extern u32 D_80114668[];
