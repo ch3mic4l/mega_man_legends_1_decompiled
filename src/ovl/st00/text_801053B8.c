@@ -495,7 +495,9 @@ extern u32 D_8011C020[];
 
 /* The wrapper of the actor slots whose handler is picked by the record's byte +3 (the row D_8011C020): saves the position, the 16.16 position and the angles of the
  * last frame (pos2 = pos, fix2 = fix, rot2 = rot), runs the handler, and with flag 2 of byte +0 set runs func_8002C8CC with 0xC and 0x200. */
-void func_801068A8(StgRec *obj) {
+void func_801068A8(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
