@@ -695,7 +695,22 @@ void func_801173F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117430);
+void func_80117430(StgRec *arg0) {
+    if (arg0->fA7 != 0) {
+        func_800322A8((u8 *)arg0, 0xA, 0);
+        *(u32 *)((u8 *)arg0 + 0x510) = 0; /* PS1-layout */
+        /* matching form: the store is written in each arm (a ?: or a local for the value moves the registers) */
+        if (rand() & 1) {
+            *(s16 *)((u8 *)arg0 + 0x51A) = 0x20; /* PS1-layout */
+        } else {
+            *(s16 *)((u8 *)arg0 + 0x51A) = -0x20; /* PS1-layout */
+        }
+        arg0->state += 1;
+        return;
+    }
+    func_80032488(arg0);
+    func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
+}
 
 void func_801174B8(StgRec *r) {
     if (r->fA7 != 0) {
