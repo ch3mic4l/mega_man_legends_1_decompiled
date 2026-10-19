@@ -37,7 +37,33 @@ void func_8010EF94(StgRec *arg0) {
     arg0->fAD = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F024);
+extern s32 D_8012BA40[4];
+s32 func_8010F024(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        SVECTOR *pos = (SVECTOR *)&arg0->pos;
+        SVECTOR *plpos = (SVECTOR *)&pl->pos;
+
+        /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. */
+        if ((s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) < 0) {
+            turn = (u32)-(s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3;
+        } else {
+            turn = (s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3;
+        }
+        arg0->f64 = turn;
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x80;
+        D_8012BA40[0] = arg0->f180[0].vx;
+        D_8012BA40[1] = arg0->f180[0].vy - 0x20;
+        D_8012BA40[2] = arg0->f180[0].vz;
+        func_80039FAC(D_8012BA40, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F154);
 
