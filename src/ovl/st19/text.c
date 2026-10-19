@@ -2236,7 +2236,20 @@ void func_80107040(StgMove *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107090);
+extern u32 D_80117B70[];
+
+void func_80107090(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    func_80106CF4(arg0);
+    PS1_FN(StgFn, D_80117B70[arg0->f09])(arg0);
+    func_80032538(arg0);
+    func_8003346C(h);
+    arg0->f314 = 0;
+    *(u32 *)((u8 *)arg0 + 0x31C) = 0; /* PS1-layout: a word over f31C and f31E */
+    *(u32 *)((u8 *)arg0 + 0x324) = 0; /* PS1-layout: a word over the vz and pad of f320 */
+    *(u32 *)((u8 *)arg0 + 0x32C) = 0; /* PS1-layout: a word over f32C and f32E */
+}
 
 void func_8001A050(s16, StgPos *);
 
