@@ -1290,7 +1290,32 @@ void Stg_move_hit_step(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105EF0);
+void func_80105EF0(StgRec *obj) {
+    s32 state;
+    u16 y;
+
+    state = obj->state;
+    if (state != 1) { /* the two-case switch written as the compare chain the original dispatch produces (see Stg_move_hit_step) */
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        obj->state = 1;
+        obj->f46 = -0x32;
+        obj->f00 |= 2;
+        obj->f4E = 4;
+    }
+    y = ((StgMove *)obj)->pos.y + obj->f46;
+    ((StgMove *)obj)->pos.y = y;
+    obj->f20 = (u32)y << 16;
+    obj->f46 = obj->f46 + obj->f4E;
+    if (func_8004B414((u8 *)obj) & 0x1000) {
+        obj->state = 2;
+        obj->fBC = obj->fBC | 1;
+    }
+}
 
 void func_80105FA0(StgRec *arg0) {
     if (arg0->state == 0) {
