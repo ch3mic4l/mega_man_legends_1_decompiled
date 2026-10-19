@@ -98,7 +98,19 @@ void func_8010F7E8(StgRec *arg0) {
     arg0->f340 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F850);
+void func_8010F850(StgRec *arg0) {
+    s16 temp_v0;
+
+    arg0->fAC = 0;
+    if (arg0->f330 != 0) {
+        arg0->f330 = arg0->f330 - 1;
+        return;
+    }
+    temp_v0 = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (s32)((u32)temp_v0 << 0x10);
+    arg0->f32C = arg0->f32C | 0x81;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F8B0);
 
