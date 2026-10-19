@@ -220,8 +220,15 @@ static u32 rng(void) { /* xorshift32, a fixed seed */
 /* the destination words over the record's pointers (kind 0: f14, kind 1: f18; see section 3 of the test) */
 static void set_over(u8 *img, u32 r, int kind, u8 f03, u32 len, u32 ticks) {
     u32 n = kind ? 2 : 3 + (rng() >> 3) % 3;
+    u32 i;
 
-    set_rec(img, r, f03, len, ticks, SRC, DST);
+    /* the halfword written over a pointer's low half is the blend result: with ticks == len it is the `to` colour, whose red bit 0 is cleared here, so the changed pointer stays even
+     * (the PS1 would take an address error on an odd halfword address, and so would the sanitizer) */
+    (void)ticks;
+    set_rec(img, r, f03, len, len, SRC, DST);
+    for (i = 0; i < 8; i++) {
+        put16(img + DST + 2 * i, get16(img + DST + 2 * i) & ~1u);
+    }
     set_entry(img, f03, (r + 0x18 - (kind ? 0 : 2 * n) - IMG) / 2, n, 1);
 }
 
@@ -305,10 +312,10 @@ void functest_st05_func_8012D61C(void) {
 
             fill_image(300 + k);
             set_rec(base, REC, 9, 5, 0, SRC, DST);
-            set_entry(base, 9, 0x100 + k, ns[k], 0);
+            set_entry(base, 9, 0x100 + 2 * k, ns[k], 0);
             run_c(REC);
             memcpy(want, base, PS1_RAM_SIZE);
-            memcpy(want + IMG + 2 * (0x100 + k), base + SRC, 32 * blocks);
+            memcpy(want + IMG + 2 * (0x100 + 2 * k), base + SRC, 32 * blocks);
             ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
             if (!ok) {
                 fprintf(stderr, "func_8012D61C copy N = %u\n", (unsigned)ns[k]);
@@ -362,6 +369,10 @@ void functest_st05_func_8012D61C(void) {
         x = rng();
         src = SRC + 2 * ((x >> 4) & 0xFFF);
         dst = DST + 2 * ((x >> 16) & 0xFFF);
+        if (m == 0) {
+            s &= ~1u; /* func_800176DC copies words: the game's source and destination are 4-aligned */
+            src &= ~3u;
+        }
         len = 1 + (rng() >> 5) % 127;
         ticks = (rng() >> 7) % (len + 1);
         if (m == 0 && (rng() & 3) == 0) {
