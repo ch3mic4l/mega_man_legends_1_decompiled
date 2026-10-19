@@ -398,7 +398,7 @@ void func_80101D04(StgRec89 *arg0, s32 arg1) {
 
 extern u32 D_8011AF14[];
 void func_80101D10(StgRec *arg0) {
-    PS1_FN(StgFn2, D_8011AF14[arg0->f03])(arg0, &arg0->f88);
+    PS1_FN(StgFn2, D_8011AF14[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
 extern u16 D_800C1B6E;

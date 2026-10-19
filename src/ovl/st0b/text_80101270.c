@@ -3633,7 +3633,7 @@ void func_80109FA0(StgRec89 *arg0, s32 arg1) {
 
 extern u32 D_8011B3A8[];
 void func_80109FAC(StgRec *arg0) {
-    PS1_FN(StgFn2, D_8011B3A8[arg0->f03])(arg0, &arg0->f88);
+    PS1_FN(StgFn2, D_8011B3A8[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
 void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
