@@ -975,7 +975,50 @@ void func_8012D5B4(StgRec *arg0) {
     func_8012D61C(arg0);
 }
 
+extern u16 D_80137CF4[];
+extern u16 D_80137CF6[];
+extern u16 D_80137CF8[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8012D61C.c (pc_functest). Not matched (docs/hard.md): 20 differing lines, score 125, the
+ * same size (500 bytes); only the registers of the pixel and the tick length differ (a1 / a2 swapped). `pad` is the 16 bytes of stack the original has and the matching frame needs; the
+ * gmask / bshift locals are the permuter's spelling that moved the constants into registers. The asm traps (break 7) on a zero tick length f0C; the C would divide by zero, which the
+ * game never gives it (the length is the duration of a script entry). */
+/* The palette step of an animation slot (called by func_8012D5B4 after the tick): the table entry D_80137CF4[f03 * 3] is three halfwords: the first word of the image-word table D_800AD168 to
+ * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at f14 towards the word at f18 by fD / fC (integer division towards
+ * zero), with bit 15 set. Mode 0: on the first tick of the entry (fD is 0) the words at f14 are copied there, count / 16 blocks of 32 bytes (func_800176DC). */
+void func_8012D61C(StgRec *arg0) {
+    StgAnim *a = (StgAnim *)arg0;
+    s32 start, count, i;
+    u16 to, from;
+    s32 r0, g0, b0, gmask, to_g, ticks, len, bshift;
+    s32 pad[4];
+
+    start = D_80137CF4[a->f03 * 3];
+    count = D_80137CF6[a->f03 * 3];
+    if (D_80137CF8[a->f03 * 3] != 0) {
+        for (i = 0; i < count; i++) {
+            ticks = a->fD;
+            from = PS1_P(u16, a->f14)[i];
+            to = PS1_P(u16, a->f18)[i];
+            r0 = from & 0x1F;
+            g0 = (from & (gmask = 0x3E0)) >> 5;
+            to_g = to & gmask;
+            bshift = 10;
+            b0 = (from & 0x7C00) >> bshift;
+            len = a->fC;
+            ((u16 *)D_800AD168)[start + i] = (r0 + ((s32)(((to & 0x1F) - r0) * ticks) / len)) | (((g0 + ((((to_g >> 5) - g0) * ticks) / len)) << 5) | ~0x7FFF) | ((b0 + (((((to & 0x7C00) >> bshift) - b0) * ticks) / len)) << bshift);
+        }
+    } else if (a->fD == 0) {
+        do {
+        } while (0);
+        len = count;
+        func_800176DC(PS1_P(void, a->f14), D_800AD168 + start * 2, count / 16);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D61C);
+#endif
 
 s32 func_8012D810(StgAnim *a) {
     StgAnimCmd *c;
