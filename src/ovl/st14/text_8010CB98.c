@@ -334,15 +334,14 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D984);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D9F8);
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
-extern StgPos D_800B5558;
 
 s32 func_8010DA30(StgRec *arg0, s32 arg1, s32 arg2) {
     s32 sp10[4];
     s16 sp20[3];
     s32 r;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    D_800B5274 = D_800B5558;
+    pl->fC4 = *(StgPos *)((u8 *)pl + 0x3A8); /* PS1-layout: no named PL_WORK member at +0x3A8 */
     *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)&arg0->f180[0]; /* PS1-layout */
     sp20[1] = 9;
     sp20[0] = arg1;

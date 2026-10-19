@@ -1975,7 +1975,7 @@ void func_801051A0(StgRec *arg0) {
             arg0->fAC = 8;
             arg0->state++;
         }
-        if (D_800C4C48[0] == 0) {
+        if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
             sub->flags |= 1;
         }
         return;
@@ -1986,7 +1986,7 @@ void func_801051A0(StgRec *arg0) {
             arg0->state--;
             sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout */
         }
-        if (D_800C4C48[0] == 0) {
+        if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
             sub->flags |= 1;
         }
         return;

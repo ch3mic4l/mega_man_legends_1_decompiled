@@ -433,10 +433,10 @@ void func_80106AFC(StgRec *arg0) {
     case 1:
         func_80106FBC(9);
         func_80106FF4(9);
-        D_800B55F8 = 0x80;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x80;
         break;
     case 0x14:
-        D_800B55F8 = 0x8C;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x8C;
         break;
     }
 }

@@ -477,7 +477,7 @@ void func_80105C0C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80105CE0);
 
-void func_80047148(u8 *, void *, u8 *);
+void func_80047148(void *, void *);
 void func_80052528(s32 arg0);
 void func_80105E6C(StgRec *arg0) {
     StgFx *fx;
@@ -488,7 +488,7 @@ void func_80105E6C(StgRec *arg0) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         fx->f38 = *(StgPos *)&arg0->f180[1]; /* PS1-layout */
-        func_80047148((u8 *)arg0, &arg0->f180, (u8 *)fx);
+        func_80047148(arg0, &arg0->f180);
     }
     func_80052528(PS1_A(arg0));
     arg0->f00 = 1;
