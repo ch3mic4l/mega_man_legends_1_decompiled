@@ -259,9 +259,6 @@ void func_801014BC(u8 *arg0) {
     func_80030150((s32 *)&pl->fix, (s16 *)&pl->pos);
 }
 
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern s32 D_800B55E0;
 
 void func_8010151C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -270,16 +267,16 @@ void func_8010151C(StgHdlRec *h) {
     if (arg0->f10 == 0) {
         if (*Game_stage == 0xB) {
             func_80101350(2);
-            D_800B55D8 = 0xFE000000;
-            D_800B55E0 = 0xFE000000;
-            D_800B55DC = 0xFEFF0000; /* stored in each arm: a shared temporary takes another register */
+            pl->savedFix.x = 0xFE000000;
+            pl->savedFix.z = 0xFE000000;
+            pl->savedFix.y = 0xFEFF0000; /* stored in each arm: a shared temporary takes another register */
         } else {
             func_80101350(0);
-            D_800B55D8 = 0x0C000000;
-            D_800B55E0 = 0x14000000;
-            D_800B55DC = 0xFFFF0000;
+            pl->savedFix.x = 0x0C000000;
+            pl->savedFix.z = 0x14000000;
+            pl->savedFix.y = 0xFFFF0000;
         }
-        *(u16 *)((u8 *)pl + 0x442) = 0x800; /* PS1-layout */
+        pl->savedRot.y = 0x800;
     }
     if (arg0->f10 == 0xA) {
         pl->f0C = 1;
@@ -371,7 +368,7 @@ void func_8010189C(StgHdlRec *arg0) {
     do {
         func_8001EAE8(p);
         i += 1;
-        p += 0x14;
+        p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);
     pl = (PL_WORK *)D_800B51B0;
     pl->kind = 3;
