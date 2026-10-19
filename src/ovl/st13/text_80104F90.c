@@ -2427,7 +2427,129 @@ void func_8010B9F0(StgRec *arg0) {
     arg0->fB2 = t;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010BB8C);
+void func_8005C150(s32, s32, u32, s32);
+s32 func_8010C420(StgRec *);
+s32 func_8010C46C(StgRec *);
+
+void func_8010BB8C(StgRec *obj) {
+    s32 pad[2]; /* unused: the original frame is 8 bytes larger */
+    u8 next; /* the new state, read before the case 3 flag stores to match the load order */
+    u16 *flags = (u16 *)((u8 *)obj + 0x308); /* PS1-layout; declared before pl to match the prologue order */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (obj->f08) {
+    case 0:
+        func_8010B9F0(obj);
+        obj->f08 = obj->f08 + 1;
+        /* fallthrough */
+    case 1:
+        if (func_8010C420(obj) & 0xFF) {
+            func_800322A8((u8 *)obj, 0, 0);
+        } else {
+            func_800322A8((u8 *)obj, 2, 0x10);
+            *flags = *flags | 2;
+        }
+        obj->f08 = obj->f08 + 1;
+        /* fallthrough */
+    case 2:
+        if (pl->f184 == PS1_A(obj)) {
+            if (func_8010C46C(obj) & 0xFF) {
+                obj->f08 = obj->f08 + 1;
+            } else {
+                pl->f184 = 0;
+            }
+        }
+        break;
+    case 3:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            func_8002EE90(0x3FE, 1);
+            next = obj->f08 + 1;
+            obj->f00 = obj->f00 | 1;
+            obj->f06 = obj->f06 | 1;
+            obj->f08 = next;
+        }
+        break;
+    case 4:
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 5:
+        if (!(*flags & 2)) {
+            func_800322A8((u8 *)obj, 1, 0);
+            func_8001A050(0x103, &obj->pos);
+        } else {
+            obj->f08 = obj->f08 + 1;
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 7:
+        if (func_8010C420(obj) & 0xFF) {
+            s32 v = obj->f0D;
+            s32 w = (s8)v; /* second register for the shift below: a plain copy of v is folded into v */
+
+            if (v == 0) {
+                func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
+            } else if (v == 1) {
+                func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
+            } else if (v & 0x80) {
+                s32 n = ((w & 0x7F) << 8) | obj->f0E;
+                s32 n10 = n * 10; /* kept apart: (n * 10) / 10 in one expression folds to n, the original divides */
+
+                func_8005C150(2, 1, n10 / 10, 0);
+                func_8001DA8C((s8)obj->f0C + 0x400);
+            } else if ((s8)obj->f0E == -1) {
+                func_8005C150(2, 2, 0, 0);
+            } else {
+                s32 c = (s8)obj->f0C;
+
+                if (c == 0x40 || c == 0x42) {
+                    func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
+                } else {
+                    func_8005C150(2, 0, obj->f0E, 0);
+                }
+                func_8001DA8C((s8)obj->f0C + 0x400);
+                pl->f448 = 0x35;
+            }
+        } else {
+            func_8005C150(2, 2, 0, 0);
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 8:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if (!(*flags & 2)) {
+            func_800322A8((u8 *)obj, 2, 0);
+            func_8001A050(0x104, &obj->pos);
+        } else {
+            obj->f08 = obj->f08 + 1;
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 6:
+    case 9:
+        if (obj->fA7 < 0) {
+            obj->f08 = obj->f08 + 1;
+        }
+        func_80032488(obj);
+        break;
+    case 10:
+        func_8002EE90(0x3FE, 2);
+        func_80042314((u8 *)pl);
+        pl->f184 = 0;
+        pl->f00 = pl->f00 | 2;
+        *flags = *flags & 0xFFFD;
+        obj->f08 = 1;
+        break;
+    }
+    func_80051B68((u8 *)obj, 1, 0, 0);
+    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)flags + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
+    *(u32 *)((u8 *)flags + 0x18) = 0; /* PS1-layout */
+}
 
 s32 func_8003648C(void *, u8 *);
 extern u32 D_80118448[];
@@ -2464,7 +2586,6 @@ void func_8010BFC4(StgRec *obj) {
     *(s32 *)(ext + 0x18) = 0; /* PS1-layout */
 }
 
-s32 func_8010C46C(StgRec *);
 extern u32 D_8008CE74;
 
 void func_8010C0DC(StgRec *r) {
