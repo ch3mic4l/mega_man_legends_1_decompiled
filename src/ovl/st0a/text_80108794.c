@@ -435,7 +435,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801090D0);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
 
-u8 *func_8002D464(void);
+u32 *func_8002D464(void);
 extern u8 D_80116174[];
 
 void func_80109294(StgSpark *p, s32 arg1) {
@@ -445,7 +445,7 @@ void func_80109294(StgSpark *p, s32 arg1) {
     s32 drift;
 
     base = D_80116174[(s32)((u32)(u16)p->life << 16) >> 18];
-    packet = (u32 *)func_8002D464();
+    packet = func_8002D464();
     packet[1] = arg1 - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
@@ -468,7 +468,7 @@ void func_80109364(StgSpark *arg0, s32 arg1) {
 
     if (arg0->phase < 2U) {
         temp_s0 = D_80116174[(s32)((u32)(u16)arg0->life << 0x10) >> 0x12];
-        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = arg1 - arg0->step * 0x10101;
         packet[2] = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
         fe = arg0->fE; /* read early into a local: the match keeps this load before the packet stores */

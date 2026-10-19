@@ -1825,7 +1825,7 @@ void func_80109204(StgRec *arg0, StgPos *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109324);
 
-u8 *func_8002D464(void);
+u32 *func_8002D464(void);
 extern u8 D_8010E4C0[];
 
 void func_801093C8(StgPos *rec, s32 arg1) {
@@ -1836,7 +1836,7 @@ void func_801093C8(StgPos *rec, s32 arg1) {
     u8 *temp_v0;
 
     temp_s1 = D_8010E4C0[arg0->life >> 2];
-    temp_v0 = func_8002D464();
+    temp_v0 = (u8 *)func_8002D464();
     /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
     *(s32 *)(temp_v0 + 4) = arg1 - arg0->step * 0x10101;
     *(s32 *)(temp_v0 + 8) = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
@@ -1860,7 +1860,7 @@ void func_80109498(StgPos *rec, s32 arg1) {
 
     if (arg0->phase < 2U) {
         temp_s0 = D_8010E4C0[arg0->life >> 2];
-        temp_v0 = func_8002D464();
+        temp_v0 = (u8 *)func_8002D464();
         /* PS1-layout: the packet from func_8002D464, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
         *(s32 *)(temp_v0 + 4) = arg1 - arg0->step * 0x10101;
         *(s32 *)(temp_v0 + 8) = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
