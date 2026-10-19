@@ -889,7 +889,7 @@ void func_8010218C(StgRec *arg0) {
     }
 }
 
-void func_801021BC(void) {
+void func_801021BC(StgRec *arg0) {
     s32 var_s1;
     u8 *var_s0;
     u16 *temp_a1;
