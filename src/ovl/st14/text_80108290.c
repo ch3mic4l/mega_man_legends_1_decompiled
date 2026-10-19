@@ -1101,7 +1101,22 @@ void func_8010C280(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C2BC);
+void func_8010C2BC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 temp_v0;
+
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 5) {
+        arg0->f44 = 0;
+    }
+    temp_v0 = arg0->f382 - 1;
+    arg0->f382 = temp_v0;
+    if (temp_v0 == 0) {
+        func_8010C524(arg0);
+        return;
+    }
+    arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x80)) & 0xFFF;
+    func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
+}
 
 void func_8010C39C(StgRec *);
 void func_8010C41C(StgRec *);
