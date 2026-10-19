@@ -7547,7 +7547,60 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
+/* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
+ * instead of the record's own. The reads of the texture page before the sums and of the display buffer pointer after the vertex stores are the order the permuter found. */
+void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
+    u16 page;
+    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
+    s32 offy = *(s16 *)(rec + 6);
+    s32 tw = *(s16 *)(rec + 8);
+    s32 th = *(s16 *)(rec + 0xA);
+    s32 w, h;
+    POLY_FT4 *p;
+    DispBuf *db;
+    s32 x0, y0, x1, y1;
+    u32 *disp;
+    u8 u, v;
+
+    if ((size & 0xFFFF) != 0) {
+        w = size & 0xFF;
+        h = (size & 0xFFFF) >> 8;
+    } else {
+        w = tw;
+        h = th;
+    }
+    u = rec[0xC];
+    v = rec[0xD];
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+    *(u32 *)&p->r0 = (extra & 0xFFFFFF) | 0x2C000000;
+    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC);
+    page = *(u16 *)(rec + 0x12);
+    x0 = x + offx;
+    y0 = y + offy;
+
+    x1 = x0 + w;
+    y1 = y0 + h;
+    p->x0 = x0;
+    p->y0 = y0;
+    p->x1 = x1;
+    p->y1 = y0;
+    p->x2 = x0;
+    p->y2 = y1;
+    p->x3 = x1;
+    p->y3 = y1;
+    p->u1 = u + tw;
+    p->v1 = v;
+    p->u2 = u;
+    p->v2 = v + th;
+    disp = D_80098934;
+    p->u3 = u + tw;
+    p->v3 = v + th;
+    p->tpage = page;
+    db = PS1_P(DispBuf, *disp);
+    addPrim(&db->ot, p);
+}
 
 extern u8 D_800BBD84[]; /* extent unknown; incomplete array preserves absolute addressing */
 
