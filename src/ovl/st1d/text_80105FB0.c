@@ -959,7 +959,24 @@ void func_80109D7C(StgRec *arg0) {
     PS1_FN(StgFn, D_80114D14[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109DB8);
+extern u32 D_80098844;
+void func_80109DB8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 step;
+    u8 model;
+
+    step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f382);
+    arg0->f56 = (arg0->f56 + step) & 0xFFF;
+    if (((u32)step << 16) == 0) {
+        arg0->fAC = 3;
+        arg0->fCA = arg0->fCA | 2;
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
+        /* the descriptor byte is read before the state store, kept for the match */
+        model = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
+        arg0->state = 1;
+        *(s16 *)((u8 *)arg0 + 0xC8) = model; /* PS1-layout */
+    }
+}
 
 void func_80109E60(StgRec *arg0) {
     if (arg0->fA6 == 2) {
