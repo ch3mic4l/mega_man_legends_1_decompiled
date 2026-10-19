@@ -387,7 +387,31 @@ void func_8010B1A8(StgFx *h) {
     ScaleMatrix((MATRIX *)m, (VECTOR *)scale);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B21C);
+void func_8010B21C(StgRec *arg0) {
+    s16 sp10[3];
+
+    *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x32) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    arg0->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers and scheduling */
+    arg0->f40 = 0x2C808080;
+    arg0->f0D = 0x28;
+    arg0->f09 = 0;
+    arg0->f0E = 0x78;
+    if (arg0->f0C == 0) {
+        sp10[0] = -0x900;
+        sp10[1] = -0x12B;
+        sp10[2] = -0x2300;
+        func_8003AC9C(func_80048D08(2, sp10), 0x61302);
+    } else {
+        sp10[0] = -0x1700;
+        sp10[1] = -0x2AB;
+        sp10[2] = -0x2300;
+        func_8003AC9C(func_80048D08(2, sp10), 0x61402);
+    }
+}
 
 void func_8010B2FC(StgRec *arg0) {
     PS1_FN(StgFn, D_80110668[arg0->f09])(arg0);

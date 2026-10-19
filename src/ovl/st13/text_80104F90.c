@@ -475,7 +475,33 @@ typedef void StgFnU8(u8 *);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106E18);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106E8C);
+s32 func_80048D08(s32 arg0, s16 *arg1);
+
+void func_80106E8C(StgRec *arg0) {
+    s16 sp10[3];
+
+    *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x32) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    arg0->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers and scheduling */
+    arg0->f40 = 0x2C808080;
+    arg0->f0D = 0x28;
+    arg0->f09 = 0;
+    arg0->f0E = 0x78;
+    if (arg0->f0C == 0) {
+        sp10[0] = -0x900;
+        sp10[1] = -0x12B;
+        sp10[2] = -0x2300;
+        func_8003AC9C(func_80048D08(2, sp10), 0x61302);
+    } else {
+        sp10[0] = -0x1700;
+        sp10[1] = -0x2AB;
+        sp10[2] = -0x2300;
+        func_8003AC9C(func_80048D08(2, sp10), 0x61402);
+    }
+}
 
 extern u32 D_80117784[];
 
@@ -485,7 +511,6 @@ void func_80106F6C(StgRec *arg0) {
 
 extern s16 D_800B5206[];
 s32 func_800302E4(u8 *, u8 *);
-s32 func_80048D08(s32 arg0, s16 *arg1);
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
  * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
