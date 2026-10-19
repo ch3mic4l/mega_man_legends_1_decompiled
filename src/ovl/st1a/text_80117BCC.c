@@ -115,7 +115,11 @@ void func_801183A4(void *h, void *arg1) {
     func_80117950(arg0, PS1_A(arg1));
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118404);
+void func_80118404(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    PS1_FN(StgFnSub, D_80132C28[arg0->f03])(arg0, &arg0->f4E0);
+}
 
 void func_80118440(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
