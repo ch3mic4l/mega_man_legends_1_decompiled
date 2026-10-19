@@ -135,8 +135,186 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101F08);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102070);
+extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
+typedef struct {
+    u8 pad00[0x50];
+    s16 f50;
+    u16 f52;
+    u8 pad54[0x6];
+    u8 f5A;
+    u8 pad5B[0x1];
+    u8 f5C;
+    u8 pad5D[0x1];
+} StgSpawnCfg;
+PS1_LAYOUT(StgSpawnCfg, 0x5E);
+
+void func_80102070(StgRec *r) {
+    s8 c37 = 0;
+    s8 c3 = 0;
+    s8 i;
+    s32 v; /* the id's A7 byte */
+    StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)r + 0x3E0); /* PS1-layout */
+    u8 id = *((u8 *)r + 0x43A); /* PS1-layout */
+    StgRec *o;
+    u8 *n;
+
+    if ((id == 0xFF) || ((s8)r->f0E == id) || (r->f0D == id)) {
+        /* the id test is repeated: the plain chain puts the not-ours arm before the A7 check */
+        if (id == 0xFF) {
+            v = r->fA7;
+        } else {
+            v = ((StgRec *)func_80036294(id))->fA7;
+        }
+        if (v == -1) {
+            r->state++;
+        }
+    } else {
+        *(s16 *)((u8 *)r + 0x430) = 0x3C; /* PS1-layout */
+        r->state++;
+        return;
+    }
+    if (r->state == 3) {
+        i = 0;
+        do {
+            /* off is a local so that each pool access forms its own sym(reg) address, as in the original (no hoisted base) */
+            s32 off = i * 0x3C0;
+            if (*(s8 *)&D_8009F108[off] != 0) {
+                u8 t = D_8009F108[off + 2];
+                if (t == 0x37) {
+                    c37++;
+                }
+                if (t == 3) {
+                    c3++;
+                }
+            }
+            i++;
+        } while (i < 16); /* narrow s8 index: the loop test is on the sign-extended byte */
+        if (c3 + c37 < cfg->f5C) {
+            id = cfg->f5A;
+            if (id != 0xFF) {
+                func_80036294(id);
+            }
+            /* The four spawn arms are kept apart on purpose: a shared body (or a condition merging the equal-count and fewer-0x37 cases) compiles to a different layout. */
+            if (c3 == c37) {
+                if (cfg->f52 & 1) {
+                    o = (StgRec *)func_80031418();
+                    if (o == 0) {
+                        goto spawn_done;
+                    }
+                    o->f00 = 1;
+                    o->f02 = 0x37;
+                    o->f03 = 1;
+                    o->f04 = 0;
+                    o->f05 = 0;
+                    o->f0C = 0;
+                    o->f0D = 0;
+                    o->f0E = 0;
+                    o->f0F = 0;
+                    id = cfg->f5A;
+                    if (id != 0xFF) {
+                        n = func_80036294(id);
+                        o->f56 = (*(u16 *)(n + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
+                        o->pos.x = *(u16 *)(n + 0x1B8); /* PS1-layout: near-object entry */
+                        o->pos.y = *(u16 *)(n + 0x1BA) + 0xC0; /* PS1-layout: near-object entry */
+                        o->pos.z = *(u16 *)(n + 0x1BC); /* PS1-layout: near-object entry */
+                    } else {
+                        o->f56 = (*(u16 *)&r->f56 + 0x800) & 0xFFF;
+                        o->pos.x = *(u16 *)((u8 *)r + 0x1E0); /* PS1-layout */
+                        o->pos.y = *(u16 *)((u8 *)r + 0x1E2) + 0xC0; /* PS1-layout */
+                        o->pos.z = *(u16 *)((u8 *)r + 0x1E4); /* PS1-layout */
+                    }
+                } else {
+                    o = (StgRec *)func_80031418();
+                    if (o == 0) {
+                        goto spawn_done;
+                    }
+                    o->f00 = 1;
+                    o->f02 = 3;
+                    o->f03 = 0x41;
+                    o->f04 = 0;
+                    o->f05 = 0;
+                    o->f0C = 0x10;
+                    o->f0D = 0;
+                    o->f0E = 0;
+                    o->f0F = 0;
+                    id = cfg->f5A;
+                    if (id != 0xFF) {
+                        n = func_80036294(id);
+                        o->f56 = (*(u16 *)(n + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
+                        o->pos.x = *(u16 *)(n + 0x1B8); /* PS1-layout: near-object entry */
+                        o->pos.y = *(u16 *)(n + 0x1BA) + 0x100; /* PS1-layout: near-object entry */
+                        o->pos.z = *(u16 *)(n + 0x1BC); /* PS1-layout: near-object entry */
+                    } else {
+                        o->f56 = (*(u16 *)&r->f56 + 0x800) & 0xFFF;
+                        o->pos.x = *(u16 *)((u8 *)r + 0x1E0); /* PS1-layout */
+                        o->pos.y = *(u16 *)((u8 *)r + 0x1E2) + 0x100; /* PS1-layout */
+                        o->pos.z = *(u16 *)((u8 *)r + 0x1E4); /* PS1-layout */
+                    }
+                }
+            } else if (c37 < c3) {
+                o = (StgRec *)func_80031418();
+                if (o == 0) {
+                    goto spawn_done;
+                }
+                o->f00 = 1;
+                o->f02 = 0x37;
+                o->f03 = 1;
+                o->f04 = 0;
+                o->f05 = 0;
+                o->f0C = 0;
+                o->f0D = 0;
+                o->f0E = 0;
+                o->f0F = 0;
+                id = cfg->f5A;
+                if (id != 0xFF) {
+                    n = func_80036294(id);
+                    o->f56 = (*(u16 *)(n + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
+                    o->pos.x = *(u16 *)(n + 0x1B8); /* PS1-layout: near-object entry */
+                    o->pos.y = *(u16 *)(n + 0x1BA) + 0xC0; /* PS1-layout: near-object entry */
+                    o->pos.z = *(u16 *)(n + 0x1BC); /* PS1-layout: near-object entry */
+                } else {
+                    o->f56 = (*(u16 *)&r->f56 + 0x800) & 0xFFF;
+                    o->pos.x = *(u16 *)((u8 *)r + 0x1E0); /* PS1-layout */
+                    o->pos.y = *(u16 *)((u8 *)r + 0x1E2) + 0xC0; /* PS1-layout */
+                    o->pos.z = *(u16 *)((u8 *)r + 0x1E4); /* PS1-layout */
+                }
+            } else {
+                o = (StgRec *)func_80031418();
+                if (o == 0) {
+                    goto spawn_done;
+                }
+                o->f00 = 1;
+                o->f02 = 3;
+                o->f03 = 0x41;
+                o->f04 = 0;
+                o->f05 = 0;
+                o->f0C = 0x10;
+                o->f0D = 0;
+                o->f0E = 0;
+                o->f0F = 0;
+                id = cfg->f5A;
+                if (id != 0xFF) {
+                    n = func_80036294(id);
+                    o->f56 = (*(u16 *)(n + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
+                    o->pos.x = *(u16 *)(n + 0x1B8); /* PS1-layout: near-object entry */
+                    o->pos.y = *(u16 *)(n + 0x1BA) + 0x100; /* PS1-layout: near-object entry */
+                    o->pos.z = *(u16 *)(n + 0x1BC); /* PS1-layout: near-object entry */
+                } else {
+                    o->f56 = (*(u16 *)&r->f56 + 0x800) & 0xFFF;
+                    o->pos.x = *(u16 *)((u8 *)r + 0x1E0); /* PS1-layout */
+                    o->pos.y = *(u16 *)((u8 *)r + 0x1E2) + 0x100; /* PS1-layout */
+                    o->pos.z = *(u16 *)((u8 *)r + 0x1E4); /* PS1-layout */
+                }
+            }
+            o->f1C = (u32)(s32)o->pos.x << 16;
+            o->f20 = (u32)(s32)o->pos.y << 16;
+            o->f24 = (u32)(s32)o->pos.z << 16;
+        }
+    }
+spawn_done:
+    cfg->f50 = 0;
+}
 void func_8010253C(u8 *arg0) {
     s16 temp_v0;
     u8 *temp_v0_2;
