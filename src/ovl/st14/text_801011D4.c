@@ -18,6 +18,7 @@
 #include "bearing.h"
 #include "stgreq_ids.h"
 #include "stgmove.h"
+#include "ovl/titlectl.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -804,7 +805,7 @@ void func_80103D84(u8 *arg0) {
 }
 
 void func_80104058(StgRec *, s32);
-void func_80104314(StgRec *, s32);
+void func_80104314(StgRec *arg0, u32 arg1);
 extern s32 D_80115678[];
 extern s32 D_80115684[];
 
@@ -893,7 +894,74 @@ void func_80103DA4(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104058);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104314);
+typedef struct {
+    s8 f00;
+    u8 f01;
+    u8 f02;
+    u8 f03;
+    u8 f04;
+    u8 f05;
+    u8 f06;
+    u8 f07;
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 f0B;
+    u16 f0C;
+    u16 f0E;
+    u16 f10;
+    u8 pad12[2];
+} StgSpawnRow;
+PS1_LAYOUT(StgSpawnRow, 0x14);
+void func_80104314(StgRec *arg0, u32 arg1) {
+    StgSpawnRow *r;
+    StgRec *obj;
+    StgRec *obj2; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
+
+    r = PS1_P(StgSpawnRow, arg1);
+    if (r->f00 != -1) {
+        do {
+            if (r->f01 == 0x20) {
+                obj = (StgRec *)func_80031418();
+                if (obj != NULL) {
+                    obj->f00 = r->f00;
+                    obj->f02 = r->f02;
+                    obj->f03 = r->f03;
+                    obj->f04 = r->f04;
+                    obj->f05 = r->f05;
+                    obj->f56 = (u32)r->f07 << 4;
+                    obj->f0C = r->f08;
+                    obj->f0D = r->f09;
+                    obj->f0E = r->f0A;
+                    obj->f0F = r->f0B;
+                    obj->pos.x = r->f0C;
+                    obj->pos.y = r->f0E;
+                    obj->pos.z = r->f10;
+                    obj->f1C = (u32)obj->pos.x << 16;
+                    obj->f20 = (u32)obj->pos.y << 16;
+                    obj->f24 = (u32)obj->pos.z << 16;
+                }
+            } else if (r->f01 == 0xE0) {
+                obj2 = (StgRec *)func_80031734();
+                if (obj2 != NULL) {
+                    obj2->f00 = r->f00;
+                    obj2->f02 = r->f02;
+                    obj2->f03 = r->f03;
+                    obj2->f04 = r->f04;
+                    obj2->f05 = r->f05;
+                    obj2->f0C = r->f08;
+                    obj2->f0D = r->f09;
+                    obj2->f0E = r->f0A;
+                    obj2->f0F = r->f0B;
+                    obj2->f38.x = r->f0C;
+                    obj2->f38.y = r->f0E;
+                    obj2->f38.z = r->f10;
+                }
+            }
+            r++;
+        } while (r->f00 != -1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801044F8);
 
@@ -1026,7 +1094,44 @@ void func_801051A8(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_8010520C);
+void func_8010520C(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    s16 temp;
+    s32 mode;
+
+    mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
+    if (mode != 1) {
+        if (mode >= 2) {
+            return;
+        }
+        if (mode != 0) {
+            return;
+        }
+        arg0->f09 = 1;
+        switch (*(s8 *)&arg0->f0C) {
+        case 0:
+            arg0->f18 = 0x2E000080;
+            arg0->f26 = 8;
+            break;
+        case 1:
+            arg0->f18 = 0x2E008000;
+            arg0->f26 = 0x800;
+            break;
+        case 2:
+            arg0->f18 = 0x2E008080;
+            arg0->f26 = 0x808;
+            break;
+        }
+    }
+    temp = arg0->f24;
+    if (temp >= 0x20) {
+        arg0->f09 = 2;
+        arg0->f24 = 0;
+        return;
+    }
+    arg0->f24 = temp + 6;
+    arg0->f18 += arg0->f26;
+}
 
 void func_801052F0(StgFx *arg0) {
     if (arg0->f24 <= 0) {

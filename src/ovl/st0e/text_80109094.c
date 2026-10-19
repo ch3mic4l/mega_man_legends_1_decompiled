@@ -1100,7 +1100,16 @@ void func_8010EB78(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ECB0);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ED14);
+s32 func_8010ED14(void) {
+    if (func_8001DA58(0x604U) != 0) {
+        if (func_8001DA58(0x605U) != 0) {
+            if (func_8001DA58(0x606U) != 0) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
 
 s32 func_8010ED60(void) {
     return 1;
