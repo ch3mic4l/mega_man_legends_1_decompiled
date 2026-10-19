@@ -7287,7 +7287,13 @@ void func_8005C8A4(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C8A4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C978);
+typedef void HudRowFn(u8 *row);
+extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
+
+/* The update of a HUD record (called by func_8005C2B8 for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in D_8008D7C4 (only kind 0 exists). */
+void func_8005C978(u8 *arg0) {
+    PS1_FN(HudRowFn, D_8008D7C4[arg0[4]])(arg0); /* PS1-layout: the kind byte +4 */
+}
 
 /* Does nothing. */
 void func_8005C9B4(void) {
