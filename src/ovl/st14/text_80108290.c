@@ -346,7 +346,7 @@ void func_80109B0C(u8 *h) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80109BC8);
 
-void func_80109F90(u8 *);
+void func_80109F90(u8 *arg0);
 void func_80109CB4(StgRec *arg0) {
     s8 timer;
     s32 grp;
@@ -455,7 +455,28 @@ void func_80109F60(StgRec *arg0) {
     arg0->f385--;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80109F90);
+void func_80109F90(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    s16 heading = r->f56;
+    s16 target = r->f380;
+
+    if (heading == target) {
+        r->f44 = 0x50;
+        r->state = 0;
+        r->f0F = 0;
+        *((u8 *)r + 0x384) = 0; /* PS1-layout */
+        r->fAC = 1;
+        r->fCA = r->fCA & 0xFE;
+        func_800322A8(arg0, 1, 0);
+    } else {
+        if (target >= heading) { /* the store sits in each arm: a shared temporary takes another register */
+            r->f56 = heading + 0x80;
+        } else {
+            r->f56 = heading - 0x80;
+        }
+    }
+    r->f56 = (u16)r->f56 & 0xFFF;
+}
 
 void func_8010A02C(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
