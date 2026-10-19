@@ -184,7 +184,7 @@ void func_80124B18(StgRec *arg0, void *arg1, void *arg2) {
 
 void func_80124BA8(StgRec *h, void *arg1, void *arg2) {
     StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8013323C[arg0->f3])(arg0);
+    PS1_FN(StgFxFnArgs, D_8013323C[arg0->f3])(arg0, arg1, arg2);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124BE4);

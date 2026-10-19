@@ -87,6 +87,7 @@ typedef struct {
 } StgBurst;
 PS1_LAYOUT(StgBurst, 0x54);
 typedef void StgFnArgs(StgRec *, void *, void *);
+typedef void StgFxFnArgs(StgFx *, void *, void *); /* an effect handler also handed the scene record and the part at +0x48 (D_8013323C) */
 typedef struct {
     u8 pad0[4];
     u32 str;        /* 0x04 */
