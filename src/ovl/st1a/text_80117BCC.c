@@ -108,9 +108,11 @@ void func_801182DC(void *arg0, void *arg1) {
     func_80032488(arg0);
 }
 
-void func_801183A4(StgRec *arg0, s32 arg1) {
+void func_801183A4(void *h, void *arg1) {
+    StgRec *arg0 = (StgRec *)h;
+
     PS1_FN(StgFnSub, D_80132C20[arg0->f08])(arg0, &arg0->f4E0);
-    func_80117950(arg0, arg1);
+    func_80117950(arg0, PS1_A(arg1));
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118404);
