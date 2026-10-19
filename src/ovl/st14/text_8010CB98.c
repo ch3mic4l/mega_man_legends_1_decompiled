@@ -747,7 +747,7 @@ void func_8010F0F0(StgRec *arg0) {
 }
 
 void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
-s32 func_8010F934(void);
+s32 func_8010F934(StgRec *arg0);
 void func_8010F8B8(StgRec *arg0);
 void func_8010F8E4(StgRec *arg0);
 void func_8010F900(StgRec *arg0);
@@ -760,7 +760,7 @@ void func_8010F110(StgRec *arg0) {
     u8 k;
     s32 hit;
 
-    if (func_8010F934() == 0) {
+    if (func_8010F934(arg0) == 0) {
         arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10)) & 0xFFF;
         if (*(u32 *)((u8 *)arg0 + 0x564) >= 0x600) { /* PS1-layout */
             func_8010F900(arg0);
@@ -838,7 +838,7 @@ void func_8010F268(StgRec *arg0) {
 }
 
 void func_8010F424(StgRec *arg0) {
-    if (func_8010F934() == 0) {
+    if (func_8010F934(arg0) == 0) {
         arg0->f56 = (arg0->f56 + 8) & 0xFFF;
         if (arg0->fA4 == 0xD) {
             func_8001A050(0x199, &arg0->pos);
@@ -1010,7 +1010,29 @@ void func_8010F900(StgRec *arg0) {
     arg0->state = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F934);
+s32 func_8010F934(StgRec *arg0) {
+    /* PS1-layout: sub is the record at +0x4E0; +0x6C is a word array of 6, +0x8E and +0x90 halfwords */
+    u8 *sub = (u8 *)arg0 + 0x4E0;
+    u32 i;
+
+    if (*(s16 *)((u8 *)arg0 + 0x56E) == 0) { /* PS1-layout */
+        return 0;
+    }
+    arg0->fB2 = 0;
+    for (i = 0; i < 6; i++) {
+        *(s32 *)(sub + 0x6C + i * 4) = 0; /* PS1-layout */
+    }
+    *(s16 *)(sub + 0x90) = 1; /* PS1-layout */
+    if (*(s16 *)(sub + 0x8E) > 0) { /* PS1-layout */
+        arg0->fAC = 5;
+        arg0->f09 = 4;
+    } else {
+        arg0->fAC = 4;
+        arg0->f09 = 5;
+    }
+    arg0->state = 0;
+    return 1;
+}
 
 s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 
@@ -1835,9 +1857,27 @@ void func_80112428(StgRec *arg0) {
     PS1_FN(StgFn, D_801161A8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80112464);
-
+extern u32 D_80116098[]; /* the animation scripts' addresses, indexed by the script number */
+extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8011275C(StgAnim *a);
+
+void func_80112464(StgRec *arg0) {
+    StgAnimCmd *c;
+    u32 script = D_80116098[((StgAnim *)arg0)->f03];
+
+    ((StgAnim *)arg0)->f20 = script;
+    ((StgAnim *)arg0)->f1C = script;
+    /* fC before fD and the reads of f20/f1C after the stores: the order that matches (the stores are re-read, not forwarded) */
+    ((StgAnim *)arg0)->fC = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f20)->dur;
+    ((StgAnim *)arg0)->fD = 0;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f1C);
+    ((StgAnim *)arg0)->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (func_8011275C((StgAnim *)arg0) != 0) {
+        func_800319F4((u8 *)arg0);
+    }
+    ((StgAnim *)arg0)->f08 = 1;
+}
+
 void func_80112568(StgRec *);
 void func_80112500(StgRec *arg0) {
     arg0->f0D++;
@@ -1852,7 +1892,6 @@ void func_80112500(StgRec *arg0) {
 extern u16 D_80116104[]; /* the table of 3 halfwords per entry (start, count, mode): the data is still split in three symbols here, one per column */
 extern u16 D_80116106[];
 extern u16 D_80116108[];
-extern u8 D_800AD168[]; /* main's image-word table */
 void func_800176DC(void *src, void *dst, s32 blocks);
 
 void func_80112568(StgRec *arg0) {
