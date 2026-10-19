@@ -451,7 +451,35 @@ void func_801048C4(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_8010494C);
+void func_8010494C(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (((StgRec *)h)->f10 == 0x10) {
+        func_8001A008(0x18C, 0, 0);
+    }
+    if (((StgRec *)h)->f10 == 0x1F) {
+        func_8001A008(0x18D, 0, 0);
+        PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 8;
+        PS1_P(StgRec, ((StgRec *)h)->f30)->f0D = 1;
+        func_80053A08(0, 0x3C);
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        pl->f448 = 0xC;
+    }
+    if ((u32)(((StgRec *)h)->f10 - 0x20) < 0x1FU) {
+        /* matching: kept as the Player_work alias symbol (savedRot.y, u16 view of the s16): the original holds the symbol address in a register across the add, any PL_WORK-based form (field, pointer, StgPos view) folds it into lui/%lo and changes 17 lines */
+        *(u16 *)&D_800B55F2 += 0x40;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f56 -= 0x40;
+    }
+    if (((StgRec *)h)->f10 == 0x3F) {
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        pl->f448 = 0x30;
+    }
+    if ((((StgRec *)h)->f10 >= 0x4A) && !(D_80098A58 & 0x08000000)) {
+        func_8001F158();
+    }
+}
 
 void func_80104AAC(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
