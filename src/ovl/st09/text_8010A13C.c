@@ -1216,7 +1216,20 @@ void func_8010ED68(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010ED90);
+void func_8010ED90(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->fAC = 1;
+        arg0->f09 = 1;
+        if (arg0->sub.f4 == 0) {
+            if (arg0->f03 != 0) {
+                arg0->f08 = 3;
+            } else {
+                arg0->f08 = 6;
+            }
+            arg0->f09 = 0;
+        }
+    }
+}
 
 s8 func_8010FA68();
 extern u32 D_8011E128[];

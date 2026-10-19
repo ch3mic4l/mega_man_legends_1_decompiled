@@ -961,7 +961,20 @@ void func_8010EF90(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010EFB8);
+void func_8010EFB8(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        arg0->fAC = 1;
+        arg0->f09 = 1;
+        if (arg0->sub.f4 == 0) {
+            if (arg0->f03 != 0) {
+                arg0->f08 = 3;
+            } else {
+                arg0->f08 = 6;
+            }
+            arg0->f09 = 0;
+        }
+    }
+}
 
 void func_8010EFFC(StgRec *arg0) {
     s8 temp_v0;
