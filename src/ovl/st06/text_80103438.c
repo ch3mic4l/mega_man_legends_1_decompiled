@@ -115,7 +115,19 @@ void func_80103B0C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80103B98);
+void func_80103B98(StgHdlRec *h) {
+    StgRec *temp_v1;
+
+    if (((StgRec *)h)->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        temp_v1->f09 = 5;
+        temp_v1->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x1E) {
+        temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f28);
+        temp_v1->f0D = 0;
+    }
+}
 
 void func_80103BDC(StgHdlRec *arg0) {}
 
