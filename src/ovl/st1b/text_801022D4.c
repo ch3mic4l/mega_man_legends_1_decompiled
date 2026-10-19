@@ -8,6 +8,8 @@
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
+#include "stgreq_ids.h"
+#include "gamehelpers.h"
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
@@ -16,7 +18,90 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801022D4", func_801022D4);
+void Cd_enqueue_2(s32, s32, s32);
+void func_80042314(u8 *);
+void Cd_enqueue_4_id(u32);
+s32 func_8001D878(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+extern s16 D_80098A72;
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern s8 D_800C3570;
+extern u8 D_800C3571;
+
+void func_801022D4(StgRec *arg0) {
+    u8 ff;
+    s32 cnt;
+
+    switch (arg0->f04) {
+    case 0:
+        func_80017C30(0xA);
+        arg0->f04++;
+        break;
+    case 1: {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->f00 &= 0xFC;
+            func_8002EE90(0x56, 0x80);
+            Cd_enqueue_4_id(0x20000020);
+            arg0->f04++;
+        }
+        break;
+    }
+    case 2:
+        if (func_8001D878() != 0) {
+            *(s32 *)((u8 *)arg0 + 0xC) = 0x14; /* PS1-layout: a countdown word at 0x0C */
+            arg0->f04++;
+        }
+        break;
+    case 3:
+        cnt = *(s32 *)((u8 *)arg0 + 0xC) - 1; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0xC) = cnt; /* PS1-layout */
+        if (cnt == 0) {
+            func_80017C30(2);
+            arg0->f04++;
+        }
+        break;
+    case 4:
+        func_801021BC(arg0);
+        arg0->f04++;
+        /* fall through */
+    case 5:
+        if ((D_80098A72 == 0) && (*PS1_P(u8, ((StgHdlRec *)arg0)->fA4) == 0xFF)) {
+            func_80017C30(0xB);
+            arg0->f04++;
+        }
+        /* fall through */
+    case 6:
+        func_80102294((StgHdlRec *)arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if ((arg0->f04 == 6) && (D_80098A72 == 0)) {
+            ff = 0xFF;
+            D_800C356C = 2;
+            D_800C356E[0] = 0x1E;
+            D_800C356F[0] = 0;
+            D_800C3560 = 0;
+            D_800C3562 = 0;
+            D_800C3564 = 0;
+            D_800C356A = 0;
+            D_800C356D = 0;
+            D_800C3571 = ff;
+            D_800C3570 = ff;
+            arg0->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314(D_800B51B0);
+        }
+        break;
+    }
+}
 
 void func_801024E4(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E4B4[arg0->f08])(arg0);
