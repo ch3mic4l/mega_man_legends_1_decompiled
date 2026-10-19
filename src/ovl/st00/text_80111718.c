@@ -2468,7 +2468,7 @@ typedef struct { s32 w0, w1, w2, w3; } StgCell; /* PS1-layout, 16 bytes */
 PS1_LAYOUT(StgCell, 16);
 extern u32 D_8011CD0C[];
 extern u8 D_8011CD14[], D_8011CD20[];
-extern Eight D_8012256C[];
+extern u8 D_8012256C[], D_8012256E[], D_80122570[], D_80122572[]; /* 16 entries of 8 bytes: four halfword-spaced byte fields at +0, +2, +4, +6 */
 extern u16 D_801225EC[];
 extern StgCell D_80122620[];
 
@@ -2528,7 +2528,7 @@ void func_80115EAC(StgRec *obj) {
 
             key = 0;
             do {
-                D_8012256C[key] = *(Eight *)func_8002D22C(W(5), key | 0x10000);
+                *(Eight *)(D_8012256C + key * 8) = *(Eight *)func_8002D22C(W(5), key | 0x10000);
                 key++;
             } while (key < 0x10);
             m = *PS1_P(u32, W(5) + 0x70);
@@ -2625,7 +2625,85 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116658);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011668C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116750);
+void func_8002D27C(u32 model, u32 index, u8 *entry);
+/* codegen: the original ORs its colour and index words through a helper that was inlined (found by the permuter); written as an inline function it gets the target's registers */
+static inline int or_word(u32 a, int b) {
+    return a | b;
+}
+
+/* A per-pass handler of the actor slot of func_80115EAC (key 0xA0 pulses the model: byte +0xA counts up by 2 and wraps at 0x40, the 16 colour entries of the model
+ * tables D_8012256C.. are brightened by it into func_8002D27C and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
+ * the word +0x48 up; with both scene events 0x608 and 0x609 set the record's IDX tile gets the node back and the slot goes on to the next state (f08 + 1, f0B = 8). */
+#define W(n) (((s32 *)obj)[n])
+void func_80116750(StgRec *obj) {
+    /* PS1-layout: the words at +0x14 (the model's address), +0x2C, +0x44 and +0x48 of the record */
+    Eight ent;
+    u32 key;
+    u32 bright;
+    u32 c;
+    u32 m;
+    u32 tbl;
+    u32 off;
+    u32 hi;
+    u16 *pal;
+    Eight *src;
+    s32 pad[4]; /* unused: the original frame is 0x10 larger */
+
+    if (obj->f03 == 0xA0) {
+        obj->state += 2;
+        if (obj->state >= 0x40) {
+            obj->state = 0;
+        }
+        bright = obj->state;
+        key = 0;
+        hi = 0x10000;
+        src = (Eight *)D_8012256C;
+        off = 0;
+        do {
+            ent = *src;
+            ent.b[0] = D_8012256C[off] + bright;
+            ent.b[2] = D_8012256E[off] + bright;
+            ent.b[4] = D_80122570[off] + bright;
+            ent.b[6] = D_80122572[off] + bright;
+            func_8002D27C(W(5), or_word(key, hi), ent.b);
+            off += 8;
+            src++;
+            key++;
+        } while (key < 0x10);
+        key = 0;
+        pal = D_801225EC;
+        m = *PS1_P(u32, W(5) + 0x70);
+        tbl = *PS1_P(u32, m + 0x24);
+        do {
+            *PS1_P(u16, tbl + key * 8 + 2) = *pal++ - ((rand() & 7) - 4);
+            key++;
+        } while (key < 0x19);
+    }
+    W(18)++;
+    if (func_8001DA58(0x608) != 0 || func_8001DA58(0x609) != 0) {
+        if (func_8001DA58(0x608) != 0 && func_8001DA58(0x609) != 0) {
+            if (obj->f03 & 0x4F) {
+                ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node = W(11);
+            }
+            obj->f0B = 8;
+            obj->f08++;
+        }
+        c = (rand() & 0x1F) + 0x10;
+        obj->f40 = or_word(or_word(c << 16, or_word(c << 8, 0x02000000)), c);
+        if ((u32)W(18) >= 0x1F && (obj->f03 & 0x40)) {
+            func_8001A050(0x11B, &obj->f38);
+            W(18) = 0;
+        }
+    } else {
+        c = (rand() & 0x3F) + 0x40;
+        obj->f40 = or_word(or_word(c << 16, or_word(c << 8, 0x02000000)), c);
+        if ((u32)W(18) >= 0x19 && (obj->f03 & 0x40)) {
+            func_8001A050(0x11A, &obj->f38);
+            W(18) = 0;
+        }
+    }
+}
+#undef W
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A08);
 
