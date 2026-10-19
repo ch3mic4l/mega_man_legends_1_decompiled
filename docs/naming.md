@@ -992,3 +992,13 @@ Six functions converted by m7-card-t9zm got their comments and readable locals (
 | `st05 0x801021D4` | same | func | kept: a handler of the title controller's table `D_8012EE38`; sets the sprite object's mode to 4 at counter 0x19 |
 | `st05 0x801024FC` | same | func | kept: a handler of `D_8012EE38`; puts the fifth object at its rest position at counter 0 |
 | `main 0x8002CA10`, `0x8002CFA4` | same | func | now MATCHING at `-G0` (only in the field-array spelling with a scalar count; the `QueueRec` spelling is 49 lines at both settings; `docs/compiler.md`, ninth amendment); `func_8002C794`, `func_8002C8CC`, `func_8002CB18` stay FUNCTIONAL |
+
+Six functions converted by m7-userpath52 got their comments and readable locals ("The naming pass" above). **None is renamed**: all are handlers of the stage objects behind the second door whose kind the code does not show.
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `st00 0x80115EAC` | same | func | kept: the init of an actor slot (state 0 of `D_8011CD2C`; key byte at +3; waits on the scene events 0x608 / 0x609; local `event`) |
+| `st00 0x80115480`, `0x801155A4`, `0x801156C8` | same | func | kept: opcode handlers of `func_80114504` (table `D_8011CB24`, entry byte +8 as state); siblings of `func_8011466C`, the events 0x61D / 0x61E / 0x620-0x622 |
+| `st00 0x801161D4` | same | func | kept: the per-pass handler of a breakable object (the hit cell `D_80122620[key & 1]`, local `hit`, `sel` the selection word `D_800B5334`); `StgCell` and `Eight` are PS1-layout views |
+| `st00 0x80116750` | same | func | kept: the per-pass handler of the key 0xA0 slot of `func_80115EAC` (pulses the model's colour tables; locals `phase`, `shade`, `sub`, `entries`, `palette`); `or_word` is the inline OR helper the permuter found |
+

@@ -2479,7 +2479,7 @@ extern StgCell D_80122620[];
 void func_80115EAC(StgRec *obj) {
     /* PS1-layout: the words at 0x0C, 0x14 (the model's address), 0x18..0x28, 0x2C, 0x44 and 0x48 of the record */
     u32 key;
-    u32 a;
+    u32 event;
 
     obj->f00 |= 6;
     if (obj->f03 >= 0x80) {
@@ -2492,11 +2492,11 @@ void func_80115EAC(StgRec *obj) {
         obj->f40 = 0x2808080;
         obj->f10 = PS1_A(D_8011CD20);
     } else {
-        a = 0x608;
+        event = 0x608;
         if (obj->f03 & 0x1F) {
-            a = 0x609;
+            event = 0x609;
         }
-        if (func_8001DA58(a) != 0) {
+        if (func_8001DA58(event) != 0) {
             func_80031A4C((u8 *)obj);
             return;
         }
@@ -2637,16 +2637,16 @@ static inline int or_word(u32 a, int b) {
 #define W(n) (((s32 *)obj)[n])
 void func_80116750(StgRec *obj) {
     /* PS1-layout: the words at +0x14 (the model's address), +0x2C, +0x44 and +0x48 of the record */
-    Eight ent;
+    Eight entry;
     u32 key;
-    u32 bright;
-    u32 c;
-    u32 m;
-    u32 tbl;
-    u32 off;
-    u32 hi;
-    u16 *pal;
-    Eight *src;
+    u32 phase;
+    u32 shade;
+    u32 sub;
+    u32 entries;
+    u32 byte_off;
+    u32 index_flag;
+    u16 *palette;
+    Eight *entry_src;
     s32 pad[4]; /* unused: the original frame is 0x10 larger */
 
     if (obj->f03 == 0xA0) {
@@ -2654,28 +2654,28 @@ void func_80116750(StgRec *obj) {
         if (obj->state >= 0x40) {
             obj->state = 0;
         }
-        bright = obj->state;
+        phase = obj->state;
         key = 0;
-        hi = 0x10000;
-        src = (Eight *)D_8012256C;
-        off = 0;
+        index_flag = 0x10000;
+        entry_src = (Eight *)D_8012256C;
+        byte_off = 0;
         do {
-            ent = *src;
-            ent.b[0] = D_8012256C[off] + bright;
-            ent.b[2] = D_8012256E[off] + bright;
-            ent.b[4] = D_80122570[off] + bright;
-            ent.b[6] = D_80122572[off] + bright;
-            func_8002D27C(W(5), or_word(key, hi), ent.b);
-            off += 8;
-            src++;
+            entry = *entry_src;
+            entry.b[0] = D_8012256C[byte_off] + phase;
+            entry.b[2] = D_8012256E[byte_off] + phase;
+            entry.b[4] = D_80122570[byte_off] + phase;
+            entry.b[6] = D_80122572[byte_off] + phase;
+            func_8002D27C(W(5), or_word(key, index_flag), entry.b);
+            byte_off += 8;
+            entry_src++;
             key++;
         } while (key < 0x10);
         key = 0;
-        pal = D_801225EC;
-        m = *PS1_P(u32, W(5) + 0x70);
-        tbl = *PS1_P(u32, m + 0x24);
+        palette = D_801225EC;
+        sub = *PS1_P(u32, W(5) + 0x70);
+        entries = *PS1_P(u32, sub + 0x24);
         do {
-            *PS1_P(u16, tbl + key * 8 + 2) = *pal++ - ((rand() & 7) - 4);
+            *PS1_P(u16, entries + key * 8 + 2) = *palette++ - ((rand() & 7) - 4);
             key++;
         } while (key < 0x19);
     }
@@ -2688,15 +2688,15 @@ void func_80116750(StgRec *obj) {
             obj->f0B = 8;
             obj->f08++;
         }
-        c = (rand() & 0x1F) + 0x10;
-        obj->f40 = or_word(or_word(c << 16, or_word(c << 8, 0x02000000)), c);
+        shade = (rand() & 0x1F) + 0x10;
+        obj->f40 = or_word(or_word(shade << 16, or_word(shade << 8, 0x02000000)), shade);
         if ((u32)W(18) >= 0x1F && (obj->f03 & 0x40)) {
             func_8001A050(0x11B, &obj->f38);
             W(18) = 0;
         }
     } else {
-        c = (rand() & 0x3F) + 0x40;
-        obj->f40 = or_word(or_word(c << 16, or_word(c << 8, 0x02000000)), c);
+        shade = (rand() & 0x3F) + 0x40;
+        obj->f40 = or_word(or_word(shade << 16, or_word(shade << 8, 0x02000000)), shade);
         if ((u32)W(18) >= 0x19 && (obj->f03 & 0x40)) {
             func_8001A050(0x11A, &obj->f38);
             W(18) = 0;
