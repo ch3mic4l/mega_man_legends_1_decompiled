@@ -949,7 +949,29 @@ void func_80118854(u8 *arg0) {
     func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801188B4);
+void func_801188B4(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        if (*Game_stage == 0xB) {
+            func_801186E8(2);
+            pl->savedFix.x = 0xFE000000;
+            pl->savedFix.z = 0xFE000000;
+            pl->savedFix.y = 0xFEFF0000; /* stored in each arm: a shared temporary takes another register */
+        } else {
+            func_801186E8(0);
+            pl->savedFix.x = 0x0C000000;
+            pl->savedFix.z = 0x14000000;
+            pl->savedFix.y = 0xFFFF0000;
+        }
+        pl->savedRot.y = 0x800;
+    }
+    if (arg0->f10 == 0xA) {
+        pl->f0C = 1;
+        pl->f0D = 0;
+    }
+}
 
 void func_801186E8(s32 arg0);
 void func_80118978(StgHdlRec *h) {
