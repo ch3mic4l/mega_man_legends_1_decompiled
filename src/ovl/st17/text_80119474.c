@@ -303,7 +303,7 @@ void func_80119838(u8 *arg0, s32 arg1) {
 
 extern u8 D_80122B8A;
 extern u8 D_80122B89;
-extern u8 D_80122B88;
+extern u8 D_80122B88[0x10];
 extern u32 D_801226AC[];
 extern u32 D_80122B90;
 void func_801198BC(s32 arg0) {
@@ -311,7 +311,7 @@ void func_801198BC(s32 arg0) {
 
     D_80122B8A = 0;
     D_80122B89 = 0;
-    D_80122B88 = 0;
+    D_80122B88[0] = 0;
     D_80122B90 = *p;
 }
 
@@ -329,7 +329,50 @@ void func_801198F4(s32 arg0) {
     D_80122B94 = *p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011992C);
+/* The two byte-script cursors at 0x80122B88 (PS1-layout view over D_80122B88..D_80122B94): current bytes, the two index bytes (2 and 5) and the script addresses (8 and 0xC). */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    s8 idx0;
+    u8 f3;
+    u8 f4;
+    s8 idx1;
+    u8 pad[2];
+    u32 script0;
+    u32 script1;
+} StgScriptCur;
+PS1_LAYOUT(StgScriptCur, 0x10);
+
+void func_8011992C(void) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgScriptCur *c = (StgScriptCur *)D_80122B88; /* PS1-layout */
+    s8 t;
+    u8 n;
+
+    t = PS1_P(s8, D_80122B90)[(s8)D_80122B8A + 1];
+    if (t != 0x7E) {
+        if (t == 0x7F) {
+            D_80122B8A = 0;
+        } else {
+            D_80122B8A = (s8)D_80122B8A + 1;
+        }
+    }
+    c->f0 = PS1_P(u8, c->script0)[c->idx0];
+    c->f1 = c->f0;
+    t = PS1_P(s8, c->script1)[c->idx1 + 1];
+    if (t != 0x7E) {
+        if (t == 0x7F) {
+            c->idx1 = 0;
+        } else {
+            c->idx1 = c->idx1 + 1;
+        }
+    }
+    n = PS1_P(u8, c->script1)[c->idx1];
+    c->f3 = n;
+    pl->f168 = c->f0;
+    c->f4 = n;
+    pl->f169 = c->f3; /* matching form: f3 is read back from memory after the stores (the plain `n` changes the register use) */
+}
 
 
 void func_80119A14(s8 arg0) {
