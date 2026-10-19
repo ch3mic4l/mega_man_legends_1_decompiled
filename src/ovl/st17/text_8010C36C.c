@@ -1564,6 +1564,8 @@ StgPos *func_8011134C(StgPos *arg0, StgRec *arg1) {
         d.vy >>= 2;
         d.vz >>= 2;
     }
+    /* VectorNormalS writes vx, vy, vz only: the fourth halfword copied below is original stack residue */
+    PS1_RESIDUE(dir.pad);
     VectorNormalS(&d, &dir);
     *arg0 = *(StgPos *)&dir;
     return arg0;
