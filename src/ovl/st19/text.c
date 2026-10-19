@@ -2271,7 +2271,7 @@ void func_80107178(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010720C);
 
-void func_801073C4(void) {}
+void func_801073C4(StgRec *arg0) {}
 
 extern u32 D_80117BD4[];
 
