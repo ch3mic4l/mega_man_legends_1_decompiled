@@ -1823,9 +1823,25 @@ void func_80109204(StgRec *arg0, StgPos *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109324);
-
 u32 *func_8002D464(void);
+void func_80109324(StgPos *h, s32 arg1) {
+    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
+    u32 *packet;
+    s32 drift;
+
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    packet[7] = 0x1F40;
+    packet[3] = 0x3D480040;
+    packet[5] = 0x4E005F;
+    packet[9] = 0x1F5F;
+    packet[4] = drift;
+    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[8] = 8;
+}
+
 extern u8 D_8010E4C0[];
 
 void func_801093C8(StgPos *rec, s32 arg1) {
