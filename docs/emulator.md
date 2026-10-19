@@ -915,16 +915,17 @@ active exception`) when a run gets to frame ≈ 32,768: twice, with different sc
 | the user's route, 172 presses, 3,262 passes | `SAME except text to pass 3262` with `--text-tolerance 64` (109 state lines; `txt` differs at 14, by at most 9 bytes), strict `DIFFERENT, first at pass 781: txt`, nothing outside `txt`; see the table above |
 | `play --dry-run --preamble ROUTE --from-pass 3262 --end-pass 15000` (2,094 presses) | `SAME to pass 15000` (1,957 state lines) |
 | the real Jev run from the route (3,174 presses, to pass 21,274) | `SAME to pass 15616` (2,060 state lines), where Redux died (frame 32,760) |
-| `play --dry-run` from the default preamble, `--end-pass 12000` (1,227 presses) | **DIFFERENT, first at pass 5208** (same to 5202) |
+| `play --dry-run` from the default preamble, `--end-pass 12000` (1,227 presses) | **DIFFERENT, first at pass 5208** (same to 5202); cause: the PC's CD-finish lag shifts the `rand()` draws (m7-jevdiv, below) |
 
 The last one is a real difference between the backends, the first the Jev player found. Replayed with a state line every pass (`replay SCRIPT
 --from-pass 5160 --step 1` on both), the two are the same to pass 5204: x=2900 z=-6956 yaw=3832, UP held since 5202, the player walking into the wall
 at the end of a corridor. At pass 5205 `stun` goes 0 -> 1 on both (the player is hit and knocked back, hp unchanged) and the yaw becomes **3704 on Redux and 3960
 on the PC** (3832 -/+ 128): the same hit knocks the player back the other way, and everything after follows (26 of the 71 lines to 5230 differ, then the walk
-goes on apart). It is the first `stun` of the run. Not investigated further (no game code is changed here); the candidates are the knock-back direction, which may come from a
-`rand()` the two sequences have not kept in step (`redux_rand.py --game` fits the first 64 results only), or the hit's source (an object whose position the PC
-places a little differently). Re-run: `play --backend pc --dry-run --end-pass 12000` (seeded, deterministic) and `replay build/pc/jev/dry-default-xc12k/script.txt
---backend pc --end-pass 5230 --from-pass 5160 --step 1` against the same on Redux.
+goes on apart). It is the first `stun` of the run. **Cause (m7-jevdiv r1): not a bug of the hit code.** The turn is `rand() & 0x100` - 0x80 in `func_8004174C`; the two backends draw the same `rand()` sequence but the
+PC is one pass late at the stage's last CD finish (`cd` 14 at pass 4482 on Redux, 4483 on the PC, the known finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing), so Redux has made the 14 draws of one more
+actor-update pass when the hit comes (draw 2,181, bit 0x100 clear, against the PC's draw 2,167, bit set). Skipping 14 draws in a scratch build makes the replay `SAME to pass 5230` and equal to the player's death at
+~6000; after it only the game-over scene differs (Redux steps on at pass 6481 with no START in the script, the PC's `SsIsEos` never ends). The text is in `docs/pc-port.md` (the same heading). To see it: `replay SCRIPT --backend pc|redux
+--from-pass 5160 --end-pass 5230 --step 1` on both, and a probe on the `rand` return sites (`redux/rand_game_probe.lua` chained after `jev_probe.lua` for Redux, a breakpoint on `psyq_rand` for the PC) for the draw order.
 
 **Runs of the player on the PC backend (2026-10-18)** (wall = the game's run, not the whole command; the machine was shared with other jobs, load 30+ on 24 cores, at the end):
 

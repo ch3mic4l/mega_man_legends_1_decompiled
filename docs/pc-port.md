@@ -2500,6 +2500,21 @@ checkpoints 0 and 1 are all explained by these causes (counts are lines, 64 byte
   timing-dependent words differently, model a per-pass CPU constant [A], replay Redux's pass timing in a test mode, or compare at state-based moments) is the user's; a constant
   or a replay is a hypothesis to measure, not a known fix. The writers `Cd_ready_cb_ring`, `func_80011C90`, `func_80053B40` are plain game code doing what the data says.
 
+**The same lag in the Jev cross-check** (m7-jevdiv r1; every figure from `replay build/pc/jev/dry-default-xc12k/script.txt` on both backends). The first behaviour difference the Jev player found (pass 5205, the first `stun`: the knock-back yaw
+3704 on Redux, 3960 on the PC) is not a bug in the hit code. `func_8004174C` (`src/main/game_8003BE40.c`) turns the player by `rand() & 0x100` - 0x80, so the hit is -128 or +128 by one draw. The `rand()` results are the same sequence on both
+backends (the 2,196 draws up to the hit are equal, value by value), but the two consume it differently: from the stage's first actor update on, Redux draws 14 numbers a pass (the per-frame wrappers `func_8010226C`, `func_801062EC`,
+`func_80104864` each draw once per actor) one pass earlier than the PC, so at the hit Redux is at draw 2,181 (5178, bit 0x100 clear: -128) and the PC at 2,167 (8522, bit set: +128). The cause is the lag above, once more: the 14th
+`Cd_request_finish` (the stage's data) comes at pass 4482 on Redux and 4483 on the PC (`cd` 14 and the Game_work state byte 3 appear one state line earlier on Redux; every line of passes 4460-4492 is equal otherwise), and the actors'
+updates start one pass later. Nothing shows in the player's state until a draw matters. **Proof:** a scratch patch (not kept) that skips 14 draws at the PC's first actor update makes `replay --compare` of the script against Redux
+`SAME to pass 5230` (71 state lines, step 1) and keeps the two equal, x/z/yaw/hp/stun, for the whole fight to the death at pass ~6000 and the game-over screen (`cd` still differs by one at some sampled passes, 4776/4848/4950, where a finish
+comes a pass later on the PC and nothing depends on it). No code of the game, the GTE, libc or the HLE is at fault, so there is no fix in them; the remaining choices are the ones the timing paragraph lists (a per-pass CPU constant, a replay
+of Redux's pass timing, or comparing at state-based moments). A second, independent difference follows in the same replay: after the death the game-over scene (`func_80016798`, main state 9) steps on from its step 4 when the pad word
+has bit 8 or `func_8001A0A8(0)` (`SsIsEos` of the jingle) answers 0; Redux steps on at pass 6481 (the script has no START there, so the jingle's end), the PC's sequence "never reaches its end by itself" (`SsIsEos` stays 1, "libsnd/libspu stubs", retired by the sequencer D9), so the PC
+waits at step 4 for START. Both are one-pass or sound-model limits, not game-code bugs.
+
+Next (user's call, with the timing paragraph's options): until the finish lag is modelled, a Jev cross-check of the default preamble is `SAME` only up to the first draw that depends on the actor-update count (here pass 5205); a longer
+agreement needs the per-pass CPU constant or a Redux pass replay. The sequencer (D9) would end the game-over jingle. A press script that gives START in the GAME OVER screen avoids the second difference.
+
 Tests: `tests/test_redux_ramhash.py` (the Lua hash against Python, the log, the runner with Redux mocked, output confinement, the
 determinism failure, the line mode: the lines log, `--no-lines`, run-to-run line differences; hard-linked outputs, the all-or-nothing writer under write/fsync/rename failures,
 stale results removed by a failing rerun and by a failed publication), `tests/test_ramhash_compare.py` (the list, the window rule, the verdicts, the line files' coverage, the report's
