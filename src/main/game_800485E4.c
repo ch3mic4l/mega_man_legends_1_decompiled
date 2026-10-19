@@ -7296,8 +7296,9 @@ void func_8005C978(u8 *arg0) {
     PS1_FN(HudRowFn, D_8008D7C4[arg0[4]])(arg0); /* PS1-layout: the kind byte +4 */
 }
 
-/* Does nothing. */
-void func_8005C9B4(void) {
+/* Does nothing (the entry of D_8008D7C4, called through HudRowFn with the record, which it ignores). */
+void func_8005C9B4(u8 *unused_row) {
+    (void)unused_row;
 }
 
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
