@@ -503,6 +503,15 @@ FTG_D(FTG_61840, func_80061840, (u32 * state_word, s32 slot), (state_word, slot)
 FTG_D(FTG_60248, func_80060248, (u32 * state_word), (state_word), state_word, 0, 0)
 
 /* func_800625DC's callees (func_800625DC.c): the SELECT menu's two draws (C in its own unit, include/islandmap.h: doubles); Cd_enqueue_6, Cd_is_busy and func_8001A008 have their entries above */
+/* st00's func_80106B10 (st00_func_80106B10.c): the overlay's asm routines func_80106974, func_801073A4 and func_801073F0 (cross-object from the handler: --wrap; the last two answer with the hook's value), and the main routines
+ * func_8002EE90, func_80051B68, func_80063BC8 and func_8005C150 (the 4-argument ones pack the third and fourth argument into the hook's third, low half first) */
+FTG_V(FTG_ST00_6974, st00__func_80106974, (u8 * a), (a), a, 0, 0)
+FTG_R(FTG_ST00_73A4, st00__func_801073A4, (u8 * a), (a), a, 0, 0)
+FTG_R(FTG_ST00_73F0, st00__func_801073F0, (u8 * a), (a), a, 0, 0)
+FTG_V(FTG_EE90, func_8002EE90, (s32 a, s32 b), (a, b), a, b, 0)
+FTG_V(FTG_5C150, func_8005C150, (s32 a, s32 b, u32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
+FTG_V(FTG_63BC8, func_80063BC8, (s32 a, s32 b, s32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
+FTG_V(FTG_51B68, func_80051B68, (u8 * a, s32 b, s32 c, u32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
 FTG_D(FTG_62880, func_80062880, (void), (), 0, 0, 0)
 FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 

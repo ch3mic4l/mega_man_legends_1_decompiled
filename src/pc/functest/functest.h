@@ -220,6 +220,7 @@ void functest_st00_func_80111CD0(void);
 void functest_st00_func_80104A08(void);
 void functest_st00_func_80102600(void);
 void functest_st00_func_80102FC0(void);
+void functest_st00_func_80106B10(void);
 void functest_st00_func_8010324C(void);
 void functest_st00_func_80102C9C(void);
 void functest_func_8005382C(void);

@@ -141,6 +141,8 @@ enum {
     FTG_364B0,
     /* func_800625DC.c (the SELECT menu's step machine): its two asm draws */
     FTG_62880, FTG_627D8,
+    /* st00_func_80106B10.c (an interactive stage object's state handler): the three asm routines of its overlay (cross-object, --wrap) and the main routines no test replaced before */
+    FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
     FTG_N
 };
 
