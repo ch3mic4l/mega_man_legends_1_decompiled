@@ -21,6 +21,7 @@
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
+#include "stgreq_ids.h"
 #include "actorhelpers.h"
 #include "objhdr.h"
 #include "plwork.h"
@@ -1167,18 +1168,16 @@ extern s16 D_800C3562;
 extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_801028D0(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E = 5;
+    D_800C356E[0] = 5;
     D_800C3560 = 0x400;
     D_800C3562 = -1;
     D_800C3564 = 0x1BE0;
     D_800C356A = 0x800;
-    D_800C356F = (s8) arg0;
+    D_800C356F[0] = (s8) arg0;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
