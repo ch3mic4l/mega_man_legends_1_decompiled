@@ -199,7 +199,24 @@ void func_801006E0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100720);
+void func_80100720(StgRec *arg0) {
+    StgRec *temp_v1;
+    StgRec *temp_v1_2;
+    StgRec *temp_v1_3;
+
+    if (arg0->f10 == 0) {
+        temp_v1 = PS1_P(StgRec, arg0->f2C);
+        temp_v1->f09 = 1;
+        temp_v1->state = 0;
+        temp_v1_2 = PS1_P(StgRec, arg0->f30);
+        temp_v1_2->f09 = 2;
+        temp_v1_2->state = 0;
+    }
+    if (arg0->f10 == 0x23) {
+        temp_v1_3 = PS1_P(StgRec, arg0->f28);
+        temp_v1_3->state += 1;
+    }
+}
 
 void func_80100780(StgRec *arg0) {
     StgRec *temp_v1;
