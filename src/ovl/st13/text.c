@@ -1656,12 +1656,14 @@ void func_80103DF4(StgRec *arg0) {
     arg0->f54 = temp_v1 + 0x20;
 }
 
-s32 func_80103EFC(void);
+s32 func_80103EFC(StgRec *arg0);
+void func_80103F4C(StgRec *arg0);
+void func_80103FAC(StgRec *arg0);
 
 void func_80103E30(StgRec *arg0) {
     u16 cnt;
 
-    if (func_80103EFC() == 0) {
+    if (func_80103EFC(arg0) == 0) {
         cnt = *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */;
         cnt = (u16)(cnt - 1);
         *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */ = cnt;
@@ -1682,7 +1684,19 @@ void func_80103E30(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103EFC);
+s32 func_80103EFC(StgRec *arg0) {
+    u32 flags = arg0->fEC;
+
+    if (flags & 1) {
+        func_80103F4C(arg0);
+        return 1;
+    }
+    if (flags & 4) {
+        func_80103FAC(arg0);
+        return -1;
+    }
+    return 0;
+}
 
 /* Four words (0x34..0x43 of the record, 0x1C..0x2B). */
 typedef struct {
@@ -1742,13 +1756,12 @@ void func_801041CC(StgRec *arg0) {
     arg0->state += 1;
 }
 
-void func_80103FAC(StgRec *arg0);
 void func_80104240(StgRec *arg0) {
     s16 temp_v0;
     u16 temp_v0_2;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
-    if (func_80103EFC() == 0) {
+    if (func_80103EFC(arg0) == 0) {
         temp_v0 = (u16) arg0->f54 + *(u16 *)((u8 *)arg0 + 0x10A); /* PS1-layout */
         arg0->f54 = temp_v0;
         if (temp_v0 == 0x40) {
