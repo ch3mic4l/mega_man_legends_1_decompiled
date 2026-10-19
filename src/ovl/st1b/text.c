@@ -39,7 +39,7 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C3570;
+extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_8010026C(StgRec *arg0) {
