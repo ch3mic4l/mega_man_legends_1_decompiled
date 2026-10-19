@@ -491,7 +491,19 @@ void func_8010673C(u8 *rec) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80106800);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_801068A8);
+extern u32 D_8011C020[];
+
+/* The wrapper of the actor slots whose handler is picked by the record's byte +3 (the row D_8011C020): saves the position, the 16.16 position and the angles of the
+ * last frame (pos2 = pos, fix2 = fix, rot2 = rot), runs the handler, and with flag 2 of byte +0 set runs func_8002C8CC with 0xC and 0x200. */
+void func_801068A8(StgRec *arg0) {
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_8011C020[arg0->f03])(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80106974);
 
