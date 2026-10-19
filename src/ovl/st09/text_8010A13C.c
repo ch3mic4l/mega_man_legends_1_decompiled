@@ -515,7 +515,7 @@ void func_8010C634(StgRec *arg0) {
         arg0->fCA = arg0->fCA | 2;
         func_800322A8((u8 *)arg0, (u8)arg0->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
         /* the descriptor byte is read before the state store, kept for the match */
-        model = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
+        model = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
         arg0->state = 1;
         *(s16 *)((u8 *)arg0 + 0xC8) = model; /* PS1-layout */
     }

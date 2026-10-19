@@ -2988,7 +2988,7 @@ void func_8010E084(StgRec *arg0) {
         arg0->fCA = arg0->fCA | 2;
         func_800322A8((u8 *)arg0, (u8)arg0->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
         /* the descriptor byte is read before the state store, kept for the match */
-        model = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
+        model = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
         arg0->state = 1;
         *(s16 *)((u8 *)arg0 + 0xC8) = model; /* PS1-layout */
     }
@@ -3944,7 +3944,7 @@ s32 func_8011043C(StgRec *arg0) {
     ext = (u8 *)arg0 + 0x348 /* PS1-layout */; /* kept in a register from the start, the tail reads +0x354 through it */
     flags = *(u32 *)((u8 *)arg0 + 0x368) /* PS1-layout */;
     step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    lim = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9];
+    lim = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
     if (step != 0 && (flags & 0x38000000)) {
         u32 left;
         /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
