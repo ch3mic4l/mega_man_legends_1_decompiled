@@ -70,11 +70,21 @@ void func_8010025C(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801002FC);
+void func_8001DF10(void *);
+extern u8 D_80105860[];
+void func_801002FC(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_80105860);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 void func_80100354(s32 *arg0) {}
 
-void func_8001DF10(void *);
 extern u8 D_80105848[];
 
 void func_8010035C(s32 *h) {
@@ -85,7 +95,17 @@ void func_8010035C(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801003A8);
+extern u8 D_80105868[];
+void func_801003A8(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_80105868);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100400);
 
@@ -127,7 +147,17 @@ void func_80100534(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100580);
+extern u8 D_80105870[];
+void func_80100580(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_80105870);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801005D8);
 
@@ -141,7 +171,16 @@ void func_80100638(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100684);
+void func_80100684(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_80105870);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801006DC);
 
@@ -157,7 +196,17 @@ void func_8010073C(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100788);
+extern u8 D_80105878[];
+void func_80100788(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_80105878);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801007E0);
 
@@ -171,7 +220,16 @@ void func_80100840(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_8010088C);
+void func_8010088C(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_80105878);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801008E4);
 
@@ -185,7 +243,17 @@ void func_8010093C(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100988);
+extern u8 D_80105880[];
+void func_80100988(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_80105880);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801009E0);
 
@@ -197,7 +265,16 @@ void func_80100A38(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100A84);
+void func_80100A84(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_80105880);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100ADC);
 
@@ -211,7 +288,17 @@ void func_80100B34(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100B80);
+extern u8 D_801058E0[];
+void func_80100B80(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_801058E0);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100BD8);
 
@@ -225,7 +312,17 @@ void func_80100C30(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100C7C);
+extern u8 D_801058E8[];
+void func_80100C7C(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_801058E8);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100CD4);
 
@@ -239,7 +336,18 @@ void func_80100D2C(s32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100D78);
+extern u8 D_801058F0[];
+
+void func_80100D78(s32 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 st = arg0->f04;
+    if (st < 2) {
+        if (st >= 0) { /* nested, not &&: && folds the two tests into one unsigned compare */
+            func_8001DF10(D_801058F0);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 void func_8001EB98(u8 *);
 extern u8 D_80106104[];
