@@ -614,7 +614,24 @@ void func_8010DF28(StgRec *arg0) {
     func_8010DEA4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DFB8);
+void func_8010DFB8(StgRec *arg0) {
+    s16 cur;
+    s16 goal;
+
+    cur = arg0->f56;
+    goal = *(s16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
+    if (cur == goal) {
+        func_8010E5F8(arg0);
+        return;
+    }
+    if (goal >= cur) {
+        arg0->f56 = cur + 0x10;
+    } else {
+        arg0->f56 = cur - 0x10;
+    }
+    arg0->f56 = (u16)arg0->f56 & 0xFFF;
+    func_8010DEA4(arg0);
+}
 
 void func_8010E01C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
