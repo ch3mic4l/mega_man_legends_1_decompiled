@@ -340,7 +340,16 @@ void func_8010D448(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D468);
+s32 func_8010D468(StgRec *obj) {
+    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+        return 1;
+    }
+    if (obj->f0C) {
+        return 0;
+    } else {
+        return 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D4B4);
 
