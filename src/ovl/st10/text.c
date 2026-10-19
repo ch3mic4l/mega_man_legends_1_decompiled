@@ -1860,7 +1860,50 @@ void func_80105068(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80105088);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801051A0);
+extern u8 D_800C4C48[]; /* main's scene record */
+void func_801051A0(StgRec *arg0) {
+    StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        pos = (SVECTOR *)&arg0->pos;
+        arg0->state++;
+        arg0->fAC = 0;
+        /* |angle|: the call is repeated in each arm and the test, as the original does (a shared call compiles differently) */
+        if (func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) {
+            d = -func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        } else {
+            d = func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        }
+        arg0->f64 = (u32)d >> 3;
+        sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout: the halfword over f2 and cnt */
+        return;
+    case 1:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64)) & 0xFFF;
+        if (--sub->f4 < 0) {
+            arg0->fAC = 8;
+            arg0->state++;
+        }
+        if (D_800C4C48[0] == 0) {
+            sub->flags |= 1;
+        }
+        return;
+    case 2:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64)) & 0xFFF;
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->state--;
+            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout */
+        }
+        if (D_800C4C48[0] == 0) {
+            sub->flags |= 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80105360);
 
