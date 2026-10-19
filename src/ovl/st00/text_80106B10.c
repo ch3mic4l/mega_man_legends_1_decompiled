@@ -269,7 +269,7 @@ void func_8010673C(u8 *rec);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80106B10.c). The original is a jump table over the state byte +8
  * (11 entries, jtbl_801000D4, in the overlay's head data), which a C switch cannot reuse, so it cannot match. */
-void func_80106974(u8 *);
+void func_80106974(StgRec *);
 s32 func_801073A4(u8 *);
 s32 func_801073F0(u8 *);
 void func_8001A050(s16, StgPos *);
@@ -293,7 +293,7 @@ void func_80106B10(StgRec *arg0) {
 
     switch (arg0->f08) {
     case 0:
-        func_80106974((u8 *)arg0);
+        func_80106974(arg0);
         arg0->f08 = arg0->f08 + 1;
         /* fallthrough */
     case 1:
@@ -320,7 +320,7 @@ void func_80106B10(StgRec *arg0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)&pl->f0C = 0; /* PS1-layout: the word +0xC */
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
             func_8002EE90(0x3FE, 1);
             arg0->f00 = arg0->f00 | 1;
             arg0->f06 = arg0->f06 | 1;
