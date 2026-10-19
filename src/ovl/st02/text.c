@@ -1081,7 +1081,7 @@ void func_80102990(ObjHdr *h) {
 void func_8002D320(u32 arg0, u32 arg1, s32 arg2);
 s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
 extern u32 D_801075F0[];
-extern volatile u32 D_8010A5F8; /* a stored address (u32 slot) */
+extern volatile u32 D_8010A5F8; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A5FC;
 
 void func_801029F4(StgRec *arg0, s32 arg1) {
@@ -1091,7 +1091,7 @@ void func_801029F4(StgRec *arg0, s32 arg1) {
 }
 
 extern u32 D_80107614[];
-extern volatile u32 D_8010A600; /* a stored address (u32 slot) */
+extern volatile u32 D_8010A600; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A604;
 
 void func_80102A68(StgRec *arg0, s32 arg1) {
@@ -1295,7 +1295,7 @@ void func_80103360(ObjHdr *h) {
 }
 
 extern u32 D_8010781C[];
-extern volatile u32 D_8010A610; /* a stored address (u32 slot) */
+extern volatile u32 D_8010A610; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A614;
 
 void func_801033A4(StgRec *arg0, s32 arg1) {

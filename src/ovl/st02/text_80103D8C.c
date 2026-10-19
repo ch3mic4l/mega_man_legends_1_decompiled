@@ -517,12 +517,12 @@ void func_80104FE4(u8 *arg0) {
 }
 
 void func_80104FF8(StgRec *arg0) {
-    s32 mtx[8]; /* the MATRIX, built by word stores */
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR in;
     SVECTOR out;
     StgMove *parent;
     StgFx *fx;
-    u16 ang;
+    s32 ang;
 
     parent = PS1_P(StgMove, arg0->f28);
     ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */

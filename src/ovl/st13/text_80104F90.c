@@ -2517,7 +2517,7 @@ void func_8010D5B0(StgRec *arg0) {
         } else {
             arg0->fAC = 0xD;
         }
-        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8010D88C((u8 *)arg0);
         return;
     }
@@ -2646,7 +2646,7 @@ void func_8010DC5C(StgRec *arg0) {
         arg0->fAC = 4;
         arg0->f09 = 2;
         arg0->fCA |= 2;
-        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
         func_8010DEF4((u8 *)arg0);
@@ -3043,7 +3043,7 @@ void func_8010F588(StgRec *arg0) {
 
 void func_8010F61C(StgRec *arg0) {
     if (arg0->fA7 < 0) {
-        u8 n = arg0->f09; /* read first and stored last, to match the load/store order */
+        s32 n = arg0->f09; /* read first and stored last, to match the load/store order */
         arg0->fAC = 1;
         arg0->f350 = 0;
         n++;

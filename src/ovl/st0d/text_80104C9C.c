@@ -1562,6 +1562,7 @@ u8 *func_801085AC(StgRec *arg0, s8 arg1, s32 arg2) {
     *(u32 *)(table + 0xC) = 0; /* PS1-layout; after the row_idx = 0, which is where the original schedules it */
     if (table[3] != 0) { /* PS1-layout */
         do {
+            /* matching: row_idx and entry_idx are masked with & 0xFF at every use, including both loop tests (removing the row masks changes 27 listing lines, the entry masks nine) */
             *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; the index added to the base first, as in Stg_rowtab_create */
             entry_idx = 0;
             row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */

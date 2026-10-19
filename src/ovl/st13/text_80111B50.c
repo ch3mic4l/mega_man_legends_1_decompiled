@@ -367,7 +367,7 @@ void func_80111F88(StgRec *arg0) {
         reload = (8 >> shift) + (2 >> shift);
         *(u16 *)((u8 *)arg0 + 0x4E6) = reload; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x4E4) = reload; /* PS1-layout */
-        *(s16 *)((u8 *)arg0 + 0x51A) = ((*(u16 *)((u8 *)arg0 + 0x4E2) & 2) ? 0x200 : -0x200) << shift; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x51A) = ((*(u16 *)((u8 *)arg0 + 0x4E2) & 2) ? 0x200U : (u32)-0x200) << shift; /* PS1-layout */
         sub->f08 = 0;
         /* fall through */
     case 1:
@@ -392,7 +392,7 @@ void func_80111F88(StgRec *arg0) {
     }
     if (((arg0->f03 & 0x80) || func_8001DA58(sub->f3C) != 0) && ((u32)arg0->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK) /* the low 24 bits of the word at 0x4F4 */)) {
         arg0->f09 = 4;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together */
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
         arg0->fAC = arg0->fAD;
         sub->flags &= 0xFFFE;
     }
@@ -414,7 +414,7 @@ void func_80112180(StgRec *arg0) {
     case 1:
         if ((u32)arg0->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK)) { /* the low 24 bits of the word at 0x4F4 */
             arg0->f09 = 4;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             arg0->fAC = arg0->fAD;
             return;
         }
@@ -746,7 +746,7 @@ extern u8 D_80118628[4];
 
 s32 func_8011341C(StgRec *arg0) {
     u8 *p;
-    s16 sum;
+    s16 sum; /* matching: s16 sum and s16 i (widening either changes 19 listing lines and shrinks the function) */
     s16 i;
     s32 lim;
 
@@ -811,22 +811,20 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_801137D0);
 
 void func_801138B8(void) {}
 
-extern u8 D_800B5320;
-extern u8 D_800B5321;
-extern u8 D_800B55F8;
 extern u8 D_80118D48;
 extern u8 D_80118D4C;
 
 void func_801138C0(StgHdlRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 temp_v0;
     u8 temp_a0;
 
     if (((StgRec *)arg0)->f10 == 1) {
-        temp_v0 = D_800B5320;
-        temp_a0 = D_800B5321;
-        D_800B55F8 = 0x81;
-        D_800B5321 = 0;
-        D_800B5320 = 0;
+        temp_v0 = pl->f170;
+        temp_a0 = pl->f171;
+        pl->f448 = 0x81;
+        pl->f171 = 0;
+        pl->f170 = 0;
         D_80118D48 = temp_v0;
         D_80118D4C = temp_a0;
     }

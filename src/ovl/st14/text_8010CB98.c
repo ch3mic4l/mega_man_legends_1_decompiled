@@ -719,7 +719,7 @@ void func_8010ED0C(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EE98);
 
 void func_8010EFF8(StgRec *arg0) {
-    u32 *flags = (u32 *)arg0->f4E0;
+    u32 *flags = (u32 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     s32 h;
 
     *flags = 0;
@@ -952,7 +952,7 @@ void func_8010F7BC(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x4E0; /* PS1-layout */
 
     if ((u16)arg0->f568 == 0) {
-        u16 n = arg0->f56A;
+        u16 n = arg0->f56A; /* matching: a u16 countdown local (an s32 n changes six listing lines and shrinks the function by 4 bytes) */
         if (n != 0) {
             n = n - 1;
             arg0->f56A = n;
