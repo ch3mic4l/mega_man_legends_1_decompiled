@@ -112,7 +112,34 @@ void func_80113784(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_801138A0);
+void func_801138A0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 v[4];
+    SVECTOR *rec_pos;
+
+    PS1_RESIDUE(v[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
+    if (D_800B5334 == PS1_A(arg0)) {
+        rec_pos = (SVECTOR *)&arg0->pos;
+        D_800B5334 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x80;
+        /* codegen: the coordinates are read through s16 views of the members (plain member reads are scheduled above the flag stores) */
+        v[0] = *(s16 *)&arg0->f180[0].vx;
+        v[1] = *(s16 *)&arg0->f180[0].vy - 0x20;
+        v[2] = *(s16 *)&arg0->f180[0].vz;
+        func_80039FAC(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        func_800322A8((u8 *)arg0, 1, 0);
+        D_8012BA88 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
+        arg0->f08 = 2;
+        return;
+    }
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+        return;
+    }
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+}
 
 void func_801139B8(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
