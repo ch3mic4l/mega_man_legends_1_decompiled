@@ -3654,7 +3654,44 @@ void func_801159EC(StgRec *arg0) {
     PS1_FN(StgFn, D_8011BE60[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115A28);
+void func_80115BCC(StgRec *, s32, s8);
+
+void func_80115A28(StgRec *arg0) {
+    StgMove *t;
+    Stg115570Slot *base;
+    u32 i;
+    s8 f0F;
+
+    base = (Stg115570Slot *)((u8 *)arg0 + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
+    t = (StgMove *)func_80036294(arg0->f0C);
+    if (!(*(u8 *)t & 1)) {
+        arg0->f08++;
+        return;
+    }
+    f0F = arg0->f0F;
+    if (f0F < 0x40) {
+        arg0->f0F = f0F + 1;
+    }
+    *(u16 *)((u8 *)arg0 + 0x1C) = *(u16 *)&t->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x1E) = *(u16 *)&t->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x20) = *(u16 *)&t->pos.z; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x1C) += (rsin((u16)t->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    i = 0; /* between the two calls, as in the original; the loop count is set here */
+    *(u16 *)((u8 *)arg0 + 0x20) += (rcos((u16)t->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x1E) -= 0x60; /* PS1-layout */
+    do {
+        if (base[i].flags & 1) {
+            func_80115BCC(arg0, (u16)t->rot.y & 0xFFF, base[i].step);
+            base[i].step += 1;
+            if (base[i].step >= 0xD) {
+                base[i].step = 0;
+            }
+        } else if (i < (u32)((s32)((u32)(u8)arg0->f0F << 0x18) >> 0x19)) { /* unsigned byte load, then sign-extended shift: a plain (s8)f0F >> 1 loads with lb and differs */
+            base[i].flags |= 1;
+        }
+        i++;
+    } while (i < 6);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115BCC);
 
