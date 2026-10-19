@@ -797,11 +797,27 @@ void func_8010DCB4(StgRec *arg0) {
     func_8010DC7C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DD00);
+void func_8010E3FC(StgRec *);
+void func_8010E3B8(StgRec *arg0);
+void func_8010DD00(StgRec *arg0) {
+    u16 temp_v0;
+
+    if (*(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */ & 5) {
+        func_8010E3FC(arg0);
+        return;
+    }
+    temp_v0 = (u16) arg0->f37E - 1;
+    arg0->f37E = temp_v0;
+    if (temp_v0 == 0) {
+        func_8010E3B8(arg0);
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
+    func_8010DC7C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DD90);
 
-void func_8010E3FC(StgRec *);
 
 void func_8010DDF4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
