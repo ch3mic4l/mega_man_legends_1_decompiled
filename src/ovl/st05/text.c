@@ -925,7 +925,31 @@ void func_8010249C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801024FC);
+/* A handler of the title controller's table D_8012EE38 (TitleFn): at counter 0 it puts the fifth object (f2C) at the position
+ * (0x400, -0x400, 0x2108) and the same values as 16.16 words, clears its words +8, +0x44 and +0x48 and halfword +0xC, sets mode +9 and
+ * byte +F to 1, and sets byte +F of the second object (obj2) to 1 and bit 1 of the player's flags. */
+void func_801024FC(TitleCtl *ctl) {
+    StgRec *obj = PS1_P(StgRec, ctl->f2C);
+    StgRec *obj2 = PS1_P(StgRec, ctl->obj2);
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (ctl->f10 == 0) {
+        obj->pos.x = 0x400;
+        obj->pos.y = -0x400;
+        *(s32 *)((u8 *)obj + 0x8) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+        obj->f09 = 1;
+        obj->f0F = 1;
+        obj->pos.z = 0x2108;
+        *(s32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        obj->f1C = (u32)(s32)obj->pos.x << 16;
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
+        obj->f24 = (u32)(s32)obj->pos.z << 16;
+        obj2->f0F = 1;
+        pl->f00 |= 2;
+    }
+}
 
 extern u16 D_80137DAC;
 extern u8 D_80137DB0;
