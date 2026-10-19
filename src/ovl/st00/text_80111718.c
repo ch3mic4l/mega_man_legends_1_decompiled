@@ -2558,11 +2558,10 @@ void func_80115EAC(StgRec *obj) {
 }
 #undef W
 
-extern u32 D_800B5334[];
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* A per-pass handler of a breakable stage object (the cell D_80122620[key & 1] collects the hits, 24 bits of damage in its first word, bit 29 a kill): the colour
- * word +0x40 flashes; a selection of this object (D_800B5334) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
+ * word +0x40 flashes; a selection of this object (the player's PL_WORK.f184) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and
  * when they are used up or the kill bit is set it turns (the heading word +0x30 from the recorded hit direction unless its 4th halfword is set), counts
  * f08 up and sets the event 0x608 (0x609 if key & 0x1F); else the cell is cleared. At the end the effect func_800341BC and func_80051B68 are started on the object. */
 void func_801161D4(StgRec *obj) {
@@ -2584,7 +2583,7 @@ void func_801161D4(StgRec *obj) {
             obj->f40 = 0x808080;
         }
     }
-    sel = D_800B5334;
+    sel = &((PL_WORK *)D_800B51B0)->f184;
     if (*sel == PS1_A(obj)) {
         func_8001DA8C(0x60E);
         *sel = 0;
