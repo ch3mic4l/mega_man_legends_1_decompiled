@@ -1526,7 +1526,7 @@ void func_80106630(StgRec *arg0) {
 void func_8010666C(StgRec *arg0) {
     u16 cnt;
 
-    if (func_80106738() == 0) {
+    if (func_80106738(arg0) == 0) {
         cnt = *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */;
         cnt = (u16)(cnt - 1);
         *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */ = cnt;
@@ -1642,7 +1642,7 @@ void func_80106A7C(StgRec *arg0) {
     u16 temp_v0_2;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
-    if (func_80106738() == 0) {
+    if (func_80106738(arg0) == 0) {
         temp_v0 = (u16) arg0->f54 + *(u16 *)((u8 *)arg0 + 0x10A); /* PS1-layout */
         arg0->f54 = temp_v0;
         if (temp_v0 == 0x40) {
