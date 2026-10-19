@@ -78,7 +78,133 @@ s32 func_80109BB8(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
 void func_80109ED4(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A13C);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_8005C150(s32, s32, u32, s32);
+void func_80109FA0(StgRec *);
+s32 func_8010A9D0(StgRec *);
+s32 func_8010AA1C(StgRec *);
+
+void func_8010A13C(StgRec *arg0, s32 arg1) {
+    PL_WORK *pl;
+    u8 *s2;
+    u8 st;
+    s8 arg_e; /* narrow copy of f0E: the original compares one register and passes a copy of it */
+    s8 kind; /* narrow copy of f0D, same reason (a plain s32 takes the argument register for the compare) */
+    s32 m; /* the product kept in a local: written inline, cc1 folds * 10 / 10 away */
+
+    /* the order of these three assignments fixes the prologue schedule */
+    s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;
+    st = arg0->f08;
+    pl = (PL_WORK *)D_800B51B0;
+    switch (st) {
+    case 0:
+        func_80109FA0(arg0);
+        arg0->f08 += 1;
+        /* fallthrough */
+    case 1:
+        if (func_8010A9D0(arg0) & 0xFF) {
+            func_800322A8((u8 *)arg0, 0, 0);
+        } else {
+            func_800322A8((u8 *)arg0, 2, 0x10);
+            *(u16 *)s2 |= 2;
+        }
+        arg0->f08 += 1;
+        /* fallthrough */
+    case 2:
+        if (pl->f184 == PS1_A(arg0)) {
+            if (func_8010AA1C(arg0) & 0xFF) {
+                arg0->f08 = arg0->f08 + 1;
+            } else {
+                pl->f184 = 0;
+            }
+        }
+        break;
+    case 3:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) /* PS1-layout */ = 0;
+            func_8002EE90(0x3FE, 1);
+            arg0->f00 |= 1;
+            arg0->f06 |= 1;
+            arg0->f08++; /* ++ rather than += 1: it schedules the three loads together as the original does */
+        }
+        break;
+    case 4:
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 5:
+        if (!(*(u16 *)s2 & 2)) {
+            func_800322A8((u8 *)arg0, 1, 0);
+            func_8001A050(0x103, &arg0->pos);
+        } else {
+            arg0->f08 += 1;
+        }
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 7:
+        if (func_8010A9D0(arg0) & 0xFF) {
+            kind = arg0->f0D;
+            if (kind == 0) {
+                func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E);
+            } else if (kind == 1) {
+                func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0);
+            } else if (kind & 0x80) {
+                m = (s32)(((u32)(kind & 0x7F) << 8) | arg0->f0E) * 0xA;
+                func_8005C150(2, 1, m / 10, 0);
+                func_8001DA8C(arg0->f0C + 0x400);
+            } else {
+                arg_e = arg0->f0E;
+                if (arg_e != -1) {
+                    if (arg0->f0C == 0x40 || arg0->f0C == 0x42) {
+                        func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0xC);
+                    } else {
+                        func_8005C150(2, 0, (u8)arg_e, 0);
+                    }
+                    func_8001DA8C(arg0->f0C + 0x400);
+                    pl->f448 = 0x35;
+                } else {
+                    func_8005C150(2, 2, 0, 0);
+                }
+            }
+        } else {
+            func_8005C150(2, 2, 0, 0);
+        }
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (!(*(u16 *)s2 & 2)) {
+                func_800322A8((u8 *)arg0, 2, 0);
+                func_8001A050(0x104, &arg0->pos);
+            } else {
+                arg0->f08 += 1;
+            }
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 6:
+    case 9:
+        if (arg0->fA7 < 0) {
+            arg0->f08 += 1;
+        }
+        func_80032488(arg0);
+        break;
+    case 10:
+        func_8002EE90(0x3FE, 2);
+        func_80042314((u8 *)pl);
+        pl->f184 = 0;
+        pl->f00 |= 2;
+        *(u16 *)s2 &= 0xFFFD;
+        arg0->f08 = 1;
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, 0, 0);
+    func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, s2 + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
+    *(u32 *)(s2 + 0x18) /* PS1-layout */ = 0;
+}
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
