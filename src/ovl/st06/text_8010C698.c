@@ -43,7 +43,30 @@ void func_8010CC40(StgRec *arg0, s32 arg1) {
     *(s16 *)((u8 *)temp_s0 + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010C698", func_8010CCC8);
+s32 func_80030254(u8 *, StgRec *);
+void func_8010CCC8(StgRec *arg0) {
+    u32 dist;
+
+    dist = func_80030254(D_800B51B0, arg0);
+    if (dist < 0x258) {
+        if (dist < 0x190) {
+            if (arg0->f08 != 4) {
+                arg0->f08 = 4;
+            }
+        } else if (arg0->f08 != 3) {
+            arg0->f08 = 3;
+            /* the three calls are repeated in both arms: a shared tail changes the branch layout */
+            func_800322A8((u8 *)arg0, 2, 0);
+            func_8010CDB0(arg0, 0);
+            func_8010CD90(arg0, 1);
+        }
+    } else if ((u32)(arg0->f08 - 1) >= 2) {
+        arg0->f08 = 1;
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_8010CDB0(arg0, 0);
+        func_8010CD90(arg0, 1);
+    }
+}
 
 void func_8010CD90(StgRec *arg0, u8 arg1) {
     if (arg1) {
