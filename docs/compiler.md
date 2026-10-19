@@ -3,8 +3,8 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c` and `src/main/game_8005ECE0.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
-D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12 and 2026-10-14; resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
+`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` and `src/main/game_8003B5B4.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14 and 2026-10-18; resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
@@ -25,7 +25,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c` and `src/main/game_8005ECE0.c` **0** (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12 and 2026-10-14, "-G for the main EXE") |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` and `src/main/game_8003B5B4.c` **0** (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14 and 2026-10-18, "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
 
@@ -296,6 +296,19 @@ main, unsigned char) and vary one axis.
     = 413, data 42 + 30 + 4 = 76, sdata 28 in the first; the old entry said 415 bss), and the three globals both halves read (`D_80098934`, `D_800B5600`, `D_800B5320`) moved to `include/startscr.h`.
   - Mechanism: `units.main.files: {src/main/game_8005ECE0.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
   - Unblocked by the cut (not converted here): the START-screen group `func_8005ED9C`, `func_80060C70`, `func_800600CC`, `func_80060618`.
+
+- *D1 amendment, 2026-10-18 (eighth): `src/main/game_8003B5B4.c` (`func_8003B5B4` alone, 764 B, 0x8003B5B4..0x8003B8B0) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
+  (2026-10-18), adopted in m7-userpath51. Evidence, measured on the binary and the C:
+  - `func_8003B5B4` (the stage 5 and 6 timers' set-up) reads the request bytes `D_800C1B74` / `D_800C1B75`, the stage tags `D_80089F64`.. and the record table `D_8015C008` by `lui`/`lw` per access
+    (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `func_8003A744` (3 `$gp` references) are the
+    `-G32` unit. The 19 functions from `func_8003A918` to the end of the file have no `$gp` reference (`objdump` of the expected object): they are neutral at either `-G`, and the one that was measured
+    (`func_8003B540`, 8 lines at `-G32`, 10 at `-G0`) fits `-G32` better, so the block is **the one function**, the smallest contiguous range; the others join it only when one of them needs `-G0`.
+  - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `func_8003BA58`),
+    named by their first function. `config/splat.us.main.yaml` has the code starts 0x2bdb4 and 0x2c0b0; the two jump tables of the file (`jtbl_80010B30`, `jtbl_80010B50`) belong to functions before the
+    block, so no `.rodata` start is added (the main link keeps 17 `.rodata` inputs). The shift-census entry was split by `tools/absrefs.py --update` (bss 229 + 4 = the old 233). The test list
+    `tests/test_expected.py`, `tests/test_compilers_config.py` follow (24 main C files).
+  - Mechanism: `units.main.files: {src/main/game_8003B5B4.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". The functest of `func_8003B5B4` keeps its four callees as recording doubles
+    (`FUNCTEST_DOUBLES`: `func_8003B360`, `func_8003B540` in `game_80037534.c`, `func_8003B8B0`, `func_8003BA58` in `game_8003B8B0.c`).
 
 ### -fno-expensive-optimizations, observed and not adopted
 

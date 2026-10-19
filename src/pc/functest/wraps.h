@@ -237,7 +237,7 @@ typedef long long FtEecHook(int fn, long long a, long long b, long long c, long 
 extern FtEecHook *ft_hook_func_8003EEC0;
 enum { FTE_3F224 = 1, FTE_3F188, FTE_41EF4, FTE_42094, FTE_39630, FTE_31268, FTE_3129C };
 
-/* func_8003B5B4 (src/main/game_80037534.c, FUNCTIONAL; src/pc/functest/func_8003B5B4.c): its four asm callees through ONE recording hook, `ft_hook_func_8003B5B4(fn, a, b, c, d, e)` (FTT_ number, up to five
+/* func_8003B5B4 (src/main/game_8003B5B4.c, FUNCTIONAL; src/pc/functest/func_8003B5B4.c): its four asm callees through ONE recording hook, `ft_hook_func_8003B5B4(fn, a, b, c, d, e)` (FTT_ number, up to five
  * arguments, a pointer as the host pointer cast to long long, a value sign-extended); the hook returns the callee's result (func_8003B360's answer; the others: ignored). NULL (every other test)
  * calls the production function. */
 typedef long long FtTimerHook(int fn, long long a, long long b, long long c, long long d, long long e);

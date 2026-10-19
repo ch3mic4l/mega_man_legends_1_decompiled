@@ -1030,7 +1030,7 @@ s32 __real_func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 func_80042154(u8 *rec, s32 a1, s32 a2, s32 a3) {
     return ft_hook_func_80042154 != NULL ? ft_hook_func_80042154(rec, a1, a2, a3) : __real_func_80042154(rec, a1, a2, a3);
 }
-/* func_8003B5B4's four callees (wraps.h, FTT_*), all C in its own unit (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
+/* func_8003B5B4's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
 FtTimerHook *ft_hook_func_8003B5B4;
 s32 __real_func_8003B360(s32 rec);
 s32 __real_func_8003B540(s32 stage, s32 rec, s32 state);

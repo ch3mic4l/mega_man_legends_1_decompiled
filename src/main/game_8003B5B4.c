@@ -1,0 +1,109 @@
+#include "common.h"
+#include "psyq/libc.h"
+#include "ps1ptr.h"
+#include "psyq/libgpu.h"
+#include "psyq/libgte.h"
+#include "memmap.h"
+#include "gamehelpers.h"
+#include "playerpos.h"
+#include "stagedata.h"
+#include "movecheck.h"
+#include "actorhelpers.h"
+#include "plwork.h"
+#include "scene.h"
+
+extern u8 D_800C1B75[]; /* the stage 6 timer set-up request, the byte after the word D_800C1B74 (scene.h) starts (func_8003B5B4 clears it); outside the gp window */
+extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
+void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
+void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
+s32 func_8003B360(s32 rec);
+s32 func_8003B540(s32 stage, s32 rec, s32 state);
+extern s8 Game_stage[], D_80089F04[];
+extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this routine is compiled with absolute (non-gp, `lui` at every use) addressing, as at -G0, inside this -G32 unit: the flags D_800C1B74 / D_800C1B75 are read and stored with their own
+ * `lui` each, where any declaration that keeps them out of the gp window here (an array, a record over 32 bytes under an asm label) has the address CSE'd into one register, and the answer's compares come
+ * out as a range test (`sltiu`) instead of the original's `slti` pair; the registers of the loop counters differ too (docs/hard.md, m7-userpath47). A -G0 block for it needs the user's approval (D1). */
+/* The stage 5 and 6 timers' set-up (func_8003AD14 calls it when either of the bytes D_800C1B74 / D_800C1B75 is set): in stage 5 (and then, with its own copy of everything, in stage 6)
+ * and when its byte is set, clears the byte, sets three of the stage window's flag records with func_8003B8B0 (and func_8003BA58 for the first in stage 6), then walks the records of
+ * D_8015C008 from 1 (it stops at the first record without an object address) and, for each whose object's word has the tag the stage names (D_80089F68 / D_80089F78), asks func_8003B360 for its
+ * answer: 1 gives the state 2, 2 and 3 the state 3, any other the state 1 for as many records as the counter allows (D_800C1B48 / 150 in stage 5, D_800C1B4C / 180 in stage 6; each one
+ * takes one off the byte D_800C1B76 / D_800C1B77 and 0x96 / 0xB4 off the word D_800C1B48 / D_800C1B4C) and 0 for the rest; func_8003B540 gets the stage, the record and the state. */
+void func_8003B5B4(void) {
+    s32 i, record_offset, sel, remaining_units, ans;
+    u32 tag;
+    s8 *stage_byte;
+
+    if ((u32)((u8)Game_stage[0] - 5) < 2) {
+        if (Game_stage[0] == 5 && ((u8 *)D_800C1B74)[0] != 0) { /* PS1-layout: the low byte of the word */
+            ((u8 *)D_800C1B74)[0] = 0; /* PS1-layout */
+            func_8003B8B0((u32 *)(Game_stage - 0x1C), 0xC8, D_80089F64[0], 5, 0x240); /* PS1-layout: the records ahead of Game_stage */
+            stage_byte = Game_stage + 0x16;
+            tag = D_80089F68[0];
+            remaining_units = ((u32 *)D_800C1B48)[0] / 150; /* unsigned */
+            record_offset = 0xC;
+            for (i = 1; i < 0x800; i++, record_offset += 0xC) {
+                u32 obj = *(u32 *)(D_8015C008 + record_offset);
+
+                if (obj == 0) {
+                    break;
+                }
+                if ((*PS1_P(u32, obj) & 0xFFFF0000) == tag) {
+                    sel = 0;
+                    ans = func_8003B360(i);
+                    if (ans == 1) {
+                        sel = 2;
+                    } else if (ans < 2 || ans >= 4) {
+                        if (remaining_units != 0) {
+                            remaining_units--;
+                            sel = 1;
+                            stage_byte[0]--; /* PS1-layout */
+                            *(s32 *)(stage_byte - 0x2E) -= 0x96;
+                        }
+                    } else {
+                        sel = 3;
+                    }
+                    func_8003B540(5, i, sel);
+                }
+            }
+        }
+        if (Game_stage[0] == 6 && D_800C1B75[0] != 0) {
+            D_800C1B75[0] = 0;
+            func_8003BA58((u32 *)(Game_stage - 0x28), 0x1F4, D_80089F6C[0], 6);
+            func_8003B8B0((u32 *)(Game_stage - 0x24), 0xC8, D_80089F70[0], 6, 0x23E);
+            func_8003B8B0((u32 *)(Game_stage - 0x20), 0xFA, D_80089F74[0], 6, 0x23F);
+            stage_byte = Game_stage + 0x17;
+            tag = D_80089F78[0];
+            remaining_units = ((u32 *)D_800C1B4C)[0] / 180; /* unsigned */
+            record_offset = 0xC;
+            for (i = 1; i < 0x800; i++, record_offset += 0xC) {
+                u32 obj = *(u32 *)(D_8015C008 + record_offset);
+
+                if (obj == 0) {
+                    break;
+                }
+                if ((*PS1_P(u32, obj) & 0xFFFF0000) == tag) {
+                    sel = 0;
+                    ans = func_8003B360(i);
+                    if (ans == 1) {
+                        sel = 2;
+                    } else if (ans < 2 || ans >= 4) {
+                        if (remaining_units != 0) {
+                            remaining_units--;
+                            sel = 1;
+                            stage_byte[0]--; /* PS1-layout */
+                            *(s32 *)(stage_byte - 0x2B) -= 0xB4;
+                        }
+                    } else {
+                        sel = 3;
+                    }
+                    func_8003B540(6, i, sel);
+                }
+            }
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003B5B4", func_8003B5B4);
+#endif

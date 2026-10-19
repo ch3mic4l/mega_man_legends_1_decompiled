@@ -70,7 +70,9 @@ segments:
       - [0x24d0c, c, game_8003450C]       # the rest of the original game_800320B8 unit up to 0x8003545C, -G32
       - [0x25c5c, c, game_8003545C]       # func_8003545C..func_800358E8 (0x8003545C..0x800358F0): -G0 (D1 amendment 2026-10-12, sixth)
       - [0x260f0, c, game_800358F0]       # the rest of the original game_800320B8 unit up to 0x80037534, -G32
-      - [0x27d34, c, game_80037534]
+      - [0x27d34, c, game_80037534]       # up to func_8003B5B4, -G32
+      - [0x2bdb4, c, game_8003B5B4]       # func_8003B5B4 alone (0x8003B5B4..0x8003B8B0): -G0 (D1 amendment 2026-10-18, eighth)
+      - [0x2c0b0, c, game_8003B8B0]       # the rest of the original game_80037534 unit up to 0x8003BE40, -G32
       - [0x2c640, c, game_8003BE40]
       - [0x32ef8, c, game_800426F8]
       - [0x34734, c, game_80043F34]
