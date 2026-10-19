@@ -556,7 +556,20 @@ void func_80106904(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80106AFC);
+void func_80106AFC(StgRec *arg0) {
+    u8 *fx;
+
+    arg0->f350 = 0;
+    fx = func_80031618();
+    if (fx != NULL) {
+        /* PS1-layout: fx offsets 0, 2, 3, 0x38 (the effect record) */
+        fx[0] = 5;
+        fx[2] = 0x80;
+        fx[3] = 2;
+        *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+    }
+    arg0->sub.flags |= 1;
+}
 
 void func_80106B78(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
