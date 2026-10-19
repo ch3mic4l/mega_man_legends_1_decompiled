@@ -193,10 +193,9 @@ def run_pc(mode, presses, out, *, end_pass=0, from_pass=0, step=6, decide=None, 
                     raise RunFailed(f"{msg.removeprefix('pc-game: ')}{': ' + tail if tail else ''}", res.log_text)
                 if res.log["end"] is None:
                     raise RunFailed("the probe log has no end line", res.log_text)
-                end = res.log["end"]
                 if res.stop_reason is None:
-                    res.stop_reason = end["reason"].replace("_", " ")
-                end["reason"] = res.stop_reason
+                    # for display only: the parsed log keeps the protocol reason (`end_pass`), which jev_run.crosscheck reads
+                    res.stop_reason = res.log["end"]["reason"].replace("_", " ")
                 res.message = msg
                 res.steps = service.steps if service else 0
             except BaseException:

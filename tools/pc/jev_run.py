@@ -111,8 +111,20 @@ def state_fields(state):
     return tuple(state.get(k) for k in STATE_KEYS)
 
 
+def field_diffs(a, b, keys=STATE_KEYS):
+    """[(key, a's value, b's value)] of the keys on which two state dicts (a sample or an end line) differ. The one comparator of the sample
+    comparison, the end-state comparison and the cross-check: no field is left out of one of them."""
+    return [(k, a.get(k), b.get(k)) for k in keys if a.get(k) != b.get(k)]
+
+
+def closure_stop(log):
+    """True when the log's end line is a closure stub's stop (`pc_missing_func:...` / `pc_missing_lib:...`): the run ended in the middle of a pass."""
+    return log["end"] is not None and log["end"].get("reason", "").startswith("pc_missing_")
+
+
 def compare_trajectories(a, b):
-    """[] when the two logs' state lines are the same at every logged pass (all fields), else one text per difference (at most 10)."""
+    """[] when the two logs' state lines are the same at every logged pass (all fields), else one text per difference (at most 10). The end
+    lines are compared on `pass` and every state field, and, when either run ended at a closure stub, on the stop's identity too."""
     out = []
     sa = {s["pass"]: s for s in a["states"]}
     sb = {s["pass"]: s for s in b["states"]}
@@ -127,67 +139,90 @@ def compare_trajectories(a, b):
     if ea is None or eb is None:
         out.append("a log has no end line")
     else:
-        for k in ("pass",) + STATE_KEYS:
-            if ea.get(k) != eb.get(k):
-                out.append(f"end {k}: {ea.get(k)} vs {eb.get(k)}")
+        for k, x, y in field_diffs(ea, eb, ("pass",) + STATE_KEYS):
+            out.append(f"end {k}: {x} vs {y}")
+        if (closure_stop(a) or closure_stop(b)) and ea.get("reason") != eb.get("reason"):
+            out.append(f"end reason: {ea.get('reason')} vs {eb.get('reason')}")
     return out
 
 
-SOFT_KEYS = ("txt",)         # the message text's parse position: it follows the print speed, which the two backends time a little apart
-SOFT_LIMIT = 64              # a txt difference of more than this many bytes is a hard difference
+WINDOW_ID_MAX = 0xFFF        # a window word above this is not a window id: it is what the BIOS left in RAM (0x80010... on Redux, passes 1-121)
 
 
-def crosscheck(pc, other):
+def window_is_boot_residue(pc, other, started):
+    """True when a `win` difference is the initial BIOS residue: the PC build has not set the word yet (it is 0 and no earlier sample of its
+    run had a window) and Redux's word is not a window id. Once the PC run has shown a window, 0 against anything is a difference."""
+    return not started and pc.get("win") == 0 and (other.get("win") or 0) > WINDOW_ID_MAX
+
+
+def crosscheck(pc, other, text_tolerance=0):
     """The cross-backend comparison (docs/emulator.md, "The PC backend"): `pc` is the PC run's parsed log, `other` the Redux replay of its
-    script. They are compared at every pass both logged, up to the earlier of the two end passes (a log that has no end line, a run that crashed, reaches as far as its last state line), on every state field except `cd` (the cd
-    counter is not the same count on the two backends) with two allowances: `win` while the PC log's window word is still 0 (before the game
-    sets it, Redux's RAM holds what the BIOS left), and `txt` (a soft field: a difference of at most SOFT_LIMIT bytes is counted and shown,
-    not a difference). The end line is compared only when the PC run ended at its end pass (a run that stopped at a closure stub ends in
-    the middle of a pass, which Redux cannot be stopped at).
-    Returns (lines, first): `lines` the report (the first hard difference with every field that differs at that pass, the number of passes
-    that differ, the soft differences), `first` the pass of the first hard difference or None."""
+    script. They are compared at every pass both logged, up to the earlier of the two end passes (a log that has no end line, a run that
+    crashed, reaches as far as its last state line), with the one comparator (`field_diffs`) on every state field except `cd` (the cd counter
+    is not the same count on the two backends), the samples and the end state alike, `txt` included. One allowance: `win` while the PC run has
+    not set its window word yet and Redux's holds what the BIOS left (`window_is_boot_residue`); after the first window a 0 is a difference.
+    The end line is compared only when the PC run ended at its end pass (a run that stopped at a closure stub ends in the middle of a pass,
+    which Redux cannot be stopped at).
+    `text_tolerance` (bytes, default 0 = strict): a `txt` difference of at most that many bytes is counted and shown, not a difference, and
+    the result then says `SAME except text`, never a plain SAME. The message text's parse position follows the print speed, which the two
+    backends time a little apart.
+    Returns (lines, first): `lines` the report (the first difference with every field that differs at that pass, the first difference outside
+    `txt` when the first one is a text difference, the number of lines that differ, the allowed text differences), `first` the pass of the
+    first difference or None."""
     sa = {s["pass"]: s for s in pc["states"]}
     sb = {s["pass"]: s for s in other["states"]}
     # a log without an end line (a run that crashed) reaches as far as its last state line
     ends = [log["end"]["pass"] if log["end"] else max((s["pass"] for s in log["states"]), default=0) for log in (pc, other)]
     last = min(ends)
-    hard_keys = [k for k in STATE_KEYS if k not in SOFT_KEYS]
-    first, first_text, bad, soft, compared, last_same = None, None, 0, [], 0, 0
+    started = False                        # the PC run has shown a window word
+    entries = []                           # (pass, label, diffs): every sample and the end state that differs
+    soft = []                              # (pass, bytes): allowed txt differences
+    compared, last_same = 0, 0
+
+    def judge(p, label, a, b):
+        nonlocal started
+        diffs = [d for d in field_diffs(a, b) if not (d[0] == "win" and window_is_boot_residue(a, b, started))]
+        if a.get("win"):
+            started = True
+        for d in list(diffs):
+            if d[0] == "txt" and abs((d[1] or 0) - (d[2] or 0)) <= text_tolerance:
+                diffs.remove(d)
+                soft.append((p, abs((d[1] or 0) - (d[2] or 0))))
+        if diffs:
+            entries.append((p, label, diffs))
+        return not diffs
+
     for p in sorted(q for q in set(sa) | set(sb) if q <= last):
         if p not in sa or p not in sb:
-            diffs = [("(line)", "present" if p in sa else "missing", "present" if p in sb else "missing")]
-        else:
-            a, b = sa[p], sb[p]
-            diffs = [(k, a.get(k), b.get(k)) for k in hard_keys if a.get(k) != b.get(k) and not (k == "win" and a.get("win") == 0)]
-            for k in SOFT_KEYS:
-                d = abs((a.get(k) or 0) - (b.get(k) or 0))
-                if d > SOFT_LIMIT:
-                    diffs.append((k, a.get(k), b.get(k)))
-                elif d:
-                    soft.append((p, d))
-            compared += 1
-        if diffs:
-            bad += 1
-            if first is None:
-                first = p
-                first_text = ", ".join(f"{k} PC {x} vs Redux {y}" for k, x, y in diffs)
-        elif first is None:
+            entries.append((p, "", [("(line)", "present" if p in sa else "missing", "present" if p in sb else "missing")]))
+            continue
+        compared += 1
+        if judge(p, "", sa[p], sb[p]) and not entries:
             last_same = p
     ea = pc["end"]
     if ea is not None and other["end"] is not None and ea.get("reason") == "end_pass" and ea["pass"] == other["end"]["pass"]:
-        d = [(k, ea.get(k), other["end"].get(k)) for k in hard_keys if ea.get(k) != other["end"].get(k)]
-        if d and first is None:
-            first, first_text = ea["pass"], "end state: " + ", ".join(f"{k} PC {x} vs Redux {y}" for k, x, y in d)
-            bad += 1
+        judge(ea["pass"], "end state: ", ea, other["end"])
+
+    def text(entry):
+        p, label, diffs = entry
+        return label + ", ".join(f"{k} PC {x} vs Redux {y}" for k, x, y in diffs)
+
     lines = []
-    if first is None:
-        lines.append(f"cross-check: SAME to pass {last} ({compared} state lines compared)")
+    if not entries:
+        if soft:
+            lines.append(f"cross-check: SAME except text to pass {last} ({compared} state lines compared)")
+        else:
+            lines.append(f"cross-check: SAME to pass {last} ({compared} state lines compared)")
     else:
-        lines.append(f"cross-check: DIFFERENT, first at pass {first} (same to pass {last_same}): {first_text}")
-        lines.append(f"cross-check: {bad} of {compared} compared state lines differ")
+        lines.append(f"cross-check: DIFFERENT, first at pass {entries[0][0]} (same to pass {last_same}): {text(entries[0])}")
+        lines.append(f"cross-check: {len(entries)} of {compared} compared state lines differ")
+        if all(k == "txt" for k, _, _ in entries[0][2]):
+            rest = next((e for e in entries if any(k != "txt" for k, _, _ in e[2])), None)
+            lines.append(f"cross-check: first difference outside txt: {'pass ' + str(rest[0]) + ': ' + text(rest) if rest else 'none'}")
     if soft:
-        lines.append(f"cross-check: txt differs (soft) at {len(soft)} state lines, by at most {max(d for _, d in soft)} bytes")
-    return lines, first
+        lines.append(f"cross-check: txt differs by at most {text_tolerance} bytes (--text-tolerance) at {len(soft)} state lines, first at pass "
+                     f"{soft[0][0]}, by at most {max(d for _, d in soft)} bytes")
+    return lines, (entries[0][0] if entries else None)
 
 
 # --- running --------------------------------------------------------------------------------------------------------------

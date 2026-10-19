@@ -6,7 +6,7 @@
                                                   [--max-seconds 3600] [--max-dollars 1.00] [--preamble FILE]
     .venv/bin/python tools/pc/jev_play.py replay  SCRIPT [--end-pass N] [--from-pass F --step K] [--compare PROBE.LOG]
     (all: [--backend redux|pc] [--redux PATH] [--out DIR] [--timeout S] [--check-replay N] [--script FILE];
-     play: [--crosscheck redux])
+     play: [--crosscheck redux [--text-tolerance BYTES]]; replay: [--compare LOG [--text-tolerance BYTES]])
 
 Every mode leaves a press script (`pressscript.py`: `pass:P BUTTON[+BUTTON],HOLD`, the spelling of `pc_game --press`) under build/:
   record   the user plays a Redux window (`--window`), or a synthetic pad source drives a headless run (`--synth`, for tests);
@@ -292,19 +292,20 @@ def play(args):
     wall = time.monotonic() - t0
     log = res.log
     end = log["end"]
+    reason = res.stop_reason or end.get("reason")          # the log keeps the protocol text (`end_pass`); the display text is the Result's
     acts = [(p, b, h) for p, b, h in log["acts"] if b != "-"]
     script_presses = presses_from_acts(presses, acts)
     summ = agent.summary()
     header = [f"jev_play.py play ({mode}), from pass {args.from_pass}, step {args.step}",
-              f"end pass {end['pass']}: {end.get('reason')}", f"{summ['asked']} queries, {summ['cells_visited']} cells, min hp {summ['min_hp']}"]
+              f"end pass {end['pass']}: {reason}", f"{summ['asked']} queries, {summ['cells_visited']} cells, min hp {summ['min_hp']}"]
     script_path = publish(args.script or out / "script.txt", pressscript.format_script(script_presses, header), "the press script")
     result = {"mode": "dry-run" if args.dry_run else "jev", "complete": True, "from_pass": args.from_pass, "step": args.step,
-              "end_pass": end["pass"], "end_reason": end.get("reason"), "wall_seconds": round(wall, 1), "redux_seconds": round(res.seconds, 1),
+              "end_pass": end["pass"], "end_reason": reason, "wall_seconds": round(wall, 1), "redux_seconds": round(res.seconds, 1),
               "backend": args.backend, "backend_seconds": round(res.seconds, 1),
               "agent": summ, "budget": budget.summary(), "end_picture_sha1": res.end_sha1, "script": str(script_path),
               "states": len(log["states"]), "presses": len(script_presses)}
     publish(out / "result.json", json.dumps(result, indent=1, sort_keys=True) + "\n", "the result")
-    print(f"jev-play: ended at pass {end['pass']} ({end.get('reason')}) after {summ['steps']} steps; wall {wall:.0f} s "
+    print(f"jev-play: ended at pass {end['pass']} ({reason}) after {summ['steps']} steps; wall {wall:.0f} s "
           f"({args.backend} {res.seconds:.0f} s)")
     if args.backend == "pc":
         print(f"jev-play: stop reason: {res.stop_reason}")
@@ -337,7 +338,7 @@ def play(args):
             except ValueError:
                 other_log = None
         if other_log is not None:
-            lines, first = jev_run.crosscheck(log, other_log)
+            lines, first = jev_run.crosscheck(log, other_log, args.text_tolerance)
             print(f"jev-play: replayed the script on Redux {what}:")
             for l in lines:
                 print("  " + l)
@@ -418,7 +419,7 @@ def cmd_replay(args):
     if other is not None:
         if cross:
             pc_log, redux_log = (other, res.log) if other["backend"] == "pc" else (res.log, other)
-            lines, first = jev_run.crosscheck(pc_log, redux_log)
+            lines, first = jev_run.crosscheck(pc_log, redux_log, args.text_tolerance)
             print("jev-play: cross-check with " + args.compare + ":")
             for l in lines:
                 print("  " + l)
@@ -471,6 +472,9 @@ def main(argv=None):
     pl.add_argument("--preamble", default=None, help="a press script played first (default the play path's three START presses; `none`)")
     pl.add_argument("--crosscheck", choices=("redux",), default=None,
                     help="with --backend pc: replay the run's press script on Redux afterwards and print where the two first differ")
+    pl.add_argument("--text-tolerance", type=int, default=0,
+                    help="with --crosscheck: allow a txt (message text position) difference of up to this many bytes; the result then says "
+                         "`SAME except text` (default 0: any txt difference is a difference)")
     pl.add_argument("--max-queries", type=int, default=3000)
     pl.add_argument("--max-seconds", type=float, default=3600.0)
     pl.add_argument("--max-dollars", type=float, default=1.00)
@@ -485,6 +489,9 @@ def main(argv=None):
     rp.add_argument("--compare", default=None,
                     help="a probe.log of an earlier run to compare the state lines with: the same backend's log must match exactly; a PC log "
                          "compared on Redux (or the reverse) is the cross-check (jev_run.crosscheck)")
+    rp.add_argument("--text-tolerance", type=int, default=0,
+                    help="with a cross-backend --compare: allow a txt difference of up to this many bytes; the result then says `SAME except "
+                         "text` (default 0: any txt difference is a difference)")
     rp.add_argument("--watch", default=None, help="diagnostics: raw RAM ranges `0xADDR:0xLEN[,...]` dumped to <out>/watch.txt (a local file)")
     rp.add_argument("--watch-every", type=int, default=6, help="dump every N passes (default 6)")
     rp.add_argument("--watch-from", type=int, default=0, help="first pass of the dump")
