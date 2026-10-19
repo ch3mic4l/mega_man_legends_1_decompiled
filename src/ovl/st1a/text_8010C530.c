@@ -21,6 +21,7 @@
 #include "gte.h"
 #include "bearing.h"
 #include "ovl/st1a_decls.h"
+#include "gamehelpers.h"
 
 void func_8010C530(StgRec *arg0, StgRec *arg1, s16 *arg2) {
     switch (arg0->f08) {
@@ -878,7 +879,16 @@ void func_8010EC5C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010ECF0);
+void func_8010ECF0(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        s32 n = arg0->f09; /* read first and stored last, to match the load/store order */
+        arg0->fAC = 1;
+        arg0->f350 = 0;
+        n++;
+        arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */ & 0x1F) + 0x1E;
+        arg0->f09 = n;
+    }
+}
 
 void func_8010ED2C(StgRec *arg0) {
     s16 temp_v0;

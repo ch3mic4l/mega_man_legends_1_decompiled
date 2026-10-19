@@ -16,6 +16,7 @@
 #include "gte.h"
 #include "psyq/libgpu.h"
 #include "bearing.h"
+#include "gamehelpers.h"
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
@@ -1133,7 +1134,16 @@ void func_8010EA34(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010EAC8);
+void func_8010EAC8(StgRec *arg0) {
+    if (arg0->fA7 < 0) {
+        s32 n = arg0->f09; /* read first and stored last, to match the load/store order */
+        arg0->fAC = 1;
+        arg0->f350 = 0;
+        n++;
+        arg0->sub.f4 = (*(u16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */ & 0x1F) + 0x1E;
+        arg0->f09 = n;
+    }
+}
 
 void func_8010EB04(StgRec *arg0) {
     s16 temp_v0;
