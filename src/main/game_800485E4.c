@@ -7538,7 +7538,46 @@ void func_8005D528(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 
+#ifdef NON_MATCHING
+extern s32 D_800BBDD0[]; /* the word at +0x10 of each of the three rows, stride 0x24 */
+extern u8 D_800BBD84[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+extern s16 D_800BBD90[], D_800BBD92[];
+extern u32 D_800BBD98[];
+
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/main_func_8005D620.c (pc_functest). Not matched (docs/hard.md): the compare loop and the stores agree
+ * with the asm, but cc1 allocates the registers differently (24 differing lines, same size, 200 bytes; permuter 16 min, best score 310 from 565). */
+/* Takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (rows 2..4 of the HUD records; a row is free while its first byte is 0; nothing happens when D_80098AF0, the
+ * count of rows taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's first byte to 3, its bytes +0xD to 1 and +0xC to arg3, its halfwords +0x18 / +0x1A
+ * to arg1 / arg2, its word +0x10 to arg4 and its word +0x20 to the address of arg0 (an object). func_8005D7C0 clears the table; what the rows are in the game is not known. */
+void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+    u32 i;
+    s32 off = 0x48;
+    s32 cur;
+
+    if ((u32)D_80098AF0 >= 3) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        cur = off;
+        if (*(s8 *)(D_800BBD78 + cur) == 0) {
+            goto found;
+        }
+        off = cur + 0x24;
+    }
+    return;
+found:
+    *(s16 *)((u8 *)D_800BBD90 + off) = arg1;
+    *(s16 *)((u8 *)D_800BBD92 + off) = arg2;
+    D_80098AF0 += 1;
+    *(s8 *)(D_800BBD78 + off) = 3;
+    *((u8 *)D_800BBD85 + off) = 1;
+    *((u8 *)D_800BBD84 + off) = arg3;
+    *(s32 *)((u8 *)D_800BBDD0 + i * 0x24) = arg4;
+    *(u32 *)((u8 *)D_800BBD98 + off) = PS1_A(arg0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D620);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 
