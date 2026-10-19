@@ -1629,7 +1629,7 @@ void func_8011E750(StgRec *arg0) {
 extern u32 D_80137F84;
 extern u32 D_80137F8C;
 /* the animation block at 0x500 of the record (PS1-layout): the flags and their previous value, the two table indices at 0x0A and 0x0C with the values read
- * from them (0x10, previous 0x0E and 0x12) and a random halfword at 0x14 */
+ * from them (0x10, previous 0x0E and 0x12) and a random halfword at 0x14; f04 is the step's frame counter (func_8011EC1C) */
 typedef struct {
     u16 f00;
     u16 f02;
@@ -1746,144 +1746,151 @@ extern u32 D_80131B88[];
 extern u32 D_80131B8C[];
 extern u32 D_80131B90[];
 
+/* The animation-block step of the stage object's state 0 (entry 0 of D_80131B1C, called through func_8011EBAC from the object's per-frame
+ * step; obj->state, the byte at +0x0A, is the object's mode, 0..4; any other value does nothing on its first frame). The first frame
+ * (obj->f0B == 0) marks the object started, zeroes the block's frame counter f04 and loads the mode's opening values: the flag 1 of f00 (cleared in
+ * modes 0-2, set in mode 3, untouched in mode 4), the animation number obj->fAC (1 in modes 0-2, 2 in mode 4, untouched in mode 3), the two table indices f0C and f10 and the frame-table word of
+ * D_80137F84 (one of D_80131B84/88/8C/90). Every later frame advances f04 and, at fixed counts per mode, sets or clears the flag 4 of f00 (which
+ * func_8011F5A0 reads as "step the frames of D_80137F84") and changes f10 / f0C; mode 3 jumps to f0C = f10 = 5 at count 0xFF and mode 4 back to the
+ * mode 0 opening (fAC = 3, f10 = 0xC, f0C = 7, D_80131B90's table) at count 0x6E. What the modes are in the game is not known. */
 void func_8011EC1C(StgRec *obj) {
-    StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
-    u32 tab;
+    StgAnimBlk *blk = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
+    u32 frame_table;
 
     if (obj->f0B == 0) {
         obj->f0B = 1;
-        q->f04 = 0;
+        blk->f04 = 0;
         switch (obj->state) {
         case 0:
             obj->fAC = 1;
-            q->f00 &= 0xFFFE;
-            tab = D_80131B90[0];
-            q->f10 = 0xC;
-            q->f0C = 7;
+            blk->f00 &= 0xFFFE;
+            frame_table = D_80131B90[0];
+            blk->f10 = 0xC;
+            blk->f0C = 7;
             break;
         case 1:
             obj->fAC = 1;
-            q->f00 &= 0xFFFE;
-            tab = D_80131B84[0];
-            q->f10 = 3;
-            q->f0C = 0;
+            blk->f00 &= 0xFFFE;
+            frame_table = D_80131B84[0];
+            blk->f10 = 3;
+            blk->f0C = 0;
             break;
         case 2:
             obj->fAC = 1;
-            q->f00 &= 0xFFFE;
-            tab = D_80131B84[0];
-            q->f10 = 3;
-            q->f0C = 1;
+            blk->f00 &= 0xFFFE;
+            frame_table = D_80131B84[0];
+            blk->f10 = 3;
+            blk->f0C = 1;
             break;
         case 3:
-            q->f00 |= 1;
-            tab = D_80131B88[0];
-            q->f10 = 4;
-            q->f0C = 4;
+            blk->f00 |= 1;
+            frame_table = D_80131B88[0];
+            blk->f10 = 4;
+            blk->f0C = 4;
             break;
         case 4:
             obj->fAC = 2;
-            tab = D_80131B8C[0];
-            q->f10 = 9;
-            q->f0C = 6;
+            frame_table = D_80131B8C[0];
+            blk->f10 = 9;
+            blk->f0C = 6;
             break;
         default:
             return;
         }
-        D_80137F84 = tab;
+        D_80137F84 = frame_table;
     } else {
-        q->f04 = q->f04 + 1;
+        blk->f04 = blk->f04 + 1;
         switch (obj->state) {
         case 0:
-            switch (q->f04) {
+            switch (blk->f04) {
             case 0xA:
-                q->f00 |= 4;
+                blk->f00 |= 4;
                 break;
             case 0xD2:
-                q->f10 = 0xC;
-                q->f00 &= 0xFFFB;
+                blk->f10 = 0xC;
+                blk->f00 &= 0xFFFB;
                 break;
             }
             break;
         case 1:
-            switch (q->f04) {
+            switch (blk->f04) {
             case 0x28:
-                q->f00 |= 4;
+                blk->f00 |= 4;
                 break;
             case 0x46:
-                q->f10 = 3;
-                q->f00 &= 0xFFFB;
+                blk->f10 = 3;
+                blk->f00 &= 0xFFFB;
                 break;
             }
             break;
         case 2:
-            switch (q->f04) {
+            switch (blk->f04) {
             case 0xF:
             case 0x73:
-                q->f00 |= 4;
+                blk->f00 |= 4;
                 break;
             case 0x55:
             case 0xC3:
-                q->f10 = 3;
-                q->f00 &= 0xFFFB;
+                blk->f10 = 3;
+                blk->f00 &= 0xFFFB;
                 break;
             case 0xDD:
-                q->f0C = 3;
+                blk->f0C = 3;
                 break;
             case 0xDC:
             case 0xE0:
-                q->f0C = 2;
+                blk->f0C = 2;
                 break;
             }
             break;
         case 3:
-            switch (q->f04) {
+            switch (blk->f04) {
             case 0x14:
             case 0x64:
-                q->f00 |= 4;
+                blk->f00 |= 4;
                 break;
             case 0x50:
             case 0xD2:
-                q->f10 = 4;
-                q->f00 &= 0xFFFB;
+                blk->f10 = 4;
+                blk->f00 &= 0xFFFB;
                 break;
             }
-            if (q->f04 == 0xFF) {
-                q->f0C = 5;
-                q->f10 = 5;
+            if (blk->f04 == 0xFF) {
+                blk->f0C = 5;
+                blk->f10 = 5;
             }
             break;
         case 4:
-            switch (q->f04) {
+            switch (blk->f04) {
             case 0xA:
-                q->f10 = 7;
+                blk->f10 = 7;
                 break;
             case 0x23:
-                q->f10 = 8;
+                blk->f10 = 8;
                 break;
             case 0x2D:
-                q->f00 |= 4;
+                blk->f00 |= 4;
                 break;
             case 0x64:
-                q->f10 = 9;
-                q->f00 &= 0xFFFB;
+                blk->f10 = 9;
+                blk->f00 &= 0xFFFB;
                 break;
             case 0x73:
             case 0xBE:
-                q->f00 |= 4;
+                blk->f00 |= 4;
                 break;
             case 0xAA:
             case 0x17E:
-                q->f10 = 0xC;
-                q->f00 &= 0xFFFB;
+                blk->f10 = 0xC;
+                blk->f00 &= 0xFFFB;
                 break;
             }
-            if (q->f04 == 0x6E) {
+            if (blk->f04 == 0x6E) {
                 obj->fAC = 3;
-                tab = D_80131B90[0];
-                q->f10 = 0xC;
-                q->f0C = 7;
-                D_80137F84 = tab;
+                frame_table = D_80131B90[0];
+                blk->f10 = 0xC;
+                blk->f0C = 7;
+                D_80137F84 = frame_table;
             }
             break;
         }
