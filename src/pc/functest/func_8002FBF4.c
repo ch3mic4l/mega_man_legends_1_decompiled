@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002FBF4(void);
+void func_8002FBF4(u8 *unused);
 
 #define KSEG(x) ((u32)PS1_KSEG0_BASE + (x)) /* a PS1 address from its offset */
 #define K1824 1000 /* func_80031824's own hook: not an FTG kind */
@@ -200,7 +200,7 @@ static int run_c(const char *what) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
     got.n = 0;
     got.over = 0;
-    func_8002FBF4();
+    func_8002FBF4(NULL); /* the asm takes no argument; the definition's parameter is ignored */
     if (memcmp(ps1ram, base, PS1_RAM_SIZE) != 0) {
         fprintf(stderr, "func_8002FBF4(%s): RAM changed\n", what);
         return 0;

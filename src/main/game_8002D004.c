@@ -977,8 +977,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8002FBF4.c (pc_functest). Not matched (docs/hard.md): the
- * file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw), and with the words as arrays the code is the original's except that in
- * the bank loop the record pointer and the slot counter swap their registers (9 differing lines, score 60). */
+ * file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw): 19 differing lines, 620 bytes against 640, score 610 with --nonmatching. With the
+ * words as arrays (an experiment, not committed) the code is the original's except that in the bank loop the record pointer and the slot counter swap their registers
+ * (9 differing lines, score 60). */
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
 void func_80031930(u8 *rec);
@@ -987,7 +988,7 @@ void func_80031930(u8 *rec);
  * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
  * every one calls its pool's release function; the 64 records of D_800A3B40 (two banks of 32, the bank's in-use word D_80098838[bank]) are only released.
  * Each in-use word is read once, before its loop. */
-void func_8002FBF4(void) {
+void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the player's record, which is ignored */
     u8 *rec;
     u32 bits;
     s32 i;

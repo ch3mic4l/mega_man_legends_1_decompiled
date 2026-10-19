@@ -663,7 +663,7 @@ void func_80105A48(s16 arg0, s16 arg1, s16 arg2) {
     }
 }
 
-void func_8002CA10(StgPos *, s32, s32, s32);
+void func_8002CA10(void *, s32, s32, s32);
 
 void func_80105AB8(ObjHdr *arg0) {
     VECTOR scale;

@@ -28,7 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002CA10(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002CA10(void *pos, s32 flags8, s32 div64, s32 low12);
 
 #define QUEUE 0x000ACE00u  /* D_800ACE00: 0x40 records of 12 bytes */
 #define QCOUNT 0x000987D8u /* D_800987D8 */
@@ -60,9 +60,11 @@ static int probe_calls;
 static u8 *probe_pos;
 static s32 probe_ret;
 static int probe_bad_args;
+static u8 probe_seen[8]; /* the eight position bytes as they are when the probe is entered (the probe reads them: game_800485E4.c) */
 static s32 probe_hook(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
     probe_calls++;
     probe_pos = pos;
+    memcpy(probe_seen, pos, 8);
     if (vec != NULL || arg2 != 0 || arg3 != 0xFFFFu) {
         probe_bad_args++;
     }
@@ -85,8 +87,12 @@ typedef enum {
     F_A1_14,     /* arg1 | (A+6 << 15) */
     F_DIFF_SIGN, /* Q+0xA = w2 - h */
     F_Q4_W2,     /* Q+4 takes A+2 */
+    F_Q0_LATE,   /* Q+0 stored after the probe (the review's reordering mutant) */
     F_NFLAW
 } Flaw;
+
+/* the position bytes the model's probe would see (the asm calls the probe after the store of Q+0) */
+static u8 model_seen[8];
 
 /* the asm over `img` (the whole RAM): the probe's result `h` is given (the double returns it) */
 static void model(u8 *img, u32 act, s32 a1, s32 a2, s32 a3, s32 h, Flaw flaw) {
@@ -107,7 +113,13 @@ static void model(u8 *img, u32 act, s32 a1, s32 a2, s32 a3, s32 h, Flaw flaw) {
     if (flaw == F_W2_EARLY) {
         w2 = get16(img + act + 2);
     }
-    put16(q + 0, get16(img + act + 0));
+    if (flaw != F_Q0_LATE) {
+        put16(q + 0, get16(img + act + 0));
+    }
+    memcpy(model_seen, img + act, 8); /* the probe is called here */
+    if (flaw == F_Q0_LATE) {
+        put16(q + 0, get16(img + act + 0));
+    }
     put16(q + 2, flaw == F_H_HI ? (u32)h >> 16 : (u32)h); /* PS1-layout */
     w4 = get16(img + act + 4);
     if (flaw == F_W6_EARLY) {
@@ -200,7 +212,7 @@ static int one_case(const char *what, u32 act, u32 n, s32 a1, s32 a2, s32 a3, s3
     below = n < 0x40;
     memcpy(want, base, PS1_RAM_SIZE);
     model(want, act, a1, a2, a3, ret, flaw);
-    ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0 && probe_calls == (below ? 1 : 0) && probe_bad_args == 0 && (!below || probe_pos == ps1ram + act);
+    ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0 && probe_calls == (below ? 1 : 0) && probe_bad_args == 0 && (!below || (probe_pos == ps1ram + act && memcmp(probe_seen, model_seen, 8) == 0));
     if (report && !ok) {
         fprintf(stderr, "func_8002CA10(%s): n 0x%X probe calls %d (want %d) bad probe args %d\n", what, (unsigned)n, probe_calls, below ? 1 : 0, probe_bad_args);
         diff_report(what, ps1ram, want);
@@ -295,6 +307,25 @@ void functest_func_8002CA10(void) {
                 cases++;
                 reject_flaws(act, n, args[s][0], args[s][1], args[s][2], 0x1234 + (s32)k);
             }
+        }
+        /* the probe's entry state, as literal bytes: the position at Q - 4 has z (A+4) at Q+0, the record's first halfword, which the function stores (the halfword x = A+0) before it calls the probe,
+         * so the probe sees {x, y, x, v}; a store after the call (the review's mutant) shows z there */
+        {
+            static const u8 want_seen[8] = {0x11, 0x11, 0x22, 0x22, 0x11, 0x11, 0x44, 0x44};
+            u32 n = 10, act = QUEUE + n * 12 - 4;
+            int ok;
+
+            fill_image(150);
+            put16(base + act, 0x1111);
+            put16(base + act + 2, 0x2222);
+            put16(base + act + 4, 0x3333);
+            put16(base + act + 6, 0x4444);
+            ok = one_case("probe entry", act, n, 0x123, 0x1C0, 5, 0xF0, F_NONE, 1);
+            FT_CHECK(ok);
+            FT_CHECK(memcmp(probe_seen, want_seen, 8) == 0);
+            FT_CHECK(get16(ps1ram + QUEUE + n * 12 + 4) == 0x1111); /* A+4 is Q+0, which holds x by the time Q+4 is stored */
+            cases++;
+            reject_flaws(act, n, 0x123, 0x1C0, 5, 0xF0);
         }
         /* on the count word: A = QCOUNT - 2 (A+2 is the count's low half, A+4 its high half), -4, -6, 0 */
         {

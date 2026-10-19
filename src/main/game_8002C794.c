@@ -124,7 +124,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002C8CC);
  * pos is 8 bytes of halfwords (x +0, y +2, z +4, +6 the next f6 value). The height is what the height probe func_80048EA4 finds at that position (no vector, no offset,
  * the mask 0xFFFF); the record gets x, the height, z, flags8 with the halfword +6 in bits 14.., the low 12 bits of low12 with div64 / 64 above them, and the
  * height's difference from y. */
-void func_8002CA10(u8 *pos, s32 flags8, s32 div64, s32 low12) {
+void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
+    u8 *pos = position;
     u32 n = D_800987D8;
 
     if (n < 0x40) {

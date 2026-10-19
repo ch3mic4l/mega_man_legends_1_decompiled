@@ -639,7 +639,7 @@ void func_8010A664(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010A700);
 
-void func_8002CA10(StgPos *, s32, s32, s32);
+void func_8002CA10(void *, s32, s32, s32);
 void func_800318D8(u8 *arg0);
 void func_80037738(s32 a, s32 b);
 s32 func_80049C24(u8 *);
