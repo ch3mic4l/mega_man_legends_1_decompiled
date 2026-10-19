@@ -143,7 +143,22 @@ void func_80100A50(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80100A70);
+void func_80100A70(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u8 state = obj->state;
+
+    switch (state) {
+    case 0:
+        obj->state = state + 1;
+        obj->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 void func_80100ADC(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
