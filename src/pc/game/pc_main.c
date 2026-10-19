@@ -3,7 +3,7 @@
  *     pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]
- *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]
+ *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]
  *             [--support-at MOMENT]
@@ -40,12 +40,14 @@
  * --exit-after-dumps ends the run (exit 0, `pc_game: dumps done`) once every one of them is written. Without them SDL's video is never
  * started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
  *
- * --press MOMENT BUTTON[+BUTTON...][,HOLD] (repeatable, up to 32; src/pc/runtime/pad_script.h, docs/pc-port.md, "Scripted input") presses
+ * --press MOMENT BUTTON[+BUTTON...][,HOLD] (repeatable; up to 200,000 presses in all; src/pc/runtime/pad_script.h, docs/pc-port.md, "Scripted input") presses
  * pad buttons at a game moment (pass:P or cd:N+K, as --dump-at) for HOLD passes of the frame loop (default 6): the mask goes to port 1
  * through the pad core (pc_pad_set_mask) and the game reads it at the next vblank, the way it reads the SDL keyboard. Each press going
  * down and coming up prints a `pc_game: press K MOMENT BUTTONS down|up at pass=.. cd=.. since=..` line (the observations the Redux
  * comparison checks; MOMENT and BUTTONS are rendered from the parsed press, the buttons in the list's order, each once), and a change of
  * the pad mask a `pc_game: pad mask ...` line, both with the game's state words. Not with --window (the SDL input owns the mask there).
+ * --press-file FILE (repeatable) adds the presses of a press script (tools/pc/pressscript.py: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a line, `#`
+ * comments), each line through the same parser as --press; the presses of --press and --press-file are numbered in the order of the arguments.
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
  * to a menu).
  *
@@ -137,7 +139,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--cue FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps]\n"
-                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--trace-state]\n"
+                    "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT]\n");
@@ -303,14 +305,13 @@ static void on_input_pass(const PcPassEvent *ev) {
 
     if (pc_pad_script_count() != 0) {
         u16 mask = pc_pad_script_step(ev, &changed);
-        PcPadScriptEvent events[2 * PC_PAD_SCRIPT_MAX];
-        int n = pc_pad_script_events(events, 2 * PC_PAD_SCRIPT_MAX), j;
+        int n = pc_pad_script_event_count(), j;
 
         for (j = 0; j < n; j++) {
+            const PcPadScriptEvent *e = pc_pad_script_event(j);
             char what[160];
 
-            snprintf(what, sizeof(what), "press %d %s %s %s", events[j].index, events[j].moment, events[j].buttons,
-                     events[j].released ? "up" : "down");
+            snprintf(what, sizeof(what), "press %d %s %s %s", e->index, e->moment, e->buttons, e->released ? "up" : "down");
             print_state(what, ev);
         }
         if (changed) {
@@ -452,6 +453,11 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 2;
+        } else if (strcmp(argv[i], "--press-file") == 0 && i + 1 < argc) {
+            if (pc_pad_script_add_file(argv[i + 1], err, sizeof(err)) < 0) {
+                return usage(err);
+            }
+            i += 1;
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
         } else if (strcmp(argv[i], "--card1") == 0 && i + 1 < argc) {
@@ -587,7 +593,7 @@ int main(int argc, char **argv) {
         return usage("--scale needs --window");
     }
     if (pc_pad_script_count() != 0 && fe_opts.window) {
-        return usage("--press needs a headless run (the SDL input of --window owns the pad mask)");
+        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask)");
     }
     if (fe_opts.exit_after_dumps && (fe_opts.ndumps == 0 || fe_opts.window || ramhash_file != NULL)) {
         return usage("--exit-after-dumps needs --dump-frame or --dump-at, and neither --window nor --ramhash");

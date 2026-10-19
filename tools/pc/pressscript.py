@@ -87,6 +87,23 @@ def format_script(presses, header=()):
     return "\n".join(lines) + "\n"
 
 
+def file_pairs(text):
+    """[(moment, what)] of a press script's text split the way `pc_game --press-file` splits it (src/pc/runtime/pad_script.c): one line, two
+    words, `#` comments and blank lines dropped. Only the shape is checked here (the program parses the words with its `--press` grammar, so
+    a hold under 4 passes is the program's to accept); a line that is not two words is a ScriptError naming its number."""
+    out = []
+    for n, raw in enumerate(text.splitlines(), 1):
+        words = raw.split("#", 1)[0].split()
+        if not words:
+            continue
+        if len(words) != 2:
+            raise ScriptError(f"line {n}: not `MOMENT BUTTON[+BUTTON...][,HOLD]`: {raw.strip()!r}")
+        out.append((words[0], words[1]))
+        if len(out) > MAX_PRESSES:
+            raise ScriptError(f"more than {MAX_PRESSES} presses")
+    return out
+
+
 def script_to_presses(text):
     """redux_frame's press dicts ({spec, button, hold}) of a script's text."""
     return parse_script(text)

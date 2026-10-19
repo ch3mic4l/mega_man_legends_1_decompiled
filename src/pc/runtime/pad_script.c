@@ -2,6 +2,7 @@
 #include "pad_script.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct {
@@ -14,12 +15,13 @@ typedef struct {
 } Press;
 
 static struct {
-    Press press[PC_PAD_SCRIPT_MAX];
-    int n;
+    Press *press;                  /* the heap array, `cap` entries, `n` used */
+    int n, cap;
+    int open_from;                 /* every press before this index is released: pc_pad_script_step starts here */
     int nfired, nreleased;
     u16 last_mask;
-    PcPadScriptEvent last[2 * PC_PAD_SCRIPT_MAX];
-    int nlast;
+    PcPadScriptEvent *last;        /* the events of the last step, `last_cap` entries, `nlast` used */
+    int nlast, last_cap;
 } s;
 
 static const struct {
@@ -56,8 +58,22 @@ int pc_pad_script_add(const char *moment, const char *what, char *err, size_t er
     size_t end;
 
     if (s.n >= PC_PAD_SCRIPT_MAX) {
-        set_err(err, err_size, "--press: more than %s presses", "32");
+        char bound[16];
+
+        snprintf(bound, sizeof(bound), "%d", PC_PAD_SCRIPT_MAX);
+        set_err(err, err_size, "--press: more than %s presses", bound);
         return -1;
+    }
+    if (s.n == s.cap) {
+        int cap = s.cap != 0 ? s.cap * 2 : 256;
+        Press *grown = realloc(s.press, (size_t)cap * sizeof(*grown));
+
+        if (grown == NULL) {
+            set_err(err, err_size, "--press: %s", "out of memory");
+            return -1;
+        }
+        s.press = grown;
+        s.cap = cap;
     }
     p = &s.press[s.n];
     memset(p, 0, sizeof(*p));
@@ -113,13 +129,112 @@ int pc_pad_script_add(const char *moment, const char *what, char *err, size_t er
     return 0;
 }
 
+int pc_pad_script_add_pass(u32 pass, u16 mask, u32 hold, char *err, size_t err_size) {
+    char moment[16];
+    int n = s.n;
+
+    if (mask == 0 || hold < 1 || hold > PC_PAD_SCRIPT_HOLD_MAX || pass < 1 || pass > 0x7FFFFFFFu) {
+        set_err(err, err_size, "--press: %s", "a live press needs a pass of at least 1, a button and a hold in 1..1000000 passes");
+        return -1;
+    }
+    snprintf(moment, sizeof(moment), "pass:%u", (unsigned)pass);
+    if (pc_pad_script_add(moment, "UP", err, err_size) != 0) {
+        return -1;
+    }
+    s.press[n].mask = mask;
+    s.press[n].hold = hold;
+    return 0;
+}
+
+/* a line of a press script file, comment and blanks removed: the two words. 0 = a blank line, 1 = both words found, -1 = not two words */
+static int split_line(char *line, char **moment, char **what) {
+    char *hash = strchr(line, '#'), *w;
+    size_t len;
+
+    if (hash != NULL) {
+        *hash = 0;
+    }
+    len = strlen(line);
+    while (len > 0 && (line[len - 1] == ' ' || line[len - 1] == '\t' || line[len - 1] == '\r' || line[len - 1] == '\n')) {
+        line[--len] = 0;
+    }
+    w = line + strspn(line, " \t");
+    if (*w == 0) {
+        return 0;
+    }
+    *moment = w;
+    w += strcspn(w, " \t");
+    if (*w == 0) {
+        return -1;
+    }
+    *w++ = 0;
+    w += strspn(w, " \t");
+    *what = w;
+    return *w == 0 || w[strcspn(w, " \t")] != 0 ? -1 : 1;
+}
+
+int pc_pad_script_add_file(const char *path, char *err, size_t err_size) {
+    char line[1024], why[200];
+    int before = s.n, lineno = 0;
+    FILE *f = fopen(path, "r");
+
+    if (f == NULL) {
+        set_err(err, err_size, "--press-file: cannot read %s", path);
+        return -1;
+    }
+    while (fgets(line, sizeof(line), f) != NULL) {
+        char *moment = NULL, *what = NULL;
+        int kind;
+
+        lineno++;
+        if (strchr(line, '\n') == NULL && !feof(f)) {
+            snprintf(err, err_size, "--press-file %s: line %d is longer than %d characters", path, lineno, (int)sizeof(line) - 2);
+            goto fail;
+        }
+        kind = split_line(line, &moment, &what);
+        if (kind == 0) {
+            continue;
+        }
+        if (kind < 0) {
+            snprintf(err, err_size, "--press-file %s: line %d is not `MOMENT BUTTON[+BUTTON...][,HOLD]`", path, lineno);
+            goto fail;
+        }
+        if (pc_pad_script_add(moment, what, why, sizeof(why)) != 0) {
+            snprintf(err, err_size, "--press-file %s: line %d: %s", path, lineno, strncmp(why, "--press: ", 9) == 0 ? why + 9 : why);
+            goto fail;
+        }
+    }
+    if (ferror(f)) {
+        snprintf(err, err_size, "--press-file: cannot read %s", path);
+        goto fail;
+    }
+    fclose(f);
+    return s.n - before;
+fail:
+    fclose(f);
+    s.n = before;
+    return -1;
+}
+
 int pc_pad_script_count(void) {
     return s.n;
 }
 
 static void note_event(int i, int released) {
-    PcPadScriptEvent *e = &s.last[s.nlast++];
+    PcPadScriptEvent *e;
     size_t b;
+
+    if (s.nlast == s.last_cap) {
+        int cap = s.last_cap != 0 ? s.last_cap * 2 : 16;
+        PcPadScriptEvent *grown = realloc(s.last, (size_t)cap * sizeof(*grown));
+
+        if (grown == NULL) {
+            return;                     /* the run goes on without the line for this event */
+        }
+        s.last = grown;
+        s.last_cap = cap;
+    }
+    e = &s.last[s.nlast++];
 
     e->index = i + 1;
     e->released = released;
@@ -145,7 +260,10 @@ u16 pc_pad_script_step(const PcPassEvent *ev, int *changed) {
     int i;
 
     s.nlast = 0;
-    for (i = 0; i < s.n; i++) {
+    while (s.open_from < s.n && s.press[s.open_from].released) {
+        s.open_from++;
+    }
+    for (i = s.open_from; i < s.n; i++) {
         Press *p = &s.press[i];
 
         if (!p->fired && pc_moment_met(&p->moment, ev)) {
@@ -177,6 +295,14 @@ int pc_pad_script_events(PcPadScriptEvent *out, int cap) {
     return n;
 }
 
+int pc_pad_script_event_count(void) {
+    return s.nlast;
+}
+
+const PcPadScriptEvent *pc_pad_script_event(int i) {
+    return i >= 0 && i < s.nlast ? &s.last[i] : NULL;
+}
+
 int pc_pad_script_fired(void) {
     return s.nfired;
 }
@@ -186,5 +312,7 @@ int pc_pad_script_released(void) {
 }
 
 void pc_pad_script_reset(void) {
+    free(s.press);
+    free(s.last);
     memset(&s, 0, sizeof(s));
 }

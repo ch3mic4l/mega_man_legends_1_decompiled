@@ -1556,6 +1556,131 @@ static void test_pad_script(void) {
     }
 }
 
+/* `pc_game --press-file FILE` and the live press (src/pc/runtime/pad_script.c): the file grammar, the order of the numbers, the failures that keep
+ * nothing, a route longer than the old bound of 32, and the event list one at a time */
+static int write_file(const char *name, const char *text) {
+    FILE *f = fopen(path_of(name), "w");
+    int ok = f != NULL && fputs(text, f) >= 0;
+
+    if (f != NULL) {
+        ok = fclose(f) == 0 && ok;
+    }
+    return ok;
+}
+
+static void test_pad_script_file(void) {
+    char err[300];
+    char *big;
+    size_t i;
+    int j, k;
+    static const struct { const char *text; const char *why; } bad[] = {
+        {"pass:5 START\npass:6\n", "line 2 is not `MOMENT"},
+        {"pass:5 START extra\n", "line 1 is not `MOMENT"},
+        {"pass:5 START\n\n# c\npass:0 UP\n", "line 4: the moment is not pass:P or cd:N+K"},
+        {"pass:5 start\n", "line 1: not a button name"},
+        {"pass:5 UP,0\n", "line 1: the hold is not a count"},
+        {"pass:5 UP,6,7\n", "line 1: the hold is not a count"},
+        {"pass:5,UP\n", "line 1 is not `MOMENT"},
+    };
+
+    pc_pad_script_reset();
+    /* the grammar: comments, blank lines, tabs and a missing final newline; the numbers follow the order of adding */
+    CHECK(pc_pad_script_add("pass:50", "SELECT", err, sizeof(err)) == 0);
+    CHECK(write_file("route.txt", "# a comment\n\n  pass:10 START,6   # trailing\ncd:9+400\tCROSS+UP,4\r\npass:12 L1") == 1);
+    CHECK(pc_pad_script_add_file(path_of("route.txt"), err, sizeof(err)) == 3 && pc_pad_script_count() == 4);
+    CHECK(pc_pad_script_add("pass:60", "SQUARE", err, sizeof(err)) == 0 && pc_pad_script_count() == 5);
+    top(10, 0, 0, PC_PAD_START, 1, __LINE__);
+    CHECK(pc_pad_script_event_count() == 1 && pc_pad_script_event(0)->index == 2 && strcmp(pc_pad_script_event(0)->moment, "pass:10") == 0 &&
+          strcmp(pc_pad_script_event(0)->buttons, "START") == 0 && pc_pad_script_event(1) == NULL && pc_pad_script_event(-1) == NULL);
+    top(12, 9, 400, PC_PAD_START | PC_PAD_L1 | PC_PAD_UP | PC_PAD_CROSS, 1, __LINE__);
+    CHECK(pc_pad_script_event_count() == 2 && pc_pad_script_event(0)->index == 3 && strcmp(pc_pad_script_event(0)->moment, "cd:9+400") == 0 &&
+          strcmp(pc_pad_script_event(0)->buttons, "UP+CROSS") == 0 && pc_pad_script_event(1)->index == 4);
+    pc_pad_script_reset();
+
+    /* a bad line is refused with its number and keeps none of the file's presses, and not the earlier ones' either */
+    CHECK(pc_pad_script_add("pass:1", "UP", err, sizeof(err)) == 0);
+    for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        err[0] = 0;
+        CHECK(write_file("bad.txt", bad[i].text));
+        CHECK(pc_pad_script_add_file(path_of("bad.txt"), err, sizeof(err)) == -1 && pc_pad_script_count() == 1);
+        CHECK(strstr(err, "--press-file ") == err && strstr(err, bad[i].why) != NULL);
+        if (strstr(err, bad[i].why) == NULL) {
+            fprintf(stderr, "pc-padtest: bad case %d: %s\n", (int)i, err);
+        }
+    }
+    CHECK(pc_pad_script_add_file(path_of("missing-file.txt"), err, sizeof(err)) == -1 && strstr(err, "cannot read") != NULL &&
+          pc_pad_script_count() == 1);
+
+    /* a long line is refused (not split into two), an empty file adds nothing */
+    big = malloc(2100);
+    CHECK(big != NULL);
+    memset(big, ' ', 2000);
+    memcpy(big + 2000, "pass:3 UP\n", 11);
+    CHECK(write_file("long.txt", big));
+    CHECK(pc_pad_script_add_file(path_of("long.txt"), err, sizeof(err)) == -1 && strstr(err, "line 1 is longer than") != NULL &&
+          pc_pad_script_count() == 1);
+    free(big);
+    CHECK(write_file("empty.txt", "") && pc_pad_script_add_file(path_of("empty.txt"), err, sizeof(err)) == 0 && pc_pad_script_count() == 1);
+
+    /* a route of 3,000 presses (the old bound was 32), one every 10 passes with a hold of 4: each goes down and up, in order */
+    pc_pad_script_reset();
+    big = malloc(3000 * 32);
+    CHECK(big != NULL);
+    big[0] = 0;
+    for (j = 0; j < 3000; j++) {
+        char line[40];
+
+        snprintf(line, sizeof(line), "pass:%d %s,4\n", 10 + 10 * j, j % 2 ? "UP" : "CROSS+LEFT");
+        strcat(big, line);
+    }
+    CHECK(write_file("long-route.txt", big));
+    free(big);
+    CHECK(pc_pad_script_add_file(path_of("long-route.txt"), err, sizeof(err)) == 3000 && pc_pad_script_count() == 3000);
+    for (k = 1; k <= 30010; k++) {
+        PcPassEvent ev;
+        int changed = 0;
+        u16 mask, want = 0;
+
+        ev.pass = (u32)k;
+        ev.cd = ev.since = 0;
+        mask = pc_pad_script_step(&ev, &changed);
+        if (k >= 10 && k % 10 < 4 && k / 10 - 1 < 3000) {
+            want = (k / 10 - 1) % 2 ? PC_PAD_UP : PC_PAD_CROSS | PC_PAD_LEFT;
+        }
+        if (mask != want) {
+            check(0, "the long route's mask", __LINE__);
+            break;
+        }
+    }
+    CHECK(pc_pad_script_fired() == 3000 && pc_pad_script_released() == 3000);
+
+    /* a live press (the Jev player): added at the top of its own pass, it fires at that top; a bad one adds nothing */
+    pc_pad_script_reset();
+    CHECK(pc_pad_script_add_pass(7, PC_PAD_R2 | PC_PAD_SQUARE, 5, err, sizeof(err)) == 0 && pc_pad_script_count() == 1);
+    CHECK(pc_pad_script_add_pass(0, PC_PAD_UP, 5, err, sizeof(err)) == -1 && pc_pad_script_add_pass(7, 0, 5, err, sizeof(err)) == -1 &&
+          pc_pad_script_add_pass(7, PC_PAD_UP, 0, err, sizeof(err)) == -1 && pc_pad_script_count() == 1);
+    top(6, 0, 0, 0, 0, __LINE__);
+    top(7, 0, 0, PC_PAD_R2 | PC_PAD_SQUARE, 1, __LINE__);
+    CHECK(strcmp(pc_pad_script_event(0)->moment, "pass:7") == 0 && strcmp(pc_pad_script_event(0)->buttons, "R2+SQUARE") == 0 &&
+          pc_pad_script_event(0)->hold == 5);
+    top(11, 0, 0, PC_PAD_R2 | PC_PAD_SQUARE, 0, __LINE__);
+    top(12, 0, 0, 0, 1, __LINE__);
+    CHECK(pc_pad_script_add_pass(12, PC_PAD_UP, 4, err, sizeof(err)) == 0);        /* added after the top: passed over, never fires */
+    top(13, 0, 0, 0, 0, __LINE__);
+    CHECK(pc_pad_script_fired() == 1);
+
+    /* the bound (a heap run): the 200,001st press of the old test is still refused with a message naming the bound */
+    pc_pad_script_reset();
+    for (j = 0; j < PC_PAD_SCRIPT_MAX; j++) {
+        if (pc_pad_script_add_pass((u32)j + 1, PC_PAD_UP, 4, err, sizeof(err)) != 0) {
+            break;
+        }
+    }
+    CHECK(j == PC_PAD_SCRIPT_MAX);
+    CHECK(pc_pad_script_add_pass(1, PC_PAD_UP, 4, err, sizeof(err)) == -1 && strstr(err, "more than 200000 presses") != NULL);
+    pc_pad_script_reset();
+}
+
 /* `pc_game --state-at MOMENT STATE SUB` (src/pc/runtime/state_at.c): the three words' grammar and the two records it writes, on scratch buffers */
 static void test_state_at(void) {
     char err[200];
@@ -1705,6 +1830,7 @@ int main(int argc, char **argv) {
     test_idle_and_frame_hooks();
     test_matrix_trans_zero();
     test_pad_script();
+    test_pad_script_file();
     test_state_at();
     test_support_at();
 
