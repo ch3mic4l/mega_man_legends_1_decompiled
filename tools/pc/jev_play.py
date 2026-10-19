@@ -9,8 +9,9 @@
      play: [--crosscheck redux [--text-tolerance BYTES]]; replay: [--compare LOG [--text-tolerance BYTES]])
 
 Every mode leaves a press script (`pressscript.py`: `pass:P BUTTON[+BUTTON],HOLD`, the spelling of `pc_game --press`) under build/:
-  record   the user plays a Redux window (`--window`), or a synthetic pad source drives a headless run (`--synth`, for tests);
-           every pad change is logged by redux/jev_probe.lua and written as presses.
+  record   the user plays a window (`--window`: Redux's, or with `--backend pc` pc_game's own, keyboard or gamepad), or a synthetic pad source
+           drives a headless run (`--synth`, for tests); every pad change is logged (redux/jev_probe.lua, or `pc_game --jev-record`) and
+           written as presses.
   play     Redux runs headless; every STEP passes (default 6) from pass FROM the probe pauses the game, sends a state line, and gets
            one action back from the Jev player (or, with --dry-run, a seeded random one; no key, no network). The actions are the script.
   replay   plays a script back through the same probe with no player.
