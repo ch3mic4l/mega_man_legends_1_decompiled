@@ -14,6 +14,7 @@
 #include "nearobj.h"
 #include "actorhelpers.h"
 #include "psyq/libgpu.h"
+#include "stgqueue.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
@@ -447,7 +448,31 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801057C8);
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801058E8);
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80105C0C);
+void func_80105C0C(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
+    s16 ang;
+
+    if (*(s16 *)&arg0->f32E != 0) {
+        s8 timer = *(s8 *)&arg0->f330;
+        if (timer == 0) {
+            func_8001A050(0xDB, &arg0->pos);
+            *(s8 *)&arg0->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
+        } else {
+            *(s8 *)&arg0->f330 = timer - 1;
+        }
+        func_8002FFC4((s16 *)&arg0->pos, (s32 *)&((StgMove *)arg0)->fix, arg0->f56 + 0x800, arg0->f44, 0, 0);
+        if (!(func_8004B414((u8 *)arg0) & 0x3000)) {
+            ang = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ang;
+            arg0->f20 = (u32)(s32)ang << 0x10;
+        }
+        *(u16 *)(sub + 0x46) = *(u16 *)(sub + 0x46) - 1; /* PS1-layout */
+        return;
+    }
+    arg0->f09 = 1;
+    *(u8 *)&arg0->f336 = 0;
+    *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80105CE0);
 
