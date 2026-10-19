@@ -1453,12 +1453,12 @@ void func_8010494C(StgRec *arg0, s32 *arg1) {
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104A48);
 
 extern s8 Game_stage[];
-void func_8002F9EC(u8 *, s32);
+void func_8002F9EC(u8 *, u8 *);
 extern u8 D_8010DC08[];
 void func_80104BE0(StgRec *arg0, s16 *arg1) {
     arg0->f00 |= 6;
     if (Game_stage[0] == 0xD) {
-        func_8002F9EC((u8 *)arg0, 0);
+        func_8002F9EC((u8 *)arg0, NULL);
     } else {
         func_8002F9C4((u8 *)arg0, NULL);
     }

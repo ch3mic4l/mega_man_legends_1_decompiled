@@ -322,7 +322,69 @@ void func_80105058(StgRec *arg0, u16 *arg1) {
     ((StgMove *)arg0)->fix.z = (u32) ((StgMove *)arg0)->pos.z << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801050E8);
+/* The circling state at 0xCC of the record: centre, turn speed, current angle and radius (PS1-layout: StgRec's fCC..fD4 are words there). */
+typedef struct {
+    s16 cx;         /* 0x00 (record 0xCC) */
+    s16 cy;         /* 0x02 */
+    s16 cz;         /* 0x04 */
+    s16 spd;        /* 0x06 */
+    s16 ang;        /* 0x08 */
+    u8 pad0A[0x2];
+    s32 radius;     /* 0x0C (record 0xD8) */
+} StgOrbit;
+PS1_LAYOUT(StgOrbit, 0x10);
+extern VECTOR D_80100118;
+void func_8002F9EC(u8 *, u8 *);
+void func_801050E8(ObjHdr *h) {
+    StgMove *m = (StgMove *)h;
+    StgOrbit *o = (StgOrbit *)((u8 *)(StgRec *)m + 0xCC); /* PS1-layout */
+    VECTOR sp10;
+    MATRIX *temp_s0;
+
+    sp10 = D_80100118;
+    if (((StgRec *)m)->f08 == 0) {
+        o->ang = 0x800;
+        m->rot.x = 0;
+        m->rot.z = 0;
+        ((StgRec *)m)->f00 |= 6;
+        o->cx = m->pos.x;
+        o->cy = m->pos.y;
+        o->cz = m->pos.z;
+        o->radius = ((StgRec *)m)->f0D * 10;
+        if (*(s8 *)&((StgRec *)m)->f0F == 0) {
+            m->rot.y = 0x400;
+            o->spd = (s8)((StgRec *)m)->f0E;
+        } else {
+            m->rot.y = 0xC00;
+            o->spd = -(s8)((StgRec *)m)->f0E;
+        }
+        m->pos.x = o->cx + ((o->radius * rsin(0x800)) >> 12);
+        m->pos.z = o->cz + ((o->radius * rcos(0x800)) >> 12);
+        *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
+        if (((StgRec *)m)->f0C == 0) {
+            func_8002F9C4((u8 *)(StgRec *)m, 0);
+        } else {
+            func_8002F9EC((u8 *)(StgRec *)m, NULL);
+        }
+        ((StgRec *)m)->fB4 = 0x808080;
+        ((StgRec *)m)->f08 = ((StgRec *)m)->f08 + 1;
+    } else {
+        m->pos2 = m->pos;
+        m->fix2 = m->fix;
+        m->rot2 = m->rot;
+        o->ang = (o->ang + o->spd) & 0xFFF;
+        m->rot.y = (m->rot.y + o->spd) & 0xFFF;
+        m->pos.x = o->cx + ((o->radius * rsin(o->ang)) >> 12);
+        m->pos.z = o->cz + ((o->radius * rcos(o->ang)) >> 12);
+    }
+    temp_s0 = (MATRIX *)((u8 *)(StgRec *)m + 0x8C); /* PS1-layout */
+    m->fix.x = (u32)m->pos.x << 0x10;
+    m->fix.y = (u32)m->pos.y << 0x10;
+    m->fix.z = (u32)m->pos.z << 0x10;
+    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s0);
+    ScaleMatrix(temp_s0, &sp10);
+    *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
+}
 
 void func_801053C4(void) {}
 
@@ -1415,7 +1477,6 @@ extern u32 D_8010E428[];
 extern u32 D_8010E43C[];
 extern u32 D_8010E468[];
 extern u32 D_8010E47C[];
-void func_8002F9EC(u8 *, s32);
 
 void func_80107EF8(StgRec *arg0, void *arg1) {
     u32 *t = (u32 *)arg1; /* the five words of the sub-record at 0x348 of the record (PS1-layout) */
@@ -1424,7 +1485,7 @@ void func_80107EF8(StgRec *arg0, void *arg1) {
     if (arg0->f0C == 0) {
         func_8002F9C4((u8 *)arg0, &arg0->f03);
     } else {
-        func_8002F9EC((u8 *)arg0, (s32)PS1_A(&arg0->f03));
+        func_8002F9EC((u8 *)arg0, &arg0->f03);
     }
     arg0->f158 = 0x2000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
@@ -1957,7 +2018,7 @@ void func_8010957C(ObjHdr *arg0) {
 
 void func_8010964C(StgRec *arg0, s16 *arg1) {
     arg0->f00 |= 2;
-    func_8002F9EC((u8 *)arg0, 0);
+    func_8002F9EC((u8 *)arg0, NULL);
     arg0->f158 = 0x2000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; f15E is stored right after */
     arg0->f15E = 0x4210;
