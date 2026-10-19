@@ -302,7 +302,40 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106760);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106848);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801068EC);
+u32 *func_8002D464(void);
+extern u8 D_8011B534[];
+
+/* A 16-byte effect entry (PS1-layout: only the fields seen). */
+typedef struct {
+    u8 pad00[0x5];
+    u8 f05;         /* 0x05 */
+    s16 f06;        /* 0x06 */
+    u16 f08;        /* 0x08 */
+    u16 f0A;        /* 0x0A */
+    s16 f0C;        /* 0x0C */
+    s16 f0E;        /* 0x0E */
+} StgGlowEnt;
+PS1_LAYOUT(StgGlowEnt, 0x10);
+
+void func_801068EC(void *h, s32 arg1) {
+    StgGlowEnt *arg0 = (StgGlowEnt *)h;
+    u32 id;
+    u32 e; /* the early load of f0E (and the store order below) is what the compiler needs to schedule as the original */
+    u32 *p;
+
+    id = D_8011B534[arg0->f06 >> 2];
+    p = func_8002D464();
+    p[1] = arg1 - arg0->f05 * 0x10101;
+    p[2] = arg0->f0A | ((u32)arg0->f0C << 16);
+    e = arg0->f0E;
+    p[3] = id | 0x3D480000;
+    p[5] = (id + 0x1F) | 0x4E0000;
+    p[7] = id | 0x1F00;
+    p[9] = (id + 0x1F) | 0x1F00;
+    p[4] = e;
+    p[6] = arg0->f08;
+    p[8] = 8;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801069BC);
 
