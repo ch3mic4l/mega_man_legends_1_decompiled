@@ -1192,13 +1192,79 @@ s32 func_80030374(s16 *a, s16 *b) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_800303CC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030418);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030604);
-
 void SetRotMatrix(MATRIX *m);
 void SetTransMatrix(MATRIX *m);
 s32 RotTrans(SVECTOR *v0, VECTOR *v1, s32 *flag);
+
+/* The twin of func_80030628 for the stage-object records of the overlays: the positions are the halfwords at +0xC4 (x), +0xC6 (y), +0xC8 (z) of obj and pl, and the turn is
+ * the heading at +0x56 of obj (the angle is 0x800 - that). Same answer: bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 for the scaled magnitude tests against
+ * the next axis (see func_80030628). b is the three words of the offset after the turn; a the three halfword shift amounts (SVECTOR / VECTOR views of them in func_80030628). */
+s32 func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
+    MATRIX m;
+    SVECTOR d;
+    s32 flag;
+    s32 r;
+    s32 x;
+    s32 dy;
+
+    ((s32 *)&m)[1] = 0;
+    ((s32 *)&m)[2] = 0x1000;
+    ((s32 *)&m)[3] = 0;
+    ((s32 *)&m)[4] = 0x1000;
+    ((s32 *)&m)[5] = 0;
+    ((s32 *)&m)[6] = 0;
+    ((s32 *)&m)[7] = 0;
+    d.vx = *(u16 *)(pl + 0xC4) - *(u16 *)(obj + 0xC4);
+    dy = *(u16 *)(pl + 0xC6) - *(u16 *)(obj + 0xC6);
+    d.vy = dy;
+    d.vz = *(u16 *)(pl + 0xC8) - *(u16 *)(obj + 0xC8);
+    ((s32 *)&m)[0] = 0x1000;
+    RotMatrixY(0x800 - *(s16 *)(obj + 0x56), &m);
+    SetRotMatrix(&m);
+    SetTransMatrix(&m);
+    RotTrans(&d, (VECTOR *)b, &flag);
+    x = b[0];
+    r = (u32)x >> 31;
+    if (b[1] < 0) {
+        r |= 4;
+    }
+    if (b[2] < 0) {
+        r |= 0x10;
+    } else {
+        s32 sh = 9 - a[0];
+
+        if (x >= 0 ? (x << sh) < b[2] : (-x << sh) < b[2]) {
+            r |= 2;
+        }
+    }
+    {
+        s32 t, sh = 9 - a[1];
+
+        if (b[1] >= 0) {
+            t = b[1] << sh;
+        } else {
+            t = -b[1] << sh;
+        }
+        if (b[2] >= 0 ? t < b[2] : t < -b[2]) {
+            r |= 8;
+        }
+    }
+    {
+        s32 t, sh = 9 - a[2];
+
+        if (b[2] >= 0) {
+            t = b[2] << sh;
+        } else {
+            t = -b[2] << sh;
+        }
+        if (b[0] >= 0 ? t < b[0] : t < -b[0]) {
+            r |= 0x20;
+        }
+    }
+    return r;
+}
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030604);
 
 /* Where the player work pl lies seen from the actor record obj turned by arg4 (the angle is 0x800 - arg4): b := the offset rotated by that angle. The answer
  * has bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 when the magnitude of x, y, z scaled by 9 - a[axis] is below the next axis' (x: b.z, only
