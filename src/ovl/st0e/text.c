@@ -249,7 +249,43 @@ void func_80100EE8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100F50);
+extern u8 D_800C4C48[]; /* main's scene record */
+void func_80100F50(StgRec *r) {
+    StgRec *temp_s1;
+    u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
+
+    temp_s1 = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    if (*(u8 *)((u8 *)r + 0x0A) == 0) { /* PS1-layout */
+        if (r->f03 == 0) {
+            r->f56 = 0x100;
+        } else {
+            r->f56 = 0x400;
+        }
+        func_800322A8((u8 *)r, 0x14, 0);
+        *(u8 *)((u8 *)r + 0x117) = 0; /* PS1-layout */
+        *(u8 *)((u8 *)r + 0x10B) = 0; /* PS1-layout */
+        *(s8 *)((u8 *)r + 0x14B) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)r + 0x147) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)r + 0x143) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)r + 0x14F) = -1; /* PS1-layout */
+        func_80101090((s32)PS1_A(r), (void *)temp_s1, 8);
+        *(u8 *)((u8 *)r + 0x0A) = (u8)(*(u8 *)((u8 *)r + 0x0A) + 1); /* PS1-layout */
+    }
+    switch (*(s32 *)(scene + 0x10) /* PS1-layout */) {
+    case 0xA0:
+    case 0x1E:
+        func_80101090((s32)PS1_A(r), (void *)temp_s1, 6);
+        return;
+    case 0x7C:
+    case 0x46:
+        func_80101090((s32)PS1_A(r), (void *)temp_s1, 7);
+        return;
+    case 0x5A:
+    case 0x8C:
+        func_80101090((s32)PS1_A(r), (void *)temp_s1, 8);
+        return;
+    }
+}
 
 void func_80101090(s32 arg0, StgTabRec *arg1, s32 arg2) {
     arg1->f04 = 0;
