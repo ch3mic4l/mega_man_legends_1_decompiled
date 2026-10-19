@@ -1742,7 +1742,22 @@ void func_80108A8C(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108C48);
+void func_80108C48(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
+    u8 j;
+    u8 n;
+
+    for (i = 0; i < 6; i++) {
+        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
+        for (j = 0; j < n; j++) {
+            func_80108D10((StgRec *)arg1, i, j);
+        }
+        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)arg1 + i)[4]++;
+        }
+    }
+    arg1[3]++;
+}
 
 extern u32 D_8010E4A0[];
 extern u32 D_8010E4B4[];

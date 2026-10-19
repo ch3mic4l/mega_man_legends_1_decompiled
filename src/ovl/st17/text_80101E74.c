@@ -38,7 +38,23 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80101E74);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102038);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801021F4);
+void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
+void func_801021F4(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
+    u8 j;
+    u8 n;
+
+    for (i = 0; i < 6; i++) {
+        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
+        for (j = 0; j < n; j++) {
+            func_801022BC((u8 *)arg1, i, j);
+        }
+        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)arg1 + i)[4]++;
+        }
+    }
+    arg1[3]++;
+}
 
 typedef void StgTextFnA(u8 *, u8 *);
 typedef void StgTextFnB(u8 *, s32);
