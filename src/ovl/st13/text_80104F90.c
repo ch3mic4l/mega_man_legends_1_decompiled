@@ -1057,7 +1057,75 @@ void func_80107DDC(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108090);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010834C);
+typedef struct {
+    s8 f00;
+    u8 f01;
+    u8 f02;
+    u8 f03;
+    u8 f04;
+    u8 f05;
+    u8 f06;
+    u8 f07;
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 f0B;
+    u16 f0C;
+    u16 f0E;
+    u16 f10;
+    u8 pad12[2];
+} StgSpawnRow;
+PS1_LAYOUT(StgSpawnRow, 0x14);
+
+void func_8010834C(StgRec *arg0, u32 arg1) {
+    StgSpawnRow *r;
+    StgRec *obj;
+    StgRec *obj2; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
+
+    r = PS1_P(StgSpawnRow, arg1);
+    if (r->f00 != -1) {
+        do {
+            if (r->f01 == 0x20) {
+                obj = (StgRec *)func_80031418();
+                if (obj != NULL) {
+                    obj->f00 = r->f00;
+                    obj->f02 = r->f02;
+                    obj->f03 = r->f03;
+                    obj->f04 = r->f04;
+                    obj->f05 = r->f05;
+                    obj->f56 = (u32)r->f07 << 4;
+                    obj->f0C = r->f08;
+                    obj->f0D = r->f09;
+                    obj->f0E = r->f0A;
+                    obj->f0F = r->f0B;
+                    obj->pos.x = r->f0C;
+                    obj->pos.y = r->f0E;
+                    obj->pos.z = r->f10;
+                    obj->f1C = (u32)obj->pos.x << 16;
+                    obj->f20 = (u32)obj->pos.y << 16;
+                    obj->f24 = (u32)obj->pos.z << 16;
+                }
+            } else if (r->f01 == 0xE0) {
+                obj2 = (StgRec *)func_80031734();
+                if (obj2 != NULL) {
+                    obj2->f00 = r->f00;
+                    obj2->f02 = r->f02;
+                    obj2->f03 = r->f03;
+                    obj2->f04 = r->f04;
+                    obj2->f05 = r->f05;
+                    obj2->f0C = r->f08;
+                    obj2->f0D = r->f09;
+                    obj2->f0E = r->f0A;
+                    obj2->f0F = r->f0B;
+                    obj2->f38.x = r->f0C;
+                    obj2->f38.y = r->f0E;
+                    obj2->f38.z = r->f10;
+                }
+            }
+            r++;
+        } while (r->f00 != -1);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108530);
 
