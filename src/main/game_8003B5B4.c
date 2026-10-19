@@ -10,9 +10,7 @@
 #include "movecheck.h"
 #include "actorhelpers.h"
 #include "plwork.h"
-
-extern u8 D_800C1B74, D_800C1B75; /* the two timer set-up request bytes, the low bytes of the word scene.h declares as s32 D_800C1B74[]: scalars here (this file is -G0: absolute addressing, one lui per access) */
-extern u32 D_800C1B48, D_800C1B4C; /* the stage 5 and 6 counters (scene.h: s32 []) */
+#include "scene.h" /* D_800C1B48[], D_800C1B4C[], D_800C1B74[]: the canonical (unsized, s32) declarations; the unsigned and byte views are taken below */
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
@@ -22,9 +20,9 @@ extern s8 Game_stage[], D_80089F04[];
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this file is -G0 (D1 amendment 2026-10-18, eighth), where the routine's absolute addressing (a `lui` at every use) comes out right with scalar externs for the request bytes and
- * the counters; 30 lines still differ from the original (docs/hard.md, m7-userpath51): the answer's compare chain is `beq 1`, `slti 2`, `slti 4` and every form of C tried (a `switch` with `default`
- * first is the closest) leaves a `blez` or a range test in place of the `slti 2`, and the registers of the loop's pointer, counter and offset are permuted. The functest stays as the check. */
+/* FUNCTIONAL: this file is -G0 (D1 amendment 2026-10-18, eighth); 41 lines still differ from the original (docs/hard.md, m7-userpath51): the answer's compare chain is `beq 1`, `slti 2`, `slti 4` and every form of C
+ * tried (a `switch` with `default` first is the closest) leaves a `blez` or a range test in place of the `slti 2`; the registers of the loop's pointer, counter and offset are permuted; and the original
+ * loads the address of the request bytes anew (`lui`) for the clearing store, where the canonical array declarations of scene.h let the compiler share it. The functest stays as the check. */
 /* The stage 5 and 6 timers' set-up (func_8003AD14 calls it when either of the bytes D_800C1B74 / D_800C1B75 is set): in stage 5 (and then, with its own copy of everything, in stage 6)
  * and when its byte is set, clears the byte, sets three of the stage window's flag records with func_8003B8B0 (and func_8003BA58 for the first in stage 6), then walks the records of
  * D_8015C008 from 1 (it stops at the first record without an object address) and, for each whose object's word has the tag the stage names (D_80089F68 / D_80089F78), asks func_8003B360 for its
@@ -37,12 +35,12 @@ void func_8003B5B4(void) {
     s8 *stage_byte;
 
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
-        if (Game_stage[0] == 5 && D_800C1B74 != 0) {
-            D_800C1B74 = 0;
+        if (Game_stage[0] == 5 && *(u8 *)D_800C1B74 != 0) {
+            *(u8 *)D_800C1B74 = 0;
             func_8003B8B0((u32 *)(Game_stage - 0x1C), 0xC8, D_80089F64[0], 5, 0x240); /* PS1-layout: the records ahead of Game_stage */
             stage_byte = Game_stage + 0x16;
             tag = D_80089F68[0];
-            remaining_units = D_800C1B48 / 150;
+            remaining_units = (u32)D_800C1B48[0] / 150;
             record_offset = 0xC;
             for (i = 1; i < 0x800; i++, record_offset += 0xC) {
                 u32 obj = *(u32 *)(D_8015C008 + record_offset);
@@ -74,14 +72,14 @@ void func_8003B5B4(void) {
                 }
             }
         }
-        if (Game_stage[0] == 6 && D_800C1B75 != 0) {
-            D_800C1B75 = 0;
+        if (Game_stage[0] == 6 && *((u8 *)D_800C1B74 + 1) != 0) { /* PS1-layout: the second request byte */
+            *((u8 *)D_800C1B74 + 1) = 0; /* PS1-layout: the byte after */
             func_8003BA58((u32 *)(Game_stage - 0x28), 0x1F4, D_80089F6C[0], 6);
             func_8003B8B0((u32 *)(Game_stage - 0x24), 0xC8, D_80089F70[0], 6, 0x23E);
             func_8003B8B0((u32 *)(Game_stage - 0x20), 0xFA, D_80089F74[0], 6, 0x23F);
             stage_byte = Game_stage + 0x17;
             tag = D_80089F78[0];
-            remaining_units = D_800C1B4C / 180;
+            remaining_units = (u32)D_800C1B4C[0] / 180;
             record_offset = 0xC;
             for (i = 1; i < 0x800; i++, record_offset += 0xC) {
                 u32 obj = *(u32 *)(D_8015C008 + record_offset);
