@@ -310,7 +310,33 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E628);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E768);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E890);
+/* The record func_8011408C steps (a falling debris piece: PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
+typedef struct {
+    u8 pad00[0x0E];
+    s8 life;    /* 0x0E */
+    u8 pad0F[0x09];
+    s32 f18;    /* 0x18 */
+    u16 f1C;    /* 0x1C */
+    u16 f1E;    /* 0x1E */
+    u16 f20;    /* 0x20 */
+    u8 pad22[2];
+    u16 f24;    /* 0x24 */
+} Stg114Debris;
+PS1_LAYOUT(Stg114Debris, 0x28);
+void func_8010E890(StgRec *h) {
+    Stg114Debris *arg0 = (Stg114Debris *)h; /* PS1-layout */
+
+    if (arg0->life > 0) {
+        arg0->f1C = arg0->f1C - (rand() & 7);
+        arg0->f20 = arg0->f20 - (rand() & 7);
+        arg0->f1E = (u16)(arg0->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        arg0->life--;
+        arg0->f24 += 2;
+        arg0->f18 += 0xFFFEFEFF;
+        return;
+    }
+    func_80031988((u8 *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E940);
 
