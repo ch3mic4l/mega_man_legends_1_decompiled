@@ -14,6 +14,7 @@
 #include "actorhelpers.h"
 #include "nearobj.h"
 #include "objhdr.h"
+#include "gamehelpers.h"
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -493,7 +494,33 @@ void func_80106FF4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801070C8);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107254);
+void func_80047148(u8 *, void *, u8 *);
+void func_80052528(s32 arg0);
+void func_80107254(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x40;
+        fx->f38 = *(StgPos *)&arg0->f180[1]; /* PS1-layout */
+        func_80047148((u8 *)arg0, &arg0->f180, (u8 *)fx);
+    }
+    func_80052528(PS1_A(arg0));
+    arg0->f00 = 1;
+    arg0->f02 = 0;
+    arg0->f03 = 1;
+    arg0->f04 = 1;
+    *(u32 *)((u8 *)arg0 + 0x8) = 0; /* PS1-layout; matching: word clears over the eight state/parameter bytes (named byte stores change eight lines and the size) */
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+    arg0->pos = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
+    arg0->f1C = (u32)(s32)arg0->f180[1].vx << 0x10;
+    arg0->f20 = (u32)(s32)arg0->f180[1].vy << 0x10; /* stores in this order (f1C, f20, f24) to match */
+    arg0->f24 = (u32)(s32)arg0->f180[1].vz << 0x10;
+    func_8002FEA4((u8 *)arg0, -0x300, -0x400, 0);
+    ((StgMove *)arg0)->rot = ((StgMove *)arg0)->rot; /* the original copies the rotation onto itself */
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107364);
 
