@@ -1996,7 +1996,137 @@ s32 func_80105A8C(s32 arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80105B18);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80105C08);
+void func_8001A050(s16 arg0, StgPos *arg1);
+void func_80042314(u8 *);
+void func_80106048(StgRec *arg0);
+
+void func_80105C08(StgRec *arg0) {
+    SVECTOR from;
+    s32 v[4];
+    s32 turn;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (func_8001DA58(0x618U) != 0) {
+        arg0->f08 = 0x1A;
+    }
+    switch (arg0->f08) {
+    case 0:
+        func_80106048(arg0);
+        arg0->f08++;
+        break;
+    case 1:
+        if (func_8001DA58(0x610U) != 0) {
+            v[0] = arg0->f180[0].vx;
+            v[1] = arg0->f180[0].vy - 0x20;
+            v[2] = arg0->f180[0].vz;
+            from.vx = -0xE10;
+            from.vy = -1;
+            from.vz = 0xE10;
+            PS1_RESIDUE(v[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
+            func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+            pl->f00 &= 0xFD;
+            arg0->f08 = 0xA;
+        } else if (func_8001DA58(0x60FU) != 0) {
+            /* PS1-layout: three halfwords of the target position at 0xC4 (StgRec has a word fC4 here) */
+            *(s16 *)((u8 *)arg0 + 0xC4) = -0xE80; /* PS1-layout */
+            *(s16 *)((u8 *)arg0 + 0xC6) = -1; /* PS1-layout */
+            *(s16 *)((u8 *)arg0 + 0xC8) = 0x111D; /* PS1-layout */
+            arg0->f08 = 0x14;
+        }
+        break;
+    case 10:
+        from.vx = -0xE10;
+        from.vy = -1;
+        from.vz = 0x10CC;
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, &from, arg0->f56, arg0->f64);
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        if (((u32)turn << 0x10) == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, 0x4E);
+            func_800322A8((u8 *)arg0, 8, 0);
+            pl->savedPos.x = -0xE10;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = 0xE10;
+            pl->f184 = 0;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 0x10;
+            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 0x10;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 0x10;
+            arg0->f09 = 1;
+            arg0->f08++;
+        }
+        break;
+    case 11:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80039E18();
+            pl->f00 |= 2;
+            arg0->f08++;
+        }
+        break;
+    case 12:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4) /* PS1-layout */, arg0->f56, arg0->f64);
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        if (((u32)turn << 0x10) == 0 && func_8003A13C() == 0) {
+            func_80042314((u8 *)pl);
+            func_8001DCD0(0x610U);
+            func_8001DA8C(0x60EU);
+            arg0->f08 = 1;
+        }
+        break;
+    case 20:
+        if (func_8001DA58(0x612U) != 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x4A);
+            func_800322A8((u8 *)arg0, 8, 0);
+            arg0->f09 = 1;
+            arg0->f08++;
+        }
+        break;
+    case 21:
+        if (D_800987B0 == 0) {
+            func_8001DA8C(0x613U);
+            arg0->f08++;
+        }
+        break;
+    case 22:
+        if (func_8001DA58(0x614U) != 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x4C);
+            func_800322A8((u8 *)arg0, 8, 0);
+            arg0->f09 = 1;
+            arg0->f08++;
+        }
+        break;
+    case 23:
+        if (D_800987B0 == 0) {
+            func_8001DA8C(0x615U);
+            arg0->f08++;
+        }
+        break;
+    case 24:
+        if (func_8001DA58(0x20U) != 0) {
+            turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4) /* PS1-layout */, arg0->f56, arg0->f64);
+            arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+            if (((u32)turn << 0x10) == 0) {
+                func_800322A8((u8 *)arg0, 2, 0);
+                arg0->f44 = 0x140;
+                arg0->f09 = 1;
+                arg0->state = 0x28;
+                arg0->f08++;
+            }
+        }
+        break;
+    case 25:
+        if (--arg0->state == 0) {
+            arg0->f08++;
+        } else {
+            func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+            if (arg0->fA4 == 3 || arg0->fA4 == 0xA) {
+                func_8001A050(0x10C, &arg0->pos);
+            }
+        }
+        break;
+    case 26:
+        func_80031824((u8 *)arg0);
+        break;
+    }
+}
 
 extern u8 D_8010C9D0[];
 void func_80106048(StgRec *arg0) {
