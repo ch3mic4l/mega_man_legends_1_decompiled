@@ -586,7 +586,16 @@ void func_80119374(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80119390);
+void func_80119390(StgRec *arg0) {
+    s32 pad[14]; /* unused: the original frame is larger than the locals need */
+
+    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+        arg0->f08 = 2;
+        arg0->f0B = 0x10;
+        func_8001DA8C(0x7B2U);
+        func_8001A050(0x105, &arg0->f38);
+    }
+}
 
 void func_80119404(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -671,7 +680,16 @@ void func_80119D50(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80119D6C);
+void func_80119D6C(StgRec *arg0) {
+    s32 pad[14]; /* unused: the original frame is larger than the locals need */
+
+    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+        arg0->f08 = 2;
+        arg0->f0B = 0x10;
+        func_8001DA8C(0x7B2U);
+        func_8001A050(0x105, &arg0->f38);
+    }
+}
 
 void func_80119DE0(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
