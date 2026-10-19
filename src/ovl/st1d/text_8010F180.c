@@ -265,7 +265,7 @@ void func_801101C4(StgRec *arg0) {
         arg0->f20 += (u32)(s32)arg0->f46 << 16;
         arg0->f24 += (u32)(s32)(arg0->f48 + arg0->f50) << 16;
         func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
-        if ((s8)arg0->f0E == 0 || (arg0->f0E = (s8)arg0->f0E - 1, ((u32)(s32)(s8)arg0->f0E << 24) == 0)) {
+        if ((s8)arg0->f0E == 0 || (arg0->f0E = (s8)arg0->f0E - 1, (s8)arg0->f0E == 0)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;

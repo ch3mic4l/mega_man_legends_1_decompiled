@@ -37,7 +37,7 @@ void func_80105FB0(StgRec *arg0) {
     case 1:
         t = (u16)s->f04 - 1;
         s->f04 = t;
-        if ((s32)((u32)t << 16) < 0) {
+        if ((s16)t < 0) {
             arg0->state = 2;
             s->f04 = 5;
         } else {

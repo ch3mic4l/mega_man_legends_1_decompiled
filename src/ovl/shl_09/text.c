@@ -115,7 +115,7 @@ void func_800D8E68(StgRec *arg0) {
 
 /* Steps the counter 0xD and loads the shape bytes +0x96/+0x97 from the pair table at D_800D9724; from the 6th step on it calls func_80031930. */
 void func_800D8EDC(StgRec *arg0) {
-    u8 n;
+    u8 n; /* matching: a narrow unsigned copy, indexed through (s8) below; an s32 n changes a listing line */
 
     n = arg0->f0D + 1;
     arg0->f0D = n;

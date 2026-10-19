@@ -1840,7 +1840,7 @@ void func_801054B8(u8 *rec) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     arg0->f15E = 0x4210;
     arg0->f78 = PS1_A(D_8011468C);
     h = func_80048E6C((u8 *)arg0);

@@ -1645,7 +1645,7 @@ void func_80103C6C(StgRec *arg0) {
     s16 dur;
     s16 cnt;
 
-    dur = PS1_P(s16, D_80108C28)[1];
+    dur = PS1_P(s16, D_80108C28)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80108C28; /* read-modify-write through the global's address, as the original does (plain `D_80108C28 += ...` is cached) */
@@ -1657,13 +1657,13 @@ void func_80103C6C(StgRec *arg0) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80108C28)[1]) {
+            if (cnt == PS1_P(s16, D_80108C28)[1]) { /* PS1-layout: duration halfword */
                 D_80108C28 += 4;
                 func_80103BB4(arg0);
             }
         }
     }
-    dur = PS1_P(s16, D_80108C30)[1];
+    dur = PS1_P(s16, D_80108C30)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (dur != 0) {
         if (dur < 0) {
             u32 *pos = &D_80108C30; /* read-modify-write through the global's address, as the original does (plain `D_80108C30 += ...` is cached) */
@@ -1675,7 +1675,7 @@ void func_80103C6C(StgRec *arg0) {
 
             cnt = *ctr + 1;
             *ctr = cnt;
-            if (cnt == PS1_P(s16, D_80108C30)[1]) {
+            if (cnt == PS1_P(s16, D_80108C30)[1]) { /* PS1-layout: duration halfword */
                 D_80108C30 += 4;
                 func_80103C10(arg0);
             }
