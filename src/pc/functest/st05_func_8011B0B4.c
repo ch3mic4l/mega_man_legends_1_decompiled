@@ -22,7 +22,7 @@
  * offset), then the case's scripted effect (a halfword stored by the callee: the height +0x16 after the move, the counter +0x444 and/or the height after func_8011CF8C). Three readings of every row: the
  * literal row (the call log and the stores written by hand from the table above; the expected image is the initial image plus exactly those stores, so every other byte of the whole 2 MiB RAM must stay as it
  * was), `model()` (the asm's control flow on a shadow copy of the RAM, with the same scripted effects) and the C: model == literal == C is required of each row. A seeded sweep compares model and C on random
- * records (every state, every branch is counted). Controls: each of 14 flawed models must fail at least one row or sweep case. */
+ * records (every state, every branch is counted). Controls: each of 13 flawed models must fail at least one row or sweep case. */
 #include "functest.h"
 #include "wraps.h"
 

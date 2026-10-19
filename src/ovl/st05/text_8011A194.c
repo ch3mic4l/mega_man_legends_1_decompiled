@@ -1649,12 +1649,12 @@ extern u32 D_80137F80;
 extern u32 D_80137F88;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011E92C.c (pc_functest). Not matched (docs/hard.md): 6 differing lines (score 30), the same size
- * (488 bytes); only the registers differ (the colour 0x15E is kept in v1 instead of v0 and the halfword +0x10 in a3 instead of a0). */
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011E92C.c (pc_functest). Not matched (docs/hard.md): 7 differing lines (score 35 with `--nonmatching`), the same
+ * size (488 bytes); only a register differs (the colour 0x15E is kept in v1 instead of v0). */
 /* The per-step handler of the object that func_8011EB14 sets up (entry 6 of the ObjCall table D_8012D9A4; the slot loop of func_80017094 calls it with the record as an ObjHdr): saves the animation index
  * fAC in fAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour f15E (0x4210, or by the low bit of the scratchpad halfword 2: 0x3126 / 0x3547 while f09 is 0), keeps
- * the previous flags and indices of the block at +0x500 and a random halfword in it, hands the two words D_80137F80 / D_80137F84 (and copies them to D_80137F88 / D_80137F8C) to the state
- * handler D_80131B10[f08], restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488 with the block's flag 1, else func_800322A8 with the same index and fA4), and
+ * the previous flags and indices of the block at +0x500 and a random halfword in it, copies the two words D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C (before the call: EBAC's func_8011F5A0 compares them) and runs the state
+ * handler D_80131B10[f08] on the record (the asm also leaves the two words in $a1 / $a2; the three handlers take only the record), restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488 with the block's flag 1, else func_800322A8 with the same index and fA4), and
  * starts the sound effects 0x10000F / 0x120011 of the record's f88 when one of the block's two indices (+0x0C, +0x10) changed. */
 /* ObjCall handler (objhdr.h): the slot loop of func_80017094 calls it with the record as an ObjHdr. */
 void func_8011E92C(ObjHdr *h) {
@@ -1684,7 +1684,7 @@ void func_8011E92C(ObjHdr *h) {
     q->f12 = q->f10;
     D_80137F88 = D_80137F80;
     D_80137F8C = D_80137F84;
-    PS1_FN(StgStateFn, D_80131B10[obj->f08])(obj, D_80137F80, D_80137F84);
+    PS1_FN(StgFn, D_80131B10[obj->f08])(obj);
     prev = obj->fAD;
     cur = *(u8 *)&obj->fAC;
     if (prev != cur) {
@@ -1737,8 +1737,8 @@ void func_8011EBAC(StgRec *arg0) {
     func_8011F5A0(arg0);
 }
 
-void func_8011EBFC(u8 *arg0) {
-    func_8003187C(arg0);
+void func_8011EBFC(StgRec *arg0) {
+    func_8003187C((u8 *)arg0);
 }
 
 extern u32 D_80131B84[];

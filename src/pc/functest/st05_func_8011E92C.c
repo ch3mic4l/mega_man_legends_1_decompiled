@@ -3,11 +3,11 @@
  * the object that func_8011EB14 sets up (entry 6 of the ObjCall table D_8012D9A4). It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the
  * colour +0x15E (0x4210, or while the byte +9 is 0 by the low bit of the scratchpad halfword 2: 0x3126 set, 0x3547 clear), keeps the previous flags (+0x502 = +0x500) and a random halfword (+0x514) in
  * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C, calls the state handler D_80131B10[+8] (an overlay data
- * table of code addresses) with the record and the two words, restarts or steps the animation, and starts the effects 0x10000F / 0x120011 of the record's +0x88 when an index changed.
+ * table of code addresses) with the record only (the three real handlers are defined with the record as their one parameter; the asm also leaves the two words in $a1 / $a2), restarts or steps the animation, and starts the effects 0x10000F / 0x120011 of the record's +0x88 when an index changed.
  *
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, func_800322A8 and func_80032488, `ft_hook_anim` for func_8002D320 and func_8002D404, the handler through a
  * private R4 table; test doubles of pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x520 bytes),
- * of the scratchpad words 0..15 and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
+ * of the scratchpad words 0..15, of the four words D_80137F80..D_80137F8C (so the copies' place before the handler call is observed; the literal rows assert them at the handler's entry with old values distinct from the new ones) and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
  * case's scripted value (rand; func_8002D404: the value plus 0x10001 per earlier call).
  *
  * The expectation is `model()`, the asm in its order on the same start image: the indices +0x50C and +0x510 are loaded after rand (the mutation of rand is seen), the words D_80137F80 / D_80137F84 too,
@@ -51,6 +51,7 @@ typedef struct {
     long long v[4];
     u8 rec[SZ_R];
     u8 scr[SCR_N];
+    u8 glob[16]; /* D_80137F80..D_80137F8C as they are at the call */
 } Call;
 
 typedef struct {
@@ -85,6 +86,8 @@ typedef struct {
     int kind;
     long long v[4];
     u32 nv;
+    int has_gw;
+    u32 gw[4]; /* the words D_80137F80, 84, 88, 8C expected at the call */
 } Ex;
 typedef unsigned long long U64;
 typedef struct {
@@ -103,11 +106,11 @@ typedef struct {
 } Lit;
 
 enum {
-    F_NONE, F_NO_AD, F_FIX_3W, F_ROT_SWAP, F_NO_ROT2, F_COLOUR_AFTER, F_BIT_INV, F_F09_INV, F_RAND_BYTE, F_IDX_PLUS1, F_H_SWAP, F_NO_F88, F_F88_FROM_84, F_FLAG_2, F_SWAP_STEP,
+    F_NONE, F_NO_AD, F_FIX_3W, F_ROT_SWAP, F_NO_ROT2, F_COLOUR_AFTER, F_BIT_INV, F_F09_INV, F_RAND_BYTE, F_IDX_PLUS1, F_G_AFTER, F_NO_F88, F_F88_FROM_84, F_FLAG_2, F_SWAP_STEP,
     F_A4_ZERO, F_NO_Q2, F_NO_QE, F_ZEXT, F_ID_33, F_SOUND_SWAP, F_BLK2_C, F_NO_BLK2, F_ARG3_ZERO, F_STRAY, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "colour bit inverted",
-                                               "colour byte test inverted", "random stored as a byte", "table index + 1", "handler words swapped", "D_80137F88 not stored",
+                                               "colour byte test inverted", "random stored as a byte", "table index + 1", "D_80137F88 / 8C stored after the handler call", "D_80137F88 not stored",
                                                "D_80137F88 from D_80137F84", "flag test 2", "func_80032488 and func_800322A8 swapped", "func_800322A8 without the fA4 argument",
                                                "+0x502 not saved", "+0x50E not saved", "first effect argument zero-extended", "func_8002D404 constant 0x34", "effect ids swapped",
                                                "second block from +0x50C", "second effect skipped", "func_8002D320 without the lookup result", "stray RAM store"};
@@ -172,6 +175,7 @@ static long long call(int kind, const long long *v, int nv) {
         }
         memcpy(r->rec, ps1ram + cur_rec, SZ_R);
         memcpy(r->scr, g_scratch, SCR_N);
+        memcpy(r->glob, ps1ram + W80, 16);
     }
     curlog->n++;
     for (i = 0; i < cur->nmut; i++) {
@@ -215,24 +219,24 @@ static long long gen(int kind, long long a, long long b, long long c) {
 static long long anim(int kind, long long a, long long b, long long c, long long d) {
     return call4(kind == FTA_D320 ? K_D320 : K_D404, a, b, c, d);
 }
-static void handler(int idx, StgRec *rec, u32 a1, u32 a2) {
-    call3(K_H0 + idx, hoff(rec), a1, a2);
+static void handler(int idx, StgRec *rec) {
+    call3(K_H0 + idx, hoff(rec), 0, 0);
 }
-static void h_a(StgRec *r, u32 a1, u32 a2) {
-    handler(0, r, a1, a2);
+static void h_a(StgRec *r) {
+    handler(0, r);
 }
-static void h_b(StgRec *r, u32 a1, u32 a2) {
-    handler(1, r, a1, a2);
+static void h_b(StgRec *r) {
+    handler(1, r);
 }
-static void h_c(StgRec *r, u32 a1, u32 a2) {
-    handler(2, r, a1, a2);
+static void h_c(StgRec *r) {
+    handler(2, r);
 }
 
-/* the handlers' type as func_8011E92C calls them (StgStateFn, include/ovl/st05obj.h); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
-_Static_assert(FT_SAME_TYPE(h_a, StgStateFn), "h_a vs StgStateFn");
-static StgStateFn *const h_a_fn = h_a;
-static StgStateFn *const h_b_fn = h_b;
-static StgStateFn *const h_c_fn = h_c;
+/* the handlers' type as func_8011E92C calls them (StgFn, include/ovl/stgrec.h: the record only, as the three real handlers are defined); the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
+_Static_assert(FT_SAME_TYPE(h_a, StgFn), "h_a vs StgFn");
+static StgFn *const h_a_fn = h_a;
+static StgFn *const h_b_fn = h_b;
+static StgFn *const h_c_fn = h_c;
 static const Ps1FnEntry r4_e[] = {{H_A, (void (*)(void))h_a_fn}, {H_B, (void (*)(void))h_b_fn}, {H_C, (void (*)(void))h_c_fn}};
 static const char *const r4_n[] = {"h_a", "h_b", "h_c"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
@@ -248,12 +252,8 @@ static void uninstall(void) {
     pc_r4_install(NULL);
 }
 
-static void model_handler(u32 c, u32 idx, u32 a1, u32 a2) {
-    if (flaw == F_H_SWAP) {
-        call3(K_H0 + (int)idx, c, a2, a1);
-    } else {
-        call3(K_H0 + (int)idx, c, a1, a2);
-    }
+static void model_handler(u32 c, u32 idx) {
+    call3(K_H0 + (int)idx, c, 0, 0);
 }
 
 /* one effect: the lookup of the index (func_8002D404(a0, 0x33, 0x37, 5)), then func_8002D320(+0x88, id, result) */
@@ -328,14 +328,20 @@ static void model(u32 c) {
         wr16(q + 0xE, v1);
     }
     wr16(q + 0x12, a0);
-    if (flaw != F_NO_F88) {
-        wr32(W80 + 8, flaw == F_F88_FROM_84 ? a2 : a1);
+    if (flaw != F_G_AFTER) {
+        if (flaw != F_NO_F88) {
+            wr32(W80 + 8, flaw == F_F88_FROM_84 ? a2 : a1);
+        }
+        wr32(W80 + 0xC, a2);
     }
-    wr32(W80 + 0xC, a2);
     {
         u32 tab = rd32(TAB + (rb(c + 8) + (flaw == F_IDX_PLUS1 ? 1u : 0u)) * 4); /* the code address word; the double is chosen by it */
 
-        model_handler(c, tab == H_A ? 0 : tab == H_B ? 1 : 2, a1, a2);
+        model_handler(c, tab == H_A ? 0 : tab == H_B ? 1 : 2);
+    }
+    if (flaw == F_G_AFTER) { /* the review's reordering mutant: both global copies after the handler call */
+        wr32(W80 + 8, a1);
+        wr32(W80 + 0xC, a2);
     }
     v1 = rb(c + 0xAD);
     a1 = rb(c + 0xAC);
@@ -533,6 +539,14 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             for (j = 0; ok && j < lit->ex[i].nv; j++) {
                 ok = c_log.c[i].v[j] == lit->ex[i].v[j];
             }
+            if (ok && lit->ex[i].has_gw) {
+                u32 g[4];
+
+                memcpy(g, c_log.c[i].glob, 16);
+                for (j = 0; ok && j < 4; j++) {
+                    ok = g[j] == lit->ex[i].gw[j];
+                }
+            }
         }
         if (!ok) {
             fprintf(stderr, "func_8011E92C: literal row \"%s\": the call list differs\n", cs->name);
@@ -600,6 +614,16 @@ static void ex(Lit *l, int kind, long long a, long long b, long long c, long lon
     e->v[2] = c;
     e->v[3] = d;
 }
+/* the words D_80137F80, 84, 88, 8C expected at the call just listed (the handler's entry: the copies are made, 88 = 80 and 8C = 84) */
+static void exg(Lit *l, u32 w80, u32 w84) {
+    Ex *e = &l->ex[l->nex - 1];
+
+    e->has_gw = 1;
+    e->gw[0] = w80;
+    e->gw[1] = w84;
+    e->gw[2] = w80;
+    e->gw[3] = w84;
+}
 static void pre(Lit *l, u32 off, u32 len, U64 val, int rel) {
     l->pre[l->npre++] = (St){off, len, val, rel};
 }
@@ -635,6 +659,8 @@ static void row_start(Lit *l, const char *name, u8 idx, u8 f09, u8 ac, u8 ad, u8
     pre(l, 0x1C, 8, FIX0, 1);
     pre(l, 0x24, 8, FIX1, 1);
     pre(l, 0x54, 8, ROT, 1);
+    pre(l, 0x137F88, 4, 0xDEAD0001u, 0); /* the old copies, distinct from the words they are made from */
+    pre(l, 0x137F8C, 4, 0xDEAD0002u, 0);
 }
 /* the stores every row has (the indices as they are when the handler is called: `qc` and `qd` at the start) */
 static void row_common(Lit *l, u8 ac, u16 col, u16 qf, u16 rnd16, u16 qc, u16 qd, u32 w80, u32 w84) {
@@ -660,7 +686,8 @@ static void literal_rows(void) {
     /* A: f09 = 0 and the scratchpad bit 0 set (the upper bits are ignored): colour 0x3126; handler 1; the index unchanged and the block's flag set: func_80032488; no index changed: no effects */
     row_start(&l, "A colour 0x3126, flag, no effects", 1, 0, 5, 5, 7, 0x8001, 0x0001, 0x0010, 0x0020, 0x44, 0x11112222, 0x33334444, 0x12345678, 0x100);
     ex(&l, FTG_RAND, 0, 0, 0, 0, 3);
-    ex(&l, K_H0 + 1, C0, 0x11112222, 0x33334444, 0, 3);
+    ex(&l, K_H0 + 1, C0, 0, 0, 0, 3);
+    exg(&l, 0x11112222, 0x33334444);
     ex(&l, FTG_2488, C0, 0, 0, 0, 1);
     row_common(&l, 5, 0x3126, 0x0001, 0x5678, 0x0010, 0x0020, 0x11112222, 0x33334444);
     check_case(&l.cs, 1, &l);
@@ -671,7 +698,8 @@ static void literal_rows(void) {
     l.cs.mut[1] = (Mut){K_H0 + 2, 0, 0x50C, 0x33};
     l.cs.nmut = 2;
     ex(&l, FTG_RAND, 0, 0, 0, 0, 3);
-    ex(&l, K_H0 + 2, C0, 1, 2, 0, 3);
+    ex(&l, K_H0 + 2, C0, 0, 0, 0, 3);
+    exg(&l, 1, 2);
     ex(&l, FTG_22A8, C0, 9, 0, 0, 3);
     ex(&l, K_D404, 0x33, 0x33, 0x37, 5, 4);
     ex(&l, K_D320, 0x77, 0x10000F, 0x00AB0000, 0, 3);
@@ -686,7 +714,8 @@ static void literal_rows(void) {
     l.cs.mut[0] = (Mut){K_H0 + 0, 0, 0x511, 0x80};
     l.cs.nmut = 1;
     ex(&l, FTG_RAND, 0, 0, 0, 0, 3);
-    ex(&l, K_H0 + 0, C0, 0xA5A5A5A5, 0, 0, 3);
+    ex(&l, K_H0 + 0, C0, 0, 0, 0, 3);
+    exg(&l, 0xA5A5A5A5u, 0);
     ex(&l, FTG_22A8, C0, 0xFF, 0x80, 0, 3);
     ex(&l, K_D404, 0xFFFF8007ll, 0x33, 0x37, 5, 4);
     ex(&l, K_D320, 0x00010002, 0x120011, -5, 0, 3);
@@ -700,7 +729,8 @@ static void literal_rows(void) {
     l.cs.mut[1] = (Mut){K_H0 + 1, 0, 0x510, 0x25};
     l.cs.nmut = 2;
     ex(&l, FTG_RAND, 0, 0, 0, 0, 3);
-    ex(&l, K_H0 + 1, C0, 0xFFFFFFFFll, 0xC0000000ll, 0, 3);
+    ex(&l, K_H0 + 1, C0, 0, 0, 0, 3);
+    exg(&l, 0xFFFFFFFFu, 0xC0000000u);
     ex(&l, FTG_2488, C0, 0, 0, 0, 1);
     ex(&l, K_D404, 0x34, 0x33, 0x37, 5, 4);
     ex(&l, K_D320, 0x88, 0x10000F, 0x00100000, 0, 3);
