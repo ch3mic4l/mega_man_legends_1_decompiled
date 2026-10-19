@@ -413,7 +413,23 @@ void func_8010BE94(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C024);
+void func_8010C024(StgRec *arg0) {
+    s16 temp_v1;
+    s32 pad; /* unused frame local: the original reserves 8 bytes */
+
+    temp_v1 = arg0->f56;
+    if (temp_v1 == *(s16 *)((u8 *)arg0 + 0x3AC) /* PS1-layout */) {
+        arg0->f09 = 0;
+        arg0->f1D8 = 0;
+        return;
+    }
+    /* the store is written in each arm: a shared one puts the sum in v0 and drops the a1 copy */
+    if (arg0->f0C == 0) {
+        arg0->f56 = (temp_v1 + 0x20) & 0xFFF;
+    } else {
+        arg0->f56 = (temp_v1 - 0x20) & 0xFFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010C070);
 
