@@ -982,7 +982,25 @@ void func_8010BCC0(ObjHdr *h) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BE60);
+extern u32 D_80116208[];
+
+void func_8010BE60(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 i;
+    u8 *p;
+
+    PS1_FN(StgFn, D_80116208[arg0->f08])(arg0);
+    i = 5;
+    p = (u8 *)arg0 + 0x490; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x454) = 0; /* PS1-layout */
+    *(u32 *)p = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x4A0) = 0; /* PS1-layout */
+    do {
+        *(u32 *)(p + 0x90) = 0; /* PS1-layout */
+        i -= 1;
+        p -= 0x10;
+    } while (i >= 0);
+}
 
 void func_80036478(u8 *, u8, u32);
 void func_8010C0A0(StgRec *);
