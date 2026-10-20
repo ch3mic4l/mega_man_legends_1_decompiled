@@ -1010,7 +1010,7 @@ void func_8010CFF8(StgRec *r) {
         o->m[5] = 0;
         o->m[6] = 0;
         o->m[7] = 0;
-        RotMatrixY((r->f03 & 3) << 10, (MATRIX *)o->m);
+        RotMatrixY((u32)(r->f03 & 3) << 10, (MATRIX *)o->m);
         r->f0B = 0;
         r->state++;
         func_8001A050(0xA4, &r->f38);

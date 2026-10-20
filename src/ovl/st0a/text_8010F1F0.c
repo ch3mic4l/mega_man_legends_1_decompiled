@@ -1357,7 +1357,6 @@ void func_80113174(ObjHdr *h) {
     func_80051BAC((u8 *)(StgRec *)h);
 }
 
-extern s8 D_800B56B7[], D_800B56B8[];
 extern u8 D_80116560[];
 void func_80113888(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
@@ -1389,7 +1388,7 @@ void func_801131C4(StgRec *r) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
     } else {
-        switch (D_800B56B8[0]) {
+        switch (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x508)) /* PS1-layout */ {
         case 0:
             rot.vx += ((rand() & 3) - 2) * 2;
             rot.vy += ((rand() & 3) - 2) * 2;
@@ -1415,7 +1414,7 @@ void func_801131C4(StgRec *r) {
     rot.vy = 0;
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
-    if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
+    if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
         r->f44 = (u32)(vec.vx * 0xF) >> 1;
         r->f46 = (u32)(vec.vy * 0xF) >> 1;
         r->f48 = (u32)(vec.vz * 0xF) >> 1;

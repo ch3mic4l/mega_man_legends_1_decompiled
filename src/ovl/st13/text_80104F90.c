@@ -2495,7 +2495,7 @@ void func_8010BB8C(StgRec *obj) {
             } else if (v == 1) {
                 func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
             } else if (v & 0x80) {
-                s32 n = ((w & 0x7F) << 8) | obj->f0E;
+                s32 n = ((u32)(w & 0x7F) << 8) | obj->f0E;
                 s32 n10 = n * 10; /* kept apart: (n * 10) / 10 in one expression folds to n, the original divides */
 
                 func_8005C150(2, 1, n10 / 10, 0);
@@ -2928,7 +2928,7 @@ void func_8010CAD4(StgRec *arg0) {
                 } else {
                     arg0->f1DD = 0x1E;
                     arg0->f1DC = 0;
-                    if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x400) == 0 && arg0->f09 != 8) {
+                    if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && arg0->f09 != 8) {
                         arg0->f09 = 6;
                         arg0->state = 4;
                         func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f382);
@@ -2944,7 +2944,7 @@ void func_8010CAD4(StgRec *arg0) {
         }
         if (arg0->fCA & 8) {
             if (arg0->f09 != 1) {
-                if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x400) != 0) {
+                if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                     if ((u32)arg0->f80 > 0x80000) {
                         arg0->f09 = 1;
                         arg0->state = 0;

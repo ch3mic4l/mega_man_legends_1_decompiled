@@ -1725,7 +1725,7 @@ void func_80110778(StgRec *arg0) {
 
     if ((*((u8 *)arg0 + 0x3B4) /* PS1-layout */ & 0x10) || (arg0->f0B != 0)) {
         if (arg0->f0B < 2U) {
-            arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56 & 0xFFF, 0x20)) & 0xFFF);
+            arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x20)) & 0xFFF);
         }
         if (arg0->f0B == 0) {
             func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);

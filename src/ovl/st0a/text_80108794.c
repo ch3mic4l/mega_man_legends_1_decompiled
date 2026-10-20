@@ -1245,9 +1245,9 @@ void func_8010C0A0(StgRec *arg0) {
     }
     v->fF2 &= 0xFFFE;
     /* the (u16) casts keep the unsigned halfword loads of the original */
-    arg0->f44 = ((u16)arg0->pos.x - (u16)((StgMove *)arg0)->pos2.x) << 4;
-    arg0->f46 = ((u16)arg0->pos.y - (u16)((StgMove *)arg0)->pos2.y) << 4;
-    arg0->f48 = ((u16)arg0->pos.z - (u16)((StgMove *)arg0)->pos2.z) << 4;
+    arg0->f44 = ((u32)(u16)arg0->pos.x - (u16)((StgMove *)arg0)->pos2.x) << 4;
+    arg0->f46 = ((u32)(u16)arg0->pos.y - (u16)((StgMove *)arg0)->pos2.y) << 4;
+    arg0->f48 = ((u32)(u16)arg0->pos.z - (u16)((StgMove *)arg0)->pos2.z) << 4;
     if (!(v->f0 & 0x200)) {
         if (arg0->f00 & 2) {
             func_8002C8CC((u8 *)arg0, 0x200, 0x200, 1);

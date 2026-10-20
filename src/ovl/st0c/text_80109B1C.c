@@ -330,7 +330,6 @@ void func_8010A590(ObjHdr *h) {
     func_80051BAC((u8 *)(StgRec *)h);
 }
 
-extern s8 D_800B56B7[], D_800B56B8[];
 extern u8 D_8010D7C4[];
 
 /* The set-up of a shot (entry 0 of the table D_8010D7D0, the twin of Stg_shot_init in st05): points the record at its table D_8010D7C4 (+0x78), clears +0xC4 and +0xC8,
@@ -364,7 +363,7 @@ void func_8010A5E0(StgRec *r) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
     } else {
-        switch (D_800B56B8[0]) {
+        switch (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x508)) /* PS1-layout */ {
         case 0:
             rot.vx += ((rand() & 3) - 2) * 2;
             rot.vy += ((rand() & 3) - 2) * 2;
@@ -391,7 +390,7 @@ void func_8010A5E0(StgRec *r) {
     rot.vy = 0;
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
-    if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
+    if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
         r->f44 = (u32)(vec.vx * 0xF) >> 1;
         r->f46 = (u32)(vec.vy * 0xF) >> 1;
         r->f48 = (u32)(vec.vz * 0xF) >> 1;

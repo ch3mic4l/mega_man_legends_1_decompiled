@@ -1065,9 +1065,9 @@ void func_8011A8A8(StgRec *arg0) {
             arg0->state = next;
             t->f04 = 0x10;
             t->f50 = -0x100;
-            arg0->f56 = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4) & 0xFFF;
+            arg0->f56 = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
             arg0->f0F |= 4;
-            arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800);
+            arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 0x800);
             v = 0x80;
             if (arg0->f66 < 0) {
                 v = -0x80;
@@ -1181,7 +1181,7 @@ void func_8011B4B4(StgRec *arg0) {
         if (arg0->f66 < 0x80) {
             arg0->f66 += 0x10;
         }
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x1A8), (SVECTOR *)D_800B51C4, arg0->f56, arg0->f66)) & 0xFFF; /* PS1-layout */
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f66)) & 0xFFF; /* PS1-layout */
         if (t->f06 == 0) {
             func_8011BDD8(arg0, 0);
             t->f72 += 1;
@@ -1200,7 +1200,7 @@ void func_8011B4B4(StgRec *arg0) {
         if (arg0->f66 < 0x80) {
             arg0->f66 += 0x10;
         }
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x1A8), (SVECTOR *)D_800B51C4, arg0->f56, arg0->f66)) & 0xFFF; /* PS1-layout */
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f66)) & 0xFFF; /* PS1-layout */
         if ((s8)t->f72 < 0) {
             func_8011BDD8(arg0, 0);
             t->f72 -= 4;
@@ -1233,7 +1233,7 @@ void func_8011B4B4(StgRec *arg0) {
         if (arg0->f66 < 0x80) {
             arg0->f66 += 0x10;
         }
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x1D0), (SVECTOR *)D_800B51C4, arg0->f56, arg0->f66)) & 0xFFF; /* PS1-layout */
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f66)) & 0xFFF; /* PS1-layout */
         func_8011BDD8(arg0, 1);
         t->f73 += 1;
         if (t->f04 == 0) {
@@ -1249,7 +1249,7 @@ void func_8011B4B4(StgRec *arg0) {
         if (arg0->f66 < 0x80) {
             arg0->f66 += 0x10;
         }
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x1D0), (SVECTOR *)D_800B51C4, arg0->f56, arg0->f66)) & 0xFFF; /* PS1-layout */
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)((u8 *)arg0 + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f66)) & 0xFFF; /* PS1-layout */
         if ((s8)t->f73 < 0) {
             func_8011BDD8(arg0, 1);
             t->f73 -= 4;

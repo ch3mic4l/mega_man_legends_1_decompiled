@@ -156,7 +156,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
             } else if (v == 1) {
                 func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
             } else if (v & 0x80) {
-                s32 n = ((v & 0x7F) << 8) | obj->f0E;
+                s32 n = ((u32)(v & 0x7F) << 8) | obj->f0E;
 
                 s32 scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
 
