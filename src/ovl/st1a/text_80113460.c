@@ -422,7 +422,297 @@ void func_80114DD8(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114E90);
+/* The input record this handler reads (PS1-layout): a step byte at +9 and a word at +0x10. */
+typedef struct {
+    u8 pad0[9];
+    u8 f09;         /* 0x09 */
+    u8 pad0A[6];
+    s32 f10;        /* 0x10 */
+} StgMsgIn;
+PS1_LAYOUT(StgMsgIn, 0x14);
+
+void func_80114E90(StgRec *arg0, void *arg1_, void *arg2_) {
+    StgMsgIn *arg1 = (StgMsgIn *)arg1_;
+    StgMsgCur *arg2 = (StgMsgCur *)arg2_;
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 0 && arg1->f10 == 0xA) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        if (arg1->f09 == 1) {
+            switch (arg1->f10) {
+            case 0x14:
+                func_80115800(arg0, (StgInitB *)arg2, 0xB);
+                arg0->fAC = 2;
+                arg2->f02 = 0;
+                break;
+            case 0x2D:
+                func_80115800(arg0, (StgInitB *)arg2, 0xB);
+                break;
+            case 0x41:
+            case 0x28:
+                func_80115800(arg0, (StgInitB *)arg2, 0);
+                break;
+            case 0x122:
+                arg0->fAC = 3;
+                arg2->f02 = 0;
+                arg0->f09++;
+                break;
+            }
+        }
+        break;
+    case 2:
+        if (arg1->f09 == 2 && arg1->f10 == 1) {
+            arg0->fAC = 4;
+            arg2->f02 = 0;
+            func_801157D8(arg0, (StgInitA *)arg2, 6);
+            func_80115800(arg0, (StgInitB *)arg2, 1);
+            arg2->f12 = 1;
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        if (arg1->f09 == 2) {
+            switch (arg1->f10) {
+            case 0x28:
+                func_801157D8(arg0, (StgInitA *)arg2, 0xB);
+                func_80115800(arg0, (StgInitB *)arg2, 0xC);
+                break;
+            case 0x46:
+                func_80115800(arg0, (StgInitB *)arg2, 0xC);
+                break;
+            case 0x3C:
+            case 0x78:
+                func_80115800(arg0, (StgInitB *)arg2, 1);
+                break;
+            case 0xDC:
+                func_801157D8(arg0, (StgInitA *)arg2, 0xB);
+                break;
+            case 0x15E:
+                arg0->fAC = 5;
+                arg2->f02 = 0;
+                func_801157D8(arg0, (StgInitA *)arg2, 6);
+                func_80115800(arg0, (StgInitB *)arg2, 0xC);
+                arg0->f09++;
+                break;
+            }
+        }
+        break;
+    case 4:
+        if (arg0->fA4 == 0xE) {
+            arg0->fAC = 5;
+            arg2->f02 = 0xE;
+            arg0->f09++;
+        }
+        break;
+    case 5:
+        arg0->fAD = 0xFF;
+        switch (arg1->f10) {
+        case 0x186:
+            func_80115800(arg0, (StgInitB *)arg2, 1);
+            break;
+        case 0x1B3:
+            func_801157D8(arg0, (StgInitA *)arg2, 1);
+            func_80115800(arg0, (StgInitB *)arg2, 0xC);
+            arg0->fAC = 5;
+            arg2->f02 = 0xE;
+            arg0->f09++;
+            break;
+        }
+        break;
+    case 6:
+        if (arg1->f10 == 0x1EA) {
+            func_80115800(arg0, (StgInitB *)arg2, 1);
+        } else if (arg1->f10 == 0x226) {
+            func_801157D8(arg0, (StgInitA *)arg2, 8);
+        } else if (arg1->f10 == 0x27B) {
+            func_801157D8(arg0, (StgInitA *)arg2, 1);
+            func_80115800(arg0, (StgInitB *)arg2, 2);
+            arg0->fAC = 6;
+            arg2->f02 = 0;
+            arg0->f09++;
+        }
+        break;
+    case 7:
+        if (arg0->fA4 >= 7) {
+            arg0->pos.x += 0xA;
+            arg0->f1C = (s32)((u32)arg0->pos.x << 16);
+            if (arg0->fA7 == -1) {
+                arg0->f09++;
+            }
+        }
+        break;
+    case 8:
+        arg0->fAC = 7;
+        arg2->f02 = 0;
+        arg0->f56 = 0xC00;
+        arg0->pos.x += 0xA;
+        arg0->f1C = (s32)((u32)arg0->pos.x << 16);
+        arg0->f09++;
+        break;
+    case 9:
+        arg0->pos.x += 0xA;
+        arg0->f1C = (s32)((u32)arg0->pos.x << 16);
+        if (arg1->f10 == 0x2CE) {
+            arg0->f09++;
+        }
+        break;
+    case 10:
+        if (arg1->f09 == 3 && arg1->f10 == 1) {
+            arg0->fAC = 8;
+            arg2->f02 = 0;
+            func_801157D8(arg0, (StgInitA *)arg2, 2);
+            func_80115800(arg0, (StgInitB *)arg2, 3);
+            arg0->f09++;
+        }
+        break;
+    case 11:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 4) {
+            if (arg1->f10 == 0xA) {
+                func_80115800(arg0, (StgInitB *)arg2, 0xD);
+            } else if (arg1->f10 == 0x32) {
+                arg0->f09++;
+            }
+        }
+        break;
+    case 12:
+        if (arg1->f09 == 4) {
+            if (arg1->f10 == 0x50) {
+                func_80115800(arg0, (StgInitB *)arg2, 3);
+                break;
+            }
+        }
+        if (arg1->f09 == 5 && arg1->f10 == 1) {
+            arg0->fAC = 7;
+            arg2->f02 = 0;
+            func_801157D8(arg0, (StgInitA *)arg2, 3);
+            func_80115800(arg0, (StgInitB *)arg2, 6);
+            arg0->f09++;
+        }
+        break;
+    case 13:
+        if (arg1->f09 == 6 && arg1->f10 == 1) {
+            arg0->fAC = 9;
+            arg2->f02 = 0;
+            func_801157D8(arg0, (StgInitA *)arg2, 3);
+            func_80115800(arg0, (StgInitB *)arg2, 6);
+            arg0->f09++;
+        } else {
+            func_8002FEA4((u8 *)arg0, 0xA4, 0, 0);
+        }
+        break;
+    case 14:
+        if (arg1->f09 == 6) {
+            switch (arg1->f10) {
+            case 0x1E:
+            case 0x41:
+                func_80115800(arg0, (StgInitB *)arg2, 0xE);
+                break;
+            case 0x37:
+            case 0x4B:
+                func_80115800(arg0, (StgInitB *)arg2, 6);
+                break;
+            case 0x11D:
+                func_801157D8(arg0, (StgInitA *)arg2, 0xA);
+                func_80115800(arg0, (StgInitB *)arg2, 0x10);
+                break;
+            }
+        } else if (arg1->f09 == 7 && arg1->f10 == 1) {
+            arg0->fAC = 0xA;
+            arg2->f02 = 0;
+            func_801157D8(arg0, (StgInitA *)arg2, 4);
+            func_80115800(arg0, (StgInitB *)arg2, 7);
+            arg0->f09++;
+        }
+        break;
+    case 15:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 8 && arg1->f10 == 0x14) {
+            arg0->f09++;
+        }
+        break;
+    case 16:
+        if (arg1->f09 == 8) {
+            if (arg1->f10 == 0x46) {
+                func_801157D8(arg0, (StgInitA *)arg2, 5);
+                func_80115800(arg0, (StgInitB *)arg2, 8);
+                break;
+            }
+        }
+        if (arg1->f09 == 9 && arg1->f10 == 1) {
+            arg0->fAC = 0xB;
+            arg2->f02 = 0;
+            func_801157D8(arg0, (StgInitA *)arg2, 6);
+            func_80115800(arg0, (StgInitB *)arg2, 9);
+            arg0->f09++;
+        }
+        break;
+    case 17:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 9) {
+            switch (arg1->f10) {
+            case 0x28:
+            case 0x80:
+                func_80115800(arg0, (StgInitB *)arg2, 9);
+                break;
+            case 0x5:
+                func_801157D8(arg0, (StgInitA *)arg2, 0xB);
+                break;
+            case 0x14:
+            case 0x32:
+                func_80115800(arg0, (StgInitB *)arg2, 0xF);
+                break;
+            case 0xA5:
+                func_80115800(arg0, (StgInitB *)arg2, 0xF);
+                arg0->f09++;
+                break;
+            }
+        }
+        break;
+    case 18:
+        if (arg1->f09 == 9) {
+            switch (arg1->f10) {
+            case 0xF3:
+                func_80115800(arg0, (StgInitB *)arg2, 9);
+                break;
+            case 0xFA:
+            case 0x104:
+                func_801157D8(arg0, (StgInitA *)arg2, 0xB);
+                break;
+            }
+        } else if (arg1->f09 == 0xC && arg1->f10 == 1) {
+            arg0->fAC = 0xC;
+            arg2->f02 = 0;
+            func_801157D8(arg0, (StgInitA *)arg2, 7);
+            func_80115800(arg0, (StgInitB *)arg2, 0xA);
+            arg0->f09++;
+        }
+        break;
+    case 19:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 0xC) {
+            if (arg1->f10 == 0x5A) {
+                func_801157D8(arg0, (StgInitA *)arg2, 0xC);
+            } else if (arg1->f10 == 0xB9) {
+                arg0->f09++;
+            }
+        }
+        break;
+    case 20:
+        if (arg1->f09 == 0xC && arg1->f10 == 0xC8) {
+            func_801157D8(arg0, (StgInitA *)arg2, 0xC);
+            arg0->f09++;
+        }
+        break;
+    case 21:
+        break;
+    }
+}
 
 void func_801157D8(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
