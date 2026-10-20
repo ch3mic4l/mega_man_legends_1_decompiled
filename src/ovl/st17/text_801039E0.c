@@ -106,7 +106,7 @@ void func_801039E0(StgRec *arg0, s32 *arg1) {
             if (arg0->f0C == 0) {
                 st->fE = 0;
                 st->f10 = 0x10;
-            } else if ((u8)(arg0->f0C - 1) < 2) {
+            } else if (arg0->f0C >= 1 && arg0->f0C < 3) {
                 st->fE = 8;
                 st->f10 = 8;
             } else {

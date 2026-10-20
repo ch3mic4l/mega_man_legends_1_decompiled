@@ -2938,7 +2938,7 @@ void func_8010CAD4(StgRec *arg0) {
                 }
             }
         }
-    } else if (!((u8)(arg0->f09 - 2) < 2) && !((u8)(arg0->f09 - 4) < 2) && !(arg0->fCA & 0x10) && arg0->f09 != 8) {
+    } else if (!(arg0->f09 >= 2 && arg0->f09 < 4) && !(arg0->f09 >= 4 && arg0->f09 < 6) && !(arg0->fCA & 0x10) && arg0->f09 != 8) {
         if (*(s8 *)((u8 *)arg0 + 0x386) != 0) { /* PS1-layout */
             *(s8 *)((u8 *)arg0 + 0x386) -= 1; /* PS1-layout */
         }
@@ -3023,7 +3023,7 @@ void func_8010CAD4(StgRec *arg0) {
     } else if (flags & 8) {
         func_8001A050(0x15A, &arg0->pos);
     }
-    if ((u8)(arg0->f09 - 5) >= 2 && arg0->f09 != 7) {
+    if (!(arg0->f09 >= 5 && arg0->f09 < 7) && arg0->f09 != 7) {
         func_8010EF4C(arg0);
     }
     if (arg0->f03 == 2) {
