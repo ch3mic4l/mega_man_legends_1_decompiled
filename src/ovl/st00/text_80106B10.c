@@ -555,7 +555,7 @@ void func_8010A68C(ObjHdr *hdr) {
 
 extern u32 D_8009884C;
 extern u8 D_8011C1B4[];
-s16 func_80049448(u8 *);
+s32 func_80049448(u8 *);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_8010A844.c). The C is the asm's statements in its order but gcc schedules the
