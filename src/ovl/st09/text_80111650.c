@@ -142,106 +142,106 @@ void func_8003187C(u8 *arg0);
  * grows by f4E) while the height sinks by 0x46; when func_8004B414 reports bit 12 it clears bit 1 of the flags, asks func_80031E60 for a turn result, sets byte +9 of
  * each linked object that is not flagged (1 or 2), clears their state halfwords, makes up to six effects (one per vector) and moves to state 4. State 4 waits until bit 0
  * of byte +0xE is set on both linked objects, then calls func_8005D6E8, func_8003187C and func_800318D8 (on the actor and on each linked object) and func_80047228. */
-void func_80111650(StgRec *arg0) {
-    StgSeq4E0 *t;
-    StgFx *fx;
-    StgPos savedPos;
-    StgPos32 savedFix;
-    PL_WORK *pl;
-    StgRec *o;
+void func_80111650(StgRec *actor) {
+    StgSeq4E0 *seq;
+    StgFx *effect;
+    StgPos saved_pos;
+    StgPos32 saved_fix;
+    PL_WORK *player;
+    StgRec *linked;
     s16 i;
-    u16 n;
-    u16 w;
+    u16 frames;
+    u16 step;
 
-    t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
-    pl = (PL_WORK *)D_800B51B0;
-    switch (arg0->state) {
+    seq = (StgSeq4E0 *)((u8 *)actor + 0x4E0); /* PS1-layout: sub-record behind the record */
+    player = (PL_WORK *)D_800B51B0;
+    switch (actor->state) {
     case 0:
-        arg0->state = 1;
-        arg0->f0B = 0;
-        t->f04 = 0x12;
+        actor->state = 1;
+        actor->f0B = 0;
+        seq->f04 = 0x12;
     case 1:
-        n = t->f04 - 1;
-        t->f04 = n;
-        if ((s16)n < 0) {
-            arg0->state = 2;
-            arg0->fAC = 4;
-            arg0->fAD = 0xFF;
-            t->f04 = 4;
+        frames = seq->f04 - 1;
+        seq->f04 = frames;
+        if ((s16)frames < 0) {
+            actor->state = 2;
+            actor->fAC = 4;
+            actor->fAD = 0xFF;
+            seq->f04 = 4;
             goto case2;
         }
-        if ((n & 3) == 0) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
-                fx->f3 = 0x40;
-                savedPos = arg0->pos;
-                savedFix = ((StgMove *)arg0)->fix;
-                arg0->f56 = (arg0->f56 + D_8011E25C[arg0->f0B]) & 0xFFF;
-                arg0->pos = *(StgPos *)&arg0->f180[arg0->f0B];
-                func_8002FEA4((u8 *)arg0, 0xB40, 0, 0);
-                fx->f38 = arg0->pos;
-                arg0->pos = savedPos;
-                ((StgMove *)arg0)->fix = savedFix;
-                arg0->f56 = (arg0->f56 - D_8011E25C[arg0->f0B]) & 0xFFF;
+        if ((frames & 3) == 0) {
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 5;
+                effect->f2 = 0x80;
+                effect->f3 = 0x40;
+                saved_pos = actor->pos;
+                saved_fix = ((StgMove *)actor)->fix;
+                actor->f56 = (actor->f56 + D_8011E25C[actor->f0B]) & 0xFFF;
+                actor->pos = *(StgPos *)&actor->f180[actor->f0B];
+                func_8002FEA4((u8 *)actor, 0xB40, 0, 0);
+                effect->f38 = actor->pos;
+                actor->pos = saved_pos;
+                ((StgMove *)actor)->fix = saved_fix;
+                actor->f56 = (actor->f56 - D_8011E25C[actor->f0B]) & 0xFFF;
             }
-            arg0->f0B = arg0->f0B + 1;
+            actor->f0B = actor->f0B + 1;
         }
         break;
     case 2:
     case2:
-        t->f04 = t->f04 - 1;
-        if ((s16)t->f04 >= 0) {
+        seq->f04 = seq->f04 - 1;
+        if ((s16)seq->f04 >= 0) {
             break;
         }
-        arg0->state = 3;
-        arg0->f46 = 0;
-        arg0->f4E = 4;
+        actor->state = 3;
+        actor->f46 = 0;
+        actor->f4E = 4;
         for (i = 6; i < 12; i++) {
-            *(s8 *)((u8 *)arg0 + (i << 2) + 0xFB) = -1; /* PS1-layout: the top byte of the word at 0xF8 + 4 * i */
+            *(s8 *)((u8 *)actor + (i << 2) + 0xFB) = -1; /* PS1-layout: the top byte of the word at 0xF8 + 4 * i */
         }
     case 3:
-        func_8002FEA4((u8 *)arg0, 0, arg0->f46 * 16, 0);
-        w = arg0->f46;
-        w = w + arg0->f4E;
-        arg0->f46 = w;
-        arg0->f20 = (u32)(*(u16 *)&arg0->pos.y = (u16)arg0->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
-        if (func_8004B414((u8 *)arg0) & 0x1000) {
-            arg0->f00 &= 0xFD;
-            i = func_80031E60((u8 *)&pl->fix, pl->rot.y, 0x800, (u8 *)&((StgMove *)arg0)->fix, arg0->f56, 0x400);
-            o = PS1_P(StgRec, t->f34);
-            if (!(o->f0E & 1)) {
-                o->f09 = ((o->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
+        func_8002FEA4((u8 *)actor, 0, actor->f46 * 16, 0);
+        step = actor->f46;
+        step = step + actor->f4E;
+        actor->f46 = step;
+        actor->f20 = (u32)(*(u16 *)&actor->pos.y = (u16)actor->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
+        if (func_8004B414((u8 *)actor) & 0x1000) {
+            actor->f00 &= 0xFD;
+            i = func_80031E60((u8 *)&player->fix, player->rot.y, 0x800, (u8 *)&((StgMove *)actor)->fix, actor->f56, 0x400);
+            linked = PS1_P(StgRec, seq->f34);
+            if (!(linked->f0E & 1)) {
+                linked->f09 = ((linked->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
             }
-            o = PS1_P(StgRec, t->f38);
-            if (!(o->f0E & 1)) {
-                o->f09 = ((o->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
+            linked = PS1_P(StgRec, seq->f38);
+            if (!(linked->f0E & 1)) {
+                linked->f09 = ((linked->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
             }
-            ((StgStateHw *)PS1_P(StgRec, t->f34))->state_f0B = 0;
-            ((StgStateHw *)PS1_P(StgRec, t->f38))->state_f0B = 0;
+            ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
+            ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
             for (i = 0; i < 6; i++) {
-                fx = (StgFx *)func_80031618();
-                if (fx == NULL) {
+                effect = (StgFx *)func_80031618();
+                if (effect == NULL) {
                     break;
                 }
-                fx->kind = 5;
-                fx->f2 = 0x80;
-                fx->f3 = 0x40;
-                fx->f38 = *(StgPos *)&arg0->f180[i];
-                *(s8 *)((u8 *)arg0 + (i << 2) + 0xFB) = -1; /* PS1-layout */
+                effect->kind = 5;
+                effect->f2 = 0x80;
+                effect->f3 = 0x40;
+                effect->f38 = *(StgPos *)&actor->f180[i];
+                *(s8 *)((u8 *)actor + (i << 2) + 0xFB) = -1; /* PS1-layout */
             }
-            arg0->state = 4;
+            actor->state = 4;
         }
-        arg0->f20 = (u32)(*(u16 *)&arg0->pos.y = (u16)arg0->pos.y + 0x46) << 16;
+        actor->f20 = (u32)(*(u16 *)&actor->pos.y = (u16)actor->pos.y + 0x46) << 16;
         break;
     case 4:
-        if ((PS1_P(StgRec, t->f34)->f0E & 1) && (PS1_P(StgRec, t->f38)->f0E & 1)) {
-            func_8005D6E8((u8 *)arg0);
-            func_8003187C((u8 *)arg0);
-            func_800318D8((u8 *)PS1_P(StgRec, t->f34));
-            func_800318D8((u8 *)PS1_P(StgRec, t->f38));
-            func_80047228(arg0, &arg0->f180[0], arg0->f03);
+        if ((PS1_P(StgRec, seq->f34)->f0E & 1) && (PS1_P(StgRec, seq->f38)->f0E & 1)) {
+            func_8005D6E8((u8 *)actor);
+            func_8003187C((u8 *)actor);
+            func_800318D8((u8 *)PS1_P(StgRec, seq->f34));
+            func_800318D8((u8 *)PS1_P(StgRec, seq->f38));
+            func_80047228(actor, &actor->f180[0], actor->f03);
         }
         break;
     }
