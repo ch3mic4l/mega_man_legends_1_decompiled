@@ -1179,7 +1179,15 @@ void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030254);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_800302E4);
+/* The distance in 3D between the points a and b (three halfwords each): SquareRoot0 of the sum of the squares of the differences. */
+s32 func_800302E4(u8 *a, u8 *b) {
+    SVECTOR d;
+
+    d.vx = ((s16 *)b)[0] - ((s16 *)a)[0]; /* PS1-layout: the callers pass byte pointers into records and tables */
+    d.vy = ((s16 *)b)[1] - ((s16 *)a)[1];
+    d.vz = ((s16 *)b)[2] - ((s16 *)a)[2];
+    return SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+}
 
 /* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
 s32 func_80030374(s16 *a, s16 *b) {
