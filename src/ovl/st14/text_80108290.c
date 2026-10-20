@@ -629,19 +629,22 @@ void func_801091D8(u8 *arg0) {
     if (((StgRec *)arg0)->f09 != 5 && ((StgRec *)arg0)->f09 != 6 && ((StgRec *)arg0)->f09 != 7) {
         func_8010B650((StgRec *)arg0);
     }
-    if (((StgRec *)arg0)->f03 == 2) { /* nested with a goto: f03 == 2 && !(f00 & 2) together would be one word compare */
+    /* nested, with the same copy and call in each arm: f03 == 2 && !(f00 & 2) together would be one word compare */
+    if (((StgRec *)arg0)->f03 == 2) {
         if (((s16)((StgRec *)arg0)->f15E & 0x8000) && *(s8 *)(p64 + 2) == 0) { /* PS1-layout */
             ((StgRec *)arg0)->f00 &= 0xFD;
         }
         if (!(((StgRec *)arg0)->f00 & 2)) {
             *(SVECTOR *)sub = ((StgRec *)arg0)->f180[0];
             func_800341BC(sub, 0x50, 0, 0x8000, ((StgRec *)arg0)->f01, sub + 8 /* PS1-layout */, *(s8 *)(arg0 + 0x73) /* PS1-layout */ | 0x4080000, 0x800000, 0x80);
-            goto tail_done;
+        } else {
+            *(SVECTOR *)sub = ((StgRec *)arg0)->f180[0];
+            func_800341BC(sub, 0x50, 0, 0x8000, ((StgRec *)arg0)->f01, sub + 8 /* PS1-layout */, *(s8 *)(arg0 + 0x73) /* PS1-layout */ | 0x4080000, 0x800000, 0);
         }
+    } else {
+        *(SVECTOR *)sub = ((StgRec *)arg0)->f180[0];
+        func_800341BC(sub, 0x50, 0, 0x8000, ((StgRec *)arg0)->f01, sub + 8 /* PS1-layout */, *(s8 *)(arg0 + 0x73) /* PS1-layout */ | 0x4080000, 0x800000, 0);
     }
-    *(SVECTOR *)sub = ((StgRec *)arg0)->f180[0];
-    func_800341BC(sub, 0x50, 0, 0x8000, ((StgRec *)arg0)->f01, sub + 8 /* PS1-layout */, *(s8 *)(arg0 + 0x73) /* PS1-layout */ | 0x4080000, 0x800000, 0);
-tail_done:
     if (c4[6] & 2) { /* PS1-layout */
         in.vx = 0;
         in.vy = 0x4D0;

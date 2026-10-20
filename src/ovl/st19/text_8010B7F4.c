@@ -305,25 +305,36 @@ void func_8010B7F4(StgRec *r) {
             }
         }
         break;
-    case 5: /* cases 5 and 7 share the state step, the contact branch and the tail (as the asm lays them out: gotos are the only form that matches) */
+    case 5:
         if (!(sub->f22 & 2)) {
-            goto step_state;
+            r->state = r->state + 1;
+        } else {
+            if (sub->f23 == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub->f23 = 1;
+            }
+            r->f44 = 0;
         }
-        goto contact;
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub->f23 = 0;
+            func_8010B474(r);
+            r->state = 0;
+        }
+        break;
     case 7:
-        if (sub->f22 & 4) {
-            goto contact;
+        if (!(sub->f22 & 4)) {
+            r->state = r->state + 1;
+        } else {
+            if (sub->f23 == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub->f23 = 1;
+            }
+            r->f44 = 0;
         }
-step_state:
-        r->state = r->state + 1;
-        goto check_state;
-contact:
-        if (sub->f23 == 0) {
-            func_8001A050(0x17D, &r->pos);
-            sub->f23 = 1;
-        }
-        r->f44 = 0;
-check_state:
         if (r->state != 0) {
             r->f09 = 0;
             if (r->f44 == 0) {
