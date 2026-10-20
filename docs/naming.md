@@ -1035,3 +1035,14 @@ Five functions converted by m7-userpath54 got their comments and readable locals
 | `main 0x8003EE68` | same | func | kept: starts the fall (mode 7, phase 4, animation 0x12); the common tail of `func_8003EB08` and `func_80040178`-style handlers |
 | `st00 0x8010A68C` | same | func | kept: per-frame wrapper of a slot whose group sits at +0x4E0 (twin of `func_8010226C`); parameter `obj`, local `grp` |
 | `st00 0x8010A844` | same (FUNCTIONAL) | func | kept: set-up of the same kind of slot (twin of `func_80102410`); parameter `obj`, locals `grp`, `life`, `height` |
+
+Fourteen functions converted by m7-userpath55 got their comments and readable locals ("The naming pass" above; the effect record's comments and names are in `63fb96f7`, the others carry theirs in the commit that converted them). **None is renamed**: all are per-frame, state or damage steps of records whose kind the code does not show (the D_8011CAE4 / D_8011CAF0 effect records, the slot with its group at +0x4E0, the height probes).
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `main 0x80049448` | same | func | kept: the wrapper of `func_80049470` (position, vector word, class byte of a record); returns `s32` |
+| `main 0x80049470` | same (FUNCTIONAL) | func | kept: the ceiling height probe over the 3x3 tiles; the tile list is built on the scratchpad |
+| `st00 0x80113EE0..0x80114370` | same | func | kept: the handlers of the effect record at D_8011CAE4 (set-up, per-frame step, damage) and of D_8011CAF0 (states 0-2); locals `obj`, `words`, `variant`, `flag_hw` |
+| `st00 0x8010A9C8` | same | func | kept: the per-frame state step of the +0x4E0 slot; locals `dx`, `dz` (the box distances) |
+| `st00 0x8010AE00`, `0x8010AFF8`, `0x8010C294`, `0x8010C070` | same | func | kept: the waiting state, the walking state, the next-state pick (weights, locals `roll`, `pick`) and the walk to a spot (`D_80122458` is the target point) |
+| `st00 0x8010C35C` | same (FUNCTIONAL) | func | kept: the damage step of the slot (amount in the word at group +0x14, descriptor byte +9 * 16 as the limit); locals `left`, `sum`, `y`, `fx` |
