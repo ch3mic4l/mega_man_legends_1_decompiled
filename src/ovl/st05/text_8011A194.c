@@ -1292,7 +1292,71 @@ void func_8011C720(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C9B0);
+void func_80030934(u8 *, u8 *, s32, s32);
+void func_80030EE8(u8 *, StgPos *, s32);
+void func_8011D044(StgRec *arg0, s32 arg1);
+
+/* Spawns the shot effect of the object func_8011BCF4 steps: a kind-3 record (byte +2 = 1, +4 = 0, +0xF = bit 0 of the byte +0x528) from the pool of func_80031518. The shot flies along
+ * the object's heading f56 plus 0x800 plus a spread taken from the low bits of f442 (none when +0x528 has bit 0; 5 bits, or 7 bits when it has bit 1 too); its start (halfwords +0xC4..+0xC8, also copied to the
+ * player record's fC4) lies f520 (word at +0x520) units along that direction from the object, at the player's height f3AA (+0x50 when +0xF is 1), and its fixed-point position (+0x1C..+0x24, then rounded by
+ * func_80030150) is the object's f180[0] plus a small step in that direction. +0xF is 1: func_80030934 aims it at the player (the turn is the halfword +0x526 << 9) and the sound is 0xCE; else func_80030EE8 does and
+ * the sound is 0xE3. The speed (0x28 / 0x78 or 0x60 / 0x80) is the larger one while bit 1 of +0x528 is set. Last, func_8011D044 adds the follow-up effect (its flag is bit 0 of +0x528). */
+void func_8011C9B0(StgRec *arg0) {
+    StgRec *made; /* the pool record func_80031518 hands out (0 when the pool is full) */
+    StgRec *e;
+    s32 ang;
+    s16 spread;
+    s32 c;
+    s32 sn;
+    PL_WORK *pl;
+    u8 *flags;
+
+    made = (StgRec *)func_80031518();
+    flags = (u8 *)arg0 + 0x440; /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    e = made; /* a second name for the pointer: needed for the match (the permuter's finding) */
+    if (e != NULL) {
+        e->f00 = 3;
+        e->f02 = 1;
+        e->f04 = 0;
+        e->f0F = arg0->pad4F4[0x34] & 1;
+        spread = e->f0F == 0 ? (!(arg0->pad4F4[0x34] & 2) ? (*(u16 *)(flags + 2) & 0x1F) - 0x10 : (*(u16 *)(flags + 2) & 0x7F) - 0x40) : 0; /* PS1-layout */
+        ang = spread + 0x800;
+        c = rcos(arg0->f56 + ang);
+        sn = rsin(arg0->f56 + ang);
+        ((StgPos *)((u8 *)arg0 + 0xC4))->x = arg0->pos.x + ((u32)(sn * *(s32 *)(flags + 0xE0)) >> 0xC); /* PS1-layout */
+        if ((s8)e->f0F == 1) {
+            ((StgPos *)((u8 *)arg0 + 0xC4))->y = pl->f3AA + 0x50;
+        } else {
+            ((StgPos *)((u8 *)arg0 + 0xC4))->y = pl->f3AA;
+        }
+        ((StgPos *)((u8 *)arg0 + 0xC4))->z = arg0->pos.z + ((u32)(c * *(s32 *)(flags + 0xE0)) >> 0xC); /* PS1-layout */
+        if ((s8)e->f0F == 1) {
+            e->f1C = arg0->f180[0].vx + ((sn * 3) >> 5);
+            e->f20 = arg0->f180[0].vy - 0x3C;
+            e->f24 = arg0->f180[0].vz + ((c * 3) >> 5);
+        } else {
+            e->f1C = arg0->f180[0].vx + (sn >> 4);
+            e->f20 = arg0->f180[0].vy + 0x100;
+            e->f24 = arg0->f180[0].vz + (c >> 4);
+        }
+        e->f1C = (u32)e->f1C << 0x10;
+        e->f20 = (u32)e->f20 << 0x10;
+        e->f24 = (u32)e->f24 << 0x10;
+        func_80030150((s32 *)((u8 *)e + 0x1C) /* PS1-layout */, (s16 *)&e->pos);
+        pl->fC4.x = ((StgPos *)((u8 *)arg0 + 0xC4))->x;
+        pl->fC4.y = ((StgPos *)((u8 *)arg0 + 0xC4))->y;
+        pl->fC4.z = ((StgPos *)((u8 *)arg0 + 0xC4))->z;
+        if ((s8)e->f0F != 0) {
+            func_80030934((u8 *)e, (u8 *)pl, (flags[0xE8] & 2) ? 0x78 : 0x28, *(s16 *)(flags + 0xE6) << 9); /* PS1-layout */
+            func_8001A050(0xCE, &arg0->pos);
+        } else {
+            func_80030EE8((u8 *)e, &pl->fC4, (flags[0xE8] & 2) ? 0x80 : 0x60);
+            func_8001A050(0xE3, &arg0->pos);
+        }
+        func_8011D044(e, flags[0xE8] & 1);
+    }
+}
 
 u8 *func_80031618(void);
 s32 func_800302E4(u8 *, u8 *);
@@ -1337,7 +1401,6 @@ void func_8011CC64(StgRec *arg0) {
 }
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
-void func_80030934(u8 *, u8 *, s32, s32);
 
 void func_8011CE1C(StgRec *arg0) {
     StgRec *e;
