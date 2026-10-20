@@ -48,7 +48,7 @@ older cases build no lane 5) enable the "MML Lane 5" tab. `lane5_hand` (agent na
 w9:t5, labelled, no state record; `lane5_foreign` ("shell"|"agent") puts a pane that is not ours (w9:p79) into it (and makes the tab
 if `lane5_hand` is empty); `lane5_second_tab` adds a second tab with the label; `own_tab_label` labels the orchestrator's own tab.
 The stub models `tab list` (labels, per workspace), `tab create` (a root pane per new tab, w9:t101..) and herdr's closing of a tab with its
-last pane; `tab_list_mode` ("fail"|"invalid"), `tab_create_fails` and `tab_create_mode` ("no_terminal"|"wrong_label"|"no_root_pane")
+last pane; `tab_list_mode` ("fail"|"invalid"), `tab_create_fails` and `tab_create_mode` ("no_terminal"|"wrong_label"|"no_root_pane"|"no_root_pane_extra")
 break them. `close_fail_panes` makes `pane close` of those panes fail. `other_ws` adds a tab of another workspace (w8:t1, labelled
 "MML Lane 5", with the shell pane w8:p5); `move_pane` ({"pane", "on_agent_get", "to_tab"}) moves a pane to another tab as the n-th
 `agent get` of it arrives (`pane get` answers the tab and workspace it is in).
@@ -352,6 +352,11 @@ STUB = textwrap.dedent(
             root.pop("terminal_id")
         if st["tab_create_mode"] == "no_root_pane":
             root = None
+        if st["tab_create_mode"] == "no_root_pane_extra":  # no root pane in the answer, and a second pane in the new tab
+            root = None
+            st["next"] += 1
+            st["panes"]["w9:p%d" % st["next"]] = "term_%d" % st["next"]
+            st["tabs"][tab] = {"d": "right", "r": 0.5, "a": pid, "b": "w9:p%d" % st["next"]}
         label = "something else" if st["tab_create_mode"] == "wrong_label" else flags["--label"]
         out({"tab": {"tab_id": tab, "workspace_id": "w9", "label": label, "number": len(st["tabs"]), "pane_count": 1,
                      "focused": False, "agent_status": "unknown"}, "root_pane": root})
@@ -3839,17 +3844,14 @@ def test_a_new_tab_whose_root_pane_has_no_terminal_id_is_read_back(tmp_path):
     assert tab_shape(st, L5_TAB) == L5_FULL and not warns(proc)
 
 
-@pytest.mark.parametrize("mode", ["wrong_label", "no_root_pane"])
-def test_a_new_tab_that_is_not_the_one_asked_for_is_a_warn_and_is_closed_again(tmp_path, mode):
-    proc, st = run_team(tmp_path, tab_create_mode=mode, **LANE5)
+def test_a_new_tab_that_is_not_the_one_asked_for_is_a_warn_and_is_closed_again(tmp_path):
+    proc, st = run_team(tmp_path, tab_create_mode="wrong_label", **LANE5)
     assert proc.returncode == 0, proc.stderr
     assert "lane 5 could not be built (non-fatal)" in proc.stderr
     assert tab_shape(st) == MAIN_ONLY and all(agent_pane(st, n) is None for n in HAND_MADE)
-    if mode == "wrong_label":     # its root pane was recorded at once, so it is closed again, and the tab with it
-        assert "w9:p13" in closes(st) and "w9:p13" not in st["panes"]
-        assert not [t for t in st["tabs"] if t != "w9:t1"]
-    else:                         # no root pane in the answer: nothing to close it by; the log says so (the user closes the tab)
-        assert "it cannot be closed again" in proc.stderr and not closes(st)
+    # its root pane was recorded at once, so it is closed again, and the tab with it
+    assert "w9:p13" in closes(st) and "w9:p13" not in st["panes"]
+    assert not [t for t in st["tabs"] if t != "w9:t1"]
 
 
 def test_a_foreign_shell_in_the_lane5_tab_is_left_alone_and_the_tab_is_reused(tmp_path):
@@ -4065,3 +4067,34 @@ def test_a_lane5_split_target_that_leaves_the_lane5_tab_is_refused_too(tmp_path)
     assert proc.returncode == 0, proc.stderr
     assert "split mml-reviewer4: pane w9:p13 is in tab 'w9:t1'" in proc.stderr and "lane 5 could not be built (non-fatal)" in proc.stderr
     assert not [c for c in st["calls"] if c[:2] == ["pane", "split"] and "w9:p13" in c]
+
+
+def test_a_tab_create_answer_without_a_root_pane_is_recovered_from_the_new_tab(tmp_path):
+    # P2: `.result.tab` is valid, `.result.root_pane` is missing: the new tab's root pane is found by a strict inventory of that tab
+    # (it holds exactly one pane, in our workspace, no agent on it) and used as coder5's: no untracked shell, no manual disposal
+    proc, st = run_team(tmp_path, tab_create_mode="no_root_pane", **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "gave no usable root pane; recovered it from the new tab w9:t101: w9:p13 (terminal term_13)" in proc.stderr
+    assert not warns(proc) and not closes(st)
+    assert len(tab_creates(st)) == 1 and set(st["tabs"]) == {"w9:t1", L5_TAB} and tab_shape(st, L5_TAB) == L5_FULL
+    assert [agent_pane(st, n) for n in HAND_MADE] == ["w9:p13", "w9:p14", "w9:p15"]
+    assert "mml-coder5 w9:p13 term_13\n" in records(tmp_path)
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+@pytest.mark.parametrize("kw,mode", [
+    (dict(pane_list_mode="invalid_json"), "no_root_pane"),                 # the inventory itself is unusable
+    (dict(), "no_root_pane_extra"),                                        # the new tab holds two panes: which is the root is not certain
+    (dict(pane_get_fails=["w9:p13"]), "no_terminal"),                       # a pane id without a terminal, and the pane cannot be read back
+], ids=["inventory-unusable", "two-panes-in-the-new-tab", "root-unreadable"])
+def test_a_root_pane_that_cannot_be_identified_is_a_warn_that_names_the_tab(tmp_path, kw, mode):
+    # nothing can be closed safely without an identity; the only honest outcome is a WARN that names the tab for the user (the one
+    # remaining case where a shell is not tracked), the main team up and lane 5 off
+    proc, st = run_team(tmp_path, tab_create_mode=mode, **kw, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: lane 5: the new tab w9:t101 was made but its root pane could not be identified (it cannot be closed safely); close that tab by hand" in proc.stderr
+    assert "lane 5 could not be built (non-fatal)" in proc.stderr and not closes(st)
+    assert tab_shape(st) == MAIN_ONLY and all(agent_pane(st, n) is None for n in HAND_MADE)
+    assert all(opt(c, "--pane") in ("w9:p1", "w9:p11") for c in splits_of(st))      # only the main grid was split
+    assert not [c for c in st["calls"] if c[:2] == ["agent", "start"] and c[2] in HAND_MADE]
+    lane5_off_in_the_log(proc)

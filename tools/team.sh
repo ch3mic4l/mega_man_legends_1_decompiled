@@ -1078,6 +1078,7 @@ lane5_find_tab() {
     1) L5_TAB="$(printf '%s' "$matches" | jq -r '.[0]')" ;;
     *) die "more than one tab of workspace $OWN_WS is labelled \"$LANE5_TAB_LABEL\" ($matches); touching none" ;;
   esac
+  L5_TABS_BEFORE="$(printf '%s' "$tabs" | jq -c '[.[].tab_id]')"
 }
 # lane5_spec ROLE: sets l5_dir / l5_env (the pane's directory and MML_ROLE) for a lane-5 worker.
 lane5_spec() {
@@ -1087,10 +1088,30 @@ lane5_spec() {
   esac
 }
 declare -A l5_pane=() l5_term=()
+# lane5_recover_root TAB [PANE]: the root pane of a tab made a moment ago whose `tab create` answer gave no usable root_pane: a
+# strict pane inventory of that tab (it must hold exactly one pane, and PANE too when the answer named one), then the usual fresh
+# identity checks of that pane (no agent on it, in that tab of our workspace). Sets pane / term and returns 0, or returns 1 and
+# sets nothing when the pane cannot be told for certain.
+lane5_recover_root() {
+  local inv
+  inv="$(herdr pane list 2>/dev/null | strict_list panes)" || return 1
+  inv="$(printf '%s' "$inv" | jq -c --arg t "$1" '[.[] | select(.tab_id == $t)]')" || return 1
+  [[ "$(printf '%s' "$inv" | jq 'length')" == "1" ]] || return 1
+  local p t rc=0
+  p="$(printf '%s' "$inv" | jq -r '.[0].pane_id')"
+  t="$(printf '%s' "$inv" | jq -r '.[0].terminal_id')"
+  [[ -z "${2:-}" || "$p" == "$2" ]] || return 1
+  [[ "$p" != "$HERDR_PANE_ID" ]] || return 1
+  HW_WANT_TAB="$1" HW_WANT_WS="$OWN_WS"
+  herdr_check "$p" "$t" "@none|@unnamed" "lane 5 new tab root" || rc=$?
+  HW_WANT_TAB="" HW_WANT_WS=""
+  [[ "$rc" -eq 0 ]] || return 1
+  pane="$p"; term="$t"
+}
 # lane5_first ROLE: the pane of the first member: the root pane of a tab made now, or a split of a pane in the tab that
 # is not ours (L5_ANCHOR / L5_ANCHOR_TERM).
 lane5_first() {
-  local role="$1" json tab rec pane term
+  local role="$1" json tab rec pane="" term="" new_tab=""
   lane5_spec "$role"
   if [[ -n "$L5_TAB" ]]; then
     new_worker_pane "$role" "$role" "$L5_ANCHOR" right 0.5 "$l5_dir" "$l5_env" "$L5_TAB_NOW" "$OWN_WS"
@@ -1101,21 +1122,38 @@ lane5_first() {
   json="$(run_herdr herdr_write "$HERDR_PANE_ID" "$OWN_TERM" "@any" "tab create $LANE5_TAB_LABEL" tab-create --label "$LANE5_TAB_LABEL" \
     --cwd "$l5_dir" --env MML_ROLE="$l5_env" --no-focus)" \
     || die "herdr tab create ($LANE5_TAB_LABEL)"
+  # the new tab's identity is read from the answer independently of its root pane: a tab of our workspace that was not in the tab
+  # list read before the create is the one we just made, whatever else is wrong with the answer
+  if tab="$(printf '%s' "$json" | strict_rec tab tab)" \
+      && [[ "$(printf '%s' "$tab" | jq -r '.workspace_id')" == "$OWN_WS" ]] \
+      && printf '%s' "$L5_TABS_BEFORE" | jq -e --arg t "$(printf '%s' "$tab" | jq -r '.tab_id')" 'index($t) == null' >/dev/null 2>&1; then
+    new_tab="$(printf '%s' "$tab" | jq -r '.tab_id')"
+  fi
   # the root pane first and recorded at once: whatever is wrong with the rest of the answer, the run can close it again
   if rec="$(printf '%s' "$json" | strict_rec ids root_pane)"; then
     pane="$(printf '%s' "$rec" | jq -r '.pane_id')"
     term="$(printf '%s' "$rec" | jq -r '.terminal_id')"
   else
-    # a root pane record without a terminal_id: read it back (strictly) rather than guess
+    # a root pane record without a terminal_id (or none at all): read it back (strictly), else recover it from the tab
     pane="$(printf '%s' "$json" | jq -r 'if (.result.root_pane.pane_id | type) == "string" then .result.root_pane.pane_id else "" end' 2>/dev/null)" || pane=""
-    [[ -n "$pane" ]] || die "could not parse the new tab's root pane (it cannot be closed again) from: $json"
-    rec="$(live_pane "$pane")" || die "could not read the new tab's root pane $pane (it cannot be closed again)"
-    term="$(printf '%s' "$rec" | jq -r '.terminal_id')"
+    if [[ -n "$pane" ]] && rec="$(live_pane "$pane")"; then
+      term="$(printf '%s' "$rec" | jq -r '.terminal_id')"
+    else
+      term=""
+      if [[ -n "$new_tab" ]] && lane5_recover_root "$new_tab" "$pane"; then
+        log "the answer of tab create gave no usable root pane; recovered it from the new tab $new_tab: $pane (terminal $term)"
+      else
+        pane=""
+      fi
+    fi
+    if [[ -z "$pane" || -z "$term" ]]; then
+      die "the new tab${new_tab:+ $new_tab} was made but its root pane could not be identified (it cannot be closed safely); close that tab by hand: $json"
+    fi
   fi
   [[ "$pane" != "$HERDR_PANE_ID" ]] || die "the new tab's root pane $pane is our own pane: $json"
   record_worker_pane "$role" "$pane" "$term"
   log "$role pane (root of the new tab): $pane (terminal $term)"
-  tab="$(printf '%s' "$json" | strict_rec tab tab)" || die "could not parse the new tab from: $json"
+  [[ -n "$tab" ]] || die "could not parse the new tab from: $json"
   [[ "$(printf '%s' "$tab" | jq -r '.workspace_id')" == "$OWN_WS" && "$(printf '%s' "$tab" | jq -r '.label')" == "$LANE5_TAB_LABEL" ]] \
     || die "the new tab is not the one asked for (workspace $OWN_WS, label \"$LANE5_TAB_LABEL\"): $json"
   l5_pane[$role]="$pane"; l5_term[$role]="$term"
