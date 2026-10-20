@@ -1466,7 +1466,119 @@ void func_8003E860(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EB08);
+void func_8003EE68(u8 *rec);
+
+/* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x1D and wait for +0xA7, 2 looks for a ledge one unit ahead of the record along the direction
+ * ((+0x56 - +0x116 + 0x200) >> 10, the block at +0x78 gives the offsets) and either steps up to it or hands over to func_8003EE68, 3 to 6 play the animations). PS1-layout: raw byte offsets. */
+void func_8003EB08(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C);
+    struct {
+        u16 vx, vy, vz, vpad;
+    } p;
+    s32 dir;
+    s32 floor;
+    s32 y;
+    s32 d;
+    s32 base;
+
+    switch (rec[0xA]) {
+    case 0:
+        func_800423A0(rec);
+        func_80041DDC(rec, 0x1D, 0, 0);
+        func_8001A008(0x9F, 0, 0);
+        rec[0x44A] = 0;
+        *(u16 *)(rec + 0xB4) = 0;
+        rec[0x44D] = 0;
+        rec[0xA]++;
+        break;
+    case 1:
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            func_80041DDC(rec, 0x1E, 0, 0);
+            rec[0xA]++;
+        }
+        break;
+    case 2:
+        if (*(u16 *)(rec + 0x126) & held) {
+            rec[0xA] = 6;
+            break;
+        }
+        p = *(typeof(p) *)(rec + 0x14);
+        dir = ((*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116)) + 0x200) >> 10;
+        if (dir & 1) {
+            if (dir & 2) {
+                base = p.vx + 1;
+                p.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + base;
+            } else {
+                base = p.vx - 1;
+                p.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + base;
+            }
+        } else {
+            if (dir & 2) {
+                base = p.vz + 1;
+                p.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + base;
+            } else {
+                base = p.vz - 1;
+                p.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + base;
+            }
+        }
+        p.vy -= 0x98;
+        floor = func_80048EA4((u8 *)&p, NULL, 0, rec[1]) + 0x98;
+        y = *(s16 *)(rec + 0x16);
+        d = y - floor;
+        if (d >= 0 ? d < 0x20 : floor - y < 0x20) {
+            *(s16 *)(rec + 0x16) = floor;
+            *(s32 *)(rec + 0x20) = floor << 16;
+            do { /* permuter find: the wrapper steers the delay slots of the compare above */
+                if (*(u16 *)(rec + 0x124) & held) {
+                    rec[0x75] = 2;
+                    rec[0x74] = 2;
+                    rec[0x76] = 0;
+                    *(s16 *)(rec + 0x44) = 0;
+                    *(s16 *)(rec + 0x48) = 0;
+                    rec[0xA]++;
+                    *(s16 *)(rec + 0x46) = ((*(u16 *)(rec + 0x16) - *(u16 *)(rec + 0x2E)) << 5) - 0x90;
+                    func_80041DDC(rec, 0x1F, 0, 0);
+                }
+            } while (0);
+        } else {
+            func_8003EE68(rec);
+        }
+        break;
+    case 3:
+        func_80041E90(rec, 0, *(s16 *)(rec + 0x46), 0);
+        if (*(s8 *)(rec + 0xA6) == 1) {
+            rec[0xA]++;
+        }
+        break;
+    case 4:
+        *(s16 *)(rec + 0x44) = 0x50;
+        *(s16 *)(rec + 0x46) = -0x1B0;
+        *(s16 *)(rec + 0x48) = 0;
+        func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), 0);
+        rec[0xA]++;
+        break;
+    case 5:
+        *(u16 *)(rec + 0x46) += 0x30;
+        func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), 0);
+        if (*(s8 *)(rec + 0x74) == 0) {
+            func_80041DDC(rec, 0x13, 0, 1);
+            func_8001A008(0x93, 0, 0);
+            rec[9] = 8;
+            rec[0xA] = 6;
+        }
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            func_8003EE68(rec);
+        }
+        break;
+    case 6:
+        *(s16 *)(rec + 0x44) = -0x2A;
+        *(s16 *)(rec + 0x46) = 0;
+        *(s16 *)(rec + 0x48) = 0;
+        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+        func_8003EE68(rec);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EE68);
 
