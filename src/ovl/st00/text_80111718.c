@@ -1790,18 +1790,25 @@ void func_80113EA4(StgRec *arg0) {
 
 extern u32 D_8011CAE4[];
 
+/* The per-frame handler of an effect record that has hit points and a colour (called through the object call slot D_8011A6CC with the record): runs the handler
+ * D_8011CAE4[byte +8] on it (row 0 is func_80113F2C, the set-up, which moves the byte to 1: func_80113FEC, the per-frame step; row 2 is func_80114148) and then clears
+ * the hit word +0x30, so each frame's damage starts from nothing. */
 void func_80113EE0(ObjHdr *hdr) {
-    StgRec *arg0 = (StgRec *)hdr;
+    StgRec *obj = (StgRec *)hdr;
 
-    PS1_FN(StgFn, D_8011CAE4[arg0->f08])(arg0);
-    arg0->f30 = 0;
+    PS1_FN(StgFn, D_8011CAE4[obj->f08])(obj);
+    obj->f30 = 0;
 }
 
 void func_80113FEC(StgRec *);
 
+/* The set-up of that record (row 0 of D_8011CAE4): the 3x3 matrix at +0x18 gets 0x1000 on its diagonal and zeros elsewhere, the hit word +0x30 and the word +0x34
+ * are cleared, record flag bits 1 and 2 are set, func_8002F9C4 runs on the record, the colour +0x40 is grey 0x808080, the flag halfword +0x2C is 0xE (bit 1: takes
+ * damage, bit 2: glow effect, bit 3: colour held grey), the rows move to 1 (+8) and 0 (+9), and the hit points +0x44 are 0x22 when the high nibble of the byte +3 is
+ * not 0, else 0xA0. The halfword +0x46 takes the record's +0x3E. Ends with one run of the per-frame step. */
 void func_80113F2C(StgRec *obj) {
-    u32 *p;
-    s32 hi;
+    u32 *words;
+    s32 variant;
 
     *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
     obj->f1C = 0;
@@ -1812,18 +1819,18 @@ void func_80113F2C(StgRec *obj) {
     obj->f30 = 0;
     obj->f34 = 0;
     obj->f00 |= 6;
-    p = &obj->f2C;
+    words = &obj->f2C;
     func_8002F9C4((u8 *)obj, 0);
-    hi = obj->f03 & 0xF0;
+    variant = obj->f03 & 0xF0;
     obj->f40 = 0x808080;
     *(s16 *)&obj->f2C = 0xE;
     obj->f08 = 1;
     obj->f09 = 0;
     ((StgStateHw *)obj)->state_f0B = 0;
-    obj->f44 = hi ? 0x22 : 0xA0;
+    obj->f44 = variant ? 0x22 : 0xA0;
     obj->f46 = *(u16 *)((u8 *)obj + 0x3E); /* PS1-layout */
-    p[1] = 0;
-    p[2] = 0;
+    words[1] = 0;
+    words[2] = 0;
     func_80113FEC(obj);
 }
 
@@ -1831,6 +1838,10 @@ s32 func_80114370(StgRec *);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011CAF0[], D_8011CAF8[], D_8011CB00[];
 
+/* The per-frame step of that record (row 1 of D_8011CAE4): flag bit 3 of +0x2C resets the colour to grey; a random halfword goes to +0x2E; flag bit 1 takes the
+ * damage (func_80114370); the state handler D_8011CAF0[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
+ * -1, and flag bit 2 of +0x2C starts the glow effect func_800341BC on the point lifted by 0x80, the high nibble of +3 picking its two table words D_8011CB00 and
+ * D_8011CAF8. */
 void func_80113FEC(StgRec *obj) {
     if (*(u16 *)&obj->f2C & 8) {
         obj->f40 = 0x808080;
@@ -1852,18 +1863,25 @@ void func_80113FEC(StgRec *obj) {
     }
 }
 
-void func_80114148(StgRec *arg0) {
-    func_80031A4C((u8 *)arg0);
+/* Row 2 of D_8011CAE4: calls func_80031A4C on the record (the call the dying state also makes at its end). */
+void func_80114148(StgRec *obj) {
+    func_80031A4C((u8 *)obj);
 }
 
-void func_80114168(StgRec *arg0) {
+/* State 0 of D_8011CAF0, the live state: nothing to do (func_80114370 sends the record to state 1 when its hit points run out). */
+void func_80114168(StgRec *obj) {
 }
 
 void func_80052528(s32);
 extern VECTOR D_8011CB08;
 
+/* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls func_80052528 on
+ * the record and spawns a kind-5 effect (0x80, 0x42) at the record's point lifted by 0x80; phase 1 counts +0xC down from 1 and, at 0, moves on with the colour
+ * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls func_80031A4C on the record
+ * and func_80047228 on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
+ * flag func_8001DA8C numbered by +0x46. */
 void func_80114170(StgRec *obj) {
-    u8 *q = (u8 *)&obj->f2C;
+    u8 *flag_hw = (u8 *)&obj->f2C;
     StgFx *e;
     s8 cnt;
 
@@ -1903,7 +1921,7 @@ void func_80114170(StgRec *obj) {
             if ((obj->f03 & 0xF) == 2) {
                 func_8001DA8C(obj->f46);
             }
-            func_80047228(obj, &obj->f38, *(u16 *)(q + 2) & 1);
+            func_80047228(obj, &obj->f38, *(u16 *)(flag_hw + 2) & 1);
             return;
         }
         obj->f40 += 0xFFDFDFE0;
@@ -1914,6 +1932,9 @@ void func_80114170(StgRec *obj) {
     }
 }
 
+/* The damage taken by that record (called from func_80113FEC when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
+ * and the source (mask 0x1C000000). No damage: nothing happens; damage from another source: sound 0xA3; else the hit points +0x44 go down by it, at or below 0 the
+ * record goes to state 1 (the dying state), clears flag bit 1 and plays 0xA2 (otherwise 0xA0), and the colour +0x40 flashes white. */
 s32 func_80114370(StgRec *obj) {
     u32 hit;
     s32 amount;
