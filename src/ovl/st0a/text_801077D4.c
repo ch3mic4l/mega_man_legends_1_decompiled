@@ -13,6 +13,7 @@
 #include "actoranim.h"
 #include "nearobj.h"
 #include "actorhelpers.h"
+#include "stgqueue.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
@@ -263,7 +264,147 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 void func_80107428(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_801077D4);
+void func_80107700(StgRec *);
+void func_80107EEC(u8 *arg0, u8 arg1);
+void func_80107ECC(u8 *arg0, u8 arg1);
+s32 func_801080B8(StgRec *arg0, u32 *arg1);
+void func_80107D7C(StgRec *arg0, s32 arg1);
+void func_80107E04(StgRec *arg0);
+void func_80108044(StgRec *arg0, s32 arg1);
+
+void func_801077D4(StgRec *arg0) {
+    u32 sp10;
+    s32 turn;
+    s32 t1;
+    s32 t2;
+    s32 t3;
+    s32 t;
+    u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f08) {
+    case 0:
+        func_80107700(arg0);
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_80107EEC((u8 *)arg0, 0U);
+        func_80107ECC((u8 *)arg0, 1U);
+        arg0->f08 = 1;
+        break;
+    case 1:
+        arg0->f54 = (arg0->f54 + *(u16 *)(sub + 0x18)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
+        arg0->f58 = (arg0->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF;
+        if (func_801080B8(arg0, &sp10) & 0xFF) {
+            return;
+        }
+        t1 = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = t1;
+        arg0->f20 = t1 << 0x10;
+        if (sp10 != 0) {
+            func_80107D7C(arg0, sp10);
+        }
+        func_80107E04(arg0);
+        func_80032488(arg0);
+        if (arg0->f09 == 0) {
+            arg0->f08 = 2;
+        } else {
+            arg0->f09 = arg0->f09 - 1;
+        }
+        break;
+    case 2:
+        if (arg0->f09 == 0xA) {
+            func_80107D7C(arg0, 0);
+            arg0->f08 = 1;
+            arg0->f09 = rand() & 0x3F;
+        }
+        func_80107E04(arg0);
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 3:
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f64);
+        sp10 = turn;
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if (func_801080B8(arg0, &sp10) & 0xFF) {
+            return;
+        }
+        t2 = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = t2;
+        arg0->f20 = t2 << 0x10;
+        if (sp10 != 0) {
+            func_80107D7C(arg0, sp10);
+        }
+        func_80107E04(arg0);
+        goto animate;
+    case 4:
+        if (arg0->fA4 == 0 || arg0->fA4 == 8) {
+            func_8001A050(0x109, &arg0->pos);
+            func_800322A8((u8 *)arg0, 4, 0);
+            func_80107EEC((u8 *)arg0, 1U);
+            func_80107ECC((u8 *)arg0, 1U);
+            arg0->f46 = -0x100;
+            arg0->f74 = 1;
+            arg0->f08 = arg0->f08 + 1;
+        } else {
+            func_80032488(arg0);
+        }
+        if (func_801080B8(arg0, &sp10) & 0xFF) {
+            return;
+        }
+        t3 = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = t3;
+        arg0->f20 = t3 << 0x10;
+        if (sp10 != 0) {
+            func_80107D7C(arg0, sp10);
+        }
+        break;
+    case 5:
+        if (arg0->fA7 < 0) {
+            func_800322A8((u8 *)arg0, 3, 0);
+            func_80107EEC((u8 *)arg0, 1U);
+            func_80107ECC((u8 *)arg0, 0U);
+            arg0->f08 = arg0->f08 + 1;
+        } else {
+            func_80032488(arg0);
+        }
+        if (func_801080B8(arg0, &sp10) & 0xFF) {
+            return;
+        }
+        if (sp10 != 0) {
+            func_80107D7C(arg0, sp10);
+        }
+        break;
+    case 6:
+        arg0->f56 = (arg0->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
+        sp10 = (s16)func_80048E6C((u8 *)arg0) - 0x258;
+        if (sp10 < (u32)arg0->pos.y) {
+            arg0->f46 = -0x100;
+        } else if ((u32)arg0->pos.y < sp10) {
+            arg0->f46 = 0x40;
+        } else {
+            arg0->f46 = 0;
+        }
+        if (func_801080B8(arg0, &sp10) & 0xFF) {
+            return;
+        }
+        if (sp10 != 0 || (arg0->f09 & 0x3F) == 0) {
+            func_80107D7C(arg0, sp10);
+        }
+        func_80108044(arg0, sp10);
+        arg0->f09 = arg0->f09 + 1;
+        goto animate;
+    case 8:
+        t = func_80031D5C(arg0->f66, arg0->f56, arg0->f64);
+        sp10 = t;
+        arg0->f56 = (arg0->f56 + t) & 0xFFF;
+        if (t == 0) {
+            arg0->f08 = 6;
+        }
+    animate:
+        func_80032488(arg0);
+        break;
+    }
+    *(u32 *)sub = 0;
+}
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_80107700(StgRec *);
@@ -438,7 +579,6 @@ void func_8010818C(StgRec *arg0) {
     PS1_FN(StgFn, D_80116130[arg0->f08])(arg0);
 }
 
-s32 func_8001A050(s16 arg0, StgPos *arg1);
 void func_80108228(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
