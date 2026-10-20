@@ -627,7 +627,21 @@ lane5_wanted=0
 
 # Step 2: close any live coder / coder2 / coder3 / coder4 / coder5 / reviewer .. reviewer5 panes so the team restarts fresh.
 # The optional workers only when they are part of this run: a disabled or workless one is the user's own pane to
-# leave alone.
+# leave alone. The main workers fail closed (a pane that cannot be proven or closed stops the run); lane 5's three do not: a
+# lane-5 pane that cannot be cleared safely is a WARN, it and its record are kept, and lane 5 is not rebuilt this run
+# (lane5_block), so the main team still comes up.
+is_lane5_name() {
+  [[ "$1" == "$CODER5_NAME" || "$1" == "$REVIEWER4_NAME" || "$1" == "$REVIEWER5_NAME" ]]
+}
+# lane5_block WHY: lane 5 is out of this run from here on: its three workers count as switched off, so the orphan pass keeps the
+# records of their live panes and no later step builds, starts or briefs them.
+lane5_block() {
+  log "WARN: lane 5: $1 (non-fatal); keeping the old lane-5 panes and their records, and building the team without lane 5 this run"
+  coder5_enabled=0
+  reviewer4_enabled=0
+  reviewer5_enabled=0
+  lane5_wanted=0
+}
 declare -A closed_pane_ids=()
 close_names=("$CODER_NAME")
 [[ "$coder2_enabled" == "1" ]] && close_names+=("$CODER2_NAME")
@@ -644,11 +658,21 @@ list_json="$(run_herdr herdr agent list)" || die "herdr agent list"
 # the whole list must parse (strict_list): a half-read registry is not a basis for closing anything
 agents_json="$(printf '%s' "$list_json" | strict_list agents)" || die "herdr agent list: unusable answer; closing nothing"
 for name in "${close_names[@]}"; do
+  if is_lane5_name "$name" && [[ "$lane5_wanted" != "1" ]]; then
+    log "leaving any existing $name alone (lane 5 is not rebuilt this run)"
+    continue
+  fi
   holders="$(printf '%s' "$agents_json" | jq -c --arg n "$name" '[.[] | select(.name == $n)]')"
   case "$(printf '%s' "$holders" | jq 'length')" in
     0) log "no existing $name agent"; continue ;;
     1) ;;
-    *) die "more than one agent holds the name $name: $holders; closing nothing" ;;
+    *)
+      if is_lane5_name "$name"; then
+        lane5_block "more than one agent holds the name $name: $holders; closing none of them"
+        continue
+      fi
+      die "more than one agent holds the name $name: $holders; closing nothing"
+      ;;
   esac
   pane_id="$(printf '%s' "$holders" | jq -r '.[0].pane_id')"
   terminal_id="$(printf '%s' "$holders" | jq -r '.[0].terminal_id')"
@@ -656,13 +680,19 @@ for name in "${close_names[@]}"; do
   # the list only discovers the holder: the close needs a fresh read showing this pane_id, this terminal_id AND the
   # name $name still registered on it (a newer registration that names another agent contradicts the list), and the pane
   # not our own and not the (maybe-)automater; a pane that cannot be proven is not closed, and then the run stops
-  # rather than build a second team beside it
+  # rather than build a second team beside it (lane 5: it stops lane 5 only)
   rc=0
   safe_close "$pane_id" "$terminal_id" "$name" "existing $name" || rc=$?
   case "$rc" in
     0) closed_pane_ids["$pane_id"]=1 ;;
     2) ;;
-    *) die "existing $name pane $pane_id could not be closed safely (identity not proven or close failed); stopping" ;;
+    *)
+      if is_lane5_name "$name"; then
+        lane5_block "existing $name pane $pane_id could not be closed safely (identity not proven or close failed)"
+        continue
+      fi
+      die "existing $name pane $pane_id could not be closed safely (identity not proven or close failed); stopping"
+      ;;
   esac
 done
 
@@ -724,7 +754,14 @@ if [[ -s "$STATE_FILE" ]]; then
           log "WARN: orphan $old_role pane $old_pane_id could not be proven ours (lookup failed or unusable, or another agent is on it); keeping its record"
           kept_records+=("$old_role $old_pane_id $old_terminal_id")
           ;;
-        3) die "herdr pane close $old_pane_id (orphan $old_role)" ;;
+        3)
+          if is_lane5_name "$old_role"; then
+            kept_records+=("$old_role $old_pane_id $old_terminal_id")
+            lane5_block "orphan $old_role pane $old_pane_id could not be closed"
+          else
+            die "herdr pane close $old_pane_id (orphan $old_role)"
+          fi
+          ;;
       esac
     fi
   done < "$STATE_FILE"

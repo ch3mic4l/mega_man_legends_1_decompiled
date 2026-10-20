@@ -49,7 +49,7 @@ w9:t5, labelled, no state record; `lane5_foreign` ("shell"|"agent") puts a pane 
 if `lane5_hand` is empty); `lane5_second_tab` adds a second tab with the label; `own_tab_label` labels the orchestrator's own tab.
 The stub models `tab list` (labels, per workspace), `tab create` (a root pane per new tab, w9:t101..) and herdr's closing of a tab with its
 last pane; `tab_list_mode` ("fail"|"invalid"), `tab_create_fails` and `tab_create_mode` ("no_terminal"|"wrong_label"|"no_root_pane")
-break them.
+break them. `close_fail_panes` makes `pane close` of those panes fail.
 
 Cases: a reviewer brief that fails agent_not_found restarts Codex in our pane and re-briefs, but only when the
 name is truly unheld; otherwise (or after the attempt bound) it dies. agent_name_taken held by our own pane recovers; held by another pane dies (and never clears
@@ -341,6 +341,8 @@ STUB = textwrap.dedent(
         out({"tab": {"tab_id": tab, "workspace_id": "w9", "label": label, "number": len(st["tabs"]), "pane_count": 1,
                      "focused": False, "agent_status": "unknown"}, "root_pane": root})
     elif cmd == ["pane", "close"]:
+        if args[2] in st["close_fail_panes"]:
+            fail("close_failed", "simulated")
         st["panes"].pop(args[2], None)
         st["agents"] = [a for a in st["agents"] if a["pane_id"] != args[2]]
         for t_ in list(st["tabs"]):
@@ -499,7 +501,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None,
              flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0,
              coder5=None, reviewer4=False, reviewer5=False, lane5_hand=(), lane5_foreign=None, lane5_second_tab=False,
-             tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None):
+             tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=()):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -596,7 +598,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "flip_on_agent_get": dict(flip_on_agent_get or {}), "after_brief": dict(after_brief or {}),
         "rebind_name_on_prompt": rebind_name_on_prompt, "layout_edit": layout_edit, "on_layout": on_layout,
         "tab_labels": tab_labels, "ntab": 100, "tab_list_mode": tab_list_mode, "tab_create_fails": tab_create_fails,
-        "tab_create_mode": tab_create_mode,
+        "tab_create_mode": tab_create_mode, "close_fail_panes": list(close_fail_panes),
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -2922,7 +2924,7 @@ def unsafe_herdr_calls(text):
 _WRITE_FAILURE = "the failure text of a guarded write (tests assert it); it runs nothing"
 TEXTUAL_EXEMPT = {
     '*) log "$4: herdr pane close $1 failed (exit $rc)"; return 3 ;;': _WRITE_FAILURE,
-    '3) die "herdr pane close $old_pane_id (orphan $old_role)" ;;': _WRITE_FAILURE,
+    'die "herdr pane close $old_pane_id (orphan $old_role)"': _WRITE_FAILURE,
     'log "WARN: ${tag}layout: herdr pane resize failed (exit $ec); leaving the layout as is"': _WRITE_FAILURE,
     '|| die "herdr tab create ($LANE5_TAB_LABEL)"': _WRITE_FAILURE,
     '|| die "herdr pane split ($label)"': _WRITE_FAILURE,
@@ -3892,3 +3894,78 @@ def test_lane5_orphans_are_closed_by_record_and_kept_when_the_worker_is_off(tmp_
     assert proc.returncode == 0, proc.stderr
     assert "w9:p90" not in closes(st) and "leaving recorded mml-reviewer4 pane w9:p90 alone (mml-reviewer4 is not part of this run)" in proc.stderr
     assert "mml-reviewer4 w9:p90 term_90\n" in (off / "cache" / "mml-team.panes").read_text()
+
+
+# ---- r2 review fixes (m7-teamlane5-r1-review.md) ----
+
+OLD_MAIN = [("mml-coder", "w9:p80"), ("mml-reviewer", "w9:p81")]   # the previous run's main workers, found by name and closed
+
+
+def main_team_is_up(proc, st):
+    """The main team came up beside whatever lane 5 did: the old main workers are gone, new ones are started."""
+    assert proc.returncode == 0, proc.stderr
+    assert {"w9:p80", "w9:p81"} <= set(closes(st)) and "w9:p80" not in st["panes"] and "w9:p81" not in st["panes"]
+    assert [agent_pane(st, n) for n in ("mml-coder", "mml-reviewer")] == ["w9:p11", "w9:p12"]
+    assert tab_shape(st) == MAIN_ONLY and not tab_creates(st)
+
+
+def lane5_off_in_the_log(proc):
+    assert "coder5=<none> reviewer4=<none> reviewer5=<none>" in proc.stderr.splitlines()[-1]
+
+
+@pytest.mark.parametrize("how", ["lookup", "close"])
+def test_an_old_lane5_pane_that_cannot_be_cleared_is_a_warn_and_the_main_team_comes_up(tmp_path, how):
+    # P1: reviewer4's old pane (hand-made tab, no record) cannot be proven (its `agent get` is unusable) or its close fails
+    kw = dict(agent_get_modes={"w9:p71": "invalid_json"}) if how == "lookup" else dict(close_fail_panes=["w9:p71"])
+    proc, st = run_team(tmp_path, lane5_hand=HAND_MADE, extra_agents=OLD_MAIN, extra_in_tab=True, **kw, **LANE5)
+    main_team_is_up(proc, st)
+    assert "WARN: lane 5: existing mml-reviewer4 pane w9:p71 could not be closed safely" in proc.stderr
+    assert "building the team without lane 5 this run" in proc.stderr
+    # coder5 (before it in the order) was cleared; reviewer4's pane and the one after it are left alone; nothing is rebuilt
+    assert "w9:p70" in closes(st) and "w9:p72" not in closes(st) and {"w9:p71", "w9:p72"} <= set(st["panes"])
+    assert "leaving any existing mml-reviewer5 alone" in proc.stderr
+    assert set(st["tabs"]) == {"w9:t1", "w9:t5"} and not [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder5"]]
+    assert agent_pane(st, "mml-coder5") is None and agent_pane(st, "mml-reviewer5") == "w9:p72"
+    lane5_off_in_the_log(proc)
+
+
+def test_two_agents_holding_a_lane5_name_are_a_warn_and_the_main_team_comes_up(tmp_path):
+    proc, st = run_team(tmp_path, lane5_hand=HAND_MADE, extra_agents=OLD_MAIN + [("mml-reviewer4", "w9:p85")], **LANE5)
+    main_team_is_up(proc, st)
+    assert "WARN: lane 5: more than one agent holds the name mml-reviewer4" in proc.stderr
+    assert "w9:p71" in st["panes"] and "w9:p85" in st["panes"]
+    lane5_off_in_the_log(proc)
+
+
+def test_a_lane5_orphan_that_cannot_be_closed_is_a_warn_keeps_its_record_and_the_main_team_comes_up(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=OLD_MAIN + [("mml-reviewer4", "w9:p90")],
+                        orphans=[("mml-reviewer4", "w9:p90", "term_90")], close_fail_panes=["w9:p90"], **LANE5)
+    main_team_is_up(proc, st)
+    # the name pass cannot close it either: the same WARN, and the orphan pass then keeps the record and the pane
+    assert "WARN: lane 5: existing mml-reviewer4 pane w9:p90 could not be closed safely" in proc.stderr
+    assert "w9:p90" in st["panes"]
+    assert "mml-reviewer4 w9:p90 term_90\n" in (tmp_path / "cache" / "mml-team.panes").read_text()
+    lane5_off_in_the_log(proc)
+
+
+def test_an_orphan_pass_close_failure_of_a_lane5_pane_is_a_warn_keeps_its_record_and_the_main_team_comes_up(tmp_path):
+    # the orphan is a bare shell with no agent name (w9:p999 in the stub): only the record finds it, and the close itself fails
+    proc, st = run_team(tmp_path, extra_agents=OLD_MAIN, extra_in_tab=True, orphans=[("mml-reviewer5", "w9:p999", "term_999")],
+                        close_fail_panes=["w9:p999"], **LANE5)
+    main_team_is_up(proc, st)
+    assert "closing orphaned mml-reviewer5 pane w9:p999" in proc.stderr
+    assert "WARN: lane 5: orphan mml-reviewer5 pane w9:p999 could not be closed (non-fatal)" in proc.stderr
+    assert "w9:p999" in st["panes"] and "mml-reviewer5 w9:p999 term_999\n" in (tmp_path / "cache" / "mml-team.panes").read_text()
+    lane5_off_in_the_log(proc)
+
+
+@pytest.mark.parametrize("old,kw", [
+    (("mml-coder", "w9:p80"), dict(agent_get_modes={"w9:p80": "invalid_json"})),
+    (("mml-reviewer", "w9:p81"), dict(close_fail_panes=["w9:p81"])),
+])
+def test_an_old_main_worker_that_cannot_be_cleared_is_still_fatal_with_lane5_on(tmp_path, old, kw):
+    # the main workers keep their fail-closed behaviour: nothing of the team is built beside a pane that was not cleared
+    proc, st = run_team(tmp_path, extra_agents=OLD_MAIN, extra_in_tab=True, **kw, **LANE5)
+    assert proc.returncode != 0
+    assert f"FAILED: existing {old[0]} pane {old[1]} could not be closed safely" in proc.stderr
+    assert not [c for c in st["calls"] if c[:2] in (["agent", "start"], ["tab", "create"])]
