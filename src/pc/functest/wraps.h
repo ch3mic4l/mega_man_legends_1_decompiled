@@ -147,6 +147,8 @@ enum {
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
     /* func_80048A40.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
     FTG_39820,
+    /* st00_func_8010A844.c (a stage object's set-up, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
+    FTG_49448,
     FTG_N
 };
 

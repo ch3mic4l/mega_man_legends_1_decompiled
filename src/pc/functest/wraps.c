@@ -405,6 +405,9 @@ FTG_V(FTG_346C, func_8003346C, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_6478, func_80036478, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
 FTG_V(FTG_F9C4, func_8002F9C4, (u8 * a, u8 * b), (a, b), a, b, 0)
 
+/* st00 func_8010A844 (src/pc/functest/st00_func_8010A844.c): the height probe, the generic hook again (the others are above) */
+FTG_R(FTG_49448, func_80049448, (u8 * a), (a), a, 0, 0)
+
 /* the callees of func_80016798 (src/pc/functest/func_80016798.c) that no other test replaces: the generic hook again */
 FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
 FTG_V(FTG_B33C, func_8001B33C, (void), (), 0, 0, 0)
