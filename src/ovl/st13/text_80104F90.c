@@ -559,8 +559,8 @@ void func_801070D8(StgRec *arg0) {
 
 void func_8010710C(void) {}
 
-void func_80107114(u8 *arg0) {
-    func_80031A4C(arg0);
+void func_80107114(StgRec *arg0) {
+    func_80031A4C((u8 *)arg0);
 }
 
 void func_80107134(void) {}

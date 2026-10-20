@@ -103,7 +103,7 @@ void func_80106E10(void);
 extern u32 D_80117784[];
 void func_80106F6C(StgRec *arg0);
 void func_8010710C(void);
-void func_80107114(u8 *arg0);
+void func_80107114(StgRec *arg0);
 void func_80107134(void);
 void func_80107318(StgRec *);
 void func_80107338(StgRec *);
