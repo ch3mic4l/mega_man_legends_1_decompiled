@@ -1797,7 +1797,35 @@ void func_80113EE0(ObjHdr *hdr) {
     arg0->f30 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113F2C);
+void func_80113FEC(StgRec *);
+
+void func_80113F2C(StgRec *obj) {
+    u32 *p;
+    s32 hi;
+
+    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+    obj->f1C = 0;
+    obj->f20 = 0x1000;
+    obj->f24 = 0;
+    obj->f28 = 0x1000;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
+    obj->f00 |= 6;
+    p = &obj->f2C;
+    func_8002F9C4((u8 *)obj, 0);
+    hi = obj->f03 & 0xF0;
+    obj->f40 = 0x808080;
+    *(s16 *)&obj->f2C = 0xE;
+    obj->f08 = 1;
+    obj->f09 = 0;
+    ((StgStateHw *)obj)->state_f0B = 0;
+    obj->f44 = hi ? 0x22 : 0xA0;
+    obj->f46 = *(u16 *)((u8 *)obj + 0x3E); /* PS1-layout */
+    p[1] = 0;
+    p[2] = 0;
+    func_80113FEC(obj);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113FEC);
 
