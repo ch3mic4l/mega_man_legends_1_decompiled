@@ -846,8 +846,6 @@ void func_80107B88(u8 *arg0) {
     func_80031824(arg0);
 }
 
-extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 void func_801081EC(StgRec *);
 
 void func_80107BA8(StgRec *arg0) {
