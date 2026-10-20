@@ -862,7 +862,9 @@ typedef struct {
     s16 f04;        /* 0x04 (0x444) */
     s16 f06;        /* 0x06 */
     s16 f08;        /* 0x08 (0x448) */
-    u8 pad0A[0x46];
+    u8 pad0A[0x2E];
+    StgPos f38;     /* 0x38 (0x478) */
+    StgPos32 f40;   /* 0x40 (0x480) */
     s16 f50;        /* 0x50 (0x490) */
     u8 f52;         /* 0x52 */
     u8 f53;         /* 0x53 */
@@ -1140,7 +1142,108 @@ void func_8011A8A8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011B000);
+s32 func_8011E9E8(StgPos *);
+
+void func_8011B000(StgRec *arg0) {
+    StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    StgPos *pos;
+    StgFx *fx;
+    s16 y;
+    s16 n;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state += 1;
+        arg0->fAC = 1;
+        t->f50 = -0x60;
+        t->f04 = 0x1E;
+        t->f00 |= 0x20;
+        t->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA];
+        t->f53 = 0;
+        t->f52 = 0;
+        if (func_8011E9E8((StgPos *)D_800B51C4) != 0) {
+            t->f38 = *(StgPos *)D_800B51C4;
+        } else {
+            t->f40.y = (s32)0xFF3F0000;
+            t->f40.x = 0;
+            t->f40.z = 0x04000000;
+            func_80030150((s32 *)&t->f40, (s16 *)&t->f38);
+            func_8002FFC4((s16 *)&t->f38, (s32 *)&t->f40, func_80031198((SVECTOR *)&t->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (func_80030374((s16 *)&t->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
+        }
+        pos = &arg0->pos;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)pos, (SVECTOR *)&t->f38, arg0->f56, 0x800)) & 0xFFF;
+        arg0->f4C = func_80030374((s16 *)pos, (s16 *)&t->f38) / (t->f04 + 2);
+        func_8001A050(0x1D5, pos);
+        break;
+    case 1:
+        /* the countdown is unsigned: both reads are lhu, and the second comes after the f4E store (different base, so no merge) */
+        arg0->f4E = (0x10 - (u16)t->f04) * 4;
+        n = (u16)t->f04 - 1;
+        t->f04 = n;
+        func_8002FEA4((u8 *)arg0, arg0->f4C * 0x10, arg0->f4E * 0x10, 0);
+        if (arg0->fA7 < 0) {
+            /* fAC is a u8 step counter here (StgRec declares it s8): the byte is read and compared unsigned */
+            if (*(u8 *)&arg0->fAC != 4) {
+                *(u8 *)&arg0->fAC += 1;
+                if (*(u8 *)&arg0->fAC == 4) {
+                    t->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xC];
+                    t->f52 = 1;
+                }
+            }
+        }
+        y = func_80048E6C((u8 *)arg0);
+        if (y < arg0->pos.y) {
+            ((StgMove *)arg0)->fix.y = y << 16;
+            arg0->pos.y = y;
+            arg0->fAC = 5;
+            arg0->state += 1;
+            t->f04 = 0;
+            t->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA];
+            t->f52 = 0;
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->f2 = 0x80;
+                fx->f3 = 6;
+                fx->kind = 5;
+                fx->f0F = 2;
+                fx->f38 = arg0->pos;
+                fx->f38.y = func_80048E6C((u8 *)arg0);
+                func_8001A050(0x1E0, &arg0->pos);
+                func_8001A050(0x1D6, &arg0->pos);
+            }
+        }
+        break;
+    case 2:
+        if (!(t->f04 & 3)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x1D;
+                fx->f3 = 0x41;
+                fx->f0C = 1;
+                fx->f0D = 2;
+                fx->f0E = 0;
+                fx->f38 = arg0->pos;
+                fx->f38.x = (u16)(fx->f38.x - 0x100 + (rand() & 0x1FF));
+                fx->f38.y = func_80048E6C((u8 *)arg0);
+                fx->f38.z = (u16)(fx->f38.z - 0x100 + (rand() & 0x1FF));
+                func_800398F8(0x1E, 0x800, 0xC00, (u8 *)&fx->f38);
+            }
+        }
+        t->f04 += 1;
+        if (arg0->fA7 < 0) {
+            arg0->state += 1;
+            t->f04 = 0xA;
+        }
+        break;
+    case 3:
+        t->f04 -= 1;
+        if (t->f04 < 0) {
+            t->f00 |= 1;
+        }
+        break;
+    }
+}
 
 void func_8011B4B4(StgRec *arg0) {
     StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
