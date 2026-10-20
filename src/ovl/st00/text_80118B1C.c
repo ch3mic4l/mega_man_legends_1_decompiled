@@ -557,7 +557,7 @@ void func_80113BF0(StgRec *arg0);
 void func_80113E10(StgRec *arg0);
 void func_80113E9C(StgRec *arg0);
 void func_80113EA4(StgRec *arg0);
-void func_80114148(u8 *arg0);
+void func_80114148(StgRec *arg0);
 extern u32 D_8011CB18[];
 void func_80114424(StgRec *arg0);
 typedef struct { s8 tag; u8 pad1[7]; u32 f8; u8 padC[4]; } StgRow;
