@@ -1040,3 +1040,6 @@ m7-swfix3 (swfix lane): the functions converted this round got comments and read
 | `st19 0x80109304`, `st10 0x80109E50`, `st06 0x8011B998`, `st17 0x8010FEC4`, `st0b 0x8010EC84` | same | func | kept: the per-frame step of a homing projectile (0x2C-byte table row by `f03`; locals `proj`, `heading`, `dir`, `to_target`, `hit`, `speed`, `speed_max`, `turn_a`, `turn_b`) |
 | `st09 0x801144E8` | same | func | kept: the per-frame step of a record that follows its parent's vector and matrix (locals `obj`, `tail`) |
 | `st09 0x80114A10`, `st0b 0x8010F0FC`, `0x8010F158`, `0x8010F1B4`, `0x8010F1D4` | same | func | kept: empty or one-call table handlers; the parameter is the `StgRec *` the tables pass |
+| `st09 0x80111650` | same | func | kept: the stage-9 spawn/hit step (locals `actor`, `seq`, `effect`, `saved_pos`, `saved_fix`, `player`, `linked`, `frames`, `step`; comment added) |
+| `st1a 0x8011B000` | same | func | kept: the per-frame step of a stage-1A object with the `StgTail440C` block (locals `obj`, `tail`, `obj_pos`, `effect`, `ground_y`, `count`; comment added) |
+| `st08 0x801105AC` | same | func | kept: the step handler (steps 0..9) of a stage-8 object that walks the table `D_80114230` by the round counter `D_800C1C60` and shows numbered messages; locals `verdict`, `round_ptr`, `round_bump`, parameter `obj`; the scene is not identified |
