@@ -280,6 +280,14 @@ extern u32 D_80122898;
 extern u32 D_8012289C;
 extern u32 D_801228A0;
 
+/* The state machine of an opening scene controlled by TitleCtl `h` (two sprite objects, h->obj and h->f28; the step number is h->sub, 0..22; the scene is not
+ * identified). Steps 0, 1, 4, 7, 14 and 17 run word 1 of the current callback record h->cb on the controller; step 0 moves on when D_800C1B11 is 2 and both sprite objects
+ * have started (f08), the others when the record's first byte is 0xFF (step 4 clears bit 1 of the player's f00, step 7 sets it). Steps 3, 6, 13 and 16 wait for pad bit 27 of
+ * D_80098A58 to clear and then, like step 0, call func_8001F1DC and select a new D_800BC7F0 value and the record D_80122754 (step 16 also clears D_800B55F8); steps 9 and
+ * 11 only wait for the pad bit. Steps 2, 5, 8, 10, 12, 15 and 18 start one of the sounds func_80053A08(0, 0xC..0x12) and note which sprite object (h->f0A, 1 or 2) speaks.
+ * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for D_80098A72 to reach 0, calls func_80017C30(1) and goes on; step 21 waits for it again;
+ * step 22 shuts the scene down (frees both sprite objects, runs func_801010E4, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
+ * (func_8001DE84) with f0B bit 7 clear jumps to step 20 and sets f0B |= 0x81. */
 void func_80101470(TitleCtl *h) {
     switch (h->sub) {
     case 0:
