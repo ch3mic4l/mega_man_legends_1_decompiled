@@ -514,6 +514,41 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A2D4);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A448);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A68C);
+extern u32 D_8011C178[];
+void func_80032304(u8 *, s32, s32);
+void func_8003346C(u8 *);
+
+/* The per-frame wrapper of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_8010226C, whose group is at +0x328, with the state handler row
+ * D_8011C178): remembers the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random
+ * halfword at +0x4E2, runs the handler, restarts the animation (func_80032304) if it changed it or else steps it (func_80032538), copies the group's halfword +0x38 to
+ * scratchpad 0x13C, runs func_8003346C, func_8002C8CC with 0x80 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 8, copies the 8 bytes at
+ * +0x180 to +0x4EC and starts the effect func_800341BC on them. Clears the word +0x4F4. */
+void func_8010A68C(StgRec *arg0) {
+    u8 *s;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x4E2) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011C178[arg0->f08])(arg0);
+    s = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
+        func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032538(arg0);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(s + 0x38);
+    func_8003346C((u8 *)arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (*(u16 *)s & 8)) {
+        *(P8 *)(s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_800341BC(s + 0xC, 0x50, 0, 0x8000, ((u8 *)arg0)[1], s + 0x14, *(u16 *)(s + 8) | 0x5880000, 0x800000, 0);
+    }
+    *(u32 *)(s + 0x14) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A844);
