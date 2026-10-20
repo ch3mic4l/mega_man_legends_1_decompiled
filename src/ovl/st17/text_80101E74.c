@@ -182,7 +182,29 @@ void func_801028D0(u8 *h, s32 arg1) {
     packet[8] = 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102974);
+extern u8 D_8011AF44[];
+
+void func_80102974(u8 *h, s32 arg1) {
+    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
+    u32 id;
+    u32 e;
+    u32 *packet;
+    u32 w;
+
+    id = D_8011AF44[p->life >> 2];
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    e = p->fE;
+    packet[3] = id | 0x3D480000;
+    packet[5] = (id + 0x1F) | 0x4E0000;
+    packet[7] = id | 0x1F00;
+    packet[9] = (id + 0x1F) | 0x1F00;
+    packet[4] = e;
+    w = (u16)p->f8;
+    packet[8] = 8;
+    packet[6] = w;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102A44);
 

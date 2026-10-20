@@ -323,7 +323,8 @@ extern u8 D_8011B534[];
 
 /* A 16-byte effect entry (PS1-layout: only the fields seen). */
 typedef struct {
-    u8 pad00[0x5];
+    u8 pad00[0x4];
+    u8 f04;         /* 0x04 */
     u8 f05;         /* 0x05 */
     s16 f06;        /* 0x06 */
     u16 f08;        /* 0x08 */
@@ -353,6 +354,48 @@ void func_801068EC(void *h, s32 arg1) {
     p[8] = 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801069BC);
+void func_801069BC(void *h, s32 arg1) {
+    StgGlowEnt *arg0 = (StgGlowEnt *)h;
+    u32 id;
+    u32 e;
+    u32 *p;
+    u32 w;
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106AA0);
+    if (arg0->f04 < 2U) {
+        id = D_8011B534[arg0->f06 >> 2];
+        p = func_8002D464();
+        p[1] = arg1 - arg0->f05 * 0x10101;
+        p[2] = arg0->f0A | ((u32)arg0->f0C << 16);
+        e = arg0->f0E;
+        p[3] = id | 0x3D480000;
+        p[5] = (id + 0x1F) | 0x4E0000;
+        p[7] = id | 0x1F00;
+        p[9] = (id + 0x1F) | 0x1F00;
+        p[4] = e;
+        w = arg0->f08;
+        p[8] = 8;
+        p[6] = w;
+    }
+}
+
+void func_80106AA0(void *h, s32 arg1) {
+    StgGlowEnt *arg0 = (StgGlowEnt *)h;
+    u32 id;
+    u32 e;
+    u32 *p;
+    u32 w;
+
+    id = D_8011B534[arg0->f06 >> 2];
+    p = func_8002D464();
+    p[1] = arg1 - arg0->f05 * 0x10101;
+    p[2] = arg0->f0A | ((u32)arg0->f0C << 16);
+    e = arg0->f0E;
+    p[3] = id | 0x3D480000;
+    p[5] = (id + 0x1F) | 0x4E0000;
+    p[7] = id | 0x1F00;
+    p[9] = (id + 0x1F) | 0x1F00;
+    p[4] = e;
+    w = arg0->f08;
+    p[8] = 8;
+    p[6] = w;
+}
