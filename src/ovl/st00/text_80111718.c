@@ -1827,7 +1827,7 @@ void func_80113F2C(StgRec *obj) {
     func_80113FEC(obj);
 }
 
-void func_80114370(StgRec *);
+s32 func_80114370(StgRec *);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011CAF0[], D_8011CAF8[], D_8011CB00[];
 
@@ -1860,7 +1860,32 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114168);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114170);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114370);
+s32 func_80114370(StgRec *obj) {
+    u32 hit;
+    s32 amount;
+    s16 hp;
+
+    hit = obj->f30;
+    amount = hit & 0xFFFFFF;
+    if (amount != 0) {
+        if (hit & 0x1C000000) {
+            hp = (u16)obj->f44 - amount;
+            obj->f44 = hp;
+            if (hp <= 0) {
+                obj->f09 = 1;
+                ((StgStateHw *)obj)->state_f0B = 0;
+                *(u16 *)&obj->f2C &= 0xFFFD;
+                func_8001A050(0xA2, &obj->f38);
+            } else {
+                func_8001A050(0xA0, &obj->f38);
+            }
+            obj->f40 = 0xFFFFFF;
+        } else {
+            func_8001A050(0xA3, &obj->f38);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_8011CB18[];
 
