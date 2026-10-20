@@ -19,135 +19,141 @@
 void func_80105B0C(StgRec *arg0);
 void func_80105D4C(StgRec *arg0, s32 arg1);
 
-void func_801054DC(StgRec *arg0) {
-    u32 sp10;
+/* State handler of an actor that walks on the ground (state in f08): 0 sets the animation 1 and the two sub-animations; 1 turns by the rates at sub+0x18..0x1C, snaps
+ * to the ground height (func_80048E6C) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
+ * 3 turns toward the player (func_80031BEC, limit f64); 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
+ * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
+ * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what func_80105DC0 fills in and func_80105A84 consumes; its meaning is
+ * not read. The first word of the block at +0x348 is cleared at the end. The actor is unidentified, so it keeps its address name. */
+void func_801054DC(StgRec *actor) {
+    u32 probe;
     s32 turn;
-    s32 t1;
-    s32 t2;
-    s32 t3;
-    s32 t;
-    u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
+    s32 ground_y;
+    s32 ground_y2;
+    s32 ground_y3;
+    s32 turn_8;
+    u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f08) {
+    switch (actor->f08) {
     case 0:
-        func_80105408(arg0);
-        func_800322A8((u8 *)arg0, 1, 0);
-        func_80105BF4((u8 *)arg0, 0U);
-        func_80105BD4((u8 *)arg0, 1U);
-        arg0->f08 = 1;
+        func_80105408(actor);
+        func_800322A8((u8 *)actor, 1, 0);
+        func_80105BF4((u8 *)actor, 0U);
+        func_80105BD4((u8 *)actor, 1U);
+        actor->f08 = 1;
         break;
     case 1:
-        arg0->f54 = (arg0->f54 + *(u16 *)(sub + 0x18)) & 0xFFF;
-        arg0->f56 = (arg0->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
-        arg0->f58 = (arg0->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF;
-        if (func_80105DC0(arg0, &sp10) & 0xFF) {
+        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF;
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
+        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF;
+        if (func_80105DC0(actor, &probe) & 0xFF) {
             return;
         }
-        t1 = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = t1;
-        arg0->f20 = t1 << 0x10;
-        if (sp10 != 0) {
-            func_80105A84(arg0, sp10);
+        ground_y = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_y;
+        actor->f20 = ground_y << 0x10;
+        if (probe != 0) {
+            func_80105A84(actor, probe);
         }
-        func_80105B0C(arg0);
-        func_80032488(arg0);
-        if (arg0->f09 == 0) {
-            arg0->f08 = 2;
+        func_80105B0C(actor);
+        func_80032488(actor);
+        if (actor->f09 == 0) {
+            actor->f08 = 2;
         } else {
-            arg0->f09 = arg0->f09 - 1;
+            actor->f09 = actor->f09 - 1;
         }
         break;
     case 2:
-        if (arg0->f09 == 0xA) {
-            func_80105A84(arg0, 0);
-            arg0->f08 = 1;
-            arg0->f09 = rand() & 0x3F;
+        if (actor->f09 == 0xA) {
+            func_80105A84(actor, 0);
+            actor->f08 = 1;
+            actor->f09 = rand() & 0x3F;
         }
-        func_80105B0C(arg0);
-        arg0->f09 = arg0->f09 + 1;
+        func_80105B0C(actor);
+        actor->f09 = actor->f09 + 1;
         break;
     case 3:
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f64);
-        sp10 = turn;
-        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
-        if (func_80105DC0(arg0, &sp10) & 0xFF) {
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        probe = turn;
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        if (func_80105DC0(actor, &probe) & 0xFF) {
             return;
         }
-        t2 = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = t2;
-        arg0->f20 = t2 << 0x10;
-        if (sp10 != 0) {
-            func_80105A84(arg0, sp10);
+        ground_y2 = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_y2;
+        actor->f20 = ground_y2 << 0x10;
+        if (probe != 0) {
+            func_80105A84(actor, probe);
         }
-        func_80105B0C(arg0);
+        func_80105B0C(actor);
         goto animate;
     case 4:
-        if (arg0->fA4 == 0 || arg0->fA4 == 8) {
-            func_8001A050(0x109, &arg0->pos);
-            func_800322A8((u8 *)arg0, 4, 0);
-            func_80105BF4((u8 *)arg0, 1U);
-            func_80105BD4((u8 *)arg0, 1U);
-            arg0->f46 = -0x100;
-            arg0->f74 = 1;
-            arg0->f08 = arg0->f08 + 1;
+        if (actor->fA4 == 0 || actor->fA4 == 8) {
+            func_8001A050(0x109, &actor->pos);
+            func_800322A8((u8 *)actor, 4, 0);
+            func_80105BF4((u8 *)actor, 1U);
+            func_80105BD4((u8 *)actor, 1U);
+            actor->f46 = -0x100;
+            actor->f74 = 1;
+            actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(arg0);
+            func_80032488(actor);
         }
-        if (func_80105DC0(arg0, &sp10) & 0xFF) {
+        if (func_80105DC0(actor, &probe) & 0xFF) {
             return;
         }
-        t3 = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = t3;
-        arg0->f20 = t3 << 0x10;
-        if (sp10 != 0) {
-            func_80105A84(arg0, sp10);
+        ground_y3 = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_y3;
+        actor->f20 = ground_y3 << 0x10;
+        if (probe != 0) {
+            func_80105A84(actor, probe);
         }
         break;
     case 5:
-        if (arg0->fA7 < 0) {
-            func_800322A8((u8 *)arg0, 3, 0);
-            func_80105BF4((u8 *)arg0, 1U);
-            func_80105BD4((u8 *)arg0, 0U);
-            arg0->f08 = arg0->f08 + 1;
+        if (actor->fA7 < 0) {
+            func_800322A8((u8 *)actor, 3, 0);
+            func_80105BF4((u8 *)actor, 1U);
+            func_80105BD4((u8 *)actor, 0U);
+            actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(arg0);
+            func_80032488(actor);
         }
-        if (func_80105DC0(arg0, &sp10) & 0xFF) {
+        if (func_80105DC0(actor, &probe) & 0xFF) {
             return;
         }
-        if (sp10 != 0) {
-            func_80105A84(arg0, sp10);
+        if (probe != 0) {
+            func_80105A84(actor, probe);
         }
         break;
     case 6:
-        arg0->f56 = (arg0->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
-        sp10 = (s16)func_80048E6C((u8 *)arg0) - 0x258;
-        if (sp10 < (u32)arg0->pos.y) {
-            arg0->f46 = -0x100;
-        } else if ((u32)arg0->pos.y < sp10) {
-            arg0->f46 = 0x40;
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
+        probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
+        if (probe < (u32)actor->pos.y) {
+            actor->f46 = -0x100;
+        } else if ((u32)actor->pos.y < probe) {
+            actor->f46 = 0x40;
         } else {
-            arg0->f46 = 0;
+            actor->f46 = 0;
         }
-        if (func_80105DC0(arg0, &sp10) & 0xFF) {
+        if (func_80105DC0(actor, &probe) & 0xFF) {
             return;
         }
-        if (sp10 != 0 || (arg0->f09 & 0x3F) == 0) {
-            func_80105A84(arg0, sp10);
+        if (probe != 0 || (actor->f09 & 0x3F) == 0) {
+            func_80105A84(actor, probe);
         }
-        func_80105D4C(arg0, sp10);
-        arg0->f09 = arg0->f09 + 1;
+        func_80105D4C(actor, probe);
+        actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
-        t = func_80031D5C(arg0->f66, arg0->f56, arg0->f64);
-        sp10 = t;
-        arg0->f56 = (arg0->f56 + t) & 0xFFF;
-        if (t == 0) {
-            arg0->f08 = 6;
+        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
+        probe = turn_8;
+        actor->f56 = (actor->f56 + turn_8) & 0xFFF;
+        if (turn_8 == 0) {
+            actor->f08 = 6;
         }
     animate:
-        func_80032488(arg0);
+        func_80032488(actor);
         break;
     }
     *(u32 *)sub = 0;
