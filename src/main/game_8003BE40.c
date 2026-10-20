@@ -1472,7 +1472,7 @@ void func_8003EE68(u8 *rec);
  * ((+0x56 - +0x116 + 0x200) >> 10, the block at +0x78 gives the offsets) and either steps up to it or hands over to func_8003EE68, 3 to 6 play the animations). PS1-layout: raw byte offsets. Locals: `pad` the pad word +0x11C, `ahead` the probe position (the record's
  * position moved one unit along the quadrant `quadrant` by the block's offset, 0x98 lower), `edge` that position's moving axis +-1, `floor` the ground found there (+0x98), `gap` its distance from the record's height. */
 void func_8003EB08(u8 *rec) {
-    u16 pad = *(u16 *)(rec + 0x11C);
+    u16 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
     struct {
         u16 vx, vy, vz, vpad;
     } ahead;
@@ -1482,62 +1482,62 @@ void func_8003EB08(u8 *rec) {
     s32 gap;
     s32 edge;
 
-    switch (rec[0xA]) {
+    switch (rec[0xA]) { /* PS1-layout */
     case 0:
         func_800423A0(rec);
         func_80041DDC(rec, 0x1D, 0, 0);
         func_8001A008(0x9F, 0, 0);
-        rec[0x44A] = 0;
-        *(u16 *)(rec + 0xB4) = 0;
-        rec[0x44D] = 0;
-        rec[0xA]++;
+        rec[0x44A] = 0; /* PS1-layout */
+        *(u16 *)(rec + 0xB4) = 0; /* PS1-layout */
+        rec[0x44D] = 0; /* PS1-layout */
+        rec[0xA]++; /* PS1-layout */
         break;
     case 1:
-        if (*(s8 *)(rec + 0xA7) == -1) {
+        if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
             func_80041DDC(rec, 0x1E, 0, 0);
-            rec[0xA]++;
+            rec[0xA]++; /* PS1-layout */
         }
         break;
     case 2:
-        if (*(u16 *)(rec + 0x126) & pad) {
-            rec[0xA] = 6;
+        if (*(u16 *)(rec + 0x126) & pad) { /* PS1-layout */
+            rec[0xA] = 6; /* PS1-layout */
             break;
         }
-        ahead = *(typeof(ahead) *)(rec + 0x14);
-        quadrant = ((*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116)) + 0x200) >> 10;
+        ahead = *(typeof(ahead) *)(rec + 0x14); /* PS1-layout */
+        quadrant = ((*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116)) + 0x200) >> 10; /* PS1-layout */
         if (quadrant & 1) {
             if (quadrant & 2) {
                 edge = ahead.vx + 1;
-                ahead.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + edge;
+                ahead.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + edge; /* PS1-layout */
             } else {
                 edge = ahead.vx - 1;
-                ahead.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + edge;
+                ahead.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + edge; /* PS1-layout */
             }
         } else {
             if (quadrant & 2) {
                 edge = ahead.vz + 1;
-                ahead.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + edge;
+                ahead.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + edge; /* PS1-layout */
             } else {
                 edge = ahead.vz - 1;
-                ahead.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + edge;
+                ahead.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + edge; /* PS1-layout */
             }
         }
         ahead.vy -= 0x98;
-        floor = func_80048EA4((u8 *)&ahead, NULL, 0, rec[1]) + 0x98;
-        height = *(s16 *)(rec + 0x16);
+        floor = func_80048EA4((u8 *)&ahead, NULL, 0, rec[1]) + 0x98; /* PS1-layout */
+        height = *(s16 *)(rec + 0x16); /* PS1-layout */
         gap = height - floor;
         if (gap >= 0 ? gap < 0x20 : floor - height < 0x20) {
-            *(s16 *)(rec + 0x16) = floor;
-            *(s32 *)(rec + 0x20) = floor << 16;
+            *(s16 *)(rec + 0x16) = floor; /* PS1-layout */
+            *(s32 *)(rec + 0x20) = (u32)floor << 16; /* PS1-layout */
             do { /* permuter find: the wrapper steers the delay slots of the compare above */
-                if (*(u16 *)(rec + 0x124) & pad) {
-                    rec[0x75] = 2;
-                    rec[0x74] = 2;
-                    rec[0x76] = 0;
-                    *(s16 *)(rec + 0x44) = 0;
-                    *(s16 *)(rec + 0x48) = 0;
-                    rec[0xA]++;
-                    *(s16 *)(rec + 0x46) = ((*(u16 *)(rec + 0x16) - *(u16 *)(rec + 0x2E)) << 5) - 0x90;
+                if (*(u16 *)(rec + 0x124) & pad) { /* PS1-layout */
+                    rec[0x75] = 2; /* PS1-layout */
+                    rec[0x74] = 2; /* PS1-layout */
+                    rec[0x76] = 0; /* PS1-layout */
+                    *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+                    *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+                    rec[0xA]++; /* PS1-layout */
+                    *(s16 *)(rec + 0x46) = ((*(u16 *)(rec + 0x16) - *(u16 *)(rec + 0x2E)) << 5) - 0x90; /* PS1-layout */
                     func_80041DDC(rec, 0x1F, 0, 0);
                 }
             } while (0);
@@ -1546,36 +1546,38 @@ void func_8003EB08(u8 *rec) {
         }
         break;
     case 3:
-        func_80041E90(rec, 0, *(s16 *)(rec + 0x46), 0);
-        if (*(s8 *)(rec + 0xA6) == 1) {
-            rec[0xA]++;
+        func_80041E90(rec, 0, *(s16 *)(rec + 0x46), 0); /* PS1-layout */
+        if (*(s8 *)(rec + 0xA6) == 1) { /* PS1-layout */
+            rec[0xA]++; /* PS1-layout */
         }
         break;
     case 4:
-        *(s16 *)(rec + 0x44) = 0x50;
-        *(s16 *)(rec + 0x46) = -0x1B0;
-        *(s16 *)(rec + 0x48) = 0;
+        *(s16 *)(rec + 0x44) = 0x50; /* PS1-layout */
+        *(s16 *)(rec + 0x46) = -0x1B0; /* PS1-layout */
+        *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+        /* PS1-layout: halfwords +0x44 and +0x46 */
         func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), 0);
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
         break;
     case 5:
-        *(u16 *)(rec + 0x46) += 0x30;
+        *(u16 *)(rec + 0x46) += 0x30; /* PS1-layout */
+        /* PS1-layout: halfwords +0x44 and +0x46 */
         func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), 0);
-        if (*(s8 *)(rec + 0x74) == 0) {
+        if (*(s8 *)(rec + 0x74) == 0) { /* PS1-layout */
             func_80041DDC(rec, 0x13, 0, 1);
             func_8001A008(0x93, 0, 0);
-            rec[9] = 8;
-            rec[0xA] = 6;
+            rec[9] = 8; /* PS1-layout */
+            rec[0xA] = 6; /* PS1-layout */
         }
-        if (*(s8 *)(rec + 0xA7) == -1) {
+        if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
             func_8003EE68(rec);
         }
         break;
     case 6:
-        *(s16 *)(rec + 0x44) = -0x2A;
-        *(s16 *)(rec + 0x46) = 0;
-        *(s16 *)(rec + 0x48) = 0;
-        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+        *(s16 *)(rec + 0x44) = -0x2A; /* PS1-layout */
+        *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+        *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
         func_8003EE68(rec);
         break;
     }
@@ -1583,10 +1585,10 @@ void func_8003EB08(u8 *rec) {
 
 /* Starts the fall of an actor record (PS1-layout: raw byte offsets): mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12 (the tail of func_80040178 without the turn halfwords). */
 void func_8003EE68(u8 *rec) {
-    rec[9] = 7;
-    *(s16 *)(rec + 0xA) = 4;
-    rec[0x75] = 1;
-    rec[0x74] = 1;
+    rec[9] = 7; /* PS1-layout */
+    *(s16 *)(rec + 0xA) = 4; /* PS1-layout */
+    rec[0x75] = 1; /* PS1-layout */
+    rec[0x74] = 1; /* PS1-layout */
     func_800423C8(rec);
     func_80041DDC(rec, 0x12, 0, 1);
 }
@@ -2145,17 +2147,17 @@ void func_80040178(u8 *rec) {
     s32 height;
     s32 floor;
 
-    if (rec[0xA] == 1) {
-        height = *(s16 *)(rec + 0x16);
+    if (rec[0xA] == 1) { /* PS1-layout */
+        height = *(s16 *)(rec + 0x16); /* PS1-layout */
         floor = func_80048E6C(rec) - 0x20;
-        if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < height) {
-            rec[9] = 7;
-            *(s16 *)(rec + 0xA) = 4;
-            rec[0x75] = 1;
-            rec[0x74] = 1;
-            *(s16 *)(rec + 0x44) = -0x2A;
-            *(s16 *)(rec + 0x46) = 0;
-            *(s16 *)(rec + 0x48) = 0;
+        if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < height) { /* PS1-layout */
+            rec[9] = 7; /* PS1-layout */
+            *(s16 *)(rec + 0xA) = 4; /* PS1-layout */
+            rec[0x75] = 1; /* PS1-layout */
+            rec[0x74] = 1; /* PS1-layout */
+            *(s16 *)(rec + 0x44) = -0x2A; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+            *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
             func_800423C8(rec);
             func_80041DDC(rec, 0x12, 0, 1);
         }

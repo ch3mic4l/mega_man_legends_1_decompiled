@@ -539,16 +539,17 @@ void func_8010A68C(StgRec *obj) {
     } else {
         func_80032538(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(grp + 0x38);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(grp + 0x38); /* PS1-layout */
     func_8003346C((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
     if ((obj->f00 & 1) && (*(u16 *)grp & 8)) {
         *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
+        /* PS1-layout: group offsets +0xC, +0x14 and +8 */
         func_800341BC(grp + 0xC, 0x50, 0, 0x8000, ((u8 *)obj)[1], grp + 0x14, *(u16 *)(grp + 8) | 0x5880000, 0x800000, 0);
     }
-    *(u32 *)(grp + 0x14) = 0;
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
 }
 
 extern u32 D_8009884C;
@@ -567,45 +568,45 @@ void func_8010A844(StgRec *obj) {
     s32 life;
     s16 height;
 
-    *(u16 *)((u8 *)obj + 0x54) = 0;
-    *(u16 *)((u8 *)obj + 0x58) = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0;
+    *(u16 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f158 = 0x02000200;
-    *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     grp = (u8 *)obj + 0x4E0; /* PS1-layout */
     *(u16 *)grp = 0x2E;
-    *(u32 *)(grp + 4) = 0;
-    *(u32 *)(grp + 8) = 0;
-    *(u32 *)(grp + 0x14) = 0;
-    *(u32 *)(grp + 0x18) = 0;
-    func_80036478(grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xF], -0x60);
-    *(u32 *)(grp + 0x34) = 0;
-    *(u32 *)(grp + 0x38) = 0;
-    *(u16 *)(grp + 0x3C) = *(u16 *)((u8 *)obj + 0x1A);
+    *(u32 *)(grp + 4) = 0; /* PS1-layout */
+    *(u32 *)(grp + 8) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+    func_80036478(grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xF], -0x60); /* PS1-layout */
+    *(u32 *)(grp + 0x34) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x38) = 0; /* PS1-layout */
+    *(u16 *)(grp + 0x3C) = *(u16 *)((u8 *)obj + 0x1A); /* PS1-layout */
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 8] << 4;
     obj->f78 = PS1_A(D_8011C1B4);
     obj->f10 = 0;
-    *(u16 *)((u8 *)obj + 0x6E) = life;
-    *(u16 *)((u8 *)obj + 0xB0) = life;
-    *(u16 *)((u8 *)obj + 0xB2) = life;
+    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
     if ((obj->f03 & 0x7F) == 0) {
         height = func_80049448((u8 *)obj);
-        ((StgMove *)obj)->fix.y = height << 16;
-        *(s16 *)(grp + 0x3E) = height;
+        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
+        *(s16 *)(grp + 0x3E) = height; /* PS1-layout */
         ((StgMove *)obj)->pos.y = height;
         obj->f08 = 1;
         obj->f09 = 1;
-        *(u16 *)((u8 *)obj + 0xA) = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         func_800322A8((u8 *)obj, 1, 0);
     } else {
-        height = *(s16 *)(grp + 0x3E) = func_80048E6C((u8 *)obj);
-        ((StgMove *)obj)->fix.y = height << 16;
+        height = *(s16 *)(grp + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
         ((StgMove *)obj)->pos.y = height;
         obj->f08 = 1;
         obj->f09 = 0;
-        *(u16 *)((u8 *)obj + 0xA) = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         func_800322A8((u8 *)obj, 0, 0);
     }
     obj->f15E = 0x4210;

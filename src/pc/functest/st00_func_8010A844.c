@@ -278,7 +278,7 @@ static void model(u32 o) {
     } else {
         r = call(FTG_8E6C, o, 0, 0);
     }
-    wr32(o + 0x20, (u32)((s32)(u32)r << (flaw == F_Y_SHIFT15 ? 15 : 16)));
+    wr32(o + 0x20, ((u32)r << (flaw == F_Y_SHIFT15 ? 15 : 16)));
     if (flaw != F_NO_51E) {
         wr16(o + 0x51E, (u32)r);
     }
