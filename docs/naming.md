@@ -1025,3 +1025,13 @@ Six functions converted by m7-userpath52 got their comments and readable locals 
 | `st00 0x801161D4` | same | func | kept: the per-pass handler of a breakable object (local `hit`, `sel` the pointer to the selection word, `PL_WORK.f184` of the player record (was an `extern u32 D_800B5334[]`, dropped in the userpath52 review)); `StgCell` and `Eight` are PS1-layout views |
 | `st00 0x80116750` | same | func | kept: the per-pass handler of the key 0xA0 slot of `func_80115EAC` (pulses the model's colour tables; locals `phase`, `shade`, `sub`, `entries`, `palette`); `or_word` is the inline OR helper the permuter found |
 | `main 0x8002D27C` | same | func | kept: writes the first two words of an 8-byte buffer into an entry of a model's packed table (found like `func_8002D22C`); parameters `model`, `index`, `value`, local `slot`; `entries` is the permuter's unused first read |
+
+Five functions converted by m7-userpath54 got their comments and readable locals ("The naming pass" above). **None is renamed**: all are per-frame or set-up steps of actor records whose kind the code does not show (the ledge-grab step, the fall start, the wrapper and set-up of a slot with its group at +0x4E0).
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `main 0x8003EB08` | same | func | kept: the phase step (byte +0xA) of an actor record that looks one unit ahead for a ledge and climbs or falls; locals `pad`, `ahead` (the probe position), `quadrant`, `edge`, `floor`, `height`, `gap` |
+| `main 0x80040178` | same | func | kept: starts the fall of a record in phase 1 when the floor under it drops below the block's height at +0xA; locals `height`, `floor` |
+| `main 0x8003EE68` | same | func | kept: starts the fall (mode 7, phase 4, animation 0x12); the common tail of `func_8003EB08` and `func_80040178`-style handlers |
+| `st00 0x8010A68C` | same | func | kept: per-frame wrapper of a slot whose group sits at +0x4E0 (twin of `func_8010226C`); parameter `obj`, local `grp` |
+| `st00 0x8010A844` | same (FUNCTIONAL) | func | kept: set-up of the same kind of slot (twin of `func_80102410`); parameter `obj`, locals `grp`, `life`, `height` |
