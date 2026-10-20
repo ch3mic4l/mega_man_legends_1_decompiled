@@ -364,7 +364,51 @@ void func_8010ACE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010AD08);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010AE00);
+void func_8010AE00(StgRec *arg0) {
+    u8 *g = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    s32 t;
+    u16 v;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        t = *(u16 *)(g + 2) & 1;
+        v = (8 >> t) + (2 >> t);
+        *(u16 *)(g + 6) = v;
+        *(u16 *)(g + 4) = v;
+        *(s16 *)((u8 *)arg0 + 0x51A) = ((*(u16 *)(g + 2) & 2) ? 0x200 : -0x200) << t; /* PS1-layout */
+        *(u16 *)(g + 8) = 0;
+    case 1:
+        v = *(u16 *)(g + 4) - 1;
+        *(u16 *)(g + 4) = v;
+        if ((s16)v <= 0) {
+            arg0->state = 2;
+            arg0->f0B++;
+            *(u16 *)(g + 4) = 8;
+        }
+        *(u16 *)(g + 0x38) = (*(u16 *)(g + 0x38) + *(u16 *)(g + 0x3A)) & 0xFFF;
+        break;
+    case 2:
+        v = *(u16 *)(g + 4) - 1;
+        *(u16 *)(g + 4) = v;
+        if ((s16)v < 0) {
+            if (arg0->f0B >= 4 && ((arg0->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0)) {
+                *(u16 *)g |= 1;
+            }
+            arg0->state = 1;
+            *(u16 *)(g + 4) = *(u16 *)(g + 6);
+        }
+        break;
+    }
+    if (((arg0->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) &&
+        ((u32)arg0->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) {
+        arg0->f09 = 4;
+        *(u16 *)&arg0->state = 0;
+        arg0->fAC = arg0->fAD;
+        *(u16 *)g &= 0xFFFE;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010AFF8);
 
