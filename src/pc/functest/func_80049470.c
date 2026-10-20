@@ -205,7 +205,8 @@ typedef struct {
 } Win;
 static Win rwin[8];
 static unsigned nrwin;
-static u8 orig_ram[PS1_RAM_SIZE], orig_sp[PS1_SCRATCH_SIZE];
+static u8 orig_ram[PS1_RAM_SIZE], orig_sp[PS1_SCRATCH_SIZE]; /* the fixture baseline: the entry state with nonzero preservation words outside the windows */
+static u8 entry_ram[PS1_RAM_SIZE], entry_sp[PS1_SCRATCH_SIZE]; /* the machine's state at entry, put back on exit */
 static int g_dirty;
 
 static void add_win(u32 lo, u32 len) {
@@ -218,6 +219,29 @@ static void add_win(u32 lo, u32 len) {
     }
     rwin[i].lo = lo;
     rwin[i].len = len;
+}
+
+/* the preservation fixture: every byte of ps1ram outside the windows and of the scratchpad outside its window gets a nonzero value that depends on its address (never 0, and
+ * no two neighbours alike), so a store of zero, of a constant or of a stray word anywhere outside the windows differs from the baseline whatever the entry state held */
+static u8 poison(u32 k) {
+    u32 v = (k * 0x9E3779B1u) >> 24;
+
+    return (u8)(v | 1u);
+}
+static void install_poison(void) {
+    u32 i, k, pos = 0;
+
+    for (i = 0; i <= nrwin; i++) {
+        u32 end = i < nrwin ? rwin[i].lo : PS1_RAM_SIZE;
+
+        for (k = pos; k < end; k++)
+            ps1ram[k] = poison(k);
+        if (i < nrwin)
+            pos = rwin[i].lo + rwin[i].len;
+    }
+    for (k = 0; k < PS1_SCRATCH_SIZE; k++)
+        if (k < SP_LO || k >= SP_LO + SP_LEN)
+            g_scratch[k] = poison(0x1000000u + k);
 }
 
 /* a byte of ps1ram outside the windows, or of the scratchpad outside its window, that differs from the original state: 1 ps1ram, 2 scratchpad, else 0 */
@@ -764,15 +788,17 @@ static unsigned fails_now;
 static int quiet;
 
 static struct {
-    int on, sp;
+    int on, sp, zero;
     u32 off;
 } g_stray;
 static void stray_store(void) {
     if (g_stray.on) {
-        if (g_stray.sp)
-            g_scratch[g_stray.off] ^= 0x5A;
+        u8 *base = g_stray.sp ? g_scratch : ps1ram;
+
+        if (g_stray.zero)
+            memset(base + g_stray.off, 0, 4); /* a zero word store, the store the reviewer's controls make */
         else
-            ps1ram[g_stray.off] ^= 0x5A;
+            base[g_stray.off] ^= 0x5A;
     }
 }
 
@@ -1191,12 +1217,49 @@ static void stray_controls(void) {
     }
 }
 
+/* the zero-store controls: one zero word store after the model and after the C, outside the windows, where the preservation fixture holds nonzero words: both runs must report it */
+static void zero_controls(void) {
+    static const struct {
+        int sp;
+        u32 off;
+    } sites[] = {{1, 0x0}, {1, 0x2C}, {1, 0x14C}, {1, 0x2F0}, {1, 0x1F00}, {1, PS1_SCRATCH_SIZE - 4}, {0, 0x1000}, {0, 0x100000}, {0, PS1_RAM_SIZE - 4}, {0, TS_AREA - 4},
+                 {0, TS_AREA + TS_AREA_LEN}, {0, ARGS - 4}, {0, ARGS + ARGS_LEN}};
+    const Fx *row = &fixtures[0];
+    unsigned k, i;
+
+    for (i = 0; i < sizeof(fixtures) / sizeof(fixtures[0]); i++)
+        if (strncmp(fixtures[i].name, "hit: type 0", 11) == 0)
+            row = &fixtures[i];
+    for (k = 0; k < sizeof(sites) / sizeof(sites[0]); k++) {
+        unsigned before = fails_now;
+        u32 off = sites[k].off;
+
+        FT_CHECK(rd32(sites[k].sp ? orig_sp + off : orig_ram + off) != 0); /* the fixture holds a nonzero word there */
+        g_stray.on = 1;
+        g_stray.sp = sites[k].sp;
+        g_stray.zero = 1;
+        g_stray.off = off;
+        quiet = 1;
+        fx_run(row);
+        quiet = 0;
+        g_stray.on = 0;
+        g_stray.zero = 0;
+        FT_CHECK(fails_now >= before + 2u);
+        fails_now = before;
+        if (g_dirty) {
+            restore_orig();
+            g_dirty = 0;
+        }
+    }
+}
+
 void functest_func_80049470(void) {
     int i;
+    u32 i_off;
     static Img saved;
 
-    memcpy(orig_ram, ps1ram, PS1_RAM_SIZE);
-    memcpy(orig_sp, g_scratch, PS1_SCRATCH_SIZE);
+    memcpy(entry_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(entry_sp, g_scratch, PS1_SCRATCH_SIZE);
     img_get(&saved);
     pc_r4_install(&r4_t);
     nrwin = 0;
@@ -1205,6 +1268,9 @@ void functest_func_80049470(void) {
     add_win(TS_AREA, TS_AREA_LEN);
     for (i = 1; i < (int)nrwin; i++)
         FT_CHECK(rwin[i - 1].lo + rwin[i - 1].len <= rwin[i].lo); /* ascending and disjoint */
+    install_poison();
+    memcpy(orig_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(orig_sp, g_scratch, PS1_SCRATCH_SIZE);
     /* func_8002FE74's classes the fixtures rely on */
     FT_CHECK(func_8002FE74(0) == 0 && func_8002FE74(0x0F) == 0 && func_8002FE74(0x10) != 0 && func_8002FE74(0x1F) != 0 && func_8002FE74(0x20) != 0 && func_8002FE74(0xA0) != 0 &&
              func_8002FE74(0xFF) != 0 && func_8002FE74(0xFFFF) != 0 && func_8002FE74(0x1E0) != 0 && func_8002FE74(0x100) == 0 && func_8002FE74(0x11F) == 0 &&
@@ -1214,6 +1280,7 @@ void functest_func_80049470(void) {
     FT_CHECK(fx_fail == 0);
     model_controls();
     stray_controls();
+    zero_controls();
     memset(&ct, 0, sizeof(ct));
     for (i = 0; i < 4000; i++)
         run_case();
@@ -1229,7 +1296,10 @@ void functest_func_80049470(void) {
     FT_CHECK(ct.n_parts2 > 200 && ct.n_flag > 100 && ct.n_ymiss > 100 && ct.n_low > 50 && ct.n_upd > 300 && ct.n_hi_idx > 100 && ct.n_cells2 > 1500 && ct.n_vec > 1000 && ct.n_novec > 1000);
     FT_CHECK(ct.n_cls0 > 800 && ct.n_cls1 > 800 && ct.n_src[1] > 300 && ct.n_src[2] > 300 && ct.n_src[3] > 100 && ct.n_src[4] > 100);
     FT_CHECK(ct.n_hi_edge > 3000 && ct.n_nonzero > 500 && ct.n_none > 500);
+    FT_CHECK(outside_diff(&i_off) == 0);
+    memcpy(ps1ram, entry_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, entry_sp, PS1_SCRATCH_SIZE);
     img_put(&saved);
     pc_r4_install(NULL);
-    FT_CHECK(memcmp(ps1ram, orig_ram, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, orig_sp, PS1_SCRATCH_SIZE) == 0);
+    FT_CHECK(memcmp(ps1ram, entry_ram, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, entry_sp, PS1_SCRATCH_SIZE) == 0);
 }
