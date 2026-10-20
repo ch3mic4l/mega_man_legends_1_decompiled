@@ -260,7 +260,8 @@ s32 __wrap_func_8001A050(s16 id, StgPos *pos) {
         ft_hook_func_8001A050(id, pos);
         return 0;
     }
-    return __real_func_8001A050(id, pos);
+    __real_func_8001A050(id, pos);
+    return 0;
 }
 
 /* the callees of st00's func_80102C9C: same rule */
