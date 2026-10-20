@@ -92,7 +92,12 @@ s32 func_80037694(u8 *rec, s32 arg1) {
     return mask;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037738);
+/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to func_8003777C with arg1. */
+void func_80037738(s32 mask, s32 arg1) {
+    if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
+        func_8003777C(mask, arg1);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003777C);
 
