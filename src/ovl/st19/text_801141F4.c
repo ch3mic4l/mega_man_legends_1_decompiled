@@ -438,7 +438,7 @@ void func_80114078(StgRec *arg0);
 void func_801140E4(StgRec *arg0);
 extern u32 D_80119D20[];
 void func_801141B8(StgRec *arg0);
-void func_801146B8(u8 *, StgInitA *);
+void func_801146B8(u8 *, StgTabRec *);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C50;
 void func_80114668(void *arg0, StgInitA *arg1, s32 arg2);
@@ -446,13 +446,13 @@ void func_80114690(void *arg0, StgInitB *arg1, s32 arg2);
 
 void func_801141F4(ObjHdr *arg0) {
     u8 *scene;
-    StgInitA *sub;
+    StgTabRec *sub;
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     ((StgRec *)arg0)->fAD = ((StgRec *)arg0)->fAC;
-    sub = (StgInitA *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    sub = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     scene = D_800C4C48; /* set here, after the byte copy and before the f08 test: as an initialiser the address is formed earlier */
     if (((StgRec *)arg0)->f08 == 0) {
         func_8002F9C4((u8 *)arg0, NULL);
@@ -464,7 +464,7 @@ void func_801141F4(ObjHdr *arg0) {
         ((StgRec *)arg0)->fAD = 0xFF;
         *(u16 *)((u8 *)arg0 + 0x4E2) = 0; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x4E0) = 0; /* PS1-layout */
-        func_80114668(arg0, sub, 0);
+        func_80114668(arg0, (StgInitA *)sub, 0);
         func_80114690(arg0, (StgInitB *)sub, 0);
         ((StgRec *)arg0)->f08 += 1;
     }
@@ -473,83 +473,83 @@ void func_801141F4(ObjHdr *arg0) {
     case 0:
         if (*(s32 *)(scene + 0x10) == 1) { /* PS1-layout */
             func_80114690(arg0, (StgInitB *)sub, 0);
-            func_80114668(arg0, sub, 0);
+            func_80114668(arg0, (StgInitA *)sub, 0);
         }
         break;
     case 7:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(arg0, sub, 1);
+            func_80114668(arg0, (StgInitA *)sub, 1);
         }
         if (*(s32 *)(scene + 0x10) == 0x14) {
             func_80114690(arg0, (StgInitB *)sub, 1);
-            func_80114668(arg0, sub, 2);
+            func_80114668(arg0, (StgInitA *)sub, 2);
         }
         break;
     case 9:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(arg0, sub, 3);
+            func_80114668(arg0, (StgInitA *)sub, 3);
         }
         if (*(s32 *)(scene + 0x10) == 0x18) {
-            func_80114668(arg0, sub, 4);
+            func_80114668(arg0, (StgInitA *)sub, 4);
         }
         if (*(s32 *)(scene + 0x10) == 0x20) {
-            func_80114668(arg0, sub, 0xC);
+            func_80114668(arg0, (StgInitA *)sub, 0xC);
         }
         break;
     case 11:
         if (*(s32 *)(scene + 0x10) == 1) {
             func_80114690(arg0, (StgInitB *)sub, 3);
-            func_80114668(arg0, sub, 5);
+            func_80114668(arg0, (StgInitA *)sub, 5);
         }
         if (*(s32 *)(scene + 0x10) == 0x14) {
-            func_80114668(arg0, sub, 5);
+            func_80114668(arg0, (StgInitA *)sub, 5);
         }
         if (*(s32 *)(scene + 0x10) == 0x32) {
-            func_80114668(arg0, sub, 5);
+            func_80114668(arg0, (StgInitA *)sub, 5);
         }
         break;
     case 12:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(arg0, sub, 5);
+            func_80114668(arg0, (StgInitA *)sub, 5);
             func_80114690(arg0, (StgInitB *)sub, 3);
         }
         if (*(s32 *)(scene + 0x10) == 0x32) {
-            func_80114668(arg0, sub, 5);
+            func_80114668(arg0, (StgInitA *)sub, 5);
         }
         if (*(s32 *)(scene + 0x10) == 0x8C) {
-            func_80114668(arg0, sub, 7);
+            func_80114668(arg0, (StgInitA *)sub, 7);
         }
         break;
     case 14:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(arg0, sub, 8);
+            func_80114668(arg0, (StgInitA *)sub, 8);
             func_80114690(arg0, (StgInitB *)sub, 4);
         }
         if (*(s32 *)(scene + 0x10) == 0xA) {
-            func_80114668(arg0, sub, 9);
+            func_80114668(arg0, (StgInitA *)sub, 9);
             func_80114690(arg0, (StgInitB *)sub, 5);
         }
         break;
     case 16:
         if (*(s32 *)(scene + 0x10) == 0xA) {
-            func_80114668(arg0, sub, 0xA);
+            func_80114668(arg0, (StgInitA *)sub, 0xA);
             func_80114690(arg0, (StgInitB *)sub, 2);
         }
         if (*(s32 *)(scene + 0x10) == 0x29) {
-            func_80114668(arg0, sub, 0xA);
+            func_80114668(arg0, (StgInitA *)sub, 0xA);
             func_80114690(arg0, (StgInitB *)sub, 2);
         }
         if (*(s32 *)(scene + 0x10) == 0x32) {
-            func_80114668(arg0, sub, 0xA);
+            func_80114668(arg0, (StgInitA *)sub, 0xA);
         }
         if (*(s32 *)(scene + 0x10) == 0x46) {
-            func_80114668(arg0, sub, 0xA);
+            func_80114668(arg0, (StgInitA *)sub, 0xA);
             func_80114690(arg0, (StgInitB *)sub, 7);
         }
         break;
     case 17:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80114668(arg0, sub, 0xB);
+            func_80114668(arg0, (StgInitA *)sub, 0xB);
             func_80114690(arg0, (StgInitB *)sub, 6);
         }
         break;
@@ -969,19 +969,19 @@ void func_80115888(StgRec *arg0) {
     PS1_FN(StgFn, D_8011A3A8[arg0->f09])(arg0);
 }
 
-void func_80116088(u8 *, StgInitA *);
+void func_80116088(u8 *, StgTabRec *);
 void func_80116038(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80116060(void *arg0, StgInitA *arg1, s32 arg2);
 
 void func_801158C4(ObjHdr *arg0) {
     u8 *scene;
-    StgInitA *sub;
+    StgTabRec *sub;
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     ((StgRec *)arg0)->fAD = ((StgRec *)arg0)->fAC;
-    sub = (StgInitA *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    sub = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     scene = D_800C4C48; /* set here, after the byte copy and before the f08 test: as an initialiser the address is formed earlier */
     if (((StgRec *)arg0)->f08 == 0) {
         func_8002F9C4((u8 *)arg0, NULL);
@@ -993,7 +993,7 @@ void func_801158C4(ObjHdr *arg0) {
         ((StgRec *)arg0)->fAD = 0xFF;
         *(u16 *)((u8 *)arg0 + 0x4E2) = 0; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x4E0) = 0; /* PS1-layout */
-        func_80116060(arg0, sub, 0);
+        func_80116060(arg0, (StgInitA *)sub, 0);
         func_80116038(arg0, (StgInitB *)sub, 0x1B);
         ((StgRec *)arg0)->f08 += 1;
     }
@@ -1001,7 +1001,7 @@ void func_801158C4(ObjHdr *arg0) {
     switch (D_800C4C50) {
     case 0:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(arg0, sub, 0);
+            func_80116060(arg0, (StgInitA *)sub, 0);
         }
         if (*(s32 *)(scene + 0x10) == 0x32) {
             func_80116038(arg0, (StgInitB *)sub, 0);
@@ -1040,31 +1040,31 @@ void func_801158C4(ObjHdr *arg0) {
         }
         if (*(s32 *)(scene + 0x10) == 0x1E) {
             func_80116038(arg0, (StgInitB *)sub, 1);
-            func_80116060(arg0, sub, 2);
+            func_80116060(arg0, (StgInitA *)sub, 2);
         }
         break;
     case 3:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(arg0, sub, 3);
+            func_80116060(arg0, (StgInitA *)sub, 3);
             func_80116038(arg0, (StgInitB *)sub, 2);
         }
         break;
     case 4:
         if (*(s32 *)(scene + 0x10) == 1) {
             func_80116038(arg0, (StgInitB *)sub, 2);
-            func_80116060(arg0, sub, 3);
+            func_80116060(arg0, (StgInitA *)sub, 3);
         }
         if (*(s32 *)(scene + 0x10) == 0xA) {
             func_80116038(arg0, (StgInitB *)sub, 3);
         }
         if (*(s32 *)(scene + 0x10) == 0x14) {
             func_80116038(arg0, (StgInitB *)sub, 4);
-            func_80116060(arg0, sub, 4);
+            func_80116060(arg0, (StgInitA *)sub, 4);
         }
         break;
     case 6:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(arg0, sub, 5);
+            func_80116060(arg0, (StgInitA *)sub, 5);
         }
         if (*(s32 *)(scene + 0x10) == 0x14) {
             func_80116038(arg0, (StgInitB *)sub, 6);
@@ -1090,7 +1090,7 @@ void func_801158C4(ObjHdr *arg0) {
         break;
     case 7:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(arg0, sub, 3);
+            func_80116060(arg0, (StgInitA *)sub, 3);
         }
         if (*(s32 *)(scene + 0x10) == 5) {
             func_80116038(arg0, (StgInitB *)sub, 2);
@@ -1098,7 +1098,7 @@ void func_801158C4(ObjHdr *arg0) {
         break;
     case 8:
         if (*(s32 *)(scene + 0x10) == 1) {
-            func_80116060(arg0, sub, 6);
+            func_80116060(arg0, (StgInitA *)sub, 6);
         }
         if (*(s32 *)(scene + 0x10) == 5) {
             func_80116038(arg0, (StgInitB *)sub, 7);
@@ -1125,28 +1125,28 @@ void func_801158C4(ObjHdr *arg0) {
     case 9:
         if (*(s32 *)(scene + 0x10) == 1) {
             func_80116038(arg0, (StgInitB *)sub, 9);
-            func_80116060(arg0, sub, 7);
+            func_80116060(arg0, (StgInitA *)sub, 7);
         }
         if (*(s32 *)(scene + 0x10) == 0xA) {
             func_80116038(arg0, (StgInitB *)sub, 0xA);
         }
         if (*(s32 *)(scene + 0x10) == 0x20) {
             func_80116038(arg0, (StgInitB *)sub, 0xC);
-            func_80116060(arg0, sub, 8);
+            func_80116060(arg0, (StgInitA *)sub, 8);
         }
         if (*(s32 *)(scene + 0x10) == 0x32) {
             func_80116038(arg0, (StgInitB *)sub, 0xD);
-            func_80116060(arg0, sub, 9);
+            func_80116060(arg0, (StgInitA *)sub, 9);
         }
         break;
     case 15:
         if (*(s32 *)(scene + 0x10) == 1) {
             func_80116038(arg0, (StgInitB *)sub, 0xC);
-            func_80116060(arg0, sub, 7);
+            func_80116060(arg0, (StgInitA *)sub, 7);
         }
         if (*(s32 *)(scene + 0x10) == 0x28) {
             func_80116038(arg0, (StgInitB *)sub, 0xE);
-            func_80116060(arg0, sub, 0xA);
+            func_80116060(arg0, (StgInitA *)sub, 0xA);
         }
         if (*(s32 *)(scene + 0x10) == 0x46) {
             func_80116038(arg0, (StgInitB *)sub, 0xE);
@@ -1158,7 +1158,7 @@ void func_801158C4(ObjHdr *arg0) {
     case 17:
         if (*(s32 *)(scene + 0x10) == 1) {
             func_80116038(arg0, (StgInitB *)sub, 0xF);
-            func_80116060(arg0, sub, 0xB);
+            func_80116060(arg0, (StgInitA *)sub, 0xB);
         }
         if (*(s32 *)(scene + 0x10) == 0xE6) {
             func_80116038(arg0, (StgInitB *)sub, 5);

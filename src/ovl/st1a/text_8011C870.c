@@ -240,7 +240,7 @@ void func_8011CE4C(StgRec *arg0) {
         return;
     case 7:
         func_8002FEA4((u8 *)arg0, -0x1E0, 0, 0);
-        if (func_8011EAC0(&arg0->pos.x) != 0) {
+        if (func_8011EAC0((s16 *)&arg0->pos) != 0) {
             arg0->state = arg0->state + 1;
             return;
         }
@@ -343,7 +343,7 @@ void func_8011D240(StgRec *arg0) {
             sub->fC0 = sub->fC0 + 1;
             if (sub->fC0 >= 0x14) {
                 sub->fA4 = sub->fA4 + 1;
-                if (func_8011EAC0(&arg0->pos.x) != 0) {
+                if (func_8011EAC0((s16 *)&arg0->pos) != 0) {
                     func_8001A050(0x1F0, &arg0->pos);
                     sub->f98 = 1;
                     sub->f9A = 0x12;
@@ -382,7 +382,7 @@ void func_8011D240(StgRec *arg0) {
             arg0->pos.z = z;
             return;
         }
-        if (func_8011EA54(&((PL_WORK *)D_800B51B0)->pos.x) != 0) {
+        if (func_8011EA54((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
             sub->pos = ((PL_WORK *)D_800B51B0)->pos;
         } else {
             sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
@@ -422,7 +422,7 @@ void func_8011D240(StgRec *arg0) {
         }
         return;
     case 5:
-        if (func_8011EA54(&((PL_WORK *)D_800B51B0)->pos.x) != 0) {
+        if (func_8011EA54((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
             sub->pos = ((PL_WORK *)D_800B51B0)->pos;
         } else {
             sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;

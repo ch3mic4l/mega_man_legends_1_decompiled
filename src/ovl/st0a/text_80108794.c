@@ -1113,7 +1113,7 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
 void func_8010C0A0(StgRec *arg0) {
     StgRecC0A0 *v = (StgRecC0A0 *)((u8 *)arg0 + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *p;
+    u32 p;
     s32 i;
     s16 y;
     u32 w;
@@ -1123,13 +1123,13 @@ void func_8010C0A0(StgRec *arg0) {
 
     col = 0x4210; /* matching form: a local for the constant loads it before the loop's other set-up */
     i = 0xE;
-    p = (u8 *)arg0 + 0x70; /* PS1-layout */
+    p = PS1_A(arg0) + 0x70; /* PS1-layout: an address, so the last decrement does not form a pointer before the record */
     arg0->fAD = arg0->fAC;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     do {
-        *(u16 *)(p + 0x186) = col; /* PS1-layout: the brightness halfword of the vectors from 0x180 down */
+        *PS1_P(u16, p + 0x186) = col; /* PS1-layout: the brightness halfword of the vectors from 0x180 down */
         i -= 1;
         p -= 8;
     } while (i >= 0);
