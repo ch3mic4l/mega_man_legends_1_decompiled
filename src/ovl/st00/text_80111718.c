@@ -1827,7 +1827,30 @@ void func_80113F2C(StgRec *obj) {
     func_80113FEC(obj);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113FEC);
+void func_80114370(StgRec *);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_8011CAF0[], D_8011CAF8[], D_8011CB00[];
+
+void func_80113FEC(StgRec *obj) {
+    if (*(u16 *)&obj->f2C & 8) {
+        obj->f40 = 0x808080;
+    }
+    *(u16 *)((u8 *)&obj->f2C + 2) = rand();
+    if (*(u16 *)&obj->f2C & 2) {
+        func_80114370(obj);
+    }
+    PS1_FN(StgFn, D_8011CAF0[obj->f09])(obj);
+    if (obj->f00 & 1) {
+        if (obj->f09 != 1) {
+            func_80051B68((u8 *)obj, 5, -1, 0);
+        }
+        if ((obj->f00 & 1) && (*(u16 *)&obj->f2C & 4)) {
+            obj->f38.y = (u16)obj->f38.y - 0x80;
+            func_800341BC((u8 *)&obj->f38, 0xA0, 0, D_8011CB00[obj->f03 >> 4], obj->f01, (u8 *)&obj->f30, D_8011CAF8[obj->f03 >> 4], 0, 0x80);
+            obj->f38.y = (u16)obj->f38.y + 0x80;
+        }
+    }
+}
 
 void func_80114148(StgRec *arg0) {
     func_80031A4C((u8 *)arg0);
