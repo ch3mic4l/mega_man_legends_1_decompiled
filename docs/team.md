@@ -14,9 +14,21 @@ started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure i
 reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`) is retired (user decision 2026-10-09:
 the Haiku swarm replaced the conversion lanes; the user's `.claude/settings.local.json` sets `MML_CODER4=0`, and the worktree
 is gone); `team.sh` still knows it, so never dispatch to a coder4 pane.
+**Lane 5 (user 2026-10-19) lives in a second tab** of the orchestrator's workspace, labelled `MML Lane 5`, and `team.sh` builds it:
+**mml-coder5** (same model and flags as the other coders, `-n "MML Coder 5"`; works in the git worktree `~/MML1-swfix` on branch
+`swfix` on the swarm's give-ups and hard overlay functions, `MML_CODER5=0` / `MML_CODER5_DIR`), **mml-reviewer4** and **mml-reviewer5**
+(Codex, started and renamed like the other reviewers, `/rename MML Reviewer 4` / `5`, `MML_REVIEWER4=0` / `MML_REVIEWER5=0`).
+```
+ tab "MML Lane 5":  coder5 | reviewer4
+                    (full  |----------
+                    height)| reviewer5
+```
+Both splits are `0.5`. Every lane-5 failure (the worktree, the tab, a split, a start, a brief) is a WARN, never fatal: the main team comes
+up without lane 5. Dispatch lane-5 work to `mml-coder5` (absolute report paths under this checkout's `.team/`) and its reviews to
+`mml-reviewer4` / `mml-reviewer5`; "Lane 5" under "Older overview" has the mechanism.
 A `SessionStart` hook runs
 `tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/reviewer/reviewer2/reviewer3 panes
-automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
+and lane 5's tab (coder5/reviewer4/reviewer5) automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
 logs to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-team.log`. Launch the orchestrator with
 `claude -n "MML Orchestrator"`; `/rc` comes for free from the user-level `remoteControlAtStartup`
 setting (project settings only honor `false`, so this is set in `~/.claude/settings.json`, not here).
@@ -41,7 +53,7 @@ The hook can't set the session name or `/rc` itself, which is why the orchestrat
 hand. As orchestrator: send all coding tasks to `mml-coder` (or `mml-coder2` for `decomp` work, `mml-coder3` for PC-port work, naming
 absolute report paths under this checkout's `.team/`) and every diff to a reviewer (`mml-reviewer`, `mml-reviewer2` or `mml-reviewer3`) before
 committing — see `docs/team.md` for the roles and the review loop. If your own pane is named
-`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3` or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater` (the authoritative check — a Herdr restart restores pane
+`mml-coder`, `mml-coder2`, `mml-coder3`, `mml-coder4`, `mml-coder5`, `mml-reviewer`, `mml-reviewer2`, `mml-reviewer3`, `mml-reviewer4`, `mml-reviewer5` or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater` (the authoritative check — a Herdr restart restores pane
 names and titles but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
 
@@ -100,7 +112,7 @@ gave is not rewritten; a working agent costs no read. **Why it waits (m7-cycle r
 
 *(Where this section talks about `mml-automater`, parking it or renaming it, that is retired: `tools/session_cycle.py` replaced it on 2026-10-17 and `tools/team.sh` no longer touches such a pane. "Current setup" above wins.)*
 
-Up to eight Herdr panes share this repo and this CLAUDE.md:
+Up to eleven Herdr panes share this repo and this CLAUDE.md:
 
 - **mml-orchestrator** — the user's Claude session. Talks to the user, breaks work into tasks,
   delegates to the coders, and routes every diff to the reviewer before it's committed.
@@ -119,6 +131,8 @@ Up to eight Herdr panes share this repo and this CLAUDE.md:
   works in the orchestrator's checkout like the reviewer, follows the same "Reviewer brief", and takes the
   reviews the orchestrator sends it (the reviews of lane 4 and the other matching lane today).
 - **mml-reviewer3** — a third Codex reviewer, the same way (`MML Reviewer 3`, `MML_REVIEWER3=0`).
+- **mml-coder5**, **mml-reviewer4**, **mml-reviewer5** — lane 5, in the tab `MML Lane 5` (below): coder5 in the worktree `~/MML1-swfix`
+  (branch `swfix`), and two more Codex reviewers (`MML Reviewer 4` / `MML Reviewer 5`, `MML_REVIEWER4=0` / `MML_REVIEWER5=0`).
 
 Auto-compaction starts at 300k tokens for every agent: `autoCompactWindow` in `.claude/settings.json` for the
 Claude sessions (orchestrator, coders), `-c model_auto_compact_token_limit=300000` in `tools/team.sh`
@@ -129,7 +143,7 @@ for the reviewer.
   now only logs a WARN for a leftover pane.
 
 `tools/team.sh` (run automatically by the `SessionStart` hook, or by hand to restart) creates and
-briefs the coder, coder2, coder3, coder4, reviewer, reviewer2 and reviewer3 panes. See "Current setup" above for how it's
+briefs the coder, coder2, coder3, coder4, coder5, reviewer, reviewer2, reviewer3, reviewer4 and reviewer5 panes. See "Current setup" above for how it's
 wired up.
 
 **Layout.** A grid of equal panes: the orchestrator alone in the left column at full height, then one column per lane, left to right,
@@ -214,6 +228,65 @@ recorded for the next run's orphan pass.
 read back like reviewer2's), `MML_REVIEWER3=0` to leave it out (its pane is then not touched, and its record is kept), a
 failure is a WARN (`WARN: mml-reviewer3 could not be brought up (non-fatal)`). It is closed and recreated fresh on every run, by
 name and through the state file, so a pane left over from a previous run never survives a `/clear` of the orchestrator.
+
+**Lane 5 (the tab `MML Lane 5`; user 2026-10-19, m7-teamlane5).** coder5, reviewer4 and reviewer5 are not part of the main grid: they live in a
+second tab of the orchestrator's workspace, built after the main grid's layout is fixed and before any agent is started.
+- **Names and switches.** role and agent `mml-coder5` (`-n "MML Coder 5" --remote-control "MML Coder 5"`, worktree `MML_CODER5_DIR`, default
+  `$HOME/MML1-swfix`, branch `swfix`, `MML_CODER5=0`; the worktree checks and WARNs are coder2's: missing, not a worktree of this repository,
+  wrong branch, or the orchestrator's own checkout: WARN, lane 5 is built without coder5), `mml-reviewer4` and `mml-reviewer5` (the reviewer's
+  Codex args, `/rename MML Reviewer 4` / `5` read back like reviewer2's, the "Reviewer brief"; `MML_REVIEWER4=0` / `MML_REVIEWER5=0`). coder5
+  is briefed with the "Coder brief" and "Coder 5 brief" sections (by absolute path to this checkout's `docs/team.md`, like coder2).
+  All three are closed by agent name and through the state file like the other workers (the orphan pass and the "own pane is a worker" guard
+  cover them by name and by title: `mml-coder*`, `mml-reviewer*`, `MML Coder*`, `MML Reviewer*`). With all three off no tab is made.
+- **Every lane-5 failure is a WARN.** The build runs in a subshell like reviewer2's bring-up (`NONFATAL_WORKER="lane 5"`: a `die` ends only the
+  subshell, `WARN: lane 5: ... (non-fatal)`); the panes it made are listed in a temporary file, registered with the failure trap, and, if
+  the build did not finish, closed again at once (`WARN: lane 5 could not be built (non-fatal); closing the N pane(s) it made`), so no
+  stray shell or empty tab is left behind. That includes the **cleanup before the build** (r2 review P1): Step 2's close-by-name pass and the
+  orphan pass treat the three lane-5 names differently from the main workers. A lane-5 pane that cannot be proven or closed, two agents holding
+  a lane-5 name, an orphan whose close fails, or an enabled lane-5 orphan that cannot be proven ours (its identity lookup is unusable, or the whole pane inventory is: r3 review P2) is `WARN: lane 5: ... (non-fatal); keeping the old lane-5 panes and their records, and building
+  the team without lane 5 this run` (`lane5_block`: coder5, reviewer4 and reviewer5 count as switched off from then on, the remaining lane-5
+  panes are left alone and the orphan pass keeps their records); the main workers keep their fail-closed behaviour (an unprovable or unclosable
+  old main worker still stops the run).
+- **A lane-5 start failure closes its pane at once** (r2 review P2). A coder5 whose agent did not start, or a reviewer4 / reviewer5 whose
+  start never succeeded, has its new pane closed through the guarded close (`WARN: mml-reviewer4 did not start; closing its new pane ...`)
+  and forgotten (failure-trap list, state file); its pane variables are cleared, so the completion line says `<none>` for it. The record
+  stays only when that close cannot complete safely (`WARN: pane ... could not be closed safely; its record is kept for the next run`). A
+  reviewer that started and then failed its `/rename` or brief keeps its pane (the agent is running). The last lane-5 pane closing takes the
+  tab with it, so no lone shell tab is left. coder2/3 and reviewer2/3 are unchanged (their failed panes stay, recorded).
+- **The tab.** Our workspace and tab come from a fresh strict `pane get` of our own pane; `herdr tab list --workspace W` is parsed strictly
+  (`tab_id`, `workspace_id`, `label`). The tab is the one of that workspace labelled `MML Lane 5` that is not the orchestrator's own tab: none:
+  it is made (`herdr tab create --workspace W --label "MML Lane 5" --cwd DIR --env MML_ROLE=... --no-focus`, the only tab write, inside
+  `herdr_write` as the verb `tab-create`, addressed to our own pane like the proof it needs; the new tab's shell root pane is recorded at once
+  and **becomes the first member's pane**, so no stray shell is left); one: it is reused; more than one: WARN, nothing touched. An answer
+  whose tab is not the one asked for (workspace, label) is a WARN and the root pane is closed again. The new tab's identity is read from the
+  answer independently of its root pane (our workspace, and not in the tab list read before the create). A root pane answer **without a
+  terminal id** is read back with `pane get`; one **missing or unreadable** is recovered (r2 review P2): a strict `pane list` inventory of
+  the new tab must show exactly one pane (the named one, when the answer gave an id) and pass the usual fresh identity checks (no agent, in
+  that tab and workspace), and then it is used and recorded at once (`the answer of tab create gave no usable root pane; recovered it ...`).
+  When even that cannot be told for certain the WARN names the tab (`the new tab T was made but its root pane could not be identified (it
+  cannot be closed safely); close that tab by hand`): the one case where a shell is not tracked.
+- **The tab check of every lane-5 split** (r2 review P1). A pane keeps its ids when the user moves it to another tab or workspace, so the
+  split's own final `pane get` (the one proving the terminal) also compares the record's `tab_id` and `workspace_id` with the lane-5 tab and our
+  workspace (`HW_WANT_TAB` / `HW_WANT_WS`, set around the call); so does the discovery check of the foreign anchor. A mismatch refuses (nothing
+  written), and lane 5 is a WARN, the panes it made closed again.
+- **Hand-made and earlier panes.** The old lane-5 panes are closed by Step 2 (by agent name, which is how today's hand-made panes, with no
+  state record, are found) and Step 2b (by record), like every worker. **The script expects first that Herdr drops a tab with its last pane**
+  (the stub's default; not yet seen live: read it in the log at the first live run), so a rerun ends with the old tab gone and one new `MML
+  Lane 5` tab (`making the tab ...`). Two other lifecycles are covered by stub variants (`last_pane`): Herdr **keeps** the emptied tab (`reusing the
+  tab ...` is then logged, followed by `WARN: lane 5: the tab T ("MML Lane 5") exists but holds no pane (Herdr kept it after its last pane
+  closed) and no pane can be made in it: close tab T by hand`: the herdr CLI has no verb that makes a pane in a tab that has none, `pane
+  split` needs a pane and `tab create` makes another tab, so the user closes it and the next run builds lane 5); or Herdr **refuses** to close
+  the last pane (the P1 WARN path above for an old pane, the "record is kept" WARN for a failed-start pane). A pane of the tab that is not ours
+  (a shell the user opened) is left alone and logged
+  (`tab W:tN still holds N pane(s) that are not ours (...); leaving them alone`): the tab is reused, and the first such pane that hosts no agent
+  is split to make room (nothing else is done to it). If every such pane hosts an agent, nothing can be split: WARN, lane 5 is not built.
+- **Layout.** coder5 left at full height, reviewer4 over reviewer5 on the right: the first member takes the tab's root pane (or a split of
+  the foreign pane); reviewer4 splits coder5 `right` at `0.5`; reviewer5 splits reviewer4 `down` at `0.5`. A missing member: the others keep the
+  tab (one pane alone is full size; coder5 with one reviewer is two side by side; two reviewers are one over the other). It is then fixed
+  with `pane layout` / `pane resize` through the same `equalise_layout` as the main grid (`--pane` the tab's own pane; root split
+  `1/(1+1) = 0.5` keyed by coder5 as origin, down split `0.5`; log lines are tagged `lane 5 layout:`). Only splits made of our own panes are judged.
+- **Log.** `~/.cache/mml-team.log`: `making the tab "MML Lane 5" in workspace ...` or `reusing the tab ...`, `... pane (root of the new tab): ...`,
+  `lane 5 layout: ...`, `WARN: lane 5: ...`, and the last line `team setup complete: ... coder5=... reviewer4=... reviewer5=...` (`<none>` for a member that is out).
 
 **Test seam.** `MML_TEAM_PREFIX` (default `mml`) is the prefix of every agent name the script looks up, closes
 and creates; `tests/test_team_sh.py` and any throwaway-workspace run use another prefix so they can never find
@@ -442,6 +515,17 @@ Your lane converts main's functions to byte-matching C, easiest first (the rules
 per-function loop is in `CLAUDE.md`). The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane4` when (and only when) a task
+says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
+Coder brief says.
+
+## Coder 5 brief
+
+Read after the Coder brief (the same rules apply; this section only changes where things are). You work
+**only** in your own git worktree, `~/MML1-swfix`, on branch `swfix`; never touch `master` and never push.
+Your lane is the swarm's give-ups and the hard overlay functions, converted by hand to byte-matching C (MATCHING;
+the task names its pool and its boundaries, the per-function loop is in `CLAUDE.md`). The orchestrator's tasks
+name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
+write the report there, not under the worktree's own `.team/`. Commit on `swfix` when (and only when) a task
 says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
 Coder brief says.
 
