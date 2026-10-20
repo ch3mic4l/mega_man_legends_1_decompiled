@@ -277,7 +277,7 @@ void func_8010A938(u8 *h) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)&arg0->f310; /* PS1-layout */
+        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x310); /* PS1-layout */
         func_80047148(arg0, &arg0->pos);
         func_80031824((u8 *)arg0);
     }
@@ -455,10 +455,8 @@ void func_8010AEEC(StgRec *arg0) {
     func_8010B084(arg0);
 }
 
-s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_8010D4FC(StgRec *arg0);
 extern u32 D_8011E00C[];
-extern u32 D_80098844;
 
 void func_8010B084(StgRec *arg0) {
     s16 sp28[4];
@@ -1277,7 +1275,6 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D5C0);
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D6EC);
 
 void func_8010DA68(void *arg);
-void func_80047148(void *, void *);
 
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */

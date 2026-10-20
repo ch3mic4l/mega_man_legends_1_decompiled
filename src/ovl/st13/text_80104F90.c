@@ -2719,7 +2719,7 @@ void func_8010C388(StgRec *arg0) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)&arg0->f310; /* PS1-layout */
+        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x310); /* PS1-layout */
         func_80047148(arg0, &arg0->pos);
         func_80031824((u8 *)arg0);
     }
@@ -4413,8 +4413,6 @@ void func_801103DC(StgRec *r) {
         r->sub.flags &= 0xFFFD;
     }
 }
-
-void func_80047148(void *, void *);
 
 void func_80110408(StgRec *arg0) {
     func_80047148(arg0, &arg0->f180[0]);

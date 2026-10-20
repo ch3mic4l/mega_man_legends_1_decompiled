@@ -153,7 +153,7 @@ void func_80101C88(StgRec *arg0) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)&arg0->f310; /* PS1-layout */
+        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x310); /* PS1-layout */
         func_80047148(arg0, &arg0->pos);
         func_80031824((u8 *)arg0);
     }
@@ -992,7 +992,6 @@ void func_80103E30(StgRec *arg0) {
     PS1_FN(StgFn, D_8011035C[arg0->state])(arg0);
 }
 
-extern u32 D_80098844;
 void func_80103E6C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;

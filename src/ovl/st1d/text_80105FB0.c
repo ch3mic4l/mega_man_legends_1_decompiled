@@ -1274,7 +1274,6 @@ void func_80109D7C(StgRec *arg0) {
     PS1_FN(StgFn, D_80114D14[arg0->state])(arg0);
 }
 
-extern u32 D_80098844;
 void func_80109DB8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;

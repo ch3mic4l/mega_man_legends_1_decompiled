@@ -828,7 +828,8 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-void func_8010C3EC(StgRec *arg0) {
+void func_8010C3EC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 ff;
     s32 sel;
 

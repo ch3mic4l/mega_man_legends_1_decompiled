@@ -564,7 +564,7 @@ void func_80105CE0(StgRec *arg0) {
     if (!(func_8004B414((u8 *)arg0) & 0x3000)) {
         yy = func_80048E6C((u8 *)arg0);
         arg0->pos.y = yy;
-        arg0->f20 = yy << 16;
+        arg0->f20 = (u32)(s32)yy << 16;
     }
 }
 
