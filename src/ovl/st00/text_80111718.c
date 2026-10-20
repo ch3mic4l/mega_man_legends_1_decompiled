@@ -1788,14 +1788,21 @@ void func_80113EA4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CAC0[arg0->f03])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113EE0);
+extern u32 D_8011CAE4[];
+
+void func_80113EE0(ObjHdr *hdr) {
+    StgRec *arg0 = (StgRec *)hdr;
+
+    PS1_FN(StgFn, D_8011CAE4[arg0->f08])(arg0);
+    arg0->f30 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113F2C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113FEC);
 
-void func_80114148(u8 *arg0) {
-    func_80031A4C(arg0);
+void func_80114148(StgRec *arg0) {
+    func_80031A4C((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114168);
