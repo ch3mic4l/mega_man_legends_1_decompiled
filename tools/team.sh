@@ -1169,7 +1169,10 @@ build_lane5() {
     lp="$(herdr pane list 2>/dev/null | strict_list panes)" || die "could not list the panes of tab $L5_TAB"
     foreign="$(printf '%s' "$lp" | jq -c --arg t "$L5_TAB" '[.[] | select(.tab_id == $t)]')"
     n="$(printf '%s' "$foreign" | jq 'length')"
-    [[ "$n" -gt 0 ]] || die "the tab $L5_TAB has no pane to start from (the lane-5 panes were closed with it?)"
+    # Herdr is expected to drop a tab with its last pane (so no tab is found here after the old lane-5 panes were closed). A tab that
+    # is still there with no pane at all is one Herdr kept: nothing makes a pane in a tab that has none (a split needs a pane, a
+    # tab create makes another tab), so lane 5 waits until the user closes this one
+    [[ "$n" -gt 0 ]] || die "the tab $L5_TAB (\"$LANE5_TAB_LABEL\") exists but holds no pane (Herdr kept it after its last pane closed) and no pane can be made in it: close tab $L5_TAB by hand (tab close in Herdr); lane 5 is built at the next run"
     log "tab $L5_TAB still holds $n pane(s) that are not ours ($(printf '%s' "$foreign" | jq -r '[.[].pane_id] | join(" ")')); leaving them alone"
     # the first of them that hosts no agent (a bare shell) is split to make room; none of them is written to otherwise
     for ((i = 0; i < n; i++)); do

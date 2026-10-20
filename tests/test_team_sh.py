@@ -51,7 +51,8 @@ The stub models `tab list` (labels, per workspace), `tab create` (a root pane pe
 last pane; `tab_list_mode` ("fail"|"invalid"), `tab_create_fails` and `tab_create_mode` ("no_terminal"|"wrong_label"|"no_root_pane"|"no_root_pane_extra")
 break them. `close_fail_panes` makes `pane close` of those panes fail. `other_ws` adds a tab of another workspace (w8:t1, labelled
 "MML Lane 5", with the shell pane w8:p5); `move_pane` ({"pane", "on_agent_get", "to_tab"}) moves a pane to another tab as the n-th
-`agent get` of it arrives (`pane get` answers the tab and workspace it is in).
+`agent get` of it arrives (`pane get` answers the tab and workspace it is in). `last_pane` is what herdr does when the last pane of a tab
+is closed: "drops" the tab (default: the assumption the script was written for), "keeps" it empty with its label, or "refuses" the close.
 
 Cases: a reviewer brief that fails agent_not_found restarts Codex in our pane and re-briefs, but only when the
 name is truly unheld; otherwise (or after the attempt bound) it dies. agent_name_taken held by our own pane recovers; held by another pane dies (and never clears
@@ -134,6 +135,8 @@ STUB = textwrap.dedent(
     AREA = {"x": 0, "y": 0, "width": 187, "height": 60}
 
     def leaves(n):
+        if n is None:  # a tab kept with no pane left (scenario last_pane="keeps")
+            return []
         return [n] if isinstance(n, str) else leaves(n["a"]) + leaves(n["b"])
 
     def tab_of(p):
@@ -363,11 +366,19 @@ STUB = textwrap.dedent(
     elif cmd == ["pane", "close"]:
         if args[2] in st["close_fail_panes"]:
             fail("close_failed", "simulated")
+        # scenario last_pane: what herdr does when the LAST pane of a tab is closed: "drops" the tab with it (the default, as the
+        # live herdr is assumed to), "keeps" the tab empty (label and all), or "refuses" the close
+        if st["last_pane"] == "refuses" and any(leaves(tree) == [args[2]] for tree in st["tabs"].values()):
+            fail("cannot_close_last_pane", "simulated")
         st["panes"].pop(args[2], None)
         st["agents"] = [a for a in st["agents"] if a["pane_id"] != args[2]]
         for t_ in list(st["tabs"]):
+            if st["tabs"][t_] is None:
+                continue
             rest = remove(st["tabs"][t_], args[2])
-            if rest is None:
+            if rest is None and st["last_pane"] == "keeps":
+                st["tabs"][t_] = None
+            elif rest is None:
                 del st["tabs"][t_]
                 st["tab_labels"].pop(t_, None)
             else:
@@ -521,7 +532,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None,
              flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0,
              coder5=None, reviewer4=False, reviewer5=False, lane5_hand=(), lane5_foreign=None, lane5_second_tab=False,
-             tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=(), other_ws=False, move_pane=None):
+             tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=(), other_ws=False, move_pane=None, last_pane="drops"):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -625,7 +636,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "rebind_name_on_prompt": rebind_name_on_prompt, "layout_edit": layout_edit, "on_layout": on_layout,
         "tab_labels": tab_labels, "ntab": 100, "tab_list_mode": tab_list_mode, "tab_create_fails": tab_create_fails,
         "tab_create_mode": tab_create_mode, "close_fail_panes": list(close_fail_panes),
-        "tab_ws": tab_ws, "move_pane": move_pane,
+        "tab_ws": tab_ws, "move_pane": move_pane, "last_pane": last_pane,
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -4097,4 +4108,72 @@ def test_a_root_pane_that_cannot_be_identified_is_a_warn_that_names_the_tab(tmp_
     assert tab_shape(st) == MAIN_ONLY and all(agent_pane(st, n) is None for n in HAND_MADE)
     assert all(opt(c, "--pane") in ("w9:p1", "w9:p11") for c in splits_of(st))      # only the main grid was split
     assert not [c for c in st["calls"] if c[:2] == ["agent", "start"] and c[2] in HAND_MADE]
+    lane5_off_in_the_log(proc)
+
+
+# ---- the two live assumptions about the last pane of a tab (review of r1): herdr drops the tab with it (the default of the stub, what
+# the script expects first), keeps the tab empty, or refuses to close it ----
+
+def test_a_tab_herdr_kept_empty_after_its_last_pane_closed_is_a_warn_that_names_it_and_the_main_team_comes_up(tmp_path):
+    # the rerun with today's hand-made panes: the three are closed (found by name); herdr keeps the emptied tab with its label. A pane can
+    # not be made in a tab that has none (a split needs a pane, a tab create makes another tab), so lane 5 is a WARN naming the tab
+    proc, st = run_team(tmp_path, lane5_hand=HAND_MADE, extra_agents=OLD_MAIN, extra_in_tab=True, last_pane="keeps", **LANE5)
+    main_team_is_up(proc, st)
+    assert {"w9:p70", "w9:p71", "w9:p72"} <= set(closes(st)) and not [p for p in st["panes"] if p in ("w9:p70", "w9:p71", "w9:p72")]
+    assert st["tabs"]["w9:t5"] is None and lane5_tabs(st) == {"w9:t5": "MML Lane 5"}     # kept, empty
+    assert "WARN: lane 5: the tab w9:t5 (\"MML Lane 5\") exists but holds no pane (Herdr kept it after its last pane closed)" in proc.stderr
+    assert "close tab w9:t5 by hand" in proc.stderr and "lane 5 could not be built (non-fatal)" in proc.stderr
+    assert not [c for c in st["calls"] if c[:2] == ["agent", "start"] and c[2] in HAND_MADE]
+    lane5_off_in_the_log(proc)
+    # the user closes that tab; the next run builds lane 5 as usual (one tab, three panes)
+    def user_closes_the_tab(s):
+        del s["tabs"]["w9:t5"]
+        del s["tab_labels"]["w9:t5"]
+    proc, st = run_again(tmp_path, user_closes_the_tab)
+    assert proc.returncode == 0, proc.stderr
+    assert not warns(proc) and len(lane5_tabs(st)) == 1 and "w9:t5" not in st["tabs"]
+    (tab,) = lane5_tabs(st)
+    assert tab_shape(st, tab)[0] == "right" and len(leaves_of(st["tabs"][tab])) == 3
+
+
+def test_a_tab_made_empty_by_a_lane5_cleanup_that_herdr_keeps_is_named_at_the_next_run(tmp_path):
+    # the only lane-5 member fails to start, its pane is closed (as herdr is assumed to drop the tab, nothing is left): herdr keeps the
+    # emptied tab instead, so the next run names it
+    only = {"MML_REVIEWER4": "0", "MML_REVIEWER5": "0"}
+    proc, st = run_team(tmp_path, start_fail_names=["mml-coder5"], env_extra=only, last_pane="keeps", **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert closes(st) == ["w9:p13"] and st["tabs"][L5_TAB] is None
+    lane5_off_in_the_log(proc)
+    proc, st = run_again(tmp_path, lambda s: s.update(start_fail_names=[]))
+    assert proc.returncode == 0, proc.stderr
+    assert f"WARN: lane 5: the tab {L5_TAB} (\"MML Lane 5\") exists but holds no pane" in proc.stderr
+    assert agent_pane(st, "mml-coder") not in (None, "w9:p11")     # the main team was rebuilt beside it
+    lane5_off_in_the_log(proc)
+
+
+def test_a_refused_close_of_the_last_old_lane5_pane_is_a_warn_and_the_main_team_comes_up(tmp_path):
+    # herdr refuses to close the last pane of a tab: the old coder5 and reviewer4 were cleared before it, reviewer5's is kept (finding 1's
+    # WARN path), lane 5 is not rebuilt, the main team comes up
+    proc, st = run_team(tmp_path, lane5_hand=HAND_MADE, extra_agents=OLD_MAIN, extra_in_tab=True, last_pane="refuses", **LANE5)
+    main_team_is_up(proc, st)
+    assert "w9:p72" in st["panes"] and agent_pane(st, "mml-reviewer5") == "w9:p72" and tab_shape(st, "w9:t5") == "w9:p72"
+    assert "WARN: lane 5: existing mml-reviewer5 pane w9:p72 could not be closed safely" in proc.stderr
+    assert not [c for c in st["calls"] if c[:2] == ["agent", "start"] and c[2] in HAND_MADE]
+    lane5_off_in_the_log(proc)
+
+
+def test_a_refused_close_of_a_lone_failed_start_pane_keeps_its_record_and_the_tab(tmp_path):
+    # the first run's only member fails to start and herdr refuses to close the tab's last pane: the shell stays (a WARN says so, its
+    # record is kept for the next run's orphan pass); the variables are cleared
+    only = {"MML_REVIEWER4": "0", "MML_REVIEWER5": "0"}
+    proc, st = run_team(tmp_path, start_fail_names=["mml-coder5"], env_extra=only, last_pane="refuses", **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: pane w9:p13 of mml-coder5 could not be closed safely; its record is kept for the next run" in proc.stderr
+    assert "w9:p13" in st["panes"] and "mml-coder5 w9:p13 term_13\n" in records(tmp_path)
+    lane5_off_in_the_log(proc)
+    # the next run: the record finds the shell, the close is refused again: a WARN, lane 5 is not rebuilt, the main team comes up
+    proc, st = run_again(tmp_path, lambda s: s.update(start_fail_names=[]))
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: lane 5: orphan mml-coder5 pane w9:p13 could not be closed" in proc.stderr and "w9:p13" in st["panes"]
+    assert "mml-coder5 w9:p13 term_13\n" in records(tmp_path)
     lane5_off_in_the_log(proc)
