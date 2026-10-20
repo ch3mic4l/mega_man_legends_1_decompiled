@@ -373,7 +373,63 @@ void func_8010254C(ObjHdr *h) {
     *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout: record +0x350: a word over f350 and f352 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102724);
+extern u32 D_80098844;
+extern u8 D_801102EC[];
+void func_801028BC(u8 *);
+void func_8003354C(void);
+void func_80102724(StgRec *arg0) {
+    u8 *rec;
+    s16 h;
+    u8 tblB;
+
+    func_8003354C();
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x01000100;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x100; /* PS1-layout */
+    arg0->f78 = (s32)PS1_A(D_801102EC);
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)&arg0->f70 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    *((u8 *)arg0 + 0x386) = 0; /* PS1-layout */
+    *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout */
+    tblB = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    arg0->f1DC = 0;
+    arg0->f1D8 = 0;
+    arg0->f1DD = 0x1E;
+    *((u8 *)arg0 + 0x67) = 0; /* PS1-layout */
+    arg0->fCA = 0;
+    *(s16 *)((u8 *)arg0 + 0xC8) = tblB; /* PS1-layout */
+    func_80036478((u8 *)arg0 + 0x368, 5, -0x60); /* PS1-layout */
+    h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
+    rec = (u8 *)arg0 + 0x348; /* PS1-layout */
+    arg0->f6E = h;
+    arg0->fB0 = h;
+    arg0->fB2 = h;
+    arg0->f08 = 1;
+    if (arg0->f03 == 0) {
+        arg0->f44 = 0x50;
+        arg0->f09 = 0;
+        *((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        arg0->f0F = 0;
+        arg0->fAC = 1;
+        arg0->f385 = 0x78;
+        *((u8 *)arg0 + 0x384) = 0; /* PS1-layout */
+    } else {
+        arg0->f08 = 3;
+        arg0->f44 = 0x1E0;
+        arg0->fAC = 0;
+        arg0->f385 = 0x78;
+        *((u8 *)arg0 + 0x384) = 0; /* PS1-layout */
+    }
+    arg0->f15E = 0x4210;
+    arg0->f4E = 0x30;
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    *(s32 *)(rec + 8) = 0; /* PS1-layout */
+    func_801028BC((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801028BC);
 
