@@ -1856,9 +1856,63 @@ void func_80114148(StgRec *arg0) {
     func_80031A4C((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114168);
+void func_80114168(StgRec *arg0) {
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114170);
+void func_80052528(s32);
+extern VECTOR D_8011CB08;
+
+void func_80114170(StgRec *obj) {
+    u8 *q = (u8 *)&obj->f2C;
+    StgFx *e;
+    s8 cnt;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        ((u8 *)obj)[0xC] = 1;
+        obj->f40 = 0x808080;
+        *(u16 *)&obj->f2C &= 0xFFF7;
+        func_80052528(PS1_A(obj));
+        e = (StgFx *)func_80031618();
+        if (e != NULL) {
+            e->kind = 5;
+            e->f2 = 0x80;
+            e->f3 = 0x42;
+            e->f38 = obj->f38;
+            e->f38.y = (u16)e->f38.y - 0x80;
+        }
+    case 1:
+        cnt = ((u8 *)obj)[0xC] - 1;
+        ((u8 *)obj)[0xC] = cnt;
+        if (cnt != 0) {
+            return;
+        }
+        obj->state = 2;
+        ((u8 *)obj)[0xC] = 1;
+        obj->f40 = 0x2E808080;
+    case 2:
+        ((u8 *)obj)[0xC]++;
+        if ((s8)((u8 *)obj)[0xC] == 5) {
+            func_80031A4C((u8 *)obj);
+            if ((obj->f03 & 0xF) == 1) {
+                func_80047228(obj, &obj->f38, 2);
+                func_8001DA8C(obj->f46);
+                return;
+            }
+            if ((obj->f03 & 0xF) == 2) {
+                func_8001DA8C(obj->f46);
+            }
+            func_80047228(obj, &obj->f38, *(u16 *)(q + 2) & 1);
+            return;
+        }
+        obj->f40 += 0xFFDFDFE0;
+        D_8011CB08.vx += obj->f0C * 0x14;
+        D_8011CB08.vy = D_8011CB08.vz = D_8011CB08.vx;
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &D_8011CB08);
+        break;
+    }
+}
 
 s32 func_80114370(StgRec *obj) {
     u32 hit;
