@@ -13,13 +13,14 @@
  * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
  * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes func_80047228 reads), compared with the model's at the same point of the asm. All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
+#include "ovl/stgrec.h"
 #include "screenfix.h"
 #include "wraps.h"
 
 #include <stdint.h>
 #include <stdlib.h>
 
-s32 st00__func_8010C35C(void *rec);
+s32 st00__func_8010C35C(StgRec *rec);
 
 #define REC 0x00170000u
 #define REC_LEN 0x520u
@@ -399,7 +400,7 @@ static void run(const Case *c, const char *what) {
     memset(&clog, 0, sizeof(clog));
     curlog = &clog;
     cur = c;
-    ret = st00__func_8010C35C(ps1ram + REC);
+    ret = st00__func_8010C35C((StgRec *)(ps1ram + REC));
     d = sf_diff(&want);
     if (d != 0) {
         fprintf(stderr, "st00 func_8010C35C: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
