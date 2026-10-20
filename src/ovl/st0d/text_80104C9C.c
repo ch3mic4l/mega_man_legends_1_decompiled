@@ -2849,4 +2849,32 @@ void func_8010B9B8(StgRec *arg0) {
     } while (i < 4);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010BB48);
+void func_8010BB48(StgRec *arg0, s32 arg1, s8 arg2) {
+    StgFx *fx = (StgFx *)arg0;
+    StgPos p;
+    s32 sx;
+    s32 sz;
+    s32 step;
+    u32 *packet;
+    u32 px;
+    u32 pz;
+
+    sx = rsin((s16)arg1) * 0x1E;
+    p.x = fx->f1C + ((sx * arg2) >> 12);
+    sz = rcos((s16)arg1) * 0x1E;
+    p.z = fx->f20 + ((sz * arg2) >> 12);
+    step = arg2 * 4;
+    p.y = fx->f1E + step;
+    packet = func_8002D464();
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0xE409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    px = ((u32 *)&p)[0]; /* PS1-layout */
+    pz = ((u32 *)&p)[1]; /* PS1-layout */
+    packet[6] = 0x40 - step;
+    packet[8] = 0;
+    packet[2] = px;
+    packet[4] = pz;
+}
