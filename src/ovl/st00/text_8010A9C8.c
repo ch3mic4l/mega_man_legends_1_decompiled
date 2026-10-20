@@ -583,72 +583,72 @@ s32 func_8010C294(StgRec *obj) {
 extern u32 D_8009884C;
 s32 func_80049448(u8 *);
 #define DESC9(o) PS1_P(u8, PS1_P(u32, D_8009884C)[(o)->f02])[(s8)(o)->f0D * 16 + 9] /* PS1-layout */
-s32 func_8010C35C(StgRec *arg0) {
-    u8 *g = (u8 *)arg0 + 0x4E0; /* PS1-layout */
-    u32 w = *(u32 *)(g + 0x14); /* PS1-layout */
-    s32 a = w & 0xFFFFFF;
+s32 func_8010C35C(StgRec *obj) {
+    u8 *grp = (u8 *)obj + 0x4E0; /* PS1-layout */
+    u32 hit_word = *(u32 *)(grp + 0x14); /* PS1-layout */
+    s32 amount = hit_word & 0xFFFFFF;
     s16 left;
     s16 y;
     u16 sum;
     StgFx *fx;
 
-    if (a != 0) {
-        if (w & 0x38000000) {
-            arg0->fB2 = arg0->f6E;
-            arg0->f6E = left = arg0->f6E - a;
+    if (amount != 0) {
+        if (hit_word & 0x38000000) {
+            obj->fB2 = obj->f6E;
+            obj->f6E = left = obj->f6E - amount;
             if (left <= 0) {
-                *(u16 *)g = (*(u16 *)g & 0xFFFD) | 4;
-                a = DESC9(arg0) * 16;
+                *(u16 *)grp = (*(u16 *)grp & 0xFFFD) | 4;
+                amount = DESC9(obj) * 16;
             }
-            if (*(u16 *)g & 4) {
-                sum = *(u16 *)(g + 0xA) + a; /* PS1-layout */
-                *(u16 *)(g + 0xA) = sum; /* PS1-layout */
-                if ((s16)sum >= DESC9(arg0) * 16) {
-                    func_8001A050(0xA2, &arg0->pos);
-                    switch (arg0->f09) {
+            if (*(u16 *)grp & 4) {
+                sum = *(u16 *)(grp + 0xA) + amount; /* PS1-layout */
+                *(u16 *)(grp + 0xA) = sum; /* PS1-layout */
+                if ((s16)sum >= DESC9(obj) * 16) {
+                    func_8001A050(0xA2, &obj->pos);
+                    switch (obj->f09) {
                     case 0:
-                        arg0->f09 = 6;
+                        obj->f09 = 6;
                         break;
                     case 1:
                     case 2:
                     case 3:
                     case 9:
                     case 11:
-                        arg0->f09 = 7;
+                        obj->f09 = 7;
                         break;
                     case 4:
                     case 5:
                     case 10:
-                        y = arg0->pos.y; /* read before each call, as the asm does */
-                        if (y == func_80048E6C((u8 *)arg0)) {
-                            arg0->f09 = 6;
-                        } else if ((y = arg0->pos.y) == func_80049448((u8 *)arg0)) {
-                            arg0->f09 = 7;
+                        y = obj->pos.y; /* read before each call, as the asm does */
+                        if (y == func_80048E6C((u8 *)obj)) {
+                            obj->f09 = 6;
+                        } else if ((y = obj->pos.y) == func_80049448((u8 *)obj)) {
+                            obj->f09 = 7;
                         } else {
                             fx = (StgFx *)func_80031618();
                             if (fx != 0) {
                                 fx->kind = 5;
                                 fx->f2 = 0x80;
                                 fx->f3 = 0x40;
-                                fx->f38 = arg0->pos;
+                                fx->f38 = obj->pos;
                             }
-                            func_8003187C((u8 *)arg0);
-                            func_80047228(arg0, &arg0->pos, arg0->f0D);
-                            func_8001A050(0xA1, &arg0->pos);
+                            func_8003187C((u8 *)obj);
+                            func_80047228(obj, &obj->pos, obj->f0D);
+                            func_8001A050(0xA1, &obj->pos);
                         }
                         break;
                     }
-                    *(u16 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
-                    *(u16 *)(g + 0xA) = 0; /* PS1-layout */
+                    *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
+                    *(u16 *)(grp + 0xA) = 0; /* PS1-layout */
                 } else {
-                    func_8001A050(0xA0, &arg0->pos);
+                    func_8001A050(0xA0, &obj->pos);
                 }
             } else {
-                func_8001A050(*(s16 *)(g + 0xA) >= DESC9(arg0) * 16 ? 0xA2 : 0xA0, &arg0->pos); /* PS1-layout */
+                func_8001A050(*(s16 *)(grp + 0xA) >= DESC9(obj) * 16 ? 0xA2 : 0xA0, &obj->pos); /* PS1-layout */
             }
-            arg0->f15E = 0x7FFF;
+            obj->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &arg0->pos);
+            func_8001A050(0xA3, &obj->pos);
         }
     }
     return 1;
