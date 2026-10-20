@@ -23,12 +23,13 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
-void st00__func_8010A844(u8 *o);
+void st00__func_8010A844(StgRec *o);
 
 #define TAB1 0x0009884Cu /* D_8009884C: the PS1 address of the pointer table */
 #define PT 0x001A0000u   /* the pointer table: 256 words, one PS1 address per object type; 1,024 are filled so that a mutated table word still reads valid entries */
@@ -402,7 +403,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st00__func_8010A844(ps1ram + cs->rec);
+    st00__func_8010A844((StgRec *)(ps1ram + cs->rec));
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
