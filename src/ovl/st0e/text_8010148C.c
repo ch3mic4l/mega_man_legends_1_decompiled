@@ -891,7 +891,32 @@ void func_8010392C(StgRec *arg0) {
     arg0->f387 = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010397C);
+void func_8010397C(StgRec *arg0) {
+    s32 want;
+    s8 t;
+    u8 two;
+
+    arg0->f387 = 1;
+    t = arg0->f385;
+    if (t != 0) {
+        arg0->f385 = --t;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80)) & 0xFFF;
+        return;
+    }
+    two = 2;
+    arg0->fAC = two;
+    func_800322A8((u8 *)arg0, 2, 0);
+    want = 2;
+    if (arg0->f03 == want) {
+        arg0->f387 = 7;
+        *((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+        *((u8 *)arg0 + 0x65) = 0; /* PS1-layout */
+        *((u8 *)arg0 + 0x66) = 0; /* PS1-layout */
+    }
+    arg0->f44 = 0x1E0;
+    arg0->state = two;
+    arg0->f382 = 0x10;
+}
 
 void func_80103A44(StgRec *arg0) {
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
