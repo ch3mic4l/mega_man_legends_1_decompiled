@@ -1393,16 +1393,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CF0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
 
-/* Aims the effect record `obj` at the point `to` (three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
+/* Aims the effect record `obj` at the point `to` (a StgPos: three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
  * (the 16-bit speed times the difference << 8, over the 3D distance), +0x4A the number of steps (distance / speed); a distance of 0 clears all four. +0x4C..+0x50 are cleared either way. */
-void func_80030EE8(u8 *obj, SVECTOR *to, s32 spd) {
+void func_80030EE8(u8 *obj, StgPos *to, s32 spd) {
     VECTOR d;
     VECTOR v;
     s32 dist;
 
-    d.vx = to->vx - *(s16 *)(obj + 0x14); /* PS1-layout */
-    d.vy = to->vy - *(s16 *)(obj + 0x16); /* PS1-layout */
-    d.vz = to->vz - *(s16 *)(obj + 0x18); /* PS1-layout */
+    d.vx = to->x - *(s16 *)(obj + 0x14); /* PS1-layout */
+    d.vy = to->y - *(s16 *)(obj + 0x16); /* PS1-layout */
+    d.vz = to->z - *(s16 *)(obj + 0x18); /* PS1-layout */
     dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
     if (dist != 0) {
         v.vx = (s32)((u32)((s16)spd * d.vx) << 8) / dist;
