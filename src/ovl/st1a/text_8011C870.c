@@ -1431,13 +1431,108 @@ void func_80123154(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801231A0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80123260);
+extern u32 D_8013317C[];
+
+/* The block at 0xBC of the record (flags, a counter at +0xA) up to the angle at +0x48; the owner record's address sits at +0x34 (0xF0). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[8];
+    s16 cnt;        /* 0x0A */
+    u8 pad0C[0x28];
+    u32 owner;      /* 0x34 */
+    u8 pad38[0x10];
+    s16 angle;      /* 0x48 */
+} StgBlockBC;
+PS1_LAYOUT(StgBlockBC, 0x4C);
+
+void func_80123260(StgRec *arg0) {
+    StgBlockBC *blk;
+    StgRec *own;
+    u8 *src;
+    u16 col;
+    u32 rgb;
+    s16 ang;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    blk = (StgBlockBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    arg0->fBE = rand();
+    if (blk->flags & 0x40) {
+        if (blk->flags & 0x10) {
+            arg0->pos = *(StgPos *)&PS1_P(StgRec, arg0->fF0)->f180[arg0->f0D];
+            ((StgMove *)arg0)->fix.x = (u32)arg0->pos.x << 16;
+            ((StgMove *)arg0)->fix.y = (u32)arg0->pos.y << 16;
+            ((StgMove *)arg0)->fix.z = (u32)arg0->pos.z << 16;
+            if (!(PS1_P(StgRec, arg0->fF0)->f00 & 2)) {
+                arg0->f00 = arg0->f00 & 0xFD;
+            } else {
+                arg0->f00 = arg0->f00 | 2;
+                own = PS1_P(StgRec, arg0->fF0);
+                col = own->f180[0].pad;
+                rgb = (u32)(col & 0x1F) << 3; /* built up in steps: one expression allocates the first term differently */
+                rgb |= (u32)(col & 0x3E0) << 6;
+                rgb |= (u32)(col & 0x7C00) << 9;
+                if ((own->f0F & 2) && (col & 0x8000)) {
+                    arg0->fB4 = rgb | 0x2E000000;
+                } else {
+                    arg0->fB4 = rgb;
+                }
+            }
+        } else {
+            arg0->pos.x = PS1_P(StgRec, arg0->fF0)->f180[arg0->f0D].vx;
+            arg0->pos.z = PS1_P(StgRec, arg0->fF0)->f180[arg0->f0D].vz;
+            ((StgMove *)arg0)->fix.x = (u32)arg0->pos.x << 16;
+            ((StgMove *)arg0)->fix.z = (u32)arg0->pos.z << 16;
+        }
+    }
+    if (PS1_P(StgRec, blk->owner)->f0F & 4) {
+        arg0->f09 = 1;
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFEF;
+        arg0->pos.y = *(u16 *)&arg0->pos.y - 0x400; /* read unsigned (lhu), as the original does */
+        ((StgMove *)arg0)->fix.y = (u32)arg0->pos.y << 16;
+        ang = PS1_P(StgRec, blk->owner)->f180[6].vy;
+        blk->angle = (ang - 0x400 < 0) ? 0x400 - ang : ang - 0x400;
+    }
+    if (PS1_P(StgRec, blk->owner)->f0F & 0x40) {
+        arg0->f09 = 2;
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFEF;
+    }
+    if ((PS1_P(StgRec, blk->owner)->f0E & 2) && (arg0->f0D < 7)) {
+        arg0->f09 = 3;
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFAF;
+    }
+    if ((PS1_P(StgRec, blk->owner)->f0E & 1) && (arg0->f0D >= 8)) {
+        arg0->f09 = 3;
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFAF;
+    }
+    PS1_FN(StgFn, D_8013317C[arg0->f09])(arg0);
+    if (blk->flags & 0x40) {
+        src = PS1_P(u8, ((u32)(s32)arg0->f0D << 5) + blk->owner) + 0x240; /* PS1-layout */
+        *(StgPos32 *)((u8 *)arg0 + 0x8C) = *(StgPos32 *)src; /* PS1-layout */
+        *(StgPos32 *)((u8 *)arg0 + 0x9C) = *(StgPos32 *)(src + 0x10); /* PS1-layout */
+    }
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    arg0->fB2 = (s8)(u8)arg0->f0D; /* the original reads the byte unsigned (lbu) and sign-extends it again */
+    if (blk->flags & 1) {
+        arg0->f09 = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFFE;
+    }
+    if (blk->cnt != 0) {
+        blk->cnt = blk->cnt - 1;
+    }
+}
 
 void func_8012367C(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-void func_8012369C(void) {}
+void func_8012369C(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801236A4);
 
