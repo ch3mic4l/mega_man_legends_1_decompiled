@@ -1625,6 +1625,31 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 **Next stop.** `st05:func_8012098C` (108 B), then whatever follows on the poke pair's chain through the object loop `func_80017210`.
 
+### T9zq: the object loop's last stops on the T9zk poke pair (m7-card-t9zq: `st05:func_8012098C`, `main:func_8003777C`; two of the six allowed, plus the T9zp review fix)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt4.gdb [FRAMES]`, the T9zo recipe unchanged (runs p12 to p14 here).
+
+**The T9zp review fix [M].** `func_80030EE8` takes `StgPos *to` and reads `to->x`, `to->y`, `to->z` (`75336feb`), the prototype its three overlay callers declare (`(u8 *, StgPos *, s32)`); byte-identical (`make check`), `make pc-check` clean, `xdeclcheck.py` clean for `game_8002D004.c` against `src/main` and the st05, st1a and st1d directories.
+
+**The pokes and the chain of stops [M].** The poke pair is unchanged (`func_8011214C` call 1,001 `f09` := 2, then `func_801228EC` call 100 `f09` := 4, `f0A` := 0; both fired in every run).
+
+| After converting | Stop | ca10 |
+|---|---|---|
+| `main:func_80037738` (T9zp) | `st05:func_8012098C` (108 B, the end of a stage object, reached through the object loop `func_80017210`) | 12,010 |
+| `st05:func_8012098C` | `main:func_8003777C` (156 B, `game_80037534.c`, the damage to an IDX record, called by `func_80037738`'s step; neither `decomp` nor `swfix` had a commit on the file) | 14,390 |
+| `main:func_8003777C` | **none**: p13 (60,000 frames) and p14 (200,000 frames) ran to the end with no `pc_missing_func`; all counters as in T9zp (fbf4 1, b0b4 3,984, a70 1, e92c 3,605, cf8c 61, ec1c 1,988, 0850 1,548) and ca10 14,405 in both runs, so the effect-record loop stops growing after the first 60,000 frames | 14,405 |
+
+| # | Function | Size | Tier | Test | Table / type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_8012098C` | 108 B | MATCHING (first try) | none | `void (StgRec *)`; takes an effect record from `func_80031618`'s pool, fills it with `func_801209F8` (bit 0 of `f0F` set) or `func_80120A38`, clears `f00` and frees the object with `func_800318D8` | kept |
+| 2 | `main:func_8003777C` | 156 B | FUNCTIONAL (`--nonmatching` 1 differing line, score 10: the operand order of the `addu at,a3,at` that forms the address of the node word; the permuter, 15 min / 100,874 iterations, found nothing under 10; `docs/hard.md`) | `src/pc/functest/func_8003777C.c`: 14,546 checks, 14 flawed models rejected, 9 of 9 hand mutations of the production C rejected | `(u16 rec_no, s32 damage)` over the IDX record's halfword at +6 (the low 12 bits a count, the top 4 a shift for the damage) and its node word at +8; the two asm callees `func_80037818` and `func_80037C50` are recording doubles | kept |
+
+**The second-door route [M].** See "Checks" in the T9zq report: coder2's route (`door2c.sh`, teleport to (-256, -1, 6560) at call 6,000 of `func_800158F0`, god mode) at the final tip.
+
+**Plumbing.** `func_80037818` and `func_80037C50` (asm in `game_80037534.c`) are wrapped in the functest build (`FTG_37818`, `FTG_37C50` in `wraps.h` / `wraps.c`, the two names added to `FUNCTEST_GEN_WRAPS` in `tools/pc/configure_pc.py`: the only line of `tools/pc/`). The test's `0x80000000` sign bit is `(1u << 31)` (the PC lint's `addr` rule).
+
+**Next stop.** None on this poke pair: the run reaches 200,000 frames with every function it calls converted. The two callees of `func_8003777C`, `func_80037818` (84 B) and `func_80037C50` (136 B), are asm and not reached by the run (the damage path they serve is not taken); they are the next candidates when a route reaches them. The next measured stops need a different route (the user's door route, or a new poke pair).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
