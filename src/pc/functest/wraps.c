@@ -31,7 +31,7 @@ FtCamAim *ft_hook_func_80037FB4;
 FtSceneSetup *ft_hook_func_80023728;
 
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
-s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
+s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
@@ -60,7 +60,7 @@ s32 __wrap_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
     return ft_hook_func_80049C54 != NULL ? ft_hook_func_80049C54((SVECTOR *)pos, (SVECTOR *)pos2, (u8 *)vec, arg3) : __real_func_80049C54(pos, pos2, vec, arg3);
 }
 
-s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c) {
+s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c) {
     return ft_hook_func_80030628 != NULL ? ft_hook_func_80030628(obj, pl, a, b, c) : __real_func_80030628(obj, pl, a, b, c);
 }
 
