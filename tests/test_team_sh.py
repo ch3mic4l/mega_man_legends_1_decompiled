@@ -4039,6 +4039,50 @@ def test_an_orphan_pass_close_failure_of_a_lane5_pane_is_a_warn_keeps_its_record
     lane5_off_in_the_log(proc)
 
 
+def an_unproven_lane5_orphan_blocks_lane5(proc, st, tmp_path, record):
+    """Review P2 (r2): a lane-5 orphan kept for want of proof is an unresolved old pane: lane 5 is not rebuilt beside it."""
+    main_team_is_up(proc, st)
+    assert "WARN: lane 5:" in proc.stderr and "building the team without lane 5 this run" in proc.stderr
+    assert record in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines(keepends=True)
+    assert "w9:p999" in st["panes"] and "w9:p999" not in closes(st)
+    # lane 5 is left alone entirely: the usable alternative anchor (the foreign shell of the lane-5 tab) is neither split nor closed
+    assert set(st["tabs"]) == {"w9:t1", "w9:t5"} and tab_shape(st, "w9:t5") == "w9:p79" and "w9:p79" in st["panes"]
+    assert not [c for c in st["calls"] if c[:2] == ["pane", "split"] and opt(c, "--pane") == "w9:p79"]
+    assert not [c for c in st["calls"] if c[:2] == ["agent", "start"] and c[2] in HAND_MADE]
+    assert all(agent_pane(st, n) is None for n in HAND_MADE)
+    lane5_off_in_the_log(proc)
+
+
+@pytest.mark.parametrize("role", ["mml-coder5", "mml-reviewer4", "mml-reviewer5"])
+def test_a_lane5_orphan_whose_identity_is_unknown_blocks_lane5_and_keeps_the_main_team(tmp_path, role):
+    # review P2: the orphan's `agent get` is unusable (identity unknown, kept); old main workers are replaced, lane 5 is not rebuilt
+    proc, st = run_team(tmp_path, extra_agents=OLD_MAIN, extra_in_tab=True, lane5_foreign="shell",
+                        orphans=[(role, "w9:p999", "term_999")], agent_get_modes={"w9:p999": "invalid_json"}, **LANE5)
+    assert f"orphan {role} pane w9:p999 could not be proven ours" in proc.stderr
+    an_unproven_lane5_orphan_blocks_lane5(proc, st, tmp_path, f"{role} w9:p999 term_999\n")
+
+
+@pytest.mark.parametrize("mode", ["invalid_json", "panes_object", "missing_panes"])
+def test_a_lane5_orphan_with_an_unusable_pane_inventory_blocks_lane5_and_keeps_the_main_team(tmp_path, mode):
+    # review P2: the pane inventory itself is unusable, every record is kept; an enabled lane-5 record blocks lane 5
+    proc, st = run_team(tmp_path, extra_agents=OLD_MAIN, extra_in_tab=True, lane5_foreign="shell",
+                        orphans=[("mml-coder5", "w9:p999", "term_999")], pane_list_mode=mode, **LANE5)
+    assert "the pane list is unusable" in proc.stderr
+    assert "the pane list is unusable, so the old mml-coder5 pane w9:p999 could not be checked" in proc.stderr
+    an_unproven_lane5_orphan_blocks_lane5(proc, st, tmp_path, "mml-coder5 w9:p999 term_999\n")
+
+
+def test_an_unproven_orphan_of_a_main_or_disabled_worker_does_not_touch_lane5(tmp_path):
+    # the other side of the review P2: an unknown main-worker orphan stays as it was, and a lane-5 record of a worker that is off
+    # is the user's own pane (kept, no block); lane 5 (coder5, reviewer5) is built as usual
+    proc, st = run_team(tmp_path, orphans=[("mml-coder", "w9:p999", "term_999")], agent_get_modes={"w9:p999": "invalid_json"},
+                        coder5="ok", reviewer4=False, reviewer5=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "could not be proven ours" in proc.stderr and "WARN: lane 5:" not in proc.stderr
+    assert "mml-coder w9:p999 term_999\n" in (tmp_path / "cache" / "mml-team.panes").read_text()
+    assert len(tab_creates(st)) == 1
+
+
 @pytest.mark.parametrize("old,kw", [
     (("mml-coder", "w9:p80"), dict(agent_get_modes={"w9:p80": "invalid_json"})),
     (("mml-reviewer", "w9:p81"), dict(close_fail_panes=["w9:p81"])),

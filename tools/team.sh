@@ -646,6 +646,15 @@ lane5_wanted=0
 is_lane5_name() {
   [[ "$1" == "$CODER5_NAME" || "$1" == "$REVIEWER4_NAME" || "$1" == "$REVIEWER5_NAME" ]]
 }
+# lane5_role_enabled ROLE: ROLE is a lane-5 worker that is part of this run.
+lane5_role_enabled() {
+  case "$1" in
+    "$CODER5_NAME") [[ "$coder5_enabled" == "1" ]] ;;
+    "$REVIEWER4_NAME") [[ "$reviewer4_enabled" == "1" ]] ;;
+    "$REVIEWER5_NAME") [[ "$reviewer5_enabled" == "1" ]] ;;
+    *) return 1 ;;
+  esac
+}
 # lane5_block WHY: lane 5 is out of this run from here on: its three workers count as switched off, so the orphan pass keeps the
 # records of their live panes and no later step builds, starts or briefs them.
 lane5_block() {
@@ -733,6 +742,10 @@ if [[ -s "$STATE_FILE" ]]; then
     [[ "$old_pane_id" == "${HERDR_PANE_ID:-}" ]] && continue
     if [[ -z "$live_panes_json" ]]; then
       kept_records+=("$old_role $old_pane_id $old_terminal_id")
+      # an enabled lane-5 record kept for want of an inventory is an unresolved old pane: lane 5 is not rebuilt beside it
+      if lane5_role_enabled "$old_role"; then
+        lane5_block "the pane list is unusable, so the old $old_role pane $old_pane_id could not be checked"
+      fi
       continue
     fi
     # the live terminal of that pane id in the discovery snapshot: exactly one entry, else nothing matches
@@ -766,6 +779,9 @@ if [[ -s "$STATE_FILE" ]]; then
         1)
           log "WARN: orphan $old_role pane $old_pane_id could not be proven ours (lookup failed or unusable, or another agent is on it); keeping its record"
           kept_records+=("$old_role $old_pane_id $old_terminal_id")
+          if is_lane5_name "$old_role"; then
+            lane5_block "orphan $old_role pane $old_pane_id could not be proven ours"
+          fi
           ;;
         3)
           if is_lane5_name "$old_role"; then

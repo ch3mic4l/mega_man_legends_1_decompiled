@@ -243,7 +243,7 @@ second tab of the orchestrator's workspace, built after the main grid's layout i
   the build did not finish, closed again at once (`WARN: lane 5 could not be built (non-fatal); closing the N pane(s) it made`), so no
   stray shell or empty tab is left behind. That includes the **cleanup before the build** (r2 review P1): Step 2's close-by-name pass and the
   orphan pass treat the three lane-5 names differently from the main workers. A lane-5 pane that cannot be proven or closed, two agents holding
-  a lane-5 name, or an orphan whose close fails is `WARN: lane 5: ... (non-fatal); keeping the old lane-5 panes and their records, and building
+  a lane-5 name, an orphan whose close fails, or an enabled lane-5 orphan that cannot be proven ours (its identity lookup is unusable, or the whole pane inventory is: r3 review P2) is `WARN: lane 5: ... (non-fatal); keeping the old lane-5 panes and their records, and building
   the team without lane 5 this run` (`lane5_block`: coder5, reviewer4 and reviewer5 count as switched off from then on, the remaining lane-5
   panes are left alone and the orphan pass keeps their records); the main workers keep their fail-closed behaviour (an unprovable or unclosable
   old main worker still stops the run).
