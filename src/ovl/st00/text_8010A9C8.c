@@ -267,7 +267,96 @@ void func_801066D8(StgRec *arg0);
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void func_8010673C(u8 *rec);
 void func_80107384(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010A9C8);
+extern u32 D_8011C184[];
+extern s16 D_8011C1C0, D_8011C1C2, D_8011C1C4, D_8011C1C6;
+void func_8010C294(StgRec *);
+void func_8010C35C(StgRec *);
+void func_8010A9C8(StgRec *arg0) {
+    u8 *g = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    StgFx *fx;
+
+    if ((*(u16 *)g & 0x20) && func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0) {
+        *(u16 *)g |= 0x10;
+    } else {
+        *(u16 *)g &= 0xFFEF;
+    }
+    if ((*(u16 *)g & 2) && ((arg0->f03 & 0x80) || func_8001DA58((u32)*(u16 *)(g + 0x3C)) != 0)) {
+        func_8010C35C(arg0);
+    }
+    if (Game_stage[0] == 0) {
+        u32 dx = arg0->pos.x - D_8011C1C0;
+        u32 dz = arg0->pos.z - D_8011C1C2;
+        if (!(*(u16 *)g & 0x40) && arg0->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
+            arg0->f09 = 0xB;
+            *(u16 *)&arg0->state = 0;
+            *(u16 *)g |= 0x40;
+        }
+    }
+    PS1_FN(StgFn, D_8011C184[arg0->f09])(arg0);
+    if (*(u16 *)g & 1) {
+        switch (arg0->f09) {
+        case 4:
+            if (!(*(u16 *)g & 0x10)) {
+                arg0->f09 = 0xA;
+            } else {
+                arg0->f09 = 5;
+            }
+            break;
+        case 11:
+            arg0->f09 = 1;
+            break;
+        case 0:
+        case 10:
+            if (!(*(u16 *)g & 0x10)) {
+                arg0->f09 = 0;
+            } else {
+                arg0->f09 = 5;
+            }
+            break;
+        case 6:
+        case 7:
+        case 8:
+            if (arg0->f6E > 0) {
+                arg0->f09 = 5;
+                break;
+            }
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x40;
+                fx->f38 = arg0->pos;
+            }
+            func_8003187C((u8 *)arg0);
+            func_80047228(arg0, &arg0->pos, arg0->f0D);
+            func_8001A050(0xA1, &arg0->pos);
+            *(u16 *)&arg0->state = 0;
+            goto done;
+        case 5:
+            arg0->f09 = 3;
+            break;
+        default:
+            if (*(u16 *)g & 0x10) {
+                arg0->f09 = 3;
+            } else {
+                func_8010C294(arg0);
+            }
+            break;
+        }
+        *(u16 *)&arg0->state = 0;
+    done:
+        *(u16 *)g &= 0xFFFE;
+    }
+    if (*(s16 *)(g + 0xA) != 0) {
+        *(s16 *)(g + 0xA) -= 1;
+    }
+    if (*(s16 *)(g + 0x34) != 0) {
+        *(s16 *)(g + 0x34) -= 1;
+    }
+    if (*(s16 *)(g + 0x36) != 0) {
+        *(s16 *)(g + 0x36) -= 1;
+    }
+}
 
 void func_8010ACE8(StgRec *arg0) {
     func_8003187C((u8 *)arg0);
