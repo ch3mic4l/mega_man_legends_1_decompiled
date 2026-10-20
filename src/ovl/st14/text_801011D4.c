@@ -397,7 +397,14 @@ void func_80102B7C(StgRec *arg0) {
     arg0->f09 = arg0->f09 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80102D04);
+extern s16 D_80098A72[];
+void func_80042314(u8 *);
+void func_80102D04(void) {
+    if (D_800C356C == 2 && D_80098A72[0] == 0) {
+        D_800C356C += 1;
+        func_80042314(D_800B51B0);
+    }
+}
 
 extern u32 D_80098A58;
 s32 func_80053A08(s32, s32);

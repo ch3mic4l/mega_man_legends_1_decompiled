@@ -398,7 +398,14 @@ void func_801066AC(StgRec *arg0) {
     arg0->f09 = arg0->f09 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106834);
+extern s16 D_80098A72;
+void func_80042314(u8 *);
+void func_80106834(void) {
+    if (D_800C356C == 2 && D_80098A72 == 0) {
+        D_800C356C += 1;
+        func_80042314(D_800B51B0);
+    }
+}
 
 extern u32 D_80098A58;
 
@@ -906,7 +913,6 @@ void func_80107A38(StgRec *arg0) {
 }
 
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
 extern u8 D_800C4C48[]; /* main's scene record */
 
 void func_80107B1C(StgRec *r) {
