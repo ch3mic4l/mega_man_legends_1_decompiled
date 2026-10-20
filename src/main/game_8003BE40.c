@@ -2130,7 +2130,28 @@ void func_80040140(u8 *arg0) {
 void func_80040170(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040178);
+/* An action handler of an actor record (PS1-layout: raw byte offsets): in phase 1, once the floor func_80048E6C finds, less 0x20 and the halfword at +0xA of the block
+ * at +0x78, is above the height +0x16, it starts the fall (mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12). */
+void func_80040178(u8 *rec) {
+    s32 y;
+    s32 floor;
+
+    if (rec[0xA] == 1) {
+        y = *(s16 *)(rec + 0x16);
+        floor = func_80048E6C(rec) - 0x20;
+        if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) {
+            rec[9] = 7;
+            *(s16 *)(rec + 0xA) = 4;
+            rec[0x75] = 1;
+            rec[0x74] = 1;
+            *(s16 *)(rec + 0x44) = -0x2A;
+            *(s16 *)(rec + 0x46) = 0;
+            *(s16 *)(rec + 0x48) = 0;
+            func_800423C8(rec);
+            func_80041DDC(rec, 0x12, 0, 1);
+        }
+    }
+}
 
 /* An action handler of an actor record (PS1-layout): starts func_80040B68(rec, 0); then, unless Game_work+0x83 is 1 or the pad word +0x11C (read before the call)
  * shares a bit with +0x140, it sets the mode byte +9 and the halfword +0xA to 0, calls func_800394AC and clears the halfword +0x108. */
