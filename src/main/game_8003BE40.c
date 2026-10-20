@@ -1580,7 +1580,15 @@ void func_8003EB08(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EE68);
+/* Starts the fall of an actor record (PS1-layout: raw byte offsets): mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12 (the tail of func_80040178 without the turn halfwords). */
+void func_8003EE68(u8 *rec) {
+    rec[9] = 7;
+    *(s16 *)(rec + 0xA) = 4;
+    rec[0x75] = 1;
+    rec[0x74] = 1;
+    func_800423C8(rec);
+    func_80041DDC(rec, 0x12, 0, 1);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8003EEC0.c (pc_functest); the boot-rung RAM compare (M7) is pending. One line off a match
