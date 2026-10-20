@@ -1469,17 +1469,18 @@ void func_8003E860(u8 *rec) {
 void func_8003EE68(u8 *rec);
 
 /* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x1D and wait for +0xA7, 2 looks for a ledge one unit ahead of the record along the direction
- * ((+0x56 - +0x116 + 0x200) >> 10, the block at +0x78 gives the offsets) and either steps up to it or hands over to func_8003EE68, 3 to 6 play the animations). PS1-layout: raw byte offsets. */
+ * ((+0x56 - +0x116 + 0x200) >> 10, the block at +0x78 gives the offsets) and either steps up to it or hands over to func_8003EE68, 3 to 6 play the animations). PS1-layout: raw byte offsets. Locals: `pad` the pad word +0x11C, `ahead` the probe position (the record's
+ * position moved one unit along the quadrant `quadrant` by the block's offset, 0x98 lower), `edge` that position's moving axis +-1, `floor` the ground found there (+0x98), `gap` its distance from the record's height. */
 void func_8003EB08(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+    u16 pad = *(u16 *)(rec + 0x11C);
     struct {
         u16 vx, vy, vz, vpad;
-    } p;
-    s32 dir;
+    } ahead;
+    s32 quadrant;
     s32 floor;
-    s32 y;
-    s32 d;
-    s32 base;
+    s32 height;
+    s32 gap;
+    s32 edge;
 
     switch (rec[0xA]) {
     case 0:
@@ -1498,38 +1499,38 @@ void func_8003EB08(u8 *rec) {
         }
         break;
     case 2:
-        if (*(u16 *)(rec + 0x126) & held) {
+        if (*(u16 *)(rec + 0x126) & pad) {
             rec[0xA] = 6;
             break;
         }
-        p = *(typeof(p) *)(rec + 0x14);
-        dir = ((*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116)) + 0x200) >> 10;
-        if (dir & 1) {
-            if (dir & 2) {
-                base = p.vx + 1;
-                p.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + base;
+        ahead = *(typeof(ahead) *)(rec + 0x14);
+        quadrant = ((*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116)) + 0x200) >> 10;
+        if (quadrant & 1) {
+            if (quadrant & 2) {
+                edge = ahead.vx + 1;
+                ahead.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + edge;
             } else {
-                base = p.vx - 1;
-                p.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + base;
+                edge = ahead.vx - 1;
+                ahead.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + edge;
             }
         } else {
-            if (dir & 2) {
-                base = p.vz + 1;
-                p.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + base;
+            if (quadrant & 2) {
+                edge = ahead.vz + 1;
+                ahead.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + edge;
             } else {
-                base = p.vz - 1;
-                p.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + base;
+                edge = ahead.vz - 1;
+                ahead.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + edge;
             }
         }
-        p.vy -= 0x98;
-        floor = func_80048EA4((u8 *)&p, NULL, 0, rec[1]) + 0x98;
-        y = *(s16 *)(rec + 0x16);
-        d = y - floor;
-        if (d >= 0 ? d < 0x20 : floor - y < 0x20) {
+        ahead.vy -= 0x98;
+        floor = func_80048EA4((u8 *)&ahead, NULL, 0, rec[1]) + 0x98;
+        height = *(s16 *)(rec + 0x16);
+        gap = height - floor;
+        if (gap >= 0 ? gap < 0x20 : floor - height < 0x20) {
             *(s16 *)(rec + 0x16) = floor;
             *(s32 *)(rec + 0x20) = floor << 16;
             do { /* permuter find: the wrapper steers the delay slots of the compare above */
-                if (*(u16 *)(rec + 0x124) & held) {
+                if (*(u16 *)(rec + 0x124) & pad) {
                     rec[0x75] = 2;
                     rec[0x74] = 2;
                     rec[0x76] = 0;
@@ -2141,13 +2142,13 @@ void func_80040170(void) {
 /* An action handler of an actor record (PS1-layout: raw byte offsets): in phase 1, once the floor func_80048E6C finds, less 0x20 and the halfword at +0xA of the block
  * at +0x78, is above the height +0x16, it starts the fall (mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12). */
 void func_80040178(u8 *rec) {
-    s32 y;
+    s32 height;
     s32 floor;
 
     if (rec[0xA] == 1) {
-        y = *(s16 *)(rec + 0x16);
+        height = *(s16 *)(rec + 0x16);
         floor = func_80048E6C(rec) - 0x20;
-        if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) {
+        if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < height) {
             rec[9] = 7;
             *(s16 *)(rec + 0xA) = 4;
             rec[0x75] = 1;
