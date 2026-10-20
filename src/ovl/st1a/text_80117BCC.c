@@ -1144,102 +1144,114 @@ void func_8011A8A8(StgRec *arg0) {
 
 s32 func_8011E9E8(StgPos *);
 
-void func_8011B000(StgRec *arg0) {
-    StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
-    StgPos *pos;
-    StgFx *fx;
-    s16 y;
-    s16 n;
+/*
+ * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
+ * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
+ *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when func_8011E9E8 accepts it, else a point
+ *      found with func_80030150/func_8002FFC4), turn towards it, work out the per-frame step (obj->f4C), play sound 0x1D5;
+ *   1  move: step by func_8002FEA4 with a growing speed (obj->f4E) while the 0x444 counter runs down; each time obj->fA7 is
+ *      negative, advance obj->fAC up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
+ *      spawn an effect record there (func_80031618) and play sounds 0x1E0 and 0x1D6;
+ *   2  landed: every fourth frame spawn an effect at a random offset around the object, until obj->fA7 goes negative;
+ *   3  count the 0x444 counter down, then set bit 0 of tail->f00 (what the bit means is not known).
+ * Not identified: what the object is; the effect kinds (5) and the sound ids are only known by number.
+ */
+void func_8011B000(StgRec *obj) {
+    StgTail440C *tail = (StgTail440C *)((u8 *)obj + 0x440); /* PS1-layout */
+    StgPos *obj_pos;
+    StgFx *effect;
+    s16 ground_y;
+    s16 count;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
-        arg0->state += 1;
-        arg0->fAC = 1;
-        t->f50 = -0x60;
-        t->f04 = 0x1E;
-        t->f00 |= 0x20;
-        t->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA];
-        t->f53 = 0;
-        t->f52 = 0;
+        obj->state += 1;
+        obj->fAC = 1;
+        tail->f50 = -0x60;
+        tail->f04 = 0x1E;
+        tail->f00 |= 0x20;
+        tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
+        tail->f53 = 0;
+        tail->f52 = 0;
         if (func_8011E9E8((StgPos *)D_800B51C4) != 0) {
-            t->f38 = *(StgPos *)D_800B51C4;
+            tail->f38 = *(StgPos *)D_800B51C4;
         } else {
-            t->f40.y = (s32)0xFF3F0000;
-            t->f40.x = 0;
-            t->f40.z = 0x04000000;
-            func_80030150((s32 *)&t->f40, (s16 *)&t->f38);
-            func_8002FFC4((s16 *)&t->f38, (s32 *)&t->f40, func_80031198((SVECTOR *)&t->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (func_80030374((s16 *)&t->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
+            tail->f40.y = (s32)0xFF3F0000;
+            tail->f40.x = 0;
+            tail->f40.z = 0x04000000;
+            func_80030150((s32 *)&tail->f40, (s16 *)&tail->f38);
+            func_8002FFC4((s16 *)&tail->f38, (s32 *)&tail->f40, func_80031198((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (func_80030374((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
         }
-        pos = &arg0->pos;
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)pos, (SVECTOR *)&t->f38, arg0->f56, 0x800)) & 0xFFF;
-        arg0->f4C = func_80030374((s16 *)pos, (s16 *)&t->f38) / (t->f04 + 2);
-        func_8001A050(0x1D5, pos);
+        obj_pos = &obj->pos;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;
+        obj->f4C = func_80030374((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
+        func_8001A050(0x1D5, obj_pos);
         break;
     case 1:
         /* the countdown is unsigned: both reads are lhu, and the second comes after the f4E store (different base, so no merge) */
-        arg0->f4E = (0x10 - (u16)t->f04) * 4;
-        n = (u16)t->f04 - 1;
-        t->f04 = n;
-        func_8002FEA4((u8 *)arg0, arg0->f4C * 0x10, arg0->f4E * 0x10, 0);
-        if (arg0->fA7 < 0) {
+        obj->f4E = (0x10 - (u16)tail->f04) * 4;
+        count = (u16)tail->f04 - 1;
+        tail->f04 = count;
+        func_8002FEA4((u8 *)obj, obj->f4C * 0x10, obj->f4E * 0x10, 0);
+        if (obj->fA7 < 0) {
             /* fAC is a u8 step counter here (StgRec declares it s8): the byte is read and compared unsigned */
-            if (*(u8 *)&arg0->fAC != 4) {
-                *(u8 *)&arg0->fAC += 1;
-                if (*(u8 *)&arg0->fAC == 4) {
-                    t->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xC];
-                    t->f52 = 1;
+            if (*(u8 *)&obj->fAC != 4) {
+                *(u8 *)&obj->fAC += 1;
+                if (*(u8 *)&obj->fAC == 4) {
+                    tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xC];
+                    tail->f52 = 1;
                 }
             }
         }
-        y = func_80048E6C((u8 *)arg0);
-        if (y < arg0->pos.y) {
-            ((StgMove *)arg0)->fix.y = y << 16;
-            arg0->pos.y = y;
-            arg0->fAC = 5;
-            arg0->state += 1;
-            t->f04 = 0;
-            t->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA];
-            t->f52 = 0;
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->f2 = 0x80;
-                fx->f3 = 6;
-                fx->kind = 5;
-                fx->f0F = 2;
-                fx->f38 = arg0->pos;
-                fx->f38.y = func_80048E6C((u8 *)arg0);
-                func_8001A050(0x1E0, &arg0->pos);
-                func_8001A050(0x1D6, &arg0->pos);
+        ground_y = func_80048E6C((u8 *)obj);
+        if (ground_y < obj->pos.y) {
+            ((StgMove *)obj)->fix.y = ground_y << 16;
+            obj->pos.y = ground_y;
+            obj->fAC = 5;
+            obj->state += 1;
+            tail->f04 = 0;
+            tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
+            tail->f52 = 0;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->f2 = 0x80;
+                effect->f3 = 6;
+                effect->kind = 5;
+                effect->f0F = 2;
+                effect->f38 = obj->pos;
+                effect->f38.y = func_80048E6C((u8 *)obj);
+                func_8001A050(0x1E0, &obj->pos);
+                func_8001A050(0x1D6, &obj->pos);
             }
         }
         break;
     case 2:
-        if (!(t->f04 & 3)) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x1D;
-                fx->f3 = 0x41;
-                fx->f0C = 1;
-                fx->f0D = 2;
-                fx->f0E = 0;
-                fx->f38 = arg0->pos;
-                fx->f38.x = (u16)(fx->f38.x - 0x100 + (rand() & 0x1FF));
-                fx->f38.y = func_80048E6C((u8 *)arg0);
-                fx->f38.z = (u16)(fx->f38.z - 0x100 + (rand() & 0x1FF));
-                func_800398F8(0x1E, 0x800, 0xC00, (u8 *)&fx->f38);
+        if (!(tail->f04 & 3)) {
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 5;
+                effect->f2 = 0x1D;
+                effect->f3 = 0x41;
+                effect->f0C = 1;
+                effect->f0D = 2;
+                effect->f0E = 0;
+                effect->f38 = obj->pos;
+                effect->f38.x = (u16)(effect->f38.x - 0x100 + (rand() & 0x1FF));
+                effect->f38.y = func_80048E6C((u8 *)obj);
+                effect->f38.z = (u16)(effect->f38.z - 0x100 + (rand() & 0x1FF));
+                func_800398F8(0x1E, 0x800, 0xC00, (u8 *)&effect->f38);
             }
         }
-        t->f04 += 1;
-        if (arg0->fA7 < 0) {
-            arg0->state += 1;
-            t->f04 = 0xA;
+        tail->f04 += 1;
+        if (obj->fA7 < 0) {
+            obj->state += 1;
+            tail->f04 = 0xA;
         }
         break;
     case 3:
-        t->f04 -= 1;
-        if (t->f04 < 0) {
-            t->f00 |= 1;
+        tail->f04 -= 1;
+        if (tail->f04 < 0) {
+            tail->f00 |= 1;
         }
         break;
     }
