@@ -1254,7 +1254,37 @@ void func_80103A14(s32 arg0) {
     D_80139720 = *p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80103A4C);
+void func_80103A4C(void) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *c = &D_80139714; /* PS1-layout: the second channel's block, bytes +0..+5, words +8 and +0xC */
+    s8 i;
+    s8 j;
+    u8 t;
+
+    i = D_80139716;
+    if (PS1_P(s8, D_8013971C)[i + 1] != 0x7E) {
+        if (PS1_P(s8, D_8013971C)[i + 1] == 0x7F) {
+            D_80139716 = 0;
+        } else {
+            D_80139716 = i + 1;
+        }
+    }
+    c[0] = PS1_P(u8, *(u32 *)(c + 8))[(s8)c[2]];
+    c[1] = c[0];
+    j = c[5];
+    if (PS1_P(s8, *(u32 *)(c + 0xC))[j + 1] != 0x7E) {
+        if (PS1_P(s8, *(u32 *)(c + 0xC))[j + 1] == 0x7F) {
+            c[5] = 0;
+        } else {
+            c[5] = j + 1;
+        }
+    }
+    t = PS1_P(u8, *(u32 *)(c + 0xC))[(s8)c[5]];
+    c[3] = t;
+    pl->f168 = c[0];
+    c[4] = t;
+    pl->f169 = c[3];
+}
 
 void func_80103B34(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C356C = -1;
