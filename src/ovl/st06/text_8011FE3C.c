@@ -23,7 +23,7 @@ extern u8 D_8012B87C[];
 
 void func_8011FE3C(StgRec *r) {
     u8 *sub;
-    u8 st;
+    u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
     sub = (u8 *)r + 0xCC /* PS1-layout */;
     switch (*((u8 *)r + 0xEC) /* PS1-layout: the byte at the start of fEC */) {

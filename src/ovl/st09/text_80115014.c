@@ -152,7 +152,7 @@ void func_80115014(StgRec *arg0) {
     StgPos savePos;
     StgPos saveRot;
     StgPos32 saveFix;
-    u16 t;
+    u16 t; /* matching form: an s32 local changes the timer's unsigned halfword reads and the decrement/store scheduling (19 listing lines) */
     s32 turn;
     s32 hitMask;
     StgFx *fx;

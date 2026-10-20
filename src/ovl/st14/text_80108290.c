@@ -122,7 +122,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
         break;
     case 3:
         if (func_80042238((u8 *)pl) != 0) {
-            u8 next; /* the incremented state is read first and stored last, as the original orders the three byte updates */
+            u8 next; /* the incremented state is read first and stored last, as the original orders the three byte updates; a byte local too: an s32 changes 11 listing lines (which flag loads/stores surround the increment, which register carries the delayed state store) */
 
             pl->kind = 3;
             pl->f09 = 0;
@@ -149,7 +149,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
         break;
     case 7:
         if (func_80108B24(obj) & 0xFF) {
-            s8 v = obj->f0D;
+            s8 v = obj->f0D; /* matching form: a signed byte copy; an s32 local changes 36 listing lines and shrinks the function from 1080 to 1072 bytes */
 
             if (v == 0) {
                 func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);

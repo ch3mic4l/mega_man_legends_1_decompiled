@@ -457,7 +457,7 @@ void func_801141F4(ObjHdr *arg0) {
     if (((StgRec *)arg0)->f08 == 0) {
         func_8002F9C4((u8 *)arg0, NULL);
         ((StgRec *)arg0)->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, f15E is stored on top */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, f15E is stored on top; matching form: a plain f15C = 0x200 changes the word store into a halfword store */
         ((StgRec *)arg0)->f15E = 0x4210;
         ((StgRec *)arg0)->f78 = 0;
         ((StgRec *)arg0)->fAC = 0;
@@ -986,7 +986,7 @@ void func_801158C4(ObjHdr *arg0) {
     if (((StgRec *)arg0)->f08 == 0) {
         func_8002F9C4((u8 *)arg0, NULL);
         ((StgRec *)arg0)->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, f15E is stored on top */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, f15E is stored on top; matching form: a plain f15C = 0x200 changes the word store into a halfword store */
         ((StgRec *)arg0)->f15E = 0x4210;
         ((StgRec *)arg0)->f78 = 0;
         ((StgRec *)arg0)->fAC = 0;

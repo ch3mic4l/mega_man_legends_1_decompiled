@@ -1563,7 +1563,7 @@ void func_80110E58(StgRec *r) {
     StgPos from;
     StgTrail *tr;
     s32 hit;
-    u8 left;
+    u8 left; /* matching form: a byte countdown copy; an s32 local changes 12 listing lines and shrinks the function from 1088 to 1084 bytes */
 
     hit = func_80049C24((u8 *)r);
     if (hit != 0) {
@@ -1853,6 +1853,7 @@ void func_801128C4(StgRec *r) {
     }
     rot.vy = r->f64 & 0xFFF;
     rot.vz = 0; /* stored after vy: the zero store sits behind the f64 load */
+    /* matching form: the jitter pair is repeated here and in case 1 below; sharing it behind (r->f03 & 0x40) || D_800B56B8[0] == 1 changes 38 listing lines and shrinks the function from 1032 to 972 bytes */
     if (r->f03 & 0x40) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;

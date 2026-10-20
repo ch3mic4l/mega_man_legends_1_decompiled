@@ -1118,8 +1118,8 @@ void func_8010C0A0(StgRec *arg0) {
     s32 y;
     u32 w;
     s32 col;
-    u8 dmg;
-    u8 dmg2; /* a second variable for the second block: one shared variable takes the other registers */
+    u8 dmg; /* matching form: a byte, as the unsigned byte load of the table entry; an s32 local changes 39 listing lines and shrinks the function by four bytes */
+    u8 dmg2; /* a second variable for the second block: one shared variable takes the other registers; the width is a byte for the same reason as dmg (an s32 local changes 37 listing lines) */
 
     col = 0x4210; /* matching form: a local for the constant loads it before the loop's other set-up */
     i = 0xE;
@@ -1303,7 +1303,7 @@ void func_8010C0A0(StgRec *arg0) {
             }
             if (!(v->f0 & 0x200) && (s32)D_80098A58 >= 0) {
                 if (!(v->fF2 & 0x40)) {
-                    s16 q = arg0->fB0;
+                    s16 q = arg0->fB0; /* matching form: a halfword copy; an s32 local changes 14 listing lines and shrinks the function by four bytes */
                     if (v->fF8 < q / 4) {
                         v->fF2 |= 0x70;
                         func_80053A08(4, 6);
@@ -1736,7 +1736,7 @@ void func_8010DD20(StgRec *arg0) {
     u32 w1;
     u32 w2;
     u32 w3;
-    s16 t;
+    s16 t; /* matching form: a halfword; an s32 local changes 42 listing lines and shrinks the function from 1092 to 976 bytes */
     s32 cnt;
     s16 *height;
 

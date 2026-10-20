@@ -2433,7 +2433,7 @@ s32 func_8010C46C(StgRec *);
 
 void func_8010BB8C(StgRec *obj) {
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
-    u8 next; /* the new state, read before the case 3 flag stores to match the load order */
+    u8 next; /* the new state, read before the case 3 flag stores to match the load order; a byte local too: an s32 changes 11 listing lines (which flag loads/stores surround the increment, which register carries the delayed state store) */
     u16 *flags = (u16 *)((u8 *)obj + 0x308); /* PS1-layout; declared before pl to match the prologue order */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

@@ -37,7 +37,7 @@ void func_80113238(StgRec *arg0) {
         arg0->f08 = arg0->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_80113ACC(arg0) & 0xFF) {
+        if (func_80113ACC(arg0) & 0xFF) { /* matching form: the low-byte mask of the return value; plain != 0 tests (here and at the two sites below) change the code and shrink the function from 1080 to 1068 bytes */
             func_800322A8((u8 *)arg0, 0, 0);
         } else {
             func_800322A8((u8 *)arg0, 2, 0x10);
@@ -49,7 +49,7 @@ void func_80113238(StgRec *arg0) {
         if (pl->f184 != PS1_A(arg0)) {
             break;
         }
-        if (func_80113B18(arg0) & 0xFF) {
+        if (func_80113B18(arg0) & 0xFF) { /* matching form: low-byte mask, as above */
             arg0->f08 = arg0->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -81,7 +81,7 @@ void func_80113238(StgRec *arg0) {
         arg0->f08 = arg0->f08 + 1;
         break;
     case 7:
-        if (func_80113ACC(arg0) & 0xFF) {
+        if (func_80113ACC(arg0) & 0xFF) { /* matching form: low-byte mask, as above */
             s8 v = arg0->f0D; /* matching form: a signed byte local (an s32 local compiles to different registers) */
 
             if (v == 0) {

@@ -975,7 +975,7 @@ void func_8011A8A8(StgRec *arg0) {
     StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
     StgFx *fx;
     s32 i;
-    s16 v;
+    s16 v; /* matching form: halfwords for v and y; widening v shrinks the function from 1880 to 1872 bytes, widening y removes the halfword narrowing and shrinks it to 1864 */
     s16 y;
     s32 next; /* matching form: the state is read before the stores and written after them */
 
@@ -1017,10 +1017,10 @@ void func_8011A8A8(StgRec *arg0) {
         arg0->f66 = arg0->f66 + arg0->f64;
         y = t->f50 + func_80048E6C((u8 *)arg0) - arg0->pos.y;
         arg0->f4E = y;
-        func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[t->f04] * 0x100 >> 16) + y, 0);
+        func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[t->f04] * 0x100 >> 16) + y, 0); /* matching form, as in the commented sibling: a plain >> 8 of the table entry grows the function from 1880 to 1888 bytes */
         for (i = 0; i < 0x10; i++) {
             v = t->f04 & 0x1F;
-            *(u16 *)((u8 *)arg0 + 0x186 + i * 8) = v | (v * 0x20) | (v * 0x400) | 0x8000; /* PS1-layout */
+            *(u16 *)((u8 *)arg0 + 0x186 + i * 8) = v | (v * 0x20) | (v * 0x400) | 0x8000; /* PS1-layout */ /* matching form: v * 0x20 and v * 0x400 in place of unsigned shifts; ((u32)v << 5) and ((u32)v << 10) change the code and shrink the function from 1880 to 1872 bytes */
         }
         arg0->f0F |= 2;
         t->f04 -= 1;
@@ -1100,10 +1100,10 @@ void func_8011A8A8(StgRec *arg0) {
             arg0->f66 = arg0->f66 - arg0->f64;
             y = t->f50 + func_80048E6C((u8 *)arg0) - arg0->pos.y;
             arg0->f4E = y;
-            func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[t->f04] * 0x100 >> 16) + y, 0);
+            func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[t->f04] * 0x100 >> 16) + y, 0); /* matching form, as above */
             for (i = 0; i < 0x10; i++) {
                 v = (0x10 - t->f04) & 0x1F;
-                *(u16 *)((u8 *)arg0 + 0x186 + i * 8) = v | (v * 0x20) | (v * 0x400) | 0x8000; /* PS1-layout */
+                *(u16 *)((u8 *)arg0 + 0x186 + i * 8) = v | (v * 0x20) | (v * 0x400) | 0x8000; /* PS1-layout */ /* matching form, as above */
             }
             t->f04 -= 1;
             if (t->f04 < 0) {
@@ -1138,7 +1138,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011B000);
 
 void func_8011B4B4(StgRec *arg0) {
     StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
-    s16 y;
+    s16 y; /* matching form: a halfword; widening it removes the halfword narrowing and shrinks the function from 1472 to 1464 bytes */
     s16 n; /* matching form: the decremented counter is tested from the register; t->f06 -= 1 reloads it */
 
     switch (arg0->state) {
@@ -1162,7 +1162,7 @@ void func_8011B4B4(StgRec *arg0) {
     case 1:
         y = ((PL_WORK *)D_800B51B0)->f3AA + t->f50 - arg0->pos.y;
         arg0->f4E = y;
-        func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[t->f04] * 0x400 >> 16) + y, 0);
+        func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[t->f04] * 0x400 >> 16) + y, 0); /* matching form: the direct >> 6 of the table entry grows the function from 1472 to 1476 bytes (see func_8011A488) */
         t->f04 = (t->f04 + 2) & 0x3F;
         n = t->f06 - 1;
         t->f06 = n;

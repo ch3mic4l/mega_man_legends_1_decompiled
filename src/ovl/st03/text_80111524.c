@@ -283,7 +283,7 @@ s32 func_800302E4(u8 *, u8 *);
 
 void func_80111524(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
-    u8 st;
+    u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
     switch (*((u8 *)obj + 0xEC) /* PS1-layout */) {
     case 2:
@@ -312,7 +312,7 @@ void func_80111524(StgRec *obj) {
             }
         }
         break;
-    case 5:
+    case 5: /* matching form: cases 5 and 7 keep separate bodies; sharing one body with a mode-selected mask changes 45 listing lines and shrinks the function from 1036 to 1020 bytes */
         if (!(sub[0x22] & 2)) { /* PS1-layout */
             obj->state = obj->state + 1;
         } else {

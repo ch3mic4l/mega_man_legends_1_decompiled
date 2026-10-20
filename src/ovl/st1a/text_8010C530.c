@@ -1788,10 +1788,11 @@ void func_80110778(StgRec *arg0) {
                 }
             }
             if (arg0->f0B == 3) {
-                u8 flags = arg0->fA6;
+                u8 flags = arg0->fA6; /* matching form: an unsigned byte copy of the signed fA6 (lbu, not lb); a word local changes one instruction byte */
                 s32 id = 0x1BF;
                 s32 n;
 
+                /* the sound id is chosen inside the condition so one call serves the three flag tests (separate arms compile to three calls) */
                 if ((flags & 8) || (id = 0x1C0, (flags & 0x10) != 0) || (id = 0x1C1, (flags & 0x20) != 0)) {
                     func_8001A050(id, &arg0->pos);
                 }
@@ -1806,7 +1807,7 @@ void func_80110778(StgRec *arg0) {
                         t->f2 = ((n & 0xF) + 4) * 4 + 1;
                     }
                 } else if ((s8)arg0->f0E == 1) {
-                    s16 cnt = t->f2;
+                    s16 cnt = t->f2; /* matching form: a halfword; an s32 local changes scheduling and register allocation and shrinks the function from 1260 to 1252 bytes */
 
                     if (cnt != 0) {
                         if (cnt != 1) {

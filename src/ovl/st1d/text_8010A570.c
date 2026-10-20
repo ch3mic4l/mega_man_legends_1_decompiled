@@ -624,6 +624,7 @@ PS1_LAYOUT(StgTmr, 8);
 void func_8010C070(StgRec *arg0) {
     StgTmr *e = (StgTmr *)((u8 *)arg0 + 0x1D8); /* PS1-layout */
     /* one local per use: cc1 gives a reused local one register and the original uses others */
+    /* matching forms, the widths too: word locals for tm and k1 give 1256 bytes, for nx and t3 1252 (the original is 1260); k2 and k3 keep the signed byte loads, f keeps the unsigned load of the signed fA6 (a word local changes the byte-load instruction) */
     s16 tm;
     s8 k1;
     s8 k2;
@@ -1151,7 +1152,7 @@ void func_8010D424(u8 *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 dmg;
     s32 r;
-    u8 a6;
+    u8 a6; /* matching form: an unsigned byte copy of the signed fA6 (lbu, not lb); a word local changes one instruction byte */
 
     arg0->fCA &= 0xF7;
     if (func_8003648C((u8 *)arg0 + 0x368, (u8 *)arg0) != 0) { /* PS1-layout */

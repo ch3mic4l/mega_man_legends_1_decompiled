@@ -266,13 +266,14 @@ void func_80109DEC(StgRec *arg0) {
     s32 v;
     s16 w2; /* matching form: narrow copy of v for the halfword store, which keeps the load sign-extended and the store from a second register */
     s32 pad[4]; /* matching form: unused, gives the original's 0x48-byte frame */
-    s16 x; /* the compared x, stored back as it is */
-    s32 ux; /* matching form: the second copy reloads x as an unsigned halfword */
+    s16 x; /* the compared x, stored back as it is; matching form: a halfword, widening it changes 17 listing lines, the register choices and the frame (0x48 to 0x40) */
+    s32 ux; /* the second copy reloads x as an unsigned halfword: the (u16) casts keep that load (also for y and z) */
     s16 *flag;
     s32 y;
     s32 z;
     u8 *pos;
 
+    /* matching form: the matrix at 0x18 is set through words; equivalent named matrix-component stores change 43 listing lines and grow the function by 20 bytes */
     *(u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */ = 0x1000;
     arg0->f20 = 0x1000;
     arg0->f28 = 0x1000;
@@ -281,6 +282,7 @@ void func_80109DEC(StgRec *arg0) {
     arg0->f2C = 0;
     arg0->f30 = 0;
     arg0->f34 = 0;
+    /* matching form: the two halfword clears repeat part of the word clears above; dropping them changes 36 listing lines and shrinks the function by 8 bytes */
     *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
     arg0->f00 |= 6;

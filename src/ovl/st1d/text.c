@@ -155,7 +155,7 @@ void func_8010101C(StgRec *h) {
     St1dRec3E0 *sub;
     u8 *anim;
     s32 kind;
-    s16 frame;
+    s16 frame; /* matching form: a halfword; a word local changes the code and shrinks the function from 2280 to 2272 bytes */
 
     sub = (St1dRec3E0 *)(arg0 + 0x3E0); /* PS1-layout */
     if (arg0[0xC] & 1) { /* PS1-layout */
@@ -614,7 +614,7 @@ typedef struct {
 PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
 void func_80102070(StgRec *r) {
-    s8 c37 = 0;
+    s8 c37 = 0; /* matching form: byte counters; widening either one shrinks the function from 1228 to 1220 bytes */
     s8 c3 = 0;
     s8 i;
     s32 v; /* the id's A7 byte */

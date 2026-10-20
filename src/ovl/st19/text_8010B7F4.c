@@ -274,7 +274,7 @@ PS1_LAYOUT(StgSubCC24, 0x24);
 
 void func_8010B7F4(StgRec *r) {
     StgSubCC24 *sub = (StgSubCC24 *)((u8 *)r + 0xCC); /* PS1-layout */
-    u8 st;
+    u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
     s32 idx;
     s32 v;
 
@@ -1013,6 +1013,7 @@ void func_8010CFF8(StgRec *r) {
 
         r->f03 += 4;
         func_8002F9C4((u8 *)r, &r->f03);
+        /* matching form: the matrix is set through its words; named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
         o->m[0] = 0x1000;
         o->m[1] = 0;
         o->m[2] = 0x1000;

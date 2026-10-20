@@ -284,7 +284,7 @@ void func_80107898(StgRec *arg0) {
             arg0->f09 = 1;
             break;
         case 2: {
-            u8 a = *PS1_P(u8, sc->cur);
+            u8 a = *PS1_P(u8, sc->cur); /* matching form: a byte; a u32 local changes 169 listing lines and shrinks the function from 1340 to 1336 bytes */
             if (a != 3 || (u8)arg0->fAC == 0) {
                 arg0->fAC = a;
             }

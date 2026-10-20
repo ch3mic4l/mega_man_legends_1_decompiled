@@ -21,7 +21,7 @@ extern u8 D_8010EA90[];
 
 void func_8010A528(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
-    u8 st;
+    u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
     switch (*((u8 *)obj + 0xEC) /* PS1-layout */) {
     case 2:

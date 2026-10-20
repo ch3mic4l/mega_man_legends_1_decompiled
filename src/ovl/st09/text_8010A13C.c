@@ -103,7 +103,7 @@ void func_8010A13C(StgRec *arg0, s32 arg1) {
         arg0->f08 += 1;
         /* fallthrough */
     case 1:
-        if (func_8010A9D0(arg0) & 0xFF) {
+        if (func_8010A9D0(arg0) & 0xFF) { /* matching form: the low-byte mask of the return value; a full-width nonzero test changes 32 lines for the two func_8010A9D0 sites together */
             func_800322A8((u8 *)arg0, 0, 0);
         } else {
             func_800322A8((u8 *)arg0, 2, 0x10);
@@ -113,7 +113,7 @@ void func_8010A13C(StgRec *arg0, s32 arg1) {
         /* fallthrough */
     case 2:
         if (pl->f184 == PS1_A(arg0)) {
-            if (func_8010AA1C(arg0) & 0xFF) {
+            if (func_8010AA1C(arg0) & 0xFF) { /* matching form: low-byte mask, as above (a full-width test changes 28 lines) */
                 arg0->f08 = arg0->f08 + 1;
             } else {
                 pl->f184 = 0;
@@ -145,7 +145,7 @@ void func_8010A13C(StgRec *arg0, s32 arg1) {
         arg0->f08 = arg0->f08 + 1;
         break;
     case 7:
-        if (func_8010A9D0(arg0) & 0xFF) {
+        if (func_8010A9D0(arg0) & 0xFF) { /* matching form: low-byte mask, as at case 1 */
             kind = arg0->f0D;
             if (kind == 0) {
                 func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E);
@@ -437,7 +437,7 @@ void func_8010B084(StgRec *arg0) {
     } else {
         st = arg0->f09;
         if (!(st >= 2 && st < 4) && !(st >= 4 && st < 6) && !(arg0->fCA & 0x10) && st != 8) { /* Matching form: a u8 copy of f09 with range tests ((u32)(st - 2) < 2 adds a mask) */
-            s8 cd = *(s8 *)((u8 *)arg0 + 0x386); /* PS1-layout */
+            s8 cd = *(s8 *)((u8 *)arg0 + 0x386); /* PS1-layout; matching form: a signed byte copy, an s32 local changes 34 listing lines and shrinks the function from 2324 to 2320 bytes */
             if (cd != 0) {
                 *(s8 *)((u8 *)arg0 + 0x386) = cd - 1; /* PS1-layout */
             }

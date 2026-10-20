@@ -1406,6 +1406,7 @@ void func_801131C4(StgRec *r) {
     }
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, mtx);
+    /* Matching form: the scale vector is stored y, z, x (x, y, z order changes three store instructions). */
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;

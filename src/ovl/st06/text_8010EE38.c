@@ -117,7 +117,7 @@ void func_8010F850(StgRec *arg0) {
  * position leaves the allowed box, or when the floor heights probed 0x6C to either side differ from the one saved at pos2.y (flag 0x80). Finishing restores pos/fix
  * from pos2/fix2 and clears the state. */
 void func_8010F8B0(StgRec *arg0) {
-    u8 finished = 0;
+    u8 finished = 0; /* matching form: a byte flag; an s32 local changes 17 listing lines and shrinks the function from 1028 to 1020 bytes */
     StgSub328 *grp = (StgSub328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
     s32 hit_word;
     s32 tile_row;
