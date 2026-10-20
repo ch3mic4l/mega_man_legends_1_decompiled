@@ -926,7 +926,116 @@ void func_8010BF78(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BFB4);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010C1C0);
+void func_8002D27C(u32 model, s32 idx, u8 *colour);
+extern u8 D_80110D74[3][16][8];
+extern StgPos D_80110EF4[16];
+extern u16 D_80110F42[][25];
+
+void func_8010C1C0(StgRec *arg0) {
+    SVECTOR sp10;
+    union {
+        StgPos p;
+        u8 b[8];
+    } col; /* eight bytes handed to func_8002D27C, written one byte at a time */
+    s16 done; /* matching form: a narrow flag keeps the test on the register that holds it (a s32 drops the original's extra move) */
+    u32 i;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 t;
+    u8 off;
+    u8 *model;
+    u16 *vtx;
+
+    if (arg0->f03 == 1) {
+        if (func_8001DA58(0x604) != 0) {
+            done = 1;
+            arg0->f0B = 0;
+        } else {
+            arg0->f0B++;
+            done = 0;
+            if (arg0->f0B == 0x18) {
+                func_8001A050(0x11D, &arg0->f38);
+                arg0->f0B = 0;
+            }
+        }
+    } else if (arg0->f03 == 2) { /* the three arms repeat the same flag test and timer step, one per arm as in the original */
+        if ((func_8001DA58(0x604) == 0 || func_8001DA58(0x605) == 0 || func_8001DA58(0x606) == 0) && arg0->f34 != 0) {
+            sp10.vx = -0x2100;
+            sp10.vy = -0xC81;
+            sp10.vz = 0x1500;
+            func_8003AC9C(func_80048D08(0, (s16 *)&sp10), 0x71202);
+            arg0->f34 = 0;
+        }
+        if (func_8001DA58(0x606) != 0) {
+            done = 1;
+            arg0->f0B = 0;
+        } else {
+            arg0->f0B++;
+            done = 0;
+            if (arg0->f0B == 0x18) {
+                func_8001A050(0x11B, &arg0->f38);
+                arg0->f0B = 0;
+            }
+        }
+    } else {
+        if (func_8001DA58(0x605) != 0) {
+            done = 1;
+            arg0->f0B = 0;
+        } else {
+            arg0->f0B++;
+            done = 0;
+            if (arg0->f0B == 0x18) {
+                func_8001A050(0x11A, &arg0->f38);
+                arg0->f0B = 0;
+            }
+        }
+    }
+    if (done == 0) {
+        arg0->f40 = 0x02808080;
+        arg0->state = arg0->state + 2;
+        if (arg0->state >= 0x40) {
+            arg0->state = 0;
+        }
+        off = arg0->state;
+        for (i = 0; i < 0x10; i++) {
+            col.p = D_80110EF4[i]; /* matching form: the whole 8-byte copy, every byte of it overwritten below */
+            col.b[0] = D_80110D74[arg0->f03 - 1][i][0] + off;
+            col.b[2] = D_80110D74[arg0->f03 - 1][i][2] + off;
+            col.b[4] = D_80110D74[arg0->f03 - 1][i][4] + off;
+            col.b[6] = D_80110D74[arg0->f03 - 1][i][6] + off;
+            col.b[1] = D_80110D74[arg0->f03 - 1][i][1] - (arg0->f03 - 1) * 0x10;
+            col.b[3] = D_80110D74[arg0->f03 - 1][i][3] - (arg0->f03 - 1) * 0x10;
+            col.b[5] = D_80110D74[arg0->f03 - 1][i][5] - (arg0->f03 - 1) * 0x10;
+            col.b[7] = D_80110D74[arg0->f03 - 1][i][7] - (arg0->f03 - 1) * 0x10;
+            func_8002D27C(*(u32 *)&arg0->pos, i | 0x10000, col.b);
+        }
+        model = PS1_P(u8, *(u32 *)&arg0->pos);
+        model = PS1_P(u8, *(u32 *)(model + 0x70) /* PS1-layout */);
+        vtx = PS1_P(u16, *(u32 *)(model + 0x24) /* PS1-layout */);
+        for (i = 0; i < 0x19; i++) {
+            vtx[1] = D_80110F42[arg0->f03][i] - ((rand() & 7) - 4);
+            vtx += 4;
+        }
+    } else {
+        t = arg0->f03; /* matching form: the type is kept in a register and compared again after the calls */
+        arg0->f40 = 0x02000000;
+        if (t == 2 && func_8001DA58(0x604) != 0 && func_8001DA58(0x605) != 0 && func_8001DA58(0x606) != 0 && arg0->f03 == t && arg0->f34 == 0) {
+            arg0->f34 = 1;
+            sp10.vx = -0x2100;
+            sp10.vy = -0xC81;
+            sp10.vz = 0x1500;
+            func_8003AC9C(func_80048D08(0, (s16 *)&sp10), 0x70202);
+        }
+    }
+    if (pl->pos.x >= -0x211F) {
+        sp10.vx = 0;
+        sp10.vy = 0x800;
+    } else {
+        sp10.vx = 0;
+        sp10.vy = 0;
+    }
+    sp10.vz = 0;
+    RotMatrixYXZ(&sp10, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+}
 
 void func_8010C694(u8 *arg0) {
     func_80031A4C(arg0);
