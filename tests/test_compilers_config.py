@@ -88,15 +88,16 @@ NEARMASK = "src/main/game_8003545C.c"      # D1 amendment 2026-10-12, sixth (the
 STARTSCR = "src/main/game_8005ECE0.c"     # D1 amendment 2026-10-14, seventh (func_8005ECE0..func_80062490)
 TIMERS = "src/main/game_8003B5B4.c"       # D1 amendment 2026-10-18, eighth (func_8003B5B4)
 QUEUE = "src/main/game_8002C794.c"        # D1 amendment 2026-10-18, ninth (func_8002C794..func_8002CFA4)
+DEBUGQ = "src/main/game_8002037C.c"       # D1 amendment 2026-10-19, tenth (func_8002037C)
 
 
 def test_the_g0_files_are_the_only_overrides_and_only_set_g():
     """Every -G0 file is a D1 amendment the user approved (docs/compiler.md): a new one is added here with its date."""
     assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}, POOL: {"g": 0}, NEAROBJ: {"g": 0},
-                                                  NEARMASK: {"g": 0}, STARTSCR: {"g": 0}, TIMERS: {"g": 0}, QUEUE: {"g": 0}}
+                                                  NEARMASK: {"g": 0}, STARTSCR: {"g": 0}, TIMERS: {"g": 0}, QUEUE: {"g": 0}, DEBUGQ: {"g": 0}}
     for name in ("overlays", "logo"):
         assert "files" not in CONFIG["units"][name]
-    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE))
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():

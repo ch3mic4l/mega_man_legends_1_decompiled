@@ -1075,8 +1075,8 @@ PLAIN = {"rodata": C + 3, "text": C + 2, "data": C + 4, "sdata": 1, "bss": C + 4
 @needs_real_yaml
 @pytest.mark.parametrize("option,counts", [
     ("", PLAIN),
-    ("  auto_link_sections: [.data]\n", {"rodata": 17, "text": C + 2, "data": C + 4, "sdata": 1, "bss": 1}),
-    ("  auto_link_sections: []\n", {"rodata": 17, "text": C + 2, "data": 1, "sdata": 1, "bss": 1}),
+    ("  auto_link_sections: [.data]\n", {"rodata": 18, "text": C + 2, "data": C + 4, "sdata": 1, "bss": 1}),
+    ("  auto_link_sections: []\n", {"rodata": 18, "text": C + 2, "data": 1, "sdata": 1, "bss": 1}),
     ("  ld_bss_contains_common: True\n", PLAIN),
 ])
 def test_the_real_yaml_through_splats_writer_is_accepted_and_its_counts_are_the_predicted_ones(tmp_path, option, counts):

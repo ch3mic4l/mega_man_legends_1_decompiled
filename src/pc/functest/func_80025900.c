@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, face bytes and tag lengths of the rows. */
-/* Link-path test of the FUNCTIONAL `func_80025900` (src/main/game_8001F23C.c), pattern T of the ptrorder audit: draws the quad faces of one 8-byte entry of the tile map
+/* Link-path test of the FUNCTIONAL `func_80025900` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws the quad faces of one 8-byte entry of the tile map
  * (a colour list word and a face list word with the face count in its top byte) as 0x28-byte POLY_FT4 primitives from the write pointer at scratchpad 0x70, linked into the
  * ordering table at scratchpad 0x3C at slot depth / 8, or (a chained face, flag bit 28) right after the previous head primitive.
  *

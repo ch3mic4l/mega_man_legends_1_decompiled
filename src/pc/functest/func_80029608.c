@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_80029608` (src/main/game_8001F23C.c), pattern T of the ptrorder audit: draws one model block (a head with a triangle list, a quad
+/* Equivalence test of the FUNCTIONAL `func_80029608` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws one model block (a head with a triangle list, a quad
  * list and a vertex table) into the ordering table at scratchpad 0x3C from the primitive pointer at scratchpad 0x70. Stage21 fixture rule (rendtest.h): complete images,
  * literal rows, the asm model, random sweeps, controls.
  *

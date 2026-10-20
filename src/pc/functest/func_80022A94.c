@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, scratchpad offsets, screen words, depths and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_80022A94` (src/main/game_8001F23C.c; m7-card-t9v): the second half of the subdividing tile draw. Tile_faces (func_8002235C) leaves a
+/* Equivalence test of the FUNCTIONAL `func_80022A94` (src/main/game_800203A8.c; m7-card-t9v): the second half of the subdividing tile draw. Tile_faces (func_8002235C) leaves a
  * quad in scratchpad (the corners' halfwords at 0x1A0, 8 bytes each; their screen words at 0x150..0x15C; the uv bytes at 0x180..0x187; the colour word at 0x144; the clut / tpage /
  * fog words at 0x1C0 / 0x1C4 / 0x138; the ordering-table slot, or the head primitive of the chain, at the address in 0x178; the write pointer at 0x70) and this function draws it as a
  * 3 x 3 grid. Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.

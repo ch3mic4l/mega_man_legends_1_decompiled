@@ -101,7 +101,7 @@ void func_801010A8(StgRec *arg0) {
 }
 
 u8 *func_80031498(void);
-void func_8005D620(u32, s32, s32, s32, s32);
+void func_8005D620(u8 *, s32, s32, s32, s32);
 
 void func_801010F4(void) {
     u8 *r;
@@ -125,7 +125,7 @@ void func_801010F4(void) {
         m->fix.x = (u32)m->pos.x << 0x10;
         m->fix.y = (u32)m->pos.y << 0x10;
         m->fix.z = (u32)m->pos.z << 0x10;
-        func_8005D620((u32)PS1_A(r), 0, 0, 0x51, 0x7080);
+        func_8005D620(r, 0, 0, 0x51, 0x7080);
     }
 }
 

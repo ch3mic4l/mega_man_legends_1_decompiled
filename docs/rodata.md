@@ -74,7 +74,7 @@ file's tables return to 0 mod 8.
 | `game_80014AC0.c` | ..`0x800155a4` | ..`0x80010138` | 4 | 6 | 2 | medium-high |
 | `game_800155A4.c` | ..`0x80017618` | ..`0x800101e4` | 0 | 32 | 6 | medium-high |
 | `game_80017618.c` | ..`0x8001f23c` | ..`0x800102b0` | 4 | 139 | 4 | medium-low |
-| `game_8001F23C.c` | ..`0x800320b8` | ..`0x80010a94` (with the blob `D_800102B0`) | 0 | 176 | 6 | medium |
+| `game_8001F23C.c` (now `game_8001F23C.c`, `game_8002037C.c`, `game_800203A8.c`, `game_8002C794.c`, `game_8002D004.c`, `pool_alloc.c` and `game_80031618.c`) | ..`0x800320b8` | ..`0x80010a94` (with the blob `D_800102B0`) | 0 | 176 | 6 | medium | <!-- rename:keep -->
 | `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`) | ..`0x80037534` | ..`0x80010b30` | 4 | 53 | 4 | medium-low | <!-- rename:keep -->
 | `game_80037534.c` (now `game_80037534.c`, `game_8003B5B4.c` and `game_8003B8B0.c`) | ..`0x8003be40` | ..`0x80010b6c` | 0 | 77 | 2 | low | <!-- rename:keep -->
 | `game_8003BE40.c` | ..`0x800426f8` | ..`0x80010cd0` | 4 | 100 | 11 | low-medium |

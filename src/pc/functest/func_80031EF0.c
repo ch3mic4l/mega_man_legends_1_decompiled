@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80031EF0` (src/main/game_8001F23C.c, include/bearing.h): is the bearing from a to b (`func_80031198(a, b)`, 0..0xFFF) inside two
+/* Equivalence test of the FUNCTIONAL `func_80031EF0` (src/main/game_80031618.c, include/bearing.h): is the bearing from a to b (`func_80031198(a, b)`, 0..0xFFF) inside two
  * windows modulo 0x1000? The arguments are a, base1, w1, b, base2, w2 (the last two on the caller's stack). The expectation comes from the original asm,
  * read instruction by instruction (func_80031EF0.s of the matching build's split):
  *

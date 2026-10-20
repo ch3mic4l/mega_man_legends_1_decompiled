@@ -204,7 +204,32 @@ void func_80048704(u8 *rec) {
     func_8001F070();
 }
 
+#ifdef NON_MATCHING
+extern u8 D_800A395C;
+void func_80042314(u8 *);
+void func_80039820(void);
+
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80048A40.c (pc_functest). Not matched (docs/hard.md): the original clears the player record's bytes
+ * +8..+0xB with one word store and writes D_800A395C through a lui-addressed byte store; the type-correct forms (four byte stores of PL_WORK, the scalar D_800A395C, which is $gp-relative at -G32) cannot give
+ * either (112 B against 92 B). */
+/* Phase 2 of the door transition (called by func_80048704): hands the player's record to func_80042314, clears its bytes +8..+0xB (kind, f09), sets D_800A395C to 1, calls func_80039820 (the
+ * camera is put on the player) and func_8001DCD0 with 0x7B3 (a sound request), and ends the transition record (its first byte is 0). */
+void func_80048A40(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    func_80042314(D_800B51B0);
+    pl->kind = 0;
+    pl->f09 = 0;
+    pl->pad0A[0] = 0;
+    pl->pad0A[1] = 0;
+    D_800A395C = 1;
+    func_80039820();
+    func_8001DCD0(0x7B3);
+    rec[0] = 0; /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A40);
+#endif
 
 extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
 extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +0x124 while the fade runs, cleared when it is over */
@@ -7042,11 +7067,12 @@ void func_8005C258(void) {
     D_8009801C = 0;
 }
 
+extern u32 D_80098B18;
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a
  * jump table (the switch on D_8009800C). */
 extern s32 D_80098010, D_80098014, D_80098018;
-extern u32 D_80098B18;
 extern s8 D_800B5321[];
 void func_8005C720(u8 *arg0);
 void func_8005C868(u8 *arg0);
@@ -7287,20 +7313,26 @@ void func_8005C8A4(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C8A4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C978);
+typedef void HudRowFn(u8 *row);
+extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
 
-/* Does nothing. */
-void func_8005C9B4(void) {
+/* The update of a HUD record (called by func_8005C2B8 for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in D_8008D7C4 (only kind 0 exists). */
+void func_8005C978(u8 *arg0) {
+    PS1_FN(HudRowFn, D_8008D7C4[arg0[4]])(arg0); /* PS1-layout: the kind byte +4 */
 }
+
+/* Does nothing (the entry of D_8008D7C4, called through HudRowFn with the record, which it ignores). */
+void func_8005C9B4(u8 *unused_row) {
+    (void)unused_row;
+}
+
+void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* Matching: 100 differing lines on a first attempt (the original addresses each gauge block through its own lui-addressed symbol). */
-extern u32 D_80098B18;
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
 extern u8 D_8008D570[], D_8008D37C[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
-
-void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
 
 /* Draws the gauge for the object `obj` (PS1-layout: +8 the animation frame 0..11, +9 and +0xC/+0xD counters and states, +0xE set when the
  * position is at +0x14, +0x16, else (8, 0x88)): sets bit 0 of D_80098B18, steps the frame and, while +0xC is set, draws that frame's sprite
@@ -7430,7 +7462,55 @@ void func_8005CCF4(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CCF4);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005CEFC);
+extern u8 D_8008D688[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
+void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
+
+/* Draws the bar of a HUD record (called by func_8005C2B8 for the records 2..4 with bit 1 set; PS1-layout: +0xC the scale shift in the high nibble and the
+ * sprite block 0..n in the low one, +0xD set: +0x18/+0x1A offset the position, +0xE set: the position is at +0x14/+0x16, else (0x120, 0x10), +0x10 a word
+ * handed to the sprite calls, +0x20 the PS1 address of the object whose halfwords +0x6E (capacity) and +0xB0 (value) the bar shows). Sets bit 2 of
+ * D_80098B18; both are shifted down by the scale, the capacity rounded up. Draws the block D_8008D688 + 100 * block: its first sprite at the position,
+ * the second (+0x14) at the end of the filled part, then, when the capacity is not zero, the two sprites +0x3C / +0x50 at the left end of the capacity
+ * (given the capacity and the 1 as the size words) and last the sprite +0x28 at the end of the filled part (size word: its table entry and the value). */
+void func_8005CEFC(u8 *arg0) {
+    s32 cap, mask, x, y, sh, type, units, filled, left, ys;
+    s32 off;
+    u8 *capp;
+
+    /* PS1-layout: the HUD record arg0 as bytes: +0xC scale and block, +0xD and +0xE flags, +0x10 word, +0x14..+0x1A halfwords, +0x20 object address */
+    capp = PS1_P(u8, *(u32 *)(arg0 + 0x20)) + 0x6E; /* PS1-layout */
+    D_80098B18 |= 4;
+    cap = *(s16 *)capp;
+    sh = arg0[0xC] >> 4; /* PS1-layout */
+    mask = (1 << sh) - 1;
+    if (cap > 0) {
+        units = (u32)(cap + mask) >> sh;
+    } else {
+        units = 0;
+    }
+    filled = *(s16 *)(PS1_P(u8, *(u32 *)(arg0 + 0x20)) + 0xB0) >> sh; /* PS1-layout */
+    type = arg0[0xC] & 0xF; /* PS1-layout */
+    if (arg0[0xE] != 0) { /* PS1-layout */
+        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
+        y = *(s16 *)(arg0 + 0x16); /* PS1-layout */
+    } else {
+        x = 0x120;
+        y = 0x10;
+    }
+    if (arg0[0xD] != 0) { /* PS1-layout */
+        x += *(s16 *)(arg0 + 0x18); /* PS1-layout */
+        y += *(s16 *)(arg0 + 0x1A); /* PS1-layout */
+    }
+    off = type * 100;
+    ys = (s16)y;
+    func_8005D298(D_8008D688 + off, (s16)x, ys, 0);
+    left = (s16)(x - filled);
+    func_8005D298(D_8008D688 + 0x14 + off, left, ys, 0);
+    if (units > 0) {
+        func_8005D39C(D_8008D688 + 0x3C + off, (s16)(x - units + 1), ys, (u16)((*(u16 *)(D_8008D6CE + off) << 8) | units), *(u32 *)(arg0 + 0x10)); /* PS1-layout */
+        func_8005D39C(D_8008D688 + 0x50 + off, (s16)(x - units), ys, ((*(u16 *)(D_8008D6E2 + off) << 8) | 1) & 0xFF01, *(u32 *)(arg0 + 0x10)); /* PS1-layout */
+    }
+    func_8005D298(D_8008D688 + 0x28 + off, left, ys, (u16)((*(u16 *)(D_8008D6BA + off) << 8) | filled));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D0FC);
 
@@ -7492,7 +7572,60 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
+/* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
+ * instead of the record's own. The reads of the texture page before the sums and of the display buffer pointer after the vertex stores are the order the permuter found. */
+void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
+    u16 page;
+    s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
+    s32 offy = *(s16 *)(rec + 6); /* PS1-layout */
+    s32 tw = *(s16 *)(rec + 8); /* PS1-layout */
+    s32 th = *(s16 *)(rec + 0xA); /* PS1-layout */
+    s32 w, h;
+    POLY_FT4 *p;
+    DispBuf *db;
+    s32 x0, y0, x1, y1;
+    u32 *disp;
+    u8 u, v;
+
+    if ((size & 0xFFFF) != 0) {
+        w = size & 0xFF;
+        h = (size & 0xFFFF) >> 8;
+    } else {
+        w = tw;
+        h = th;
+    }
+    u = rec[0xC]; /* PS1-layout */
+    v = rec[0xD]; /* PS1-layout */
+    p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+    *(u32 *)&p->r0 = (extra & 0xFFFFFF) | 0x2C000000;
+    *(u32 *)&p->u0 = *(u32 *)(rec + 0xC); /* PS1-layout */
+    page = *(u16 *)(rec + 0x12); /* PS1-layout */
+    x0 = x + offx;
+    y0 = y + offy;
+
+    x1 = x0 + w;
+    y1 = y0 + h;
+    p->x0 = x0;
+    p->y0 = y0;
+    p->x1 = x1;
+    p->y1 = y0;
+    p->x2 = x0;
+    p->y2 = y1;
+    p->x3 = x1;
+    p->y3 = y1;
+    p->u1 = u + tw;
+    p->v1 = v;
+    p->u2 = u;
+    p->v2 = v + th;
+    disp = D_80098934;
+    p->u3 = u + tw;
+    p->v3 = v + th;
+    p->tpage = page;
+    db = PS1_P(DispBuf, *disp);
+    addPrim(&db->ot, p);
+}
 
 extern u8 D_800BBD84[]; /* extent unknown; incomplete array preserves absolute addressing */
 
@@ -7538,7 +7671,46 @@ void func_8005D528(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 
+#ifdef NON_MATCHING
+extern s32 D_800BBDD0[]; /* the word at +0x10 of each of the three rows, stride 0x24 */
+extern u8 D_800BBD84[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+extern s16 D_800BBD90[], D_800BBD92[];
+extern u32 D_800BBD98[];
+
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8005D620.c (pc_functest). Not matched (docs/hard.md): the compare loop and the stores agree
+ * with the asm, but cc1 allocates the registers differently (30 differing lines, score 405 on the final tree, same size, 200 bytes; permuter 16 min, best score 310 from 565 in its own spelling). */
+/* Takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (rows 2..4 of the HUD records; a row is free while its first byte is 0; nothing happens when D_80098AF0, the
+ * count of rows taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's first byte to 3, its bytes +0xD to 1 and +0xC to arg3, its halfwords +0x18 / +0x1A
+ * to arg1 / arg2, its word +0x10 to arg4 and its word +0x20 to the address of arg0 (an object). func_8005D7C0 clears the table; what the rows are in the game is not known. */
+void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+    u32 i;
+    s32 off = 0x48;
+    s32 cur;
+
+    if ((u32)D_80098AF0 >= 3) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        cur = off;
+        if (*(s8 *)(D_800BBD78 + cur) == 0) {
+            goto found;
+        }
+        off = cur + 0x24;
+    }
+    return;
+found:
+    *(s16 *)((u8 *)D_800BBD90 + off) = arg1;
+    *(s16 *)((u8 *)D_800BBD92 + off) = arg2;
+    D_80098AF0 += 1;
+    *(s8 *)(D_800BBD78 + off) = 3;
+    *((u8 *)D_800BBD85 + off) = 1;
+    *((u8 *)D_800BBD84 + off) = arg3;
+    *(s32 *)((u8 *)D_800BBDD0 + i * 0x24) = arg4;
+    *(u32 *)((u8 *)D_800BBD98 + off) = PS1_A(arg0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D620);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 

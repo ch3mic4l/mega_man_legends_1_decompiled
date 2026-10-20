@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are slot numbers, mask bits and expected masks derived by hand. */
-/* Equivalence test of the FUNCTIONAL `func_80031A4C` (src/main/game_8001F23C.c): frees a slot of the 32-slot pool at D_800BF118 (0x50 bytes per slot): slot n =
+/* Equivalence test of the FUNCTIONAL `func_80031A4C` (src/main/game_80031618.c): frees a slot of the 32-slot pool at D_800BF118 (0x50 bytes per slot): slot n =
  * (arg - D_800BF118) / 0x50; the word D_80098A4C gets the bit 0x80000000 >> n, then is ANDed with the word D_800989CC, and the slot's first byte is cleared (the asm,
  * func_80031A4C.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
  * `fixtures` (slot, the two words, the slot's first byte, the expected D_80098A4C: written from the description above, not from the C); (2) `model()`, the asm's

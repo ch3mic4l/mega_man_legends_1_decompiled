@@ -993,6 +993,29 @@ Six functions converted by m7-card-t9zm got their comments and readable locals (
 | `st05 0x801024FC` | same | func | kept: a handler of `D_8012EE38`; puts the fifth object at its rest position at counter 0 |
 | `main 0x8002CA10`, `0x8002CFA4` | same | func | now MATCHING at `-G0` (only in the field-array spelling with a scalar count; the `QueueRec` spelling is 49 lines at both settings; `docs/compiler.md`, ninth amendment); `func_8002C794`, `func_8002C8CC`, `func_8002CB18` stay FUNCTIONAL |
 
+Six functions converted by m7-card-t9zn got their comments and readable locals ("The naming pass" above). **None is renamed**: no Capcom name is attested and the objects behind them are identified only by behaviour.
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `main 0x800384A4` | same | func | kept: the camera aim called by `func_8001E550`; parameters renamed in the `[sym]` commit |
+| `st05 0x8011EFF8` | same | func | kept: the animation-block step of the second state handler |
+| `st05 0x80101C24` | same | func | kept: a title state handler in three steps (the st0b overlay has its own different `func_80101C24`) |
+| `main 0x8005D620` | same | func | kept: takes a free row of the three rows at `D_800BBD78 + 0x48`; `D_80098AF0` counts the rows taken |
+| `main 0x8005C978` | same | func | kept: the update dispatch of a HUD record through `D_8008D7C4` (one entry: `func_8005C9B4`) |
+| `main 0x8005CEFC` | same | func | kept: the bar of a HUD record (capacity at +0x6E and value at +0xB0 of the object behind the record, shifted down by the scale in the high nibble of +0xC); locals `cap`, `units`, `filled`, `left` |
+| `D_800C356E`, `D_800C356F` | same | data | the one declaration of the pair is in `include/stgreq_ids.h` (13 files lost their own) |
+
+Six functions converted by m7-card-t9zo got their comments and readable locals ("The naming pass" above). **None is renamed**: no Capcom name is attested and the objects behind them are identified only by behaviour.
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `main 0x8005D39C` | same | func | kept: the HUD sprite draw with a colour word (a `POLY_FT4` sibling of `func_8005D298`; the fifth argument `extra` becomes the colour word) |
+| `main 0x80048A40` | same | func | kept: phase 2 of the door transition (the scene record's handler `D_8008A778[rec[4]]`) |
+| `st05 0x8011DA0C` | same | func | kept: the damage step of a stage object (rows of hit words at +0x450, hit points at +0x6E) |
+| `st05 0x8011B3CC` | same | func | kept: entry 0 of the handler table `D_80131998` (waits out the counter at +0x444) |
+| `st05 0x8011D6F8` | same | func | kept: the object turns to the player and takes its next state (tables `D_80131A34`, `D_80131A14`) |
+| `main 0x80030418` | same | func | kept: the stage-object twin of `func_80030628` (positions at +0xC4, heading at +0x56) |
+
 Six functions converted by m7-userpath52 got their comments and readable locals ("The naming pass" above). **None is renamed**: all are handlers of the stage objects behind the second door whose kind the code does not show.
 
 | Old | New | Kind | Why |

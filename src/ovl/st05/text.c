@@ -21,6 +21,7 @@
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
+#include "stgreq_ids.h"
 #include "actorhelpers.h"
 #include "objhdr.h"
 #include "plwork.h"
@@ -617,7 +618,100 @@ void func_80101BE4(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101C24);
+void func_80017C30(u32);
+void func_801028D0(s32);
+void func_8002EE90(s32, s32);
+void func_80039820(void);
+void func_8005D620(u8 *, s32, s32, s32, s32);
+extern s16 D_80098A72;
+extern u8 D_8012EDE0[];
+
+/* A state handler of the title (case 6 of func_801017C4's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
+ * sound 10 and func_8001D854(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
+ * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
+ * f09 stepped. Step 2 spawns an object (func_80031498; position (0x400, -1, 0x2100), fix words from it), hands it to func_8005D620 and the player to func_80042314, sets D_800A395C, copies f0B
+ * and f0A to D_800A395A / D_800A395B and calls func_8001A008(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
+ * (a null object would write to low RAM); the pool does not run out here. */
+void func_80101C24(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj;
+
+    switch (arg0->f06) {
+    case 0:
+        if (arg0->f05 == 0) {
+            if (arg0->f07 == 0) {
+                arg0->f07 = 1;
+                func_80017C30(0xA);
+                func_8001D854(0x40);
+            }
+            if (D_80098A72 != 0) {
+                return;
+            }
+            if (D_80098788 != 0) {
+                return;
+            }
+            if (Cd_is_busy() != 0) {
+                return;
+            }
+            func_801028D0(1);
+            func_80017C30(2);
+        } else {
+            func_801028D0(1);
+            Cd_enqueue_2(0, 1, 0);
+        }
+        arg0->f06++;
+        /* fall through */
+    case 1:
+        func_8002EE90(0x156, 0x80);
+        D_800BC7F0 = PS1_A(D_8012EDE0);
+        func_8001EC0C();
+        func_8001F070();
+        pl->savedPos.x = 0x400;
+        pl->savedPos.y = -1;
+        pl->savedPos.z = 0x1BE0;
+        pl->savedRot.y = 0x800;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f00 |= 2;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        pl->f09++;
+        pl->fBD |= 0x10;
+        arg0->f06++;
+        break;
+    case 2:
+        obj = (StgRec *)func_80031498();
+        if (obj != NULL) {
+            obj->f00 = 1;
+            *(s32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
+            obj->f0F = 1;
+            obj->pos.x = 0x400;
+            obj->pos.y = -1;
+            obj->pos.z = 0x2100;
+            obj->f02 = 0;
+            obj->f04 = 0;
+            obj->f03 = 0;
+            *(s32 *)((u8 *)obj + 0x8) = 0; /* PS1-layout: f08..f0B */
+            *(s32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: f44, f46 */
+            *(s32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48, f4A */
+            obj->f1C = (u32)(s32)obj->pos.x << 16;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+            obj->f24 = (u32)(s32)obj->pos.z << 16;
+        }
+        obj->fB0 = 0;
+        obj->f6E = 0;
+        func_8005D620((u8 *)obj, 0, 0, 0x60, 0x2C203080);
+        func_80042314((u8 *)pl);
+        D_800A395C = 1;
+        func_80039820();
+        D_800A395A = arg0->f0B;
+        D_800A395B = arg0->state;
+        arg0->f00 = 0;
+        func_8001A008(6, 0, 0);
+        break;
+    }
+}
 
 void Cd_enqueue_6(s32 arg0);
 void func_8002FBF4(u8 *);
@@ -672,7 +766,6 @@ typedef struct {
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 
-void func_801028D0(s32);
 
 void func_80101FC0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -708,7 +801,6 @@ void func_80102008(StgHdlRec *h) {
     }
 }
 
-void func_801028D0(s32 arg0);
 
 void func_801020B4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -1074,18 +1166,16 @@ extern s16 D_800C3562;
 extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
-extern s8 D_800C356E;
-extern s8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_801028D0(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E = 5;
+    D_800C356E[0] = 5;
     D_800C3560 = 0x400;
     D_800C3562 = -1;
     D_800C3564 = 0x1BE0;
     D_800C356A = 0x800;
-    D_800C356F = (s8) arg0;
+    D_800C356F[0] = (s8) arg0;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -1117,7 +1207,6 @@ void func_80102A6C(StgRec *arg0) {
     PS1_FN(StgFn, D_8012EF08[arg0->f04])(arg0);
 }
 
-void func_8002EE90(s32 a, s32 b);
 extern u8 D_8012EF50[];
 extern u8 D_8012F144[];
 

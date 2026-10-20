@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800316BC` (src/main/game_8001F23C.c): takes the first free slot of the 16-slot pool D_800A2D08 (slots of 0x24
+/* Equivalence test of the FUNCTIONAL `func_800316BC` (src/main/game_80031618.c): takes the first free slot of the 16-slot pool D_800A2D08 (slots of 0x24
  * bytes), in-use word D_800987EC: the first slot whose bit is clear is marked in use and its header fields are cleared, its address is returned;
  * 0 when all 16 are in use.
  * The expectation comes from the original asm, read instruction by instruction (func_800316BC.s of the matching build's split):

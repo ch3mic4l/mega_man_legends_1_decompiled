@@ -219,7 +219,12 @@ void func_80038370(s32 *arg0, s32 *arg1) {
     func_80037FB4(arg0, dist, yaw, -ratan2(arg1[1] - arg0[1], dist));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384A4);
+/* The camera's aim for an object (the second route of func_8001E550): copies the 16-byte camera position eye to D_800A39A0, then
+ * aims it at target (func_80038370 copies it again). unused_c and unused_obj are not read (func_8001E550 passes the third sum and the object). */
+void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+    memcpy(D_800A39A0, eye, 16);
+    func_80038370(eye, target);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384F0);
 

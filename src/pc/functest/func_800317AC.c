@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800317AC` (src/main/game_8001F23C.c): the slot `arg0` of the 32-record pool D_800BF118 (records of 0x50 bytes),
+/* Equivalence test of the FUNCTIONAL `func_800317AC` (src/main/game_80031618.c): the slot `arg0` of the 32-record pool D_800BF118 (records of 0x50 bytes),
  * in-use word D_800989CC: when arg0 < 0x20 and bit 31 - arg0 of the word is clear, the bit is set, the record's header fields are cleared and its address is
  * returned; otherwise 0 and nothing is written (arg0 >= 0x20, or the record is in use).
  * The expectation comes from the original asm, read instruction by instruction (func_800317AC.s of the matching build's split):
