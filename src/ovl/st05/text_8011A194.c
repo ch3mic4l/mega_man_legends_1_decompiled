@@ -817,7 +817,6 @@ void func_8011ADB4(StgRec *obj) {
 
 extern u32 D_80131998[];
 void func_8005D4C0(void);
-void func_8011D1E0(StgRec *arg0);
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
  * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls func_8011DA0C; then the
@@ -1459,7 +1458,127 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
     return result;
 }
 
+extern StgPos D_80131A14[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 54 differing lines (900 against 928 bytes; 45 min by hand and
+ * 25 min of permuter): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
+/* The object's next move from its state f09, which func_8011AFA0 calls while bit 0 of f440 is set (states 1..10, the others do nothing); the halfword +0x444 is cleared first. The sub-record at +0x440
+ * holds the flags (+0, bits 0x40 and 0x200), the counter (+4), two table indices (+0xED current, +0xEE wanted; the entries are the 8-byte positions D_80131A14[]), and the turn block at +0xB8..+0xC7
+ * (a position copy, the entry, the angle at +0xC6, the heading at +0xBE) with the byte +0xE8.
+ *   1  turn towards the wanted entry: when the indices differ, the angle to turn to is ((current - wanted + 4) << 10, plus 0x800 when the wanted index is 3) & 0xFFF, raised by 0x1000 when the
+ *      long way round is shorter (the test against the heading f56; the arm for a heading at or below the angle compares a value 0x1000 above the gap with the gap, so it never adds); the position is copied to +0x4F8, the current entry to +0x500, the angle
+ *      to +0x506 and f56 to +0x4FE; at the entry's x and z f09 = 3, else f09 = 5, +0x528 = 0 and flag 0x40 is set.
+ *   3  counter = 10, then func_8011D6F8(obj).          5  with flag 0x40: f09 = 3 and the flag is cleared, else f09 = 1 and the counter 0x1E.
+ *   6  f09 = 1, counter 0xF.   7  f09 = 1, counter 0x1E.   8  f09 = 1, counter 0x5A.
+ *   9  with flag 0x200 and the position at entry 1's x and z: f09 = 1, +0xA = 0, counter 10; otherwise the position is copied to +0x4F8, the wanted entry to +0x500, the bearing from it to the
+ *      player (func_80031198) to +0x506, f56 to +0x4FE, +0x528 = 0, f09 = 5.
+ *  10  flag 0x40 cleared; hit points (+0x6E) at 0 or less: flag 0xC0 cleared, f09 = 0xB, +0xA = 0; else with the indices equal f09 = 1, +0xA = 0, counter 1; else as state 9's turn, but to the current entry. */
+void func_8011D1E0(StgRec *obj) {
+    u8 *e = (u8 *)obj + 0x440; /* PS1-layout: the sub-record */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 ang, h, gap, around, wanted, cur;
+
+    *(u16 *)(e + 4) = 0;
+    switch (obj->f09) {
+    case 1:
+        wanted = e[0xEE];
+        cur = e[0xED];
+        if (cur == wanted) {
+            break;
+        }
+        ang = (s32)((u32)(cur - wanted + 4) << 10);
+        if (wanted == 3) {
+            ang += 0x800;
+        }
+        ang &= 0xFFF;
+        h = obj->f56;
+        around = ang - (h - 0x1000);
+        gap = ang - h;
+        if (gap >= 0) {
+            if (around < gap) {
+                ang += 0x1000;
+            }
+        } else if (around < -gap) {
+            ang += 0x1000;
+        }
+        *(StgPos *)(e + 0xB8) = obj->pos; /* PS1-layout */
+        *(StgPos *)(e + 0xC0) = D_80131A14[e[0xED]]; /* PS1-layout */
+        *(s16 *)(e + 0xC6) = ang; /* PS1-layout */
+        *(u16 *)(e + 0xBE) = obj->f56; /* PS1-layout */
+        if (obj->pos.x == D_80131A14[e[0xED]].x && obj->pos.z == D_80131A14[e[0xED]].z) {
+            obj->f09 = 3;
+        } else {
+            obj->f09 = 5;
+            e[0xE8] = 0;
+            *(u16 *)e |= 0x40;
+        }
+        break;
+    case 3:
+        *(u16 *)(e + 4) = 10;
+        func_8011D6F8(obj);
+        break;
+    case 5:
+        if (*(u16 *)e & 0x40) {
+            obj->f09 = 3;
+            *(u16 *)e &= 0xFFBF;
+        } else {
+            obj->f09 = 1;
+            *(u16 *)(e + 4) = 0x1E;
+        }
+        break;
+    case 6:
+        obj->f09 = 1;
+        *(u16 *)(e + 4) = 0xF;
+        break;
+    case 7:
+        obj->f09 = 1;
+        *(u16 *)(e + 4) = 0x1E;
+        break;
+    case 8:
+        obj->f09 = 1;
+        *(u16 *)(e + 4) = 0x5A;
+        break;
+    case 9:
+        if ((*(u16 *)e & 0x200) && obj->pos.x == D_80131A14[1].x && obj->pos.z == D_80131A14[1].z) {
+            obj->f09 = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+            *(u16 *)(e + 4) = 10;
+            break;
+        }
+        *(StgPos *)(e + 0xB8) = obj->pos; /* PS1-layout */
+        *(StgPos *)(e + 0xC0) = D_80131A14[e[0xEE]]; /* PS1-layout */
+        *(s16 *)(e + 0xC6) = func_80031198((SVECTOR *)(e + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
+        *(u16 *)(e + 0xBE) = obj->f56; /* PS1-layout */
+        e[0xE8] = 0;
+        obj->f09 = 5;
+        break;
+    case 10:
+        *(u16 *)e &= 0xFFBF;
+        if (obj->f6E <= 0) {
+            *(u16 *)e &= 0xFF3F;
+            obj->f09 = 0xB;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            break;
+        }
+        if (e[0xED] == e[0xEE]) {
+            obj->f09 = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            *(u16 *)(e + 4) = 1;
+            break;
+        }
+        *(StgPos *)(e + 0xB8) = obj->pos; /* PS1-layout */
+        *(StgPos *)(e + 0xC0) = D_80131A14[e[0xED]]; /* PS1-layout */
+        *(s16 *)(e + 0xC6) = func_80031198((SVECTOR *)(e + 0xC0), (SVECTOR *)&pl->pos); /* PS1-layout */
+        *(u16 *)(e + 0xBE) = obj->f56; /* PS1-layout */
+        e[0xE8] = 0;
+        obj->f09 = 5;
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D1E0);
+#endif
 
 s32 func_8011D580(StgRec *arg0) {
     u8 *p = (u8 *)arg0 + 0x440; /* PS1-layout */
@@ -1510,7 +1629,6 @@ s32 func_8011D580(StgRec *arg0) {
  * entry D_80131A14[byte +0x52E] to +0x500, the bearing of +0x500 to the player (func_80031198) is stored in the halfword +0x506, the byte +0x528 is cleared, f09 = 5, +0xA is
  * cleared and the heading f56 goes to +0x4FE. The odd spelling (the temporaries tbl and self, `(u8 *)obj` in most places and `o` in one) is what the permuter found to match. */
 extern u8 D_80131A34[][4];
-extern StgPos D_80131A14[];
 
 void func_8011D6F8(StgRec *obj) {
     u8 *o = (u8 *)obj; /* PS1-layout */
