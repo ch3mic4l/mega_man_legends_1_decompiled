@@ -224,7 +224,55 @@ void func_80101C28(StgRec *arg0) {
     PS1_FN(StgFn, D_801154B0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80101C64);
+extern u32 D_801162E0[];
+void func_8002F9C4(u8 *, u8 *);
+
+void func_80101C64(StgRec *arg0) {
+    u32 i;
+    u8 *o;
+    u8 *o2;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the sub-record at +3 */
+    arg0->f40 = 0x02808080;
+    OW((u8 *)arg0, 0x4C) = 0; /* PS1-layout */
+    if (arg0->f03 == 0) {
+        i = 0;
+        do {
+            o = func_80031618();
+            if (o != NULL) {
+                /* PS1-layout: the effect slot's bytes at 0, 2, 3 and 0xC */
+                D_801162E0[i] = PS1_A(o);
+                o[0] = 1;
+                o[2] = 0x18;
+                o[3] = 0;
+                o[0xC] = arg0->f01;
+            }
+            i++;
+        } while (i < 7);
+    }
+    o2 = func_80031734();
+    if (o2 != NULL) {
+        /* PS1-layout: the second slot's bytes at 0, 2, 3, 8, 0xC..0xF and the halfwords at 0x38..0x3C, words at 0x40 and 0x4C */
+        o2[0] = arg0->f00;
+        o2[2] = arg0->f02;
+        o2[3] = 1;
+        o2[0xC] = 0;
+        o2[0xD] = 0;
+        o2[0xE] = 0;
+        o2[0xF] = 0;
+        OH(o2, 0x38) = arg0->f38.x;
+        OH(o2, 0x3A) = arg0->f38.y;
+        OH(o2, 0x3C) = arg0->f38.z;
+        func_8002F9C4(o2, o2 + 3);
+        OW(o2, 0x40) = 0x2C808080;
+        OW(o2, 0x4C) = 0;
+        o2[8]++;
+        arg0->f0D++;
+        OW((u8 *)arg0, 0x48) = PS1_A(o2); /* PS1-layout */
+    }
+    arg0->f08++;
+}
 
 extern VECTOR D_801154A0[];
 
@@ -246,7 +294,6 @@ void func_80101DCC(StgRec *h) {
     ScaleMatrix(temp_s0, D_801154A0);
 }
 
-extern u32 D_801162E0[];
 
 void func_80101E40(StgRec *arg0) {
     u32 i;
@@ -304,7 +351,7 @@ typedef struct {
 } St13Req;
 PS1_LAYOUT(St13Req, 0x1A);
 extern u8 D_800C3558[];
-extern s8 D_800C356C[];
+extern s8 D_800C356C;
 extern s8 Game_stage[];
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
@@ -313,7 +360,7 @@ extern s16 D_800C356A[];
 void func_80102B7C(StgRec *arg0) {
     St13Req *req = (St13Req *)D_800C3558;
 
-    D_800C356C[0] = 1;
+    D_800C356C = 1;
     func_8001A050(0x179, &arg0->f38);
     if (Game_stage[0] == 0xE) {
         D_800C356E[0] = 0xC;
@@ -350,7 +397,14 @@ void func_80102B7C(StgRec *arg0) {
     arg0->f09 = arg0->f09 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80102D04);
+extern s16 D_80098A72[];
+void func_80042314(u8 *);
+void func_80102D04(StgRec *arg0) {
+    if (D_800C356C == 2 && D_80098A72[0] == 0) {
+        D_800C356C += 1;
+        func_80042314(D_800B51B0);
+    }
+}
 
 extern u32 D_80098A58;
 s32 func_80053A08(s32, s32);
@@ -369,7 +423,6 @@ void func_80102DB4(StgRec *arg0) {
     PS1_FN(StgFn, D_80115524[arg0->f08])(arg0);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 void func_80102E88(StgRec *arg0);
 void func_80102DF0(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */

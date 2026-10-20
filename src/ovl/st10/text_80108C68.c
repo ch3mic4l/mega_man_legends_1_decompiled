@@ -15,6 +15,9 @@
 #include "objhdr.h"
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
+#include "bearing.h"
+void func_80039FAC(s32 *, s32, s32, s32);
+extern s32 D_800A396C;
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -143,7 +146,6 @@ void func_801048B4(StgRec *arg0);
 void func_801048F0(StgRec *arg0);
 void func_801049D8(StgRec *arg0);
 void func_80104A58(StgRec *arg0);
-extern u32 D_800B5334;
 void func_80104AF8(StgRec *arg0);
 s32 func_80104B60(s32 arg0);
 s32 func_80104C00(s32 arg0);
@@ -482,7 +484,25 @@ void func_801096CC(StgRec *arg0, u32 arg1) {
     arg0->f66 = var_v1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109748);
+extern s32 D_80114AA4[4];
+s32 func_80109748(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *sel;
+
+    sel = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
+    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(arg0)) {
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        ((PL_WORK *)D_800B51B0)->f184 = 0;
+        /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
+        D_80114AA4[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        D_80114AA4[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        D_80114AA4[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        func_80039FAC(D_80114AA4, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_80109800(StgRec *arg0, u32 arg1) {
     s32 h = func_80048E6C((u8 *)arg0);
@@ -716,7 +736,26 @@ void func_8010A8C4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010AB2C);
+void func_8010AB98(StgRec *arg0, StgFx *arg1);
+void func_8010ABD8(StgRec *arg0, StgFx *arg1);
+void func_8010AB2C(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
+        if (arg0->f0F & 1) {
+            func_8010AB98(arg0, fx);
+            arg0->f00 = 0;
+        } else {
+            func_8010ABD8(arg0, fx);
+            arg0->f00 = 0;
+        }
+    } else {
+        arg0->f00 = 0;
+    }
+    func_800318D8((u8 *)arg0);
+}
 
 void func_8010AB98(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 7;

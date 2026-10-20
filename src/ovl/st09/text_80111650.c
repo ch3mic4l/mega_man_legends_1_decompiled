@@ -111,7 +111,7 @@ void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 void func_8010FBB8(ObjHdr *h);
 void func_8005D6E8(u8 *);
-void func_80112918(u8 *);
+s32 func_80112918(StgRec *);
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
@@ -129,7 +129,10 @@ typedef struct {
     u16 f04;        /* 0x04 */
     u8 pad06[0x2];
     s16 f08;        /* 0x08 */
-    u8 pad0A[0x2A];
+    s16 f0A;        /* 0x0A */
+    u8 pad0C[0x8];
+    u32 f14;        /* 0x14, the hit word (0x4F4): low 24 bits the damage, bits 27-28 hit flags */
+    u8 pad18[0x1C];
     u32 f34;        /* 0x34, address of an object (a StgRec) */
     u32 f38;        /* 0x38, address of an object (a StgRec) */
 } StgSeq4E0;
@@ -386,7 +389,71 @@ void func_801127A4(StgRec *arg0) {
 }
 
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112918);
+extern u32 D_8009884C;
+s32 func_80042208(void);
+
+#define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
+
+s32 func_80112918(StgRec *arg0) {
+    StgSeq4E0 *t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+    u32 w;
+    s32 dmg;
+    s16 nhp;
+    s32 lim;
+    s16 id;
+
+    w = t->f14;
+    dmg = w & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */
+    if (dmg != 0) {
+        if (w & 0x18000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= dmg;
+            nhp = arg0->f6E;
+            if (nhp <= 0) {
+                if (Game_stage != 0) {
+                    arg0->f6E = 0;
+                    t->f00 = (t->f00 & 0xFFFD) | 4;
+                    dmg = HIT_TAB_BYTE9(arg0);
+                    arg0->f09 = 4;
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+                } else if (func_80042208() != 0) {
+                    arg0->f6E = 0;
+                    t->f00 &= 0xFFFD;
+                } else {
+                    arg0->f6E = 1;
+                }
+            }
+            if (t->f00 & 4) {
+                t->f0A += (dmg < 10) ? 10 : dmg;
+                lim = HIT_TAB_BYTE9(arg0) * 4;
+                if ((dmg < lim) && (t->f0A < lim)) {
+                    func_8001A050(0xA0, &arg0->pos);
+                } else {
+                    func_8001A050(0xA2, &arg0->pos);
+                    arg0->f09 = 4;
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+                    t->f0A = 0;
+                }
+            } else {
+                lim = HIT_TAB_BYTE9(arg0) * 4;
+                id = 0xA2;
+                if (dmg < lim) {
+                    id = 0xA0;
+                    if (t->f0A >= lim) {
+                        id = 0xA2;
+                    }
+                }
+                func_8001A050(id, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+            PS1_P(u8, t->f34)[0xE] |= 0x20; /* PS1-layout: byte +0xE of the linked object */
+            PS1_P(u8, t->f38)[0xE] |= 0x20; /* PS1-layout */
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112B5C);
 

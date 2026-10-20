@@ -14,6 +14,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "bearing.h"
+#include "nearobj.h"
 #include "gamehelpers.h"
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
@@ -851,7 +852,32 @@ void func_80101D78(StgRec *arg0) {
     arg0->fCC = ratan2(*D_800B51C4 - arg0->pos.x, *D_800B51C8 - arg0->pos.z);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101E4C);
+void func_80101E4C(StgRec *arg0) {
+    StgRec *anchor;
+    StgFx *fx;
+    s8 left;
+
+    anchor = (StgRec *)func_80036294((s8)arg0->f0F);
+    fx = (StgFx *)func_80031618();
+    if (fx != 0) {
+        fx->kind = 1;
+        fx->f2 = 0x13;
+        fx->f3 = 0;
+        fx->f0C = arg0->f01;
+        fx->f0D = arg0->f0D;
+        fx->f28 = arg0->fCC;
+        fx->f1C = *(u16 *)((u8 *)anchor + 0x188); /* PS1-layout */
+        fx->f1E = *(u16 *)((u8 *)anchor + 0x18A); /* PS1-layout */
+        fx->f20 = *(u16 *)((u8 *)anchor + 0x18C); /* PS1-layout */
+        arg0->f0C = arg0->f0C + 1;
+        left = arg0->f0E - 1;
+        arg0->f0E = left;
+        if (left == 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+    }
+    arg0->f0D = arg0->f0D + 1;
+}
 
 void func_80101F30(StgRec *arg0) {
     if (*(s8 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
@@ -1731,9 +1757,49 @@ void func_80103FAC(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x108) = st; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010405C);
+void func_8010405C(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout; the original keeps arg0 + 0xCC in a register and reads +0xA (= 0xD6) through it; two reads from arg0 + 0xD6 do not match */
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104104);
+    if (arg0->f56 == *(s16 *)((u8 *)arg0 + 0xD6) /* PS1-layout */) {
+        func_80103A4C(arg0);
+        return;
+    }
+    if (arg0->f54 != 0) {
+        if (arg0->f54 >= 0x800) {
+            arg0->f54 += 0x20;
+        } else {
+            arg0->f54 -= 0x20;
+        }
+        arg0->f54 &= 0xFFF;
+    }
+    if (*(s16 *)(sub + 0xA) /* PS1-layout: record +0xD6 */ < arg0->f56) {
+        arg0->f56 -= 0x40;
+    } else {
+        arg0->f56 += 0x40;
+    }
+    arg0->f56 &= 0xFFF;
+}
+
+void func_80104104(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
+
+    if (arg0->f54 != 0) {
+        if (arg0->f54 >= 0x800) {
+            arg0->f54 += 0x20;
+        } else {
+            arg0->f54 -= 0x20;
+        }
+        arg0->f54 &= 0xFFF;
+    }
+    if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
+        func_80103A4C(arg0);
+        return;
+    }
+    *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
+    if (arg0->f09 == 2) {
+        func_80103AFC(arg0);
+    }
+}
 
 void func_801041CC(StgRec *);
 void func_80104240(StgRec *arg0);
@@ -2149,7 +2215,11 @@ void func_80104C9C(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104F10);
+void func_80104F10(StgRec *arg0) {
+    StgRec *obj = (StgRec *)func_80036294(*(s8 *)&arg0->f0C);
+    obj->f0C = (u8)(obj->f0C - 1);
+    func_80031988((u8 *)arg0);
+}
 
 extern u32 D_80117670[];
 

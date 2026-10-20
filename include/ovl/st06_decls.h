@@ -344,6 +344,7 @@ extern u8 D_8012B990[];
 extern u8 D_8012BA00;
 extern s16 D_8012BA08;
 extern s16 D_8012BA30;
+extern s16 D_8012BA38;
 extern s32 D_8012BA50[];
 extern s16 D_8012BA70;
 extern s16 D_8012BA88;

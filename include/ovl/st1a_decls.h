@@ -87,6 +87,7 @@ typedef struct {
 } StgBurst;
 PS1_LAYOUT(StgBurst, 0x54);
 typedef void StgFnArgs(StgRec *, void *, void *);
+typedef void StgFxFnArgs(StgFx *, void *, void *); /* an effect handler also handed the scene record and the part at +0x48 (D_8013323C) */
 typedef struct {
     u8 pad0[4];
     u32 str;        /* 0x04 */
@@ -377,6 +378,7 @@ extern u32 D_80132B08[];
 extern u32 D_80132B2C[];
 extern u32 D_80132C18[];
 extern u32 D_80132C20[];
+extern u32 D_80132C28[];
 extern u32 D_80132C30[];
 extern u32 D_80132D38[];
 extern u32 D_80132D64[];
@@ -843,7 +845,7 @@ void func_80117D98(StgRec *arg0, StgRec *arg1);
 void func_8011801C(void *arg0);
 void func_80118234(void *arg0, void *arg1);
 void func_801182DC(void *arg0, void *arg1);
-void func_801183A4(StgRec *arg0, s32 arg1);
+void func_801183A4(void *, void *);
 void func_80118440(ObjHdr *h);
 void func_801190BC(StgRec *arg0, void *arg1, void *arg2);
 void func_801190C4(void *arg0, StgInitA *arg1, s32 arg2);
@@ -883,7 +885,7 @@ void func_801226BC(u8 *arg0);
 void func_801226D0(u8 *arg0);
 void func_80122D44(StgRec *arg0);
 void func_80122DA4(StgRec *arg0);
-void func_8012367C(u8 *arg0);
+void func_8012367C(StgRec *arg0);
 void func_8012369C(void);
 void func_80124024(StgRec *arg0);
 void func_80124AB4(ObjHdr *h);

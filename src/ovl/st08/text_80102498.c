@@ -1534,12 +1534,45 @@ void func_80106770(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010683C);
+extern u8 D_80113AE8[];
+void func_8010683C(StgRec *arg0) {
+    s32 h;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    arg0->f15E = 0x4210;
+    arg0->f78 = PS1_A(D_80113AE8);
+    h = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = h;
+    arg0->f20 = (u32)(s32)(s16)h << 0x10;
+    arg0->f360 = 0xA;
+    arg0->f44 = 0x80;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f10 = 0;
+    arg0->f362 = 0;
+    arg0->f364 = 0;
+    arg0->f74 = 0;
+    *(u32 *)&arg0->sub = 0;
+    *(u32 *)&arg0->sub.f4 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
+    *(u32 *)&arg0->f354 = 0x80;
+    arg0->f09 = 0;
+    arg0->f0C = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106910);
 
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8010683C(StgRec *);
+void func_8010683C(StgRec *arg0);
 s32 func_80107050(StgRec *);
 
 void func_80106D50(StgRec *arg0, u32 arg1) {
@@ -1686,7 +1719,20 @@ s32 func_801071F4(StgRec *arg0, u32 *arg1) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107264);
+void func_800334C4(u8 *);
+void func_80107264(StgRec *arg0) {
+    /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
+    s16 step = arg0->f46 + 4;
+    s16 ang = arg0->f54 + 0x20;
+
+    arg0->f54 = ang;
+    arg0->f46 = step;
+    if (ang > 0x400) {
+        arg0->f54 = 0x400;
+    }
+    func_80032538(arg0);
+    func_800334C4((u8 *)arg0);
+}
 
 extern u32 D_80113AE0[];
 void func_801072C8(StgRec *arg0) {
@@ -1701,7 +1747,7 @@ void func_80107364(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
 
-    func_8010683C((StgRec *)arg0);
+    func_8010683C(arg0);
     func_800322A8(&arg0->f00, 3, rand() & 3);
     func_80107028(&arg0->f00, 1U);
     func_80107008(&arg0->f00, 0U);

@@ -217,7 +217,22 @@ void func_801087A4(StgRec *h) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_801087C4);
+void func_801087C4(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u8 state = obj->state;
+
+    switch (state) {
+    case 0:
+        obj->state = state + 1;
+        obj->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 void func_80108830(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */

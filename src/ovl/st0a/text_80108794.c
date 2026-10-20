@@ -24,7 +24,7 @@ s16 func_80107330(StgRec *, s32);
 void func_80053A30(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010CB1C(void *arg0);
+void func_8010CB1C(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -429,13 +429,81 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108D90);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108EB8);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108FE0);
+void func_80108FE0(StgRec *arg0, s32 arg1) {
+    /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
+    u32 r;
+    s32 r16;
+    u16 one;
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801090D0);
+    r = rand();
+    if (PS1_P(StgSpark, (u32)arg1)->phase == 0) {
+        PS1_P(StgSpark, (u32)arg1)->phase = PS1_P(StgSpark, (u32)arg1)->phase + 1;
+        PS1_P(StgSpark, (u32)arg1)->life = 0x40 - (r & 7);
+        r16 = r << 16;
+        PS1_P(StgSpark, (u32)arg1)->f8 = 0x40 - ((r16 >> 18) & 7);
+        PS1_P(StgSpark, (u32)arg1)->step = 0;
+        PS1_P(StgSpark, (u32)arg1)->fA = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->x - ((r16 >> 20) & 0x1F);
+        PS1_P(StgSpark, (u32)arg1)->fC = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->y;
+        PS1_P(StgSpark, (u32)arg1)->fE = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->z - ((r16 >> 22) & 0x1F);
+        return;
+    }
+    PS1_P(StgSpark, (u32)arg1)->step = PS1_P(StgSpark, (u32)arg1)->step + 2;
+    one = 1;
+    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - one;
+    PS1_P(StgSpark, (u32)arg1)->f8 = PS1_P(StgSpark, (u32)arg1)->f8 + 2;
+    PS1_P(StgSpark, (u32)arg1)->fC = (PS1_P(StgSpark, (u32)arg1)->fC - 8) - (r & 7);
+    if (PS1_P(StgSpark, (u32)arg1)->life == 0) {
+        PS1_P(StgSpark, (u32)arg1)->phase = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
+void func_801090D0(StgRec *arg0, StgPos *arg1) {
+    s32 r;
+    s32 t;
 
-u8 *func_8002D464(void);
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 3);
+        t = (s32)((u32)r << 0x10);
+        ((StgSpark *)arg1)->f8 = 7 - ((t >> 0x12) & 1);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - ((t >> 0x14) & 3);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y - ((t >> 0x16) & 3);
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - ((t >> 0x18) & 3);
+    } else if (((StgSpark *)arg1)->phase == 1) {
+        ((StgSpark *)arg1)->step++;
+        ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
+        ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - 1;
+        if (((StgSpark *)arg1)->life == 0) {
+            if (*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >= 0x12D) {
+                ((StgSpark *)arg1)->phase = 2;
+            } else {
+                ((StgSpark *)arg1)->phase = 0;
+            }
+        }
+    }
+}
+
+u32 *func_8002D464(void);
+void func_801091F0(s32 arg0, s32 arg1) {
+    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+    u32 *packet;
+    s32 drift;
+
+    packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    packet[7] = 0x1F40;
+    packet[3] = 0x3D480040;
+    packet[5] = 0x4E005F;
+    packet[9] = 0x1F5F;
+    packet[4] = drift;
+    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[8] = 8;
+}
+
 extern u8 D_80116174[];
 
 void func_80109294(StgSpark *p, s32 arg1) {
@@ -445,7 +513,7 @@ void func_80109294(StgSpark *p, s32 arg1) {
     s32 drift;
 
     base = D_80116174[(s32)((u32)(u16)p->life << 16) >> 18];
-    packet = (u32 *)func_8002D464();
+    packet = func_8002D464();
     packet[1] = arg1 - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
@@ -468,7 +536,7 @@ void func_80109364(StgSpark *arg0, s32 arg1) {
 
     if (arg0->phase < 2U) {
         temp_s0 = D_80116174[(s32)((u32)(u16)arg0->life << 0x10) >> 0x12];
-        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = arg1 - arg0->step * 0x10101;
         packet[2] = (u16)arg0->fA | ((u32)(s32)arg0->fC << 0x10);
         fe = arg0->fE; /* read early into a local: the match keeps this load before the packet stores */
@@ -662,7 +730,60 @@ void func_8010A350(StgRec *arg0) {
     *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A424);
+void func_80032304(u8 *, s32, s32);
+
+void func_8010A424(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    s16 yy;
+    StgSub2E8 *s = (StgSub2E8 *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
+
+    *(u8 *)&arg0->f330 = 0;
+    switch (arg0->state) {
+    case 0:
+        if (s->f4B != 0) {
+            s->f4B--;
+            func_8002FFC4((s16 *)&arg0->pos, (s32 *)&m->fix, arg0->f56 + 0x800, arg0->f44, 0, 0);
+            arg0->f44 = arg0->f44 - 0xA;
+        } else {
+            arg0->f09 = 1;
+            *(u8 *)&arg0->f336 = 0;
+            *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
+            s->f4A = s->f4A & 0xFB;
+        }
+        break;
+    case 1:
+        if (s->f4B != 0) {
+            s->f4B--;
+            func_8002FFC4((s16 *)&arg0->pos, (s32 *)&m->fix, arg0->f56, arg0->f44, 0, 0);
+            arg0->f44 = arg0->f44 - 0xA;
+        } else {
+            arg0->f09 = 1;
+            *(u8 *)&arg0->f336 = 0;
+            *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
+            s->f4A = s->f4A & 0xFB;
+        }
+        break;
+    case 2:
+        if (arg0->fAD != (u8)arg0->fAC) {
+            func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+            arg0->fAD = arg0->fAC;
+        } else if (arg0->fA7 == -1) {
+            arg0->f09 = 1;
+            *(u8 *)&arg0->f336 = 0;
+            *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
+            arg0->fAC = 0;
+            s->f4A = s->f4A & 0xFB;
+            func_80032304((u8 *)arg0, 0, 0);
+            arg0->fAD = arg0->fAC;
+        }
+        break;
+    }
+    if (!(func_8004B414((u8 *)arg0) & 0x3000)) {
+        yy = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = yy;
+        arg0->f20 = (u32)(s32)yy << 16;
+    }
+}
 
 void func_80047148(u8 *, void *, u8 *);
 void func_80052528(s32 arg0);
@@ -982,7 +1103,25 @@ void func_8010BCC0(ObjHdr *h) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BE60);
+extern u32 D_80116208[];
+
+void func_8010BE60(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 i;
+    u8 *p;
+
+    PS1_FN(StgFn, D_80116208[arg0->f08])(arg0);
+    i = 5;
+    p = (u8 *)arg0 + 0x490; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x454) = 0; /* PS1-layout */
+    *(u32 *)p = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x4A0) = 0; /* PS1-layout */
+    do {
+        *(u32 *)(p + 0x90) = 0; /* PS1-layout */
+        i -= 1;
+        p -= 0x10;
+    } while (i >= 0);
+}
 
 void func_80036478(u8 *, u8, u32);
 void func_8010C0A0(StgRec *);
@@ -1069,7 +1208,6 @@ STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 
 s32 func_8010E8A0(StgRecF440 *arg0);
 
-void func_80032304(u8 *, s32, s32);
 void func_8010ED90(StgRec *, s32);
 s32 func_8010EF3C(StgRec *arg0);
 s32 func_8010EBE8(StgRec *arg0);
@@ -1342,7 +1480,7 @@ void func_8010C0A0(StgRec *arg0) {
     }
 }
 
-void func_8010CB1C(void *arg0) {
+void func_8010CB1C(StgRec *arg0) {
     s32 i;
     s32 k; /* matching form: a local for the stored 2 makes cc1 load it before the base pointer */
     u8 *rec = (u8 *)arg0;
@@ -1375,7 +1513,7 @@ void func_8010CB1C(void *arg0) {
     func_8003187C(rec);
 }
 
-void func_8010CBB4(void) {}
+void func_8010CBB4(StgRec *arg0) {}
 
 /* The record's second block from 0x440 (PS1-layout; StgRec ends at 0x398): flag word, counter, three halfwords and a bound object's address. */
 typedef struct {

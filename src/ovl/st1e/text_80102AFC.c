@@ -9,6 +9,7 @@
 #include "stgmove.h"
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
+void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_801098F0;
 extern s16 D_801098F4;
 extern u32 D_801098E8;
@@ -132,7 +133,19 @@ void func_80102D70(StgRec *arg0) {
     func_80102940(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102DE0);
+void func_80102A88(StgRec *arg0);
+void func_80102DE0(ObjHdr *h) {
+    u8 kind;
+
+    if (((StgRec *)h)->f08 == 0) {
+        func_80102A88((StgRec *)h);
+    }
+    func_80102D70((StgRec *)h);
+    kind = ((StgRec *)h)->f09;
+    if ((kind != 0) && (kind != 5)) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+    }
+}
 
 extern u16 D_801052EC[];
 

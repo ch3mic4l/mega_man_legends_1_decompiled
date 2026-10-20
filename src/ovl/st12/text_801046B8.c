@@ -209,7 +209,32 @@ void func_80104C60(StgRec *arg0, s32 arg1) {
     *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80104CE8);
+s32 func_80030254(u8 *, StgRec *);
+void func_80104DD0(u8 *arg0, u8 arg1);
+void func_80104DB0(u8 *arg0, u8 arg1);
+void func_80104CE8(StgRec *arg0) {
+    u32 dist;
+
+    dist = func_80030254(D_800B51B0, arg0);
+    if (dist < 0x258) {
+        if (dist < 0x190) {
+            if (arg0->f08 != 4) {
+                arg0->f08 = 4;
+            }
+        } else if (arg0->f08 != 3) {
+            arg0->f08 = 3;
+            /* the three calls are repeated in both arms: a shared tail changes the branch layout */
+            func_800322A8((u8 *)arg0, 2, 0);
+            func_80104DD0((u8 *)arg0, 0);
+            func_80104DB0((u8 *)arg0, 1);
+        }
+    } else if ((u32)(arg0->f08 - 1) >= 2) {
+        arg0->f08 = 1;
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_80104DD0((u8 *)arg0, 0);
+        func_80104DB0((u8 *)arg0, 1);
+    }
+}
 
 void func_80104DB0(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
@@ -259,7 +284,20 @@ s32 func_80104F9C(StgRec *arg0, u32 *arg1) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_8010500C);
+void func_800334C4(u8 *);
+void func_8010500C(StgRec *arg0) {
+    /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
+    s16 step = arg0->f46 + 4;
+    s16 ang = arg0->f54 + 0x20;
+
+    arg0->f54 = ang;
+    arg0->f46 = step;
+    if (ang > 0x400) {
+        arg0->f54 = 0x400;
+    }
+    func_80032538(arg0);
+    func_800334C4((u8 *)arg0);
+}
 
 extern u32 D_80109380[];
 void func_80105070(StgRec *arg0) {

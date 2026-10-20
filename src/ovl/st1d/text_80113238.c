@@ -174,11 +174,40 @@ void func_80113670(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_801138E8);
+void func_80113BB0(StgRec *);
+void func_801138E8(StgRec *arg0) {
+    u8 step = arg0->f09;
+    u8 left;
+
+    switch (step) {
+    case 0:
+        arg0->f09 = step + 1;
+    case 1:
+        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        if (left == 0) {
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    func_80113BB0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113958);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113A34);
+void func_80113A34(StgRec *arg0) {
+    StgFx *fx = (StgFx *)func_80031618();
+
+    if (fx != 0) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0;
+        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x310); /* PS1-layout */
+        func_80047148(arg0, &arg0->pos);
+        func_80031824((u8 *)arg0);
+    }
+}
 
 void func_80113AAC(StgRec *arg0) {
     func_80031824((u8 *)arg0);
@@ -195,7 +224,21 @@ s32 func_80113ACC(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113B18);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 func_80113B18(StgRec *arg0) {
+    s32 sp10[4];
+    s16 sp20[3];
+
+    *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    sp20[0] = 2;
+    sp20[1] = 9;
+    sp20[2] = 4;
+    if (func_80030418((u8 *)arg0, D_800B51B0, sp20, sp10) & 0x10) {
+        return 0;
+    }
+    return 1;
+}
 
 void func_80113BB0(StgRec *arg0) {
     u32 temp_a2;

@@ -535,14 +535,16 @@ STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
 
 /* A record initialised from a table entry (PS1-layout): the entry's word goes to +4, the three bytes from 0x0C are cleared / set to -1. */
 typedef struct {
-    u8 pad0[0x4];
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
     u32 f04;        /* 0x04 */
     u8 pad8[0x4];
     u8 fC;          /* 0x0C */
     s8 fD;          /* 0x0D */
     u8 fE;          /* 0x0E */
+    u8 pad0F[0x5];  /* 0x0F: the record goes on as the StgInitB view (0x14 bytes) */
 } StgInitA;
-STATIC_ASSERT(sizeof(StgInitA) == 0x10, stginita_size);
+STATIC_ASSERT(sizeof(StgInitA) == 0x14, stginita_size);
 
 /* The same initialisation on a record whose word is at +8 and the bytes from 0x0F (PS1-layout). */
 typedef struct {

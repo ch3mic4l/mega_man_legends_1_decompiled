@@ -355,13 +355,53 @@ void func_80100D24(StgRec *arg0) {
     func_8002D320(arg0->f88, 0x120011, func_8002D404(*PS1_P(u8, D_801084FC), 0x33, 0x37, 5));
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100D80);
+void func_80100D80(StgRec *arg0) {
+    s16 dur;
+    s16 cnt;
+
+    dur = PS1_P(s16, D_801084F4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_801084F4; /* read-modify-write through the global's address, as the original does (plain `D_801084F4 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80100CC8(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_801084F8; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_801084F4)[1]) { /* PS1-layout: duration halfword */
+                D_801084F4 += 4;
+                func_80100CC8(arg0);
+            }
+        }
+    }
+    dur = PS1_P(s16, D_801084FC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_801084FC; /* read-modify-write through the global's address, as the original does (plain `D_801084FC += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80100D24(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80108500; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_801084FC)[1]) { /* PS1-layout: duration halfword */
+                D_801084FC += 4;
+                func_80100D24(arg0);
+            }
+        }
+    }
+}
 
 extern u8 D_800C4C48[];
 extern s32 D_800C4C64;
 extern u32 D_80108504, D_80108508;
 extern u32 D_80102BFC[], D_80102C20[];
-void func_80100D80(StgRec *);
+void func_80100D80(StgRec *arg0);
 
 /* One entry of the two trigger schedules (D_80108504 and D_80108508 point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
  * scene keys a trigger waits for, f4 selects the table word to hand on. */
@@ -451,11 +491,51 @@ void func_80101258(StgRec *arg0) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801012B4);
+void func_801012B4(StgRec *arg0) {
+    s16 dur;
+    s16 cnt;
+
+    dur = PS1_P(s16, D_8010850C)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_8010850C; /* read-modify-write through the global's address, as the original does (plain `D_8010850C += ...` is cached) */
+
+            *pos += dur * 4;
+            func_801011FC(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80108510; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_8010850C)[1]) { /* PS1-layout: duration halfword */
+                D_8010850C += 4;
+                func_801011FC(arg0);
+            }
+        }
+    }
+    dur = PS1_P(s16, D_80108514)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80108514; /* read-modify-write through the global's address, as the original does (plain `D_80108514 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80101258(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80108518; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80108514)[1]) { /* PS1-layout: duration halfword */
+                D_80108514 += 4;
+                func_80101258(arg0);
+            }
+        }
+    }
+}
 
 extern u32 D_8010851C, D_80108520;
 extern u32 D_80102DD0[];
-void func_801012B4(StgRec *);
+void func_801012B4(StgRec *arg0);
 
 /* The same two schedules as func_80100EA8 with the other pair of handlers (func_801011FC, func_80101258) and their one table, D_80102DD0. */
 void func_801013DC(StgRec *rec) {

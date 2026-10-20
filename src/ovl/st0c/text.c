@@ -517,7 +517,22 @@ void func_80102114(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80102134);
+void func_80102134(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u8 state = obj->state;
+
+    switch (state) {
+    case 0:
+        obj->state = state + 1;
+        obj->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 void func_801021A0(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -1849,4 +1864,37 @@ void func_801056C8(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80105794);
+extern u8 D_8010D65C[];
+void func_80105794(StgRec *arg0) {
+    s32 h;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store over the halfword pair, f15E is written next; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    arg0->f15E = 0x4210;
+    arg0->f78 = PS1_A(D_8010D65C);
+    h = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = h;
+    arg0->f20 = (u32)(s32)(s16)h << 0x10;
+    arg0->f360 = 0xA;
+    arg0->f44 = 0x80;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f10 = 0;
+    arg0->f362 = 0;
+    arg0->f364 = 0;
+    arg0->f74 = 0;
+    *(u32 *)&arg0->sub = 0;
+    *(u32 *)&arg0->sub.f4 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
+    *(u32 *)&arg0->f354 = 0x80;
+    arg0->f09 = 0;
+    arg0->f0C = 0;
+}

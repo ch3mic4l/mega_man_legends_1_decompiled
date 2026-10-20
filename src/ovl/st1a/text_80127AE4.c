@@ -784,7 +784,14 @@ void func_80129DCC(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129E68);
+void func_80129E68(StgRec *arg0) {
+    func_80036294(*(s8 *)&arg0->f0C);
+    func_80129EC4((u8 *)arg0);
+    arg0->f0B -= 2;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129EC4);
 

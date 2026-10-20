@@ -406,7 +406,22 @@ void func_80101794(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801017B4);
+void func_801017B4(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u8 state = obj->state;
+
+    switch (state) {
+    case 0:
+        obj->state = state + 1;
+        obj->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 void func_80101820(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -1868,7 +1883,7 @@ void func_80104D84(StgRec *arg0) {
     func_80104EC4(arg0);
 }
 
-void func_80105360(StgRec *);
+s32 func_80105360(StgRec *arg0);
 extern u32 D_80114668[];
 
 void func_80104EC4(StgRec *arg0) {
@@ -1993,7 +2008,26 @@ void func_801051A0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80105360);
+s32 func_80105360(StgRec *arg0) {
+    StgRec *obj;
+
+    obj = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
+    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(arg0)) {
+        obj->f09 = 1;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+        /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the player's f184 store above it */
+        *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
+        ((PL_WORK *)D_800B51B0)->f184 = 0;
+        if (*(s8 *)&Game_stage == 4) { /* PS1-layout: the low byte of the halfword, as the other st10 files read it */
+            func_8001DDE4(9);
+            SCENE_STATE_BYTE = 1;
+        } else {
+            func_8001DDE4(0x1D);
+            SCENE_STATE_BYTE = 0;
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801053EC);
 

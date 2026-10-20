@@ -166,7 +166,7 @@ void func_80124AB4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     void *temp_s1;
 
-    temp_s1 = &arg0->f48;
+    temp_s1 = (u8 *)arg0 + 0x48; /* PS1-layout: the halfword group at f48, wider than that one field */
     PS1_FN(StgFnArgs, D_80133234[arg0->f08])(arg0, D_800C4C48, temp_s1);
     func_80125438(arg0, temp_s1);
 }
@@ -185,7 +185,7 @@ void func_80124B18(StgRec *arg0, void *arg1, void *arg2) {
 
 void func_80124BA8(StgRec *h, void *arg1, void *arg2) {
     StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_8013323C[arg0->f3])(arg0);
+    PS1_FN(StgFxFnArgs, D_8013323C[arg0->f3])(arg0, arg1, arg2);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124BE4);
@@ -202,9 +202,71 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125048);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125144);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125240);
+void func_80125240(StgFx *arg0, void *h1, void *h2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012533C);
+    switch (arg0->f09) {
+    case 0:
+        if ((arg1->f09 == 6) && (arg1->f10 == 8)) {
+            func_801255CC((StgRec *)arg0);
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg2[1] -= 0x400;
+        if (arg2[1] == 0x800) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        arg2[1] -= 0x80;
+        if (arg2[1] == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+
+void func_8012533C(StgFx *arg0, void *h1, void *h2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
+
+    switch (arg0->f09) {
+    case 0:
+        if ((arg1->f09 == 4) && (arg1->f10 == 8)) {
+            func_801255CC((StgRec *)arg0);
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg2[1] -= 0x400;
+        if (arg2[1] == 0x800) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        arg2[1] -= 0x80;
+        if (arg2[1] == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 void func_80125438(StgRec *arg0, s16 *arg1) {
     VECTOR sp10;

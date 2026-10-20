@@ -178,9 +178,9 @@ void func_801053E4(StgRec *arg0);
 void func_80106958(StgRec *arg0);
 void func_801069E4(StgRec *arg0);
 void func_801070B0(void *arg0);
-void func_80107130(StgRec *arg0);
-void func_801071A0(StgRec *arg0);
-void func_80107298(void);
+void func_80107130(StgRec *arg0, s32 *arg1);
+void func_801071A0(StgRec *arg0, s32 *arg1);
+void func_80107298(StgRec *arg0, s32 *arg1);
 extern u32 D_8011B170[];
 void func_801072A0(StgRec *arg0);
 void func_80107658(u8 *arg0);
@@ -393,7 +393,22 @@ void func_8010A2D4(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A490);
+void func_8010A490(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
+    u8 j;
+    u8 n;
+
+    for (i = 0; i < 6; i++) {
+        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
+        for (j = 0; j < n; j++) {
+            func_8010A558((StgRec *)arg1, i, j);
+        }
+        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)arg1 + i)[4]++;
+        }
+    }
+    arg1[3]++;
+}
 
 typedef void StgSubFn(StgRec *, s32);
 typedef void StgSubFn2(s32, s32);
@@ -448,9 +463,61 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A70C);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A834);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A95C);
+void func_8010A95C(StgRec *arg0, s32 arg1) {
+    /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
+    u32 r;
+    s32 r16;
+    u16 one;
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AA4C);
+    r = rand();
+    if (PS1_P(StgSpark, (u32)arg1)->phase == 0) {
+        PS1_P(StgSpark, (u32)arg1)->phase = PS1_P(StgSpark, (u32)arg1)->phase + 1;
+        PS1_P(StgSpark, (u32)arg1)->life = 0x40 - (r & 7);
+        r16 = r << 16;
+        PS1_P(StgSpark, (u32)arg1)->f8 = 0x40 - ((r16 >> 18) & 7);
+        PS1_P(StgSpark, (u32)arg1)->step = 0;
+        PS1_P(StgSpark, (u32)arg1)->fA = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->x - ((r16 >> 20) & 0x1F);
+        PS1_P(StgSpark, (u32)arg1)->fC = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->y;
+        PS1_P(StgSpark, (u32)arg1)->fE = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->z - ((r16 >> 22) & 0x1F);
+        return;
+    }
+    PS1_P(StgSpark, (u32)arg1)->step = PS1_P(StgSpark, (u32)arg1)->step + 2;
+    one = 1;
+    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - one;
+    PS1_P(StgSpark, (u32)arg1)->f8 = PS1_P(StgSpark, (u32)arg1)->f8 + 2;
+    PS1_P(StgSpark, (u32)arg1)->fC = (PS1_P(StgSpark, (u32)arg1)->fC - 8) - (r & 7);
+    if (PS1_P(StgSpark, (u32)arg1)->life == 0) {
+        PS1_P(StgSpark, (u32)arg1)->phase = 0;
+    }
+}
+
+void func_8010AA4C(StgRec *arg0, s32 arg1) {
+    s32 r;
+    s32 t;
+
+    r = rand();
+    if (PS1_P(StgSpark, arg1)->phase == 0) {
+        PS1_P(StgSpark, arg1)->phase++;
+        PS1_P(StgSpark, arg1)->life = 0x40 - (r & 3);
+        t = (s32)((u32)r << 0x10);
+        PS1_P(StgSpark, arg1)->f8 = 7 - ((t >> 0x12) & 1);
+        PS1_P(StgSpark, arg1)->step = 0;
+        PS1_P(StgSpark, arg1)->fA = PS1_P(StgPos, PS1_P(StgSpark, arg1)->src)->x - ((t >> 0x14) & 3);
+        PS1_P(StgSpark, arg1)->fC = PS1_P(StgPos, PS1_P(StgSpark, arg1)->src)->y - ((t >> 0x16) & 3);
+        PS1_P(StgSpark, arg1)->fE = PS1_P(StgPos, PS1_P(StgSpark, arg1)->src)->z - ((t >> 0x18) & 3);
+    } else if (PS1_P(StgSpark, arg1)->phase == 1) {
+        PS1_P(StgSpark, arg1)->step++;
+        PS1_P(StgSpark, arg1)->life = PS1_P(StgSpark, arg1)->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
+        PS1_P(StgSpark, arg1)->fC = PS1_P(StgSpark, arg1)->fC - 1;
+        if (PS1_P(StgSpark, arg1)->life == 0) {
+            if (*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >= 0x12D) {
+                PS1_P(StgSpark, arg1)->phase = 2;
+            } else {
+                PS1_P(StgSpark, arg1)->phase = 0;
+            }
+        }
+    }
+}
 
 u32 *func_8002D464(void);
 
@@ -2144,7 +2211,26 @@ void func_8010F6F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010F960);
+void func_8010F9CC(StgRec *arg0, StgFx *arg1);
+void func_8010FA0C(StgRec *arg0, StgFx *arg1);
+void func_8010F960(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
+        if (arg0->f0F & 1) {
+            func_8010F9CC(arg0, fx);
+            arg0->f00 = 0;
+        } else {
+            func_8010FA0C(arg0, fx);
+            arg0->f00 = 0;
+        }
+    } else {
+        arg0->f00 = 0;
+    }
+    func_800318D8((u8 *)arg0);
+}
 
 void func_8010F9CC(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 7;
@@ -3055,7 +3141,6 @@ void func_801134F0(StgRec *arg0) {
     PS1_FN(StgFn, D_8011BC60[arg0->f08])(arg0);
 }
 
-u8 *func_80031618(void);
 void func_8011352C(StgRec *arg0) {
     u8 *p;
     s32 i;
@@ -3237,7 +3322,34 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113D00);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113E24);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113F64);
+void func_80113F64(StgRec *r) {
+    StgFx *arg0 = (StgFx *)r;
+    StgFx *fx;
+
+    if (arg0->f0F == 1) {
+        if (!(arg0->f09 & 7)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = arg0->f2;
+                fx->f3 = arg0->f3;
+                fx->f0C = arg0->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f0D = 1;
+                fx->f0E = 0x40 - (rand() & 0xF);
+                fx->f0F = arg0->f0F;
+                fx->f1C = arg0->f1C - (rand() & 0x7F);
+                fx->f20 = arg0->f20 - (rand() & 0x7F);
+                fx->f1E = arg0->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f14 = 0x3D48004E;
+                fx->f18 = 0x2E404040;
+                fx->f22 = 0x20;
+                fx->f23 = 0;
+                fx->f24 = (rand() & 0x3F) + 0xDC;
+            }
+        }
+        arg0->f09 += rand() & 3;
+    }
+}
 
 /* The record func_8011408C steps (a falling debris piece: PS1-layout, 0x26 bytes seen): a life counter at 0xE, a word at 0x18 and four halfwords at 0x1C..0x24. */
 typedef struct {
@@ -3747,7 +3859,36 @@ void func_80115E9C(StgRec *arg0) {
     } while (i < 4);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011602C);
+void func_8011602C(StgRec *arg0, s32 arg1, s8 arg2) {
+    StgFx *fx = (StgFx *)arg0;
+    StgPos p;
+    s32 sx;
+    s32 sz;
+    s32 step;
+    u32 *packet;
+    u32 px;
+    u32 pz;
+
+    sx = rsin((s16)arg1) * 0x1E;
+    p.x = fx->f1C + ((sx * arg2) >> 12);
+    sz = rcos((s16)arg1) * 0x1E;
+    p.z = fx->f20 + ((sz * arg2) >> 12);
+    step = arg2 * 4;
+    p.y = fx->f1E + step;
+    packet = func_8002D464();
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0xE409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    PS1_RESIDUE(p.w); /* the word copy below also reads p.w, which the original never writes (stack residue on the PS1) */
+    px = ((u32 *)&p)[0]; /* PS1-layout */
+    pz = ((u32 *)&p)[1]; /* PS1-layout */
+    packet[6] = 0x40 - step;
+    packet[8] = 0;
+    packet[2] = px;
+    packet[4] = pz;
+}
 
 extern u32 D_8011BE94[];
 

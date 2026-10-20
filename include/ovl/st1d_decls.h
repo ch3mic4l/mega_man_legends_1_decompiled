@@ -320,7 +320,7 @@ void func_80102D5C(u8 *arg0);
  * at +0x14, +0x16 and +0x18 shifted up by 16. */
 void func_80102E10(u8 *arg0);
 void func_80102EC0(u8 *arg0);
-void func_80105318(StgRec *arg0);
+s32 func_80105318(StgRec *arg0);
 void func_80105B78(u8 *arg0);
 void func_801072C0(StgRec *);
 void func_8010738C(StgRec *arg0);

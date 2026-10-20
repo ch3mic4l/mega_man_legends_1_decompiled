@@ -300,10 +300,102 @@ void func_80106618(StgRec *arg0, s32 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106760);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106848);
+u32 *func_8002D464(void);
+void func_80106848(void *h, s32 arg1) {
+    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
+    u32 *packet;
+    s32 drift;
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801068EC);
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    packet[7] = 0x1F40;
+    packet[3] = 0x3D480040;
+    packet[5] = 0x4E005F;
+    packet[9] = 0x1F5F;
+    packet[4] = drift;
+    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[8] = 8;
+}
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_801069BC);
+extern u8 D_8011B534[];
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106AA0);
+/* A 16-byte effect entry (PS1-layout: only the fields seen). */
+typedef struct {
+    u8 pad00[0x4];
+    u8 f04;         /* 0x04 */
+    u8 f05;         /* 0x05 */
+    s16 f06;        /* 0x06 */
+    u16 f08;        /* 0x08 */
+    u16 f0A;        /* 0x0A */
+    s16 f0C;        /* 0x0C */
+    s16 f0E;        /* 0x0E */
+} StgGlowEnt;
+PS1_LAYOUT(StgGlowEnt, 0x10);
+
+void func_801068EC(void *h, s32 arg1) {
+    StgGlowEnt *arg0 = (StgGlowEnt *)h;
+    u32 id;
+    u32 e; /* the early load of f0E (and the store order below) is what the compiler needs to schedule as the original */
+    u32 *p;
+
+    id = D_8011B534[arg0->f06 >> 2];
+    p = func_8002D464();
+    p[1] = arg1 - arg0->f05 * 0x10101;
+    p[2] = arg0->f0A | ((u32)arg0->f0C << 16);
+    e = arg0->f0E;
+    p[3] = id | 0x3D480000;
+    p[5] = (id + 0x1F) | 0x4E0000;
+    p[7] = id | 0x1F00;
+    p[9] = (id + 0x1F) | 0x1F00;
+    p[4] = e;
+    p[6] = arg0->f08;
+    p[8] = 8;
+}
+
+void func_801069BC(void *h, s32 arg1) {
+    StgGlowEnt *arg0 = (StgGlowEnt *)h;
+    u32 id;
+    u32 e;
+    u32 *p;
+    u32 w;
+
+    if (arg0->f04 < 2U) {
+        id = D_8011B534[arg0->f06 >> 2];
+        p = func_8002D464();
+        p[1] = arg1 - arg0->f05 * 0x10101;
+        p[2] = arg0->f0A | ((u32)arg0->f0C << 16);
+        e = arg0->f0E;
+        p[3] = id | 0x3D480000;
+        p[5] = (id + 0x1F) | 0x4E0000;
+        p[7] = id | 0x1F00;
+        p[9] = (id + 0x1F) | 0x1F00;
+        p[4] = e;
+        w = arg0->f08;
+        p[8] = 8;
+        p[6] = w;
+    }
+}
+
+void func_80106AA0(void *h, s32 arg1) {
+    StgGlowEnt *arg0 = (StgGlowEnt *)h;
+    u32 id;
+    u32 e;
+    u32 *p;
+    u32 w;
+
+    id = D_8011B534[arg0->f06 >> 2];
+    p = func_8002D464();
+    p[1] = arg1 - arg0->f05 * 0x10101;
+    p[2] = arg0->f0A | ((u32)arg0->f0C << 16);
+    e = arg0->f0E;
+    p[3] = id | 0x3D480000;
+    p[5] = (id + 0x1F) | 0x4E0000;
+    p[7] = id | 0x1F00;
+    p[9] = (id + 0x1F) | 0x1F00;
+    p[4] = e;
+    w = arg0->f08;
+    p[8] = 8;
+    p[6] = w;
+}

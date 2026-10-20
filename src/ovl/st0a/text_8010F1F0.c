@@ -22,7 +22,7 @@ s16 func_80107330(StgRec *, s32);
 void func_80053A30(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_8010CB1C(void *arg0);
+void func_8010CB1C(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -276,7 +276,7 @@ void func_8010AEE4(StgRec *);
 void func_8010BA38(StgRec *arg0);
 void func_8010BB70(StgRec *);
 void func_8010BC6C(StgRec *arg0);
-void func_8010CBB4(void);
+void func_8010CBB4(StgRec *arg0);
 void func_8010E584(StgRec *arg0);
 extern s16 D_800B5206;
 extern s8 D_800B5226;
@@ -673,7 +673,26 @@ void func_8010FF18(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110180);
+void func_801101EC(StgRec *arg0, StgFx *arg1);
+void func_8011022C(StgRec *arg0, StgFx *arg1);
+void func_80110180(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
+        if (arg0->f0F & 1) {
+            func_801101EC(arg0, fx);
+            arg0->f00 = 0;
+        } else {
+            func_8011022C(arg0, fx);
+            arg0->f00 = 0;
+        }
+    } else {
+        arg0->f00 = 0;
+    }
+    func_800318D8((u8 *)arg0);
+}
 
 void func_801101EC(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 7;
@@ -840,7 +859,7 @@ StgPos *func_8011092C(StgPos *arg0, StgRec *arg1) {
     return arg0;
 }
 
-u8 *func_8002D464(void);
+u32 *func_8002D464(void);
 
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
@@ -853,7 +872,7 @@ void Stg_row_prims_emit(u8 *obj) {
 
     count = 0;
     do {
-        packet = (u32 *)func_8002D464();
+        packet = func_8002D464();
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
         /* codegen: the entry address is formed as a PS1 address (scaled index first), a pointer add puts the base first */

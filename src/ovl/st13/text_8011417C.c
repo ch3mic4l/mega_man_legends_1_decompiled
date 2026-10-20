@@ -103,7 +103,7 @@ void func_80106E10(void);
 extern u32 D_80117784[];
 void func_80106F6C(StgRec *arg0);
 void func_8010710C(void);
-void func_80107114(u8 *arg0);
+void func_80107114(StgRec *arg0);
 void func_80107134(void);
 void func_80107318(StgRec *);
 void func_80107338(StgRec *);
@@ -579,7 +579,8 @@ void func_801150D4(u8 *arg0) {
 void func_80017C30(u32 arg0);
 extern s16 D_80098A72;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
-extern s8 D_800C356C[], D_800C356D[], D_800C3570[], D_800C3571[];
+extern s8 D_800C356C;
+extern s8 D_800C356D[], D_800C3570[], D_800C3571[];
 extern u32 D_80118C80[];
 
 void func_801150F4(ObjHdr *h) {
@@ -604,7 +605,7 @@ void func_801150F4(ObjHdr *h) {
         break;
     case 2:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
-            D_800C356C[0] = 2;
+            D_800C356C = 2;
             D_800C356E[0] = 0x16;
             D_800C356F[0] = (arg0->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
             D_800C3560[0] = 0;

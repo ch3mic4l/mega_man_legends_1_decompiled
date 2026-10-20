@@ -12,6 +12,9 @@
 #include "scene.h"
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
+#include "bearing.h"
+void func_80039FAC(s32 *, s32, s32, s32);
+extern s32 D_800A396C;
 void func_80105560(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
@@ -127,7 +130,6 @@ void func_80104084(StgRec *arg0);
 void func_801040C0(StgRec *arg0);
 void func_801041A8(StgRec *arg0);
 void func_80104228(StgRec *arg0);
-extern u32 D_800B5334;
 void func_801042C8(StgRec *arg0);
 s32 func_80104330(s32 arg0);
 s32 func_801043D0(s32 arg0);
@@ -322,7 +324,25 @@ void func_801063F8(StgRec *arg0, u32 arg1) {
     arg0->f66 = var_v1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106474);
+extern s32 D_8010E56C[4];
+s32 func_80106474(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *sel;
+
+    sel = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
+    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(arg0)) {
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        ((PL_WORK *)D_800B51B0)->f184 = 0;
+        /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
+        D_8010E56C[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        D_8010E56C[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        D_8010E56C[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        func_80039FAC(D_8010E56C, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_80048E6C(u8 *rec);
 void func_8010652C(StgRec *arg0, u32 arg1) {

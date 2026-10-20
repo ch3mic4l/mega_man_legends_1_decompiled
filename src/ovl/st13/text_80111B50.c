@@ -104,7 +104,7 @@ void func_80106E10(void);
 extern u32 D_80117784[];
 void func_80106F6C(StgRec *arg0);
 void func_8010710C(void);
-void func_80107114(u8 *arg0);
+void func_80107114(StgRec *arg0);
 void func_80107134(void);
 void func_80107318(StgRec *);
 void func_80107338(StgRec *);
@@ -915,7 +915,8 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 extern s16 D_80098A72;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
-extern s8 D_800C356C[], D_800C356D[], D_800C3570[], D_800C3571[];
+extern s8 D_800C356C;
+extern s8 D_800C356D[], D_800C3570[], D_800C3571[];
 
 /* The record func_801139E8 steps (PS1-layout: a phase byte at 0, the step at 4, a frame countdown at 0xC, the handler-table address at 0xA4). */
 typedef struct {
@@ -982,7 +983,7 @@ void func_801139E8(StgGateRec *arg0) {
         func_8001EC0C();
         func_8001F070();
         if (arg0->step == 0xA && D_80098A72 == 0) {
-            D_800C356C[0] = 2;
+            D_800C356C = 2;
             D_800C356E[0] = 0x12;
             D_800C356F[0] = 0;
             D_800C3560[0] = 0;

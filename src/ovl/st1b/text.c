@@ -15,6 +15,7 @@
 #include "actoranim.h"
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
+#include "gamehelpers.h"
 #include "ovl/st1b_decls.h"
 
 void func_8010021C(void) {
@@ -25,7 +26,11 @@ void func_80100224(void) {
 
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_8010022C);
+void func_8010022C(StgHdlRec *arg0) {
+    if (arg0->f08 != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+    }
+}
 
 extern s16 D_80098A72;
 extern s16 D_800C3560;
@@ -34,7 +39,7 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
-extern s8 D_800C3570;
+extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_8010026C(StgRec *arg0) {
@@ -751,7 +756,7 @@ void func_80101B30(StgRec *arg0) {
     }
 }
 
-void func_80101C00(void) {
+void func_80101C00(StgRec *arg0) {
     u8 *var_s0;
     s32 var_s1;
 
@@ -772,7 +777,83 @@ void func_80101C70(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80101CB0);
+void Cd_enqueue_4_id(u32);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8005D9C4(void);
+
+void func_80101CB0(StgRec *arg0) {
+    s32 cnt;
+
+    switch (arg0->f04) {
+    case 0: {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedFix.x = 0xF1C00000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0xFF790000;
+            pl->savedPos.x = -0xE40;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = -0x87;
+            pl->savedRot.y = 0x800;
+            pl->f00 &= 0xFD;
+            Cd_enqueue_4_id(0x20010009);
+            arg0->f04++;
+        }
+        break;
+    }
+    case 1:
+        *(s32 *)((u8 *)arg0 + 0xC) = 0x32; /* PS1-layout: a countdown word at 0x0C */
+        arg0->f04++;
+        break;
+    case 2:
+        cnt = *(s32 *)((u8 *)arg0 + 0xC) - 1; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0xC) = cnt; /* PS1-layout */
+        if (cnt == 0) {
+            func_80017C30(2);
+            arg0->f04++;
+        }
+        break;
+    case 3:
+        func_80101C00(arg0);
+        arg0->f04++;
+        /* fall through */
+    case 4:
+        if (D_80098A72 == 0) {
+            if (*PS1_P(u8, ((StgHdlRec *)arg0)->fA4) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
+                arg0->f04++;
+            }
+        }
+        /* fall through */
+    case 5:
+        func_80101C70((StgHdlRec *)arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if ((arg0->f04 == 5) && (D_80098A72 == 0)) {
+            PL_WORK *pl;
+
+            Cd_enqueue_2(0, 1, 0);
+            D_800A395C = 1;
+            func_80039820();
+            pl = (PL_WORK *)D_800B51B0;
+            pl->f00 |= 2;
+            func_80042314((u8 *)pl);
+            pl->life = pl->fB0;
+            func_8005D9C4();
+            func_8002EE90(0x56, 0x80);
+            arg0->f04++;
+        }
+        break;
+    case 6:
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 void func_80101EFC(StgRec *arg0) {
     StgRec *temp_v1;
@@ -889,7 +970,7 @@ void func_8010218C(StgRec *arg0) {
     }
 }
 
-void func_801021BC(void) {
+void func_801021BC(StgRec *arg0) {
     s32 var_s1;
     u8 *var_s0;
     u16 *temp_a1;

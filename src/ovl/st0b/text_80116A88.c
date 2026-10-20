@@ -175,9 +175,9 @@ void func_801053E4(StgRec *arg0);
 void func_80106958(StgRec *arg0);
 void func_801069E4(StgRec *arg0);
 void func_801070B0(void *arg0);
-void func_80107130(StgRec *arg0);
-void func_801071A0(StgRec *arg0);
-void func_80107298(void);
+void func_80107130(StgRec *arg0, s32 *arg1);
+void func_801071A0(StgRec *arg0, s32 *arg1);
+void func_80107298(StgRec *arg0, s32 *arg1);
 extern u32 D_8011B170[];
 void func_801072A0(StgRec *arg0);
 void func_80107658(u8 *arg0);
@@ -1157,7 +1157,29 @@ void func_80118854(u8 *arg0) {
     func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801188B4);
+void func_801188B4(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        if (*Game_stage == 0xB) {
+            func_801186E8(2);
+            pl->savedFix.x = 0xFE000000;
+            pl->savedFix.z = 0xFE000000;
+            pl->savedFix.y = 0xFEFF0000; /* stored in each arm: a shared temporary takes another register */
+        } else {
+            func_801186E8(0);
+            pl->savedFix.x = 0x0C000000;
+            pl->savedFix.z = 0x14000000;
+            pl->savedFix.y = 0xFFFF0000;
+        }
+        pl->savedRot.y = 0x800;
+    }
+    if (arg0->f10 == 0xA) {
+        pl->f0C = 1;
+        pl->f0D = 0;
+    }
+}
 
 void func_801186E8(s32 arg0);
 void func_80118978(StgHdlRec *h) {
@@ -1219,7 +1241,37 @@ void func_80118A74(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118B38);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118C34);
+void func_8001E6C0(s32, s32, s32);
+extern u32 D_800BC7F0;
+extern u8 D_80120214[];
+extern u8 D_80120114[];
+extern u8 D_80120324[];
+extern u8 D_801200D8[10 * 0x14];
+void func_80118C34(StgHdlRec *arg0) {
+    PL_WORK *pl;
+    s32 i;
+    u8 *p;
+
+    func_8001E6C0(0, 0, 0);
+    func_8002EE90(0x56, 0x80);
+    if (*Game_stage == 0xB) {
+        D_800BC7F0 = PS1_A(D_80120214);
+    } else {
+        D_800BC7F0 = PS1_A(D_80120114);
+    }
+    arg0->fA4 = PS1_A(D_80120324);
+    i = 0;
+    p = D_801200D8;
+    do {
+        func_8001EAE8(p);
+        i += 1;
+        p += 0x14; /* PS1-layout: 0x14-byte spawn records */
+    } while (i < 10);
+    pl = (PL_WORK *)D_800B51B0;
+    pl->kind = 3;
+    pl->f09 = 1;
+    *(u32 *)((u8 *)pl + 0x0C) = 0; /* PS1-layout */
+}
 
 void func_80118D00(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {

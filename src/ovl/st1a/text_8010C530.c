@@ -298,7 +298,24 @@ void func_8010D124(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D284);
+void func_8010D284(StgRec *arg0) {
+    u8 step = arg0->f09;
+    u8 left;
+
+    switch (step) {
+    case 0:
+        arg0->f09 = step + 1;
+    case 1:
+        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        if (left == 0) {
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    func_8010D54C(arg0);
+}
 
 void func_8010D2F4(StgRec *arg0) {
     u16 *flags = &arg0->f308;
@@ -334,7 +351,18 @@ void func_8010D2F4(StgRec *arg0) {
     func_8010D54C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D3D0);
+void func_8010D3D0(StgRec *arg0) {
+    StgFx *fx = (StgFx *)func_80031618();
+
+    if (fx != 0) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0;
+        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x310); /* PS1-layout */
+        func_80047148(arg0, &arg0->pos);
+        func_80031824((u8 *)arg0);
+    }
+}
 
 void func_8010D448(StgRec *arg0) {
     func_80031824((u8 *)arg0);
@@ -351,7 +379,21 @@ s32 func_8010D468(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D4B4);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 func_8010D4B4(StgRec *arg0) {
+    s32 sp10[4];
+    s16 sp20[3];
+
+    *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    sp20[0] = 2;
+    sp20[1] = 9;
+    sp20[2] = 4;
+    if (func_80030418((u8 *)arg0, D_800B51B0, sp20, sp10) & 0x10) {
+        return 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D54C);
 
@@ -1135,7 +1177,19 @@ void func_8010F248(StgRec *arg0) {
     PS1_FN(StgFn, D_80131EDC[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F284);
+void func_8010F284(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+
+    if (sub->flags & 8) {
+        arg0->fAC = 0xD;
+    } else {
+        arg0->fAC = 0xA;
+    }
+    arg0->f74 = 1;
+    sub->f4 = 0;
+    sub->f6 = 0;
+    arg0->f09++;
+}
 
 /* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
 void func_8010F2CC(StgRec *r) {
@@ -2415,7 +2469,45 @@ void func_80111F60(StgRec *arg0, s32 arg1) {
     *(u32 *)((u8 *)arg0 + 0x4) = v; /* PS1-layout: a word over f04..f07 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111F80);
+/* Two message-script tracks of one record (PS1-layout): script pointer, position, frames left. */
+typedef struct {
+    u32 tab0;       /* 0x00 */
+    u32 tab1;       /* 0x04 */
+    s8 pos0;        /* 0x08 */
+    s8 wait0;       /* 0x09 */
+    s8 pos1;        /* 0x0A */
+    s8 wait1;       /* 0x0B */
+} StgScriptPair;
+PS1_LAYOUT(StgScriptPair, 0xC);
+void func_80111F80(void *rec, void *cur) {
+    StgRec *arg0 = (StgRec *)rec;
+    StgScriptPair *arg1 = (StgScriptPair *)cur;
+
+    if (arg1->wait0 == 0) {
+        if (PS1_P(s8, arg1->tab0)[arg1->pos0] != 0x7E) {
+            if (PS1_P(s8, arg1->tab0)[arg1->pos0] == 0x7F) {
+                arg1->pos0 = 0;
+            }
+            func_8002D320(arg0->f88, 0x50004, func_8002D404(PS1_P(s8, arg1->tab0)[arg1->pos0], 0x3E, 0x3A, 4));
+            arg1->wait0 = PS1_P(u8, arg1->tab0)[arg1->pos0 + 1];
+            arg1->pos0 = arg1->pos0 + 2;
+        }
+    } else {
+        arg1->wait0 = arg1->wait0 - 1;
+    }
+    if (arg1->wait1 == 0) {
+        if (PS1_P(s8, arg1->tab1)[arg1->pos1] != 0x7E) {
+            if (PS1_P(s8, arg1->tab1)[arg1->pos1] == 0x7F) {
+                arg1->pos1 = 0;
+            }
+            func_8002D320(arg0->f88, 0x70006, func_8002D404(PS1_P(s8, arg1->tab1)[arg1->pos1], 0x3E, 0x3A, 4));
+            arg1->wait1 = PS1_P(u8, arg1->tab1)[arg1->pos1 + 1];
+            arg1->pos1 = arg1->pos1 + 2;
+        }
+    } else {
+        arg1->wait1 = arg1->wait1 - 1;
+    }
+}
 
 void func_801120E4(StgRec *arg0) {
     s32 temp_v1;

@@ -516,7 +516,65 @@ s32 func_801052A0(StgRec *arg0) {
     return s->f4C;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105318);
+extern u8 D_80114C00[];
+s32 func_80105318(StgRec *arg0) {
+    u8 *group = (u8 *)arg0 + 0x328; /* PS1-layout */
+    s32 id;
+    s32 tick;
+
+    tick = arg0->f33C & PSX_TAG_ADDR_MASK;
+    *(u32 *)((u8 *)arg0 + 0x374) = tick; /* PS1-layout */
+    if (tick != 0) {
+        if (arg0->f33C & 0x38000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= *(u32 *)((u8 *)arg0 + 0x374); /* PS1-layout */
+            if (arg0->f6E <= 0) {
+                *(u16 *)group = (*(u16 *)group & 0xFFFD) | 0x820;
+                *(u32 *)((u8 *)arg0 + 0x374) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]; /* PS1-layout */
+            }
+            if (*(u16 *)group & 0x20) {
+                arg0->f332 += *(u32 *)((u8 *)arg0 + 0x374); /* PS1-layout */
+                if ((arg0->f33C & 0x20000000) || !(arg0->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
+                    func_8001A050(0xA2, &arg0->pos);
+                    if (*(u16 *)(group + 0x22) & 1) { /* PS1-layout */
+                        arg0->f64 = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x344)); /* PS1-layout */
+                        if ((((arg0->f56 - arg0->f64) + 0x400) & 0xFFF) < 0x800) {
+                            arg0->f09 = 6;
+                            arg0->f56 = (u16)arg0->f64;
+                        } else {
+                            arg0->f09 = 7;
+                            arg0->f56 = ((u16)arg0->f64 + 0x800) & 0xFFF;
+                        }
+                    } else {
+                        arg0->f64 = func_80031198((SVECTOR *)D_80114C00, (SVECTOR *)((u8 *)arg0 + 0x344)); /* PS1-layout */
+                        if ((((arg0->f64 - arg0->f56) + 0x400) & 0xFFF) < 0x800) {
+                            arg0->f09 = 7;
+                            arg0->f56 = (u16)arg0->f64;
+                        } else {
+                            arg0->f09 = 6;
+                            arg0->f56 = ((u16)arg0->f64 + 0x800) & 0xFFF;
+                        }
+                    }
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                    *(u16 *)(group + 0xA) = 0; /* PS1-layout */
+                } else {
+                    func_8001A050(0xA0, &arg0->pos);
+                }
+            } else {
+                if ((arg0->f33C & 0x20000000) || !(arg0->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
+                    id = 0xA2;
+                } else {
+                    id = 0xA0;
+                }
+                func_8001A050(id, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105580);
 

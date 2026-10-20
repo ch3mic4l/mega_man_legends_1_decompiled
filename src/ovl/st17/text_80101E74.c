@@ -38,7 +38,23 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80101E74);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102038);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801021F4);
+void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
+void func_801021F4(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
+    u8 j;
+    u8 n;
+
+    for (i = 0; i < 6; i++) {
+        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
+        for (j = 0; j < n; j++) {
+            func_801022BC((u8 *)arg1, i, j);
+        }
+        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)arg1 + i)[4]++;
+        }
+    }
+    arg1[3]++;
+}
 
 typedef void StgTextFnA(u8 *, u8 *);
 typedef void StgTextFnB(u8 *, s32);
@@ -89,13 +105,106 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102470);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102598);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801026C0);
+void func_801026C0(u8 *arg0, u8 *arg1) {
+    /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
+    u32 r;
+    s32 r16;
+    u16 one;
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801027B0);
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase = ((StgSpark *)arg1)->phase + 1;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        r16 = r << 16;
+        ((StgSpark *)arg1)->f8 = 0x40 - ((r16 >> 18) & 7);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - ((r16 >> 20) & 0x1F);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - ((r16 >> 22) & 0x1F);
+        return;
+    }
+    ((StgSpark *)arg1)->step = ((StgSpark *)arg1)->step + 2;
+    one = 1;
+    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - one;
+    ((StgSpark *)arg1)->f8 = ((StgSpark *)arg1)->f8 + 2;
+    ((StgSpark *)arg1)->fC = (((StgSpark *)arg1)->fC - 8) - (r & 7);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801028D0);
+void func_801027B0(u8 *a, u8 *h) {
+    StgRec *arg0 = (StgRec *)a;
+    StgSpark *arg1 = (StgSpark *)h;
+    s32 r;
+    s32 t;
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102974);
+    r = rand();
+    if (arg1->phase == 0) {
+        arg1->phase++;
+        arg1->life = 0x40 - (r & 3);
+        t = (s32)((u32)r << 0x10);
+        arg1->f8 = 7 - ((t >> 0x12) & 1);
+        arg1->step = 0;
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((t >> 0x14) & 3);
+        arg1->fC = PS1_P(StgPos, arg1->src)->y - ((t >> 0x16) & 3);
+        arg1->fE = PS1_P(StgPos, arg1->src)->z - ((t >> 0x18) & 3);
+    } else if (arg1->phase == 1) {
+        arg1->step++;
+        arg1->life = arg1->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
+        arg1->fC = arg1->fC - 1;
+        if (arg1->life == 0) {
+            if (*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >= 0x12D) {
+                arg1->phase = 2;
+            } else {
+                arg1->phase = 0;
+            }
+        }
+    }
+}
+
+u32 *func_8002D464(void);
+void func_801028D0(u8 *h, s32 arg1) {
+    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
+    u32 *packet;
+    s32 drift;
+
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    packet[7] = 0x1F40;
+    packet[3] = 0x3D480040;
+    packet[5] = 0x4E005F;
+    packet[9] = 0x1F5F;
+    packet[4] = drift;
+    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[8] = 8;
+}
+
+extern u8 D_8011AF44[];
+
+void func_80102974(u8 *h, s32 arg1) {
+    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
+    u32 id;
+    u32 e;
+    u32 *packet;
+    u32 w;
+
+    id = D_8011AF44[p->life >> 2];
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    packet[1] = arg1 - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    e = p->fE;
+    packet[3] = id | 0x3D480000;
+    packet[5] = (id + 0x1F) | 0x4E0000;
+    packet[7] = id | 0x1F00;
+    packet[9] = (id + 0x1F) | 0x1F00;
+    packet[4] = e;
+    w = (u16)p->f8;
+    packet[8] = 8;
+    packet[6] = w;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102A44);
 
