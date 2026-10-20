@@ -298,14 +298,13 @@ s32 func_8010A9D0(StgRec *obj) {
     }
 }
 
-extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 s32 func_8010AA1C(StgRec *arg0) {
     s32 sp10[4];
     s16 sp20[3];
 
     *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
-    D_800B5274 = ((PL_WORK *)D_800B51B0)->pos;
+    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
     sp20[0] = 2;
     sp20[1] = 9;
     sp20[2] = 4;
@@ -864,29 +863,25 @@ void func_8010C0F4(StgRec *arg0) {
 }
 
 void func_8010C144(StgRec *arg0) {
-    s32 want;
     s8 t;
-    u8 two;
 
     arg0->f387 = 1;
     t = arg0->f385;
     if (t != 0) {
         arg0->f385 = --t;
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 0x80)) & 0xFFF;
         return;
     }
-    two = 2;
-    arg0->fAC = two;
+    arg0->fAC = 2;
     func_800322A8((u8 *)arg0, 2, 0);
-    want = 2;
-    if (arg0->f03 == want) {
+    if (arg0->f03 == 2) {
         arg0->f387 = 7;
         *((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
         *((u8 *)arg0 + 0x65) = 0; /* PS1-layout */
         *((u8 *)arg0 + 0x66) = 0; /* PS1-layout */
     }
     arg0->f44 = 0x1E0;
-    arg0->state = two;
+    arg0->state = 2;
     arg0->f382 = 0x10;
 }
 

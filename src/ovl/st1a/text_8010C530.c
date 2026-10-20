@@ -379,14 +379,13 @@ s32 func_8010D468(StgRec *obj) {
     }
 }
 
-extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 s32 func_8010D4B4(StgRec *arg0) {
     s32 sp10[4];
     s16 sp20[3];
 
     *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
-    D_800B5274 = ((PL_WORK *)D_800B51B0)->pos;
+    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
     sp20[0] = 2;
     sp20[1] = 9;
     sp20[2] = 4;

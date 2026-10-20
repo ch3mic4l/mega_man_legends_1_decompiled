@@ -932,7 +932,7 @@ void func_8011FB90(StgRec *arg0) {
             arg0->f08 = arg0->f08 + 1;
         }
     }
-    arg0->f0D = (left = arg0->f0D) + 1;
+    arg0->f0D = arg0->f0D + 1;
 }
 
 void func_8011FC74(StgRec *arg0) {
