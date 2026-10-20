@@ -454,6 +454,7 @@ void func_801141F4(ObjHdr *arg0) {
     ((StgRec *)arg0)->fAD = ((StgRec *)arg0)->fAC;
     sub = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     scene = D_800C4C48; /* set here, after the byte copy and before the f08 test: as an initialiser the address is formed earlier */
+    /* PS1-layout: every (scene + 0x10) read below is the scene word D_800C4C58 (+0x10 of the scene record) */
     if (((StgRec *)arg0)->f08 == 0) {
         func_8002F9C4((u8 *)arg0, NULL);
         ((StgRec *)arg0)->f158 = 0x02000200;
@@ -983,6 +984,7 @@ void func_801158C4(ObjHdr *arg0) {
     ((StgRec *)arg0)->fAD = ((StgRec *)arg0)->fAC;
     sub = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     scene = D_800C4C48; /* set here, after the byte copy and before the f08 test: as an initialiser the address is formed earlier */
+    /* PS1-layout: every (scene + 0x10) read below is the scene word D_800C4C58 (+0x10 of the scene record) */
     if (((StgRec *)arg0)->f08 == 0) {
         func_8002F9C4((u8 *)arg0, NULL);
         ((StgRec *)arg0)->f158 = 0x02000200;

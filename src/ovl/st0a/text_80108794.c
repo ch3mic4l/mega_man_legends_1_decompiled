@@ -1270,7 +1270,7 @@ void func_8010C0A0(StgRec *arg0) {
                         v->fix.y = (u32)v->pos.y << 0x10;
                         v->fix.z = (u32)v->pos.z << 0x10;
                         func_8002FFC4((s16 *)&v->pos, (s32 *)&v->fix, (arg0->f56 + v->f42) & 0xFFF, D_80116260[i].vx * 0x10, D_80116260[i].vy * 0x10, D_80116260[i].vz * 0x10);
-                        func_800341BC((u8 *)&v->pos, 0x40, 0, 0x8000, arg0->f01, PS1_P(u8, i * 0x10 + PS1_A(v) + 0x90) /* PS1-layout: the slot i of 16 bytes from 0x4D0 */, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xD] | 0x04080000, 0, 0x80);
+                        func_800341BC((u8 *)&v->pos, 0x40, 0, 0x8000, arg0->f01, PS1_P(u8, i * 0x10 + PS1_A(v) + 0x90) /* PS1-layout: the slot i of 16 bytes from 0x4D0 */, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xD] /* PS1-layout: descriptor byte +0xD */ | 0x04080000, 0, 0x80);
                         if (!(v->f0 & 0x1000) && i < 2) {
                             if (v->f0 & 0x8000) {
                                 StgFx *fx;
@@ -1294,11 +1294,11 @@ void func_8010C0A0(StgRec *arg0) {
                 }
                 if (v->f0 & 0x20) {
                     v->g58 = *(StgPos *)&arg0->f180[8]; /* PS1-layout: 0x1C0 */
-                    func_800341BC((u8 *)&v->g58, 0x100, 0, 0x8000, arg0->f01, (u8 *)&v->g60, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] | 0x04000000, 0, 0x80);
+                    func_800341BC((u8 *)&v->g58, 0x100, 0, 0x8000, arg0->f01, (u8 *)&v->g60, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] /* PS1-layout: descriptor byte +0xA */ | 0x04000000, 0, 0x80);
                 }
                 if (v->f0 & 0x40) {
                     v->g48 = *(StgPos *)&arg0->f180[3]; /* PS1-layout: 0x198 */
-                    func_800341BC((u8 *)&v->g48, 0x100, 0, 0x8000, arg0->f01, (u8 *)&v->g50, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] | 0x04000000, 0, 0x80);
+                    func_800341BC((u8 *)&v->g48, 0x100, 0, 0x8000, arg0->f01, (u8 *)&v->g50, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA] /* PS1-layout: descriptor byte +0xA */ | 0x04000000, 0, 0x80);
                 }
             }
             if (!(v->f0 & 0x200) && (s32)D_80098A58 >= 0) {

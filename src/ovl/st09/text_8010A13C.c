@@ -388,7 +388,7 @@ void func_8010B084(StgRec *arg0) {
             arg0->fCA &= 0xFD;
         } else {
             arg0->f15E = 0x7FFF;
-            if ((!(arg0->fCA & 0x10) && (u16)arg0->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]) || (*(u32 *)((u8 *)arg0 + 0x350) /* PS1-layout: a word over f350 and f352 */ & 0x20000000)) {
+            if ((!(arg0->fCA & 0x10) && (u16)arg0->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9] /* PS1-layout: descriptor byte +9 */) || (*(u32 *)((u8 *)arg0 + 0x350) /* PS1-layout: a word over f350 and f352 */ & 0x20000000)) {
                 if (arg0->f09 != 5) {
                     func_8001A050(0xA2, &arg0->pos);
                     c4[6] = (c4[6] | 0x10) & 0xDF; /* PS1-layout */

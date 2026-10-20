@@ -821,7 +821,7 @@ void func_80102210(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         if (arg0->fA4 < 0x37U) {
             func_8002FEA4((u8 *)arg0, 8, -0x18, 0);
         }
-        if (PS1_P(u8, arg1)[9] == 1) {
+        if (PS1_P(u8, arg1)[9] == 1) { /* PS1-layout: scene byte +9 */
             s32 sel = *(s32 *)(PS1_P(u8, arg1) + 0x10); /* PS1-layout */
             if (sel == 0x4B) {
                 func_8010283C(arg0, arg2, 8);
@@ -847,7 +847,7 @@ void func_80102210(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         }
         break;
     case 4:
-        if (PS1_P(u8, arg1)[9] == 3) {
+        if (PS1_P(u8, arg1)[9] == 3) { /* PS1-layout: scene byte +9 */
             s32 sel = *(s32 *)(PS1_P(u8, arg1) + 0x10); /* PS1-layout */
             if (sel == 0x55) {
                 func_80102864(arg0, (StgInitB *)arg2, 6);
@@ -914,7 +914,7 @@ void func_80102210(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         break;
     case 10:
         func_8002FEA4((u8 *)arg0, 0x30, 0, 0);
-        if (PS1_P(u8, arg1)[8] == 1) {
+        if (PS1_P(u8, arg1)[8] == 1) { /* PS1-layout: scene byte +8 */
             func_8010283C(arg0, arg2, 0);
             func_80102864(arg0, (StgInitB *)arg2, 0);
             arg0->fAC = 0x16;
