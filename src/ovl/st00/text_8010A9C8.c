@@ -390,7 +390,7 @@ void func_8010AE00(StgRec *obj) {
         count = (8 >> fast) + (2 >> fast);
         *(u16 *)(g + 6) = count; /* PS1-layout */
         *(u16 *)(g + 4) = count; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x51A) = ((*(u16 *)(g + 2) & 2) ? 0x200 : -0x200) << fast; /* PS1-layout */
+        *(s16 *)((u8 *)obj + 0x51A) = (u32)((*(u16 *)(g + 2) & 2) ? 0x200 : -0x200) << fast; /* PS1-layout */
         *(u16 *)(g + 8) = 0; /* PS1-layout */
     case 1:
         count = *(u16 *)(g + 4) - 1; /* PS1-layout */
