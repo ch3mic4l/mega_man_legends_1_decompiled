@@ -642,6 +642,7 @@ void func_80109E50(StgRec *proj) {
             to_target[1] >>= 2;
             to_target[2] >>= 2;
         }
+        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; func_80033F04 may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(D_80114750 + proj->f03 * 0x2C);
         turn_b = *(s32 *)(D_80114754 + proj->f03 * 0x2C);
