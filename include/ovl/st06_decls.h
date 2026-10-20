@@ -468,7 +468,7 @@ void func_80101294(void);
 void func_801012CC(StgRec *arg0);
 void func_8010130C(void);
 void func_80101470(TitleCtl *h);
-void func_80101A38(StgHdlRec *arg0);
+void func_80101A38(TitleCtl *arg0);
 void func_8010205C(StgRec *arg0);
 void func_80102124(StgHdlRec *arg0);
 void func_8010214C(s32);
