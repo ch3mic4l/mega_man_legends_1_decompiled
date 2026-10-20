@@ -86,7 +86,7 @@ void func_80063BC8(s32, s32, s32, s32);
 void func_80042314(u8 *);
 void func_801080F4(StgRec *);
 s32 func_80108B24(StgRec *);
-s32 func_80108B70(StgRec *);
+s32 func_80108B70(StgRec *arg0);
 
 /* The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8: the same machine as st00:func_80106B10. */
 void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a second argument */ {
@@ -341,7 +341,22 @@ s32 func_80108B24(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108B70);
+extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 func_80108B70(StgRec *arg0) {
+    s32 sp10[4];
+    s16 sp20[3];
+
+    *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+    D_800B5274 = ((PL_WORK *)D_800B51B0)->pos;
+    sp20[0] = 2;
+    sp20[1] = 9;
+    sp20[2] = 4;
+    if (func_80030418((u8 *)arg0, D_800B51B0, sp20, sp10) & 0x10) {
+        return 0;
+    }
+    return 1;
+}
 
 void func_80108C08(StgRec *arg0) {
     u32 temp_a2;
