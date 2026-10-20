@@ -282,12 +282,12 @@ void func_8010A9C8(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     StgFx *fx;
 
-    if ((*(u16 *)g & 0x20) && func_8003648C((u8 *)obj + 0x504, (u8 *)obj) != 0) {
+    if ((*(u16 *)g & 0x20) && func_8003648C((u8 *)obj + 0x504, (u8 *)obj) != 0) { /* PS1-layout */
         *(u16 *)g |= 0x10;
     } else {
         *(u16 *)g &= 0xFFEF;
     }
-    if ((*(u16 *)g & 2) && ((obj->f03 & 0x80) || func_8001DA58((u32)*(u16 *)(g + 0x3C)) != 0)) {
+    if ((*(u16 *)g & 2) && ((obj->f03 & 0x80) || func_8001DA58((u32)*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
         func_8010C35C(obj);
     }
     if (Game_stage[0] == 0) {
@@ -295,7 +295,7 @@ void func_8010A9C8(StgRec *obj) {
         u32 dz = obj->pos.z - D_8011C1C2;
         if (!(*(u16 *)g & 0x40) && obj->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
             obj->f09 = 0xB;
-            *(u16 *)&obj->state = 0;
+            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
             *(u16 *)g |= 0x40;
         }
     }
@@ -337,7 +337,7 @@ void func_8010A9C8(StgRec *obj) {
             func_8003187C((u8 *)obj);
             func_80047228(obj, &obj->pos, obj->f0D);
             func_8001A050(0xA1, &obj->pos);
-            *(u16 *)&obj->state = 0;
+            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
             goto done;
         case 5:
             obj->f09 = 3;
@@ -350,18 +350,18 @@ void func_8010A9C8(StgRec *obj) {
             }
             break;
         }
-        *(u16 *)&obj->state = 0;
+        *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
     done:
         *(u16 *)g &= 0xFFFE;
     }
-    if (*(s16 *)(g + 0xA) != 0) {
-        *(s16 *)(g + 0xA) -= 1;
+    if (*(s16 *)(g + 0xA) != 0) { /* PS1-layout */
+        *(s16 *)(g + 0xA) -= 1; /* PS1-layout */
     }
-    if (*(s16 *)(g + 0x34) != 0) {
-        *(s16 *)(g + 0x34) -= 1;
+    if (*(s16 *)(g + 0x34) != 0) { /* PS1-layout */
+        *(s16 *)(g + 0x34) -= 1; /* PS1-layout */
     }
-    if (*(s16 *)(g + 0x36) != 0) {
-        *(s16 *)(g + 0x36) -= 1;
+    if (*(s16 *)(g + 0x36) != 0) { /* PS1-layout */
+        *(s16 *)(g + 0x36) -= 1; /* PS1-layout */
     }
 }
 
@@ -386,38 +386,38 @@ void func_8010AE00(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->fAC = 1;
-        fast = *(u16 *)(g + 2) & 1;
+        fast = *(u16 *)(g + 2) & 1; /* PS1-layout */
         count = (8 >> fast) + (2 >> fast);
-        *(u16 *)(g + 6) = count;
-        *(u16 *)(g + 4) = count;
+        *(u16 *)(g + 6) = count; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x51A) = ((*(u16 *)(g + 2) & 2) ? 0x200 : -0x200) << fast; /* PS1-layout */
-        *(u16 *)(g + 8) = 0;
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
     case 1:
-        count = *(u16 *)(g + 4) - 1;
-        *(u16 *)(g + 4) = count;
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
         if ((s16)count <= 0) {
             obj->state = 2;
             obj->f0B++;
-            *(u16 *)(g + 4) = 8;
+            *(u16 *)(g + 4) = 8; /* PS1-layout */
         }
-        *(u16 *)(g + 0x38) = (*(u16 *)(g + 0x38) + *(u16 *)(g + 0x3A)) & 0xFFF;
+        *(u16 *)(g + 0x38) = (*(u16 *)(g + 0x38) + *(u16 *)(g + 0x3A)) & 0xFFF; /* PS1-layout */
         break;
     case 2:
-        count = *(u16 *)(g + 4) - 1;
-        *(u16 *)(g + 4) = count;
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
         if ((s16)count < 0) {
-            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0)) {
+            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
                 *(u16 *)g |= 1;
             }
             obj->state = 1;
-            *(u16 *)(g + 4) = *(u16 *)(g + 6);
+            *(u16 *)(g + 4) = *(u16 *)(g + 6); /* PS1-layout */
         }
         break;
     }
-    if (((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) &&
-        ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) {
+    if (((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) && /* PS1-layout */
+        ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) { /* PS1-layout */
         obj->f09 = 4;
-        *(u16 *)&obj->state = 0;
+        *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
         obj->fAC = obj->fAD;
         *(u16 *)g &= 0xFFFE;
     }
@@ -435,17 +435,17 @@ void func_8010AFF8(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->fAC = 3;
-        *(s16 *)(g + 4) = 0x5A;
-        *(u16 *)(g + 8) = 0;
+        *(s16 *)(g + 4) = 0x5A; /* PS1-layout */
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
     case 1:
-        if ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF)) {
+        if ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF)) { /* PS1-layout */
             obj->f09 = 4;
-            *(u16 *)&obj->state = 0;
+            *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
             obj->fAC = obj->fAD;
             return;
         }
-        *(u16 *)(g + 4) -= 1;
-        if ((s16)*(u16 *)(g + 4) <= 0) {
+        *(u16 *)(g + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(g + 4) <= 0) { /* PS1-layout */
             *(u16 *)g |= 1;
         }
         obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
@@ -482,7 +482,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BDF0);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BED4);
 
 extern s16 D_8011C1C8[], D_8011C1CC[];
-extern SVECTOR D_80122458;
+extern SVECTOR D_80122458[1];
 /* A state handler of the +0x4E0 actor slot that walks to a spot (PS1-layout; byte +0xA is the phase, 0 falls into 1 and 1 into 2): phase 0 sets the animation 4, takes the
  * middle of the box D_8011C1C8 (x and z origin, then extents) as the target D_80122458 (y 0), counter +0x4E4 = 0x10 and clears group flag 4. Phase 1 counts it down, turning
  * +0x56 toward the target (func_80031BEC, limit 0x80); below 0 it goes to phase 2 with the animation 3 and the counter 0x12C. Phase 2 turns toward the target (limit 0x20),
@@ -497,25 +497,25 @@ void func_8010C070(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->fAC = 4;
-        D_80122458.vy = 0;
-        D_80122458.vx = D_8011C1C8[0] + (D_8011C1CC[0] >> 1);
-        D_80122458.vz = D_8011C1C8[1] + (D_8011C1CC[1] >> 1);
-        *(u16 *)(g + 4) = 0x10;
-        *(u16 *)(g + 8) = 0;
+        D_80122458[0].vy = 0;
+        D_80122458[0].vx = D_8011C1C8[0] + (D_8011C1CC[0] >> 1);
+        D_80122458[0].vz = D_8011C1C8[1] + (D_8011C1CC[1] >> 1);
+        *(u16 *)(g + 4) = 0x10; /* PS1-layout */
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
         *(u16 *)g &= 0xFFFB;
     case 1:
-        count = *(u16 *)(g + 4) - 1;
-        *(u16 *)(g + 4) = count;
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
         if ((s16)count >= 0) {
-            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &D_80122458, obj->f56, 0x80)) & 0xFFF;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, D_80122458, obj->f56, 0x80)) & 0xFFF;
             return;
         }
         obj->state = 2;
         obj->fAC = 3;
-        *(u16 *)(g + 8) = 0;
-        *(u16 *)(g + 4) = 0x12C;
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        *(u16 *)(g + 4) = 0x12C; /* PS1-layout */
     case 2:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &D_80122458, obj->f56, 0x20)) & 0xFFF;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, D_80122458, obj->f56, 0x20)) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0x70, 0, 0);
         func_8004B414((u8 *)obj);
         if (obj->fA6 != 0) {
@@ -523,8 +523,8 @@ void func_8010C070(StgRec *obj) {
         }
         dx = obj->pos.x - D_8011C1C8[0];
         dz = obj->pos.z - D_8011C1C8[1];
-        count = *(u16 *)(g + 4) - 1;
-        *(u16 *)(g + 4) = count;
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
         if ((s16)count < 0 || (dx < (u32)D_8011C1CC[0] && dz < (u32)D_8011C1CC[1])) {
             *(u16 *)g = (*(u16 *)g | 5) & 0xFFBF;
         }
@@ -539,7 +539,7 @@ s32 func_8010C294(StgRec *obj) {
     u8 *weight = D_8011C1D0;
     s16 sum = 0;
     s16 pick = 0;
-    s32 roll = *(u16 *)((u8 *)obj + 0x4E2) & 0xF;
+    s32 roll = *(u16 *)((u8 *)obj + 0x4E2) & 0xF; /* PS1-layout */
 
     while (1) {
         sum = sum + *weight;
@@ -585,7 +585,7 @@ s32 func_80049448(u8 *);
 #define DESC9(o) PS1_P(u8, PS1_P(u32, D_8009884C)[(o)->f02])[(s8)(o)->f0D * 16 + 9] /* PS1-layout */
 s32 func_8010C35C(StgRec *arg0) {
     u8 *g = (u8 *)arg0 + 0x4E0; /* PS1-layout */
-    u32 w = *(u32 *)(g + 0x14);
+    u32 w = *(u32 *)(g + 0x14); /* PS1-layout */
     s32 a = w & 0xFFFFFF;
     s16 left;
     s16 y;
@@ -601,8 +601,8 @@ s32 func_8010C35C(StgRec *arg0) {
                 a = DESC9(arg0) * 16;
             }
             if (*(u16 *)g & 4) {
-                sum = *(u16 *)(g + 0xA) + a;
-                *(u16 *)(g + 0xA) = sum;
+                sum = *(u16 *)(g + 0xA) + a; /* PS1-layout */
+                *(u16 *)(g + 0xA) = sum; /* PS1-layout */
                 if ((s16)sum >= DESC9(arg0) * 16) {
                     func_8001A050(0xA2, &arg0->pos);
                     switch (arg0->f09) {
@@ -638,13 +638,13 @@ s32 func_8010C35C(StgRec *arg0) {
                         }
                         break;
                     }
-                    *(u16 *)&arg0->state = 0;
-                    *(u16 *)(g + 0xA) = 0;
+                    *(u16 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
+                    *(u16 *)(g + 0xA) = 0; /* PS1-layout */
                 } else {
                     func_8001A050(0xA0, &arg0->pos);
                 }
             } else {
-                func_8001A050(*(s16 *)(g + 0xA) >= DESC9(arg0) * 16 ? 0xA2 : 0xA0, &arg0->pos);
+                func_8001A050(*(s16 *)(g + 0xA) >= DESC9(arg0) * 16 ? 0xA2 : 0xA0, &arg0->pos); /* PS1-layout */
             }
             arg0->f15E = 0x7FFF;
         } else {

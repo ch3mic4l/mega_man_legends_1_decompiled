@@ -1819,7 +1819,7 @@ void func_80113F2C(StgRec *obj) {
     obj->f30 = 0;
     obj->f34 = 0;
     obj->f00 |= 6;
-    words = &obj->f2C;
+    words = (u32 *)((u8 *)obj + 0x2C); /* PS1-layout */
     func_8002F9C4((u8 *)obj, 0);
     variant = obj->f03 & 0xF0;
     obj->f40 = 0x808080;
@@ -1857,7 +1857,7 @@ void func_80113FEC(StgRec *obj) {
         }
         if ((obj->f00 & 1) && (*(u16 *)&obj->f2C & 4)) {
             obj->f38.y = (u16)obj->f38.y - 0x80;
-            func_800341BC((u8 *)&obj->f38, 0xA0, 0, D_8011CB00[obj->f03 >> 4], obj->f01, (u8 *)&obj->f30, D_8011CAF8[obj->f03 >> 4], 0, 0x80);
+            func_800341BC((u8 *)obj + 0x38 /* PS1-layout */, 0xA0, 0, D_8011CB00[obj->f03 >> 4], obj->f01, (u8 *)obj + 0x30 /* PS1-layout */, D_8011CAF8[obj->f03 >> 4], 0, 0x80);
             obj->f38.y = (u16)obj->f38.y + 0x80;
         }
     }
@@ -1873,7 +1873,7 @@ void func_80114168(StgRec *obj) {
 }
 
 void func_80052528(s32);
-extern VECTOR D_8011CB08;
+extern VECTOR D_8011CB08[1];
 
 /* State 1 of D_8011CAF0, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls func_80052528 on
  * the record and spawns a kind-5 effect (0x80, 0x42) at the record's point lifted by 0x80; phase 1 counts +0xC down from 1 and, at 0, moves on with the colour
@@ -1888,7 +1888,7 @@ void func_80114170(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->state = 1;
-        ((u8 *)obj)[0xC] = 1;
+        ((u8 *)obj)[0xC] = 1; /* PS1-layout */
         obj->f40 = 0x808080;
         *(u16 *)&obj->f2C &= 0xFFF7;
         func_80052528(PS1_A(obj));
@@ -1901,17 +1901,17 @@ void func_80114170(StgRec *obj) {
             e->f38.y = (u16)e->f38.y - 0x80;
         }
     case 1:
-        cnt = ((u8 *)obj)[0xC] - 1;
-        ((u8 *)obj)[0xC] = cnt;
+        cnt = ((u8 *)obj)[0xC] - 1; /* PS1-layout */
+        ((u8 *)obj)[0xC] = cnt; /* PS1-layout */
         if (cnt != 0) {
             return;
         }
         obj->state = 2;
-        ((u8 *)obj)[0xC] = 1;
+        ((u8 *)obj)[0xC] = 1; /* PS1-layout */
         obj->f40 = 0x2E808080;
     case 2:
-        ((u8 *)obj)[0xC]++;
-        if ((s8)((u8 *)obj)[0xC] == 5) {
+        ((u8 *)obj)[0xC]++; /* PS1-layout */
+        if ((s8)((u8 *)obj)[0xC] == 5) { /* PS1-layout */
             func_80031A4C((u8 *)obj);
             if ((obj->f03 & 0xF) == 1) {
                 func_80047228(obj, &obj->f38, 2);
@@ -1921,13 +1921,13 @@ void func_80114170(StgRec *obj) {
             if ((obj->f03 & 0xF) == 2) {
                 func_8001DA8C(obj->f46);
             }
-            func_80047228(obj, &obj->f38, *(u16 *)(flag_hw + 2) & 1);
+            func_80047228(obj, &obj->f38, *(u16 *)(flag_hw + 2) & 1); /* PS1-layout */
             return;
         }
         obj->f40 += 0xFFDFDFE0;
-        D_8011CB08.vx += obj->f0C * 0x14;
-        D_8011CB08.vy = D_8011CB08.vz = D_8011CB08.vx;
-        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &D_8011CB08);
+        D_8011CB08[0].vx += obj->f0C * 0x14;
+        D_8011CB08[0].vy = D_8011CB08[0].vz = D_8011CB08[0].vx;
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), D_8011CB08); /* PS1-layout */
         break;
     }
 }
@@ -2716,7 +2716,6 @@ void func_80115EAC(StgRec *obj) {
 }
 #undef W
 
-void func_80051B68(u8 *, s32, s32, u32);
 
 /* A per-pass handler of a breakable stage object (the cell D_80122620[key & 1] collects the hits, 24 bits of damage in its first word, bit 29 a kill): the colour
  * word +0x40 flashes; a selection of this object (the player's PL_WORK.f184) is released with event 0x60E, and event 0x61D drops it; the hits come off the hit points in byte +0xA, and

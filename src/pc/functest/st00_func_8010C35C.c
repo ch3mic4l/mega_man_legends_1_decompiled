@@ -81,7 +81,7 @@ static void dsnd(s16 id, void *pos) {
 static s32 de6c(u8 *rec) {
     rec_ev(K_E6C, off_of(rec), 0, 0);
     if (cur->mut16) {
-        memcpy(rec + 0x16, &cur->mutv, 2);
+        memcpy(rec + 0x16, &cur->mutv, 2); /* PS1-layout */
     }
     return cur->r6c;
 }

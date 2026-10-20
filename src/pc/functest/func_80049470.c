@@ -297,12 +297,12 @@ static s32 model(const u8 *p, const s32 *vec, u32 arg2, Stat *st) {
     if (model_wrong == 2)
         s3 = 0;
     w0 = rd32(p); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xCB) */
-    w1 = rd32(p + 4);
+    w1 = rd32(p + 4); /* PS1-layout */
     wr32(sc, 0xC0, w0);
     if (model_wrong == 18)
-        w1 = rd32(p + 4);
+        w1 = rd32(p + 4); /* PS1-layout */
     wr32(sc, 0xC4, w1);
-    s4 = func_8004B1E0((SVECTOR *)(sc + 0xC0), model_wrong == 3 ? 1 : 0);
+    s4 = func_8004B1E0((SVECTOR *)(sc + 0xC0), model_wrong == 3 ? 1 : 0); /* PS1-layout */
     if (model_wrong != 26)
         func_8004B3C0((Vec3i *)vec);
     t = func_8002FE74(arg2);
@@ -317,12 +317,12 @@ static s32 model(const u8 *p, const s32 *vec, u32 arg2, Stat *st) {
     }
     for (;;) {
         s32 idx = model_wrong == 4 ? n0 - 1 - s4 : s4;
-        s32 cell = rd16s(sc + 0x118 + idx * 2);
+        s32 cell = rd16s(sc + 0x118 + idx * 2); /* PS1-layout */
 
         s1 = Map_tile_by_index(cell);
         st->cells++;
         if (s1 > 0) {
-            u32 a1 = rd32(sc + 0x4C) + (u32)s1 * (model_wrong == 19 ? 16u : 12u);
+            u32 a1 = rd32(sc + 0x4C) + (u32)s1 * (model_wrong == 19 ? 16u : 12u); /* PS1-layout */
             u32 w = rd32(at(a1) + 8) & PSX_TAG_ADDR_MASK;
             u32 s2;
             int sel = (rd16u(at(a1) + 6) & (model_wrong == 25 ? 0x7FFu : 0xFFFu)) != 0;
@@ -370,7 +370,7 @@ static s32 model(const u8 *p, const s32 *vec, u32 arg2, Stat *st) {
 
                                 if (v == 0) {
                                     s32 e12E = (s32)rd16u(sc + (model_wrong == 14 ? 0x12C : 0x12E));
-                                    s32 e12C = model_wrong == 15 ? 0 : (s32)rd16u(sc + 0x12C);
+                                    s32 e12C = model_wrong == 15 ? 0 : (s32)rd16u(sc + 0x12C); /* PS1-layout */
                                     s32 y0 = (s32)rd16u(at(pt) + 0), y1 = (s32)rd16u(at(q) + 0), c2, b4, b5;
 
                                     if (model_wrong == 24)
@@ -378,7 +378,7 @@ static s32 model(const u8 *p, const s32 *vec, u32 arg2, Stat *st) {
                                     b4 = (s16)(a3 + y0 - e12E);
                                     sp10[4] = (s16)b4;
                                     b5 = (s16)(a3 + y1 - e12C);
-                                    c2 = model_wrong == 22 ? (s32)rd16u(sc + 0xC2) : rd16s(sc + 0xC2);
+                                    c2 = model_wrong == 22 ? (s32)rd16u(sc + 0xC2) : rd16s(sc + 0xC2); /* PS1-layout */
                                     st->parts_run++;
                                     if (model_wrong == 16 ? b4 <= c2 : b4 < c2) {
                                         sp10[5] = (s16)b5;
@@ -410,8 +410,8 @@ static s32 model(const u8 *p, const s32 *vec, u32 arg2, Stat *st) {
                 }
             }
         } else {
-            s32 s0 = rd16s(sc + 0x118 + idx * 2);
-            s32 here = Map_cell_index((s16 *)(sc + 0xC0));
+            s32 s0 = rd16s(sc + 0x118 + idx * 2); /* PS1-layout */
+            s32 here = Map_cell_index((s16 *)(sc + 0xC0)); /* PS1-layout */
 
             if (s0 == here || model_wrong == 8) {
                 s32 a0 = s1 & 0x6000;
@@ -424,11 +424,11 @@ static s32 model(const u8 *p, const s32 *vec, u32 arg2, Stat *st) {
                     v1 >>= 1;
                     v1 = -v1;
                     a0 >>= (model_wrong == 6 ? 12 : 13);
-                    v0 = (((a0 << 1) + a0) << 7);
+                    v0 = ((((u32)a0 << 1) + a0) << 7);
                     if (model_wrong == 20)
-                        v0 = a0 << 8;
+                        v0 = (u32)a0 << 8;
                     v1 -= v0;
-                    v0 = model_wrong == 21 ? (s32)rd16u(sc + 0x12C) : rd16s(sc + (model_wrong == 5 ? 0x12E : 0x12C));
+                    v0 = model_wrong == 21 ? (s32)rd16u(sc + 0x12C) : rd16s(sc + (model_wrong == 5 ? 0x12E : 0x12C)); /* PS1-layout */
                     v1 += model_wrong == 7 ? 0 : 1;
                     v1 -= v0;
                     h = v1;
