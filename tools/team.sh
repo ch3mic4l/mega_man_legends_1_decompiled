@@ -335,8 +335,13 @@ HW_REPLACED=95
 HW_GONE=96
 HW_REFUSED=97
 HW_NOTHING="writing nothing"  # what the refusal logs say; a close adds that it is never closed
+# HW_WANT_TAB / HW_WANT_WS, when set (a caller sets them around one guarded call and clears them), are the tab and the workspace
+# the pane must be in: the same fresh pane read that proves its terminal must also show them (a pane the user moved to another
+# tab or workspace keeps its ids, so ids alone cannot prove where it is). A record that names no tab or workspace does not match.
+HW_WANT_TAB=""
+HW_WANT_WS=""
 hw_pane_check() {  # PANE TERMINAL OWN LABEL: one fresh pane read; sets rc via return
-  local rec ec=0 t title
+  local rec ec=0 t title rtab rws
   rec="$(live_pane "$1")" || ec=$?
   if [[ "$ec" -eq 2 ]]; then
     log "$4: pane $1 no longer exists"
@@ -351,6 +356,14 @@ hw_pane_check() {  # PANE TERMINAL OWN LABEL: one fresh pane read; sets rc via r
   if [[ "$t" != "$2" ]]; then
     log "$4: pane $1's live terminal ($t) no longer matches what we expect ($2); $HW_NOTHING"
     return "$HW_REPLACED"
+  fi
+  if [[ -n "$HW_WANT_TAB" || -n "$HW_WANT_WS" ]]; then
+    rtab="$(printf '%s' "$rec" | jq -r 'if (.tab_id | type) == "string" then .tab_id else "" end')"
+    rws="$(printf '%s' "$rec" | jq -r 'if (.workspace_id | type) == "string" then .workspace_id else "" end')"
+    if [[ "$rtab" != "$HW_WANT_TAB" || "$rws" != "$HW_WANT_WS" ]]; then
+      log "$4: pane $1 is in tab '${rtab:-<none>}' of workspace '${rws:-<none>}', not in tab '$HW_WANT_TAB' of workspace '$HW_WANT_WS' as expected; $HW_NOTHING"
+      return "$HW_REFUSED"
+    fi
   fi
   title="$(printf '%s' "$rec" | jq -r '.terminal_title_stripped')"
   case "$title" in "$AUTOMATER_TITLE"*) log "$4: pane $1 is titled \"$title\", the retired ${AUTOMATER_NAME}'s; $HW_NOTHING"; return "$HW_REFUSED" ;; esac
@@ -970,12 +983,16 @@ record_worker_pane() {
   printf '%s %s %s\n' "$1" "$2" "$3" >> "$STATE_FILE"
   if [[ -n "$LANE5_OUT" ]]; then printf '%s %s %s\n' "$1" "$2" "$3" >> "$LANE5_OUT"; fi
 }
+# An optional 8th and 9th argument name the tab and the workspace the target must be in (lane 5: its tab); the split's own final
+# read of the target then checks them too (HW_WANT_TAB / HW_WANT_WS).
 new_worker_pane() {
-  local label="$1" role="$2" target="$3" direction="$4" ratio="$5" dir="$6" env_role="$7" json rec want="@none"
+  local label="$1" role="$2" target="$3" direction="$4" ratio="$5" dir="$6" env_role="$7" want_tab="${8:-}" want_ws="${9:-}" json rec want="@none" rc=0
   [[ "$target" == "${HERDR_PANE_ID:-}" ]] && want="@any"
   log "splitting pane $direction of $target for $label"
-  json="$(run_herdr herdr_write "$target" "${pane_term[$target]:-}" "$want" "split $label" split --direction "$direction" --ratio "$ratio" --cwd "$dir" --env MML_ROLE="$env_role" --no-focus)" \
-    || die "herdr pane split ($label)"
+  HW_WANT_TAB="$want_tab" HW_WANT_WS="$want_ws"
+  json="$(run_herdr herdr_write "$target" "${pane_term[$target]:-}" "$want" "split $label" split --direction "$direction" --ratio "$ratio" --cwd "$dir" --env MML_ROLE="$env_role" --no-focus)" || rc=$?
+  HW_WANT_TAB="" HW_WANT_WS=""
+  [[ "$rc" -eq 0 ]] || die "herdr pane split ($label)"
   # the answer must be a well-formed pane (strict ids: nonempty string pane_id and terminal_id, whitespace-free) that is
   # not our own pane, or the run stops: an identity that cannot be parsed can never be recorded or closed later
   rec="$(printf '%s' "$json" | strict_rec ids pane)" || die "could not parse $label pane_id/terminal_id from: $json"
@@ -1076,7 +1093,7 @@ lane5_first() {
   local role="$1" json tab rec pane term
   lane5_spec "$role"
   if [[ -n "$L5_TAB" ]]; then
-    new_worker_pane "$role" "$role" "$L5_ANCHOR" right 0.5 "$l5_dir" "$l5_env"
+    new_worker_pane "$role" "$role" "$L5_ANCHOR" right 0.5 "$l5_dir" "$l5_env" "$L5_TAB_NOW" "$OWN_WS"
     l5_pane[$role]="$new_pane"; l5_term[$role]="$new_terminal"
     return 0
   fi
@@ -1102,12 +1119,13 @@ lane5_first() {
   [[ "$(printf '%s' "$tab" | jq -r '.workspace_id')" == "$OWN_WS" && "$(printf '%s' "$tab" | jq -r '.label')" == "$LANE5_TAB_LABEL" ]] \
     || die "the new tab is not the one asked for (workspace $OWN_WS, label \"$LANE5_TAB_LABEL\"): $json"
   l5_pane[$role]="$pane"; l5_term[$role]="$term"
+  L5_TAB_NOW="$(printf '%s' "$tab" | jq -r '.tab_id')"
 }
 build_lane5() {
-  local coder="" rtop="" rbot="" first foreign n lp origin i cand cand_term
+  local coder="" rtop="" rbot="" first foreign n lp origin i cand cand_term cand_rc
   lane5_locate
   lane5_find_tab
-  L5_ANCHOR="" L5_ANCHOR_TERM=""
+  L5_ANCHOR="" L5_ANCHOR_TERM="" L5_TAB_NOW="$L5_TAB"   # L5_TAB_NOW: the tab lane 5's panes are in (a tab made now: set by lane5_first)
   if [[ -n "$L5_TAB" ]]; then
     log "reusing the tab $L5_TAB (\"$LANE5_TAB_LABEL\")"
     lp="$(herdr pane list 2>/dev/null | strict_list panes)" || die "could not list the panes of tab $L5_TAB"
@@ -1119,7 +1137,12 @@ build_lane5() {
     for ((i = 0; i < n; i++)); do
       cand="$(printf '%s' "$foreign" | jq -r --argjson i "$i" '.[$i].pane_id')"
       cand_term="$(printf '%s' "$foreign" | jq -r --argjson i "$i" '.[$i].terminal_id')"
-      if herdr_check "$cand" "$cand_term" "@none|@unnamed" "lane 5 anchor"; then
+      # the pane must still be in that tab of our workspace when it is read (it may have been moved since the pane list)
+      cand_rc=0
+      HW_WANT_TAB="$L5_TAB" HW_WANT_WS="$OWN_WS"
+      herdr_check "$cand" "$cand_term" "@none|@unnamed" "lane 5 anchor" || cand_rc=$?
+      HW_WANT_TAB="" HW_WANT_WS=""
+      if [[ "$cand_rc" -eq 0 ]]; then
         L5_ANCHOR="$cand"; L5_ANCHOR_TERM="$cand_term"
         pane_term["$L5_ANCHOR"]="$L5_ANCHOR_TERM"
         break
@@ -1136,12 +1159,12 @@ build_lane5() {
   lane5_first "$first"
   if [[ -n "$coder" && -n "$rtop" ]]; then
     lane5_spec "$rtop"
-    new_worker_pane "$rtop" "$rtop" "${l5_pane[$coder]}" right 0.5 "$l5_dir" "$l5_env"
+    new_worker_pane "$rtop" "$rtop" "${l5_pane[$coder]}" right 0.5 "$l5_dir" "$l5_env" "$L5_TAB_NOW" "$OWN_WS"
     l5_pane[$rtop]="$new_pane"; l5_term[$rtop]="$new_terminal"
   fi
   if [[ -n "$rbot" ]]; then
     lane5_spec "$rbot"
-    new_worker_pane "$rbot" "$rbot" "${l5_pane[$rtop]}" down 0.5 "$l5_dir" "$l5_env"
+    new_worker_pane "$rbot" "$rbot" "${l5_pane[$rtop]}" down 0.5 "$l5_dir" "$l5_env" "$L5_TAB_NOW" "$OWN_WS"
     l5_pane[$rbot]="$new_pane"; l5_term[$rbot]="$new_terminal"
   fi
   origin="-"
