@@ -255,7 +255,170 @@ void func_8010A0BC(StgRec *arg0);
 extern u32 D_80118164[];
 void func_8010AEBC(StgFx *arg0);
 void func_8010B320(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010B7F4);
+void func_8001D648(u32);
+void func_8010B474(StgRec *);
+extern u8 D_80118198[];
+
+/* The sub-record at 0xCC as this handler sees it (PS1-layout: offsets from 0xCC). */
+typedef struct {
+    u8 pad00[0x10];
+    s32 f10;        /* 0x10 */
+    s32 f14;        /* 0x14 */
+    u8 pad18[0x8];
+    u8 f20;         /* 0x20 */
+    s8 f21;         /* 0x21 */
+    u8 f22;         /* 0x22 */
+    u8 f23;         /* 0x23 */
+} StgSubCC24;
+PS1_LAYOUT(StgSubCC24, 0x24);
+
+void func_8010B7F4(StgRec *r) {
+    StgSubCC24 *sub = (StgSubCC24 *)((u8 *)r + 0xCC); /* PS1-layout */
+    u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
+    s32 idx;
+    s32 v;
+
+    switch ((u8)r->fEC) {
+    case 2:
+        st = r->state;
+        if (st == 0) {
+            if (!(D_80098A58 & 0x08000000)) {
+                func_80053A08(0, 0x17);
+                r->f44 = 0;
+                r->state = r->state + 1;
+            }
+        } else if (st == 1) {
+            if (!(sub->f22 & 1) && !(D_80098A58 & 0x08000000)) {
+                r->state = st + 1;
+                func_8001D648(0x140006);
+            }
+        } else if (st == 2) {
+            func_80053A08(0, 0x16);
+            r->state = r->state + 1;
+        } else if (st == 3) {
+            if (!(D_80098A58 & 0x08000000)) {
+                r->f09 = 0;
+                func_8001A050(0x17C, &r->pos);
+                r->f44 = 0;
+                func_8010B474(r);
+                r->state = 0;
+            }
+        }
+        break;
+    case 5:
+        if (!(sub->f22 & 2)) {
+            r->state = r->state + 1;
+        } else {
+            if (sub->f23 == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub->f23 = 1;
+            }
+            r->f44 = 0;
+        }
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub->f23 = 0;
+            func_8010B474(r);
+            r->state = 0;
+        }
+        break;
+    case 7:
+        if (!(sub->f22 & 4)) {
+            r->state = r->state + 1;
+        } else {
+            if (sub->f23 == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub->f23 = 1;
+            }
+            r->f44 = 0;
+        }
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub->f23 = 0;
+            func_8010B474(r);
+            r->state = 0;
+        }
+        break;
+    case 10:
+        if (!(sub->f22 & 8)) {
+            r->state = r->state + 1;
+        } else {
+            if (sub->f23 == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub->f23 = 1;
+            }
+            r->f44 = 0;
+        }
+        if (r->state != 0) {
+            r->f09 = 0;
+            if (r->f44 == 0) {
+                func_8001A050(0x17C, &r->pos);
+            }
+            sub->f23 = 0;
+            func_8010B474(r);
+            r->state = 0;
+            func_8001D648(0x140009);
+        }
+        break;
+    case 12:
+        st = r->state;
+        if (st == 0) {
+            if (sub->f23 == 0) {
+                func_8001A050(0x17D, &r->pos);
+                sub->f23 = 1;
+            }
+            if (!(D_80098A58 & 0x08000000)) {
+                r->state = r->state + 1;
+                func_80053A08(0, 0x18);
+                idx = sub->f20 * 8;
+                v = func_800302E4(D_80118198 + idx, D_80118198 + 0x10 + idx);
+                sub->f10 = v;
+                sub->f14 = v;
+                r->f44 = 0;
+            }
+        } else if (st == 1) {
+            if (!(D_80098A58 & 0x08000000)) {
+                r->f09 = 4;
+                func_8001A050(0x17B, &r->pos);
+                r->state = r->state + 1;
+            }
+        } else {
+            if (sub->f21 != 0) {
+                sub->f21 = sub->f21 - 1;
+            } else {
+                r->f09 = 1;
+                r->f4C = 0xF;
+                func_8001A050(0x17E, &r->pos);
+                r->state = 0;
+            }
+        }
+        break;
+    case 13:
+        if (r->f44 > 0) {
+            func_8002FEA4((u8 *)r, r->f44, 0, 0);
+            r->f44 -= r->f4C;
+        } else {
+            r->f03 = 1;
+            r->f44 = 0;
+            r->f08 = 0;
+            r->f09 = 0;
+            r->state = 0;
+            D_800C1B89[0] = 0xC;
+            D_800C1B8A[0] = 0;
+        }
+        break;
+    default:
+        r->f09 = 0;
+        func_8010B474(r);
+        break;
+    }
+}
 
 void func_8010BD20(StgMove *arg0);
 extern u8 D_801181A8[];
@@ -751,7 +914,216 @@ void func_8010CCF0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CFF8);
+void func_8001E3F0(s32);
+s32 func_8004324C(s8 *);
+void func_8010D62C(void);
+extern s32 D_8008CE0C;
+extern u16 D_80118280[8];
+
+void func_8010CFF8(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgFx *fx;
+
+    switch (r->state) {
+    case 0:
+        pl->fBD |= 0x40;
+        if (func_8004324C((s8 *)pl) == 0) {
+            pl->f09 = 0x10;
+            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            r->state++;
+        }
+        break;
+    case 1:
+        if (r->f0C & 2) {
+            r->state = 0x1E;
+        } else if (rand() & 1) {
+            func_8010D6D8(*(u8 *)&r->f0D, 1); /* f0D is s8; the call takes the byte unsigned */
+            r->state = 0x14;
+            r->f0C |= 2;
+        } else {
+            r->f0E = 0x10;
+            r->state = 0xA;
+        }
+        break;
+    case 10:
+        /* the asm loads f0E as a signed byte (lb); the plain u8 form compiles differently */
+        if (*(s8 *)&r->f0E == 0) {
+            func_8001A050(0x13E, &r->f38);
+            r->f0E = 0x10;
+            r->state++;
+        } else {
+            r->f0E = *(s8 *)&r->f0E - 1;
+        }
+        break;
+    case 11:
+        if (*(s8 *)&r->f0E != 0) {
+            r->f0E = *(s8 *)&r->f0E - 1;
+        } else {
+            func_8005382C(0, D_8008CE00, -1);
+            r->state++;
+        }
+        break;
+    case 12:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f09 = 0x14;
+            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            func_8005382C(0, D_8008CE04, -1);
+            func_8001A050(0x13F, &r->f38);
+            func_80043340(pl->fB0, 0);
+            r->state++;
+        }
+        break;
+    case 13:
+        if (pl->fA7 < 0) {
+            r->state++;
+        }
+        break;
+    case 14:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001E3F0(0);
+            r->state++;
+        }
+        break;
+    case 15:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8005382C(0, D_8008CE3C, -1);
+            pl->f09 = 0x13;
+            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            r->state++;
+        }
+        break;
+    case 16:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (pl->fA7 < 0) {
+                pl->f09 = 0x10;
+                *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+                r->state++;
+            }
+        }
+        break;
+    case 17:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (pl->fA7 < 0) {
+                r->state = 0x28;
+            }
+        }
+        break;
+    case 20: {
+        St05Orb *o = (St05Orb *)r;
+
+        r->f03 += 4;
+        func_8002F9C4((u8 *)r, &r->f03);
+        /* matching form: the matrix is set through its words; named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
+        o->m[0] = 0x1000;
+        o->m[1] = 0;
+        o->m[2] = 0x1000;
+        o->m[3] = 0;
+        o->m[4] = 0x1000;
+        o->m[5] = 0;
+        o->m[6] = 0;
+        o->m[7] = 0;
+        RotMatrixY((u32)(r->f03 & 3) << 10, (MATRIX *)o->m);
+        r->f0B = 0;
+        r->state++;
+        func_8001A050(0xA4, &r->f38);
+        break;
+    }
+    case 21:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0xB;
+            fx->f3 = 3;
+            fx->f0E = 0x14;
+            fx->f0C = 0;
+            fx->f0D = 0;
+            fx->f0F = 8;
+            fx->f1C = r->f38.x + D_80118280[(r->f03 & 3) * 2];
+            fx->f1E = r->f38.y - 0xC8;
+            fx->f20 = r->f38.z;
+            fx->f09 = 4; /* stored after f20 in the source: the other order schedules the constant earlier */
+            r->f0E = 2;
+            r->state++;
+        }
+        break;
+    case 22:
+        if (*(s8 *)&r->f0E != 0) {
+            r->f0E = *(s8 *)&r->f0E - 1;
+        } else if (r->f0B < 8) {
+            r->state--;
+            r->f0B++;
+        } else {
+            r->f0B = 0;
+            r->state++;
+        }
+        break;
+    case 23:
+        func_8005382C(0, D_8008CE0C, -1);
+        r->state++;
+        break;
+    case 24:
+        if (!(D_80098A58 & 0x08000000)) {
+            r->state = 0x28;
+        }
+        break;
+    case 30:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f38 = r->f38;
+            fx->f38.y = r->f38.y - 0x64;
+            ((St05Orb *)r)->f44 = PS1_A(fx);
+            r->f00 &= 0xFD;
+            if (!(r->f0C & 8)) {
+                func_8010D62C();
+            }
+            func_8001E3F0(1);
+            r->f0C |= 4;
+            func_8010D6D8(*(u8 *)&r->f0D, 0); /* f0D is s8; the call takes the byte unsigned */
+            r->state++;
+        }
+        break;
+    case 31:
+        fx = PS1_P(StgFx, ((St05Orb *)r)->f44);
+        /* the asm loads the kind byte signed (lb); the plain u8 form loads it unsigned */
+        if (*(s8 *)&fx->kind == 0) {
+            r->state = 0x28;
+        }
+        break;
+    case 40:
+        if (func_8003A13C() == 0) {
+            if (!(r->f0C & 8)) {
+                pl->f09 = 0x10;
+                *((u8 *)pl + 0xA) = 2; /* PS1-layout */
+                pl->f184 = 0;
+                pl->fBD &= 0xBF;
+            }
+            r->state++;
+        }
+        break;
+    case 41:
+        r->f08 = 1;
+        r->f09 = 0;
+        r->state = 0;
+        if (r->f0C & 4) {
+            func_80031A4C((u8 *)r);
+        }
+        break;
+    }
+    if ((u32)(pl->f09 - 0xB) < 2U) {
+        func_80053A30();
+        pl->f184 = 0;
+        pl->fBD &= 0xBF;
+        r->f08 = 1;
+        r->f09 = 0;
+        r->state = 0;
+        if (r->f0C & 4) {
+            func_80031A4C((u8 *)r);
+        }
+    }
+}
 
 u8 func_8010D578(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);

@@ -132,9 +132,345 @@ void func_8011CAB4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011CB80);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011CE4C);
+s32 func_8011E9E8(StgPos *);
+extern s8 D_80132F10[];
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011D240);
+void func_8011CE4C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x440; /* PS1-layout: the sub-record at record offset 0x440 */
+    StgFx *fx;
+    s16 sp10[4];
+    s32 r;
+
+    switch (arg0->state) {
+    case 0: /* stacked on default */
+    default:
+        *(StgPos *)s = ((PL_WORK *)D_800B51B0)->pos; /* PS1-layout */
+        arg0->state = arg0->state + 1;
+        return;
+    case 1:
+        r = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)s, arg0->f56 & 0xFFF, 0x80);
+        if (r == 0) {
+            *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+            s[0x9A] = 1; /* PS1-layout */
+            s[0x9B] = 0; /* PS1-layout */
+            if (!(rand() & 3)) {
+                func_8001A050(0x1FC, &arg0->pos);
+            }
+            func_8001A050(0x1EB, &arg0->pos);
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        arg0->f56 = arg0->f56 + r;
+        return;
+    case 2:
+        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x80);
+        arg0->pos.y = arg0->pos.y + D_80132F10[arg0->fA4];
+        arg0->f20 = (u32)arg0->pos.y << 16;
+        if (arg0->fA7 < 0) {
+            *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+            s[0x9A] = 2; /* PS1-layout */
+            s[0x9B] = 0; /* PS1-layout */
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        return;
+    case 3:
+        if (arg0->fA7 < 0) {
+            func_8001A050(0x1EC, &arg0->pos);
+            *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+            s[0x9A] = 3; /* PS1-layout */
+            s[0x9B] = 0; /* PS1-layout */
+            *(u16 *)(s + 0x9C) = 1; /* PS1-layout */
+            *(u16 *)(s + 0xC8) = 0; /* PS1-layout */
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        break;
+    case 4:
+        *(u16 *)(s + 0xC8) = *(u16 *)(s + 0xC8) + 1; /* PS1-layout */
+        if (*(s16 *)(s + 0xC8) < 0xA) { /* PS1-layout */
+            arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x20);
+        }
+        func_8002FEA4((u8 *)arg0, 0x400, 0, 0);
+        if (func_8011E9E8(&arg0->pos) == 0) {
+            func_8001A050(0x1ED, &arg0->pos);
+            arg0->state = arg0->state + 1;
+        }
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x1D;
+            fx->f0E = 1;
+            fx->f0D = 0;
+            fx->f3 = 0x22;
+            if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
+                fx->f38 = *(StgPos *)((u8 *)arg0 + 0x1D8); /* PS1-layout */
+            } else {
+                fx->f38 = *(StgPos *)((u8 *)arg0 + 0x1F8); /* PS1-layout */
+            }
+            fx->f38.y = -0x1F;
+            return;
+        }
+        break;
+    case 5:
+        *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+        s[0x9A] = 4; /* PS1-layout */
+        s[0x9B] = 0; /* PS1-layout */
+        *(u16 *)(s + 0x9C) = 0; /* PS1-layout */
+        arg0->state = arg0->state + 1;
+        return;
+    case 6:
+        arg0->pos.y = arg0->pos.y - 0xA;
+        if (arg0->pos.y < -0x32) {
+            arg0->pos.y = -0x33;
+        }
+        arg0->f20 = (u32)arg0->pos.y << 16;
+        sp10[0] = arg0->pos.x * 2;
+        sp10[1] = arg0->pos.y;
+        sp10[2] = (arg0->pos.z * 2) - 0x400;
+        r = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)sp10, arg0->f56 & 0xFFF, 0x80);
+        if ((arg0->fA7 < 0) && (r == 0) && (arg0->pos.y == -0x33)) {
+            *(u16 *)(s + 0x98) = 1; /* PS1-layout */
+            s[0x9A] = 0; /* PS1-layout */
+            s[0x9B] = 0; /* PS1-layout */
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        arg0->f56 = arg0->f56 + r;
+        return;
+    case 7:
+        func_8002FEA4((u8 *)arg0, -0x1E0, 0, 0);
+        if (func_8011EAC0((s16 *)&arg0->pos) != 0) {
+            arg0->state = arg0->state + 1;
+            return;
+        }
+        break;
+    case 8:
+        arg0->f09 = 1;
+        arg0->state = 0;
+        arg0->f0B = 0;
+        break;
+    }
+}
+
+s32 func_8011EA54(s16 *);
+extern s8 D_80132F20[28];
+
+/* The sub-record at 0x440 of the record, as func_8011D240 uses it (PS1-layout: offsets from 0x440 in the comments). */
+typedef struct {
+    StgPos pos;      /* 0x00 */
+    u8 pad8[0x90];
+    s16 f98;         /* 0x98 */
+    u8 f9A;          /* 0x9A */
+    u8 f9B;          /* 0x9B */
+    s16 f9C;         /* 0x9C */
+    u8 pad9E[0x6];
+    s16 fA4;         /* 0xA4 */
+    s16 fA6;         /* 0xA6 */
+    StgPos fA8;      /* 0xA8 */
+    VECTOR fB0;      /* 0xB0 */
+    s16 fC0;         /* 0xC0 */
+    u8 padC2[0x2];
+    s16 fC4;         /* 0xC4 */
+} StgChaseSub;
+PS1_LAYOUT(StgChaseSub, 0xC8);
+
+/* The shot object func_80031518 hands out, as func_8011D240 fills it (PS1-layout: offsets in the comments). */
+typedef struct {
+    u8 f00;          /* 0x00 */
+    u8 pad01;
+    u8 f02;          /* 0x02 */
+    u8 f03;          /* 0x03 */
+    u8 pad04[0x84];
+    s32 f88;         /* 0x88 */
+    MATRIX f8C;      /* 0x8C */
+    StgPos fAC;      /* 0xAC */
+} StgChaseShot;
+PS1_LAYOUT(StgChaseShot, 0xB4);
+
+void func_8011D240(StgRec *arg0) {
+    StgChaseSub *sub;
+    SVECTOR v;
+    StgChaseShot *o; /* the player record is read through ((PL_WORK *)D_800B51B0) at each use: a PL_WORK * local takes another saved register */
+    s32 step;
+    u16 py; /* matching form: an unsigned halfword local gives the lhu/sh/sll of the original (a signed one sign-extends) */
+    s32 t;
+    s32 k;
+    s32 x; /* matching forms: x, y, z are word locals so the three halfword loads are lh, as in the original (a direct halfword copy compiles to lhu) */
+    s32 y;
+    s32 z;
+
+    sub = (StgChaseSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+    default:
+        sub->fA4 = 0;
+        sub->fA6 = 0;
+        arg0->state = arg0->state + 1;
+        return;
+    case 1:
+        sub->pos = ((PL_WORK *)D_800B51B0)->pos;
+        arg0->state = arg0->state + 1;
+        return;
+    case 2:
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)sub, arg0->f56 & 0xFFF, 0x80);
+        if (step != 0) {
+            arg0->f56 = arg0->f56 + step;
+            return;
+        }
+        if (!(rand() & 3)) {
+            func_8001A050(0x200, &arg0->pos);
+        }
+        sub->f98 = 1;
+        sub->f9A = 0x11;
+        sub->f9B = 0;
+        arg0->state = arg0->state + 1;
+        return;
+    case 3:
+        if (arg0->fA4 >= 0x10) {
+            arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0x80);
+            if (arg0->fA4 == 0x10) {
+                func_8001A050(0x1EE, &arg0->pos);
+                v.vx = sub->pos.x - arg0->pos.x;
+                v.vy = sub->pos.y - arg0->pos.y;
+                v.vz = sub->pos.z - arg0->pos.z;
+                SquareRoot0(v.vx * v.vx + v.vy * v.vy + v.vz * v.vz);
+                sub->fA8 = arg0->pos;
+                sub->fC0 = 0;
+                sub->fC4 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)sub, arg0->f56 & 0xFFF, 0x800);
+                return;
+            }
+            sub->fC0 = sub->fC0 + 1;
+            if (sub->fC0 >= 0x14) {
+                sub->fA4 = sub->fA4 + 1;
+                if (func_8011EAC0((s16 *)&arg0->pos) != 0) {
+                    func_8001A050(0x1F0, &arg0->pos);
+                    sub->f98 = 1;
+                    sub->f9A = 0x12;
+                    sub->f9B = 0;
+                    func_800398F8(0x28, 0x64, 0xFA0, (u8 *)&arg0->pos);
+                    sub->f9C = 2;
+                    arg0->state = arg0->state + 1;
+                } else if (sub->fA4 == 2) { /* the three arms repeat the same calls and stores: one shared copy compiles differently (kept apart for the match) */
+                    func_8001A050(0x1EF, &arg0->pos);
+                    sub->f98 = 1;
+                    sub->f9A = 0x13;
+                    sub->f9B = 0;
+                    func_800398F8(0x28, 0x64, 0xFA0, (u8 *)&arg0->pos);
+                    sub->f9C = 2;
+                    arg0->state = 6;
+                } else {
+                    func_8001A050(0x1EF, &arg0->pos);
+                    sub->f98 = 1;
+                    sub->f9A = 0x13;
+                    sub->f9B = 0;
+                    func_800398F8(0x28, 0x64, 0xFA0, (u8 *)&arg0->pos);
+                    sub->f9C = 2;
+                    arg0->state = 5;
+                }
+            }
+            t = sub->fC0;
+            k = 0x14 - t;
+            arg0->f1C = (u32)((sub->pos.x * t + sub->fA8.x * k) / 20) << 0x10;
+            arg0->f24 = (u32)((sub->pos.z * t + sub->fA8.z * k) / 20) << 0x10;
+            arg0->f20 = (t * 0x70000) * t - t * 0x8C0000 + 0xFFFF0000;
+            x = *(s16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the high halfword of f1C */
+            y = *(s16 *)((u8 *)arg0 + 0x22); /* PS1-layout: the high halfword of f20 */
+            z = *(s16 *)((u8 *)arg0 + 0x26); /* PS1-layout: the high halfword of f24 */
+            arg0->pos.x = x;
+            arg0->pos.y = y;
+            arg0->pos.z = z;
+            return;
+        }
+        if (func_8011EA54((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
+            sub->pos = ((PL_WORK *)D_800B51B0)->pos;
+        } else {
+            sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
+            sub->fB0.vy = ((PL_WORK *)D_800B51B0)->pos.y;
+            sub->fB0.vz = 0x400 - ((PL_WORK *)D_800B51B0)->pos.z;
+            VectorNormalS(&sub->fB0, &v);
+            sub->pos.x = ((PL_WORK *)D_800B51B0)->pos.x + ((v.vx * 0x19) >> 10);
+            sub->pos.y = ((PL_WORK *)D_800B51B0)->pos.y + ((v.vy * 0x19) >> 10);
+            sub->pos.z = ((PL_WORK *)D_800B51B0)->pos.z + ((v.vz * 0x19) >> 10);
+        }
+        py = arg0->pos.y + D_80132F20[arg0->fA4];
+        arg0->pos.y = py;
+        arg0->f20 = (u32)py << 0x10;
+        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)sub, arg0->f56 & 0xFFF, 0x80);
+        return;
+    case 4:
+        if (arg0->fA4 < 0x18) {
+            o = (StgChaseShot *)func_80031518();
+            if (o != NULL) {
+                o->f00 = 1;
+                o->f02 = 0x33;
+                o->f03 = 0xFF;
+                o->f88 = arg0->f88;
+                o->fAC = *(StgPos *)((u8 *)arg0 + 0x1F8); /* PS1-layout */
+                o->fAC.w = 0xF;
+                o->f8C = *(MATRIX *)((u8 *)arg0 + 0x420); /* PS1-layout */
+            }
+        }
+        if (func_8011F150(arg0, -5) != 0) {
+            if (arg0->fA7 < 0) {
+                sub->f98 = 1;
+                sub->f9A = 0;
+                sub->f9B = 0;
+                sub->f9C = 0;
+                arg0->state = 0xF;
+            }
+        }
+        return;
+    case 5:
+        if (func_8011EA54((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
+            sub->pos = ((PL_WORK *)D_800B51B0)->pos;
+        } else {
+            sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
+            sub->fB0.vy = ((PL_WORK *)D_800B51B0)->pos.y;
+            sub->fB0.vz = 0x400 - ((PL_WORK *)D_800B51B0)->pos.z;
+            VectorNormalS(&sub->fB0, &v);
+            sub->pos.x = ((PL_WORK *)D_800B51B0)->pos.x + ((v.vx * 0x19) >> 10);
+            sub->pos.y = ((PL_WORK *)D_800B51B0)->pos.y + ((v.vy * 0x19) >> 10);
+            sub->pos.z = ((PL_WORK *)D_800B51B0)->pos.z + ((v.vz * 0x19) >> 10);
+        }
+        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)sub, arg0->f56 & 0xFFF, 0x80);
+        func_8011F150(arg0, 0);
+        if (arg0->fA7 < 0) {
+            sub->f98 = 1;
+            sub->f9B = 0x10;
+            sub->f9A = 0;
+            arg0->state = 3;
+        }
+        return;
+    case 6: /* the tail below repeats case 5's (a shared tail compiles differently, kept apart for the match) */
+        sub->pos.y = -1;
+        sub->pos.x = 0;
+        sub->pos.z = 0x400;
+        arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)sub, arg0->f56 & 0xFFF, 0x80);
+        func_8011F150(arg0, 0);
+        if (arg0->fA7 < 0) {
+            sub->f98 = 1;
+            sub->f9B = 0x10;
+            sub->f9A = 0;
+            arg0->state = 3;
+        }
+        return;
+    case 7: /* empty arms keep the jump table at 16 entries */
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+        break;
+    case 15:
+        arg0->f09 = 1;
+        arg0->state = 0;
+        arg0->f0B = 0;
+        break;
+    }
+}
 
 void func_8011DA38(StgRec *arg0) {
     StgSub440 *sub;

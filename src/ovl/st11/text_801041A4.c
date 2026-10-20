@@ -720,10 +720,104 @@ void func_801076A8(ObjHdr *arg0) {
     func_80051BAC((u8 *)r);
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801076F8);
-
+void func_8002F9C4(u8 *, u8 *);
 void func_80107DBC(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
+extern s8 D_800B56B7;
+extern s8 D_800B56B8;
+extern u8 D_8010A484[];
+
+void func_801076F8(StgRec *arg0) {
+    SVECTOR rot;
+    VECTOR scale;
+    MATRIX *m;
+    u32 a; /* a, b, c: one load of each position word; written out twice the original's loads are duplicated */
+    u32 b;
+    u32 c;
+
+    arg0->fC4 = 0;
+    *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f06 |= 0x20;
+    arg0->f78 = (s32)PS1_A(D_8010A484); /* stored after the flag bytes, not first: the register allocation of the original needs this order */
+    if (arg0->f03 & 0x40) {
+        rot.vx = arg0->f66;
+    } else {
+        Nearobj_mask_clear(arg0->f0D);
+        rot.vx = func_80039B80();
+    }
+    rot.vy = arg0->f64 & 0xFFF; /* vy before vz: the other order leaves a nop in the load delay */
+    rot.vz = 0;
+    if (arg0->f03 & 0x40) { /* the same two lines as case 1 below, kept apart: cc1 does not merge them in the original */
+        rot.vx += ((rand() & 7) - 4) * 2;
+        rot.vy += ((rand() & 7) - 4) * 2;
+    } else {
+        switch (D_800B56B8) {
+        case 0:
+            rot.vx += ((rand() & 3) - 2) * 2;
+            rot.vy += ((rand() & 3) - 2) * 2;
+            break;
+        case 1:
+            rot.vx += ((rand() & 7) - 4) * 2;
+            rot.vy += ((rand() & 7) - 4) * 2;
+            break;
+        case 2: /* empty label that shares the default arm: gives cc1 the compare tree of the original */
+        default:
+            rot.vx += ((rand() & 0xF) - 8) * 2;
+            rot.vy += ((rand() & 0xF) - 8) * 2;
+            break;
+        }
+    }
+    m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ(&rot, m);
+    scale.vy = 0x1000; /* y, z, x: the store order of the original */
+    scale.vz = 0x1000;
+    scale.vx = 0x1000;
+    ScaleMatrix(m, &scale);
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = -0x1000;
+    ApplyMatrix(m, &rot, &scale);
+    if (!(arg0->f03 & 0x40) && (D_800B56B7 >= 3)) {
+        arg0->f44 = (u32)(scale.vx * 0xF) >> 1;
+        arg0->f46 = (u32)(scale.vy * 0xF) >> 1;
+        arg0->f48 = (u32)(scale.vz * 0xF) >> 1;
+    } else {
+        arg0->f44 = (u32)(scale.vx * 0x19) >> 2;
+        arg0->f46 = (u32)(scale.vy * 0x19) >> 2;
+        arg0->f48 = (u32)(scale.vz * 0x19) >> 2;
+    }
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f7C = 0;
+    if (arg0->f03 & 0x40) {
+        arg0->f1C += arg0->f44 * 0x1C0;
+        arg0->f20 += arg0->f46 * 0x1C0;
+        arg0->f24 += arg0->f48 * 0x1C0;
+    }
+    a = (u32)arg0->f1C >> 16;
+    b = (u32)arg0->f20 >> 16;
+    c = (u32)arg0->f24 >> 16;
+    arg0->pos.x = a;
+    *(u16 *)((u8 *)arg0 + 0xAC) = a; /* PS1-layout: fAC and fAD as one halfword */
+    arg0->pos.y = b;
+    arg0->fAE = b;
+    arg0->pos.z = c;
+    arg0->fB0 = c;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->fB4 = 0x02808080;
+    arg0->f02 = 0x82;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f02 = 0x2E;
+    arg0->f0B = func_80037634((u8 *)D_800B51B0, 2);
+    arg0->f08 += 1;
+    func_80107DBC(arg0, 0);
+    Stg_near_obj_register(arg0);
+    func_8001A050(0x120, &arg0->pos);
+}
+
 void func_80107B00(StgRec *r) {
     u16 x;
     u16 y;

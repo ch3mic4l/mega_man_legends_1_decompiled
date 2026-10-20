@@ -64,7 +64,133 @@ extern u32 D_8011B954[];
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B978[];
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_80109334);
+void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
+void func_8010976C(u8 *, StgTabRec *);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
+void func_80032488(void *rec);
+extern u8 D_800C4C48[];
+
+void func_80109334(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTabRec *t;
+    u8 *sc;
+    s32 a;
+    s32 v;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    sc = D_800C4C48;
+    arg0->fAD = arg0->fAC;
+    t = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E, then f15E is stored on top; both stores stay for the match */
+        arg0->f15E = 0x4210;
+        arg0->fAC = 1;
+        arg0->f78 = 0;
+        arg0->fAD = 0xFF;
+        t->f02 = 0;
+        func_8010971C(arg0, (StgInitA *)t, 5);
+        func_80109744(arg0, (StgInitB *)t, 5);
+        arg0->f08 += 1;
+        break;
+    case 1:
+        if (arg0->fA4 == 0x1D) {
+            func_8010971C(arg0, (StgInitA *)t, 6);
+            arg0->fAD = 0xFF;
+            t->f02 = 0x1D;
+            arg0->f08 += 1;
+        }
+        break;
+    case 2:
+        arg0->fAD = 0xFF;
+        v = *(s32 *)(sc + 0x10); /* PS1-layout */
+        if (v == 0x32) {
+            func_80109744(arg0, (StgInitB *)t, 0xA);
+        } else if (v == 0x5A) {
+            func_8010971C(arg0, (StgInitA *)t, 0);
+            func_80109744(arg0, (StgInitB *)t, 6);
+            arg0->f08 += 1;
+        } else if (v == 0xA0) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 3:
+        switch (sc[9]) { /* PS1-layout: scene byte +9 */
+        case 1:
+            break;
+        case 2:
+            if (*(s32 *)(sc + 0x10) == 1) { /* PS1-layout */
+                arg0->fAC = 2;
+                t->f02 = 0;
+                func_80109744(arg0, (StgInitB *)t, 0);
+                arg0->f08 += 1;
+            }
+            break;
+        }
+        break;
+    case 4:
+        switch (*(s32 *)(sc + 0x10)) { /* PS1-layout */
+        case 0xA:
+            func_8010971C(arg0, (StgInitA *)t, 7);
+            func_80109744(arg0, (StgInitB *)t, 7);
+            break;
+        case 0x3C:
+            func_8010971C(arg0, (StgInitA *)t, 8);
+            func_80109744(arg0, (StgInitB *)t, 8);
+            break;
+        case 0x82:
+            func_8010971C(arg0, (StgInitA *)t, 2);
+            func_80109744(arg0, (StgInitB *)t, 2);
+            arg0->fAC = 3;
+            t->f02 = 0;
+            arg0->f08 += 1;
+            break;
+        }
+        break;
+    case 5:
+        if (sc[9] == 2) { /* PS1-layout: scene byte +9 */
+            v = *(s32 *)(sc + 0x10); /* PS1-layout */
+            if (v == 0x96) {
+                func_8010971C(arg0, (StgInitA *)t, 8);
+                func_80109744(arg0, (StgInitB *)t, 8);
+            } else if (v == 0xC8) {
+                func_8010971C(arg0, (StgInitA *)t, 2);
+                func_80109744(arg0, (StgInitB *)t, 2);
+            }
+        } else if (sc[9] == 3) {
+            if (*(s32 *)(sc + 0x10) == 1) { /* PS1-layout */
+                arg0->fAC = 4;
+                t->f02 = 0;
+                arg0->f08 += 1;
+            }
+        }
+        break;
+    case 6:
+        v = *(s32 *)(sc + 0x10); /* PS1-layout */
+        if (v == 1) {
+            func_8010971C(arg0, (StgInitA *)t, 9);
+            func_80109744(arg0, (StgInitB *)t, 9);
+        } else if (v == 0x3C) {
+            func_8010971C(arg0, (StgInitA *)t, 4);
+            func_80109744(arg0, (StgInitB *)t, 4);
+        }
+        break;
+    }
+    func_8010976C((u8 *)arg0, t);
+    a = (u8)arg0->fAC;
+    if (a != arg0->fAD) {
+        func_800322A8((u8 *)arg0, a, t->f02);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 extern u32 D_8011BA68[];
 void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2) {
@@ -154,9 +280,6 @@ void func_801098F4(void *arg0, void *arg1) {
 
 extern s32 D_800C4C58;
 extern u8 D_800C4C51;
-extern u8 D_800C4C48[];
-void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 /* A step of a stage-17 object, run when the scene byte D_800C4C51 is 2: the three position blocks are saved (pos2, fix2, rot2). When the scene word D_800C4C58 is 1 the object is
  * (re)started (flag bit 2, func_8002F9C4, size words 0x02000200/0x200/0x4210, motion cleared, both text cursors of the sub-record at +0x4E0 reset, animation 5); for 0x16..0x3D and

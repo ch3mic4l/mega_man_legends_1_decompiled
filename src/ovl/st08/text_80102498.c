@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
+#include "bearing.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
@@ -117,7 +118,188 @@ extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void func_801023A4(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80102498);
+void func_8001E6C0(s32, s32, s32);
+void func_80039E50(void);
+void func_80039FFC(s32 *, s32, s32, s32);
+void func_80053AA4(s32);
+extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u32 D_80098A58;
+u32 func_8003A13C(void);
+
+void func_80102498(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *obj = D_800BC730; /* PS1-layout */
+    StgRec *rec = PS1_P(StgRec, arg0->f24);
+    StgRec *aux = PS1_P(StgRec, arg0->f28);
+    s32 sp10[4]; /* declared before sp20: the stack slots follow the declaration order; func_80039FFC reads four words */
+    StgPos sp20;
+
+    switch (arg0->f05) {
+    case 0:
+        sp20 = rec->pos;
+        sp10[0] = rec->pos.x;
+        sp10[1] = rec->pos.y - 0x92;
+        sp10[2] = rec->pos.z;
+        PS1_RESIDUE(sp10[3]);
+        func_80039FFC(sp10, 0xD4, func_80031198((SVECTOR *)&sp20, (SVECTOR *)&pl->pos), 0);
+        pl->f00 &= 0xFD;
+        arg0->f05++;
+        break;
+    case 1: {
+        s32 t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->savedPos, rec->f56, 0x80);
+        rec->f56 = (u16)rec->f56 + t;
+        if (func_8003A13C() == 0 && (s16)t == 0) {
+            rec->f0D = 9;
+            rec->f0E = 1;
+            arg0->f10 = 0x10;
+            arg0->f05++;
+        }
+        break;
+    }
+    case 2:
+        if (--arg0->f10 == 0) {
+            func_80053A08(0, 0x1B);
+            arg0->f05++;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            rec->f0D = 5;
+            rec->f0E = 1;
+            arg0->f10 = 0x22;
+            arg0->f05++;
+        }
+        break;
+    case 4:
+        if (--arg0->f10 == 0) {
+            func_80039E50();
+            rec->f56 = 0xA78;
+            rec->f0D = 6;
+            rec->f0E = 1;
+            rec->pos.x = -0x4CE;
+            rec->pos.z = 0x71C;
+            /* one shifted value stored to both words (separate expressions reload the position after the first store) */
+            ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x = (u32)(s32)rec->pos.x << 0x10;
+            ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z = (u32)(s32)rec->pos.z << 0x10;
+            pl->savedPos.x = -0x514;
+            pl->savedPos.z = 0x692;
+            pl->f00 |= 2;
+            pl->fBD |= 0x10;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 0x10;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 0x10;
+            pl->savedRot.y = func_80031198((SVECTOR *)&pl->savedPos, (SVECTOR *)&rec->pos);
+            func_8001E6C0(0, 0, 0);
+            *(s32 *)(obj + 0x10) = 0xFC9B0000; /* PS1-layout */
+            *(s32 *)(obj + 0x14) = 0xFD2F0000; /* PS1-layout */
+            *(s32 *)(obj + 0x18) = 0x073C0000; /* PS1-layout */
+            *(s32 *)(obj + 0x40) = 0x0BA90000; /* PS1-layout */
+            *(s32 *)(obj + 0x44) = 0x00F00000; /* PS1-layout */
+            *(s32 *)(obj + 0x48) = 0; /* PS1-layout */
+            arg0->f10 = 0x3C;
+            arg0->f05++;
+        }
+        break;
+    case 5:
+        if (--arg0->f10 == 0) {
+            rec->f0D = 7;
+            rec->f0E = 1;
+            arg0->f10 = 0x2D;
+            arg0->f05++;
+        }
+        break;
+    case 6:
+        if (--arg0->f10 == 0) {
+            rec->f0D = 9;
+            rec->f0E = 1;
+            arg0->f10 = 0x14;
+            arg0->f05++;
+        }
+        break;
+    case 7:
+        if (--arg0->f10 == 0) {
+            func_80053A08(0, 0x1C);
+            rec->f0D = 0xA;
+            rec->f0E = 1;
+            arg0->f05++;
+        }
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            rec->f0D = 0xD;
+            rec->f0E = 1;
+            arg0->f10 = 0xA;
+            arg0->f05++;
+        }
+        break;
+    case 9: {
+        s32 t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->savedPos, rec->f56, 0x80);
+        rec->f56 = (u16)rec->f56 + t;
+        if ((s16)t == 0) {
+            func_80053A08(0, 0x24);
+            rec->f0D = 8;
+            rec->f0E = 1;
+            arg0->f05++;
+        }
+        break;
+    }
+    case 10:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80031824((u8 *)aux);
+            *(s32 *)(obj + 0x10) = 0xFAD20000; /* PS1-layout */
+            *(s32 *)(obj + 0x14) = 0xFD8F0000; /* PS1-layout */
+            *(s32 *)(obj + 0x18) = 0x06A10000; /* PS1-layout */
+            *(s32 *)(obj + 0x40) = 0x09F90000; /* PS1-layout */
+            *(s32 *)(obj + 0x44) = 0x00400000; /* PS1-layout */
+            *(s32 *)(obj + 0x48) = 0x01500000; /* PS1-layout */
+            rec->pos.x = -0x4B0;
+            rec->pos.z = 0x5DC;
+            ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
+            ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10;
+            sp20.x = -0xF9E;
+            sp20.y = -0x2F0;
+            sp20.z = -0x1E0;
+            rec->f56 = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&sp20);
+            rec->f44 = 0x320;
+            rec->f0D = 2;
+            rec->f0E = 1;
+            pl->fBD |= 0x10;
+            pl->savedRot.y = func_80031198((SVECTOR *)&pl->savedPos, (SVECTOR *)&rec->pos);
+            arg0->f05++;
+        }
+        break;
+    case 11:
+        if (rec->pos.x < -0xC1C) {
+            rec->f56 = 0;
+            arg0->f05++;
+        } else {
+            pl->fBD |= 0x10;
+            pl->savedRot.y = func_80031198((SVECTOR *)&pl->savedPos, (SVECTOR *)&rec->pos);
+        }
+        break;
+    case 12:
+        if (rec->pos.z < -0x190) {
+            rec->f56 = 0xC00;
+            arg0->f05++;
+        }
+        break;
+    case 13:
+        if (rec->pos.x >= -0x7CF) {
+            func_80031824((u8 *)rec);
+            arg0->f05 = 0;
+            arg0->f04++;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0 && arg0->f04 == 1) {
+        if (arg0->f05 < 5) {
+            func_80039E50();
+        }
+        func_80053AA4(0);
+        D_80118514 = 1;
+        arg0->f05 = 0;
+        arg0->f04++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80102A24);
 
@@ -749,7 +931,6 @@ void func_80104458(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80104544(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
@@ -973,7 +1154,6 @@ void func_80104D44(StgRec *arg0) {
     sub->cnt++;
 }
 
-u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80104EA4(StgRec *arg0) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
@@ -1144,7 +1324,97 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801054FC);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801055A4);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105718);
+extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */
+
+void func_80105718(StgRec *arg0) {
+    StgPos sp;
+    u16 ang; /* the halfword is computed into a narrow local first, then stored (the plain in-place update loads the angle after the scale) */
+    u8 *tail = (u8 *)arg0 + 0x348; /* PS1-layout: the flag/counter sub-record at 0x348, its flag word at +8 */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    if (SCENE_STATE_BYTE == 5) {
+        switch ((s8)arg0->f0F) {
+        case 0:
+            ((StgMove *)arg0)->pos.x -= 0xA;
+            if (((StgMove *)arg0)->pos.x < -0x100) {
+                arg0->f0E = 0;
+                arg0->f0F++;
+            }
+            break;
+        case 1:
+            arg0->f0E++;
+            ((StgMove *)arg0)->pos.x = ((rcos(((s8)arg0->f0E * 128) + 0x400) * 0x28) >> 0xC) - 0x100;
+            ((StgMove *)arg0)->pos.z = ((rsin((s32)((u32)((s8)arg0->f0E + 8) << 7)) * 0x28) >> 0xC) + 0x300;
+            *(u16 *)((u8 *)arg0 + 0x34A) -= 0x80; /* PS1-layout: sub.f2 and sub.cnt */
+            if ((s8)arg0->f0E >= 0x10) {
+                *(u16 *)((u8 *)arg0 + 0x34A) = 0xC00; /* PS1-layout */
+                ((StgMove *)arg0)->pos.z = 0x2D8;
+                arg0->f0F++;
+            }
+            break;
+        case 2:
+            ((StgMove *)arg0)->pos.x += 0xA;
+            if (((StgMove *)arg0)->pos.x > 0x100) {
+                arg0->f0E = 0;
+                arg0->f0F++;
+            }
+            break;
+        case 3:
+            arg0->f0E++;
+            ((StgMove *)arg0)->pos.x = ((rcos(((s8)arg0->f0E * 128) + 0xC00) * 0x28) >> 0xC) + 0x100;
+            ((StgMove *)arg0)->pos.z = ((rsin((s32)((u32)((s8)arg0->f0E + 0x18) << 7)) * 0x28) >> 0xC) + 0x300;
+            *(u16 *)((u8 *)arg0 + 0x34A) -= 0x80; /* PS1-layout */
+            if ((s8)arg0->f0E >= 0x10) {
+                *(u16 *)((u8 *)arg0 + 0x34A) = 0x400; /* PS1-layout */
+                ((StgMove *)arg0)->pos.z = 0x328;
+                arg0->f0F = 0;
+            }
+            break;
+        }
+        /* the z word is stored before y: a fixed store order kept for the match */
+        ((StgMove *)arg0)->fix.x = (u32)(s32)((StgMove *)arg0)->pos.x << 0x10;
+        ((StgMove *)arg0)->fix.z = (u32)(s32)((StgMove *)arg0)->pos.z << 0x10;
+        ((StgMove *)arg0)->fix.y = (u32)(s32)((StgMove *)arg0)->pos.y << 0x10;
+        ((StgMove *)arg0)->rot = *(StgPos *)tail;
+        if (arg0->f0D != 0) {
+            arg0->f0D--;
+            if (arg0->f0D & 1) {
+                ang = ((StgMove *)arg0)->rot.y + 0x100 + ((arg0->f03 ^ 1) * 0x30);
+            } else {
+                ang = ((StgMove *)arg0)->rot.y - 0x100 - ((arg0->f03 ^ 1) * 0x30);
+            }
+            ((StgMove *)arg0)->rot.y = ang;
+        }
+        if (*(u32 *)(tail + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
+            if (arg0->f03 == 0) {
+                u8 *p = D_800C4C48 + 0xA; /* PS1-layout */
+                s32 n = *p + 1; /* the plain sum loads the second byte before the first */
+                *p = D_800C4C48[0xB] + n; /* PS1-layout */
+            } else {
+                u8 *p = D_800C4C48 + 0xA; /* PS1-layout */
+                s32 n; /* the plain difference folds into *p - (the second byte + 1) */
+                if (*p < 2) {
+                    *p = 0;
+                } else {
+                    n = *p - 1;
+                    *p = n - D_800C4C48[0xB]; /* PS1-layout */
+                }
+            }
+            arg0->f0D = 0x10;
+        }
+    } else {
+        arg0->f0D = 0;
+        ((StgMove *)arg0)->rot = *(StgPos *)tail;
+    }
+    sp = ((StgMove *)arg0)->pos;
+    sp.y -= 0x28;
+    func_800341BC((u8 *)&sp, 0x4B, 0, 0x8000, arg0->f01, tail + 8, 0x04800000, 0, 0x80); /* PS1-layout: tail + 8 is the flag word at 0x350 */
+    *(u32 *)(tail + 8) = 0; /* PS1-layout */
+    func_80032488(arg0);
+    func_8002C8CC((u8 *)arg0, 0x50, 0x200, 0);
+}
 
 extern u32 D_80113AAC[];
 

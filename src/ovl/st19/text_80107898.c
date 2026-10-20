@@ -224,7 +224,165 @@ void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80107898);
+void func_80107DD4(void *);
+s32 func_80108CAC(StgPos, StgPos, s32, s32);
+extern u32 D_80117E8C[];
+
+/* The script state at the record's tail from +0x348 (PS1-layout, the bytes after StgSub): the table pointer at +0xC, the script cursor (a PS1 address) at +0x10,
+ * a flag byte at +0x14, the timer at +0x16, the target halfwords at +0x1C..+0x20, a table entry address at +0x2C and its enable halfword at +0x30, a word at +0x34. */
+typedef struct {
+    u16 f00;
+    u8 pad02[2];
+    u16 f04;
+    u8 pad06[6];
+    u32 table;      /* 0x0C, address of a table of script addresses */
+    u32 cur;        /* 0x10, script cursor (PS1 address) */
+    u8 flags;       /* 0x14 */
+    u8 pad15;
+    s16 timer;      /* 0x16 */
+    u8 pad18[4];
+    s16 tx;         /* 0x1C */
+    s16 ty;         /* 0x1E */
+    s16 tz;         /* 0x20 */
+    u8 pad22[0xA];
+    u32 ent;        /* 0x2C */
+    s16 on;         /* 0x30 */
+    u8 pad32[2];
+    u32 word34;     /* 0x34 */
+} StgScr348;
+PS1_LAYOUT(StgScr348, 0x38);
+
+/* Fetch the next script byte: read the cursor, step it, read the byte. Inlined, so every fetch has its own pointer register (one shared pointer
+ * variable takes a0 instead of the v0/v1 of the original). */
+static inline u32 Scr_next(StgScr348 *sc) {
+    u8 *q = PS1_P(u8, sc->cur);
+    sc->cur = PS1_A(q + 1); /* PS1-layout: script byte stream */
+    return *q;
+}
+#define SCR_NEXT(sc) Scr_next(sc)
+
+void func_80107898(StgRec *arg0) {
+    StgScr348 *sc = (StgScr348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *q;
+    u32 op;
+    u32 v;
+
+    for (;;) {
+        {
+            u8 *opp = PS1_P(u8, sc->cur);
+            sc->cur = PS1_A(opp + 1); /* PS1-layout: script byte stream */
+            op = *opp; /* not Scr_next: a u8 result is masked again and a u32 one is copied */
+        }
+        if (!(op & 0x80)) {
+            arg0->f09 = op;
+        }
+        switch (op) {
+        case 1:
+            arg0->fAC = SCR_NEXT(sc);
+            sc->timer = (u32)SCR_NEXT(sc) << 4;
+            arg0->f09 = 1;
+            break;
+        case 2: {
+            u8 a = *PS1_P(u8, sc->cur); /* matching form: a byte; a u32 local changes 169 listing lines and shrinks the function from 1340 to 1336 bytes */
+            if (a != 3 || (u8)arg0->fAC == 0) {
+                arg0->fAC = a;
+            }
+            q = PS1_P(u8, sc->cur);
+            sc->cur = PS1_A(q + 2); /* PS1-layout: script byte stream */
+            sc->ent = PS1_A(&D_80117E8C[q[1]]); /* PS1-layout: script byte stream */
+            sc->on = 1;
+            arg0->f09 = 2;
+            sc->timer = 0;
+            break;
+        }
+        case 3:
+            if (func_80108CAC(pl->pos, arg0->pos, 0x64, 0x64) & 0xFF) {
+                sc->cur += 5;
+                func_80107898(arg0);
+                return;
+            }
+            arg0->fAC = SCR_NEXT(sc);
+            arg0->f44 = (s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14;
+            sc->tx = sc->f00 + ((s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14);
+            sc->ty = sc->f04 + ((s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14);
+            arg0->f09 = 3;
+            break;
+        case 9:
+            arg0->fAC = SCR_NEXT(sc);
+            arg0->f44 = (s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14;
+            sc->tx = pl->pos.x + ((s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14);
+            sc->ty = pl->pos.z + ((s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14);
+            arg0->f09 = 3;
+            break;
+        case 4:
+            arg0->fAC = SCR_NEXT(sc);
+            arg0->f44 = (s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14;
+            sc->timer = (u32)SCR_NEXT(sc) << 3;
+            arg0->f09 = 4;
+            break;
+        case 5:
+            func_8001A050(0x1AD, &arg0->pos);
+            func_8001A050(0x1AE, &arg0->pos);
+            arg0->f09 = 5;
+            arg0->state = 0;
+            break;
+        case 6:
+            arg0->f09 = 6;
+            arg0->state = 0;
+            break;
+        case 7:
+            arg0->fAC = SCR_NEXT(sc);
+            v = SCR_NEXT(sc); /* read before the f09 store, as the original orders them */
+            arg0->f09 = 7;
+            arg0->f64 = v;
+            break;
+        case 8:
+            arg0->fAC = SCR_NEXT(sc);
+            arg0->f44 = (s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14;
+            sc->tx = (u32)SCR_NEXT(sc) << 3;
+            sc->ty = rand() & 0x3F;
+            sc->tz = rand() & 0x3F;
+            sc->ent = PS1_A(&D_80117E8C[SCR_NEXT(sc)]);
+            sc->on = 1;
+            arg0->f09 = 8;
+            arg0->state = 0;
+            break;
+        case 0x90: {
+            u8 *rel = PS1_P(u8, sc->cur); /* a block-local pointer: the shared q takes the other register pair */
+            sc->cur = PS1_A(rel + *(s8 *)rel);
+            break;
+        }
+        case 0x92:
+            sc->word34 = 0x04800001;
+            sc->flags |= 2;
+            break;
+        case 0x93:
+            sc->word34 = 0x05800001;
+            sc->flags |= 2;
+            break;
+        case 0x94:
+            sc->word34 = 0x04800000;
+            sc->flags &= 0xFD;
+            break;
+        case 0x95:
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            break;
+        case 0x91:
+            sc->cur = ((u32 *)PS1_P(u8, sc->table))[rand() & 3];
+            break;
+        default:
+            break;
+        }
+        q = PS1_P(u8, sc->cur);
+        if (*q & 0x40) {
+            sc->cur = PS1_A(q + 1); /* PS1-layout: script byte stream */
+            arg0->f08++;
+            func_80107DD4(arg0);
+            return;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80107DD4);
 
@@ -336,7 +494,6 @@ void func_801086F0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108750);
 
-s32 func_80108CAC(StgPos, StgPos, s32, s32);
 extern u8 D_80117C54[];
 extern u8 D_80117C74[];
 extern u8 D_80117C94[];

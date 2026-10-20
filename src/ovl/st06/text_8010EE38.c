@@ -112,7 +112,99 @@ void func_8010F850(StgRec *arg0) {
     arg0->f32C = arg0->f32C | 0x81;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F8B0);
+/* Step of a stage object with the flag group at +0x328 (flags f04, timer f08, direction byte f3D): counts the animation timer at f332 down (sound 0xEA
+ * when it runs out), turns the object by the direction byte and moves it by 0x100 (0x200 when f03 is set); the move ends (finished) on a tile hit, when the
+ * position leaves the allowed box, or when the floor heights probed 0x6C to either side differ from the one saved at pos2.y (flag 0x80). Finishing restores pos/fix
+ * from pos2/fix2 and clears the state. */
+void func_8010F8B0(StgRec *arg0) {
+    u8 finished = 0; /* matching form: a byte flag; an s32 local changes 17 listing lines and shrinks the function from 1028 to 1020 bytes */
+    StgSub328 *grp = (StgSub328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s32 hit_word;
+    s32 tile_row;
+    StgPos probe;
+    s16 row_a; /* narrow (s16) floor heights: the original extends them at each use; s32 changes the registers */
+    s16 row_b;
+    s16 low;
+
+    arg0->fAC = 1;
+    if (arg0->f332 == 0) {
+        func_8001A050(0xEA, &arg0->pos);
+        arg0->f332 = 9;
+    } else {
+        arg0->f332 = arg0->f332 - 1;
+    }
+    if (grp->f08 != 0) {
+        grp->f08 = grp->f08 - 1;
+        arg0->f56 = (arg0->f56 + grp->f3D * 4) & 0xFFF;
+        if (arg0->f03 == 0) {
+            arg0->f44 = 0x100;
+        } else {
+            arg0->f44 = 0x200;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        hit_word = func_80049C24((u8 *)arg0);
+        if (hit_word != 0 && (tile_row = func_80037BB4(hit_word)) > 0) {
+            finished = 1;
+            grp->f04 |= 0x200;
+        } else if (hit_word != 0 && tile_row == -1) {
+            finished = 1;
+            grp->f04 |= 0x1000;
+        } else if ((u16)(arg0->pos.x + 0x275F) >= 0x52C0) {
+            finished = 1;
+            grp->f04 |= 0x1000;
+        } else if ((u16)(arg0->pos.x + 0x1BFF) < 0x1000 && arg0->pos.z >= 0xF61) {
+            finished = 1;
+            grp->f04 |= 0x1000;
+        } else if ((u16)(arg0->pos.x + 0x275F) < 0xB60 && arg0->pos.z >= 0x401 && arg0->pos.z - arg0->pos.x >= 0x2B61) {
+            finished = 1;
+            grp->f04 |= 0x1000;
+        } else if (grp->f04 & 0x80) {
+            probe = arg0->pos;
+            if ((u16)(arg0->f56 - 0x400) >= 0x800) {
+                probe.z = probe.z - 0x6C;
+            } else {
+                probe.z = probe.z + 0x6C;
+            }
+            row_a = func_80048EA4((u8 *)&probe, NULL, arg0->f46, arg0->f01);
+            /* matching form: the absolute value of the height difference is spelled out as a ?: so the two sign branches stay */
+            if ((row_a - ((StgMove *)arg0)->pos2.y < 0 ? -(row_a - ((StgMove *)arg0)->pos2.y) : row_a - ((StgMove *)arg0)->pos2.y) > 0) {
+                finished = 1;
+                grp->f04 |= 0x1000;
+            } else {
+                probe = arg0->pos;
+                if ((u16)arg0->f56 < 0x800) {
+                    probe.x = probe.x - 0x6C;
+                } else {
+                    probe.x = probe.x + 0x6C;
+                }
+                row_b = func_80048EA4((u8 *)&probe, NULL, arg0->f46, arg0->f01);
+                /* matching form: absolute value spelled out as a ?: (see above) */
+                if ((row_b - ((StgMove *)arg0)->pos2.y < 0 ? -(row_b - ((StgMove *)arg0)->pos2.y) : row_b - ((StgMove *)arg0)->pos2.y) > 0) {
+                    finished = 1;
+                    grp->f04 |= 0x1000;
+                } else if (finished == 0) { /* matching form: always true here, the original tests the flag again */
+                    low = row_a;
+                    if (low > row_b) {
+                        low = row_b;
+                    }
+                    arg0->pos.y = low;
+                    arg0->f20 = (u32)low << 16;
+                }
+            }
+        }
+    } else {
+        arg0->f44 = 0;
+        grp->f04 |= 1;
+    }
+    if (finished != 0) {
+        *(u16 *)((u8 *)grp + 0xA) = 0; /* PS1-layout: StgRec f332 */
+        ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        arg0->f44 = 0;
+        arg0->fAC = 0;
+        grp->f04 = (grp->f04 & 0xFFBF) | 1;
+    }
+}
 
 void func_8010FCB4(StgRec *arg0) {
     s32 pad; /* unused frame local: the original reserves 8 bytes of stack */

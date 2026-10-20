@@ -38,7 +38,204 @@ extern u32 D_8011AF14[];
 void func_80101D10(StgRec *arg0);
 extern u32 D_8011B028[];
 void func_80102FD8(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_801039E0);
+/* The object a swaying part watches (PS1-layout: the byte at 0x09 is its phase, the signed byte at 0x0E a request; only the fields seen). */
+typedef struct {
+    u8 pad0[0x9];
+    u8 f9;          /* 0x09 */
+    u8 padA[0x4];
+    s8 fE;          /* 0x0E */
+    u8 padF;
+} StgSwaySrc;
+PS1_LAYOUT(StgSwaySrc, 0x10);
+
+/* The record handed to func_801039E0 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+typedef struct {
+    u32 src;        /* 0x00, address of a StgSwaySrc (PS1_P) */
+    u16 f4;         /* 0x04, flag bits */
+    u16 f6;         /* 0x06 */
+    u8 pad8[0x6];
+    s16 fE;         /* 0x0E, step counter */
+    s16 f10;        /* 0x10 */
+    s16 f12;        /* 0x12 */
+    s16 f14;        /* 0x14 */
+    s16 f16;        /* 0x16 */
+    u8 pad18[0x4];
+    s16 f1C;        /* 0x1C */
+    u8 pad1E[0x2];
+} StgSwayRec;
+PS1_LAYOUT(StgSwayRec, 0x20);
+
+void func_801039E0(StgRec *arg0, s32 *arg1) {
+    StgSwayRec *st = (StgSwayRec *)arg1;
+
+    if (arg0->f0B != 0 && arg0->f0B < 6 && PS1_P(StgSwaySrc, st->src)->fE > 0) {
+        arg0->f0B = 6;
+    }
+    switch (arg0->f0B) {
+    case 0:
+        arg0->f44 = 0;
+        st->fE = 0;
+        st->f10 = 0;
+        arg0->f0B++;
+        /* fallthrough */
+    case 1:
+        if (PS1_P(StgSwaySrc, st->src)->f9 == 2) {
+            arg0->f0B++;
+        }
+        break;
+    case 2:
+        arg0->pos.z -= 0x80;
+        st->fE++;
+        if (st->fE == 0x60) {
+            arg0->pos.y = 0;
+            switch (arg0->f0C) { /* case 1 and case 2 keep identical bodies apart: the jump table has a separate arm for each */
+            case 1:
+                arg0->pos.z = 0xA00;
+                break;
+            case 0:
+                arg0->pos.z = 0x800;
+                break;
+            case 2:
+                arg0->pos.z = 0xA00;
+                break;
+            case 3:
+            case 4:
+                arg0->pos.z = 0xC00;
+                break;
+            }
+            if (arg0->f0C == 0) {
+                st->fE = 0;
+                st->f10 = 0x10;
+            } else if (arg0->f0C >= 1 && arg0->f0C < 3) {
+                st->fE = 8;
+                st->f10 = 8;
+            } else {
+                st->fE = 0x10;
+                st->f10 = 0;
+            }
+            arg0->f0B++;
+        }
+        break;
+    case 3:
+        if (st->fE != 0) {
+            st->fE--;
+        } else {
+            arg0->f0B++;
+        }
+        break;
+    case 4:
+        arg0->pos.y -= 0x10;
+        if (arg0->pos.y < -0x7FF) {
+            arg0->pos.y = -0x800;
+            arg0->f0B++;
+        } else if (arg0->f46 >= 3) {
+            arg0->f46--;
+        }
+        break;
+    case 5:
+        if (st->f10 == 0) {
+            arg0->f0B = 8;
+        } else {
+            st->f10--;
+        }
+        break;
+    case 6:
+        if (PS1_P(StgSwaySrc, st->src)->fE == 2) {
+            arg0->f0B++;
+        }
+        break;
+    case 7:
+        arg0->pos.y = 0; /* stored, then stored again below: the original does both */
+        switch (arg0->f0C) { /* case 1 and case 2 keep identical bodies apart: the jump table has a separate arm for each */
+        case 1:
+            arg0->pos.z = 0xA00;
+            break;
+        case 0:
+            arg0->pos.z = 0x800;
+            break;
+        case 2:
+            arg0->pos.z = 0xA00;
+            break;
+        case 3:
+        case 4:
+            arg0->pos.z = 0xC00;
+            break;
+        }
+        arg0->pos.y = -0x800;
+        arg0->f0B++;
+        break;
+    case 8:
+        if (PS1_P(StgSwaySrc, st->src)->f9 == 3) {
+            st->fE = 0x80;
+            arg0->f46 = 4;
+            switch (arg0->f0C) {
+            case 0:
+                arg0->f44 = 0;
+                arg0->f48 = 0;
+                break;
+            case 1:
+                arg0->f44 = 4;
+                arg0->f48 = 0;
+                break;
+            case 2:
+                arg0->f44 = -4;
+                arg0->f48 = 4;
+                break;
+            case 3:
+                arg0->f44 = 8;
+                arg0->f48 = 4;
+                break;
+            case 4:
+                arg0->f44 = -8;
+                arg0->f48 = 8;
+                break;
+            }
+            arg0->f0B++;
+        }
+        break;
+    case 9:
+        if (st->fE == 0) {
+            arg0->f44 = 0;
+            arg0->f48 = 0;
+            arg0->f46 = 0;
+            arg0->f0B++;
+        } else {
+            arg0->pos.x += arg0->f44;
+            arg0->pos.y += arg0->f46;
+            arg0->pos.z += arg0->f48;
+            st->fE--;
+        }
+        break;
+    case 10:
+        st->f4 |= 2;
+        arg0->f48 = 0;
+        arg0->f46 = 0;
+        arg0->f44 = 0;
+        st->f16 = 0;
+        st->f14 = 0;
+        st->f12 = 0;
+        st->fE = 0;
+        st->f10 = arg0->f0C * 64; /* a multiply: << 6 re-extends the signed byte (sll 24, sra 18) */
+        arg0->f0B++;
+        break;
+    case 11:
+        if (st->f10 == 0) {
+            func_8001A050(0x1A0, &arg0->pos);
+            arg0->f48 = 0;
+            st->f1C = st->f6 & 0xF00;
+            arg0->f0B = 0;
+            arg0->state++;
+        } else {
+            arg0->f48 = -8;
+            st->f10--;
+        }
+        arg0->pos.z += arg0->f48;
+        break;
+    }
+    arg0->f1C = (u32)(s32)arg0->pos.x << 16;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+}
 
 /* The record handed to func_80103E6C as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
