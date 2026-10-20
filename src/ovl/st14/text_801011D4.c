@@ -332,7 +332,12 @@ extern u8 D_801154C8[];
 extern u8 D_801154D4[];
 void func_80102368(StgRec *arg0);
 
-void func_80101F2C(StgRec *arg0) {
+/* Setup of a stage entry object (the same body as st0e func_80109DEC and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
+ * heading f0F (RotMatrixYXZ) and registers the object (func_8002F9C4). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
+ * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
+ * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
+ * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified, so it keeps its address name. */
+void func_80101F2C(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
@@ -347,50 +352,50 @@ void func_80101F2C(StgRec *arg0) {
     u8 *pos;
 
     /* matching form: the matrix at 0x18 is set through words; equivalent named matrix-component stores change 43 listing lines and grow the function by 20 bytes */
-    *(u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */ = 0x1000;
-    arg0->f20 = 0x1000;
-    arg0->f28 = 0x1000;
-    arg0->f1C = 0;
-    arg0->f24 = 0;
-    arg0->f2C = 0;
-    arg0->f30 = 0;
-    arg0->f34 = 0;
+    *(u32 *)((u8 *)obj + 0x18) /* PS1-layout */ = 0x1000;
+    obj->f20 = 0x1000;
+    obj->f28 = 0x1000;
+    obj->f1C = 0;
+    obj->f24 = 0;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
     /* matching form: the two halfword clears repeat part of the word clears above; dropping them changes 36 listing lines and shrinks the function by 8 bytes */
-    *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
-    arg0->f00 |= 6;
-    *(s16 *)((u8 *)arg0 + 0x32) = (s32)((u32)arg0->f0F << 0x18) >> 0x14; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x30) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+    *(s16 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+    obj->f00 |= 6;
+    *(s16 *)((u8 *)obj + 0x32) = (s32)((u32)obj->f0F << 0x18) >> 0x14; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x30) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     pl = (PL_WORK *)D_800B51B0;
-    p2c = (u8 *)arg0 + 0x2C; /* PS1-layout: f2C and the halfword at +0x32 */
+    p2c = (u8 *)obj + 0x2C; /* PS1-layout: f2C and the halfword at +0x32 */
     if (Game_stage[0] == 0xE) {
-        func_8002F9C4((u8 *)arg0, NULL);
+        func_8002F9C4((u8 *)obj, NULL);
     } else {
-        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 0xC); /* PS1-layout */
+        func_8002F9C4((u8 *)obj, (u8 *)obj + 0xC); /* PS1-layout */
     }
-    arg0->f0B = arg0->f0D;
+    obj->f0B = obj->f0D;
     if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
-        arg0->f10 = (s32)PS1_A(D_801154C8);
-        if ((arg0->f05 & 0xF) != 0 || *(flag = D_800C1CA4) /* matching form: the address stays in a register for the store at the end of the success path */ != 0) {
-            arg0->f09 = 0;
-            arg0->state = 0;
+        obj->f10 = (s32)PS1_A(D_801154C8);
+        if ((obj->f05 & 0xF) != 0 || *(flag = D_800C1CA4) /* matching form: the address stays in a register for the store at the end of the success path */ != 0) {
+            obj->f09 = 0;
+            obj->state = 0;
             if (Game_stage[0] == 0xE) {
-                arg0->f38.y = -0x181;
+                obj->f38.y = -0x181;
             } else if (Game_stage[0] == 0x14) { /* matching form: the two stages keep separate arms; one test of both folds to a range test */
-                arg0->f38.y = -1;
+                obj->f38.y = -1;
             } else if (Game_stage[0] == 0x13) {
-                arg0->f38.y = -1;
+                obj->f38.y = -1;
             }
-            arg0->f0E = 8;
+            obj->f0E = 8;
         } else {
-            x = arg0->f38.x;
-            if (x == pl->pos.x && arg0->f38.z == pl->pos.z) {
+            x = obj->f38.x;
+            if (x == pl->pos.x && obj->f38.z == pl->pos.z) {
                 pl->pos.x = x;
                 pl->savedPos.x = x;
-                y = (u16)arg0->f38.y;
+                y = (u16)obj->f38.y;
                 pl->pos.y = y;
                 pl->savedPos.y = y;
-                z = (u16)arg0->f38.z;
+                z = (u16)obj->f38.z;
                 pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
                 pl->pos.z = z;
                 pl->savedPos.z = z;
@@ -402,16 +407,16 @@ void func_80101F2C(StgRec *arg0) {
                     return;
                 }
                 pl->kind = 3;
-                pos = (u8 *)&arg0->f38;
+                pos = (u8 *)&obj->f38;
                 pl->f09 = 1;
                 pl->fBD |= 0x10;
-                ux = (u16)arg0->f38.x;
+                ux = (u16)obj->f38.x;
                 pl->pos.x = ux;
                 pl->savedPos.x = ux;
-                y = (u16)arg0->f38.y;
+                y = (u16)obj->f38.y;
                 pl->pos.y = y;
                 pl->savedPos.y = y;
-                z = (u16)arg0->f38.z;
+                z = (u16)obj->f38.z;
                 pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
                 pl->savedRot.x = 0;
                 pl->savedRot.z = 0;
@@ -422,56 +427,56 @@ void func_80101F2C(StgRec *arg0) {
                 pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
                 pl->rot.y = (*(u16 *)(p2c + 6) + 0x800) & 0xFFF; /* PS1-layout: halfword at +0x32 */
                 pl->savedRot.y = pl->rot.y;
-                arg0->f0E = 8;
-                arg0->f09 = 2;
+                obj->f0E = 8;
+                obj->f09 = 2;
                 *(u32 *)p2c = func_80048EA4(pos, D_801154BC, 0, 0xFFFF);
                 func_8001A050(0x176, (StgPos *)pos);
                 *flag = 1;
             } else {
-                arg0->f09 = 0;
-                arg0->state = 0;
+                obj->f09 = 0;
+                obj->state = 0;
                 if (Game_stage[0] == 0xE) {
-                    arg0->f38.y = -0x181;
+                    obj->f38.y = -0x181;
                 } else if (Game_stage[0] == 0x14) { /* matching form: separate arms, as above */
-                    arg0->f38.y = -1;
+                    obj->f38.y = -1;
                 } else if (Game_stage[0] == 0x13) {
-                    arg0->f38.y = -1;
+                    obj->f38.y = -1;
                 }
-                arg0->f0E = 8;
+                obj->f0E = 8;
                 D_800C1CA4[0] = 1;
             }
         }
     } else {
-        if ((s8)arg0->f0F == 0) {
-            arg0->f10 = (s32)PS1_A(D_801154C8);
+        if ((s8)obj->f0F == 0) {
+            obj->f10 = (s32)PS1_A(D_801154C8);
         } else {
-            arg0->f10 = (s32)PS1_A(D_801154D4);
+            obj->f10 = (s32)PS1_A(D_801154D4);
         }
-        arg0->f09 = 0;
-        arg0->state = 0;
-        if ((arg0->f05 & 0xF) == 2) {
+        obj->f09 = 0;
+        obj->state = 0;
+        if ((obj->f05 & 0xF) == 2) {
             w = D_800C1CAA;
             if (w != 0) {
-                *(u32 *)p2c = arg0->f38.y;
-                arg0->f38.y = w;
-                arg0->f05 = 0x11;
+                *(u32 *)p2c = obj->f38.y;
+                obj->f38.y = w;
+                obj->f05 = 0x11;
             } else {
-                *(u32 *)p2c = arg0->f38.y;
+                *(u32 *)p2c = obj->f38.y;
             }
         } else {
-            *(u32 *)p2c = arg0->f38.y;
-            v = (arg0->f0B == 0) ? D_800C1CA6 : D_800C1CA8;
+            *(u32 *)p2c = obj->f38.y;
+            v = (obj->f0B == 0) ? D_800C1CA6 : D_800C1CA8;
             w2 = v;
             if (v != 0) {
-                arg0->f38.y = w2;
-                arg0->f05 = (arg0->f05 & 0xF0) | 2;
+                obj->f38.y = w2;
+                obj->f05 = (obj->f05 & 0xF0) | 2;
             }
         }
     }
-    arg0->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers */
-    arg0->f40 = 0x2C808080;
-    arg0->f0D = 0x78;
-    func_80102368(arg0);
+    obj->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers */
+    obj->f40 = 0x2C808080;
+    obj->f0D = 0x78;
+    func_80102368(obj);
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
