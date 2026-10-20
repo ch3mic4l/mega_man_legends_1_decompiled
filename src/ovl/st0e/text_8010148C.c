@@ -90,7 +90,25 @@ void func_801019DC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80101B3C);
+void func_80101E04(StgRec *);
+void func_80101B3C(StgRec *arg0) {
+    u8 step = arg0->f09;
+    u8 left;
+
+    switch (step) {
+    case 0:
+        arg0->f09 = step + 1;
+    case 1:
+        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        if (left == 0) {
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    func_80101E04(arg0);
+}
 
 void func_80101BAC(StgRec *r) {
     u8 temp_v0;

@@ -118,7 +118,26 @@ void func_8010A574(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A68C);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A7EC);
+void func_8010AAB4(u8 *);
+void func_8010A7EC(u8 *obj) {
+    StgRec *arg0 = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
+    u8 step = arg0->f09;
+    u8 left;
+
+    switch (step) {
+    case 0:
+        arg0->f09 = step + 1;
+    case 1:
+        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        if (left == 0) {
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    func_8010AAB4((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A85C);
 

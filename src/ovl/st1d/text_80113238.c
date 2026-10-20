@@ -43,7 +43,25 @@ void func_80113670(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_801138E8);
+void func_80113BB0(StgRec *);
+void func_801138E8(StgRec *arg0) {
+    u8 step = arg0->f09;
+    u8 left;
+
+    switch (step) {
+    case 0:
+        arg0->f09 = step + 1;
+    case 1:
+        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        if (left == 0) {
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    func_80113BB0(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113958);
 

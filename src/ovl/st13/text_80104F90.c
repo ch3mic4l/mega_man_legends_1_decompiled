@@ -2456,9 +2456,26 @@ void func_8010C0DC(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C23C);
-
 void func_8010C504(StgRec *);
+void func_8010C23C(StgRec *arg0) {
+    u8 step = arg0->f09;
+    u8 left;
+
+    switch (step) {
+    case 0:
+        arg0->f09 = step + 1;
+    case 1:
+        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        if (left == 0) {
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    func_8010C504(arg0);
+}
+
 s32 func_8010C64C(StgRec *);
 
 void func_8010C2AC(StgRec *arg0) {
