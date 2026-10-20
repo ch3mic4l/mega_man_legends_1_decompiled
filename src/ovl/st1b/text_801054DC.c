@@ -25,7 +25,7 @@ void func_80105D4C(StgRec *arg0, s32 arg1);
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
  * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what func_80105DC0 fills in and func_80105A84 consumes; its meaning is
  * not read. The first word of the block at +0x348 is cleared at the end. The actor is unidentified, so it keeps its address name. */
-void func_801054DC(StgRec *actor) {
+void func_801054DC(StgRec *actor, s32 *arg1) {
     u32 probe;
     s32 turn;
     s32 ground_y;

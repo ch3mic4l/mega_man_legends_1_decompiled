@@ -21,7 +21,7 @@ void func_8010CC40(StgRec *arg0, s32 arg1);
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 turn toward the player, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
-void func_8010C698(StgRec *actor) {
+void func_8010C698(StgRec *actor, s32 arg1) {
     u32 probe;
     s32 turn;
     s32 ground_y;

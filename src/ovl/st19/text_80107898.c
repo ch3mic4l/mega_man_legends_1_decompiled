@@ -727,7 +727,7 @@ void func_801097A8(StgRec *arg0) {
     func_8001A050(0x141, &arg0->pos);
 }
 
-void func_801097D8(void) {}
+void func_801097D8(StgRec *arg0) {}
 
 void func_801097E0(StgRec *arg0) {
     if (arg0->f0C != 0) {
@@ -738,11 +738,11 @@ void func_801097E0(StgRec *arg0) {
     }
 }
 
-void func_80109834(void *arg0) {
+void func_80109834(StgRec *arg0) {
     func_801099CC(arg0);
 }
 
-void func_80109854(void *arg0) {
+void func_80109854(StgRec *arg0) {
     func_801099CC(arg0);
 }
 
