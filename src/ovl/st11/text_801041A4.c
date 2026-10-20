@@ -596,7 +596,48 @@ void func_80105E6C(StgRec *arg0) {
     ((StgMove *)arg0)->rot = ((StgMove *)arg0)->rot; /* the original copies the rotation onto itself */
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80105F7C);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+void func_801058E8(StgRec *);
+extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
+extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+void func_80106174(StgRec *);
+
+void func_80105F7C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x2E8; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    D_800B5274 = *(StgPos *)D_800B51C4;
+    *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
+    if ((u32)arg0->f80 <= 0x7FFFFF && (arg0->f06 & 0x80)) {
+        if ((func_80030628((u8 *)arg0, (u8 *)pl, (SVECTOR *)((u8 *)arg0 + 0x310), (VECTOR *)((u8 *)arg0 + 0x318), arg0->f56 + (s16)arg0->f32C) & 2) /* PS1-layout */
+            && s[0x53] == 0) {
+            s[0x4C] = arg0->f09; /* PS1-layout */
+            s[0x4D] = *((u8 *)arg0 + 0xA); /* PS1-layout */
+            arg0->f09 = 3;
+            s[0x4E] |= 4;
+        } else if (s[0x53] != 0) {
+            s[0x53] = s[0x53] - 1;
+        }
+    }
+    if (arg0->f09 != 3) {
+        *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        if ((func_80030418((u8 *)arg0, (u8 *)pl, (s16 *)(s + 0x28), (s32 *)(s + 0x30)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
+            s[0x4E] |= 2;
+            s[0x50] = 0x14;
+            s[0x4F] = 3;
+            s[0x51] = 0;
+        }
+    }
+    if (arg0->f09 == 3) {
+        arg0->fAC = 1;
+        s[0x52] = 3; /* PS1-layout */
+        s[0x53] = 0;
+        s[0x4E] &= 0xF5;
+        func_801058E8(arg0);
+    } else {
+        func_80106174(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106174);
 
