@@ -671,7 +671,7 @@ void func_801017CC(u8 *arg0) {
     }
 }
 
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 
 void func_801017F4(StgRec *arg0) {
     s16 delta;
@@ -886,14 +886,14 @@ step:
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {
     StgSubTail *tail;
-    s16 turn;
+    s32 turn;
 
     turn = func_80031D5C(obj->f64, obj->f56, (s8)obj->f0F);
     tail = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
-    if (obj->f362 == 0 ? turn < 0 : turn > 0) { /* codegen: one combined condition and one negation reproduce the original branch layout; two nested ifs do not */
+    if (obj->f362 == 0 ? (s16)turn < 0 : (s16)turn > 0) { /* codegen: one combined condition and one negation reproduce the original branch layout; two nested ifs do not */
         turn = -turn;
     }
-    if (turn == 0) {
+    if ((s16)turn == 0) {
         tail->f14 = 1 - tail->f14;
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
@@ -906,7 +906,7 @@ void Stg_turn_step(StgRec *obj) {
         obj->state = 6;
         return;
     }
-    obj->f56 = (obj->f56 + turn) & 0xFFF;
+    obj->f56 = (obj->f56 + (s16)turn) & 0xFFF;
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
@@ -918,9 +918,9 @@ void func_801020BC(u8 *arg0) {
 }
 
 void func_801020E4(StgRec *arg0) {
-    s16 delta = func_80031D5C(arg0->f364, arg0->f56, arg0->f350);
+    s32 delta = func_80031D5C(arg0->f364, arg0->f56, arg0->f350);
 
-    if (delta == 0) {
+    if ((s16)delta == 0) {
         if (arg0->f35E != 0) {
             arg0->f35C = 1 - arg0->f35C;
         }
@@ -928,7 +928,7 @@ void func_801020E4(StgRec *arg0) {
         arg0->f362 = 1 - arg0->f362;
         arg0->f360 = arg0->f366 - arg0->f360 + 1;
     }
-    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    arg0->f56 = (arg0->f56 + (s16)delta) & 0xFFF;
 }
 
 u8 func_801038DC(StgRec *, s32, s32);
@@ -1047,7 +1047,7 @@ void func_801026A0(StgRec *arg0) {
     }
 }
 
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 
 void func_80102748(StgRec *arg0) {
     s16 delta;
@@ -1350,9 +1350,9 @@ void func_801033C4(StgRec *arg0) {
 void func_8010341C(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
-    s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
+    s32 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
 
-    if (delta == 0 || ((u8)arg0->f0D & 0x80)) {
+    if ((s16)delta == 0 || ((u8)arg0->f0D & 0x80)) {
         if (func_8003A13C() == 0) {
             D_800B51B9 = 0;
             D_800B51BA = 0;
@@ -1362,7 +1362,7 @@ void func_8010341C(StgRec *arg0) {
             arg0->f09 = (u8)arg0->f0D & 7;
         }
     }
-    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    arg0->f56 = (arg0->f56 + (s16)delta) & 0xFFF;
 }
 
 extern u32 D_801060E8[];
@@ -1397,15 +1397,15 @@ void func_80103614(StgRec *arg0) {
 }
 
 void func_80103694(StgRec *arg0) {
-    s16 delta = func_80031D5C(arg0->sub.f4, arg0->f56, arg0->sub.f6);
+    s32 delta = func_80031D5C(arg0->sub.f4, arg0->f56, arg0->sub.f6);
 
-    if (arg0->fA7 < 0 && delta == 0) {
+    if (arg0->fA7 < 0 && (s16)delta == 0) {
         arg0->fAC = func_8010383C(arg0->f02);
         arg0->fAC = arg0->sub.f2;
         arg0->sub.flags |= 2;
         arg0->f09 = arg0->f0D & 7;
     }
-    arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+    arg0->f56 = (arg0->f56 + (s16)delta) & 0xFFF;
 }
 
 extern u32 D_800B5334;

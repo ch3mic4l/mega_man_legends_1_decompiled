@@ -80,7 +80,7 @@ void func_80102948(StgRec *arg0);
 u8 func_80104CA0(StgRec *, s32, s32);
 void func_80102AAC(StgRec *arg0);
 void func_80102B90(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80102BB8(StgRec *arg0);
 void func_80102C34(StgRec *arg0);
 void func_80102CB0(StgRec *arg0);

@@ -134,7 +134,7 @@ void func_80109524(StgRec *arg0);
 u8 func_8010B87C(StgRec *, s32, s32);
 void func_80109688(StgRec *arg0);
 void func_8010976C(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80109794(StgRec *arg0);
 void func_80109810(StgRec *arg0);
 void func_8010988C(StgRec *arg0);

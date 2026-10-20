@@ -67,7 +67,7 @@ void func_80101C04(StgRec *arg0);
 u8 func_80103F5C(StgRec *, s32, s32);
 void func_80101D68(StgRec *arg0);
 void func_80101E4C(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80101E74(StgRec *arg0);
 void func_80101EF0(StgRec *arg0);
 void func_80101F6C(StgRec *arg0);
