@@ -179,7 +179,7 @@ extern u32 D_8010D8B0[];
 extern u32 D_8010D8F0[];
 extern s8 Game_stage[];
 void func_80017684(s32 *src, s32 *dst, s32 count);
-void func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s16 id, StgPos *pos);
 void func_8001B314(void);
 void func_8001D648(u32);
 void func_8001D854(u8);

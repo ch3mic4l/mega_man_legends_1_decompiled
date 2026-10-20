@@ -17,7 +17,7 @@ void func_800D8804(StgRec *arg0) {
     func_80051BAC((u8 *)arg0);
 }
 
-void func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s16 id, StgPos *pos);
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_800D9008[];
 void func_800D8F08(StgRec *rec, s32 mode);

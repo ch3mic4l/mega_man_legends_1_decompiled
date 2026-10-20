@@ -52,7 +52,7 @@ void func_80106B28(void);
 s32 func_80048C60(s16 *);
 void func_801008F4(void);
 void func_80100B5C(StgHdlRec *arg0);
-void func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s16 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(StgHdlRec *h);
 void func_8003187C(u8 *rec);
@@ -582,7 +582,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * +0xA7 is -1, 2 -> 3 then), runs the phase handler D_80131900[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void func_80119188(u8 *rec, u8 *sub);
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
@@ -3737,7 +3737,7 @@ void func_8001DA8C(u32 n);
 void func_80123F4C(StgMove *arg0) {
     s32 temp_v0;
 
-    void func_8001A050(s16 id, StgPos *pos);
+    s32 func_8001A050(s16 id, StgPos *pos);
 
     temp_v0 = func_80049C24((u8 *)arg0);
     if (temp_v0 != 0) {

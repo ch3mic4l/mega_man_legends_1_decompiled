@@ -299,7 +299,7 @@ void func_80100CAC(StgRec *arg0) {
 }
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-void func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s16 id, StgPos *pos);
 extern u8 D_80109C48[4];
 extern u8 D_80109C4C[][4];
 

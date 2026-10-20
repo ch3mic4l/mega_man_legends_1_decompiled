@@ -218,7 +218,7 @@ void func_8010B2CC(StgRec *arg0);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80032488(void *rec);
 void func_8010B7DC(StgRec *arg0);
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16, StgPos *);
 void func_8010B858(StgRec *arg0);
 extern u32 D_801170B8[];
 void func_8010B930(ObjHdr *h);
@@ -238,7 +238,7 @@ extern u32 D_801170EC[];
 void func_8010C7E8(StgRec *arg0);
 void func_8010C934(StgRec *arg0);
 void func_8010C954(StgRec *arg0);
-void func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s16 id, StgPos *pos);
 void func_8010CB4C(ObjHdr *arg0);
 void func_8001F158(void);
 void func_8010D020(StgRec *arg0);
@@ -361,7 +361,7 @@ void func_8010D020(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16, StgPos *);
 
 void func_8010D0B4(StgRec *arg0) {
     u8 temp_v1 = arg0->fA4;

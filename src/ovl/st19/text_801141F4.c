@@ -209,7 +209,7 @@ void func_80032304(u8 *, s32, s32);
 void func_801067D0(StgRec *arg0);
 void func_80106A8C(StgRec *arg0);
 void func_80106AC0(StgRec *arg0);
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16, StgPos *);
 void func_801070FC(StgRec *arg0);
 void func_8010714C(StgRec *arg0);
 void func_8005D6E8(u8 *);

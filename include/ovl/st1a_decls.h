@@ -498,7 +498,7 @@ void Cd_enqueue_6(s32);
 s32 Cd_is_busy(void);
 void func_80017C30(u32);
 void func_8001A008(s16, s32, s32);
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16, StgPos *);
 void func_8001D854(u8);
 s32 func_8001D878(void);
 void func_8001D974(void);

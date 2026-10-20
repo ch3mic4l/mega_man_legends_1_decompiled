@@ -17,7 +17,7 @@ void func_800D8804(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_0c/nonmatchings/text", func_800D8840);
 
-void func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s16 arg0, StgPos *arg1);
 s32 func_800D8E8C(StgRec *);
 extern s32 D_800D908C[];
 

@@ -255,7 +255,7 @@ void func_8010B7DC(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16, StgPos *);
 
 void func_8010B858(StgRec *arg0) {
     s32 temp;

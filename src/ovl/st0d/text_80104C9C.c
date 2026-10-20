@@ -2368,8 +2368,8 @@ void func_8010A20C(StgRec *arg0) {
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 s32 func_8010A9CC(StgRec *arg0);
 void func_8010A670(StgRec *arg0);
-void func_8001A050(s16 arg0, StgPos *arg1);
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s16, StgPos *);
 void func_8010A248(StgRec *arg0) {
     s32 w;
 
