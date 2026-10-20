@@ -805,7 +805,44 @@ void func_80107B88(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107BA8);
+extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
+extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+void func_801081EC(StgRec *);
+
+void func_80107BA8(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (*(s8 *)&arg0->f36C != 0) {
+        *(s8 *)&arg0->f36C = *(s8 *)&arg0->f36C - 1;
+    }
+    if (!(*(u8 *)&arg0->f36A & 0x10)) {
+        if (*((u8 *)arg0 + 0x36B) == 0) { /* PS1-layout */
+            *(u8 *)&arg0->f36A = *(u8 *)&arg0->f36A & 0xEF;
+        } else {
+            *((u8 *)arg0 + 0x36B) = *((u8 *)arg0 + 0x36B) - 1; /* PS1-layout */
+            *(u8 *)&arg0->f36A = *(u8 *)&arg0->f36A | 0x10;
+        }
+    } else {
+        *((u8 *)arg0 + 0x36B) = 0xB4; /* PS1-layout */
+        if ((u32)(arg0->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
+            D_800B5274 = *(StgPos *)D_800B51C4;
+            *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x190); /* PS1-layout */
+            if ((func_80030628((u8 *)arg0, D_800B51B0, (SVECTOR *)((u8 *)arg0 + 0x34C), (VECTOR *)((u8 *)arg0 + 0x354), arg0->f56 + arg0->f320.vy) & 2) /* PS1-layout */
+                && *(s8 *)&arg0->f36C == 0) {
+                arg0->f09 = 1;
+                *((u8 *)arg0 + 0x36E) = 0; /* PS1-layout */
+                *((u8 *)arg0 + 0x36D) = 3; /* PS1-layout */
+            }
+        }
+    }
+    if (sub[0x62] & 0x14) { /* PS1-layout */
+        s32 base = arg0->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
+
+        *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
+        func_801081EC(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107D4C);
 
