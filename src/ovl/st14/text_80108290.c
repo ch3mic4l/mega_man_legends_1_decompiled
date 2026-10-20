@@ -137,7 +137,7 @@ void func_801087E0(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108940);
 
-void func_80108C08(StgRec *);
+void func_80108C08(StgRec *arg0);
 s32 func_80108D50(StgRec *arg0);
 
 void func_801089B0(StgRec *r) {
@@ -197,7 +197,23 @@ s32 func_80108B24(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108B70);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80108C08);
+void func_80108C08(StgRec *arg0) {
+    u32 temp_a2;
+    u32 temp_v1;
+
+    temp_v1 = *(u32 *)&arg0->f320; /* vx and vy as one word */
+    temp_a2 = temp_v1 & (0x1000000 - 1); /* low 24 bits: the damage amount */
+    if ((temp_a2 != 0) && (temp_v1 & 0x38000000)) {
+        arg0->fB2 = arg0->f6E;
+        arg0->f6E -= temp_a2;
+        arg0->f30A = 0xA;
+        if (arg0->f6E <= 0) {
+            arg0->f08 = 4;
+            arg0->f09 = 0;
+        }
+        arg0->f15E = 0x7FFF;
+    }
+}
 
 void *func_80108C70(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     StgPos in;
@@ -346,7 +362,7 @@ void func_80109B0C(u8 *h) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80109BC8);
 
-void func_80109F90(u8 *);
+void func_80109F90(u8 *arg0);
 void func_80109CB4(StgRec *arg0) {
     s8 timer;
     s32 grp;
@@ -419,7 +435,21 @@ masked:
     r->f56 = (s16) ((u16) r->f56 & 0xFFF);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80109EA4);
+void func_80109EA4(StgRec *arg0) {
+    s32 timer;
+
+    timer = *(u8 *)&arg0->f385 - 1;
+    *(u8 *)&arg0->f385 = timer;
+    /* low-byte zero test kept: a direct byte test emits andi 0xFF instead of the original sll 24, and a full-width test would lose the wraparound */
+    if (((u32)timer << 0x18) == 0) {
+        arg0->f44 = 0x50;
+        *(u8 *)&arg0->f385 = 0x78;
+        arg0->state = 0;
+        arg0->fAC = 1;
+        arg0->fCA = arg0->fCA & 0xFE;
+        func_800322A8((u8 *)arg0, 1, 0);
+    }
+}
 
 void func_80109F08(StgRec *arg0) {
     arg0->state = 1;
@@ -442,7 +472,29 @@ void func_80109F60(StgRec *arg0) {
     arg0->f385--;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80109F90);
+void func_80109F90(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
+    s16 heading = r->f56;
+    s32 target = r->f380;
+
+    if (heading == target) {
+        r->f44 = 0x50;
+        r->state = 0;
+        r->f0F = 0;
+        *((u8 *)r + 0x384) = 0; /* PS1-layout */
+        r->fAC = 1;
+        r->fCA = r->fCA & 0xFE;
+        func_800322A8(arg0, 1, 0);
+    } else {
+        if (target >= heading) { /* the store sits in each arm: a shared temporary takes another register */
+            r->f56 = heading + 0x80;
+        } else {
+            r->f56 = heading - 0x80;
+        }
+    }
+    r->f56 = (u16)r->f56 & 0xFFF;
+}
 
 void func_8010A02C(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
@@ -479,7 +531,7 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A298);
 
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
-void func_8010A4D0(u8 *);
+void func_8010A4D0(u8 *arg0);
 extern u32 D_80098844;
 void func_8010A5F8(u8 *);
 void func_8010A360(StgRec *arg0) {
@@ -513,7 +565,33 @@ void func_8010A360(StgRec *arg0) {
     func_8010A02C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A4D0);
+void func_8010A4D0(u8 *arg0) {
+    if (((StgRec *)arg0)->fC4 & 0xF00) {
+        ((StgRec *)arg0)->f44 = 0x50;
+        ((StgRec *)arg0)->state = 5;
+        ((StgRec *)arg0)->f09 = 0;
+        ((StgRec *)arg0)->f380 = (((StgRec *)arg0)->f56 + 0x800) & 0xFFF;
+        if (((StgRec *)arg0)->f380 < ((StgRec *)arg0)->f56) {
+            ((StgRec *)arg0)->fAC = 0xE;
+        } else {
+            ((StgRec *)arg0)->fAC = 0xD;
+        }
+        func_800322A8(arg0, (u8)((StgRec *)arg0)->fAC, 0);
+        func_80109F90((void *)arg0); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
+        return;
+    }
+    if (((StgRec *)arg0)->f385 != 0) {
+        func_8002FEA4(arg0, ((StgRec *)arg0)->f44, 0, 0);
+        ((StgRec *)arg0)->f385 = ((StgRec *)arg0)->f385 - 1;
+        return;
+    }
+    if (((StgRec *)arg0)->fA6 != 1) {
+        func_8002FEA4(arg0, ((StgRec *)arg0)->f44, 0, 0);
+        return;
+    }
+    ((StgRec *)arg0)->f09 = 0;
+    ((StgRec *)arg0)->f44 = 0x50;
+}
 
 void func_8010A5C4(StgRec *arg0) {
     if (arg0->f385 != 0) {
@@ -532,7 +610,23 @@ void func_8010A74C(StgRec *arg0) {
     PS1_FN(StgFn, D_80115B98[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A788);
+void func_8010A788(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 step;
+    s32 model;
+
+    step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f382);
+    arg0->f56 = (arg0->f56 + step) & 0xFFF;
+    if ((s16)step == 0) {
+        arg0->fAC = 3;
+        arg0->fCA = arg0->fCA | 2;
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC /* unsigned reload (lbu) of the s8 field, kept for the match */, 0);
+        /* the descriptor byte is read before the state store, kept for the match */
+        model = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
+        arg0->state = 1;
+        *(s16 *)((u8 *)arg0 + 0xC8) = model; /* PS1-layout */
+    }
+}
 
 void func_8010A830(StgRec *arg0) {
     if (arg0->fA6 == 2) {
@@ -555,7 +649,28 @@ void func_8010A874(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A8AC);
+void func_8010A8AC(StgRec *arg0) {
+    u8 *grp = (u8 *)arg0 + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)arg0 + 0xC4; /* PS1-layout */
+
+    if (arg0->fA7 == -1) {
+        *((u8 *)arg0 + 0x386) = 0x3C; /* PS1-layout */
+        if (arg0->f03 != 2) {
+            arg0->f09 = 0;
+            arg0->state = 6;
+        } else {
+            arg0->f09 = 8;
+            arg0->state = 0;
+        }
+        if (flags[6] & 0x80) { /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
+            flags[6] = flags[6] | 0x80; /* PS1-layout */
+        }
+        *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
+        arg0->fAC = 1;
+        func_800322A8((u8 *)arg0, 1, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A948);
 
@@ -779,9 +894,43 @@ void func_8010B4F8(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B5B0);
+void func_8010B5B0(StgRec *arg0) {
+    /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
+    s16 cur;
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B650);
+    cur = arg0->f56;
+
+    if (cur == arg0->f380) {
+        arg0->f44 = 0x50;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0F = 0;
+        *(u8 *)((u8 *)arg0 + 0x384) = 0; /* PS1-layout */
+        arg0->fAC = 1;
+        arg0->fCA = arg0->fCA & 0xFE;
+        func_800322A8((u8 *)arg0, 1, 0);
+    } else {
+        arg0->f56 = (arg0->f380 < cur) ? cur - 0x80 : cur + 0x80;
+    }
+    arg0->f56 = (u16)arg0->f56 & 0xFFF;
+}
+
+void func_8010B650(StgRec *arg0) {
+    s32 y;
+
+    func_80032488(arg0);
+    arg0->fC4 = func_8004B414((u8 *)arg0);
+    y = func_80048E6C((u8 *)arg0);
+    if (y - ((StgMove *)arg0)->pos2.y >= 0x10) {
+        arg0->f09 = 5;
+        arg0->state = 0;
+        arg0->fAC = 6;
+        func_800322A8((u8 *)arg0, 6, 0);
+        return;
+    }
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 16;
+}
 
 extern u32 D_80115BD4[];
 
@@ -917,7 +1066,6 @@ void func_8010BC50(StgRec *r) {
 }
 
 s32 func_8004B414(u8 *rec);
-s32 func_80048E6C(u8 *rec);
 
 void func_8010BCD8(StgRec *r) {
     u8 *s1;
@@ -971,7 +1119,25 @@ void func_8010BE08(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BE54);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BEE4);
+void func_8010BEE4(StgRec *arg0) {
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 4 bytes) */
+    s16 cur;
+    s32 goal;
+
+    cur = arg0->f56;
+    goal = *(s16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
+    if (cur == goal) {
+        func_8010C524(arg0);
+        return;
+    }
+    if (goal >= cur) {
+        arg0->f56 = cur + 0x10;
+    } else {
+        arg0->f56 = cur - 0x10;
+    }
+    arg0->f56 = (u16)arg0->f56 & 0xFFF;
+    func_8010BDD0(arg0);
+}
 
 void func_8010C550(StgRec *arg0);
 void func_8010BF48(StgRec *arg0) {

@@ -614,7 +614,25 @@ void func_8010DF28(StgRec *arg0) {
     func_8010DEA4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DFB8);
+void func_8010DFB8(StgRec *arg0) {
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 4 bytes) */
+    s16 cur;
+    s32 goal;
+
+    cur = arg0->f56;
+    goal = *(s16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
+    if (cur == goal) {
+        func_8010E5F8(arg0);
+        return;
+    }
+    if (goal >= cur) {
+        arg0->f56 = cur + 0x10;
+    } else {
+        arg0->f56 = cur - 0x10;
+    }
+    arg0->f56 = (u16)arg0->f56 & 0xFFF;
+    func_8010DEA4(arg0);
+}
 
 void func_8010E01C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1372,9 +1390,57 @@ void func_8010FADC(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FB10);
-
 extern u32 D_80098844;
+s32 func_8010FB10(StgRec *arg0) {
+    u8 *ext;
+    u32 flags;
+    u32 step;
+    s32 hit;
+    s32 lim; /* int, not u8: the compare below is signed (slt) */
+    /* kept s8: widening replaces the return-path byte sign extension and shrinks the function by 4 bytes */
+    s8 ret;
+
+    ret = 0;
+    ext = (u8 *)arg0 + 0x348 /* PS1-layout */; /* kept in a register from the start, the tail reads +0x354 through it */
+    flags = *(u32 *)((u8 *)arg0 + 0x368) /* PS1-layout */;
+    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    lim = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
+    if (step != 0 && (flags & 0x38000000)) {
+        u32 left;
+        /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
+        arg0->f354.w = (u16)arg0->f354.w + step;
+        arg0->fB2 = (u16)arg0->f6E;
+        left = (u16)arg0->f6E - step;
+        arg0->f6E = left;
+        if ((s16)left < 0) {
+            arg0->f6E = 0;
+        }
+        hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x370 /* PS1-layout */, arg0->f56, 0);
+        *(u32 *)&arg0->f354 = hit;
+        arg0->f15E = 0x7FFF;
+        /* assignment inside the short-circuit condition kept: a plain ret = 1 before the if changes the scheduling */
+        if (lim < (s32)(u16)arg0->f354.w || (ret = 1, arg0->f6E == 0)) {
+            ret = -1;
+            arg0->f354.w = 0;
+            func_8001A050(0xA2, &arg0->pos);
+            if (*(u32 *)&arg0->f354 & 0xFFFF0000) {
+                arg0->sub.flags |= 0x10;
+            } else {
+                arg0->sub.flags |= 8;
+            }
+        } else {
+            func_8001A050(0xA0, &arg0->pos);
+        }
+        hit = *(u32 *)(ext + 0xC) /* PS1-layout */;
+        if (hit & 0xFFFF0000) {
+            *(u32 *)(ext + 0xC) = hit + 0x800; /* PS1-layout */
+        }
+        /* word-wide high-half clear kept: a halfword store sh replaces the lhu/nop/sw and shrinks the function by 8 bytes */
+        *(u32 *)(ext + 0xC) = *(u16 *)(ext + 0xC); /* PS1-layout */
+    }
+    return ret;
+}
+
 s8 func_8010FC90(StgRec *arg0) {
     u32 flags;
     u32 step;
