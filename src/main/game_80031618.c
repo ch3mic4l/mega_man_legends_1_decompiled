@@ -290,11 +290,11 @@ void func_80031AA4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031AA4);
 #endif
 
-s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     s16 step = lim;
     u32 d = (func_80031198(a, b) - base) & 0xFFF;
 
-    if (d < 0x800 && d < (u32)(lim << 1)) {
+    if (d < 0x800 && d < (u32)((s16)lim << 1)) {
         step = d;
     } else if (d >= 0x800 && 0x1000 - d < (u32)(step << 1)) {
         step = 0x1000 - d;

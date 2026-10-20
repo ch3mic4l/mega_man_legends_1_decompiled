@@ -203,7 +203,7 @@ static s32 h_height(u8 *rec) {
     ram_st32(G + 0x48, ram32(G + 0x48) ^ g_c->sc_g48);
     return g_c->height;
 }
-static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     ev_ram(&g_log, EV_TURN, (s32)((u8 *)a - ps1ram) - (s32)REC, (s32)((u8 *)b - ps1ram), (s32)((u32)(u16)base | ((u32)(u16)lim << 16)), NULL);
     ram_st16(REC + 0x56, ram16(REC + 0x56) ^ g_c->sc_f56);
     return g_c->turn;

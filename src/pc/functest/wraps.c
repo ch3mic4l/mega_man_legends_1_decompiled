@@ -267,10 +267,10 @@ s32 __wrap_func_8001A050(s16 id, StgPos *pos) {
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
 
-s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void __real_func_80031824(u8 *rec);
 
-s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
 }
 
