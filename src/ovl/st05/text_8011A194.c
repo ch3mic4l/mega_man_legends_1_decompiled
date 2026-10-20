@@ -3120,6 +3120,8 @@ void func_80120724(StgRec *arg0) {
 void func_801209F8(StgRec *arg0, StgFx *arg1);
 void func_80120A38(StgRec *arg0, StgFx *arg1);
 
+/* The end of a stage object: takes an effect record from the pool of func_80031618 and, when there is one, fills it from the object's position (func_801209F8, kind 7, when
+ * bit 0 of the flag byte f0F is set, else func_80120A38, kind 3); then clears the object's f00 and frees it with func_800318D8. */
 void func_8012098C(StgRec *arg0) {
     StgFx *fx;
 
