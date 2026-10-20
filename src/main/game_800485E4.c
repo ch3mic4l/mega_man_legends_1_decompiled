@@ -524,7 +524,13 @@ s32 func_8004920C(s16 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004920C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049448);
+s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2);
+
+/* The upward height probe of the record: func_80049470 for its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none, which
+ * PS1_P keeps) and the byte at +1. Passes the probe's result on. */
+s32 func_80049448(u8 *rec) {
+    return func_80049470((SVECTOR *)(rec + 0x14), PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049470);
 
