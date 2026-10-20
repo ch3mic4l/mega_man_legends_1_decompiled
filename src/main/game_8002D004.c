@@ -1179,7 +1179,15 @@ void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030254);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_800302E4);
+/* The distance in 3D between the points a and b (three halfwords each): SquareRoot0 of the sum of the squares of the differences. */
+s32 func_800302E4(u8 *a, u8 *b) {
+    SVECTOR d;
+
+    d.vx = ((s16 *)b)[0] - ((s16 *)a)[0]; /* PS1-layout: the callers pass byte pointers into records and tables */
+    d.vy = ((s16 *)b)[1] - ((s16 *)a)[1];
+    d.vz = ((s16 *)b)[2] - ((s16 *)a)[2];
+    return SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+}
 
 /* The distance in the horizontal plane (x and z, halfwords) between the points a and b: SquareRoot0 of the sum of the squares. */
 s32 func_80030374(s16 *a, s16 *b) {
@@ -1392,7 +1400,35 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CF0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030EE8);
+/* Aims the effect record `obj` at the point `to` (a StgPos: three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
+ * (the 16-bit speed times the difference << 8, over the 3D distance), +0x4A the number of steps (distance / speed); a distance of 0 clears all four. +0x4C..+0x50 are cleared either way. */
+void func_80030EE8(u8 *obj, StgPos *to, s32 spd) {
+    VECTOR d;
+    VECTOR v;
+    s32 dist;
+
+    d.vx = to->x - *(s16 *)(obj + 0x14); /* PS1-layout */
+    d.vy = to->y - *(s16 *)(obj + 0x16); /* PS1-layout */
+    d.vz = to->z - *(s16 *)(obj + 0x18); /* PS1-layout */
+    dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+    if (dist != 0) {
+        v.vx = (s32)((u32)((s16)spd * d.vx) << 8) / dist;
+        v.vy = (s32)((u32)((s16)spd * d.vy) << 8) / dist;
+        v.vz = (s32)((u32)((s16)spd * d.vz) << 8) / dist;
+        *(s16 *)(obj + 0x44) = v.vx; /* PS1-layout */
+        *(s16 *)(obj + 0x46) = v.vy; /* PS1-layout */
+        *(s16 *)(obj + 0x48) = v.vz; /* PS1-layout */
+        *(s16 *)(obj + 0x4A) = dist / (s16)spd; /* PS1-layout */
+    } else {
+        *(s16 *)(obj + 0x44) = 0; /* PS1-layout */
+        *(s16 *)(obj + 0x46) = 0; /* PS1-layout */
+        *(s16 *)(obj + 0x48) = 0; /* PS1-layout */
+        *(s16 *)(obj + 0x4A) = 0; /* PS1-layout */
+    }
+    *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
+    *(s16 *)(obj + 0x4E) = 0; /* PS1-layout */
+    *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
+}
 
 /* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: func_80031198's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
  * is 0xC00 for dx >= 0, else 0x400). */

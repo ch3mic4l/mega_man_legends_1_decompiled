@@ -1595,6 +1595,61 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 **Next stop.** `main:func_800302E4` (144 B, `game_8002D004.c`), then whatever follows on the poke pair's chain through `func_8011CC64`.
 
+### T9zp: the stage object's move, its shot effect and the effect helpers behind them (m7-card-t9zp: `main:func_800302E4`, `st05:func_8011D1E0`, `st05:func_8011C9B0`, `main:func_80030EE8`, `st05:func_80120560`, `main:func_80037738`; six of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt4.gdb`, the T9zo recipe unchanged (runs p6 to p11 here).
+
+**The pokes and the chain of stops [M].** The poke pair is unchanged (`func_8011214C` call 1,001 `f09` := 2, then `func_801228EC` call 100 `f09` := 4, `f0A` := 0; both fired in every run). The counters of the T9zo recipe stayed as they were except `ca10` (`func_8002CA10`, the effect-record loop), which grows with every stop the run gets past; no poke crashed on its own poked state.
+
+| After converting | Stop | ca10 |
+|---|---|---|
+| `main:func_800302E4` | `st05:func_8011D1E0` (928 B, the stage object's next move by its state f09; called by `func_8011AFA0` while bit 0 of `f440` is set) | 10,930 |
+| `st05:func_8011D1E0` | `st05:func_8011C9B0` (692 B, called by `func_8011BCF4`) | 11,890 |
+| `st05:func_8011C9B0` | `main:func_80030EE8` (484 B, `game_8002D004.c`; neither `decomp` nor `swfix` had a commit on the file except the `func_80030628` prototype line, which is not touched) | 11,890 |
+| `main:func_80030EE8` | `st05:func_80120560` (452 B, state 0 of the effect table `D_80131CDC`, via the object loop `func_80017210`) | 11,895 |
+| `st05:func_80120560` | `main:func_80037738` (68 B, `game_80037534.c`; no commit by either lane on the file) | 11,900 |
+| `main:func_80037738` | `st05:func_8012098C` (108 B) | 12,010 |
+
+| # | Function | Size | Tier | Test | Table / type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_800302E4` | 144 B | MATCHING (first try, `SVECTOR d` local) | none | `s32 f(u8 *, u8 *)`, the 26 callers' own declaration | kept |
+| 2 | `st05:func_8011D1E0` | 928 B | FUNCTIONAL (45 + 25 min: `--nonmatching` 83 differing lines, 900 B against 928; the original keeps a separate copy of the wanted angle and does not merge the tails of the two angle arms, the compiler does; `docs/hard.md`) | `src/pc/functest/st05_func_8011D1E0.c`: 6,067 checks, 43 flawed models rejected, 15 of 16 hand mutations of the production C rejected (the sixteenth is equivalent: the arm for a heading at or below the angle compares a value 0x1000 above the gap with the gap) | next move by `f09` (states 1..10) over the table `D_80131A14`; the two callees are recording doubles | kept |
+| 3 | `st05:func_8011C9B0` | 692 B | MATCHING (permuter 12 min, score 0: a second name for the pool pointer; before that by hand 34 -> 3 lines: the `s16` temporary for the spread, the player pointer declared after the `+0x440` base, the base assigned first) | none | spawns the shot effect of `func_8011BCF4` | kept |
+| 4 | `main:func_80030EE8` | 484 B | MATCHING (the velocity halfwords stored before the step count) | none | `(u8 *obj, StgPos *to, s32 spd)`, the same type as the three overlay callers declare (`(u8 *, StgPos *, s32)`) | kept |
+| 5 | `st05:func_80120560` | 452 B | MATCHING (the colour, kind and lifetime tests written as `if (!(flags & bit))`, the header word stored in each arm) | none | set-up of the sprite effect record | kept |
+| 6 | `main:func_80037738` | 68 B | MATCHING (first try) | none | `(s32 mask, s32 arg1)`, the step `func_80037694` has inline | kept |
+
+**The second-door route [M].** At the final tip coder2's route (`door2c.sh`, the adapted copy against the lane3 `pc_game`: the same presses, the teleport to (-256, -1, 6560) at call 6,000 of `func_800158F0`, god mode) ran the full 20,000 frames: `pc_game: frames 20000 reached`, all 9 presses went down, no `pc_missing` line in `build/pc/pc_game.log`.
+
+**Plumbing.** `func_8011D6F8` is wrapped in the functest build (`FTG_ST05_D6F8` in `wraps.h` / `wraps.c`, the name added to the st05 list of `FUNCTEST_OVL_DOUBLES` in `tools/pc/configure_pc.py`: one line of `tools/pc/`, the only one). `func_8011D1E0` is declared in `include/ovl/st05obj.h` (the local declaration in `text_8011A194.c` removed); `func_80030934` and the new `func_80030EE8`/`func_8011D044` declarations moved above their first use in that file.
+
+**Next stop.** `st05:func_8012098C` (108 B), then whatever follows on the poke pair's chain through the object loop `func_80017210`.
+
+### T9zq: the object loop's last stops on the T9zk poke pair (m7-card-t9zq: `st05:func_8012098C`, `main:func_8003777C`; two of the six allowed, plus the T9zp review fix)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt4.gdb [FRAMES]`, the T9zo recipe unchanged (runs p12 to p14 here).
+
+**The T9zp review fix [M].** `func_80030EE8` takes `StgPos *to` and reads `to->x`, `to->y`, `to->z` (`75336feb`), the prototype its three overlay callers declare (`(u8 *, StgPos *, s32)`); byte-identical (`make check`), `make pc-check` clean, `xdeclcheck.py` clean for `game_8002D004.c` against `src/main` and the st05, st1a and st1d directories.
+
+**The pokes and the chain of stops [M].** The poke pair is unchanged (`func_8011214C` call 1,001 `f09` := 2, then `func_801228EC` call 100 `f09` := 4, `f0A` := 0; both fired in every run).
+
+| After converting | Stop | ca10 |
+|---|---|---|
+| `main:func_80037738` (T9zp) | `st05:func_8012098C` (108 B, the end of a stage object, reached through the object loop `func_80017210`) | 12,010 |
+| `st05:func_8012098C` | `main:func_8003777C` (156 B, `game_80037534.c`, the damage to an IDX record, called by `func_80037738`'s step; neither `decomp` nor `swfix` had a commit on the file) | 14,390 |
+| `main:func_8003777C` | **none**: p13 (60,000 frames) and p14 (200,000 frames) ran to the end with no `pc_missing_func`; all counters as in T9zp (fbf4 1, b0b4 3,984, a70 1, e92c 3,605, cf8c 61, ec1c 1,988, 0850 1,548) and ca10 14,405 in both runs, so the effect-record loop stops growing after the first 60,000 frames | 14,405 |
+
+| # | Function | Size | Tier | Test | Table / type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_8012098C` | 108 B | MATCHING (first try) | none | `void (StgRec *)`; takes an effect record from `func_80031618`'s pool, fills it with `func_801209F8` (bit 0 of `f0F` set) or `func_80120A38`, clears `f00` and frees the object with `func_800318D8` | kept |
+| 2 | `main:func_8003777C` | 156 B | FUNCTIONAL (`--nonmatching` 1 differing line, score 10: the operand order of the `addu at,a3,at` that forms the address of the node word; the permuter, 15 min / 100,874 iterations, found nothing under 10; `docs/hard.md`) | `src/pc/functest/func_8003777C.c`: 14,546 checks, 14 flawed models rejected, 9 of 9 hand mutations of the production C rejected | `(u16 rec_no, s32 damage)` over the IDX record's halfword at +6 (the low 12 bits a count, the top 4 a shift for the damage) and its node word at +8; the two asm callees `func_80037818` and `func_80037C50` are recording doubles | kept |
+
+**The second-door route [M].** At the final tip coder2's route (`door2c.sh`, the adapted copy against the lane3 `pc_game`: the same presses, the teleport to (-256, -1, 6560) at call 6,000 of `func_800158F0`, god mode) ran the full 20,000 frames: `pc_game: frames 20000 reached`, all 9 presses went down, no `pc_missing` line in `build/pc/pc_game.log`. The player's x and z stay at (-256, 6560) and its heading at 2048, but its y (the halfword at +0x16) does not stay at -1 as the T9zo text said: it is -1 at the teleport and then moves, 3,527 at call 6,050, 6,016 at 7,300, -18,491 at 8,550, ... 30,109 at 18,550 (a fall that wraps in 16 bits; nothing holds the player on the ground at that spot). The same series (identical numbers) comes out at the tip before T9zp (`df556794~1`) and at the T9zp tip (`37808cdf`), so it is not from these two ranges.
+
+**Plumbing.** `func_80037818` and `func_80037C50` (asm in `game_80037534.c`) are wrapped in the functest build (`FTG_37818`, `FTG_37C50` in `wraps.h` / `wraps.c`, the two names added to `FUNCTEST_GEN_WRAPS` in `tools/pc/configure_pc.py`: the only line of `tools/pc/`). The test's `0x80000000` sign bit is `(1u << 31)` (the PC lint's `addr` rule).
+
+**Next stop.** None on this poke pair: the run reaches 200,000 frames with every function it calls converted. The two callees of `func_8003777C`, `func_80037818` (84 B) and `func_80037C50` (136 B), are asm and not reached by the run (the damage path they serve is not taken); they are the next candidates when a route reaches them. The next measured stops need a different route (the user's door route, or a new poke pair).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
