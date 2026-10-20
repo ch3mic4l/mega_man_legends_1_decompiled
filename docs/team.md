@@ -241,16 +241,43 @@ second tab of the orchestrator's workspace, built after the main grid's layout i
 - **Every lane-5 failure is a WARN.** The build runs in a subshell like reviewer2's bring-up (`NONFATAL_WORKER="lane 5"`: a `die` ends only the
   subshell, `WARN: lane 5: ... (non-fatal)`); the panes it made are listed in a temporary file, registered with the failure trap, and, if
   the build did not finish, closed again at once (`WARN: lane 5 could not be built (non-fatal); closing the N pane(s) it made`), so no
-  stray shell or empty tab is left behind. A start or brief of coder5, reviewer4 or reviewer5 that fails is a WARN like coder2's / reviewer2's.
+  stray shell or empty tab is left behind. That includes the **cleanup before the build** (r2 review P1): Step 2's close-by-name pass and the
+  orphan pass treat the three lane-5 names differently from the main workers. A lane-5 pane that cannot be proven or closed, two agents holding
+  a lane-5 name, or an orphan whose close fails is `WARN: lane 5: ... (non-fatal); keeping the old lane-5 panes and their records, and building
+  the team without lane 5 this run` (`lane5_block`: coder5, reviewer4 and reviewer5 count as switched off from then on, the remaining lane-5
+  panes are left alone and the orphan pass keeps their records); the main workers keep their fail-closed behaviour (an unprovable or unclosable
+  old main worker still stops the run).
+- **A lane-5 start failure closes its pane at once** (r2 review P2). A coder5 whose agent did not start, or a reviewer4 / reviewer5 whose
+  start never succeeded, has its new pane closed through the guarded close (`WARN: mml-reviewer4 did not start; closing its new pane ...`)
+  and forgotten (failure-trap list, state file); its pane variables are cleared, so the completion line says `<none>` for it. The record
+  stays only when that close cannot complete safely (`WARN: pane ... could not be closed safely; its record is kept for the next run`). A
+  reviewer that started and then failed its `/rename` or brief keeps its pane (the agent is running). The last lane-5 pane closing takes the
+  tab with it, so no lone shell tab is left. coder2/3 and reviewer2/3 are unchanged (their failed panes stay, recorded).
 - **The tab.** Our workspace and tab come from a fresh strict `pane get` of our own pane; `herdr tab list --workspace W` is parsed strictly
   (`tab_id`, `workspace_id`, `label`). The tab is the one of that workspace labelled `MML Lane 5` that is not the orchestrator's own tab: none:
   it is made (`herdr tab create --workspace W --label "MML Lane 5" --cwd DIR --env MML_ROLE=... --no-focus`, the only tab write, inside
   `herdr_write` as the verb `tab-create`, addressed to our own pane like the proof it needs; the new tab's shell root pane is recorded at once
-  and **becomes the first member's pane**, so no stray shell is left; a root pane answer without a terminal id is read back with `pane get`); one:
-  it is reused; more than one: WARN, nothing touched. An answer whose tab is not the one asked for (workspace, label) is a WARN and the root pane is closed again.
+  and **becomes the first member's pane**, so no stray shell is left); one: it is reused; more than one: WARN, nothing touched. An answer
+  whose tab is not the one asked for (workspace, label) is a WARN and the root pane is closed again. The new tab's identity is read from the
+  answer independently of its root pane (our workspace, and not in the tab list read before the create). A root pane answer **without a
+  terminal id** is read back with `pane get`; one **missing or unreadable** is recovered (r2 review P2): a strict `pane list` inventory of
+  the new tab must show exactly one pane (the named one, when the answer gave an id) and pass the usual fresh identity checks (no agent, in
+  that tab and workspace), and then it is used and recorded at once (`the answer of tab create gave no usable root pane; recovered it ...`).
+  When even that cannot be told for certain the WARN names the tab (`the new tab T was made but its root pane could not be identified (it
+  cannot be closed safely); close that tab by hand`): the one case where a shell is not tracked.
+- **The tab check of every lane-5 split** (r2 review P1). A pane keeps its ids when the user moves it to another tab or workspace, so the
+  split's own final `pane get` (the one proving the terminal) also compares the record's `tab_id` and `workspace_id` with the lane-5 tab and our
+  workspace (`HW_WANT_TAB` / `HW_WANT_WS`, set around the call); so does the discovery check of the foreign anchor. A mismatch refuses (nothing
+  written), and lane 5 is a WARN, the panes it made closed again.
 - **Hand-made and earlier panes.** The old lane-5 panes are closed by Step 2 (by agent name, which is how today's hand-made panes, with no
-  state record, are found) and Step 2b (by record), like every worker. Herdr closes a tab with its last pane (the stub models this; to be read in the log at the first live run), so a rerun normally ends with
-  the old tab gone and one new `MML Lane 5` tab. A pane of the tab that is not ours (a shell the user opened) is left alone and logged
+  state record, are found) and Step 2b (by record), like every worker. **The script expects first that Herdr drops a tab with its last pane**
+  (the stub's default; not yet seen live: read it in the log at the first live run), so a rerun ends with the old tab gone and one new `MML
+  Lane 5` tab (`making the tab ...`). Two other lifecycles are covered by stub variants (`last_pane`): Herdr **keeps** the emptied tab (`reusing the
+  tab ...` is then logged, followed by `WARN: lane 5: the tab T ("MML Lane 5") exists but holds no pane (Herdr kept it after its last pane
+  closed) and no pane can be made in it: close tab T by hand`: the herdr CLI has no verb that makes a pane in a tab that has none, `pane
+  split` needs a pane and `tab create` makes another tab, so the user closes it and the next run builds lane 5); or Herdr **refuses** to close
+  the last pane (the P1 WARN path above for an old pane, the "record is kept" WARN for a failed-start pane). A pane of the tab that is not ours
+  (a shell the user opened) is left alone and logged
   (`tab W:tN still holds N pane(s) that are not ours (...); leaving them alone`): the tab is reused, and the first such pane that hosts no agent
   is split to make room (nothing else is done to it). If every such pane hosts an agent, nothing can be split: WARN, lane 5 is not built.
 - **Layout.** coder5 left at full height, reviewer4 over reviewer5 on the right: the first member takes the tab's root pane (or a split of
