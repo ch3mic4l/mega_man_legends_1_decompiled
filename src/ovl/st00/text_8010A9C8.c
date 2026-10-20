@@ -269,55 +269,62 @@ void func_8010673C(u8 *rec);
 void func_80107384(u8 *arg0);
 extern u32 D_8011C184[];
 extern s16 D_8011C1C0, D_8011C1C2, D_8011C1C4, D_8011C1C6;
-void func_8010C294(StgRec *);
-void func_8010C35C(StgRec *);
-void func_8010A9C8(StgRec *arg0) {
-    u8 *g = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+s32 func_8010C294(StgRec *);
+s32 func_8010C35C(StgRec *);
+/* The per-frame state step of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_80102600, whose group is at +0x328, with the state handler row
+ * D_8011C184): group flag 0x20 makes flag 0x10 follow func_8003648C on the group's +0x24; with group flag 2, func_8010C35C takes the hit when record bit 7 of +3 or the
+ * scene flag in the group halfword +0x3C is set; in stage 0, with hit points above 0 and group flag 0x40 clear, a record that has left the box D_8011C1C0.. (x and z
+ * distance as unsigned against the extents) goes to state 0xB and sets flag 0x40. The handler D_8011C184[byte +9] runs, and with group flag 1 (the state is done) the
+ * next state follows: 4 goes to 5 (flag 0x10 set) or 0xA, 0 and 10 to 5 or 0, 11 to 1, 5 to 3, 6 to 8 to 5 while the hit points are above 0 or else spawn the effect
+ * record (kind 5, 0x80, 0x40) at the position, func_8003187C, func_80047228 and the sound 0xA1, anything else to 3 (flag 0x10) or func_8010C294; the phase byte +0xA
+ * clears with the flag. The group halfwords +0xA, +0x34 and +0x36 count down. */
+void func_8010A9C8(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     StgFx *fx;
 
-    if ((*(u16 *)g & 0x20) && func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0) {
+    if ((*(u16 *)g & 0x20) && func_8003648C((u8 *)obj + 0x504, (u8 *)obj) != 0) {
         *(u16 *)g |= 0x10;
     } else {
         *(u16 *)g &= 0xFFEF;
     }
-    if ((*(u16 *)g & 2) && ((arg0->f03 & 0x80) || func_8001DA58((u32)*(u16 *)(g + 0x3C)) != 0)) {
-        func_8010C35C(arg0);
+    if ((*(u16 *)g & 2) && ((obj->f03 & 0x80) || func_8001DA58((u32)*(u16 *)(g + 0x3C)) != 0)) {
+        func_8010C35C(obj);
     }
     if (Game_stage[0] == 0) {
-        u32 dx = arg0->pos.x - D_8011C1C0;
-        u32 dz = arg0->pos.z - D_8011C1C2;
-        if (!(*(u16 *)g & 0x40) && arg0->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
-            arg0->f09 = 0xB;
-            *(u16 *)&arg0->state = 0;
+        u32 dx = obj->pos.x - D_8011C1C0;
+        u32 dz = obj->pos.z - D_8011C1C2;
+        if (!(*(u16 *)g & 0x40) && obj->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
+            obj->f09 = 0xB;
+            *(u16 *)&obj->state = 0;
             *(u16 *)g |= 0x40;
         }
     }
-    PS1_FN(StgFn, D_8011C184[arg0->f09])(arg0);
+    PS1_FN(StgFn, D_8011C184[obj->f09])(obj);
     if (*(u16 *)g & 1) {
-        switch (arg0->f09) {
+        switch (obj->f09) {
         case 4:
             if (!(*(u16 *)g & 0x10)) {
-                arg0->f09 = 0xA;
+                obj->f09 = 0xA;
             } else {
-                arg0->f09 = 5;
+                obj->f09 = 5;
             }
             break;
         case 11:
-            arg0->f09 = 1;
+            obj->f09 = 1;
             break;
         case 0:
         case 10:
             if (!(*(u16 *)g & 0x10)) {
-                arg0->f09 = 0;
+                obj->f09 = 0;
             } else {
-                arg0->f09 = 5;
+                obj->f09 = 5;
             }
             break;
         case 6:
         case 7:
         case 8:
-            if (arg0->f6E > 0) {
-                arg0->f09 = 5;
+            if (obj->f6E > 0) {
+                obj->f09 = 5;
                 break;
             }
             fx = (StgFx *)func_80031618();
@@ -325,25 +332,25 @@ void func_8010A9C8(StgRec *arg0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 0x40;
-                fx->f38 = arg0->pos;
+                fx->f38 = obj->pos;
             }
-            func_8003187C((u8 *)arg0);
-            func_80047228(arg0, &arg0->pos, arg0->f0D);
-            func_8001A050(0xA1, &arg0->pos);
-            *(u16 *)&arg0->state = 0;
+            func_8003187C((u8 *)obj);
+            func_80047228(obj, &obj->pos, obj->f0D);
+            func_8001A050(0xA1, &obj->pos);
+            *(u16 *)&obj->state = 0;
             goto done;
         case 5:
-            arg0->f09 = 3;
+            obj->f09 = 3;
             break;
         default:
             if (*(u16 *)g & 0x10) {
-                arg0->f09 = 3;
+                obj->f09 = 3;
             } else {
-                func_8010C294(arg0);
+                func_8010C294(obj);
             }
             break;
         }
-        *(u16 *)&arg0->state = 0;
+        *(u16 *)&obj->state = 0;
     done:
         *(u16 *)g &= 0xFFFE;
     }
@@ -364,53 +371,94 @@ void func_8010ACE8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010AD08);
 
-void func_8010AE00(StgRec *arg0) {
-    u8 *g = (u8 *)arg0 + 0x4E0; /* PS1-layout */
-    s32 t;
-    u16 v;
+/* A state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 and 1 are one run): phase 0 sets the animation 1, picks the counters +0x4E4 and +0x4E6
+ * (10, or 5 when bit 0 of the random halfword +0x4E2 is set: the "fast" flag), the turn step +0x51A (-0x200, or 0x200 by bit 1 of it, doubled when bit 0 is set) and clears +0x4E8;
+ * phase 1 counts +0x4E4 down and, at or below 0, moves to phase 2 with the byte +0xB stepped and +0x4E4 = 8, turning the angle +0x518 by the step; phase 2 counts
+ * +0x4E4 down and, once negative, raises group flag 1 when +0xB is at least 4 and the scene flag is set, and returns to phase 1 with the counter +0x4E6. Whatever the
+ * phase, when the scene flag (record bit 7 of +3, or the flag in +0x51C) is set and the record is within 0x1FFFF or has a damage word, it goes to state 4, phase 0,
+ * and takes the animation back from +0xAD. */
+void func_8010AE00(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    s32 fast;
+    u16 count;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 1;
-        t = *(u16 *)(g + 2) & 1;
-        v = (8 >> t) + (2 >> t);
-        *(u16 *)(g + 6) = v;
-        *(u16 *)(g + 4) = v;
-        *(s16 *)((u8 *)arg0 + 0x51A) = ((*(u16 *)(g + 2) & 2) ? 0x200 : -0x200) << t; /* PS1-layout */
+        obj->state = 1;
+        obj->fAC = 1;
+        fast = *(u16 *)(g + 2) & 1;
+        count = (8 >> fast) + (2 >> fast);
+        *(u16 *)(g + 6) = count;
+        *(u16 *)(g + 4) = count;
+        *(s16 *)((u8 *)obj + 0x51A) = ((*(u16 *)(g + 2) & 2) ? 0x200 : -0x200) << fast; /* PS1-layout */
         *(u16 *)(g + 8) = 0;
     case 1:
-        v = *(u16 *)(g + 4) - 1;
-        *(u16 *)(g + 4) = v;
-        if ((s16)v <= 0) {
-            arg0->state = 2;
-            arg0->f0B++;
+        count = *(u16 *)(g + 4) - 1;
+        *(u16 *)(g + 4) = count;
+        if ((s16)count <= 0) {
+            obj->state = 2;
+            obj->f0B++;
             *(u16 *)(g + 4) = 8;
         }
         *(u16 *)(g + 0x38) = (*(u16 *)(g + 0x38) + *(u16 *)(g + 0x3A)) & 0xFFF;
         break;
     case 2:
-        v = *(u16 *)(g + 4) - 1;
-        *(u16 *)(g + 4) = v;
-        if ((s16)v < 0) {
-            if (arg0->f0B >= 4 && ((arg0->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0)) {
+        count = *(u16 *)(g + 4) - 1;
+        *(u16 *)(g + 4) = count;
+        if ((s16)count < 0) {
+            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0)) {
                 *(u16 *)g |= 1;
             }
-            arg0->state = 1;
+            obj->state = 1;
             *(u16 *)(g + 4) = *(u16 *)(g + 6);
         }
         break;
     }
-    if (((arg0->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) &&
-        ((u32)arg0->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) {
-        arg0->f09 = 4;
-        *(u16 *)&arg0->state = 0;
-        arg0->fAC = arg0->fAD;
+    if (((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) &&
+        ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) {
+        obj->f09 = 4;
+        *(u16 *)&obj->state = 0;
+        obj->fAC = obj->fAD;
         *(u16 *)g &= 0xFFFE;
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010AFF8);
+void func_8010AFF8(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 3;
+        *(s16 *)(g + 4) = 0x5A;
+        *(u16 *)(g + 8) = 0;
+    case 1:
+        if ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF)) {
+            obj->f09 = 4;
+            *(u16 *)&obj->state = 0;
+            obj->fAC = obj->fAD;
+            return;
+        }
+        *(u16 *)(g + 4) -= 1;
+        if ((s16)*(u16 *)(g + 4) <= 0) {
+            *(u16 *)g |= 1;
+        }
+        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0x70, 0, 0);
+        if (func_8004B414((u8 *)obj) & 0xF00) {
+            obj->f56 = (obj->f56 + 0x800) & 0xFFF;
+        }
+        if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+            ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+            ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
+            obj->f56 = (obj->f56 + 0x800) & 0xFFF;
+        }
+        if (obj->fA6 != 0) {
+            func_8001A050(0xD5, &obj->pos);
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B1C0);
 
@@ -430,7 +478,43 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BED4);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010C070);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010C294);
+extern u8 D_8011C1D0[];
+/* The next state of the +0x4E0 actor slot's wandering (PS1-layout; always returns 1): the low nibble of the random halfword +0x4E2 is weighed against the running sums
+ * of the four weights D_8011C1D0: the pick 0 sets the turn +0x66 to 0 (state 2), 1 sets it to 6, 2 to -6, and 3 or none sends the record to state 1 instead. */
+s32 func_8010C294(StgRec *obj) {
+    u8 *weight = D_8011C1D0;
+    s16 sum = 0;
+    s16 pick = 0;
+    s32 roll = *(u16 *)((u8 *)obj + 0x4E2) & 0xF;
+
+    while (1) {
+        sum = sum + *weight;
+        if (roll < sum) {
+            break;
+        }
+        pick = pick + 1;
+        if (pick >= 4) {
+            break;
+        }
+        weight++;
+    }
+    obj->f09 = 2;
+    switch (pick) {
+    case 0:
+        obj->f66 = 0;
+        break;
+    case 1:
+        obj->f66 = 6;
+        break;
+    case 2:
+        obj->f66 = -6;
+        break;
+    default:
+        obj->f09 = 1;
+        break;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010C35C);
 
