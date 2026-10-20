@@ -88,7 +88,7 @@ extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
 extern s16 D_800C356A[];
-extern s8 D_800C356C[];
+extern s8 D_800C356C;
 extern s32 D_800C4C58;
 extern u8 D_8010F508[];
 extern u8 D_8010F608[];

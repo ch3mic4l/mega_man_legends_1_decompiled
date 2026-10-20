@@ -351,7 +351,7 @@ typedef struct {
 } St13Req;
 PS1_LAYOUT(St13Req, 0x1A);
 extern u8 D_800C3558[];
-extern s8 D_800C356C[];
+extern s8 D_800C356C;
 extern s8 Game_stage[];
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
@@ -360,7 +360,7 @@ extern s16 D_800C356A[];
 void func_80102B7C(StgRec *arg0) {
     St13Req *req = (St13Req *)D_800C3558;
 
-    D_800C356C[0] = 1;
+    D_800C356C = 1;
     func_8001A050(0x179, &arg0->f38);
     if (Game_stage[0] == 0xE) {
         D_800C356E[0] = 0xC;

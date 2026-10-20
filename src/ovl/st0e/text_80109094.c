@@ -270,7 +270,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010A798);
 void func_8010AA3C(StgRec *arg0) {
     St13Req *req = (St13Req *)D_800C3558;
 
-    D_800C356C[0] = 1;
+    D_800C356C = 1;
     func_8001A050(0x179, &arg0->f38);
     if (Game_stage[0] == 0xE) {
         D_800C356E[0] = 0xC;
