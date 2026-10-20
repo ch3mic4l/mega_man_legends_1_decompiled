@@ -645,7 +645,7 @@ void func_80109E50(StgRec *proj) {
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(D_80114750 + proj->f03 * 0x2C);
         turn_b = *(s32 *)(D_80114754 + proj->f03 * 0x2C);
-        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b);
+        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
         speed = proj->f6E;
         proj->f44 = (heading.vx * speed) >> 4;
@@ -659,9 +659,9 @@ void func_80109E50(StgRec *proj) {
             proj->f6E = speed;
         }
         func_8010A468(proj);
-        proj->f1C += proj->f44 << 8;
-        proj->f20 += proj->f46 << 8;
-        proj->f24 += proj->f48 << 8;
+        proj->f1C += (u32)(s32)proj->f44 << 8;
+        proj->f20 += (u32)(s32)proj->f46 << 8;
+        proj->f24 += (u32)(s32)proj->f48 << 8;
         hx = *(u16 *)((u8 *)proj + 0x1E); /* PS1-layout: the high halfword of the word at +0x1C */
         hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
         hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */

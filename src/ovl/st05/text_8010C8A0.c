@@ -1389,14 +1389,14 @@ void func_8010F850(StgRec *arg0) {
 
 void func_8010F8A8(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)arg0->f0D & 0x80)) {
         if (func_8003A13C() == 0) {
             D_800B51B9 = 0;
             D_800B51BA = 0;
-            pl[0] |= 2;
+            pl->f00 |= 2;
             arg0->fAC = sub->f2;
             sub->flags |= 2;
             arg0->f09 = (u8)arg0->f0D & 7;

@@ -508,7 +508,6 @@ typedef struct {
 PS1_LAYOUT(St13Req, 0x1A);
 extern u8 D_800C3558[];
 extern s8 D_800C356C;
-extern s8 Game_stage[];
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];

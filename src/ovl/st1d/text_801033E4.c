@@ -326,15 +326,15 @@ void func_80103FD8(StgRec *actor) {
         actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)actor + 0x380)) + 0x14), actor->f56, 0x800) >> 2; /* PS1-layout */
         actor->f32C = 4;
         actor->f330 = 0;
-        PS1_P(u8, *(u32 *)&actor->f368)[0xF] |= 1;
-        PS1_P(u8, *(u32 *)&actor->f36C)[9] = 0;
-        PS1_P(u8, *(u32 *)&actor->f370)[9] = 0;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x368 /* PS1-layout */))[0xF] |= 1;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x370 /* PS1-layout */))[9] = 0;
     case 1:
         *(s16 *)(group + 4) -= 1; /* PS1-layout */
-        if (*(s16 *)(group + 4) < 0) {
+        if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
             *(u16 *)group |= 1;
         }
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, actor->f66 < 0 ? -actor->f66 : actor->f66)) & 0xFFF;
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, actor->f66 < 0 ? -actor->f66 : actor->f66)) & 0xFFF; /* PS1-layout */
         break;
     }
 }

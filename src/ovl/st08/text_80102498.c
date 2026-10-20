@@ -1193,14 +1193,14 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void func_8010503C(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)arg0->f0D & 0x80)) {
         if (func_8003A13C() == 0) {
             D_800B51B9 = 0;
             D_800B51BA = 0;
-            pl[0] |= 2;
+            pl->f00 |= 2;
             arg0->fAC = sub->f2;
             sub->flags |= 2;
             arg0->f09 = (u8)arg0->f0D & 7;
@@ -1599,15 +1599,15 @@ void func_80106910(StgRec *actor) {
         actor->f08 = 1;
         break;
     case 1:
-        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF;
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
-        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF;
+        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         if (func_801071F4(actor, &probe) & 0xFF) {
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y;
-        actor->f20 = ground_y << 0x10;
+        actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
             func_80106EB8(actor, probe);
         }
@@ -1637,7 +1637,7 @@ void func_80106910(StgRec *actor) {
         }
         ground_y2 = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y2;
-        actor->f20 = ground_y2 << 0x10;
+        actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
             func_80106EB8(actor, probe);
         }
@@ -1660,7 +1660,7 @@ void func_80106910(StgRec *actor) {
         }
         ground_y3 = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y3;
-        actor->f20 = ground_y3 << 0x10;
+        actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
             func_80106EB8(actor, probe);
         }
@@ -1682,7 +1682,7 @@ void func_80106910(StgRec *actor) {
         }
         break;
     case 6:
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
         if (probe < (u32)actor->pos.y) {
             actor->f46 = -0x100;
@@ -1787,8 +1787,6 @@ void func_80106EB8(StgRec *arg0, s32 arg1) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-void func_80107008(u8 *arg0, u8 arg1);
-void func_80107028(u8 *arg0, u8 arg1);
 
 void func_80106F40(StgRec *arg0) {
     u32 dist;
@@ -1903,7 +1901,6 @@ void func_80107364(StgRec *arg0) {
     func_8001A050(0x109, &arg0->pos);
 }
 
-s32 func_801071F4(StgRec *arg0, u32 *arg1);
 void func_801073F8(StgRec *r) {
     u32 sp10;
     u32 temp_v0;

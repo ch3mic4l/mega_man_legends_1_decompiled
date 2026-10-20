@@ -294,15 +294,15 @@ void func_801077D4(StgRec *actor) {
         actor->f08 = 1;
         break;
     case 1:
-        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF;
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
-        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF;
+        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         if (func_801080B8(actor, &probe) & 0xFF) {
             return;
         }
         ground_y = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y;
-        actor->f20 = ground_y << 0x10;
+        actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
             func_80107D7C(actor, probe);
         }
@@ -332,7 +332,7 @@ void func_801077D4(StgRec *actor) {
         }
         ground_y2 = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y2;
-        actor->f20 = ground_y2 << 0x10;
+        actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
             func_80107D7C(actor, probe);
         }
@@ -355,7 +355,7 @@ void func_801077D4(StgRec *actor) {
         }
         ground_y3 = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y3;
-        actor->f20 = ground_y3 << 0x10;
+        actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
             func_80107D7C(actor, probe);
         }
@@ -377,7 +377,7 @@ void func_801077D4(StgRec *actor) {
         }
         break;
     case 6:
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF;
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
         if (probe < (u32)actor->pos.y) {
             actor->f46 = -0x100;
@@ -410,7 +410,6 @@ void func_801077D4(StgRec *actor) {
 }
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_80107700(StgRec *);
 s32 func_80107F14(StgRec *);
 
 void func_80107C14(StgRec *arg0) {
@@ -485,8 +484,6 @@ void func_80107D7C(StgRec *arg0, s32 arg1) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-void func_80107EEC(u8 *arg0, u8 arg1);
-void func_80107ECC(u8 *arg0, u8 arg1);
 void func_80107E04(StgRec *arg0) {
     u32 dist;
 
@@ -601,7 +598,6 @@ void func_80108228(StgRec *arg0) {
 }
 
 s32 func_80048E6C(u8 *arg0);
-s32 func_801080B8(StgRec *arg0, u32 *arg1);
 void func_801082BC(StgRec *r) {
     u32 sp10;
     u32 temp_v0;
