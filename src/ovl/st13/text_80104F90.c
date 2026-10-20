@@ -323,7 +323,157 @@ void func_80105A20(StgRec *arg0) {
     PS1_FN(StgFn, D_80117740[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105A5C);
+s32 func_80042238(u8 *);
+extern s16 D_800C1CA4[];
+extern s16 D_800C1CA6;
+extern s16 D_800C1CA8;
+extern s16 D_800C1CAA;
+extern s32 D_801176FC[3];
+extern u8 D_80117708[];
+extern u8 D_80117714[];
+void func_80105E98(StgRec *arg0);
+
+void func_80105A5C(StgRec *arg0) {
+    PL_WORK *pl;
+    u8 *p2c;
+    s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
+    s32 v;
+    s16 w2; /* matching form: narrow copy of v for the halfword store, which keeps the load sign-extended and the store from a second register */
+    s32 pad[4]; /* matching form: unused, gives the original's 0x48-byte frame */
+    s16 x; /* the compared x, stored back as it is; matching form: a halfword, widening it changes 17 listing lines, the register choices and the frame (0x48 to 0x40) */
+    s32 ux; /* the second copy reloads x as an unsigned halfword: the (u16) casts keep that load (also for y and z) */
+    s16 *flag;
+    s32 y;
+    s32 z;
+    u8 *pos;
+
+    /* matching form: the matrix at 0x18 is set through words; equivalent named matrix-component stores change 43 listing lines and grow the function by 20 bytes */
+    *(u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */ = 0x1000;
+    arg0->f20 = 0x1000;
+    arg0->f28 = 0x1000;
+    arg0->f1C = 0;
+    arg0->f24 = 0;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    /* matching form: the two halfword clears repeat part of the word clears above; dropping them changes 36 listing lines and shrinks the function by 8 bytes */
+    *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    *(s16 *)((u8 *)arg0 + 0x32) = (s32)((u32)arg0->f0F << 0x18) >> 0x14; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x30) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+    pl = (PL_WORK *)D_800B51B0;
+    p2c = (u8 *)arg0 + 0x2C; /* PS1-layout: f2C and the halfword at +0x32 */
+    if (Game_stage[0] == 0xE) {
+        func_8002F9C4((u8 *)arg0, NULL);
+    } else {
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 0xC); /* PS1-layout */
+    }
+    arg0->f0B = arg0->f0D;
+    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+        arg0->f10 = (s32)PS1_A(D_80117708);
+        if ((arg0->f05 & 0xF) != 0 || *(flag = D_800C1CA4) /* matching form: the address stays in a register for the store at the end of the success path */ != 0) {
+            arg0->f09 = 0;
+            arg0->state = 0;
+            if (Game_stage[0] == 0xE) {
+                arg0->f38.y = -0x181;
+            } else if (Game_stage[0] == 0x14) { /* matching form: the two stages keep separate arms; one test of both folds to a range test */
+                arg0->f38.y = -1;
+            } else if (Game_stage[0] == 0x13) {
+                arg0->f38.y = -1;
+            }
+            arg0->f0E = 8;
+        } else {
+            x = arg0->f38.x;
+            if (x == pl->pos.x && arg0->f38.z == pl->pos.z) {
+                pl->pos.x = x;
+                pl->savedPos.x = x;
+                y = (u16)arg0->f38.y;
+                pl->pos.y = y;
+                pl->savedPos.y = y;
+                z = (u16)arg0->f38.z;
+                pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
+                pl->pos.z = z;
+                pl->savedPos.z = z;
+                pl->savedFix.y = (s32)((u32)(s32)pl->savedPos.y << 0x10);
+                pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
+                pl->rot.y = (*(u16 *)(p2c + 6) + 0x800) & 0xFFF; /* PS1-layout: halfword at +0x32 */
+                pl->savedRot.y = pl->rot.y;
+                if (func_80042238((u8 *)pl) != 1 || pl->kind == 3) {
+                    return;
+                }
+                pl->kind = 3;
+                pos = (u8 *)&arg0->f38;
+                pl->f09 = 1;
+                pl->fBD |= 0x10;
+                ux = (u16)arg0->f38.x;
+                pl->pos.x = ux;
+                pl->savedPos.x = ux;
+                y = (u16)arg0->f38.y;
+                pl->pos.y = y;
+                pl->savedPos.y = y;
+                z = (u16)arg0->f38.z;
+                pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
+                pl->savedRot.x = 0;
+                pl->savedRot.z = 0;
+                pl->f448 = 0;
+                pl->pos.z = z;
+                pl->savedPos.z = z;
+                pl->savedFix.y = (s32)((u32)(s32)pl->savedPos.y << 0x10);
+                pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
+                pl->rot.y = (*(u16 *)(p2c + 6) + 0x800) & 0xFFF; /* PS1-layout: halfword at +0x32 */
+                pl->savedRot.y = pl->rot.y;
+                arg0->f0E = 8;
+                arg0->f09 = 2;
+                *(u32 *)p2c = func_80048EA4(pos, D_801176FC, 0, 0xFFFF);
+                func_8001A050(0x176, (StgPos *)pos);
+                *flag = 1;
+            } else {
+                arg0->f09 = 0;
+                arg0->state = 0;
+                if (Game_stage[0] == 0xE) {
+                    arg0->f38.y = -0x181;
+                } else if (Game_stage[0] == 0x14) { /* matching form: separate arms, as above */
+                    arg0->f38.y = -1;
+                } else if (Game_stage[0] == 0x13) {
+                    arg0->f38.y = -1;
+                }
+                arg0->f0E = 8;
+                D_800C1CA4[0] = 1;
+            }
+        }
+    } else {
+        if ((s8)arg0->f0F == 0) {
+            arg0->f10 = (s32)PS1_A(D_80117708);
+        } else {
+            arg0->f10 = (s32)PS1_A(D_80117714);
+        }
+        arg0->f09 = 0;
+        arg0->state = 0;
+        if ((arg0->f05 & 0xF) == 2) {
+            w = D_800C1CAA;
+            if (w != 0) {
+                *(u32 *)p2c = arg0->f38.y;
+                arg0->f38.y = w;
+                arg0->f05 = 0x11;
+            } else {
+                *(u32 *)p2c = arg0->f38.y;
+            }
+        } else {
+            *(u32 *)p2c = arg0->f38.y;
+            v = (arg0->f0B == 0) ? D_800C1CA6 : D_800C1CA8;
+            w2 = v;
+            if (v != 0) {
+                arg0->f38.y = w2;
+                arg0->f05 = (arg0->f05 & 0xF0) | 2;
+            }
+        }
+    }
+    arg0->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers */
+    arg0->f40 = 0x2C808080;
+    arg0->f0D = 0x78;
+    func_80105E98(arg0);
+}
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011774C[];
