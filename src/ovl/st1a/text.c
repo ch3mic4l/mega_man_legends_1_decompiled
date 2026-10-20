@@ -1256,7 +1256,7 @@ void func_80103A14(s32 arg0) {
 
 void func_80103A4C(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *c = &D_80139714; /* PS1-layout: the second channel's block, bytes +0..+5, words +8 and +0xC */
+    u8 *c = PS1_P(u8, PS1_A(&D_80139714)); /* PS1-layout: the second channel's block, bytes +0..+5, words +8 and +0xC */
     s8 i;
     s8 j;
     u8 t;
