@@ -598,8 +598,6 @@ void func_80105E6C(StgRec *arg0) {
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 void func_801058E8(StgRec *);
-extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 void func_80106174(StgRec *);
 
 /* The same body as st0c func_80107640 (a per-frame step of an actor with a probe, a cooldown and an attack state; see there). */
@@ -607,7 +605,7 @@ void func_80105F7C(StgRec *actor) {
     u8 *s = (u8 *)actor + 0x2E8; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    D_800B5274 = *(StgPos *)D_800B51C4;
+    pl->fC4 = pl->pos;
     *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x188); /* PS1-layout */
     if ((u32)actor->f80 <= 0x7FFFFF && (actor->f06 & 0x80)) {
         if ((func_80030628((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310 /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x318 /* PS1-layout */), actor->f56 + (s16)actor->f32C) & 2) /* PS1-layout */
@@ -705,7 +703,7 @@ void func_801067C0(StgRec *actor) {
     } else {
         *((u8 *)actor + 0x36B) = 0xB4; /* PS1-layout */
         if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
-            D_800B5274 = *(StgPos *)D_800B51C4;
+            pl->fC4 = pl->pos;
             *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x190); /* PS1-layout */
             if ((func_80030628((u8 *)actor, D_800B51B0, (SVECTOR *)((u8 *)actor + 0x34C /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x354 /* PS1-layout */), actor->f56 + actor->f320.vy) & 2) /* PS1-layout */
                 && *(s8 *)&actor->f36C == 0) {
