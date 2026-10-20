@@ -12,7 +12,138 @@
 #include "stgmove.h"
 #include "actorhelpers.h"
 #include "ovl/st1d_decls.h"
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113238);
+s32 func_80042238(u8 *);
+void func_8005C150(s32, s32, u32, s32);
+void func_80063BC8(s32, s32, s32, s32);
+void func_8011309C(StgRec *);
+s32 func_80113ACC(StgRec *);
+s32 func_80113B18(StgRec *);
+
+/* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs func_8011309C and goes on; 1 picks
+ * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by func_80113ACC; 2 waits until the player is bound to the record (PL_WORK f184) and func_80113B18 answers
+ * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, func_8002EE90(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
+ * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, func_8005C150, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
+ * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
+ * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
+void func_80113238(StgRec *arg0) {
+    PL_WORK *pl;
+    u8 next; /* matching form: the state byte read first, stored last (the plain increment after the two flag stores schedules differently) */
+    u8 *grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group record at +0x308 */
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->f08) {
+    case 0:
+        func_8011309C(arg0);
+        arg0->f08 = arg0->f08 + 1;
+        /* fallthrough */
+    case 1:
+        if (func_80113ACC(arg0) & 0xFF) {
+            func_800322A8((u8 *)arg0, 0, 0);
+        } else {
+            func_800322A8((u8 *)arg0, 2, 0x10);
+            *(u16 *)grp = *(u16 *)grp | 2;
+        }
+        arg0->f08 = arg0->f08 + 1;
+        /* fallthrough */
+    case 2:
+        if (pl->f184 != PS1_A(arg0)) {
+            break;
+        }
+        if (func_80113B18(arg0) & 0xFF) {
+            arg0->f08 = arg0->f08 + 1;
+        } else {
+            pl->f184 = 0;
+        }
+        break;
+    case 3:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            func_8002EE90(0x3FE, 1);
+            next = arg0->f08 + 1;
+            arg0->f00 = arg0->f00 | 1;
+            arg0->f06 = arg0->f06 | 1;
+            arg0->f08 = next;
+        }
+        break;
+    case 4:
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 5:
+        if (!(*(u16 *)grp & 2)) {
+            func_800322A8((u8 *)arg0, 1, 0);
+            func_8001A050(0x103, &arg0->pos);
+        } else {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 7:
+        if (func_80113ACC(arg0) & 0xFF) {
+            s8 v = arg0->f0D; /* matching form: a signed byte local (an s32 local compiles to different registers) */
+
+            if (v == 0) {
+                func_80063BC8(PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E);
+            } else if (v == 1) {
+                func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0);
+            } else if (v & 0x80) {
+                s32 n = ((u32)(v & 0x7F) << 8) | arg0->f0E;
+                s32 scaled = n * 10; /* matching form: a separate local keeps the compiler from folding (n * 10) / 10 to n */
+
+                func_8005C150(2, 1, scaled / 10, 0);
+                func_8001DA8C((s8)arg0->f0C + 0x400);
+            } else if ((s8)arg0->f0E == -1) {
+                func_8005C150(2, 2, 0, 0);
+            } else {
+                s32 c = (s8)arg0->f0C;
+
+                if (c == 0x40 || c == 0x42) {
+                    func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0xC);
+                } else {
+                    func_8005C150(2, 0, arg0->f0E, 0);
+                }
+                func_8001DA8C((s8)arg0->f0C + 0x400);
+                pl->f448 = 0x35;
+            }
+        } else {
+            func_8005C150(2, 2, 0, 0);
+        }
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 8:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if (!(*(u16 *)grp & 2)) {
+            func_800322A8((u8 *)arg0, 2, 0);
+            func_8001A050(0x104, &arg0->pos);
+        } else {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 6:
+    case 9:
+        if (arg0->fA7 < 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        func_80032488(arg0);
+        break;
+    case 10:
+        func_8002EE90(0x3FE, 2);
+        func_80042314((u8 *)pl);
+        pl->f184 = 0;
+        pl->f00 = pl->f00 | 2;
+        *(u16 *)grp = *(u16 *)grp & 0xFFFD;
+        arg0->f08 = 1;
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, 0, 0);
+    func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, grp + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
+}
 
 /* PS1-layout: the sub-record at +0x308 supplies the halfword at +0x16 and the word at +0x4 to a call and takes a zero word at
  * +0x18; the handler D_801155CC[byte +0x8] runs on the record, and the halfword at +0x308 is set or cleared by bit 0. */
@@ -84,7 +215,23 @@ s32 func_80113ACC(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113B18);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113BB0);
+void func_80113BB0(StgRec *arg0) {
+    u32 temp_a2;
+    u32 temp_v1;
+
+    temp_v1 = *(u32 *)&arg0->f320; /* vx and vy as one word */
+    temp_a2 = temp_v1 & (0x1000000 - 1); /* low 24 bits: the damage amount */
+    if ((temp_a2 != 0) && (temp_v1 & 0x38000000)) {
+        arg0->fB2 = arg0->f6E;
+        arg0->f6E -= temp_a2;
+        arg0->f30A = 0xA;
+        if (arg0->f6E <= 0) {
+            arg0->f08 = 4;
+            arg0->f09 = 0;
+        }
+        arg0->f15E = 0x7FFF;
+    }
+}
 
 void *func_80113C18(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     StgPos in;

@@ -129,7 +129,202 @@ extern u32 D_8011E2D8[];
 void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(void);
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115014);
+void func_800398E0(s32 arg0);
+s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
+
+/* The block at 0xBC of the record (PS1-layout: offsets from 0xBC in the comments): flag halfword, state timer, effect counter, hit word, parent. */
+typedef struct {
+    u16 f00;        /* 0x00 (StgRec fBC) */
+    u8 pad02[0x2];
+    s16 f04;        /* 0x04 (fC0), the state timer */
+    u16 f06;        /* 0x06 (fC2), the effect counter */
+    u8 f08;         /* 0x08 (fC4) */
+    u8 pad09[0xB];
+    u32 f14;        /* 0x14 (fD0), hit word */
+    u8 pad18[0x1C];
+    u32 f34;        /* 0x34 (fF0), address of the parent StgRec */
+} StgBlkBC;
+PS1_LAYOUT(StgBlkBC, 0x38);
+
+void func_80115014(StgRec *arg0) {
+    StgBlkBC *blk = (StgBlkBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos savePos;
+    StgPos saveRot;
+    StgPos32 saveFix;
+    u16 t;
+    s32 turn;
+    s32 hitMask;
+    StgFx *fx;
+
+    if (arg0->fD0 & 0x02000000) {
+        blk->f08 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->f54 = 0;
+        arg0->f56 = PS1_P(StgRec, blk->f34)->f56;
+        arg0->f58 = 0xC00;
+        arg0->f0E |= 0x10;
+        blk->f04 = 0xA;
+        blk->f06 = 0;
+        blk->f00 = (blk->f00 & 0xFFEF) | 0x48;
+        func_8001A050(0xC5, &arg0->pos);
+    case 1:
+        t = blk->f04 - 1;
+        blk->f04 = t;
+        if ((s16)t < 0) {
+            arg0->state = 2;
+            arg0->f44 = 0x100;
+            blk->f08 = 0x20;
+            blk->f04 = 0x14;
+        } else {
+            /* matching: one call per arm (a ternary operand merges the tests of this case and case 8) */
+            if (t & 1) {
+                func_8002FEA4((u8 *)arg0, 0x40, 0, 0);
+            } else {
+                func_8002FEA4((u8 *)arg0, -0x40, 0, 0);
+            }
+            break;
+        }
+    case 2:
+        t = blk->f04 - 1;
+        blk->f04 = t;
+        if ((s16)t >= 0) {
+            /* matching: the halfword is read unsigned (lhu), then halved with its sign */
+            s32 h = (s32)((u32)(u16)arg0->f44 << 16) >> 17;
+            arg0->f44 = h;
+            func_8002FEA4((u8 *)arg0, (h + 8) * 0x10, 0xA0, 0);
+            break;
+        }
+        arg0->state = 3;
+        arg0->f46 = 0xC;
+        arg0->f4E = 4;
+        arg0->f44 = 0x30;
+        arg0->f4C = 0x10;
+        blk->f04 = 8;
+    case 3:
+        if (blk->f04 != 0) {
+            arg0->f44 = arg0->f44 + arg0->f4C;
+            blk->f04 = blk->f04 - 1;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, 0, 0);
+        if ((func_8004B414((u8 *)arg0) & 0x3F00) || (blk->f14 & 0x02000000)) {
+            if (blk->f04 == 0) {
+                arg0->state = 5;
+                arg0->f0E |= 4;
+                func_800398E0(0xA);
+                func_8001A050(0xC6, &arg0->pos);
+            }
+        }
+        if (func_80031E60((u8 *)&pl->fix, pl->rot.y, 0x800, (u8 *)&((StgMove *)arg0)->fix, arg0->f56, 0x400) != 0) {
+            arg0->state = 4;
+        }
+        break;
+    case 4:
+        func_8002FEA4((u8 *)arg0, (arg0->f44 + 8) * 0x10, 0, 0);
+        hitMask = func_8004B414((u8 *)arg0);
+        arg0->f44 = (s32)((u32)(u16)arg0->f44 << 16) >> 17; /* matching: unsigned read (lhu) of f44, halved with its sign; stored after the call */
+        if (hitMask & 0x3F00) {
+            arg0->state = 5;
+            arg0->f0E |= 4;
+            func_800398E0(0xA);
+            func_8001A050(0xC6, &arg0->pos);
+        }
+        if (arg0->f44 == 0) {
+            arg0->state = 5;
+            arg0->f0E |= 4;
+        }
+        break;
+    case 5:
+        if (!(arg0->f0E & 8)) {
+            break;
+        }
+        turn = func_80031BEC(&PS1_P(StgRec, blk->f34)->f180[arg0->f0D], (SVECTOR *)&arg0->pos, arg0->f56, 0x20);
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if ((s16)turn != 0) {
+            break;
+        }
+        arg0->state = 6;
+        savePos = arg0->pos;
+        saveFix = ((StgMove *)arg0)->fix;
+        saveRot = ((StgMove *)arg0)->rot;
+        ((StgMove *)arg0)->rot = ((StgMove *)PS1_P(StgRec, blk->f34))->rot;
+        arg0->pos = *(StgPos *)&PS1_P(StgRec, blk->f34)->f180[arg0->f0D];
+        ((StgMove *)arg0)->fix.x = (s32)((u32)arg0->pos.x << 16);
+        ((StgMove *)arg0)->fix.y = (s32)((u32)arg0->pos.y << 16);
+        ((StgMove *)arg0)->fix.z = (s32)((u32)arg0->pos.z << 16);
+        func_8002FEA4((u8 *)arg0, 0x400, 0, 0);
+        arg0->f44 = (arg0->pos.x - savePos.x) / 32;
+        arg0->f46 = (arg0->pos.y - savePos.y) / 32;
+        arg0->f48 = (arg0->pos.z - savePos.z) / 32;
+        arg0->pos = savePos;
+        ((StgMove *)arg0)->fix = saveFix;
+        ((StgMove *)arg0)->rot = saveRot;
+        blk->f04 = 0x20;
+    case 6:
+        t = blk->f04 - 1;
+        blk->f04 = t;
+        if ((s16)t >= 0) {
+            goto move_step; /* the same step as case 7's: one shared block in the original */
+        }
+        arg0->state = 7;
+        arg0->f44 = (PS1_P(StgRec, blk->f34)->f180[arg0->f0D].vx - arg0->pos.x) / 16;
+        arg0->f46 = (PS1_P(StgRec, blk->f34)->f180[arg0->f0D].vy - arg0->pos.y) / 16;
+        arg0->f48 = (PS1_P(StgRec, blk->f34)->f180[arg0->f0D].vz - arg0->pos.z) / 16;
+        blk->f04 = 0x10;
+    case 7:
+        t = blk->f04 - 1;
+        blk->f04 = t;
+        if ((s16)t >= 0) {
+move_step:
+            arg0->pos.x = arg0->pos.x + arg0->f44;
+            arg0->pos.y = arg0->pos.y + arg0->f46;
+            arg0->pos.z = arg0->pos.z + arg0->f48;
+            ((StgMove *)arg0)->fix.x = (s32)((u32)arg0->pos.x << 16);
+            ((StgMove *)arg0)->fix.y = (s32)((u32)arg0->pos.y << 16);
+            ((StgMove *)arg0)->fix.z = (s32)((u32)arg0->pos.z << 16);
+            break;
+        }
+        arg0->state = 8;
+        blk->f04 = 4;
+        func_8001A050(0xC7, &arg0->pos);
+    case 8:
+        t = blk->f04 - 1;
+        blk->f04 = t;
+        if ((s16)t < 0) {
+            blk->f00 = (blk->f00 | 0x11) & 0xFFB7;
+            arg0->f0E = (arg0->f0E | 2) & 0xE7;
+        } else {
+            /* matching: one call per arm (a ternary operand merges the tests of this case and case 8) */
+            if (t & 1) {
+                func_8002FEA4((u8 *)arg0, 0x40, 0, 0);
+            } else {
+                func_8002FEA4((u8 *)arg0, -0x40, 0, 0);
+            }
+        }
+        break;
+    }
+    if (arg0->state < 5) {
+        if (!(blk->f06++ & 1)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                savePos = arg0->pos;
+                saveFix = ((StgMove *)arg0)->fix;
+                func_8002FEA4((u8 *)arg0, -0x300, 0, 0);
+                fx->kind = 9;
+                fx->f2 = 0xF;
+                fx->f3 = 0;
+                fx->f1C = arg0->pos.x;
+                fx->f1E = arg0->pos.y;
+                fx->f20 = arg0->pos.z;
+                arg0->pos = savePos;
+                ((StgMove *)arg0)->fix = saveFix;
+            }
+        }
+    }
+}
 
 s32 func_801157F0(StgRec *arg0) {
     s32 v = arg0->fD0;

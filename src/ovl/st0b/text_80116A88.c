@@ -397,12 +397,225 @@ void func_801166EC(StgRec *arg0);
 extern u32 D_8011C178[];
 void func_80116A2C(StgRec *arg0);
 void func_80116A68(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80116A88);
+void func_80117C50(StgRec *, s32, s32, u8 *);
+s32 func_80117B14(StgRec *, s32);
+void func_80117DD8(StgRec *);
+s32 func_8004324C(s8 *);
+void func_80053AA4(s32);
+void func_8001A008(s16, s32, s32);
+extern s16 D_800C1B6C;
+extern u16 D_800C1B6E;
+extern u8 D_8011C204[0xD0];
+extern u8 D_8011C2D4[0x40];
+extern u32 D_801203D4[8];
+
+/* A 16-state sequence: from state 1 on each step waits for func_80117B14, then hands a run of 8-byte table entries (D_8011C204: kind 0x2C; D_8011C2D4: kind 0x32) to func_80117C50 and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
+void func_80116A88(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 ready;
+    s32 i;
+    s32 n;
+    u8 *rec;
+
+    ready = func_80117B14(arg0, 0);
+    switch (arg0->state) {
+    case 0:
+        n = arg0->f1C;
+        if ((u32)n < 0x14) {
+            arg0->f1C = n + 1;
+        } else {
+            func_80053A08(4, 1);
+            arg0->f1C = 0;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 1:
+        if (ready != 0) {
+            func_80117C50(arg0, 0x2C, 0, D_8011C204);
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->f1C = 0;
+            if (D_80098A58 & 0x800000) {
+                func_80053AA4(4);
+                Cd_enqueue_2(0, 1, 0);
+            }
+            func_80053A08(4, 0);
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 2:
+        if ((ready != 0) && !(D_80098A58 & 0x800000)) {
+            arg0->f1C = 0;
+            pl->fBD = pl->fBD | 0x40;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 3:
+        if (func_8004324C((s8 *)pl) == 0) {
+            func_8001A008(0x101, 0, 0);
+            func_80053A08(0, 0x18);
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->fBD = pl->fBD & 0xBF;
+            func_8001A008(0x100, 0, 0);
+            func_8001A008(0xE, 0, 0);
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 5:
+        if (ready != 0) {
+            for (i = 1; i < 4; i++) {
+                func_80117C50(arg0, 0x2C, i, D_8011C204 + i * 8);
+            }
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 6:
+        if (ready != 0) {
+            for (i = 4; i < 7; i++) {
+                func_80117C50(arg0, 0x2C, i, D_8011C204 + i * 8);
+            }
+            for (i = 0; i < 4; i++) {
+                func_80117C50(arg0, 0x32, i, D_8011C2D4 + i * 8);
+            }
+            func_80053A08(4, 0x19);
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 7:
+        if (ready != 0) {
+            for (i = 0; i < 4; i++) {
+                rec = PS1_P(u8, D_801203D4[i]);
+                if ((*(s8 *)rec != 0) && (rec[2] == 0x32)) { /* PS1-layout: the stage object record, kind byte 2 */
+                    func_80031824(rec);
+                }
+            }
+            for (i = 7; i < 0xA; i++) {
+                func_80117C50(arg0, 0x2C, i, D_8011C204 + i * 8);
+            }
+            func_80053A08(4, 0x1A);
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 8:
+        n = arg0->f1C;
+        if ((u32)n >= 0x258) {
+            if ((n == 0x258) && (D_800B51C8[0] > 0) /* the alias, not pl->pos.z: through pl the access uses the hoisted base register and the bytes differ */) {
+                func_80053A08(4, 0xB);
+                arg0->f1C = arg0->f1C + 1;
+            }
+        } else {
+            arg0->f1C = n + 1;
+        }
+        if (ready != 0) {
+            for (i = 4; i < 8; i++) {
+                func_80117C50(arg0, 0x32, i, D_8011C2D4 + i * 8);
+            }
+            func_80053A08(4, 0x1B);
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 9:
+        if (ready != 0) {
+            for (i = 0xA; i < 0xD; i++) {
+                func_80117C50(arg0, 0x2C, i, D_8011C204 + i * 8);
+            }
+            func_80053A08(4, 0x1A);
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 10:
+        if (ready != 0) {
+            for (i = 0xD; i < 0x11; i++) {
+                func_80117C50(arg0, 0x2C, i, D_8011C204 + i * 8);
+            }
+            func_80053A08(4, 0x19);
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 11:
+        n = arg0->f1C;
+        if ((u32)n >= 0x352) {
+            if (n == 0x352) {
+                if (((s16)D_800C1B6E / 2) < D_800C1B6C) {
+                    func_80053A08(4, 0xC);
+                }
+                arg0->f1C = arg0->f1C + 1;
+            }
+        } else {
+            arg0->f1C = n + 1;
+        }
+        if (ready != 0) {
+            for (i = 0x11; i < 0x14; i++) {
+                func_80117C50(arg0, 0x2C, i, D_8011C204 + i * 8);
+            }
+            func_80053A08(4, 0x1A);
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 12:
+        if (ready != 0) {
+            for (i = 0x14; i < 0x18; i++) {
+                func_80117C50(arg0, 0x2C, i, D_8011C204 + i * 8);
+            }
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 13:
+        if (ready != 0) {
+            func_80117C50(arg0, 0x2C, 0x18, D_8011C204 + 0x18 * 8);
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 14:
+        if (ready != 0) {
+            func_80117C50(arg0, 0x2C, 0x19, D_8011C204 + 0x19 * 8);
+            for (i = 4; i < 8; i++) {
+                u8 *obj = PS1_P(u8, D_801203D4[i]); /* its own local, not the shared rec: with rec the two registers of the loop swap */
+                if ((*(s8 *)obj != 0) && (obj[2] == 0x32)) { /* PS1-layout: the stage object record */
+                    obj[0xF] = 1; /* PS1-layout */
+                }
+            }
+            arg0->f1C = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 15:
+        if (ready != 0) {
+            arg0->f1C = 0;
+            arg0->f09 = 1;
+            arg0->state = 0;
+            arg0->f0C = (u8)arg0->f0C + 1;
+        }
+        break;
+    }
+    func_80117DD8(arg0);
+}
 
 s32 func_80042238(u8 *);
 void func_8005D87C(void);
 s32 func_80117DFC(void);
-void func_8001A008(s16, s32, s32);
 void func_8001D854(u8);
 void func_8001DA8C(u32);
 extern u8 D_80098788;
@@ -465,8 +678,6 @@ void func_801170A8(StgRec *arg0) {
     }
 }
 
-s32 func_80117B14(StgRec *, s32);
-void func_80117DD8(StgRec *);
 extern u8 D_800B526D[];
 
 void func_80117220(StgRec *arg0) {
@@ -500,8 +711,6 @@ void func_80117220(StgRec *arg0) {
     }
 }
 
-s32 func_8004324C(s8 *);
-void func_80053AA4(s32);
 void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_800C1C84[];
 
@@ -760,7 +969,6 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117B14);
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117C50);
 
-extern s16 D_800C1B6C;
 
 void func_80117DD8(StgRec *arg0) {
     if (D_800C1B6C == 0) {

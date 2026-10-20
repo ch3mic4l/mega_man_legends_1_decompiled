@@ -798,7 +798,132 @@ void func_80102168(StgRec *arg0, s32 arg1, StgInitA *arg2) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102210);
+/* Init-state handler: steps arg0->f09 through the scripted states (0..10) as the scene record's halfword at +4, byte at +8/+9 and word at +0x10 reach their trigger values. */
+void func_80102210(StgRec *arg0, s32 arg1, StgInitA *arg2) {
+    /* The scene record is re-translated with PS1_P at each access: a `u8 *` local for it changes the prologue's register save order. */
+    switch (arg0->f09) {
+    case 0:
+        arg0->fAD = 0xFF;
+        if (*(u16 *)(PS1_P(u8, arg1) + 4) != 0x101) { /* PS1-layout */
+            return;
+        }
+        arg0->f09 = (u8)(arg0->f09 + 1);
+        return;
+    case 1:
+        func_8002FEA4((u8 *)arg0, 0, -0x24, 0);
+        if (PS1_P(u8, arg1)[9] == 1 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 1) { /* PS1-layout */
+            arg0->fAC = 0x11;
+            arg2->f02 = 0;
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+        return;
+    case 2:
+        if (arg0->fA4 < 0x37U) {
+            func_8002FEA4((u8 *)arg0, 8, -0x18, 0);
+        }
+        if (PS1_P(u8, arg1)[9] == 1) {
+            s32 sel = *(s32 *)(PS1_P(u8, arg1) + 0x10); /* PS1-layout */
+            if (sel == 0x4B) {
+                func_8010283C(arg0, arg2, 8);
+                return;
+            }
+            if (sel == 0xAA) {
+                func_8010283C(arg0, arg2, 9);
+                func_80102864(arg0, (StgInitB *)arg2, 1);
+                arg0->fAC = 0x12;
+                arg2->f02 = 0;
+                arg0->f09 = (u8)(arg0->f09 + 1);
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (PS1_P(u8, arg1)[9] == 3 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x2D) { /* PS1-layout */
+            func_8010283C(arg0, arg2, 2);
+            func_80102864(arg0, (StgInitB *)arg2, 2);
+            arg0->fAC = 0x13;
+            arg2->f02 = 0;
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+        break;
+    case 4:
+        if (PS1_P(u8, arg1)[9] == 3) {
+            s32 sel = *(s32 *)(PS1_P(u8, arg1) + 0x10); /* PS1-layout */
+            if (sel == 0x55) {
+                func_80102864(arg0, (StgInitB *)arg2, 6);
+            } else if (sel == 0xB4) {
+                func_8010283C(arg0, arg2, 0xA);
+                func_80102864(arg0, (StgInitB *)arg2, 2);
+            }
+        }
+        if (PS1_P(u8, arg1)[9] == 4 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 1) { /* PS1-layout */
+            func_8010283C(arg0, arg2, 0xB);
+            func_80102864(arg0, (StgInitB *)arg2, 9);
+            arg0->fAC = 0x14;
+            arg2->f02 = 0;
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+        break;
+    case 5:
+        if (arg0->fA4 == 0x19) {
+            arg0->fAC = 0x14;
+            arg0->fAD = 0xFF;
+            arg2->f02 = 0x19;
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+        break;
+    case 6:
+        arg0->fAD = 0xFF;
+        arg2->f02 = 0x19;
+        if (PS1_P(u8, arg1)[9] == 4 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x28) { /* PS1-layout */
+            func_8010283C(arg0, arg2, 3);
+            func_80102864(arg0, (StgInitB *)arg2, 8);
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+        break;
+    case 7:
+        if (PS1_P(u8, arg1)[9] == 4 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x46) { /* PS1-layout */
+            func_80102864(arg0, (StgInitB *)arg2, 3);
+            return;
+        }
+        if (PS1_P(u8, arg1)[9] == 5 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 1) { /* PS1-layout */
+            func_8010283C(arg0, arg2, 1);
+            func_80102864(arg0, (StgInitB *)arg2, 4);
+            arg0->fAC = 0x15;
+            arg2->f02 = 0;
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+        break;
+    case 8:
+        if (PS1_P(u8, arg1)[9] == 5 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x14) { /* PS1-layout */
+            func_8010283C(arg0, arg2, 0xC);
+            return;
+        }
+        if (PS1_P(u8, arg1)[9] == 6 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 2) { /* PS1-layout */
+            arg0->fAC = 0;
+            arg2->f02 = 0;
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+        break;
+    case 9:
+        if (PS1_P(u8, arg1)[9] == 6 && *(s32 *)(PS1_P(u8, arg1) + 0x10) == 0xA) { /* PS1-layout */
+            arg0->fAC = 2;
+            arg2->f02 = 0;
+            arg0->f09 = (u8)(arg0->f09 + 1);
+        }
+        break;
+    case 10:
+        func_8002FEA4((u8 *)arg0, 0x30, 0, 0);
+        if (PS1_P(u8, arg1)[8] == 1) {
+            func_8010283C(arg0, arg2, 0);
+            func_80102864(arg0, (StgInitB *)arg2, 0);
+            arg0->fAC = 0x16;
+            arg0->f09 = 0;
+            arg0->f08 = (u8)(arg0->f08 + 1);
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102628);
 

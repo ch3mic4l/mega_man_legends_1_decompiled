@@ -59,7 +59,209 @@ extern u32 D_8011B7F4[];
 void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B804[];
 void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80108BD4", func_80108BD4);
+void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
+void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
+/* A message-script record (PS1-layout): two halfwords at the start, then the script cursors that func_8010919C / func_801091C4 set up. */
+typedef struct {
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    u8 pad4[0x10];
+} StgMsgCur;
+PS1_LAYOUT(StgMsgCur, 0x14);
+void func_80108BD4(StgRec *arg0, StgRec *arg1, StgMsgCur *arg2) {
+    s32 pad[4]; /* unused, matching only: the original frame is 0x10 bytes larger */
+    s32 temp; /* the counter as compared; cnt below is its narrow copy that is stored back +1 (the plain single local compiles differently) */
+    s16 cnt;
+
+    switch (arg0->f09) {
+    case 0:
+        if (arg0->fA4 == 0xE) {
+            arg0->fAD = 0xFF;
+            arg2->f02 = 0xE;
+            goto step;
+        }
+        break;
+    case 1:
+        arg0->fAD = 0xFF;
+        if (arg1->f09 == 0) {
+            switch (arg1->f10) {
+            case 0x14:
+                func_801091C4(arg0, (StgInitB *)arg2, 1);
+                break;
+            case 0x28:
+                func_801091C4(arg0, (StgInitB *)arg2, 0xB);
+                break;
+            case 0x5F:
+                func_801091C4(arg0, (StgInitB *)arg2, 0);
+                break;
+            case 0x78:
+                func_8010919C(arg0, (StgInitA *)arg2, 1);
+                func_801091C4(arg0, (StgInitB *)arg2, 0xA);
+                break;
+            case 0x8C:
+                func_801091C4(arg0, (StgInitB *)arg2, 1);
+                break;
+            case 0x96:
+                func_801091C4(arg0, (StgInitB *)arg2, 0xA);
+                break;
+            case 0xC8:
+                func_801091C4(arg0, (StgInitB *)arg2, 1);
+                break;
+            case 0xDC:
+                func_8010919C(arg0, (StgInitA *)arg2, 3);
+                func_801091C4(arg0, (StgInitB *)arg2, 2);
+                goto step;
+            }
+        }
+        break;
+    case 2:
+        if (arg1->f09 == 1 && arg1->f10 == 1) {
+            arg0->fAC = 0xA;
+            arg2->f02 = 0;
+            func_8010919C(arg0, (StgInitA *)arg2, 2);
+            func_801091C4(arg0, (StgInitB *)arg2, 6);
+            goto step;
+        }
+        break;
+    case 3:
+        if (arg0->fA7 == -1) {
+            temp = arg2->f00;
+            cnt = temp;
+            if (temp < 0x1E) {
+                goto store_cnt;
+            }
+            arg2->f00 = 0;
+            goto step;
+        }
+        break;
+    case 4:
+        arg0->fAC = 0xB;
+        arg2->f02 = 0;
+        func_8010919C(arg0, (StgInitA *)arg2, 0);
+        func_801091C4(arg0, (StgInitB *)arg2, 0xB);
+        goto step;
+    case 5:
+        if (arg1->f09 == 2) {
+            switch (arg1->f10) {
+            case 10:
+                func_8010919C(arg0, (StgInitA *)arg2, 8);
+                func_801091C4(arg0, (StgInitB *)arg2, 4);
+                break;
+            case 25:
+                func_801091C4(arg0, (StgInitB *)arg2, 0xB);
+                break;
+            case 48:
+                func_801091C4(arg0, (StgInitB *)arg2, 4);
+                break;
+            }
+        } else if (arg1->f09 == 4) {
+            if (arg1->f10 == 1) {
+                arg0->fAC = 0xC;
+                arg2->f02 = 0;
+                func_8010919C(arg0, (StgInitA *)arg2, 2);
+                func_801091C4(arg0, (StgInitB *)arg2, 0xC);
+                goto step;
+            }
+        }
+        break;
+    case 6:
+        arg0->fAD = 0xFF;
+        temp = arg2->f00;
+        cnt = temp;
+        if (temp < 0xA) {
+store_cnt:
+            arg2->f00 = cnt + 1;
+            break;
+        }
+        func_8010919C(arg0, (StgInitA *)arg2, 4);
+        arg2->f00 = 0;
+        goto step;
+    case 7:
+        if (arg1->f09 == 4) {
+            switch (arg1->f10) {
+            case 0x19:
+                func_801091C4(arg0, (StgInitB *)arg2, 1);
+                break;
+            case 0x37:
+                func_801091C4(arg0, (StgInitB *)arg2, 0xC);
+                break;
+            case 0x55:
+                func_8010919C(arg0, (StgInitA *)arg2, 2);
+                func_801091C4(arg0, (StgInitB *)arg2, 5);
+                break;
+            case 0x7D:
+                func_801091C4(arg0, (StgInitB *)arg2, 0xC);
+                break;
+            case 0xC3:
+                func_801091C4(arg0, (StgInitB *)arg2, 1);
+                break;
+            }
+        } else if (arg1->f09 == 5) {
+            if (arg1->f10 == 1) {
+                arg0->fAC = 0xD;
+                arg2->f02 = 0;
+                func_8010919C(arg0, (StgInitA *)arg2, 5);
+                func_801091C4(arg0, (StgInitB *)arg2, 7);
+                goto step;
+            }
+        }
+        break;
+    case 8:
+        if (arg0->fA4 == 0xE) {
+            arg0->fAD = 0xFF;
+            arg2->f02 = 0xE;
+            /* the same two calls as case 9 / 0x78 and case 11 / 0xC8, repeated per arm: a goto into one of them changes the call setup */
+            func_8010919C(arg0, (StgInitA *)arg2, 7);
+            func_801091C4(arg0, (StgInitB *)arg2, 0xD);
+            goto step;
+        }
+        break;
+    case 9:
+        arg0->fAD = 0xFF;
+        switch (arg1->f10) {
+        case 0x32:
+            func_8010919C(arg0, (StgInitA *)arg2, 5);
+            func_801091C4(arg0, (StgInitB *)arg2, 7);
+            break;
+        case 0x3C:
+            func_801091C4(arg0, (StgInitB *)arg2, 0xD);
+            break;
+        case 0x64:
+            func_801091C4(arg0, (StgInitB *)arg2, 7);
+            break;
+        case 0x78:
+            func_8010919C(arg0, (StgInitA *)arg2, 7);
+            func_801091C4(arg0, (StgInitB *)arg2, 0xD);
+            goto step;
+        }
+        break;
+    case 10:
+        if (arg0->fA4 == 0x20) {
+            arg0->fAD = 0xFF;
+            arg2->f02 = 0x20;
+            goto step;
+        }
+        break;
+    case 11:
+        arg0->fAD = 0xFF;
+        if (arg1->f10 == 0xAA) {
+            func_8010919C(arg0, (StgInitA *)arg2, 5);
+            func_801091C4(arg0, (StgInitB *)arg2, 7);
+        } else if (arg1->f10 == 0xC8) {
+            func_8010919C(arg0, (StgInitA *)arg2, 7);
+            func_801091C4(arg0, (StgInitB *)arg2, 0xD);
+step:
+            arg0->f09++;
+        }
+        break;
+    case 12:
+        if (arg1->f10 == 0xF3) {
+            func_8010919C(arg0, (StgInitA *)arg2, 5);
+            func_801091C4(arg0, (StgInitB *)arg2, 8);
+        }
+        break;
+    }
+}
 
 extern u32 D_8011B954[];
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2) {
