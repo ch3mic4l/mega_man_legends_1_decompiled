@@ -314,7 +314,30 @@ void func_80103FB4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80103FD8);
+/* The same body as st09 func_80101EA8 (a state handler that keeps turning toward a target; see there). */
+void func_80103FD8(StgRec *actor) {
+    u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
+
+    *(u32 *)((u8 *)actor + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    switch (actor->state) {
+    case 0:
+        actor->state = 1;
+        actor->fAC = 5;
+        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)actor + 0x380)) + 0x14), actor->f56, 0x800) >> 2; /* PS1-layout */
+        actor->f32C = 4;
+        actor->f330 = 0;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x368 /* PS1-layout */))[0xF] |= 1;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x370 /* PS1-layout */))[9] = 0;
+    case 1:
+        *(s16 *)(group + 4) -= 1; /* PS1-layout */
+        if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
+            *(u16 *)group |= 1;
+        }
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, actor->f66 < 0 ? -actor->f66 : actor->f66)) & 0xFFF; /* PS1-layout */
+        break;
+    }
+}
 
 void func_801040F8(StgRec *arg0) {
     u16 t;

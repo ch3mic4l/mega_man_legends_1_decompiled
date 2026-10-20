@@ -862,7 +862,9 @@ typedef struct {
     s16 f04;        /* 0x04 (0x444) */
     s16 f06;        /* 0x06 */
     s16 f08;        /* 0x08 (0x448) */
-    u8 pad0A[0x46];
+    u8 pad0A[0x2E];
+    StgPos f38;     /* 0x38 (0x478) */
+    StgPos32 f40;   /* 0x40 (0x480) */
     s16 f50;        /* 0x50 (0x490) */
     u8 f52;         /* 0x52 */
     u8 f53;         /* 0x53 */
@@ -1140,7 +1142,120 @@ void func_8011A8A8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011B000);
+s32 func_8011E9E8(StgPos *);
+
+/*
+ * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
+ * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
+ *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when func_8011E9E8 accepts it, else a point
+ *      found with func_80030150/func_8002FFC4), turn towards it, work out the per-frame step (obj->f4C), play sound 0x1D5;
+ *   1  move: step by func_8002FEA4 with a growing speed (obj->f4E) while the 0x444 counter runs down; each time obj->fA7 is
+ *      negative, advance obj->fAC up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
+ *      spawn an effect record there (func_80031618) and play sounds 0x1E0 and 0x1D6;
+ *   2  landed: every fourth frame spawn an effect at a random offset around the object, until obj->fA7 goes negative;
+ *   3  count the 0x444 counter down, then set bit 0 of tail->f00 (what the bit means is not known).
+ * Not identified: what the object is; the effect kinds (5) and the sound ids are only known by number.
+ */
+void func_8011B000(StgRec *obj) {
+    StgTail440C *tail = (StgTail440C *)((u8 *)obj + 0x440); /* PS1-layout */
+    StgPos *obj_pos;
+    StgFx *effect;
+    s16 ground_y;
+    s16 count;
+
+    switch (obj->state) {
+    case 0:
+        obj->state += 1;
+        obj->fAC = 1;
+        tail->f50 = -0x60;
+        tail->f04 = 0x1E;
+        tail->f00 |= 0x20;
+        tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
+        tail->f53 = 0;
+        tail->f52 = 0;
+        if (func_8011E9E8((StgPos *)D_800B51C4) != 0) {
+            tail->f38 = *(StgPos *)D_800B51C4;
+        } else {
+            tail->f40.y = (s32)0xFF3F0000;
+            tail->f40.x = 0;
+            tail->f40.z = 0x04000000;
+            func_80030150((s32 *)&tail->f40, (s16 *)&tail->f38);
+            func_8002FFC4((s16 *)&tail->f38, (s32 *)&tail->f40, func_80031198((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (func_80030374((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
+        }
+        obj_pos = &obj->pos;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;
+        obj->f4C = func_80030374((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
+        func_8001A050(0x1D5, obj_pos);
+        break;
+    case 1:
+        /* the countdown is unsigned: both reads are lhu, and the second comes after the f4E store (different base, so no merge) */
+        obj->f4E = (0x10 - (u16)tail->f04) * 4;
+        count = (u16)tail->f04 - 1;
+        tail->f04 = count;
+        func_8002FEA4((u8 *)obj, obj->f4C * 0x10, obj->f4E * 0x10, 0);
+        if (obj->fA7 < 0) {
+            /* fAC is a u8 step counter here (StgRec declares it s8): the byte is read and compared unsigned */
+            if (*(u8 *)&obj->fAC != 4) {
+                *(u8 *)&obj->fAC += 1;
+                if (*(u8 *)&obj->fAC == 4) {
+                    tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xC];
+                    tail->f52 = 1;
+                }
+            }
+        }
+        ground_y = func_80048E6C((u8 *)obj);
+        if (ground_y < obj->pos.y) {
+            ((StgMove *)obj)->fix.y = (u32)(s32)ground_y << 16;
+            obj->pos.y = ground_y;
+            obj->fAC = 5;
+            obj->state += 1;
+            tail->f04 = 0;
+            tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
+            tail->f52 = 0;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->f2 = 0x80;
+                effect->f3 = 6;
+                effect->kind = 5;
+                effect->f0F = 2;
+                effect->f38 = obj->pos;
+                effect->f38.y = func_80048E6C((u8 *)obj);
+                func_8001A050(0x1E0, &obj->pos);
+                func_8001A050(0x1D6, &obj->pos);
+            }
+        }
+        break;
+    case 2:
+        if (!(tail->f04 & 3)) {
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 5;
+                effect->f2 = 0x1D;
+                effect->f3 = 0x41;
+                effect->f0C = 1;
+                effect->f0D = 2;
+                effect->f0E = 0;
+                effect->f38 = obj->pos;
+                effect->f38.x = (u16)(effect->f38.x - 0x100 + (rand() & 0x1FF));
+                effect->f38.y = func_80048E6C((u8 *)obj);
+                effect->f38.z = (u16)(effect->f38.z - 0x100 + (rand() & 0x1FF));
+                func_800398F8(0x1E, 0x800, 0xC00, (u8 *)effect + 0x38 /* PS1-layout: the position pair f38 */);
+            }
+        }
+        tail->f04 += 1;
+        if (obj->fA7 < 0) {
+            obj->state += 1;
+            tail->f04 = 0xA;
+        }
+        break;
+    case 3:
+        tail->f04 -= 1;
+        if (tail->f04 < 0) {
+            tail->f00 |= 1;
+        }
+        break;
+    }
+}
 
 void func_8011B4B4(StgRec *arg0) {
     StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */

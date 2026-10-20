@@ -1149,7 +1149,7 @@ s32 func_8010F934(StgRec *arg0) {
     return 1;
 }
 
-s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 
 void func_8010F9AC(StgRec *r) {
     s32 turn;

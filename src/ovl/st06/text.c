@@ -269,14 +269,195 @@ void func_801012CC(StgRec *arg0) {
         func_8010130C();
         return;
     }
-    func_80101470();
+    func_80101470((TitleCtl *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010130C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80101470);
+extern u8 D_80122754[];
+extern u32 D_80122894;
+extern u32 D_80122898;
+extern u32 D_8012289C;
+extern u32 D_801228A0;
 
-void func_80101A38(StgHdlRec *arg0) {
+/* The state machine of an opening scene controlled by TitleCtl `h` (two sprite objects, h->obj and h->f28; the step number is h->sub, 0..22; the scene is not
+ * identified). Steps 0, 1, 4, 7, 14 and 17 run word 1 of the current callback record h->cb on the controller; step 0 moves on when D_800C1B11 is 2 and both sprite objects
+ * have started (f08), the others when the record's first byte is 0xFF (step 4 clears bit 1 of the player's f00, step 7 sets it). Steps 3, 6, 13 and 16 wait for pad bit 27 of
+ * D_80098A58 to clear and then, like step 0, call func_8001F1DC and select a new D_800BC7F0 value and the record D_80122754 (step 16 also clears the player byte +0x448); steps 9 and
+ * 11 only wait for the pad bit. Steps 2, 5, 8, 10, 12, 15 and 18 start one of the sounds func_80053A08(0, 0xC..0x12) and note which sprite object (h->f0A, 1 or 2) speaks.
+ * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for D_80098A72 to reach 0, calls func_80017C30(1) and goes on; step 21 waits for it again;
+ * step 22 shuts the scene down (frees both sprite objects, runs func_801010E4, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
+ * (func_8001DE84) with f0B bit 7 clear jumps to step 20 and sets f0B |= 0x81. */
+void func_80101470(TitleCtl *h) {
+    switch (h->sub) {
+    case 0:
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if ((D_800C1B11 == 2) && (PS1_P(StgRec, h->obj)->f08 != 0) && (PS1_P(StgRec, h->f28)->f08 != 0)) {
+            func_8001F1DC();
+            D_800BC7F0 = D_80122894;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
+        }
+        break;
+    case 1:
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
+        }
+        break;
+    case 2:
+        func_80053A08(0, 0xC);
+        h->f0A = 1;
+        h->sub += 1;
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F1DC();
+            D_800BC7F0 = D_80122898;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
+        }
+        break;
+    case 4:
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
+        }
+        break;
+    case 5:
+        func_80053A08(0, 0xD);
+        h->f0A = 2;
+        h->sub += 1;
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F1DC();
+            D_800BC7F0 = D_8012289C;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
+        }
+        break;
+    case 7:
+        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
+        }
+        break;
+    case 8:
+        func_80053A08(0, 0xE);
+        h->f0A = 1;
+        h->sub += 1;
+        break;
+    case 9:
+        if (!(D_80098A58 & 0x08000000)) {
+            h->sub += 1;
+        }
+        break;
+    case 10:
+        func_80053A08(0, 0xF);
+        h->f0A = 2;
+        h->sub += 1;
+        break;
+    case 11:
+        if (!(D_80098A58 & 0x08000000)) {
+            h->sub += 1;
+        }
+        break;
+    case 12:
+        func_80053A08(0, 0x10);
+        h->f0A = 1;
+        h->sub += 1;
+        break;
+    case 13:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001F1DC();
+            D_800BC7F0 = D_801228A0;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
+        }
+        break;
+    case 14:
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
+        }
+        break;
+    case 15:
+        func_80053A08(0, 0x11);
+        h->f0A = 2;
+        h->sub += 1;
+        break;
+    case 16:
+        if (!(D_80098A58 & 0x08000000)) {
+            ((PL_WORK *)D_800B51B0)->f448 = 0;
+            func_8001F1DC();
+            D_800BC7F0 = D_80122894;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
+        }
+        break;
+    case 17:
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
+        }
+        break;
+    case 18:
+        func_80053A08(0, 0x12);
+        h->f0A = 1;
+        h->sub += 1;
+        break;
+    case 19:
+        h->f0B |= 0x80;
+        if (!(D_80098A58 & 0x08000000)) {
+            h->sub = 0x15;
+        }
+        break;
+    case 20:
+        if (D_80098A72 == 0) {
+            func_80017C30(1);
+            h->sub += 1;
+        }
+        break;
+    case 21:
+        if (D_80098A72 == 0) {
+            h->sub += 1;
+        }
+        break;
+    case 22:
+        func_80042314(D_800B51B0);
+        func_8003697C();
+        D_800A395C = 1;
+        func_80039820();
+        func_80031824(PS1_P(u8, h->obj));
+        func_80031824(PS1_P(u8, h->f28));
+        func_801010E4(D_8012271C);
+        h->f00 = 0;
+        break;
+    }
+    if (D_80098A58 & 0x200000) {
+        if (h->f0A == 1) {
+            PS1_P(StgRec, h->obj)->fAC = 8;
+            PS1_P(StgRec, h->obj)->fAD = 0xFF;
+        } else if (h->f0A == 2) {
+            PS1_P(StgRec, h->f28)->fAC = 8;
+            PS1_P(StgRec, h->f28)->fAD = 0xFF;
+        }
+    }
+    if ((func_8001DE84() != 0) && !(h->f0B & 0x80)) {
+        func_80017C30(9);
+        if (D_80098A58 & 0x08000000) {
+            func_80053AA4(0);
+            Cd_enqueue_2(0, 1, 0);
+        }
+        h->sub = 0x14;
+        h->f0B |= 0x81;
+    }
+}
+
+void func_80101A38(TitleCtl *arg0) {
     func_8001EC0C();
     func_8001F070();
 }

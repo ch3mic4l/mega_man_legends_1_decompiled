@@ -12,6 +12,9 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "stgqueue.h"
+#include "gamehelpers.h"
+#include "sndseq.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 void func_8002C8CC(u8 *, s32, s32, s32);
@@ -141,7 +144,7 @@ void func_801031A4(StgRec *arg0);
 u8 func_801054FC(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
 void func_801033EC(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80103414(StgRec *arg0);
 void func_80103490(StgRec *arg0);
 void func_8010350C(StgRec *arg0);
@@ -332,7 +335,162 @@ void func_801100C0();
 void func_80110150(void *);
 extern u8 D_80098788;
 void func_801104C8(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_801105AC);
+extern s16 D_800AD146;
+extern s32 D_800C1C60[];
+extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
+extern u8 D_80118598;
+void Cd_enqueue_4_id(u32);
+void func_80042314(u8 *);
+void func_8005C230(u32);
+u8 func_80110314(u32 *, u32);
+void func_801103A8(StgRec *);
+s32 func_80110434(StgRec *);
+/*
+ * Step handler (`obj->f09` is the step, 0..9) of a stage-8 object that walks through a small table indexed by D_800C1C60 (0..3; rows of
+ * two words at D_80114230 + 8 * index) and puts up numbered messages (func_80053A08: slot 0 the main line, slots 2 and 3 a pair set
+ * up in step 1 and taken down in step 3). Step 0 first line; 1 reset the counter word at +0x48, queue the CD request 0x2001000E and
+ * set the pair; 2 run func_80110434 each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
+ * comparing the counter with the row's limit; 4 judge (func_80110314 -> D_80118598, 0xFF when no judgement was made), pick the
+ * reply and advance D_800C1C60 up to 3; 5 reply line, with func_8005C24C(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
+ * func_8001A0A8(0) to finish, then either restart at step 0 and advance obj->f08 or call func_80017C30(9); 7 func_8002EE90(0x18, 0x80);
+ * 8 func_80110150, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
+ * word at +0x48 to func_8005C230. What the scene is (the meaning of the messages and judgements) is not known from the code.
+ */
+void func_801105AC(StgRec *obj) {
+    PL_WORK *pl;
+    u8 verdict;
+    s32 *round_ptr; /* D_800C1C60 held in a register through the counter tests of step 4, as the original does */
+    s32 *round_bump; /* the counter bump goes through its own pointer in the original */
+
+    switch (obj->f09) {
+    case 0:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001D854(0x10);
+            func_80053A08(0, D_800C1C60[0] + 0x16);
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
+            pl = (PL_WORK *)D_800B51B0;
+            func_80042314((u8 *)pl);
+            func_8001A050(0x16D, &pl->pos);
+            D_800AD146 = 0x50;
+            Cd_enqueue_4_id(0x2001000E);
+            *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: the word at 0x48 */
+            obj->f0C = 0;
+            func_80053A08(2, 0x1A);
+            func_80053A08(3, D_800C1C60[0] + 0x28);
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 2:
+        if ((func_80110434(obj) & 0xFF) == 0) {
+            *(u32 *)((u8 *)obj + 0x48) = *(u32 *)((u8 *)obj + 0x48) + 1; /* PS1-layout */
+        } else {
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 3:
+        pl = (PL_WORK *)D_800B51B0;
+        if (func_80042238((u8 *)pl) != 0) {
+            func_8001A050(0x16D, &pl->pos);
+            func_8001D854(0x40);
+            func_80053AA4(2);
+            func_80053AA4(3);
+            /* two calls: the original sets the message number in each arm and shares one jal */
+            if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
+                func_80053A08(0, 0x20);
+            } else {
+                func_80053A08(0, 0x1F);
+            }
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
+            round_ptr = D_800C1C60;
+            if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
+                func_80053A08(0, 0x10);
+                func_8001A008(0x22, 1, 0);
+                D_80118598 = 0xFF;
+            } else {
+                func_8001E3F0(7);
+                if (func_8001DA58(0x315) == 0) {
+                    if (*round_ptr == 3) {
+                        func_8005C218(0x5C);
+                        func_80053A08(0, 0x12);
+                        func_8001DA8C(0x315);
+                    } else {
+                        func_801103A8(obj);
+                        func_80053A08(0, 0x11);
+                    }
+                    func_8001A008(0x23, 1, 0);
+                    D_80118598 = 0xFF;
+                } else {
+                    verdict = func_80110314(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
+                    D_80118598 = verdict;
+                    if (verdict == 0) {
+                        func_801103A8(obj);
+                        func_80053A08(0, 0x13);
+                        func_8001A008(0x24, 1, 0);
+                        func_8001A050(0x16E, (StgPos *)D_800B51C4);
+                    } else {
+                        func_801103A8(obj);
+                        func_80053A08(0, 0x11);
+                        func_8001A008(0x23, 1, 0);
+                    }
+                }
+                round_bump = D_800C1C60;
+                if ((u32)*round_bump < 3) {
+                    *round_bump = *round_bump + 1;
+                }
+            }
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (D_80118598 < 3) {
+                func_8005C24C(D_80118598 + 0xC);
+                func_80053A08(0, 0x24);
+            } else {
+                func_80053A08(0, 0x1D);
+            }
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000) && func_8001A0A8(0) == 0) {
+            if ((u8)D_80098A58 != 0) {
+                obj->f09 = 0;
+                obj->f08 = obj->f08 + 1;
+            } else {
+                func_80017C30(9);
+                obj->f09 = obj->f09 + 1;
+            }
+        }
+        break;
+    case 7:
+        if (D_80098A72 == 0) {
+            func_8002EE90(0x18, 0x80);
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 8:
+        func_80110150(obj);
+        func_801100C0(0, -1, 0x300, 0);
+        func_80017C30(1);
+        obj->f09 = obj->f09 + 1;
+        break;
+    case 9:
+        if (D_80098A72 == 0) {
+            obj->f09 = 0;
+        }
+        break;
+    }
+    func_8005C230(*(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110A54);
 

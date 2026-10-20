@@ -31,7 +31,7 @@ FtCamAim *ft_hook_func_80037FB4;
 FtSceneSetup *ft_hook_func_80023728;
 
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
-s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c);
+s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
@@ -60,7 +60,7 @@ s32 __wrap_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
     return ft_hook_func_80049C54 != NULL ? ft_hook_func_80049C54((SVECTOR *)pos, (SVECTOR *)pos2, (u8 *)vec, arg3) : __real_func_80049C54(pos, pos2, vec, arg3);
 }
 
-s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 c) {
+s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c) {
     return ft_hook_func_80030628 != NULL ? ft_hook_func_80030628(obj, pl, a, b, c) : __real_func_80030628(obj, pl, a, b, c);
 }
 
@@ -216,7 +216,7 @@ void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
 s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
 s32 __real_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-void __real_func_8001A050(s16 id, StgPos *pos);
+s32 __real_func_8001A050(s16 id, StgPos *pos);
 u8 *__real_func_80031518(void);
 
 void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
@@ -255,22 +255,23 @@ s32 __wrap_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
     return ft_hook_func_80048EA4 != NULL ? ft_hook_func_80048EA4(pos, vec, arg2, arg3) : __real_func_80048EA4(pos, vec, arg2, arg3);
 }
 
-void __wrap_func_8001A050(s16 id, StgPos *pos) {
+s32 __wrap_func_8001A050(s16 id, StgPos *pos) {
     if (ft_hook_func_8001A050 != NULL) {
         ft_hook_func_8001A050(id, pos);
-    } else {
-        __real_func_8001A050(id, pos);
+        return 0;
     }
+    __real_func_8001A050(id, pos);
+    return 0;
 }
 
 /* the callees of st00's func_80102C9C: same rule */
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
 
-s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
+s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void __real_func_80031824(u8 *rec);
 
-s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
 }
 

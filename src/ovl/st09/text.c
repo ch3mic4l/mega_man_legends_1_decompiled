@@ -689,7 +689,34 @@ void func_80101E84(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80101EA8);
+/* State handler of an actor that keeps turning toward a target (PS1-layout: the group at +0x328 holds the flags at +0 and a timer at +4; the target record's address
+ * is at group +0x58). It stores the player record's address at +0x380. State 0 sets fAC = 5, aims the turn limit f66 once (a quarter of what func_80031BEC returns toward
+ * the player), sets f32C = 4 and f330 = 0, sets bit 0 of byte +0xF of the record at f368 and clears byte +9 of the records at f36C and f370, then falls into state 1.
+ * State 1 counts the timer down (bit 0 of the flags is set when it goes below zero) and turns the heading f56 toward the target by up to |f66|. The actor is unidentified,
+ * so it keeps its address name. */
+void func_80101EA8(StgRec *actor) {
+    u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
+
+    *(u32 *)((u8 *)actor + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    switch (actor->state) {
+    case 0:
+        actor->state = 1;
+        actor->fAC = 5;
+        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)actor + 0x380)) + 0x14), actor->f56, 0x800) >> 2; /* PS1-layout */
+        actor->f32C = 4;
+        actor->f330 = 0;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x368 /* PS1-layout */))[0xF] |= 1;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
+        PS1_P(u8, *(u32 *)((u8 *)actor + 0x370 /* PS1-layout */))[9] = 0;
+    case 1:
+        *(s16 *)(group + 4) -= 1; /* PS1-layout */
+        if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
+            *(u16 *)group |= 1;
+        }
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, actor->f66 < 0 ? -actor->f66 : actor->f66)) & 0xFFF; /* PS1-layout */
+        break;
+    }
+}
 
 void func_80101FC8(StgRec *arg0) {
     u16 t;

@@ -588,7 +588,52 @@ void func_80107530(StgRec *arg0) {
     ((StgMove *)arg0)->rot = ((StgMove *)arg0)->rot; /* the original copies the rotation onto itself */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80107640);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+void func_80106FAC(StgRec *);
+void func_80107838(StgRec *);
+
+/* Per-frame step of an actor with state f09 (PS1-layout: the block at +0x2E8 holds saved state bytes at +0x4C/+0x4D, flag bits at +0x4E, a timer +0x50, counters +0x4F,
+ * +0x51, +0x52 and a cooldown +0x53). It copies the player position (pl->pos) to pl->fC4 and the actor position at +0x188 to +0xC4. When f80 is below 0x800000 and bit 7
+ * of f06 is set it probes with func_80030628: a hit (bit 1) with the cooldown at zero saves f09 and byte +0xA, sets state 3 and flag bit 4; otherwise the cooldown counts
+ * down. Outside state 3 a second probe (func_80030418) starts a short reaction (flag bit 1, timer 0x14, counter 3) unless flag bits 2 or 8 are set. In state 3 it sets
+ * fAC = 1, +0x52 = 3, clears the cooldown and flag bits 2 and 8, and runs func_80106FAC; otherwise it runs func_80107838. The actor is unidentified, so it keeps its
+ * address name. */
+void func_80107640(StgRec *actor) {
+    u8 *s = (u8 *)actor + 0x2E8; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    pl->fC4 = pl->pos;
+    *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x188); /* PS1-layout */
+    if ((u32)actor->f80 <= 0x7FFFFF && (actor->f06 & 0x80)) {
+        if ((func_80030628((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310 /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x318 /* PS1-layout */), actor->f56 + (s16)actor->f32C) & 2) /* PS1-layout */
+            && s[0x53] == 0) { /* PS1-layout */
+            s[0x4C] = actor->f09; /* PS1-layout */
+            s[0x4D] = *((u8 *)actor + 0xA); /* PS1-layout */
+            actor->f09 = 3;
+            s[0x4E] |= 4; /* PS1-layout */
+        } else if (s[0x53] != 0) { /* PS1-layout */
+            s[0x53] = s[0x53] - 1; /* PS1-layout */
+        }
+    }
+    if (actor->f09 != 3) {
+        *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x180); /* PS1-layout */
+        if ((func_80030418((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
+            s[0x4E] |= 2; /* PS1-layout */
+            s[0x50] = 0x14; /* PS1-layout */
+            s[0x4F] = 3; /* PS1-layout */
+            s[0x51] = 0; /* PS1-layout */
+        }
+    }
+    if (actor->f09 == 3) {
+        actor->fAC = 1;
+        s[0x52] = 3; /* PS1-layout */
+        s[0x53] = 0; /* PS1-layout */
+        s[0x4E] &= 0xF5; /* PS1-layout */
+        func_80106FAC(actor);
+    } else {
+        func_80107838(actor);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80107838);
 
@@ -655,11 +700,50 @@ void func_80107E64(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80107E84);
+void func_801084C8(StgRec *);
+
+/* Per-frame step of an actor with a timer f36C, flag byte f36A and counter +0x36B (PS1-layout, the block at +0x308). The timer counts down to 0. While bit 4 of f36A is
+ * clear it counts +0x36B down and sets the bit when it was non-zero; while the bit is set it reloads +0x36B with 180 and, when f80 is in range, copies the player
+ * position (pl->pos) to pl->fC4 and the actor's own position at +0x190 to +0xC4, then probes with func_80030628: a hit (bit 1 of the result) with the timer at zero
+ * puts the actor in state f09 = 1 with +0x36D = 3 and +0x36E = 0. If bits 0x14 of the block byte +0x62 are set it turns the halfword at block +0x1A toward the player by up
+ * to 0x10 and calls func_801084C8. The actor is unidentified, so it keeps its address name. */
+void func_80107E84(StgRec *actor) {
+    u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (*(s8 *)&actor->f36C != 0) {
+        *(s8 *)&actor->f36C = *(s8 *)&actor->f36C - 1;
+    }
+    if (!(*(u8 *)&actor->f36A & 0x10)) {
+        if (*((u8 *)actor + 0x36B) == 0) { /* PS1-layout */
+            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A & 0xEF;
+        } else {
+            *((u8 *)actor + 0x36B) = *((u8 *)actor + 0x36B) - 1; /* PS1-layout */
+            *(u8 *)&actor->f36A = *(u8 *)&actor->f36A | 0x10;
+        }
+    } else {
+        *((u8 *)actor + 0x36B) = 0xB4; /* PS1-layout */
+        if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
+            pl->fC4 = pl->pos;
+            *(StgPos *)((u8 *)actor + 0xC4) = *(StgPos *)((u8 *)actor + 0x190); /* PS1-layout */
+            if ((func_80030628((u8 *)actor, D_800B51B0, (SVECTOR *)((u8 *)actor + 0x34C /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x354 /* PS1-layout */), actor->f56 + actor->f320.vy) & 2) /* PS1-layout */
+                && *(s8 *)&actor->f36C == 0) {
+                actor->f09 = 1;
+                *((u8 *)actor + 0x36E) = 0; /* PS1-layout */
+                *((u8 *)actor + 0x36D) = 3; /* PS1-layout */
+            }
+        }
+    }
+    if (sub[0x62] & 0x14) { /* PS1-layout */
+        s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
+
+        *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
+        func_801084C8(actor);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80108028);
 
-void func_801084C8(StgRec *);
 void func_801082F4(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

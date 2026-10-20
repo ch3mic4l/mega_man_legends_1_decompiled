@@ -145,7 +145,7 @@ void func_801031A4(StgRec *arg0);
 u8 func_801054FC(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
 void func_801033EC(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80103414(StgRec *arg0);
 void func_80103490(StgRec *arg0);
 void func_8010350C(StgRec *arg0);
@@ -284,7 +284,7 @@ void func_8010A910(StgFx *arg0);
 void func_8010AD74(u8 *arg0);
 void func_8001D648(u32);
 void func_8010AEC8(StgRec *);
-void func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s16 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_8011402C[];
 
@@ -1831,11 +1831,11 @@ typedef struct {
 } St08SpawnSet;
 PS1_LAYOUT(St08SpawnSet, 8);
 extern St08SpawnSet D_80114374[4];
-extern s32 D_800C1C60;
+extern s32 D_800C1C60[]; /* the round counter; read as a scalar here (an array subscript changes the load scheduling of these functions, +12 B) */
 
 void func_80110150(void *r) {
     StgRec *arg0 = (StgRec *)r;
-    St08SpawnSet *set = &D_80114374[D_800C1C60];
+    St08SpawnSet *set = &D_80114374[(*(s32 *)D_800C1C60)];
     St08SpawnEnt *ent = PS1_P(St08SpawnEnt, set->list);
     StgRec *n;
     s32 i;
@@ -1877,11 +1877,11 @@ extern s32 D_80114248;
 void func_801103A8(StgRec *arg0) {
     u32 q;
 
-    if (D_800C1C60 == 3) {
+    if ((*(s32 *)D_800C1C60) == 3) {
         q = (u32)(D_80114248 - (*(u32 *)((u8 *)arg0 + 0x48) & ~3)) / 15; /* PS1-layout: the word at 0x48 */
         func_8005C224(D_80114244 + (s32)q * (s32)q);
     } else {
-        func_8005C224(D_8011422C[D_800C1C60 * 2]);
+        func_8005C224(D_8011422C[(*(s32 *)D_800C1C60) * 2]);
     }
 }
 
@@ -1891,7 +1891,7 @@ s32 func_80110434(StgRec *arg0) {
     s32 i;
     StgRec *r;
 
-    if (*(u32 *)((u8 *)arg0 + 0x48) >= (u32)D_80114230[D_800C1C60 * 2]) { /* PS1-layout: the word at 0x48 */
+    if (*(u32 *)((u8 *)arg0 + 0x48) >= (u32)D_80114230[(*(s32 *)D_800C1C60) * 2]) { /* PS1-layout: the word at 0x48 */
         return 1;
     }
     r = (StgRec *)D_8009CF88;

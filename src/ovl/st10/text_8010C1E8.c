@@ -85,7 +85,7 @@ void func_80102948(StgRec *arg0);
 u8 func_80104CA0(StgRec *, s32, s32);
 void func_80102AAC(StgRec *arg0);
 void func_80102B90(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80102BB8(StgRec *arg0);
 void func_80102C34(StgRec *arg0);
 void func_80102CB0(StgRec *arg0);
@@ -170,10 +170,10 @@ void func_80109A6C(StgRec *arg0);
 void func_8010A2C8(void);
 void func_8010A2D0(StgRec *arg0);
 void func_8010A2F4(StgRec *arg0);
-void func_8010A324(void);
+void func_8010A324(StgRec *arg0);
 void func_8010A32C(StgRec *arg0);
-void func_8010A380(void *arg0);
-void func_8010A3A0(void *arg0);
+void func_8010A380(StgRec *arg0);
+void func_8010A3A0(StgRec *arg0);
 extern u32 D_801148C0[];
 void func_8010A664(StgRec *arg0);
 void func_8010AB98(StgRec *arg0, StgFx *arg1);
@@ -678,8 +678,8 @@ void func_8010CE48(StgRec *arg0) {
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 s32 func_8010D608(StgRec *arg0);
 void func_8010D2AC(StgRec *arg0);
-void func_8001A050(s16 arg0, StgPos *arg1);
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s16, StgPos *);
 void func_8010CE84(StgRec *arg0) {
     s32 w;
 

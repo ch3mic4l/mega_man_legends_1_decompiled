@@ -107,7 +107,7 @@ void func_80101484(StgRec *arg0);
 u8 func_801037DC(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0);
 void func_801016CC(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_801016F4(StgRec *arg0);
 void func_80101770(StgRec *arg0);
 void func_801017EC(StgRec *arg0);
@@ -211,7 +211,7 @@ void func_80032304(u8 *, s32, s32);
 void func_801067D0(StgRec *arg0);
 void func_80106A8C(StgRec *arg0);
 void func_80106AC0(StgRec *arg0);
-void func_8001A050(s16, StgPos *);
+s32 func_8001A050(s16, StgPos *);
 void func_801070FC(StgRec *arg0);
 void func_8010714C(StgRec *arg0);
 void func_8005D6E8(u8 *);
@@ -621,7 +621,101 @@ void func_80108F5C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011802C[D_80117F14[arg0->f03 * 0x2C]])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80109304);
+void func_80109A38(u8 *);
+void func_8010991C(StgRec *);
+extern u8 D_80117EFE[];
+extern u8 D_80117F00[];
+extern u8 D_80117F04[];
+extern u8 D_80117F1A[];
+extern u8 D_80117F1C[];
+extern u32 D_80118034[];
+extern u32 D_8011803C[];
+
+/* Per-frame step of a homing projectile (the 0x2C-byte table row is picked by f03): a hit test (func_80037694) with the row's argument; a hit other than 0x7FFF, or one
+ * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (D_8011803C) and func_800318D8. Otherwise it shifts the four-entry position trail at
+ * +0xD4, counts f0B down and, while that lasts, steers: the vector to the target (the position whose address is at fB8; shifted down by 2 when a component is large) is
+ * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by func_80033F04 with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
+ * (>> 4), the speed grows by the row's step up to its limit, the fixed position moves by the velocity (<< 8) and the halfword position is copied from it. Then the rotation and
+ * the collision primitive are updated and the row's per-frame handler (D_80118034) runs. When f0B runs out it runs the end handler and frees the object. The projectile is
+ * unidentified, so it keeps its address name. */
+void func_80109304(StgRec *proj) {
+    SVECTOR heading;
+    SVECTOR dir;
+    s32 to_target[3];
+    s32 hit;
+    s32 speed;
+    s32 speed_max;
+    s32 turn_a;
+    s32 turn_b;
+    u16 hx;
+    u16 hy;
+    u16 hz;
+
+    hit = func_80037694((u8 *)proj, D_80117F1A[proj->f03 * 0x2C]);
+    if (hit != 0) {
+        if (hit != 0x7FFF) {
+            goto done;
+        }
+        if (proj->fC4 & *(u32 *)(D_80117F1C + proj->f03 * 0x2C)) {
+            PS1_FN(StgFn, D_8011803C[D_80117F14[proj->f03 * 0x2C]])(proj);
+            func_800318D8((u8 *)proj);
+        }
+    }
+    ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
+    ((StgMove *)proj)->pos2 = ((StgMove *)proj)->pos;
+    *(StgPos *)((u8 *)proj + 0xEC) = *(StgPos *)((u8 *)proj + 0xE4); /* PS1-layout */
+    *(StgPos *)((u8 *)proj + 0xE4) = *(StgPos *)((u8 *)proj + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
+    if (proj->f0B-- != 0) {
+        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x;
+        to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
+        to_target[2] = PS1_P(StgPos, proj->fB8)->z - proj->pos.z;
+        if ((u32)(to_target[0] + 0x687E) > 0xD0FC || (u32)(to_target[1] + 0x687E) > 0xD0FC || (u32)(to_target[2] + 0x687E) > 0xD0FC) {
+            to_target[0] >>= 2;
+            to_target[1] >>= 2;
+            to_target[2] >>= 2;
+        }
+        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; func_80033F04 may copy the whole vector */
+        VectorNormalS((VECTOR *)to_target, &dir);
+        turn_a = *(s32 *)(D_80117F00 + proj->f03 * 0x2C);
+        turn_b = *(s32 *)(D_80117F04 + proj->f03 * 0x2C);
+        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
+        *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
+        speed = proj->f6E;
+        proj->f44 = (heading.vx * speed) >> 4;
+        proj->f46 = (heading.vy * speed) >> 4;
+        proj->f48 = (heading.vz * speed) >> 4;
+        speed = proj->f6E + *(s16 *)(D_80117EFC + proj->f03 * 0x2C);
+        speed_max = *(u16 *)(D_80117EFE + proj->f03 * 0x2C);
+        if (speed >= speed_max) {
+            proj->f6E = speed_max;
+        } else {
+            proj->f6E = speed;
+        }
+        func_8010991C(proj);
+        proj->f1C += (u32)(s32)proj->f44 << 8;
+        proj->f20 += (u32)(s32)proj->f46 << 8;
+        proj->f24 += (u32)(s32)proj->f48 << 8;
+        hx = *(u16 *)((u8 *)proj + 0x1E); /* PS1-layout: the high halfword of the word at +0x1C */
+        hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
+        hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
+        proj->pos.x = hx;
+        *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
+        proj->pos.y = hy;
+        proj->fAE = hy;
+        proj->pos.z = hz;
+        proj->fB0 = hz;
+    } else {
+done:
+        PS1_FN(StgFn, D_8011803C[D_80117F14[proj->f03 * 0x2C]])(proj);
+        func_800318D8((u8 *)proj);
+        return;
+    }
+    func_80109874(proj);
+    func_80109A38((u8 *)proj);
+    PS1_FN(StgFn, D_80118034[D_80117F14[proj->f03 * 0x2C]])(proj);
+}
 
 void func_8010977C(void) {}
 
@@ -634,7 +728,7 @@ void func_801097A8(StgRec *arg0) {
     func_8001A050(0x141, &arg0->pos);
 }
 
-void func_801097D8(void) {}
+void func_801097D8(StgRec *arg0) {}
 
 void func_801097E0(StgRec *arg0) {
     if (arg0->f0C != 0) {
@@ -645,11 +739,11 @@ void func_801097E0(StgRec *arg0) {
     }
 }
 
-void func_80109834(void *arg0) {
+void func_80109834(StgRec *arg0) {
     func_801099CC(arg0);
 }
 
-void func_80109854(void *arg0) {
+void func_80109854(StgRec *arg0) {
     func_801099CC(arg0);
 }
 

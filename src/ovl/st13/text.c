@@ -93,7 +93,7 @@ void func_8010051C(void) {
     }
 }
 
-extern s16 D_800C1CA4;
+extern s16 D_800C1CA4[];
 extern s16 D_800C1CA6;
 extern s16 D_800C1CA8;
 extern s16 D_800C1CAA;
@@ -103,7 +103,7 @@ void func_801005BC(TitleCtl *h) {
 
     switch (v) {
     case 0:
-        D_800C1CA4 = 0;
+        D_800C1CA4[0] = 0;
         if (func_8001DA58(0x642) == 0) {
             D_800C1CA6 = 0;
             D_800C1CA8 = 0;

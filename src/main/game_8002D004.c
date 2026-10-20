@@ -1268,8 +1268,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030604);
 
 /* Where the player work pl lies seen from the actor record obj turned by arg4 (the angle is 0x800 - arg4): b := the offset rotated by that angle. The answer
  * has bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 when the magnitude of x, y, z scaled by 9 - a[axis] is below the next axis' (x: b.z, only
- * when b.z >= 0; y: |z|; z: |x|). */
-s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s16 arg4) {
+ * when b.z >= 0; y: |z|; z: |x|). Old-style definition on purpose: the prototype says s32 for arg4 (the overlay callers pass the yaw sum without narrowing it) and the body
+ * narrows the argument itself (lw, sll, sra); an ANSI s16 parameter would make every caller narrow it, an s32 one would drop the narrowing from the body. */
+s32 func_80030628(obj, pl, a, b, arg4)
+u8 *obj;
+u8 *pl;
+SVECTOR *a;
+VECTOR *b;
+s16 arg4;
+{
     MATRIX m;
     SVECTOR d;
     s32 flag;

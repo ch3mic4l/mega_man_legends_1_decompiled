@@ -148,7 +148,7 @@ void func_801031A4(StgRec *arg0);
 u8 func_801054FC(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
 void func_801033EC(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80103414(StgRec *arg0);
 void func_80103490(StgRec *arg0);
 void func_8010350C(StgRec *arg0);
@@ -1020,7 +1020,7 @@ void func_8010AEC8(StgRec *arg0) {
 }
 
 void func_8010B774(StgMove *arg0);
-void func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s16 id, StgPos *pos);
 void func_8010AF40(StgRec *arg0) {
     s32 temp_v0_3;
     s16 temp_v1;

@@ -24,7 +24,7 @@
 
 #define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 
-s16 func_80031D5C(s32 arg0, s32 arg1, s32 arg2);
+s32 func_80031D5C(s32 arg0, s32 arg1, s32 arg2);
 
 static u8 keep_ram[PS1_RAM_SIZE];
 

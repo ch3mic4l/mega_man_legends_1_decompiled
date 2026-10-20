@@ -252,7 +252,7 @@ static void record_got(int kind, u32 a, u32 b, u32 c, u32 d) {
     ngot++;
 }
 
-static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
+static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     s32 r = result(K_BEC, ngot);
 
     record_got(K_BEC, ps1addr(a), ps1addr(b), (u32)(u16)base, (u32)(u16)lim);

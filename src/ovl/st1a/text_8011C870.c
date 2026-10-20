@@ -1431,13 +1431,115 @@ void func_80123154(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801231A0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80123260);
+extern u32 D_8013317C[];
+
+/* The block at 0xBC of the record (flags, a counter at +0xA) up to the angle at +0x48; the owner record's address sits at +0x34 (0xF0). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[8];
+    s16 cnt;        /* 0x0A */
+    u8 pad0C[0x28];
+    u32 owner;      /* 0x34 */
+    u8 pad38[0x10];
+    s16 angle;      /* 0x48 */
+} StgBlockBC;
+PS1_LAYOUT(StgBlockBC, 0x4C);
+
+/* Per-frame step of a part of a multi-part stage object (the owner's address is in the block at +0xBC, `blk->owner`; the part's index in the owner's tables is f0D).
+ * It saves last frame's position, fixed position and rotation, rolls a random value into fBE and, while block flag 0x40 is set, copies the owner's entry f0D of
+ * the table at +0x180 into the part's position (with flag 0x10 all three coordinates and the colour: a 5-5-5 halfword widened to 8 bits per channel, tagged 0x2E in
+ * the top byte when the owner's f0F bit 1 and the colour's top bit are set; without it only x and z). Owner flags then pick the state f09: f0F bit 4 gives 1 (and drops the
+ * part by 0x400 with a turn angle from the owner's entry 6), f0F bit 0x40 gives 2, and f0E bit 1 (parts below 7) or bit 0 (parts from 8 up) gives 3; each resets the state
+ * counter. It runs the state handler D_8013317C[f09], with flag 0x40 copies two 16-byte entries of the owner's row (f0D << 5) + 0x240 to +0x8C and +0x9C, mirrors the position to
+ * +0xAC, returns to state 0 when flag bit 0 is set and counts the block counter down. The object is unidentified, so it keeps its address name. */
+void func_80123260(StgRec *part) {
+    StgBlockBC *blk;
+    StgRec *own;
+    u8 *src;
+    u16 col;
+    u32 rgb;
+    s16 ang;
+
+    ((StgMove *)part)->pos2 = ((StgMove *)part)->pos;
+    ((StgMove *)part)->fix2 = ((StgMove *)part)->fix;
+    ((StgMove *)part)->rot2 = ((StgMove *)part)->rot;
+    blk = (StgBlockBC *)((u8 *)part + 0xBC); /* PS1-layout */
+    part->fBE = rand();
+    if (blk->flags & 0x40) {
+        if (blk->flags & 0x10) {
+            part->pos = *(StgPos *)&PS1_P(StgRec, part->fF0)->f180[part->f0D];
+            ((StgMove *)part)->fix.x = (u32)part->pos.x << 16;
+            ((StgMove *)part)->fix.y = (u32)part->pos.y << 16;
+            ((StgMove *)part)->fix.z = (u32)part->pos.z << 16;
+            if (!(PS1_P(StgRec, part->fF0)->f00 & 2)) {
+                part->f00 = part->f00 & 0xFD;
+            } else {
+                part->f00 = part->f00 | 2;
+                own = PS1_P(StgRec, part->fF0);
+                col = own->f180[0].pad;
+                rgb = (u32)(col & 0x1F) << 3; /* built up in steps: one expression allocates the first term differently */
+                rgb |= (u32)(col & 0x3E0) << 6;
+                rgb |= (u32)(col & 0x7C00) << 9;
+                if ((own->f0F & 2) && (col & 0x8000)) {
+                    part->fB4 = rgb | 0x2E000000;
+                } else {
+                    part->fB4 = rgb;
+                }
+            }
+        } else {
+            part->pos.x = PS1_P(StgRec, part->fF0)->f180[part->f0D].vx;
+            part->pos.z = PS1_P(StgRec, part->fF0)->f180[part->f0D].vz;
+            ((StgMove *)part)->fix.x = (u32)part->pos.x << 16;
+            ((StgMove *)part)->fix.z = (u32)part->pos.z << 16;
+        }
+    }
+    if (PS1_P(StgRec, blk->owner)->f0F & 4) {
+        part->f09 = 1;
+        ((StgStateHw *)part)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFEF;
+        part->pos.y = *(u16 *)&part->pos.y - 0x400; /* read unsigned (lhu), as the original does */
+        ((StgMove *)part)->fix.y = (u32)part->pos.y << 16;
+        ang = PS1_P(StgRec, blk->owner)->f180[6].vy;
+        blk->angle = (ang - 0x400 < 0) ? 0x400 - ang : ang - 0x400;
+    }
+    if (PS1_P(StgRec, blk->owner)->f0F & 0x40) {
+        part->f09 = 2;
+        ((StgStateHw *)part)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFEF;
+    }
+    if ((PS1_P(StgRec, blk->owner)->f0E & 2) && (part->f0D < 7)) {
+        part->f09 = 3;
+        ((StgStateHw *)part)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFAF;
+    }
+    if ((PS1_P(StgRec, blk->owner)->f0E & 1) && (part->f0D >= 8)) {
+        part->f09 = 3;
+        ((StgStateHw *)part)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFAF;
+    }
+    PS1_FN(StgFn, D_8013317C[part->f09])(part);
+    if (blk->flags & 0x40) {
+        src = PS1_P(u8, ((u32)(s32)part->f0D << 5) + blk->owner) + 0x240; /* PS1-layout */
+        *(StgPos32 *)((u8 *)part + 0x8C) = *(StgPos32 *)src; /* PS1-layout */
+        *(StgPos32 *)((u8 *)part + 0x9C) = *(StgPos32 *)(src + 0x10); /* PS1-layout */
+    }
+    *(StgPos *)((u8 *)part + 0xAC) = part->pos; /* PS1-layout */
+    part->fB2 = (s8)(u8)part->f0D; /* the original reads the byte unsigned (lbu) and sign-extends it again */
+    if (blk->flags & 1) {
+        part->f09 = 0;
+        ((StgStateHw *)part)->state_f0B = 0;
+        blk->flags = blk->flags & 0xFFFE;
+    }
+    if (blk->cnt != 0) {
+        blk->cnt = blk->cnt - 1;
+    }
+}
 
 void func_8012367C(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-void func_8012369C(void) {}
+void func_8012369C(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801236A4);
 

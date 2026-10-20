@@ -67,7 +67,7 @@ void func_80102118(StgRec *arg0);
 u8 func_80104470(StgRec *, s32, s32);
 void func_8010227C(StgRec *arg0);
 void func_80102360(u8 *arg0);
-s16 func_80031D5C(s32, s32, s32);
+s32 func_80031D5C(s32, s32, s32);
 void func_80102388(StgRec *arg0);
 void func_80102404(StgRec *arg0);
 void func_80102480(StgRec *arg0);
@@ -133,10 +133,155 @@ s32 func_801043D0(s32 arg0);
 s32 func_801043E0(u8 arg0);
 extern u8 D_801090C4[];
 s16 func_80104420(StgRec *arg0, s32 arg1);
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_801046B8);
-
-void func_800322A8(u8 *, s32, s32);
 void func_801045E4(u8 *);
+void func_80104DD0(u8 *arg0, u8 arg1);
+void func_80104DB0(u8 *arg0, u8 arg1);
+s32 func_80104F9C(StgRec *arg0, u32 *arg1);
+void func_80104C60(StgRec *arg0, s32 arg1);
+void func_80104CE8(StgRec *arg0);
+void func_80104F28(StgRec *arg0, s32 arg1);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+s32 func_80048E6C(u8 *arg0);
+s32 func_8001A050(s16 id, StgPos *pos);
+
+/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 turn toward the player, 4 and 5 play
+ * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
+ * is not read. The actor is unidentified, so it keeps its address name. */
+void func_801046B8(StgRec *actor) {
+    u32 probe;
+    s32 turn;
+    s32 ground_y;
+    s32 ground_y2;
+    s32 ground_y3;
+    s32 turn_8;
+    u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (actor->f08) {
+    case 0:
+        func_801045E4((u8 *)actor);
+        func_800322A8((u8 *)actor, 1, 0);
+        func_80104DD0((u8 *)actor, 0U);
+        func_80104DB0((u8 *)actor, 1U);
+        actor->f08 = 1;
+        break;
+    case 1:
+        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        if (func_80104F9C(actor, &probe) & 0xFF) {
+            return;
+        }
+        ground_y = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_y;
+        actor->f20 = (u32)ground_y << 0x10;
+        if (probe != 0) {
+            func_80104C60(actor, probe);
+        }
+        func_80104CE8(actor);
+        func_80032488(actor);
+        if (actor->f09 == 0) {
+            actor->f08 = 2;
+        } else {
+            actor->f09 = actor->f09 - 1;
+        }
+        break;
+    case 2:
+        if (actor->f09 == 0xA) {
+            func_80104C60(actor, 0);
+            actor->f08 = 1;
+            actor->f09 = rand() & 0x3F;
+        }
+        func_80104CE8(actor);
+        actor->f09 = actor->f09 + 1;
+        break;
+    case 3:
+        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        probe = turn;
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        if (func_80104F9C(actor, &probe) & 0xFF) {
+            return;
+        }
+        ground_y2 = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_y2;
+        actor->f20 = (u32)ground_y2 << 0x10;
+        if (probe != 0) {
+            func_80104C60(actor, probe);
+        }
+        func_80104CE8(actor);
+        goto animate;
+    case 4:
+        if (actor->fA4 == 0 || actor->fA4 == 8) {
+            func_8001A050(0x109, &actor->pos);
+            func_800322A8((u8 *)actor, 4, 0);
+            func_80104DD0((u8 *)actor, 1U);
+            func_80104DB0((u8 *)actor, 1U);
+            actor->f46 = -0x100;
+            actor->f74 = 1;
+            actor->f08 = actor->f08 + 1;
+        } else {
+            func_80032488(actor);
+        }
+        if (func_80104F9C(actor, &probe) & 0xFF) {
+            return;
+        }
+        ground_y3 = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_y3;
+        actor->f20 = (u32)ground_y3 << 0x10;
+        if (probe != 0) {
+            func_80104C60(actor, probe);
+        }
+        break;
+    case 5:
+        if (actor->fA7 < 0) {
+            func_800322A8((u8 *)actor, 3, 0);
+            func_80104DD0((u8 *)actor, 1U);
+            func_80104DB0((u8 *)actor, 0U);
+            actor->f08 = actor->f08 + 1;
+        } else {
+            func_80032488(actor);
+        }
+        if (func_80104F9C(actor, &probe) & 0xFF) {
+            return;
+        }
+        if (probe != 0) {
+            func_80104C60(actor, probe);
+        }
+        break;
+    case 6:
+        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
+        if (probe < (u32)actor->pos.y) {
+            actor->f46 = -0x100;
+        } else if ((u32)actor->pos.y < probe) {
+            actor->f46 = 0x40;
+        } else {
+            actor->f46 = 0;
+        }
+        if (func_80104F9C(actor, &probe) & 0xFF) {
+            return;
+        }
+        if (probe != 0 || (actor->f09 & 0x3F) == 0) {
+            func_80104C60(actor, probe);
+        }
+        func_80104F28(actor, probe);
+        actor->f09 = actor->f09 + 1;
+        goto animate;
+    case 8:
+        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
+        probe = turn_8;
+        actor->f56 = (actor->f56 + turn_8) & 0xFFF;
+        if (turn_8 == 0) {
+            actor->f08 = 6;
+        }
+    animate:
+        func_80032488(actor);
+        break;
+    }
+    *(u32 *)sub = 0;
+}
+
 s32 func_80104DF8(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
@@ -210,8 +355,6 @@ void func_80104C60(StgRec *arg0, s32 arg1) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-void func_80104DD0(u8 *arg0, u8 arg1);
-void func_80104DB0(u8 *arg0, u8 arg1);
 void func_80104CE8(StgRec *arg0) {
     u32 dist;
 
@@ -307,7 +450,6 @@ void func_80105070(StgRec *arg0) {
     PS1_FN(StgFn, D_80109380[arg0->f08])(arg0);
 }
 
-void func_8001A050(s16 arg0, StgPos *arg1);
 void func_8010510C(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
@@ -326,9 +468,6 @@ void func_8010510C(StgRec *arg0) {
     func_8001A050(0x109, &arg0->pos);
 }
 
-s32 func_80048E6C(u8 *arg0);
-s32 func_80104F9C(StgRec *arg0, u32 *arg1);
-void func_80032488(void *);
 void func_801051A0(StgRec *r) {
     u32 sp10;
     u32 temp_v0;

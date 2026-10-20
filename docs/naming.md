@@ -1025,3 +1025,21 @@ Six functions converted by m7-userpath52 got their comments and readable locals 
 | `st00 0x801161D4` | same | func | kept: the per-pass handler of a breakable object (local `hit`, `sel` the pointer to the selection word, `PL_WORK.f184` of the player record (was an `extern u32 D_800B5334[]`, dropped in the userpath52 review)); `StgCell` and `Eight` are PS1-layout views |
 | `st00 0x80116750` | same | func | kept: the per-pass handler of the key 0xA0 slot of `func_80115EAC` (pulses the model's colour tables; locals `phase`, `shade`, `sub`, `entries`, `palette`); `or_word` is the inline OR helper the permuter found |
 | `main 0x8002D27C` | same | func | kept: writes the first two words of an 8-byte buffer into an entry of a model's packed table (found like `func_8002D22C`); parameters `model`, `index`, `value`, local `slot`; `entries` is the permuter's unused first read |
+
+m7-swfix3 (swfix lane): the functions converted this round got comments and readable locals and parameters ("The naming pass" above). **None is renamed**: they are state handlers and per-frame steps of stage actors and objects whose identity is not read from the code.
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `st1b 0x801054DC` and its copies `st08 0x80106910`, `st03 0x8010BB0C`, `st06 0x8010C698`, `st10 0x8010558C`, `st0a 0x801077D4`, `st12 0x801046B8` | same | func | kept: the state handler of a ground-walking actor (states 0..6 and 8 in `f08`; locals `actor`, `probe`, `ground_y`, `turn_8`) |
+| `st09 0x80101EA8`, `st1d 0x80103FD8` | same | func | kept: the state handler of an actor that keeps turning toward a target record (target address at group +0x58; local `group`) |
+| `st0c 0x80107E84`, `st0a 0x8010AF04`, `st10 0x80107BA8`, `st11 0x801067C0` | same | func | kept: the per-frame step of an actor with a timer at `f36C` and a probe by `func_80030628` |
+| `st0c 0x80107640`, `st0a 0x8010A6C0`, `st10 0x80107364`, `st11 0x80105F7C` | same | func | kept: the per-frame step of an actor with two probes (`func_80030628`, `func_80030418`), a cooldown at +0x2E8+0x53 and an attack state 3 |
+| `st1a 0x80123260` | same | func | kept: the per-frame step of a part of a multi-part object (owner at `blk->owner`, index `f0D`; locals `part`, `blk`, `col`, `rgb`) |
+| `st06 0x80101470` | same | func | kept: the 23-step state machine of an opening scene (`TitleCtl *h`, step `h->sub`); the scene itself is not identified |
+| `st14 0x80101F2C`, `st13 0x80105A5C` (twin of `st0e 0x80109DEC`) | same | func | kept: the setup of a stage entry object (the stages 0xE, 0x13, 0x14 and the others; `D_800C1CA4` is the used flag) |
+| `st19 0x80109304`, `st10 0x80109E50`, `st06 0x8011B998`, `st17 0x8010FEC4`, `st0b 0x8010EC84` | same | func | kept: the per-frame step of a homing projectile (0x2C-byte table row by `f03`; locals `proj`, `heading`, `dir`, `to_target`, `hit`, `speed`, `speed_max`, `turn_a`, `turn_b`) |
+| `st09 0x801144E8` | same | func | kept: the per-frame step of a record that follows its parent's vector and matrix (locals `obj`, `tail`) |
+| `st09 0x80114A10`, `st0b 0x8010F0FC`, `0x8010F158`, `0x8010F1B4`, `0x8010F1D4` | same | func | kept: empty or one-call table handlers; the parameter is the `StgRec *` the tables pass |
+| `st09 0x80111650` | same | func | kept: the stage-9 spawn/hit step (locals `actor`, `seq`, `effect`, `saved_pos`, `saved_fix`, `player`, `linked`, `frames`, `step`; comment added) |
+| `st1a 0x8011B000` | same | func | kept: the per-frame step of a stage-1A object with the `StgTail440C` block (locals `obj`, `tail`, `obj_pos`, `effect`, `ground_y`, `count`; comment added) |
+| `st08 0x801105AC` | same | func | kept: the step handler (steps 0..9) of a stage-8 object that walks the table `D_80114230` by the round counter `D_800C1C60` and shows numbered messages; locals `verdict`, `round_ptr`, `round_bump`, parameter `obj`; the scene is not identified |
