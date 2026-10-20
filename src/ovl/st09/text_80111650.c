@@ -116,11 +116,6 @@ void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
 void func_80110018(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80111650);
-
-void func_800398F8(s32, s32, s32, u8 *);
-extern s16 D_8011E268[3];
-
 /* The sub-record at 0x4E0 of the record func_80111B08 steps (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a spare halfword
  * and the addresses of two linked objects (StgRec). */
 typedef struct {
@@ -137,6 +132,124 @@ typedef struct {
     u32 f38;        /* 0x38, address of an object (a StgRec) */
 } StgSeq4E0;
 PS1_LAYOUT(StgSeq4E0, 0x3C);
+extern u16 D_8011E25C[];
+s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
+void func_8003187C(u8 *arg0);
+/* State handler of an actor with two linked objects (the sub-record at +0x4E0 holds a frame countdown at +4 and the addresses of the linked objects at +0x34 and
+ * +0x38). States 0 and 1 count 0x12 frames down and, every fourth frame, make an effect (kind 5) at the position of the next of the vectors at +0x180: the heading
+ * is turned by an entry of D_8011E25C, func_8002FEA4 moves the actor to that vector, the moved position goes to the effect and the actor's position, motion and
+ * heading are put back. State 2 counts 4 more frames and sets six byte slots (+0xFB + 4 * i, i = 6..11) to -1. State 3 calls func_8002FEA4 with the angle step f46 (which
+ * grows by f4E) while the height sinks by 0x46; when func_8004B414 reports bit 12 it clears bit 1 of the flags, asks func_80031E60 for a turn result, sets byte +9 of
+ * each linked object that is not flagged (1 or 2), clears their state halfwords, makes up to six effects (one per vector) and moves to state 4. State 4 waits until bit 0
+ * of byte +0xE is set on both linked objects, then calls func_8005D6E8, func_8003187C and func_800318D8 (on the actor and on each linked object) and func_80047228. */
+void func_80111650(StgRec *arg0) {
+    StgSeq4E0 *t;
+    StgFx *fx;
+    StgPos savedPos;
+    StgPos32 savedFix;
+    PL_WORK *pl;
+    StgRec *o;
+    s16 i;
+    u16 n;
+    u16 w;
+
+    t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->f0B = 0;
+        t->f04 = 0x12;
+    case 1:
+        n = t->f04 - 1;
+        t->f04 = n;
+        if ((s16)n < 0) {
+            arg0->state = 2;
+            arg0->fAC = 4;
+            arg0->fAD = 0xFF;
+            t->f04 = 4;
+            goto case2;
+        }
+        if ((n & 3) == 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x40;
+                savedPos = arg0->pos;
+                savedFix = ((StgMove *)arg0)->fix;
+                arg0->f56 = (arg0->f56 + D_8011E25C[arg0->f0B]) & 0xFFF;
+                arg0->pos = *(StgPos *)&arg0->f180[arg0->f0B];
+                func_8002FEA4((u8 *)arg0, 0xB40, 0, 0);
+                fx->f38 = arg0->pos;
+                arg0->pos = savedPos;
+                ((StgMove *)arg0)->fix = savedFix;
+                arg0->f56 = (arg0->f56 - D_8011E25C[arg0->f0B]) & 0xFFF;
+            }
+            arg0->f0B = arg0->f0B + 1;
+        }
+        break;
+    case 2:
+    case2:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 >= 0) {
+            break;
+        }
+        arg0->state = 3;
+        arg0->f46 = 0;
+        arg0->f4E = 4;
+        for (i = 6; i < 12; i++) {
+            *(s8 *)((u8 *)arg0 + (i << 2) + 0xFB) = -1; /* PS1-layout: the top byte of the word at 0xF8 + 4 * i */
+        }
+    case 3:
+        func_8002FEA4((u8 *)arg0, 0, arg0->f46 * 16, 0);
+        w = arg0->f46;
+        w = w + arg0->f4E;
+        arg0->f46 = w;
+        arg0->f20 = (u32)(*(u16 *)&arg0->pos.y = (u16)arg0->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
+        if (func_8004B414((u8 *)arg0) & 0x1000) {
+            arg0->f00 &= 0xFD;
+            i = func_80031E60((u8 *)&pl->fix, pl->rot.y, 0x800, (u8 *)&((StgMove *)arg0)->fix, arg0->f56, 0x400);
+            o = PS1_P(StgRec, t->f34);
+            if (!(o->f0E & 1)) {
+                o->f09 = ((o->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
+            }
+            o = PS1_P(StgRec, t->f38);
+            if (!(o->f0E & 1)) {
+                o->f09 = ((o->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
+            }
+            ((StgStateHw *)PS1_P(StgRec, t->f34))->state_f0B = 0;
+            ((StgStateHw *)PS1_P(StgRec, t->f38))->state_f0B = 0;
+            for (i = 0; i < 6; i++) {
+                fx = (StgFx *)func_80031618();
+                if (fx == NULL) {
+                    break;
+                }
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x40;
+                fx->f38 = *(StgPos *)&arg0->f180[i];
+                *(s8 *)((u8 *)arg0 + (i << 2) + 0xFB) = -1; /* PS1-layout */
+            }
+            arg0->state = 4;
+        }
+        arg0->f20 = (u32)(*(u16 *)&arg0->pos.y = (u16)arg0->pos.y + 0x46) << 16;
+        break;
+    case 4:
+        if ((PS1_P(StgRec, t->f34)->f0E & 1) && (PS1_P(StgRec, t->f38)->f0E & 1)) {
+            func_8005D6E8((u8 *)arg0);
+            func_8003187C((u8 *)arg0);
+            func_800318D8((u8 *)PS1_P(StgRec, t->f34));
+            func_800318D8((u8 *)PS1_P(StgRec, t->f38));
+            func_80047228(arg0, &arg0->f180[0], arg0->f03);
+        }
+        break;
+    }
+}
+
+void func_800398F8(s32, s32, s32, u8 *);
+extern s16 D_8011E268[3];
+
 
 void func_80111B08(StgRec *arg0) {
     StgSeq4E0 *t;
