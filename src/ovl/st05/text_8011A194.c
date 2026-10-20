@@ -1461,7 +1461,7 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
 extern StgPos D_80131A14[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 54 differing lines (900 against 928 bytes; 45 min by hand and
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 83 differing lines (900 against 928 bytes; 45 min by hand and
  * 25 min of permuter): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
 /* The object's next move from its state f09, which func_8011AFA0 calls while bit 0 of f440 is set (states 1..10, the others do nothing); the halfword +0x444 is cleared first. The sub-record at +0x440
  * holds the flags (+0, bits 0x40 and 0x200), the counter (+4), two table indices (+0xED current, +0xEE wanted; the entries are the 8-byte positions D_80131A14[]), and the turn block at +0xB8..+0xC7
