@@ -126,7 +126,7 @@ void func_80114394(u8 *arg0);
 extern u32 D_8011E2D8[];
 void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
-void func_80114A10(void);
+void func_80114A10(StgRec *arg0);
 extern u32 D_8011E304[];
 void func_80115898(ObjHdr *h);
 extern u32 D_8011E310[];
