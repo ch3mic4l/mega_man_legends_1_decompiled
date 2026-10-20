@@ -64,6 +64,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import textwrap
 import time
 from pathlib import Path
@@ -639,7 +640,10 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "tab_ws": tab_ws, "move_pane": move_pane, "last_pane": last_pane,
     }))
     env = {
-        "PATH": f"{stub_dir}:{os.environ['PATH']}",
+        # the interpreter running the tests comes before the pyenv shims: the stub's `env python3` would otherwise start a
+        # shim wrapper on every one of its (thousands of) calls, and a loaded box pushes the default-grid cases past the
+        # 60 s subprocess limit
+        "PATH": f"{stub_dir}:{os.path.dirname(sys.executable)}:{os.environ['PATH']}",
         "HOME": str(tmp_path),
         "XDG_CACHE_HOME": str(tmp_path / "cache"),
         "HERDR_ENV": "1",
