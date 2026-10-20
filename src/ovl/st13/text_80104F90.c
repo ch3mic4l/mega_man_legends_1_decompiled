@@ -400,7 +400,7 @@ void func_801066AC(StgRec *arg0) {
 
 extern s16 D_80098A72;
 void func_80042314(u8 *);
-void func_80106834(void) {
+void func_80106834(StgRec *arg0) {
     if (D_800C356C == 2 && D_80098A72 == 0) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);

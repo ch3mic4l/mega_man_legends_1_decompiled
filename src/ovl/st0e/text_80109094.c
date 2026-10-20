@@ -454,7 +454,7 @@ void func_8010AA3C(StgRec *arg0) {
     arg0->f09 = arg0->f09 + 1;
 }
 
-void func_8010ABC4(void) {
+void func_8010ABC4(StgRec *arg0) {
     if (D_800C356C == 2 && D_80098A72 == 0) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
