@@ -908,7 +908,32 @@ void func_8011FABC(StgRec *arg0) {
     arg0->fCC = ratan2(*D_800B51C4 - arg0->pos.x, *D_800B51C8 - arg0->pos.z);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FB90);
+void func_8011FB90(StgRec *arg0) {
+    StgRec *anchor;
+    StgFx *fx;
+    s8 left;
+
+    anchor = (StgRec *)func_80036294((s8)arg0->f0F);
+    fx = (StgFx *)func_80031618();
+    if (fx != 0) {
+        fx->kind = 1;
+        fx->f2 = 0x13;
+        fx->f3 = 0;
+        fx->f0C = arg0->f01;
+        fx->f0D = arg0->f0D;
+        fx->f28 = arg0->fCC;
+        fx->f1C = *(u16 *)((u8 *)anchor + 0x188); /* PS1-layout */
+        fx->f1E = *(u16 *)((u8 *)anchor + 0x18A); /* PS1-layout */
+        fx->f20 = *(u16 *)((u8 *)anchor + 0x18C); /* PS1-layout */
+        arg0->f0C = arg0->f0C + 1;
+        left = arg0->f0E - 1;
+        arg0->f0E = left;
+        if (left == 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+    }
+    arg0->f0D = (left = arg0->f0D) + 1;
+}
 
 void func_8011FC74(StgRec *arg0) {
     if (arg0->f0C == 0) {
