@@ -2871,6 +2871,7 @@ void func_8010BB48(StgRec *arg0, s32 arg1, s8 arg2) {
     packet[5] = 0xE409F;
     packet[7] = 0x5F80;
     packet[9] = 0x5F9F;
+    PS1_RESIDUE(p.w); /* the word copy below also reads p.w, which the original never writes (stack residue on the PS1) */
     px = ((u32 *)&p)[0]; /* PS1-layout */
     pz = ((u32 *)&p)[1]; /* PS1-layout */
     packet[6] = 0x40 - step;
