@@ -42,6 +42,15 @@ title) makes the automater an agent with no name (listed by `agent list` without
 `agent get` / `pane get` answer; `name_on_get` ({pane: name}) registers that name on the agent as `agent get` reads it, and `pane_get_fails` lists panes
 whose `pane get` always fails.
 
+Lane 5 (m7-teamlane5): `coder5` ("ok"|"missing"|"not_worktree"|"wrong_branch", worktree $HOME/MML1-swfix on `swfix`), `reviewer4` /
+`reviewer5` (default off, like `reviewer2`; the harness sets MML_CODER5=0 / MML_REVIEWER4=0 / MML_REVIEWER5=0 unless asked, so the
+older cases build no lane 5) enable the "MML Lane 5" tab. `lane5_hand` (agent names) makes the tab by hand first: panes w9:p70.. in tab
+w9:t5, labelled, no state record; `lane5_foreign` ("shell"|"agent") puts a pane that is not ours (w9:p79) into it (and makes the tab
+if `lane5_hand` is empty); `lane5_second_tab` adds a second tab with the label; `own_tab_label` labels the orchestrator's own tab.
+The stub models `tab list` (labels, per workspace), `tab create` (a root pane per new tab, w9:t101..) and herdr's closing of a tab with its
+last pane; `tab_list_mode` ("fail"|"invalid"), `tab_create_fails` and `tab_create_mode` ("no_terminal"|"wrong_label"|"no_root_pane")
+break them.
+
 Cases: a reviewer brief that fails agent_not_found restarts Codex in our pane and re-briefs, but only when the
 name is truly unheld; otherwise (or after the attempt bound) it dies. agent_name_taken held by our own pane recovers; held by another pane dies (and never clears
 the other pane's name); agent_not_running and unrelated errors behave as before; retries stay bounded.
@@ -236,7 +245,7 @@ STUB = textwrap.dedent(
                "null_entry": '{"result":{"panes":[null]}}', "missing_panes": '{"result":{}}'}[st["pane_list_mode"]])
         sys.exit(0)
     elif cmd == ["pane", "list"]:
-        out({"panes": [{"pane_id": p, "terminal_id": t} for p, t in st["panes"].items()]})
+        out({"panes": [{"pane_id": p, "terminal_id": t, "tab_id": tab_of(p)} for p, t in st["panes"].items()]})
     elif cmd == ["pane", "get"] and st.get("pane_get_mode") and args[2] == st["pane_get_pane"]:
         if st["pane_get_mode"] == "fail":
             fail("internal_error")
@@ -249,7 +258,8 @@ STUB = textwrap.dedent(
             fail("internal_error", "simulated")
         if p not in st["panes"]:
             fail("pane_not_found")
-        rec = override({"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p), "terminal_title_stripped": "pane " + p}, st["pane_fields"].get(p))
+        rec = override({"pane_id": p, "terminal_id": st["panes"][p], "tab_id": tab_of(p), "workspace_id": "w9",
+                        "terminal_title_stripped": "pane " + p}, st["pane_fields"].get(p))
         if st["untitled_left"].get(p, 0) > 0:  # scenario: a pane split a moment ago, its shell has not set a title yet
             st["untitled_left"][p] -= 1
             rec.pop("terminal_title_stripped", None)
@@ -298,6 +308,38 @@ STUB = textwrap.dedent(
             if node is not None:
                 node["r"] += amount if direction in ("right", "down") else -amount
         out({"type": "ok"})
+    elif cmd == ["tab", "list"]:
+        if st["tab_list_mode"] == "fail":
+            fail("internal_error")
+        if st["tab_list_mode"] == "invalid":
+            save()
+            print('{"result":{"tabs":[{"tab_id":"w9:t77"}]}}')
+            sys.exit(0)
+        ws = args[args.index("--workspace") + 1] if "--workspace" in args else None
+        out({"tabs": [{"tab_id": t_, "workspace_id": "w9", "label": st["tab_labels"].get(t_, "1"), "number": i + 1,
+                       "pane_count": len(leaves(tree)), "focused": False, "agent_status": "idle"}
+                      for i, (t_, tree) in enumerate(st["tabs"].items()) if ws in (None, "w9")]})
+    elif cmd == ["tab", "create"]:
+        flags = {a_: args[i + 1] for i, a_ in enumerate(args) if a_.startswith("--") and i + 1 < len(args) and not args[i + 1].startswith("--")}
+        if flags.get("--workspace") != "w9" or "--label" not in flags:
+            fail("invalid_args", " ".join(args))
+        if st["tab_create_fails"]:
+            fail("tab_create_failed", "simulated")
+        st["next"] += 1
+        pid, tid = "w9:p%d" % st["next"], "term_%d" % st["next"]
+        st["ntab"] += 1
+        tab = "w9:t%d" % st["ntab"]
+        st["panes"][pid] = tid
+        st["tabs"][tab] = pid
+        st["tab_labels"][tab] = flags["--label"]
+        root = {"pane_id": pid, "terminal_id": tid, "tab_id": tab}
+        if st["tab_create_mode"] == "no_terminal":
+            root.pop("terminal_id")
+        if st["tab_create_mode"] == "no_root_pane":
+            root = None
+        label = "something else" if st["tab_create_mode"] == "wrong_label" else flags["--label"]
+        out({"tab": {"tab_id": tab, "workspace_id": "w9", "label": label, "number": len(st["tabs"]), "pane_count": 1,
+                     "focused": False, "agent_status": "unknown"}, "root_pane": root})
     elif cmd == ["pane", "close"]:
         st["panes"].pop(args[2], None)
         st["agents"] = [a for a in st["agents"] if a["pane_id"] != args[2]]
@@ -305,6 +347,7 @@ STUB = textwrap.dedent(
             rest = remove(st["tabs"][t_], args[2])
             if rest is None:
                 del st["tabs"][t_]
+                st["tab_labels"].pop(t_, None)
             else:
                 st["tabs"][t_] = rest
         out({"type": "ok"})
@@ -414,12 +457,14 @@ STUB = textwrap.dedent(
 ).lstrip()
 
 
-WORKTREES = {"coder2": ("MML1-decomp", "decomp"), "coder3": ("MML1-lane3", "lane3"), "coder4": ("MML1-lane4", "lane4")}
+WORKTREES = {"coder2": ("MML1-decomp", "decomp"), "coder3": ("MML1-lane3", "lane3"), "coder4": ("MML1-lane4", "lane4"),
+             "coder5": ("MML1-swfix", "swfix")}
 
 
 def make_worktree(tmp_path, kind, which="coder2"):
     """The project dir (a real git repo, `main`, made on first use) and, per `kind`, the worktree of coder `which`
-    at $HOME/MML1-decomp (branch decomp), $HOME/MML1-lane3 (branch lane3) or $HOME/MML1-lane4 (branch lane4)."""
+    at $HOME/MML1-decomp (branch decomp), $HOME/MML1-lane3 (branch lane3), $HOME/MML1-lane4 (branch lane4) or
+    $HOME/MML1-swfix (branch swfix)."""
     main = tmp_path / "main"
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C"]
 
@@ -452,7 +497,9 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              clear_failures=(), rename_ignore=None, reviewer3=False, start_failures3=(),
              automater_unnamed=None, extra_in_tab=False, extra_unnamed=(), name_on_get=None, pane_get_fails=(),
              agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None,
-             flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0):
+             flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0,
+             coder5=None, reviewer4=False, reviewer5=False, lane5_hand=(), lane5_foreign=None, lane5_second_tab=False,
+             tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -491,6 +538,30 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         agents.append({"name": "", "pane_id": pane, "terminal_id": panes[pane], "unnamed_listed": True,
                        "terminal_title_stripped": title})
         tabs["w9:t1"] = {"d": "right", "r": 0.5, "a": tabs["w9:t1"], "b": pane}
+    tab_labels = {"w9:t1": own_tab_label} if own_tab_label else {}
+    if lane5_hand or lane5_foreign or lane5_second_tab:
+        # a "MML Lane 5" tab made by hand (no state record): the named agents on panes w9:p70.. in herdr's arrangement (coder5 on
+        # the left, reviewer4 over reviewer5 on the right), plus a pane that is not ours (lane5_foreign: "shell" or "agent") on its right
+        ids = {}
+        for k, nm in enumerate(lane5_hand):
+            ids[nm] = "w9:p%d" % (70 + k)
+            panes[ids[nm]] = "term_%d" % (70 + k)
+            agents.append({"name": nm, "pane_id": ids[nm], "terminal_id": panes[ids[nm]]})
+        r4, r5 = ids.get("mml-reviewer4"), ids.get("mml-reviewer5")
+        col = {"d": "down", "r": 0.5, "a": r4, "b": r5} if r4 and r5 else (r4 or r5)
+        tree = {"d": "right", "r": 0.5, "a": ids["mml-coder5"], "b": col} if ids.get("mml-coder5") and col else (ids.get("mml-coder5") or col)
+        if lane5_foreign:
+            panes["w9:p79"] = "term_79"
+            if lane5_foreign == "agent":
+                agents.append({"name": "someone", "pane_id": "w9:p79", "terminal_id": "term_79"})
+            tree = {"d": "right", "r": 0.5, "a": tree, "b": "w9:p79"} if tree else "w9:p79"
+        if tree:
+            tabs["w9:t5"] = tree
+            tab_labels["w9:t5"] = "MML Lane 5"
+        if lane5_second_tab:  # another tab with the same label
+            panes["w9:p78"] = "term_78"
+            tabs["w9:t6"] = "w9:p78"
+            tab_labels["w9:t6"] = "MML Lane 5"
     if orphans:
         cache = tmp_path / "cache"
         cache.mkdir()
@@ -505,6 +576,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         project, _ = make_worktree(tmp_path, coder3, "coder3")
     if coder4:
         project, _ = make_worktree(tmp_path, coder4, "coder4")
+    if coder5:
+        project, _ = make_worktree(tmp_path, coder5, "coder5")
     state.write_text(json.dumps({
         "calls": [], "next": 10, "nsplit": 0, "panes": panes, "pane_tab": {}, "tabs": tabs,
         "agents": agents, "resize_fails": resize_fails, "split_returns": list(split_returns),
@@ -522,6 +595,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         "pane_list_mode": pane_list_mode, "split_fields": dict(split_fields or {}),
         "flip_on_agent_get": dict(flip_on_agent_get or {}), "after_brief": dict(after_brief or {}),
         "rebind_name_on_prompt": rebind_name_on_prompt, "layout_edit": layout_edit, "on_layout": on_layout,
+        "tab_labels": tab_labels, "ntab": 100, "tab_list_mode": tab_list_mode, "tab_create_fails": tab_create_fails,
+        "tab_create_mode": tab_create_mode,
     }))
     env = {
         "PATH": f"{stub_dir}:{os.environ['PATH']}",
@@ -538,6 +613,12 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         env["MML_REVIEWER2"] = "0"
     if not reviewer3:
         env["MML_REVIEWER3"] = "0"
+    if not coder5:  # lane 5 (coder5, reviewer4, reviewer5) is built only by the cases that ask for it, like reviewer2 / reviewer3
+        env["MML_CODER5"] = "0"  # (a missing worktree would otherwise log a WARN in every older case)
+    if not reviewer4:
+        env["MML_REVIEWER4"] = "0"
+    if not reviewer5:
+        env["MML_REVIEWER5"] = "0"
     if env_extra:
         env.update(env_extra)
     (tmp_path / "env.json").write_text(json.dumps(env))
@@ -1513,7 +1594,7 @@ def test_cleanup_paths_still_close_a_proven_non_automater(tmp_path, mode):
 
 
 @pytest.mark.parametrize("role_name", ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-reviewer", "mml-reviewer2",
-                                       "mml-reviewer3", "mml-coder5", "mml-reviewer4", "mml-automater"])
+                                       "mml-reviewer3", "mml-coder5", "mml-reviewer4", "mml-reviewer5", "mml-automater"])
 def test_should_run_refuses_from_worker_panes(tmp_path, role_name):
     proc, st = run_team(tmp_path, own_name=role_name)
     assert proc.returncode == 0
@@ -2134,7 +2215,8 @@ def test_the_orchestrator_is_alone_in_its_column_at_full_height(tmp_path):
     assert panes["w9:p1"][3] == 60
 
 
-@pytest.mark.parametrize("title", ["MML Automater", "MML Coder", "MML Coder 2", "MML Coder 3", "MML Reviewer", "MML Reviewer 2", "MML Reviewer 3"])
+@pytest.mark.parametrize("title", ["MML Automater", "MML Coder", "MML Coder 2", "MML Coder 3", "MML Coder 5", "MML Reviewer", "MML Reviewer 2",
+                                   "MML Reviewer 3", "MML Reviewer 4", "MML Reviewer 5"])
 @pytest.mark.parametrize("own_name", ["", "mml-orchestrator"])
 def test_a_pane_titled_as_a_worker_never_runs_the_script(tmp_path, title, own_name):
     # 2026-10-17: the automater lost its agent name in a Herdr restart, its SessionStart hook ran team.sh and it built
@@ -2504,7 +2586,7 @@ def test_two_agents_holding_one_name_stop_the_run_without_closing_either(tmp_pat
 # that pane. The cases are the eight reproductions of .team/m7-cycle-r5-review.md.
 
 WRITE_VERBS = {("pane", "close"), ("pane", "split"), ("pane", "resize"), ("agent", "start"), ("agent", "prompt"), ("agent", "rename"),
-               ("agent", "send-keys"), ("agent", "send-text"), ("pane", "move")}
+               ("agent", "send-keys"), ("agent", "send-text"), ("pane", "move"), ("tab", "create")}
 
 
 def raw_writes(st):
@@ -2513,6 +2595,8 @@ def raw_writes(st):
 
 
 def write_target(call):
+    if call[:2] == ["tab", "create"]:  # made through our own pane (the guard reads it first)
+        return "w9:p1"
     if call[:2] in (["agent", "start"],) or call[:2] in (["pane", "split"], ["pane", "resize"]):
         return opt(call, "--pane")
     return call[2]
@@ -2560,7 +2644,7 @@ def _script_lines():
 
 # The only herdr calls team.sh may make outside herdr_write (m7-cycle r9: an allowlist, not a list of writes): reads. Each entry is
 # used by the script (test_every_allowed_herdr_read_is_used checks it), so the list cannot grow ahead of the script.
-HERDR_READS = {("pane", "get"), ("pane", "list"), ("pane", "layout"), ("agent", "get"), ("agent", "list")}
+HERDR_READS = {("pane", "get"), ("pane", "list"), ("pane", "layout"), ("agent", "get"), ("agent", "list"), ("tab", "list")}
 HERDR_GLOBAL_OPTIONS = {"--session": 1}          # option -> number of value words that follow it
 HERDR_WORDS = {"herdr", "$HERDR_BIN", "${HERDR_BIN}"}
 
@@ -2839,7 +2923,8 @@ _WRITE_FAILURE = "the failure text of a guarded write (tests assert it); it runs
 TEXTUAL_EXEMPT = {
     '*) log "$4: herdr pane close $1 failed (exit $rc)"; return 3 ;;': _WRITE_FAILURE,
     '3) die "herdr pane close $old_pane_id (orphan $old_role)" ;;': _WRITE_FAILURE,
-    'log "WARN: layout: herdr pane resize failed (exit $ec); leaving the layout as is"': _WRITE_FAILURE,
+    'log "WARN: ${tag}layout: herdr pane resize failed (exit $ec); leaving the layout as is"': _WRITE_FAILURE,
+    '|| die "herdr tab create ($LANE5_TAB_LABEL)"': _WRITE_FAILURE,
     '|| die "herdr pane split ($label)"': _WRITE_FAILURE,
     '|| die "herdr agent start ${CODER_NAME}"': _WRITE_FAILURE,
     'clear_stale_reviewer_name || die "herdr agent rename $rv_pane --clear (stale ${rv_name} name)"': _WRITE_FAILURE,
@@ -3473,3 +3558,337 @@ def test_a_pane_that_says_another_terminal_twice_is_a_replacement_and_drops_the_
                         flip_on_agent_get={"w9:p999": "term_flipped"})
     assert "w9:p999" in st["panes"] and st["panes"]["w9:p999"] == "term_flipped"
     assert "mml-coder w9:p999" not in (tmp_path / "cache" / "mml-team.panes").read_text()
+
+
+# ---- lane 5: the "MML Lane 5" tab (m7-teamlane5): mml-coder5 (worktree $HOME/MML1-swfix on swfix) on the left at full height,
+# mml-reviewer4 over mml-reviewer5 on the right, in a second tab of the orchestrator's workspace. The scenarios run the real
+# script against the stub only (never a real herdr): tabs, a pane per new tab, `tab list` / `tab create`.
+
+LANE5 = dict(coder5="ok", reviewer4=True, reviewer5=True)
+HAND_MADE = ("mml-coder5", "mml-reviewer4", "mml-reviewer5")   # the panes of the hand-built tab: no state record, only agent names
+L5_TAB = "w9:t101"                                              # the stub's first tab created by `tab create`
+# with the coder and the reviewer in the main grid (p11, p12) the lane-5 panes follow: the tab's root pane p13, then p14 and p15
+L5_FULL = ("right", 0.5, "w9:p13", ("down", 0.5, "w9:p14", "w9:p15"))
+MAIN_ONLY, _ = lane_layout(LEFT)
+
+
+def warns(proc):
+    """The WARN lines of a run, except the missing worktrees of the other coders (the cases do not make them)."""
+    return [ln for ln in proc.stderr.splitlines() if "WARN" in ln and "worktree" not in ln]
+
+
+def tab_creates(st):
+    return [c for c in st["calls"] if c[:2] == ["tab", "create"]]
+
+
+def lane5_tabs(st):
+    return {t: n for t, n in st["tab_labels"].items() if n == "MML Lane 5"}
+
+
+def agent_pane(st, name):
+    return next((a["pane_id"] for a in st["agents"] if a["name"] == name), None)
+
+
+def test_lane5_fresh_build_makes_the_tab_the_three_panes_and_the_layout(tmp_path):
+    proc, st = run_team(tmp_path, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert not warns(proc)
+    # the tab: one, labelled, in our workspace, made through our own pane; the root pane is coder5's (no stray shell)
+    (create,) = tab_creates(st)
+    assert create[2:] == ["--workspace", "w9", "--label", "MML Lane 5", "--cwd", str(tmp_path / "MML1-swfix"), "--env", "MML_ROLE=coder", "--no-focus"]
+    assert set(st["tabs"]) == {"w9:t1", L5_TAB} and lane5_tabs(st) == {L5_TAB: "MML Lane 5"}
+    assert tab_shape(st, L5_TAB) == L5_FULL
+    # the main tab is exactly what it was without lane 5
+    assert tab_shape(st) == MAIN_ONLY
+    # the two splits: reviewer4 right of coder5, reviewer5 under reviewer4, both in our directory, as reviewers
+    r4, r5 = splits_of(st)[2:]
+    assert (opt(r4, "--pane"), opt(r4, "--direction"), opt(r4, "--ratio")) == ("w9:p13", "right", "0.5")
+    assert (opt(r5, "--pane"), opt(r5, "--direction"), opt(r5, "--ratio")) == ("w9:p14", "down", "0.5")
+    assert opt(r4, "--cwd") == opt(r5, "--cwd") == str(tmp_path / "main") and opt(r4, "--env") == opt(r5, "--env") == "MML_ROLE=reviewer"
+    assert not resizes(st)
+    # names, titles, flags and briefs
+    assert [agent_pane(st, n) for n in HAND_MADE] == ["w9:p13", "w9:p14", "w9:p15"]
+    (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder5"]]
+    assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p13"
+    assert start[start.index("--") + 1:] == ["--model", "claude-sonnet-5-5", "--effort", "high", "-n", "MML Coder 5", "--remote-control", "MML Coder 5"]
+    briefs = {c[2]: c[3] for c in st["calls"] if c[:2] == ["agent", "prompt"] and "/rename" not in c[3]}
+    assert "'Coder brief' and 'Coder 5 brief'" in briefs["mml-coder5"] and str(tmp_path / "main" / "docs" / "team.md") in briefs["mml-coder5"]
+    for name in ("mml-reviewer4", "mml-reviewer5"):
+        assert briefs[name] == briefs["mml-reviewer"] and "'Reviewer brief'" in briefs[name]
+        (rev_start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", name]]
+        assert opt(rev_start, "--kind") == "codex"
+    titles = {a["name"]: a.get("terminal_title_stripped") for a in st["agents"]}
+    assert titles["mml-reviewer4"] == "MML Reviewer 4 | MML1" and titles["mml-reviewer5"] == "MML Reviewer 5 | MML1"
+    # the state file, the log
+    roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
+    assert roles == ["mml-coder", "mml-reviewer", "mml-coder5", "mml-reviewer4", "mml-reviewer5"]
+    assert "mml-coder5 will work in" in proc.stderr
+    assert "coder5=w9:p13 reviewer4=w9:p14 reviewer5=w9:p15" in proc.stderr.splitlines()[-1]
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+def test_the_final_log_line_names_none_for_the_lane5_members_that_are_off(tmp_path):
+    proc, st = run_team(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert "coder5=<none> reviewer4=<none> reviewer5=<none>" in proc.stderr.splitlines()[-1]
+    assert not tab_creates(st) and set(st["tabs"]) == {"w9:t1"}
+
+
+def test_lane5_geometry_is_a_left_half_and_a_right_column_of_two_halves(tmp_path):
+    proc, st = run_team(tmp_path, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    panes = rects(st["tabs"][L5_TAB], (0, 0, 187, 60))
+    assert panes["w9:p13"][3] == 60 and panes["w9:p13"][2] in (93, 94)                  # coder5: full height, half the width
+    assert panes["w9:p14"][2] == panes["w9:p15"][2] == 187 - panes["w9:p13"][2]                # the right column: the other half
+    assert abs(panes["w9:p14"][3] - panes["w9:p15"][3]) <= 1 and panes["w9:p14"][3] + panes["w9:p15"][3] == 60
+
+
+def test_lane5_rerun_with_the_hand_made_panes_closes_them_and_leaves_one_tab(tmp_path):
+    # today's tab: made by hand, the three agents named, no state record. They are found by name and closed like any worker;
+    # the tab goes with its last pane, and the one tab that is left is the new one (no extra tab, no stray shell).
+    proc, st = run_team(tmp_path, lane5_hand=HAND_MADE, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert {"w9:p70", "w9:p71", "w9:p72"} <= set(closes(st))
+    assert "w9:t5" not in st["tabs"] and set(st["tabs"]) == {"w9:t1", L5_TAB} and lane5_tabs(st) == {L5_TAB: "MML Lane 5"}
+    assert tab_shape(st, L5_TAB) == ("right", 0.5, "w9:p13", ("down", 0.5, "w9:p14", "w9:p15"))
+    assert [agent_pane(st, n) for n in HAND_MADE] == ["w9:p13", "w9:p14", "w9:p15"]
+    assert not [p for p in st["panes"] if p in ("w9:p70", "w9:p71", "w9:p72")]
+    assert not warns(proc)
+
+
+def test_lane5_rerun_after_our_own_run_closes_the_recorded_panes_and_leaves_one_tab(tmp_path):
+    proc, st = run_team(tmp_path, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    proc, st = run_again(tmp_path, lambda s: None)
+    assert proc.returncode == 0, proc.stderr
+    assert {"w9:p13", "w9:p14", "w9:p15"} <= set(closes(st))
+    assert len(lane5_tabs(st)) == 1 and set(st["tabs"]) == {"w9:t1", next(iter(lane5_tabs(st)))}
+    (tab,) = lane5_tabs(st)
+    assert len(leaves_of(st["tabs"][tab])) == 3 and tab_shape(st, tab)[0] == "right"
+    assert not [a for a in st["agents"] if a["name"] in HAND_MADE and a["pane_id"] not in leaves_of(st["tabs"][tab])]
+
+
+def leaves_of(node):
+    return [node] if isinstance(node, str) else leaves_of(node["a"]) + leaves_of(node["b"])
+
+
+LANE5_MEMBERS = [
+    # (id, run_team switches, env, expected tab shape (None: no tab))
+    ("no-coder5", dict(coder5="ok", reviewer4=True, reviewer5=True), {"MML_CODER5": "0"}, ("down", 0.5, "w9:p13", "w9:p14")),
+    ("no-reviewer4", dict(coder5="ok", reviewer4=True, reviewer5=True), {"MML_REVIEWER4": "0"}, ("right", 0.5, "w9:p13", "w9:p14")),
+    ("no-reviewer5", dict(coder5="ok", reviewer4=True, reviewer5=True), {"MML_REVIEWER5": "0"}, ("right", 0.5, "w9:p13", "w9:p14")),
+    ("coder5-only", dict(coder5="ok", reviewer4=True, reviewer5=True), {"MML_REVIEWER4": "0", "MML_REVIEWER5": "0"}, "w9:p13"),
+    ("reviewer4-only", dict(coder5="ok", reviewer4=True, reviewer5=True), {"MML_CODER5": "0", "MML_REVIEWER5": "0"}, "w9:p13"),
+    ("reviewer5-only", dict(coder5="ok", reviewer4=True, reviewer5=True), {"MML_CODER5": "0", "MML_REVIEWER4": "0"}, "w9:p13"),
+    ("all-off", dict(coder5="ok", reviewer4=True, reviewer5=True), {"MML_CODER5": "0", "MML_REVIEWER4": "0", "MML_REVIEWER5": "0"}, None),
+]
+
+
+@pytest.mark.parametrize("switches,env,tree", [c[1:] for c in LANE5_MEMBERS], ids=[c[0] for c in LANE5_MEMBERS])
+def test_lane5_members_that_are_off_leave_the_others_in_the_tab(tmp_path, switches, env, tree):
+    proc, st = run_team(tmp_path, env_extra=env, **switches)
+    assert proc.returncode == 0, proc.stderr
+    assert tab_shape(st) == MAIN_ONLY   # the main tab never changes
+    if tree is None:
+        assert not tab_creates(st) and set(st["tabs"]) == {"w9:t1"}
+        assert "mml-coder5 disabled (MML_CODER5=0)" in proc.stderr and "mml-reviewer4 disabled (MML_REVIEWER4=0)" in proc.stderr
+        return
+    (create,) = tab_creates(st)
+    assert set(st["tabs"]) == {"w9:t1", L5_TAB} and tab_shape(st, L5_TAB) == tree
+    want = [n for n, var in (("mml-coder5", "MML_CODER5"), ("mml-reviewer4", "MML_REVIEWER4"), ("mml-reviewer5", "MML_REVIEWER5")) if env.get(var) != "0"]
+    assert sorted(a["name"] for a in st["agents"] if a["name"] in HAND_MADE) == sorted(want)
+    # the tab's root pane is the first member's: a coder starts in its worktree, a reviewer in ours
+    assert opt(create, "--cwd") == str(tmp_path / ("MML1-swfix" if "mml-coder5" in want else "main"))
+    assert opt(create, "--env") == ("MML_ROLE=coder" if "mml-coder5" in want else "MML_ROLE=reviewer")
+    assert not resizes(st)
+
+
+@pytest.mark.parametrize("kind", ["missing", "not_worktree", "wrong_branch"])
+def test_a_coder5_worktree_problem_warns_and_the_reviewers_are_still_built(tmp_path, kind):
+    proc, st = run_team(tmp_path, coder5=kind, reviewer4=True, reviewer5=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN" in proc.stderr and "without mml-coder5" in proc.stderr
+    assert agent_pane(st, "mml-coder5") is None
+    assert tab_shape(st, L5_TAB) == ("down", 0.5, "w9:p13", "w9:p14")   # reviewer4 over reviewer5, alone in the tab
+    assert [agent_pane(st, n) for n in ("mml-reviewer4", "mml-reviewer5")] == ["w9:p13", "w9:p14"]
+    assert "coder5=<none> reviewer4=w9:p13 reviewer5=w9:p14" in proc.stderr.splitlines()[-1]
+
+
+def test_coder5_in_the_orchestrators_own_checkout_is_a_warn(tmp_path):
+    proc, st = run_team(tmp_path, coder5="ok", reviewer4=True, env_extra={"CLAUDE_PROJECT_DIR": str(tmp_path / "MML1-swfix")})
+    assert proc.returncode == 0, proc.stderr
+    assert "the coder5 worktree is our own working directory; building the team without mml-coder5" in proc.stderr
+    assert agent_pane(st, "mml-coder5") is None and agent_pane(st, "mml-reviewer4") == "w9:p13"
+
+
+def test_a_reviewer4_start_failure_is_a_warn_and_coder5_and_the_main_team_are_fine(tmp_path):
+    proc, st = run_team(tmp_path, start_fail_names=["mml-reviewer4"], **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: mml-reviewer4:" in proc.stderr and "mml-reviewer4 could not be brought up (non-fatal)" in proc.stderr
+    assert agent_pane(st, "mml-reviewer4") is None
+    assert [agent_pane(st, n) for n in ("mml-coder", "mml-reviewer", "mml-coder5", "mml-reviewer5")] == ["w9:p11", "w9:p12", "w9:p13", "w9:p15"]
+    briefed = {c[2] for c in st["calls"] if c[:2] == ["agent", "prompt"] and "/rename" not in c[3]}
+    assert {"mml-coder", "mml-reviewer", "mml-coder5", "mml-reviewer5"} <= briefed
+    assert tab_shape(st) == MAIN_ONLY and tab_shape(st, L5_TAB) == L5_FULL   # the panes stay (recorded for the next run)
+
+
+def test_a_coder5_start_failure_is_a_warn_and_its_reviewers_are_still_started(tmp_path):
+    proc, st = run_team(tmp_path, start_fail_names=["mml-coder5"], **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: could not start mml-coder5 (non-fatal)" in proc.stderr
+    assert agent_pane(st, "mml-coder5") is None
+    assert [agent_pane(st, n) for n in ("mml-reviewer4", "mml-reviewer5")] == ["w9:p14", "w9:p15"]
+
+
+def test_a_failed_tab_create_is_a_warn_and_the_main_team_comes_up(tmp_path):
+    proc, st = run_team(tmp_path, tab_create_fails=True, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: lane 5: herdr tab create (MML Lane 5) (non-fatal)" in proc.stderr and "lane 5 could not be built (non-fatal)" in proc.stderr
+    assert set(st["tabs"]) == {"w9:t1"} and tab_shape(st) == MAIN_ONLY
+    assert [agent_pane(st, n) for n in ("mml-coder", "mml-reviewer")] == ["w9:p11", "w9:p12"]
+    assert all(agent_pane(st, n) is None for n in HAND_MADE)
+    assert "coder5=<none> reviewer4=<none> reviewer5=<none>" in proc.stderr.splitlines()[-1]
+
+
+@pytest.mark.parametrize("fail_index,made", [(2, 1), (3, 2)])
+def test_a_lane5_split_failure_closes_what_lane5_made_and_the_tab_with_it(tmp_path, fail_index, made):
+    proc, st = run_team(tmp_path, split_fails=[fail_index], **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: lane 5:" in proc.stderr and f"closing the {made} pane(s) it made" in proc.stderr
+    assert set(closes(st)) == {"w9:p13", "w9:p14"}.__class__(["w9:p13", "w9:p14"][:made])
+    assert set(st["tabs"]) == {"w9:t1"} and not lane5_tabs(st)    # no empty tab, no stray shell
+    assert tab_shape(st) == MAIN_ONLY and all(agent_pane(st, n) is None for n in HAND_MADE)
+
+
+@pytest.mark.parametrize("mode", ["fail", "invalid"])
+def test_an_unusable_tab_list_is_a_warn_and_makes_nothing(tmp_path, mode):
+    proc, st = run_team(tmp_path, tab_list_mode=mode, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: lane 5: could not read the tab list of workspace w9 (non-fatal)" in proc.stderr
+    assert not tab_creates(st) and set(st["tabs"]) == {"w9:t1"} and tab_shape(st) == MAIN_ONLY
+
+
+def test_a_new_tab_whose_root_pane_has_no_terminal_id_is_read_back(tmp_path):
+    proc, st = run_team(tmp_path, tab_create_mode="no_terminal", **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert tab_shape(st, L5_TAB) == L5_FULL and not warns(proc)
+
+
+@pytest.mark.parametrize("mode", ["wrong_label", "no_root_pane"])
+def test_a_new_tab_that_is_not_the_one_asked_for_is_a_warn_and_is_closed_again(tmp_path, mode):
+    proc, st = run_team(tmp_path, tab_create_mode=mode, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "lane 5 could not be built (non-fatal)" in proc.stderr
+    assert tab_shape(st) == MAIN_ONLY and all(agent_pane(st, n) is None for n in HAND_MADE)
+    if mode == "wrong_label":     # its root pane was recorded at once, so it is closed again, and the tab with it
+        assert "w9:p13" in closes(st) and "w9:p13" not in st["panes"]
+        assert not [t for t in st["tabs"] if t != "w9:t1"]
+    else:                         # no root pane in the answer: nothing to close it by; the log says so (the user closes the tab)
+        assert "it cannot be closed again" in proc.stderr and not closes(st)
+
+
+def test_a_foreign_shell_in_the_lane5_tab_is_left_alone_and_the_tab_is_reused(tmp_path):
+    proc, st = run_team(tmp_path, lane5_hand=HAND_MADE, lane5_foreign="shell", **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert not tab_creates(st) and set(st["tabs"]) == {"w9:t1", "w9:t5"} and lane5_tabs(st) == {"w9:t5": "MML Lane 5"}   # reused: no extra tab
+    assert {"w9:p70", "w9:p71", "w9:p72"} <= set(closes(st)) and "w9:p79" not in closes(st) and "w9:p79" in st["panes"]
+    assert "leaving them alone" in proc.stderr and "w9:p79" in proc.stderr
+    # nothing but a split is done to the foreign pane (no close, no rename, no agent start, no prompt, no resize)
+    assert [c[:2] for c in st["calls"] if "w9:p79" in c and c[:2] not in (["pane", "get"], ["agent", "get"], ["pane", "list"])] == [["pane", "split"]]
+    assert sorted(leaves_of(st["tabs"]["w9:t5"])).count("w9:p79") == 1 and len(leaves_of(st["tabs"]["w9:t5"])) == 4
+    ours = {n: agent_pane(st, n) for n in HAND_MADE}
+    assert all(ours[n] in leaves_of(st["tabs"]["w9:t5"]) for n in HAND_MADE) and None not in ours.values()
+    assert not resizes(st)    # a split that also holds the user's pane is the user's: never judged
+
+
+def test_a_foreign_shell_alone_in_the_lane5_tab_is_reused_too(tmp_path):
+    proc, st = run_team(tmp_path, lane5_foreign="shell", **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert not tab_creates(st) and set(st["tabs"]) == {"w9:t1", "w9:t5"} and "w9:p79" in st["panes"] and "w9:p79" not in closes(st)
+    assert len(leaves_of(st["tabs"]["w9:t5"])) == 4 and not warns(proc)
+
+
+def test_a_foreign_agent_in_the_lane5_tab_is_not_split_and_lane5_is_a_warn(tmp_path):
+    proc, st = run_team(tmp_path, lane5_foreign="agent", **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: lane 5: no pane of tab w9:t5 can be split to make room" in proc.stderr
+    assert "w9:p79" in st["panes"] and not [c for c in st["calls"] if c[:2] in (["pane", "split"], ["pane", "close"]) and "w9:p79" in c]
+    assert not tab_creates(st) and agent_pane(st, "someone") == "w9:p79" and tab_shape(st) == MAIN_ONLY
+
+
+def test_two_tabs_with_the_label_are_ambiguous_and_none_is_touched(tmp_path):
+    proc, st = run_team(tmp_path, lane5_foreign="shell", lane5_second_tab=True, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "more than one tab of workspace w9 is labelled \"MML Lane 5\"" in proc.stderr
+    assert not tab_creates(st) and set(st["tabs"]) == {"w9:t1", "w9:t5", "w9:t6"}
+    assert not [c for c in closes(st) if c in ("w9:p78", "w9:p79")] and tab_shape(st) == MAIN_ONLY
+
+
+def test_the_orchestrators_own_tab_is_never_taken_for_lane5s(tmp_path):
+    # the orchestrator's tab carries the label (a user's rename): it is not lane 5's, so a tab of its own is made
+    proc, st = run_team(tmp_path, own_tab_label="MML Lane 5", **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert len(tab_creates(st)) == 1 and tab_shape(st, L5_TAB) == L5_FULL and tab_shape(st) == MAIN_ONLY
+    assert not [c for c in closes(st) if c in ("w9:p1",)]
+
+
+def test_a_pane_of_another_workspace_is_never_the_lane5_anchor(tmp_path):
+    # `tab list --workspace` is asked for our workspace only: a tab of the same label elsewhere is not in the answer
+    proc, st = run_team(tmp_path, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    (call,) = [c for c in st["calls"] if c[:2] == ["tab", "list"]]
+    assert call == ["tab", "list", "--workspace", "w9"]
+
+
+def test_lane5_layout_is_equalised_by_resizing_the_panes_at_the_off_splits(tmp_path):
+    # split indexes: 0 coder, 1 reviewer, 2 reviewer4 (right of coder5), 3 reviewer5 (under reviewer4)
+    proc, st = run_team(tmp_path, ratio_override={2: 0.8, 3: 0.7}, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    rs = [(opt(c, "--pane"), opt(c, "--direction"), round(float(opt(c, "--amount")), 4)) for c in resizes(st)]
+    assert rs == [("w9:p13", "left", 0.3), ("w9:p14", "up", 0.2)]
+    assert tab_shape(st, L5_TAB) == L5_FULL and tab_shape(st) == MAIN_ONLY
+    assert "lane 5 layout: split" in proc.stderr
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+def test_lane5_layout_fix_failure_is_a_warn_and_lane5_carries_on(tmp_path):
+    proc, st = run_team(tmp_path, ratio_override={2: 0.8}, resize_fails=True, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: lane 5 layout: herdr pane resize failed" in proc.stderr
+    assert [agent_pane(st, n) for n in HAND_MADE] == ["w9:p13", "w9:p14", "w9:p15"]
+
+
+def test_a_later_fatal_failure_closes_the_lane5_panes_too(tmp_path):
+    proc, st = run_team(tmp_path, brief_failures=[{"code": "agent_prompt_timeout"}], **LANE5)
+    assert proc.returncode != 0
+    assert {"w9:p13", "w9:p14", "w9:p15"} <= set(closes(st)) and set(st["tabs"]) == {"w9:t1"}
+
+
+def test_the_main_grid_with_every_lane_is_unchanged_by_lane5(tmp_path):
+    # the full main team, lane 5 off (the default) and on: the main tab's tree, splits and resizes are identical
+    off = tmp_path / "off"
+    off.mkdir()
+    proc, st_off = run_team(off, coder2="ok", coder3="ok", coder4="ok", reviewer2=True, reviewer3=True)
+    assert proc.returncode == 0, proc.stderr
+    on = tmp_path / "on"
+    on.mkdir()
+    proc, st_on = run_team(on, coder2="ok", coder3="ok", coder4="ok", reviewer2=True, reviewer3=True, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert tab_shape(st_on) == tab_shape(st_off)
+    def key(st):  # (pane, direction, ratio, env) of the main tab's seven splits; the directories differ with the test directory
+        return [(opt(c, "--pane"), opt(c, "--direction"), opt(c, "--ratio"), opt(c, "--env")) for c in splits_of(st)[:7]]
+    assert key(st_on) == key(st_off) and len(splits_of(st_on)) == 9 and resizes(st_on) == resizes(st_off) == []
+
+
+def test_lane5_orphans_are_closed_by_record_and_kept_when_the_worker_is_off(tmp_path):
+    proc, st = run_team(tmp_path, extra_agents=[("mml-reviewer4", "w9:p90")], orphans=[("mml-reviewer4", "w9:p90", "term_90")],
+                        coder5="ok", reviewer4=True, reviewer5=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p90" in closes(st)
+    off = tmp_path / "off"
+    off.mkdir()
+    proc, st = run_team(off, extra_agents=[("mml-reviewer4", "w9:p90")], orphans=[("mml-reviewer4", "w9:p90", "term_90")],
+                        coder5="ok", reviewer4=False, reviewer5=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "w9:p90" not in closes(st) and "leaving recorded mml-reviewer4 pane w9:p90 alone (mml-reviewer4 is not part of this run)" in proc.stderr
+    assert "mml-reviewer4 w9:p90 term_90\n" in (off / "cache" / "mml-team.panes").read_text()

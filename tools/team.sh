@@ -2,7 +2,7 @@
 # (Re)creates the Herdr agent team: mml-orchestrator (this pane), mml-coder, mml-coder2 (a second coder
 # in the ~/MML1-decomp worktree), mml-coder3 (a third, PC-port coder in the ~/MML1-lane3 worktree),
 # mml-coder4 (a fourth, in the ~/MML1-lane4 worktree), mml-reviewer, mml-reviewer2 and mml-reviewer3 (more
-# Codex reviewers). The hand-launched mml-automater is retired (tools/session_cycle.py replaced it): a pane
+# Codex reviewers), and lane 5 in a tab of its own (below). The hand-launched mml-automater is retired (tools/session_cycle.py replaced it): a pane
 # still named so or titled "MML Automater" is only reported (WARN) and never closed, moved or renamed here, and
 # this script never runs from it. Every pane ends up the same size: one column per lane, the lane's coder with
 # its reviewer directly below, and every column has the same width; the orchestrator is alone in its column,
@@ -10,12 +10,17 @@
 #   orchestrator | coder    | coder2    | coder3    | (coder4, alone, when enabled)
 #                | reviewer | reviewer2 | reviewer3 |
 # (a missing member leaves its partner alone in the column, full height; a lane with neither member is dropped.)
+# Lane 5 lives in a second tab of the orchestrator's workspace, labelled "MML Lane 5": mml-coder5 (the ~/MML1-swfix
+# worktree) on the left at full height, mml-reviewer4 over mml-reviewer5 on the right, both splits 0.5. The tab is
+# reused when it exists (its old lane-5 panes are closed and recreated like every worker; a pane of it that is not ours
+# is left alone), made when it does not. Every lane-5 failure is a WARN: the main team comes up without it.
 # No-op unless HERDR_ENV=1, MML_ROLE is unset (i.e. we ARE the orchestrator) and MML_TEAM != 0.
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
 # MML_CODER4=0 leaves coder4 out; MML_CODER4_DIR is its worktree (default $HOME/MML1-lane4).
-# MML_REVIEWER2=0 / MML_REVIEWER3=0 leave reviewer2 / reviewer3 out (started like the reviewer, but their
-# failure is not fatal). Every worker pane is closed and recreated fresh on each run.
+# MML_CODER5=0 leaves coder5 out; MML_CODER5_DIR is its worktree (default $HOME/MML1-swfix).
+# MML_REVIEWER2=0 / MML_REVIEWER3=0 / MML_REVIEWER4=0 / MML_REVIEWER5=0 leave reviewer2 .. reviewer5 out (started like
+# the reviewer, but their failure is not fatal). Every worker pane is closed and recreated fresh on each run.
 # Run with --background (as the SessionStart hook does) to detach and return immediately.
 set -euo pipefail
 
@@ -36,6 +41,7 @@ log() {
 #   agent    `pane_id` as above, `name` a string or null/absent (Herdr omits it for an unnamed agent),
 #            `terminal_title_stripped` a string, and `terminal_id` (when the record carries one) as above   (agent get)
 #   entry    ids + `name` a string or null/absent                                                    (agent list)
+#   tab      `tab_id` and `workspace_id` as above, `label` a string                                  (tab list, tab create)
 #   layout   `panes` (unique string ids, a rect of numbers with positive width/height each) and `splits` (unique
 #            nonempty string ids, direction right|down, a ratio strictly between 0 and 1, a rect as above)
 #                                                                                                    (pane layout)
@@ -48,6 +54,7 @@ def pane_ok: ids_ok and title_ok;
 def term_ok: if has("terminal_id") then (.terminal_id | ident) else true end;
 def agent_ok: type == "object" and (.pane_id | ident) and name_ok and title_ok and term_ok;
 def entry_ok: ids_ok and name_ok;
+def tab_ok: type == "object" and (.tab_id | ident) and (.workspace_id | ident) and (.label | type) == "string";
 def num: type == "number";
 def rect_ok: type == "object" and (.x | num) and (.y | num) and (.width | num) and (.height | num) and .width > 0 and .height > 0;
 def pane_geo_ok: type == "object" and (.pane_id | ident) and (.rect | rect_ok);
@@ -59,7 +66,7 @@ def layout_ok: type == "object"
 '
 
 # strict_rec KIND [FIELD]: reads a Herdr answer on stdin and prints the validated record `.result.FIELD` (compact JSON;
-# FIELD defaults to KIND, KIND is pane|agent|ids|layout); fails (nothing printed) for anything else: bad JSON, a missing,
+# FIELD defaults to KIND, KIND is pane|agent|ids|tab|layout); fails (nothing printed) for anything else: bad JSON, a missing,
 # null or non-object record, a missing or mistyped field.
 strict_rec() {
   local ok
@@ -67,20 +74,22 @@ strict_rec() {
     pane) ok=pane_ok ;;
     agent) ok=agent_ok ;;
     ids) ok=ids_ok ;;
+    tab) ok=tab_ok ;;
     layout) ok=layout_ok ;;
     *) return 1 ;;
   esac
   jq -ce "$JQ_DEFS .result.${2:-$1} | if $ok then . else error(\"malformed $1 record\") end" 2>/dev/null
 }
 
-# strict_list KIND: reads a Herdr list answer on stdin and prints `.result.agents` / `.result.panes` (KIND agents|panes)
-# as compact JSON, only when it is an array and every entry parses (entry_ok / ids_ok): one malformed entry makes the
+# strict_list KIND: reads a Herdr list answer on stdin and prints `.result.agents` / `.result.panes` / `.result.tabs` (KIND
+# agents|panes|tabs) as compact JSON, only when it is an array and every entry parses (entry_ok / ids_ok / tab_ok): one malformed entry makes the
 # whole list unknown, so a decision never rests on a list it could only half read.
 strict_list() {
   local ok
   case "$1" in
     agents) ok=entry_ok ;;
     panes) ok=ids_ok ;;
+    tabs) ok=tab_ok ;;
     *) return 1 ;;
   esac
   jq -ce "$JQ_DEFS .result.$1 | if type == \"array\" and all(.[]; $ok) then . else error(\"malformed $1 list\") end" 2>/dev/null
@@ -147,9 +156,12 @@ CODER_NAME="$TEAM_PREFIX-coder"
 CODER2_NAME="$TEAM_PREFIX-coder2"
 CODER3_NAME="$TEAM_PREFIX-coder3"
 CODER4_NAME="$TEAM_PREFIX-coder4"
+CODER5_NAME="$TEAM_PREFIX-coder5"
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
 REVIEWER2_NAME="$TEAM_PREFIX-reviewer2"
 REVIEWER3_NAME="$TEAM_PREFIX-reviewer3"
+REVIEWER4_NAME="$TEAM_PREFIX-reviewer4"
+REVIEWER5_NAME="$TEAM_PREFIX-reviewer5"
 AUTOMATER_NAME="$TEAM_PREFIX-automater"
 AUTOMATER_TITLE="MML Automater"
 
@@ -160,7 +172,7 @@ AUTOMATER_TITLE="MML Automater"
 # fast-path hint. Per review finding P1: if the name lookup itself fails (Herdr unreachable), that
 # must abort should_run(), not fall through to orchestrator mode -- acting as orchestrator is
 # destructive (it closes and recreates the whole team), so ambiguity must block, not default through.
-# Any coder / reviewer name or title is refused by pattern, so a future coder5 or reviewer4 pane never runs it.
+# Any coder / reviewer name or title is refused by pattern, so a coder5, reviewer4 or reviewer5 pane (or a future one) never runs it.
 
 # is_worker_identity NAME TITLE: succeeds when the agent name or the session title is a worker's (or the retired
 # automater's). The one rule behind should_run (is this pane a worker?) and the guarded write path (is this pane
@@ -180,6 +192,8 @@ is_worker_identity() {
 # pane must still find this terminal) and OWN_NAME for the rest of the run.
 OWN_TERM=""
 OWN_NAME=""
+OWN_WS=""     # our workspace and tab, read when lane 5 is built (lane5_locate); empty before
+OWN_TAB=""
 should_run() {
   [[ "${HERDR_ENV:-}" == "1" ]] || return 1
   [[ -v MML_ROLE ]] && return 1
@@ -247,6 +261,9 @@ CODER3_DIR="${MML_CODER3_DIR:-$HOME/MML1-lane3}"
 CODER3_BRANCH=lane3
 CODER4_DIR="${MML_CODER4_DIR:-$HOME/MML1-lane4}"
 CODER4_BRANCH=lane4
+CODER5_DIR="${MML_CODER5_DIR:-$HOME/MML1-swfix}"
+CODER5_BRANCH=swfix
+LANE5_TAB_LABEL="MML Lane 5"
 
 # Panes we created this run (pane_id) and, across runs, every pane we've ever created (role
 # pane_id terminal_id, one per line) so a later run can find one whose agent died and left a
@@ -303,8 +320,11 @@ read_agent_state() {
 #                   agent_not_found), `@unnamed` (an agent without a name), `@any` (any of these or any name; only for
 #                   our own pane, whose name we do not choose), or an agent name that must match exactly.
 #   VERB ARGS       close | prompt TEXT... | rename NAME-or---clear | start NAME ARGS... | split ARGS... |
-#                   resize ARGS...: the pane id is put in by the function (`pane close P`, `agent prompt P TEXT`,
-#                   `agent start NAME --pane P ARGS`, `pane split --pane P ARGS`, ...), never the caller's text.
+#                   resize ARGS... | tab-create ARGS...: the pane id is put in by the function (`pane close P`,
+#                   `agent prompt P TEXT`, `agent start NAME --pane P ARGS`, `pane split --pane P ARGS`, ...), never the
+#                   caller's text. `tab-create` is addressed to our own pane (it proves we are in a real pane of the
+#                   workspace OWN_WS, read at the start of lane 5's build) and makes a tab there: `tab create --workspace
+#                   OWN_WS ARGS`; it touches no other pane.
 #
 # Reads, in this order, each strictly parsed: `agent get` (its state is one of AGENTS; a terminal_id the record carries
 # is TERMINAL), then `pane get`, the read immediately before the write (the pane exists, its terminal is TERMINAL). Refuses (nothing written) when any read fails or does not parse, on our own pane for a verb that is not a
@@ -351,11 +371,15 @@ hw_gate() {
     log "${label:-herdr_write}: no usable pane/terminal/agent identity ('$pane' '$term' '$want'); $HW_NOTHING"
     return "$HW_REFUSED"
   fi
-  case "$verb" in close|prompt|rename|start|split|resize|check) ;; *) log "$label: unknown write verb '$verb'"; return "$HW_REFUSED" ;; esac
+  case "$verb" in close|prompt|rename|start|split|resize|check|tab-create) ;; *) log "$label: unknown write verb '$verb'"; return "$HW_REFUSED" ;; esac
+  if [[ "$verb" == "tab-create" && ( "$pane" != "${HERDR_PANE_ID:-}" || -z "${OWN_WS:-}" ) ]]; then
+    log "$label: a tab is made through our own pane and a known workspace only; $HW_NOTHING"
+    return "$HW_REFUSED"
+  fi
   if [[ "$pane" == "${HERDR_PANE_ID:-}" ]]; then
     own=1
     case "$verb" in
-      rename|split|resize|check) ;;
+      rename|split|resize|check|tab-create) ;;
       *) log "$label: skipping our own pane $pane ($verb)"; return "$HW_REFUSED" ;;
     esac
     if [[ "$term" != "$OWN_TERM" ]]; then
@@ -433,6 +457,7 @@ herdr_write() {
     start) local name="${1:-}"; shift || true; herdr agent start "$name" --pane "$pane" "$@" || rc=$? ;;
     split) herdr pane split --pane "$pane" "$@" || rc=$? ;;
     resize) herdr pane resize --pane "$pane" "$@" || rc=$? ;;
+    tab-create) herdr tab create --workspace "$OWN_WS" "$@" || rc=$? ;;
   esac
   return "$rc"
 }
@@ -525,17 +550,21 @@ else
   log "WARN: could not rename orchestrator pane after $RENAME_ATTEMPTS attempts (non-fatal): ${last_err:-HERDR_PANE_ID not set}"
 fi
 
-# Step 1b: decide whether the team gets a second, third and fourth coder. Each works in its own git worktree
+# Step 1b: decide whether the team gets a second, third, fourth and fifth coder. Each works in its own git worktree
 # (coder2: default ~/MML1-decomp, branch decomp; coder3: default ~/MML1-lane3, branch lane3; coder4: default
-# ~/MML1-lane4, branch lane4), which this script never creates: a missing directory, a directory that is not a
+# ~/MML1-lane4, branch lane4; coder5: default ~/MML1-swfix, branch swfix), which this script never creates: a missing directory, a directory that is not a
 # worktree of this repository, or one on another branch is a WARN, and the team is built without that coder
-# (never a failure). MML_CODER2=0 / MML_CODER3=0 / MML_CODER4=0 turn them off on purpose, MML_REVIEWER2=0 /
-# MML_REVIEWER3=0 the second / third reviewer (which have no worktree).
+# (never a failure). MML_CODER2=0 / MML_CODER3=0 / MML_CODER4=0 / MML_CODER5=0 turn them off on purpose, MML_REVIEWER2=0 ..
+# MML_REVIEWER5=0 the second .. fifth reviewer (which have no worktree). coder5, reviewer4 and reviewer5 are lane 5, in a
+# tab of their own (Step 3b); a lane-5 worker that is left out is built without.
 coder2_enabled=0
 coder3_enabled=0
 coder4_enabled=0
+coder5_enabled=0
 reviewer2_enabled=0
 reviewer3_enabled=0
+reviewer4_enabled=0
+reviewer5_enabled=0
 # check_extra_coder LABEL NAME DISABLE_VAR DIR BRANCH: succeeds (0) only when the coder is part of this run.
 check_extra_coder() {
   local label="$1" name="$2" disable_var="$3" dir="$4" want_branch="$5" ours theirs top branch
@@ -572,6 +601,7 @@ check_extra_coder() {
 if check_extra_coder coder2 "$CODER2_NAME" MML_CODER2 "$CODER2_DIR" "$CODER2_BRANCH"; then coder2_enabled=1; fi
 if check_extra_coder coder3 "$CODER3_NAME" MML_CODER3 "$CODER3_DIR" "$CODER3_BRANCH"; then coder3_enabled=1; fi
 if check_extra_coder coder4 "$CODER4_NAME" MML_CODER4 "$CODER4_DIR" "$CODER4_BRANCH"; then coder4_enabled=1; fi
+if check_extra_coder coder5 "$CODER5_NAME" MML_CODER5 "$CODER5_DIR" "$CODER5_BRANCH"; then coder5_enabled=1; fi
 if [[ "${MML_REVIEWER2:-}" == "0" ]]; then
   log "$REVIEWER2_NAME disabled (MML_REVIEWER2=0)"
 else
@@ -582,8 +612,20 @@ if [[ "${MML_REVIEWER3:-}" == "0" ]]; then
 else
   reviewer3_enabled=1
 fi
+if [[ "${MML_REVIEWER4:-}" == "0" ]]; then
+  log "$REVIEWER4_NAME disabled (MML_REVIEWER4=0)"
+else
+  reviewer4_enabled=1
+fi
+if [[ "${MML_REVIEWER5:-}" == "0" ]]; then
+  log "$REVIEWER5_NAME disabled (MML_REVIEWER5=0)"
+else
+  reviewer5_enabled=1
+fi
+lane5_wanted=0
+[[ "$coder5_enabled" == "1" || "$reviewer4_enabled" == "1" || "$reviewer5_enabled" == "1" ]] && lane5_wanted=1
 
-# Step 2: close any live coder / coder2 / coder3 / coder4 / reviewer / reviewer2 / reviewer3 panes so the team restarts fresh.
+# Step 2: close any live coder / coder2 / coder3 / coder4 / coder5 / reviewer .. reviewer5 panes so the team restarts fresh.
 # The optional workers only when they are part of this run: a disabled or workless one is the user's own pane to
 # leave alone.
 declare -A closed_pane_ids=()
@@ -591,9 +633,12 @@ close_names=("$CODER_NAME")
 [[ "$coder2_enabled" == "1" ]] && close_names+=("$CODER2_NAME")
 [[ "$coder3_enabled" == "1" ]] && close_names+=("$CODER3_NAME")
 [[ "$coder4_enabled" == "1" ]] && close_names+=("$CODER4_NAME")
+[[ "$coder5_enabled" == "1" ]] && close_names+=("$CODER5_NAME")
 close_names+=("$REVIEWER_NAME")
 [[ "$reviewer2_enabled" == "1" ]] && close_names+=("$REVIEWER2_NAME")
 [[ "$reviewer3_enabled" == "1" ]] && close_names+=("$REVIEWER3_NAME")
+[[ "$reviewer4_enabled" == "1" ]] && close_names+=("$REVIEWER4_NAME")
+[[ "$reviewer5_enabled" == "1" ]] && close_names+=("$REVIEWER5_NAME")
 log "checking for existing ${close_names[*]} agents"
 list_json="$(run_herdr herdr agent list)" || die "herdr agent list"
 # the whole list must parse (strict_list): a half-read registry is not a basis for closing anything
@@ -653,8 +698,11 @@ if [[ -s "$STATE_FILE" ]]; then
     if [[ ( "$old_role" == "$CODER2_NAME" && "$coder2_enabled" != "1" ) \
         || ( "$old_role" == "$CODER3_NAME" && "$coder3_enabled" != "1" ) \
         || ( "$old_role" == "$CODER4_NAME" && "$coder4_enabled" != "1" ) \
+        || ( "$old_role" == "$CODER5_NAME" && "$coder5_enabled" != "1" ) \
         || ( "$old_role" == "$REVIEWER2_NAME" && "$reviewer2_enabled" != "1" ) \
-        || ( "$old_role" == "$REVIEWER3_NAME" && "$reviewer3_enabled" != "1" ) ]]; then
+        || ( "$old_role" == "$REVIEWER3_NAME" && "$reviewer3_enabled" != "1" ) \
+        || ( "$old_role" == "$REVIEWER4_NAME" && "$reviewer4_enabled" != "1" ) \
+        || ( "$old_role" == "$REVIEWER5_NAME" && "$reviewer5_enabled" != "1" ) ]]; then
       # this worker is not part of this run (disabled, or no usable worktree): a live pane that matches its record
       # is the user's ongoing work, not an orphan. Keep the record for a later run that has it again.
       if [[ -n "$live_terminal_id" && "$live_terminal_id" == "$old_terminal_id" ]]; then
@@ -761,35 +809,40 @@ OFF_SPLIT_JQ='
      (if .dir == "right" then (if .d > 0 then "right" else "left" end)
       else (if .d > 0 then "down" else "up" end) end),
      ((if .d < 0 then -.d else .d end) | tostring), (.m | join(","))] | join("|")'
-# read_layout: a fresh `herdr pane layout` of our tab, strictly parsed (strict_rec layout) and required to hold every
-# pane of ours (the orchestrator and the workers): prints the layout; returns 1 for anything unusable, and then no
-# ownership or resize decision is made from it.
+# read_layout ANCHOR: a fresh `herdr pane layout` of the tab that holds pane ANCHOR, strictly parsed (strict_rec layout)
+# and required to hold every pane of ours (ours_json, the caller's): prints the layout; returns 1 for anything unusable,
+# and then no ownership or resize decision is made from it.
 read_layout() {
   local out lay
-  out="$(herdr pane layout --pane "$HERDR_PANE_ID" 2>/dev/null)" || return 1
+  out="$(herdr pane layout --pane "$1" 2>/dev/null)" || return 1
   lay="$(printf '%s' "$out" | strict_rec layout)" || return 1
   printf '%s' "$lay" | jq -e --argjson ours "$ours_json" '[.panes[].pane_id] as $ids | $ours | all(. as $q | $ids | index($q) != null)' >/dev/null 2>&1 || return 1
   printf '%s' "$lay"
 }
+# equalise_layout TAG ANCHOR ORIGIN TOPS_JSON COLS OURS...: the layout of the tab of pane ANCHOR, judged over the
+# splits made of OURS only. ORIGIN is the pane whose split holds 1 of COLS+1 columns (the orchestrator; in lane 5's tab
+# coder5, or "-" when it has none), TOPS_JSON the top pane of each column right of it (JSON array). TAG ("" for the
+# main tab, "lane 5 " for lane 5's) prefixes the names in the log lines.
 equalise_layout() {
-  local pass layout bad id pane dir amount ec ours_json want members member
-  ours_json="$(printf '%s\n' "$HERDR_PANE_ID" "${w_pane[@]}" | jq -R . | jq -sc .)"
+  local tag="$1" anchor="$2" origin="$3" tops_json="$4" n_cols="$5" pass layout bad id pane dir amount ec ours_json want members member
+  shift 5
+  ours_json="$(printf '%s\n' "$@" | jq -R . | jq -sc .)"
   for pass in $(seq 1 "$LAYOUT_PASSES"); do
-    layout="$(read_layout)" || { log "WARN: could not read a usable pane layout to equalise it; changing nothing"; return 0; }
-    bad="$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg o "$HERDR_PANE_ID" --argjson tops "$tops_json" --argjson c "$n_cols" --argjson ours "$ours_json" "$OFF_SPLIT_JQ" 2>/dev/null)" \
-      || { log "WARN: could not parse the pane layout"; return 0; }
+    layout="$(read_layout "$anchor")" || { log "WARN: ${tag}could not read a usable pane layout to equalise it; changing nothing"; return 0; }
+    bad="$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg o "$origin" --argjson tops "$tops_json" --argjson c "$n_cols" --argjson ours "$ours_json" "$OFF_SPLIT_JQ" 2>/dev/null)" \
+      || { log "WARN: ${tag}could not parse the pane layout"; return 0; }
     if [[ -z "$bad" ]]; then
-      [[ "$pass" -gt 1 ]] && log "layout: all splits are at their expected ratios now"
+      [[ "$pass" -gt 1 ]] && log "${tag}layout: all splits are at their expected ratios now"
       return 0
     fi
     # '|' is not IFS whitespace, so an empty pane field survives the read (a tab would collapse it)
     IFS='|' read -r id pane dir amount members <<< "$bad"
     if [[ -z "$pane" ]]; then
-      log "WARN: layout: split $id is off its expected ratio but no pane sits at its origin; leaving it"
+      log "WARN: ${tag}layout: split $id is off its expected ratio but no pane sits at its origin; leaving it"
       return 0
     fi
     if [[ -z "${pane_term[$pane]:-}" ]]; then
-      log "WARN: layout: split $id is off its expected ratio but the pane at its origin ($pane) is not one of ours; leaving it"
+      log "WARN: ${tag}layout: split $id is off its expected ratio but the pane at its origin ($pane) is not one of ours; leaving it"
       return 0
     fi
     # a resize moves the edge of the whole split, so every pane inside it is affected, not only the origin: each one must
@@ -800,11 +853,11 @@ equalise_layout() {
       want="@none|@unnamed"
       [[ "$member" == "$HERDR_PANE_ID" ]] && want="@any"
       if [[ -z "${pane_term[$member]:-}" ]] || ! herdr_check "$member" "${pane_term[$member]}" "$want" "layout member"; then
-        log "WARN: layout: split $id is off its expected ratio but its member pane $member could not be proven ours and unchanged; leaving the layout as it is"
+        log "WARN: ${tag}layout: split $id is off its expected ratio but its member pane $member could not be proven ours and unchanged; leaving the layout as it is"
         return 0
       fi
     done
-    log "layout: split $id is off its expected ratio; resizing pane $pane $dir by $amount"
+    log "${tag}layout: split $id is off its expected ratio; resizing pane $pane $dir by $amount"
     # the resize goes to the origin pane by id: the orchestrator (our own pane) or a worker we split off, which has no
     # agent yet at this point
     want="@none"
@@ -812,13 +865,13 @@ equalise_layout() {
     ec=0
     herdr_write "$pane" "${pane_term[$pane]}" "$want" "layout" resize --direction "$dir" --amount "$amount" >/dev/null 2>&1 || ec=$?
     if [[ "$ec" -ne 0 ]]; then
-      log "WARN: layout: herdr pane resize failed (exit $ec); leaving the layout as is"
+      log "WARN: ${tag}layout: herdr pane resize failed (exit $ec); leaving the layout as is"
       return 0
     fi
   done
-  layout="$(read_layout)" || return 0
-  if [[ -n "$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg o "$HERDR_PANE_ID" --argjson tops "$tops_json" --argjson c "$n_cols" --argjson ours "$ours_json" "$OFF_SPLIT_JQ" 2>/dev/null)" ]]; then
-    log "WARN: layout: splits are still off their expected ratios after $LAYOUT_PASSES passes; carrying on"
+  layout="$(read_layout "$anchor")" || return 0
+  if [[ -n "$(printf '%s' "$layout" | jq -r --argjson tol "$LAYOUT_TOLERANCE" --arg o "$origin" --argjson tops "$tops_json" --argjson c "$n_cols" --argjson ours "$ours_json" "$OFF_SPLIT_JQ" 2>/dev/null)" ]]; then
+    log "WARN: ${tag}layout: splits are still off their expected ratios after $LAYOUT_PASSES passes; carrying on"
   fi
 }
 
@@ -870,6 +923,16 @@ share_of_first() {
 # earlier in this run, whose terminal is in pane_term and which has no agent yet.
 declare -A pane_term=()
 pane_term["${HERDR_PANE_ID:-}"]="$OWN_TERM"
+# record_worker_pane ROLE PANE TERMINAL: a pane this run made for a worker: the failure trap's list, the terminal map and the
+# state file (the next run's orphan pass). While lane 5 is built (in a subshell) LANE5_OUT also gets the line, so the run
+# can register and, if the build failed, close what the subshell made.
+LANE5_OUT=""
+record_worker_pane() {
+  created_pane_ids+=("$2 $3 $1")
+  pane_term["$2"]="$3"
+  printf '%s %s %s\n' "$1" "$2" "$3" >> "$STATE_FILE"
+  if [[ -n "$LANE5_OUT" ]]; then printf '%s %s %s\n' "$1" "$2" "$3" >> "$LANE5_OUT"; fi
+}
 new_worker_pane() {
   local label="$1" role="$2" target="$3" direction="$4" ratio="$5" dir="$6" env_role="$7" json rec want="@none"
   [[ "$target" == "${HERDR_PANE_ID:-}" ]] && want="@any"
@@ -882,9 +945,7 @@ new_worker_pane() {
   new_pane="$(printf '%s' "$rec" | jq -r '.pane_id')"
   new_terminal="$(printf '%s' "$rec" | jq -r '.terminal_id')"
   [[ "$new_pane" != "${HERDR_PANE_ID:-}" ]] || die "$label pane_id $new_pane is our own pane: $json"
-  created_pane_ids+=("$new_pane $new_terminal $role")
-  pane_term["$new_pane"]="$new_terminal"
-  printf '%s %s %s\n' "$role" "$new_pane" "$new_terminal" >> "$STATE_FILE"
+  record_worker_pane "$role" "$new_pane" "$new_terminal"
   log "$label pane: $new_pane (terminal $new_terminal)"
 }
 
@@ -931,7 +992,156 @@ for ((i = 0; i < n_workers; i++)); do
   esac
 done
 
-equalise_layout
+equalise_layout "" "$HERDR_PANE_ID" "$HERDR_PANE_ID" "$tops_json" "$n_cols" "$HERDR_PANE_ID" "${w_pane[@]}"
+
+# Step 3b: lane 5, in a tab of its own in our workspace (labelled LANE5_TAB_LABEL): coder5 on the left at full height,
+# reviewer4 over reviewer5 on the right, both splits 0.5. The tab is found by its label (a tab that is not ours is never
+# touched: it must be in our workspace and not be our own tab), reused when it is there and made when it is not; the lane-5
+# panes of an earlier run, with or without a state record, are already closed by agent name (Step 2) or by record (Step
+# 2b), so what is left of a reused tab is panes that are not ours: they stay, are logged, and the first one is split
+# when the tab has no pane of ours to start from. A tab made here has a shell pane at its root, which becomes the first
+# member's pane (no stray shell is left over). A missing member leaves the others in the tab (a lone pane is full size).
+# Nothing here is fatal: it runs in a subshell like reviewer2's bring-up (NONFATAL_WORKER turns a die into a WARN), and
+# the panes it made are closed again if it did not finish.
+coder5_pane="" coder5_terminal="" reviewer4_pane="" reviewer4_terminal="" reviewer5_pane="" reviewer5_terminal=""
+# lane5_locate: our workspace and tab from a fresh strict record of our own pane (dies when unusable).
+lane5_locate() {
+  local rec
+  rec="$(live_pane "$HERDR_PANE_ID")" || die "could not read our own pane's record to find our workspace"
+  OWN_WS="$(printf '%s' "$rec" | jq -r 'if (.workspace_id | type) == "string" and (.workspace_id | test("^\\S+$")) then .workspace_id else "" end')"
+  OWN_TAB="$(printf '%s' "$rec" | jq -r 'if (.tab_id | type) == "string" and (.tab_id | test("^\\S+$")) then .tab_id else "" end')"
+  [[ -n "$OWN_WS" && -n "$OWN_TAB" ]] || die "our own pane's record names no workspace and tab"
+}
+# lane5_find_tab: sets L5_TAB to the one tab of our workspace labelled LANE5_TAB_LABEL (not our own tab), "" when there is
+# none; more than one, or an unusable tab list, dies.
+lane5_find_tab() {
+  local tabs matches
+  tabs="$(herdr tab list --workspace "$OWN_WS" 2>/dev/null | strict_list tabs)" || die "could not read the tab list of workspace $OWN_WS"
+  matches="$(printf '%s' "$tabs" | jq -c --arg l "$LANE5_TAB_LABEL" --arg w "$OWN_WS" --arg o "$OWN_TAB" \
+    '[.[] | select(.label == $l and .workspace_id == $w and .tab_id != $o) | .tab_id]')"
+  case "$(printf '%s' "$matches" | jq 'length')" in
+    0) L5_TAB="" ;;
+    1) L5_TAB="$(printf '%s' "$matches" | jq -r '.[0]')" ;;
+    *) die "more than one tab of workspace $OWN_WS is labelled \"$LANE5_TAB_LABEL\" ($matches); touching none" ;;
+  esac
+}
+# lane5_spec ROLE: sets l5_dir / l5_env (the pane's directory and MML_ROLE) for a lane-5 worker.
+lane5_spec() {
+  case "$1" in
+    "$CODER5_NAME") l5_dir="$CODER5_DIR"; l5_env=coder ;;
+    *) l5_dir="$CWD"; l5_env=reviewer ;;
+  esac
+}
+declare -A l5_pane=() l5_term=()
+# lane5_first ROLE: the pane of the first member: the root pane of a tab made now, or a split of a pane in the tab that
+# is not ours (L5_ANCHOR / L5_ANCHOR_TERM).
+lane5_first() {
+  local role="$1" json tab rec pane term
+  lane5_spec "$role"
+  if [[ -n "$L5_TAB" ]]; then
+    new_worker_pane "$role" "$role" "$L5_ANCHOR" right 0.5 "$l5_dir" "$l5_env"
+    l5_pane[$role]="$new_pane"; l5_term[$role]="$new_terminal"
+    return 0
+  fi
+  log "making the tab \"$LANE5_TAB_LABEL\" in workspace $OWN_WS for $role"
+  json="$(run_herdr herdr_write "$HERDR_PANE_ID" "$OWN_TERM" "@any" "tab create $LANE5_TAB_LABEL" tab-create --label "$LANE5_TAB_LABEL" \
+    --cwd "$l5_dir" --env MML_ROLE="$l5_env" --no-focus)" \
+    || die "herdr tab create ($LANE5_TAB_LABEL)"
+  # the root pane first and recorded at once: whatever is wrong with the rest of the answer, the run can close it again
+  if rec="$(printf '%s' "$json" | strict_rec ids root_pane)"; then
+    pane="$(printf '%s' "$rec" | jq -r '.pane_id')"
+    term="$(printf '%s' "$rec" | jq -r '.terminal_id')"
+  else
+    # a root pane record without a terminal_id: read it back (strictly) rather than guess
+    pane="$(printf '%s' "$json" | jq -r 'if (.result.root_pane.pane_id | type) == "string" then .result.root_pane.pane_id else "" end' 2>/dev/null)" || pane=""
+    [[ -n "$pane" ]] || die "could not parse the new tab's root pane (it cannot be closed again) from: $json"
+    rec="$(live_pane "$pane")" || die "could not read the new tab's root pane $pane (it cannot be closed again)"
+    term="$(printf '%s' "$rec" | jq -r '.terminal_id')"
+  fi
+  [[ "$pane" != "$HERDR_PANE_ID" ]] || die "the new tab's root pane $pane is our own pane: $json"
+  record_worker_pane "$role" "$pane" "$term"
+  log "$role pane (root of the new tab): $pane (terminal $term)"
+  tab="$(printf '%s' "$json" | strict_rec tab tab)" || die "could not parse the new tab from: $json"
+  [[ "$(printf '%s' "$tab" | jq -r '.workspace_id')" == "$OWN_WS" && "$(printf '%s' "$tab" | jq -r '.label')" == "$LANE5_TAB_LABEL" ]] \
+    || die "the new tab is not the one asked for (workspace $OWN_WS, label \"$LANE5_TAB_LABEL\"): $json"
+  l5_pane[$role]="$pane"; l5_term[$role]="$term"
+}
+build_lane5() {
+  local coder="" rtop="" rbot="" first foreign n lp origin i cand cand_term
+  lane5_locate
+  lane5_find_tab
+  L5_ANCHOR="" L5_ANCHOR_TERM=""
+  if [[ -n "$L5_TAB" ]]; then
+    log "reusing the tab $L5_TAB (\"$LANE5_TAB_LABEL\")"
+    lp="$(herdr pane list 2>/dev/null | strict_list panes)" || die "could not list the panes of tab $L5_TAB"
+    foreign="$(printf '%s' "$lp" | jq -c --arg t "$L5_TAB" '[.[] | select(.tab_id == $t)]')"
+    n="$(printf '%s' "$foreign" | jq 'length')"
+    [[ "$n" -gt 0 ]] || die "the tab $L5_TAB has no pane to start from (the lane-5 panes were closed with it?)"
+    log "tab $L5_TAB still holds $n pane(s) that are not ours ($(printf '%s' "$foreign" | jq -r '[.[].pane_id] | join(" ")')); leaving them alone"
+    # the first of them that hosts no agent (a bare shell) is split to make room; none of them is written to otherwise
+    for ((i = 0; i < n; i++)); do
+      cand="$(printf '%s' "$foreign" | jq -r --argjson i "$i" '.[$i].pane_id')"
+      cand_term="$(printf '%s' "$foreign" | jq -r --argjson i "$i" '.[$i].terminal_id')"
+      if herdr_check "$cand" "$cand_term" "@none|@unnamed" "lane 5 anchor"; then
+        L5_ANCHOR="$cand"; L5_ANCHOR_TERM="$cand_term"
+        pane_term["$L5_ANCHOR"]="$L5_ANCHOR_TERM"
+        break
+      fi
+    done
+    [[ -n "$L5_ANCHOR" ]] || die "no pane of tab $L5_TAB can be split to make room (each hosts an agent or could not be proven)"
+  fi
+  [[ "$coder5_enabled" == "1" ]] && coder="$CODER5_NAME"
+  if [[ "$reviewer4_enabled" == "1" ]]; then rtop="$REVIEWER4_NAME"; fi
+  if [[ "$reviewer5_enabled" == "1" ]]; then
+    if [[ -n "$rtop" ]]; then rbot="$REVIEWER5_NAME"; else rtop="$REVIEWER5_NAME"; fi
+  fi
+  first="${coder:-$rtop}"
+  lane5_first "$first"
+  if [[ -n "$coder" && -n "$rtop" ]]; then
+    lane5_spec "$rtop"
+    new_worker_pane "$rtop" "$rtop" "${l5_pane[$coder]}" right 0.5 "$l5_dir" "$l5_env"
+    l5_pane[$rtop]="$new_pane"; l5_term[$rtop]="$new_terminal"
+  fi
+  if [[ -n "$rbot" ]]; then
+    lane5_spec "$rbot"
+    new_worker_pane "$rbot" "$rbot" "${l5_pane[$rtop]}" down 0.5 "$l5_dir" "$l5_env"
+    l5_pane[$rbot]="$new_pane"; l5_term[$rbot]="$new_terminal"
+  fi
+  origin="-"
+  [[ -z "$coder" ]] || origin="${l5_pane[$coder]}"
+  equalise_layout "lane 5 " "${l5_pane[$first]}" "$origin" "[]" 1 "${l5_pane[@]}"
+}
+if [[ "$lane5_wanted" == "1" ]]; then
+  LANE5_OUT="$(mktemp)"
+  l5_rc=0
+  ( NONFATAL_WORKER="lane 5"; build_lane5 ) || l5_rc=$?
+  # what the subshell made: registered here (the failure trap, the terminal map), and closed again if it did not finish
+  l5_made=()
+  while read -r l5_role l5_pane_id l5_term_id; do
+    [[ -n "$l5_role" && -n "$l5_pane_id" && -n "$l5_term_id" ]] || continue
+    l5_made+=("$l5_pane_id $l5_term_id $l5_role")
+    created_pane_ids+=("$l5_pane_id $l5_term_id $l5_role")
+    pane_term["$l5_pane_id"]="$l5_term_id"
+  done < "$LANE5_OUT"
+  rm -f "$LANE5_OUT"
+  LANE5_OUT=""
+  if [[ "$l5_rc" -ne 0 ]]; then
+    log "WARN: lane 5 could not be built (non-fatal); closing the ${#l5_made[@]} pane(s) it made and carrying on without it"
+    for entry in "${l5_made[@]}"; do
+      read -r pane term name <<< "$entry"
+      safe_close "$pane" "$term" "@none|@unnamed|$name" "lane 5 cleanup" || true
+    done
+  else
+    for entry in "${l5_made[@]}"; do
+      read -r pane term name <<< "$entry"
+      case "$name" in
+        "$CODER5_NAME") coder5_pane="$pane"; coder5_terminal="$term" ;;
+        "$REVIEWER4_NAME") reviewer4_pane="$pane"; reviewer4_terminal="$term" ;;
+        "$REVIEWER5_NAME") reviewer5_pane="$pane"; reviewer5_terminal="$term" ;;
+      esac
+    done
+  fi
+fi
 
 # Step 4: start the agents.
 log "starting ${CODER_NAME} agent"
@@ -940,51 +1150,38 @@ run_herdr herdr_write "$coder_pane" "$coder_terminal" "@none" "start $CODER_NAME
   || die "herdr agent start ${CODER_NAME}"
 log "${CODER_NAME} ready"
 
-# coder2, coder3, coder4 (and reviewer2, below) are the workers whose failure is not fatal: the team is usable
+# coder2 .. coder5 (and reviewer2 .. reviewer5, below) are the workers whose failure is not fatal: the team is usable
 # without them, so a failed start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes
 # them) and the run carries on.
+# start_extra_coder NAME PANE TERMINAL TITLE: succeeds when the coder started (a Claude agent, the coder's model and flags).
+start_extra_coder() {
+  log "starting $1 agent"
+  if run_herdr herdr_write "$2" "$3" "@none" "start $1" start "$1" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
+      --model claude-sonnet-5-5 --effort high -n "$4" --remote-control "$4" >/dev/null; then
+    log "$1 ready"
+    return 0
+  fi
+  log "WARN: could not start $1 (non-fatal); carrying on without it"
+  return 1
+}
 coder2_ready=0
-if [[ "$coder2_enabled" == "1" ]]; then
-  log "starting $CODER2_NAME agent"
-  if run_herdr herdr_write "$coder2_pane" "$coder2_terminal" "@none" "start $CODER2_NAME" start "$CODER2_NAME" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-      --model claude-sonnet-5-5 --effort high -n "MML Coder 2" --remote-control "MML Coder 2" >/dev/null; then
-    coder2_ready=1
-    log "$CODER2_NAME ready"
-  else
-    log "WARN: could not start $CODER2_NAME (non-fatal); carrying on without it"
-  fi
-fi
+if [[ "$coder2_enabled" == "1" ]] && start_extra_coder "$CODER2_NAME" "$coder2_pane" "$coder2_terminal" "MML Coder 2"; then coder2_ready=1; fi
 coder3_ready=0
-if [[ "$coder3_enabled" == "1" ]]; then
-  log "starting $CODER3_NAME agent"
-  if run_herdr herdr_write "$coder3_pane" "$coder3_terminal" "@none" "start $CODER3_NAME" start "$CODER3_NAME" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-      --model claude-sonnet-5-5 --effort high -n "MML Coder 3" --remote-control "MML Coder 3" >/dev/null; then
-    coder3_ready=1
-    log "$CODER3_NAME ready"
-  else
-    log "WARN: could not start $CODER3_NAME (non-fatal); carrying on without it"
-  fi
-fi
-
+if [[ "$coder3_enabled" == "1" ]] && start_extra_coder "$CODER3_NAME" "$coder3_pane" "$coder3_terminal" "MML Coder 3"; then coder3_ready=1; fi
 coder4_ready=0
-if [[ "$coder4_enabled" == "1" ]]; then
-  log "starting $CODER4_NAME agent"
-  if run_herdr herdr_write "$coder4_pane" "$coder4_terminal" "@none" "start $CODER4_NAME" start "$CODER4_NAME" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-      --model claude-sonnet-5-5 --effort high -n "MML Coder 4" --remote-control "MML Coder 4" >/dev/null; then
-    coder4_ready=1
-    log "$CODER4_NAME ready"
-  else
-    log "WARN: could not start $CODER4_NAME (non-fatal); carrying on without it"
-  fi
-fi
+if [[ "$coder4_enabled" == "1" ]] && start_extra_coder "$CODER4_NAME" "$coder4_pane" "$coder4_terminal" "MML Coder 4"; then coder4_ready=1; fi
+coder5_ready=0
+if [[ -n "$coder5_pane" ]] && start_extra_coder "$CODER5_NAME" "$coder5_pane" "$coder5_terminal" "MML Coder 5"; then coder5_ready=1; fi
 
 # The reviewer functions below act on the reviewer selected by rv_name / rv_pane / rv_terminal / rv_title (the
-# reviewer, or reviewer2 / reviewer3 in a subshell of its own; see select_reviewer).
+# reviewer, or reviewer2 .. reviewer5 in a subshell of its own; see select_reviewer).
 select_reviewer() {
   case "$1" in
     1) rv_name="$REVIEWER_NAME"; rv_pane="$reviewer_pane"; rv_terminal="$reviewer_terminal"; rv_title="MML Reviewer"; rv_verify_title=0 ;;
     2) rv_name="$REVIEWER2_NAME"; rv_pane="$reviewer2_pane"; rv_terminal="$reviewer2_terminal"; rv_title="MML Reviewer 2"; rv_verify_title=1 ;;
     3) rv_name="$REVIEWER3_NAME"; rv_pane="$reviewer3_pane"; rv_terminal="$reviewer3_terminal"; rv_title="MML Reviewer 3"; rv_verify_title=1 ;;
+    4) rv_name="$REVIEWER4_NAME"; rv_pane="$reviewer4_pane"; rv_terminal="$reviewer4_terminal"; rv_title="MML Reviewer 4"; rv_verify_title=1 ;;
+    5) rv_name="$REVIEWER5_NAME"; rv_pane="$reviewer5_pane"; rv_terminal="$reviewer5_terminal"; rv_title="MML Reviewer 5"; rv_verify_title=1 ;;
   esac
 }
 select_reviewer 1
@@ -1267,51 +1464,36 @@ run_herdr herdr_write "$coder_pane" "$coder_terminal" "$CODER_NAME" "brief $CODE
   || die "herdr agent prompt "$CODER_NAME" (brief)"
 log "${CODER_NAME} briefed"
 
-# The worktree's own docs/team.md may be older than ours (the branch is rebased now and then), so coder2 is
-# pointed at the orchestrator checkout's copy by absolute path; its "Coder 2 brief" section has the rules
-# that differ (worktree, branch, absolute report paths).
-if [[ "$coder2_ready" == "1" ]]; then
-  log "sending brief to $CODER2_NAME"
-  if run_herdr herdr_write "$coder2_pane" "$coder2_terminal" "$CODER2_NAME" "brief $CODER2_NAME" prompt "Read $CWD/docs/team.md, sections 'Coder brief' and 'Coder 2 brief', and follow them; reply 'ready'." \
+# The worktree's own docs/team.md may be older than ours (the branch is rebased now and then), so the extra coders are
+# pointed at the orchestrator checkout's copy by absolute path; each one's "Coder N brief" section has the rules that
+# differ (worktree, branch, lane, absolute report paths).
+# brief_extra_coder NUMBER NAME PANE TERMINAL
+brief_extra_coder() {
+  log "sending brief to $2"
+  if run_herdr herdr_write "$3" "$4" "$2" "brief $2" prompt "Read $CWD/docs/team.md, sections 'Coder brief' and 'Coder $1 brief', and follow them; reply 'ready'." \
       --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null; then
-    log "$CODER2_NAME briefed"
+    log "$2 briefed"
   else
-    log "WARN: could not brief $CODER2_NAME (non-fatal); carrying on"
+    log "WARN: could not brief $2 (non-fatal); carrying on"
   fi
-fi
-
-# coder3 the same way: its "Coder 3 brief" section has the rules that differ (worktree, branch, lane).
-if [[ "$coder3_ready" == "1" ]]; then
-  log "sending brief to $CODER3_NAME"
-  if run_herdr herdr_write "$coder3_pane" "$coder3_terminal" "$CODER3_NAME" "brief $CODER3_NAME" prompt "Read $CWD/docs/team.md, sections 'Coder brief' and 'Coder 3 brief', and follow them; reply 'ready'." \
-      --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null; then
-    log "$CODER3_NAME briefed"
-  else
-    log "WARN: could not brief $CODER3_NAME (non-fatal); carrying on"
-  fi
-fi
-
-# coder4 the same way: its "Coder 4 brief" section has the rules that differ (worktree, branch, lane).
-if [[ "$coder4_ready" == "1" ]]; then
-  log "sending brief to $CODER4_NAME"
-  if run_herdr herdr_write "$coder4_pane" "$coder4_terminal" "$CODER4_NAME" "brief $CODER4_NAME" prompt "Read $CWD/docs/team.md, sections 'Coder brief' and 'Coder 4 brief', and follow them; reply 'ready'." \
-      --wait --timeout "$PROMPT_TIMEOUT_MS" >/dev/null; then
-    log "$CODER4_NAME briefed"
-  else
-    log "WARN: could not brief $CODER4_NAME (non-fatal); carrying on"
-  fi
-fi
+}
+if [[ "$coder2_ready" == "1" ]]; then brief_extra_coder 2 "$CODER2_NAME" "$coder2_pane" "$coder2_terminal"; fi
+if [[ "$coder3_ready" == "1" ]]; then brief_extra_coder 3 "$CODER3_NAME" "$coder3_pane" "$coder3_terminal"; fi
+if [[ "$coder4_ready" == "1" ]]; then brief_extra_coder 4 "$CODER4_NAME" "$coder4_pane" "$coder4_terminal"; fi
+if [[ "$coder5_ready" == "1" ]]; then brief_extra_coder 5 "$CODER5_NAME" "$coder5_pane" "$coder5_terminal"; fi
 
 brief_reviewer
 log "${REVIEWER_NAME} briefed"
 
-# reviewer2 and reviewer3: started, renamed and briefed like the reviewer (the same retries), but the team is usable
+# reviewer2 .. reviewer5: started, renamed and briefed like the reviewer (the same retries), but the team is usable
 # without them, so a failure is a WARN. Each runs in a subshell: the helpers' die() then ends only that subshell
 # (which has no EXIT trap of its own, so nothing is closed), and its pane stays recorded in STATE_FILE for the next run.
-for n in 2 3; do
+# reviewer4 and reviewer5 (lane 5) are there only when lane 5 was built (their pane is set).
+for n in 2 3 4 5; do
   enabled_var="reviewer${n}_enabled"
   [[ "${!enabled_var}" == "1" ]] || continue
   select_reviewer "$n"
+  if [[ -z "$rv_pane" ]]; then select_reviewer 1; continue; fi
   if ( NONFATAL_WORKER="$rv_name"; bring_up_reviewer; brief_reviewer; log "${rv_name} briefed" ); then
     :
   else
@@ -1345,4 +1527,4 @@ if [[ -n "${HERDR_PANE_ID:-}" ]]; then
 fi
 
 setup_ok=1
-log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} coder4=${coder4_pane:-<none>} reviewer=$reviewer_pane reviewer2=${reviewer2_pane:-<none>} reviewer3=${reviewer3_pane:-<none>}"
+log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} coder4=${coder4_pane:-<none>} reviewer=$reviewer_pane reviewer2=${reviewer2_pane:-<none>} reviewer3=${reviewer3_pane:-<none>} coder5=${coder5_pane:-<none>} reviewer4=${reviewer4_pane:-<none>} reviewer5=${reviewer5_pane:-<none>}"
