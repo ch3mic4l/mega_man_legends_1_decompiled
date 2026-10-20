@@ -120,7 +120,7 @@ static void model(u8 *img, u32 slot, u32 dmg, Log *lg, Flaw f) {
         if (store_path) {
             put16(img + H6 + rec, (f == F_LOSE_SHIFT) ? left : ((h & 0xF000u) | left));
             if (f == F_STRAY) {
-                img[0x1F0000] ^= 1;
+                img[0x1F0000] ^= 1; /* PS1-layout */
             }
             return;
         }
