@@ -523,7 +523,8 @@ void func_8003346C(u8 *);
  * halfword at +0x4E2, runs the handler, restarts the animation (func_80032304) if it changed it or else steps it (func_80032538), copies the group's halfword +0x38 to
  * scratchpad 0x13C, runs func_8003346C, func_8002C8CC with 0x80 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 8, copies the 8 bytes at
  * +0x180 to +0x4EC and starts the effect func_800341BC on them. Clears the word +0x4F4. */
-void func_8010A68C(StgRec *obj) {
+void func_8010A68C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
     u8 *grp;
 
     obj->fAD = obj->fAC;
