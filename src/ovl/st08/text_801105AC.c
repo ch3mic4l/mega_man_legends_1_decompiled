@@ -428,7 +428,7 @@ void func_801105AC(StgRec *obj) {
                     func_8001A008(0x23, 1, 0);
                     D_80118598 = 0xFF;
                 } else {
-                    verdict = func_80110314((u32 *)round_ptr - 3, *(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
+                    verdict = func_80110314(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
                     D_80118598 = verdict;
                     if (verdict == 0) {
                         func_801103A8(obj);
