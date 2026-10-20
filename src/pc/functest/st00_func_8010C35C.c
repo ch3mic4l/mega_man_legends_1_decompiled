@@ -11,7 +11,7 @@
  *   Every path that took the amount ends with +0x15E := 0x7FFF. The return value is 1.
  * The callees (func_8001A050, func_80048E6C, func_80049448, func_8003187C, func_80047228) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
  * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
- * All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
+ * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes func_80047228 reads), compared with the model's at the same point of the asm. All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
 #include "screenfix.h"
 #include "wraps.h"
@@ -38,6 +38,8 @@ typedef struct {
     int kind;
     u32 a, b;
     s32 c;
+    u8 in[16]; /* the memory the real callee reads at its entry (see ev_inputs) */
+    unsigned nin;
 } Ev;
 #define MAXEV 16
 typedef struct {
@@ -61,14 +63,53 @@ typedef struct {
 
 static const Case *cur;
 
-static void rec_ev(int kind, u32 a, u32 b, s32 c) {
+/* The memory each real callee reads at its entry, taken at the call: from ps1ram in the doubles (w == NULL), from the model's image in the model, so the same moment of the asm:
+ * the sound copies the eight position bytes (func_8001A050(id, pos)); func_80048E6C and func_80049448 read the animation-set byte +1, the position +0x14..+0x1B and the vector
+ * word +0x78 (func_80048E6C also the halfword +0x2E); func_80047228 reads the bytes +1 and +2 and, through func_80046B34, the position; func_8003187C reads the slot address only. */
+static void ev_inputs(Ev *e, SfImg *w) {
+    u32 spans[4][2];
+    unsigned ns = 0, i, j, n = 0;
+
+    switch (e->kind) {
+    case K_SND:
+        spans[ns][0] = e->b, spans[ns++][1] = 8;
+        break;
+    case K_E6C:
+        spans[ns][0] = e->a + 1, spans[ns++][1] = 1;
+        spans[ns][0] = e->a + 0x14, spans[ns++][1] = 8;
+        spans[ns][0] = e->a + 0x2E, spans[ns++][1] = 2;
+        spans[ns][0] = e->a + 0x78, spans[ns++][1] = 4;
+        break;
+    case K_9448:
+        spans[ns][0] = e->a + 1, spans[ns++][1] = 1;
+        spans[ns][0] = e->a + 0x14, spans[ns++][1] = 8;
+        spans[ns][0] = e->a + 0x78, spans[ns++][1] = 4;
+        break;
+    case K_47228:
+        spans[ns][0] = e->a + 1, spans[ns++][1] = 2;
+        spans[ns][0] = e->b, spans[ns++][1] = 8;
+        break;
+    default:
+        break;
+    }
+    for (i = 0; i < ns; i++) {
+        for (j = 0; j < spans[i][1]; j++) {
+            e->in[n++] = w != NULL ? sf_ld8(w, spans[i][0] + j) : ps1ram[spans[i][0] + j];
+        }
+    }
+    e->nin = n;
+}
+
+static void rec_ev(int kind, u32 a, u32 b, s32 c, SfImg *w) {
     if (curlog->n < MAXEV) {
         Ev *e = &curlog->e[curlog->n];
 
+        memset(e, 0, sizeof(*e));
         e->kind = kind;
         e->a = a;
         e->b = b;
         e->c = c;
+        ev_inputs(e, w);
     }
     curlog->n++;
 }
@@ -76,10 +117,10 @@ static u32 off_of(const void *p) {
     return (u32)((const u8 *)p - ps1ram);
 }
 static void dsnd(s16 id, void *pos) {
-    rec_ev(K_SND, (u32)(u16)id, off_of(pos), 0);
+    rec_ev(K_SND, (u32)(u16)id, off_of(pos), 0, NULL);
 }
 static s32 de6c(u8 *rec) {
-    rec_ev(K_E6C, off_of(rec), 0, 0);
+    rec_ev(K_E6C, off_of(rec), 0, 0, NULL);
     if (cur->mut16) {
         memcpy(rec + 0x16, &cur->mutv, 2); /* PS1-layout */
     }
@@ -89,17 +130,17 @@ static long long dgen(int kind, long long a, long long b, long long c) {
     (void)b;
     (void)c;
     if (kind == FTG_49448) {
-        rec_ev(K_9448, off_of((const void *)(intptr_t)a), 0, 0);
+        rec_ev(K_9448, off_of((const void *)(intptr_t)a), 0, 0, NULL);
         return cur->r9448;
     }
     return 0;
 }
 static void d47(void *r, void *p, s32 c) {
-    rec_ev(K_47228, off_of(r), off_of(p), c);
+    rec_ev(K_47228, off_of(r), off_of(p), c, NULL);
 }
 static void dpool(int kind, long long a) {
     if (kind == FTP_187C) {
-        rec_ev(K_187C, off_of((const void *)(intptr_t)a), 0, 0);
+        rec_ev(K_187C, off_of((const void *)(intptr_t)a), 0, 0, NULL);
     }
 }
 
@@ -197,8 +238,8 @@ enum {
     F_N
 };
 
-static void snd(u32 id) {
-    rec_ev(K_SND, id, REC + 0x14u, 0);
+static void snd(SfImg *w, u32 id) {
+    rec_ev(K_SND, id, REC + 0x14u, 0, w);
 }
 
 /* the asm in its order; `w` is the image the expectation is built on, reads and stores in the asm's order */
@@ -214,7 +255,7 @@ static void model(SfImg *w, const Case *c, int flaw, int *had) {
         return;
     }
     if ((flaw == F_MASK_ANY ? (wd & 0x38000000u) != 0x38000000u : (wd & 0x38000000u) == 0)) {
-        snd(0xA3);
+        snd(w, 0xA3);
         return;
     }
     old = sf_ld16(w, REC + 0x6E);
@@ -244,14 +285,14 @@ static void model(SfImg *w, const Case *c, int flaw, int *had) {
             u32 st = sf_ld8(w, REC + 9);
             s32 y, r;
 
-            snd(0xA2);
+            snd(w, 0xA2);
             if (st == 0) {
                 sf_st8(w, REC + 9, 6);
             } else if (st == 1 || st == 2 || st == 3 || (st == 9 && flaw != F_9_NO7) || st == 11) {
                 sf_st8(w, REC + 9, 7);
             } else if (st == 4 || (st == 5 && flaw != F_5_NO) || st == 10) {
                 y = flaw == F_Y_U ? (s32)sf_ld16(w, REC + 0x16) : (s32)(s16)sf_ld16(w, REC + 0x16);
-                rec_ev(K_E6C, REC, 0, 0);
+                rec_ev(K_E6C, REC, 0, 0, w);
                 if (c->mut16) {
                     sf_st16(w, REC + 0x16, (u16)c->mutv);
                 }
@@ -262,7 +303,7 @@ static void model(SfImg *w, const Case *c, int flaw, int *had) {
                     if (flaw != F_Y_STALE) {
                         y = (s32)(s16)sf_ld16(w, REC + 0x16);
                     }
-                    rec_ev(K_9448, REC, 0, 0);
+                    rec_ev(K_9448, REC, 0, 0, w);
                     if (flaw != F_EQ2_SKIP && y == c->r9448) {
                         sf_st8(w, REC + 9, 7);
                     } else {
@@ -285,9 +326,9 @@ static void model(SfImg *w, const Case *c, int flaw, int *had) {
                                 sf_st8(w, e + 0x38 + i, sf_ld8(w, REC + 0x14 + i));
                             }
                         }
-                        rec_ev(K_187C, REC, 0, 0);
-                        rec_ev(K_47228, REC, REC + 0x14u, flaw == F_ARG_U ? (s32)(u8)sf_ld8(w, REC + 0xD) : (s32)(s8)sf_ld8(w, REC + 0xD));
-                        snd(0xA1);
+                        rec_ev(K_187C, REC, 0, 0, w);
+                        rec_ev(K_47228, REC, REC + 0x14u, flaw == F_ARG_U ? (s32)(u8)sf_ld8(w, REC + 0xD) : (s32)(s8)sf_ld8(w, REC + 0xD), w);
+                        snd(w, 0xA1);
                     }
                 }
             }
@@ -296,7 +337,7 @@ static void model(SfImg *w, const Case *c, int flaw, int *had) {
                 sf_st16(w, REC + 0x4EA, 0);
             }
         } else {
-            snd(0xA0);
+            snd(w, 0xA0);
         }
     } else {
         cnt = sf_ld16(w, REC + 0x4EA);
@@ -304,7 +345,7 @@ static void model(SfImg *w, const Case *c, int flaw, int *had) {
             cnt = (cnt + a) & 0xFFFFu;
             sf_st16(w, REC + 0x4EA, (u16)cnt);
         }
-        snd((s16)cnt >= (s32)lim ? 0xA2 : 0xA0);
+        snd(w, (s16)cnt >= (s32)lim ? 0xA2 : 0xA0);
     }
     if (!(flaw == F_15E_NO && !(sf_ld16(w, REC + 0x4E0) & 4))) {
         sf_st16(w, REC + 0x15E, 0x7FFF);
@@ -320,7 +361,8 @@ static int same_log(const Log *a, const Log *b) {
         return 0;
     }
     for (i = 0; i < a->n; i++) {
-        if (a->e[i].kind != b->e[i].kind || a->e[i].a != b->e[i].a || a->e[i].b != b->e[i].b || a->e[i].c != b->e[i].c) {
+        if (a->e[i].kind != b->e[i].kind || a->e[i].a != b->e[i].a || a->e[i].b != b->e[i].b || a->e[i].c != b->e[i].c || a->e[i].nin != b->e[i].nin ||
+            memcmp(a->e[i].in, b->e[i].in, a->e[i].nin) != 0) {
             return 0;
         }
     }
