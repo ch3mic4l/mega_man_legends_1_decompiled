@@ -12,6 +12,9 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "stgqueue.h"
+#include "gamehelpers.h"
+#include "sndseq.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 void func_8002C8CC(u8 *, s32, s32, s32);
@@ -332,7 +335,151 @@ void func_801100C0();
 void func_80110150(void *);
 extern u8 D_80098788;
 void func_801104C8(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_801105AC);
+extern s16 D_800AD146;
+extern s32 D_800C1C60;
+extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
+extern u8 D_80118598;
+void Cd_enqueue_4_id(u32);
+void func_80042314(u8 *);
+void func_8005C230(u32);
+u8 func_80110314(u32 *, u32);
+void func_801103A8(StgRec *);
+s32 func_80110434(StgRec *);
+void func_801105AC(StgRec *arg0) {
+    PL_WORK *pl;
+    u8 r;
+    s32 *g; /* &D_800C1C60 held in a register through the counter tests of step 4, as the original does */
+    s32 *p; /* the counter bump goes through its own pointer in the original */
+
+    switch (arg0->f09) {
+    case 0:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001D854(0x10);
+            func_80053A08(0, D_800C1C60 + 0x16);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
+            pl = (PL_WORK *)D_800B51B0;
+            func_80042314((u8 *)pl);
+            func_8001A050(0x16D, &pl->pos);
+            D_800AD146 = 0x50;
+            Cd_enqueue_4_id(0x2001000E);
+            *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: the word at 0x48 */
+            arg0->f0C = 0;
+            func_80053A08(2, 0x1A);
+            func_80053A08(3, D_800C1C60 + 0x28);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 2:
+        if ((func_80110434(arg0) & 0xFF) == 0) {
+            *(u32 *)((u8 *)arg0 + 0x48) = *(u32 *)((u8 *)arg0 + 0x48) + 1; /* PS1-layout */
+        } else {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 3:
+        pl = (PL_WORK *)D_800B51B0;
+        if (func_80042238((u8 *)pl) != 0) {
+            func_8001A050(0x16D, &pl->pos);
+            func_8001D854(0x40);
+            func_80053AA4(2);
+            func_80053AA4(3);
+            /* two calls: the original sets the message number in each arm and shares one jal */
+            if (*(u32 *)((u8 *)arg0 + 0x48) >= (u32)D_80114230[D_800C1C60 * 2]) { /* PS1-layout */
+                func_80053A08(0, 0x20);
+            } else {
+                func_80053A08(0, 0x1F);
+            }
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
+            g = &D_800C1C60;
+            if (*(u32 *)((u8 *)arg0 + 0x48) >= (u32)D_80114230[*g * 2]) { /* PS1-layout */
+                func_80053A08(0, 0x10);
+                func_8001A008(0x22, 1, 0);
+                D_80118598 = 0xFF;
+            } else {
+                func_8001E3F0(7);
+                if (func_8001DA58(0x315) == 0) {
+                    if (*g == 3) {
+                        func_8005C218(0x5C);
+                        func_80053A08(0, 0x12);
+                        func_8001DA8C(0x315);
+                    } else {
+                        func_801103A8(arg0);
+                        func_80053A08(0, 0x11);
+                    }
+                    func_8001A008(0x23, 1, 0);
+                    D_80118598 = 0xFF;
+                } else {
+                    r = func_80110314((u32 *)g - 3, *(u32 *)((u8 *)arg0 + 0x48)); /* PS1-layout */
+                    D_80118598 = r;
+                    if (r == 0) {
+                        func_801103A8(arg0);
+                        func_80053A08(0, 0x13);
+                        func_8001A008(0x24, 1, 0);
+                        func_8001A050(0x16E, (StgPos *)D_800B51C4);
+                    } else {
+                        func_801103A8(arg0);
+                        func_80053A08(0, 0x11);
+                        func_8001A008(0x23, 1, 0);
+                    }
+                }
+                p = &D_800C1C60;
+                if ((u32)*p < 3) {
+                    *p = *p + 1;
+                }
+            }
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (D_80118598 < 3) {
+                func_8005C24C(D_80118598 + 0xC);
+                func_80053A08(0, 0x24);
+            } else {
+                func_80053A08(0, 0x1D);
+            }
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000) && func_8001A0A8(0) == 0) {
+            if ((u8)D_80098A58 != 0) {
+                arg0->f09 = 0;
+                arg0->f08 = arg0->f08 + 1;
+            } else {
+                func_80017C30(9);
+                arg0->f09 = arg0->f09 + 1;
+            }
+        }
+        break;
+    case 7:
+        if (D_80098A72 == 0) {
+            func_8002EE90(0x18, 0x80);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 8:
+        func_80110150(arg0);
+        func_801100C0(0, -1, 0x300, 0);
+        func_80017C30(1);
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 9:
+        if (D_80098A72 == 0) {
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    func_8005C230(*(u32 *)((u8 *)arg0 + 0x48)); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110A54);
 
