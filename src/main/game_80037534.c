@@ -106,25 +106,25 @@ void func_80037C50(s32 rec);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003777C.c). Not matched: 1 differing line, the operand order of the `addu at,a3,at` that
  * forms the address of the record's node word (cc1 gives `addu at,at,a3`; the same class as func_8003AC9C and the rest of docs/hard.md; the permuter ran 100,000 iterations, 15 minutes,
- * and never went under the start). Damages the IDX record `arg0` (the halfword at +6: the low 12 bits are the record's hit points, the top 4 bits a shift that scales the damage):
- * the damage `arg1 >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to func_80037818, else
+ * and never went under the start). Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
+ * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to func_80037818, else
  * to func_80037C50; a record left with some keeps its shift bits and the new hit points. */
-void func_8003777C(u16 arg0, s32 arg1) {
+void func_8003777C(u16 rec_no, s32 damage) {
     u16 *p;
-    u16 h;
-    s32 left;
+    u16 hp_word;
+    s32 left; /* hit points left */
 
-    p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + arg0 * 12); /* PS1-layout */
-    h = *p;
-    left = (h & 0xFFF) - ((u32)arg1 >> (h >> 12));
+    p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec_no * 12); /* PS1-layout */
+    hp_word = *p;
+    left = (hp_word & 0xFFF) - ((u32)damage >> (hp_word >> 12));
     if (left <= 0) {
-        if (*PS1_P(s32, *(u32 *)(D_8015C008 + arg0 * 12)) < 0) { /* PS1-layout */
-            func_80037818(arg0);
+        if (*PS1_P(s32, *(u32 *)(D_8015C008 + rec_no * 12)) < 0) { /* PS1-layout */
+            func_80037818(rec_no);
         } else {
-            func_80037C50(arg0);
+            func_80037C50(rec_no);
         }
     } else {
-        *p = (h & 0xF000) | left;
+        *p = (hp_word & 0xF000) | left;
     }
 }
 #else
