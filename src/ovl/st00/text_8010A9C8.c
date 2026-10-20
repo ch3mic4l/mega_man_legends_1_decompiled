@@ -423,6 +423,11 @@ void func_8010AE00(StgRec *obj) {
     }
 }
 
+/* A walking state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 3 and the counter +0x4E4 = 0x5A.
+ * Phase 1 leaves for state 4 (phase 0, animation taken back from +0xAD) when the record is within 0x1FFFF of its mark (+0x80) or has a damage word (low 24 bits of +0x4F4);
+ * otherwise it counts +0x4E4 down (group flag 1 at or below 0), turns +0x56 by +0x66, moves the record (func_8002FEA4 with 0x70), turns it half round when func_8004B414
+ * reports a blocked cell (bits 0xF00), and, when the height has moved more than 0x20 from its second copy, restores the motion block from that copy and turns half round
+ * again. Sound 0xD5 plays while +0xA6 is set. */
 void func_8010AFF8(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
 
@@ -476,7 +481,56 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BDF0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BED4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010C070);
+extern s16 D_8011C1C8[], D_8011C1CC[];
+extern SVECTOR D_80122458;
+/* A state handler of the +0x4E0 actor slot that walks to a spot (PS1-layout; byte +0xA is the phase, 0 falls into 1 and 1 into 2): phase 0 sets the animation 4, takes the
+ * middle of the box D_8011C1C8 (x and z origin, then extents) as the target D_80122458 (y 0), counter +0x4E4 = 0x10 and clears group flag 4. Phase 1 counts it down, turning
+ * +0x56 toward the target (func_80031BEC, limit 0x80); below 0 it goes to phase 2 with the animation 3 and the counter 0x12C. Phase 2 turns toward the target (limit 0x20),
+ * moves the record (func_8002FEA4 with 0x70), asks func_8004B414, plays 0xD5 while +0xA6 is set, and counts down: below 0, or once the record is inside the box, group flag
+ * 4 and 1 are set and 0x40 cleared. */
+void func_8010C070(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    u16 count;
+    u32 dx, dz;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 4;
+        D_80122458.vy = 0;
+        D_80122458.vx = D_8011C1C8[0] + (D_8011C1CC[0] >> 1);
+        D_80122458.vz = D_8011C1C8[1] + (D_8011C1CC[1] >> 1);
+        *(u16 *)(g + 4) = 0x10;
+        *(u16 *)(g + 8) = 0;
+        *(u16 *)g &= 0xFFFB;
+    case 1:
+        count = *(u16 *)(g + 4) - 1;
+        *(u16 *)(g + 4) = count;
+        if ((s16)count >= 0) {
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &D_80122458, obj->f56, 0x80)) & 0xFFF;
+            return;
+        }
+        obj->state = 2;
+        obj->fAC = 3;
+        *(u16 *)(g + 8) = 0;
+        *(u16 *)(g + 4) = 0x12C;
+    case 2:
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &D_80122458, obj->f56, 0x20)) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0x70, 0, 0);
+        func_8004B414((u8 *)obj);
+        if (obj->fA6 != 0) {
+            func_8001A050(0xD5, &obj->pos);
+        }
+        dx = obj->pos.x - D_8011C1C8[0];
+        dz = obj->pos.z - D_8011C1C8[1];
+        count = *(u16 *)(g + 4) - 1;
+        *(u16 *)(g + 4) = count;
+        if ((s16)count < 0 || (dx < (u32)D_8011C1CC[0] && dz < (u32)D_8011C1CC[1])) {
+            *(u16 *)g = (*(u16 *)g | 5) & 0xFFBF;
+        }
+        break;
+    }
+}
 
 extern u8 D_8011C1D0[];
 /* The next state of the +0x4E0 actor slot's wandering (PS1-layout; always returns 1): the low nibble of the random halfword +0x4E2 is weighed against the running sums
