@@ -1203,6 +1203,33 @@ if [[ "$lane5_wanted" == "1" ]]; then
   fi
 fi
 
+# forget_worker_pane PANE: the pane is gone (or was never ours to keep): out of the failure trap's list, the terminal map and the
+# state file, so no later run or cleanup looks for it.
+forget_worker_pane() {
+  local entry kept=() tmp
+  for entry in "${created_pane_ids[@]}"; do
+    [[ "${entry%% *}" == "$1" ]] || kept+=("$entry")
+  done
+  created_pane_ids=("${kept[@]}")
+  unset "pane_term[$1]"
+  tmp="$(mktemp)"
+  awk -v p="$1" '$2 != p' "$STATE_FILE" > "$tmp" && cat "$tmp" > "$STATE_FILE"
+  rm -f "$tmp"
+}
+# lane5_discard NAME PANE TERMINAL: a lane-5 worker whose agent did not start. Its new pane is closed at once through the guarded
+# close (no shell is left in a slot of the tab; the tab goes with its last pane) and forgotten; the caller clears its own pane and
+# terminal variables either way. The record stays (the next run's orphan pass retries) only when the close could not be completed
+# safely (identity not proven, the close itself failed).
+lane5_discard() {
+  local rc=0
+  log "WARN: $1 did not start; closing its new pane $2 so no empty slot is left in lane 5's tab"
+  safe_close "$2" "$3" "@none|@unnamed|$1" "lane 5 $1 start failure" || rc=$?
+  case "$rc" in
+    0|2|4) forget_worker_pane "$2" ;;
+    *) log "WARN: pane $2 of $1 could not be closed safely; its record is kept for the next run" ;;
+  esac
+}
+
 # Step 4: start the agents.
 log "starting ${CODER_NAME} agent"
 run_herdr herdr_write "$coder_pane" "$coder_terminal" "@none" "start $CODER_NAME" start "$CODER_NAME" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
@@ -1231,7 +1258,14 @@ if [[ "$coder3_enabled" == "1" ]] && start_extra_coder "$CODER3_NAME" "$coder3_p
 coder4_ready=0
 if [[ "$coder4_enabled" == "1" ]] && start_extra_coder "$CODER4_NAME" "$coder4_pane" "$coder4_terminal" "MML Coder 4"; then coder4_ready=1; fi
 coder5_ready=0
-if [[ -n "$coder5_pane" ]] && start_extra_coder "$CODER5_NAME" "$coder5_pane" "$coder5_terminal" "MML Coder 5"; then coder5_ready=1; fi
+if [[ -n "$coder5_pane" ]]; then
+  if start_extra_coder "$CODER5_NAME" "$coder5_pane" "$coder5_terminal" "MML Coder 5"; then
+    coder5_ready=1
+  else
+    lane5_discard "$CODER5_NAME" "$coder5_pane" "$coder5_terminal"
+    coder5_pane="" coder5_terminal=""
+  fi
+fi
 
 # The reviewer functions below act on the reviewer selected by rv_name / rv_pane / rv_terminal / rv_title (the
 # reviewer, or reviewer2 .. reviewer5 in a subshell of its own; see select_reviewer).
@@ -1483,9 +1517,11 @@ rename_reviewer() {
 
 # Steps 4 + 5 for the reviewer: start Codex in our pane, then rename it. Run once at setup and again
 # by brief_reviewer() when Codex exits between the rename and the brief.
+RV_STARTED_FILE=""   # when set, written once the agent has started (lane 5's reviewers: a start that never succeeded closes the pane)
 bring_up_reviewer() {
   log "starting ${rv_name} agent"
   ensure_reviewer_started
+  [[ -z "$RV_STARTED_FILE" ]] || printf 1 > "$RV_STARTED_FILE"
   log "${rv_name} ready"
   rename_reviewer
 }
@@ -1548,17 +1584,26 @@ log "${REVIEWER_NAME} briefed"
 # reviewer2 .. reviewer5: started, renamed and briefed like the reviewer (the same retries), but the team is usable
 # without them, so a failure is a WARN. Each runs in a subshell: the helpers' die() then ends only that subshell
 # (which has no EXIT trap of its own, so nothing is closed), and its pane stays recorded in STATE_FILE for the next run.
-# reviewer4 and reviewer5 (lane 5) are there only when lane 5 was built (their pane is set).
+# reviewer4 and reviewer5 (lane 5) are there only when lane 5 was built (their pane is set); one whose agent never started has its
+# new pane closed at once (lane5_discard), and its pane variables are cleared: the completion line says <none>.
 for n in 2 3 4 5; do
   enabled_var="reviewer${n}_enabled"
   [[ "${!enabled_var}" == "1" ]] || continue
   select_reviewer "$n"
   if [[ -z "$rv_pane" ]]; then select_reviewer 1; continue; fi
+  RV_STARTED_FILE="$(mktemp)"
   if ( NONFATAL_WORKER="$rv_name"; bring_up_reviewer; brief_reviewer; log "${rv_name} briefed" ); then
     :
   else
     log "WARN: $rv_name could not be brought up (non-fatal); carrying on without it"
+    if [[ "$n" -ge 4 && ! -s "$RV_STARTED_FILE" ]]; then
+      lane5_discard "$rv_name" "$rv_pane" "$rv_terminal"
+      printf -v "reviewer${n}_pane" '%s' ""
+      printf -v "reviewer${n}_terminal" '%s' ""
+    fi
   fi
+  rm -f "$RV_STARTED_FILE"
+  RV_STARTED_FILE=""
   select_reviewer 1
 done
 

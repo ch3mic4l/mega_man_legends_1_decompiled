@@ -3745,23 +3745,64 @@ def test_coder5_in_the_orchestrators_own_checkout_is_a_warn(tmp_path):
     assert agent_pane(st, "mml-coder5") is None and agent_pane(st, "mml-reviewer4") == "w9:p13"
 
 
-def test_a_reviewer4_start_failure_is_a_warn_and_coder5_and_the_main_team_are_fine(tmp_path):
+def records(tmp_path):
+    return (tmp_path / "cache" / "mml-team.panes").read_text()
+
+
+def test_a_reviewer4_start_failure_is_a_warn_and_its_pane_is_closed_at_once(tmp_path):
     proc, st = run_team(tmp_path, start_fail_names=["mml-reviewer4"], **LANE5)
     assert proc.returncode == 0, proc.stderr
     assert "WARN: mml-reviewer4:" in proc.stderr and "mml-reviewer4 could not be brought up (non-fatal)" in proc.stderr
-    assert agent_pane(st, "mml-reviewer4") is None
+    assert "WARN: mml-reviewer4 did not start; closing its new pane w9:p14" in proc.stderr
+    # no shell is left in its slot: the pane is closed, forgotten, and the completion line says <none>
+    assert closes(st) == ["w9:p14"] and "w9:p14" not in st["panes"] and agent_pane(st, "mml-reviewer4") is None
+    assert "w9:p14" not in records(tmp_path) and "mml-reviewer4" not in records(tmp_path)
+    assert "coder5=w9:p13 reviewer4=<none> reviewer5=w9:p15" in proc.stderr.splitlines()[-1]
+    # coder5, reviewer5 and the main team are fine
     assert [agent_pane(st, n) for n in ("mml-coder", "mml-reviewer", "mml-coder5", "mml-reviewer5")] == ["w9:p11", "w9:p12", "w9:p13", "w9:p15"]
     briefed = {c[2] for c in st["calls"] if c[:2] == ["agent", "prompt"] and "/rename" not in c[3]}
     assert {"mml-coder", "mml-reviewer", "mml-coder5", "mml-reviewer5"} <= briefed
-    assert tab_shape(st) == MAIN_ONLY and tab_shape(st, L5_TAB) == L5_FULL   # the panes stay (recorded for the next run)
+    assert tab_shape(st) == MAIN_ONLY and tab_shape(st, L5_TAB) == ("right", 0.5, "w9:p13", "w9:p15")
 
 
-def test_a_coder5_start_failure_is_a_warn_and_its_reviewers_are_still_started(tmp_path):
+def test_a_coder5_start_failure_is_a_warn_and_its_pane_is_closed_at_once(tmp_path):
     proc, st = run_team(tmp_path, start_fail_names=["mml-coder5"], **LANE5)
     assert proc.returncode == 0, proc.stderr
-    assert "WARN: could not start mml-coder5 (non-fatal)" in proc.stderr
-    assert agent_pane(st, "mml-coder5") is None
+    assert "WARN: could not start mml-coder5 (non-fatal)" in proc.stderr and "WARN: mml-coder5 did not start; closing its new pane w9:p13" in proc.stderr
+    assert closes(st) == ["w9:p13"] and "w9:p13" not in st["panes"] and agent_pane(st, "mml-coder5") is None
+    assert "w9:p13" not in records(tmp_path)
     assert [agent_pane(st, n) for n in ("mml-reviewer4", "mml-reviewer5")] == ["w9:p14", "w9:p15"]
+    assert tab_shape(st, L5_TAB) == ("down", 0.5, "w9:p14", "w9:p15") and "coder5=<none> reviewer4=w9:p14 reviewer5=w9:p15" in proc.stderr.splitlines()[-1]
+
+
+@pytest.mark.parametrize("only,who", [("coder5", "mml-coder5"), ("reviewer4", "mml-reviewer4"), ("reviewer5", "mml-reviewer5")])
+def test_the_only_lane5_member_failing_to_start_leaves_no_shell_and_no_tab(tmp_path, only, who):
+    # the last lane-5 pane closing takes the tab with it: no lone shell tab is left behind
+    env = {v: "0" for m, v in (("coder5", "MML_CODER5"), ("reviewer4", "MML_REVIEWER4"), ("reviewer5", "MML_REVIEWER5")) if m != only}
+    proc, st = run_team(tmp_path, start_fail_names=[who], env_extra=env, **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert closes(st) == ["w9:p13"] and "w9:p13" not in st["panes"]
+    assert set(st["tabs"]) == {"w9:t1"} and not lane5_tabs(st) and tab_shape(st) == MAIN_ONLY
+    assert "w9:p13" not in records(tmp_path)
+    lane5_off_in_the_log(proc)
+
+
+@pytest.mark.parametrize("who,pane,field", [("mml-coder5", "w9:p13", "coder5"), ("mml-reviewer4", "w9:p14", "reviewer4")])
+def test_a_lane5_start_failure_whose_pane_cannot_be_closed_keeps_the_record_and_clears_the_variables(tmp_path, who, pane, field):
+    proc, st = run_team(tmp_path, start_fail_names=[who], close_fail_panes=[pane], **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert f"WARN: pane {pane} of {who} could not be closed safely; its record is kept for the next run" in proc.stderr
+    assert pane in st["panes"] and f"{who} {pane} term_{pane.split('p')[-1]}\n" in records(tmp_path)
+    assert f"{field}=<none>" in proc.stderr.splitlines()[-1] and agent_pane(st, who) is None
+
+
+def test_a_lane5_reviewer_that_started_but_failed_its_brief_keeps_its_pane(tmp_path):
+    # only a start that never succeeded closes the pane: a running agent is not closed because its brief failed
+    proc, st = run_team(tmp_path, brief_fail_names=["mml-reviewer4"], **LANE5)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: mml-reviewer4 could not be brought up (non-fatal)" in proc.stderr and "did not start" not in proc.stderr
+    assert not closes(st) and agent_pane(st, "mml-reviewer4") == "w9:p14"
+    assert "reviewer4=w9:p14" in proc.stderr.splitlines()[-1] and "mml-reviewer4 w9:p14 term_14\n" in records(tmp_path)
 
 
 def test_a_failed_tab_create_is_a_warn_and_the_main_team_comes_up(tmp_path):
