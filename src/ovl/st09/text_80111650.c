@@ -199,7 +199,7 @@ void func_80111650(StgRec *actor) {
         actor->f46 = 0;
         actor->f4E = 4;
         for (i = 6; i < 12; i++) {
-            *(s8 *)((u8 *)actor + (i << 2) + 0xFB) = -1; /* PS1-layout: the top byte of the word at 0xF8 + 4 * i */
+            *(s8 *)((u8 *)actor + ((u32)(s32)i << 2) + 0xFB) = -1; /* PS1-layout: the top byte of the word at 0xF8 + 4 * i */
         }
     case 3:
         func_8002FEA4((u8 *)actor, 0, actor->f46 * 16, 0);
@@ -229,7 +229,7 @@ void func_80111650(StgRec *actor) {
                 effect->f2 = 0x80;
                 effect->f3 = 0x40;
                 effect->f38 = *(StgPos *)&actor->f180[i];
-                *(s8 *)((u8 *)actor + (i << 2) + 0xFB) = -1; /* PS1-layout */
+                *(s8 *)((u8 *)actor + ((u32)(s32)i << 2) + 0xFB) = -1; /* PS1-layout */
             }
             actor->state = 4;
         }

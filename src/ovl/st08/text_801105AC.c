@@ -336,7 +336,7 @@ void func_80110150(void *);
 extern u8 D_80098788;
 void func_801104C8(StgRec *arg0);
 extern s16 D_800AD146;
-extern s32 D_800C1C60;
+extern s32 D_800C1C60[];
 extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
 extern u8 D_80118598;
 void Cd_enqueue_4_id(u32);
@@ -359,14 +359,14 @@ s32 func_80110434(StgRec *);
 void func_801105AC(StgRec *obj) {
     PL_WORK *pl;
     u8 verdict;
-    s32 *round_ptr; /* &D_800C1C60 held in a register through the counter tests of step 4, as the original does */
+    s32 *round_ptr; /* D_800C1C60 held in a register through the counter tests of step 4, as the original does */
     s32 *round_bump; /* the counter bump goes through its own pointer in the original */
 
     switch (obj->f09) {
     case 0:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001D854(0x10);
-            func_80053A08(0, D_800C1C60 + 0x16);
+            func_80053A08(0, D_800C1C60[0] + 0x16);
             obj->f09 = obj->f09 + 1;
         }
         break;
@@ -380,7 +380,7 @@ void func_801105AC(StgRec *obj) {
             *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: the word at 0x48 */
             obj->f0C = 0;
             func_80053A08(2, 0x1A);
-            func_80053A08(3, D_800C1C60 + 0x28);
+            func_80053A08(3, D_800C1C60[0] + 0x28);
             obj->f09 = obj->f09 + 1;
         }
         break;
@@ -399,7 +399,7 @@ void func_801105AC(StgRec *obj) {
             func_80053AA4(2);
             func_80053AA4(3);
             /* two calls: the original sets the message number in each arm and shares one jal */
-            if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[D_800C1C60 * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x20);
             } else {
                 func_80053A08(0, 0x1F);
@@ -409,7 +409,7 @@ void func_801105AC(StgRec *obj) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            round_ptr = &D_800C1C60;
+            round_ptr = D_800C1C60;
             if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x10);
                 func_8001A008(0x22, 1, 0);
@@ -441,7 +441,7 @@ void func_801105AC(StgRec *obj) {
                         func_8001A008(0x23, 1, 0);
                     }
                 }
-                round_bump = &D_800C1C60;
+                round_bump = D_800C1C60;
                 if ((u32)*round_bump < 3) {
                     *round_bump = *round_bump + 1;
                 }

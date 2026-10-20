@@ -1205,7 +1205,7 @@ void func_8011B000(StgRec *obj) {
         }
         ground_y = func_80048E6C((u8 *)obj);
         if (ground_y < obj->pos.y) {
-            ((StgMove *)obj)->fix.y = ground_y << 16;
+            ((StgMove *)obj)->fix.y = (u32)(s32)ground_y << 16;
             obj->pos.y = ground_y;
             obj->fAC = 5;
             obj->state += 1;
@@ -1239,7 +1239,7 @@ void func_8011B000(StgRec *obj) {
                 effect->f38.x = (u16)(effect->f38.x - 0x100 + (rand() & 0x1FF));
                 effect->f38.y = func_80048E6C((u8 *)obj);
                 effect->f38.z = (u16)(effect->f38.z - 0x100 + (rand() & 0x1FF));
-                func_800398F8(0x1E, 0x800, 0xC00, (u8 *)&effect->f38);
+                func_800398F8(0x1E, 0x800, 0xC00, (u8 *)effect + 0x38 /* PS1-layout: the position pair f38 */);
             }
         }
         tail->f04 += 1;
