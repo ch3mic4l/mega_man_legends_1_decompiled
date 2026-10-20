@@ -1405,9 +1405,9 @@ void func_80030EE8(u8 *obj, SVECTOR *to, s32 spd) {
     d.vz = to->vz - *(s16 *)(obj + 0x18); /* PS1-layout */
     dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
     if (dist != 0) {
-        v.vx = ((s16)spd * d.vx << 8) / dist;
-        v.vy = ((s16)spd * d.vy << 8) / dist;
-        v.vz = ((s16)spd * d.vz << 8) / dist;
+        v.vx = (s32)((u32)((s16)spd * d.vx) << 8) / dist;
+        v.vy = (s32)((u32)((s16)spd * d.vy) << 8) / dist;
+        v.vz = (s32)((u32)((s16)spd * d.vz) << 8) / dist;
         *(s16 *)(obj + 0x44) = v.vx; /* PS1-layout */
         *(s16 *)(obj + 0x46) = v.vy; /* PS1-layout */
         *(s16 *)(obj + 0x48) = v.vz; /* PS1-layout */
