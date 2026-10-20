@@ -429,7 +429,33 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108D90);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108EB8);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108FE0);
+void func_80108FE0(StgRec *arg0, s32 arg1) {
+    /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
+    u32 r;
+    s32 r16;
+    u16 one;
+
+    r = rand();
+    if (PS1_P(StgSpark, (u32)arg1)->phase == 0) {
+        PS1_P(StgSpark, (u32)arg1)->phase = PS1_P(StgSpark, (u32)arg1)->phase + 1;
+        PS1_P(StgSpark, (u32)arg1)->life = 0x40 - (r & 7);
+        r16 = r << 16;
+        PS1_P(StgSpark, (u32)arg1)->f8 = 0x40 - ((r16 >> 18) & 7);
+        PS1_P(StgSpark, (u32)arg1)->step = 0;
+        PS1_P(StgSpark, (u32)arg1)->fA = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->x - ((r16 >> 20) & 0x1F);
+        PS1_P(StgSpark, (u32)arg1)->fC = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->y;
+        PS1_P(StgSpark, (u32)arg1)->fE = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->z - ((r16 >> 22) & 0x1F);
+        return;
+    }
+    PS1_P(StgSpark, (u32)arg1)->step = PS1_P(StgSpark, (u32)arg1)->step + 2;
+    one = 1;
+    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - one;
+    PS1_P(StgSpark, (u32)arg1)->f8 = PS1_P(StgSpark, (u32)arg1)->f8 + 2;
+    PS1_P(StgSpark, (u32)arg1)->fC = (PS1_P(StgSpark, (u32)arg1)->fC - 8) - (r & 7);
+    if (PS1_P(StgSpark, (u32)arg1)->life == 0) {
+        PS1_P(StgSpark, (u32)arg1)->phase = 0;
+    }
+}
 
 void func_801090D0(StgRec *arg0, StgPos *arg1) {
     s32 r;
