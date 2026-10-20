@@ -267,7 +267,7 @@ void func_801066D8(StgRec *arg0);
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void func_8010673C(u8 *rec);
 void func_80107384(u8 *arg0);
-void func_8010ACE8(u8 *arg0);
+void func_8010ACE8(StgRec *arg0);
 void func_8010C5D0(StgRec *arg0, s32 arg1);
 void func_8010C644(StgRec *arg0, s32 arg1);
 void func_8010C6B8(StgRec *a);

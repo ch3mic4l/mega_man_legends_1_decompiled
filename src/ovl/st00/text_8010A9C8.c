@@ -269,8 +269,8 @@ void func_8010673C(u8 *rec);
 void func_80107384(u8 *arg0);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010A9C8);
 
-void func_8010ACE8(u8 *arg0) {
-    func_8003187C(arg0);
+void func_8010ACE8(StgRec *arg0) {
+    func_8003187C((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010AD08);
