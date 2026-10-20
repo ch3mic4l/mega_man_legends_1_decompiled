@@ -549,6 +549,9 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
+/* func_8003777C.c: the two asm routines it hands a record number to */
+FTG_V(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
+FTG_V(FTG_37C50, func_80037C50, (s32 rec), (rec), rec, 0, 0)
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 

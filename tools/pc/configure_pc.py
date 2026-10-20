@@ -247,6 +247,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_80063F28", "Cd_enqueue_7_file", "Screen_fx_start", "func_8005C218",
                       # st00 func_80106B10's test (src/pc/functest/st00_func_80106B10.c): one asm routine of the overlay (func_80106974 and func_801073A4 are C since m7-userpath51: FUNCTEST_OVL_DOUBLES entries) and four routines of main
                       "st00__func_801073F0", "func_8002EE90", "func_8005C150", "func_80063BC8", "func_80051B68",
+                      # func_8003777C's test (src/pc/functest/func_8003777C.c): its two asm callees in its own unit (game_80037534.c)
+                      "func_80037818", "func_80037C50",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
