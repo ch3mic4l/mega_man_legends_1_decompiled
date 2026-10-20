@@ -331,6 +331,8 @@ void func_8010D8FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D984);
 
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D9F8);
+
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern StgPos D_800B5558;
