@@ -2040,7 +2040,7 @@ void func_80105C08(StgRec *arg0) {
         from.vz = 0x10CC;
         turn = func_80031BEC((SVECTOR *)&arg0->pos, &from, arg0->f56, arg0->f64);
         arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-        if (((u32)turn << 0x10) == 0 && func_8003A13C() == 0) {
+        if ((s16)turn == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x4E);
             func_800322A8((u8 *)arg0, 8, 0);
             pl->savedPos.x = -0xE10;
@@ -2064,7 +2064,7 @@ void func_80105C08(StgRec *arg0) {
     case 12:
         turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4) /* PS1-layout */, arg0->f56, arg0->f64);
         arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-        if (((u32)turn << 0x10) == 0 && func_8003A13C() == 0) {
+        if ((s16)turn == 0 && func_8003A13C() == 0) {
             func_80042314((u8 *)pl);
             func_8001DCD0(0x610U);
             func_8001DA8C(0x60EU);
@@ -2103,7 +2103,7 @@ void func_80105C08(StgRec *arg0) {
         if (func_8001DA58(0x20U) != 0) {
             turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4) /* PS1-layout */, arg0->f56, arg0->f64);
             arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-            if (((u32)turn << 0x10) == 0) {
+            if ((s16)turn == 0) {
                 func_800322A8((u8 *)arg0, 2, 0);
                 arg0->f44 = 0x140;
                 arg0->f09 = 1;

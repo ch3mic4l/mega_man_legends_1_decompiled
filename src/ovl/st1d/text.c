@@ -154,7 +154,7 @@ void func_8010101C(StgRec *h) {
     u8 *arg0 = (u8 *)h; /* PS1-layout: the record is untyped here */
     St1dRec3E0 *sub;
     u8 *anim;
-    u8 kind;
+    s32 kind;
     s16 frame;
 
     sub = (St1dRec3E0 *)(arg0 + 0x3E0); /* PS1-layout */
@@ -412,7 +412,7 @@ void func_80101904(StgRec *h) {
     u8 *arg0 = (u8 *)h; /* PS1-layout: the record is untyped here */
     St1dRec3E0 *sub;
     u8 *anim;
-    u8 kind;
+    s32 kind;
 
     sub = (St1dRec3E0 *)(arg0 + 0x3E0); /* PS1-layout */
     if (arg0[0xC] & 1) { /* PS1-layout */
@@ -619,7 +619,7 @@ void func_80102070(StgRec *r) {
     s8 i;
     s32 v; /* the id's A7 byte */
     StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)r + 0x3E0); /* PS1-layout */
-    u8 id = *((u8 *)r + 0x43A); /* PS1-layout */
+    s32 id = *((u8 *)r + 0x43A); /* PS1-layout */
     StgRec *o;
     u8 *n;
 

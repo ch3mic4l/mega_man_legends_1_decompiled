@@ -1789,8 +1789,8 @@ void func_80110778(StgRec *arg0) {
             }
             if (arg0->f0B == 3) {
                 u8 flags = arg0->fA6;
-                s16 id = 0x1BF;
-                u8 n;
+                s32 id = 0x1BF;
+                s32 n;
 
                 if ((flags & 8) || (id = 0x1C0, (flags & 0x10) != 0) || (id = 0x1C1, (flags & 0x20) != 0)) {
                     func_8001A050(id, &arg0->pos);

@@ -875,7 +875,7 @@ PS1_LAYOUT(StgTail440C, 0x7C);
 void func_8011A488(StgRec *arg0) {
     StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
     s16 y; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it uses it */
-    s16 turn;
+    s32 turn;
 
     switch (arg0->state) {
     case 0:
@@ -977,7 +977,7 @@ void func_8011A8A8(StgRec *arg0) {
     s32 i;
     s16 v;
     s16 y;
-    u8 next; /* matching form: the state is read before the stores and written after them */
+    s32 next; /* matching form: the state is read before the stores and written after them */
 
     switch (arg0->state) {
     case 0:

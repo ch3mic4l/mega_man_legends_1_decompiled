@@ -1835,9 +1835,9 @@ void func_801128C4(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;
-    u16 x;
-    u16 y;
-    u16 z;
+    s32 x;
+    s32 y;
+    s32 z;
 
     /* matching form: this store order (the table address last) fixes the register allocation of the first lines */
     r->f00 |= 6;

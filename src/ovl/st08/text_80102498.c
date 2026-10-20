@@ -1345,7 +1345,7 @@ void func_80105718(StgRec *arg0) {
             break;
         case 1:
             arg0->f0E++;
-            ((StgMove *)arg0)->pos.x = ((rcos(((s32)((u32)arg0->f0E << 0x18) >> 0x11) + 0x400) * 0x28) >> 0xC) - 0x100;
+            ((StgMove *)arg0)->pos.x = ((rcos(((s8)arg0->f0E * 128) + 0x400) * 0x28) >> 0xC) - 0x100;
             ((StgMove *)arg0)->pos.z = ((rsin((s32)((u32)((s8)arg0->f0E + 8) << 7)) * 0x28) >> 0xC) + 0x300;
             *(u16 *)((u8 *)arg0 + 0x34A) -= 0x80; /* PS1-layout: sub.f2 and sub.cnt */
             if ((s8)arg0->f0E >= 0x10) {
@@ -1363,7 +1363,7 @@ void func_80105718(StgRec *arg0) {
             break;
         case 3:
             arg0->f0E++;
-            ((StgMove *)arg0)->pos.x = ((rcos(((s32)((u32)arg0->f0E << 0x18) >> 0x11) + 0xC00) * 0x28) >> 0xC) + 0x100;
+            ((StgMove *)arg0)->pos.x = ((rcos(((s8)arg0->f0E * 128) + 0xC00) * 0x28) >> 0xC) + 0x100;
             ((StgMove *)arg0)->pos.z = ((rsin((s32)((u32)((s8)arg0->f0E + 0x18) << 7)) * 0x28) >> 0xC) + 0x300;
             *(u16 *)((u8 *)arg0 + 0x34A) -= 0x80; /* PS1-layout */
             if ((s8)arg0->f0E >= 0x10) {
@@ -1390,11 +1390,11 @@ void func_80105718(StgRec *arg0) {
         if (*(u32 *)(tail + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
             if (arg0->f03 == 0) {
                 u8 *p = D_800C4C48 + 0xA; /* PS1-layout */
-                u8 n = *p + 1; /* narrow copy: the plain sum loads the second byte before the first */
+                s32 n = *p + 1; /* the plain sum loads the second byte before the first */
                 *p = D_800C4C48[0xB] + n; /* PS1-layout */
             } else {
                 u8 *p = D_800C4C48 + 0xA; /* PS1-layout */
-                u8 n; /* narrow copy: the plain difference folds into *p - (the second byte + 1) */
+                s32 n; /* the plain difference folds into *p - (the second byte + 1) */
                 if (*p < 2) {
                     *p = 0;
                 } else {

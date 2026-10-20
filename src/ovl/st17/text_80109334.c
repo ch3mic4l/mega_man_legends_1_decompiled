@@ -76,7 +76,7 @@ void func_80109334(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgTabRec *t;
     u8 *sc;
-    u8 a;
+    s32 a;
     s32 v;
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -184,7 +184,7 @@ void func_80109334(ObjHdr *h) {
         break;
     }
     func_8010976C((u8 *)arg0, t);
-    a = arg0->fAC;
+    a = (u8)arg0->fAC;
     if (a != arg0->fAD) {
         func_800322A8((u8 *)arg0, a, t->f02);
         return;

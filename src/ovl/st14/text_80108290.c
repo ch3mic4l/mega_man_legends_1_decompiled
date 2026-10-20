@@ -93,7 +93,7 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
     PL_WORK *pl; /* assigned after st, see below */
     u16 *grp = (u16 *)((u8 *)obj + 0x308); /* PS1-layout: the group flags */
 
-    u8 st = obj->f08; /* read before pl is set: with the initialiser or switch (obj->f08) the player address is loaded first (frame order) */
+    s32 st = obj->f08; /* read before pl is set: with the initialiser or switch (obj->f08) the player address is loaded first (frame order) */
 
     pl = (PL_WORK *)D_800B51B0;
     switch (st) {
@@ -462,7 +462,7 @@ void func_8010B650(StgRec *arg0);
 void func_801091D8(u8 *arg0) {
     u32 dmg;
     u32 v;
-    u8 fl;
+    u32 fl;
     SVECTOR in;
     VECTOR out;
     u8 *sub = arg0 + 0x348; /* PS1-layout */

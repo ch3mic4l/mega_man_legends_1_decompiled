@@ -236,7 +236,7 @@ void func_8010AF10(u8 *h) {
     u8 *o2;
     s32 d;
     s16 d2;
-    s16 id;
+    s32 id;
     StgPos *at;
 
     o1 = (StgRec *)func_80036294(arg0->f0C);
@@ -631,7 +631,7 @@ void func_8010C070(StgRec *arg0) {
     s8 nx;
     s16 t3;
     u8 f;
-    s16 id;
+    s32 id;
 
     if ((*((u8 *)arg0 + 0x3B4) /* PS1-layout */ & 0x10) || arg0->f0B != 0) {
         if (arg0->f0B < 2U) {

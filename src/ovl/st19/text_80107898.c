@@ -265,8 +265,8 @@ void func_80107898(StgRec *arg0) {
     StgScr348 *sc = (StgScr348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *q;
-    u8 op;
-    u8 v;
+    u32 op;
+    u32 v;
 
     for (;;) {
         {

@@ -341,9 +341,9 @@ void func_8010A5E0(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;
-    u16 x;
-    u16 y;
-    u16 z;
+    s32 x;
+    s32 y;
+    s32 z;
 
     r->fC4 = 0;
     *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */

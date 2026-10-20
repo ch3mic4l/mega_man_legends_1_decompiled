@@ -1115,9 +1115,9 @@ void func_8010C0A0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 p;
     s32 i;
-    s16 y;
+    s32 y;
     u32 w;
-    u16 col;
+    s32 col;
     u8 dmg;
     u8 dmg2; /* a second variable for the second block: one shared variable takes the other registers */
 
@@ -1737,7 +1737,7 @@ void func_8010DD20(StgRec *arg0) {
     u32 w2;
     u32 w3;
     s16 t;
-    u16 cnt;
+    s32 cnt;
     s16 *height;
 
     switch (arg0->state) {

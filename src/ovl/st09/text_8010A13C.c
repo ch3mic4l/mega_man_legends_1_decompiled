@@ -88,7 +88,7 @@ s32 func_8010AA1C(StgRec *);
 void func_8010A13C(StgRec *arg0, s32 arg1) {
     PL_WORK *pl;
     u8 *s2;
-    u8 st;
+    s32 st;
     s8 arg_e; /* narrow copy of f0E: the original compares one register and passes a copy of it */
     s8 kind; /* narrow copy of f0D, same reason (a plain s32 takes the argument register for the compare) */
     s32 m; /* the product kept in a local: written inline, cc1 folds * 10 / 10 away */

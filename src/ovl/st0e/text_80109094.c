@@ -267,10 +267,10 @@ void func_80109DEC(StgRec *arg0) {
     s16 w2; /* matching form: narrow copy of v for the halfword store, which keeps the load sign-extended and the store from a second register */
     s32 pad[4]; /* matching form: unused, gives the original's 0x48-byte frame */
     s16 x; /* the compared x, stored back as it is */
-    u16 ux; /* matching form: the second copy reloads x as an unsigned halfword */
+    s32 ux; /* matching form: the second copy reloads x as an unsigned halfword */
     s16 *flag;
-    u16 y;
-    u16 z;
+    s32 y;
+    s32 z;
     u8 *pos;
 
     *(u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */ = 0x1000;
@@ -312,10 +312,10 @@ void func_80109DEC(StgRec *arg0) {
             if (x == pl->pos.x && arg0->f38.z == pl->pos.z) {
                 pl->pos.x = x;
                 pl->savedPos.x = x;
-                y = arg0->f38.y;
+                y = (u16)arg0->f38.y;
                 pl->pos.y = y;
                 pl->savedPos.y = y;
-                z = arg0->f38.z;
+                z = (u16)arg0->f38.z;
                 pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
                 pl->pos.z = z;
                 pl->savedPos.z = z;
@@ -330,13 +330,13 @@ void func_80109DEC(StgRec *arg0) {
                 pos = (u8 *)&arg0->f38;
                 pl->f09 = 1;
                 pl->fBD |= 0x10;
-                ux = arg0->f38.x;
+                ux = (u16)arg0->f38.x;
                 pl->pos.x = ux;
                 pl->savedPos.x = ux;
-                y = arg0->f38.y;
+                y = (u16)arg0->f38.y;
                 pl->pos.y = y;
                 pl->savedPos.y = y;
-                z = arg0->f38.z;
+                z = (u16)arg0->f38.z;
                 pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
                 pl->savedRot.x = 0;
                 pl->savedRot.z = 0;
@@ -941,7 +941,7 @@ void func_8010C1C0(StgRec *arg0) {
     u32 i;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 t;
-    u8 off;
+    s32 off;
     u8 *model;
     u16 *vtx;
 

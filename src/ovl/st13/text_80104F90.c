@@ -2867,7 +2867,7 @@ void func_8010CAD4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 dmg;
     s32 r;
-    u8 flags;
+    u32 flags;
 
     arg0->fCA &= 0xF7;
     if (func_8003648C((u8 *)arg0 + 0x368 /* PS1-layout */, (u8 *)arg0) != 0) {
@@ -3017,7 +3017,7 @@ void func_8010CAD4(StgRec *arg0) {
         }
     }
     PS1_FN(StgFn, D_80118490[arg0->f09])(arg0);
-    flags = arg0->fA6;
+    flags = (u8)arg0->fA6;
     if (flags & 4) {
         func_8001A050(0x159, &arg0->pos);
     } else if (flags & 8) {
