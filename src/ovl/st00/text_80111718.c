@@ -2836,7 +2836,20 @@ void func_80116658(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011668C);
+void func_8011668C(StgRec *obj) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x82;
+        fx->f38.x = obj->f38.x - ((rsin(obj->f30) * 100) >> 12);
+        fx->f38.y = obj->f38.y;
+        fx->f38.z = obj->f38.z - ((rcos(obj->f30) * 100) >> 12);
+    }
+    obj->f08 = 9;
+}
 
 void func_8002D27C(u32 model, u32 index, u8 *entry);
 /* codegen: the original ORs its colour and index words through a helper that was inlined (found by the permuter); written as an inline function it gets the target's registers */
