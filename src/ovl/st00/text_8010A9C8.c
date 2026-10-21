@@ -242,8 +242,6 @@ void func_80104864(StgRec *arg0);
 void func_80104A08(StgRec *arg0);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80105D10(StgRec *);
-void func_80105DEC(StgRec *);
 void func_80104BE4(StgRec *arg0);
 void func_80104DC8(u8 *arg0);
 void func_80105740(StgRec *arg0);
@@ -260,7 +258,6 @@ extern u8 D_8011C014[];
  * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *arg0);
 extern u32 D_8011C00C[];
-void func_80106800(StgRec *);
 void func_80106584(StgRec *arg0);
 void func_801066B8(u8 *arg0);
 void func_801066D8(StgRec *arg0);

@@ -12,6 +12,7 @@
 #include "scene.h"
 #include "gte.h"
 #include "ovl/stgrec.h"
+#include "ovl/st00_actorstep.h"
 #include "objhdr.h"
 #include "stgspawn.h"
 #include "stagedata.h"
@@ -240,8 +241,6 @@ void func_80104864(StgRec *arg0);
 void func_80104A08(StgRec *arg0);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80105D10(StgRec *);
-void func_80105DEC(StgRec *);
 void func_80104BE4(StgRec *arg0);
 void func_80104DC8(u8 *arg0);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_801053B8);
@@ -552,7 +551,6 @@ void func_8010648C(StgRec *arg0) {
 
 extern u32 D_8011C00C[];
 s32 func_8003648C(void *, u8 *);
-void func_80106800(StgRec *);
 
 void func_80106584(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
