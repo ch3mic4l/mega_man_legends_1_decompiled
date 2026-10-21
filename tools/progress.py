@@ -45,6 +45,11 @@ LINEMARKER_RE = re.compile(r'# \d+ "([^"]*)"')
 ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
 ASM_STMT_RE = re.compile(r"\s*__asm__\s*\(.*# mml-include-asm (\w+)")
 HACK_PREFIX = "__maspsx_include_asm_hack_"
+# An old-style (K&R) definition header: `type name(a, b, c)` followed by the parameter declarations. Seen at the
+# first `;` of a statement: the identifier list must be followed by something that starts a declaration (a
+# prototype ends right after its `)`; `__attribute__`/`asm` after the `)` is a prototype's trailer).
+KR_HEADER_RE = re.compile(r"^(?!\s*typedef\b)[^;{}=()]*?\b(\w+)\s*\(\s*\w+(?:\s*,\s*\w+)*\s*\)\s*"
+                          r"(?!__attribute__|__asm__|asm\b)([A-Za-z_]\w*[^;{}=]*)$")
 
 
 class ScanError(ValueError):
@@ -89,7 +94,7 @@ def top_level(text):
     `INCLUDE_RODATA` (`# mml-include-rodata NAME`) is rodata only and counts as no function."""
     c_funcs, asm_funcs = [], []
     stmt, depth, paren, i, n = [], 0, 0, 0, len(text)
-    is_func, body_start = False, 0
+    is_func, body_start, kr_name = False, 0, None
     while i < n:
         ch = text[i]
         if ch in "\"'":
@@ -105,6 +110,14 @@ def top_level(text):
         elif ch == ")":
             paren -= 1
         if depth == 0:
+            if ch == ";" and paren == 0 and kr_name is None:
+                kr = KR_HEADER_RE.match("".join(stmt))
+                if kr:
+                    kr_name = kr.group(1)        # an old-style header: its parameter declarations follow
+            if ch == ";" and paren == 0 and kr_name is not None:
+                stmt.append(ch)                  # the header's first or a later parameter declaration
+                i += 1
+                continue
             if ch == ";" and paren == 0:
                 m = ASM_STMT_RE.match(ADJACENT_STRINGS_RE.sub("", "".join(stmt)))
                 if m:
@@ -115,7 +128,9 @@ def top_level(text):
             if ch == "{" and paren == 0:
                 header = "".join(stmt)
                 is_func = "(" in header and "=" not in re.sub(r"\([^()]*\)", "", header)
-                if is_func:
+                if is_func and kr_name is not None:
+                    stmt = [kr_name]
+                elif is_func:
                     m = re.search(r"(\w+)\s*\([^{};]*\)\s*$", header)
                     if not m:
                         raise ScanError(f"cannot read the function header {header.strip()!r}")
@@ -143,7 +158,7 @@ def top_level(text):
                             asm_funcs.append(base)
                     else:
                         c_funcs.append(name)
-                    stmt, is_func = [], False
+                    stmt, is_func, kr_name = [], False, None
         i += 1
     return c_funcs, asm_funcs
 

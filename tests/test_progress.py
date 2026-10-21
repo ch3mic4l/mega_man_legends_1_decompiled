@@ -92,6 +92,21 @@ def test_classify_source_tiers(tmp_path, flags):
     }
 
 
+def test_an_old_style_definition_is_seen(tmp_path):
+    text = ("typedef int s32;\ntypedef short s16;\n"
+            "s32 kr_one(obj, pl, arg)\nchar *obj;\nchar *pl;\ns16 arg;\n{\n    s32 x;\n    x = 1;\n    return x;\n}\n"
+            "void after(void) {}\n"
+            "#ifdef NON_MATCHING\nint kr_two(a)\nint a;\n{ return a; }\n#else\nINCLUDE_ASM(\"d\", kr_two);\n#endif\n")
+    assert classify(tmp_path, text) == {"kr_one": "matching", "after": "matching", "kr_two": "functional"}
+
+
+def test_old_style_looking_prototypes_and_calls_are_no_definitions(tmp_path):
+    text = ("typedef int s32;\ns32 proto(a, b);\ns32 other(s32 a);\nextern s32 proto2(a);\n"
+            "int attr(a) __attribute__((unused));\n"
+            "int var = 3;\nvoid real(void) { proto(1, 2); }\n")
+    assert classify(tmp_path, text) == {"real": "matching"}
+
+
 def test_include_asm_inside_a_non_matching_block(tmp_path):
     # the asm only exists in the PC build: the matching build has no such function at all
     assert classify(tmp_path, '#ifdef NON_MATCHING\nINCLUDE_ASM("d", f);\n#endif\n') == {}
