@@ -2836,6 +2836,8 @@ void func_80116658(StgRec *obj) {
     }
 }
 
+/* The state that follows func_80116658's wait: spawns one kind-5 effect (0x80, 0x82) at the record's position moved back along the heading +0x30 by 100 (x and z by
+ * sin/cos, the height unchanged) and sets f08 to 9. */
 void func_8011668C(StgRec *obj) {
     StgFx *fx;
 
