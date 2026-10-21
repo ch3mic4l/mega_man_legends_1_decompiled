@@ -645,7 +645,7 @@ nice .venv/bin/python tools/pc/jev_play.py record --backend pc --window
 `record` plays no preamble unless `--preamble FILE` names one, `--preamble none` is the same as leaving it out.)
 `pc_game` opens its window; the keys are the window's own pad (`src/pc/padinput`, `src/pc/sdl/pad_sdl.c`): arrows = D-pad, Z X A S = CROSS CIRCLE SQUARE
 TRIANGLE, Q W = L1 R1, 1 2 = L2 R2, Enter = START, Right Shift = SELECT; an SDL gamepad is read by the same source. The title needs three START presses to
-get to the first stage (`docs/hard.md`), so press them yourself (they are recorded like everything else) or give the recorder a preamble that does.
+get to the first stage (`docs/hard-ptrorder.md`), so press them yourself (they are recorded like everything else) or give the recorder a preamble that does.
 Close the window to stop; the program ends (`reason=run_ended`) and the
 script is written from the log. Nothing is recorded before the game is in its frame loop. Under the hood this is `pc_game --jev-log FILE --jev-record
 [--jev-synth "PASS|BUTTON[+BUTTON]|HOLD;..."]` (`src/pc/game/jev_link.c`): the recorder sits on the pad core as a pad source, so what it logs is the mask the
@@ -665,7 +665,7 @@ player mode, message-window mask), the end state and the SHA-1 of the end screen
 ### The Jev player
 
 `play` pauses the game every `--step` passes (default 6) from `--from-pass` (default 4500, after the three START presses of the play path,
-`docs/hard.md`; the preamble is `cd:9+400 START`, `cd:9+700 START`, `pass:4400 START`). The probe writes one **state line** to a FIFO and
+`docs/hard-ptrorder.md`; the preamble is `cd:9+400 START`, `cd:9+700 START`, `pass:4400 START`). The probe writes one **state line** to a FIFO and
 **waits** (Redux does not run while Python thinks; `MML_JEV_WAIT_S` 120 s, then the run ends with an error), reads one reply line
 (`A BUTTON[+BUTTON]|- HOLD` presses that chord for HOLD passes; `Q why` ends the run), and goes on. The FIFOs are in the run's private scratch
 directory under `build/pc/jev-work/`, opened by Lua through libc `open/read/write/poll` (the Lua FFI has no blocking pipe), by Python
@@ -674,7 +674,7 @@ Every action is also written as a press: the run's `script.txt` is the preamble 
 Jev call.
 
 **State fields** (state line = numbers read from RAM, `jev_probe.lua` `state_pairs`; the evidence is a watch of the play-path replay
-`docs/hard.md` through pass 6700, `MML_JEV_WATCH`, and the decompiled code):
+`docs/hard-ptrorder.md` through pass 6700, `MML_JEV_WATCH`, and the decompiled code):
 
 | field | RAM | how its meaning is known |
 |---|---|---|
@@ -1041,7 +1041,7 @@ and the enemy table, and screenshots (`MML_JEV_SHOTS`, new; `MML_JEV_WATCH_FROM`
   `R2+SQUARE` held lay inside a knock-down window; in the 370 sampled passes the "shot accepted" bit (`fire`, bit 0x80 of `0x800B5324`) was never
   set. The fire sat wholly inside the knock-down, so it never shot once.
 * `R2+SQUARE` itself works: held 100 passes from pass 5995 on a replay of the same run, the player turns to the enemy, shoots, an enemy dies, and
-  health stays 40 over the whole hold. The hand play path (21 presses, `docs/hard.md`) also takes hits in this corridor (health -10 by pass
+  health stays 40 over the whole hold. The hand play path (21 presses, `docs/hard-ptrorder.md`) also takes hits in this corridor (health -10 by pass
   6468 in the replay, `fire` set in 12 of 600 sampled passes): the corridor is not survivable by chance, only by shooting once the player is up.
 
 *Cause*: the code's hurt fire was 3 steps long and began at the step the hit showed, i.e. inside the ~5-step knock-down. Every shot was pressed

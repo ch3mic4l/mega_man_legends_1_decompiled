@@ -47,7 +47,7 @@ void func_8001B314(void);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801D81B0.c). Not matched: the original keeps the address of the step
- * byte in a1 and schedules the increment ahead of the constants (docs/hard.md). One step of the SUPPORT screen's state block, run by the per-frame step while the
+ * byte in a1 and schedules the increment ahead of the constants (docs/hard-ptrorder.md). One step of the SUPPORT screen's state block, run by the per-frame step while the
  * index byte D_801DC208 selects it (assumed: entry 0 of the table D_801DC174). The step byte D_801DC209 is 1 only while the step waits. In every other value (0 on
  * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
  * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage

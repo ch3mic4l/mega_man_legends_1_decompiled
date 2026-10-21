@@ -443,7 +443,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80111718);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c). A match attempt (a short one, by the user's ruling
- * of 2026-10-07 for this function) is in docs/hard.md. */
+ * of 2026-10-07 for this function) is in docs/hard-ptrorder.md. */
 extern u8 D_801224EC[], D_801224ED[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
@@ -913,8 +913,8 @@ extern u8 D_8011C918[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80112568.c). The C is 376 bytes against the asm's 372, 31 differing
- * lines (docs/hard.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
- * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard.md). */
+ * lines (docs/hard-ptrorder.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
+ * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard-ptrorder.md). */
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (func_80048C60) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and

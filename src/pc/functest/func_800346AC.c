@@ -23,7 +23,7 @@
  * t3 != 0, link flag of the second record: (A0 t4 + A1 t3) / 8). The C carries the four halfwords as the caller's `keep` (func_8003450C owns it for one pass of its loop,
  * zeroed before the first call), the model as the same four halfwords in the stack image, written back after each call: both are exactly the asm's slots. What neither
  * can reproduce is the residue of the stack at the FIRST call of a pass (whatever an earlier function left there): both take 0. The game was measured not to reach either
- * case (docs/hard.md). `keep` is an input and an output of every call, so a sequence is run with one `keep` for the model and one for the C, and the expected `keep` after
+ * case (docs/hard-ptrorder.md). `keep` is an input and an output of every call, so a sequence is run with one `keep` for the model and one for the C, and the expected `keep` after
  * each call is listed by hand (`SStep.ek`).
  *
  * The memory: the test owns two windows of `ps1ram` (the table with its gap and G, 0x498 bytes from 0xA2F48; the object arena, 0x800 bytes at 0x150000, the objects 0x20

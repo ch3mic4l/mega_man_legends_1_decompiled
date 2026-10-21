@@ -255,7 +255,7 @@ main, unsigned char) and vary one axis.
   - Both functions read the near-object count `D_800988E0` and the mask `D_80098798` by `lui`/`lw` (and `lui at`/`sw` for the count's store),
     where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form builds the address once. At `-G32` they stopped at 28
     and 80 differing lines; at `-G0` they match (`tools/diff.py`: MATCH for both; the permuter's two finds `k = *(u32 *)(f + 4); w4 = k;` and the
-    loop step `bits <<= 1, k++` are in `docs/hard.md`).
+    loop step `bits <<= 1, k++` are in `docs/hard-ptrorder.md`).
   - The boundaries: the block starts at `func_800341BC` and ends before `func_8003450C` (0x8003450C, exclusive; the userpath24 note's 0x80034510 was
     wrong). The two functions are adjacent, with no data between them. The neighbours cannot join the `-G0` file: `func_80033F04` (just before) has
     33 `$gp` word references and `func_8003450C` (just after) has 1, so at `-G0` they would stop matching. The cut is `nearobj_table.c` (-G0)

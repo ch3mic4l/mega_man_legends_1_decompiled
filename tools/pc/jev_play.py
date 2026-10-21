@@ -57,7 +57,7 @@ import smoke  # noqa: E402
 SetupError = redux_otmap.SetupError
 BUILD = ROOT / "build"
 DEFAULT_OUT_PARENT = BUILD / "pc" / "jev"
-# the play path's first presses (docs/hard.md): the title, the New Game menu, the first corridor
+# the play path's first presses (docs/hard-ptrorder.md): the title, the New Game menu, the first corridor
 DEFAULT_PREAMBLE = ("cd:9+400 START\ncd:9+700 START\npass:4400 START\n")
 DEFAULT_FROM = 4500
 

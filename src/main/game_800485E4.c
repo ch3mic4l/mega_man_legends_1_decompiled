@@ -763,7 +763,7 @@ s32 func_80049C24(u8 *rec) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80049C54.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * Not a match candidate (docs/hard.md): the asm shares tails the C cannot express without a different block order. */
+ * Not a match candidate (docs/hard-ptrorder.md): the asm shares tails the C cannot express without a different block order. */
 #define SP16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
@@ -6874,7 +6874,7 @@ void Moji_sub_01_frame_anim(MojiSlot *m) {
  * corners quad[0..7] as they are (no window origin added) is linked into the layer's ordering table between two DR_MODEs (the texture page at 0x3C0, 0x100) that follow it:
  * the first is linked before the quad, the second after, so the quad is drawn between them (the second one has the transparency mode 2: GetTPage(0, 2, ..)).
  * FUNCTIONAL: the best C is 305 permuter points from the asm (the third link's display-buffer load: the asm loads the buffer pointer once for both of its table reads, the C either reloads
- * it or caches the symbol's address in a register); docs/hard.md. Equivalence test: src/pc/functest/func_8005B5D8.c. Proposed name Moji_sub_0A_frame_flash (sub-opcode 10 of the table D_8008AAC0,
+ * it or caches the symbol's address in a register); docs/hard-ptrorder.md. Equivalence test: src/pc/functest/func_8005B5D8.c. Proposed name Moji_sub_0A_frame_flash (sub-opcode 10 of the table D_8008AAC0,
  * as Moji_sub_01_frame_anim is sub-opcode 1; FUNCTIONAL: the func_ name stays until it matches). */
 #ifdef NON_MATCHING
 void func_8005B5D8(MojiSlot *r) {
@@ -8204,7 +8204,7 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005E144.c (pc_functest: the early return, the cursor quad's corners, every cell test (the row and column bounds, the unsigned compares, the visited bit), all 20 tile cases and the default, the three draw areas and the OT links, the advanced primitive pointer; its KSEG1 form comes back as KSEG0; nine rows with a rect on a primitive or a primitive on D_80098034 / D_80098934 / D_800B51C4, whose words are the original asm's, check the order of the loads).
- * Not matched: see docs/hard.md (the 20-way jump table, and D_800B51C4/C8 and the stage table's halfwords are lui-addressed, the [] ruling). */
+ * Not matched: see docs/hard-ptrorder.md (the 20-way jump table, and D_800B51C4/C8 and the stage table's halfwords are lui-addressed, the [] ruling). */
 /* Draws the map overlay: `a` is the cursor's screen position, `b` the size in cells of the window of the map (x wide, y high), `c` its first cell
  * (the stage's map is the row D_8008D19C[D_80098794] of the stage table: width at +2, height at +3), `d` the frame's draw area (x, y, w, h;
  * nothing is drawn when x + w is negative). It links these into the display buffer's ordering table (D_80098934's head at +0x78), in this

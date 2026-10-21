@@ -63,7 +63,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003450C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (model and literal rows over one memory image); no match was
- * found (docs/hard.md). The two records i = *pi and j = *pj of D_800A2F48 (the second record of a pair is the next one when the flag halfword's bits 10..9
+ * found (docs/hard-ptrorder.md). The two records i = *pi and j = *pj of D_800A2F48 (the second record of a pair is the next one when the flag halfword's bits 10..9
  * are set) are two spheres whose radius is the flag halfword's low 9 bits times 4. When the boxes of the first points do not overlap by the three unsigned
  * compares, each merged record's index is advanced and the function returns. Otherwise the segments (the record and, when merged, the next one) are walked in
  * eighths: t1 (steps of 8 >> bitsA, or 9 for no merge) along the first, t3 (steps of 8 >> bitsB) along the second, the interpolated centres' distance

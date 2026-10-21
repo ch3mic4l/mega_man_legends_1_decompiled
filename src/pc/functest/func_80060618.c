@@ -41,7 +41,7 @@
  * Controls (transient_controls): for each double with an input in or outside the windows a byte is XORed for the length of that call only (the double does what a mutant caller would: change before,
  * restore after), and the run must show the right record (the call log's snapshot for a window byte; the sweep for a byte outside) while the final image stays equal to the model's.
  * The reviewer's mutant (XOR byte +0x12 of the record before func_80060248(state_word), back after) fails this test, and so do the same edit around func_800602A4 at +0x30 (a window byte), around
- * func_80061840 at +0x1000 and around func_800602A4 at +0x38 (just outside the window: the sweep) -- evidence in docs/hard.md.
+ * func_80061840 at +0x1000 and around func_800602A4 at +0x38 (just outside the window: the sweep) -- evidence in docs/hard-ptrorder.md.
  * Limits: the log and the sweep see RAM at the moments of the calls (and the final image the end); a change made and undone between two calls, with no call in between, cannot be seen by any callee
  * and is no difference; the byte-level sweep and the windows say nothing about the VALUES a real callee would compute from what it reads (the doubles do not compute), only that the caller left every
  * byte it reads as the model has it.

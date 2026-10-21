@@ -274,7 +274,7 @@ void func_8001F820(ObjHdr *h) {
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8001F828.c (pc_functest). The match attempt (45 min plus 12 min of the
- * permuter, docs/hard.md) stopped at 18 differing lines and 172 of 180 bytes: the original lays the 0x32 stores and the three arms (0x36, 0x34, 0x35,
+ * permuter, docs/hard-ptrorder.md) stopped at 18 differing lines and 172 of 180 bytes: the original lays the 0x32 stores and the three arms (0x36, 0x34, 0x35,
  * the last shared by the negative values and by 6 and up) out in a different order. */
 extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* four consecutive halfwords of the table the stage's object reads */
 /* Picks the table values by the Game_work byte at +0x52 (signed): 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
@@ -419,7 +419,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FDE4);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: written from the asm (every load and store in its order, the labels as gotos); equivalence test: src/pc/functest/func_8001FE38.c. Not attempted for a
- * match (1,348 bytes, a jump-table switch twice: docs/hard.md). The debug-text formatter: unless the debug text is switched off (D_80098A58 bit 0x400000, D_80098824,
+ * match (1,348 bytes, a jump-table switch twice: docs/hard-ptrorder.md). The debug-text formatter: unless the debug text is switched off (D_80098A58 bit 0x400000, D_80098824,
  * or D_800987D4 set and different from D_800987DC) and the buffer is not full (the cursor D_8009893C below D_800BEF88), it appends to the buffer a record of
  * four header bytes taken from arg0 (bit 8, the low byte, bits 9..16, bits 17..19), then fmt formatted, then a 0 byte. In the format: `%` [flag - + space 0]
  * [width digits or *] [l] then b c d i o s u x X (numbers through func_800207F8, which writes at the cursor and returns the length), `%%`, `$$` (a `$`) and `$A`..`$d`
