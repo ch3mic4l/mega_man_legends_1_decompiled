@@ -516,6 +516,7 @@ void func_8010B1C0(StgRec *obj) {
     s32 turn;
     s32 hit;
     s32 dy;
+    s32 height;
 
     switch (obj->state) {
     case 0:
@@ -571,8 +572,9 @@ void func_8010B1C0(StgRec *obj) {
             obj->fAC = obj->fAD;
             break;
         }
-        dy = obj->pos.y - ((StgMove *)obj)->pos2.y;
-        if (dy >= 0 ? dy >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+        height = obj->pos.y;
+        dy = height - ((StgMove *)obj)->pos2.y;
+        if (dy >= 0 ? dy >= 0x21 : ((StgMove *)obj)->pos2.y - height >= 0x21) {
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
         }
