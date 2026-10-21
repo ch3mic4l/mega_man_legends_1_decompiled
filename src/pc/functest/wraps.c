@@ -563,12 +563,13 @@ u8 *__real_func_80031618(void);
 u8 *__wrap_func_80031618(void) {
     return ft_hook_debris != NULL ? (u8 *)(intptr_t)ft_hook_debris(FTG_31618, 0, 0, 0) : __real_func_80031618();
 }
-void __real_func_800398F8(s32 a, s32 b, s32 c, u8 *d);
-void __wrap_func_800398F8(s32 a, s32 b, s32 c, u8 *d) {
+/* func_800398F8 is C in its caller's unit since m7-card-t9zr (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches */
+void __real_func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     if (ft_hook_debris != NULL) {
-        ft_hook_debris(FTG_398F8, FTG_ARG(d), a, ((long long)b << 32) | (u32)c);
+        ft_hook_debris(FTG_398F8, FTG_ARG(pos), power, ((long long)near << 32) | far);
     } else {
-        __real_func_800398F8(a, b, c, d);
+        __real_func_800398F8(power, near, far, pos);
     }
 }
 s32 __real_rcos(s32 a);

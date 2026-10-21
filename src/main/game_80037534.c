@@ -163,7 +163,10 @@ typedef struct {
     u16 x, y, z, w;
 } Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
 
-void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+/* Sets the byte D_800A395F (what func_800398E0 sets from a plain argument) from how far the point `pos` (three halfwords) is from the point at scratchpad 0x28: nothing when `power` is
+ * not positive or the distance (SquareRoot0 of the squared differences) is above `far`; else power * (far - dist) / (far - near) (a distance below `near` is not clamped: the store of `near` into
+ * d.vz that the original makes is dead). */
+void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 u8 *func_80031618(void);
 
 void func_80037890(s32 n, s32 m, s32 rec) {
@@ -183,7 +186,7 @@ void func_80037890(s32 n, s32 m, s32 rec) {
     pos.x += off.x;
     pos.y += (s16)off.y >> 1;
     pos.z += off.z;
-    func_800398F8(0x1E, 0x3E8, 0x1388, (u8 *)&pos);
+    func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
     step1 = 0x1000 >> ((n - 1) & 31);
     cnt = 1 << ((n - 1) & 31);
     step2 = 0x1000 >> ((m - 1) & 31);
@@ -951,7 +954,23 @@ void func_800398E0(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800398F8);
+void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
+    VECTOR d;
+    u32 dist;
+
+    if (power > 0) {
+        d.vx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) - pos[0];
+        d.vy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) - pos[1];
+        d.vz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) - pos[2];
+        dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+        if (dist <= far) {
+            if (dist < near) {
+                d.vz = near;
+            }
+            D_800A395F[0] = ((far - dist) * power) / (far - near);
+        }
+    }
+}
 
 extern s32 D_80097D6C;
 extern u32 D_80097D70;
