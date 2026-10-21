@@ -1616,11 +1616,11 @@ void func_8011C5D8(StgRec *obj) {
         if ((s16)blk[2] <= 0) {
             blk[0] |= 5;
         }
-        func_8002FEA4((u8 *)obj, obj->f44 << 3, 0, 0);
+        func_8002FEA4((u8 *)obj, (s32)((u32)(s32)obj->f44 << 3), 0, 0);
         func_8004B414((u8 *)obj);
         ground = func_80048E6C((u8 *)obj);
         obj->pos.y = ground;
-        obj->f20 = ground << 16;
+        obj->f20 = (u32)ground << 16;
         y = obj->pos.y;
         saved_y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
         dy = y - saved_y;
