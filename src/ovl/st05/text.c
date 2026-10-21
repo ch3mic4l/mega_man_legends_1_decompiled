@@ -1256,40 +1256,44 @@ void func_801032A0(StgRec *arg0);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
 
-void func_80102BDC(StgRec *arg0) {
+/* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets bit 5 of the player's fBD,
+ * 2 runs the script step (func_8010301C) and the move step (func_801032A0) until the scene's f06 reaches 1, 3 waits for the CD queue, then stands the player and the part
+ * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 runs the part's own step through the table entry at
+ * +4 of the block at +0xA4 until it reports done. A pending func_8001DE84 sets f06 at entry, which the step functions read. */
+void func_80102BDC(StgRec *scene) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     PL_WORK *pl2; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
-    StgRec *obj;
+    StgRec *actor; /* the part the intro moves (the object at f24) */
 
     if (func_8001DE84() != 0) {
-        arg0->f06 = 1;
+        scene->f06 = 1;
     }
-    switch (arg0->f05) {
+    switch (scene->f05) {
     case 0:
         pl->f09 += 1;
-        arg0->f05 += 1;
+        scene->f05 += 1;
         break;
     case 1:
         func_8005D7C0();
         pl->fBD |= 0x20;
-        arg0->f06 = 0;
-        arg0->state = 0;
-        arg0->f0B = 0;
-        arg0->f05 += 1;
+        scene->f06 = 0;
+        scene->state = 0;
+        scene->f0B = 0;
+        scene->f05 += 1;
         break;
     case 2:
-        func_8010301C(arg0);
-        func_801032A0(arg0);
-        if (arg0->f06 == 1) {
-            arg0->f05 = 0;
-            arg0->f04 += 1;
+        func_8010301C(scene);
+        func_801032A0(scene);
+        if (scene->f06 == 1) {
+            scene->f05 = 0;
+            scene->f04 += 1;
         }
         break;
     case 3:
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8012F154);
-            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_8012F3B8); /* PS1-layout: fA4..fA7 as one word */
+            *(u32 *)((u8 *)scene + 0xA4) = PS1_A(D_8012F3B8); /* PS1-layout: fA4..fA7 as one word */
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedPos.x = -0x200;
@@ -1305,31 +1309,31 @@ void func_80102BDC(StgRec *arg0) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl2->savedPos.z << 0x10);
-            obj = PS1_P(StgRec, arg0->f24);
-            obj->pos.x = -0x1C0;
-            obj->pos.z = 0x1978;
-            obj->pos.y = -1;
-            obj->f54 = 0;
-            obj->f56 = 0x140;
-            obj->f1C = (s32)((u32)obj->pos.x << 0x10);
-            obj->f20 = (u32)obj->pos.y << 0x10;
-            obj->f24 = (u32)obj->pos.z << 0x10;
-            obj->f58 = 0;
-            arg0->f07 = 0;
-            arg0->f05 += 1;
+            actor = PS1_P(StgRec, scene->f24);
+            actor->pos.x = -0x1C0;
+            actor->pos.z = 0x1978;
+            actor->pos.y = -1;
+            actor->f54 = 0;
+            actor->f56 = 0x140;
+            actor->f1C = (s32)((u32)actor->pos.x << 0x10);
+            actor->f20 = (u32)actor->pos.y << 0x10;
+            actor->f24 = (u32)actor->pos.z << 0x10;
+            actor->f58 = 0;
+            scene->f07 = 0;
+            scene->f05 += 1;
         }
         break;
     case 4:
-        if (arg0->f08 != 0xFF) {
-            PS1_FN(StgFn, *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xA4)) + 4))(arg0); /* PS1-layout */
-            if (arg0->f06 == 1) {
-                arg0->f06 = 2;
-                arg0->f05 = 0;
-                arg0->f04 += 1;
+        if (scene->f08 != 0xFF) {
+            PS1_FN(StgFn, *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)scene + 0xA4)) + 4))(scene); /* PS1-layout */
+            if (scene->f06 == 1) {
+                scene->f06 = 2;
+                scene->f05 = 0;
+                scene->f04 += 1;
             }
         } else {
-            arg0->f05 = 0;
-            arg0->f04 += 1;
+            scene->f05 = 0;
+            scene->f04 += 1;
         }
         break;
     default:
@@ -1353,13 +1357,13 @@ extern u16 D_800C0F96[];
  * 3 waits for the player's x below -0x1C0, 4 for the heading above 0x800, 5 steps the player record's phase, 6 waits for that phase to reach 0 and the object's f0B to be 5, then
  * sets fBD (bit 5 cleared, bit 6 set), queues the CD command 0x20000006 and ends the record's step. The pad word D_800C0F96 gets the player's pad mask of the direction the state
  * wants (f128 in state 1, f124 in 3, f12A in 4) and 0 elsewhere (the player is walked by the game, not the pad). */
-void func_8010301C(StgRec *arg0) {
+void func_8010301C(StgRec *scene) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     D_800C0F96[0] = 0;
-    switch (arg0->state) {
+    switch (scene->state) {
     case 0:
-        if (arg0->f10 == 0x3C) {
+        if (scene->f10 == 0x3C) {
             goto next;
         }
         break;
@@ -1381,7 +1385,7 @@ void func_8010301C(StgRec *arg0) {
         break;
     case 2:
         D_800C0F96[0] = 0;
-        if (arg0->f10 == 0x82) {
+        if (scene->f10 == 0x82) {
             goto next;
         }
         break;
@@ -1420,13 +1424,13 @@ void func_8010301C(StgRec *arg0) {
     case 5:
         pl->f09 += 1;
 next:
-        arg0->state += 1;
+        scene->state += 1;
         break;
     case 6:
-        if (pl->f09 == 0 && arg0->f0B == 5) {
+        if (pl->f09 == 0 && scene->f0B == 5) {
             pl->fBD = (pl->fBD & 0xDF) | 0x40;
             Cd_enqueue_4_id(0x20000006);
-            arg0->f05 += 1;
+            scene->f05 += 1;
         }
         break;
     }
