@@ -408,6 +408,7 @@ void func_80044998(u8 *rec) {
     u8 *owner;
     u32 block, word;
 
+    /* PS1-layout: the flag byte +0, the words +0x14, +0x40 and +0x44, the state byte +8 and the byte +0xB of the effect record, the words +0x70 / +0x10 of its owner and block */
     rec[0] |= 2;
     func_8002F9C4(rec, 0);
     *(u32 *)(rec + 0x40) = 0x02808080;

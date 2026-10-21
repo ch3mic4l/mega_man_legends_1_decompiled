@@ -1756,33 +1756,33 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F3E8);
 
 /* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x33 and moves to step 1. */
 void func_8003F498(u8 *rec) {
-    if (rec[0xA] == 0) {
+    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
         func_80041DDC(rec, 0x33, 0, 1);
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
     }
 }
 
 /* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x34 and moves to step 1. */
 void func_8003F4E8(u8 *rec) {
-    if (rec[0xA] == 0) {
+    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
         func_80041DDC(rec, 0x34, 0, 1);
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
     }
 }
 
 /* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x35 and moves to step 1. */
 void func_8003F538(u8 *rec) {
-    if (rec[0xA] == 0) {
+    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
         func_80041DDC(rec, 0x35, 0, 1);
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
     }
 }
 
 /* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x36 and moves to step 1. */
 void func_8003F588(u8 *rec) {
-    if (rec[0xA] == 0) {
+    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
         func_80041DDC(rec, 0x36, 0, 1);
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
     }
 }
 
@@ -2586,9 +2586,9 @@ s32 func_80040AEC(u8 *rec) {
 
 /* Whether the actor record stops here (mode 5): the pad words +0x11C and +0x13E share a bit; it then sets the mode byte +9 to 5 and the halfword +0xA to 0. */
 s32 func_80040B34(u8 *rec) {
-    if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x13E)) != 0) {
-        rec[9] = 5;
-        *(s16 *)(rec + 0xA) = 0;
+    if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x13E)) != 0) { /* PS1-layout: the pad words +0x11C and +0x13E */
+        rec[9] = 5; /* PS1-layout: the mode byte */
+        *(s16 *)(rec + 0xA) = 0; /* PS1-layout: the step halfword */
         return 1;
     }
     return 0;

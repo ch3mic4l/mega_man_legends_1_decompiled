@@ -3715,6 +3715,7 @@ extern u32 D_800BC7F0; /* the address of a word that is -1 while the script is s
 void func_8001F20C(u8 *records, u8 *stop_word) {
     D_800BC7F0 = PS1_A(stop_word);
     D_800C4CEC = PS1_A(records);
+    /* PS1-layout: the bytes +0x00 and +0x01 of the first record */
     D_800C4C50 = records[0];
     D_800C4C51 = records[1];
 }
