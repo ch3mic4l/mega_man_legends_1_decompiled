@@ -2827,7 +2827,12 @@ void func_801164A8(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116658);
+void func_80116658(StgRec *obj) {
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        obj->f08++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011668C);
 
