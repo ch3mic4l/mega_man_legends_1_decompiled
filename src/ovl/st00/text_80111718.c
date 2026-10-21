@@ -2788,7 +2788,8 @@ void func_801161D4(StgRec *obj) {
 
 /* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
  * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
- * 0x10 - f0B, so the object lies flat when the countdown ends) and scaled to half. When f0B reaches 0 it is reset to 8, f08 goes up and three effects
+ * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
+ * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
 void func_801164A8(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
