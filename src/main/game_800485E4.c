@@ -6603,8 +6603,12 @@ void Moji_draw_E1_call_by_scenario_list(MojiSlot *slot) {
 extern s8 D_800BB7ED[]; /* unsized: not $gp-relative in the asm */
 extern u8 D_800BB8B9[]; /* unsized: not $gp-relative in the asm */
 
+/* A MojiCmdFn of a two-way answer (which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the delay counter to 5 and keeps the cursor byte +0x79
+ * as +0x71. Every call sets the shade 0x80, clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B9[0]] << 8 | 0x10000.
+ * While the counter is above 0 it counts down; then pad bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000): sound 0x83, flag 0x1000000 cleared, +0x79 = +0x71 and the text starter
+ * func_8005382C gets the command's bytes +3 and +4 with the slot's data (+0x44); else bit 0x4000 of +0xBA: sound 0x82, flag cleared, the starter gets the bytes +1 and +2, D_80098A58 |= 0x28000 and +0x79 = +0x71. */
 s32 func_80059728(MojiSlot *slot) {
-    s32 pad;
+    s32 pad_low; /* the low byte of the pad word */
 
     if (!(slot->flags & 0x1000000)) {
         slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
@@ -6613,9 +6617,9 @@ s32 func_80059728(MojiSlot *slot) {
     }
     slot->shade = 0x80;
     slot->flags &= 0xFFBFFFFF;
-    pad = D_800B5600[D_800BB7ED[0]];
-    D_80098B30 = pad;
-    D_80098B30 = pad | (D_800B5604[D_8009899C + D_800BB8B9[0]] << 8) | 0x10000;
+    pad_low = D_800B5600[D_800BB7ED[0]];
+    D_80098B30 = pad_low;
+    D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B9[0]] << 8) | 0x10000;
     if (slot->cnt <= 0) {
         if (*(u32 *)&slot->hB8 & 0x10080000) { /* PS1-layout */
             func_8001A008(0x83, 1, 0);
