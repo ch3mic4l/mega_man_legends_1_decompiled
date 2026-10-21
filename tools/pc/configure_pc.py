@@ -254,6 +254,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # func_8003777C's test (src/pc/functest/func_8003777C.c): its two asm callees in its own unit (game_80037534.c)
                       # func_80037890's test (src/pc/functest/func_80037890.c): the pool allocator and the angle functions (func_800398F8 is a FUNCTEST_DOUBLES entry); rand is above
                       "func_80031618", "rcos", "rsin",
+                      # func_800598C8's test (src/pc/functest/func_800598C8.c): the argument-less routine it calls after the list swap (the other callees are above)
+                      "func_80061320",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of

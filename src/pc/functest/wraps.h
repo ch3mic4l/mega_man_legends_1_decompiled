@@ -158,6 +158,8 @@ enum {
     FTG_37890,
     /* func_80037890.c (the debris bursts): its callees (--wrap) */
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
+    /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
+    FTG_61320,
     FTG_N
 };
 

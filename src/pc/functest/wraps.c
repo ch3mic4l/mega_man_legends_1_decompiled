@@ -597,6 +597,7 @@ FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2)
 FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
+FTG_V(FTG_61320, func_80061320, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
 FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
 FTG_D(FTG_602A4, func_800602A4, (u32 * state_word, s32 arg1), (state_word, arg1), state_word, arg1, 0)
 FTG_D(FTG_60EC0, func_80060EC0, (u32 * state_word), (state_word), state_word, 0, 0)
@@ -885,6 +886,8 @@ _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_7_file, Cd_enqueue_7_file), "__rea
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_7_file, Cd_enqueue_7_file), "__wrap_Cd_enqueue_7_file vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Screen_fx_start, Screen_fx_start), "__real_Screen_fx_start vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_start, Screen_fx_start), "__wrap_Screen_fx_start vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80061320, func_80061320), "__real_func_80061320 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80061320, func_80061320), "__wrap_func_80061320 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800602A4, func_800602A4), "__real_func_800602A4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80060EC0, func_80060EC0), "__real_func_80060EC0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80061840, func_80061840), "__real_func_80061840 vs its declaration");

@@ -6674,7 +6674,84 @@ s32 func_80059728(MojiSlot *slot) {
     return 0;
 }
 
+extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, D_800BB6B8 + 2 * 0xC4 + 0x71) */
+extern u8 D_80098B2D[]; /* unsized: not $gp-relative in the asm (a byte of the answer word D_80098B2C) */
+
+/* A MojiCmdFn of a two-way answer with the swap of two list entries (the sibling of func_80059728, which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
+ * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B1[0]] << 8. While the
+ * counter is above 0 it counts down. Then both screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
+ * entry D_800B5604[+0x71 + D_8009899C] with the entry D_800B5600[D_80098B2D[0]] (then func_80061320, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
+ * storing the command's byte +4 in the halfword +0xC2 and starting two texts of the slot's data (+0x44) with func_8005382C (the command's bytes +1 and +2, then +3 and +4). With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0
+ * and below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
+ * FUNCTIONAL: 47 lines off in the NON_MATCHING build, register numbering (the original keeps the data word +0x44 in s3 and the slot in s0; two permuter runs, 30 minutes, stay at 340 to 360;
+ * src/pc/functest/func_800598C8.c). */
+#ifdef NON_MATCHING
+s32 func_800598C8(MojiSlot *slot) {
+    u32 text;
+    u8 a;
+    u8 b;
+    u8 *entry;
+    u8 old;
+    s32 pad_low;
+    s32 fx;
+
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
+        slot->cnt = 5;
+        slot->b71 = slot->b79;
+    }
+    slot->flags &= 0xFFBFFFFF;
+    pad_low = D_800B5600[D_800BB7ED[0]];
+    D_80098B30 = pad_low;
+    D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
+    if (slot->cnt <= 0) {
+        func_80063F28(0);
+        func_80063F28(1);
+        if (*(u32 *)&slot->hB8 & 0x10080000) { /* PS1-layout */
+            func_8001A008(0x83, 1, 0);
+            goto answered;
+        }
+        if (slot->hBA & 0x4000) {
+            func_8001A008(0x82, 1, 0);
+            entry = &D_800B5604[slot->b71 + D_8009899C];
+            old = *entry;
+            *entry = D_800B5600[D_80098B2D[0]];
+            D_800B5600[D_80098B2D[0]] = old;
+            func_80061320();
+        answered:
+            text = slot->w44;
+            slot->b79 = slot->b71;
+            slot->flags &= 0xFEFFFFFF;
+            D_80098A58 &= 0xFFFD7FFF;
+            b = PS1_P(u8, slot->w6C)[4];
+            a = PS1_P(u8, slot->w6C)[3];
+            slot->sC2 = b;
+            func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
+            func_8005382C(a, text, b);
+            return 0;
+        }
+        if (D_8009899C != 0 && D_8009899C < D_800989D4) {
+            Screen_fx_start(0, 0x20018);
+            fx = 1;
+            goto start;
+        }
+        if (D_8009899C != 0) {
+            Screen_fx_start(0, 0x20018);
+            return 0;
+        }
+        if (D_8009899C < D_800989D4) {
+            fx = 0;
+        start:
+            Screen_fx_start(fx, 0x20019);
+        }
+        return 0;
+    }
+    slot->cnt--;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800598C8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059B44);
 
