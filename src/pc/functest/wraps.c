@@ -211,6 +211,9 @@ FtSound *ft_hook_func_8001A050;
 FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
 FtPlSort *ft_hook_func_80061224;
+FtPlSort *ft_hook_func_80060F84;
+FtPlSort *ft_hook_func_80061064;
+FtPlSort *ft_hook_func_80061144;
 
 void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
@@ -310,7 +313,7 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     }
 }
 
-/* func_80061224 is C since m7-userpath58 (it was an asm stub): func_80054E54's test replaces it by a stand-in in its child processes (a hook of its own, NULL in every other test) */
+/* func_80061224 is C since m7-userpath58 (it was an asm stub); func_80060F84, func_80061064 and func_80061144 are C since m7-userpath59 (the same): func_80054E54's test replaces it by a stand-in in its child processes (a hook of its own, NULL in every other test) */
 void __real_func_80061224(u8 *p);
 void __wrap_func_80061224(u8 *p) {
     if (ft_hook_func_80061224 != NULL) {
@@ -321,6 +324,36 @@ void __wrap_func_80061224(u8 *p) {
 }
 _Static_assert(FT_SAME_TYPE(__real_func_80061224, func_80061224), "__real_func_80061224 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80061224, func_80061224), "__wrap_func_80061224 vs its declaration");
+void __real_func_80060F84(u8 *p);
+void __wrap_func_80060F84(u8 *p) {
+    if (ft_hook_func_80060F84 != NULL) {
+        ft_hook_func_80060F84(p);
+    } else {
+        __real_func_80060F84(p);
+    }
+}
+_Static_assert(FT_SAME_TYPE(__real_func_80060F84, func_80060F84), "__real_func_80060F84 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80060F84, func_80060F84), "__wrap_func_80060F84 vs its declaration");
+void __real_func_80061064(u8 *p);
+void __wrap_func_80061064(u8 *p) {
+    if (ft_hook_func_80061064 != NULL) {
+        ft_hook_func_80061064(p);
+    } else {
+        __real_func_80061064(p);
+    }
+}
+_Static_assert(FT_SAME_TYPE(__real_func_80061064, func_80061064), "__real_func_80061064 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80061064, func_80061064), "__wrap_func_80061064 vs its declaration");
+void __real_func_80061144(u8 *p);
+void __wrap_func_80061144(u8 *p) {
+    if (ft_hook_func_80061144 != NULL) {
+        ft_hook_func_80061144(p);
+    } else {
+        __real_func_80061144(p);
+    }
+}
+_Static_assert(FT_SAME_TYPE(__real_func_80061144, func_80061144), "__real_func_80061144 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80061144, func_80061144), "__wrap_func_80061144 vs its declaration");
 
 u8 *__wrap_func_80031518(void) {
     return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();

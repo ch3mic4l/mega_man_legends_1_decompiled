@@ -49,8 +49,11 @@ extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
-typedef void FtPlSort(u8 *p);                      /* func_80061224 (func_80054E54's test) */
+typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (func_80054E54's test) */
 extern FtPlSort *ft_hook_func_80061224;
+extern FtPlSort *ft_hook_func_80060F84;
+extern FtPlSort *ft_hook_func_80061064;
+extern FtPlSort *ft_hook_func_80061144;
 
 /* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
 typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);

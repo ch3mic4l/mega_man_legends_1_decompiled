@@ -48,6 +48,9 @@ void Map_view_update(void);
  * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
 void func_80053A30(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
+void func_80060F84(u8 *unused); /* the siblings of func_80061224 sorting by the row byte +4, +5, +6 (game_8005ECE0.c; the argument is not used) */
+void func_80061064(u8 *unused);
+void func_80061144(u8 *unused);
 void func_80061224(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
 void func_80061320(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
 

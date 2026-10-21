@@ -5213,10 +5213,6 @@ extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
 #ifdef NON_MATCHING
 extern u8 D_800988F4;
-void func_80060F84(u8 *arg0);
-void func_80061064(u8 *arg0);
-void func_80061144(u8 *arg0);
-void func_80061224(u8 *arg0);
 
 /* A MojiCmdFn: the choice command of a menu window (the title's Continue and the card screens), the script bytes being [0xE8..0xEA, flags, one
  * target byte per entry]. The first call (flag 0x01000000 not yet set) sets the delay counter (+4) to 5 and picks the cursor +0x71 from the
