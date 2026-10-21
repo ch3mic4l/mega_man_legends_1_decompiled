@@ -6600,7 +6600,42 @@ void Moji_draw_E1_call_by_scenario_list(MojiSlot *slot) {
     slot->draw = D_8008CBA0[index];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059728);
+extern s8 D_800BB7ED[]; /* unsized: not $gp-relative in the asm */
+extern u8 D_800BB8B9[]; /* unsized: not $gp-relative in the asm */
+
+s32 func_80059728(MojiSlot *slot) {
+    s32 pad;
+
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
+        slot->cnt = 5;
+        slot->b71 = slot->b79;
+    }
+    slot->shade = 0x80;
+    slot->flags &= 0xFFBFFFFF;
+    pad = D_800B5600[D_800BB7ED[0]];
+    D_80098B30 = pad;
+    D_80098B30 = pad | (D_800B5604[D_8009899C + D_800BB8B9[0]] << 8) | 0x10000;
+    if (slot->cnt <= 0) {
+        if (*(u32 *)&slot->hB8 & 0x10080000) { /* PS1-layout */
+            func_8001A008(0x83, 1, 0);
+            slot->flags &= 0xFEFFFFFF;
+            slot->b79 = slot->b71;
+            func_8005382C(PS1_P(u8, slot->w6C)[3], slot->w44, PS1_P(u8, slot->w6C)[4]);
+            return 0;
+        }
+        if (slot->hBA & 0x4000) {
+            func_8001A008(0x82, 1, 0);
+            slot->flags &= 0xFEFFFFFF;
+            func_8005382C(PS1_P(u8, slot->w6C)[1], slot->w44, PS1_P(u8, slot->w6C)[2]);
+            D_80098A58 |= 0x28000;
+            slot->b79 = slot->b71;
+        }
+    } else {
+        slot->cnt--;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800598C8);
 
