@@ -163,6 +163,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003786C);
 typedef struct {
     u16 x, y, z, w;
 } Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
+PS1_LAYOUT(Pos16, 8);
 
 #include "distbyte.h"
 u8 *func_80031618(void);
