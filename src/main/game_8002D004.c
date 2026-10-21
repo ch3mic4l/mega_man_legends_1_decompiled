@@ -1404,6 +1404,7 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed, s32 cap,
  * count into the target's halfword +0xCA; then the record's +0x4C and +0x50 are cleared and +0x4E takes the lead. */
 void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
+    /* speed, cap and lead stay s16: the prototypes say s32 for the overlay callers, and these halfword copies keep the original's prologue narrowing (a wider local drops its instructions). */
     s16 cap = cap_;
     s16 lead = lead_;
     func_800309E0((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
