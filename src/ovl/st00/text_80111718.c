@@ -2827,6 +2827,8 @@ void func_801164A8(StgRec *obj) {
     }
 }
 
+/* A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
+ * object goes on to the next state (f08 + 1). */
 void func_80116658(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
