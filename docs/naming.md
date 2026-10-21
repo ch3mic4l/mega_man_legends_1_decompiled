@@ -1038,6 +1038,8 @@ Five functions converted by m7-userpath54 got their comments and readable locals
 
 Fourteen functions converted by m7-userpath55 got their comments and readable locals ("The naming pass" above; the effect record's comments and names are in `63fb96f7`, the others carry theirs in the commit that converted them). **None is renamed**: all are per-frame, state or damage steps of records whose kind the code does not show (the D_8011CAE4 / D_8011CAF0 effect records, the slot with its group at +0x4E0, the height probes).
 
+Six functions converted by m7-userpath56 (`func_8010B1C0`, `func_8010B4B0`, `func_8010B6C8`, `func_8010BDF0`, `func_8010BED4`, `func_8010AD08`) got their header comments (phases, group fields, descriptor table `D_8009884C`) and readable locals (`obj`, `g`, `pl`, `count`, `top`, `hit`) in the commit that converted them. **None is renamed**: they are state steps of a slot whose kind the code does not show.
+
 | Old | New | Kind | Why |
 |---|---|---|---|
 | `main 0x80049448` | same | func | kept: the wrapper of `func_80049470` (position, vector word, class byte of a record); returns `s32` |
