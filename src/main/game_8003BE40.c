@@ -1754,13 +1754,37 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F288);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F3E8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F498);
+/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x33 and moves to step 1. */
+void func_8003F498(u8 *rec) {
+    if (rec[0xA] == 0) {
+        func_80041DDC(rec, 0x33, 0, 1);
+        rec[0xA]++;
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F4E8);
+/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x34 and moves to step 1. */
+void func_8003F4E8(u8 *rec) {
+    if (rec[0xA] == 0) {
+        func_80041DDC(rec, 0x34, 0, 1);
+        rec[0xA]++;
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F538);
+/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x35 and moves to step 1. */
+void func_8003F538(u8 *rec) {
+    if (rec[0xA] == 0) {
+        func_80041DDC(rec, 0x35, 0, 1);
+        rec[0xA]++;
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F588);
+/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x36 and moves to step 1. */
+void func_8003F588(u8 *rec) {
+    if (rec[0xA] == 0) {
+        func_80041DDC(rec, 0x36, 0, 1);
+        rec[0xA]++;
+    }
+}
 
 s32 func_80040AEC(u8 *rec);
 s32 func_80040B68(u8 *rec, s32 arg1);
