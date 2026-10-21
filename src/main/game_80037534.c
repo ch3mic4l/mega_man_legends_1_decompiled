@@ -235,7 +235,24 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037890);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037BB4);
+s32 func_80037BB4(s32 hit) {
+    u16 rec;
+    s32 tile;
+
+    if (hit > 0) {
+        rec = hit;
+        if (rec <= 0x7FFF) {
+            tile = *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec * 12) & 0xFFF; /* PS1-layout */
+            if (tile == 0) {
+                return 0;
+            }
+            if (hit & 0xF0000) {
+                return tile;
+            }
+        }
+    }
+    return -1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037C14);
 
