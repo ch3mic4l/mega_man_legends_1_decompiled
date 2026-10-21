@@ -86,9 +86,9 @@ void func_80100378(StgRec *arg0) {
         /* the (u16) casts keep the original lhu loads; plain signed loads change three lines */
         px = (u16)pl->pos.x;
         pl->savedPos.x = px;
-        py = (u16)pl->pos.y;
+        py = (u16)pl->pos.y; /* (u16): the original lhu; a plain signed load changes one line */
         pl->savedPos.y = py;
-        pz = (u16)pl->pos.z;
+        pz = (u16)pl->pos.z; /* (u16): the original lhu; a plain signed load changes one line */
         pl->savedPos.z = pz;
         pl->savedFix.x = (u32)px << 0x10;
         pl->savedFix.y = (u32)py << 0x10;
