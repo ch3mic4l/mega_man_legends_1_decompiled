@@ -916,7 +916,37 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CC84);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CD7C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CEB8);
+void func_8012CEB8(StgFx *e) {
+    StgFx *n;
+    s32 r;
+    u32 age = e->f09;
+
+    if (age < 0x30) {
+        if ((age & 0xF) == 0) {
+            n = (StgFx *)func_80031618();
+            if (n != NULL) {
+                n->kind = 3;
+                n->f2 = e->f2;
+                n->f3 = e->f3;
+                n->f0C = e->f0C;
+                n->f0D = 1;
+                n->f0E = 0x10;
+                n->f20 = e->f20 + (rand() & 3);
+                n->f1C = e->f1C + (rand() & 3);
+                r = rand();
+                n->f1E = e->f1E + (r & 3);
+                n->f14 = 0x3D48004E;
+                n->f18 = 0x2E404040;
+                n->f22 = 0x20;
+                n->f23 = 0;
+                n->f24 = (rand() & 1) + 2;
+            }
+        }
+        e->f09 += rand() & 3;
+    } else {
+        func_80031988((u8 *)e);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CFDC);
 
