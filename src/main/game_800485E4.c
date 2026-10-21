@@ -7113,7 +7113,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C0E4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C150);
+extern u16 D_8008AF40[];
+/* mode is a u32 on purpose: as an s32 the switch gets a range test (slti) and the function is 212 bytes instead of 200 */
+void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot) {
+    switch (mode) {
+    case 0:
+        D_80098830 = arg;
+        func_8005382C(slot, D_8008CACC[D_8008AF40[kind] + 1], 0xFF);
+        break;
+    case 1:
+        D_80098AF4 = arg;
+        func_8005382C(slot, D_8008CACC[D_8008AF40[kind] + 2], 0xFF);
+        break;
+    case 2:
+        func_8005382C(slot, D_8008CACC[D_8008AF40[kind]], 0xFF);
+        break;
+    }
+}
 
 /* Sets the byte D_80098830. */
 void func_8005C218(s32 value) {
