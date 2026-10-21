@@ -21,6 +21,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
+#include "stgreq_ids.h"
 #include "actorhelpers.h"
 #include "actorhit.h"
 extern u16 Game_stage;
@@ -4021,7 +4022,38 @@ void func_8012354C(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012356C);
+extern s16 D_80098A72;
+
+void func_8012356C(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000)) {
+        if (arg0->f09 == 0) {
+            func_80017C30(0xA);
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        if (arg0->f09 == 1) {
+            /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
+            D_800C356C = 1;
+            D_800C356E[0] = 3;
+            D_800C356F[0] = 1;
+            D_800C3560 = -0xCA0;
+            D_800C3562 = -1;
+            D_800C3564 = 0x600;
+            D_800C356A = 0xC00;
+            D_800C3571 = 0xFF;
+            D_800C356D[0] = 0;
+            D_800C3570 = 2;
+            D_800C1B89[0] = 3;
+            D_800C1B8A[0] = 1;
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+            D_800C356C += 1;
+            func_80042314(D_800B51B0);
+        }
+    }
+}
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_801321F0[];
@@ -5765,7 +5797,45 @@ void func_80127F1C(StgRec *arg0) {
     PS1_FN(StgFn, D_80137664[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127F58);
+extern s32 D_8008CACC[];
+
+void func_80127F58(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->state) {
+    case 0:
+        pl->f09 = 0x10;
+        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        arg0->state = arg0->state + 1;
+        break;
+    case 1:
+        func_8005382C(0, D_8008CACC[arg0->f0B], -1);
+        arg0->state = arg0->state + 1;
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            D_800B5334 = 0;
+            pl->f09 = 0;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->state = 0;
+        }
+        break;
+    }
+    if ((u32)(pl->f09 - 0xB) < 2U) {
+        func_80053A30();
+        pl->f184 = 0;
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801280A8);
 
