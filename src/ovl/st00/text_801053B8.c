@@ -427,6 +427,7 @@ void func_80030150(s32 *, s16 *);
 void func_8010606C(StgRec *arg0) {
     s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
     s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+    /* period stays u16: keeps the unsigned halfword load and the narrowing/scheduling around the signed division; s32 changes 22 lines (428 -> 416 bytes) */
     u16 period;
 
     arg0->f00 |= 2;
@@ -441,6 +442,7 @@ void func_8010606C(StgRec *arg0) {
     arg0->f56 = D_8011BF60[arg0->f03].yaw;
     arg0->fAC = 0;
     func_800322A8((u8 *)arg0, 0, 0);
+    /* scale stores kept in z/y/x order as in the original; x/y/z order swaps two stores */
     scale[2] = 0x200;
     scale[1] = 0x200;
     scale[0] = 0x200;
@@ -463,6 +465,7 @@ void func_80106218(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + arg0->f1D8) & 0xFFF;
     {
         s32 sn = rsin(wave[2] * wave[0]);
+        /* nx stays s16: the signed-halfword narrowing before the remainder is part of the original; an s32 local drops it (212 -> 204 bytes) */
         s16 nx = wave[0] + 1;
 
         wave[0] = nx;
