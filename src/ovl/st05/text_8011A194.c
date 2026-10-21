@@ -1067,9 +1067,9 @@ void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
 void func_8011B8F8(StgRec *obj) {
     u8 *q = (u8 *)obj + 0x440; /* PS1-layout: the sub-block at +0x440 (counter +4, start position +0xB8, target +0xC0, flag byte +0xE8) */
     s16 n; /* narrow local: with an s32 the divisor is copied into a0 and the code differs */
-    s16 ang;
-    u16 ha;
-    s16 hv; /* narrow local: the heading to blend towards, 0x1000 added when the short way round wraps */
+    s16 ang; /* narrow local: a wider one changes four lines even with the explicit (s16) truncation */
+    u16 ha; /* u16: keeps the unsigned halfword load; a u32 changes 16 lines (1020 -> 1024 bytes) */
+    s16 hv; /* narrow local: the heading to blend towards, 0x1000 added when the short way round wraps; an s32 shrinks the function to 1008 bytes */
 
     if (obj->f0B == 0) {
         obj->f0B = 1;
@@ -1338,7 +1338,7 @@ void func_8011C09C(StgRec *arg0) {
 void func_8011C198(StgRec *arg0) {
     u8 *s0;
     s32 var_a2;
-    u16 cnt;
+    u16 cnt; /* u16: an s32 (with the explicit unsigned halfword loads) changes five lines and register choices */
     s16 scnt; /* narrow: the original tests the halfword result (sll 16) after the store / remainder */
     s32 nx; /* s32: a u16 here swaps the v0/v1 registers of the counter */
     s32 st;
@@ -4271,7 +4271,7 @@ extern u8 D_801321E8[];
 
 void func_80123A20(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
-    u8 st; /* byte state like the original's */
+    u8 st; /* byte state like the original's; an s32 changes 35 lines (1036 -> 1032 bytes) */
 
     switch (*((u8 *)arg0 + 0xEC) /* PS1-layout */) {
     case 2:
@@ -4500,6 +4500,7 @@ void func_80124060(StgFx *arg0) {
 }
 
 void func_801241A8(StgRec *arg0) {
+    /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
     arg0->f54 = 0;
     arg0->f58 = 0;
@@ -6159,7 +6160,7 @@ void func_8005C150(s32, s32, u32, s32);
 
 void func_80128DE8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 v;
+    s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     u32 n;
     u32 scaled;
 
@@ -6174,6 +6175,7 @@ void func_80128DE8(StgRec *arg0) {
         }
         break;
     case 1:
+        /* the & 0xFF on the returned byte is kept: without it 11 lines change (4 bytes shorter) */
         if (func_801294C8(arg0) & 0xFF) {
             v = arg0->f0D;
             if (v == 0) {
@@ -6445,6 +6447,7 @@ void func_801296D8(StgRec *arg0) {
     arg0->f38.w = 0;
     *(s32 *)(r + 0x44) = temp_v1; /* PS1-layout */
     func_8002F9C4(r, &arg0->f03);
+    /* the matrix is initialised word by word (including the alignment halfword and translation words); component stores grow the function 164 -> 184 bytes */
     *(s32 *)(r + 0x18) = 0x1000; /* PS1-layout */
     *(s32 *)(r + 0x1C) = 0; /* PS1-layout */
     *(s32 *)(r + 0x20) = 0x1000; /* PS1-layout */
@@ -6474,7 +6477,7 @@ s32 func_80129A24(StgRec *arg0);
 
 void func_801297BC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 v;
+    s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     s32 n;
     s32 scaled;
 
@@ -6489,6 +6492,7 @@ void func_801297BC(StgRec *arg0) {
         }
         break;
     case 1:
+        /* the & 0xFF on the returned byte is kept: without it 11 lines change (4 bytes shorter) */
         if (func_80129A24(arg0) & 0xFF) {
             v = arg0->f0D;
             if (v == 0) {

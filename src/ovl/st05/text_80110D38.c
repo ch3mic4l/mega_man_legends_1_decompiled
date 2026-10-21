@@ -439,6 +439,7 @@ void func_80110D38(StgRec *arg0, s32 *arg1) {
         arg0->f54 = ((u16)arg0->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         arg0->f56 = ((u16)arg0->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         arg0->f58 = ((u16)arg0->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        /* the & 0xFF on func_8011161C's result is kept in all five tests of this function: without it 44 lines change (1088 -> 1068 bytes) */
         if (func_8011161C(arg0, &sp10) & 0xFF) {
             return;
         }
