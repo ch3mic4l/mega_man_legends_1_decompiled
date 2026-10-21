@@ -2584,7 +2584,7 @@ void func_80105AA8(StgHdlRec *h) {
     }
 }
 
-void func_80105BF0(StgHdlRec *arg0) {
+void func_80105BF0(TitleCtl *arg0) {
     func_8001EC0C();
     func_8001F070();
 }
