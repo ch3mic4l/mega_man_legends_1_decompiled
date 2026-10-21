@@ -614,7 +614,49 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BBF4);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BDF0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BED4);
+/* A state handler of the +0x4E0 actor slot that throws the record up and lets it fall back (PS1-layout; byte +0xA is the phase; 0 falls into 1 and 1 into 2): phase 0 sets the
+ * animation 7, +0x66 = func_80031BEC's turn toward the player's position (limit 0x800) / 16, +0x46 = -0x200, +0x4E = 0x40, counter +0x4E4 = 0x10, +0x4E8 = 0, plays the sound 0xD1
+ * and takes +0x51E from func_80048E6C. Phase 1 turns +0x56 by +0x66, moves the record by +0x46 (func_8002FEA4), speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit
+ * 0x1000 or the height +0x16 has reached +0x51E: height = +0x51E, animation 8, counter 0xD, sound 0xD3, phase 2. Phase 2 counts the counter down; below 0 it sets group flag 1. */
+void func_8010BED4(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 count;
+    u16 top;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 7;
+        obj->f66 = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 4;
+        obj->f46 = -0x200;
+        obj->f4E = 0x40;
+        *(u16 *)((u8 *)obj + 0x4E4) = 0x10; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x4E8) = 0; /* PS1-layout */
+        func_8001A050(0xD1, &obj->pos);
+        *(u16 *)((u8 *)obj + 0x51E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+    case 1:
+        obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
+        obj->f46 += obj->f4E;
+        if ((func_8004B414((u8 *)obj) & 0x1000) || obj->pos.y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
+            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+            obj->state = 2;
+            obj->fAC = 8;
+            obj->pos.y = top;
+            obj->f20 = top << 16;
+            *(u16 *)(g + 4) = 0xD; /* PS1-layout */
+            func_8001A050(0xD3, &obj->pos);
+    case 2:
+            count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+            *(u16 *)(g + 4) = count; /* PS1-layout */
+            if ((s16)count < 0) {
+                *(u16 *)g |= 1;
+            }
+        }
+        break;
+    }
+}
 
 extern s16 D_8011C1C8[], D_8011C1CC[];
 extern SVECTOR D_80122458[1];
