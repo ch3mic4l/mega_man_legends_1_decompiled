@@ -435,7 +435,8 @@ void func_80108270(StgRec *arg0) {
     if (!(n & 0xFFFF)) {
         arg0->f08 = 1;
     }
-    if ((*(s32 *)((u8 *)arg0 + 0x360) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, arg0->pos, 0x64, 0x64) & 0xFF) /* matching form: the test consumes the low byte of the result; without the mask the function shrinks 260 to 256 B */) {
+    /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 260 to 256 B */
+    if ((*(s32 *)((u8 *)arg0 + 0x360) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, arg0->pos, 0x64, 0x64) & 0xFF)) {
         arg0->f08 = 1;
     }
 }
