@@ -2412,7 +2412,7 @@ void func_8010FC18(StgRec *obj) {
     SVECTOR heading;
     StgPos target;
     s32 hit;
-    u8 life;
+    u8 life; /* a byte: the original truncates the counter before the zero test (an s32 gives 1084 B) */
 
     hit = func_80049C24((u8 *)obj);
     if (hit != 0) {
@@ -2447,6 +2447,7 @@ void func_8010FC18(StgRec *obj) {
             func_8011010C(&target, obj);
             func_80033F04(&heading, (SVECTOR *)&target, (SVECTOR *)((u8 *)obj + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
             *(SVECTOR *)((u8 *)obj + 0xA4) = heading; /* PS1-layout */
+            /* the three velocity stores come before the three position updates (interleaved they schedule differently: 25 differing lines) */
             obj->f44 = heading.vx * 0x19 >> 2;
             obj->f46 = heading.vy * 0x19 >> 2;
             obj->f48 = heading.vz * 0x19 >> 2;
