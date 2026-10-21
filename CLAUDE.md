@@ -69,7 +69,8 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
 - Subject prefixes: `[main] [logo] [st05] [shl] [sup] [sym] [tools] [docs]`; a family across several overlays `[stage]`.
 
 ## Sessions
-- Start: `/pickup` (reads `HANDOFF.md`), then `make verify` and `make check`.
+- Start: `/pickup` (reads `HANDOFF.md`), then `make verify` and `make check`. The orchestrator, on master only, then runs, on a clean tree,
+  `make progress-record` and commits the new `docs/progress.csv` row (`[docs] progress: <date>`; user 2026-10-21). Lanes never record.
 - Parallel sessions: one git worktree per claimed unit; claims in `docs/claims.md`.
 - End: update `HANDOFF.md` (done / state / next 3 actions / questions), first archiving the previous one as
   `handoffs/HANDOFF-<YYYY-MM-DD-HHMM>.md`. `HANDOFF.md` and `handoffs/` are local and gitignored; never commit them, and never put asm
