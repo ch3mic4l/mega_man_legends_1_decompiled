@@ -554,7 +554,7 @@ FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
 FTG_D(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, func_80037C50, (u16 rec), (rec), rec, 0, 0)
 /* func_80037818.c: the routine it hands the shift to (asm in its own unit) */
-FTG_V(FTG_37890, func_80037890, (s32 arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
+FTG_V(FTG_37890, func_80037890, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
