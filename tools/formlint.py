@@ -319,13 +319,13 @@ def address_taken(src, name):
     return False
 
 
-_HEADER_RE = re.compile(r"\s*(?:(?P<kw>if|while|for|switch)\s*\(|(?P<else>else\b)|(?P<dflt>default\s*:)|(?P<case>case\b)|"
+_HEADER_RE = re.compile(r"\s*(?:(?P<kw>if|while|for|switch)\s*\(|(?P<else>else\b|do\b)|(?P<dflt>default\s*:)|(?P<case>case\b)|"
                         r"(?P<label>[A-Za-z_]\w*)\s*:(?!:))")
 
 
 def _body_start(lit, s, e):
     """Where the statement proper starts in the slice [s, e): after any unbraced control-flow headers (`if (..)`, `else`,
-    `while (..)`, `for (..)`, `switch (..)`) and `case ..:` / `default:` / `label:` prefixes that `split_statements` leaves in it."""
+    `while (..)`, `for (..)`, `switch (..)`, `do`) and `case ..:` / `default:` / `label:` prefixes that `split_statements` leaves in it."""
     i = s
     while i < e:
         m = _HEADER_RE.match(lit, i, e)
@@ -337,9 +337,12 @@ def _body_start(lit, s, e):
                 break
             i = j + 1
         elif m.group("case"):
-            depth, j = 0, m.end()
-            while j < e and not (lit[j] == ":" and depth <= 0):
-                depth += {"(": 1, "[": 1, ")": -1, "]": -1}.get(lit[j], 0)
+            depth, cond, j = 0, 0, m.end()                         # cond: `?`s still waiting for their `:`
+            while j < e and not (lit[j] == ":" and depth <= 0 and cond <= 0):
+                c = lit[j]
+                depth += {"(": 1, "[": 1, ")": -1, "]": -1}.get(c, 0)
+                if depth <= 0:
+                    cond += {"?": 1, ":": -1}.get(c, 0)
                 j += 1
             i = j + 1
         else:

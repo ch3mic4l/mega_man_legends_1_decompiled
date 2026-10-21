@@ -410,6 +410,83 @@ s32 if_return_commented(s32 a) {
     if (a) return a & 0xFF;
     return 0;
 }
+
+s32 conditional_case(s32 a, s32 b) {
+    switch (a) {
+    case 1 ? 2 : 3: return b & 0xFF;
+    default: return 0;
+    }
+}
+
+s32 conditional_case_cast(s32 a, s32 b) {
+    switch (a) {
+    case 0 ? 1 : 2: return (u8)b;
+    default: return 0;
+    }
+}
+
+s32 nested_conditional_case(s32 a, s32 b) {
+    switch (a) {
+    case 1 ? 0 ? 5 : 6 : 7: return b & 0xFF;
+    default: return 0;
+    }
+}
+
+s32 bracketed_conditional_case(s32 a, s32 b) {
+    switch (a) {
+    case (1 ? 2 : 3): return b & 0xFF;
+    default: return 0;
+    }
+}
+
+s32 char_case(s32 a, s32 b) {
+    switch (a) {
+    case ':': return b & 0xFF;
+    default: return 0;
+    }
+}
+
+s32 stacked_labels(s32 a, s32 b) {
+    switch (a) {
+    case 1: case 2 ? 3 : 4: default: return b & 0xFF;
+    }
+}
+
+s32 unbraced_do(s32 a) {
+    do return a & 0xFF; while (a);
+}
+
+s32 unbraced_do_cast(s32 a) {
+    do return (u8)a; while (a);
+}
+
+s32 if_do(s32 a) {
+    if (a) do return a & 0xFF; while (a);
+    return 0;
+}
+
+s32 else_if_do(s32 a) {
+    if (a == 1) return 3;
+    else if (a == 2) return 4;
+    else do return (s16)a; while (a);
+}
+
+s32 label_do(s32 a) {
+    switch (a) {
+    case 1 ? 2 : 3: do return a & 0xFF; while (a);
+    }
+    return 0;
+}
+
+s32 goto_label(s32 a) {
+    if (a) goto out;
+    return 0;
+out: do return (u8)a; while (a);
+}
+
+s32 do_cond_return_larger(s32 a) {
+    do return (a & 0xFF) + 1; while (a);
+}
 """
 
 
@@ -419,7 +496,10 @@ def returns_root(tmp_path_factory):
 
 
 @needs_pipeline
-@pytest.mark.parametrize("func", ["if_return", "else_return", "case_return", "cast_if_else", "case_cast"])
+@pytest.mark.parametrize("func", ["if_return", "else_return", "case_return", "cast_if_else", "case_cast",
+                                  "conditional_case", "conditional_case_cast", "nested_conditional_case",
+                                  "bracketed_conditional_case", "char_case", "stacked_labels", "unbraced_do",
+                                  "unbraced_do_cast", "if_do", "else_if_do", "label_do", "goto_label"])
 def test_whole_return_narrowing_behind_a_header_or_label_needs_a_comment(returns_root, capsys, func):
     rc, out, _ = run(returns_root, capsys, func)
     assert rc == 1, out
@@ -428,8 +508,9 @@ def test_whole_return_narrowing_behind_a_header_or_label_needs_a_comment(returns
 
 @needs_pipeline
 def test_return_narrowing_inside_a_larger_expression_stays_optional(returns_root, capsys):
-    rc, out, _ = run(returns_root, capsys, "inside_larger")
-    assert rc == 0 and "NEEDED (expression)" in out and "none required" in out, out
+    for func in ("inside_larger", "do_cond_return_larger"):
+        rc, out, _ = run(returns_root, capsys, func)
+        assert rc == 0 and "NEEDED (expression)" in out and "none required" in out, out
 
 
 @needs_pipeline
