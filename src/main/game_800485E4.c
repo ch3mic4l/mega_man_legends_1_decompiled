@@ -5830,7 +5830,40 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056610);
 
+extern u32 D_8008CAC8[];
+
+/* A MojiDrawFn of a text-script command (3 bytes: the command, a slot, an entry), the twin of func_800564C8 whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
+ * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
+ * else the text D_8008CAC8[the byte at +2 plus the list entry] with no entry (0xFF). Steps the draw position by 3.
+ * FUNCTIONAL: 17 lines off in the NON_MATCHING build (the plain form: 10), register numbering (the original keeps the draw pointer of the first branch in v1 and the signed byte in v0; the best permuter forms stay at 3 to 7 lines or need a dead `if (pos)`
+ * duplicate of the branch; src/pc/functest/func_800566CC.c). */
+#ifdef NON_MATCHING
+void func_800566CC(MojiSlot *slot) {
+    u8 *cmd;
+    u32 text;
+    s32 entry;
+    u8 num;
+
+    text = slot->w44;
+    if (text != 0) {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        entry = cmd[2];
+        entry = entry + D_800B5600[slot->b71];
+        entry = entry - 1;
+        entry = entry & 0xFF;
+    } else {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        text = D_8008CAC8[cmd[2] + D_800B5600[slot->b71]];
+        do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
+    }
+    func_8005382C(num, text, entry);
+    slot->draw += 3;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800566CC);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056778);
 

@@ -82,6 +82,9 @@ void func_8005B5D8(MojiSlot *slot);
 /* The text-request draw command of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_800564C8.c). */
 void func_800564C8(MojiSlot *slot);
 
+/* The index-list twin of that command (FUNCTIONAL, test src/pc/functest/func_800566CC.c). */
+void func_800566CC(MojiSlot *slot);
+
 /* The text request of the stage overlays (src/main/game_800485E4.c): starts the entry (only its low byte is used, so the callers pass it unnarrowed, as the original does)
  * for the slot with the message data at STAGE_MSG_DATA. Shared by the definition, its callers and the functest wrapper (src/pc/functest/wraps.c). */
 s32 func_80053A08(s32 slot, s32 entry);
