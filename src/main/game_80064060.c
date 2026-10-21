@@ -333,7 +333,7 @@ void Card_flush_hw_events(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064A7C.c (pc_functest). Not matched (docs/hard.md): the C is 252 bytes
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064A7C.c (pc_functest). Not matched (docs/hard-ptrorder.md): the C is 252 bytes
  * against 228, the constants 3 and 1 are held in saved registers across the loop where the asm loads 3 and 2 into v0 at each test. */
 /* "Ready" for slot 0/1 (channel slot << 4): flush, _card_info, software wait; TIMEOUT 1 (no card), ERROR 3; NEW takes the hardware flush,
  * _card_clear (a return other than 1 starts over), the hardware wait (nonzero is 3), then the load; IOE goes straight to the load: flush,
@@ -397,7 +397,7 @@ s32 Card_probe(s32 slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064BB4);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard.md): the asm copies the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-ptrorder.md): the asm copies the
  * 7-byte pattern ("bu00:*" or "bu10:*", a word, a halfword and a byte in .sdata) to the stack with lw/lh/lb and sw/sh/sb and has a 0x60 frame; the C
  * does the same copy with lhu/lbu loads and a 0x50 frame, 12 bytes shorter. Free blocks of the card in slot 0/1: 0x1E000 bytes (15 blocks) less the
  * size word (+0x18) of every entry firstfile/nextfile return. */

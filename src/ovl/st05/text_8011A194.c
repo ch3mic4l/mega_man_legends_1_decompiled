@@ -4003,7 +4003,7 @@ void func_80122C34(StgRec *obj) {
  * by 0x10, +0x56 up by 0x20, +0x58 up by 0x10 until it is 0x400, all modulo 0x1000). In every state the player is tested last: |dy| < 0x80 and dx * dx + dz * dz < 0x400 (the player's record at D_800B51B0) make the
  * sound 5 (func_8001A008), the mode f09 = 4 and the state 0. What the object is on screen was not seen.
  * Nearest build 16 differing lines (score 325), 524 B, same size: the first loads of the touch test (the object's x, the player's x and y, the object's z) come in another order and the player's pointer is in
- * a2 against a3 (`docs/hard.md`). */
+ * a2 against a3 (`docs/hard-ptrorder.md`). */
 void func_80122C54(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

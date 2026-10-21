@@ -53,7 +53,7 @@ FIGHT_STEPS = 12        # steps of lock-on fire the code gives when every reacha
 FIGHT_COOLDOWN = 40     # steps pass, in which Jev is asked, before another burst
 
 # option -> (buttons, hold in passes (None = the step length), description). The buttons are the ones the play path uses
-# (docs/hard.md, "The play path"); START and SELECT are not offered. Measured (docs/emulator.md, "The first corridor (m7-jevnav)"): the
+# (docs/hard-ptrorder.md, "The play path"); START and SELECT are not offered. Measured (docs/emulator.md, "The first corridor (m7-jevnav)"): the
 # d-pad up/down walk along the facing, the d-pad LEFT/RIGHT sidestep (the position changes by ~160 units a 6-pass step, the facing does not),
 # L1/R1 turn on the spot (the facing changes, the position does not), so `left`/`right` of the first four runs were sidesteps and the
 # "sidestep" options (L1/R1) were turns.

@@ -303,7 +303,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102C9C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_80102FC0.c (pc_functest). The asm switches over the state byte by the
- * table jtbl_8010008C of the overlay's head data, which a C switch cannot reuse (cc1 emits its own .rodata table), so it cannot byte-match, docs/hard.md. */
+ * table jtbl_8010008C of the overlay's head data, which a C switch cannot reuse (cc1 emits its own .rodata table), so it cannot byte-match, docs/hard-ptrorder.md. */
 void func_80104078(StgRec *);
 s32 func_8004B414(u8 *);
 
@@ -1080,7 +1080,7 @@ void func_80104864(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_80104A08.c (pc_functest). A match attempt (a permuter run of
- * 20 minutes after the by-hand variants) stays 4 differing lines short, docs/hard.md. */
+ * 20 minutes after the by-hand variants) stays 4 differing lines short, docs/hard-ptrorder.md. */
 extern u8 D_8011BF50[];
 s32 func_80048E6C(u8 *);
 extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */

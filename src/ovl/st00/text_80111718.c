@@ -443,7 +443,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80111718);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c). A match attempt (a short one, by the user's ruling
- * of 2026-10-07 for this function) is in docs/hard.md. */
+ * of 2026-10-07 for this function) is in docs/hard-ptrorder.md. */
 extern u8 D_801224EC[], D_801224ED[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
@@ -913,8 +913,8 @@ extern u8 D_8011C918[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80112568.c). The C is 376 bytes against the asm's 372, 31 differing
- * lines (docs/hard.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
- * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard.md). */
+ * lines (docs/hard-ptrorder.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
+ * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard-ptrorder.md). */
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (func_80048C60) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
@@ -2507,7 +2507,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_801159F8.c). The target copies arg0 to a2 and builds the result in v0;
- * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard.md). */
+ * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard-ptrorder.md). */
 s32 func_801159F8(StgRec *arg0, u8 *arg1) {
     StgBoxEnt *e = (StgBoxEnt *)arg1;
 
@@ -2559,7 +2559,7 @@ void func_80115A88(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115B64.c). The target's last store is `lui at,%hi(D_8015C008)` /
  * `addu at,v0,at` / `sw`, the IDX node word of the record's entry with the symbol relocation; this C (the address as a constant, or the symbol with
- * `sym($reg)`) gives `addu at,at,v0` for the symbol (gas's expansion order) or no relocation for the constant: 1 or 2 differing lines (docs/hard.md). */
+ * `sym($reg)`) gives `addu at,at,v0` for the symbol (gas's expansion order) or no relocation for the constant: 1 or 2 differing lines (docs/hard-ptrorder.md). */
 void func_80115B64(StgRec *arg0) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
     s32 *w;
@@ -2584,7 +2584,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115CA4);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115D38.c). The target compares each difference with a limit held in a
  * register (`sltu`, the 0xAA one loaded just before its test); the C with the limit in a local keeps the first two and gives `sltiu 0xAB` for the third: 2 differing
- * lines, 4 bytes short (docs/hard.md). */
+ * lines, 4 bytes short (docs/hard-ptrorder.md). */
 void func_80115D38(StgRec *arg0) {
     u32 lim = 0x78;
     if ((u32)(D_800B51C4[0] - arg0->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - arg0->f38.z + 0x3C) > lim ||

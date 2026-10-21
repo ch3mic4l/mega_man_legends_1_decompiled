@@ -1398,7 +1398,7 @@ extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_80023728.c); the build keeps the asm. A handwritten function (GTE): the original loads
  * the matrix with t0/t4-t6 and a 0x28-byte frame, cc1 gives a different register use, a 0x20-byte frame and nops after every load (420 vs 396 bytes, 52 differing lines),
- * and the permuter cannot take GTE code (docs/hard.md). */
+ * and the permuter cannot take GTE code (docs/hard-ptrorder.md). */
 /* Proposed name Scene_view_draw (name source: behaviour; it renames when the function matches). Sets the scene's view up from a camera focus point (focus: x, y, z and a pad word),
  * a distance, a yaw and a pitch and runs the scene's model block; the SUPPORT screen runs it every frame (func_801D8524 hands it its live camera words). Unless D_80098824 is set it: copies the halfword
  * D_800C0DE6 to scratchpad byte 0x75 (the mode), aims the camera with func_80037FB4 (its four arguments are this function's), loads the GTE rotation matrix and
@@ -3866,7 +3866,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AEE4);
 typedef void StgListFn(u32 list, s32 w30, s32 w2C, s32 flags);
 
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B2C8.c); the build keeps the asm. A handwritten function (GTE), the family of func_80023728: the original
- * loads the matrix through t0 and t4-t6 with no nop after a load, which cc1 cannot give from gte_ctc2 statements (docs/hard.md). */
+ * loads the matrix through t0 and t4-t6 with no nop after a load, which cc1 cannot give from gte_ctc2 statements (docs/hard-ptrorder.md). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* Proposed name Stg_model_draw_start (name source: behaviour). The model's point is rotated by the scene's camera (scratchpad words 0x08..0x24 in control registers 0..7) and its depth
  * (the sz3 / 4) picks the draw: out of range (above the halfword at scratchpad 6 or under 0x30) nothing happens; else the list pointer +0x70 / +0x74 / +0x78 (by the depth 0x2BD and 0x709) of the

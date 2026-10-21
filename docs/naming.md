@@ -928,7 +928,7 @@ Seven functions of `src/ovl/st00/text_80111718.c` converted to C, each with its 
 | `st00 0x80112AB4`, `st00 0x80112AC0`, `st00 0x80112AF4` | same | func | kept: entries 0..2 of the sub-state table `D_8011C94C` of that object (take f0C; count f0D down to 10; count f0D up to 100) |
 
 ### func_8006259C (m7-userpath49 r2/r3, 2026-10-17): back to asm, name kept
-The r2 conversion (MATCHING with an `__asm__("D_800987F4")` second name) was reverted in r3: the alias idiom is not accepted (`docs/hard.md`, state 8 stops), and no single declaration matches. The function is `INCLUDE_ASM` again, so there is nothing to name yet. What r2 read from the asm for the day it goes FUNCTIONAL: `D_800987F0` is the step (a byte read and written through `$gp`, cleared as a word by this function), `D_800987F4` the mode (word cleared, then its low byte set from `D_800C1B62`), `D_800987F5` the cursor byte; what the menu offers is for `func_800625DC` (and `func_80062880`, `func_800627D8`) to say, so the names stay.
+The r2 conversion (MATCHING with an `__asm__("D_800987F4")` second name) was reverted in r3: the alias idiom is not accepted (`docs/hard-ptrorder.md`, state 8 stops), and no single declaration matches. The function is `INCLUDE_ASM` again, so there is nothing to name yet. What r2 read from the asm for the day it goes FUNCTIONAL: `D_800987F0` is the step (a byte read and written through `$gp`, cleared as a word by this function), `D_800987F4` the mode (word cleared, then its low byte set from `D_800C1B62`), `D_800987F5` the cursor byte; what the menu offers is for `func_800625DC` (and `func_80062880`, `func_800627D8`) to say, so the names stay.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|

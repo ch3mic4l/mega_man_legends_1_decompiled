@@ -1005,7 +1005,7 @@ extern u16 D_800C1B18; /* Game_work + 8: half the gap between the bars (0 = shut
  * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/func_80016E90.c) against the asm. Not matched: 52 differing
  * lines after the time box, all scheduling (the compiler reads D_80098934 early into a spare register where the original loads
  * it last and fills the call's delay slot with the entry offset; the stores of the corner halfwords come in another order);
- * see docs/hard.md. */
+ * see docs/hard-ptrorder.md. */
 #ifdef NON_MATCHING
 void func_80016E90(void) {
     u32 prim_addr = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)); /* a PS1 address, advanced as it is: the second packet ends at the last byte of RAM at the most */

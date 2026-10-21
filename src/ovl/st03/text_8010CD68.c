@@ -457,7 +457,7 @@ void func_8010D3C4(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C compiles to the asm's seven instructions (`lbu`, `nop`, `bnez` with `addiu v0,v0,1` in its delay slot, the two `sb`, `jr`) plus the `nop` of the `jr` delay
  * slot, which the original shares with func_8010D400: the asm's first word (D400) is that `nop`, so the original function is 28 bytes and the next symbol starts on the delay
- * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard.md). Equivalence: src/pc/functest/st03_func_8010D3E4.c.
+ * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_func_8010D3E4.c.
  * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
 void func_8010D3E4(StgRec *arg0) {
     if (arg0->state == 0) {

@@ -25,7 +25,7 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
 
 /* Resets the island map screen (main state 8, step 1; proposed name Island_map_reset): clears the two words of its state D_800987F0 (the step, the page cursor, the spare bytes) and sets the mode to 0 when the game byte
  * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). FUNCTIONAL: the original mixes a gp-relative word store to D_800987F0 with absolute word and byte stores to D_800987F4, each with its own lui; no single
- * declaration of the symbol gives that (cc1 shares one address register, 56 B against 64 B: docs/hard.md, "State 8 stops"); equiv: src/pc/functest/func_800625DC.c. */
+ * declaration of the symbol gives that (cc1 shares one address register, 56 B against 64 B: docs/hard-ptrorder.md, "State 8 stops"); equiv: src/pc/functest/func_800625DC.c. */
 void func_8006259C(void) {
     s8 stage = D_800C1B62[0];
     IslandMap clear = {0};

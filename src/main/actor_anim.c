@@ -804,7 +804,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033EBC);
 #ifdef NON_MATCHING
 /* The original's scratch globals (main's bss): the matrix D_8009857C, the vectors D_800985FC and D_80098604 (halfwords), D_8009860C, D_8009861C, D_8009863C and
  * D_8009864C (words), laid out as the asm uses them. The matching form (single-member structs, one gp-relative symbol per member: the code is the original's except
- * the registers, 40 lines of register numbering, permuter best 180) is in docs/hard.md. */
+ * the registers, 40 lines of register numbering, permuter best 180) is in docs/hard-ptrorder.md. */
 extern MATRIX D_8009857C;
 extern SVECTOR D_800985FC;
 extern SVECTOR D_80098604;

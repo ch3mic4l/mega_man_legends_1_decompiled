@@ -29,7 +29,7 @@ splat `.s` (`migrate_rodata_to_functions`: its jump tables and strings sit in it
 
 ## Hard functions (excluded unless --all)
 
-`docs/hard.md` logs the functions that already spent their time box without matching (CLAUDE.md, "Per-function
+`docs/hard.md` (and the split `docs/hard-*.md`) log the functions that already spent their time box without matching (CLAUDE.md, "Per-function
 loop"), one `### func_XXXXXXXX (`src/<unit>.c`, ...)` heading each, under a `##` section per segment. A function with
 such a heading is left out of the ranking, marked `HARD` under `--all` (and `hard` in `--json`). Only headings are read
 (outside code fences), never free text that mentions a function. The C file named in backticks in the heading's
@@ -222,7 +222,7 @@ class Cand:
     size: int                       # bytes, from the expected object's symbol
     asm: AsmInfo
     blocked: list = dataclasses.field(default_factory=list)     # reasons; empty = matchable now
-    hard: str = ""                  # the docs/hard.md heading that logs it; empty = not logged
+    hard: str = ""                  # the docs/hard*.md heading that logs it; empty = not logged
     callers: int = 0
     callee_frac: float = 1.0
     game_callees: int = 0
@@ -353,18 +353,25 @@ def parse_hard(text):
     return entries
 
 
+def hard_docs(project):
+    """[Path] of a checkout's hard-function logs: docs/hard.md, then the split docs/hard-*.md in name order (those that exist)."""
+    docs = Path(project) / "docs"
+    return [p for p in [docs / Path(HARD_DOC).name, *sorted(docs.glob("hard-*.md"))] if p.is_file()]
+
+
 def load_hard(project):
-    """The parsed docs/hard.md of a checkout ([] if there is none)."""
-    path = Path(project) / HARD_DOC
-    return parse_hard(path.read_text(errors="surrogateescape")) if path.is_file() else []
+    """[(function, C file or None, heading, log file)] of a checkout's docs/hard.md and docs/hard-*.md ([] if none)."""
+    return [(*e, f"docs/{p.name}") for p in hard_docs(project)
+            for e in parse_hard(p.read_text(errors="surrogateescape"))]
 
 
 def apply_hard(cands, entries):
-    """Set `hard` on the candidates that a docs/hard.md heading names (in its C file, if it gives one)."""
+    """Set `hard` on the candidates that a hard-log heading names (in its C file, if it gives one). `entries` are
+    load_hard's (or parse_hard's, which are taken to come from docs/hard.md)."""
     for c in cands:
-        for name, source, heading in entries:
+        for name, source, heading, *doc in entries:
             if name == c.name and source in (None, c.source):
-                c.hard = f"logged in {HARD_DOC}: {heading}"
+                c.hard = f"logged in {doc[0] if doc else HARD_DOC}: {heading}"
                 break
 
 

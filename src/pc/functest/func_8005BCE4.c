@@ -577,7 +577,7 @@ void functest_func_8005BCE4(void) {
             FT_CHECK(bad > 0);
         } else {
             if (bad != 0) {
-                fprintf(stderr, "func_8005BCE4: flawed lifetime %u differs on a valid overlay run (the claim of docs/hard.md is pinned)\n", fl);
+                fprintf(stderr, "func_8005BCE4: flawed lifetime %u differs on a valid overlay run (the claim of docs/hard-ptrorder.md is pinned)\n", fl);
             }
             FT_CHECK(bad == 0);
         }

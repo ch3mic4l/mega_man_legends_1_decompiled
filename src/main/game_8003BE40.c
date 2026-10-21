@@ -631,7 +631,7 @@ void func_8003CBF8(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003CD4C.c. */
+/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003CD4C.c. */
 void func_8003D124(u8 *rec, s16 idx);
 
 /* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
@@ -749,7 +749,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003D124.c. */
+/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003D124.c. */
 /* The turn-by-buttons step of an actor record: the row idx (8 bytes each from +0x148) holds a button mask and a select mask; when the held buttons (+0x11C) meet part of the mask
  * (some but not all of it) the halfword +0x48 becomes -0x140 (a select button held) or +0x140, and, unless the held buttons meet +0x128 | +0x12A, +0xB4 becomes 0x40 / -0x40; else
  * +0x48 = 0. Then func_80041E90(rec, +0x44, 0, +0x48). */
@@ -788,7 +788,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D124);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003D6DC.c (pc_functest); not matched (docs/hard.md): 23 differing lines, 216 B against 248 B (cc1 merges the two arms that
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003D6DC.c (pc_functest); not matched (docs/hard-ptrorder.md): 23 differing lines, 216 B against 248 B (cc1 merges the two arms that
  * set 0xD and drops the test of w & held). */
 /* An action handler of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1 and clears the halfword +0xB6 and the byte +0x44D. It picks the turn step (2, 0x20 when the pad word
  * +0x11C shares a bit with +0x134, else 4, 0x48) and the animation: 0x40 / 0x60 (bit 0x80 of +0x174) when one of the bits 0xC0 of +0x174 is set, else 0 when +0x11C holds both words +0x128 and +0x12A, else 0xD.
@@ -921,7 +921,7 @@ void func_8003D960(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003DA34.c. */
+/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003DA34.c. */
 void func_8003E068(u8 *rec, s16 idx);
 
 /* One step of the scripted action of a player record by its phase byte +0xA (the action +9 is the one func_8003E068 sets to 8 with phase 6 when the feet leave the ground).
@@ -1004,7 +1004,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DA34);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 1,036 B in the asm, over the 1,000 B line, so no match attempt (docs/hard.md); equivalence test: src/pc/functest/func_8003DC5C.c. */
+/* FUNCTIONAL: 1,036 B in the asm, over the 1,000 B line, so no match attempt (docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003DC5C.c. */
 void func_8003E068(u8 *rec, s16 idx);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
@@ -1696,7 +1696,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EEC0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F188.c (pc_functest); not matched (docs/hard.md): 8 differing lines of 39 (the prologue order of the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F188.c (pc_functest); not matched (docs/hard-ptrorder.md): 8 differing lines of 39 (the prologue order of the
  * abs test and the missing `move a0,s0` before the first call). */
 /* The heading +0x56 turns towards the bearing +0x10A: a turn `turn` (the heading minus the bearing, -0x800..0x800) of less than 0x80 either way snaps to it (+0xB4 = 0), else the
  * heading moves by 0x80 against the sign of `turn` (+0xB4 = -0x80 or 0x80, added to +0x56). With `flag` the animation call func_80041DDC(rec, 0, ...) (snapped: 0, else 0xD). */
@@ -1914,7 +1914,7 @@ clear:
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F97C.c (pc_functest); not matched (docs/hard.md). */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F97C.c (pc_functest); not matched (docs/hard-ptrorder.md). */
 #define H16(o) (*(u16 *)(rec + (o)))
 
 s32 func_800406DC(u8 *rec);
@@ -2951,7 +2951,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800414F0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8004174C.c. */
+/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8004174C.c. */
 extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute addressing */
 s32 func_8005D8C4(s32 arg0);
 s32 func_8005D938(void);

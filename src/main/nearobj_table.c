@@ -9,7 +9,7 @@ extern s32 D_800988E0, D_80098798; /* -G0 file: reached by lui/lw per access, no
  * `a` (loaded as two words before any store), the flags halfword (b >> 2) | c | d, the link word (e << 24) | (the PS1 address f & 0x7FFFFF) | h and
  * the word g in D_800A32E0[n]. The word at f + 4, read after those stores, is ANDed with the mask D_80098798, loses its low byte when bit 7 is set,
  * and is stored with i ORed in (after the count's increment); then for each of the 24 top bits that are set (bit 31 - k) the 8 bytes at `a`, read again,
- * are stored at the object D_800BE478[k] + 0xBC. Returns 1. MATCHING at -G0 (docs/hard.md); its pc_functest test stays as the equivalence test. */
+ * are stored at the object D_800BE478[k] + 0xBC. Returns 1. MATCHING at -G0 (docs/hard-ptrorder.md); its pc_functest test stays as the equivalence test. */
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
     u32 n = D_800988E0;
     NearRec *r;
@@ -56,7 +56,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * D_80098798 and stored with i ORed in (after the count's increment by 2); then for each of the 24 top bits that are set (bit 31 - k) the midpoint of the
  * three halfwords at a and a2 (each sum >> 1, arithmetic; read again every time) is stored as the 8 bytes m[0..3] at the object D_800BE478[k] + 0xBC. The
  * fourth halfword m[3] is never written (the original copies the stack slot as it is: stack residue, PS1_RESIDUE zeroes it on the host only).
- * MATCHING at -G0 (docs/hard.md); its pc_functest test stays as the equivalence test. */
+ * MATCHING at -G0 (docs/hard-ptrorder.md); its pc_functest test stays as the equivalence test. */
 s32 func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
     u32 n = D_800988E0;
     NearRec *r;
