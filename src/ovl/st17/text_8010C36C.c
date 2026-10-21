@@ -795,7 +795,43 @@ void func_8010E514(StgRec *arg0, StgPoints *arg1) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E660);
+void Cd_enqueue_2(s32, s32, s32);
+void func_80053AA4(s32);
+extern u32 D_80098A58;
+extern s8 D_8011BED0[];
+
+void func_8010E660(StgRec *arg0, StgPoints *arg1) {
+    switch (arg0->f0B) {
+    case 0:
+        if (arg1->f141 == 0x7F) {
+            arg0->f0B = 3;
+            return;
+        }
+        for (arg1->f13F = 0; arg1->f13F < 7; arg1->f13F++) {
+            if (((arg1->f140 >> arg1->f13F) & 1) && !((arg1->f141 >> arg1->f13F) & 1)) {
+                arg0->f0B = 1;
+                return;
+            }
+        }
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x800000)) {
+            func_80053A08(4, D_8011BED0[arg1->f13F]);
+            arg1->f141 |= 1 << arg1->f13F;
+            arg0->f0B = 2;
+        } else if ((arg1->f141 >> arg1->f13F) & 1) {
+            func_80053AA4(4);
+            Cd_enqueue_2(0, 1, 0);
+            arg0->f0B = 0;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x800000)) {
+            arg0->f0B = 0;
+        }
+        break;
+    }
+}
 
 void func_8010E7F8(StgRec *arg0, s32 *arg1) {
     s16 t = *(s16 *)((u8 *)arg1 + 0x18); /* PS1-layout */
@@ -2719,11 +2755,8 @@ void func_80114EC4(StgFx *arg0) {
     PS1_FN(StgFxFn, D_8011C63C[arg0->f3])(arg0);
 }
 
-void Cd_enqueue_2(s32, s32, s32);
 void func_8001B2F0(s16 arg0);
 void func_800423A0(u8 *);
-void func_80053AA4(s32);
-extern u32 D_80098A58;
 extern s8 D_800C1B10;
 extern s8 D_800C1B11;
 
