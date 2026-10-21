@@ -330,7 +330,7 @@ void func_80105974(StgRec *arg0) {
         arg0->fAC = 7;
         s->f4 = 9;
         /* the table byte is read into a local before the flag store: written straight into s->f8 after the flag clear, the original's load order is lost */
-        step = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[0xA];
+        step = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[0xA]; /* PS1-layout: descriptor byte +0xA */
         s->flags &= 0xFFDF;
         s->f8 = step;
         /* fall through */
@@ -420,6 +420,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010602C);
 typedef struct StgInitRow {
     s16 x, y, z, yaw, f44, f1D8, amp, period; /* 16 bytes, indexed by the record's byte +3 */
 } StgInitRow;
+PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 

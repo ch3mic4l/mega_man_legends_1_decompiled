@@ -284,6 +284,7 @@ void func_8010141C(TitleCtl *c) {
     StgRec *b;
 
     if (c->f10 == 0) {
+        /* c->obj is re-read for each store, as in the original; caching it shrinks the function (112 -> 100 bytes) */
         PS1_P(StgRec, c->f28)->f00 |= 2;
         PS1_P(StgRec, c->obj)->f09 = 3;
         PS1_P(StgRec, c->obj)->state = 0;
@@ -419,6 +420,7 @@ void func_80101794(TitleCtl *c) {
     StgRec *t;
 
     if (c->f10 == 0x3C) {
+        /* c->obj and c->f34 are re-read, as in the original; caching the pointer or reusing t for the last store shrinks the function (84 -> 76 bytes) */
         PS1_P(StgRec, c->obj)->f09 = 0xB;
         PS1_P(StgRec, c->obj)->state = 0;
         t = PS1_P(StgRec, c->f34);
@@ -516,6 +518,7 @@ void func_80101DE4(TitleCtl *c) {
     StgFx *fx;
 
     if (c->f10 == 0) {
+        /* c->f28 and c->obj are re-read for every store, as in the original; caching either pointer shrinks the function (268 -> 260 / 252 bytes) */
         PS1_P(StgRec, c->f28)->f09 = 0;
         PS1_P(StgRec, c->f28)->state = 0;
         PS1_P(StgRec, c->obj)->f09 = 0;
@@ -546,6 +549,7 @@ void func_8002EE90(s32 a, s32 b);
 
 void func_80101EF0(TitleCtl *c) {
     if (c->f10 == 0) {
+        /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
         PS1_P(StgRec, c->f28)->f09 = 2;
         PS1_P(StgRec, c->f28)->state = 0;
         *((u8 *)PS1_P(StgRec, c->f28) + 0x128) = 0xD; /* PS1-layout */
