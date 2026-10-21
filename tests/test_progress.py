@@ -113,6 +113,22 @@ def test_a_prototype_with_a_gnu_trailer_does_not_take_the_next_definition(tmp_pa
     assert classify(tmp_path, text) == {"real": "matching"}
 
 
+@pytest.mark.parametrize("spec", ["static inline", "inline static", "static __inline__", "__inline static",
+                                  "static __inline", "static inline __attribute__((unused))"])
+def test_a_static_inline_helper_is_no_function(tmp_path, spec):
+    text = f"{spec} int helper(int a) {{ return a + 1; }}\nvoid real(void) {{ helper(1); }}\n"
+    assert classify(tmp_path, text) == {"real": "matching"}
+
+
+def test_a_static_inline_helper_leaves_its_neighbours_and_old_style_definitions_alone(tmp_path):
+    text = ("static inline int h(int a) { if (a) { return 1; } return 0; }\n"
+            "int kr(a)\nint a;\n{ return a; }\n"
+            "static inline int h2(a)\nint a;\n{ return a; }\n"
+            "static int plain_static(void) { return 0; }\n"
+            "int inline_in_name(void) { return 0; }\n")
+    assert classify(tmp_path, text) == {"kr": "matching", "plain_static": "matching", "inline_in_name": "matching"}
+
+
 def test_include_asm_inside_a_non_matching_block(tmp_path):
     # the asm only exists in the PC build: the matching build has no such function at all
     assert classify(tmp_path, '#ifdef NON_MATCHING\nINCLUDE_ASM("d", f);\n#endif\n') == {}
@@ -272,6 +288,13 @@ def test_a_function_not_in_the_original_is_a_warning(tmp_path):
     warned = []
     got = progress.measure_unit(tmp_path, unit, warned.append, CPP)
     assert set(got) == {"f_a", "f_b"} and len(warned) == 1 and "helper" in warned[0]
+
+
+@needs_as
+def test_a_static_inline_helper_is_not_warned_about(tmp_path):
+    unit = project(tmp_path, 'INCLUDE_ASM("d", f_a);\nINCLUDE_ASM("d", f_b);\nstatic inline int helper(void) { return 0; }\n')
+    warned = []
+    assert set(progress.measure_unit(tmp_path, unit, warned.append, CPP)) == {"f_a", "f_b"} and warned == []
 
 
 def test_totals_add_functions_and_bytes_per_category_and_tier():

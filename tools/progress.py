@@ -43,6 +43,8 @@ TIERS = ("asm", "functional", "matching")
 CATEGORIES = ("main", "logo", "ovl-stage", "ovl-shl", "ovl-sup")
 LINEMARKER_RE = re.compile(r'# \d+ "([^"]*)"')
 ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
+STATIC_RE = re.compile(r"\bstatic\b")
+INLINE_RE = re.compile(r"\b(?:inline|__inline|__inline__)\b")
 ASM_STMT_RE = re.compile(r"\s*__asm__\s*\(.*# mml-include-asm (\w+)")
 HACK_PREFIX = "__maspsx_include_asm_hack_"
 # An old-style (K&R) definition header: `type name(a, b, c)` followed by the parameter declarations. Seen at the
@@ -92,10 +94,11 @@ def top_level(text):
     """(c_functions, asm_functions) of preprocessed C: names defined in C at file scope, and names spliced
     by INCLUDE_ASM (whose expansion carries the `# mml-include-asm NAME` marker, include/include_asm.h:
     a file-scope `__asm__(...)`, or a `__maspsx_include_asm_hack_NAME` wrapper function). The wrapper form of
-    `INCLUDE_RODATA` (`# mml-include-rodata NAME`) is rodata only and counts as no function."""
+    `INCLUDE_RODATA` (`# mml-include-rodata NAME`) is rodata only and counts as no function. A `static inline` definition (any specifier order) is a helper
+    of the C, not a function of the original: it is left out."""
     c_funcs, asm_funcs = [], []
     stmt, depth, paren, i, n = [], 0, 0, 0, len(text)
-    is_func, body_start, kr_name = False, 0, None
+    is_func, body_start, kr_name, helper = False, 0, None, False
     while i < n:
         ch = text[i]
         if ch in "\"'":
@@ -129,6 +132,7 @@ def top_level(text):
             if ch == "{" and paren == 0:
                 header = "".join(stmt)
                 is_func = "(" in header and "=" not in re.sub(r"\([^()]*\)", "", header)
+                helper = is_func and STATIC_RE.search(header) is not None and INLINE_RE.search(header) is not None
                 if is_func and kr_name is not None:
                     stmt = [kr_name]
                 elif is_func:
@@ -157,9 +161,9 @@ def top_level(text):
                             raise ScanError(f"{name} has no include-asm marker (include/include_asm.h changed?)")
                         else:
                             asm_funcs.append(base)
-                    else:
-                        c_funcs.append(name)
-                    stmt, is_func, kr_name = [], False, None
+                    elif not helper:
+                        c_funcs.append(name)    # (a `static inline` helper is no function of the original)
+                    stmt, is_func, kr_name, helper = [], False, None, False
         i += 1
     return c_funcs, asm_funcs
 
