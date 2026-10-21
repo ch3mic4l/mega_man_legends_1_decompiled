@@ -1388,11 +1388,54 @@ s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     return r;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030934);
+void func_80030968(u8 *obj, PL_WORK *tgt, s16 a2, s16 a3, s16 a4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030968);
+void func_80030934(u8 *obj, u8 *tgt, s16 a2, s16 a3) {
+    func_80030968(obj, (PL_WORK *)tgt, a2, a3, 0x100);
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_800309E0);
+void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s16 spd, s16 cap, s16 lead);
+
+void func_80030968(u8 *obj, PL_WORK *tgt, s16 a2, s16 a3, s16 a4) {
+    func_800309E0((s16 *)(obj + 0x14), (s16 *)((u8 *)tgt + 0xC4), (s16 *)(obj + 0x44), (s16 *)((u8 *)tgt + 0xCA), a2, a3, a4); /* PS1-layout */
+    *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
+    *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
+    *(s16 *)(obj + 0x4E) = a4; /* PS1-layout */
+}
+
+void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s16 spd, s16 cap, s16 lead) {
+    VECTOR d;
+    VECTOR v;
+    s32 dist;
+    s32 flat;
+
+    d.vx = to[0] - from[0];
+    d.vy = to[1] - from[1];
+    d.vz = to[2] - from[2];
+    dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+    flat = SquareRoot0(d.vx * d.vx + d.vz * d.vz);
+    if (cap != 0 && !(flat < cap)) {
+        flat = cap;
+    }
+    if (dist != 0 && spd != 0) {
+        v.vx = (s32)((u32)(spd * d.vx) << 8) / dist;
+        if (flat != 0) {
+            v.vy = (spd * (d.vy << 8)) / flat - (lead * (flat >> 1)) / spd;
+        } else {
+            v.vy = spd * (d.vy << 8);
+        }
+        v.vz = (s32)((u32)(spd * d.vz) << 8) / dist;
+        vel[0] = v.vx;
+        vel[1] = v.vy;
+        vel[2] = v.vz;
+        *steps = dist / spd;
+    } else {
+        vel[0] = 0;
+        vel[1] = 0;
+        vel[2] = 0;
+        *steps = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CB8);
 
