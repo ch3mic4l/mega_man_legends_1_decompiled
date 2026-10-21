@@ -371,7 +371,42 @@ void func_8010ACE8(StgRec *arg0) {
     func_8003187C((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010AD08);
+/* A waiting state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 0, +0x4E8 = 0 and the counter +0x4E4 = 0xF.
+ * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
+ * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1. */
+void func_8010AD08(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    s16 count;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 0;
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        *(u16 *)(g + 4) = 0xF; /* PS1-layout */
+    case 1:
+        if ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
+            if (*(u32 *)(g + 0x14) & 0xFFFFFF) { /* PS1-layout */
+                goto leave;
+            }
+            count = *(s16 *)(g + 4); /* PS1-layout */
+            if (count < 0) {
+                if ((u32)obj->f80 <= 0x3BD07) {
+                leave:
+                    obj->f09 = 0xA;
+                    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                    break;
+                }
+            } else {
+                *(u16 *)(g + 4) = count - 1; /* PS1-layout */
+            }
+            if (*(u16 *)g & 0x10) {
+                *(u16 *)g |= 1;
+            }
+        }
+        break;
+    }
+}
 
 /* A state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 and 1 are one run): phase 0 sets the animation 1, picks the counters +0x4E4 and +0x4E6
  * (10, or 5 when bit 0 of the random halfword +0x4E2 is set: the "fast" flag), the turn step +0x51A (-0x200, or 0x200 by bit 1 of it, doubled when bit 0 is set) and clears +0x4E8;
