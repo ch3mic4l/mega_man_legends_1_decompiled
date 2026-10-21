@@ -720,9 +720,35 @@ void func_801017C8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101814);
+void func_80101814(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 8, 0);
+        arg0->state = arg0->state + 1;
+        break;
+    case 1:
+        if (*PS1_P(u8, arg0->f98) == 4) {
+            func_800322A8((u8 *)arg0, 9, 0);
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101898);
+void func_80101898(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 0xA, 0);
+        arg0->state = arg0->state + 1;
+        break;
+    case 1:
+        if (*PS1_P(u8, arg0->f98) == 0x1F) {
+            func_800322A8((u8 *)arg0, 0xB, 0);
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    }
+}
 
 void func_801013DC(StgRec *);
 extern u32 D_80102E88[];
@@ -835,7 +861,22 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
+void func_80101DF8(StgRec *arg0) {
+    s32 i;
+    s32 c;
+
+    func_8002F9C4((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E */
+    func_800322A8((u8 *)arg0, 0, 0);
+    c = 0x4210; /* the constant in a local: the plain store in the loop loads it after the counter (6 lines off) */
+    for (i = 5; i >= 0; i--) {
+        arg0->f180[i].pad = c;
+    }
+    *(u16 *)((u8 *)arg0 + 0xE) = 0; /* PS1-layout: the halfword over f0E and f0F */
+    arg0->f180[3].pad |= 0x8000;
+    arg0->f08++;
+}
 
 void func_80101E80(StgRec *arg0) {
     u8 t;
@@ -866,14 +907,12 @@ void func_80101F3C(StgRec *arg0) {
     }
 }
 
-void func_80101DF8(void);
-
 void func_80101FA4(ObjHdr *h) {
     MATRIX m;
     MATRIX m2;
 
     if (((StgRec *)h)->f08 == 0) {
-        func_80101DF8();
+        func_80101DF8((StgRec *)h);
     }
     func_80101F3C((StgRec *)h);
     *(u16 *)((u8 *)h + 0xE) += 4; /* PS1-layout: the halfword over f0E and f0F */
