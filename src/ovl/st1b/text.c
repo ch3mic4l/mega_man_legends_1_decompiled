@@ -70,29 +70,28 @@ void func_8010026C(StgRec *arg0) {
     }
 }
 
-extern s32 D_800B55D8, D_800B55DC, D_800B55E0;
-extern u16 D_800B55E8;
-extern s16 D_800B55EA, D_800B55EC, D_800B55F0;
-extern u16 D_800B55F2;
-extern s16 D_800B55F4;
 extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 
 void func_80100378(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 px, py, pz;
 
     if (func_80042238(D_800B51B0) != 0) {
         pl->kind = 3;
         pl->f09 = 1;
-        D_800B55F2 = 0xB2C;
+        pl->savedRot.y = 0xB2C;
         pl->fBD |= 0x10; /* store order kept for the match: the read-modify-write sits before the two zero stores */
-        D_800B55F0 = 0;
-        D_800B55F4 = 0;
-        D_800B55E8 = pl->pos.x;
-        D_800B55EA = pl->pos.y;
-        D_800B55EC = pl->pos.z;
-        D_800B55D8 = (u32)(u16)pl->pos.x << 0x10;
-        D_800B55DC = (u32)(u16)pl->pos.y << 0x10;
-        D_800B55E0 = (u32)(u16)pl->pos.z << 0x10;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        px = (u16)pl->pos.x;
+        pl->savedPos.x = px;
+        py = (u16)pl->pos.y;
+        pl->savedPos.y = py;
+        pz = (u16)pl->pos.z;
+        pl->savedPos.z = pz;
+        pl->savedFix.x = (u32)px << 0x10;
+        pl->savedFix.y = (u32)py << 0x10;
+        pl->savedFix.z = (u32)pz << 0x10;
         func_8001E6C0(0, 0, 0);
         D_800BC740 = 0xFFEE0000;
         D_800BC744 = 0xFF690000;
