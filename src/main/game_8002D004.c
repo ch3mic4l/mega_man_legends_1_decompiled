@@ -1406,7 +1406,7 @@ void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
     s16 cap = cap_;
     s16 lead = lead_;
-    func_800309E0((s16 *)(obj + 0x14), (s16 *)((u8 *)tgt + 0xC4), (s16 *)(obj + 0x44), (s16 *)((u8 *)tgt + 0xCA), speed, cap, lead); /* PS1-layout */
+    func_800309E0((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
     *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
     *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
     *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
@@ -1439,9 +1439,9 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
     if (dist != 0 && speed != 0) {
         v.vx = (s32)((u32)(speed * d.vx) << 8) / dist;
         if (flat != 0) {
-            v.vy = (speed * (d.vy << 8)) / flat - (lead * (flat >> 1)) / speed;
+            v.vy = (speed * (s32)((u32)d.vy << 8)) / flat - (lead * (flat >> 1)) / speed;
         } else {
-            v.vy = speed * (d.vy << 8);
+            v.vy = speed * (s32)((u32)d.vy << 8);
         }
         v.vz = (s32)((u32)(speed * d.vz) << 8) / dist;
         vel[0] = v.vx;
