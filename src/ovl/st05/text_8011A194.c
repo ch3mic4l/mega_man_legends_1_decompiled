@@ -397,9 +397,7 @@ void func_801100BC(u8 *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
-typedef void StgFnS(StgRec *, u8 *, u8 *);
 s32 func_80048E6C(u8 *);
-void func_8011049C(StgRec *arg0, s32 arg1, u8 *arg2);
 typedef struct {
     u16 f00;
     s32 f04;
@@ -408,8 +406,10 @@ typedef struct {
     u16 f0C;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
+typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
+void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, s32 arg1, u8 *arg2);
 void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);

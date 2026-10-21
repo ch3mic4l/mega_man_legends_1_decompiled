@@ -457,17 +457,40 @@ void func_80110344(StgRec *r) {
     }
 }
 
-extern u32 D_80131344[];
-typedef void StgFnS(StgRec *, u8 *, u8 *);
+/* A counter record: a halfword step (f00), a 16.16 accumulator (f04) and two halfwords (f08, f0A) and a halfword (f0C). */
+typedef struct {
+    u16 f00;
+    s32 f04;
+    u16 f08;
+    u16 f0A;
+    u16 f0C;
+} StgCnt;
+PS1_LAYOUT(StgCnt, 0x10);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_801103D8);
+extern u32 D_80131344[];
+typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
+
+extern u8 D_800C4C48[];
+
+/* Per-frame step of a stage object with a mode handler table (D_80131344, indexed by the byte at +0x08), the sibling of func_80110850: copies the position (+0x14), the fixed-point
+ * position (+0x1C) and the heading (+0x54) to their previous-frame copies, calls the mode's handler with the scene record (D_800C4C48) and the group at +0x348, and queues a shadow
+ * (func_8002C8CC, 0x100, 0x200). Called through the object call table by func_80016FD4. */
+void func_801103D8(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFnS, D_80131344[obj->f08])(obj, (StgRec *)D_800C4C48, (StgCnt *)((u8 *)obj + 0x348)); /* PS1-layout: the group at +0x348 seen as a counter record */
+    func_8002C8CC((u8 *)obj, 0x100, 0x200, 0);
+}
 
 void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
-void func_8011049C(StgRec *arg0, s32 arg1, u8 *arg2) {
-    u16 temp_v1;
+void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
+    u32 temp_v1;
 
     arg0->f00 |= 2;
     func_8002F9C4((u8 *) arg0, 0);
@@ -481,18 +504,8 @@ void func_8011049C(StgRec *arg0, s32 arg1, u8 *arg2) {
     ((u32 *) arg2)[1] = 0x88000;
     *(u16 *) arg2 = 0;
     func_800322A8((u8 *) arg0, 0, 0);
-    arg0->f08 = (u8) (arg0->f08 + 1);
+    arg0->f08 = arg0->f08 + 1;
 }
-
-/* A counter record: a halfword step (f00), a 16.16 accumulator (f04) and two halfwords (f08, f0A) and a halfword (f0C). */
-typedef struct {
-    u16 f00;
-    s32 f04;
-    u16 f08;
-    u16 f0A;
-    u16 f0C;
-} StgCnt;
-PS1_LAYOUT(StgCnt, 0x10);
 
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     s32 temp_v1;
@@ -523,18 +536,18 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011070C);
 
 void func_80032488(void *rec);
 
-void func_801107D8(StgRec *arg0, s32 arg1, u8 *arg2) {
-    u16 temp_v0;
+void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
+    u32 temp_v0;
     s32 temp_v1;
 
-    temp_v1 = *(s16 *)(arg2 + 6);
-    *(u16 *)((u8 *)arg0 + 0x16) = (u16) (*(u16 *)((u8 *)arg0 + 0x16) - temp_v1);
-    arg0->f20 = (s32) (arg0->f20 - *(s32 *)(arg2 + 4));
+    temp_v1 = *(s16 *)((u8 *)arg2 + 6); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x16) = *(u16 *)((u8 *)arg0 + 0x16) - temp_v1; /* PS1-layout */
+    arg0->f20 = (s32) (arg0->f20 - arg2->f04);
     temp_v0 = *(u16 *)arg2 + 1;
     *(u16 *)arg2 = temp_v0;
     if ((s16) temp_v0 == 5) {
         *(u16 *)arg2 = 0U;
-        *(s32 *)(arg2 + 4) = (s32) (*(s32 *)(arg2 + 4) + 0x8000);
+        arg2->f04 = (s32) (arg2->f04 + 0x8000);
     }
     func_80032488(arg0);
 }
