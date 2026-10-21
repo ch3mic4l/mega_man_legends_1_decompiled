@@ -34,11 +34,108 @@ void func_8010093C(StgRec *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
 void func_80101D10(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80101E74);
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102038);
-
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
+void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
+    u8 *arg0 = (u8 *)rec;
+    u8 *arg1 = (u8 *)tab;
+    u8 i; /* matching: byte-sized i, j and n, like func_801021F4 */
+    u8 j;
+    u8 n;
+    u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 5 lines of the listing and shrinks the function from 452 to 448 bytes */
+    u8 *e;
+
+    on = 0;
+    for (i = 0; i < 6; i++) {
+        arg1[0] = (i < 3) ? 1 : 2; /* PS1-layout */
+        switch (i) {
+        case 0:
+            on = arg0[0xC] & 1; /* PS1-layout */
+            break;
+        case 1:
+            on = (arg0[0xC] >> 1) & 1; /* PS1-layout */
+            break;
+        case 2:
+            on = (arg0[0xC] >> 2) & 1; /* PS1-layout */
+            break;
+        case 3:
+            on = arg0[0xD] & 1; /* PS1-layout */
+            break;
+        case 4:
+            on = (arg0[0xD] >> 1) & 1; /* PS1-layout */
+            break;
+        case 5:
+            on = (arg0[0xD] >> 2) & 1; /* PS1-layout */
+            break;
+        }
+        if (on) {
+            n = (arg1 + i)[4] >> 3; /* PS1-layout */
+            for (j = 0; j < n; j++) {
+                func_801022BC(arg1, i, j);
+            }
+            if ((arg1 + i)[4] < 0x40) { /* PS1-layout */
+                (arg1 + i)[4]++;
+            }
+        } else if ((arg1 + i)[4] >= 8) { /* PS1-layout */
+            (arg1 + i)[4] = 7;
+            for (j = 0; j < 8; j++) {
+                e = arg1 + ((i << 7) + 0x14) + (j << 4); /* PS1-layout */
+                e[4] = 0; /* PS1-layout */
+                e[5] = 0; /* PS1-layout */
+                *(u16 *)(e + 6) = 0; /* PS1-layout */
+            }
+        }
+    }
+}
+
+void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
+    u8 i; /* matching: byte-sized i, j and n, like func_801021F4 */
+    u8 j;
+    u8 n;
+    u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 31 lines of the listing and shrinks the function from 444 to 440 bytes */
+    u8 *e;
+
+    on = 0;
+    for (i = 0; i < ((u8 *)arg1)[3]; i++) { /* PS1-layout */
+        switch (i) {
+        case 0:
+            on = ((u8 *)arg0)[0xC] & 1; /* PS1-layout */
+            break;
+        case 1:
+            on = (((u8 *)arg0)[0xC] >> 1) & 1; /* PS1-layout */
+            break;
+        case 2:
+            on = (((u8 *)arg0)[0xC] >> 2) & 1; /* PS1-layout */
+            break;
+        case 3:
+            on = (((u8 *)arg0)[0xC] >> 3) & 1; /* PS1-layout */
+            break;
+        case 4:
+            on = (((u8 *)arg0)[0xC] >> 4) & 1; /* PS1-layout */
+            break;
+        case 5:
+            on = (((u8 *)arg0)[0xC] >> 5) & 1; /* PS1-layout */
+            break;
+        }
+        if (on) {
+            n = (((u8 *)arg1) + i)[4] >> 3; /* PS1-layout */
+            for (j = 0; j < n; j++) {
+                func_801022BC(((u8 *)arg1), i, j);
+            }
+            if ((((u8 *)arg1) + i)[4] < 0x40) { /* PS1-layout */
+                (((u8 *)arg1) + i)[4]++;
+            }
+        } else if ((((u8 *)arg1) + i)[4] >= 8) { /* PS1-layout */
+            (((u8 *)arg1) + i)[4] = 7;
+            for (j = 0; j < 8; j++) {
+                e = ((u8 *)arg1) + ((i << 7) + 0x14) + (j << 4); /* PS1-layout */
+                e[4] = 0; /* PS1-layout */
+                e[5] = 0; /* PS1-layout */
+                *(u16 *)(e + 6) = 0; /* PS1-layout */
+            }
+        }
+    }
+}
+
 void func_801021F4(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
     u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
     u8 j;
@@ -206,7 +303,29 @@ void func_80102974(u8 *h, s32 arg1) {
     packet[6] = w;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102A44);
+void func_80102A44(u8 *h, s32 arg1) {
+    StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
+    u32 id;
+    u32 e;
+    u32 *packet;
+    u32 w;
+
+    if (p->phase < 2) {
+        id = D_8011AF44[p->life >> 2];
+        packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        packet[1] = arg1 - p->step * 0x10101;
+        packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+        e = p->fE;
+        packet[3] = id | 0x3D480000;
+        packet[5] = (id + 0x1F) | 0x2E0000;
+        packet[7] = id | 0x1F00;
+        packet[9] = (id + 0x1F) | 0x1F00;
+        packet[4] = e;
+        w = (u16)p->f8; /* codegen: the unsigned halfword read (lhu); without the cast one line of the listing differs, as in func_80102974 */
+        packet[8] = 8;
+        packet[6] = w;
+    }
+}
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80032304(u8 *, s32, s32);
