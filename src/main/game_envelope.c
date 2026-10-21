@@ -280,7 +280,20 @@ void func_80068AB0(StateRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068B3C);
+/* While the record is idle: calls func_800680BC(0), sets the flag bits 0 and 1 of the sub-record at +0x24 and clears the flag bit 1 of the ones at +0x28 and
+ * +0x2C (through an `s32` temporary, as in func_8006890C). */
+void func_80068B3C(StateRec *rec) {
+    StateSub *sub;
+
+    if (rec->busy == 0) {
+        func_800680BC(0);
+        PS1_P(StateSub, rec->sub24)->b0 |= 3;
+        sub = PS1_P(StateSub, rec->sub28);
+        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub = PS1_P(StateSub, rec->sub2C);
+        { s32 f = sub->b0; sub->b0 = f & ~2; }
+    }
+}
 
 /* Sets the state byte +0xA of the sub-record at +0x24 to 2, while the record is idle. */
 void func_80068BC0(StateRec *rec) {
