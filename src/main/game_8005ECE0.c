@@ -1245,9 +1245,7 @@ void func_80061304(u8 *base, s32 i, s32 j) {
     elem_j[0x454] = saved;
 }
 
-extern u8 D_800B56AC, D_800B56AD, D_800B56AE, D_800B56AF;
-
-/* Rebuilds the four stat bytes at player record + 0x4FC..0x4FF (signed, each capped at 7 at the end): clears the four bytes D_800B56AC..D_800B56AF, then for each player (two, or three when
+/* Rebuilds the four stat bytes at player record + 0x4FC..0x4FF (signed, each capped at 7 at the end): clears the four bytes (f4FC..f4FF), then for each player (two, or three when
  * scene flag 0x526 is set) whose byte at player record + 0x450 + n is not 0 adds the row (that byte minus 1) of the 8-byte table at 0x8008FE60, its bytes +4 to +7, into them. The
  * list byte is the entry that is picked (see func_8006147C); what the four stats are is not identified, so the name stays. */
 void func_80061320(void) {
@@ -1255,10 +1253,10 @@ void func_80061320(void) {
     s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
     s32 n;
 
-    D_800B56AC = 0;
-    D_800B56AD = 0;
-    D_800B56AE = 0;
-    D_800B56AF = 0;
+    ((PL_WORK *)D_800B51B0)->f4FC = 0;
+    ((PL_WORK *)D_800B51B0)->f4FD = 0;
+    ((PL_WORK *)D_800B51B0)->f4FE = 0;
+    ((PL_WORK *)D_800B51B0)->f4FF = 0;
     for (n = 0; n < count; n++) {
         s32 entry = ((u8 *)pl + n)[0x450]; /* PS1-layout: the picked entry of player n */
 
