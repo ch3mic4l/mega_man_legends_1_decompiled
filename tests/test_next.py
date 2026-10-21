@@ -610,6 +610,28 @@ def test_load_hard_reads_the_project_file_and_tolerates_its_absence(tmp_path):
         "func_80011010", "func_80011030", "func_80011040"]
 
 
+def test_load_hard_also_reads_the_split_files(tmp_path):
+    write_project_hard(tmp_path, HARD_MD)
+    (tmp_path / "docs/hard-zz.md").write_text("### func_80012000 (`src/main/game.c`, split)\n```\n### func_80012001\n```\n")
+    (tmp_path / "docs/hard-aa.md").write_text("### func_80013000\n")
+    (tmp_path / "docs/hardly.md").write_text("### func_80014000\n")           # not hard-*.md
+    got = nxt.load_hard(tmp_path)
+    assert [(e[0], e[3]) for e in got] == [
+        ("func_80011010", "docs/hard.md"), ("func_80011030", "docs/hard.md"), ("func_80011040", "docs/hard.md"),
+        ("func_80013000", "docs/hard-aa.md"), ("func_80012000", "docs/hard-zz.md")]
+    split, plain, main_ = cand("func_80012000"), cand("func_80012001"), cand("func_80011010")
+    nxt.apply_hard([split, plain, main_], got)
+    assert split.hard.startswith("logged in docs/hard-zz.md: func_80012000")
+    assert main_.hard.startswith("logged in docs/hard.md: ")
+    assert not plain.hard                                                       # fenced in the split file
+
+
+def test_load_hard_works_with_only_split_files(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/hard-x.md").write_text("### func_80015000\n")
+    assert [e[0] for e in nxt.load_hard(tmp_path)] == ["func_80015000"]
+
+
 # --- output -----------------------------------------------------------------------------------------------------
 
 def test_table_and_json_carry_names_sizes_scores_and_blocked_marks():
@@ -692,7 +714,7 @@ def test_cli_exit_codes_and_json(capsys):
 
 @needs_project
 def test_real_logo_hard_functions_are_left_out_and_listed_with_all():
-    logged = {n for n, _, _ in nxt.load_hard(ROOT) if n.startswith("func_800")}
+    logged = {n for n, *_ in nxt.load_hard(ROOT) if n.startswith("func_800")}
     assert {"func_800110EC", "func_80011940", "func_80011DA8"} <= logged
     top, info = nxt.run(ROOT, "logo", 50, use_dupes=False)
     assert not logged & {c.name for c in top}
