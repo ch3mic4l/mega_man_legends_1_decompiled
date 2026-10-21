@@ -590,8 +590,8 @@ void func_8010B4B0(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     s32 y;
     s32 hit;
-    u16 count;
-    u16 top;
+    s32 count;
+    s32 top;
 
     switch (obj->state) {
     case 0:
@@ -660,8 +660,8 @@ void func_8010B6C8(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     s32 y;
     s32 hit;
-    u16 count;
-    u16 top;
+    s32 count;
+    s32 top;
 
     switch (obj->state) {
     case 0:
@@ -729,7 +729,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BBF4);
 void func_8010BDF0(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 count;
+    s32 count;
 
     switch (obj->state) {
     case 0:
@@ -759,8 +759,8 @@ void func_8010BDF0(StgRec *obj) {
 void func_8010BED4(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 count;
-    u16 top;
+    s32 count;
+    s32 top;
 
     switch (obj->state) {
     case 0:
