@@ -3706,4 +3706,13 @@ void func_8001F1DC(void) {
     D_800C4C51 = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001F20C);
+extern u32 D_800BC7F0; /* the address of a word that is -1 while the script is stopped */
+
+/* Starts a scene script: D_800BC7F0 is the address arg1, D_800C4CEC the address of the current 8-byte record arg0, and the bytes at +0x00/+0x01
+ * of that first record are taken over into D_800C4C50/D_800C4C51. */
+void func_8001F20C(u8 *arg0, u8 *arg1) {
+    D_800BC7F0 = PS1_A(arg1);
+    D_800C4CEC = PS1_A(arg0);
+    D_800C4C50 = arg0[0];
+    D_800C4C51 = arg0[1];
+}
