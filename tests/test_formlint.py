@@ -436,3 +436,42 @@ def test_return_narrowing_inside_a_larger_expression_stays_optional(returns_root
 def test_commented_return_behind_a_header_is_clean(returns_root, capsys):
     rc, out, _ = run(returns_root, capsys, "if_return_commented")
     assert rc == 0 and "NEEDED " in out and "comment: yes" in out, out
+
+
+DATA = TYPES + """
+#define STR(x) #x
+
+s32 *static_init(void) {
+    static s32 x = 511 & 0xFF;
+    return &x;
+}
+
+const char *stringified(s32 a) {
+    return STR(a & 0xFF);
+}
+
+s32 plain(u8 *p, s32 a) {
+    *p = a & 0xFF;
+    return 0;
+}
+"""
+
+
+@pytest.fixture(scope="module")
+def data_root(tmp_path_factory):
+    return make_root(tmp_path_factory.mktemp("formlint-data"), DATA, name="dat")
+
+
+@needs_pipeline
+@pytest.mark.parametrize("func", ["static_init", "stringified"])
+def test_a_variant_that_changes_data_outside_the_function_is_never_a_plain_match(data_root, capsys, func):
+    rc, out, _ = run(data_root, capsys, func)
+    assert "PLAIN MATCHES" not in out.split("\n", 1)[1], out              # (the head line counts them: "0 PLAIN MATCHES")
+    assert "NEEDED" in out and "data outside the function" in out, out
+    assert rc == (1 if func == "static_init" else 0)                       # a mask inside a macro argument is an optional expression
+
+
+@needs_pipeline
+def test_a_variant_that_leaves_every_section_alone_is_still_a_plain_match(data_root, capsys):
+    rc, out, _ = run(data_root, capsys, "plain")
+    assert rc == 1 and "PLAIN MATCHES" in out, out

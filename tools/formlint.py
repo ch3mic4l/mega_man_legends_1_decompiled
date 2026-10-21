@@ -705,14 +705,25 @@ def _compile_only(args):
 
 def _judge(args):
     """A pool worker: the function in object `obj` against the expected object. Returns a dict."""
-    root, func, obj, target, elf, original, base_bytes = args
+    root, func, obj, target, elf, original, base_bytes, base_obj = args
     try:
-        return _judge_object(root, func, Path(obj), target, elf, original, base_bytes)
+        return _judge_object(root, func, Path(obj), target, elf, original, base_bytes, base_obj)
     except Exception as e:  # noqa: BLE001  (one variant's failure must not end the run)
         return {"status": "error", "message": f"{type(e).__name__}: {e}"[:300]}
 
 
-def _judge_object(root, func, obj, target, elf, original, base_bytes):
+def outside_changes(base_obj, obj, func):
+    """What the variant object `obj` changes outside `func` against the baseline `base_obj`: the other functions, the data
+    symbols, the allocated data sections and their relocations (gprobe's reading). A short text, "" if nothing."""
+    others = [f for f in diff.function_table(base_obj) if f != func]
+    found = gprobe.compare(base_obj, obj, others, "baseline", "variant")
+    if not found:
+        return ""
+    names = ", ".join(f"{f.kind} {f.name}" for f in found[:3]) + (f" (+{len(found) - 3} more)" if len(found) > 3 else "")
+    return names
+
+
+def _judge_object(root, func, obj, target, elf, original, base_bytes, base_obj=None):
     if base_bytes is not None and obj.read_bytes() == base_bytes:
         return {"status": "match", "lines": 0, "size": None}
     try:
@@ -720,6 +731,15 @@ def _judge_object(root, func, obj, target, elf, original, base_bytes):
     except diff.DiffError as e:
         return {"status": "error", "message": f"the object cannot be compared: {e}"}
     if not score and not n and not size:
+        # The function compares equal, but `diff_function` looks at that function only: a variant that changes a static
+        # initialiser, a string or a table changes the program all the same (review r1 P1)
+        if base_obj is not None:
+            try:
+                changed = outside_changes(base_obj, obj, func)
+            except (gprobe.ProbeError, diff.DiffError, OSError, KeyError) as e:
+                return {"status": "error", "message": f"the data of the variant cannot be compared: {e}"}
+            if changed:
+                return {"status": "needed", "lines": 0, "score": 0, "size": None, "data": changed}
         return {"status": "match", "lines": 0, "size": None}
     expected = diff.function_table(target)[func][1]
     return {"status": "needed", "lines": n, "score": score,
@@ -728,7 +748,7 @@ def _judge_object(root, func, obj, target, elf, original, base_bytes):
 
 def _work(args):
     """A pool worker: compile one variant of a file, then `_judge` it. A compile failure is an `error` result."""
-    root, unit, comp, func, text, work, name, target, elf, original, base_bytes = args
+    root, unit, comp, func, text, work, name, target, elf, original, base_bytes, base_obj = args
     try:
         obj = _compile_only((root, unit, comp, text, work, name))
     except Exception as e:  # noqa: BLE001
@@ -737,7 +757,7 @@ def _work(args):
         lines = [l for l in str(obj).strip().splitlines() if l.strip()]
         first = next((l for l in lines if "error" in l.lower()), lines[-1] if lines else "compile failed")
         return {"status": "error", "message": first.split("formlint-", 1)[-1][:300]}
-    return _judge((root, func, obj, target, elf, original, base_bytes))
+    return _judge((root, func, obj, target, elf, original, base_bytes, base_obj))
 
 
 def run_jobs(root, jobs_list, nproc):
@@ -774,12 +794,12 @@ def run_jobs(root, jobs_list, nproc):
             if isinstance(obj, LintError):
                 job.fail(f"the file does not compile: {str(obj).strip().splitlines()[-1] if str(obj).strip() else ''}")
                 continue
-            pending.append((job, None, pool.submit(_judge, (root, job.func, obj, target, elf, original, None))))
+            pending.append((job, None, pool.submit(_judge, (root, job.func, obj, target, elf, original, None, None))))
             for k, v in enumerate(job.variants):
                 if v.edits is None:
                     continue
                 args = (root, job.unit, job.comp, job.func, apply_edits(job.src.text, v.edits), work, f"v{n}_{k}", target,
-                        elf, original, base_bytes[job.unit["source"]])
+                        elf, original, base_bytes[job.unit["source"]], obj)
                 pending.append((job, v, pool.submit(_work, args)))
         for job, v, fut in pending:
             res = fut.result()
@@ -820,6 +840,8 @@ def render(job, all_contexts):
         elif st == "needed":
             commented = job.src.comment_near(lines)
             detail = f"{res['lines']} differing line{'s' if res['lines'] != 1 else ''}"
+            if res.get("data"):
+                detail = f"changes data outside the function ({res['data']})"
             if res["size"]:
                 detail += f", size {res['size'][0]} -> {res['size'][1]} B"
             need = v.gate or all_contexts
@@ -846,6 +868,8 @@ def json_job(job, all_contexts):
             item["gate"] = bool(v.gate or all_contexts)
             if res["status"] == "needed":
                 item.update(lines=res["lines"], size=res["size"], comment=job.src.comment_near(v.lines or [line]))
+                if res.get("data"):
+                    item["data"] = res["data"]
             elif res["status"] == "error":
                 item["message"] = res["message"]
             out["variants"].append(item)
