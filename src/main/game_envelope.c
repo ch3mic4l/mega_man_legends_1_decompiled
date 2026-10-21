@@ -227,7 +227,23 @@ void func_8006890C(StateRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068998);
+/* While the record is idle: calls func_800680BC(1), clears the flag bit 1 of the sub-record at +0x24, sets it on the one at +0x28, and puts the one at
+ * +0x2C in state 6 (step 0) with the flag bit 1 set. The sub-record at +0x24 is reached without a variable: the original keeps its pointer in another
+ * register than the `sub` of the other two. */
+void func_80068998(StateRec *rec) {
+    StateSub *sub;
+
+    if (rec->busy == 0) {
+        func_800680BC(1);
+        PS1_P(StateSub, rec->sub24)->b0 &= ~2;
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub2C);
+        sub->b9 = 6;
+        sub->bA = 0;
+        sub->b0 |= 2;
+    }
+}
 
 /* Same as func_8006890C. */
 void func_80068A24(StateRec *rec) {
