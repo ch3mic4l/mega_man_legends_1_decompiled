@@ -77,6 +77,7 @@ typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /*
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
+extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
 void func_80118960(StgRec *);
@@ -467,7 +468,76 @@ void func_8010AFF8(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B1C0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B4B0);
+/* A state handler of the +0x4E0 actor slot that drops the record onto the ground (PS1-layout; byte +0xA is the phase; 0 falls into 1, 2 into 3 and 3 into 4): phase 0 sets
+ * the animation 6, both +0x46 and +0x4E to 0x100, counter +0x4E4 = 0x14, +0x4E8 to the descriptor's byte +0xA (table D_8009884C by the type byte +2, row (s8)+0xD times 16) and
+ * +0x51E to func_80048E6C's result. Phase 1 counts the counter down; below 0 it lifts the height +0x16 and its copy +0x182 by 0xC8 and goes to phase 2 (animation 7). Phase 2
+ * moves the record down by +0x46 (func_8002FEA4), takes the height from the copy plus +0x46 / 16, speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit 0x1000 or
+ * the old height was at or past +0x51E: height = +0x51E, animation 8, counter 3, sound 0xD3, phase 3. Phase 3 counts to below 0, then phase 4 sets the counter 0x19 and counts down:
+ * below 0 it sets +0x516 = 0x78 and group flag 1. */
+void func_8010B4B0(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    s32 y;
+    s32 hit;
+    u16 count;
+    u16 top;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 6;
+        obj->f46 = 0x100;
+        obj->f4E = 0x100;
+        *(u16 *)(g + 4) = 0x14; /* PS1-layout */
+        *(u16 *)(g + 8) = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xA]; /* PS1-layout */
+        *(u16 *)(g + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+    case 1:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            obj->state = 2;
+            obj->fAC = 7;
+            obj->pos.y += 0xC8;
+            obj->f180[0].vy += 0xC8;
+            obj->f20 = obj->pos.y << 16;
+        }
+        break;
+    case 2:
+        func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
+        y = obj->pos.y;
+        obj->pos.y = (u16)obj->f180[0].vy + (obj->f46 >> 4);
+        obj->f20 = (u16)obj->pos.y << 16;
+        hit = func_8004B414((u8 *)obj) & 0x1000;
+        obj->f46 += obj->f4E;
+        if (hit || y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
+            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+            obj->state = 3;
+            obj->fAC = 8;
+            obj->pos.y = top;
+            obj->f20 = top << 16;
+            *(u16 *)(g + 4) = 3; /* PS1-layout */
+            func_8001A050(0xD3, &obj->pos);
+        } else {
+            obj->pos.y = y;
+            obj->f20 = (u16)y << 16;
+            break;
+        }
+    case 3:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            obj->state = 4;
+            *(u16 *)(g + 4) = 0x19; /* PS1-layout */
+    case 4:
+            count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+            *(u16 *)(g + 4) = count; /* PS1-layout */
+            if ((s16)count < 0) {
+                *(u16 *)(g + 0x36) = 0x78; /* PS1-layout */
+                *(u16 *)g |= 1;
+            }
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B6C8);
 
@@ -580,7 +650,6 @@ s32 func_8010C294(StgRec *obj) {
  * halfword group +0xA, and once it reaches the descriptor's byte +9 times 16 the slot dies (sound 0xA2, the state +9 goes to 6 or 7, or, in the
  * three states 4, 5 and 10, to the effect record and the pool release when neither height probe equals +0x16); below that sound 0xA0. Flag 4 clear:
  * sound 0xA0 or 0xA2 by the same compare, nothing added. All paths that took the amount end with +0x15E = 0x7FFF. Always returns 1. */
-extern u32 D_8009884C;
 s32 func_80049448(u8 *);
 #define DESC9(o) PS1_P(u8, PS1_P(u32, D_8009884C)[(o)->f02])[(s8)(o)->f0D * 16 + 9] /* PS1-layout */
 s32 func_8010C35C(StgRec *obj) {
