@@ -1029,7 +1029,97 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B534);
 
 void func_8011B8F0(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B8F8);
+void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+
+void func_8011B8F8(StgRec *obj) {
+    u8 *q = (u8 *)obj + 0x440; /* PS1-layout: the sub-block at +0x440 (counter +4, start position +0xB8, target +0xC0, flag byte +0xE8) */
+    s16 n; /* narrow local: with an s32 the divisor is copied into a0 and the code differs */
+    s16 ang;
+    u16 ha;
+    s16 hv; /* narrow local: the heading to blend towards, 0x1000 added when the short way round wraps */
+
+    if (obj->f0B == 0) {
+        obj->f0B = 1;
+        switch (obj->state) {
+        case 0:
+            obj->fAC = 0x10;
+            break;
+        case 1:
+            obj->fAC = 0x11;
+            func_8001A050(0xC9, &obj->pos);
+            break;
+        case 2:
+            obj->fAC = 0x12;
+            break;
+        }
+    } else {
+        switch (obj->state) {
+        case 0:
+            if (obj->fA7 == -1) {
+                obj->state += 1;
+                obj->f0B = 0;
+                obj->f74 = 1;
+                if (q[0xE8] == 0) /* PS1-layout */ {
+                    obj->f46 = -0x700;
+                } else {
+                    obj->f46 = -0xE00;
+                }
+                *(s16 *)(q + 4) = 0; /* PS1-layout */
+            }
+            break;
+        case 1:
+            if (obj->fA7 == -1) {
+                obj->state += 1;
+                obj->f0B = 0;
+            }
+            break;
+        case 3:
+            if (obj->fA7 == -1) {
+                obj->f440 |= 1;
+            }
+            break;
+        }
+    }
+    if (*(s8 *)&obj->f74 != 0) { /* the asm tests the byte signed (lb) */
+        n = 0x38;
+        if (q[0xE8] == 0) /* PS1-layout */ {
+            n = 0x1C;
+        }
+        ang = obj->f46 + 0x80;
+        obj->f46 = ang;
+        func_8002FEA4((u8 *)obj, 0, ang, 0);
+        obj->pos.x = (*(s16 *)(q + 4) * *(s16 *)(q + 0xC0) + (n - *(s16 *)(q + 4)) * *(s16 *)(q + 0xB8)) / n; /* PS1-layout */
+        obj->pos.z = (*(s16 *)(q + 4) * *(s16 *)(q + 0xC4) + (n - *(s16 *)(q + 4)) * *(s16 *)(q + 0xBC)) / n; /* PS1-layout */
+        ha = *(u16 *)(q + 0xBE); /* PS1-layout */
+        hv = *(s16 *)(q + 0xC6); /* PS1-layout */
+        if (hv - *(s16 *)(q + 0xBE) >= 0x800) /* PS1-layout */ {
+            ha += 0x1000;
+        } else if (*(s16 *)(q + 0xBE) - hv >= 0x800) /* PS1-layout */ {
+            hv += 0x1000;
+        }
+        obj->f56 = (*(s16 *)(q + 4) * hv + (n - *(s16 *)(q + 4)) * (s16)ha) / n; /* PS1-layout */
+        *(u16 *)(q + 4) += 1; /* PS1-layout */
+        if (obj->pos.y >= 0) {
+            obj->pos = *(StgPos *)(q + 0xC0); /* PS1-layout */
+            obj->pos.w = 0;
+            obj->f56 = *(u16 *)(q + 0xC6); /* PS1-layout */
+            *(StgPos *)(q + 0xB8) = *(StgPos *)(q + 0xC0); /* PS1-layout */
+            obj->state = 3;
+            obj->f48 = 0;
+            obj->f46 = 0;
+            obj->f44 = 0;
+            obj->f74 = 0;
+            obj->fAC = 0x13;
+            func_8001A050(0xCA, &obj->pos);
+            func_8011CF8C(obj);
+            func_800398F8(0x1E, 0x400, 0x2800, (u8 *)&obj->pos);
+        }
+        /* matching form: y (0x20) is stored before z (0x24) */
+        obj->f1C = (u32)(s32)obj->pos.x << 0x10;
+        obj->f20 = (u32)(s32)obj->pos.y << 0x10;
+        obj->f24 = (u32)(s32)obj->pos.z << 0x10;
+    }
+}
 
 void func_8011C9B0(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
