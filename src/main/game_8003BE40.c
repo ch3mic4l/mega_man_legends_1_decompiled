@@ -361,7 +361,7 @@ void func_8003C4EC(u8 *rec) {
             rec[0x74] = 1;
         } else if (*(s16 *)(rec + 0x16) < floor) {
             *(s16 *)(rec + 0x16) = floor;
-            *(s32 *)(rec + 0x20) = floor << 16;
+            *(s32 *)(rec + 0x20) = (u32)floor << 16; /* PS1-layout */
         }
     }
     if (func_8004B414(rec) < 0) {
