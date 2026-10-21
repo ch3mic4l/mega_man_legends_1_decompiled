@@ -149,7 +149,7 @@ enum {
     FTG_39820,
     /* st05_func_8011D1E0.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,
-    /* func_8003777C.c (the damage to an IDX record): its two asm callees in its own unit (the stubs are undefined there: --wrap) */
+    /* func_8003777C.c (the damage to an IDX record): its two callees: func_80037818 is asm in its own unit (the stub is undefined there: --wrap), func_80037C50 is C there (FTG_D) */
     FTG_37818, FTG_37C50,
     FTG_N
 };

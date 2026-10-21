@@ -149,7 +149,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
 FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "func_8002B644", "real"), ("src/main/game_800203A8.c", "func_8002C0C4", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"),
-                    ("src/main/actor_anim.c", "func_80033F04", "real"), ("src/main/game_8003545C.c", "func_80035724", "real"), ("src/main/game_8003545C.c", "func_8003545C", "real"), ("src/main/game_80037534.c", "func_8003AC24"),
+                    ("src/main/actor_anim.c", "func_80033F04", "real"), ("src/main/game_8003545C.c", "func_80035724", "real"), ("src/main/game_8003545C.c", "func_8003545C", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "func_80037C50", "real"),
                     ("src/main/game_800485E4.c", "func_80052674", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
                     ("src/main/game_800485E4.c", "func_800534E0", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
@@ -248,7 +248,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # st00 func_80106B10's test (src/pc/functest/st00_func_80106B10.c): one asm routine of the overlay (func_80106974 and func_801073A4 are C since m7-userpath51: FUNCTEST_OVL_DOUBLES entries) and four routines of main
                       "st00__func_801073F0", "func_8002EE90", "func_8005C150", "func_80063BC8", "func_80051B68",
                       # func_8003777C's test (src/pc/functest/func_8003777C.c): its two asm callees in its own unit (game_80037534.c)
-                      "func_80037818", "func_80037C50",
+                      "func_80037818",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of

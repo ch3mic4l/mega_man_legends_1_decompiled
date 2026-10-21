@@ -101,7 +101,7 @@ void func_80037738(s32 mask, s32 arg1) {
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 void func_80037818(s32 rec);
-void func_80037C50(s32 rec);
+void func_80037C50(u16 rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003777C.c). Not matched: 1 differing line, the operand order of the `addu at,a3,at` that
@@ -141,11 +141,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037BB4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037C14);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037C50);
+extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
+extern u16 D_8009A378[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[D_80097D24]); [] outside the gp window */
+
+/* Queues IDX record `rec` (below 0x800) for func_80037F60: pushes a halfword, the record's x and z halfwords in 512-unit cells less the scratchpad bytes 0x40 and 0x41
+ * (x in the low byte, z in the high byte), on the entry stack and counts it. */
+void func_80037C50(u16 rec) {
+    s16 *p;
+    u16 n;
+
+    if (rec < 0x800) {
+        p = (s16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + rec * 12); /* PS1-layout */
+        n = D_80097D24;
+        D_8009A378[n] = (((p[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40))) + ((((p[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41))) << 8);
+        D_80097D24++;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
 
-extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void func_80037CD8(u16 arg0);
 
