@@ -324,9 +324,7 @@ extern s8 D_800B51B8;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
 extern s8 D_800B5226;
-extern s16 D_800B55F0;
 extern s16 D_800B55F2;
-extern s16 D_800B55F4;
 extern s32 D_800B55D8;
 extern s16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -377,8 +375,8 @@ void func_80110BD0(StgHdlRec *h) {
 void func_80110C88(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
-        D_800B55EA = -5;
-        D_800B55DC = 0xFFFB0000;
+        ((PL_WORK *)D_800B51B0)->savedPos.y = -5;
+        ((PL_WORK *)D_800B51B0)->savedFix.y = 0xFFFB0000;
         /* f24 is read as a raw word of the record, twice: the plain arg0->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->f09 = 2;
@@ -424,8 +422,8 @@ void func_80110D14(StgHdlRec *h) {
 void func_80110DAC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
-        D_800B55E8 = -0x12C;
-        D_800B55D8 = 0xFED40000;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
         /* f24 is read as a raw word of the record, twice: the plain arg0->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->f09 = 4;
@@ -473,8 +471,8 @@ void func_80110E44(StgHdlRec *h) {
 void func_80110F00(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
-        D_800B55E8 = -0x12C;
-        D_800B55D8 = 0xFED40000;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
         /* f24 is read as a raw word of the record, twice: the plain arg0->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->f09 = 6;
@@ -500,8 +498,8 @@ void func_80110F44(StgHdlRec *h) {
 void func_80110FE0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
-        D_800B55E8 = -0x12C;
-        D_800B55D8 = 0xFED40000;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
         /* f24 is read as a raw word of the record, twice: the plain arg0->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->f09 = 8;
@@ -515,9 +513,9 @@ extern u8 D_80118530[0x14];
 void func_80111024(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
-        D_800B55EC = 0x12C;
-        D_800B55E0 = 0x012C0000;
-        D_800B55F8 = 0x84;
+        ((PL_WORK *)D_800B51B0)->savedPos.z = 0x12C;
+        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x012C0000;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x84;
         /* f24 is read as a raw word of the record, twice: the plain ((StgRec *)h)->f24 makes cc1 hoist its load above the
            global stores (11 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24) /* PS1-layout */)->f09 = 9;
