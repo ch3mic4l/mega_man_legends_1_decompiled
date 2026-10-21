@@ -423,7 +423,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_801080C0);
 
 void func_80108270(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 n;
+    u16 n; /* matching form: a wider n changes one listing line (the 16-bit narrowing of the decrement) */
 
     arg0->pos.y = func_80048E6C((u8 *)arg0);
     arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
@@ -435,7 +435,7 @@ void func_80108270(StgRec *arg0) {
     if (!(n & 0xFFFF)) {
         arg0->f08 = 1;
     }
-    if ((*(s32 *)((u8 *)arg0 + 0x360) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, arg0->pos, 0x64, 0x64) & 0xFF)) {
+    if ((*(s32 *)((u8 *)arg0 + 0x360) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, arg0->pos, 0x64, 0x64) & 0xFF) /* matching form: the test consumes the low byte of the result; without the mask the function shrinks 260 to 256 B */) {
         arg0->f08 = 1;
     }
 }
