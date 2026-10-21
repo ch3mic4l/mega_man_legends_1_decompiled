@@ -244,85 +244,359 @@ void func_801010C4(TitleCtl *c) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801010C4);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101364);
+void func_80101364(TitleCtl *c) {
+    StgRec *obj = PS1_P(StgRec, c->obj);
+    s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010141C);
+    if (c->f10 == 0) {
+        obj->f15E = 0x2108;
+    }
+    if (c->f10 == 0x14A) {
+        StgRec *a = PS1_P(StgRec, c->f2C); /* both records are loaded (f2C first) before the stores, as in the original */
+        StgRec *b = PS1_P(StgRec, c->obj2);
+
+        b->f0C = 1;
+        a->f0C = 1;
+    }
+    if (c->f10 == 0x1AE) {
+        obj->f09 = 1;
+        obj->state = 0;
+    }
+    if (c->f10 == 0x1B8) {
+        obj->f0B = 1;
+    }
+    if (c->f10 == 0x1EF) {
+        StgRec *a = PS1_P(StgRec, c->f2C); /* both records are loaded (f2C first) before the stores, as in the original */
+        StgRec *b = PS1_P(StgRec, c->obj2);
+
+        b->f0C = 2;
+        a->f0C = 2;
+    }
+    if (c->f10 == 0x219) {
+        obj->f09 = 2;
+        obj->state = 0;
+    }
+}
+
+
+void func_8010141C(TitleCtl *c) {
+    StgRec *a; /* both records are loaded (f2C first) before the stores, as in the original; direct stores change the load order */
+    StgRec *b;
+
+    if (c->f10 == 0) {
+        /* c->obj is re-read for each store, as in the original; caching it shrinks the function (112 -> 100 bytes) */
+        PS1_P(StgRec, c->f28)->f00 |= 2;
+        PS1_P(StgRec, c->obj)->f09 = 3;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+    if (c->f10 == 0x82) {
+        a = PS1_P(StgRec, c->f2C);
+        b = PS1_P(StgRec, c->obj2);
+        b->f0C = 1;
+        a->f0C = 1;
+    }
+}
+
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010148C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801014BC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801014EC);
+void func_801014EC(TitleCtl *c) {
+    StgRec *child;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101528);
+    if (c->f10 == 0) {
+        child = PS1_P(StgRec, c->f28);
+        child->f1C = 0x01F40000;
+        child->f20 = 0xE3FF0000;
+        child->f24 = 0x01800000;
+        child->f15E = 0x4210;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101598);
+void func_80101528(TitleCtl *c) {
+    StgFx *fx;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801015C8);
+    if (c->f10 == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != 0) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = 0x1F4;
+            fx->f1E = -0x1D50;
+            fx->f0D = 0;
+            fx->f20 = 0xEC;
+        }
+    }
+}
+
+
+void func_80101598(TitleCtl *c) {
+    if (c->f10 == 0) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
+        PS1_P(StgRec, c->obj)->f09 = 6;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
+
+void func_801015C8(TitleCtl *c) {
+    StgRec *obj;
+
+    if (c->f10 == 0) {
+        obj = PS1_P(StgRec, c->obj);
+        obj->f56 = 0x800;
+        obj->f09 = 7;
+        obj->state = 0;
+    }
+    if (c->f10 == 0x2D) {
+        obj = PS1_P(StgRec, c->f28);
+        obj->f09 = 1;
+        obj->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101618);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101620);
+void func_80101620(TitleCtl *c) {
+    StgRec *obj;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101660);
+    if (c->f10 == 0) {
+        obj = PS1_P(StgRec, c->obj);
+        obj->f09 = 8;
+        obj->state = 0;
+        obj->f24 = 0xFC200000;
+        obj = PS1_P(StgRec, c->f28);
+        obj->f09 = 0;
+        obj->state = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101668);
+void func_80101660(TitleCtl *c) {
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101670);
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101678);
+void func_80101668(TitleCtl *c) {
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101680);
+}
+
+void func_80101670(TitleCtl *c) {
+
+}
+
+void func_80101678(void) {
+
+}
+
+void func_80101680(TitleCtl *c) {
+    if (c->f10 == 0x1E) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
+        PS1_P(StgRec, c->obj)->f09 = 9;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016B0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016EC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101764);
+void func_80101764(TitleCtl *c) {
+    StgRec *arg0 = (StgRec *)c;
+    StgRec *child = PS1_P(StgRec, arg0->f24);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010178C);
+    if (arg0->f10 == 0) {
+        child->f24 = 0xFC380000;
+        child->f09 = 0xA;
+        child->state = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101794);
+void func_8010178C(TitleCtl *c) {
+
+}
+
+void func_80101794(TitleCtl *c) {
+    StgRec *t;
+
+    if (c->f10 == 0x3C) {
+        /* c->obj and c->f34 are re-read, as in the original; caching the pointer or reusing t for the last store shrinks the function (84 -> 76 bytes) */
+        PS1_P(StgRec, c->obj)->f09 = 0xB;
+        PS1_P(StgRec, c->obj)->state = 0;
+        t = PS1_P(StgRec, c->f34);
+        t->f00 |= 2;
+        PS1_P(StgRec, c->f34)->f09 = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801017E8);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010180C);
+void func_8010180C(TitleCtl *c) {
+    if (c->f10 == 0) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
+        PS1_P(StgRec, c->f28)->f09 = 2;
+        PS1_P(StgRec, c->f28)->state = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010183C);
+void func_8010183C(TitleCtl *c) {
+
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101844);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101880);
+void func_80101880(TitleCtl *c) {
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101888);
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010190C);
+extern u8 D_8011B388[0x12C];
+extern u8 D_8011B4B4[];
+extern u8 D_8011BA4C[];
+u8 *func_8001EAE8(u8 *);
+
+void func_80101888(TitleCtl *c) {
+    s32 i;
+    u8 *p;
+
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_8011B4B4);
+    i = 0;
+    p = D_8011B388;
+    do {
+        func_8001EAE8(p);
+        i += 1;
+        p += 0x14;
+    } while (i < 0xE);
+    c->cb = PS1_A(D_8011BA4C);
+}
+
+
+void func_8010190C(TitleCtl *c) {
+    if (c->f08 != 0xFF) {
+        /* the per-frame code address is word 1 of the callback record at c->cb */
+        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->cb) + 4) /* PS1-layout */)(c);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010194C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101B6C);
+void func_80101B6C(TitleCtl *c) {
+    if (c->f10 == 0xF) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
+        PS1_P(StgRec, c->f28)->f09 = 1;
+        PS1_P(StgRec, c->f28)->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101B9C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101D80);
+void func_80101D80(TitleCtl *c) {
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101D88);
+}
+
+void func_80101D88(TitleCtl *c) {
+    StgRec *arg0 = (StgRec *)c;
+
+    if (arg0->f10 == 0x23) {
+        *((u8 *)PS1_P(StgRec, arg0->f28) + 0x128) = 0xC; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DAC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DDC);
+void func_80101DDC(TitleCtl *c) {
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DE4);
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101EF0);
+extern u32 D_8012243C; /* address of an object (a StgRec) */
+extern u32 D_80122440; /* address of an object (a StgRec) */
+extern u32 D_80122444; /* address of an object (a StgRec) */
+extern u32 D_80122448; /* address of an object (a StgRec) */
+extern u32 D_8012244C; /* address of an object (a StgRec) */
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101F44);
+void func_80101DE4(TitleCtl *c) {
+    StgFx *fx;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101F74);
+    if (c->f10 == 0) {
+        /* c->f28 and c->obj are re-read for every store, as in the original; caching either pointer shrinks the function (268 -> 260 / 252 bytes) */
+        PS1_P(StgRec, c->f28)->f09 = 0;
+        PS1_P(StgRec, c->f28)->state = 0;
+        PS1_P(StgRec, c->obj)->f09 = 0;
+        PS1_P(StgRec, c->obj)->state = 0;
+        func_80031988(PS1_P(u8, D_8012243C));
+        func_80031988(PS1_P(u8, D_80122440));
+        func_80031988(PS1_P(u8, D_80122444));
+        func_80031988(PS1_P(u8, D_80122448));
+        func_80031988(PS1_P(u8, D_8012244C));
+    }
+    if (c->f10 == 0x3C) {
+        fx = (StgFx *)func_80031618();
+        if (fx != 0) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = -0x100;
+            fx->f1E = -0x2D8;
+            fx->f0D = 0;
+            fx->f20 = -0x370;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101F7C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102018);
+void func_8002EE90(s32 a, s32 b);
+
+void func_80101EF0(TitleCtl *c) {
+    if (c->f10 == 0) {
+        /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
+        PS1_P(StgRec, c->f28)->f09 = 2;
+        PS1_P(StgRec, c->f28)->state = 0;
+        *((u8 *)PS1_P(StgRec, c->f28) + 0x128) = 0xD; /* PS1-layout */
+        func_8002EE90(0x40, 0x80);
+    }
+}
+
+void func_80101F44(TitleCtl *c) {
+    if (c->f10 == 0) {
+        /* the object pointer is read again for each store; a hoisted local loads it before the test */
+        PS1_P(StgRec, c->obj)->f09 = 0;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
+
+void func_80101F74(TitleCtl *c) {
+
+}
+
+extern s8 D_800C3588;
+extern u8 D_8011BB14[0x28];
+extern u8 D_8011BB3C[];
+extern u8 D_8011BE44[];
+
+void func_80101F7C(TitleCtl *c) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
+
+    pl->f00 &= 0xFC;
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_8011BB3C);
+    D_800C3588 = 2;
+    func_8001EAE8(D_8011BB14);
+    func_8001EAE8(D_8011BB14 + 0x14);
+    c->cb = PS1_A(D_8011BE44);
+    c->f0B = 0;
+    c->f0A = 0;
+    c->f0C = 0;
+}
+
+
+void func_80102018(TitleCtl *c) {
+    if (c->f08 != 0xFF) {
+        /* the per-frame code address is word 1 of the callback record at c->cb */
+        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->cb) + 4) /* PS1-layout */)(c);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102058);
 

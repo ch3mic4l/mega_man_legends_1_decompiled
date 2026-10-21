@@ -314,7 +314,102 @@ void func_80105740(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105974);
+void func_80105974(StgRec *arg0) {
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 d;
+    s32 v;
+    s32 height;
+    s32 step;
+
+    if (*(u32 *)((u8 *)arg0 + 0x35C) & 0x02000000 /* PS1-layout */) {
+        arg0->f350 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 7;
+        s->f4 = 9;
+        /* the table byte is read into a local before the flag store: written straight into s->f8 after the flag clear, the original's load order is lost */
+        step = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[0xA]; /* PS1-layout: descriptor byte +0xA */
+        s->flags &= 0xFFDF;
+        s->f8 = step;
+        /* fall through */
+    case 1:
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            arg0->state = 2;
+            arg0->fAC = 8;
+            s->f4 = 0xB;
+        } else {
+            func_8002FEA4((u8 *)arg0, -0x50, 0, 0);
+            func_8004B414((u8 *)arg0);
+            height = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = height;
+            ((StgMove *)arg0)->fix.y = (u32)height << 16;
+            d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+            break;
+        }
+        /* fall through */
+    case 2:
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            arg0->state = 3;
+            arg0->fAC = 9;
+            s->f4 = -3;
+            func_8002FEA4((u8 *)arg0, 0x640, -0x5A0, 0);
+            func_8004B414((u8 *)arg0);
+            func_8001A050(0xBA, &arg0->pos);
+        }
+        break;
+    case 3:
+        s->f4 += 1;
+        /* the square is formed in each arm (the mult sits in the branch delay slot); a shared local product moves it before the test */
+        if (s->f4 < 0) {
+            arg0->pos.y = arg0->pos.y - s->f4 * s->f4 * 4;
+        } else {
+            arg0->pos.y = arg0->pos.y + s->f4 * s->f4 * 4;
+        }
+        ((StgMove *)arg0)->fix.y = (u32)arg0->pos.y << 16;
+        func_8002FEA4((u8 *)arg0, 0x370, 0, 0);
+        v = func_8004B414((u8 *)arg0);
+        if (v & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (v & 0x1000) {
+            arg0->state = 4;
+            arg0->fAC = 0xA;
+            s->f4 = 0xA;
+            s->f8 = 0;
+        }
+        if (*(u32 *)((u8 *)s + 0x14) & 0x02000000) { /* PS1-layout */
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            s->f8 = 0;
+        }
+        break;
+    case 4:
+        func_8002FEA4((u8 *)arg0, 0xA0, 0, 0);
+        func_8004B414((u8 *)arg0);
+        height = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = height;
+        ((StgMove *)arg0)->fix.y = (u32)height << 16;
+        d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        s->f4 -= 1;
+        if (s->f4 <= 0) {
+            s->flags |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105D10);
 
@@ -322,9 +417,63 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105DEC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010602C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
+typedef struct StgInitRow {
+    s16 x, y, z, yaw, f44, f1D8, amp, period; /* 16 bytes, indexed by the record's byte +3 */
+} StgInitRow;
+PS1_LAYOUT(StgInitRow, 0x10);
+extern StgInitRow D_8011BF60[];
+void func_80030150(s32 *, s16 *);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80106218);
+void func_8010606C(StgRec *arg0) {
+    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
+    s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+    /* period stays u16: keeps the unsigned halfword load and the narrowing/scheduling around the signed division; s32 changes 22 lines (428 -> 416 bytes) */
+    u16 period;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f1C = (u32)D_8011BF60[arg0->f03].x << 16;
+    arg0->f20 = (u32)D_8011BF60[arg0->f03].y << 16;
+    arg0->f24 = (u32)D_8011BF60[arg0->f03].z << 16;
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    arg0->f44 = D_8011BF60[arg0->f03].f44;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f56 = D_8011BF60[arg0->f03].yaw;
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    /* scale stores kept in z/y/x order as in the original; x/y/z order swaps two stores */
+    scale[2] = 0x200;
+    scale[1] = 0x200;
+    scale[0] = 0x200;
+    scale[3] = 0x4210;
+    wave[0] = 0;
+    period = D_8011BF60[arg0->f03].period;
+    wave[1] = period;
+    wave[2] = 0x1000 / (s16)period;
+    wave[3] = D_8011BF60[arg0->f03].amp;
+    arg0->f1D8 = D_8011BF60[arg0->f03].f1D8;
+    arg0->f1DA = D_8011BF60[arg0->f03].y;
+    arg0->f08++;
+}
+
+void func_80106218(StgRec *arg0) {
+    s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+    s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    arg0->f56 = (arg0->f56 + arg0->f1D8) & 0xFFF;
+    {
+        s32 sn = rsin(wave[2] * wave[0]);
+        /* nx stays s16: the signed-halfword narrowing before the remainder is part of the original; an s32 local drops it (212 -> 204 bytes) */
+        s16 nx = wave[0] + 1;
+
+        wave[0] = nx;
+        arg0->pos.y = arg0->f1DA + ((wave[3] * sn) >> 12);
+        wave[0] = nx % wave[1];
+    }
+    func_80032488(arg0);
+}
 
 extern u32 D_8011C000[];
 
