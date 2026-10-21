@@ -484,6 +484,11 @@ what you verified, anything uncertain) or `STATUS: BLOCKED` (the question). Neve
 last action, reply in this pane with the report path and one line so the orchestrator can see it
 without opening the file.
 
+Before the report, run `tools/formlint.py --range <base>` (`<base>`: the commit your work started from; it lints the working
+tree) and fix what it says: a `PLAIN MATCHES` variant is applied, a `NEEDED` site gets a comment saying what the plain form does
+instead (the tool's own `differing lines` and `size A -> B B` figures); put the clean run in the report. `--range` also takes
+`HEAD` for a committed range in a worktree at HEAD.
+
 To wait for your own long job, start it with `run_in_background` and let its completion wake you. Never
 wait with `until ! pgrep -f NAME` (the loop's own command line contains NAME, so it never ends: a coder
 sat idle for 2.5 hours this way on 2026-10-11); if you must poll, use `pgrep -x` or a PID (`kill -0 $PID`).
@@ -536,4 +541,6 @@ only actionable findings, most severe first, each with a `file:line`, the proble
 fix. Write them to the exact review path the orchestrator named under `.team/` (per-attempt number
 included, e.g. `.team/foo-r1-review.md`) — your only write, anywhere — ending with a line
 `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`. Do not edit any other file, commit, or run
-destructive commands. As your last action, reply in this pane with the review path and one line.
+destructive commands. For the plain-form rules (narrow locals, masks, casts, rereads) you may cite
+`tools/formlint.py --range <base> <head>` (in a scratch worktree at `<head>`; `--root DIR` from any checkout) instead of hand
+probes: its `PLAIN MATCHES` and `NEEDED ... comment: NO` lines are the finding, with the measured figures. As your last action, reply in this pane with the review path and one line.
