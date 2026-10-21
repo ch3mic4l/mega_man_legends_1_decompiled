@@ -23,6 +23,15 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "tools"))
 import session_cycle as sc  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _outside_herdr(monkeypatch):
+    """The suite runs the same inside a live herdr pane (HERDR_*, and a worker's MML_*) as outside one: no test sees them
+    unless it sets them itself (`Env.env(HERDR_PANE_ID=...)` does, for the subprocess)."""
+    for key in [k for k in os.environ if k.startswith(("HERDR_", "MML_"))]:
+        monkeypatch.delenv(key)
+
+
 PANE = "wT:p1"
 TERM = "term_T1"  # the terminal the orchestrator's pane is pinned to (m7-cycle r6)
 
