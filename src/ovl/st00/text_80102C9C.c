@@ -970,7 +970,16 @@ call_a0:
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104474);
+void func_801044B4(StgRec *arg0);
+void func_80104808(StgRec *arg0);
+
+void func_80104474(ObjHdr *h) {
+    if (((StgRec *)h)->f08 != 0) {
+        func_80104808((StgRec *)h);
+        return;
+    }
+    func_801044B4((StgRec *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_801044B4);
 
@@ -987,7 +996,10 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104544);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_801045EC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104730);
+void func_80104730(StgRec *arg0) {
+    arg0->f56 = arg0->f56 + 0xC;
+    func_8002FEA4((u8 *)arg0, 0x900, -0xFA, 0);
+}
 
 void func_80104764(StgRec *arg0) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
@@ -1181,7 +1193,25 @@ void func_80104DC8(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104DE8);
+void func_80104DE8(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        sub->f4 = 0x3C;
+        arg0->f350 = 0;
+        sub->flags &= 0xFFDF;
+        /* fallthrough */
+    case 1:
+        sub->f4--;
+        if (sub->f4 < 0) {
+            sub->flags |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104E64);
 
