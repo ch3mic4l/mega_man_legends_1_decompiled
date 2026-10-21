@@ -1247,7 +1247,6 @@ void func_80102AA8(StgRec *arg0) {
     }
 }
 
-s32 func_8001DE84(void);
 extern u8 D_8012F154[];
 extern u8 D_8012F3B8[];
 
