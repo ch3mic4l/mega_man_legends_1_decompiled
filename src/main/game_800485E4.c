@@ -5542,7 +5542,18 @@ s32 Moji_cmd_A7_screen_fx(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055BB0);
+/* A MojiCmdFn of opcode 0xA8 (entry 0xA8 of D_8008A91C, between Moji_cmd_A7_screen_fx and Moji_cmd_A9_clear_bit16): without flag 0x4000000 the parse position steps by 1 and it returns 1; with it, flag 0x100000 is
+ * set and the draw handler D_8008AAC0 holds for the sub-opcode +0x7C is called (as Moji_cmd_84_wait_stop does when its delay is spent), and it returns 0, the window staying on the command. */
+s32 func_80055BB0(MojiSlot *slot) {
+    if (slot->flags & 0x4000000) {
+        slot->flags |= 0x100000;
+        PS1_FN(MojiDrawFn, D_8008AAC0[slot->endIdx])(slot);
+    } else {
+        slot->w6C = slot->w6C + 1;
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_80039E18(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 
