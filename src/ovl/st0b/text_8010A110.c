@@ -2467,7 +2467,7 @@ void func_8010FC18(StgRec *obj) {
         }
     }
     if (obj->f00 & 1) {
-        func_800341BC((u8 *)obj + 0x14, 0xC0, 0, 0xA000, obj->f01, (u8 *)obj + 0x9C, D_8011B640[obj->f0D] | 0x49000000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)obj + 0x14 /* PS1-layout */, 0xC0, 0, 0xA000, obj->f01, (u8 *)obj + 0x9C /* PS1-layout */, D_8011B640[obj->f0D] | 0x49000000, 0, 0x80);
     }
     obj->f9C = 0;
 }
