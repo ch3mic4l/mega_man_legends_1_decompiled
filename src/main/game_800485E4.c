@@ -6681,7 +6681,7 @@ s32 func_80059728(MojiSlot *slot) {
     D_80098B30 = pad_low;
     D_80098B30 = pad_low | (D_800B5604[D_8009899C + D_800BB8B9[0]] << 8) | 0x10000;
     if (slot->cnt <= 0) {
-        if (*(u32 *)&slot->hB8 & 0x10080000) { /* PS1-layout */
+        if (*(u32 *)((u8 *)slot + 0xB8) & 0x10080000) { /* PS1-layout: hB8 and hBA */
             func_8001A008(0x83, 1, 0);
             slot->flags &= 0xFEFFFFFF;
             slot->b79 = slot->b71;
@@ -6734,7 +6734,7 @@ s32 func_800598C8(MojiSlot *slot) {
     if (slot->cnt <= 0) {
         func_80063F28(0);
         func_80063F28(1);
-        if (*(u32 *)&slot->hB8 & 0x10080000) { /* PS1-layout */
+        if (*(u32 *)((u8 *)slot + 0xB8) & 0x10080000) { /* PS1-layout: hB8 and hBA */
             func_8001A008(0x83, 1, 0);
             goto answered;
         }
