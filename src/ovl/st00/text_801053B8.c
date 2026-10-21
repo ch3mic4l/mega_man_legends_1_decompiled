@@ -324,7 +324,22 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010602C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80106218);
+void func_80106218(StgRec *arg0) {
+    s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+    s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    arg0->f56 = (arg0->f56 + arg0->f1D8) & 0xFFF;
+    {
+        s32 sn = rsin(wave[2] * wave[0]);
+        s16 nx = wave[0] + 1;
+
+        wave[0] = nx;
+        arg0->pos.y = arg0->f1DA + ((wave[3] * sn) >> 12);
+        wave[0] = nx % wave[1];
+    }
+    func_80032488(arg0);
+}
 
 extern u32 D_8011C000[];
 
