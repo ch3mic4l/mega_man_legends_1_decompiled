@@ -1590,7 +1590,52 @@ void func_8011C198(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C5D8);
+void func_8011C5D8(StgRec *obj) {
+    s32 ya;
+    s32 yb;
+    s32 dy;
+    s32 h;
+    u16 *sub = (u16 *)((u8 *)obj + 0x440); /* PS1-layout: the block at +0x440, flags +0, counter +4 */
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 0x20;
+        obj->f44 = 0;
+        *(u16 *)((u8 *)obj + 0x444) = 0x1C; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x448) = 0; /* PS1-layout */
+        obj->f440 &= 0xFFFB;
+        /* fall through */
+    case 1:
+        sub[2] -= 1;
+        if ((s16)sub[2] <= 0) {
+            sub[0] |= 5;
+        }
+        func_8002FEA4((u8 *)obj, obj->f44 << 3, 0, 0);
+        func_8004B414((u8 *)obj);
+        h = func_80048E6C((u8 *)obj);
+        obj->pos.y = h;
+        obj->f20 = h << 16;
+        ya = obj->pos.y;
+        yb = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
+        dy = ya - yb;
+        if (dy >= 0) {
+            if (dy < 0x21) {
+                return;
+            }
+            goto copy;
+        }
+        if (yb - ya >= 0x21) {
+copy:
+            *(St05P8 *)&obj->pos = *(St05P8 *)((u8 *)obj + 0x2C); /* PS1-layout */
+            obj->f1C = *(s32 *)((u8 *)obj + 0x34); /* PS1-layout */
+            obj->f20 = *(u32 *)((u8 *)obj + 0x38); /* PS1-layout */
+            obj->f24 = *(u32 *)((u8 *)obj + 0x3C); /* PS1-layout */
+            obj->f28 = *(u32 *)((u8 *)obj + 0x40); /* PS1-layout */
+        }
+        break;
+    }
+}
 
 void func_8001B33C(void);
 extern StgPos D_80131A1C;
