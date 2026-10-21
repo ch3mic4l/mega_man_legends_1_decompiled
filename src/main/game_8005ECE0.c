@@ -1141,7 +1141,34 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061064);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061144);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061224);
+typedef struct {
+    s8 key;
+    u8 pad[7];
+} PlOrderRow;
+extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes; the symbol sits at the key byte of the first row */
+
+void func_80061304(u8 *base, s32 i, s32 j);
+
+void func_80061224(u8 *unused) {
+    u8 *base = D_800B51B0;
+    s32 pass;
+    s32 j;
+
+    for (pass = 0; pass < 0x1F; pass++) {
+        for (j = 0; j < 0x1F - pass; j++) {
+            u8 *pair = base + j;
+            s32 next = pair[0x455];
+            s32 cur;
+
+            if (next != 0) {
+                cur = pair[0x454];
+                if (cur == 0 || D_8008FE67[cur - 1].key < D_8008FE67[next - 1].key) {
+                    func_80061304(base, j, j + 1);
+                }
+            }
+        }
+    }
+}
 
 /* Swaps the bytes base[0x454 + i] and base[0x454 + j]. */
 void func_80061304(u8 *base, s32 i, s32 j) {
