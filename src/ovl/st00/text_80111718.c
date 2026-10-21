@@ -2572,7 +2572,17 @@ void func_80115B64(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115B64);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115BD8);
+void func_800398E0(s32 arg0);
+
+void func_80115BD8(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        arg0->f08++;
+        func_800398E0(0x1E);
+        func_8001A050(0x118, &arg0->f38);
+    }
+    *(s16 *)&arg0->f20 = (8 - arg0->f0B) << 9;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115C4C);
 
