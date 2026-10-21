@@ -199,7 +199,7 @@ void func_80106074(s32);
 void func_80106098(void);
 void func_80103B10(TitleCtl *c);
 void func_80105220(TitleCtl *c);
-void func_80105BF0(StgHdlRec *arg0);
+void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
 extern u32 D_8012F454;
 extern u32 D_80138038[];

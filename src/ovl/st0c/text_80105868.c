@@ -894,7 +894,42 @@ void func_80108AF0(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80108B10);
+extern u16 D_8010D6C8[];
+
+/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
+ * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
+ * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
+ * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
+void func_80108B10(StgRec *arg0) {
+    s32 ground;
+    s16 g; /* the ground height narrowed to a halfword for the compares; the sum uses the raw result */
+    s16 y; /* a halfword: as an s32 the compares and the sums change (17 listing lines) */
+    s32 jit;
+    s32 lim;
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+    if (func_80048DAC(&arg0->pos) != 0) {
+        func_80031824((u8 *)arg0);
+        return;
+    }
+    ground = func_80048E6C((u8 *)arg0);
+    g = ground;
+    jit = D_8010D6C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+    y = arg0->pos.y;
+    lim = 0x64; /* matching form: the two offsets (0x64, 0x190) share one variable; as literals the first arm adds its operands in the other order */
+    if (y > g - lim) {
+        arg0->pos.y = ground + (jit - lim);
+        arg0->f46 = -0x10;
+        return;
+    }
+    lim = 0x190;
+    if (y < g - lim) {
+        arg0->pos.y = ground + (jit - lim);
+        arg0->f46 = 0x10;
+        return;
+    }
+    arg0->pos.y = y + jit;
+}
 
 void func_80108BEC(StgRec *arg0) {
     arg0->sub.f4 = (rand() & 0x7F) | 1;

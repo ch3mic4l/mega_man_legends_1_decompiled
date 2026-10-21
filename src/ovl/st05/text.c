@@ -2392,7 +2392,153 @@ void func_80105220(TitleCtl *c) {
     func_8001DCD0(0x61C);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801052D8);
+extern u8 D_80130184[];
+extern u8 D_80130194[];
+
+/* A step handler of the title controller (f06 is the step): 0 waits for the player's record (func_80042238), sets the callback record D_80130184 and
+ * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (func_8010602C 0..3), starts the cues
+ * 0x606..0x609 and loads a 30-frame count into f0C; 2 waits for D_800C1B11 to be 2; 3 counts f0C down and then starts cue 0x606; 4, 6, 8 and 9 each wait
+ * for the scene flag bit 0x08000000 to clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only starts cues); 10 waits for
+ * D_80098788 and the last count, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
+ * In steps 1..9 the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: func_80105BF0) runs through TitleFn; from step 3 on a
+ * finished CD read (func_8001DE84) jumps to step 10 with a zero count. */
+void func_801052D8(TitleCtl *c) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (c->f06) {
+    case 0:
+        if (func_80042238((u8 *)pl) == 0) {
+            break;
+        }
+        func_8001D854(0x10);
+        func_8001F1DC();
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80130194);
+        c->cb = PS1_A(D_80130184);
+        c->f06++;
+        D_800AD146 = 0x64;
+        /* fall through */
+    case 1:
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedFix.x = 0x16160000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0xFA800000;
+        pl->fBD |= 0x10;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+        pl->savedRot.y = 0x494;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        func_80105C18(0);
+        func_80106098();
+        func_8010602C(0, 0);
+        func_8010602C(1, 1);
+        func_8010602C(2, 2);
+        func_8010602C(3, 3);
+        func_8001DCD0(0x606);
+        func_8001DCD0(0x607);
+        func_8001DCD0(0x608);
+        func_8001DCD0(0x609);
+        c->f0C = 0x1E;
+        c->f06++;
+        break;
+    case 2:
+        if (D_800C1B11 != 2) {
+            break;
+        }
+        c->f06++;
+        /* fall through */
+    case 3:
+        if (--c->f0C < 0) {
+            c->f06++;
+            func_8001DA8C(0x606);
+            func_80053A08(0, 0xF);
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            c->f0C = 7;
+            c->f06++;
+            func_80053A08(0, 0x10);
+            func_8001DA8C(0x606);
+            func_8001DA8C(0x607);
+            func_8001DA8C(0x608);
+            func_8001DA8C(0x609);
+        }
+        break;
+    case 5:
+        if (--c->f0C < 0) {
+            c->f06++;
+        }
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            c->f0C = 0x46;
+            c->f06++;
+            func_8001DA8C(0x607);
+            func_8001DA8C(0x608);
+            func_8001DA8C(0x609);
+        }
+        break;
+    case 7:
+        if (--c->f0C == 0) {
+            c->f06++;
+            func_80053A08(0, 0x11);
+        }
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            c->f06++;
+            func_80053A08(0, 0x12);
+            func_8001DA8C(0x606);
+            func_8001DA8C(0x60E);
+        }
+        break;
+    case 9:
+        if (!(D_80098A58 & 0x08000000)) {
+            c->f0C = 0x88;
+            c->f06++;
+        }
+        break;
+    case 10:
+        if (D_80098788 == 0) {
+            if (--c->f0C < 0) {
+                func_80106074(0);
+                func_80106074(1);
+                func_80106074(2);
+                func_80106074(3);
+                func_80042314((u8 *)pl);
+                c->f00 = 0;
+                D_800A395C = 1;
+                func_80105D08();
+                func_80105C18(1);
+                func_8001DA8C(5);
+                func_8001D854(0x20);
+                D_800AD146 = 0x7F;
+            }
+        }
+        break;
+    }
+    if (c->f06 != 0 && c->f06 < 10) {
+        u32 *cb = PS1_P(u32, c->cb);
+
+        if (*(u8 *)cb != 0xFF) { /* PS1-layout: the record's first byte */
+            PS1_FN(TitleFn, cb[1])(c);
+        }
+    }
+    if (c->f06 >= 3) {
+        if (func_8001DE84() != 0) {
+            func_80053A30();
+            func_80063BA8();
+            Cd_enqueue_2(0, 1, 0);
+            func_8001B314();
+            c->f06 = 10;
+            c->f0C = 0;
+            func_80106098();
+        }
+    }
+}
 
 void func_8010573C(StgRec *arg0) {
     StgRec *s0 = PS1_P(StgRec, D_80138038[0]);
@@ -2584,7 +2730,7 @@ void func_80105AA8(StgHdlRec *h) {
     }
 }
 
-void func_80105BF0(StgHdlRec *arg0) {
+void func_80105BF0(TitleCtl *arg0) {
     func_8001EC0C();
     func_8001F070();
 }
