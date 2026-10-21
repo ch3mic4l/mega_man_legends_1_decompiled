@@ -628,6 +628,7 @@ void func_80106584(StgRec *arg0) {
         *(s16 *)((u8 *)s + 0xA) -= 1; /* PS1-layout */
     }
     if (s->flags & 1) {
+        /* f09 is read again here (the state step above may have changed it); a local copy taken before the call does not match (formlint) */
         switch (arg0->f09) {
         case 0:
             arg0->f09 = 1;
