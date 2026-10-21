@@ -1247,11 +1247,196 @@ void func_80102AA8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102BDC);
+extern u8 D_8012F154[];
+extern u8 D_8012F3B8[];
+
+void func_8010301C(StgRec *arg0);
+void func_801032A0(StgRec *arg0);
+void func_8001F1DC(void);
+void func_8005D7C0(void);
+
+/* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets bit 5 of the player's fBD,
+ * 2 runs the script step (func_8010301C) and the move step (func_801032A0) until the scene's f06 reaches 1, 3 waits for the CD queue, then stands the player and the part
+ * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 runs the part's own step through the table entry at
+ * +4 of the block at +0xA4 until it reports done. A pending func_8001DE84 sets f06 at entry, which the step functions read. */
+void func_80102BDC(StgRec *scene) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl2; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
+    StgRec *actor; /* the part the intro moves (the object at f24) */
+
+    if (func_8001DE84() != 0) {
+        scene->f06 = 1;
+    }
+    switch (scene->f05) {
+    case 0:
+        pl->f09 += 1;
+        scene->f05 += 1;
+        break;
+    case 1:
+        func_8005D7C0();
+        pl->fBD |= 0x20;
+        scene->f06 = 0;
+        scene->state = 0;
+        scene->f0B = 0;
+        scene->f05 += 1;
+        break;
+    case 2:
+        func_8010301C(scene);
+        func_801032A0(scene);
+        if (scene->f06 == 1) {
+            scene->f05 = 0;
+            scene->f04 += 1;
+        }
+        break;
+    case 3:
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_8012F154);
+            *(u32 *)((u8 *)scene + 0xA4) = PS1_A(D_8012F3B8); /* PS1-layout: fA4..fA7 as one word */
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedPos.x = -0x200;
+            pl->savedPos.z = 0x1900;
+            pl->savedRot.y = 0x940;
+            pl->f00 &= 0xFD;
+            pl2 = pl;
+            pl->savedPos.y = -1;
+            pl2->savedRot.x = 0;
+            pl2->savedRot.z = 0;
+            pl->f448 = 0x30;
+            pl2->fBD |= 0x10;
+            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
+            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
+            pl->savedFix.z = (s32)((u32)pl2->savedPos.z << 0x10);
+            actor = PS1_P(StgRec, scene->f24);
+            actor->pos.x = -0x1C0;
+            actor->pos.z = 0x1978;
+            actor->pos.y = -1;
+            actor->f54 = 0;
+            actor->f56 = 0x140;
+            actor->f1C = (s32)((u32)actor->pos.x << 0x10);
+            actor->f20 = (u32)actor->pos.y << 0x10;
+            actor->f24 = (u32)actor->pos.z << 0x10;
+            actor->f58 = 0;
+            scene->f07 = 0;
+            scene->f05 += 1;
+        }
+        break;
+    case 4:
+        if (scene->f08 != 0xFF) {
+            PS1_FN(StgFn, *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)scene + 0xA4)) + 4))(scene); /* PS1-layout */
+            if (scene->f06 == 1) {
+                scene->f06 = 2;
+                scene->f05 = 0;
+                scene->f04 += 1;
+            }
+        } else {
+            scene->f05 = 0;
+            scene->f04 += 1;
+        }
+        break;
+    default:
+        func_8001F070();
+        return;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102E3C);
 
+extern u16 D_800C0F96[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the intro-sequence step that follows func_80102BDC's hand-over (record phase f05 = 4's handler: the counter f10 and the state f0A pick the case). The match attempt
+ * (about 40 min by hand, a 15 min permuter run and 700 statement-order variants of the three save-position blocks) stopped at 8 differing lines: the three blocks that
+ * store a save position (savedPos, savedRot, savedFix and flag 0x10 of fBD) are identical in the tail, and cc1 cross-jumps them into one tail, which the original does not do;
+ * every order that keeps them apart schedules the three fixed-point loads (+0x438, +0x43A, +0x43C) in another order. Equivalence test:
+ * src/pc/functest/st05_func_8010301C.c. State 0 waits 0x3C frames, 1 waits for the player to face (heading below 0x400) and then saves the position (0x400, -1, 0x1900), 2 waits 0x82 frames,
+ * 3 waits for the player's x below -0x1C0, 4 for the heading above 0x800, 5 steps the player record's phase, 6 waits for that phase to reach 0 and the object's f0B to be 5, then
+ * sets fBD (bit 5 cleared, bit 6 set), queues the CD command 0x20000006 and ends the record's step. The pad word D_800C0F96 gets the player's pad mask of the direction the state
+ * wants (f128 in state 1, f124 in 3, f12A in 4) and 0 elsewhere (the player is walked by the game, not the pad). */
+void func_8010301C(StgRec *scene) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    D_800C0F96[0] = 0;
+    switch (scene->state) {
+    case 0:
+        if (scene->f10 == 0x3C) {
+            goto next;
+        }
+        break;
+    case 1:
+        if ((pl->rot.y & 0xFFF) < 0x400) {
+            pl->savedPos.y = -1;
+            pl->savedPos.z = 0x1900;
+            pl->savedPos.x = 0x400;
+            pl->savedRot.y = 0x400;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->fBD |= 0x10;
+            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
+            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
+            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+            goto next;
+        }
+        D_800C0F96[0] = pl->f128;
+        break;
+    case 2:
+        D_800C0F96[0] = 0;
+        if (scene->f10 == 0x82) {
+            goto next;
+        }
+        break;
+    case 3:
+        if (pl->pos.x < -0x1C0) {
+            pl->savedPos.x = -0x1C0;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = 0x1900;
+            pl->savedRot.y = 0x400;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->fBD |= 0x10;
+            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
+            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
+            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+            goto next;
+        }
+        D_800C0F96[0] = pl->f124;
+        break;
+    case 4:
+        if ((pl->rot.y & 0xFFF) > 0x800) {
+            pl->savedPos.x = -0x1C0;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = 0x1900;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->fBD |= 0x10;
+            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
+            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
+            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+            goto next;
+        }
+        D_800C0F96[0] = pl->f12A;
+        break;
+    case 5:
+        pl->f09 += 1;
+next:
+        scene->state += 1;
+        break;
+    case 6:
+        if (pl->f09 == 0 && scene->f0B == 5) {
+            pl->fBD = (pl->fBD & 0xDF) | 0x40;
+            Cd_enqueue_4_id(0x20000006);
+            scene->f05 += 1;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010301C);
+#endif
 
 extern s16 D_800BBCF8[];
 extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
@@ -1334,15 +1519,15 @@ void func_80103560(StgHdlRec *h) {
     func_801037CC(pl);
 }
 
-void func_80103744(void);
+void func_80103744(StgRec *rec);
 
 void func_80103610(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
         D_800B5318 = 0;
         D_800B5319 = 0;
-        D_800B51B0[0] &= 0xFD;
-        func_80103744();
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        func_80103744(arg0);
     }
 }
 
@@ -1372,7 +1557,7 @@ extern u8 D_8012EF3C[];
 
 void func_801036C8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_80103744();
+        func_80103744((StgRec *)h);
     }
     if (((StgRec *)h)->f07 == 1) {
         func_8001EAE8(D_8012EF3C);
@@ -1384,7 +1569,11 @@ void func_80103734(void) {}
 
 void func_8010373C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103744);
+/* Steps the byte f08 of the object whose address is f24 and zeroes its f09. */
+void func_80103744(StgRec *rec) {
+    PS1_P(StgRec, rec->f24)->f08 += 1;
+    PS1_P(StgRec, rec->f24)->f09 = 0;
+}
 
 
 typedef struct {
@@ -1454,8 +1643,6 @@ void func_801037CC(u8 *arg0) {
 }
 
 void func_8001DCD0(u32 n);
-void func_8001F1DC(void);
-void func_8005D7C0(void);
 
 void func_801038C4(TitleCtl *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

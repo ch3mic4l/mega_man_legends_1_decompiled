@@ -141,7 +141,7 @@ void func_80103558(StgHdlRec *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
 void func_80103560(StgHdlRec *h);
-void func_80103744(void);
+void func_80103744(StgRec *rec);
 void func_80103610(StgHdlRec *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
@@ -392,9 +392,7 @@ void func_801100BC(u8 *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
-typedef void StgFnS(StgRec *, u8 *, u8 *);
 s32 func_80048E6C(u8 *);
-void func_8011049C(StgRec *arg0, s32 arg1, u8 *arg2);
 typedef struct {
     u16 f00;
     s32 f04;
@@ -403,8 +401,10 @@ typedef struct {
     u16 f0C;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
+typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
+void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, s32 arg1, u8 *arg2);
 void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
@@ -912,13 +912,130 @@ void func_8012CC18(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CC84);
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CD7C);
+/* Step of a short-lived spark effect record (called by the pool dispatcher func_800172F4 once a frame): every 4th count of its age (f09 below 7) it takes a free record
+ * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
+ * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988). */
+void func_8012CC84(StgRec *rec) {
+    StgFx *child;
+    u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CEB8);
+    if (age < 7) {
+        if ((age & 3) == 0) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = FX(rec)->f2;
+                child->f3 = FX(rec)->f3;
+                child->f0C = FX(rec)->f0C;
+                child->f0D = 1;
+                child->f0E = 8;
+                child->f20 = FX(rec)->f20;
+                child->f1C = FX(rec)->f1C;
+                child->f1E = FX(rec)->f1E;
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 1) + 1;
+            }
+        }
+        FX(rec)->f09 += rand() & 1;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CFDC);
+/* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
+ * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
+ * and the count falls by 1. At 0 or below the record frees itself (func_80031988). */
+void func_8012CD7C(StgRec *rec) {
+    s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
+
+    if (life > 0) {
+        if (life % 3 == 0 && FX(rec)->f22 < 0x80) {
+            FX(rec)->f22 += 0x20;
+        }
+        FX(rec)->f1C += rand() & 1;
+        FX(rec)->f20 += rand() & 1;
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f1E -= 2 + (rand() & 1);
+        } else {
+            FX(rec)->f1E -= 1 + (rand() & 1);
+        }
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f24 += 1;
+        }
+        FX(rec)->f18 += 0xFFFDFDFE;
+        FX(rec)->f0E--;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
+
+/* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
+ * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame. */
+void func_8012CEB8(StgRec *rec) {
+    StgFx *child;
+    s32 r;
+    u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
+
+    if (age < 0x30) {
+        if ((age & 0xF) == 0) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = FX(rec)->f2;
+                child->f3 = FX(rec)->f3;
+                child->f0C = FX(rec)->f0C;
+                child->f0D = 1;
+                child->f0E = 0x10;
+                child->f20 = FX(rec)->f20 + (rand() & 3);
+                child->f1C = FX(rec)->f1C + (rand() & 3);
+                r = rand();
+                child->f1E = FX(rec)->f1E + (r & 3);
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 1) + 2;
+            }
+        }
+        FX(rec)->f09 += rand() & 3;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
+
+/* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
+ * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
+ * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988). */
+void func_8012CFDC(StgRec *rec) {
+    s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
+
+    if (life > 0) {
+        if (life % 6 == 0 && FX(rec)->f22 < 0x80) {
+            FX(rec)->f22 += 0x20;
+        }
+        FX(rec)->f1C += rand() & 1;
+        FX(rec)->f20 += rand() & 1;
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f1E += -2 - (rand() & 1);
+        } else {
+            FX(rec)->f1E += -1 - (rand() & 1);
+        }
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f24 += 1;
+        }
+        FX(rec)->f18 += -0x20202;
+        FX(rec)->f0E--;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
+#undef FX
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D11C);
 

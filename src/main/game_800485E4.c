@@ -4446,7 +4446,41 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052B04);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80053158);
+/* Moves the player record `rec` along with the record `o` it is attached to (called with the word +0xC0 by func_8003C4EC in actions 1 and 2 with +0x76 set; o is skipped when its byte +1 is 0x80 or more): rec's fixed-point position
+ * (+0x1C) becomes the old one plus o's (+0x1C) minus o's (+0x34), where, when o's word +0x54 has bits in 0x0FFF0FFF, the old position is first turned about o's point +0x34 by the inverse of o's angles
+ * (+0x5C, RotMatrix) and then by o's angles (+0x54, RotMatrixYXZ) through func_800301A8; func_80030150 rounds it to the halfwords (+0x14), and rec's angle (+0x56) takes up o's turn (+0x56 minus +0x5E). */
+void func_80053158(u8 *rec, u8 *o) {
+    /* PS1-layout: rec and o are raw records; rec +0x14 (position), +0x1C (fixed-point position), +0x56 (angle); o +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
+    MATRIX m;
+    VECTOR a;
+    VECTOR b;
+    VECTOR c;
+    SVECTOR r1;
+    SVECTOR r2;
+
+    if (o[1] < 0x80) { /* PS1-layout */
+        a = *(VECTOR *)(rec + 0x1C); /* PS1-layout */
+        b = *(VECTOR *)(o + 0x1C); /* PS1-layout */
+        c = *(VECTOR *)(o + 0x34); /* PS1-layout */
+        if (*(u32 *)(o + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
+            r2.vx = -*(u16 *)(o + 0x5C); /* PS1-layout */
+            r2.vy = -*(u16 *)(o + 0x5E); /* PS1-layout */
+            r2.vz = -*(u16 *)(o + 0x60); /* PS1-layout */
+            RotMatrix(&r2, &m);
+            func_800301A8(&m, &a, &c);
+            r1.vx = *(u16 *)(o + 0x54); /* PS1-layout */
+            r1.vy = *(u16 *)(o + 0x56); /* PS1-layout */
+            r1.vz = *(u16 *)(o + 0x58); /* PS1-layout */
+            RotMatrixYXZ(&r1, &m);
+            func_800301A8(&m, &a, &c);
+        }
+        *(s32 *)(rec + 0x1C) = a.vx + b.vx - c.vx; /* PS1-layout */
+        *(s32 *)(rec + 0x20) = a.vy + b.vy - c.vy; /* PS1-layout */
+        *(s32 *)(rec + 0x24) = a.vz + b.vz - c.vz; /* PS1-layout */
+        func_80030150((s32 *)(rec + 0x1C) /* PS1-layout */, (s16 *)(rec + 0x14) /* PS1-layout */);
+        *(u16 *)(rec + 0x56) += *(u16 *)(o + 0x56) - *(u16 *)(o + 0x5E); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005331C);
 
@@ -5542,7 +5576,18 @@ s32 Moji_cmd_A7_screen_fx(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055BB0);
+/* A MojiCmdFn of opcode 0xA8 (entry 0xA8 of D_8008A91C, between Moji_cmd_A7_screen_fx and Moji_cmd_A9_clear_bit16): without flag 0x4000000 the parse position steps by 1 and it returns 1; with it, flag 0x100000 is
+ * set and the draw handler D_8008AAC0 holds for the sub-opcode +0x7C is called (as Moji_cmd_84_wait_stop does when its delay is spent), and it returns 0, the window staying on the command. */
+s32 func_80055BB0(MojiSlot *slot) {
+    if (slot->flags & 0x4000000) {
+        slot->flags |= 0x100000;
+        PS1_FN(MojiDrawFn, D_8008AAC0[slot->endIdx])(slot);
+    } else {
+        slot->w6C = slot->w6C + 1;
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_80039E18(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 

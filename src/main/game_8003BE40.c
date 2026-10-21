@@ -302,7 +302,7 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 func_80050C2C(u8 *rec);
-void func_80053158(u8 *rec, s32 arg1);
+void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, s32 arg1);
 void func_8002C794(u8 *rec, s32 a, s32 b, s32 c);
 void func_8002D004(s32 arg0, u32 arg1, u32 arg2);
@@ -329,7 +329,7 @@ void func_8003C4EC(u8 *rec) {
         *(s16 *)(rec + 0x4E) = 0;
     }
     if ((u8)(rec[8] - 1) < 2 && *(s8 *)(rec + 0x76) != 0) {
-        func_80053158(rec, *(s32 *)(rec + 0xC0));
+        func_80053158(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (rec[8] == 3 && *(s8 *)(rec + 0x76) != 0) {
         func_8005331C(rec, *(s32 *)(rec + 0xC0));
@@ -361,7 +361,7 @@ void func_8003C4EC(u8 *rec) {
             rec[0x74] = 1;
         } else if (*(s16 *)(rec + 0x16) < floor) {
             *(s16 *)(rec + 0x16) = floor;
-            *(s32 *)(rec + 0x20) = floor << 16;
+            *(s32 *)(rec + 0x20) = (u32)floor << 16; /* PS1-layout */
         }
     }
     if (func_8004B414(rec) < 0) {

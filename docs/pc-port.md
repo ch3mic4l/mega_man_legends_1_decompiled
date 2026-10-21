@@ -3256,6 +3256,12 @@ that card (Load Data with a filled slot, the Yes/No question, the unpacker `func
 doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
 `docs/pc-card.md` 'T9a' has the recipe, the Redux order and the tiers.
 
+M7 task 19 T9zt (lane 3, m7-card-t9zt r1): the stage object's damage states (poked near the limit, or to 1 hit point) and the defeat chain from the card route run in C through six
+st05 functions (`func_8011C5D8`, `func_80102BDC`, `func_8012CEB8`, `func_8012CFDC`, `func_8012CC84` MATCHING; `func_8010301C` FUNCTIONAL, 28,547 checks). Two stops are left:
+`st05:func_8012CD7C` (damage chain) and `main:func_80055BB0` (every random walk from the card route reaches it: a text-script command). `docs/pc-card.md` 'T9zt'.
+
+M7 task 20 T9zu (lane 3, m7-card-t9zu r1): the text command `main:func_80055BB0` and the mode-2 chain's `st05:func_8012CD7C`, `func_80103744`, `func_801103D8`, `func_8011061C`, then `main:func_80053158` (the one walk that still stopped) run in C (six, all MATCHING). Sixteen random walks from the reference cards then ran 90,000 to 120,000 frames with no stop; mode 2 stops next at `st05:func_8010B8B0`. `docs/pc-card.md` 'T9zu'.
+
 **Not yet tested** (every FUNCTIONAL function but the 143 with a test: 118 of 261). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
 symbols that `tools/progress.py` classifies FUNCTIONAL: 239 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three

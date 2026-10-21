@@ -896,3 +896,5 @@ Six functions, all **MATCHING** (no FUNCTIONAL one, so no mutant table), plus th
 - **Not reached:** nothing of the original list is left: `func_801073F0`, `func_8005C150` and (already C) `func_80063BC8` have run.
 - **Stop recorded, not converted:** `st00:func_80105DEC` (576 B, `src/ovl/st00/text_801053B8.c:321`), user route + `u4.txt`.
 - **Next:** `func_80105DEC` (after the swarm's `text_801053B8.c` merge settles); more user-route walks (`u5..`) past it; the states of the two interactive records beyond 8 with a real selection (a route that stands next to one and presses CROSS facing it).
+- **st05 `func_8010301C`** (`src/ovl/st05/text.c`, 644 B, FUNCTIONAL, `src/pc/functest/st05_func_8010301C.c`; m7-card-t9zt): not matched (40 min, permuter, 700 order variants). Best: **8 lines, 644 B** (`extern u16 D_800C0F96[]`, as st17/st1a): only the order of the three fixed-point loads in two of the three save-position blocks. The three blocks (states 1, 3, 4) have an identical tail; at the natural order cc1 cross-jumps them (524 B), and every order that keeps them apart moves the loads. Untried: a shared inline helper.
+t9zu: docs/hard-m7-card-t9zu.md

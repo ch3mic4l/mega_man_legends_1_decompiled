@@ -145,7 +145,7 @@ void func_80103558(StgHdlRec *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
 void func_80103560(StgHdlRec *h);
-void func_80103744(void);
+void func_80103744(StgRec *rec);
 void func_80103610(StgHdlRec *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
@@ -397,9 +397,7 @@ void func_801100BC(u8 *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
-typedef void StgFnS(StgRec *, u8 *, u8 *);
 s32 func_80048E6C(u8 *);
-void func_8011049C(StgRec *arg0, s32 arg1, u8 *arg2);
 typedef struct {
     u16 f00;
     s32 f04;
@@ -408,8 +406,10 @@ typedef struct {
     u16 f0C;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
+typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
+void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
+void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
-void func_801107D8(StgRec *arg0, s32 arg1, u8 *arg2);
 void func_80110970(StgRec *arg0);
 void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
@@ -1590,7 +1590,57 @@ void func_8011C198(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C5D8);
+/* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (func_8011DA0C sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
+ * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag func_8011DA0C needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
+ * makes func_8011AFA0 call func_8011D1E0 and pick the next state, func_8011D6F8), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
+ * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
+ * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
+void func_8011C5D8(StgRec *obj) {
+    s32 y;
+    s32 saved_y;
+    s32 dy;
+    s32 ground;
+    u16 *blk = (u16 *)((u8 *)obj + 0x440); /* PS1-layout: the block at +0x440, flags +0, counter +4 */
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 0x20;
+        obj->f44 = 0;
+        *(u16 *)((u8 *)obj + 0x444) = 0x1C; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x448) = 0; /* PS1-layout */
+        obj->f440 &= 0xFFFB;
+        /* fall through */
+    case 1:
+        blk[2] -= 1;
+        if ((s16)blk[2] <= 0) {
+            blk[0] |= 5;
+        }
+        func_8002FEA4((u8 *)obj, (s32)((u32)(s32)obj->f44 << 3), 0, 0);
+        func_8004B414((u8 *)obj);
+        ground = func_80048E6C((u8 *)obj);
+        obj->pos.y = ground;
+        obj->f20 = (u32)ground << 16;
+        y = obj->pos.y;
+        saved_y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
+        dy = y - saved_y;
+        if (dy >= 0) {
+            if (dy < 0x21) {
+                return;
+            }
+            goto copy;
+        }
+        if (saved_y - y >= 0x21) {
+copy:
+            *(St05P8 *)&obj->pos = *(St05P8 *)((u8 *)obj + 0x2C); /* PS1-layout */
+            obj->f1C = *(s32 *)((u8 *)obj + 0x34); /* PS1-layout */
+            obj->f20 = *(u32 *)((u8 *)obj + 0x38); /* PS1-layout */
+            obj->f24 = *(u32 *)((u8 *)obj + 0x3C); /* PS1-layout */
+            obj->f28 = *(u32 *)((u8 *)obj + 0x40); /* PS1-layout */
+        }
+        break;
+    }
+}
 
 void func_8001B33C(void);
 extern StgPos D_80131A1C;

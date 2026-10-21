@@ -86,7 +86,7 @@ void func_80101130(ObjHdr *h) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-void func_80053158(u8 *rec, s32 arg1);
+void func_80053158(u8 *rec, u8 *o);
 extern u32 D_800C4C6C[];
 
 void func_8010130C(ObjHdr *h) {
@@ -117,7 +117,7 @@ void func_8010130C(ObjHdr *h) {
         r->fix.x = (u32)(u16)r->pos.x << 16;
         r->fix.y = (u32)(s32)r->pos.y << 16;
         r->fix.z = (u32)(s32)r->pos.z << 16;
-        func_80053158(PS1_P(u8, D_800C4C6C[2]), (s32)PS1_A(arg0));
+        func_80053158(PS1_P(u8, D_800C4C6C[2]), (u8 *)arg0);
         /* fallthrough */
     case 2:
         func_80032488(arg0);

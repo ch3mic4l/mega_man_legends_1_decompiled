@@ -1,0 +1,8 @@
+# Forms the m7-card-t9zu conversions needed (lane 3, r1, 2026-10-21)
+
+All six functions matched; nothing is left FUNCTIONAL. These are the non-obvious forms (`docs/hard.md` is at its hygiene cap, so the notes live here).
+
+- **st05 `func_8011061C`** (`src/ovl/st05/text_80110214.c`, 240 B): the three stores of the "below 0x600" branch (`f0C = c; f08 = ang + f0A`, with `c = f0C + 1` loaded first) match only inside a `do { } while (0)` (the permuter found it, 4,007 iterations; a plain `{ }` block gives 8 differing lines: the registers of the count and the sum swap). The `s16 ang` local is a NEEDED form (`s32`: 236 B). The frame of 0x28 bytes needs the `c` local (the version with `arg2->f0C++` gave 248 B).
+- **st05 `func_8012CD7C`** (`src/ovl/st05/text_8012BD2C.c`, 316 B): `f1E -= 2 + (rand() & 1)` (not `f1E - 2 - (rand() & 1)`, which cc1 reassociates to an `addiu v0, 2` before the `subu`), `f0E--` after the `f18` update (the `life = ...` forms the permuter suggested give the right bytes too but read worse), and the `s8 life` local (an `s32` gives 300 B).
+- **main `func_80053158`** (`src/main/game_800485E4.c`, 452 B): the second parameter is `u8 *o`, not an `s32` address turned into a pointer inside: the local copy `PS1_P(u8, arg1)` costs a saved register (`s5`, frame 0x90 B). The declaration order of the two `SVECTOR` locals matters (`r1` before `r2`: stack offsets 0x60 and 0x68).
+- **st05 `func_801103D8`** and the `D_80131344` handlers: the table has one call type, `void (StgRec *, StgRec *, StgCnt *)`; `func_8011049C` / `func_801107D8` / `func_80110550` / `func_8011061C` take it (the first two had `s32` / `u8 *` for the scene and the counter group; the 9 other st05 text files' prototype blocks were updated).

@@ -158,6 +158,8 @@ enum {
     FTG_37890,
     /* func_80037890.c (the debris bursts): its callees (--wrap) */
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
+    /* st05_func_8010301C.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
+    FTG_ENQ4ID,
     FTG_N
 };
 
