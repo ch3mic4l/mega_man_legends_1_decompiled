@@ -107,6 +107,12 @@ def test_old_style_looking_prototypes_and_calls_are_no_definitions(tmp_path):
     assert classify(tmp_path, text) == {"real": "matching"}
 
 
+@pytest.mark.parametrize("trailer", ['__asm__("label")', '__asm("label")', "__attribute__((unused))", "__attribute((unused))"])
+def test_a_prototype_with_a_gnu_trailer_does_not_take_the_next_definition(tmp_path, trailer):
+    text = f"int alias(int) {trailer};\nvoid real(void) {{}}\n"
+    assert classify(tmp_path, text) == {"real": "matching"}
+
+
 def test_include_asm_inside_a_non_matching_block(tmp_path):
     # the asm only exists in the PC build: the matching build has no such function at all
     assert classify(tmp_path, '#ifdef NON_MATCHING\nINCLUDE_ASM("d", f);\n#endif\n') == {}

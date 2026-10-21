@@ -47,9 +47,10 @@ ASM_STMT_RE = re.compile(r"\s*__asm__\s*\(.*# mml-include-asm (\w+)")
 HACK_PREFIX = "__maspsx_include_asm_hack_"
 # An old-style (K&R) definition header: `type name(a, b, c)` followed by the parameter declarations. Seen at the
 # first `;` of a statement: the identifier list must be followed by something that starts a declaration (a
-# prototype ends right after its `)`; `__attribute__`/`asm` after the `)` is a prototype's trailer).
+# prototype ends right after its `)`; `__attribute__`/`__asm__`/`asm` after the `)` is a prototype's trailer,
+# in either GNU spelling: `__attribute`/`__asm` too).
 KR_HEADER_RE = re.compile(r"^(?!\s*typedef\b)[^;{}=()]*?\b(\w+)\s*\(\s*\w+(?:\s*,\s*\w+)*\s*\)\s*"
-                          r"(?!__attribute__|__asm__|asm\b)([A-Za-z_]\w*[^;{}=]*)$")
+                          r"(?!__(?:attribute|asm)(?:__)?\b|asm\b)([A-Za-z_]\w*[^;{}=]*)$")
 
 
 class ScanError(ValueError):
