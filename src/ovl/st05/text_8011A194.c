@@ -4659,7 +4659,16 @@ void func_8012649C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80126508);
+void func_80126508(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (func_80042238((u8 *)pl) != 0) {
+        pl->kind = 3;
+        pl->f09 = 0;
+        *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+        arg0->f0C = arg0->f0C + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012656C);
 
@@ -5862,7 +5871,33 @@ void func_80129618(ObjHdr *h) {
     rec->f48 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801296D8);
+extern u8 D_801376E0[];
+
+void func_801296D8(StgRec *arg0) {
+    s32 temp_v1;
+    u8 *r = (u8 *)arg0;
+    s32 pad[4]; /* unused: keeps the original's 0x28-byte frame */
+
+    arg0->f00 |= 6;
+    temp_v1 = arg0->f38.w;
+    arg0->f38.w = 0;
+    *(s32 *)(r + 0x44) = temp_v1; /* PS1-layout */
+    func_8002F9C4(r, &arg0->f03);
+    *(s32 *)(r + 0x18) = 0x1000; /* PS1-layout */
+    *(s32 *)(r + 0x1C) = 0; /* PS1-layout */
+    *(s32 *)(r + 0x20) = 0x1000; /* PS1-layout */
+    *(s32 *)(r + 0x24) = 0; /* PS1-layout */
+    *(s32 *)(r + 0x28) = 0x1000; /* PS1-layout */
+    *(s32 *)(r + 0x2C) = 0; /* PS1-layout */
+    *(s32 *)(r + 0x30) = 0; /* PS1-layout */
+    *(s32 *)(r + 0x34) = 0; /* PS1-layout */
+    RotMatrixY((s32)((u32)(s32)*(s8 *)&arg0->f0F << 10), (MATRIX *)(r + 0x18)); /* PS1-layout */
+    arg0->f40 = 0x808080;
+    arg0->f10 = (s32)PS1_A(D_801376E0);
+    *(s32 *)(r + 0x48) = 0; /* PS1-layout */
+    *(s32 *)(r + 0x4C) = 0; /* PS1-layout */
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_8012977C(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
@@ -5888,7 +5923,18 @@ void func_801299A8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129A24);
+s32 func_80129A24(StgRec *arg0) {
+    u32 temp_a0 = *(u32 *)((u8 *)arg0 + 0x44); /* PS1-layout */
+
+    if (temp_a0 == 0 || func_8001DA58(temp_a0) != 0) {
+        if (func_8001DA58(arg0->f0C + 0x400) == 0) {
+            if (*(s8 *)&arg0->f0E != -1) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 extern u32 D_80137744[];
 
